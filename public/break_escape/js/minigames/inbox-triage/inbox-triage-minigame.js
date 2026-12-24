@@ -47,7 +47,7 @@ import { buildTriageMessages, resolveTruth } from './triage-messages.js';
 import { buildHeaderPanel } from './header-panel.js';
 import { buildTriageResult } from './triage-result.js';
 import {
-    FACTOR_ORDER, NONE_ID, chipIdsFor, chipLabel, chipNoteText, redFlagString, skillName, messageScoreLine
+    FACTOR_ORDER, NONE_ID, chipIdsFor, chipLabel, chipNoteText, alsoTickedText, redFlagString, skillName, messageScoreLine
 } from './triage-flags.js';
 import {
     awarenessWeakestLineFor, feedbackScrollTop, revealScrollTop, kindOf, itemNounOf, setNounOf, isNonEmail, actionsFor, actionById, kindVerdictLine, renderKindSurface, clearKindTimers, leaveKindSurface, kindLabel, kindLabelFor, verdictAction, emailHiddenReveal,
@@ -1663,7 +1663,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 if (!u.caught) continue;
                 ul.appendChild(this._flagRow(rec, u.shown, true, notes[u.shown] || notes[u.note], false, false, u.credited === true));
                 // A second tick from the same either-tick group: say it is covered, not ignored.
-                for (const extra of Array.isArray(u.also) ? u.also : []) ul.appendChild(this._alsoTickedRow(extra, u.shown));
+                for (const extra of Array.isArray(u.also) ? u.also : []) ul.appendChild(this._alsoTickedRow(rec, extra, u.shown));
             }
             // m-11: under 'gave' the heading "What gave them away:" is printed once, on the first
             // such row; the rows after it carry the text alone.
@@ -1966,11 +1966,11 @@ export class InboxTriageMinigame extends SocialOverlayScene {
     }
 
     /** The row for a second tick in an either-tick group: acknowledged, covered by the first tick. */
-    _alsoTickedRow(id, firstId) {
+    _alsoTickedRow(rec, id, firstId) {
         const li = el('li', 'tri-flag caught tri-flag-also');
         li.dataset.flag = id;
         li.append(icon('mark-tick'), el('span', 'tri-flag-word', 'Also ticked:'),
-            el('span', 'tri-flag-text', `${chipLabel(this.set, id)}. This names the same tell as '${chipLabel(this.set, firstId)}', so it is covered by that tick and not counted twice.`));
+            el('span', 'tri-flag-text', alsoTickedText(this.set, rec.truth, id, firstId)));
         return li;
     }
 

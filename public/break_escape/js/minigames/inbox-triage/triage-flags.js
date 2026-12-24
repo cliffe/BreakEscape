@@ -225,6 +225,20 @@ export function chipNoteText(set, id, note) {
 }
 
 /**
+ * The text of an "Also ticked:" row: a second tick from an either-tick group (truth.flagAlternatives).
+ * Normally the group is one tell under two names. `truth.alternativesAreSeparateSigns: true` marks a
+ * group of two different signs where either earns the mark, so the row must not call them the same.
+ */
+export function alsoTickedText(set, truth, id, firstId) {
+    if (truth?.alternativesAreSeparateSigns === true) {
+        const label = String(chipLabel(set, id) || '').trim().replace(/[.:;,]+$/, '');
+        const named = chipNoteText(set, id, truth.perFlagNote?.[id]) || `${label}.`;
+        return `${named} Either this or the sign above earns the mark, so it is not counted twice.`;
+    }
+    return `${chipLabel(set, id)}. This names the same tell as '${chipLabel(set, firstId)}', so it is covered by that tick and not counted twice.`;
+}
+
+/**
  * The red-flag sentence for a tell on one message (00 section 2). `message` supplies
  * `factorStrings` (per-message override), its `attachments` (to pick the attachment
  * state) and nothing else.

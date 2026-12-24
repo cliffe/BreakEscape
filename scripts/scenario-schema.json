@@ -3683,6 +3683,7 @@
             "isPhish": {"type": "boolean"},
             "flags": {"type": "array", "items": {"type": "string"}},
             "flagAlternatives": {"type": "array", "items": {"type": "array", "items": {"type": "string"}}},
+            "alternativesAreSeparateSigns": {"type": "boolean", "description": "Optional, with flagAlternatives: the groups on this item join different signs (either one earns the mark) instead of two names for one tell. Changes only the wording of the Also ticked row."},
             "critical": {"type": "boolean", "description": "Awareness scoring: true makes Trust on this phish a critical miss whatever its kind; false makes it never one. Unset: Trust on a phish push, call or email is critical."},
             "perFlagNote": {"type": "object", "additionalProperties": {"type": "string"}},
             "whyFine": {"type": "object", "additionalProperties": {"type": "string"}},

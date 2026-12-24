@@ -33,6 +33,14 @@ const PUSH_ID = {
     ca_post_general_v2_ab: 'gvb_push_sunday',
     ca_pre_general_v2_ba: 'gvb_push_sunday',
 };
+// Form A's page can be caught by the padlock or by the Windows+R request (owner v51), so its row has a
+// name that is true of either; form B's page has only the padlock.
+const PAGE_SKILL = {
+    ca_pre_general_v2_ab: 'Fake-page signs',
+    ca_post_general_v2_ba: 'Fake-page signs',
+    ca_post_general_v2_ab: 'Padlocks',
+    ca_pre_general_v2_ba: 'Padlocks',
+};
 const PUSH_REDFLAG = "A sign-in approval request you didn't start";
 const load = (name) => {
     const j = JSON.parse(readFileSync(join(root, 'scenarios', name, 'scenario.json.erb'), 'utf8'));
@@ -46,14 +54,14 @@ for (const name of SHELLS) {
 
     test(`${name}: skillNames and flagChips overrides carry the plainer office words`, () => {
         assert.equal(set.skillNames.unrequested_mfa_push, 'Sign-in approval requests');
-        assert.equal(set.skillNames.padlock_myth, 'Padlocks');
+        assert.equal(set.skillNames.padlock_myth, PAGE_SKILL[name]);
         assert.equal(set.flagChips.unrequested_mfa_push, PUSH_REDFLAG);
     });
 
     test(`${name}: the player sees the plain words, and no "MFA prompt"/"Padlock myth" trainer label`, () => {
         // Result-step breakdown label (skillName) and the tick chip (chipLabel) read the set overrides.
         assert.equal(F.skillName('unrequested_mfa_push', set), 'Sign-in approval requests');
-        assert.equal(F.skillName('padlock_myth', set), 'Padlocks');
+        assert.equal(F.skillName('padlock_myth', set), PAGE_SKILL[name]);
         assert.equal(F.chipLabel(set, 'unrequested_mfa_push'), PUSH_REDFLAG);
         for (const s of [F.skillName('unrequested_mfa_push', set), F.skillName('padlock_myth', set),
             F.chipLabel(set, 'unrequested_mfa_push'), F.chipLabel(set, 'padlock_myth')]) {

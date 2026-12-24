@@ -45,7 +45,7 @@
 // Every string goes in with textContent. The wording never blames the learner.
 
 import { evaluateActionCondition, resolveCopyStrings } from '../../utils/global-condition.js';
-import { redFlagString, skillName, chipLabel, chipNoteText, messageScoreLine } from '../inbox-triage/triage-flags.js';
+import { redFlagString, skillName, chipLabel, chipNoteText, alsoTickedText, messageScoreLine } from '../inbox-triage/triage-flags.js';
 import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow, notCaughtText, notCaughtSentence, checkedFirstWordingNow, scoreTriage, criticalWhat, leftOutOfCaught } from '../inbox-triage/triage-scoring.js';
 import { kindOf, isNonEmail, actionById, kindVerdictLine, defaultSubject, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride, itemNounOf, setNounOf } from '../inbox-triage/triage-kinds.js';
 
@@ -328,7 +328,7 @@ function buildCard(answer, msg, set = null, routeName = null, showScore = true, 
                     const more = el('li', 'aw-flag aw-flag-caught aw-flag-also');
                     more.dataset.flag = extra;
                     more.append(el('span', 'aw-flag-word', 'Also ticked: '),
-                        el('span', 'aw-flag-text', `${chipLabel(set, extra)}. This names the same tell as '${chipLabel(set, id)}', so it is covered by that tick and not counted twice.`));
+                        el('span', 'aw-flag-text', alsoTickedText(set, truth, extra, id)));
                     ul.appendChild(more);
                 }
             }

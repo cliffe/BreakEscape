@@ -1269,6 +1269,12 @@ module ValidateSocial
         end
       end
 
+      if t.key?('alternativesAreSeparateSigns')
+        flag = t['alternativesAreSeparateSigns']
+        issues << err("#{mw}.truth.alternativesAreSeparateSigns must be true or false") unless [true, false].include?(flag)
+        issues << err("#{mw}.truth.alternativesAreSeparateSigns needs flagAlternatives; without a group there is no Also ticked row to word") if flag == true && Mail.list(t['flagAlternatives']).empty?
+      end
+
       %w[headerNote ifTrusted ifDeleted reportReply falseAlarmCost].each do |f|
         issues << err("#{mw}.truth.#{f} is empty; the review card would show a blank line") if t.key?(f) && blank?(t[f])
       end
