@@ -535,6 +535,7 @@
               "linkCredible",
               "pretextRelevant"
             ],
+            "flagAlternatives": [["linkCredible", "lookalike_domain"]],
             "perFlagNote": {
               "linkCredible": "The link reads 'merrowlogistics.example' but it opens sharetide-login.example, a sign-in page rather than an invoice",
               "pretextRelevant": "Brightwell has never dealt with Merrow Logistics, so a cold invoice-share from them has no reason to reach payments"
@@ -880,6 +881,7 @@
               "linkCredible",
               "pretextRelevant"
             ],
+            "flagAlternatives": [["linkCredible", "lookalike_domain"]],
             "perFlagNote": {
               "linkCredible": "The link reads 'fernhillbusinessbank.example/secure' but it opens fernhill-secure-login.example, a sign-in page that isn't the bank's",
               "pretextRelevant": "Brightwell banks with Calderbrook, not Fernhill, so a 'payment held' alert from Fernhill has no reason to reach this inbox"

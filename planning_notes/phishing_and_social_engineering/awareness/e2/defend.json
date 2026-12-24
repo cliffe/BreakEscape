@@ -397,6 +397,7 @@
           "truth": {
             "isPhish": true,
             "flags": ["lookalike_domain", "attachmentPlausible"],
+            "flagAlternatives": [["lookalike_domain", "linkCredible"]],
             "perFlagNote": {
               "lookalike_domain": "Read it slowly: careers-tarrowby.example isn't tarrowby.example. Tarrowby's own sites end in tarrowby.example; the added word with a hyphen makes a separate domain anyone can register, so don't assume it's theirs",
               "attachmentPlausible": "It says the CV is attached, but nothing is, and the link that replaces it wants you to sign in"
@@ -597,6 +598,7 @@
           "truth": {
             "isPhish": true,
             "flags": ["lookalike_domain", "attachmentPlausible"],
+            "flagAlternatives": [["lookalike_domain", "linkCredible"]],
             "perFlagNote": {
               "lookalike_domain": "Read it slowly: tarrowby-jobs.example isn't tarrowby.example. Tarrowby's own sites end in tarrowby.example; the added word with a hyphen makes a separate domain anyone can register, so don't assume it's theirs",
               "attachmentPlausible": "It says the CV is attached, but nothing is, and the link that replaces it wants you to sign in"

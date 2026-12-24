@@ -339,6 +339,7 @@
           "truth": {
             "isPhish": true,
             "flags": ["linkCredible"],
+            "flagAlternatives": [["linkCredible", "lookalike_domain"]],
             "perFlagNote": {
               "linkCredible": "The link text names one site, but it really goes to speaker-portal-signin.example"
             },
@@ -551,6 +552,7 @@
           "truth": {
             "isPhish": true,
             "flags": ["linkCredible"],
+            "flagAlternatives": [["linkCredible", "lookalike_domain"]],
             "perFlagNote": {
               "linkCredible": "The link text names one site, but it really goes to travel-portal-signin.example"
             },
