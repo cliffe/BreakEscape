@@ -42,7 +42,7 @@
 import { SocialOverlayScene } from '../framework/social-overlay.js';
 import { MailReader } from '../mail-client/mail-reader.js';
 import { scoreTriage, weakestFactor, bandFor, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, CRITICAL_PENALTY, criticalWhat,
-    genuineFeedback, genuineFeedbackText, dedupeSentences, missedPhishText, bandsFor, wrongTickEntries, caughtHow, notCaughtText, notCaughtSentence, checkedFirstWordingOf, verdictRow, leftOutOfCaught } from './triage-scoring.js';
+    genuineFeedback, genuineFeedbackText, dedupeSentences, missedPhishText, bandsFor, wrongTickEntries, caughtHow, rangGivenCount, notCaughtText, notCaughtSentence, checkedFirstWordingOf, verdictRow, leftOutOfCaught } from './triage-scoring.js';
 import { buildTriageMessages, resolveTruth } from './triage-messages.js';
 import { buildHeaderPanel } from './header-panel.js';
 import { buildTriageResult } from './triage-result.js';
@@ -2228,7 +2228,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             if (rc.caughtBreakdown === true) {
                 // batch-12 item 16: relabel the split's verbs for a set that renamed its verdicts.
                 const how = caughtHow(result, (id) => kindOf(this.messages.find((m) => m.id === id)),
-                    verdictVerbOverride(this.labels), this.checkedFirst);
+                    verdictVerbOverride(this.labels), this.checkedFirst, rangGivenCount(result.answers, this.messages, true));
                 const noted = notCaughtText(result, this.set?.scoring, (id) => kindOf(this.messages.find((m) => m.id === id)));
                 const apart = this.profile === 'awareness';
                 const parts = how.length ? how.join(', ') + (noted && !apart ? `; ${noted}` : '') : (apart ? '' : noted);

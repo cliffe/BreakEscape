@@ -46,7 +46,7 @@
 
 import { evaluateActionCondition, resolveCopyStrings } from '../../utils/global-condition.js';
 import { redFlagString, skillName, chipLabel, chipNoteText, messageScoreLine } from '../inbox-triage/triage-flags.js';
-import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow, notCaughtText, notCaughtSentence, checkedFirstWordingNow, scoreTriage, criticalWhat, leftOutOfCaught } from '../inbox-triage/triage-scoring.js';
+import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow, rangGivenCount, notCaughtText, notCaughtSentence, checkedFirstWordingNow, scoreTriage, criticalWhat, leftOutOfCaught } from '../inbox-triage/triage-scoring.js';
 import { kindOf, isNonEmail, actionById, kindVerdictLine, defaultSubject, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride, itemNounOf, setNounOf } from '../inbox-triage/triage-kinds.js';
 
 /** What the debrief percentage measures. The stored mission score is completion, a different number. */
@@ -66,8 +66,8 @@ const DEFAULTS = Object.freeze({
     allPhishRight: 'Every phish was caught, with every tell named.',
     // Ring back was the right choice, but the first number dialled was the one the caller gave.
     // Wording only: the marks count the choice to ring back.
-    rangGivenFirst: 'On one call, the first number you rang was the one the caller gave you. That only reaches the caller, so start with the number on file.',
-    rangGivenFirsts: 'On {n} calls, the first number you rang was the one the caller gave you. That only reaches the caller, so start with the number on file.',
+    rangGivenFirst: 'On one call, the first number you rang was the caller\'s own. That only reaches the caller, so start with the number on file.',
+    rangGivenFirsts: 'On {n} calls, the first number you rang was the caller\'s own. That only reaches the caller, so start with the number on file.',
     finish: 'Finish'
 });
 
@@ -115,20 +115,6 @@ const str = (strings, key) => (isObj(strings) && typeof strings[key] === 'string
 function messageFor(set, id) {
     const list = Array.isArray(set?.messages) ? set.messages : [];
     return list.find((m) => isObj(m) && m.id === id) || null;
-}
-
-/**
- * How many Ring back answers dialled a number that is not on file first (a call's `callback` block;
- * `rang` holds the ids dialled, in order). Any other verdict is left out: there the ring only shows
- * what the check would have found.
- */
-export function rangGivenCount(answers, set) {
-    return (Array.isArray(answers) ? answers : []).filter((a) => {
-        if (!isObj(a) || a.verdict !== 'verify' || !Array.isArray(a.rang) || !a.rang.length) return false;
-        const options = messageFor(set, a.id)?.callback?.options;
-        const first = Array.isArray(options) ? options.find((o) => isObj(o) && o.id === a.rang[0]) : null;
-        return !!first && first.onFile !== true;
-    }).length;
 }
 
 /**
@@ -191,7 +177,7 @@ function verdictWordAndLine(answer, msg, phish, labels = null, scoring = null) {
         const callKindLine = phish && answer.verdict === 'trust' && isObj(msg?.truth) && isStr(msg.truth.kindLine) ? msg.truth.kindLine : null;
         return { word: action.label,
             line: isStr(ownLine) ? ownLine : callKindLine ? `${callKindLine} Here is what to look for next time.`
-                : (verdictFeedbackOverride(labels, answer.verdict, phish) || kindVerdictLine(kind, phish, answer.verdict) || '') };
+                : (verdictFeedbackOverride(labels, answer.verdict, phish) || kindVerdictLine(kind, phish, answer.verdict, rangGivenCount([answer], [msg]) > 0) || '') };
     }
     // truth.kindLine (optional): what a genuine-but-report item really was, in place of "built to look right".
     const kindLine = phish && answer.verdict === 'trust' && isObj(msg?.truth) && isStr(msg.truth.kindLine) ? msg.truth.kindLine : null;
@@ -506,10 +492,13 @@ export function teamLine(count, teamSize, template = null, checkedFirst = false,
     }
     const what = count === 1 ? 'one phish' : `${count} phish`;
     const whole = (v) => Number.isInteger(v) && v >= 0;
+    // Ring-backs to the caller's own number count in the total but earn no "you checked" credit.
+    const rung = isObj(split) && whole(split.rungGiven) ? split.rungGiven : 0;
     if (isObj(split) && whole(split.reported) && whole(split.checked) && split.reported + split.checked === count) {
-        const r = split.reported, c = split.checked;
+        const r = split.reported, c = Math.max(0, split.checked - rung);
         const phish = (n) => (n === 1 ? 'one phish' : `${n} phish`);
         const team = sized ? `the ${teamSize} people on your team` : 'the rest of your team';
+        if (r === 0 && c === 0) return '';
         if (c === 0) {
             return checkedFirst === true
                 ? `You reported ${phish(r)} this round, so ${r === 1 ? 'it' : 'they'} never reached ${team}.`
@@ -524,6 +513,7 @@ export function teamLine(count, teamSize, template = null, checkedFirst = false,
             ? `You reported ${phish(r)} this round, so ${r === 1 ? 'it' : 'they'} never reached ${team}, and you checked ${more} before acting.`
             : `Your reports this round kept ${phish(r)} away from ${team}, and you checked ${more} before acting.`;
     }
+    if (rung > 0) return teamLine(count - rung, teamSize, null, checkedFirst);
     if (checkedFirst === true) {
         const they = count === 1 ? 'it' : 'they';
         return sized
@@ -681,6 +671,9 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
         root.insertBefore(band, heading);
     }
 
+    // Ring-backs that went to the caller's own number first: said below, and never called a check.
+    const rangGiven = rangGivenCount(answers, set?.messages);
+    const rangGivenPhish = rangGivenCount(answers, set?.messages, true);
     const summary = el('p', 'aw-summary');
     const bits = [];
     if (showScore && !bigScore && Number.isFinite(result?.percent)) bits.push(`${READ_RIGHT_LABEL}: ${result.percent}%`);
@@ -700,7 +693,7 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
         // Deny and a call Refuse (both verdict 'delete') read as denied / turned away, never
         // "deleted". batch-12 item 16: the split is now the shared caughtHow(), relabelling its
         // verbs from the set's own verdict names (E10 Delete → "went the trusted way").
-        const how = caughtHow(result, (id) => kindOf(messageFor(set, id)), verdictVerbOverride(set?.labels), checkedFirstWordingNow());
+        const how = caughtHow(result, (id) => kindOf(messageFor(set, id)), verdictVerbOverride(set?.labels), checkedFirstWordingNow(), rangGivenPhish);
         // batch-5 (E17): the counter label follows the set's labels.phishCaughtLabel, as the result
         // grid does, so a non-phishing set ("Requests handled") reads the same in the debrief.
         const caughtLabel = isObj(set?.labels) && isStr(set.labels.phishCaughtLabel) ? set.labels.phishCaughtLabel : 'Phish caught';
@@ -736,9 +729,6 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
     }
     summary.textContent = bits.join('. ') + (outside && bits[bits.length - 1] === outside ? '.' : '');
     if (bits.length) root.appendChild(summary);
-    // The summary counts a ring-back as "checked first" whichever number was dialled, so say so here
-    // when it was the caller's own number.
-    const rangGiven = rangGivenCount(answers, set);
     if (rangGiven > 0) {
         root.appendChild(el('p', 'aw-rang-given', str(strings, rangGiven === 1 ? 'rangGivenFirst' : 'rangGivenFirsts').replace(/\{n\}/g, String(rangGiven))));
     }
@@ -970,8 +960,8 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
     // (protects the learner), from the round's own counts. The checks pass no trims and keep the
     // pinned wording; a reopen with only a stored total keeps it too (the split must add up).
     const n0 = (v) => (Number.isInteger(v) && v >= 0 ? v : null);
-    const teamSplit = episodeTrims === true && n0(result?.reportCount) !== null
-        ? { reported: n0(result.reportCount), checked: n0(result?.phishVerified) ?? 0 } : null;
+    const teamSplit = (episodeTrims === true || rangGivenPhish > 0) && n0(result?.reportCount) !== null
+        ? { reported: n0(result.reportCount), checked: n0(result?.phishVerified) ?? 0, rungGiven: rangGivenPhish } : null;
     const teamText = teamLine(team, teamSize, isObj(strings) ? strings.teamLine : null, checkedFirstWordingNow(), teamSplit);
     if (teamText) root.appendChild(el('p', 'aw-team', teamText));
 
@@ -1030,7 +1020,7 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
                 ...(concernShown ? { concernRecap: concernShown.state } : {}),
                 ...(Array.isArray(conceptRaw) ? { conceptPanels: conceptList.length } : {}),
                 reportRoute: route ? (route.configured === true ? 'configured' : 'generic') : null,
-                ruleOfThumb: !!rule, ...(habit ? { habitLine: true } : {}), teamProtected: teamText ? team : null,
+                ruleOfThumb: !!rule, ...(habit ? { habitLine: true } : {}), teamProtected: teamText || rangGivenPhish > 0 ? team : null,
                 genuine: genuine ? { trusted: genuine.trusted, checked: genuine.checked, flagged: genuine.flagged } : null };
         }
     };

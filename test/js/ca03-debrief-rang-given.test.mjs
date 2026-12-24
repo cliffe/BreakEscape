@@ -11,11 +11,13 @@ const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true 
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 window.gameState = { globalVariables: {} };
+window.gameScenario = { social: { awareness: { checkedFirstWording: true } } };
 
 const root = new URL('../../', import.meta.url);
 const js = 'public/break_escape/js/minigames/';
-const { renderDebrief, rangGivenCount } = await import(new URL(`${js}episode-runner/debrief-view.js`, root));
-const { scoreTriage } = await import(new URL(`${js}inbox-triage/triage-scoring.js`, root));
+const { renderDebrief, teamLine } = await import(new URL(`${js}episode-runner/debrief-view.js`, root));
+const { scoreTriage, caughtHow, rangGivenCount, genuineFeedback, genuineFeedbackText } = await import(new URL(`${js}inbox-triage/triage-scoring.js`, root));
+const { kindVerdictLine } = await import(new URL(`${js}inbox-triage/triage-kinds.js`, root));
 
 const src = JSON.parse(readFileSync(new URL('planning_notes/phishing_and_social_engineering/awareness/e3/defend.json', root), 'utf8'));
 const blocks = {};
@@ -55,7 +57,7 @@ test('the number on file first: no line, and the clean-round line stays', () => 
 test("the caller's number first: says so, even when the number on file was rung next", () => {
     for (const rang of [['caller_number'], ['caller_number', 'directory']]) {
         const out = show(ans(rang, ['directory']));
-        assert.match(out.line, /^On one call, the first number you rang was the one the caller gave you\./);
+        assert.match(out.line, /^On one call, the first number you rang was the caller's own\./);
         assert.equal(out.allRight, false);
     }
 });
@@ -66,7 +68,7 @@ test('two calls are counted, and an episode can word the line itself', () => {
 });
 
 test('a refused call is not counted: there the ring only shows what a check would have found', () => {
-    assert.equal(rangGivenCount(ans(['caller_number'], ['directory'], 'delete'), set), 0);
+    assert.equal(rangGivenCount(ans(['caller_number'], ['directory'], 'delete'), set.messages), 0);
 });
 
 test('the marks do not depend on which number was dialled', () => {
@@ -74,4 +76,96 @@ test('the marks do not depend on which number was dialled', () => {
     const strip = (r) => JSON.parse(JSON.stringify(r, (k, v) => (k === 'rang' ? undefined : v)));
     assert.equal(marks(ans(['directory'], ['directory'])).perMessage.length, 2);
     assert.deepEqual(strip(marks(ans(['caller_number'], ['directory']))), strip(marks(ans(['directory'], ['directory']))));
+});
+
+// The summary and the team line, from a real score. `items` is [id, isPhish, verdict, rang].
+function panel(items, trims = true) {
+    const messages = items.map(([id, isPhish]) => ({ ...call('e3_call_gordon_impostor', isPhish), id }));
+    const answers = items.map(([id, , verdict, rang]) => ({ id, verdict, flags: [], ...(rang ? { rang } : {}) }));
+    const result = { ...scoreTriage({ messages, answers }), answers };
+    const box = document.createElement('div');
+    const view = renderDebrief(box, { result, set: { ...set, messages }, episodeTrims: trims, teamSize: 40 });
+    return { summary: box.querySelector('.aw-summary').textContent, team: box.querySelector('.aw-team')?.textContent ?? null, state: view.getState() };
+}
+const wrong = ['caller_number', 'directory'];
+
+test("only check was to the caller's own number: rung back, and no team line at all", () => {
+    for (const trims of [true, false]) {
+        const p = panel([['a', true, 'verify', wrong]], trims);
+        assert.match(p.summary, /1 of 1 \(1 rung back\)/);
+        assert.equal(p.team, null);
+        assert.equal(p.state.teamProtected, 1, 'the recorded total is the same');
+    }
+});
+
+test("one sound check and one to the caller's number: the sound one keeps its credit", () => {
+    const p = panel([['a', true, 'verify', wrong], ['b', true, 'verify', ['directory']]]);
+    assert.match(p.summary, /2 of 2 \(1 checked first, 1 rung back\)/);
+    assert.match(p.team, /^You checked one phish before acting on it this round, so it did not catch you out\./);
+});
+
+test('one reported and one rung on the caller\'s number: the report keeps its credit', () => {
+    const p = panel([['a', true, 'verify', wrong], ['b', true, 'report']]);
+    assert.match(p.summary, /2 of 2 \(1 reported, 1 rung back\)/);
+    assert.equal(p.team, 'You reported one phish this round, so it never reached the 40 people on your team.');
+});
+
+test('a ring on the number on file reads as it did before', () => {
+    const p = panel([['a', true, 'verify', ['directory']], ['b', true, 'report']]);
+    assert.match(p.summary, /\(1 reported, 1 checked first\)/);
+    assert.match(p.team, /and you checked one more before acting\.$/);
+});
+
+test("a genuine caller's own number does not touch the phish lines", () => {
+    const p = panel([['a', false, 'verify', wrong], ['b', true, 'verify', ['directory']]]);
+    assert.match(p.summary, /1 of 1 \(1 checked first\)/);
+    assert.match(p.team, /^You checked one phish/);
+});
+
+test('helpers without the new argument are unchanged', () => {
+    const r = { phishTotal: 1, phishCaught: 1, reportCount: 0, phishVerified: 1 };
+    assert.deepEqual(caughtHow(r, null, null, true), ['1 checked first']);
+    assert.match(teamLine(1, 40, null, true, { reported: 0, checked: 1 }), /did not catch you out/);
+});
+
+test('the genuine-caller line gives credit only for a ring on the number on file', () => {
+    const real = (...rangs) => {
+        const messages = rangs.map((_, i) => ({ ...call('e3_call_gordon_real', false), id: `r${i}`, from: { name: `Caller ${i}` } }));
+        const answers = rangs.map((rang, i) => ({ id: `r${i}`, verdict: 'verify', flags: [], rang }));
+        const fb = genuineFeedback({ messages, answers, titleOf: (m) => m.from.name });
+        return { fb, text: genuineFeedbackText(fb, { detail: true, checkedFirst: true }) };
+    };
+    const mixed = real(wrong, ['directory']);
+    assert.equal(mixed.fb.checked.length, 2, 'the count is the same');
+    assert.match(mixed.text.trusted, /^You checked this real one first, which is just as right: .Caller 1.\.$/);
+    assert.equal(real(wrong).text?.trusted || '', '');
+    assert.match(real(['directory'], ['directory']).text.trusted, /^You checked the real ones first/);
+});
+
+test('a debrief with only that ring on a genuine call has no empty line', () => {
+    const messages = [call('e3_call_gordon_real', false)];
+    const answers = [{ id: 'e3_call_gordon_real', verdict: 'verify', flags: [], rang: wrong }];
+    const box = document.createElement('div');
+    renderDebrief(box, { result: { ...scoreTriage({ messages, answers }), answers }, set: { ...set, messages } });
+    assert.doesNotMatch(box.textContent, /just as right/);
+    for (const p of box.querySelectorAll('.aw-genuine, .aw-genuine p')) assert.ok(p.textContent.trim());
+});
+
+test("the call card does not praise a ring to the caller's own number", () => {
+    for (const isPhish of [true, false]) {
+        const line = kindVerdictLine('call', isPhish, 'verify', true);
+        assert.match(line, /the first number you rang was the caller's own\. Start with the number you already hold\.$/);
+        assert.doesNotMatch(line, /Right call|confirmed it/);
+    }
+    assert.match(kindVerdictLine('call', true, 'verify'), /^Right call: ringing back/);
+    assert.match(kindVerdictLine('call', true, 'report', true), /^Right call: escalated/);
+    const messages = [{ ...call('e3_call_gordon_impostor', true), truth: { isPhish: true, flags: ['urgency'], whyFine: {} } }];
+    const card = (rang) => {
+        const answers = [{ id: messages[0].id, verdict: 'verify', flags: [], rang }];
+        const box = document.createElement('div');
+        renderDebrief(box, { result: { ...scoreTriage({ messages, answers }), answers }, set: { ...set, messages } });
+        return box.textContent;
+    };
+    assert.match(card(wrong), /Ringing back was the right idea, but/);
+    assert.match(card(['directory']), /Right call: ringing back/);
 });
