@@ -217,6 +217,7 @@ export function attachMoreBelowCue(scroller, opts = {}) {
         try { return view?.getComputedStyle?.(el) || null; } catch (e) { return null; }
     };
     const padOf = () => parseFloat(styleOf(scroller)?.paddingBottom) || 0;
+
     function update() {
         const phone = opts.anySize === true || !!(win.matchMedia && win.matchMedia(SCROLL_CUE_PHONE_QUERY).matches);
         // The cue's own line is not content to scroll to (on a footer it has no line)
@@ -228,7 +229,7 @@ export function attachMoreBelowCue(scroller, opts = {}) {
         const show = phone && hidden > END_SLACK_PX;
         cue.style.display = show ? 'block' : 'none';
         if (on !== show) scroller.classList?.toggle(MORE_BELOW_SHOWN_CLASS, show);
-        const left = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop;
+        const left = scroller.scrollHeight - padOf() - scroller.clientHeight - scroller.scrollTop;
         cue.style.visibility = left > END_SLACK_PX ? 'visible' : 'hidden';
     }
 
