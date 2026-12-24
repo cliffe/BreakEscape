@@ -241,7 +241,7 @@
         },
         {
           "heading": "The Leeds deposit",
-          "text": "You didn't release the deposit on the voicemail or the email, so no money moved.",
+          "text": "You didn't release the deposit on the voicemail or the email, so the Leeds deposit didn't go.",
           "condition": "globalVars.kit_ca07_vm_caught === true && globalVars.kit_key_caught === true"
         }
       ]

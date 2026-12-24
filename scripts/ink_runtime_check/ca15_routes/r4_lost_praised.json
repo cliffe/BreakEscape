@@ -4,6 +4,6 @@
   "steps": [
     { "note": "Lost property was the player's pick: corrected after the beat, never praised." },
     { "talk": "fatima", "knot": "start" },
-    { "said": ["Lost property isn't the place for that stick"], "notSaid": ["Good call on that stick", "Chidi ended up"] }
+    { "said": ["I put it in lost property, like you said, but that's where someone could plug it in"], "notSaid": ["Good call on that stick", "Chidi ended up"] }
   ]
 }

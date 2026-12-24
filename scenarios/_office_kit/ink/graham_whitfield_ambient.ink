@@ -29,8 +29,12 @@ Graham Whitfield: Morning. Help yourself to a brew.
 -> bye
 
 === ca07 ===
+{ kit_ca07_call_choice == "pay" || kit_ca07_call_choice == "silent":
+    Graham Whitfield: I paid that invoice on the strength of the call. It wasn't really Ravinder.
+    -> bye
+}
 { kit_key_caught:
-    Graham Whitfield: Good ear. A voice on the phone proves nothing by itself.
+    Graham Whitfield: A voice on the phone proves nothing by itself. Ring back on a number you already hold.
 - else:
     Graham Whitfield: Finance are re-checking every recent run by hand. Slow going.
 }
@@ -131,7 +135,7 @@ Graham Whitfield: Sounds just like him. Ashcarr Haulage have changed bank, and h
 
 === ca07_react ===
 { kit_key_caught:
-    Graham Whitfield: Good instinct. The number on the screen and the voice can both be faked, so ringing back is what settles it. #delivery: unhurried, warm
+    Graham Whitfield: The number on the screen and the voice can both be faked, so ringing back is what settles it. #delivery: unhurried, warm
 - else:
     Graham Whitfield: A voice that sounds just like the boss is easy to fake now. Ring back on his saved number and it falls apart. #delivery: kind, matter-of-fact
 }

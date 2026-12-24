@@ -1,0 +1,13 @@
+{
+  "key": "262b87b71119d1c04bc7d7485e4173a9",
+  "npc": "adaeze_okafor",
+  "text": "You spotted that look-alike bank-change email.",
+  "voice": "Gacrux",
+  "style": "Brightwell's finance manager, in her 40s, who came up through accounts payable, warm and direct. Speak with a consistent British accent with a light Nigerian inflection throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca01_invoice_fraud_defend",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T01:24:12Z"
+}

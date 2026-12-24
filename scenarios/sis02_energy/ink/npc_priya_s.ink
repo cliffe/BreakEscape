@@ -220,7 +220,7 @@ Priya S.: Albion's safety case claimed the safety system trips whatever happens 
 === isolation_review ===
 {
 - isolation_scope == "historian" and network_isolated:
-    Priya S.: On the network side, you cut the historian's enterprise leg as well. Ops lost the dispatch feed for a day. That was the price of closing the second way in.
+    Priya S.: On the network side, you cut the historian's enterprise leg as well. Ops lose the dispatch feed for a day. That's the price of closing the second way in.
 - isolation_scope == "watch" and network_isolated:
     Priya S.: On the network side, you left the historian connected and watched it. You kept the dispatch feed. If it was their second way in, you'd have seen it late.
 - isolation_scope == "scada" and network_isolated:
@@ -287,7 +287,7 @@ Priya S.: Say you're Albion's risk owner, today. Patch, or defer with controls t
 -
 // R4, the appetite beat: the old deferral only fitted the board's appetite on paper.
 Priya S.: On paper, Albion's deferral was within the board's risk appetite, the risk it had agreed to accept. It rested on monitoring that never covered the plant.
-Priya S.: The standard, IEC sixty-two four four three, asks for zones, with every link between them controlled. The safety controller should have a key switch someone must turn before anything changes.
+Priya S.: The standard, IEC sixty-two four four three, wants every link between zones controlled. The safety controller's key belongs in run, so nobody can change its trip settings remotely.
 { patch_decision == "deferral":
     Priya S.: In 2017, Triton attackers reprogrammed a Triconex safety controller because its key switch was left in program mode. A bug in their code then shut the plant down.
 }
