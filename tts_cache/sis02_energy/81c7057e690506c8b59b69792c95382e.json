@@ -1,0 +1,13 @@
+{
+  "key": "81c7057e690506c8b59b69792c95382e",
+  "npc": "priya_s",
+  "text": "Your notice named the jump server as the way in. Only say that once somebody's checked it. Ofgem plan their response around what you tell them.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis02_energy",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T21:57:31Z"
+}

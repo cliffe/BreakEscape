@@ -1,0 +1,33 @@
+{
+ "steps": [
+  {
+   "note": "Imran left at his bench, no Gary, Asante knocked out: Imran is not offered and not counted, so the second visit ends the walkabout."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "database_outcome": "secured",
+    "console_choice": "stopped",
+    "ending": "arrest",
+    "imran_outcome": "avoided",
+    "asante_ko": true
+   }
+  },
+  {
+   "talk": "six",
+   "picks": [
+    "Go to Quintero",
+    "Go to Wendell"
+   ]
+  },
+  {
+   "said": [
+    "Agent. With me."
+   ],
+   "notSaid": [
+    "Left me to it",
+    "came to my bench"
+   ]
+  }
+ ]
+}

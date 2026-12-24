@@ -1,0 +1,6 @@
+{"steps":[
+{"note": "MS2 routes 6: the missing-paper lines say the item was left there, which holds whether or not the player opened the cabinet or safe (no global tracks either)."},
+{"set": {"briefing_played": true, "victoria_fate": "arrested", "danny_fate": "exposed", "exec_office_entered": true, "usb_seen": true, "lore_history_found": false, "catalogue_seen": false, "lore_catalogue_found": false}},
+{"talk": "debrief", "picks": [0, 0, 0, 0, 0, 0, 0, 0]},
+{"said": ["Their night-team induction sheet never left Sterling's filing cabinet.", "The exploit catalogue stayed in the wall safe."], "notSaid": ["and you didn't open it"]}
+]}

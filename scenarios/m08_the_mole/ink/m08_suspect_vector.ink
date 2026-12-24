@@ -178,8 +178,9 @@ Agent 0x23 'Vector': Go and check. Please. Then come back and say sorry, or come
 // Phase 4 dialogue C1 (D8-15): never accused, and the naming is done.
 - mole_identified:
     Agent 0x23 'Vector': Go on. I've a key schedule that won't finish itself.
+// Route guard (23 Dec): the library line only once he has given the library alibi.
 - else:
-    Agent 0x23 'Vector': {&You'll clear me on the evidence. Good. My face has never once done me a favour.|Back to the maths, then.|The library door log. It's all in there.}
+    Agent 0x23 'Vector': {&You'll clear me on the evidence. Good. My face has never once done me a favour.|Back to the maths, then.|{asked_alibi:The library door log. It's all in there.|Back to the maths, then.}}
 }
 #exit_conversation
 -> back

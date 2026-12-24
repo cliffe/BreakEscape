@@ -1,0 +1,13 @@
+{
+  "key": "30c50bc0fa678ae4a838c4f39a871960",
+  "npc": "ravi_anand",
+  "text": "David Osei has to sign for his side as well. He's in the incident room, through that door.",
+  "voice": "Puck",
+  "style": "British Indian IT security manager in his mid-thirties, exhausted after a night shift, matter-of-fact. Speak with a consistent Leeds, with a light British Indian lilt, accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T21:57:25Z"
+}

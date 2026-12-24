@@ -38,6 +38,7 @@ writeFileSync(join(sysBridge, 'state.js'),
 writeFileSync(join(sysBridge, 'input.js'),
     'export const setHeld = () => {};\nexport const isHeld = () => false;\nexport const releaseAll = () => {};\n' +
     'export const assertLive = () => {};\nexport const syntheticCount = () => 0;\n' +
+    'export const disabledState = (el) => el?.greyed || null;\n' +
     'export const sleepFrames = async () => {};\n' +
     'export const sleep = async () => {};\n' +
     'export const clickElement = (el) => { globalThis.__clicked = true; (globalThis.__clickLog ||= []).push(el && el.innerText); if (el && el.innerText === "Resume") globalThis.__menuOpen = false; };\n' +

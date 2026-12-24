@@ -1,0 +1,44 @@
+{
+ "steps": [
+  {
+   "note": "CastleTech's side shut, cable still in, notification not sent"
+  },
+  {
+   "set": {
+    "marcus_webb_contacted": true,
+    "anomaly_detected": true,
+    "historian_flatline_found": true,
+    "jump_server_confirmed": true,
+    "sis_tamper_confirmed": true,
+    "esd_activated": true,
+    "network_isolated": true,
+    "isolation_scope": "watch"
+   }
+  },
+  {
+   "talk": "marcus",
+   "knot": "current_status",
+   "picks": []
+  },
+  {
+   "said": [
+    "the jump server cable's still in",
+    "the notification's still to go"
+   ]
+  },
+  {
+   "notSaid": [
+    "Contained",
+    "calling it contained"
+   ]
+  },
+  {
+   "expect": {
+    "cable_pull_agreed": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

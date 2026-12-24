@@ -1,0 +1,13 @@
+{
+  "key": "103d245373cc5d0cda3603fb07ce8180",
+  "npc": "victoria_sterling",
+  "text": "After tonight, when a buyer asks me for a hospital, you get its name.",
+  "voice": "Despina",
+  "style": "CEO and former conference speaker, late forties. Speak with a consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Smooth, low-to-mid pitch; unhurried, polished pace. Cool, precise and amused; never raises her voice, because she has never needed to.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T01:31:17Z"
+}

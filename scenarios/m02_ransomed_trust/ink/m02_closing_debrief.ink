@@ -591,7 +591,7 @@ Agent HaX: He's not wrong. He usually isn't. #delivery: quietly
     Agent HaX: After that, the place runs on social trust.
     -> debrief_hub
 
-* {bernie_vouched} [It didn't work. A night receptionist put her own staff number against my name.]
+* {bernie_vouched} [It didn't work. Bernie wouldn't let it.]
     Agent HaX: Bernadette Nwosu. #delivery: with something almost like a laugh in it
     Agent HaX: Eleven years on a reception desk, no clearance, no training, no idea who you were.
     Agent HaX: And she's the single reason ENTROPY's inside asset didn't run this to a conclusion.
@@ -911,10 +911,11 @@ Agent HaX: Dr. Kim kept her position. Private reprimand, no public consequences.
 }
 
 {ward_nurse_ko:
-    Agent HaX: Sister Doyle, ward sister. You dropped her mid-shift. Patients on backup power, and the one qualified pair of hands down.
-    // Only when her bay came through: not after Bed 2 arrested, nor when Mr Pryce died on the offline route.
+    Agent HaX: Sister Doyle, ward sister. You dropped her mid-shift. Patients on backup power, and the nurse in charge on the floor.
+    // Only when her bay came through. The game does not record whether she was hit before or after
+    // a Bed 2 arrest or Mr Pryce's death, so on those routes nothing here blames the harm on it.
     {not bed2_arrested and (ward_recovering or bed4_manually_stabilised):
-        Agent HaX: It held. You were not owed that.
+        Agent HaX: Her bay pulled through. You were not owed that.
     }
 }
 
@@ -952,7 +953,8 @@ Agent HaX: Dr. Kim kept her position. Private reprimand, no public consequences.
     Agent HaX: Dr Kim spent trust she couldn't spare, and the board knows it.
 }
 {advised_board_pay and not paid_ransom:
-    Agent HaX: You told Kim to pay, then found a way that didn't need paying. She went into that boardroom arguing for a cheque nobody had to write.
+    Agent HaX: You told Kim to pay, then found a way that didn't need paying.
+    Agent HaX: She was ready to go into that boardroom and argue for a cheque. She never had to sign that cheque.
 }
 {advised_board_refuse and not paid_ransom:
     {bed2_fate_settled():

@@ -5,6 +5,9 @@
 // Triggered: Present throughout scenario; player interacts via dialogue tree
 // ===========================================
 
+// The room behind her in every chat, whichever knot it opens at
+# chat_background: assets/backgrounds/rooms/sis03_claims_office_blended.png
+
 // Global variables managed by scenario - declared locally here and updated by game engine
 VAR policy_reviewed = false
 VAR claim_file_reviewed = false
@@ -351,7 +354,7 @@ Eleanor Vance: It's the 03:22 change to the SIS thresholds, over the engineering
 + {w09_final == ""} [W-09: access control]
     -> w09_scene
 
-+ {w12_final == ""} [W-12: third-party risk]
++ {w12_final == ""} [W-12: MSP Security]
     -> w12_scene
 
 + [Return to main conversation]
@@ -581,7 +584,7 @@ Eleanor Vance: c.ellison was a contractor, so the seven-day clock runs as well a
 
 
 // ===========================================
-// SCENE 4: W-12, THIRD-PARTY RISK
+// SCENE 4: W-12, MSP SECURITY
 // ===========================================
 
 === w12_scene ===
@@ -797,6 +800,8 @@ Eleanor Vance: Now the final decision. Here's the Coverage Decision Form. It has
 Eleanor Vance: Section one is your coverage position: pay in full, settle, or decline. Base it on your warranty marks, Hartley's loss view and the underwriting file.
 
 Eleanor Vance: Section two is what Albion should share. Section three is whether Trent Water comes into scope or is referred out.
+
+Eleanor Vance: Refer it out and their £400K comes out of this determination, to be claimed separately.
 
 Eleanor Vance: Submit it and it goes on the claims system. Then we'll go through it together.
 // Ends here, not at the hub: the next chat restarts at start, which picks the debrief once the

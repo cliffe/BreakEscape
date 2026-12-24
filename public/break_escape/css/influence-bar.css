@@ -97,6 +97,11 @@
     }
 }
 
+/* Sideways the number comes before the track: the call-waiting banner lies over the right-hand end */
+@media (min-width: 600.02px) and (max-height: 520px) {
+    .person-chat-header .influence-bar .ib-infl-number { order: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .ib-infl-fill { transition: none; }
 }

@@ -1,0 +1,10 @@
+{ "steps": [
+{ "note": "R91 (route guard, 23 Dec). Vector is punched and left standing before anyone has owned a door-audit row. The Director sends the player to Nightshade only." },
+{ "talk": "briefing" }, { "set": { "briefing_played": true, "found_badge_audit": true } },
+{ "talk": "netherton", "picks": ["Say it", "I'm ready"] },
+{ "read": "timeline_reconstruction" },
+{ "event": "npc_hostile_state_changed", "data": { "npcId": "agent_vector", "isHostile": true } },
+{ "expect": { "vector_hostile": true } },
+{ "talk": "netherton", "picks": ["About the door audit", "I'm ready"] },
+{ "said": ["Vector will not talk to you tonight. Take the printout to Nightshade in the Crypto Lab"], "notSaid": ["Vector and Nightshade", "Vector or Nightshade"] }
+] }

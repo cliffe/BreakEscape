@@ -147,3 +147,12 @@ test('the influence bar is one line on a phone upright as well as on its side', 
     assert.ok(parts.includes('(max-width: 600px)'), 'upright phone');
     assert.match(bar.slice(at), /\.ib-infl-legend-item:not\(\.is-reached\)\s*\{[^}]*clip-path: inset\(50%\)/, 'unreached thresholds stay for a screen reader');
 });
+
+test('sideways the influence number comes before the track, clear of the call-waiting banner', () => {
+    const bar = readFileSync(join(root, 'public/break_escape/css/influence-bar.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const at = bar.lastIndexOf(QUERY + ' {');
+    assert.ok(at > bar.indexOf('.ib-infl-number { order: 2; }'), 'after the shared phone rule');
+    assert.match(bar.slice(at), /\.ib-infl-number \{ order: 0; \}/);
+    const upright = css.match(/\.person-chat-portrait-section > \.person-chat-header\.se-chat-header\s*\{([^}]*)\}/);
+    assert.match(upright[1], /position:\s*absolute/);
+});

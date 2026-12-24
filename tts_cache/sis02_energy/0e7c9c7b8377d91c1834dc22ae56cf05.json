@@ -1,0 +1,13 @@
+{
+  "key": "0e7c9c7b8377d91c1834dc22ae56cf05",
+  "npc": "priya_s",
+  "text": "And you argued to shut down on the hazard. That was right. The cause could wait.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis02_energy",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T21:57:15Z"
+}
