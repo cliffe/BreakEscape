@@ -1,0 +1,13 @@
+{
+  "key": "919e5682fc66ff080423a08c9b84a2bd",
+  "npc": "kevin_park",
+  "text": "I heard about Derek. So I wasn't going crazy.",
+  "voice": "Charon",
+  "style": "Enthusiastic, nerdy tech professional. Speak with a consistent Australian accent throughout — do not shift to any other accent. Use a slightly higher-pitched, energetic voice. Slightly anxious and overworked.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T06:23:31Z"
+}

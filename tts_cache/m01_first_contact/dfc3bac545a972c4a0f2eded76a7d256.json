@@ -1,0 +1,13 @@
+{
+  "key": "dfc3bac545a972c4a0f2eded76a7d256",
+  "npc": "kevin_park",
+  "text": "Please, go ahead. I need to know what else I've missed.",
+  "voice": "Charon",
+  "style": "Enthusiastic, nerdy tech professional. Speak with a consistent Australian accent throughout — do not shift to any other accent. Use a slightly higher-pitched, energetic voice. Slightly anxious and overworked.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T07:04:29Z"
+}
