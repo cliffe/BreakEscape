@@ -687,15 +687,32 @@ Agent HaX: I noticed you gave Kevin a security assessment during your cover oper
     - else:
         Agent HaX: Your security analysis was strong. Four of the five, and the one you missed didn't cost you Kevin.
     }
-    Agent HaX: That's good security consulting. Your cover held up.
+    Agent HaX: That's good security consulting.
 }
 {audit_correct_answers == 5:
     Agent HaX: Your security analysis was excellent. You identified every major vulnerability correctly.
-    Agent HaX: That's professional-grade security consulting. Your cover was completely convincing.
+    Agent HaX: That's professional-grade security consulting.
 }
 {audit_correct_answers >= 4:
+    // Derek always learns who the player is at the confrontation, so the cover line speaks only for Kevin.
+    // warn/evidence: the player told Kevin about Derek's files and he guessed. Sarah KO already said the cover is gone;
+    // wrongly accused gets nothing here.
+    {not sarah_ko and kevin_choice != "wrongly_accused":
+        {kevin_choice == "warn" or kevin_choice == "evidence":
+            Agent HaX: Kevin guessed you weren't just an auditor once you told him about Derek's files. That was worth it.
+        - else:
+            Agent HaX: Kevin took you for exactly what you said you were.
+        }
+    }
     + [I wanted to maintain my cover properly]
-        Agent HaX: And you did. Kevin trusted you completely because you demonstrated real expertise.
+        {
+        - sarah_ko:
+            Agent HaX: With Kevin, you did. He trusted you because you showed real expertise.
+        - kevin_choice == "warn" or kevin_choice == "evidence":
+            Agent HaX: You did, until warning Kevin mattered more. He trusted you because you showed real expertise.
+        - else:
+            Agent HaX: And you did. Kevin trusted you completely because you demonstrated real expertise.
+        }
         -> derek_discussion
     + [The vulnerabilities were pretty obvious once I looked]
         Agent HaX: Maybe to you. But you spotted them under pressure, while holding your cover.
