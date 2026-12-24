@@ -591,6 +591,37 @@ test('a timed video call from a phone contact is titled with the shown name',
         } finally { w.restore(); }
     });
 
+// ---- influence tags ---------------------------------------------------------------------------------------------
+
+const { processGameActionTags } = await imp('minigames/helpers/chat-helpers.js');
+const { getInfluenceMessage } = await imp('minigames/helpers/influence-message.js');
+
+test('influence popups and toasts name the hidden contact by the shown name, then the real one', async () => {
+    const raf = globalThis.requestAnimationFrame;
+    globalThis.requestAnimationFrame = (cb) => cb();
+    // showInfluencePopup keeps its container between calls, so record the popups as they are added
+    const popups = [];
+    const prepend = window.Element.prototype.prepend;
+    window.Element.prototype.prepend = function (n) { popups.push(n.textContent); return prepend.call(this, n); };
+    for (const named of [false, true]) {
+        const w = world({ named });
+        try {
+            w.win.currentConversationNPCId = 'victor';
+            w.win.NPCGameBridge = {};
+            const want = named ? REAL : SHOWN;
+            for (const [tag, sign] of [['influence_increased', '+'], ['influence_decreased', '-']]) {
+                popups.length = 0;
+                const results = await processGameActionTags([tag], null, { npcId: 'victor' });
+                assert.ok(JSON.stringify(results).includes(`${sign} Influence: ${want}`), JSON.stringify(results));
+                assert.deepEqual(popups, [`${sign} Influence: ${want}`], `the ${tag} popup`);
+            }
+            assert.equal(getInfluenceMessage('influence_gained', 1, 'gained', w.nm.getNPC('victor')), `${want} appreciates that`);
+        } finally { delete w.win.currentConversationNPCId; w.restore(); }
+    }
+    globalThis.requestAnimationFrame = raf;
+    window.Element.prototype.prepend = prepend;
+});
+
 // ---- the pinned reads --------------------------------------------------------------------------------------------
 
 /** Every code line that reads or writes displayName, without comments and console logs. */
@@ -601,6 +632,17 @@ const displayNameLines = (rel) => readFileSync(join(jsRoot, rel), 'utf8').split(
 // A new line here is a new way for a real name to reach the player: draw it through the contact's
 // shown name (or be sure it only matches), then add it to the list.
 const PINNED = {
+    'minigames/helpers/chat-helpers.js': [
+        'const displayName = (npc?.shownName && window.npcManager.contactShownName?.(npc)) || npc?.displayName || npc?.name || npcId;',
+        'result.message = `+ Influence: ${displayName}`;',
+        'showInfluencePopup(displayName, \'increased\');',
+        'const displayName = (npc?.shownName && window.npcManager.contactShownName?.(npc)) || npc?.displayName || npc?.name || npcId;',
+        'result.message = `- Influence: ${displayName}`;',
+        'showInfluencePopup(displayName, \'decreased\');',
+    ],
+    'minigames/helpers/influence-message.js': [
+        'const name = (npc?.shownName && globalThis.window?.npcManager?.contactShownName?.(npc)) || npc?.displayName;',
+    ],
     'minigames/phone-chat/phone-chat-history.js': [
         'const npcName = shown ? this.npcManager.contactShownName(npc) : (npc?.displayName || this.npcId);',
     ],
@@ -669,5 +711,5 @@ const PINNED = {
 
 test('the displayName reads in the files that draw a contact are the ones reviewed', () => {
     for (const [rel, lines] of Object.entries(PINNED)) assert.deepEqual(displayNameLines(rel), lines, rel);
-    assert.equal(Object.keys(PINNED).length, 10);
+    assert.equal(Object.keys(PINNED).length, 12);
 });
