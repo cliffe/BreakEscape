@@ -48,7 +48,7 @@ test('footer option: the cue sits on the sticky row\'s top edge, not as a line o
     assert.equal(h.cue.style.position, 'absolute');
     assert.equal(h.cue.style.bottom, '100%');
     assert.equal(h.cue.style.right, 'var(--br-pad, 12px)');
-    assert.equal(h.cue.style.pointerEvents, 'none', 'taps go through to the content under it');
+    assert.equal(h.cue.style.pointerEvents, 'auto', 'a tap on it scrolls the box, never picks what lies under it');
     assert.equal(h.cue.style.border, '2px solid #ffffff', 'pixel-art 2px border');
 });
 
