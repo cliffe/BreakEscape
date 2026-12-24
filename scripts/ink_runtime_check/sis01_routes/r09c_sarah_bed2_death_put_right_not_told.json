@@ -1,0 +1,36 @@
+{
+ "steps": [
+  {
+   "note": "Rate put right, nobody told, she dies: Sarah says so, and the option is gone"
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "pump_dose_error": true,
+    "pump_dose_correct": true,
+    "bed4_escalated": true,
+    "patient_bed2_deceased": true
+   }
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "come back"
+   ]
+  },
+  {
+   "said": [
+    "Ms Okafor's gone",
+    "Somebody put it right and didn't tell any of us"
+   ],
+   "notSaid": [
+    "running badly wrong",
+    "I put the wrong rate in Bed 2's pump, then",
+    "The rate I put in Bed 2's pump is wrong"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

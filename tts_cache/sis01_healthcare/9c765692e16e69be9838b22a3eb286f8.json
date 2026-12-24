@@ -1,0 +1,13 @@
+{
+  "key": "9c765692e16e69be9838b22a3eb286f8",
+  "npc": "sarah_mitchell",
+  "text": "We'll stop the pump. Too much morphine can stop her breathing, and I can't treat what I don't know about.",
+  "voice": "Kore",
+  "style": "Black British charge nurse in her mid-40s, calm, tired but professional. Speak with a consistent Leeds, West Yorkshire accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T02:55:14Z"
+}

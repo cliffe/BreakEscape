@@ -1,0 +1,13 @@
+{
+  "key": "8e2d994ae33cce05fcacf62d84a97cc9",
+  "npc": "sarah_mitchell",
+  "text": "Her pump had the wrong rate in it before it was set to two. Somebody put it right and didn't tell any of us.",
+  "voice": "Kore",
+  "style": "Black British charge nurse in her mid-40s, calm, tired but professional. Speak with a consistent Leeds, West Yorkshire accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T02:55:26Z"
+}

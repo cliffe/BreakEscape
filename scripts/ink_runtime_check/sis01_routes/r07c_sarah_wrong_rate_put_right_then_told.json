@@ -1,0 +1,56 @@
+{
+ "steps": [
+  {
+   "note": "Wrong rate, put right, Sarah told at once: help goes, and the option is spent"
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "pump_dose_error": true,
+    "pump_dose_correct": true,
+    "bed4_escalated": true
+   }
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "I put the wrong rate in Bed 2's pump, then",
+    "It asked me to check it",
+    "come back"
+   ]
+  },
+  {
+   "said": [
+    "I'm going to her",
+    "What went in before is still in her",
+    "the pump did its job and we didn"
+   ],
+   "notSaid": [
+    "The rate I put in Bed 2's pump is wrong",
+    "read her chart badly wrong"
+   ]
+  },
+  {
+   "expect": {
+    "bed2_alarm_raised": true
+   }
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "come back"
+   ]
+  },
+  {
+   "notSaid": [
+    "I put the wrong rate in Bed 2's pump, then",
+    "The rate I put in Bed 2's pump is wrong",
+    "read her chart badly wrong",
+    "barely breathing"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

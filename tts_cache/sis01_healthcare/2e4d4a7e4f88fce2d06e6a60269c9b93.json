@@ -1,0 +1,13 @@
+{
+  "key": "2e4d4a7e4f88fce2d06e6a60269c9b93",
+  "npc": "sarah_mitchell",
+  "text": "What went in before is still in her. With two on the screen, none of us would have thought to check.",
+  "voice": "Kore",
+  "style": "Black British charge nurse in her mid-40s, calm, tired but professional. Speak with a consistent Leeds, West Yorkshire accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T02:55:10Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "2a1a654c8b5c9cadb4b8e13b87c1663c",
+  "npc": "sarah_mitchell",
+  "text": "You told me you'd kept two. You never said the wrong rate had gone in first.",
+  "voice": "Kore",
+  "style": "Black British charge nurse in her mid-40s, calm, tired but professional. Speak with a consistent Leeds, West Yorkshire accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T02:55:22Z"
+}

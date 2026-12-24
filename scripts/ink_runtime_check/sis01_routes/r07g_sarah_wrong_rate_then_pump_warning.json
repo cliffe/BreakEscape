@@ -1,0 +1,42 @@
+{
+ "steps": [
+  {
+   "note": "Wrong rate reported first, pump warning second: no 'right to stop'"
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "pump_dose_error": true,
+    "pump_dose_correct": true,
+    "drug_library_override": true
+   }
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "I put the wrong rate in Bed 2's pump, then",
+    "It asked me to check it",
+    "kept two against its warning",
+    "come back"
+   ]
+  },
+  {
+   "said": [
+    "argued with the right one",
+    "David Osei needs to hear that"
+   ],
+   "notSaid": [
+    "You did right to stop"
+   ]
+  },
+  {
+   "expect": {
+    "sarah_pump_warned": true,
+    "bed2_alarm_raised": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

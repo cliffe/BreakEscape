@@ -1,0 +1,13 @@
+{
+  "key": "b6e4f8ad348bd76e69623548811273eb",
+  "npc": "sarah_mitchell",
+  "text": "So it took the wrong rate and argued with the right one. You did right to keep two.",
+  "voice": "Kore",
+  "style": "Black British charge nurse in her mid-40s, calm, tired but professional. Speak with a consistent Leeds, West Yorkshire accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T02:55:01Z"
+}
