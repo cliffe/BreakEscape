@@ -619,6 +619,20 @@ test('named mid-call while a third party is speaking: they keep the header', asy
     } finally { w.restore(); }
 });
 
+test('third party gone with the thread reopened: the reveal does not put them back over the header', async () => {
+    const w = phoneWorld();
+    try {
+        const ui = makeUI(w, { voiced: true, npcId: 'victor' });
+        ui.showConversation('victor');
+        openChat(w, ui);
+        ui.addMessage('npc', 'Omar Said: Hang up.');
+        await w.advance(100);
+        ui.showConversation('victor');
+        reveal(w);
+        assert.equal(threadName(ui), REAL);
+    } finally { w.restore(); }
+});
+
 test('named during a video call: the status bar peer redraws', () => {
     const w = world();
     try {

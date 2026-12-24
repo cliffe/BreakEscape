@@ -1270,7 +1270,6 @@ export default class PhoneChatUI {
         if (this.currentNPCId === npcId) {
             this.elements.conversationView.setAttribute('aria-label', `Conversation with ${name}`);
             this.updateHeader(name, npcId);
-            if (info) delete info.dataset.onTheLine;   // the redraw put the caller back
         }
         if (onTheLine) this._applyCallHeaderState(onTheLine);
     }
@@ -1302,6 +1301,7 @@ export default class PhoneChatUI {
         const conversationInfo = this.elements.conversationHeader.querySelector('.conversation-info');
         if (conversationInfo) {
             conversationInfo.innerHTML = '';
+            delete conversationInfo.dataset.onTheLine;
             
             // Add avatar if available
             if (npc?.avatar) {
