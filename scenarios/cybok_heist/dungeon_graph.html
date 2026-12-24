@@ -69,7 +69,7 @@
 </head>
 <body>
   <h1>cybok_heist — dependency graph</h1>
-  <p class="sub">You are a cyber security student tasked with recovering the Professor's backup of the CyBOK LaTeX source files for the CyBOK 1.1 release. According to legend,…</p>
+  <p class="sub">It's 7pm, the night before the next CyBOK edition goes to the printers. Ransomware wiped the department file server this afternoon. The only clean copy of the…</p>
   <div class="tab-bar">
     <button class="tab-btn active" data-tab="puzzle"     onclick="showTab('puzzle',this)">Puzzle Graph</button>
     <button class="tab-btn"        data-tab="story"      onclick="showTab('story',this)">Story Aims</button>
@@ -171,8 +171,8 @@
   node_start(("▶"))
   node_start --> reception
 
-  door_admin_office["Admin Office - Authorized Personnel Only<br/>Key lock"]
-  admin_office("Admin Office - Authorized Personnel Only")
+  door_admin_office["Admin Office: staff only<br/>Key lock"]
+  admin_office("Admin Office: staff only")
   door_professors_office["Professor's Office - Do Not Disturb!<br/>Key lock"]
   professors_office("Professor's Office - Do Not Disturb!")
   lock_professor_s_briefcase["Professor's briefcase<br/>Lock"]
@@ -234,8 +234,8 @@
   node_start(("▶"))
   node_start --> reception
 
-  door_admin_office["Admin Office - Authorized Personnel Only<br/>Key lock"]
-  admin_office("Admin Office - Authorized Personnel Only")
+  door_admin_office["Admin Office: staff only<br/>Key lock"]
+  admin_office("Admin Office: staff only")
   door_professors_office["Professor's Office - Do Not Disturb!<br/>Key lock"]
   professors_office("Professor's Office - Do Not Disturb!")
   lock_professor_s_briefcase["Professor's briefcase<br/>Lock"]
@@ -281,7 +281,7 @@
   node_start --> reception
 
   reception("Reception")
-  admin_office["Admin Office - Authorized Personnel Only<br/>(locked)"]
+  admin_office["Admin Office: staff only<br/>(locked)"]
   professors_office["Professor's Office - Do Not Disturb!<br/>(locked)"]
 
   reception --> admin_office
@@ -311,13 +311,13 @@
   node_start --> reception
 
   reception("Reception")
-  admin_office["Admin Office - Authorized Personnel Only<br/>(locked)"]
+  admin_office["Admin Office: staff only<br/>(locked)"]
   professors_office["Professor's Office - Do Not Disturb!<br/>(locked)"]
   rc_reception_phone_1{"Reception Phone"}
-  rc_obj2_2{"Lockpicking Hint Notice"}
-  rc_obj3_3[["Heist Gear Backpack"]]
-  rc_obj4_4{"Lock Pick Kit"}
-  rc_obj5_5{"Crypto Analysis Station"}
+  rc_obj2_2{"Porter's Notice"}
+  rc_obj3_3[["Gear Bag"]]
+  rc_obj4_4{"Lock Pick Set"}
+  rc_obj5_5{"CyberChef Laptop"}
   rc_npc__6("")
   rc_npc_rosa_fenwick_7("Rosa Fenwick")
   rc_obj8_8[["Professor's briefcase"]]
@@ -325,7 +325,7 @@
   rc_obj10_10{"Professor's Office Key"}
   rc_obj11_11[["Professor's PC"]]
   rc_obj12_12{"Safe Code Hint - DECODED"}
-  rc_obj13_13{"Using Cyber Chef to Decode Base64"}
+  rc_obj13_13{"Decoding with CyberChef"}
   rc_obj14_14[["Wall Safe"]]
   rc_cybok_source_hdd_15{"CyBOK LaTeX Source HDD"}
   rc_obj16_16{"CyBOK LaTeX Source Notes"}

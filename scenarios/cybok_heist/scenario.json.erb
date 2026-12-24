@@ -1,6 +1,6 @@
 {
-    "scenario_brief": "You are a cyber security student tasked with recovering the Professor's backup of the CyBOK LaTeX source files for the CyBOK 1.1 release. According to legend, the HDD is stored in a safe in the Professor's office. Follow the clues scattered around the department office to find the safe code. Time to put your physical security skills to the test! Good luck, and try not to get caught... or expelled.",
-    "endGoal": "Recover the CyBOK LaTeX source HDD",
+    "scenario_brief": "It's 7pm, the night before the next CyBOK edition goes to the printers. Ransomware wiped the department file server this afternoon. The only clean copy of the LaTeX source is the Professor's backup drive, locked in the safe in the Professor's office, and the Professor is on a flight. The Head of School has signed off a physical security test for tonight: you, a student from the security society, get the drive out the way an intruder would. Rosa, the release editor, gets her source and a report on how you did it.",
+    "endGoal": "Get the CyBOK source drive to Rosa in reception",
     "startRoom": "reception",
     "show_scenario_brief": "once",
     "startItemsInInventory": [
@@ -244,39 +244,40 @@
                     "name": "Reception Phone",
                     "takeable": false,
                     "readable": true,
-                    "voice": "Welcome to the Computer Science Department! The CyBOK backup is in the Professor's safe. The door through to the offices is also locked, so I guess it's safe for now.",
+                    "voice": "Rosa, it's me, I'm boarding. I'll be out of signal till Thursday. And please, don't let anyone touch my office.",
                     "ttsVoice": {
-                        "name": "Leda",
-                        "style": "Friendly receptionist leaving a voicemail. Speak with a consistent British Received Pronunciation accent throughout — do not shift to any other accent. Use a warm, mid-range pitch.",
+                        "name": "Iapetus",
+                        "style": "An older academic leaving a hurried voicemail at an airport gate. Speak with a consistent Scottish accent throughout — do not shift to any other accent. Use a low, slightly gravelly pitch.",
                         "language": "en-GB"
                     },
-                    "sender": "Receptionist",
-                    "timestamp": "Now",
-                    "observations": "The reception phone plays back a voicemail message"
+                    "sender": "The Professor",
+                    "timestamp": "4:52pm",
+                    "observations": "The reception phone has a voicemail for Rosa"
                 },
                 {
                     "type": "notes",
-                    "name": "Lockpicking Hint Notice",
+                    "name": "Porter's Notice",
                     "takeable": true,
                     "readable": true,
-                    "text": "DEPARTMENT NOTICE:\n\nMany doors use pin tumbler locks.\n\nTip: Using a lockpick set, apply tension to the lock while manipulating the pins with a pick.\n\nDo NOT attempt this in front of colleagues.",
-                    "observations": "A cautionary notice about lockpicking techniques"
+                    "text": "PORTER'S NOTICE\n\nThe office doors past reception still have their old pin tumbler locks. New locks are on order.\n\nLost or forgotten your key? Ask the night porter at reception, who signs keys out in the key log.",
+                    "observations": "A notice from the porter about the office doors"
                 },
                 {
                     "type": "bag",
-                    "name": "Heist Gear Backpack",
+                    "name": "Gear Bag",
                     "locked": false,
+                    "observations": "Your bag for tonight's test",
                     "contents": [
                         {
                             "type": "lockpick",
-                            "name": "Lock Pick Kit",
+                            "name": "Lock Pick Set",
                             "takeable": true
                         },
                         {
                             "type": "workstation",
-                            "name": "Crypto Analysis Station",
+                            "name": "CyberChef Laptop",
                             "takeable": true,
-                            "observations": "A powerful workstation for cryptographic analysis"
+                            "observations": "A laptop with CyberChef open, for encoding and decoding text"
                         }
                     ]
                 }
@@ -289,7 +290,7 @@
             "requires": "admin_office_key",
             "keyPins": [60,50,40,30],
             "difficulty": "medium",
-            "door_sign": "Admin Office - Authorized Personnel Only",
+            "door_sign": "Admin Office: staff only",
             "connections": {
                 "north": "professors_office",
                 "south": "reception"
@@ -345,7 +346,7 @@
                     "locked": true,
                     "postitNote": "Y3lib2syMDI1Cg==",
                     "showPostit": true,
-                    "observations": "The Professor's PC with a Base64-encoded password on a sticky note. This is an encoding challenge!",
+                    "observations": "A sticky note on the screen with a string of letters ending in = signs.",
                     "contents": [
                         {
                             "type": "text_file",
@@ -358,11 +359,11 @@
                 },
                 {
                     "type": "notes",
-                    "name": "Using Cyber Chef to Decode Base64",
+                    "name": "Decoding with CyberChef",
                     "takeable": true,
                     "readable": true,
-                    "text": "CYBER CHEF TIPS:\n\nTo decode Base64 strings, use Cyber Chef's 'From Base64' operation.\n\nExample:\nInput: Y3lib2syMDI0\nOperation: From Base64\nOutput: cybok2024\n\nCyber Chef is a powerful tool for all your encoding and decoding needs!\n\nA good clue that a string is Base64 is if it ends with '=' or '==', though only some lengths need this padding.\n\nBase64 only changes how text looks: it keeps nothing secret, and anyone can turn it back.\n\nHappy decoding!",
-                    "observations": "A quick reference guide for using Cyber Chef to decode Base64"
+                    "text": "DECODING WITH CYBERCHEF\n\nTo turn Base64 back into text, use CyberChef's 'From Base64' operation.\n\nExample:\nInput: aGVsbG8gd29ybGQ=\nOperation: From Base64\nOutput: hello world\n\nA string that ends in '=' or '==' is often Base64, though only some lengths need this padding.\n\nBase64 only changes how text looks: it keeps nothing secret, and anyone can turn it back.",
+                    "observations": "A how-to sheet on decoding Base64 with CyberChef"
                 },
                 {
                     "type": "safe",
@@ -380,6 +381,7 @@
                             "name": "CyBOK LaTeX Source HDD",
                             "takeable": true,
                             "readable": true,
+                            "text": "A backup drive labelled 'CyBOK source'. It holds the LaTeX source of every knowledge area chapter: the only clean copy since the file server was wiped. Rosa needs it in reception tonight to send the edition to the printers.",
                             "observations": "The Professor's backup drive of the CyBOK LaTeX source. It is the only offline copy, and the next release depends on it."
                         },
                         {

@@ -4,13 +4,13 @@
   "nodes": [
     {
       "id": "door_admin_office",
-      "label": "Admin Office - Authorized Personnel Only<br/>Key lock",
+      "label": "Admin Office: staff only<br/>Key lock",
       "kind": "lock",
       "optional": false
     },
     {
       "id": "admin_office",
-      "label": "Admin Office - Authorized Personnel Only",
+      "label": "Admin Office: staff only",
       "kind": "room",
       "optional": false
     },

@@ -1,6 +1,6 @@
 {
   "display_name": "CyBOK Heist",
-  "description": "Recover the Professor's backup of the CyBOK LaTeX source files. Navigate through the department offices, solve puzzles, pick locks, and crack the safe containing the precious backup HDD.",
+  "description": "The night before the next CyBOK edition goes to the printers, the only clean copy of its source is locked in the Professor's safe. In an authorised physical security test, get it out the way an intruder would: pick locks, decode a password and open the safe. Then hand it to Rosa and file your findings.",
   "difficulty_level": 2,
   "secgen_scenario": null,
   "collection": "escape_room",
@@ -13,22 +13,17 @@
     {
       "ka": "C",
       "topic": "Cryptography",
-      "keywords": ["Safe combinations", "Code breaking", "Cipher fundamentals"]
-    },
-    {
-      "ka": "AC",
-      "topic": "Applied Cryptography",
-      "keywords": ["Encoding", "Cipher solving", "Cryptanalysis basics"]
-    },
-    {
-      "ka": "CPS",
-      "topic": "Physical Security",
-      "keywords": ["Lockpicking", "Physical access control", "Lock bypass"]
+      "keywords": ["Encoding is not encryption", "Base64"]
     },
     {
       "ka": "AAA",
       "topic": "Authentication",
-      "keywords": ["Access control bypass", "Physical authentication"]
+      "keywords": ["Access control bypass", "Physical authentication", "Password storage"]
+    },
+    {
+      "ka": "RMG",
+      "topic": "Risk Management & Governance",
+      "keywords": ["Authorised security testing", "Choosing physical controls"]
     }
   ]
 }

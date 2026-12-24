@@ -2,7 +2,7 @@
 
 # cybok_heist — Scenario Graph Reference
 
-You are a cyber security student tasked with recovering the Professor's backup of the CyBOK LaTeX source files for the CyBOK 1.1 release. According to legend, the HDD is stored in a safe in the Professor's office. Follow the clues scattered around the department office to find the safe code. Time to put your physical security skills to the test! Good luck, and try not to get caught... or expelled.
+It's 7pm, the night before the next CyBOK edition goes to the printers. Ransomware wiped the department file server this afternoon. The only clean copy of the LaTeX source is the Professor's backup drive, locked in the safe in the Professor's office, and the Professor is on a flight. The Head of School has signed off a physical security test for tonight: you, a student from the security society, get the drive out the way an intruder would. Rosa, the release editor, gets her source and a report on how you did it.
 
 ## Scenario Statistics
 
@@ -69,8 +69,8 @@ flowchart TD
   node_start(("▶"))
   node_start --> reception
 
-  door_admin_office["Admin Office - Authorized Personnel Only<br/>Key lock"]
-  admin_office("Admin Office - Authorized Personnel Only")
+  door_admin_office["Admin Office: staff only<br/>Key lock"]
+  admin_office("Admin Office: staff only")
   door_professors_office["Professor's Office - Do Not Disturb!<br/>Key lock"]
   professors_office("Professor's Office - Do Not Disturb!")
   lock_professor_s_briefcase["Professor's briefcase<br/>Lock"]
@@ -146,8 +146,8 @@ flowchart TD
   node_start(("▶"))
   node_start --> reception
 
-  door_admin_office["Admin Office - Authorized Personnel Only<br/>Key lock"]
-  admin_office("Admin Office - Authorized Personnel Only")
+  door_admin_office["Admin Office: staff only<br/>Key lock"]
+  admin_office("Admin Office: staff only")
   door_professors_office["Professor's Office - Do Not Disturb!<br/>Key lock"]
   professors_office("Professor's Office - Do Not Disturb!")
   lock_professor_s_briefcase["Professor's briefcase<br/>Lock"]
@@ -200,7 +200,7 @@ flowchart TD
   node_start --> reception
 
   reception("Reception")
-  admin_office["Admin Office - Authorized Personnel Only<br/>(locked)"]
+  admin_office["Admin Office: staff only<br/>(locked)"]
   professors_office["Professor's Office - Do Not Disturb!<br/>(locked)"]
 
   reception --> admin_office
@@ -237,13 +237,13 @@ flowchart TD
   node_start --> reception
 
   reception("Reception")
-  admin_office["Admin Office - Authorized Personnel Only<br/>(locked)"]
+  admin_office["Admin Office: staff only<br/>(locked)"]
   professors_office["Professor's Office - Do Not Disturb!<br/>(locked)"]
   rc_reception_phone_1{"Reception Phone"}
-  rc_obj2_2{"Lockpicking Hint Notice"}
-  rc_obj3_3[["Heist Gear Backpack"]]
-  rc_obj4_4{"Lock Pick Kit"}
-  rc_obj5_5{"Crypto Analysis Station"}
+  rc_obj2_2{"Porter's Notice"}
+  rc_obj3_3[["Gear Bag"]]
+  rc_obj4_4{"Lock Pick Set"}
+  rc_obj5_5{"CyberChef Laptop"}
   rc_npc__6("")
   rc_npc_rosa_fenwick_7("Rosa Fenwick")
   rc_obj8_8[["Professor's briefcase"]]
@@ -251,7 +251,7 @@ flowchart TD
   rc_obj10_10{"Professor's Office Key"}
   rc_obj11_11[["Professor's PC"]]
   rc_obj12_12{"Safe Code Hint - DECODED"}
-  rc_obj13_13{"Using Cyber Chef to Decode Base64"}
+  rc_obj13_13{"Decoding with CyberChef"}
   rc_obj14_14[["Wall Safe"]]
   rc_cybok_source_hdd_15{"CyBOK LaTeX Source HDD"}
   rc_obj16_16{"CyBOK LaTeX Source Notes"}
