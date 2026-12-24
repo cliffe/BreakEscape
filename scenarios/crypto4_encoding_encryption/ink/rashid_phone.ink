@@ -47,10 +47,14 @@ VAR asked_early = false
 === report_said ===
 The post is down. I'll see Josh tomorrow, in private, and it goes through the conduct process from there.
 Leah was right to bring this to me and not post back.
+-> page_line
+
+// The page's IDs, by J3.
+=== page_line ===
 {id_flaw_missed:
     Leah tells me the page itself is sound, so its IDs stay as they are.
 - else:
-    The page's IDs come from usernames, I gather. I've asked for random ones by Monday.
+    I gather the page's IDs can be traced. I've asked for them to be changed.
 }
 -> hub
 
@@ -66,9 +70,4 @@ Leah was right to bring this to me and not post back.
 
 === apology_said ===
 If both posts are gone and he's apologised, I'll leave that between them. Telling me was still the right thing.
-{id_flaw_missed:
-    Leah tells me the page itself is sound, so its IDs stay as they are.
-- else:
-    The page's IDs come from usernames, I gather. I've asked for random ones by Monday.
-}
--> hub
+-> page_line

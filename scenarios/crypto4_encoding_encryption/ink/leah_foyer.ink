@@ -1,6 +1,123 @@
-// Stub: replaced by the full dialogue.
+// Leah's closing talk in the foyer (NPC id: leah_foyer). Sam speaks in it by
+// prefix (sam_foyer). Opened at start by the room_entered mapping; reopening
+// after an early close returns to the hub, which still reaches the end.
+// Its last line completes meet_in_foyer, on every route. Nothing else does.
+// If a required step is still open, Leah names it and the ending waits.
+
+// Scenario globals
+VAR j1_right = false
+VAR j2_right = false
+VAR sam_line_read = false
+VAR josh_left = false
+VAR pc_open = false
+VAR poster_matched = false
+VAR j3_right = false
+VAR sam_hurt = 0
+VAR id_flaw_missed = false
+VAR choice_report = false
+VAR choice_apology = false
+VAR choice_made = false
+VAR mission_done = false
+
+// Leah's own flags (foyer record)
+VAR talked = false
+VAR ended = false
+VAR quiet = false
+
 -> start
 
+=== function all_done() ===
+~ return j1_right and j2_right and sam_line_read and josh_left and pc_open and poster_matched and j3_right and choice_made
+
 === start ===
-Leah: One sec.
--> END
+-> hub
+
+=== hub ===
+{
+- ended or mission_done:
+    -> after
+- not all_done():
+    -> not_yet
+- not talked:
+    -> closing
+- quiet:
+    ~ quiet = false
+- else:
+    leah_foyer: Still here. Neither of us is going anywhere.
+}
++ [Glad you two are OK.]
+    sam_foyer: So are we. Thanks for tonight.
+    -> close_line
++ [Any time. That's what the drop-in's for.]
+    sam_foyer: Lucky you were on, then.
+    -> close_line
+
+=== closing ===
+~ talked = true
+leah_foyer: You found us. #delivery: lighter, a little embarrassed
+leah_foyer: From now on it's Sam's app, the key swapped in person, and nothing private in the year chat.
+{
+- sam_hurt == 0:
+    sam_foyer: I'm just glad you know it wasn't me. #delivery: warm, relieved
+- sam_hurt == 1:
+    leah_foyer: I went for Sam tonight on a wrong answer. Checking what the text really was first would have spared Sam that.
+    sam_foyer: It's done. You were upset. I get it. #delivery: kindly
+- else:
+    leah_foyer: I went for Sam twice tonight, both times on a wrong answer. Checking what the text really was first would have spared Sam that.
+    sam_foyer: Twice in one night. We're fine, though. #delivery: gently teasing
+}
+{choice_apology:
+    leah_foyer: Josh took both posts down and said sorry.
+    sam_foyer: To me too. Awkward, but he meant it. And coming to the drop-in was the right call.
+- else:
+    leah_foyer: Dr Rashid's had the post taken down. Telling him was the right call.
+}
+{id_flaw_missed:
+    leah_foyer: I told Dr Rashid the page was sound, so it keeps the same IDs. Anyone with a class list can still match them.
+    leah_foyer: If I'd told him they can be guessed, he'd have changed them. To random ones nobody can work out from a username.
+- else:
+    leah_foyer: And the page needs IDs nobody can work out from a username. Random ones, kept on the server.
+}
+~ quiet = true
+-> hub
+
+// Every route ends here: the completion tag sits on the talk's last line.
+=== close_line ===
+~ ended = true
+#complete_task:meet_in_foyer
+leah_foyer: Right. Home. Thank you, really. #delivery: warm, tired
+#exit_conversation
+~ quiet = true
+-> after
+
+// A required step is still open: name it, and hold the ending.
+=== not_yet ===
+{
+- quiet:
+    ~ quiet = false
+- not (j1_right and j2_right and sam_line_read):
+    leah_foyer: Hang on. We never finished with Sam's message and mine. Can we go back over that?
+- not (josh_left and pc_open):
+    leah_foyer: Hang on. You never got onto that shared PC in Lab 3.
+- not (poster_matched and j3_right):
+    leah_foyer: Hang on. We still don't know whose ID that is.
+- else:
+    leah_foyer: Hang on. We haven't sorted things with Josh yet.
+}
++ [I'll sort it.]
+    leah_foyer: We'll wait here.
+    #exit_conversation
+    ~ quiet = true
+    -> hub
+
+=== after ===
+{quiet:
+    ~ quiet = false
+- else:
+    leah_foyer: Go home. It's late.
+}
++ [Night, Leah.]
+    leah_foyer: Night. And thanks.
+    #exit_conversation
+    ~ quiet = true
+    -> after
