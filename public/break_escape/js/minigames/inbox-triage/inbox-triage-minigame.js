@@ -42,7 +42,7 @@
 import { SocialOverlayScene } from '../framework/social-overlay.js';
 import { MailReader } from '../mail-client/mail-reader.js';
 import { scoreTriage, weakestFactor, bandFor, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, CRITICAL_PENALTY, criticalWhat,
-    genuineFeedback, genuineFeedbackText, dedupeSentences, missedPhishText, bandsFor, wrongTickEntries, caughtHow, notCaughtText, notCaughtSentence, checkedFirstWordingOf, verdictRow, leftOutOfCaught } from './triage-scoring.js';
+    genuineFeedback, genuineFeedbackText, dedupeSentences, missedPhishText, bandsFor, wrongTickEntries, caughtHow, notCaughtText, notCaughtSentence, checkedFirstWordingOf, plainTeamLineOf, verdictRow, leftOutOfCaught } from './triage-scoring.js';
 import { buildTriageMessages, resolveTruth } from './triage-messages.js';
 import { buildHeaderPanel } from './header-panel.js';
 import { buildTriageResult } from './triage-result.js';
@@ -131,6 +131,11 @@ export class InboxTriageMinigame extends SocialOverlayScene {
     /** social.awareness.checkedFirstWording (opt-in plain "checked first" wording); off by default. */
     get checkedFirst() {
         return checkedFirstWordingOf(this.social, typeof window !== 'undefined' ? window.breakEscapeConfig : null);
+    }
+
+    /** social.awareness.plainTeamLine (opt-in team-badge correction); off by default. */
+    get plainTeamLine() {
+        return plainTeamLineOf(this.social, typeof window !== 'undefined' ? window.breakEscapeConfig : null);
     }
 
     get globals() {
@@ -892,8 +897,13 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         // aw-ux2: set.labels.teamBadge ({n}) and set.labels.teamBadgeTitle override the wording for
         // sets whose reported items are not all phish; unset keeps the phish wording.
         const own = this.labels;
+        // The default badge counts checks as well as reports, so "stopped for the team" is not true of a
+        // check (it kept the learner safe, not the team). Under the correction it reads plainly; the
+        // pinned shells (neither flag) keep the old words byte-for-byte.
+        const defaultBadge = (this.checkedFirst || this.plainTeamLine)
+            ? `Phish reported or checked: ${n}` : `Phish stopped for the team: ${n}`;
         const badge = typeof own?.teamBadge === 'string' && own.teamBadge.trim()
-            ? own.teamBadge.replace(/\{n\}/g, String(n)) : `Phish stopped for the team: ${n}`;
+            ? own.teamBadge.replace(/\{n\}/g, String(n)) : defaultBadge;
         // 04-3: no green tick beside a zero, which read as praise after a miss.
         if (n > 0) this.teamEl.append(icon('mark-tick'));
         this.teamEl.append(el('span', 'aw-team-tally-text', badge));

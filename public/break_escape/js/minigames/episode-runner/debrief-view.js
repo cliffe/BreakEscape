@@ -46,7 +46,7 @@
 
 import { evaluateActionCondition, resolveCopyStrings } from '../../utils/global-condition.js';
 import { redFlagString, skillName, chipLabel, chipNoteText, messageScoreLine } from '../inbox-triage/triage-flags.js';
-import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow, notCaughtText, notCaughtSentence, checkedFirstWordingNow, scoreTriage, criticalWhat, leftOutOfCaught } from '../inbox-triage/triage-scoring.js';
+import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow, notCaughtText, notCaughtSentence, checkedFirstWordingNow, plainTeamLineNow, scoreTriage, criticalWhat, leftOutOfCaught } from '../inbox-triage/triage-scoring.js';
 import { kindOf, isNonEmail, actionById, kindVerdictLine, defaultSubject, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride, itemNounOf, setNounOf } from '../inbox-triage/triage-kinds.js';
 
 /** What the debrief percentage measures. The stored mission score is completion, a different number. */
@@ -951,7 +951,9 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
     const n0 = (v) => (Number.isInteger(v) && v >= 0 ? v : null);
     const teamSplit = episodeTrims === true && n0(result?.reportCount) !== null
         ? { reported: n0(result.reportCount), checked: n0(result?.phishVerified) ?? 0 } : null;
-    const teamText = teamLine(team, teamSize, isObj(strings) ? strings.teamLine : null, checkedFirstWordingNow(), teamSplit);
+    // The team-line correction is on under either switch: checkedFirstWording (combined shells) or
+    // plainTeamLine (the _defend twins). A strings.teamLine template still wins over both.
+    const teamText = teamLine(team, teamSize, isObj(strings) ? strings.teamLine : null, checkedFirstWordingNow() || plainTeamLineNow(), teamSplit);
     if (teamText) root.appendChild(el('p', 'aw-team', teamText));
 
     // aw4: one rule of thumb, the same in every debrief of a deployment.
