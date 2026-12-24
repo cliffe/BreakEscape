@@ -6,12 +6,13 @@
 # set before it forks its workers. Set 0 (0..15) is never claimed: those are the numbers Rails itself
 # hands out, still used without a lock by checkouts from before this file.
 #
-# A claim is a flock on one file per set in the repository's shared git directory, which every worktree
-# sees (as tools/heavy-slot.sh's locks do). The kernel frees it when the run ends for any reason. Forked
-# workers inherit the descriptor, so a set stays held while an orphaned worker lives.
+# A claim is a flock on one file per set in the main checkout's git directory. Every worktree uses that
+# one, and so does every clone on this machine that links back to it (tools/heavy-slot.sh finds it, for
+# its own locks too). The kernel frees it when the run ends for any reason. Forked workers inherit the
+# descriptor, so a set stays held while an orphaned worker lives.
 #
-# Not covered: a second clone of the repository on the same postgres server (it has its own locks), and
-# serial runs, which share the plain break_escape_test as they always have.
+# Not covered: a clone with no such link on the same postgres server (it has its own locks), and serial
+# runs, which share the plain break_escape_test as they always have.
 
 require "fileutils"
 require "tmpdir"
@@ -20,6 +21,7 @@ module TestDatabaseSets
   SET_SIZE = 16
   SETS = (1..4)
   BASE_DATABASE = "break_escape_test"
+  HEAVY_SLOT = File.expand_path("../../tools/heavy-slot.sh", __dir__)
 
   class << self
     attr_reader :claimed_set
@@ -83,9 +85,9 @@ module TestDatabaseSets
     end
 
     def lock_dir(root = File.expand_path("../..", __dir__))
-      common = IO.popen([ "git", "-C", root, "rev-parse", "--git-common-dir" ], err: File::NULL, &:read).to_s.strip
-      if Process.last_status&.success? && !common.empty?
-        dir = File.join(File.expand_path(common, root), "be-test-db-sets")
+      git_dir = IO.popen([ "bash", HEAVY_SLOT, "--git-dir" ], chdir: root, err: File::NULL, &:read).to_s.strip
+      if Process.last_status&.success? && !git_dir.empty?
+        dir = File.join(git_dir, "be-test-db-sets")
         FileUtils.mkdir_p(dir)
         return dir if File.writable?(dir)
       end

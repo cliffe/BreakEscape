@@ -17,6 +17,8 @@
 #                                                        stdin closing while it waits gives up (exit 75)
 #   tools/heavy-slot.sh --status                         list both pools, who holds each slot and for how long,
 #                                                        who waits, and how many waiters have given up
+#   tools/heavy-slot.sh --git-dir                        print the git directory whose folder holds the locks
+#                                                        (test/support/test_database_sets.rb uses this)
 #
 # Pools have their own lock files and never block each other: "tests" (the default, 2 slots) and "browser"
 # (6 slots; a waiter goes ahead anyway after 15 minutes, or see "Memory wait" below). Exits with the command's own status. Usage errors exit 2.
@@ -113,8 +115,40 @@ set -uo pipefail
 
 usage() {
   echo "usage: tools/heavy-slot.sh [--pool NAME] [--label NAME] [--out FILE] [--while-pid PID] [--mem-need GB] command [args...]" >&2
-  echo "       tools/heavy-slot.sh [--pool NAME] [--label NAME] [--while-pid PID] [--mem-need GB] --hold | [--pool NAME] --status" >&2
+  echo "       tools/heavy-slot.sh [--pool NAME] [--label NAME] [--while-pid PID] [--mem-need GB] --hold | [--pool NAME] --status | --git-dir" >&2
   exit 2
+}
+
+# The git directory the clone with git directory $1 was made from, when that is a checkout on this machine:
+# the one it borrows objects from (git clone --shared or --reference), else its origin if that is a local path.
+# Nothing when there is none, or it cannot be written to.
+clone_source() {
+  local from=""
+  { IFS= read -r from; } 2>/dev/null < "$1/objects/info/alternates"
+  if [ -n "$from" ]; then
+    from="$(cd "$1/objects" 2>/dev/null && cd "$from/.." 2>/dev/null && pwd -P)"
+  else
+    from="$(git --git-dir="$1" config --get remote.origin.url 2>/dev/null)"
+    from="${from#file://}"
+    case "$from" in
+      /* | ./* | ../*) from="$(cd "$1/.." 2>/dev/null && cd "$from" 2>/dev/null && cd "$(git rev-parse --git-common-dir 2>/dev/null)" 2>/dev/null && pwd -P)" ;;
+      *) from="" ;;
+    esac
+  fi
+  if [ "${from##*/}" = .git ] && [ -w "$from" ]; then echo "$from"; fi
+}
+
+# The main checkout's git directory, from anywhere in it, a worktree or a clone. Fails outside a repository.
+main_git_dir() {
+  local dir from
+  dir="$(git rev-parse --git-common-dir 2>/dev/null)" && dir="$(cd "$dir" 2>/dev/null && pwd -P)" && [ -n "$dir" ] || return 1
+  # A clone of a clone leads back to the main checkout in a few steps; the limit ends a loop.
+  for _ in 1 2 3 4 5 6 7 8; do
+    from="$(clone_source "$dir")"
+    [ -n "$from" ] && [ "$from" != "$dir" ] || break
+    dir="$from"
+  done
+  echo "$dir"
 }
 
 LABEL="" OUT="" WHILE_PID="" STATUS=0 HOLD=0 POOL="" MEM_NEED_ARG=""
@@ -127,6 +161,7 @@ while [ $# -gt 0 ]; do
     --pool) [ $# -ge 2 ] || usage; POOL="$2"; shift 2 ;;
     --hold) HOLD=1; shift ;;
     --status) STATUS=1; shift ;;
+    --git-dir) [ $# -eq 1 ] || usage; main_git_dir; exit ;;
     --) shift; break ;;
     -*) usage ;;
     *) break ;;
@@ -349,35 +384,8 @@ if [ "$STATUS" = 0 ]; then
   if [ "${HEAVY_SLOT_SKIP:-}" = 1 ]; then say "queue skipped for $LABEL"; proceed "no $POOL slot: queue skipped"; fi
 fi
 
-# The git directory the clone with git directory $1 was made from, when that is a checkout on this machine:
-# the one it borrows objects from (git clone --shared or --reference), else its origin if that is a local path.
-# Nothing when there is none, or it cannot be written to.
-clone_source() {
-  local from=""
-  { IFS= read -r from; } 2>/dev/null < "$1/objects/info/alternates"
-  if [ -n "$from" ]; then
-    from="$(cd "$1/objects" 2>/dev/null && cd "$from/.." 2>/dev/null && pwd -P)"
-  else
-    from="$(git --git-dir="$1" config --get remote.origin.url 2>/dev/null)"
-    from="${from#file://}"
-    case "$from" in
-      /* | ./* | ../*) from="$(cd "$1/.." 2>/dev/null && cd "$from" 2>/dev/null && cd "$(git rev-parse --git-common-dir 2>/dev/null)" 2>/dev/null && pwd -P)" ;;
-      *) from="" ;;
-    esac
-  fi
-  if [ "${from##*/}" = .git ] && [ -w "$from" ]; then echo "$from"; fi
-}
-
 DIR="${HEAVY_SLOT_DIR:-}"
-if [ -z "$DIR" ]; then
-  common="$(git rev-parse --git-common-dir 2>/dev/null)" && common="$(cd "$common" 2>/dev/null && pwd -P)"
-  # A clone of a clone leads back to the main checkout in a few steps; the limit ends a loop.
-  for _ in 1 2 3 4 5 6 7 8; do
-    [ -n "$common" ] && from="$(clone_source "$common")" && [ -n "$from" ] && [ "$from" != "$common" ] || break
-    common="$from"
-  done
-  if [ -n "$common" ]; then DIR="$common/be-heavy-slots"; fi
-fi
+if [ -z "$DIR" ] && common="$(main_git_dir)"; then DIR="$common/be-heavy-slots"; fi
 if ! command -v flock >/dev/null || [ -z "$DIR" ] || ! mkdir -p "$DIR" 2>/dev/null || [ ! -w "$DIR" ]; then
   none="no queue here (needs flock and a writable git directory)"
   if [ "$STATUS" = 1 ]; then say "$none"; exit 0; fi

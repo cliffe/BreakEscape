@@ -300,6 +300,11 @@ test("a separate clone uses the main checkout's folder, and HEAVY_SLOT_DIR still
     for (const tree of ['main', 'local', 'shared', 'chained', 'fileurl', 'shared-wt']) assert.equal(folder(tree), main, tree);
     for (const tree of ['remote-only', 'gone', 'loop', 'from-bare']) assert.equal(folder(tree), at(`${tree}/.git`), tree);
     assert.equal(folder('shared', { HEAVY_SLOT_DIR: at('own/be-heavy-slots') }), at('own'));
+
+    const gitDir = (cwd) => spawnSync('bash', [SCRIPT, '--git-dir'], { cwd, env: env(dir), encoding: 'utf8' });
+    assert.equal(gitDir(at('chained')).stdout, `${main}\n`);
+    assert.equal(gitDir(dir).status, 1, 'not in a repository');
+    assert.equal(gitDir(dir).stdout, '');
 });
 
 test('a run with no queue marks its command, and a nested call goes straight on', opts, () => {

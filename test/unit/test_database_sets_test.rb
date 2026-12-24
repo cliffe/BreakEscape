@@ -103,4 +103,24 @@ class TestDatabaseSetsTest < ActiveSupport::TestCase
     assert_equal "be-test-db-sets", File.basename(dir)
     assert_predicate Pathname.new(dir), :absolute?
   end
+
+  test "a worktree and a separate clone use the main checkout's lock directory" do
+    git = ->(*args) { assert system("git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args, chdir: @dir, out: File::NULL, err: File::NULL), args.join(" ") }
+    git.call("init", "-q", "main")
+    git.call("-C", "main", "commit", "-q", "--allow-empty", "-m", "x")
+    git.call("-C", "main", "worktree", "add", "-q", "../worktree")
+    git.call("clone", "-q", "--shared", "main", "shared")
+    git.call("clone", "-q", "main", "unlinked")
+    %w[shared unlinked].each { |name| git.call("-C", name, "remote", "set-url", "origin", "https://example.invalid/x.git") }
+
+    root = File.realpath(@dir)
+    expected = { "main" => "main", "worktree" => "main", "shared" => "main", "unlinked" => "unlinked" }
+    expected.each do |tree, owner|
+      assert_equal File.join(root, owner, ".git/be-test-db-sets"), TestDatabaseSets.lock_dir(File.join(root, tree)), tree
+    end
+  end
+
+  test "outside a repository the lock directory is the temporary one" do
+    assert_equal File.join(Dir.tmpdir, "be-test-db-sets"), TestDatabaseSets.lock_dir(@dir)
+  end
 end
