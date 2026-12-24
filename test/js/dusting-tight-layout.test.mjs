@@ -105,7 +105,7 @@ test('item 6: the "More below" cue shows while content is below the fold and goe
     panel.scrollTop = 0; g._tight = false;
     g._updateMore();
     assert.equal(more.hidden, true);
-    const r = rule('.dusting-short.dusting-tight .dusting-more');
+    const r = rule('.dusting-short[data-step="examine"] .dusting-more, .dusting-short.dusting-tight .dusting-more');
     assert.match(r, /pointer-events: none/);
     assert.match(r, /border: 2px solid/);
     assert.doesNotMatch(r, /radius|gradient/);
@@ -122,10 +122,26 @@ test('the cue ignores a few px of padding and shows once most of a text line is 
     assert.equal(more.hidden, false, 'a 16 px line');
 });
 
+test('examine shows the cue on any phone held sideways, the other steps only in the tight layout', () => {
+    const g = Object.create(DustingMinigame.prototype);
+    const more = { hidden: true }, panel = { scrollHeight: 300, clientHeight: 200, scrollTop: 0 };
+    let short = true;
+    const root = { classList: { contains: c => c === 'dusting-short' && short } };
+    Object.assign(g, { more, panel, root, step: 'examine', _tight: false });
+    g._updateMore();
+    assert.equal(more.hidden, false, 'examine at 844x390');
+    g.step = 'powder';
+    g._updateMore();
+    assert.equal(more.hidden, true, 'powder, not tight');
+    g.step = 'examine'; short = false;
+    g._updateMore();
+    assert.equal(more.hidden, true, 'desktop and upright layouts keep their own cue');
+});
+
 test('tight step tabs put the tick on its own line, and examine keeps its choices on one 16 px row', () => {
     assert.match(rule('.dusting-short.dusting-tight .dusting-steps li.done::after'), /display: block/);
     assert.match(rule('.dusting-short.dusting-tight[data-step="examine"] .dusting-foot .dusting-btn'), /font-size: 16px/);
-    assert.match(rule('.dusting-short.dusting-tight[data-step="examine"] .dusting-more'), /margin-bottom: var\(--d-foot-h/, 'the cue sits above the pinned choices');
+    assert.match(rule('.dusting-short[data-step="examine"] .dusting-more'), /margin-bottom: var\(--d-foot-h/, 'the cue sits above the pinned choices');
 });
 
 test('720 px desktop: art at its own size and the dust instruction read aloud only, never in short landscape', () => {
@@ -148,7 +164,7 @@ test('item 7: a new stage starts with the panel and every outer scroller at the 
     Object.assign(g, {
         step: 'lift', root: rootEl, panel, container: { scrollTop: 0 }, canvas: {}, stageNote: null, keysEl: null,
         _htmlLift: () => '', _htmlCompare: () => '', _zoomInStage: () => false, _updatePrompt: noop, _placeFoot: noop,
-        _placeForensic: noop, _drawKeyGlyphs: noop, _applyLabels: noop, _refreshDynamic: noop, _drawReferences: noop, _drawZoom: noop
+        _placeForensic: noop, _drawKeyGlyphs: noop, _applyLabels: noop, _refreshDynamic: noop, _drawReferences: noop, _drawZoom: noop, _syncMoreCue: noop
     });
     const scroll = () => { for (const s of [body, panel, rootEl, g.container]) s.scrollTop = 80; };
     const tops = () => [body, panel, rootEl, g.container].map(s => s.scrollTop);

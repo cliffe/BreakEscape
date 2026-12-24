@@ -109,9 +109,30 @@ test('a pinned primary button (dust, lift) has the cue held above it, and above 
     assert.equal(cue.style.bottom, '7px', 'scroll listener removed');
 });
 
-test('no cue in the short layout or on wider screens, and turning the phone removes it', () => {
-    for (const [w, h] of [[844, 390], [667, 375], [481, 900], [1280, 720]]) {
-        const g = game(w, h);
+test('compare on a desktop window has the cue too: its last choices fall below the card', () => {
+    const was = dom.window.matchMedia;
+    dom.window.matchMedia = () => ({ matches: false });   // not a phone
+    const g = game(1280, 720);
+    const body = doc.querySelector('.dusting-body');
+    Object.defineProperty(body, 'scrollHeight', { value: 673, configurable: true });
+    Object.defineProperty(body, 'clientHeight', { value: 566, configurable: true });
+    g._renderPanel(); g._renderPanel();
+    assert.equal(cues().length, 1);
+    assert.equal(cues()[0].style.display, 'block');
+    body.scrollTop = 107;
+    body.dispatchEvent(new dom.window.Event('scroll'));
+    assert.equal(cues()[0].style.visibility, 'hidden');
+    Object.defineProperty(body, 'scrollHeight', { value: 566, configurable: true });
+    body.scrollTop = 0;
+    body.dispatchEvent(new dom.window.Event('scroll'));
+    assert.equal(cues()[0].style.display, 'none', 'nothing below: no cue');
+    g._dropMoreCue();
+    dom.window.matchMedia = was;
+});
+
+test('no cue in the short layout or on wider screens before compare, and turning the phone removes it', () => {
+    for (const [w, h, step] of [[844, 390, 'compare'], [667, 375, 'compare'], [481, 900, 'find'], [1280, 720, 'find']]) {
+        const g = game(w, h, { step });
         g._renderPanel();
         assert.equal(cues().length, 0, `${w}x${h}`);
         assert.equal(resize.size, 0, `${w}x${h}`);
