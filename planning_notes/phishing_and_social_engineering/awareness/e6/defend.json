@@ -450,7 +450,7 @@
             "caption": "Changed monthly by IT. Questions: Nilesh Solanki, IT Service Desk"
           },
           "truth": {
-            "deleteLine": "That sign was real. Ignoring it means missing a guide you could have used. The right call was Trust or Verify.",
+            "deleteLine": "That sign was real. Deleting it means visitors miss the guest Wi-Fi. The right call was Trust or Verify.",
             "isPhish": false,
             "flags": [],
             "whyFine": {

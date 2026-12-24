@@ -222,21 +222,21 @@ const figures = (p) => ({
 
 for (const role of ROLES) {
     test(`${role}: forms A and B give the same figures`, () => {
-        const all = shellsOf(role).map((n) => [n, figures(PREPARED.get(n))]);
-        const first = all.find(([n]) => formOf(n) === 'a')[1];
-        assert.equal(all.filter(([n]) => formOf(n) === 'b').length, 2);
-        for (const [name, f] of all) {
-            // Helpdesk A's facilities call accepts one extra sign, so it has no wrong tick left and
-            // ticking every box there scores 2 points more than in form B. Every other figure matches.
-            if (role === 'helpdesk') {
-                const { reportAllEveryBox: got, ...rest } = f;
-                const { reportAllEveryBox: want, ...firstRest } = first;
-                assert.deepEqual(rest, firstRest, name);
-                const [low, high, band] = got.split(/[- ]/);
-                const [wantLow, wantHigh, wantBand] = want.split(/[- ]/);
-                assert.equal(band, wantBand, name);
-                assert.ok(Math.abs(low - wantLow) <= 2 && Math.abs(high - wantHigh) <= 2, `${name}: ${got} against ${want}`);
-            } else assert.deepEqual(f, first, name);
-        }
+        const byForm = (form) => shellsOf(role).filter((n) => formOf(n) === form).map((n) => [n, figures(PREPARED.get(n))]);
+        const [a, b] = [byForm('a'), byForm('b')];
+        assert.equal(a.length, 2);
+        assert.equal(b.length, 2);
+        for (const [name, f] of a) assert.deepEqual(f, a[0][1], name);
+        for (const [name, f] of b) assert.deepEqual(f, b[0][1], name);
+        const { reportAllEveryBox: allA, ...restA } = a[0][1];
+        const { reportAllEveryBox: allB, ...restB } = b[0][1];
+        assert.deepEqual(restB, restA);
+        if (role !== 'helpdesk') return assert.equal(allB, allA);
+        // Helpdesk A's facilities call accepts one extra sign, so it has no wrong tick left and
+        // ticking every box there scores 2 points more than in form B: never less, never more.
+        const [lowA, highA, bandA] = allA.split(/[- ]/);
+        const [lowB, highB, bandB] = allB.split(/[- ]/);
+        assert.equal(bandA, bandB);
+        assert.deepEqual([lowA - lowB, highA - highB], [2, 2]);
     });
 }
