@@ -390,3 +390,33 @@ test('a held text whose moment has passed is not brought back by a newer one, an
     await g.run(5);
     assert.deepEqual(g.rows(), ['reply']);
 }));
+
+test('held texts due at the same moment go in as they were queued', () => withWorld(async (g) => {
+    g.ring();
+    for (const t of ['a', 'b', 'c']) g.nm.scheduleTimedMessage({ npcId: 'hax', text: t, triggerTime: 0 });
+    await g.run(2);
+    assert.deepEqual(g.rows(), []);
+    g.click('.incoming-call-decline');
+    await g.run(20);
+    assert.deepEqual(g.rows(), ['a', 'b', 'c']);
+}));
+
+test('held texts due at the same moment keep their order ahead of an event text sent mid-ring', () => withWorld(async (g) => {
+    g.ring();
+    for (const t of ['d', 'e']) g.nm.scheduleTimedMessage({ npcId: 'hax', text: t, triggerTime: 0 });
+    await g.run(2);
+    mapBark(g, 'reply');
+    assert.deepEqual(g.rows(), ['d', 'e', 'reply']);
+}));
+
+test('a voicemail from a contact goes in after their text that a ring was holding', () => withWorld(async (g) => {
+    g.ring();
+    g.text('first');
+    await g.run(2);
+    g.click('.incoming-call-decline');
+    let seen = null;
+    g.nm._voicemailDeps = async () => ({ InkEngine: class {}, processGameActionTags() {},
+        Conversation: { runVoicemail: async () => { seen = g.rows(); return { ran: false }; } } });
+    await g.nm.runVoicemail('hax', 'vm');
+    assert.deepEqual(seen, ['first']);
+}));

@@ -868,6 +868,7 @@ export default class NPCManager {
         for (let attempt = 0; attempt < maxTries; attempt++) {
           await this._whileThreadOpen(npcId);
           const { Conversation, InkEngine, processGameActionTags } = await this._voicemailDeps();
+          if (!this._threadOpenOn(npcId)) this._flushRingHeld(npcId);
           const result = await Conversation.runVoicemail(npc, this, new InkEngine(npcId), knot, {
             withheld: opts.withheld === true,
             isBlocked: () => this._threadOpenOn(npcId),
@@ -5418,10 +5419,12 @@ export default class NPCManager {
   _flushRingHeld(npcId, newer = null) {
     const elapsed = Date.now() - this.gameStartTime;
     const stopSince = this._timedStopSince ?? null;
+    const newerAt = newer ? this.timedMessages.indexOf(newer) : -1;   // due at the same moment: the order they were queued
+    const goesFirst = (m, i) => !newer || m.triggerTime < newer.triggerTime || (m.triggerTime === newer.triggerTime && (newerAt < 0 || i < newerAt));
     const earlier = this.timedMessages
-      .filter(m => m !== newer && m.npcId === npcId && !m.delivered && !m._globalHeldAt
+      .filter((m, i) => m !== newer && m.npcId === npcId && !m.delivered && !m._globalHeldAt
         && !(m.holdWhileGlobal && this._skipGlobalSet(m.holdWhileGlobal))
-        && m.triggerTime !== null && elapsed >= m.triggerTime && !(newer && m.triggerTime > newer.triggerTime)
+        && m.triggerTime !== null && elapsed >= m.triggerTime && goesFirst(m, i)
         && !this._heldByStop(m, stopSince)
         && (m._ringHeld || this._heldForRing(m)))
       .sort((a, b) => a.triggerTime - b.triggerTime);
