@@ -264,6 +264,14 @@ export class PersonChatMinigame extends MinigameScene {
      */
     refreshShownName(ids) {
         if (!this.npc?.id || !Array.isArray(ids) || !ids.includes(this.npc.id)) return;
+        // A timed video call's title is the contact's name too
+        const h3 = this.headerElement?.querySelector?.('h3');
+        const hidden = this.npc.shownName?.name?.trim?.();
+        if (h3 && hidden && h3.textContent === displayDashes(`🎭 ${hidden}`)) {
+            this.title = this.npcManager?.contactShownName ? this.npcManager.contactShownName(this.npc) : this.npc.displayName;
+            h3.textContent = displayDashes(`🎭 ${this.title}`);
+            if (this.params?.title === hidden) this.params.title = this.title;
+        }
         const p = this.headerElement?.querySelector?.('p');
         const name = this.npcManager?.contactShownName ? this.npcManager.contactShownName(this.npc) : this.npc.displayName;
         if (p) p.textContent = displayDashes(`Speaking with ${name}`);

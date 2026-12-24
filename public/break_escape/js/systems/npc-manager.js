@@ -1802,13 +1802,18 @@ export default class NPCManager {
    * none of them is held.
    */
   _toastHeld(npcId, kind) {
-    const shownName = (id) => this.getNPC(id)?.displayName || id;
-    const name = shownName(npcId);
+    const shownName = (id) => {
+      const npc = this.getNPC(id);
+      return (npc?.shownName && this.contactShownName(npc)) || npc?.displayName || id;
+    };
     const what = kind === 'call' ? 'is calling'
       : kind === 'message' ? 'sent a message' : 'wants to talk to you';
-    const staleIf = () => !this._scriptedCallQueue.some(q => q.combatHeld && q.heldToastKind === kind && shownName(q.npcId) === name);
+    // Both names are read now, so a reveal while the toast waits does not unmatch them
+    const staleIf = () => !this._scriptedCallQueue.some(q => q.combatHeld && q.heldToastKind === kind && shownName(q.npcId) === shownName(npcId));
     const when = this._combatHold() ? 'the fight is over' : 'you are off the VM';
-    try { window.showNotification?.(`${name} ${what}. It opens when ${when}.`, 'info', 'Incoming', 4000, { staleIf }); } catch (e) { /* cosmetic */ }
+    const text = () => `${shownName(npcId)} ${what}. It opens when ${when}.`;
+    const opts = this.getNPC(npcId)?.shownName ? { staleIf, refresh: () => ({ message: text() }) } : { staleIf };
+    try { window.showNotification?.(text(), 'info', 'Incoming', 4000, opts); } catch (e) { /* cosmetic */ }
   }
 
   /**
@@ -4712,7 +4717,7 @@ export default class NPCManager {
             startKnot: (config.resume && npc.storyState) ? null : knotToUse,
             // falls back to this knot when the saved story is parked on a finished call's end
             ...((config.resume && npc.storyState) ? { resume: true, resumeKnot: knotToUse } : {}),
-            title: npc.displayName || 'Phone',
+            title: (npc.shownName && this.contactShownName(npc)) || npc.displayName || 'Phone',
             theme: npc.phoneTheme,
             disableClose: config.disableClose || false,
             voiced: config.voiced === true,
@@ -5700,7 +5705,7 @@ export default class NPCManager {
         }
         : {
           npcId: conversation.npcId,
-          title: npc.displayName || conversation.npcId,
+          title: (npc.shownName && this.contactShownName(npc)) || npc.displayName || conversation.npcId,
           background: conversation.background, // Optional background image path
           disableClose: conversation.disableClose === true,
           ...(isVideo ? {

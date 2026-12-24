@@ -396,9 +396,7 @@ test('named during a call: the call header and the phone title redraw', () => {
     } finally { w.restore(); }
 });
 
-// ENGINE FAULT: refreshContactList swaps only the row's meta and last message, so an open list keeps the
-// shown name (and the placeholder face) until it is opened again. Remove `todo` once that is fixed.
-test('named with the contact list open: the row redraws', { todo: 'engine: refreshContactList leaves the name and face' }, async () => {
+test('named with the contact list open: the row redraws', async () => {
     const w = phoneWorld();
     try {
         const ui = makeUI(w);
@@ -656,10 +654,9 @@ test('a pretext call to a hidden contact is titled with the shown name', () => {
     }
 });
 
-// ---- the ways in that still draw the real name (engine faults, each with its repro) ----------------------------
+// ---- the ways in that still draw the real name (once engine faults) ----------------------------
 
-test('a scripted message held during a fight names the contact by the shown name',
-    { todo: 'engine: NPCManager._toastHeld reads displayName' }, () => {
+test('a scripted message held during a fight names the contact by the shown name', () => {
         const w = world();
         try {
             w.nm._toastHeld('victor', 'message');
@@ -667,8 +664,7 @@ test('a scripted message held during a fight names the contact by the shown name
         } finally { w.restore(); }
     });
 
-test('a call opened by an event mapping without a ring titles the phone with the shown name',
-    { todo: 'engine: NPCManager._openMappingConversation passes title: displayName' }, async () => {
+test('a call opened by an event mapping without a ring titles the phone with the shown name', async () => {
         const w = world();
         try {
             w.nm._handleEventMapping('victor', 'room_entered', cfg({ ring: false }), {});
@@ -679,8 +675,7 @@ test('a call opened by an event mapping without a ring titles the phone with the
         } finally { w.restore(); }
     });
 
-test('a timed video call from a phone contact is titled with the shown name',
-    { todo: 'engine: NPCManager._deliverTimedConversation passes title: displayName to person-chat' }, async () => {
+test('a timed video call from a phone contact is titled with the shown name', async () => {
         const w = world();
         try {
             w.nm._deliverTimedConversation({ npcId: 'victor', targetKnot: 'ring_call', videoCall: true });
@@ -720,6 +715,37 @@ test('influence popups and toasts name the hidden contact by the shown name, the
     }
     globalThis.requestAnimationFrame = raf;
     window.Element.prototype.prepend = prepend;
+});
+
+test('the held toast in every form: shown name, refresh, and staleIf still matching after the reveal', () => {
+    for (const [kind, what] of [['call', 'is calling'], ['message', 'sent a message'], ['talk', 'wants to talk to you']]) {
+        const w = world();
+        try {
+            w.nm._scriptedCallQueue.push({ npcId: 'victor', combatHeld: true, heldToastKind: kind });
+            w.nm._toastHeld('victor', kind);
+            const t = w.toasts.at(-1);
+            assert.ok(t.message.startsWith(`${SHOWN} ${what}.`), t.message);
+            reveal(w);
+            assert.equal(t.opts.staleIf(), false, 'still queued after the reveal');
+            assert.ok(t.opts.refresh().message.startsWith(`${REAL} ${what}.`), t.opts.refresh().message);
+            w.nm._scriptedCallQueue.length = 0;
+            assert.equal(t.opts.staleIf(), true, 'gone once it opens');
+        } finally { w.restore(); }
+    }
+});
+
+test('named during a timed video call: its title redraws', () => {
+    const w = world();
+    try {
+        const headerElement = document.body.appendChild(document.createElement('div'));
+        headerElement.innerHTML = `<h3>🎭 ${SHOWN}</h3><p></p>`;
+        const mg = Object.assign(Object.create(PersonChatMinigame.prototype),
+            { npcManager: w.nm, npc: w.nm.getNPC('victor'), headerElement, ui: { elements: {} }, title: SHOWN, params: { title: SHOWN }, _ending: false });
+        w.fw.currentMinigame = mg;
+        reveal(w);
+        assert.equal(headerElement.querySelector('h3').textContent, `🎭 ${REAL}`);
+        assert.equal(mg.params.title, REAL);
+    } finally { w.restore(); }
 });
 
 // ---- the pinned reads --------------------------------------------------------------------------------------------
@@ -782,12 +808,12 @@ const PINNED = {
         'own.displayName.toLowerCase() === normalized) {',
         'displayName: realId,',
         'const name = opts.withheld ? null : (contactShownNameGlobal(npc) ? this.contactShownName(npc) : npc.displayName);',
-        'const shownName = (id) => this.getNPC(id)?.displayName || id;',
+        'return (npc?.shownName && this.contactShownName(npc)) || npc?.displayName || id;',
         'npcName: npc.displayName,',
-        'title: npc.displayName || \'Phone\',',
+        'title: (npc.shownName && this.contactShownName(npc)) || npc.displayName || \'Phone\',',
         'npcName: npc.displayName,',
         'npcName: npc.displayName,',
-        'title: npc.displayName || conversation.npcId,',
+        'title: (npc.shownName && this.contactShownName(npc)) || npc.displayName || conversation.npcId,',
     ],
     'minigames/person-chat/person-chat-ui.js': [
         'return character.displayName;',
@@ -800,6 +826,7 @@ const PINNED = {
     'minigames/person-chat/person-chat-minigame.js': [
         ': { id: \'player\', displayName: \'Agent 0x00\', spriteSheet: \'hacker\' };',
         'const keys = [\'displayName\', \'spriteSheet\', \'spriteTalk\', \'spriteVisemes\', \'spriteGestures\'];',
+        'this.title = this.npcManager?.contactShownName ? this.npcManager.contactShownName(this.npc) : this.npc.displayName;',
         'const name = this.npcManager?.contactShownName ? this.npcManager.contactShownName(this.npc) : this.npc.displayName;',
         'const shownNpc = this.npc?.shownName && this.npcManager?.contactShownName ? this.npcManager.contactShownName(this.npc) : this.npc.displayName;',
         'if (id !== \'player\' && character.displayName && character.displayName.toLowerCase() === normalized) {',

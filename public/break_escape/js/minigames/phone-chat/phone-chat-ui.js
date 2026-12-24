@@ -948,6 +948,10 @@ export default class PhoneChatUI {
             for (const npc of npcs) {
                 const row = rowFor(npc.id);
                 const fresh = this.createContactItem(npc);
+                // The story may have named a shownName contact since the row was drawn
+                if (npc.shownName) {
+                    for (const sel of ['.contact-name', '.contact-avatar']) row.querySelector(sel)?.replaceWith(fresh.querySelector(sel));
+                }
                 const meta = row.querySelector('.contact-meta');
                 const freshMeta = fresh.querySelector('.contact-meta');
                 if (meta && freshMeta) meta.replaceWith(freshMeta);
