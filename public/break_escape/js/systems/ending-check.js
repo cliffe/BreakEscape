@@ -815,6 +815,15 @@ export function nudgeEndingCheck() {
  */
 export function confirmEnding(opts = {}, deps = {}) {
     const commits = opts.commit !== false;
+    // The panel button's question is up (askEndHeldEnding): an ending is held and the player is
+    // choosing whether to end it. A trigger that fires now (the held aim or credits entry again, or
+    // another) stands down at once with false, as after "Keep going": its in-flight flag clears and
+    // its hold() leaves the held ending and its saved record alone. End now then runs the held
+    // ending, once; Keep going leaves the one hold (review R1, both majors).
+    if (heldAsk && held) {
+        console.log(`[ending-check] ${opts.reason || 'ending'}: the panel's question is up, standing down (the held ending answers it)`);
+        return Promise.resolve(false);
+    }
     if (opts.reason === 'mapping' && !deps.noGate) {
         // A sibling mapping while the gate runs stands down: the first one owns the ending. Its promise
         // is left unsettled on purpose (no lock or flag hangs on it, and it is not saved as fired).
@@ -872,7 +881,9 @@ export function holdEnding(proceed, { reason = 'ending', persist = null } = {}, 
     // taskId: the task that runs the ending (an aim hold); it is itself listed in tasksCompleted
     // sometimes, so the required check must leave it out (endHeldEnding, the watcher).
     if (!held) held = { proceed, reason, taskId: persist?.taskId ?? null };
-    if (persist) writeHeldRecord(persist);
+    // Under the panel's question a hold can only come from a trigger that stood down (confirmEnding):
+    // the saved record stays the held ending's own
+    if (persist && !heldAsk) writeHeldRecord(persist);
     watchObjectives(deps.manager);
     win()?.objectivesManager?.notifyListeners?.();
     return true;
@@ -953,9 +964,9 @@ export function endHeldEnding() {
  * endHeldEnding. A second tap while a question is up draws the eye to it instead of opening another.
  * Returns whether the question opened.
  *
- * Any other asker while it is up shares it (confirmEnding returns `showing`): Keep going answers it
- * false; on End now, or when the watcher ends the mission under it, its promise is left unsettled, as
- * a sibling of the ending gate's is, so the ending runs once and is never held a second time.
+ * No other asker shares it: a trigger that fires while it is up gets false at once (confirmEnding)
+ * and leaves the held ending as it is, so nothing waits on this question, End now runs the held
+ * ending exactly once, and Keep going leaves one hold.
  */
 export function askEndHeldEnding(deps = {}) {
     if (!held) return false;
@@ -973,9 +984,8 @@ export function askEndHeldEnding(deps = {}) {
             const closedByEnding = heldAsk === null;   // endHeldEnding closed it: the ending is already running
             heldAsk = null;
             console.log(`[ending-check] panel button: ${closedByEnding ? 'ended under the question' : endNow ? 'end now' : 'keep going'}`);
-            if (closedByEnding) return;
-            if (endNow) { endHeldEnding(); return; }
-            resolve(false);
+            if (!closedByEnding && endNow) endHeldEnding();
+            resolve(endNow && !closedByEnding);
         }, copy, false, null, ASK_HELD_HEADING);
         finishOpen = finish;
         heldAsk = finish;

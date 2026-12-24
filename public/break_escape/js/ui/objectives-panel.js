@@ -55,6 +55,9 @@ export class ObjectivesPanel {
       if (e.key !== 'Escape' || !ObjectivesPanel.escFolds(this.container, this.isCollapsed, document.activeElement)) return;
       // A pop-up over the sheet (a read note, a confirm) takes the Esc first; modal-stack closes it
       if (openModalCount() > 0) return;
+      // So does the ending question (systems/ending-check.js, not on the modal stack): the panel's
+      // End button opens it over the open sheet, and Esc there means "Keep going", not "fold"
+      if (document.getElementById('ending-check-overlay')) return;
       // So does an open minigame (not on the modal stack; its Esc listener is on document, in
       // the bubble phase): focus can still sit on the toggle when E opens one (review S1)
       if (window.MinigameFramework?.currentMinigame) return;

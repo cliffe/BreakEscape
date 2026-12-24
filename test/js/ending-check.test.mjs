@@ -339,25 +339,57 @@ test('the panel question: a second tap while it is up opens no second one', () =
     } finally { p.done(); }
 });
 
-test('the panel question: the last optional task done under it closes it and the ending runs once', async () => {
+test('the panel question: the last optional task done under it closes it and the ending runs once; a trigger under it stands down at once', async () => {
     let ended = 0;
     let sibling = 'unsettled';
-    const p = heldPanel(() => { ended += 1; });
+    const record = { reason: 'mapping', id: 'm1' };
+    const p = heldPanel(() => { ended += 1; }, record);
     try {
         p.button().click();
-        E.confirmEnding({ reason: 'mapping' }).then((v) => { sibling = v; });   // another asker shares it
+        // Another trigger under it is not left waiting on it (review R1 majors): false at once, as after Keep going
+        E.confirmEnding({ reason: 'mapping', persist: { reason: 'mapping', id: 'm2' } }).then((v) => { sibling = v; });
+        await tick();
+        assert.equal(sibling, false, 'the other trigger is answered at once');
+        E.holdEnding(() => { ended += 10; }, { reason: 'mapping', persist: { reason: 'mapping', id: 'm2' } });
+        assert.deepEqual(window.gameState.globalVariables.__ending_held, record, 'its hold leaves the held ending\'s record alone');
+        assert.ok(overlay(), 'the panel question is still up');
         window.objectivesManager.taskIndex.opt1.status = 'completed';
         window.objectivesManager.taskIndex.opt2.status = 'completed';
         window.objectivesManager.notifyListeners();
         assert.equal(overlay(), null, 'the question closed');
-        assert.equal(ended, 1);
+        assert.equal(ended, 1, 'the held ending ran, once');
         assert.equal(E.hasHeldEnding(), false);
         assert.equal(window.gameState.globalVariables.__ending_held, undefined);
         assert.equal(E.endingIsAsking(), false);
-        await tick();
-        assert.equal(sibling, 'unsettled', 'the sharer is not told to hold the ending again');
-        assert.equal(E.hasHeldEnding(), false);
     } finally { p.done(); }
+});
+
+test('the panel question on a compact screen with a keyboard: Esc closes the question only, the sheet stays open', () => {
+    const was = { w: window.innerWidth, h: window.innerHeight };
+    Object.defineProperty(window, 'innerWidth', { value: 844, configurable: true });
+    Object.defineProperty(window, 'innerHeight', { value: 390, configurable: true });
+    let ended = 0;
+    const p = heldPanel(() => { ended += 1; });
+    try {
+        assert.equal(ObjectivesPanel.compactNow(), true, 'a sideways phone');
+        p.panel.setCollapsed(false);
+        p.panel.container.classList.add('objectives-sheet');
+        assert.equal(p.panel.isCollapsed, false);
+        p.button().click();
+        assert.ok(overlay());
+        key('Escape');
+        assert.equal(overlay(), null, 'Esc answered the question (Keep going)');
+        assert.equal(p.panel.isCollapsed, false, 'the sheet did not fold under it');
+        assert.equal(ended, 0);
+        assert.equal(E.hasHeldEnding(), true);
+        key('Escape');
+        assert.equal(p.panel.isCollapsed, true, 'with no question up, Esc folds the sheet as before');
+    } finally {
+        p.panel.destroy?.();
+        p.done();
+        Object.defineProperty(window, 'innerWidth', { value: was.w, configurable: true });
+        Object.defineProperty(window, 'innerHeight', { value: was.h, configurable: true });
+    }
 });
 
 test('the panel question: required work still open gets "Not yet" and no question', () => {
