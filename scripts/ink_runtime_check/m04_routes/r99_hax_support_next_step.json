@@ -1,0 +1,20 @@
+{"steps":[
+{"note":"R99: each new progress case reads again on a repeat ask (its own progress_stage number), not 'Nothing new on that.'"},
+{"set":{"briefing_played":true,"greeted":true,"guard_admitted":true,"vance_met":true,"vance_spoken":true}},
+{"talk":"phone","picks":["Where do I stand","Nothing right now"]},
+{"said":["cloner copies it while he talks"]},
+{"ko":"robert_vance"},
+{"talk":"phone","picks":["Where do I stand","Nothing right now"]},
+{"said":["Vance will have dropped his door card. Pick it up."],"notSaid":["Nothing new on that","while he talks"]},
+{"set":{"vance_provided_keycard":true,"anomaly_detected":true}},
+{"talk":"phone","picks":["Where do I stand","Nothing right now"]},
+{"said":["She walks Hall 2"]},
+{"set":{"relay_hunting":true}},
+{"talk":"phone","picks":["Where do I stand","Nothing right now"]},
+{"said":["She's left Hall 2 and she's hunting you in Hall 1."],"notSaid":["Nothing new on that","She walks Hall 2"]},
+{"ko":"relay_hunter"},
+{"set":{"operative_relay_defeated":true,"relay_hunter_ko":true,"has_keycard":true}},
+{"talk":"phone","picks":["Where do I stand","Where do I stand","Nothing right now"]},
+{"said":["Relay's card fell where she did. Pick it up.","Nothing new on that."],"notSaid":["ask me for the copy","[choice] Relay's card never reached"]},
+{"maxRun":9}
+]}

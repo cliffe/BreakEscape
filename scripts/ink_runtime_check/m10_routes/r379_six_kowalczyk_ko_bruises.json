@@ -1,0 +1,31 @@
+{
+ "steps": [
+  {
+   "note": "Kowalczyk knocked out, neither: the bruises line and its menu play."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "database_outcome": "secured",
+    "console_choice": "stopped",
+    "ending": "arrest",
+    "kowalczyk_ko": true
+   }
+  },
+  {
+   "talk": "six",
+   "picks": [
+    "That's everyone",
+    "Put the phone",
+    "What did it cost",
+    "And the rest of it"
+   ]
+  },
+  {
+   "said": [
+    "Some of our own have bruises ENTROPY did not give them.",
+    "And the rest of it?"
+   ]
+  }
+ ]
+}

@@ -82,7 +82,11 @@ Sarah O'Brien: Kevin should be in the IT room. It's through the main office, on 
     -> ask_about_manager
 + [Thanks, I'll get started]
     #exit_conversation
-    Sarah O'Brien: Good luck with the audit! Let me know if you need anything.
+    {ready_for_debrief:
+        Sarah O'Brien: Take care.
+    - else:
+        Sarah O'Brien: Good luck with the audit! Let me know if you need anything.
+    }
     -> hub
 
 // ================================================

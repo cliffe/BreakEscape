@@ -1,0 +1,80 @@
+{
+ "steps": [
+  {
+   "note": "A page reload while 'When did you know?' is on screen asks it again, her reply plays, and a second reload doesn't offer her."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "console_choice": "stopped",
+    "database_outcome": "secured",
+    "ending": "arrest",
+    "sleeper_caught": true
+   }
+  },
+  {
+   "talk": "six",
+   "picks": [
+    "Go to the van window. Kowalczyk"
+   ]
+  },
+  {
+   "said": [
+    "When did you know?"
+   ]
+  },
+  {
+   "talk": "six",
+   "picks": [],
+   "reload": "page"
+  },
+  {
+   "said": [
+    "When did you know?",
+    "At the briefing"
+   ],
+   "notSaid": [
+    "sitting on bumpers"
+   ]
+  },
+  {
+   "expect": {
+    "kowalczyk_answer": ""
+   }
+  },
+  {
+   "talk": "six",
+   "picks": [
+    "At the briefing"
+   ],
+   "reload": "page"
+  },
+  {
+   "said": [
+    "When did you know?",
+    "No, you didn't. But thank you.",
+    "I liked you. I'd still have pressed it."
+   ]
+  },
+  {
+   "talk": "six",
+   "picks": [],
+   "reload": "page"
+  },
+  {
+   "said": [
+    "Go to Quintero"
+   ],
+   "notSaid": [
+    "Go to the van window",
+    "When did you know?",
+    "I liked you"
+   ]
+  },
+  {
+   "expect": {
+    "kowalczyk_answer": "briefing"
+   }
+  }
+ ]
+}
