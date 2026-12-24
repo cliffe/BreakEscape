@@ -8506,6 +8506,11 @@
     "tr_host"
    ]
   },
+  "test_reload_two_safes": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_remove_item": {
    "fightDifficulty": "story",
    "hostile": {},
