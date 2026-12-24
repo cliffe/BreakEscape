@@ -31,6 +31,11 @@ VAR doc_it_incident_log = false
 VAR m01_kevin_wipe_said = false            // the wipe bark was shown
 VAR m01_kevin_wipe_greeted = false         // Kevin has opened a chat on the wipe
 VAR m01_kevin_chat_closed = false          // a first chat has ended: the quiz opens from the next
+VAR player_launched_attack = false         // the launch went out: pressed, or the countdown ran out
+VAR launch_timed_out = false
+// Saved flags: he has reacted to Derek being dealt with, and to the fake alerts
+VAR kevin_derek_said = false
+VAR kevin_alerts_said = false
 // kevin_warned is tracked via kevin_choice == "warn"
 
 // Security Audit Variables
@@ -51,13 +56,23 @@ VAR m01_audit_offered = false     // synced global: the hub has offered the quiz
 #set_variable:talked_to_kevin=true
 #complete_task:meet_kevin
 {not met_kevin:
+    // Met only now, he talks about Derek as a suspect, so "I heard about Derek" would contradict him.
+    ~ kevin_derek_said = derek_confronted
     Kevin Park: Oh hey! You found the IT room. I'm Kevin. IT manager, sole IT department, and professional worrier.
     Kevin Park: You're the security auditor, right? Thank god you're here.
     Kevin Park: I've been telling them we need a review for months.
     -> first_meeting
 }
 {met_kevin:
-    {not m01_door_log_wiped or m01_kevin_wipe_greeted:
+    // Hub opens on the news or the wipe the first time; these are the chats after that.
+    {
+    - (derek_confronted and not kevin_derek_said) or ((player_launched_attack or launch_timed_out) and not kevin_alerts_said):
+    - m01_door_log_wiped and not m01_kevin_wipe_greeted:
+    - derek_confronted and kevin_choice == "wrongly_accused":
+        Kevin Park: What do you need now? #delivery: flat, tired
+    - derek_confronted or player_launched_attack or launch_timed_out:
+        Kevin Park: Hi again. What do you need?
+    - else:
         Kevin Park: Hey, what's up? Found anything interesting yet?
     }
     -> hub
@@ -198,6 +213,10 @@ Kevin Park: I've set up a Kali Linux workstation in there for you. Use it for th
 // ================================================
 
 === hub ===
+// His reaction to Derek being dealt with, then to the alerts, once each. If both are new, alerts_news covers
+// both, unless he was reported: that he raises himself.
+{derek_confronted and not kevin_derek_said and (kevin_choice == "wrongly_accused" or kevin_alerts_said or not (player_launched_attack or launch_timed_out)): -> derek_news}
+{(player_launched_attack or launch_timed_out) and not kevin_alerts_said: -> alerts_news}
 // The first chat after the door-log wipe opens on it. It sits here, not in start, because a
 // chat closed with X reopens at the hub.
 {m01_door_log_wiped and not m01_kevin_wipe_greeted:
@@ -227,12 +246,68 @@ Kevin Park: I've set up a Kali Linux workstation in there for you. Use it for th
     -> ask_passwords
 + {not asked_about_derek and influence >= 3} [What else can you tell me about Derek?]
     -> ask_about_derek
-+ [I'll keep investigating. Thanks for the help.]
++ [{derek_confronted:I have to go. Thanks for the help.|I'll keep investigating. Thanks for the help.}]
     #exit_conversation
-    Kevin Park: No problem. And seriously, if you find anything, let me know. I need to know I'm not going crazy.
+    {
+    - derek_confronted and kevin_choice == "wrongly_accused":
+        Kevin Park: Just tell them the truth about me. Please.
+    - derek_confronted:
+        Kevin Park: Any time. I mean it.
+    - else:
+        Kevin Park: No problem. And seriously, if you find anything, let me know. I need to know I'm not going crazy.
+    }
     // Ends the story (not -> hub): -> hub ran on to the hub choices in the same step, so the reopen
     // showed this goodbye as its recap (R2 proof). A finished story restarts at start, which greets.
     -> DONE
+
+// ================================================
+// AFTERMATH: his reaction, once each. The flags are set in the choices, so a chat closed
+// with X at them opens on the same line again. He never learns who sent the alerts.
+// ================================================
+
+=== derek_news ===
+{
+- kevin_choice == "wrongly_accused":
+    Kevin Park: I heard about Derek. You reported the wrong man. #delivery: hurt, controlled
+    + [I know. I'll tell them that.]
+        ~ kevin_derek_said = true
+        Kevin Park: Then do it soon. My name's on that report.
+        -> hub
+    + [That's for the investigators now.]
+        ~ kevin_derek_said = true
+        Kevin Park: Then I'd better find a solicitor.
+        -> hub
+- else:
+    {kevin_advice == "calm" and not m01_kevin_warned_after_derek:
+        Kevin Park: I heard about Derek. I acted normal, like you said.
+    - else:
+        Kevin Park: I heard about Derek. So I wasn't going crazy.
+    }
+    + [You weren't. It was him in your server room.]
+        ~ kevin_derek_said = true
+        Kevin Park: Finally. Somebody actually looked.
+        -> hub
+    + [Keep it quiet for now.]
+        ~ kevin_derek_said = true
+        Kevin Park: Easy. Nobody asks IT anything.
+        -> hub
+}
+
+=== alerts_news ===
+{derek_confronted and not kevin_derek_said:
+    Kevin Park: I heard about Derek, and now this.
+}
+Kevin Park: My phone won't stop. Emergency alerts, all saying the hospital's shut. The sender looks wrong to me. Are they fake?
++ [They're fake. Warn everyone you can.]
+    ~ kevin_alerts_said = true
+    ~ kevin_derek_said = derek_confronted
+    Kevin Park: I'll ring home first, then message everyone on the staff list.
+    -> hub
++ [I can't say much. Don't trust any of them.]
+    ~ kevin_alerts_said = true
+    ~ kevin_derek_said = derek_confronted
+    Kevin Park: That's all I needed. I'll get the word round.
+    -> hub
 
 // ================================================
 // GET LOCKPICKS

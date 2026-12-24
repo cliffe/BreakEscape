@@ -4,7 +4,7 @@
   {"talk": "maya", "picks": ["You seem nervous", "SAFETYNET sent me", "Who's behind it", "What about the others here", "I need to keep investigating"]},
   {"said": ["[choice] What should I do first"]},
   {"set": {"launch_timed_out": true, "player_launched_attack": true, "entropy_reveal_read": true, "derek_confronted": true}},
-  {"talk": "maya", "reload": true, "picks": ["Tell me about Operation Shatter"]},
+  {"talk": "maya", "knot": "operation_details", "reload": "page", "picks": []},
   {"said": ["It's gone out, hasn't it? Then go and finish it."],
    "notSaid": ["three days", "[choice] What should I do first", "[choice] When does it launch"]},
   {"talk": "phone", "knot": "general_advice", "reload": "page", "picks": ["Who's ENTROPY?"]},

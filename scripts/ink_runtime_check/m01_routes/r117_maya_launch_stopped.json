@@ -1,0 +1,17 @@
+{
+ "steps": [
+  {"note": "R117: launch stopped. Nothing Maya or Kevin says suggests it went out."},
+  {"talk": "maya", "picks": ["You seem nervous", "SAFETYNET sent me", "Who's behind it", "What about the others here", "I need to keep investigating"]},
+  {"talk": "kevin", "picks": ["I'll need access", "Just the keycard", "keep investigating"]},
+  {"said": ["keep investigating"]},
+  {"set": {"derek_confronted": true, "player_aborted_attack": true, "ready_for_debrief": true}},
+  {"talk": "maya", "knot": "start", "picks": ["Your tip is why", "I have to go"]},
+  {"said": ["So Derek's done. Did you stop the launch?", "I nearly didn't send it."], "notSaid": ["Anything new? Keep your voice down"]},
+  {"talk": "maya", "knot": "start", "picks": ["Tell me about Operation Shatter", "I have to go"]},
+  {"said": ["You're still here."], "notSaid": ["alert", "went out, didn't it"]},
+  {"talk": "kevin", "knot": "start", "picks": ["You weren't", "I have to go"]},
+  {"said": ["So I wasn't going crazy.", "Any time. I mean it."], "notSaid": ["Found anything interesting yet", "alerts", "I need to know I'm not going crazy"]},
+  {"talk": "kevin", "knot": "start", "picks": ["I have to go"]},
+  {"said": ["Hi again. What do you need?"], "notSaid": ["alerts", "I heard about Derek"]}
+ ]
+}

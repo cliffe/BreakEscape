@@ -32,6 +32,9 @@ VAR derek_confronted = false
 VAR m01_derek_code_in = false
 VAR talked_to_kevin = false
 VAR m01_kevin_met = false
+// Saved flags: she has reacted to Derek being dealt with, and to how the launch ended
+VAR maya_derek_said = false
+VAR maya_end_said = false
 
 // ================================================
 // START: FIRST MEETING
@@ -46,10 +49,27 @@ VAR m01_kevin_met = false
 {met_maya:
     {maya_away: -> not_here}
     // R4: once she has revealed herself the wary first-meeting line is stale; she is past asking if it is safe.
-    {revealed_informant:
-        Maya Chen: Anything new? Keep your voice down. #delivery: low, glancing at the door
-    - else:
+    // Once Derek is dealt with or the launch has ended, hub opens on her reaction (once each); these are the chats after it.
+    {
+    - not revealed_informant and derek_confronted and not maya_derek_said:
+        ~ maya_derek_said = true
+        Maya Chen: I heard about Derek. Is it safe to talk now?
+    - not revealed_informant:
         Maya Chen: Is it safe to talk? #delivery: low and wary
+    - ready_for_debrief or launch_timed_out:
+        {maya_end_said:
+            {player_launched_attack or launch_timed_out:
+                Maya Chen: Another alert just came through. #delivery: strained
+            - else:
+                Maya Chen: You're still here. Did something go wrong?
+            }
+        }
+    - derek_confronted:
+        {maya_derek_said:
+            Maya Chen: Have you stopped it yet?
+        }
+    - else:
+        Maya Chen: Anything new? Keep your voice down. #delivery: low, glancing at the door
     }
     -> hub
 }
@@ -152,8 +172,14 @@ Maya Chen: They're planning to kill people. On purpose. They call it "Operation 
 ~ discussed_operation = true
 #unlock_task:inform_safetynet_operation_shatter
 
+// She has already heard how it ended (launch_news or stopped_news).
+{maya_end_said:
+    Maya Chen: You know more about it than I do now. Go.
+    -> hub
+}
 // After the device is used there is no countdown left to describe.
 {ready_for_debrief:
+    ~ maya_end_said = true
     {player_launched_attack or launch_timed_out:
         Maya Chen: It went out, didn't it? Go. There's nothing left to stop here.
     - else:
@@ -163,10 +189,12 @@ Maya Chen: They're planning to kill people. On purpose. They call it "Operation 
 }
 // Timed out, code not yet entered: the alerts are out, so no countdown either.
 {launch_timed_out:
+    ~ maya_end_said = true
     Maya Chen: It's gone out, hasn't it? Then go and finish it.
     -> hub
 }
 {m01_derek_code_in:
+    ~ maya_derek_said = derek_confronted
     Maya Chen: He's started it? Don't stand here. Go!
     -> hub
 }
@@ -199,6 +227,7 @@ Maya Chen: The panic will swamp real emergency capacity and cause deaths: delaye
 ~ warned_about_derek = true
 
 {derek_confronted:
+    ~ maya_derek_said = true
     Maya Chen: Derek. He was never really marketing. He ran the whole thing.
     -> hub
 }
@@ -226,6 +255,10 @@ Maya Chen: Derek's the operations lead. He built the target lists, wrote the fak
 === hub ===
 ~ maya_settled = true
 {maya_away: -> not_here}
+// Her reaction to what has happened. It sits here, not in start, because a chat closed with X reopens at the hub.
+{revealed_informant and not maya_end_said and (player_launched_attack or launch_timed_out): -> launch_news}
+{revealed_informant and not maya_end_said and ready_for_debrief: -> stopped_news}
+{revealed_informant and not maya_end_said and not maya_derek_said and derek_confronted: -> derek_news}
 + {not discussed_operation} [Tell me about Operation Shatter]
     -> operation_details
 + {not warned_about_derek} [What can you tell me about Derek?]
@@ -234,7 +267,7 @@ Maya Chen: Derek's the operations lead. He built the target lists, wrote the fak
     -> patricia_story
 + {revealed_informant and not ready_for_debrief and not launch_timed_out and not derek_confronted and not m01_derek_code_in} [What should I do first?]
     -> tactical_advice
-+ [I need to keep investigating]
++ [{ready_for_debrief:I have to go.|I need to keep investigating}]
     #exit_conversation
     {
     - derek_confronted and ready_for_debrief:
@@ -247,6 +280,56 @@ Maya Chen: Derek's the operations lead. He built the target lists, wrote the fak
     // Ends the story (not -> hub): -> hub ran on to the hub choices in the same step, so the reopen
     // showed this goodbye as its recap (same shape as Kevin's A31). A finished story restarts at start, which greets.
     -> DONE
+
+// ================================================
+// AFTERMATH: her reaction, once each. The flag is set in the choices, so a chat closed
+// with X at them opens on the same line again.
+// ================================================
+
+=== derek_news ===
+~ maya_settled = false
+Maya Chen: So Derek's done. What about the launch?
++ [I still have to stop it.]
+    ~ maya_derek_said = true
+    Maya Chen: Then don't wait for me. Go.
+    -> hub
++ [I'm on it. Are you all right?]
+    ~ maya_derek_said = true
+    Maya Chen: Ask me when it's stopped.
+    -> hub
+
+=== stopped_news ===
+~ maya_settled = false
+{maya_derek_said:
+    Maya Chen: Well? Did you stop it?
+- else:
+    Maya Chen: So Derek's done. Did you stop the launch?
+}
++ [Yes. Your tip is why we could.]
+    ~ maya_end_said = true
+    Maya Chen: I nearly didn't send it. #delivery: quietly, letting out a breath
+    -> hub
++ [Yes. Nothing went out.]
+    ~ maya_end_said = true
+    Maya Chen: Then I might actually sleep tonight. Thank you. #delivery: relieved
+    -> hub
+
+// Pressed or timed out. Only a player who pressed launch can say so.
+=== launch_news ===
+~ maya_settled = false
+Maya Chen: One of Derek's alerts just came through on my phone. It says my bank's collapsed. #delivery: shaken
++ [I'm sorry. It went out.]
+    ~ maya_end_said = true
+    Maya Chen: Then tell people it's fake, as fast as you can.
+    -> hub
++ {launch_timed_out} [The clock ran out on us.]
+    ~ maya_end_said = true
+    Maya Chen: All those weeks waiting for someone to come, and it still went out.
+    -> hub
++ {not launch_timed_out} [It went out because I launched it.]
+    ~ maya_end_said = true
+    Maya Chen: You? I sent that tip so somebody would stop it. #delivery: stunned
+    -> hub
 
 // ================================================
 // PATRICIA STORY

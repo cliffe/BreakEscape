@@ -1,11 +1,11 @@
 {
  "steps": [
-  {"note": "R115: with Derek dealt with, the goodbye and hub choices change. Uses only picks that older ink also has, so each line is checked on its own."},
+  {"note": "R115: with Derek dealt with, the goodbye and hub choices change. Her news about Derek and the launch comes first."},
   {"set": {"derek_confronted": true}},
-  {"talk": "maya", "picks": ["You seem nervous", "SAFETYNET sent me", "Tell me everything", "And they're okay", "I need to keep investigating"]},
+  {"talk": "maya", "picks": ["You seem nervous", "SAFETYNET sent me", "Tell me everything", "And they're okay", "I still have to stop it", "I need to keep investigating"]},
   {"said": ["Finish it. I'll be all right."], "notSaid": ["he won't just walk away", "[choice] What should I do first"]},
   {"set": {"ready_for_debrief": true}},
-  {"talk": "maya", "reload": true, "picks": ["I need to keep investigating"]},
+  {"talk": "maya", "reload": true, "picks": ["Nothing went out", "I have to go"]},
   {"said": ["Take care. I'll be all right."], "notSaid": ["he won't just walk away", "Finish it."]},
   {"note": "During the countdown the hub offers no first steps."},
   {"set": {"derek_confronted": false, "ready_for_debrief": false, "m01_derek_code_in": true}},
