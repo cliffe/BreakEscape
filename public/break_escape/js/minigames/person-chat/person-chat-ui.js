@@ -188,6 +188,9 @@ export default class PersonChatUI {
           <span class="person-chat-continue-hint">[SPACE]</span>
         `;
         continueButton.id = 'continue-button';
+        // The key stays reachable where the narrow lane hides the hint
+        continueButton.title = 'Space';
+        continueButton.setAttribute('aria-keyshortcuts', 'Space');
         continueButton.style.display = 'inline-block'; // Always visible (hidden only when choices shown)
 
         // Skip all: the rest of the reply in one press, up to the next choice (skipToNextChoice).
@@ -197,7 +200,8 @@ export default class PersonChatUI {
         skipAllButton.className = 'person-chat-skipall-button';
         skipAllButton.id = 'skip-all-button';
         skipAllButton.setAttribute('aria-label', 'Skip to the next choice');
-        skipAllButton.title = 'Skip to the next choice';
+        skipAllButton.title = 'Skip to the next choice (Shift+Space)';
+        skipAllButton.setAttribute('aria-keyshortcuts', 'Shift+Space');
         skipAllButton.innerHTML = `
           <span class="person-chat-continue-label">Skip all</span>
           <span class="person-chat-continue-hint">[SHIFT+SPACE]</span>

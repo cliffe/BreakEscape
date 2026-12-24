@@ -265,3 +265,18 @@ test('CSS: lane buttons are 44px for a finger, 16px text, square, 2px borders', 
     assert.match(bodyOf(base, '.person-chat-root'), /--pc-lane-h:\s*52px/, '44px buttons plus 4px above and below');
     assert.doesNotMatch(rawCss.slice(rawCss.indexOf('.person-chat-lane')), /border-radius:\s*[1-9]/);
 });
+
+test('CSS and titles: the narrow lane hides the key hints, keeps the keys in title and aria, and stays on one line', () => {
+    const all = [...css.matchAll(/@media \(max-width: 600px\)\s*\{[\s\S]*?\n\}/g)].map((m) => m[0])
+        .filter((block) => block.includes('continue-hint'))[0];
+    assert.ok(all, 'a narrow block for the lane buttons');
+    assert.match(all, /\.person-chat-skip-row \.person-chat-continue-hint\s*\{\s*display: none;/);
+    assert.match(all, /border-left-width: 10px;\s*border-right-width: 10px;/);
+    assert.match(all, /padding-left: 0;\s*padding-right: 0;/);
+    assert.doesNotMatch(all, /font-size|white-space: normal/);
+    const uiSource = readFileSync(new URL('../../public/break_escape/js/minigames/person-chat/person-chat-ui.js', import.meta.url), 'utf8');
+    for (const text of ["continueButton.title = 'Space'", "'aria-keyshortcuts', 'Space'",
+        "skipAllButton.title = 'Skip to the next choice (Shift+Space)'", "'aria-keyshortcuts', 'Shift+Space'"]) {
+        assert.ok(uiSource.includes(text), text);
+    }
+});

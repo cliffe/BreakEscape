@@ -399,7 +399,7 @@ test('m3: Skip from the first clip, Skip all after one press, back to Skip on sk
         assert.equal(label(), 'Skip all');
         await c.advance(1500);
         click();
-        assert.equal(label(), 'Skip', 'no longer "Skip all" once skip-all engages');
+        assert.equal(label(), 'Skip all', 'F7: keeps reading "Skip all" while the rest of the batch is skipped');
         await c.advance(50); await done;
         assert.equal(slotEmpty(), true, 'empty once the batch is over');
         // and at the end of a batch with one press only

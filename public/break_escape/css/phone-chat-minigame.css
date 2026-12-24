@@ -2570,22 +2570,22 @@
 /* The Skip slot (calls: the status bar, between its label and the timer; terminal threads: the header
    row's last item). It keeps its place and size for the whole conversation: the button while lines play,
    an empty box that still takes taps otherwise, so a late tap meant for Skip never reaches a reply, the
-   Call button, a panel button or End call. Drawn 32px with negative block margins, so no row grows; the
-   slot's ::after gives a 44px tap area (6px each side) and owns every tap, the button's included. */
+   Call button, a panel button or End call. Drawn 36px with negative block margins, so no row grows; the
+   slot's ::after gives a 44px tap area (6px out at the sides, 4px above and below) and owns every tap, the button's included. */
 .phone-skip-slot {
     position: relative;
     display: inline-flex;
     flex: 0 0 auto;
     align-items: center;
-    margin-block: -8px;
+    margin-block: -10px;
 }
-.phone-skip-slot::after { content: ''; position: absolute; inset: -6px; }
+.phone-skip-slot::after { content: ''; position: absolute; inset: -4px -6px; }
 .phone-skip-button {
     box-sizing: border-box;
     display: inline-grid;
     align-items: center;
     justify-items: center;
-    height: 32px;
+    height: 36px;
     padding: 0 8px;
     background: rgba(0, 0, 0, 0.12);
     border: 2px solid #000;
@@ -2633,11 +2633,21 @@
 /* Terminal header: the name gives way (it wraps) before the slot does */
 .conversation-header:has(> .phone-skip-slot) .conversation-info { min-width: 0; }
 .conversation-header:has(> .phone-skip-slot) .npc-name { overflow-wrap: anywhere; }
-/* Call status bar: the slot sits a gap after the label and the timer takes the right end, so the bar's
-   right-hand room (--call-bar-room) and the timer's width never move the slot. When the bar is tight
-   (320 wide, Casebook held) the label shortens first; it never wraps. */
-.phone-call-mode .call-status-bar .call-status-label { min-width: 0; overflow: hidden; white-space: nowrap; }
-.phone-call-mode .call-status-bar .phone-skip-slot { margin-left: 8px; }
-.phone-call-mode .call-status-bar .call-timer { margin-left: auto; padding-left: 8px; flex-shrink: 0; }
+/* Call status bar: the slot is drawn first, at the bar's left padding, so nothing that changes later (the
+   label's text, the timer's digits, the room kept for Notepad and Casebook) can move it. The label takes
+   what is left and ellipsises; the timer keeps the right end. */
+.phone-call-mode #conversation-view .call-status-bar { justify-content: flex-start; gap: 0; }
+.phone-call-mode .call-status-bar .phone-skip-slot { order: -1; margin-right: 6px; }
+.phone-call-mode .call-status-bar .phone-skip-button { padding: 0 6px; }
+.phone-call-mode .call-status-bar .call-status-label {
+    display: block;
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.phone-call-mode .call-status-bar .call-status-dot { display: inline-block; margin-right: 8px; }
+.phone-call-mode .call-status-bar .call-timer { padding-left: 6px; flex-shrink: 0; }
 /* The reply group takes keyboard focus after a keyboard pick (not its first reply) */
 .conversation-view .choices-container:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }

@@ -702,6 +702,24 @@
     }
 }
 
+/* The narrow lane boxes (208 to 232px): the key hints go (the buttons' titles keep the keys) and the
+   side padding and border come in, so "Continue" and "Skip all" stay on one line at 16px */
+@media (max-width: 600px) {
+    .person-chat-skip-row > .person-chat-continue-button,
+    .person-chat-skip-row > .person-chat-skipall-button {
+        padding-left: 0;
+        padding-right: 0;
+    }
+    [data-ui-theme] .person-chat-skip-row > .person-chat-continue-button,
+    [data-ui-theme] .person-chat-skip-row > .person-chat-skipall-button {
+        border-left-width: 10px;
+        border-right-width: 10px;
+    }
+    .person-chat-skip-row .person-chat-continue-hint {
+        display: none;
+    }
+}
+
 @media (max-width: 340px) {
     .person-chat-more-label {
         display: none;

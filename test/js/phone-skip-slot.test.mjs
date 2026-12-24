@@ -14,6 +14,7 @@ const chat = join(here, '../../public/break_escape/js/minigames/phone-chat');
 const dataUrl = (s) => 'data:text/javascript;base64,' + Buffer.from(s).toString('base64');
 const dom = new JSDOM('<!doctype html><body></body>');
 globalThis.window = dom.window;
+globalThis.MutationObserver = dom.window.MutationObserver;
 globalThis.document = dom.window.document;
 const realSetTimeout = globalThis.setTimeout, realClearTimeout = globalThis.clearTimeout;
 
@@ -38,7 +39,10 @@ globalThis.__speaks = [];
 globalThis.__tagLog = [];
 globalThis.__played = [];
 globalThis.__orphans = [];
-const mgHeader = `
+const helpers = readFileSync(join(chat, '../helpers/chat-helpers.js'), 'utf8');
+const tapGuard = helpers.slice(helpers.indexOf('const DOUBLE_TAP_MS'), helpers.indexOf('* Process game action tags'))
+    .replace(/\/\*\*\s*$/, '').replace(/^export /gm, '');
+const mgHeader = tapGuard + `
 const noop = () => {};
 class MinigameScene {
   constructor(c, p) { this.container = c; this.params = p; this._eventListeners = []; }
@@ -70,7 +74,7 @@ const phoneCloseLocked = noop, phoneEscapeAction = noop, FORCED_CALL_END_CLOSE_M
   attachPretext = async () => null, processGameActionTags = (tags) => globalThis.__tagLog.push(...tags), choiceAsksEnding = () => false,
   confirmEndingBeforeChoice = async () => true, partitionSlowTags = () => ({}),
   classifyPhoneLine = (t, raw) => ({ type: 'npc', text: raw }),
-  displayPhoneLine = (t, text) => ({ type: t, text }), phoneStepLines = (t) => String(t || '').split('|').filter(Boolean), choiceIndexFromKey = () => -1, guardChoiceTaps = () => null, isHomeStubMenu = () => false,
+  displayPhoneLine = (t, text) => ({ type: t, text }), phoneStepLines = (t) => String(t || '').split('|').filter(Boolean), choiceIndexFromKey = () => -1, isHomeStubMenu = () => false,
   whenSessionOverlayClosed = () => globalThis.__overlay || Promise.resolve(), isVoicedCall = (p) => !!p && p.voiced === true, threadSpeaks = () => false,
   phoneLineVoice = (line) => ({ speakerId: 'npc1', text: line.text }), outcomeLineVoice = noop, stepDeliveries = () => [], voicedCallKnots = () => new Set(), callUnfinished = () => false,
   callStartKnots = () => new Set(), callHomeKnot = () => 'start', deliveryFromTags = () => null, resolvePhoneApp = () => ({}),
@@ -119,9 +123,10 @@ function rig({ terminal = false, params = { voiced: true } } = {}) {
     for (const k of ['contactList', 'conversationHeader', 'backButton']) ui.elements[k] = document.createElement('div');
     const mg = Object.create(PhoneChatMinigame.prototype);
     mg.ui = ui;
+    mg.container = ui.container;
     mg.params = params;
     mg._eventListeners = [];
-    mg.addEventListener = (el, type, h) => el.addEventListener(type, h);
+    mg.addEventListener = (el, type, h, o) => el.addEventListener(type, h, o);
     mg.isConversationActive = true;
     mg._typeoutRun = 1;
     const hist = [];
@@ -280,4 +285,90 @@ test('after a keyboard pick the reply group has focus, and Space and Enter there
         box.dispatchEvent(new window.KeyboardEvent('keyup', { key, bubbles: true }));
     }
     assert.equal(picked, 0);
+});
+
+// F1: a tap on the thread that only lights Skip is a press the tap guard remembers, so a second tap on
+// that spot soon after the replies open is the same gesture and picks nothing
+for (const [name, nudge, x, later, picks] of [
+    ['the same spot 300 ms later', true, 100, 300, 0],
+    ['elsewhere 300 ms later', true, 260, 300, 1],
+    ['the same spot well after', true, 100, 900, 1],
+    ['300 ms with no thread tap before (control)', false, 100, 300, 1],
+]) {
+    test(`thread tap, replies open, tap ${name}: ${picks ? 'picks' : 'no pick'}`, async () => {
+        const c = clock(); const r = rig({ terminal: false });
+        const realNow = performance.now; let now = 10000; performance.now = () => now;
+        const tap = (el, atX) => {
+            for (const type of ['pointerdown', 'click']) {
+                el.dispatchEvent(new window.MouseEvent(type, { bubbles: true, cancelable: true, clientX: atX, clientY: 300, detail: 1 }));
+            }
+        };
+        try {
+            let picked = 0; r.mg.handleChoice = () => picked++;
+            const done = r.mg._presentOutput(LINES, [], { ...RESULT, choices: [{ text: 'r0' }, { text: 'r1' }] });   // two: the harness leaves button text empty
+            await c.advance(1100);
+            if (nudge) {
+                tap(document.querySelector('.message-bubble'), 100);   // a subtitle (jsdom reads a tap on the box itself as its scrollbar)
+                assert.ok(btn().classList.contains('phone-skip-nudge'));
+                assert.equal(r.mg._voiceSkipPresses || 0, 0, 'the tap skips nothing');
+            }
+            now = 10010;
+            btn().click(); await c.advance(1500); btn().click(); await c.advance(50); await done;
+            await new Promise((r) => setImmediate(r));   // the guard's MutationObserver has seen the replies
+            now = 10000 + later;
+            tap(document.querySelector('.choice-button'), x);
+            assert.equal(picked, picks);
+        } finally { performance.now = realNow; c.restore(); }
+    });
+}
+
+// F7
+for (const terminal of [false, true]) {
+    test(`once Skip all is engaged the button keeps reading "Skip all" (${terminal ? 'terminal' : 'call'})`, async () => {
+        const c = clock(); const r = rig({ terminal });
+        try {
+            const { done } = await start(r, c);
+            btn().click();
+            await c.advance(terminal ? 4000 : 1500);
+            btn().click();
+            assert.equal(r.mg._skipAll, true);
+            const check = () => {
+                assert.equal(label(), 'Skip all');
+                assert.equal(btn().getAttribute('aria-label'), 'Skip all lines');
+            };
+            assert.equal(empty(), false); check();
+            r.ui.syncSkipHint(); check();
+            await c.advance(5000); await done;
+            assert.equal(empty(), true);
+            assert.equal(label(), 'Skip', 'the next batch starts at Skip');
+        } finally { c.restore(); }
+    });
+}
+
+// F2 and F3 (CSS; the drawn result needs a live proof)
+const phoneCss = readFileSync(new URL('../../public/break_escape/css/phone-chat-minigame.css', import.meta.url), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '');
+const decl = (selector) => {
+    const found = [...phoneCss.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].trim() === selector).map((m) => m[2]);
+    assert.ok(found.length, selector);
+    return found.join(';');
+};
+
+test('CSS: Skip is drawn 36px with a 44px tap area and takes no more row than before', () => {
+    assert.match(decl('.phone-skip-button'), /height: 36px/);
+    assert.match(decl('.phone-skip-slot'), /margin-block: -10px/);   // 36 - 20: the row still sees 16px
+    assert.match(decl('.phone-skip-slot::after'), /inset: -4px -6px/);
+    assert.match(decl('.phone-skip-button'), /white-space: nowrap/);
+    assert.match(decl('.phone-skip-button'), /font-size: 16px/);
+});
+
+test('CSS: in the call bar the slot is drawn first, so the label, timer and panel room cannot move it', () => {
+    assert.match(decl('.phone-call-mode .call-status-bar .phone-skip-slot'), /order: -1/);
+    const bar = decl('.phone-call-mode #conversation-view .call-status-bar');
+    assert.match(bar, /justify-content: flex-start/);
+    assert.match(bar, /gap: 0/);
+    assert.ok(phoneCss.lastIndexOf('gap: 0; }') > phoneCss.indexOf('gap: 8px;'), 'after the 820px bar rule it overrides');
+    const lbl = decl('.phone-call-mode .call-status-bar .call-status-label');
+    for (const re of [/flex: 1 1 0/, /min-width: 0/, /text-overflow: ellipsis/, /white-space: nowrap/]) assert.match(lbl, re);
+    assert.match(decl('.phone-call-mode .call-status-bar .call-timer'), /flex-shrink: 0/);
 });

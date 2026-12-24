@@ -1448,7 +1448,7 @@ export class PhoneChatMinigame extends MinigameScene {
     /** Skip-all: no more waits, lines whole at once, and (voiced threads) no more clips. Lasts until _resetSkip. */
     _engageSkipAll() {
         this._skipAll = true;
-        this.ui?.setVoiceSkipHint?.(false);
+        this.ui?.setVoiceSkipHint?.(true);   // the button reads "Skip all" until _resetSkip
         this.ui?.setInstantType?.(true);
         this.ui?.skipTypewriter?.();
         this._paceWake?.();
