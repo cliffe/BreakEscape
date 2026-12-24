@@ -949,8 +949,13 @@ export function npcSpokenLines(npc) {
 // Only someone standing in the world: rooms.js gives a sprite to 'person' and 'both' records.
 const isPerson = npc => npc?.npcType === 'person' || npc?.npcType === 'both';
 
-/** No conversation and nothing to say: talk is not offered at all. An unknown id is left to the talk's own warning. */
+/**
+ * No conversation and nothing to say: talk is not offered at all. An unknown id is left to the talk's own warning.
+ * Never for a hostile or knocked-out person: E, a tap and the toast treat them as they would anyone hostile or down.
+ */
 export function npcTalkMute(npcId) {
+    const combat = W().npcHostileSystem;
+    if (combat?.isNPCHostile?.(npcId) || combat?.isNPCKO?.(npcId)) return false;
     const npc = npcId ? W().npcManager?.getNPC?.(npcId) : null;
     return isPerson(npc) && !npcHasConversation(npc) && npcSpokenLines(npc).length === 0;
 }

@@ -95,3 +95,19 @@ test('E and its prompt pass over a mute person', () => {
     npc.storyPath = 'x';
     assert.equal(reach.pickInteractable(player, deps)?.kind, 'npc');
 });
+
+test('a hostile or knocked-out person is never mute, and E still picks the hostile one', () => {
+    const npc = person();
+    const state = { hostile: true, ko: false };
+    world(npc, { npcHostileSystem: { isNPCHostile: () => state.hostile, isNPCKO: () => state.ko } });
+    const player = { x: 0, y: 0, direction: 'down' };
+    const rooms = { r: { npcSprites: [{ npcId: 'jo', _isNPC: true, active: true, visible: true, x: 0, y: 20 }] } };
+    const deps = { rooms, range: 64, rangeSq: 4096, npcReachDistSq: (p, s, d) => d, lineClear: () => true };
+    assert.equal(npcTalkMute('jo'), false);
+    assert.equal(reach.pickInteractable(player, deps)?.kind, 'npc');
+    state.hostile = false;
+    assert.equal(reach.pickInteractable(player, deps), null, 'calmed: mute again');
+    state.ko = true;
+    assert.equal(npcTalkMute('jo'), false, 'knocked out: as before');
+    assert.equal(reach.pickInteractable(player, deps), null);
+});
