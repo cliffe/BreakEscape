@@ -85,7 +85,11 @@
             "type": "workstation",
             "name": "Crypto Analysis Station",
             "takeable": true,
-            "observations": "A powerful workstation for cryptographic analysis"
+            "observations": "A powerful workstation for cryptographic analysis",
+            "decodeWatch": [
+                { "contains": "closet door code is now", "setVariable": "c2_julie_read" },
+                { "contains": "Verified OK", "setVariable": "c2_sig_checked" }
+            ]
         }
     ],
     "globalVariables": {
@@ -213,7 +217,7 @@
             "position": "as-type:briefcase",
             "takeable": false,
             "locked": true,
-            "lockType": "password",
+            "lockType": "pin",
             "requires": "<%= c2_dh[:shared] %>",
             "observations": "Tim's briefcase. Its lock takes a two-digit number.",
             "contents": [
@@ -278,7 +282,7 @@
           "north": "room_closet"
         },
         "locked": true,
-        "lockType": "password",
+        "lockType": "pin",
         "requires": "<%= c2_door_code %>",
         "objects": [
             {
@@ -305,25 +309,41 @@
                 "name": "Julie's message to Tim",
                 "position": { "x": 4.41, "y": 5.19, "elevation": 30 },
                 "takeable": false,
-                "observations": "To: Tim. From: Julie. Encrypted with Tim's public key.\nFormat: Base64. Scheme: RSA-OAEP, SHA-1. SHA-1 is still fine inside OAEP; it is retired for signatures.\nSubject: the closet code (the first four-digit number in the message).\njIYyQYFFzXNKgKS1Z744Sudq2KAXdRgSHlExns9MNVNlTZRlnBSmvVGw6TeEjOhohJeGbFrWk5qNlPhvm0PmneIBbzZ9u4BwzaZ4vxHclLMDQ55e7tOByQ3KVjUgcxX1skW7qj1mPpic2IFsS1kyIyLE3ly1eNZxMCEy1S03bq0="
+                "locked": false,
+                "observations": "Julie's message to Tim is open on the screen.",
+                "contents": [
+                  {
+                    "type": "text_file",
+                    "id": "c2_julie_message_text",
+                    "name": "Message from Julie (encrypted)",
+                    "takeable": false,
+                    "readable": true,
+                    "text": <%= json(c2_julie_b64) %>,
+                    "observations": "To: Tim. From: Julie. Encrypted with Tim's public key. Format: Base64. Scheme: RSA-OAEP, SHA-1. SHA-1 is still fine inside OAEP; it is retired for signatures."
+                  }
+                ]
             },
             {
-                "type": "notes",
+                "type": "text_file",
                 "id": "c2_tim_key_part1",
                 "name": "Tim's private key, part 1 of 2",
-                "takeable": true,
+                "sprite": "notes1",
+                "position": { "x": 3.0, "y": 5.2, "elevation": 30 },
+                "takeable": false,
                 "readable": true,
                 "observations": "Tim's private key, part 1 of 2. PEM.",
-                "text": "-----BEGIN RSA PRIVATE KEY-----\nMIICXAIBAAKBgQCczVF4Oq+Njf1Olf/JNnZcSP0jbZVpdVJ+hySa7OPMSpjMsppb\nV1E8qytLIx+HfiU065I/Lhr0LhoKj+hWA3ceCUQa2GeSU+p8X5bseet6/hhrsBYV\nuT+4ajIQ8tDOi/0vrnSh+EMc912TpjAh1nEfeL65LXOwWHDf0rR8Uxv3AQIDAQAB\nAoGACiIVo/6s5im5Jzk32r2/h+a6ny2/hF1t25npsm5hKUxf1Aitw33g1Nod9eDa"
+                "text": <%= json(c2_tim_part1) %>
             },
             {
-                "type": "notes",
+                "type": "text_file",
                 "id": "c2_tim_key_part2",
                 "name": "Tim's private key, part 2 of 2",
-                "takeable": true,
+                "sprite": "notes2",
+                "position": { "x": 7.4, "y": 5.2, "elevation": 30 },
+                "takeable": false,
                 "readable": true,
                 "observations": "Tim's private key, part 2 of 2. PEM.",
-                "text": "8oNjLaiUnqsg2EtbaPfUVKysJ6WaFQ4BnFe6rKQH+kXDEjSOyMcQsoObO0Bcjk/3\nWpxdTH0qp71yHzg1D6h40cwSra5u/t/ZRFJI/08hBdbt8DECQQDPQwVS5hYfDfXa\ni5Rxwwp4EBZmvy8z/KXPJ+8sXfqi5pBkZTrQfWsiqCW2aRtnTUsC0b3HjRQxf2SV\n+1y9aqQpAkEAwaypvhpE7I2P1LgIPrgW2HM1wiP0oZiM9LizsDHYO/bKqSWL7hnS\n/s6NcQ5CLOyB3uxYBkDIovUSem6/Y6hXGQJBAKi/qaMAQLySEj0Y7gjdwzVT69lG\nCfmq15ldq0cVUU62qJOFNCiyJLt36hSlaTFnZg5qlLjXbbyLO2s92BlErVkCQDaY\nH3kxGoC8HvFNtzVG21nEkEDbtdffksxhTHW8d0Hf/ZzUsq85pFqjiwd1h332ZV2b\nreyFUoltH/pXQagsCfECQFyG0RpJtc9ojIRUMOqDGQvoi8il4xM4yCiSKQAcLzuu\nqLrEVyNbKHcBf2Hn3xuEHs/DB6zCLVj/FJ7ZWONCJuU=\n-----END RSA PRIVATE KEY-----"
+                "text": <%= json(c2_tim_part2) %>
             }
         ]
       },
@@ -334,7 +354,7 @@
           "north": "room_ceo"
         },
         "locked": true,
-        "lockType": "password",
+        "lockType": "pin",
         "requires": "<%= c2_closet_code %>",
         "objects": [
           {
@@ -348,12 +368,14 @@
             "observations": "A framed notice. The order's exact words are on the sheet beside it."
           },
           {
-            "type": "notes",
+            "type": "text_file",
             "id": "c2_order_words",
             "name": "Order 14, the signed words",
-            "takeable": true,
+            "sprite": "notes3",
+            "position": { "x": 3.0, "y": 2.6 },
+            "takeable": false,
             "readable": true,
-            "text": "Order 14. The key to the office of the Mayor is kept in the closet key cabinet. Mayor McFluffins",
+            "text": <%= json(c2_order_words) %>,
             "observations": "Exactly the words the Mayor signed."
           },
           {
@@ -361,33 +383,51 @@
             "id": "c2_mayor_public_key",
             "name": "Mayor's public key",
             "takeable": false,
-            "observations": "Mayor McFluffins, public key. PEM.\n-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA4XvGQb8kqaPUm3hUSTOI\ntOIxYNmyxJQueXQpzH1kYqauTkK2DhC3yKEn2c1RoT06TYnXj7J3uSOw0G8bd1Do\nmiRn4cOmatHeO4xhYjFIPvtO49+HuS3yr/PHIZl3dcFPqOhWqzvPUePIsecGHwF4\nkbkmVFraKWgHIuZ3//ir0l57EwjKPAxLuRvlHUheriyACSdqay1MxuE/j8dWIiXc\nr0DdD7Mvcdbr4YfC5HCSGWC+i4enAYGQUytqz0smlEIQEJCJKVSon5AO0YddBdP0\n5Owpu+40EMa3L+CCmdSUAYFBfhBtV26Wg5q6YbJwhmuSZ6FkKTiLrWosA39yo5m3\n1wIDAQAB\n-----END PUBLIC KEY-----"
+            "locked": false,
+            "observations": "The Mayor's public key, on screen beside the notice.",
+            "contents": [
+              {
+                "type": "text_file",
+                "id": "c2_mayor_public_key_text",
+                "name": "Mayor McFluffins, public key",
+                "takeable": false,
+                "readable": true,
+                "text": <%= json(c2_mayor_public_pem) %>,
+                "observations": "Mayor McFluffins, public key. PEM."
+              }
+            ]
           },
           {
-            "type": "notes",
+            "type": "text_file",
             "id": "c2_slip_a",
             "name": "Signature slip A",
-            "takeable": true,
+            "sprite": "notes4",
+            "position": { "x": 3.0, "y": 7.6 },
+            "takeable": false,
             "readable": true,
-            "text": "9bb4286702c05f8d0a1dbdf1f52ace69166e5c0d8547a596997c644e79118454e98c6c7272693a5ba701044d6472875d465c0eff3b9a4c967f70b84c27bba223de6578a91f86d8e01fbbe5a2b5a0aba375b4412f686e95b256bdebf142b8c7f1f3847779ffa7215df7093f728b0d19c20e20efd23898a2837a78adb3330c40e946f92cea58c9bde962e29fa8b6cb260c6ab59f10dd4ea410d3266e59187861ac5f3e2a5eb77820bd97921a50f46675ed1c43cfeb9dbb1f87674664845dddae0a5310e4826e9c5f89b5d1ed60ef8c0876d69beaf05e126af9630913bc0bc41dd4922ca7bcf5225290e3d89a2bdb4f45cf1090a0a5fc6426d91c92a9421e08ed91",
+            "text": <%= json(c2_slips[0]) %>,
             "observations": "A signature for this order. Hex, lower case."
           },
           {
-            "type": "notes",
+            "type": "text_file",
             "id": "c2_slip_b",
             "name": "Signature slip B",
-            "takeable": true,
+            "sprite": "notes5",
+            "position": { "x": 4.6, "y": 7.6 },
+            "takeable": false,
             "readable": true,
-            "text": "70eee5031ac1d16a0edae36f42d7ee25b35e0fd91b49dc7fefb04d64bde40d8c1ee303f8db396b4e94a254cc676be1814e014cd3edf878aa37e381275716e2fa8f71906b23d3aecc27e01ec9da4579dbdabcfcfdf751b9dc543f09ecde92722a9e3baed6c96ddacf2d92c70a2cb43475ec981feb0e8b91038b2f3fe0d4afe12d9ba24784a6c3bb451156449e2c9eb5d46a1abbfbe0ffc2c2a44b6e8840fc325d329dfc8e6d2664c3ad8d4d1b376fdd6bbf62a763fd1017424f24479c5f14cf7836693dd72ecd4e051d87b286a58ccd84b0c6d1acbd817e7d21c51b779b33a905300b70b1bfe0cac529827514181f43787975bd977a4f7966168089c500bf7394",
+            "text": <%= json(c2_slips[1]) %>,
             "observations": "A signature for this order. Hex, lower case."
           },
           {
-            "type": "notes",
+            "type": "text_file",
             "id": "c2_slip_c",
             "name": "Signature slip C",
-            "takeable": true,
+            "sprite": "notes6",
+            "position": { "x": 6.2, "y": 7.6 },
+            "takeable": false,
             "readable": true,
-            "text": "cdbc279da87d2f654c53607ac9e6d1e342541c9de591c33b2dfa8d0a653254ebf375a8a95495e537d466fb1b4a81d4e426f0398a7ec729dfc677fe4e672cdd58064266fa0e81e3a9a50f184cfa984c53374ecc830b51704c6fd8dd084e907f8ca226290afbc76790de51b46fa4999f7fb6bd1fd4387307dd5babb72fb2295cfd1dc49f60611cc916ad19819c528fdf9bcf1069c5315174cda7e99074f7c90ecd50b77860554fd9d076d8591278977295bde78bddd96a41480526c6240fa1936e65d9c3ce9d3d3451d8bf98e99d11ebf585ecb9677d1600546caae3519a456143c76f75cc1e22517f97eee65c4b2ecee49fec386f6325384b5f5583727e09e9f9",
+            "text": <%= json(c2_slips[2]) %>,
             "observations": "A signature for this order. Hex, lower case."
           },
           {
@@ -400,6 +440,10 @@
             "lockType": "password",
             "requires": "<%= c2_cabinet_code %>",
             "observations": "A tall grey key cabinet with a keypad on its door.",
+            "minigameData": {
+              "requiresGlobal": "c2_sig_checked",
+              "lockedMessage": "No signature checked yet. Use your station's own window, not a new tab."
+            },
             "contents": [
               {
                 "type": "key",
@@ -446,7 +490,7 @@
             "name": "Mayor's safe",
             "takeable": false,
             "locked": true,
-            "lockType": "password",
+            "lockType": "pin",
             "requires": "<%= c2_safe_code %>",
             "observations": "The Mayor's safe. The terminal beside it says how its code is made.",
             "contents": [
