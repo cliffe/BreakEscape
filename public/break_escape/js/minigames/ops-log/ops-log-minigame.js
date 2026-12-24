@@ -512,12 +512,14 @@ export class OpsLogMinigame extends MinigameScene {
     }
 
     // Phones, either way up: the CSS makes the whole viewer scroll as one (overflow-y: auto), so bring the end of the
-    // opened detail, where FLAG and CONFIRM sit, into view. Only the viewer's own scroll moves.
+    // opened detail, where FLAG and CONFIRM sit, into view, clear of the status bar pinned over the foot. Only the
+    // viewer's own scroll moves.
     _revealDetail() {
-        const { wrap, detail } = this._dom;
+        const { wrap, detail, status } = this._dom;
         if (!wrap?.getBoundingClientRect || !detail?.getBoundingClientRect) return;
         if (window.getComputedStyle?.(wrap)?.overflowY !== 'auto') return;
-        const below = detail.getBoundingClientRect().bottom - wrap.getBoundingClientRect().bottom;
+        const pinned = window.getComputedStyle(status)?.position === 'sticky' ? status.getBoundingClientRect().height : 0;
+        const below = detail.getBoundingClientRect().bottom - (wrap.getBoundingClientRect().bottom - pinned);
         if (below > 0) wrap.scrollTop += Math.ceil(below);
     }
 
