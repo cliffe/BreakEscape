@@ -4140,7 +4140,7 @@
       "graphHtmlHash": "1d7be5d4297e54156b4defbf6e879e417f813a11926b91cb08d092e42ede1c2a"
     },
     "lab_physical_pentest": {
-      "sourceHash": "7e042a3fb2ef1011c8fcb86d41a6fb250ed07f4c5a73b49a1795b5207e832b33",
+      "sourceHash": "1baae853fee62e395c75f00f3641febc8ab5bd5a6d8c209e61b68d3d8dfc4e56",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/lab_physical_pentest/scenario.json.erb",
@@ -7947,6 +7947,13 @@
         "lab_physical_pentest"
       ],
       "reason": "Physical Pentest lab text changes (#934), on top of the SE lab's (#975)",
+      "date": "2026-12-24"
+    },
+    {
+      "scenarios": [
+        "lab_physical_pentest"
+      ],
+      "reason": "Physical Pentest closing card, credits and one debrief line say only what the player did",
       "date": "2026-12-24"
     }
   ]
