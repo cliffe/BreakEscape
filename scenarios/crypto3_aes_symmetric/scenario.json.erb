@@ -1,34 +1,49 @@
 {
-    "scenario_brief": "You've discovered the workshop of the brilliant scientist, Dr. Knowitall, who has built a time machine. With him out, you plan to sneak in and grab the blueprints, but they're hidden behind a series of cryptographic puzzles. Solve each one to reach the next room, and the blueprints are yours.",
-    "startRoom": "room_reception",
+    "scenario_brief": "Christmas Eve at Brindle Street Payroll. The bank has refused today's pay file: Meera's old script sent the care home batch in ECB mode, and some lines leaked. Joan, who runs payroll, is at the airport. Report the leaked lines, open Joan's pay run with her key, and send it again in CBC with a new IV before the bank's 2 pm cut-off.",
+    "startRoom": "payroll_floor",
+    "disableAttacks": true,
+    "creditsTheme": "cyber",
     "globalVariables": {
-        "plans_taken": false,
-        "plans_recovered": false
+        "leak_reported": false,
+        "key_found": false,
+        "payrun_opened": false,
+        "run_sent": false,
+        "warned_meera": false,
+        "resent_ecb": false,
+        "key_choice": "",
+        "pay_run_done": false,
+        "callum_ko": false
     },
     "music": {
         "events": [
             {
-                "trigger": "global_variable_changed:plans_recovered",
+                "trigger": "global_variable_changed:pay_run_done",
                 "condition": "value === true",
                 "playlist": "victory",
                 "autoStop": true,
                 "fade": true,
-                "headerText": "EXERCISE COMPLETE // AES",
+                "headerText": "PAY RUN SENT // AES",
                 "credits": [
-                    { "text": "EXERCISE COMPLETE", "style": "title" },
-                    { "text": "Dr. Knowitall's time machine plans recovered", "style": "subtitle" },
+                    { "text": "PAY RUN SENT", "style": "title" },
+                    { "text": "Brindle Street Payroll, Christmas Eve", "style": "subtitle" },
                     { "section": "WHAT YOU DID", "lines": [
-                        { "text": "You opened a safe whose password was an AES-CBC message, keyed from the scientist's own notes." },
-                        { "text": "You opened a safe that asked about a picture stored as hex, then a door that wanted that picture encrypted with AES in CBC mode." },
-                        { "text": "You opened a door that wanted a formula encrypted with the same key in ECB mode." },
-                        { "text": "You opened his office with a number from his notes, then the last safe with a checksum." }
+                        { "text": "You compared the refused file line by line and found the three lines that leaked, without any key." },
+                        { "text": "You opened Joan's pay run with her key and the IV she had ticked for it." },
+                        { "text": "You encrypted the run again in CBC, with an IV nobody had used." },
+                        { "text": "You warned Meera off resending with her old script, and she shelved it.", "condition": "globalVars.warned_meera === true" },
+                        { "text": "Meera resent with her old script. The bank refused it again, and about 40 people were paid a day late.", "condition": "globalVars.resent_ecb === true" },
+                        { "text": "About 40 people at the bakery, the care home and the bus depot were paid before Christmas.", "condition": "globalVars.resent_ecb !== true" },
+                        { "text": "Meera told the three care home staff before lunch that their pay had leaked, and that her script was the cause." },
+                        { "text": "Both keys are retired: Joan's, and the old one built into Meera's script. A new key starts tomorrow.", "condition": "globalVars.key_choice === 'retired'" },
+                        { "text": "Joan's key is in Meera's safe and still in use. Anyone who opened that cabinet these past months can read every file sent under it, past and future. The old script's key still works at the bank.", "condition": "globalVars.key_choice === 'safe'" },
+                        { "text": "Joan's key is still on paper in an open cabinet, and the old script's key is still live at the bank.", "condition": "globalVars.key_choice === 'left'" }
                     ] },
                     { "section": "WORTH REMEMBERING", "lines": [
-                        { "text": "AES is symmetric: one secret key both encrypts and decrypts, so whoever holds the key can read everything." },
-                        { "text": "A key built from facts about someone can be guessed. Real AES keys are random bytes of the full length." },
-                        { "text": "CBC XORs each plaintext block with the previous ciphertext block (the IV for the first) before encrypting it. The IV need not be secret, but it should be new and unpredictable for every message." },
-                        { "text": "ECB encrypts each block on its own, so equal blocks give equal output and patterns show through. Avoid it." },
-                        { "text": "Hex is an encoding, not encryption: anyone can decode it without a key." }
+                        { "text": "ECB encrypts each block on its own, so equal blocks give equal output. Anyone can see which lines match, with no key." },
+                        { "text": "CBC mixes each block with the one before, starting from an IV, so repeated lines no longer look the same." },
+                        { "text": "The IV need not be secret, but it must be new. Reuse an IV with the same key and the same file comes out the same." },
+                        { "text": "Neither mode proves a file wasn't changed. That needs a MAC or a signature." },
+                        { "text": "The key is what you guard. An old key left live at the bank is still a key." }
                     ] }
                 ]
             }
@@ -36,23 +51,24 @@
     },
     "objectives": [
         {
-            "aimId": "recover_time_machine_plans",
-            "title": "Recover the time machine plans",
+            "aimId": "send_pay_run",
+            "title": "Get the Christmas pay run to the bank",
             "status": "active",
             "order": 0,
             "missionConclusion": true,
             "concludeRequires": {},
             "conclusionScreen": { "type": "bond_visualiser", "deferToMusic": true },
             "tasks": [
-                { "taskId": "reach_workshop", "title": "Get into the workshop", "type": "enter_room", "targetRoom": "room_office", "status": "active" },
-                { "taskId": "reach_server_room", "title": "Get into the server room", "type": "enter_room", "targetRoom": "room_servers", "status": "active" },
-                { "taskId": "reach_closet", "title": "Get into the closet", "type": "enter_room", "targetRoom": "room_closet", "status": "active" },
-                { "taskId": "reach_office", "title": "Get into Dr. Knowitall's office", "type": "enter_room", "targetRoom": "room_ceo", "status": "active" },
-                { "taskId": "take_plans", "title": "Take the time machine plans", "type": "collect_items",
-                  "targetItemIds": ["time_machine_plans", "Time Machine Plans"], "targetCount": 1, "status": "active",
-                  "onComplete": { "setGlobal": { "plans_taken": true }, "unlockTask": "leave_with_plans" } },
-                { "taskId": "leave_with_plans", "title": "Carry the plans back into the closet to finish", "type": "manual", "status": "locked",
-                  "onComplete": { "setGlobal": { "plans_recovered": true } } }
+                { "taskId": "report_leak", "title": "Tell the bank which lines leaked", "type": "unlock_object", "targetObject": "portal_pc", "status": "active",
+                  "onComplete": { "setGlobal": { "leak_reported": true } } },
+                { "taskId": "find_key", "title": "Find Joan's key", "type": "collect_items", "targetItemIds": ["key_printout"], "targetCount": 1, "status": "active",
+                  "onComplete": { "setGlobal": { "key_found": true } } },
+                { "taskId": "open_payrun", "title": "Open Joan's pay run", "type": "unlock_object", "targetObject": "send_tool", "status": "active",
+                  "onComplete": { "setGlobal": { "payrun_opened": true } } },
+                { "taskId": "agree_send", "title": "Settle with Meera how the run is sent", "type": "manual", "status": "active" },
+                { "taskId": "send_payrun", "title": "Send the pay run", "type": "unlock_object", "targetObject": "upload_check", "status": "active",
+                  "onComplete": { "setGlobal": { "run_sent": true } } },
+                { "taskId": "decide_key", "title": "Decide what happens to Joan's key", "type": "manual", "status": "active" }
             ]
         }
     ],
@@ -61,32 +77,136 @@
             "type": "workstation",
             "name": "Crypto Analysis Station",
             "takeable": true,
-            "observations": "A powerful workstation for cryptographic analysis"
+            "observations": "Your workstation, with CyberChef for encrypting and decrypting."
+        },
+        {
+            "type": "phone",
+            "name": "Your phone",
+            "takeable": true,
+            "phoneId": "player_phone",
+            "npcIds": ["joan", "bank_payments"],
+            "observations": "Your phone. Joan and the bank can text you here."
         }
     ],
     "rooms": {
-        "room_reception": {
-            "type": "room_reception",
+        "payroll_floor": {
+            "type": "room_office",
             "connections": {
-                "north": "room_office"
+                "north": "records_room",
+                "east": "director_office"
             },
-            "locked": true,
-            "lockType": "key",
-            "requires": "briefcase_key",
-            "keyPins": [35, 55, 45, 25],
             "npcs": [
                 {
-                    "id": "exercise_control",
+                    "id": "callum",
+                    "displayName": "Callum Hughes",
+                    "npcType": "person",
+                    "position": { "x": 4.5, "y": 5 },
+                    "spriteSheet": "male_nerd_v2",
+                    "spriteTalk": "male_nerd_talk.png",
+                    "spriteVisemes": "male_nerd_visemes.png",
+                    "voice": { "name": "Puck", "style": "friendly, slightly nervous young man from south London" },
+                    "storyPath": "scenarios/crypto3_aes_symmetric/ink/callum.json",
+                    "currentKnot": "start",
+                    "globalVarOnKO": "callum_ko",
+                    "eventMappings": [
+                        {
+                            "eventPattern": "room_entered:payroll_floor",
+                            "onceOnly": true,
+                            "barkDelay": 15000,
+                            "bark": "Bakery lot get paid at two or not at all."
+                        },
+                        {
+                            "eventPattern": "global_variable_changed:key_found",
+                            "condition": "value === true",
+                            "onceOnly": true,
+                            "bark": "That's Joan's key. Don't lose it."
+                        },
+                        {
+                            "eventPattern": "global_variable_changed:run_sent",
+                            "condition": "value === true",
+                            "onceOnly": true,
+                            "bark": "It's gone? Go on, then."
+                        }
+                    ]
+                },
+                {
+                    "id": "joan",
+                    "displayName": "Joan Ellery",
+                    "npcType": "phone",
+                    "phoneId": "player_phone",
+                    "avatar": "assets/npc/avatars/margaret_sorensen_headshot.png",
+                    "storyPath": "scenarios/crypto3_aes_symmetric/ink/joan.json",
+                    "currentKnot": "start",
+                    "timedMessages": [
+                        { "delay": 60000, "message": "hi, it's joan. at the airport, battery nearly gone" },
+                        { "delay": 62000, "message": "my key printout is in the records cabinet. ivs are on the sheet on my desk" },
+                        { "delay": 64000, "message": "the file on my pc is the one i sent to the test gateway yesterday, with the iv i ticked. use a new iv" }
+                    ],
+                    "eventMappings": [
+                        {
+                            "eventPattern": "global_variable_changed:key_choice",
+                            "condition": "value === 'left'",
+                            "onceOnly": true,
+                            "sendTimedMessage": { "delay": 8000, "message": "ok. i'll sort the cabinet when i'm back" }
+                        }
+                    ]
+                },
+                {
+                    "id": "bank_payments",
+                    "displayName": "Harbour and County Payments",
+                    "npcType": "phone",
+                    "phoneId": "player_phone",
+                    "storyPath": "scenarios/crypto3_aes_symmetric/ink/bank_payments.json",
+                    "currentKnot": "start",
+                    "timedMessages": [
+                        { "delay": 1500, "message": "Brindle Street Payroll: today's file is refused. The care home batch has 12 lines and 3 of them share an encrypted block. Name those lines on the incident form in the payment portal so the staff can be told. Cut-off 14:00." }
+                    ],
+                    "eventMappings": [
+                        {
+                            "eventPattern": "global_variable_changed:resent_ecb",
+                            "condition": "value === true",
+                            "onceOnly": true,
+                            "sendTimedMessage": { "delay": 10000, "message": "Brindle Street: second file refused, same matching blocks. Your bureau is now on manual review. Today's run will clear tomorrow." }
+                        },
+                        {
+                            "eventPattern": "global_variable_changed:run_sent",
+                            "condition": "value === true && !globalVars.resent_ecb",
+                            "onceOnly": true,
+                            "sendTimedMessage": { "delay": 3000, "message": "Brindle Street pay run received. Signature check passed. It clears today." }
+                        },
+                        {
+                            "eventPattern": "global_variable_changed:run_sent",
+                            "condition": "value === true && globalVars.resent_ecb === true",
+                            "onceOnly": true,
+                            "sendTimedMessage": { "delay": 3000, "message": "Brindle Street pay run received. Signature check passed. Manual review holds it, so it clears tomorrow." }
+                        },
+                        {
+                            "eventPattern": "global_variable_changed:key_choice",
+                            "condition": "value === 'retired'",
+                            "onceOnly": true,
+                            "sendTimedMessage": { "delay": 8000, "message": "Confirmed: both Brindle Street keys are retired tonight. Your new key is live from tomorrow." }
+                        }
+                    ]
+                },
+                {
+                    "id": "payroll_events",
                     "displayName": "",
                     "npcType": "phone",
-                    "phoneId": "exercise_control_line",
-                    "storyPath": "scenarios/crypto3_aes_symmetric/ink/exercise_control.json",
+                    "phoneId": "player_phone",
+                    "storyPath": "scenarios/crypto3_aes_symmetric/ink/payroll_events.json",
                     "currentKnot": "start",
                     "eventMappings": [
                         {
-                            "eventPattern": "room_entered:room_closet",
-                            "condition": "globalVars.plans_taken === true && !globalVars.plans_recovered",
-                            "completeTask": "leave_with_plans"
+                            "eventPattern": "global_variable_changed:key_choice",
+                            "condition": "value === 'retired'",
+                            "onceOnly": true,
+                            "actions": [ { "type": "remove_item", "item": "key_printout" } ]
+                        },
+                        {
+                            "eventPattern": "global_variable_changed:key_choice",
+                            "condition": "value === 'safe'",
+                            "onceOnly": true,
+                            "actions": [ { "type": "remove_item", "item": "key_printout" } ]
                         }
                     ]
                 }
@@ -94,149 +214,191 @@
             "objects": [
                 {
                     "type": "pc",
-                    "name": "AES Encrypted Terminal",
+                    "id": "joan_pc",
+                    "name": "Joan's PC",
                     "takeable": false,
-                    "observations": "A terminal displaying an encrypted message, in hex: 'd42da80d1c288c74b57f72309995d71a'. \n The key is my favorite scientist + a space, and the IV is my favorite theory, both from my fun facts note. In CyberChef, add AES Decrypt to the recipe (double tap it or drag it in), switch both the Key box and the IV box from Hex to UTF8, keep the mode on CBC, the input on Hex and the output on Raw. \n AES is symmetric, so the same key locks and unlocks, and an AES-128 key is 16 bytes: here, 16 characters. In CBC mode the IV is always 16 bytes, whatever the key size. The IV can be sent openly with the message, but in CBC it should be new and unpredictable each time (this lab reuses one to keep it short)."
+                    "locked": false,
+                    "observations": "Joan's computer. She left it logged in.",
+                    "contents": [
+                        {
+                            "type": "text_file",
+                            "id": "pay_file",
+                            "name": "brindle_payrun.hex",
+                            "takeable": false,
+                            "observations": "Joan's encrypted pay run, in hex: the copy she sent to the bank's test gateway yesterday.",
+                            "text": "0691e1914ec96380d8c22f8fdcca2ebb69dd7e205092f524189253f69470f83ecf9b29646a4586a1260b00e8b82f78713d3b437e6b143d7032b59ca099fd6956b09feee757dfb8ebc8faae8c643e8ea300975ae7f659547e2c5b458cbf737d3339bf86445418f05c591ebcbc1b6e0124ab8fd9f9fafd10cb0e9688bdbdba27c624b89c7af2afaf6fa82b10917402ee2110e86ca5c29c544609850b01405be68cc3b20d7880b1e6776412193eda84b96da7fb0db68ae9884254f83d24aa9e661b4eb16619efc54bf6785844244c294bb71835b40c31ea85cec6e3807c1e7dda973b264e490daff079a16848a82d99253a4471b9c508b8478f1da9e380024429bb445bd65fcf5ea2d6e3754a49db35fbe2ccc85eef47b3b5774a9331f2be8890a54e711a6e2f2f113b76a9a8dba3a82960e6b36b6e8d22e6fd70884e0a27d1bf78a58758b7e45f4c7c9d271de94bdddd0c8bd8cc6b55a35a4925bbff2a6aa08cab52a9b66b8fdd88479c1bbaa38ddc9d034399fa0c3ff441f3e800a49bb391630b7a9b3b244d940bd5bb05f8ecad22f739731f9965897fbda4186b988bcd6de2c6ef9a3c3aafe21c03942b5fc3392a78bda4b38ebf26f10247c3097f9dcb3563712e267c07870a00dff109f96b1c0f93539d67e60bf06329440c2a2e6893a432f4df5aacb0d3a6443a4ea447b2d53a2100252ee2c3497f789ab9c42a05b9ee19da5d5fe1f6d5a61ec33e7a7103d3b807627d94f5e2c2724169f82712e6db8de837f28c4a0f22b7bf49a2d0e4b10071843e6765f0d8a70eaf96227bb6321cf80e62d0edf6248705b13f1e533a054098e1fa680422a018ecad869ef90c6503f6614c5afd3c50f8a61cb23d94e65ca5306f64f0b91e603da09c6436e410b1a60375a184951d1b40a37c0b72b602780bee82391b09040b3013ba2217aec759ccf822e54d0acbc209bf62d9f2ab044fb8d757b08b7221285e4514f1864526e23142a9900aebb35fc944fb2804a10943d6663fb04afcdeaa3c71398c74d236249ca5fb862801a76d37c5438c3e36234e49c85fb523aaec893cf510aefd764ca54a0d4bbb580dcfb572619ef6af776fc49c30e093f2e48c82ffdd1e77d994949b603ffbfc959a81ad189498ce6841aa94ca73671ed8762c472166ac77c0a5715a22216e2f7fa7c718403b3fa11c304d436106a4c1142d6d8e645d5083a4f99a88d7285b734a426557da1853e74c92cd179a1405a1426e9939002d5e9c062e0dc3e1aa4b8c9809d31976c59b1d4ab12c9d26a8b433da86f761aff02a60ed264331db9d4ed687a0b07e6ffd6a9c4d5645067bdfdb01413c6b367c9af9ea34d642b48ad3a2f4ec9a7a2d2470ae08131514d7f74eac2fbdce289342f17559918bbfeb296a82b147e1b5800f5a206cef4c3c067b8e132b527f87537b5329dfb507033b3f4bf3f413e67707d8b5c85f9c30f5a8ac9ac4585bd5d6e51afb8a4b6683b5045eeffca6b88940e5d5b469d0e228b433e4e2e3e55ffb6a80a91ccc219bb00f5924c3694a9891511c39644627eb1210dfd3986cb583d215a1b55f5cc64ed360e3f1668cefe28613f45d83b7e7c16c455400c153e65c11e63d557fa8112f201428b7a523005d36bbc799d8620ad908030516f423e73d9f6393f0b38d66c49c2022c85d508a5e7e86074859c57b9971c844db561d968bf0adf1b58ffb0c5df9cf31dd4b619df01d0fbf4d21d381665712e226a3e7e99fd86a3b4e236630cb88cc7cab07aaacf1efd64e45274df5a296a3c27689af0709e0a0436e5057478b6f2d3287fb84295b7713669adfa097a160c6510e57893ad8b90acc17aebf57ba5831d001ed33e9bd50f6c60ba2435ed9b75b6385753474da59ad231d536fcb6198d12aa6ff068c85e45985cb5239272f37569c41429a0482b459b9d30d72927dcf6945077ef28677e69e6a7a200e28a5006776d41abebc8ac6ac6d605b037f36ecb1fa473093fe674f801adb4661e34421be62e08643dbd02e279d3e7b36f6e862613cb2b4fa3b486ed6c21040666dd8f36b2bf5c0208765450eabec6334b29ab62cc04a68a734a6bf277a950d43a25d494d5462fa577b516a99d2825f35226448ea5ef04c6c2be6b4afc0549bb441bf4170f16f55a50c872d0a98d5ffa9ad5fa12874212d505de4ec3cebcd3c031b3a971dbfee46c7421847e8ecb89ea29cee2830a193a1013a4f38085b8849e0708c2c792a26b8d4e6bdf808f08d032400d8e66b122297d889170541d32b3ffa9fc3a7f717c5a7ddb97c0fec7a563d2324fe71e26ccf15389d76cf9e765ce6663ac71442e94a8073f79967fe04809b337f5d3285a6928f24b9337749e6dedec88f198bf71e9b787ecaf5ea201e899b52fdbcb2e19f7f716ad0f4f4ee118786c5a0c302cf092bf14acbeda147549055c37d92b0c5c4af1f713835a778f6784e02be9996a0bea77f119dc8066a3cb9dcdca84e169baa1932254eda1a2b0d30665e3142da2bd0de2bc1357abc8559ad047eb54512dbf9327887b54f237a4c77d6dd12a7ee2c2fd8a37d1b"
+                        }
+                    ]
                 },
                 {
-                    "type": "notes",
-                    "name": "Fun facts about me - ordering from favorite to least favorite",
+                    "type": "laptop",
+                    "id": "send_tool",
+                    "name": "Payroll send tool",
+                    "takeable": false,
+                    "locked": true,
+                    "lockType": "password",
+                    "requires": "KSSNB4",
+                    "passwordHint": "You have the file, a key and a sheet of IVs. Which row is this file's?",
+                    "showHint": true,
+                    "maxAttempts": 3,
+                    "lockoutSeconds": 0,
+                    "observations": "The payroll send tool. It asks for the batch reference written inside the pay run.",
+                    "contents": [
+                        {
+                            "type": "text_file",
+                            "id": "send_tool_status",
+                            "name": "Batch check",
+                            "takeable": false,
+                            "text": "Batch reference accepted. This run matches the one Joan signed off.\nThe bank wants it in CBC, with an IV that has never been used, uploaded through the payment portal in Meera's office."
+                        }
+                    ]
+                },
+                {
+                    "type": "notes1",
+                    "id": "iv_sheet",
+                    "name": "IV sheet",
                     "takeable": true,
                     "readable": true,
-                    "text": "Favorite scientists: \n-Albert Einstein \n-Frank Tipler \n-Igor Novikov \n-Stephen Hawking \n \nFavorite theories: \n-Spacetime Theory\n-Gödel’s Rotating Universe \n-Tipler’s Rotating Cylinder \n-Darwin's Theory of Evolution \nFavorite movie: \n-Back to the future \nPhone number: \n-07123456789"                
-                },
-                {
-                    "type": "safe",
-                    "name": "Safe1",
-                    "takeable": false,
-                    "locked": true,
-                    "lockType": "password",
-                    "requires": "TimeIsMoney_123",
-                    "observations": "A locked safe requiring a decrypted password.",
-                    "contents": [
-                        {
-                            "type": "key",
-                            "name": "Workshop Door Key",
-                            "takeable": true,
-                            "opens_lock": "briefcase_key",
-                            "keyPins": [35, 55, 45, 25],
-                            "observations": "A key labelled 'Workshop Door'. It opens the door from reception into the workshop."
-                        }
-                    ]
+                    "observations": "Joan's sheet of IVs, one per file, ticked and dated as she uses them.",
+                    "text": "IV sheet: Joan Ellery\nOne IV per file. Tick and date it when used.\n\n[x] 18 Nov 2026, HMRC test\n93ff0d076b23b8dd3ee056b02fb72705\n\n[x] 25 Nov 2026, pay run\nc8c1b7e49e71555c797f4b75fe8a8746\n\n[x] 2 Dec 2026, bakery rerun\nbf7b21df4db3b2396bc395d7ed392de8\n\n[x] 9 Dec 2026, pension file\n7af8f96035205f6760dbc3eddfa49698\n\n[x] 16 Dec 2026, bakery rerun\n6ce4a249f375e0b2c180e924e38e0025\n\n[x] 23 Dec 2026, pay run, test gateway\n4a14ba268a8abeeb9928591097d41d45\n\n[ ] (unused)\nf0b3d7aac5fe79104ae838329f4c6249"
                 }
             ]
         },
-        "room_office": {
-            "type": "room_office",
-            "connections": {
-                "south": "room_reception",
-                "north": "room_servers"
-            },
-            "locked": true,
-            "lockType": "key",
-            "requires": "briefcase_key",
-            "keyPins": [35, 55, 45, 25],
-            "objects": [
-                {
-                    "type": "pc",
-                    "name": "Image Terminal",
-                    "takeable": false,
-                    "observations": "This picture is only encoded as hex, not encrypted. In CyberChef, use Render Image with its Input format set to Hex, then type the circle's colour, in lower case, to open the safe. \n89504e470d0a1a0a0000000d49484452000000800000008008020000004c5cf69c0000010a4944415478daeddcb911c0400c0331f5dff4b905677a882d814835aa9224499224499224499224a9bff73b5b358c0e63d0e830c64d8f61c4f418464c8f61c4f4d10c6f64d66790bdfe7183b72aeb33c85eff8ec15b9ef51964afbfd80080f5530dded1accf0080f51900b03e0300d66700c0fa0c00589f0100000000583fd40000000000ac1f6a607a000004000000000000000000000000000000006090b13e00000000388c885e1f000000001844af0f8041fcfa0018c4af0f8041fcfa0018c4af0f8041fcfa570d6a5dd607900de0753183f8f5b71bd499accf207bfd450c753eeb33c85e7f20432567fa50069bb731d8b98dc1b60d18366cc0b0952449922449922449922469401f8a9d20c6cc87e1ef0000000049454e44ae426082"                
-                },
-                {
-                    "type": "safe",
-                    "name": "Image Safe",
-                    "takeable": false,
-                    "locked": true,
-                    "lockType": "password",
-                    "requires": "white",
-                    "observations": "A safe containing Dr. Knowitall’s image.",
-                    "contents": [
-                        {
-                            "type": "notes",
-                            "name": "CBC mode",
-                            "takeable": true,
-                            "readable": true,
-                            "text": "In CBC mode each block of plaintext is mixed with the encrypted block before it, and the IV starts the chain, so equal blocks of plaintext don't look equal afterwards.\nNow encrypt the image you rendered with the same key and IV (put its hex in with AES Encrypt's Input set to Hex). The first six characters of the hex output are the password for the workshop's other door.",
-                            "observations": "Thank you for doing my dirty work for me :)"
-                        }
-                    ]
-                }
-            ]
-        },
-
-        "room_servers": {
-            "type": "room_servers",
-            "connections": {
-                "south": "room_office",
-                "north": "room_closet"
-            },
-            "locked": true,
-            "lockType": "password",
-            "requires": "1e2ae7",
-            "objects": [
-                {
-                    "type": "pc",
-                    "name": "ECB pc",
-                    "position": { "x": 4.41, "y": 5.19, "elevation": 30 },
-                    "takeable": false,
-                    "observations": "Encrypt this formula with the same key, as plain text again (Key box on UTF8), this time in ECB mode: 'E = mc2'. The first six characters of the hex output are the password for this room's other door. ECB takes no IV: each block is encrypted on its own, so equal blocks look the same and patterns show through. That is why ECB is a weak choice."
-                }
-            ]
-        },
-        "room_closet": {
+        "records_room": {
             "type": "room_closet",
             "connections": {
-                "south": "room_servers",
-                "north": "room_ceo"
+                "south": "payroll_floor"
             },
-            "locked": true,
-            "lockType": "password",
-            "requires": "8dc771",
             "objects": [
                 {
-                    "type": "pc",
-                    "name": "Authentication Terminal",
+                    "type": "filing_cabinet",
+                    "id": "records_cabinet",
+                    "name": "Records cabinet",
                     "takeable": false,
-                    "text":"shift 10",
-                    "observations": "Since I was TEN, I learnt to always shift my words, I deeply encourage you to do so too \n Dswo sc bovkdsfo, kxn cy sc iyeb ocmkzo. Dy pebdrob knfkxmo sx dro byywc, wi zryxo xewlob gsvv qesno iye."
-                }
-            ]
-        },
-        "room_ceo": {
-            "type": "room_ceo",
-            "connections": {
-                "south": "room_closet"
-            },
-            "locked": true,
-            "lockType": "password",
-            "requires": "07123456789",
-            "objects": [
-                {
-                    "type": "notes",
-                    "name": "Blueprints",
-                    "takeable": true,
-                    "readable": true,
-                    "observations": "Dr. Knowitall's time machine blueprints, with a note on the cover.",
-                    "text": "Shift each letter of the phrase 'Its about time...literally' forward by 3 places in the alphabet (X becomes A, Y becomes B, Z becomes C). Skip the spaces and dots; capital and small letters count the same. Turn each shifted letter into its position in the alphabet (A=1, B=2, ... Z=26) and add them all up. The total, typed as a whole number, is the checksum that opens the safe."
-                },
-                {
-                    "type": "safe",
-                    "name": "Final safe",
-                    "takeable": false,
-                    "locked": true,
-                    "lockType": "password",
-                    "requires": "305",
-                    "observations": "A locked safe requiring a checksum.",
+                    "locked": false,
+                    "position": { "x": 4.5, "y": 2.5 },
+                    "observations": "A grey filing cabinet. The lock has been broken for years.",
                     "contents": [
                         {
                             "type": "notes",
-                            "id": "time_machine_plans",
-                            "name": "Time Machine Plans",
+                            "id": "key_printout",
+                            "name": "Joan's key printout",
+                            "sprite": "notes_clip1",
                             "takeable": true,
                             "readable": true,
-                            "observations": "Dr. Knowitall's full plans for his time machine.",
-                            "text": "Dr. Knowitall's full plans for the time machine: the frame drawings, the parts list and the power settings.\nHis note on the last page: \"Never leave these lying around.\"\nCarry them back out the way you came."
+                            "addToNotes": false,
+                            "observations": "A printed page with Joan's payroll key on it.",
+                            "text": "Payroll AES key: Joan Ellery\nKeep in the records cabinet. Do not copy.\n\nKey (hex):\n8dd95e61d7fe2507913bf514f205b330"
+                        }
+                    ]
+                }
+            ]
+        },
+        "director_office": {
+            "type": "room_ceo",
+            "connections": {
+                "west": "payroll_floor"
+            },
+            "npcs": [
+                {
+                    "id": "meera",
+                    "displayName": "Meera Chandra",
+                    "npcType": "person",
+                    "position": { "x": 6.3, "y": 3.4 },
+                    "spriteSheet": "priya_s",
+                    "voice": { "name": "Kore", "style": "brisk director in her fifties, warm when calm, clipped when worried" },
+                    "storyPath": "scenarios/crypto3_aes_symmetric/ink/meera.json",
+                    "currentKnot": "start",
+                    "eventMappings": [
+                        {
+                            "eventPattern": "room_entered:director_office",
+                            "onceOnly": true,
+                            "conversationMode": "person-chat",
+                            "targetKnot": "start",
+                            "recheckAtOpen": true
+                        },
+                        {
+                            "eventPattern": "objective_task_completed:report_leak",
+                            "onceOnly": true,
+                            "conversationMode": "person-chat",
+                            "targetKnot": "resend"
+                        },
+                        {
+                            "eventPattern": "objective_task_completed:send_payrun",
+                            "onceOnly": true,
+                            "conversationMode": "person-chat",
+                            "targetKnot": "key_talk"
+                        }
+                    ]
+                }
+            ],
+            "objects": [
+                {
+                    "type": "pc",
+                    "id": "meera_pc",
+                    "name": "Meera's PC",
+                    "takeable": false,
+                    "locked": false,
+                    "observations": "Meera's computer, open on the bank's refusal.",
+                    "contents": [
+                        {
+                            "type": "text_file",
+                            "id": "refusal_notice",
+                            "name": "Refusal notice",
+                            "takeable": false,
+                            "text": "Harbour and County Payments\nFile refused: Brindle Street Payroll, care home batch, 24 Dec.\n\nReason: sent in ECB mode. Some lines share an encrypted block, so anyone holding the file can see which staff are paid the same.\n\nBefore we take a new file:\n1. Name the matching lines on the incident form in the payment portal.\n2. Resend the run in CBC with a new IV.\n\nCut-off 14:00."
+                        },
+                        {
+                            "type": "text_file",
+                            "id": "refused_file",
+                            "name": "Refused file (care home batch)",
+                            "takeable": false,
+                            "observations": "The file the bank refused: one encrypted block per line, in hex.",
+                            "text": "99a7488f451bbd78c88036d8f118d88f  line 01\ne52a487487ddfb738d95449ba7c6d0bf  line 02\n32097a1913d8432caa5110afcd55aa95  line 03\nf5942168d3461e9c15453dede1fdc5ac  line 04\nff10964990d3f9f545e9bfccf4917862  line 05\nf5942168d3461e9c15453dede1fdc5ac  line 06\nca83ba355e8b58ace4914d5afe85418a  line 07\ne3fef281f8eb7829366f24698980d3db  line 08\nf5942168d3461e9c15453dede1fdc5ac  line 09\n854bdf5916eadf6cbf9975d33f2a96b6  line 10\ncc4abc078ee816407c66c72c563a3eb2  line 11\n6c30a6822b411f66795ff3c02a90c744  line 12"
+                        }
+                    ]
+                },
+                {
+                    "type": "pc",
+                    "id": "portal_pc",
+                    "name": "Payment portal",
+                    "takeable": false,
+                    "locked": true,
+                    "lockType": "pin",
+                    "requires": "040609",
+                    "pinLength": 6,
+                    "lockedHint": "Incident form: which lines share an encrypted block? Two digits each, smallest first.",
+                    "wrongPinHint": "What would someone who copied the refused file see, with no key?",
+                    "observations": "The bank's payment portal. It opens on the incident form.",
+                    "contents": [
+                        {
+                            "type": "text_file",
+                            "id": "upload_screen",
+                            "name": "Upload",
+                            "takeable": false,
+                            "text": "CBC only. A fresh IV for every file.\nUpload check: the first six characters of your encrypted file (hex)."
+                        },
+                        {
+                            "type": "folder",
+                            "id": "upload_check",
+                            "name": "Upload check",
+                            "takeable": false,
+                            "locked": true,
+                            "lockType": "password",
+                            "requires": "d5431f",
+                            "passwordHint": "The bank wants CBC and an IV it hasn't seen.",
+                            "showHint": true,
+                            "maxAttempts": 3,
+                            "lockoutSeconds": 0,
+                            "contents": [
+                                {
+                                    "type": "text_file",
+                                    "id": "upload_receipt",
+                                    "name": "Upload status",
+                                    "takeable": false,
+                                    "text": "Uploaded. Waiting for the bank's checks."
+                                }
+                            ]
                         }
                     ]
                 }
