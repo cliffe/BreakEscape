@@ -33,7 +33,7 @@ import * as examineModule from './examine.js';
 import { showPastTalkingToast } from './combat-input.js';
 import { shouldConsumeOnInteract, useConsumable } from './consumables.js';
 import { interactionLineClear } from './interaction-walls.js';
-import { reachX, reachYSeated, directionAngle, pickInteractable, seatedNpcReachDistSq, npcTalkBlocked } from './interaction-reach.js';
+import { reachX, reachYSeated, directionAngle, pickInteractable, seatedNpcReachDistSq, npcTalkBlocked, talkWithoutConversation } from './interaction-reach.js';
 import { displayDashes } from '../utils/display-dashes.js';
 import { escapeHtml } from '../utils/escape-html.js';
 import { firePendingRead, interactionWarningKey } from '../utils/read-action.js';
@@ -1051,6 +1051,8 @@ export function handleObjectInteraction(sprite) {
         if (window.MinigameFramework && window.npcManager) {
             const npc = window.npcManager.getNPC(sprite.npcId);
             if (npc) {
+                // No story to open: a line of theirs, or nothing (interaction-reach.js)
+                if (talkWithoutConversation(sprite.npcId)) return;
                 // SE pretext call (06 N5): an NPC carrying a callId runs the pretext
                 // flow in person-chat, not plain dialogue. The lab needs only the
                 // phone case; a sprite test character exercises this one (P4-G).

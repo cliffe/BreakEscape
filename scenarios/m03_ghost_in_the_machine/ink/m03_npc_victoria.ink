@@ -980,6 +980,8 @@ Victoria Sterling: You've got my drive. Whatever's on it, I know which week, and
 Narrator: She lets the bag slide off her shoulder onto the desk.
 Victoria Sterling: I don't have the Architect's name. Nobody does. But I have the comms protocol and the rails the money moves on.
 Victoria Sterling: Some of what they bought from me is already installed.
+// Owner (24 Dec): the player hears what turning her gains. "After tonight": a live offer still goes through below.
+Victoria Sterling: After tonight, when a buyer asks me for a hospital, you get its name.
 Victoria Sterling: You didn't move me. You're simply a better bet than a shallow grave.
 { offer_open():
     -> accept_offer ->

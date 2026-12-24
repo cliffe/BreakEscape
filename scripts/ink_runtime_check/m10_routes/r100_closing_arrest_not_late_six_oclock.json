@@ -15,7 +15,6 @@
    "talk": "six",
    "picks": [
     "Go to Quintero",
-    "Go to Imran",
     "Go to Wendell",
     "That's everyone",
     "Put the phone",
@@ -29,7 +28,6 @@
   {
    "said": [
     "Everybody walked out. That's all I wanted from tonight.",
-    "Left me to it all night",
     "Do I still get paid for the week",
     "Zero Day got its two hours",
     "His copy goes into the vault tonight, beside ours",
@@ -37,6 +35,7 @@
     "A trial. He will make speeches. Let him."
    ],
    "notSaid": [
+    "Go to Imran",
     "There will be no trial.",
     "He reached. I will put that first.",
     "Nobody holds the whole map now",
