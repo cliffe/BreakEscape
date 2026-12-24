@@ -1,0 +1,129 @@
+{
+  "scenario_brief": "TEST: Gwen Pryce\n\nOne office. Gwen sits at the desk on the left, gets up for coffee and comes back. Two office workers stand on the right for height. Talk to Gwen to check her portrait and lip sync.",
+  "endGoal": "Test only: look at Gwen walking, sitting and talking.",
+  "startRoom": "office",
+  "startPosition": {
+    "x": 5,
+    "y": 8
+  },
+  "needsDebugOverlay": true,
+  "rooms": {
+    "office": {
+      "type": "room_lw_office",
+      "door_sign": "Office",
+      "connections": {},
+      "locked": false,
+      "npcs": [
+        {
+          "id": "gwen_pryce",
+          "displayName": "Gwen Pryce",
+          "npcType": "person",
+          "position": {
+            "x": 2,
+            "y": 6
+          },
+          "spriteSheet": "gwen_pryce",
+          "storyPath": "scenarios/test_gwen_pryce/ink/gwen_test.ink.json",
+          "currentKnot": "start",
+          "gender": "female",
+          "spriteTalk": "assets/characters/gwen_pryce_talk.png",
+          "spriteVisemes": "assets/characters/gwen_pryce_visemes.png",
+          "voice": {
+            "name": "Kore",
+            "style": "A house steward in her fifties, from Wales. Warm, dry and unhurried, with a light Welsh accent.",
+            "language": "en-GB"
+          },
+          "needsHome": "gwen_pc",
+          "needsSpeed": 100,
+          "needs": {
+            "work": {
+              "decayPerMin": 30,
+              "urgentAt": 50,
+              "initial": 45
+            },
+            "caffeine": {
+              "decayPerMin": 20,
+              "urgentAt": 50,
+              "initial": 75,
+              "maxUnmetMin": 3
+            }
+          }
+        },
+        {
+          "id": "beside_man",
+          "displayName": "Chris",
+          "npcType": "person",
+          "position": {
+            "x": 5,
+            "y": 7
+          },
+          "spriteSheet": "male_office_worker_v2",
+            "spriteTalk": "assets/characters/male_office_worker_talk.png",
+          "storyPath": "scenarios/test_gwen_pryce/ink/beside.ink.json",
+          "currentKnot": "start"
+        },
+        {
+          "id": "beside_woman",
+          "displayName": "Mina",
+          "npcType": "person",
+          "position": {
+            "x": 6,
+            "y": 7
+          },
+          "spriteSheet": "female_office_worker_v2",
+            "spriteTalk": "assets/characters/female_office_worker_talk.png",
+          "storyPath": "scenarios/test_gwen_pryce/ink/beside.ink.json",
+          "currentKnot": "start"
+        }
+      ],
+      "objects": [
+        {
+          "type": "pc",
+          "id": "gwen_pc",
+          "name": "Desk PC",
+          "position": {
+            "x": 2,
+            "y": 5
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "A test workstation.",
+          "affordance": {
+            "satisfies": "work",
+            "restores": 60,
+            "useSeconds": 20,
+            "useFrom": {
+              "dx": 0,
+              "dy": 1
+            }
+          }
+        },
+        {
+          "type": "coffee_station",
+          "id": "coffee_station",
+          "name": "Coffee station",
+          "sprite": "coffee_station1",
+          "position": {
+            "x": 8,
+            "y": 8
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "A coffee station.",
+          "affordance": {
+            "satisfies": "caffeine",
+            "restores": 70,
+            "useSeconds": 10,
+            "useFrom": {
+              "dx": 0,
+              "dy": -1
+            }
+          }
+        }
+      ]
+    }
+  }
+}
