@@ -1,0 +1,14 @@
+{
+  "key": "5b113c15e6cc2d76f57b011e376df22e",
+  "npc": "maya_chen",
+  "text": "Another alert just came through.",
+  "delivery": "strained",
+  "voice": "Leda",
+  "style": "Content analyst in her late twenties. Speak with a consistent Chinese-American (California) accent throughout — do not shift to any other accent. Soft, mid-to-high pitch; quiet, hesitant pace. Nervous and concerned.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T06:24:07Z"
+}

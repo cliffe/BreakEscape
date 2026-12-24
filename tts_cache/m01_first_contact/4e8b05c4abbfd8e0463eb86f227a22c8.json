@@ -1,0 +1,13 @@
+{
+  "key": "4e8b05c4abbfd8e0463eb86f227a22c8",
+  "npc": "kevin_park",
+  "text": "Finally. Somebody actually looked.",
+  "voice": "Charon",
+  "style": "Enthusiastic, nerdy tech professional. Speak with a consistent Australian accent throughout — do not shift to any other accent. Use a slightly higher-pitched, energetic voice. Slightly anxious and overworked.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T06:23:17Z"
+}

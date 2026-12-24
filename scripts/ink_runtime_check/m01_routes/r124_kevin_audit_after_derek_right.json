@@ -1,0 +1,12 @@
+{
+ "steps": [
+  {"note": "R124: the audit taken after Derek is dealt with, every sound answer. Kevin speaks of Derek in the past throughout."},
+  {"set": {"derek_confronted": true}},
+  {"talk": "kevin", "picks": ["Happy to help", "You were right about him", "take all of it"]},
+  {"talk": "kevin", "picks": ["preliminary security audit",
+    "The old mechanical locks", "Derek's credentials being used", "Staff are using predictable patterns", "A manager investigating security concerns", "Derek's encrypted comms", "I have to go"]},
+  {"said": ["I should have pushed harder", "After that, nobody asked questions about Derek", "I should have asked to see that in writing", "They might listen to an auditor", "anything else of Derek's"],
+   "notSaid": ["Management keeps telling me", "don't ask questions about Derek", "He claims it's for", "hiding something", "If management won't listen", "Keep investigating"]},
+  {"expect": {"audit_correct_answers": 5, "security_audit_completed": true}}
+ ]
+}
