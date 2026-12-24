@@ -285,3 +285,16 @@ test('round summary: without the switch a Delete on a genuine page reads as befo
     assert.doesNotMatch(summaryText(s), /only slower/);
     assert.match(summaryText(s), /has a cost/);
 });
+
+// ── the round summary: a Safe Verify on a genuine item ─────────────────────────────────────────
+const SLIP = 'Safe, but slower. Help him report it.';
+const slip = () => realMail('s1', { verdictPoints: { report: 60, verify: 40 }, verifyLine: SLIP });
+
+test('round summary and debrief: under the switch a Safe Verify on a genuine item is listed with its verifyLine', () => {
+    const set = plainSet([slip(), phishMail('p1')], ON);
+    const s = playEnd(set, [['s1', 'verify'], ['p1', 'report']]);
+    assert.ok(summaryText(s).includes(`‘Real s1’ (Verify): ${SLIP}`), summaryText(s));
+    // The debrief card shows a general line for a genuine Verify, so its summary carries the reason.
+    const box = debriefText(set, [unanswered('s1', 'verify'), unanswered('p1', 'report')]);
+    assert.ok(box.querySelector('.aw-genuine').textContent.includes(SLIP));
+});

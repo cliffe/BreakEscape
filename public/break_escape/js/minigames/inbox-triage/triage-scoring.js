@@ -772,8 +772,8 @@ export function listCap(titles, max = 3) {
  *     safer?: [{ id, title, action, line, trustedWay? }]
  *   }
  *
- * safer    only under scoring.choiceBands: a Safe Delete on a real item, kept out of `flagged`.
- *          `line` is safeLine(m, a), the item's own card line; `trustedWay` marks a Delete the set
+ * safer    only under scoring.choiceBands: a Safe Delete or Verify on a real item, kept out of
+ *          `flagged`. `line` is safeLine(m, a), the item's own card line (a Verify: its verifyLine); `trustedWay` marks a Delete the set
  *          names as going the trusted way.
  * trusted  real items answered Trust for full verdict marks. `letInChecked` marks an id listed in
  *          `checkedLetIns` (a Trust whose own wording included the check). Comply on an unchecked genuine
@@ -823,6 +823,10 @@ export function genuineFeedback({ messages, answers, profile = 'awareness', titl
         if (TRUST_VERDICTS.includes(a.verdict) && pts >= FULL_VERDICT_POINTS) {
             if (a.verdict === 'verify') checked.push({ id: m.id, title: title(m), ...(rangGivenCount([a], [m]) ? { rungGiven: true } : {}) });
             else trusted.push({ id: m.id, title: title(m), verb: pastVerb(m, a), ...(withCheck.has(m.id) ? { letInChecked: true } : {}) });
+        } else if (bands && a.verdict === 'verify' && choiceBand(pts) === 'safe') {
+            // A check that is Safe only (e8's colleague slip): listed with the item's own verifyLine.
+            const line = isStr(truth.verifyLine) ? truth.verifyLine : (typeof safeLine === 'function' ? safeLine(m, a) : null);
+            safer.push({ id: m.id, title: title(m), action: label(m, a), line: isStr(line) ? line : '' });
         } else if (bands && a.verdict === 'delete' && choiceBand(pts) === 'safe') {
             // Going the trusted way (ca10's renamed Delete), or denying one's own prompt: not treated as a fake.
             const action = label(m, a);
