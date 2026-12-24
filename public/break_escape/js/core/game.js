@@ -2849,6 +2849,18 @@ export async function create() {
         // A new action ends a walk waiting for someone to move (player.js), so it cannot set off later
         if (window.isWalkWaiting?.()) stopClickToMove();
 
+        // A tap on anything else while still getting on a seat drops the sit (m01 touch): a cup tapped
+        // just after a chair must not end sitting down. A tap on that same seat is left to trySit.
+        if (window.seating?.isMounting?.()) {
+            const seat = window.seating.currentSeat();
+            const under = findObjectsAtPosition(worldX, worldY).filter(o => o.interactable);
+            const slopAlpha = tapAlphaAt(this);
+            const onSeat = under.includes(seat)
+                && !under.some(o => o !== seat && opaqueAt(o, worldX, worldY, slopAlpha))
+                && !findNPCsAtPosition(worldX, worldY).some(n => opaqueNear(n, worldX, worldY, slopAlpha));
+            if (!onSeat) window.seating.standUp();   // while mounting this only cancels: no stand step
+        }
+
         // A tap goes to the thing under the pointer (tap-pick.js). An in-reach thing acts at once;
         // two or more in reach under or near the tap open the pick-one menu; out of reach, the
         // player only walks (the user's rule: no "walk over and use it" entries).

@@ -88,6 +88,20 @@ test('a hidden item and an invented one are refused with identical words', async
     assert.deepEqual(hidden.toasts, other.toasts);
 });
 
+const note = { id: 'planted_usb', type: 'notes', name: 'Note', takeable: true };
+const shownFor = async (message) => (await refusalShown(message, note)).toasts.map(t => t[0]);
+
+test('a device in use is told as the server says it, by exact match only', async () => {
+    assert.deepEqual(await shownFor('That device is already in use'), ['That device is already in use']);
+    assert.deepEqual(await shownFor('That device is already in use: usb_7'), ["You can't take that."]);
+});
+
+test('a lapsed desktop session asks the player to sign in again, without the PC id', async () => {
+    const { toasts, warns } = await refusalShown('Not signed in: reception_pc', note);
+    assert.deepEqual(toasts.map(t => t[0]), ['Sign in again to take files.']);
+    assert.ok(warns.some(w => w.includes('Not signed in: reception_pc')), 'server message kept in console.warn');
+});
+
 test('a refusal with no message reads the same as one with a message', async () => {
     const none = await refusalShown(undefined, cup);
     const some = await refusalShown('Item not found in scenario: office-misc-cup', cup);
