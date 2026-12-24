@@ -67,7 +67,7 @@ const URGENT = [
   ["m09_digital_archaeology","agent_0x99","Dillard saw that. He's not moving yet. D",1,1],
   ["m09_digital_archaeology","agent_0x99","Tran's still wiping the interview reels,",1,1],
   ["sis02_energy","helen_marsh_phone","ESD's in. Now come out of that hall, and",1,1],
-  ["sis02_energy","helen_marsh_phone","Hydrogen alarm in Hall 1. One per cent a",2,2],
+  ["sis02_energy","helen_marsh_phone","Hydrogen alarm in Hall 1, from the hall",2,2],
   ["sis02_energy","helen_marsh_phone","Trace of hydrogen on the Hall 1 sensor. ",1,1],
   ["sis02_energy","helen_marsh_phone","Gas alarm in Hall 1. The dial was right.",1,1],
   ["eh_lodge","ded_l_handler","They've gone to put it away. Their thing",1,1],

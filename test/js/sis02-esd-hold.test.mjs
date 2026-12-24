@@ -102,7 +102,7 @@ test('historian radios: a hold lifts it, once; alarm already ended it; no hold b
     assert.equal(radios('historian_flatline_found', { ...g, hydrogen_alarm: true }).length, 0);
     const plain = radios('historian_flatline_found', { marcus_webb_contacted: marcus });
     assert.equal(plain.length, 1);
-    assert.ok(plain[0].includes('Somebody'));
+    assert.ok(plain[0].includes(marcus ? 'Somebody' : 'next to what the dial says'));
     // pressed already: the esd_activated variants, untouched by the hold
     assert.equal(radios('historian_flatline_found', { ...g, esd_activated: true }).length, 1);
     assert.ok(!radios('historian_flatline_found', { ...g, esd_activated: true })[0].includes('hold'));

@@ -1038,6 +1038,20 @@ test('E5: build opens the page builder with the page id and target, between osin
     assert.equal(cur().container.querySelector('.epr-heading').textContent, 'Write');
 });
 
+test('the build stage offers Back to research, which reopens osint and leaves the stage on build', () => {
+    const ep = e5Episode();
+    setup(ep, { [M.stateKey(ep.id)]: { v: 1, done: ['brief', 'osint'] } });
+    open(ep);
+    assert.equal(epState().stage, 'build');
+    click('.epr-back-research');
+    assert.equal(scene(), 'osint-browser');
+    assert.equal(cur().params?.start, '@home');
+    closeChild();
+    assert.equal(scene(), 'episode-runner');
+    assert.equal(epState().stage, 'build');
+    assert.equal(failed().length, 0);
+});
+
 test('E5: the flip gets the built page; a mail send with nothing to replay is missed, not noSend', () => {
     const ep = e5Episode();
     setup(ep, {
