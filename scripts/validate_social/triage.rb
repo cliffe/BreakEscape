@@ -182,6 +182,15 @@ module ValidateSocial
       if sc.key?('falseClaimsCost') && ![true, false].include?(sc['falseClaimsCost'])
         issues << err("#{where}.scoring.falseClaimsCost must be true or false")
       end
+      # Cyber Aware marks rules (triage-scoring.js CHOICE_BAND_POINTS): opt-in, a boolean. The bands
+      # assume wrong ticks cost marks, so the switch without falseClaimsCost is a warning.
+      if sc.key?('choiceBands')
+        if ![true, false].include?(sc['choiceBands'])
+          issues << err("#{where}.scoring.choiceBands must be true or false")
+        elsif sc['choiceBands'] == true && sc['falseClaimsCost'] != true
+          issues << warn_("#{where}.scoring.choiceBands is on without scoring.falseClaimsCost: true; the bands assume each wrong tick costs marks, so ticking every box would pay")
+        end
+      end
       # CA0 R2 09-1: opt-in list of message kinds whose tells the verdict itself credits.
       if sc.key?('tellsCreditedByVerdict')
         v = sc['tellsCreditedByVerdict']
