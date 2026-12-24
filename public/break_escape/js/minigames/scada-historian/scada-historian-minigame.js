@@ -248,7 +248,7 @@ export class ScadaHistorianMinigame extends MinigameScene {
         // Info banner (hidden until dZ/dt first enabled)
         this._infoBanner = this._el('div', 'sh-info-banner');
         this._infoBanner.style.display = 'none';
-        this._infoBanner.textContent = 'Rate of change (dZ/dt): how much the temperature changes per minute. A working sensor usually wobbles a little from one reading to the next. 0.000 for many readings in a row means the value has stopped changing. A stuck sensor, a frozen feed and a value written over the real one can all look like this.';
+        this._infoBanner.textContent = 'Rate of change (dZ/dt): how much the temperature changes per minute. A working sensor usually wobbles a little from one reading to the next. 0.000 for many readings in a row means the value has stopped changing. A stuck sensor, a frozen feed and a fixed value written over the real one can all look like this.';
         charts.appendChild(this._infoBanner);
 
         // Banner (hidden until compare mode)
