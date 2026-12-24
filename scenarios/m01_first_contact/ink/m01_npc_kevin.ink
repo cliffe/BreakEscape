@@ -777,8 +777,12 @@ Kevin Park: You're a security professional. You know what those flags mean.
 
 Kevin Park: Please. I have two kids. I've been trying to do the right thing here for months. #delivery: his voice breaking
 
-+ [The inconsistencies are there. I believe you. Tell me about Derek.]
++ {contingency_file_read} [The inconsistencies are there. I believe you. Tell me about Derek.]
     -> evidence_exonerated
++ {not contingency_file_read} [I believe you. I'll find proof.]
+    Kevin Park: Please, if you find anything that clears me, tell me immediately. I'm not the one who did this.
+    #exit_conversation
+    -> hub
 + [The totality of evidence is too strong. I'm calling this in, Kevin.]
     #set_variable:kevin_choice=wrongly_accused
     Kevin Park: I understand you have a job to do. I just hope whoever reviews this actually reads the forensic notes.

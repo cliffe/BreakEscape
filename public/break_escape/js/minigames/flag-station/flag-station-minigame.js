@@ -18,7 +18,7 @@ export class FlagStationMinigame extends MinigameScene {
     static closeInsideFrame = true;
     static REWARD_ICONS = {
         unlock_door: '[DOOR]', unlock_object: '[OPEN]',
-        emit_event: '[EVENT]', hint: '[HINT]', set_global: '[+]'
+        emit_event: '[+]', hint: '[HINT]', set_global: '[+]'
     };
     // Launch device (launch-abort mode): header colour per state. The words come from
     // launchHeader(), built from the item's operationName and outcome texts.
@@ -1164,7 +1164,7 @@ export class FlagStationMinigame extends MinigameScene {
     showRewards(element, rewards) {
         const rewardHtml = rewards.map(reward => {
             // R1: a reward's in-world label, when the scenario gives one, replaces the
-            // generic line ("Event triggered", "Door unlocked: <room id>")
+            // generic line ("Door unlocked: <room id>")
             const label = typeof reward?.label === 'string' ? reward.label.trim() : '';
             if (label) {
                 return `
@@ -1192,12 +1192,8 @@ export class FlagStationMinigame extends MinigameScene {
                         </div>
                     `;
                 case 'emit_event':
-                    return `
-                        <div class="reward-item">
-                            <span class="reward-icon">[EVENT]</span>
-                            <span>Event triggered</span>
-                        </div>
-                    `;
+                    // Without a label there is nothing in-world to say: no row
+                    return '';
                 case 'hint':
                     return reward.message ? `
                         <div class="reward-item">

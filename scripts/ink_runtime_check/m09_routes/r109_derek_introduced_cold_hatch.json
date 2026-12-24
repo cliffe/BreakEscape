@@ -1,0 +1,7 @@
+{
+"steps": [
+{ "note": "R109: the hatch on a cold start. The player has never met Derek Lawson, so HaX says who he is." },
+{ "talk": "hatch", "picks": ["That's right", "The Architect writes about me", "I'll leave you"] },
+{ "said": ["Derek Lawson's file. We arrested him for planning a panic"], "notSaid": ["written up by whoever ran him"] }
+]
+}
