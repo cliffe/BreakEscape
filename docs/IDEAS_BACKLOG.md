@@ -783,7 +783,7 @@ Seen at 844x390 in `lab_physical_pentest`, all minor, all in shared code, so oth
 - **m10: walkabout after the hearing on a reload (23 Dec; S, unchecked).** Not checked: what the walkabout does on a reload just after "When did you know?".
 - **m03: two credits wordings jar (MS2, 23 Dec; S, wording only).** "APPROACH: THOROUGH" follows straight after the debrief line "Next time, the drawers you skipped", and the ticker says "ON SAFETYNET'S RADAR" while the banner says "EXPOSED".
 - **sis02: a reload during the credits doesn't bring them back (credits proof, 23 Dec; S).** The control room loads with the game concluded, so the score screen, REPLAY and EXIT are gone. m10 replays its credits after a reload; sis02's ending has nothing for the reload to replay. Not run on main.
-- 2026-12-23, from MI2 via PI1 (S): credits on a phone held sideways (844x390): the style buttons are 36px tall (touch minimum 44px), and the credit captions are hard to read over the moving background. css/bond-visualiser.css. Owner: MI1, after #952 lands.
+- 2026-12-23, from MI2 via PI1 (S): credits on a phone held sideways (844x390): the style buttons are 36px tall (touch minimum 44px), and the credit captions are hard to read over the moving background. css/bond-visualiser.css. Owner: MI1, after #952 lands. The button size is done in #1010; the captions are still open.
 
 ## Social Engineering lab: minors from the release plays (EH2 and BL1, 23 Dec; S each, after the release)
 
