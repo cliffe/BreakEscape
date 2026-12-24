@@ -28,7 +28,7 @@ VAR hub_quiet = false
     { kit_defend_done && not kit_ca01_host_said:
         { kit_key_caught:
             { kit_caught:
-                Adaeze Okafor: The moment that bank-details email was stopped, we confirmed the right account, and Harlow was paid rather than the attacker.
+                Adaeze Okafor: The moment that bank-details email was stopped, we confirmed the right account, and nothing went to the attacker.
             - else:
                 Adaeze Okafor: You spotted the look-alike bank-change email.
             }
