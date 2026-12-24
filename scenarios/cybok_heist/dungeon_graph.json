@@ -43,6 +43,18 @@
       "label": "Wall Safe<br/>PIN lock",
       "kind": "lock",
       "optional": false
+    },
+    {
+      "id": "reception",
+      "label": "Reception",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "reading_room",
+      "label": "CyBOK Reading Room",
+      "kind": "room",
+      "optional": false
     }
   ],
   "edges": [
@@ -69,6 +81,11 @@
     {
       "from": "professors_office",
       "to": "lock_wall_safe",
+      "soft": false
+    },
+    {
+      "from": "reception",
+      "to": "reading_room",
       "soft": false
     }
   ]

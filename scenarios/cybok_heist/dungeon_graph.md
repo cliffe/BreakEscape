@@ -13,8 +13,8 @@ It's 7pm, the night before the next CyBOK edition goes to the printers. Ransomwa
 | VM flag challenges | 0 |
 | Physical locks | 5 |
 | AND-gate convergences | 1 |
-| Rooms | 2 |
-| Puzzle graph nodes / edges | 7 / 5 |
+| Rooms | 4 |
+| Puzzle graph nodes / edges | 9 / 6 |
 | Story graph nodes / edges | 3 / 2 |
 
 ## Critical Path
@@ -77,15 +77,17 @@ flowchart TD
   lock_professor_s_pc["Professor's PC<br/>Password lock"]
   lock_wall_safe["Wall Safe<br/>PIN lock"]
   reception("Reception")
+  reading_room("CyBOK Reading Room")
 
   door_admin_office --> admin_office
   door_professors_office --> professors_office
   admin_office --> lock_professor_s_briefcase
   professors_office --> lock_professor_s_pc
   professors_office --> lock_wall_safe
+  reception --> reading_room
 
   class door_admin_office,door_professors_office,lock_professor_s_briefcase,lock_professor_s_pc,lock_wall_safe lock
-  class admin_office,professors_office,reception room
+  class admin_office,professors_office,reception,reading_room room
   class node_start start
 ```
 
@@ -153,23 +155,25 @@ flowchart TD
   lock_professor_s_briefcase["Professor's briefcase<br/>Lock"]
   lock_professor_s_pc["Professor's PC<br/>Password lock"]
   lock_wall_safe["Wall Safe<br/>PIN lock"]
+  reception("Reception")
+  reading_room("CyBOK Reading Room")
   aim_reach_the_safe{{"Get to the Professor's safe"}}
   aim_recover_cybok_source{{"Recover the CyBOK source"}}
   aim_andgate_recover_cybok_source((" + "))
-  reception("Reception")
 
   door_admin_office --> admin_office
   door_professors_office --> professors_office
   admin_office --> lock_professor_s_briefcase
   professors_office --> lock_professor_s_pc
   professors_office --> lock_wall_safe
+  reception --> reading_room
   aim_reach_the_safe --> aim_andgate_recover_cybok_source
   aim_andgate_recover_cybok_source --> aim_recover_cybok_source
   door_admin_office -.-> aim_reach_the_safe
   door_professors_office -.-> aim_reach_the_safe
 
   class door_admin_office,door_professors_office,lock_professor_s_briefcase,lock_professor_s_pc,lock_wall_safe lock
-  class admin_office,professors_office,reception room
+  class admin_office,professors_office,reception,reading_room room
   class aim_reach_the_safe,aim_recover_cybok_source,aim_andgate_recover_cybok_source critical
   class node_start start
 ```
@@ -202,11 +206,13 @@ flowchart TD
   reception("Reception")
   admin_office["Admin Office: staff only<br/>(locked)"]
   professors_office["Professor's Office - Do Not Disturb!<br/>(locked)"]
+  reading_room("CyBOK Reading Room")
 
   reception --> admin_office
+  reception --> reading_room
   admin_office --> professors_office
 
-  class reception room
+  class reception,reading_room room
   class admin_office,professors_office lock
   class node_start start
 ```
@@ -239,46 +245,58 @@ flowchart TD
   reception("Reception")
   admin_office["Admin Office: staff only<br/>(locked)"]
   professors_office["Professor's Office - Do Not Disturb!<br/>(locked)"]
-  rc_reception_phone_1{"Reception Phone"}
-  rc_obj2_2{"Porter's Notice"}
-  rc_obj3_3[["Gear Bag"]]
-  rc_obj4_4{"Lock Pick Set"}
-  rc_obj5_5{"CyberChef Laptop"}
-  rc_npc__6("")
-  rc_npc_rosa_fenwick_7("Rosa Fenwick")
-  rc_obj8_8[["Professor's briefcase"]]
-  rc_obj9_9{"CyBOK Reference"}
-  rc_obj10_10{"Professor's Office Key"}
-  rc_obj11_11[["Professor's PC"]]
-  rc_obj12_12{"Safe Code Hint - DECODED"}
-  rc_obj13_13{"Decoding with CyberChef"}
-  rc_obj14_14[["Wall Safe"]]
-  rc_cybok_source_hdd_15{"CyBOK LaTeX Source HDD"}
-  rc_obj16_16{"CyBOK LaTeX Source Notes"}
+  reading_room("CyBOK Reading Room")
+  rc_head_letter_1{"Letter from the Head of School"}
+  rc_reception_kettle_2{"Kettle"}
+  rc_reception_phone_3{"Reception Phone"}
+  rc_obj4_4{"Porter's Notice"}
+  rc_obj5_5[["Gear Bag"]]
+  rc_obj6_6{"Lock Pick Set"}
+  rc_obj7_7{"CyberChef Laptop"}
+  rc_npc__8("")
+  rc_npc_rosa_fenwick_9("Rosa Fenwick")
+  rc_obj10_10[["Professor's briefcase"]]
+  rc_obj11_11{"Professor's Office Key"}
+  rc_admin_key_log_12{"Key Log"}
+  rc_obj13_13[["Professor's PC"]]
+  rc_obj14_14{"Safe Code Hint - DECODED"}
+  rc_obj15_15[["Wall Safe"]]
+  rc_cybok_source_hdd_16{"CyBOK LaTeX Source HDD"}
+  rc_obj17_17{"CyBOK LaTeX Source Notes"}
+  rc_cybok_chart_18{"CyBOK Knowledge Area Chart"}
+  rc_cybok_card_19{"CyBOK Reference Card"}
+  rc_cyberchef_howto_20{"Decoding with CyberChef"}
+  rc_release_whiteboard_21{"Release Checklist"}
 
   reception --> admin_office
+  reception --> reading_room
   admin_office --> professors_office
-  reception --> rc_reception_phone_1
-  reception --> rc_obj2_2
-  reception --> rc_obj3_3
-  rc_obj3_3 --> rc_obj4_4
-  rc_obj3_3 --> rc_obj5_5
-  reception --> rc_npc__6
-  reception --> rc_npc_rosa_fenwick_7
-  admin_office --> rc_obj8_8
-  rc_obj8_8 --> rc_obj9_9
-  rc_obj8_8 --> rc_obj10_10
-  professors_office --> rc_obj11_11
-  rc_obj11_11 --> rc_obj12_12
+  reception --> rc_head_letter_1
+  reception --> rc_reception_kettle_2
+  reception --> rc_reception_phone_3
+  reception --> rc_obj4_4
+  reception --> rc_obj5_5
+  rc_obj5_5 --> rc_obj6_6
+  rc_obj5_5 --> rc_obj7_7
+  reception --> rc_npc__8
+  reception --> rc_npc_rosa_fenwick_9
+  admin_office --> rc_obj10_10
+  rc_obj10_10 --> rc_obj11_11
+  admin_office --> rc_admin_key_log_12
   professors_office --> rc_obj13_13
-  professors_office --> rc_obj14_14
-  rc_obj14_14 --> rc_cybok_source_hdd_15
-  rc_obj14_14 --> rc_obj16_16
+  rc_obj13_13 --> rc_obj14_14
+  professors_office --> rc_obj15_15
+  rc_obj15_15 --> rc_cybok_source_hdd_16
+  rc_obj15_15 --> rc_obj17_17
+  reading_room --> rc_cybok_chart_18
+  reading_room --> rc_cybok_card_19
+  reading_room --> rc_cyberchef_howto_20
+  reading_room --> rc_release_whiteboard_21
 
-  class reception room
+  class reception,reading_room room
   class admin_office,professors_office lock
-  class rc_reception_phone_1,rc_obj2_2,rc_obj4_4,rc_obj5_5,rc_obj9_9,rc_obj10_10,rc_obj12_12,rc_obj13_13,rc_cybok_source_hdd_15,rc_obj16_16 item
-  class rc_obj3_3,rc_obj8_8,rc_obj11_11,rc_obj14_14 container
-  class rc_npc__6,rc_npc_rosa_fenwick_7 npc
+  class rc_head_letter_1,rc_reception_kettle_2,rc_reception_phone_3,rc_obj4_4,rc_obj6_6,rc_obj7_7,rc_obj11_11,rc_admin_key_log_12,rc_obj14_14,rc_cybok_source_hdd_16,rc_obj17_17,rc_cybok_chart_18,rc_cybok_card_19,rc_cyberchef_howto_20,rc_release_whiteboard_21 item
+  class rc_obj5_5,rc_obj10_10,rc_obj13_13,rc_obj15_15 container
+  class rc_npc__8,rc_npc_rosa_fenwick_9 npc
   class node_start start
 ```

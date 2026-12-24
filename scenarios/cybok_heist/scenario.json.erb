@@ -12,7 +12,8 @@
         "drive_handed_over": false,
         "findings_done": false,
         "findings_percent": 0,
-        "rosa_ko": false
+        "rosa_ko": false,
+        "letter_taken": false
     },
     "creditsTheme": "cyber",
     "narrator": {
@@ -188,7 +189,8 @@
         "reception": {
             "type": "room_reception",
             "connections": {
-                "north": "admin_office"
+                "north": "admin_office",
+                "east": "reading_room"
             },
             "npcs": [
                 {
@@ -208,6 +210,11 @@
                             "eventPattern": "global_variable_changed:rosa_ko",
                             "condition": "globalVars.rosa_ko === true && globalVars.cybok_hdd_taken === true && !globalVars.cybok_hdd_recovered",
                             "completeTask": ["leave_with_cybok_hdd", "file_findings"]
+                        },
+                        {
+                            "eventPattern": "item_picked_up:notes",
+                            "condition": "data.itemId === 'head_letter'",
+                            "setGlobal": { "letter_taken": true }
                         }
                     ]
                 },
@@ -238,6 +245,24 @@
                 }
             ],
             "objects": [
+                {
+                    "type": "notes",
+                    "id": "head_letter",
+                    "name": "Letter from the Head of School",
+                    "takeable": true,
+                    "readable": true,
+                    "text": "SCHOOL OF COMPUTING: HEAD OF SCHOOL\n\nTo whom it may concern,\n\nThe bearer is carrying out a physical security test for the School tonight only, on my authority and at the request of Dr Rosa Fenwick.\n\nScope: the admin office and the Professor's office, by any means an intruder might use. Nothing is to be damaged or taken except the Professor's CyBOK backup drive, which goes straight to Dr Fenwick in reception.\n\nShow this if anyone stops you.\n\nSigned, Head of School",
+                    "observations": "A signed letter on Rosa's desk, addressed to whoever stops you"
+                },
+                {
+                    "type": "kettle",
+                    "id": "reception_kettle",
+                    "name": "Kettle",
+                    "sprite": "kettle1",
+                    "takeable": false,
+                    "position": { "x": 1, "y": 4 },
+                    "observations": "The porter's kettle, still warm"
+                },
                 {
                     "type": "phone",
                     "id": "reception_phone",
@@ -304,14 +329,6 @@
                     "observations": "A worn briefcase sitting in the corner, partially open",
                     "contents": [
                         {
-                            "type": "notes",
-                            "name": "CyBOK Reference",
-                            "takeable": true,
-                            "readable": true,
-                            "text": "CYBOK 1.1 KNOWLEDGE AREAS:\n\n# Introductory Concepts\nIntroduction to CyBOK\n\n# Human, Organisational & Regulatory Aspects\nRisk Management & Governance\nLaw & Regulation\nHuman Factors\nPrivacy & Online Rights\n\n# Attacks & Defences\nMalware & Attack Technologies\nAdversarial Behaviours\nSecurity Operations & Incident Management\nForensics\n\n# Systems Security\nCryptography\nOperating Systems & Virtualisation Security\nDistributed Systems Security\nFormal Methods for Security\nAuthentication, Authorisation & Accountability\n\n# Software and Platform Security\nSoftware Security\nWeb & Mobile Security\nSecure Software Lifecycle\n\n# Infrastructure Security\nApplied Cryptography\nNetwork Security\nHardware Security\nCyber Physical Systems\nPhysical Layer and Telecommunications Security",
-                            "observations": "A reference card with CyBOK categories and knowledge areas listed"
-                        },
-                        {
                             "type": "key",
                             "name": "Professor's Office Key",
                             "takeable": true,
@@ -320,6 +337,15 @@
                             "observations": "A dusty key marked 'Professor'."
                         }
                     ]
+                },
+                {
+                    "type": "notes",
+                    "id": "admin_key_log",
+                    "name": "Key Log",
+                    "takeable": false,
+                    "readable": true,
+                    "text": "OFFICE KEY LOG (night porter)\n\nMon: admin office key out 18:10, back 18:40. W. Achebe\nTue: Professor's office key out 08:05, back 08:20. W. Achebe\nWed: admin office key out 19:30, back 19:45. W. Achebe\n\nOffice keys stay with the porter. Sign here when you take one, and bring it back.",
+                    "observations": "The porter's log of office keys signed out"
                 }
             ]
         },
@@ -358,14 +384,6 @@
                     ]
                 },
                 {
-                    "type": "notes",
-                    "name": "Decoding with CyberChef",
-                    "takeable": true,
-                    "readable": true,
-                    "text": "DECODING WITH CYBERCHEF\n\nTo turn Base64 back into text, use CyberChef's 'From Base64' operation.\n\nExample:\nInput: aGVsbG8gd29ybGQ=\nOperation: From Base64\nOutput: hello world\n\nA string that ends in '=' or '==' is often Base64, though only some lengths need this padding.\n\nBase64 only changes how text looks: it keeps nothing secret, and anyone can turn it back.",
-                    "observations": "A how-to sheet on decoding Base64 with CyberChef"
-                },
-                {
                     "type": "safe",
                     "name": "Wall Safe",
                     "takeable": false,
@@ -373,6 +391,7 @@
                     "lockType": "pin",
                     "requires": "0021",
                     "difficulty": "hard",
+                    "wrongPinHint": "The Professor's file says what the number is. The CyBOK chart in the reading room lists the areas.",
                     "observations": "A secure safe with a digital PIN lock",
                     "contents": [
                         {
@@ -393,6 +412,60 @@
                     "observations": "A label on what the backup drive holds"
                         }
                     ]
+                }
+            ]
+        },
+        "reading_room": {
+            "type": "room_library_1x2gu",
+            "connections": {
+                "west": "reception"
+            },
+            "door_sign": "CyBOK Reading Room",
+            "objects": [
+                {
+                    "type": "uni_poster",
+                    "id": "cybok_chart",
+                    "name": "CyBOK Knowledge Area Chart",
+                    "sprite": "uni_poster1",
+                    "takeable": false,
+                    "readable": true,
+                    "readDisplay": "gameDisplay",
+                    "wallMounted": true,
+                    "position": { "x": 4.75, "y": 0.95 },
+                    "text": "CYBOK 1.1 KNOWLEDGE AREAS\n\n# Introductory Concepts\nIntroduction to CyBOK\n\n# Human, Organisational & Regulatory Aspects\nRisk Management & Governance\nLaw & Regulation\nHuman Factors\nPrivacy & Online Rights\n\n# Attacks & Defences\nMalware & Attack Technologies\nAdversarial Behaviours\nSecurity Operations & Incident Management\nForensics\n\n# Systems Security\nCryptography\nOperating Systems & Virtualisation Security\nDistributed Systems Security\nFormal Methods for Security\nAuthentication, Authorisation & Accountability\n\n# Software and Platform Security\nSoftware Security\nWeb & Mobile Security\nSecure Software Lifecycle\n\n# Infrastructure Security\nApplied Cryptography\nNetwork Security\nHardware Security\nCyber Physical Systems\nPhysical Layer and Telecommunications Security",
+                    "observations": "A wall chart of the CyBOK 1.1 knowledge areas, grouped under headings"
+                },
+                {
+                    "type": "notes",
+                    "id": "cybok_card",
+                    "name": "CyBOK Reference Card",
+                    "takeable": true,
+                    "readable": true,
+                    "position": { "x": 0.45, "y": 3.55 },
+                    "text": "CYBOK 1.1 KNOWLEDGE AREAS:\n\n# Introductory Concepts\nIntroduction to CyBOK\n\n# Human, Organisational & Regulatory Aspects\nRisk Management & Governance\nLaw & Regulation\nHuman Factors\nPrivacy & Online Rights\n\n# Attacks & Defences\nMalware & Attack Technologies\nAdversarial Behaviours\nSecurity Operations & Incident Management\nForensics\n\n# Systems Security\nCryptography\nOperating Systems & Virtualisation Security\nDistributed Systems Security\nFormal Methods for Security\nAuthentication, Authorisation & Accountability\n\n# Software and Platform Security\nSoftware Security\nWeb & Mobile Security\nSecure Software Lifecycle\n\n# Infrastructure Security\nApplied Cryptography\nNetwork Security\nHardware Security\nCyber Physical Systems\nPhysical Layer and Telecommunications Security",
+                    "observations": "A printed reference card with the CyBOK knowledge areas listed"
+                },
+                {
+                    "type": "notes",
+                    "id": "cyberchef_howto",
+                    "name": "Decoding with CyberChef",
+                    "takeable": true,
+                    "readable": true,
+                    "position": { "x": 0.45, "y": 0.8 },
+                    "text": "DECODING WITH CYBERCHEF\n\nTo turn Base64 back into text, use CyberChef's 'From Base64' operation.\n\nExample:\nInput: aGVsbG8gd29ybGQ=\nOperation: From Base64\nOutput: hello world\n\nA string that ends in '=' or '==' is often Base64, though only some lengths need this padding.\n\nBase64 only changes how text looks: it keeps nothing secret, and anyone can turn it back.",
+                    "observations": "A how-to sheet on decoding Base64 with CyberChef"
+                },
+                {
+                    "type": "whiteboard",
+                    "id": "release_whiteboard",
+                    "name": "Release Checklist",
+                    "sprite": "whiteboard1",
+                    "takeable": false,
+                    "readable": true,
+                    "wallMounted": true,
+                    "position": { "x": 8.06, "y": 0.8 },
+                    "text": "CYBOK RELEASE: TONIGHT\n\n- Proof read: done\n- Index built: done\n- PDF to the printers by 9am: waiting on the source",
+                    "observations": "Rosa's release checklist on the whiteboard"
                 }
             ]
         }
