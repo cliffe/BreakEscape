@@ -764,7 +764,7 @@
     top: auto;
     /* hud-lanes.js sets --hearts-lift when Block/Punch would meet them */
     bottom: calc(108px + var(--tray-scrollbar, 0px) + var(--hearts-lift, 0px));
-    pointer-events: none; /* over the play area here: a tap walks (hud.css gives it taps from 481px) */
+    pointer-events: none; /* over the play area here: a tap walks (hud.css gives it the mouse from 481px) */
   }
 }
 
