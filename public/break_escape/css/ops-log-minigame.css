@@ -192,6 +192,9 @@
     .ol-wrapper { overflow-x: hidden; overflow-y: auto; }
     .ol-table-wrap { flex: none; max-height: 260px; }
     .ol-detail { max-height: none; overflow: visible; }
+    /* Rows stay one line high: the columns grow to their text and the frame scrolls sideways */
+    .ol-table { table-layout: auto; }
+    .ol-cell:not(.ol-message-cell) { white-space: nowrap; }
 }
 /* Short and wide: the filters share one row and the detail fields sit two to a line */
 @media (max-height: 500px) and (min-width: 700px) {
