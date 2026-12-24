@@ -651,7 +651,8 @@ export function deskModeOf(episode) {
     const items = {};
     for (const [id, it] of Object.entries(d.items)) {
         if (!isStr(id) || !isObj(it) || !isStr(it.verdict) || !isStr(it.flags) || !isStr(it.done)) return null;
-        items[id] = { verdict: it.verdict, flags: it.flags, done: it.done };
+        // letInChecks (optional): this item's "trust" reply includes a check (results wording only).
+        items[id] = { verdict: it.verdict, flags: it.flags, done: it.done, ...(it.letInChecks === true ? { letInChecks: true } : {}) };
     }
     return Object.keys(items).length ? { startGlobal: d.startGlobal, items } : null;
 }

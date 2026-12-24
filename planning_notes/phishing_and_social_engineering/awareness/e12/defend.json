@@ -35,6 +35,8 @@
         "costReport": "Reporting when you're unsure is never wrong, but a report on a genuine visitor takes facilities' time to check, and the visitor waits.",
         "costBin": "Turning away a genuine visitor has a cost: a client or colleague is left stuck at the door.",
         "trustedLead": "They were genuine visitors. Checking the day's list or ringing their host is what makes letting someone in safe.",
+        "trustedCheckedLead": "Right call: you called their host as you signed them in.",
+        "trustedUncheckedLead": "They were genuine, but you let them in without checking. Next time, check the day's list, the staff list or with their host first, because an impostor can sound just the same.",
         "whyBothHalves": "Both halves matter: stopping the wrong visitor keeps the building safe, and letting in the right ones keeps work moving. The day's list or their host is how you tell."
       },
       "criticalWhat": "letting in a visitor you hadn't checked",
