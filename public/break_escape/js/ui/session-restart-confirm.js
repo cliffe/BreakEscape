@@ -131,6 +131,8 @@ export function installRestartConfirm({
     if (on && status) status.style.display = 'none';
     if (mainRow) mainRow.style.display = on ? 'none' : 'flex';
     if (panel) panel.style.display = on ? 'flex' : 'none';
+    const others = doc.getElementById('session-others');   // one question at a time
+    if (others) others.style.display = on ? 'none' : 'block';
     if (status && !on) status.style.display = 'none';
     // Hiding the main row drops focus to <body>: move it into the step, and back on close.
     if (on) el('close')?.focus?.();
