@@ -46,6 +46,9 @@ VAR ghost_clinical_cut = false
 VAR bed2_pump_hijacked = false
 // Synced: true while the strike's three minutes are running (R2-B-m2).
 VAR bed2_crisis_live = false
+// Synced scenario globals: Reeves has been named to his face, or knocked out (act2_reveal speaks of him in the past).
+VAR insider_confronted = false
+VAR night_security_supervisor_ko = false
 
 // External variables (set by game)
 EXTERNAL player_name()
@@ -540,7 +543,11 @@ Gary Whitlock. Dr. Kim. The ward nurse with the paper charts.
     -> act1_end
 
 + [Get off this network. This is a hospital.]
-    It is. Six beds in the first bay. One of them a woman on ECMO. Paper charts on the ends of all of them.
+    {patient_bed2_deceased:
+        It is. Six beds in the first bay. Mrs Hargreaves in bed two died tonight. Paper charts on the ends of all of them.
+    - else:
+        It is. Six beds in the first bay. One of them a woman on ECMO. Paper charts on the ends of all of them.
+    }
     I know. I read the ward returns before I did any of this. Carry on.
     -> act1_end
 
@@ -590,7 +597,11 @@ One more thing.
 
 // Playtest loop round 1 (B4): the debrief only says "Ghost told you" if this was heard.
 #set_global:ghost_affiliate_heard:true
-Someone on the staff here is on my side, and they know who you are.
+{insider_confronted or night_security_supervisor_ko:
+    Someone on the staff here was on my side. You've met him.
+- else:
+    Someone on the staff here is on my side, and they know who you are.
+}
 
 > CONTACT SUSPENDED
 
