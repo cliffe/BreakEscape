@@ -47,7 +47,7 @@
         { "id": "station_case_notice", "startOnGlobal": "hash_case_miss", "delayMs": 100,
           "condition": "!globalVars.bark_hash_matched",
           "actions": [ { "type": "hint", "tone": "warning", "immediate": true, "title": "Analysis station",
-                         "message": "Close. Capitals count: type it exactly as written." } ] }
+                         "message": "No match. Capitals count: one changed letter gives a completely different hash. Type it exactly as written." } ] }
     ],
 
     "music": {
@@ -180,13 +180,13 @@
                 "condition": "value === true && globalVars.moo_briefed === true",
                 "onceOnly": true,
                 "completeTask": "match_hash",
-                "sendTimedMessage": { "delay": 1000, "message": "Raj said the board won't pay for a fix until someone cracks one. You just did." }
+                "sendTimedMessage": { "delay": 1000, "message": "Your match just showed on Raj's audit log. That's the proof he needed." }
               },
               {
                 "eventPattern": "objective_task_completed:moo_talk",
                 "onceOnly": true,
                 "unlockTask": "match_hash",
-                "sendTimedMessage": { "delay": 1000, "message": "I've put your analysis kit on our Wi-Fi, so Raj's audit log sees anything you check on it." }
+                "sendTimedMessage": { "delay": 1000, "message": "I've put your analysis station on our Wi-Fi, so Raj's audit log sees anything you check on it." }
               },
               {
                 "eventPattern": "objective_task_completed:moo_talk",
@@ -194,7 +194,7 @@
                 "onceOnly": true,
                 "unlockTask": "match_hash",
                 "completeTask": "match_hash",
-                "sendTimedMessage": { "delay": 5000, "message": "Raj said the board won't pay for a fix until someone cracks one. You just did." }
+                "sendTimedMessage": { "delay": 5000, "message": "Your match just showed on Raj's audit log. That's the proof he needed." }
               },
               {
                 "eventPattern": "game_loaded",
@@ -223,19 +223,19 @@
                 "eventPattern": "global_variable_changed:hash_echoed",
                 "condition": "value === true && !globalVars.bark_hash_matched && globalVars.moo_briefed === true",
                 "onceOnly": true,
-                "sendTimedMessage": { "delay": 1000, "message": "Raj says there's no way back from a hash. No key, nothing to undo." }
+                "sendTimedMessage": { "delay": 1000, "message": "That's his hash going in, not a guess. You can't undo a hash. Hash one of his words and compare." }
               },
               {
                 "eventPattern": "global_variable_changed:laptop_open",
                 "condition": "value === true",
                 "onceOnly": true,
-                "sendTimedMessage": { "delay": 6000, "message": "He's just texted me. I'm sacked, he says, for wasting money on a courier. I never booked it!" }
+                "sendTimedMessage": { "delay": 6000, "message": "He's just sacked me by text, for wasting money on a courier. His courier!" }
               },
               {
                 "eventPattern": "global_variable_changed:laptop_open",
                 "condition": "value === true && !globalVars.bark_hash_matched",
                 "onceOnly": true,
-                "sendTimedMessage": { "delay": 10000, "message": "In already? Raj still needs his proof. Do the check on your station so it's logged. A browser tab isn't." }
+                "sendTimedMessage": { "delay": 10000, "message": "In already? Raj still needs his proof. Match Bark's row on your analysis station." }
               }
             ]
           },
@@ -299,7 +299,7 @@
             "hasFingerprint": true,
             "fingerprintOwner": "Professor Bark",
             "fingerprintDifficulty": "easy",
-            "observations": "A mug that says PROF. BARK, HANDS OFF. Left on the counter, half drunk."
+            "observations": "A mug that says PROF. BARK, HANDS OFF. Left on a desk, half drunk."
           }
         ]
       },
