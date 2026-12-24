@@ -82,7 +82,7 @@
             "isPhish": false,
             "flags": [],
             "whyFine": {
-              "default": "This is the provider's real address, telling you what happened and asking you for nothing, with the usual route if you're locked out. Trusting it is right, and so is checking with the service desk. Reporting it is safe, though it takes the desk a moment to check."
+              "default": "This is the provider's real address, telling you what happened and asking you for nothing, with the usual route if you're locked out. Trusting it is right, and so is checking with the service desk."
             },
             "falseAlarmCost": "Reporting a genuine precautionary notice takes a moment of the service desk's time, and it is still safe when you're unsure."
           }
