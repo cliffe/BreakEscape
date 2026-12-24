@@ -875,3 +875,123 @@ export function spentBarkFor(npc, evaluate) {
     }
     return typeof npc.spentBark === 'string' ? npc.spentBark.trim() : '';
 }
+
+// ---------------------------------------------------------------------------------------
+// Stale reopen lines (m01 touch 4a). A reopen shows the old line again as a reminder of
+// where the chat was. It is stale when the chat had already ended on that line, or when the
+// mission has moved on since the chat was left. Per page load: after a reload nothing is
+// known and the reopen behaves as before.
+// ---------------------------------------------------------------------------------------
+
+const leftAt = new Map(); // npcId -> tasks done (or being done) when the chat was left
+
+/** Tasks completed or completing now, or null with no objectives. "completing" counts: a chat's own
+ *  #complete_task may still be waiting on the server when the chat closes. */
+export function doneTaskCount(om = globalThis.window?.objectivesManager) {
+    const idx = om?.taskIndex;
+    if (!idx || typeof idx !== 'object') return null;
+    return Object.values(idx).filter(t => t?.status === 'completed' || t?.status === 'completing').length;
+}
+
+/** The chat was left: remember how many tasks were done, so a task the chat itself did does not count. */
+export function noteChatLeft(npcId, count = doneTaskCount()) {
+    if (!npcId) return;
+    if (Number.isFinite(count)) leftAt.set(npcId, count);
+    else leftAt.delete(npcId);
+}
+
+export function forgetChatLeft(npcId) {
+    if (npcId === undefined) leftAt.clear();
+    else leftAt.delete(npcId);
+}
+
+/** True when more tasks are done now than when this chat was left. Unknown (no note): false. */
+export function tasksDoneSinceLeft(npcId, count = doneTaskCount()) {
+    const then = leftAt.get(npcId);
+    return Number.isFinite(then) && Number.isFinite(count) && count > then;
+}
+
+/**
+ * Kevin's case: a chat left at its choices (not by exit) shows its old line above them on a
+ * reopen. Once a task has been done since, that line is stale: start a fresh visit instead,
+ * as a chat closed with a goodbye gets (the minigame re-enters the knot that owns the choices).
+ * Marks the chat as closed by exit and returns true; the caller drops its saved-choices refresh.
+ * Keeps the reminder (false, nothing changed) when: no task done since or unknown, the NPC is
+ * restartOnRetalk:false, a resting choice carries a state tag, the choices sit in a tunnel, or a
+ * dry run of the fresh visit (globals synced, observer detached, externals stubbed, story put
+ * back) would say nothing, reach no choice, exit, or run on past 60 steps.
+ * @param {Object} opts
+ * @param {string} opts.npcId
+ * @param {Object} opts.npc - the NPC record (restartOnRetalk)
+ * @param {Object} opts.story - inkjs Story resting on the restored choices
+ * @param {Object} [opts.engine] - InkEngine-like (withEffectfulExternalsStubbed)
+ * @param {number} [opts.count] - tasks done now (default: from window.objectivesManager)
+ * @returns {boolean}
+ */
+export function freshVisitForStaleRest({ npcId, npc, story, engine, count = doneTaskCount() }) {
+    if (!npcId || !story?.state || npc?.restartOnRetalk === false) return false;
+    if (!tasksDoneSinceLeft(npcId, count)) return false;
+    const rest = story.currentChoices || [];
+    if (!rest.length || (story.state.callStack?.depth ?? 1) > 1) return false;
+    if (rest.some(c => (c.tags || []).some(t => String(t).trim() && !PRESENTATION_RE.test(String(t).trim())))) return false;
+    const knot = choiceOwnerKnot(story);
+    if (!knot) return false;
+    let snapshot;
+    try { snapshot = story.state.ToJson(); } catch (e) { return false; }
+    let ok = false;
+    try {
+        withObserverDetached(story, () => stubbed(engine, () => {
+            story.ChoosePathString(knot);
+            const { steps, overflow } = collectSteps(story);
+            hideBlankDefaults(story);
+            const choices = (story.currentChoices || []).filter(c => !c.isInvisibleDefault && String(c.text || '').trim());
+            ok = !overflow && steps.some(st => st.text.trim()) && choices.length > 0 &&
+                !steps.some(st => st.tags.some(isExitTag));
+        }));
+    } catch (e) { ok = false; }
+    finally {
+        try { story.state.LoadJson(snapshot); hideBlankDefaults(story); } catch (e) { console.warn('⚠️ Could not restore story after fresh-visit check:', e.message); }
+    }
+    if (!ok) return false;
+    markClosedByExit(npcId);
+    return true;
+}
+
+/** The knot restartAfterEnd would enter now (PhoneChatConversation.restartAfterEnd's order), or null. */
+export function restartTargetKnot({ npc, hasKnot }) {
+    const current = npc?.currentKnot;
+    const pending = current && current !== npc.lastEnteredKnot ? current : null;
+    for (const k of [pending, 'start', current]) {
+        if (k && (typeof hasKnot !== 'function' || hasKnot(k))) return k;
+    }
+    return null;
+}
+
+/**
+ * Maya's case: a reopen whose first output is a line then the end, and every line of it (with
+ * the same tags) was already shown in this chat this page load. Showing it again, then the end
+ * prompt, makes the player tap twice to reach the conversation that is waiting. The caller
+ * skips it and restarts (restartAfterEnd), as the second tap would. The tags it carries ran when
+ * it was first shown: a step whose tags differ is shown as before.
+ * False (show it as before) when: not a reopen, restartOnRetalk:false, an exit/end tag, nothing
+ * shown before, or the restart would enter the same knot this open already entered for the
+ * line (a one-line start knot re-talked: restarting would only replay it).
+ * @param {Object} opts
+ * @param {boolean} opts.isReopen - first display after a restore
+ * @param {Object} opts.result - the first continue() result
+ * @param {string} opts.npcId
+ * @param {*} opts.restartOnRetalk - the NPC's setting
+ * @param {string|null} opts.enteredKnot - knot this open entered before the line (null: a resumed position)
+ * @param {string|null} opts.nextKnot - restartTargetKnot()
+ * @returns {boolean}
+ */
+export function staleEndOnReopen({ isReopen, result, npcId, restartOnRetalk, enteredKnot, nextKnot }) {
+    if (isReopen !== true || restartOnRetalk === false || !result || result.hasEnded !== true) return false;
+    if (!(result.text && result.text.trim()) || (result.tags || []).some(isExitTag)) return false;
+    if (!nextKnot || (enteredKnot && enteredKnot === nextKnot)) return false;
+    const rec = shownLines.get(npcId);
+    if (!rec || !rec.list.length) return false;
+    const seen = new Set(rec.list.map(e => `${e.t}\u0001${e.g}`));
+    const entries = entriesOf(result.text, result.tags);
+    return entries.length > 0 && entries.every(e => seen.has(`${e.t}\u0001${e.g}`));
+}
