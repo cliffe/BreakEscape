@@ -255,7 +255,7 @@ flowchart TD
   rc_obj9_9{"Authentication Terminal"}
   rc_obj10_10{"Blueprints"}
   rc_obj11_11[["Final safe"]]
-  rc_obj12_12{"Briefcase Key"}
+  rc_obj12_12{"Congratulations Note"}
 
   room_reception --> room_office
   room_office --> room_servers
