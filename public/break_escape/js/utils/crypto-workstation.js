@@ -20,17 +20,35 @@ const CYBERCHEF_PATH = '/break_escape/assets/cyberchef/CyberChef_v10.19.4.html';
 // (matched ignoring case and runs of whitespace) the named global is set once, so a
 // task can tick on the player decoding something rather than on opening it. The
 // markers are plaintext phrases that only a correct decode prints.
+// `ignoreIfInInput: true` on an entry (a hash to match, say) makes it skip any tick
+// where the marker is also in the Input, or was at the previous tick: a pasted
+// marker echoed to the output is not a match, and neither is the stale output left
+// for a moment after the input changes (auto-bake delay). With no readable input it
+// does not fire.
 export const DECODE_WATCH_INTERVAL_MS = 800;
 
 const squash = (t) => String(t || '').replace(/\s+/g, ' ').toLowerCase();
 
-/** The watches whose marker appears in `outputText`, minus any already fired. */
-export function matchDecodeWatches(outputText, watches, fired = new Set()) {
+/**
+ * The watches whose marker appears in `outputText`, minus any already fired.
+ * `input` (optional): the Input text, or [now, previous tick]. A watch with
+ * ignoreIfInInput is skipped when the marker is in any of them, and when the
+ * current input is not a string (unreadable or not given).
+ */
+export function matchDecodeWatches(outputText, watches, fired = new Set(), input) {
     const hay = squash(outputText);
     if (!hay || !Array.isArray(watches)) return [];
-    return watches.filter((w) => w && typeof w.contains === 'string' && w.contains
-        && w.setVariable && !fired.has(w.setVariable)
-        && hay.includes(squash(w.contains)));
+    const inputs = Array.isArray(input) ? input : [input];
+    const inputReadable = typeof inputs[0] === 'string';
+    const ins = inputs.filter((t) => typeof t === 'string').map(squash);
+    return watches.filter((w) => {
+        if (!(w && typeof w.contains === 'string' && w.contains
+            && w.setVariable && !fired.has(w.setVariable))) return false;
+        const marker = squash(w.contains);
+        if (!hay.includes(marker)) return false;
+        if (w.ignoreIfInInput !== true) return true;
+        return inputReadable && !ins.some((t) => t.includes(marker));
+    });
 }
 
 /** The CyberChef output pane text, '' when the frame is not readable yet. */
@@ -41,6 +59,32 @@ export function readCyberChefOutput(frame) {
         return pane ? (pane.innerText || pane.textContent || '') : '';
     } catch (e) {
         return '';
+    }
+}
+
+/**
+ * The whole CyberChef Input, or null when it can't be read. CyberChef's own
+ * getInput() returns the full editor text (a loaded file is decoded into it too);
+ * the `.cm-content` pane is the fallback, and it holds only the lines CodeMirror
+ * has drawn, so a long input may be partly missing there.
+ */
+export function readCyberChefInput(frame) {
+    try {
+        const win = frame && frame.contentWindow;
+        const input = win && win.app && win.app.manager && win.app.manager.input;
+        if (input && typeof input.getInput === 'function') {
+            const text = input.getInput();
+            if (typeof text === 'string') return text;
+        }
+    } catch (e) { /* fall through to the pane */ }
+    try {
+        const doc = frame && frame.contentDocument;
+        const pane = doc && (doc.querySelector('#input-text .cm-content') || doc.querySelector('#input-text'));
+        if (!pane) return null;
+        const text = pane.innerText ?? pane.textContent;
+        return typeof text === 'string' ? text : null;
+    } catch (e) {
+        return null;
     }
 }
 
@@ -61,6 +105,9 @@ function decodeWatchesFromInventory() {
 let decodeTimer = null;
 let decodeTick = null;
 const firedWatches = new Set();
+// The Input as read at the last tick (kept across close and reopen: the frame,
+// and so the input, persists).
+let lastInput = null;
 
 function stopDecodeWatch() {
     if (decodeTick) { try { decodeTick(); } catch (e) { /* frame gone */ } decodeTick = null; }
@@ -71,9 +118,16 @@ function startDecodeWatch() {
     stopDecodeWatch();
     const watches = decodeWatchesFromInventory();
     if (!watches.length || typeof setInterval !== 'function') return;
+    const guarded = watches.some((w) => w && w.ignoreIfInInput === true);
     const tick = () => {
         const frame = document.getElementById('cyberchef-frame');
-        for (const m of matchDecodeWatches(readCyberChefOutput(frame), watches, firedWatches)) {
+        let input;
+        if (guarded) {
+            const now = readCyberChefInput(frame);
+            input = [now, lastInput];
+            lastInput = now;
+        }
+        for (const m of matchDecodeWatches(readCyberChefOutput(frame), watches, firedWatches, input)) {
             firedWatches.add(m.setVariable);
             applyDecodeGlobal(m.setVariable);
         }
