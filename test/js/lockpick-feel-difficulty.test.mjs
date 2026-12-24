@@ -23,7 +23,7 @@ globalThis.Phaser = { Scale: { FIT: 3, NONE: 0, CENTER_BOTH: 1, NO_CENTER: 0 } }
 const here = dirname(fileURLToPath(import.meta.url));
 const mjs = (f) => import(pathToFileURL(join(here, '../../public/break_escape/js/minigames/lockpicking', f)).href);
 const { LockpickingMinigamePhaser } = await mjs('lockpicking-game-phaser.js');
-const { PinManagement } = await mjs('pin-management.js');
+const { PinManagement, pressedPinTint } = await mjs('pin-management.js');
 const { ToolManager } = await mjs('tool-manager.js');
 
 const make = (params) => new LockpickingMinigamePhaser(document.createElement('div'), { pinCount: 4, ...params });
@@ -89,5 +89,12 @@ test('switching back from a key shows the line that matches the glow', () => {
         tm.switchToPickMode();
         assert.equal(said.length, 1, String(glow));
         assert.match(said[0], want);
+    }
+});
+
+test('a pressed pin is tinted white on a feel lock and stays yellow on every other lock', () => {
+    assert.deepEqual(pressedPinTint('feel'), { color: 0xffffff, alpha: 0.25 });
+    for (const d of ['tutorial', 'easy', 'medium', 'hard', undefined]) {
+        assert.deepEqual(pressedPinTint(d), { color: 0xffff00, alpha: 0.3 }, String(d));
     }
 });
