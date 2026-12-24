@@ -4,9 +4,9 @@
   {"talk": "maya", "picks": ["You seem nervous"]},
   {"said": ["I have reason to be"]},
   {"set": {"derek_confronted": true}},
-  {"talk": "maya", "knot": "start", "picks": ["I need to keep investigating"]},
+  {"talk": "maya", "knot": "start", "picks": ["I have to go"]},
   {"said": ["I heard about Derek. Is it safe to talk now?"], "notSaid": ["What about the launch?", "Keep your voice down"]},
-  {"talk": "maya", "knot": "start", "picks": ["I need to keep investigating"]},
+  {"talk": "maya", "knot": "start", "picks": ["I have to go"]},
   {"said": ["Is it safe to talk?"], "notSaid": ["I heard about Derek"]}
  ]
 }
