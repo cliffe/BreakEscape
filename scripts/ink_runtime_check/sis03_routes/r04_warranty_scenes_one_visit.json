@@ -10,7 +10,7 @@
     "W-12", "Both", "Breached"]},
   {"said": ["Let me hear your reasoning, one condition at a time", "You marked it breached", "fourteenth of January", "It doesn't deal with what our underwriters wrote in November",
     "Noted. Three to go.", "You marked it arguable", "CastleTech's contract excluded OT", "Noted. Two left.",
-    "seven-day clock", "Noted. One left.", "You marked it compliant", "less for subrogation to recover", "CastleTech's contract",
+    "Under Section 11 of the Insurance Act, we can't rely on a breach", "seven-day clock", "Noted. One left.", "we pay Albion, then recover the money from CastleTech", "You marked it compliant", "less for subrogation to recover", "CastleTech's contract",
     "That's all four. My notes are on your checklist now."]},
   {"notSaid": []},
   {"expect": {"w07_final": "breached", "w03_final": "arguable", "w09_final": "breached", "w12_final": "breached", "w03_reason": "deferral",
