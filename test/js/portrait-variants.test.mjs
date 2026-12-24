@@ -129,7 +129,7 @@ test('person-chat and phone-chat route portraits through portraitFor', () => {
     const phone = readFileSync(join(js, 'minigames/phone-chat/phone-chat-ui.js'), 'utf8');
     // Third call site: the voice-call header follows a third-party speaker
     // ("Agent HaX (on the line)") and must show that speaker's KO/variant portrait.
-    assert.equal((phone.match(/portraitFor\(/g) || []).length, 4, 'contact list, conversation header, call-header speaker and the repaint at a name reveal');
+    assert.equal((phone.match(/portraitFor\(/g) || []).length, 3, 'contact list, conversation header and call-header speaker');
     assert.match(phone, /if \(speakerNpc\) speakerNpc = .*portraitFor\(speakerNpc\)/);
 });
 
