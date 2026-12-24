@@ -2,20 +2,20 @@
 
 # crypto2_rsa_asymmetric — Scenario Graph Reference
 
-You are a curious traveler who stumbles upon Beckett, a ghost town shrouded in mystery. After entering the only standing building, the door slams shut, trapping you inside. A note from Mayor McFluffins warns: 'Fail to escape, and you'll be turned into a llama.' Solve cryptographic puzzles and break the curse before time runs out, or grow fur and join the town's eerie fate!
+You are a curious traveller who stumbles upon Beckett, a ghost town shrouded in mystery. After entering the only standing building, the door slams shut, trapping you inside. A note from Mayor McFluffins warns: 'Fail to escape, and you'll be turned into a llama.' Solve cryptographic puzzles and break the curse, or grow fur and join the town's eerie fate!
 
 ## Scenario Statistics
 
 | Metric | Value |
 |---|---|
-| Story aims | 0 |
-| Total tasks | 0 (0 optional) |
+| Story aims | 1 |
+| Total tasks | 6 (0 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 9 |
 | AND-gate convergences | 0 |
 | Rooms | 5 |
 | Puzzle graph nodes / edges | 14 / 9 |
-| Story graph nodes / edges | 0 / 0 |
+| Story graph nodes / edges | 1 / 0 |
 
 ## Critical Path
 
@@ -121,8 +121,10 @@ flowchart TD
   classDef critical  fill:#2a1500,stroke:#ffaa00,color:#ffdd88
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
+  aim_escape_beckett{{"Escape the cursed building"}}
 
 
+  class aim_escape_beckett aim
 ```
 
 ## Story + Puzzle (Integrated)
@@ -164,6 +166,7 @@ flowchart TD
   lock_safe_2["Safe 2<br/>Password lock"]
   lock_briefcase["Briefcase<br/>Password lock"]
   lock_safe["Safe<br/>Password lock"]
+  aim_escape_beckett{{"Escape the cursed building"}}
 
   door_room_start --> room_start
   door_room_office --> room_office
@@ -174,9 +177,14 @@ flowchart TD
   room_start --> lock_safe_2
   room_start --> lock_briefcase
   room_ceo --> lock_safe
+  door_room_office -.-> aim_escape_beckett
+  door_room_servers -.-> aim_escape_beckett
+  door_room_closet -.-> aim_escape_beckett
+  door_room_ceo -.-> aim_escape_beckett
 
   class door_room_start,door_room_office,door_room_servers,door_room_closet,door_room_ceo,lock_safe_1,lock_safe_2,lock_briefcase,lock_safe lock
   class room_start,room_office,room_servers,room_closet,room_ceo room
+  class aim_escape_beckett aim
   class node_start start
 ```
 
@@ -259,17 +267,19 @@ flowchart TD
   rc_obj7_7{"Conversation Part 2"}
   rc_obj8_8[["Briefcase"]]
   rc_obj9_9{"Briefcase Key"}
-  rc_obj10_10{"Prime Numbers Hint"}
-  rc_obj11_11{"RSA Modulus Computer"}
-  rc_obj12_12{"Pop up message - decrypt message using private key"}
-  rc_obj13_13{"Private Key Part 1"}
-  rc_obj14_14{"Private Key Part 2"}
-  rc_obj15_15{"RSA Encryption Computer"}
-  rc_obj16_16{"First two digital signature"}
-  rc_obj17_17{"Second two digital signature"}
-  rc_obj18_18{"A terminal with a flickering screen"}
-  rc_obj19_19[["Safe"]]
-  rc_obj20_20{"Freedom"}
+  rc_npc__10("")
+  rc_obj11_11{"Prime Numbers Hint"}
+  rc_obj12_12{"RSA Modulus Computer"}
+  rc_obj13_13{"Pop up message - decrypt message using private key"}
+  rc_obj14_14{"Private Key Part 1 of 2"}
+  rc_obj15_15{"Private Key Part 2 of 2"}
+  rc_obj16_16{"RSA Signature Computer"}
+  rc_obj17_17{"First two digital signature"}
+  rc_obj18_18{"Second two digital signature"}
+  rc_obj19_19{"A terminal with a flickering screen"}
+  rc_obj20_20{"Worked Example"}
+  rc_obj21_21[["Safe"]]
+  rc_freedom_note_22{"Freedom"}
 
   room_start --> room_office
   room_office --> room_servers
@@ -284,20 +294,23 @@ flowchart TD
   rc_obj6_6 --> rc_obj7_7
   room_start --> rc_obj8_8
   rc_obj8_8 --> rc_obj9_9
-  room_office --> rc_obj10_10
+  room_start --> rc_npc__10
   room_office --> rc_obj11_11
-  room_servers --> rc_obj12_12
+  room_office --> rc_obj12_12
   room_servers --> rc_obj13_13
   room_servers --> rc_obj14_14
-  room_closet --> rc_obj15_15
+  room_servers --> rc_obj15_15
   room_closet --> rc_obj16_16
   room_closet --> rc_obj17_17
-  room_ceo --> rc_obj18_18
+  room_closet --> rc_obj18_18
   room_ceo --> rc_obj19_19
-  rc_obj19_19 --> rc_obj20_20
+  room_ceo --> rc_obj20_20
+  room_ceo --> rc_obj21_21
+  rc_obj21_21 --> rc_freedom_note_22
 
   class room_start,room_office,room_servers,room_closet,room_ceo lock
-  class rc_obj1_1,rc_obj2_2,rc_obj3_3,rc_obj5_5,rc_obj7_7,rc_obj9_9,rc_obj10_10,rc_obj11_11,rc_obj12_12,rc_obj13_13,rc_obj14_14,rc_obj15_15,rc_obj16_16,rc_obj17_17,rc_obj18_18,rc_obj20_20 item
-  class rc_obj4_4,rc_obj6_6,rc_obj8_8,rc_obj19_19 container
+  class rc_obj1_1,rc_obj2_2,rc_obj3_3,rc_obj5_5,rc_obj7_7,rc_obj9_9,rc_obj11_11,rc_obj12_12,rc_obj13_13,rc_obj14_14,rc_obj15_15,rc_obj16_16,rc_obj17_17,rc_obj18_18,rc_obj19_19,rc_obj20_20,rc_freedom_note_22 item
+  class rc_obj4_4,rc_obj6_6,rc_obj8_8,rc_obj21_21 container
+  class rc_npc__10 npc
   class node_start start
 ```

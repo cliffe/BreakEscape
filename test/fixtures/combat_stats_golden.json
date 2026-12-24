@@ -664,7 +664,9 @@
   "crypto2_rsa_asymmetric": {
    "fightDifficulty": "story",
    "hostile": {},
-   "defaultNpcs": []
+   "defaultNpcs": [
+    "exercise_control"
+   ]
   },
   "crypto3_aes_symmetric": {
    "fightDifficulty": "story",

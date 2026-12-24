@@ -1,5 +1,5 @@
 {
-    "scenario_brief": "You are a curious traveler who stumbles upon Beckett, a ghost town shrouded in mystery. After entering the only standing building, the door slams shut, trapping you inside. A note from Mayor McFluffins warns: 'Fail to escape, and you'll be turned into a llama.' Solve cryptographic puzzles and break the curse before time runs out, or grow fur and join the town's eerie fate!",
+    "scenario_brief": "You are a curious traveller who stumbles upon Beckett, a ghost town shrouded in mystery. After entering the only standing building, the door slams shut, trapping you inside. A note from Mayor McFluffins warns: 'Fail to escape, and you'll be turned into a llama.' Solve cryptographic puzzles and break the curse, or grow fur and join the town's eerie fate!",
     "startRoom": "room_start",
     "startItemsInInventory": [
         {
@@ -7,6 +7,65 @@
             "name": "Crypto Analysis Station",
             "takeable": true,
             "observations": "A powerful workstation for cryptographic analysis"
+        }
+    ],
+    "globalVariables": {
+        "freedom_taken": false,
+        "freedom_recovered": false
+    },
+    "music": {
+        "events": [
+            {
+                "trigger": "global_variable_changed:freedom_recovered",
+                "condition": "value === true",
+                "playlist": "victory",
+                "autoStop": true,
+                "fade": true,
+                "headerText": "EXERCISE COMPLETE // BECKETT",
+                "credits": [
+                    { "text": "EXERCISE COMPLETE", "style": "title" },
+                    { "text": "The curse on Beckett is broken", "style": "subtitle" },
+                    { "section": "WHAT YOU DID", "lines": [
+                        { "text": "You opened the briefcase with the key Julie and Tim shared, made from one person's public key and the other's private key." },
+                        { "text": "You opened the server room door with an RSA modulus, n = p x q." },
+                        { "text": "You got into the closet with a message that only the RSA private key could decrypt." },
+                        { "text": "You got into the CEO's office with the one signature that verifies against the public key." },
+                        { "text": "You opened the last safe with four digits that had been encrypted with RSA." }
+                    ] },
+                    { "section": "WORTH REMEMBERING", "lines": [
+                        { "text": "Diffie-Hellman lets two people agree a shared key without ever sending it." },
+                        { "text": "In RSA, anyone can encrypt with the public key, and only the private key can decrypt." },
+                        { "text": "A digital signature is made with the private key and checked with the public key." },
+                        { "text": "RSA is only safe while n is too big to factor. Numbers this small can be broken by hand." }
+                    ] }
+                ]
+            }
+        ]
+    },
+    "objectives": [
+        {
+            "aimId": "escape_beckett",
+            "title": "Escape the cursed building",
+            "status": "active",
+            "order": 0,
+            "missionConclusion": true,
+            "concludeRequires": {},
+            "conclusionScreen": { "type": "bond_visualiser", "deferToMusic": true },
+            "tasks": [
+                { "taskId": "leave_first_room", "title": "Get out of the first room", "type": "enter_room", "targetRoom": "room_office", "status": "active",
+                  "onComplete": { "unlockTask": "enter_server_room" } },
+                { "taskId": "enter_server_room", "title": "Get into the server room", "type": "enter_room", "targetRoom": "room_servers", "status": "locked",
+                  "onComplete": { "unlockTask": "enter_closet" } },
+                { "taskId": "enter_closet", "title": "Get into the closet", "type": "enter_room", "targetRoom": "room_closet", "status": "locked",
+                  "onComplete": { "unlockTask": "enter_ceo_office" } },
+                { "taskId": "enter_ceo_office", "title": "Get into the CEO's office", "type": "enter_room", "targetRoom": "room_ceo", "status": "locked",
+                  "onComplete": { "unlockTask": "take_freedom" } },
+                { "taskId": "take_freedom", "title": "Open the safe and take what is inside", "type": "collect_items",
+                  "targetItemIds": ["freedom_note"], "targetCount": 1, "status": "locked",
+                  "onComplete": { "setGlobal": { "freedom_taken": true }, "unlockTask": "carry_freedom_out" } },
+                { "taskId": "carry_freedom_out", "title": "Carry it back to the closet to finish", "type": "manual", "status": "locked",
+                  "onComplete": { "setGlobal": { "freedom_recovered": true } } }
+            ]
         }
     ],
     "rooms": {
@@ -25,7 +84,7 @@
             "name": "Recorded Conversation",
             "takeable": false,
             "readable": true,
-            "voice": "Llamas are all pure evil! Jullie and Tim are the two who started this curse. Tim is 3 years old, and Jullie is 5 years old. Remember their ages!",
+            "voice": "Llamas are all pure evil! Julie and Tim are the two who started this curse. Tim is 3 years old, and Julie is 5 years old. Remember their ages!",
             "sender": "Mayor McFluffins",
             "timestamp": "Now",
             "observations": "A mysterious recording explaining the curse and the culprits"
@@ -35,13 +94,13 @@
             "name": "Clue Note",
             "takeable": true,
             "readable": true,
-            "observations": "Safe one, next to the left door is Tim's public key, safe two is Julies's private key and the briefcase is the shared key. \nRemember: Public keys are (g^age MOD p)"
+            "observations": "Safe 1, at the right end of the back wall, opens with Tim's public key. Safe 2, at the left end of the back wall, opens with Julie's public key. The briefcase opens with their shared key.\nA private key is a secret number its owner never shares: here, each person's age. A public key is (g^private MOD p) (g and p are on the computer), and it is safe to share.\nMOD means the remainder after dividing. Example: 3^4 MOD 7. 3^4 = 3 x 3 x 3 x 3 = 81. 81 divided by 7 is 11, remainder 4. So 3^4 MOD 7 = 4."
           },
           {
             "type": "pc",
             "name": "Computer",
             "takeable": false,
-            "observations": "Numbers are important, remember these to proceed:\n- Prime modulus (p): 23\n- Base (g): 5\n- Tim's private key (a): (5^3) MOD 23\n- Jullie's private key (b): (5^5) MOD 23\nEnter the shared secret key to decrypt the next clue."
+            "observations": "This room's locks use Diffie-Hellman key exchange, which lets two people agree a shared key in the open.\nNumbers are important, remember these to proceed:\n- Prime modulus (p): 23\n- Base (g): 5\n- Private keys: Tim's is a, Julie's is b (each one's age)\n- Tim's public key (A) = (g^a) MOD p\n- Julie's public key (B) = (g^b) MOD p\nShared key: each person does the same kind of sum with the OTHER person's public key and their own private key, and both get the same number.\nReal keys use numbers hundreds of digits long, so nobody can feasibly work back from a public key to the private key. These numbers are small only so you can do the sums by hand."
           },
           {
             "type": "safe",
@@ -57,7 +116,7 @@
                 "name": "Conversation Part 1",
                 "takeable": true,
                 "readable": true,
-                "text": "Tim: Do you remember how to calculate your public key again?\nJullie: Not really...I always found the Diffie-Hellman key exchange so confusing lol\nTim: Just remember '(G^private) MOD P' and you'll be good.\n...",
+                "text": "Tim: Do you remember how to calculate your public key again?\nJulie: Not really...I always found the Diffie-Hellman key exchange so confusing lol\nTim: Just remember '(g^private) MOD p' and you'll be good.\n...",
                 "observations": "First part of the conversation."
               }
             ]
@@ -76,7 +135,7 @@
                 "name": "Conversation Part 2",
                 "takeable": true,
                 "readable": true,
-                "text": "Jullie: Thanks Tim, this way no one would be able to read our messages!\nTim: Exactly! We need to turn a lot of people into llamas or our plans are forever done for.\nJullie: Yeah, you're right. We need to stay focused and cover our tracks.\nTim: Don't forget our shared key. If you do, this is all for nothing, Jules.\nJullie: Yes, yes. The shared key is (B^a MOD p).",
+                "text": "Julie: Thanks Tim, this way no one would be able to read our messages!\nTim: Exactly! We need to turn a lot of people into llamas or our plans are forever done for.\nJulie: Yeah, you're right. We need to stay focused and cover our tracks.\nTim: Don't forget our shared key. If you do, this is all for nothing, Jules.\nJulie: Yes, yes. The shared key is (B^a MOD p).",
                 "observations": "Second part of the conversation."
               }
             ]
@@ -84,6 +143,7 @@
           {
             "type": "suitcase",
             "name": "Briefcase",
+            "position": "as-type:briefcase",
             "takeable": false,
             "locked": true,
             "lockType": "password",
@@ -97,6 +157,23 @@
                 "opens_lock": "briefcase_key",
                 "keyPins": [40, 60, 30, 50],
                 "observations": "You've found the key to unlock the next room!"
+              }
+            ]
+          }
+        ],
+        "npcs": [
+          {
+            "id": "exercise_control",
+            "displayName": "",
+            "npcType": "phone",
+            "phoneId": "exercise_control_line",
+            "storyPath": "scenarios/crypto2_rsa_asymmetric/ink/exercise_control.json",
+            "currentKnot": "start",
+            "eventMappings": [
+              {
+                "eventPattern": "room_entered:room_closet",
+                "condition": "globalVars.freedom_taken === true && !globalVars.freedom_recovered",
+                "completeTask": "carry_freedom_out"
               }
             ]
           }
@@ -118,14 +195,14 @@
             "name": "Prime Numbers Hint",
             "takeable": true,
             "readable": true,
-            "text": "The city's foundation rests on prime pillars. Find the numbers that uphold its secrets. Here's a riddle to guide you:\n\n'I am a prime number, the smallest of my kind with two digits. My neighbor to the right is also prime, and together we hold the key.'",
+            "text": "The first room used Diffie-Hellman, which lets two people agree a shared key. From here on the locks use RSA, a different method, where one key locks a message and its partner unlocks it.\n\nThe city's foundation rests on prime pillars. Find the numbers that uphold its secrets. Here's a riddle to guide you:\n\n'I am a prime number, the smallest of my kind with two digits. My partner is the next prime number after me, and together we hold the key.'",
             "observations": "A hint about prime numbers."
           },
           {
             "type": "pc",
             "name": "RSA Modulus Computer",
             "takeable": false,
-            "observations": "Calculate N by multiplying two prime numbers (p and q). The pin is the last 4 digits of N."
+            "observations": "In RSA, the modulus n is two prime numbers (p and q) multiplied together. Calculate n from the two primes in the riddle. The next door's password is n written as four digits, with zeros in front if n is shorter."
           }
         ]
       },
@@ -144,24 +221,23 @@
                 "name": "Pop up message - decrypt message using private key",
                 "position": { "x": 4.41, "y": 5.19, "elevation": 30 },
                 "takeable": false,
-                "text": "Decrypt this base64 encrypted message using the private key.",
-                "observations": "jIYyQYFFzXNKgKS1Z744Sudq2KAXdRgSHlExns9MNVNlTZRlnBSm#vVGw6TeEjOhohJeGbFrWk5qNlPhvm0PmneIBbzZ9u4BwzaZ4vxHclLMDQ55e7tOByQ3KVjUgcxX1skW7qj1mPpic2IFsS1kyIyLE3ly1eNZxMCEy1S03bq0="
+                "observations": "Decrypt this base64 message with the private key from the two notes. In CyberChef, add From Base64, then RSA Decrypt, and paste the whole private key (Part 1, then Part 2) into its RSA Private Key (PEM) box. The default settings work. The next door's code is the first four-digit number in the message.\njIYyQYFFzXNKgKS1Z744Sudq2KAXdRgSHlExns9MNVNlTZRlnBSmvVGw6TeEjOhohJeGbFrWk5qNlPhvm0PmneIBbzZ9u4BwzaZ4vxHclLMDQ55e7tOByQ3KVjUgcxX1skW7qj1mPpic2IFsS1kyIyLE3ly1eNZxMCEy1S03bq0="
             },
             {
                 "type": "notes",
-                "name": "Private Key Part 1",
+                "name": "Private Key Part 1 of 2",
                 "takeable": true,
                 "readable": true,
-                "observations": "This note contains part of the private key required for decryption.",
+                "observations": "The private key comes in two parts, and this note is one of them.",
                 "text": "-----BEGIN RSA PRIVATE KEY-----\nMIICXAIBAAKBgQCczVF4Oq+Njf1Olf/JNnZcSP0jbZVpdVJ+hySa7OPMSpjMsppb\nV1E8qytLIx+HfiU065I/Lhr0LhoKj+hWA3ceCUQa2GeSU+p8X5bseet6/hhrsBYV\nuT+4ajIQ8tDOi/0vrnSh+EMc912TpjAh1nEfeL65LXOwWHDf0rR8Uxv3AQIDAQAB\nAoGACiIVo/6s5im5Jzk32r2/h+a6ny2/hF1t25npsm5hKUxf1Aitw33g1Nod9eDa"
             },
             {
                 "type": "notes",
-                "name": "Private Key Part 2",
+                "name": "Private Key Part 2 of 2",
                 "takeable": true,
                 "readable": true,
-                "observations": "8oNjLaiUnqsg2EtbaPfUVKysJ6WaFQ4BnFe6rKQH+kXDEjSOyMcQsoObO0Bcjk/3\nWpxdTH0qp71yHzg1D6h40cwSra5u/t/ZRFJI/08hBdbt8DECQQDPQwVS5hYfDfXa\ni5Rxwwp4EBZmvy8z/KXPJ+8sXfqi5pBkZTrQfWsiqCW2aRtnTUsC0b3HjRQxf2SV\n+1y9aqQpAkEAwaypvhpE7I2P1LgIPrgW2HM1wiP0oZiM9LizsDHYO/bKqSWL7hnS\n/s6NcQ5CLOyB3uxYBkDIovUSem6/Y6hXGQJBAKi/qaMAQLySEj0Y7gjdwzVT69lG",
-                "text": "Cfmq15ldq0cVUU62qJOFNCiyJLt36hSlaTFnZg5qlLjXbbyLO2s92BlErVkCQDaY\nH3kxGoC8HvFNtzVG21nEkEDbtdffksxhTHW8d0Hf/ZzUsq85pFqjiwd1h332ZV2b\nreyFUoltH/pXQagsCfECQFyG0RpJtc9ojIRUMOqDGQvoi8il4xM4yCiSKQAcLzuu\nqLrEVyNbKHcBf2Hn3xuEHs/DB6zCLVj/FJ7ZWONCJuU=\n-----END RSA PRIVATE KEY-----"
+                "observations": "The private key comes in two parts, and this note is one of them.",
+                "text": "8oNjLaiUnqsg2EtbaPfUVKysJ6WaFQ4BnFe6rKQH+kXDEjSOyMcQsoObO0Bcjk/3\nWpxdTH0qp71yHzg1D6h40cwSra5u/t/ZRFJI/08hBdbt8DECQQDPQwVS5hYfDfXa\ni5Rxwwp4EBZmvy8z/KXPJ+8sXfqi5pBkZTrQfWsiqCW2aRtnTUsC0b3HjRQxf2SV\n+1y9aqQpAkEAwaypvhpE7I2P1LgIPrgW2HM1wiP0oZiM9LizsDHYO/bKqSWL7hnS\n/s6NcQ5CLOyB3uxYBkDIovUSem6/Y6hXGQJBAKi/qaMAQLySEj0Y7gjdwzVT69lG\nCfmq15ldq0cVUU62qJOFNCiyJLt36hSlaTFnZg5qlLjXbbyLO2s92BlErVkCQDaY\nH3kxGoC8HvFNtzVG21nEkEDbtdffksxhTHW8d0Hf/ZzUsq85pFqjiwd1h332ZV2b\nreyFUoltH/pXQagsCfECQFyG0RpJtc9ojIRUMOqDGQvoi8il4xM4yCiSKQAcLzuu\nqLrEVyNbKHcBf2Hn3xuEHs/DB6zCLVj/FJ7ZWONCJuU=\n-----END RSA PRIVATE KEY-----"
             }
         ]
       },
@@ -177,10 +253,9 @@
         "objects": [
           {
             "type": "pc",
-            "name": "RSA Encryption Computer",
+            "name": "RSA Signature Computer",
             "takeable": false,
-            "text": "Mcfluffins has sent out a memo to all llama population spot which one is the real one and the first four charecters will help you proceed",
-            "observations": "Verify the correct rsa signature from hex. remember 'llamas are the best' -----BEGIN PUBLIC KEY-----MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDXSTdvKibflOrDlUuICO4I93xzuv5cKdM5QEcXMkJSPe0b/B7NQgOW4PumqwZw4sfEKgMIIAoW9BYErgQS38Ax6UelDaSIIGVtoqIXM8fDvchLXHqBh6L9rfxX5GsTybZqX5wQJtZRM8uAAldo98SByUMR6zjBp+ZTBLHLUt15vQIDAQAB-----END PUBLIC KEY-----"
+            "observations": "McFluffins has sent a memo to the whole llama population. The two signature notes hold four signatures, and only one is real. Spot it: its first four characters open the next door.\nVerify each RSA signature (given in hex) against the public key below. A signature is made with the sender's private key, and anyone can check it with the public key: a valid one proves that whoever holds the private key signed this exact message. In CyberChef, paste one signature as the input, add From Hex, then RSA Verify. Paste the public key into its RSA Public Key (PEM) box, type the memo into the Message box exactly as written, without the quote marks, leave Message format on Raw and Message Digest Algorithm on SHA-1. The real one shows Verified OK.\nThe memo said 'llamas are the best'\n-----BEGIN PUBLIC KEY-----\nMIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDXSTdvKibflOrDlUuICO4I93xz\nuv5cKdM5QEcXMkJSPe0b/B7NQgOW4PumqwZw4sfEKgMIIAoW9BYErgQS38Ax6Uel\nDaSIIGVtoqIXM8fDvchLXHqBh6L9rfxX5GsTybZqX5wQJtZRM8uAAldo98SByUMR\n6zjBp+ZTBLHLUt15vQIDAQAB\n-----END PUBLIC KEY-----"
           },
           {
             "type": "notes",
@@ -213,7 +288,15 @@
             "type": "pc",
             "name": "A terminal with a flickering screen",
             "takeable": false,
-            "observations": "Use RSA decryption (m = c^d mod n). For example, if c=3, calculate (3^53 mod 161). Do this for all ciphertext values to reveal the town's hex message. '212,48,9,9,276,23,155,231' d=269 n=286"
+            "observations": "RSA decryption. Decrypt the four values below. Each gives one digit, and the four digits in order open the safe.\nKey: p = 3, q = 17, e = 11\nValues: 31, 13, 15, 8\n1. n = p x q\n2. phi = (p-1) x (q-1)\n3. d is the number where (e x d) MOD phi = 1. Try d = 1, 2, 3... until it works.\n4. Each digit = c^d MOD n, where c is one value.\nThe Worked Example note in this room shows the steps with another key.\nReal RSA uses primes hundreds of digits long and adds random padding to the message before encrypting it, so the same message looks different each time. With numbers this small anyone can factor n, and one digit at a time is easy to guess."
+          },
+          {
+            "type": "notes",
+            "name": "Worked Example",
+            "takeable": true,
+            "readable": true,
+            "text": "Worked example, with a different key: p = 2, q = 23, e = 9.\n1. n = 2 x 23 = 46\n2. phi = (2-1) x (23-1) = 1 x 22 = 22\n3. (9 x 1) MOD 22 = 9, (9 x 2) MOD 22 = 18, (9 x 3) MOD 22 = 5, (9 x 4) MOD 22 = 14, (9 x 5) MOD 22 = 1, so d = 5\n4. Value 16: 16^5 = 1048576. 1048576 divided by 46 is 22795, remainder 6. So that digit is 6.",
+            "observations": "The same steps as the terminal, with a smaller key."
           },
           {
             "type": "safe",
@@ -221,16 +304,17 @@
             "takeable": false,
             "locked": true,
             "lockType": "password",
-            "requires": "freedom!",
-            "observations": "A locked safe containing part of the conversation.",
+            "requires": "7492",
+            "observations": "A locked safe. Its code is four digits.",
             "contents": [
               {
                 "type": "notes",
+                "id": "freedom_note",
                 "name": "Freedom",
                 "takeable": true,
                 "readable": true,
-                "text": "You have saved yourself from being turned into a llama...sadly.",
-                "observations": "flag{hereisaflagsample}"
+                "text": "Mayor McFluffins' counter-curse. The curse holds anyone who cannot read an RSA message. The four digits that opened this safe were encrypted with the public key, and only the private key could turn them back. Carry this note back to the closet and the curse lets you go.",
+                "observations": "The counter-curse that frees you from Beckett."
               }
             ]
           }
