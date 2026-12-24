@@ -1827,6 +1827,12 @@ async function handleDoorInteraction(doorSprite) {
             if (!serverResponse || !serverResponse.success) {
                 // S8c: a cancelled second step is silent here (lockStep gave its own feedback)
                 if (serverResponse?.secondStepCancelled) return;
+                // No answer (a dropped request or a server fault): the card was never judged, so
+                // don't call it denied. The gate stays shut and the next tap asks again.
+                if (!serverResponse || serverResponse.networkError) {
+                    window.gameAlert?.("Couldn't reach the lock. Try again.", 'error', 'No connection', 3000);
+                    return;
+                }
                 window.gameAlert?.('Access denied', 'error', doorRefusalTitle(hintSource, 'Door'), lockedHintDuration(hintSource, 3000, 'Access denied'), refusalOptions(hintSource, gateGroup));
                 return;
             }

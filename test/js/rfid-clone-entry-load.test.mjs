@@ -133,6 +133,29 @@ test('server refuses: the toast is titled with the door sign (the riser refusal)
     assert.ok(err?.ms >= 5000, 'the refusal stays at least 5 s');
 });
 
+test('no answer from the server: the card is not called denied, and the next tap opens the gate', async () => {
+    globalThis.__hasCredential = true;
+    for (const answer of [{ success: false, networkError: true }, undefined]) {
+        globalThis.__serverResponse = answer;
+        const { doorSprite, playerOpen, alerts } = setup({ roomLoaded: false });
+        const events = [];
+        window.eventDispatcher = { emit: (name) => events.push(name) };
+
+        await handleDoorInteraction(doorSprite);
+
+        assert.equal(alerts.length, 1);
+        assert.match(alerts[0].msg, /Couldn't reach the lock\. Try again\./);
+        assert.doesNotMatch(`${alerts[0].msg} ${alerts[0].title}`, /denied/i);
+        assert.deepEqual(playerOpen, [], 'nothing opens without a yes');
+        assert.equal(window.__loaded, null);
+        assert.ok(!events.some(e => /denied|failed/.test(e)), `no refusal event: ${events}`);
+
+        globalThis.__serverResponse = { success: true, roomData: { id: 'secure_area' } };
+        await handleDoorInteraction(doorSprite);
+        assert.deepEqual(playerOpen, ['secure_area'], 'the retry opens the gate');
+    }
+});
+
 test('no credential: the gate is denied, server untouched', async () => {
     globalThis.__hasCredential = false;
     globalThis.__serverResponse = { success: true, roomData: { id: 'secure_area' } };

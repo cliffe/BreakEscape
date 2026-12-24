@@ -166,8 +166,8 @@ test('an object with no name shows "Opening..." alone', async () => {
 
 for (const [what, answer, message] of [
     ['a refusal', (p) => p.reject(Object.assign(new Error('no'), { status: 403 })), 'Access denied'],
-    ['a failed request', (p) => p.reject(new TypeError('Failed to fetch')), 'Failed to verify access'],
-    ['a server error', (p) => p.reject(Object.assign(new Error('boom'), { status: 500 })), 'Failed to verify access'],
+    ['a failed request', (p) => p.reject(new TypeError('Failed to fetch')), "Couldn't reach the lock. Try again."],
+    ['a server error', (p) => p.reject(Object.assign(new Error('boom'), { status: 500 })), "Couldn't reach the lock. Try again."],
     ['a second step cancelled', (p) => p.reject(Object.assign(new Error('x'), { status: 403, body: { reason: 'second_step_cancelled' } })), null]
 ]) {
     test(`${what} clears the caption and a new tap asks again`, async () => {
@@ -199,7 +199,7 @@ test('no answer: after 15 s the object is freed, and the late yes opens nothing'
     assert.equal(posts.length, 1);
     await pass(1);
     assert.equal(line(), null);
-    assert.deepEqual(alerts, ['Failed to verify access']);
+    assert.deepEqual(alerts, ["Couldn't reach the lock. Try again."]);
     assert.equal(a.settled, 1);
     handleUnlock(a, 'item');
     assert.equal(posts.length, 2);
@@ -222,7 +222,7 @@ test('a late rejection after the release says nothing more', async () => {
     await pass(15000);
     posts[0].reject(new TypeError('Failed to fetch'));
     await flush();
-    assert.deepEqual(alerts, ['Failed to verify access']);
+    assert.deepEqual(alerts, ["Couldn't reach the lock. Try again."]);
     assert.equal(a.settled, 1);
 });
 
@@ -293,7 +293,7 @@ test('doors: a failed request says so too', async () => {
     handleUnlock({ doorProperties: { roomId: 'front', connectedRoom: 'hall', locked: false } }, 'door');
     posts[0].reject(new TypeError('Failed to fetch'));
     await flush();
-    assert.deepEqual(alerts, ['Failed to verify access']);
+    assert.deepEqual(alerts, ["Couldn't reach the lock. Try again."]);
 });
 
 // R1 M1: a pane somewhere else inside the limit must not hold a dead request for good
@@ -310,7 +310,7 @@ test('a pane started elsewhere delays the release by one limit, and an open pane
     assert.deepEqual(alerts, [], 'pane still up');
     pane = null;
     await pass(15000);
-    assert.deepEqual(alerts, ['Failed to verify access']);
+    assert.deepEqual(alerts, ["Couldn't reach the lock. Try again."]);
     handleUnlock(a, 'item');
     assert.equal(posts.length, 2);
     await yes(1);
