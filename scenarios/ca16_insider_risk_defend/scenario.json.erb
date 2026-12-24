@@ -108,7 +108,7 @@
     },
     {
       "id": "kit_ca16_t_tail",
-      "startOnGlobal": "kit_ca16_asked",
+      "startOnGlobal": "kit_ca16_signin_talked",
       "delayMs": 45000,
       "condition": "globalVars.kit_ca16_signin_choice === ''",
       "setGlobal": {
@@ -117,36 +117,14 @@
       "idleForMs": 45000
     },
     {
-      "id": "kit_ca16_t_done",
-      "startOnGlobal": "kit_ca16_asked",
-      "delayMs": 85000,
-      "condition": "!globalVars.kit_ca16_done",
-      "setGlobal": {
-        "kit_ca16_done": true
-      },
-      "idleForMs": 45000,
-      "idleMaxWaitMs": 45000
-    },
-    {
-      "id": "kit_ca16_t_done_out",
+      "id": "kit_ca16_t_unvisited",
       "startOnGlobal": "kit_ca16_out",
-      "delayMs": 145000,
-      "condition": "!globalVars.kit_ca16_done && globalVars.kit_ca16_asked !== true && globalVars.kit_ca16_there !== true",
+      "delayMs": 180000,
+      "condition": "globalVars.kit_ca16_signin_choice === '' && globalVars.kit_ca16_signin_heard !== true",
       "setGlobal": {
-        "kit_ca16_done": true
+        "kit_ca16_signin_choice": "silent"
       },
       "waitUntilIdle": true
-    },
-    {
-      "id": "kit_ca16_t_done_late",
-      "startOnGlobal": "kit_ca16_out",
-      "delayMs": 300000,
-      "condition": "!globalVars.kit_ca16_done",
-      "setGlobal": {
-        "kit_ca16_done": true
-      },
-      "idleForMs": 45000,
-      "idleMaxWaitMs": 30000
     }
   ],
   "resources": {
@@ -1195,6 +1173,35 @@
               "onceOnly": true,
               "setGlobal": {
                 "kit_ca16_signin_choice": "silent"
+              }
+            },
+            {
+              "eventPattern": "conversation_closed:kit_niamh_doherty",
+              "condition": "globalVars.kit_ca16_signin_heard === true && globalVars.kit_ca16_signin_choice === '' && globalVars.kit_ca16_out === true && !globalVars.kit_ca16_done",
+              "setGlobal": {
+                "kit_ca16_signin_talked": true
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca16_signin_heard === true && globalVars.kit_ca16_signin_choice === 'asked' && globalVars.kit_ca16_out === true && !globalVars.kit_ca16_done",
+              "setGlobal": {
+                "kit_ca16_signin_talked": true,
+                "kit_ca16_signin_choice": ""
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca16_signin_heard === true && globalVars.kit_ca16_signin_choice === '' && globalVars.kit_ca16_out === true && !globalVars.kit_ca16_done",
+              "setGlobal": {
+                "kit_ca16_signin_talked": true
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca16_signin_choice !== '' && globalVars.kit_ca16_signin_choice !== 'asked' && globalVars.kit_ca16_out === true && !globalVars.kit_ca16_done",
+              "setGlobal": {
+                "kit_ca16_done": true
               }
             }
           ]
