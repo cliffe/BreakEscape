@@ -315,9 +315,14 @@ export function verdictForAction(kind, actionId) {
 
 /**
  * The review card's verdict line for a call or a push, where the email wording
- * ("This one was a phish") reads oddly. null for every other kind.
+ * ("This one was a phish") reads oddly. null for every other kind. `rungGiven`: the Ring back
+ * dialled the caller's own number first (rangGivenCount), known only once the round is over.
  */
-export function kindVerdictLine(kind, isPhish, verdict) {
+export function kindVerdictLine(kind, isPhish, verdict, rungGiven = false) {
+    // The caller picked their own number, so a ring-back to it is not praised as a check.
+    if (kind === 'call' && verdict === 'verify' && rungGiven === true) {
+        return `${isPhish ? 'Ringing back was the right idea' : 'This caller was genuine'}, but the first number you rang was the caller's own. Start with the directory entry, because you choose that number.`;
+    }
     if (kind === 'push') {
         return (isPhish ? {
             trust: "Approving let someone else into the account. They already have the password; the prompt was the last check.",

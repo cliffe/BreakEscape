@@ -157,3 +157,21 @@ test('C4 n4: Melanie landed before Careers keeps the phone on stage 3, with the 
     assert.ok(s.currentChoices.some((c) => /Chris isn't biting/.test(c.text)), 'the Careers pointer is still offered');
     assert.doesNotMatch(t, /Sofia/, 'no Sofia advice yet');
 });
+
+test('a stage pointer is sent once, not again under every hint, and comes back when it changes', { skip }, () => {
+    const s = new Story(json);
+    const set = (g) => { for (const [k, v] of Object.entries(g)) s.variablesState[k] = v; };
+    let all = '';
+    const drain = () => { while (s.canContinue) all += s.Continue(); };
+    const ask = (re) => { s.ChooseChoiceIndex(s.currentChoices.findIndex((c) => re.test(c.text))); drain(); };
+    const count = (re) => (all.match(re) || []).length;
+    set({ roe_signed: true, fairbairn_condition_heard: true });
+    s.ChoosePathString('start'); drain();
+    ask(/What objective/); ask(/success measure/); ask(/Right\./);
+    assert.equal(count(/The whiteboard next/g), 1, 'one whiteboard pointer across three replies');
+    assert.ok(s.currentChoices.length > 1, 'the hints stay on offer');
+    set({ plan_done: true });
+    s.ChoosePathString('start'); drain();
+    ask(/looking for/);
+    assert.equal(count(/Recon's next/g), 1, 'the next stage sends its own pointer, once');
+});

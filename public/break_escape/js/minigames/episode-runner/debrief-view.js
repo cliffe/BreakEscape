@@ -46,7 +46,7 @@
 
 import { evaluateActionCondition, resolveCopyStrings } from '../../utils/global-condition.js';
 import { redFlagString, skillName, chipLabel, chipNoteText, messageScoreLine } from '../inbox-triage/triage-flags.js';
-import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow, notCaughtText, notCaughtSentence, checkedFirstWordingNow, plainTeamLineNow, scoreTriage, criticalWhat, leftOutOfCaught } from '../inbox-triage/triage-scoring.js';
+import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow, rangGivenCount, notCaughtText, notCaughtSentence, checkedFirstWordingNow, plainTeamLineNow, scoreTriage, criticalWhat, leftOutOfCaught } from '../inbox-triage/triage-scoring.js';
 import { kindOf, isNonEmail, actionById, kindVerdictLine, defaultSubject, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride, itemNounOf, setNounOf } from '../inbox-triage/triage-kinds.js';
 
 /** What the debrief percentage measures. The stored mission score is completion, a different number. */
@@ -64,6 +64,10 @@ const DEFAULTS = Object.freeze({
     // Nothing needs a card, but a real one was reported: "every one the right way" would sit
     // oddly above the lines on it (disc_visible).
     allPhishRight: 'Every phish was caught, with every tell named.',
+    // Ring back was the right choice, but the first number dialled was the one the caller gave.
+    // Wording only: the marks count the choice to ring back.
+    rangGivenFirst: 'On one call, the first number you rang was the caller\'s own. The caller picked that number. Start with the directory entry, because you choose that one.',
+    rangGivenFirsts: 'On {n} calls, the first number you rang was the caller\'s own. The caller picked that number. Start with the directory entry, because you choose that one.',
     finish: 'Finish'
 });
 
@@ -173,7 +177,7 @@ function verdictWordAndLine(answer, msg, phish, labels = null, scoring = null) {
         const callKindLine = phish && answer.verdict === 'trust' && isObj(msg?.truth) && isStr(msg.truth.kindLine) ? msg.truth.kindLine : null;
         return { word: action.label,
             line: isStr(ownLine) ? ownLine : callKindLine ? `${callKindLine} Here is what to look for next time.`
-                : (verdictFeedbackOverride(labels, answer.verdict, phish) || kindVerdictLine(kind, phish, answer.verdict) || '') };
+                : (verdictFeedbackOverride(labels, answer.verdict, phish) || kindVerdictLine(kind, phish, answer.verdict, rangGivenCount([answer], [msg]) > 0) || '') };
     }
     // truth.kindLine (optional): what a genuine-but-report item really was, in place of "built to look right".
     const kindLine = phish && answer.verdict === 'trust' && isObj(msg?.truth) && isStr(msg.truth.kindLine) ? msg.truth.kindLine : null;
@@ -480,20 +484,32 @@ function teamProtectedOf(result) {
  * `split` (CA 6B #5, optional): { reported, checked } adding up to `count`. Only a report warns IT and
  * helps protect colleagues; a check keeps the phish from catching the learner out. With a split the
  * line says which did what. Without one (the pre/post/annual checks, a reopened debrief with only the
- * stored total) the wording names both.
+ * stored total) the wording names both. `split.rungGiven` (rangGivenCount) is the phish checked only
+ * by ringing the number they gave: never counted as a check, and with `checkedFirst` said plainly.
  */
 export function teamLine(count, teamSize, template = null, checkedFirst = false, split = null) {
     if (!Number.isFinite(count) || count < 1) return '';
     const sized = Number.isInteger(teamSize) && teamSize >= 2;
+    const whole = (v) => Number.isInteger(v) && v >= 0;
+    // Ring-backs to the caller's own number count in the total but earn no "you checked" credit.
+    const rung = isObj(split) && whole(split.rungGiven) ? split.rungGiven : 0;
+    // Nothing but those rings: under the corrected wording, say what the ring was; no thank-you.
+    if (checkedFirst === true && rung >= count) {
+        const team = sized ? `the ${teamSize} people on your team` : 'the rest of your team';
+        return rung === 1
+            ? `For one phish, the first number you rang was the one it gave you, so that ring was not a separate check. Reporting it warns IT and helps protect ${team}.`
+            : `For ${rung} phish, the first number you rang was the one each gave you, so those rings were not separate checks. Reporting them warns IT and helps protect ${team}.`;
+    }
     if (typeof template === 'string' && template.trim() && (sized || !template.includes('{team}'))) {
-        return template.replace(/\{n\}/g, String(count)).replace(/\{team\}/g, String(teamSize));
+        const n = checkedFirst === true ? count - rung : count;
+        return template.replace(/\{n\}/g, String(n)).replace(/\{team\}/g, String(teamSize));
     }
     const what = count === 1 ? 'one phish' : `${count} phish`;
-    const whole = (v) => Number.isInteger(v) && v >= 0;
     if (isObj(split) && whole(split.reported) && whole(split.checked) && split.reported + split.checked === count) {
-        const r = split.reported, c = split.checked;
+        const r = split.reported, c = Math.max(0, split.checked - rung);
         const phish = (n) => (n === 1 ? 'one phish' : `${n} phish`);
         const team = sized ? `the ${teamSize} people on your team` : 'the rest of your team';
+        if (r === 0 && c === 0) return '';
         if (c === 0) {
             return checkedFirst === true
                 ? `You reported ${phish(r)} this round, which warns IT and helps protect ${team}.`
@@ -511,6 +527,7 @@ export function teamLine(count, teamSize, template = null, checkedFirst = false,
             ? `You reported ${phish(r)} this round, which warns IT and helps protect ${team}, and you checked ${more} before acting.`
             : `Your reports this round kept ${phish(r)} away from ${team}, and you checked ${more} before acting.`;
     }
+    if (rung > 0) return teamLine(count - rung, teamSize, null, checkedFirst);
     if (checkedFirst === true) {
         return sized
             ? `You reported or checked ${what} this round. Reporting warns IT and helps protect the ${teamSize} people on your team.`
@@ -667,6 +684,9 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
         root.insertBefore(band, heading);
     }
 
+    // Ring-backs that went to the caller's own number first: said below, and never called a check.
+    const rangGiven = rangGivenCount(answers, set?.messages);
+    const rangGivenPhish = rangGivenCount(answers, set?.messages, true);
     const summary = el('p', 'aw-summary');
     const bits = [];
     if (showScore && !bigScore && Number.isFinite(result?.percent)) bits.push(`${READ_RIGHT_LABEL}: ${result.percent}%`);
@@ -686,7 +706,7 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
         // Deny and a call Refuse (both verdict 'delete') read as denied / turned away, never
         // "deleted". batch-12 item 16: the split is now the shared caughtHow(), relabelling its
         // verbs from the set's own verdict names (E10 Delete → "went the trusted way").
-        const how = caughtHow(result, (id) => kindOf(messageFor(set, id)), verdictVerbOverride(set?.labels), checkedFirstWordingNow());
+        const how = caughtHow(result, (id) => kindOf(messageFor(set, id)), verdictVerbOverride(set?.labels), checkedFirstWordingNow(), rangGivenPhish);
         // batch-5 (E17): the counter label follows the set's labels.phishCaughtLabel, as the result
         // grid does, so a non-phishing set ("Requests handled") reads the same in the debrief.
         const caughtLabel = isObj(set?.labels) && isStr(set.labels.phishCaughtLabel) ? set.labels.phishCaughtLabel : 'Phish caught';
@@ -722,6 +742,9 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
     }
     summary.textContent = bits.join('. ') + (outside && bits[bits.length - 1] === outside ? '.' : '');
     if (bits.length) root.appendChild(summary);
+    if (rangGiven > 0) {
+        root.appendChild(el('p', 'aw-rang-given', str(strings, rangGiven === 1 ? 'rangGivenFirst' : 'rangGivenFirsts').replace(/\{n\}/g, String(rangGiven))));
+    }
     // MI3: the folded result card carried the penalty line; with it folded, the debrief says it.
     if (showScore && folded === true) {
         const pen = penaltyLine(result, set, episodeTrims === true);
@@ -845,7 +868,8 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
     // disc_visible: the real items, after the cards it may point at.
     const genuine = set?.genuineFeedback === false ? null
         : buildGenuine(set, answers, new Set(reviewed.map((a) => a.id)), set?.scoringProfile === 'analyst' ? 'analyst' : 'awareness', episodeTrims === true);
-    if (!reviewed.length && answers.length) {
+    // Not after a ring to the caller's own number: "Nothing to pick over here" would be untrue.
+    if (!reviewed.length && answers.length && !rangGiven) {
         root.appendChild(el('p', 'aw-all-right', genuine?.flagged ? str(strings, 'allPhishRight') : str(strings, 'allRight')));
     }
     if (genuine) root.appendChild(genuine.node);
@@ -949,8 +973,10 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
     // (protects the learner), from the round's own counts. The checks pass no trims and keep the
     // pinned wording; a reopen with only a stored total keeps it too (the split must add up).
     const n0 = (v) => (Number.isInteger(v) && v >= 0 ? v : null);
-    const teamSplit = episodeTrims === true && n0(result?.reportCount) !== null
-        ? { reported: n0(result.reportCount), checked: n0(result?.phishVerified) ?? 0 } : null;
+    // A ring to the caller's own number is carried even with no usable split, so it earns no check credit.
+    const teamSplit = (episodeTrims === true || rangGivenPhish > 0) && n0(result?.reportCount) !== null
+        ? { reported: n0(result.reportCount), checked: n0(result?.phishVerified) ?? 0, rungGiven: rangGivenPhish }
+        : rangGivenPhish > 0 ? { rungGiven: rangGivenPhish } : null;
     // The team-line correction is on under either switch: checkedFirstWording (combined shells) or
     // plainTeamLine (the _defend twins). A strings.teamLine template still wins over both.
     const teamText = teamLine(team, teamSize, isObj(strings) ? strings.teamLine : null, checkedFirstWordingNow() || plainTeamLineNow(), teamSplit);
@@ -1011,7 +1037,7 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
                 ...(concernShown ? { concernRecap: concernShown.state } : {}),
                 ...(Array.isArray(conceptRaw) ? { conceptPanels: conceptList.length } : {}),
                 reportRoute: route ? (route.configured === true ? 'configured' : 'generic') : null,
-                ruleOfThumb: !!rule, ...(habit ? { habitLine: true } : {}), teamProtected: teamText ? team : null,
+                ruleOfThumb: !!rule, ...(habit ? { habitLine: true } : {}), teamProtected: teamText || rangGivenPhish > 0 ? team : null,
                 genuine: genuine ? { trusted: genuine.trusted, checked: genuine.checked, flagged: genuine.flagged } : null };
         }
     };

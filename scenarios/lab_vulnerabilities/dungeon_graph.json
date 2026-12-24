@@ -4,7 +4,7 @@
   "nodes": [
     {
       "id": "vmch_submit_all_flags",
-      "label": "Submit the flag from Linux victim server",
+      "label": "Find the flag (a secret code word) on the Linux victim server and enter it at the Flag Submission Terminal in the VM Lab Room",
       "kind": "vm",
       "optional": false
     },
