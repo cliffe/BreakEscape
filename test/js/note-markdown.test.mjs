@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 
 // The game's files are ES modules in a CommonJS package, so load the source as a data URL.
 const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js/utils/note-markdown.js'), 'utf8');
-const { renderNoteMarkdown } = await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'));
+const { renderNoteMarkdown, addCodedCopyButtons } = await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'));
 
 test('plain notes keep their text, line breaks and spacing', () => {
     const html = renderNoteMarkdown('FIELD NOTE 2\n\n  1. Encode text\nfn12_mojibake  x');
@@ -52,4 +52,27 @@ test('a table needs a rule row; cells escape pipes, stars and backticks', () => 
 test('fenced code is kept exactly', () => {
     const html = renderNoteMarkdown("```\nprintf '%s' **x** | xxd\n```");
     assert.equal(html, "<pre class=\"note-md-code\">printf '%s' **x** | xxd</pre>");
+});
+
+test('a long coded string gets its own Copy button, the words around it do not', () => {
+    const run = 'QWJj'.repeat(20) + 'MTIz' + 'ZA==';
+    const html = addCodedCopyButtons(renderNoteMarkdown(`On the strip:\n\n${run}\n\n- A.`));
+    assert.equal((html.match(/<button/g) || []).length, 1);
+    assert.ok(html.includes(`<span class="note-coded">${run}</span> <button`), html);
+    assert.equal(html.replace(/ <button.*?<\/button>|<\/?span[^>]*>/g, ''), renderNoteMarkdown(`On the strip:\n\n${run}\n\n- A.`));
+});
+
+test('two coded strings get a button each, also in a code block and at the ends', () => {
+    const a = 'a1b2'.repeat(8), b = 'c3d4'.repeat(16);
+    const html = addCodedCopyButtons(renderNoteMarkdown(`${a}\n${b}`));
+    assert.equal((html.match(/note-coded-copy/g) || []).length, 2);
+    assert.equal((addCodedCopyButtons(renderNoteMarkdown('```\n' + b + '\n```')).match(/note-coded-copy/g) || []).length, 1);
+});
+
+test('ordinary notes are left exactly as they were', () => {
+    for (const t of ['Meet me at 9.', 'a1b2'.repeat(7), '='.repeat(60), 'A'.repeat(60), '1'.repeat(60),
+        '/home/user1/projects/break/escape/file2', 'https://example.test/' + 'a1'.repeat(30), '| a | b |\n|---:|---|\n| 1 | 2 |', '']) {
+        const html = renderNoteMarkdown(t);
+        assert.equal(addCodedCopyButtons(html), html, t);
+    }
 });
