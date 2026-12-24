@@ -340,7 +340,7 @@
                         },
                         {
                             "eventPattern": "item_unlocked",
-                            "condition": "itemId === 'shared_pc'",
+                            "condition": "data.itemId === 'shared_pc'",
                             "onceOnly": true,
                             "sendTimedMessage": { "delay": 4000, "message": "Have you seen the screen? Another post just went up.", "targetKnot": "second_post" }
                         },
@@ -415,7 +415,7 @@
                         },
                         {
                             "eventPattern": "item_unlocked",
-                            "condition": "itemId === 'shared_pc'",
+                            "condition": "data.itemId === 'shared_pc'",
                             "onceOnly": true,
                             "setGlobal": { "pc_open": true, "second_post_up": true }
                         },
