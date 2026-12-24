@@ -84,23 +84,31 @@ const SOURCE_FILES = [
     ['e6/defend.json', 'mobile'],
 ];
 for (const [file, role] of SOURCE_FILES) {
-    test(`source ${file}: parses, and carries the setting on the ${role} check forms only`, () => {
+    test(`source ${file}: parses, and the setting is on the ${role} check forms and on any other set with choice bands`, () => {
         const sets = setsIn(read(`${SOURCES}/${file}`));
         const isForm = (s) => new RegExp(`^${role}_form_[ab]$`).test(s.id);
         assert.deepEqual(sets.filter(isForm).map((s) => s.id).sort(), [`${role}_form_a`, `${role}_form_b`]);
-        for (const s of sets) assert.equal(s.scoring?.falseClaimsCost === true, isForm(s), `${s.id}`);
+        for (const s of sets) assert.equal(s.scoring?.falseClaimsCost === true, isForm(s) || s.scoring?.choiceBands === true, `${s.id}`);
     });
 }
 
-test('outside the 28 checks, only the two ca16 scenarios have the setting', () => {
-    const having = readdirSync(join(root, 'scenarios'), { withFileTypes: true })
-        .filter((d) => d.isDirectory())
-        .map((d) => d.name)
-        .filter((name) => ['scenario.json.erb', 'scenario.json'].some((f) => {
-            const path = join(root, 'scenarios', name, f);
-            return existsSync(path) && readFileSync(path, 'utf8').includes('falseClaimsCost');
-        }));
-    assert.deepEqual(having.sort(), [...SHELLS, 'ca16_insider_risk', 'ca16_insider_risk_defend'].sort());
+test('outside the 28 checks, the setting is only on ca16 and on sets with choice bands', () => {
+    const others = readdirSync(join(root, 'scenarios'), { withFileTypes: true })
+        .filter((d) => d.isDirectory() && !SHELLS.includes(d.name))
+        .map((d) => d.name);
+    for (const name of others) {
+        for (const file of ['scenario.json.erb', 'scenario.json']) {
+            const path = join(root, 'scenarios', name, file);
+            if (!existsSync(path)) continue;
+            const text = readFileSync(path, 'utf8');
+            const ca16 = ['ca16_insider_risk', 'ca16_insider_risk_defend'].includes(name);
+            if (ca16) { assert.ok(text.includes('falseClaimsCost'), name); continue; }
+            if (!text.includes('falseClaimsCost') && !text.includes('choiceBands')) continue;
+            for (const s of setsIn(JSON.parse(text))) {
+                assert.equal(s.scoring?.falseClaimsCost === true, s.scoring?.choiceBands === true, `${name}/${s.id}`);
+            }
+        }
+    }
 });
 
 for (const p of PREPARED.values()) {
