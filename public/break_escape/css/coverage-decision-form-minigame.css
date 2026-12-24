@@ -255,7 +255,8 @@
     }
 
     .cdf-submit-btn {
-        flex: 1 1 0;
+        flex: 1 0 auto;
+        white-space: nowrap;
         width: auto;
         min-height: 40px;
         padding: 4px 16px;
