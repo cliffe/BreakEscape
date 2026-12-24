@@ -394,3 +394,31 @@ test('results waiting: the row appears when the state is saved, goes on Finish, 
     next.panel.destroy();
     delete window.breakEscapeConfig;
 });
+
+test('results waiting: the episode kiosk says so, over its own "done" text, and gives that text back after Finish', async () => {
+    const { resolveObjectField, KIOSK_RESULTS_TEXT } = await import('../../public/break_escape/js/utils/conditional-text.js');
+    const DONE = 'Nothing left to do here.';
+    const kiosk = (over = {}) => ({
+        type: 'kiosk', name: 'Training kiosk', observations: 'Five emails are waiting.',
+        observationVariants: [{ condition: 'globalVars.round_done', value: DONE }], ...over
+    });
+    const read = (o, obj, field = 'observations') => {
+        const { panel } = waitPanel([], o);
+        window.gameState.globalVariables.round_done = true;
+        const text = resolveObjectField(obj, field);
+        panel.destroy();
+        return text;
+    };
+    const { panel } = waitPanel([]);
+    const id = window.gameScenario.social.awarenessEpisode.id;
+    panel.destroy();
+    const own = kiosk({ minigameData: { episodeId: id } });
+    assert.equal(read(undefined, own), KIOSK_RESULTS_TEXT);
+    assert.equal(read(undefined, kiosk({ observationVariants: undefined })), KIOSK_RESULTS_TEXT, 'needs no authored variant');
+    assert.equal(read({ state: waitState({ done: ['brief', 'defend', 'debrief'] }) }, own), DONE, 'after Finish');
+    assert.equal(read({ state: waitState({ stage: 'defend', done: ['brief'] }) }, own), DONE, 'not at the results yet');
+    assert.equal(read({ style: 'safetynet' }, own), DONE);
+    assert.equal(read(undefined, kiosk({ minigameData: { episodeId: 'another' } })), DONE, "another episode's kiosk");
+    assert.equal(read(undefined, { ...own, type: 'notes' }), DONE, 'any other object');
+    assert.equal(read(undefined, own, 'name'), 'Training kiosk', 'only the observations change');
+});
