@@ -284,7 +284,8 @@ export class FingerprintReaderMinigame extends MinigameScene {
         this.cards.forEach(c => { c.button.disabled = false; });
         const chosen = this.cards.find(c => c.button.classList.contains('fpr-card-chosen'));
         chosen?.button.classList.add('fpr-card-rejected');
-        chosen?.button.focus();
+        // Without scrolling: the panel stays on the result just shown
+        chosen?.button.focus({ preventScroll: true });
     }
 
     // The lock carries a second step (read off its data): nothing says "opened" before the final answer
@@ -326,6 +327,8 @@ export class FingerprintReaderMinigame extends MinigameScene {
         body.className = 'fpr-result-body';
         body.textContent = message;
         this.resultElement.append(head, body);
+        // With several lifts on a short screen the box is below the fold
+        this.resultElement.scrollIntoView?.({ block: 'nearest' });
     }
 
     // The unlock callback runs once, whether the hold ran out or the player closed the reader

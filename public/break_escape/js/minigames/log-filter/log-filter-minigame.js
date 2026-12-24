@@ -264,6 +264,7 @@ export class LogFilterMinigame extends MinigameScene {
         this._filterPickerCat   = null;  // currently expanded category id
         this._closeTimer        = null;
         this._completionFired   = false;
+        this._finishedOnTab     = false;  // completed by opening a tab: no timed close
 
         // DOM node references (set during render)
         this._dom = {};
@@ -1504,6 +1505,14 @@ export class LogFilterMinigame extends MinigameScene {
             this._dom.logPane.appendChild(banner);
         }
 
+        // Finished by opening the last required tab: that tab has only just come into view, so it
+        // stays until the player closes it, and their close counts as finished (sis02, 24 Dec)
+        if (this._currentTab !== 'session_log') {
+            this._finishedOnTab = true;
+            this.markSuccessPending();
+            return;
+        }
+
         // Auto-close
         this._closeTimer = setTimeout(() => this.complete(true), 1400);
     }
@@ -1553,7 +1562,7 @@ export class LogFilterMinigame extends MinigameScene {
     _updateStatusBar() {
         if (!this._dom.statusBar) return;
         if (this._currentTab !== 'session_log') {
-            this._dom.statusBar.textContent = '';
+            this._dom.statusBar.textContent = this._finishedOnTab ? 'Close this window when you have finished reading.' : '';
             return;
         }
         const filtered = this._applyFilters(this._logEntries);

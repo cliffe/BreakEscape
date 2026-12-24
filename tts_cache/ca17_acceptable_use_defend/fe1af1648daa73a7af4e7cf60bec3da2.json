@@ -1,0 +1,13 @@
+{
+  "key": "fe1af1648daa73a7af4e7cf60bec3da2",
+  "npc": "kit_chidi_okeke",
+  "text": "Nice. We should get everyone on a manager and a passkey, so each sign-in's one person's and there's no call for a login on a sticky note.",
+  "voice": "Zubenelgenubi",
+  "style": "Tarrowby's fleet coordinator at the Shipley depot, in his 40s, easy-going and knows every driver. Speak with a consistent West Yorkshire accent with a light Nigerian inflection throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca17_acceptable_use_defend",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T01:27:40Z"
+}

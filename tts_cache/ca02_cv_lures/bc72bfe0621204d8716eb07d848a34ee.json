@@ -1,0 +1,13 @@
+{
+  "key": "bc72bfe0621204d8716eb07d848a34ee",
+  "npc": "fatima_begum",
+  "text": "You spotted the one that wanted a second click to open, so nothing ran.",
+  "voice": "Vindemiatrix",
+  "style": "Tarrowby's recruitment lead and owner of the recruitment inbox, in her 30s, friendly and organised. Speak with a consistent Yorkshire accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca02_cv_lures",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T01:24:13Z"
+}

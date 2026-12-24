@@ -1,0 +1,14 @@
+{
+  "key": "206327bc1386ee79d2580108c708126b",
+  "npc": "kit_graham_whitfield",
+  "text": "The number on the screen and the voice can both be faked, so ringing back is what settles it.",
+  "delivery": "unhurried, warm",
+  "voice": "Umbriel",
+  "style": "Brightwell's finance training lead, in his early 60s, unhurried and kind. Speak with a consistent West Yorkshire accent from Halifax throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca07_voice_ceo",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T01:25:34Z"
+}
