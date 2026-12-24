@@ -9,7 +9,7 @@ You are a security specialist tasked with investigating a high-security research
 | Metric | Value |
 |---|---|
 | Story aims | 1 |
-| Total tasks | 1 (0 optional) |
+| Total tasks | 3 (0 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 9 |
 | AND-gate convergences | 0 |
@@ -179,6 +179,8 @@ flowchart TD
   closet --> lock_hidden_safe
   server1 --> lock_secure_data_safe
   server1 --> lock_suspicious_case
+  door_office1 -.-> aim_recover_prototype
+  door_server1 -.-> aim_recover_prototype
 
   class door_office1,door_office2,door_ceo,door_closet,door_server1,lock_secure_cabinet_safe,lock_hidden_safe,lock_secure_data_safe,lock_suspicious_case lock
   class office1,office2,ceo,closet,server1,reception room

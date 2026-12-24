@@ -136,8 +136,8 @@
     </div>
     <table>
       <tr><th>Aims (story objectives)</th><td class="val">1</td></tr>
-      <tr><th>Total tasks</th><td class="val">1</td></tr>
-      <tr><th>Optional tasks</th><td class="val">0 / 1</td></tr>
+      <tr><th>Total tasks</th><td class="val">3</td></tr>
+      <tr><th>Optional tasks</th><td class="val">0 / 3</td></tr>
       <tr><th>VM flag challenges</th><td class="val">0</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
       <tr><th>Physical locks (puzzle)</th><td class="val">9</td></tr>
@@ -267,6 +267,8 @@
   closet --> lock_hidden_safe
   server1 --> lock_secure_data_safe
   server1 --> lock_suspicious_case
+  door_office1 -.-> aim_recover_prototype
+  door_server1 -.-> aim_recover_prototype
 
   class door_office1,door_office2,door_ceo,door_closet,door_server1,lock_secure_cabinet_safe,lock_hidden_safe,lock_secure_data_safe,lock_suspicious_case lock
   class office1,office2,ceo,closet,server1,reception room
