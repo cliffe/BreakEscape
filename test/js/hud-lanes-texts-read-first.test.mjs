@@ -11,12 +11,15 @@ import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { join, dirname } from 'node:path';
 import { JSDOM } from 'jsdom';
+import { readFileSync } from 'node:fs';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const L = await import(process.env.HUD_LANES_FILE
-  ? pathToFileURL(process.env.HUD_LANES_FILE).href
-  : pathToFileURL(join(here, '../../public/break_escape/js/ui/hud-lanes.js')).href);
+const lanesFile = process.env.HUD_LANES_FILE || join(here, '../../public/break_escape/js/ui/hud-lanes.js');
+const L = await import(pathToFileURL(lanesFile).href);
 const { applyLanes } = L;
+// The file before this work has no seen mark: the set-up asserts on it are skipped there, so the
+// "no change" tests check behaviour alone on both copies
+const MARKS_SEEN = readFileSync(lanesFile, 'utf8').includes('_seenAt');
 
 function rig(vw = 844, vh = 390) {
   const win = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true }).window;
@@ -80,7 +83,7 @@ function seenThenToast(type = 'info', rec = {}) {
   const r = rig();
   const text = r.bark(60);
   r.run();
-  assert.equal(typeof text._seenAt, 'number', 'set-up: seen');
+  if (MARKS_SEEN) assert.equal(typeof text._seenAt, 'number', 'set-up: seen');
   const t = r.toast(150, type, rec);
   r.run();
   return { r, text, t };
@@ -178,4 +181,101 @@ test('textsToHide: unseen newest first, then seen oldest first only when allowed
   assert.deepEqual(textsToHide({ h: [60, 60], seen: [true, true], keep: 1 }, 70), [true, false], 'all seen: as before');
   assert.deepEqual(textsToHide({ h: [60, 60], seen: [true, false], fixed: 100, keep: 0, seenMayHide: false }, 100), [false, true]);
   assert.deepEqual(textsToHide({ h: [60, 60], seen: [true, true], fixed: 0, extra: 30 }, 1000), [false, false]);
+});
+
+// Several passes in a row (the ResizeObserver queues one per change): the answer must settle, never swap a text
+// and a toast back and forth (review MAJOR 1). Texts seen at 60 px rewrap to 110 px (rotation, zoom), then one
+// or two ordinary toasts arrive.
+function settles(nTexts, nToasts, { grow = 110, toastH = 40 } = {}) {
+  const r = rig();
+  const texts = Array.from({ length: nTexts }, () => r.bark(60));
+  r.run();
+  for (const el of texts) el.dataset.h = String(grow);
+  r.run();
+  const ts = Array.from({ length: nToasts }, () => r.toast(toastH));
+  const all = [...texts, ...ts];
+  const states = [];
+  for (let i = 0; i < 8; i++) {
+    applyLanes(r.doc, r.win);
+    states.push(all.map(el => (r.hidden(el) ? 'H' : 's')).join(''));
+  }
+  const yieldsAt4 = all.map(el => el.yields.length);
+  for (let i = 0; i < 4; i++) applyLanes(r.doc, r.win);
+  return { r, texts, ts, states, yieldsAt4, yieldsEnd: all.map(el => el.yields.length) };
+}
+
+test('after a rewrap, texts and ordinary toasts settle: 1, 2 and 3 texts with one and two toasts', () => {
+  for (const nTexts of [1, 2, 3]) {
+    for (const nToasts of [1, 2]) {
+      for (const toastH of [40, 90]) {
+        const { states, yieldsAt4, yieldsEnd } = settles(nTexts, nToasts, { toastH });
+        const label = `${nTexts} text(s), ${nToasts} toast(s) of ${toastH}: ${states.join(' ')}`;
+        assert.ok(states.slice(3).every(x => x === states[3]), `settled by the fourth pass: ${label}`);
+        assert.deepEqual(yieldsEnd, yieldsAt4, `no countdown paused and resumed after that: ${label}`);
+      }
+    }
+  }
+});
+
+test('two seen texts rewrapped, an ordinary toast arrives: the one stepped aside stays aside', () => {
+  const { r, texts: [a, b], ts: [t] } = settles(2, 1);
+  assert.ok(r.hidden(a), 'the older, already aside, stays aside');
+  assert.ok(!r.hidden(b), 'the one being read stays');
+  assert.deepEqual(a.yields, [true]);
+  assert.deepEqual(b.yields, []);
+  assert.ok(t.yields.length <= 1, 'the toast moves at most once');
+});
+
+test('after a spoken line ends, a toast already on screen stays; the texts that stepped aside for the line wait', () => {
+  const r = rig();
+  const a = r.bark(80);
+  const b = r.bark(80);
+  r.run();
+  const sp = r.say(60);
+  r.run();
+  const t = r.toast(60);
+  r.run();
+  assert.ok(!r.hidden(t), 'set-up: the toast shows during the line');
+  sp.remove();
+  for (let i = 0; i < 6; i++) applyLanes(r.doc, r.win);
+  assert.ok(!r.hidden(t), 'the toast on screen keeps its place');
+  assert.deepEqual(t.yields, [], 'its countdown never paused');
+  assert.ok(!r.hidden(a) || r.hidden(b), 'texts come back oldest first');
+});
+
+test('a text under a confirm popup is not counted as seen: it waits, and shows once the popup goes', () => {
+  const r = rig();
+  const ov = r.add('div', 'game-confirm-overlay', [0, 0, 844, 390]);
+  r.add('button', '', [600, 300, 700, 340], ov);
+  const text = r.bark(60);
+  r.run();
+  assert.equal(text._seenAt, undefined, 'not seen under the popup');
+  assert.ok(r.hidden(text), 'waits under the popup');
+  assert.deepEqual(text.yields, [true], 'countdown paused');
+  ov.remove();
+  r.run();
+  assert.ok(!r.hidden(text), 'shows once the popup is gone');
+  assert.deepEqual(text.yields, [true, false]);
+  assert.equal(typeof text._seenAt, 'number');
+  // Set aside for a call (class removed, hidden) counts as gone too: never stuck
+  const r2 = rig();
+  const ov2 = r2.add('div', 'game-confirm-overlay', [0, 0, 844, 390]);
+  const text2 = r2.bark(60);
+  r2.run();
+  assert.ok(r2.hidden(text2));
+  ov2.classList.remove('game-confirm-overlay');
+  ov2.style.display = 'none';
+  r2.run();
+  assert.ok(!r2.hidden(text2), 'shows when the popup is set aside');
+});
+
+test('a text seen before a confirm popup opens is left as it was (no change)', () => {
+  const r = rig();
+  const text = r.bark(60);
+  r.run();
+  const ov = r.add('div', 'game-confirm-overlay', [0, 0, 844, 390]);
+  r.add('button', '', [600, 300, 700, 340], ov);
+  r.run();
+  assert.ok(!r.hidden(text));
+  assert.deepEqual(text.yields, []);
 });

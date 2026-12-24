@@ -2697,7 +2697,6 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   // there, countdown paused, and shows once the panel closes, however it closes (sideways at 844x390 one
   // stepped aside for a toast and then ran out behind the notes, never read).
   const covered = panelOpen && !overMg && !(phoneOpenIn(doc) && !m.compact);
-  const panelHeld = texts.map(el => covered && typeof el._seenAt !== 'number' && !el.classList.contains('npc-bark--over-minigame'));
   let lanes = computeLanes(m);
   // A lane too short for the card yields the card, never the toasts (review R3 M2): the card is dropped from every sum
   let clueShown = clueH;
@@ -2724,6 +2723,12 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   // ordinary or brief one keeps the lanes' own rules. Not under a panel or chat, which lies over it.
   const prompt = !panelOpen && toastEls.length > 0 && toastEls.every(isLoud);
   const dialog = toastsEl?.querySelector('.notification') ? measureDialog(doc, { prompt }) : null;
+  // A confirm or read-only popup lies over the texts too (npc-barks.css puts them under its overlay): a text not
+  // seen yet waits there the same way, and is not counted as seen. It shows once the popup goes (the overlay is
+  // removed from the body, or set aside for a call, and either queues a pass).
+  const popupOver = !overMg && texts.length > 0 && !!measureDialog(doc);
+  const panelHeld = texts.map(el => (covered || popupOver) && typeof el._seenAt !== 'number'
+    && !el.classList.contains('npc-bark--over-minigame'));
   // An ordinary toast: a timed info or success line with nothing to press and no answer to a tap. It alone
   // waits for a phone text already being read (seen); every other toast, and speech, has the text step aside.
   const ordinary = (el) => {
@@ -2754,9 +2759,15 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     // waits for the seen text (the toast loop below).
     // Under a ringing banner and in the short boss layout the old order stands (oldest first, the newest shows)
     const oldOrder = underRing || bossShort;
-    const seenMayHide = oldOrder || panelOpen || speechH > 0 || toastH === 0 || !!dialog
+    // No toast at all, not "no toast showing": one stepped aside for the text takes no room, and counting that
+    // as none let the text step aside for it on the next pass, then the toast for the text, every frame.
+    const seenMayHide = oldOrder || panelOpen || speechH > 0 || toastEls.length === 0 || !!dialog
       || toastEls.some(el => !el.classList.contains('hud-lane-yield') && !ordinary(el));
-    const flags = textsToHide({ h: sharing.map(i => textH[i]), seen: sharing.map(i => oldOrder || typeof texts[i]._seenAt === 'number'),
+    // Only a seen text on screen is being read. One already stepped aside (for speech, a loud toast, a rewrap
+    // after a rotation) waits like an unseen one, so it never pushes a toast on screen aside to come back, and
+    // the waiting texts come back oldest first.
+    const reading = (el) => typeof el._seenAt === 'number' && !el.classList.contains('hud-lane-yield');
+    const flags = textsToHide({ h: sharing.map(i => textH[i]), seen: sharing.map(i => oldOrder || reading(texts[i])),
       fixed: sum([out.caption ? 0 : cap.h, speechH, toastH]), extra: phoneStays ? 0 : clearAllH, seenMayHide,
       keep: speechH > 0 || toastH > 0 ? 0 : 1 }, yieldBudget);
     const hide = textH.map((h, i) => i < older || panelHeld[i]);
@@ -2796,8 +2807,8 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     // The bark system pauses a hidden text's countdown and resumes it when it shows again
     try { el._onLaneYield?.(hide); } catch (e) { /* the bark closed meanwhile */ }
   });
-  // A text counts as seen on the first pass that leaves it on screen with no panel over it
-  if (!covered) {
+  // A text counts as seen on the first pass that leaves it on screen with no panel or popup over it
+  if (!covered && !popupOver) {
     const now = Date.now();
     texts.forEach((el, i) => { if (!y.hide[i] && typeof el._seenAt !== 'number') el._seenAt = now; });
   }
@@ -2851,6 +2862,9 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
         const oh = outerHeightOf(el);
         if (oh > 0) el._laneH = oh;
         tH = Math.max(0, tH - oh);
+        // Never on screen yet: a panel opening while it waits replays it after the close instead of
+        // dismissing it as read (notifications.js holdRecentNotifications), as placeNotifyBlock's speech wait does
+        if (!el._lanesShown) { el._speechWaiting = true; el._textWaiting = true; }
         yieldToast(el, true);
         m.notifyContent = sum([clueShown, tH, phoneSum(y.hide)]);
         lanes = computeLanes(m);
@@ -2862,6 +2876,7 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
       const others = phoneSum(y.hide) + m.messageContent;
       const fits = sum([tH + back, phoneSum(y.hide)]) + m.messageContent <= budget;
       if (!fits && (tH > 0 || others > 0)) break;
+      if (el._textWaiting) { el._textWaiting = false; el._speechWaiting = false; }
       yieldToast(el, false);
       tH += back;
       m.notifyContent = sum([clueShown, tH, phoneSum(y.hide)]);

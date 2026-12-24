@@ -10,11 +10,15 @@ import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { join, dirname } from 'node:path';
 import { JSDOM } from 'jsdom';
+import { readFileSync } from 'node:fs';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const { applyLanes } = await import(process.env.HUD_LANES_FILE
-  ? pathToFileURL(process.env.HUD_LANES_FILE).href
-  : pathToFileURL(join(here, '../../public/break_escape/js/ui/hud-lanes.js')).href);
+const lanesFile = process.env.HUD_LANES_FILE || join(here, '../../public/break_escape/js/ui/hud-lanes.js');
+const { applyLanes } = await import(pathToFileURL(lanesFile).href);
+// The file before this work has no seen mark: asserts on the mark itself are skipped there, so each test
+// fails or passes on the old copy by behaviour alone
+const MARKS_SEEN = readFileSync(lanesFile, 'utf8').includes('_seenAt');
+const seenIs = (el, want) => { if (MARKS_SEEN) assert.equal(typeof el._seenAt === 'number', want, want ? 'seen' : 'not seen'); };
 
 function rig(vw = 844, vh = 390) {
   const win = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true }).window;
@@ -84,7 +88,7 @@ function unseenBehindToast() {
   const text = r.bark(60);
   r.run();
   assert.ok(r.hidden(text), 'set-up: the text steps aside for the toast');
-  assert.notEqual(typeof text._seenAt, 'number', 'set-up: never seen');
+  seenIs(text, false);
   return { r, t, text };
 }
 
@@ -93,9 +97,9 @@ test('a text shown on a pass counts as seen; one stepped aside does not', () => 
   const text = r.bark(60);
   r.run();
   assert.ok(!r.hidden(text));
-  assert.equal(typeof text._seenAt, 'number', 'seen');
+  seenIs(text, true);
   const u = unseenBehindToast();
-  assert.equal(u.text._seenAt, undefined);
+  seenIs(u.text, false);
 });
 
 test('unseen, it waits behind an opened panel after the toast goes, and shows when the X closes it', () => {
@@ -106,12 +110,12 @@ test('unseen, it waits behind an opened panel after the toast goes, and shows wh
   assert.ok(r.hidden(text), 'not let go behind the panel');
   assert.deepEqual(text.yields, [true], 'its countdown stays paused');
   assert.equal(text._sheetWait, true, 'no toast waits for it meanwhile');
-  assert.equal(text._seenAt, undefined);
+  seenIs(text, false);
   r.closeByX();
   r.run();
   assert.ok(!r.hidden(text), 'shown when the panel closes');
   assert.deepEqual(text.yields, [true, false], 'and its countdown runs on');
-  assert.equal(typeof text._seenAt, 'number');
+  seenIs(text, true);
   assert.equal(text._sheetWait, false);
 });
 
@@ -174,7 +178,7 @@ test('the phone\'s own chat: sideways it covers the texts and an unseen one wait
   w.run();
   assert.ok(!w.hidden(text2), 'wide: in view beside the chat');
   assert.deepEqual(text2.yields, []);
-  assert.equal(typeof text2._seenAt, 'number');
+  seenIs(text2, true);
 });
 
 test('upright and desktop with no toast: a text shows and is seen as before', () => {
