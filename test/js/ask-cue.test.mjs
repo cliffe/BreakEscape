@@ -370,7 +370,8 @@ function noRearmAsks(maps, askGlobal) {
 // shells whose set piece has `noBackstop`: an ask held until the colleague can be noticed must not be cut off by a clock from `out`
 const NO_BACKSTOP = new Set(['ca07_voice_ceo']);
 // shells whose set piece has `clockAfterClose` (ca16): the reply window starts when the chat is closed unanswered, done
-// follows the choice by mapping, `_t_unvisited` answers for a player who never goes over, `_t_done_back` is the backstop
+// follows the choice by mapping, `_t_unvisited` answers (180 s after the ask) for a player who was asked and never went over,
+// `_t_done_back` ends a beat that was never asked and `_t_done_lost` one whose answer lost its done
 const CLOCK_AFTER_CLOSE = new Set(['ca16_insider_risk', 'ca16_insider_risk_defend']);
 const kitId = (name) => `kit_${name.slice(0, 4)}`;
 // the condition clauses of an ask that no sibling ask on the same trigger carries
@@ -395,10 +396,15 @@ test('every step-away shell: backstop from out, ask free of kit_quiet and gated 
         assert.ok(outT, `${name}: _t_done_out exists`);
         assert.match(outT.startOnGlobal, /_out$/);
         assert.deepEqual(outT.setGlobal, doneT.setGlobal);
-        // ca16: an open, unanswered question is the choice value 'asked'
-        const uncut = clock ? `globalVars.${Object.keys(tail.setGlobal)[0]} !== 'asked'` : `globalVars.${askGlobal} !== true`;
-        assert.ok(outT.condition.includes(uncut), `${name}: the backstop never cuts an asked beat`);
-        assert.ok(outT.delayMs >= (clock ? tail : doneT).delayMs + 60000, `${name}: backstop is later than the ask-based timer`);
+        assert.ok(outT.condition.includes(`globalVars.${askGlobal} !== true`), `${name}: the backstop never cuts an asked beat`);
+        const askT = clock ? ts.find(t => t.id === `${kitId(name)}_t_unvisited`) : doneT;
+        assert.ok(outT.delayMs >= askT.delayMs + 60000, `${name}: backstop is later than the ask-based timer`);
+        if (clock) {
+            assert.equal(askT.startOnGlobal, askGlobal, `${name}: nobody is answered for before being asked`);
+            const key = Object.keys(tail.setGlobal)[0];
+            const lost = ts.find(t => t.id === `${kitId(name)}_t_done_lost`);
+            for (const v of ['', 'asked']) assert.ok(lost.condition.includes(`globalVars.${key} !== '${v}'`), `${name}: the lost-done backstop needs an answer`);
+        }
         for (const npc of Object.values(sc.rooms).flatMap(r => r.npcs || [])) {
             const maps = npc.eventMappings || [];
             const asks = maps.filter(m => m.setGlobal && askGlobal in m.setGlobal && m.eventPattern !== 'game_loaded' && !/:\w+_choice$/.test(m.eventPattern));
@@ -492,7 +498,7 @@ test('backstop: an ask held for 100+ s after `out` still gets its whole window a
         const done = Object.keys(doneT.setGlobal)[0], choice = Object.keys(tail.setGlobal)[0], out = clock ? doneT.startOnGlobal : (ts.find(t => t.id === `${doneT.id}_out`) || tail.startOnGlobal === askGlobal && ts.find(t => t.id === `${tail.id.replace(/_t_tail$/, '_t_there')}`) || {}).startOnGlobal;
         // held: out at 0, the ask lands at 100 s (colleague off camera, player in a minigame)
         const startEvents = [[0, out, true], [100, askGlobal, true]];
-        // ca16: the player hears the question and closes the chat at 100 s
+        // ca16: the player hears the question and closes the chat at 100 s (the asked-and-ignored route is below)
         if (clock) startEvents.push([100, `${choice.replace(/_choice$/, '')}_heard`, true], [100, tail.startOnGlobal, true]);
         else if (tail.startOnGlobal !== askGlobal) startEvents.push([100, tail.startOnGlobal, 'asked']);
         const held = runTimers(sc, startEvents, 600);
@@ -504,8 +510,12 @@ test('backstop: an ask held for 100+ s after `out` still gets its whole window a
         const never = runTimers(sc, [[0, out, true]], 600);
         if (NO_BACKSTOP.has(name)) assert.equal(at(never.log, done, true), undefined, `${name}: no backstop, so a held ask is never cut off`);
         else assert.ok(at(never.log, done, true) > 0, `${name}: never asked still reaches done`);
-        // ca16 answers 'silent' for a player who never goes over, at 180 s; nowhere else is a choice made for them
-        assert.equal(at(never.log, choice, tail.setGlobal[choice]), clock ? 180 : undefined, `${name}: never asked`);
+        assert.equal(at(never.log, choice, tail.setGlobal[choice]), undefined, `${name}: never asked, so no answer is made for them`);
+        if (clock) {
+            const ignored = runTimers(sc, [[0, out, true], [179, askGlobal, true]], 600);
+            assert.equal(at(ignored.log, choice, 'silent'), 359, `${name}: an ask landing just before 180 s still gets 180 s`);
+            assert.ok(at(ignored.log, done, true) === undefined || at(ignored.log, done, true) > 359, `${name}: and is not ended first`);
+        }
     }
     assert.equal(n, 17);
 });

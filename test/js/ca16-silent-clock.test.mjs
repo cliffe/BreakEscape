@@ -1,7 +1,7 @@
 // CA16 (both shells): when Niamh's sign-in ask records "silent". The real ScenarioTimerDispatcher, the rendered
 // shell's timers and Niamh mappings, the real ObjectivesManager and the real compiled ink, on a fake clock.
-// Silence is recorded only after the player has reached Niamh and closed her chat unanswered; a player who never
-// goes to her gets an end 180 s after leaving the kiosk. An open chat always has its choices.
+// Silence is recorded only for a player who was asked: 45 s after closing her chat unanswered, or 180 s after her
+// call-out if they never go over. A player never asked gets no answer recorded and the beat ends at 300 s.
 // Run with: node test/js/ca16-silent-clock.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -116,6 +116,13 @@ async function play(scenario, { caught = true } = {}) {
             await p.close();
         },
         dropPending() { sim.pending.length = 0; },
+        // Keep the call-out from landing (she cannot be noticed yet); the returned function lets it through.
+        holdAsk() {
+            const held = sim.pending.filter((x) => x.m.setGlobal?.kit_ca16_asked);
+            assert.equal(held.length, 1, 'the ask is waiting');
+            sim.pending.splice(sim.pending.indexOf(held[0]), 1);
+            return () => { held[0].due = now; sim.pending.push(held[0]); };
+        },
         // Pick a reply that keeps the chat open.
         async pick(i) {
             story.ChooseChoiceIndex(i);
@@ -195,19 +202,76 @@ for (const dir of ['ca16_insider_risk', 'ca16_insider_risk_defend']) {
         assert.equal(p.g.kit_ca16_done, true);
     });
 
-    run('never visited: silent at 180 s, done about 6 s later, task completed', {}, async (p) => {
-        await p.until(179);
+    run('asked, never visited: silent 180 s after the ask, done about 6 s later, task completed', {}, async (p) => {
+        await p.until(13);
+        const release = p.holdAsk();
+        await p.until(14);
+        release();
+        await p.until(193);
+        assert.equal(p.g.kit_ca16_asked, true);
         assert.equal(p.g.kit_ca16_signin_choice, '');
         assert.notEqual(p.g.kit_ca16_done, true);
-        await p.until(181);
+        await p.until(195);
         assert.equal(p.g.kit_ca16_signin_choice, 'silent');
-        await p.until(185);
+        await p.until(199);
         assert.notEqual(p.g.kit_ca16_done, true);
-        await p.until(188);
+        await p.until(202);
         assert.equal(p.g.kit_ca16_done, true);
         assert.equal(p.status(), 'completed');
         // The success screen (and so the debrief) is held on this global.
         assert.ok(JSON.stringify(scenario).includes('"doneGlobal":"kit_ca16_done"'));
+    });
+
+    run('never asked: no answer is recorded, and the beat still ends at 300 s', {}, async (p) => {
+        await p.until(13);
+        p.holdAsk();
+        await p.until(299);
+        assert.equal(p.g.kit_ca16_signin_choice, '', 'not "silent": she never asked');
+        assert.notEqual(p.g.kit_ca16_done, true);
+        await p.until(302);
+        assert.equal(p.g.kit_ca16_done, true);
+        assert.equal(p.g.kit_ca16_signin_choice, '');
+        assert.equal(p.status(), 'completed');
+        // Going to her afterwards gets the same neutral line as silence, not the knot's other (answered) branches.
+        const after = (choice) => {
+            const s = new Story(inkJson);
+            for (const k of INK_VARS) if (p.g[k] !== undefined) s.variablesState[k] = p.g[k];
+            s.variablesState.kit_ca16_signin_choice = choice;
+            s.ChoosePathString('start');
+            let text = '';
+            while (s.canContinue) text += s.Continue();
+            return text;
+        };
+        assert.equal(after(''), after('silent'));
+        assert.notEqual(after(''), after('desk'));
+    });
+
+    run('ask landing just before 180 s: the player can still go over and answer', {}, async (p) => {
+        await p.until(13);
+        const release = p.holdAsk();
+        await p.until(178);
+        release();
+        await p.until(200);
+        assert.equal(p.g.kit_ca16_asked, true);
+        assert.equal(p.g.kit_ca16_signin_choice, '');
+        await p.open();
+        assert.equal(p.choices(), 3);
+        await p.choose(0);
+        assert.equal(p.g.kit_ca16_signin_choice, 'desk');
+    });
+
+    run('closed unanswered just before 300 s: the whole 45 s reply window runs', {}, async (p) => {
+        await p.until(170);
+        await p.open();
+        await p.until(280);
+        await p.close();
+        await p.until(324);
+        assert.notEqual(p.g.kit_ca16_done, true, 'the 300 s backstop must not cut the window');
+        assert.equal(p.g.kit_ca16_signin_choice, '');
+        await p.until(327);
+        assert.equal(p.g.kit_ca16_signin_choice, 'silent');
+        await p.until(335);
+        assert.equal(p.g.kit_ca16_done, true);
     });
 
     run('a chat open across 180 s is not silenced', {}, async (p) => {

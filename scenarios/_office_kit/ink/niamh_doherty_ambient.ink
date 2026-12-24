@@ -48,7 +48,8 @@ Niamh Doherty: Hiya, welcome in. Give us a shout if you need anything at all.
     Niamh Doherty: I've been on your login, so what I do is logged as you.
     -> bye
 }
-{ kit_ca16_signin_choice == "silent":
+// An empty choice after the beat: she never got to ask, so the same neutral line, with no praise.
+{ kit_ca16_signin_choice == "silent" || (kit_ca16_signin_choice == "" && kit_ca16_done):
     Niamh Doherty: I rang the service desk in the end, and they reset mine.
     -> bye
 }

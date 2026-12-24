@@ -1674,9 +1674,11 @@ test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked
     if (afterClose) {
       assert.equal(fb, undefined, `${name}: no ask-based done timer (clockAfterClose)`);
       const back = (sc.timers || []).find((t) => t.id === `kit_${ep}_t_done_back`);
-      assert.ok(back && back.startOnGlobal === `kit_${ep}_out` && back.delayMs === 300000 && back.waitUntilIdle === true && back.setGlobal[done] === true && back.condition === `!globalVars.${done} && globalVars.${ch} !== 'asked'`, `${name}: done backstop`);
+      assert.ok(back && back.startOnGlobal === `kit_${ep}_out` && back.delayMs === 300000 && back.waitUntilIdle === true && back.setGlobal[done] === true && back.condition === `!globalVars.${done} && globalVars.${asked} !== true && globalVars.kit_${ep}_signin_heard !== true`, `${name}: done backstop only for a player never asked and never there`);
+      const lost = (sc.timers || []).find((t) => t.id === `kit_${ep}_t_done_lost`);
+      assert.ok(lost && lost.startOnGlobal === `kit_${ep}_out` && lost.delayMs === 300000 && lost.waitUntilIdle === true && lost.setGlobal[done] === true && lost.condition === `!globalVars.${done} && globalVars.${ch} !== '' && globalVars.${ch} !== 'asked'`, `${name}: lost-done backstop needs an answer`);
       const un = (sc.timers || []).find((t) => t.id === `kit_${ep}_t_unvisited`);
-      assert.ok(un && un.startOnGlobal === `kit_${ep}_out` && un.delayMs === 180000 && un.setGlobal[ch] === w.silent, `${name}: never-visited end`);
+      assert.ok(un && un.startOnGlobal === asked && un.delayMs === 180000 && un.setGlobal[ch] === w.silent && un.condition === `globalVars.${ch} === '' && globalVars.kit_${ep}_signin_heard !== true && !globalVars.${done}`, `${name}: never-visited end, only after the ask`);
     } else assert.ok(fb && fb.startOnGlobal === asked && fb.setGlobal[done] === true && fb.condition === `!globalVars.${done}` && fb.delayMs === (ep === 'ca15' ? 160000 : replyWindow(ep) + 40000), `${name}: done fallback`);
     // backstop: done is also set 60 s after the ask's own tail, started from out alone (reload / reopened-debrief cannot strand it)
     const fbo = (sc.timers || []).find((t) => t.id === `kit_${ep}_t_done_out`);
@@ -1707,7 +1709,7 @@ test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked
     assert.deepEqual(cmR.slice(0, cmR.length - tailN).slice(-3), rearm, `${name}: re-arm mappings are appended last (before only the named tail keys)`);
     if (!(name in W5 || name in W6)) {
       // every walk has a fallback timer
-      const walkTimers = (sc.timers || []).filter((t) => t.id.startsWith(`kit_${ep}_t_`) && !['tail', 'tail_slip', 'done', 'done_out', 'done_late', 'done_back', 'unvisited'].includes(t.id.split('_t_')[1]));
+      const walkTimers = (sc.timers || []).filter((t) => t.id.startsWith(`kit_${ep}_t_`) && !['tail', 'tail_slip', 'done', 'done_out', 'done_late', 'done_back', 'done_lost', 'unvisited'].includes(t.id.split('_t_')[1]));
       assert.ok(walkTimers.length >= 1, `${name}: a walk fallback timer`);
       // R1205: ca09 kit_ca09_t_unseen is a settle timer (30 s), not a walk fallback; its own 6-30 s bound is asserted in the ca09 block above.
       assert.ok(walkTimers.filter((t) => t.id !== 'kit_ca09_t_unseen').every((t) => t.delayMs >= 6000 && t.delayMs <= 20000), `${name}: walk fallbacks 6-20 s`);
