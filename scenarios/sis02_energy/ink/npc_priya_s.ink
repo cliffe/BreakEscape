@@ -303,14 +303,12 @@ Priya S.: The standard, IEC sixty-two four four three, asks for zones, with ever
     { nis_report_picked_what_jump_claim:
         Priya S.: Your notice named the jump server as the way in. Only say that once somebody's checked it. Ofgem plan their response around what you tell them.
     - else:
-        { nis_report_picked_unk_entry_stale or nis_report_picked_unk_safety_stale:
-            Priya S.: You marked the entry route or the safety system as unknown after you had found the answer. Ofgem can only act on what you tell them.
-        }
+        { nis_report_picked_unk_entry_stale or nis_report_picked_unk_safety_stale: -> stale_unknowns -> }
     }
 - nis_notified and nis_report_picked_what_jump_claim:
     Priya S.: Your notice named the jump server as the way in. Only say that once somebody's checked it. Ofgem plan their response around what you tell them.
 - nis_notified and (nis_report_picked_unk_entry_stale or nis_report_picked_unk_safety_stale):
-    Priya S.: You marked the entry route or the safety system as unknown after you had found the answer. Ofgem can only act on what you tell them.
+    -> stale_unknowns ->
 - nis_notified:
     Priya S.: Your initial NIS notification reached Ofgem in good time, unknowns marked as unknown. That's what they want.
 - nis_deadline_missed:
@@ -327,6 +325,19 @@ Priya S.: The standard, IEC sixty-two four four three, asks for zones, with ever
     -> trent_review
 }
 -> root_cause
+
+// Playtest route 1: name the stale unknown, and allow that the first foothold was only likely
+// (root_cause calls it a "Likely path"). Chip conditions: TESTING_WALKTHROUGH.md:504-508.
+=== stale_unknowns ===
+{ nis_report_picked_unk_entry_stale:
+    Priya S.: You marked how they got in as unknown. How they first got into your network was still open, so fair enough.
+    Priya S.: But you'd found the session on the jump server by then. Tell Ofgem that as well.
+}
+{ nis_report_picked_unk_safety_stale:
+    Priya S.: You marked the safety system as unknown, after you'd found its trip settings changed.
+}
+Priya S.: Ofgem can only act on what you tell them.
+->->
 
 === trent_review ===
 {
