@@ -66,8 +66,8 @@ const DEFAULTS = Object.freeze({
     allPhishRight: 'Every phish was caught, with every tell named.',
     // Ring back was the right choice, but the first number dialled was the one the caller gave.
     // Wording only: the marks count the choice to ring back.
-    rangGivenFirst: 'On one call, the first number you rang was the caller\'s own. That only reaches the caller, so start with the number on file.',
-    rangGivenFirsts: 'On {n} calls, the first number you rang was the caller\'s own. That only reaches the caller, so start with the number on file.',
+    rangGivenFirst: 'On one call, the first number you rang was the caller\'s own. The caller picked that number. Start with the directory entry, because you choose that one.',
+    rangGivenFirsts: 'On {n} calls, the first number you rang was the caller\'s own. The caller picked that number. Start with the directory entry, because you choose that one.',
     finish: 'Finish'
 });
 

@@ -57,7 +57,7 @@ test('the number on file first: no line, and the clean-round line stays', () => 
 test("the caller's number first: says so, even when the number on file was rung next", () => {
     for (const rang of [['caller_number'], ['caller_number', 'directory']]) {
         const out = show(ans(rang, ['directory']));
-        assert.match(out.line, /^On one call, the first number you rang was the caller's own\./);
+        assert.match(out.line, /^On one call, the first number you rang was the caller's own\. The caller picked that number\. Start with the directory entry, because you choose that one\.$/);
         assert.equal(out.allRight, false);
     }
 });
@@ -154,7 +154,7 @@ test('a debrief with only that ring on a genuine call has no empty line', () => 
 test("the call card does not praise a ring to the caller's own number", () => {
     for (const isPhish of [true, false]) {
         const line = kindVerdictLine('call', isPhish, 'verify', true);
-        assert.match(line, /the first number you rang was the caller's own\. Start with the number you already hold\.$/);
+        assert.match(line, /the first number you rang was the caller's own\. Start with the directory entry, because you choose that number\.$/);
         assert.doesNotMatch(line, /Right call|confirmed it/);
     }
     assert.match(kindVerdictLine('call', true, 'verify'), /^Right call: ringing back/);

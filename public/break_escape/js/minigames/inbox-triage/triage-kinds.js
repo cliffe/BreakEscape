@@ -319,9 +319,9 @@ export function verdictForAction(kind, actionId) {
  * dialled the caller's own number first (rangGivenCount), known only once the round is over.
  */
 export function kindVerdictLine(kind, isPhish, verdict, rungGiven = false) {
-    // A ring-back to the caller's own number reaches the caller, so it is not praised as a check.
+    // The caller picked their own number, so a ring-back to it is not praised as a check.
     if (kind === 'call' && verdict === 'verify' && rungGiven === true) {
-        return `${isPhish ? 'Ringing back was the right idea' : 'This caller was genuine'}, but the first number you rang was the caller's own. Start with the number you already hold.`;
+        return `${isPhish ? 'Ringing back was the right idea' : 'This caller was genuine'}, but the first number you rang was the caller's own. Start with the directory entry, because you choose that number.`;
     }
     if (kind === 'push') {
         return (isPhish ? {
