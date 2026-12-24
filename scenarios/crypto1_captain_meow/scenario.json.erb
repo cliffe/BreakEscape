@@ -23,15 +23,20 @@
   @c1_pin = @random_pin
 %>{
     "scenario_brief": "Captain Meow, your sidekick and the internet's most famous cat, went to Bark & Co. Pet Foods tonight and didn't come home. Last month Professor Bark asked to book her for his cat-food advert. You said no. Mrs Moo on reception has just rung you: Bark left his office with a cat carrier, and a courier is booked to collect a \"parcel\" from the server room at half eleven. The booking came from her email. She never sent it.",
-    "endGoal": "Find Captain Meow before the courier comes, and carry her note back out.",
+    "endGoal": "Find Captain Meow before the courier comes, show how Bark used Mrs Moo's email, and take Captain Meow home.",
     "disableAttacks": true,
 
     "globalVariables": {
-        "captain_meow_note_taken": false,
-        "captain_meow_note_recovered": false,
+        "moo_briefed": false,
+        "ceo_open": false,
         "bark_hash_matched": false,
         "hash_echoed": false,
-        "hash_case_miss": false
+        "hash_case_miss": false,
+        "laptop_open": false,
+        "server_open": false,
+        "carrier_found": false,
+        "email_explained": false,
+        "cat_home": false
     },
 
     "timers": [
@@ -47,20 +52,27 @@
     "music": {
         "events": [
             {
-                "trigger": "global_variable_changed:captain_meow_note_recovered",
+                "trigger": "global_variable_changed:cat_home",
                 "condition": "value === true",
                 "playlist": "victory",
                 "autoStop": true,
                 "fade": true,
-                "headerText": "EXERCISE COMPLETE // CAPTAIN MEOW",
+                "headerText": "CAPTAIN MEOW // HOME SAFE",
                 "credits": [
-                    { "text": "EXERCISE COMPLETE", "style": "title" },
-                    { "text": "Captain Meow is safe", "style": "subtitle" },
+                    { "text": "CAPTAIN MEOW IS HOME", "style": "title" },
+                    { "text": "Mrs Moo keeps her job and reports Bark. The courier leaves with nothing. Raj has his proof.", "style": "subtitle" },
                     { "section": "WHAT YOU DID", "lines": [
-                        { "text": "You lifted a fingerprint to get past the fingerprint lock." }
+                        { "text": "You lifted Professor Bark's print from his mug. His reader took a close match, as fingerprint readers do." },
+                        { "text": "You hashed words with MD5 until one matched Bark's row in the leaked list. That was the proof Raj needed." },
+                        { "text": "You spotted that Mrs Moo's hash matched Bark's, so they had the same password, and cleared her name." },
+                        { "text": "You got Captain Meow out before the courier came." }
                     ] },
                     { "section": "WORTH REMEMBERING", "lines": [
-                        { "text": "A hash goes one way: the same text always gives the same hash. MD5 is too weak for security use today." }
+                        { "text": "A hash is one way: the same text gives the same hash, and one changed character gives a new one." },
+                        { "text": "A leaked hash can be guessed offline, as fast as the computer can hash. Unsalted MD5 or SHA-256 falls the same way, and lookup tables already hold the hashes of common words." },
+                        { "text": "MD5 is also broken for collisions: don't use it for security." },
+                        { "text": "Store passwords with a unique salt and a slow hash such as Argon2id or bcrypt. Then the same password doesn't give the same hash." },
+                        { "text": "A fingerprint reader accepts a close match. A hash only matches the exact same input." }
                     ] }
                 ]
             }
@@ -77,22 +89,35 @@
             "concludeRequires": {},
             "conclusionScreen": { "type": "bond_visualiser", "deferToMusic": true },
             "tasks": [
-                { "taskId": "get_past_reception", "title": "Get through the reception door", "type": "enter_room", "targetRoom": "office1", "status": "active",
-                  "onComplete": { "unlockTask": "get_into_ceo_office" } },
-                { "taskId": "get_into_ceo_office", "title": "Get into the CEO's office", "type": "enter_room", "targetRoom": "ceo", "status": "locked",
-                  "onComplete": { "unlockTask": "get_into_server_room" } },
-                { "taskId": "get_into_server_room", "title": "Get into the server room", "type": "enter_room", "targetRoom": "server1", "status": "locked" },
-                { "taskId": "recover_captain_meow_note", "title": "Find Captain Meow's note", "type": "collect_items",
-                  "targetItemIds": ["captain_meow_note"], "targetCount": 1, "status": "active",
-                  "onComplete": { "setGlobal": { "captain_meow_note_taken": true }, "unlockTask": "leave_with_captain_meow" } },
-                { "taskId": "leave_with_captain_meow", "title": "Carry the note out of the server room to finish", "type": "manual", "status": "locked",
-                  "onComplete": { "setGlobal": { "captain_meow_note_recovered": true } } }
+                { "taskId": "moo_talk", "title": "Talk to Mrs Moo", "type": "custom", "status": "active",
+                  "onComplete": { "unlockTask": "get_into_office", "setGlobal": { "moo_briefed": true } } },
+                { "taskId": "get_into_office", "title": "Get into Professor Bark's office", "type": "unlock_room", "targetRoom": "ceo", "status": "locked",
+                  "onComplete": { "unlockTask": "open_laptop", "setGlobal": { "ceo_open": true } } },
+                { "taskId": "match_hash", "title": "Match Bark's password hash", "type": "manual", "status": "locked" },
+                { "taskId": "open_laptop", "title": "Get into Bark's laptop", "type": "unlock_object", "targetObject": "bark_laptop", "status": "locked",
+                  "onComplete": { "unlockTask": "enter_server_room", "setGlobal": { "laptop_open": true } } },
+                { "taskId": "enter_server_room", "title": "Get into the server room", "type": "unlock_room", "targetRoom": "server1", "status": "locked",
+                  "onComplete": { "unlockTask": "find_captain_meow", "setGlobal": { "server_open": true } } },
+                { "taskId": "find_captain_meow", "title": "Find Captain Meow", "type": "collect_items",
+                  "targetItemIds": ["captain_meow_carrier"], "targetCount": 1, "status": "locked",
+                  "onComplete": { "unlockTask": "take_cat_home", "setGlobal": { "carrier_found": true } } },
+                { "taskId": "explain_email", "title": "Find out how Bark used Mrs Moo's email", "type": "custom", "status": "locked",
+                  "onComplete": { "setGlobal": { "email_explained": true } } },
+                { "taskId": "take_cat_home", "title": "Take Captain Meow back to Mrs Moo", "type": "custom", "status": "locked",
+                  "onComplete": { "setGlobal": { "cat_home": true } } }
             ]
         }
     ],
 
     "startRoom": "reception",
     "startItemsInInventory": [
+        {
+            "type": "phone",
+            "name": "Your Phone",
+            "takeable": true,
+            "phoneId": "player_phone",
+            "observations": "Your phone. Mrs Moo has your number."
+        },
         {
             "type": "workstation",
             "name": "Crypto Analysis Station",
@@ -120,17 +145,96 @@
         },
         "npcs": [
           {
-            "id": "exercise_control",
-            "displayName": "",
-            "npcType": "phone",
-            "phoneId": "exercise_control_line",
-            "storyPath": "scenarios/crypto1_captain_meow/ink/exercise_control.json",
+            "id": "mrs_moo",
+            "displayName": "Mrs Moo",
+            "npcType": "person",
+            "position": { "x": 4, "y": 3 },
+            "spriteSheet": "female_blowse",
+            "spriteVisemes": "assets/characters/female_blowse_visemes.png",
+            "storyPath": "scenarios/crypto1_captain_meow/ink/mrs_moo.json",
             "currentKnot": "start",
+            "voice": { "name": "Sulafat", "style": "Warm, quick and plain, with a Northern English accent.", "language": "en-GB" },
             "eventMappings": [
               {
-                "eventPattern": "room_entered:office3",
-                "condition": "globalVars.captain_meow_note_taken === true && !globalVars.captain_meow_note_recovered",
-                "completeTask": "leave_with_captain_meow"
+                "eventPattern": "room_entered:reception",
+                "condition": "!globalVars.moo_briefed",
+                "conversationMode": "person-chat",
+                "targetKnot": "start",
+                "onceOnly": true
+              }
+            ]
+          },
+          {
+            "id": "mrs_moo_phone",
+            "displayName": "Mrs Moo",
+            "npcType": "phone",
+            "phoneId": "player_phone",
+            "avatar": "assets/characters/female_blowse_headshot.png",
+            "storyPath": "scenarios/crypto1_captain_meow/ink/mrs_moo_phone.json",
+            "currentKnot": "start",
+            "voice": { "name": "Sulafat", "style": "Warm, quick and plain, with a Northern English accent.", "language": "en-GB" },
+            "eventMappings": [
+              {
+                "eventPattern": "global_variable_changed:bark_hash_matched",
+                "condition": "value === true && globalVars.moo_briefed === true",
+                "onceOnly": true,
+                "completeTask": "match_hash",
+                "sendTimedMessage": { "delay": 1000, "message": "Raj said the board won't pay for a fix until someone cracks one. You just did." }
+              },
+              {
+                "eventPattern": "objective_task_completed:moo_talk",
+                "onceOnly": true,
+                "unlockTask": "match_hash",
+                "sendTimedMessage": { "delay": 1000, "message": "Text me if you get stuck. I've put your analysis kit on our Wi-Fi, so Raj's audit log sees anything you check on it." }
+              },
+              {
+                "eventPattern": "objective_task_completed:moo_talk",
+                "condition": "globalVars.bark_hash_matched === true",
+                "onceOnly": true,
+                "unlockTask": "match_hash",
+                "completeTask": "match_hash",
+                "sendTimedMessage": { "delay": 5000, "message": "Raj said the board won't pay for a fix until someone cracks one. You just did." }
+              },
+              {
+                "eventPattern": "game_loaded",
+                "condition": "globalVars.bark_hash_matched === true && globalVars.moo_briefed === true",
+                "completeTask": "match_hash",
+                "toast": false
+              },
+              {
+                "eventPattern": "game_loaded",
+                "condition": "globalVars.moo_briefed === true",
+                "unlockTask": "match_hash",
+                "toast": false
+              },
+              {
+                "eventPattern": "objective_task_completed:find_captain_meow",
+                "onceOnly": true,
+                "unlockTask": "explain_email"
+              },
+              {
+                "eventPattern": "game_loaded",
+                "condition": "globalVars.carrier_found === true",
+                "unlockTask": "explain_email",
+                "toast": false
+              },
+              {
+                "eventPattern": "global_variable_changed:hash_echoed",
+                "condition": "value === true && !globalVars.bark_hash_matched && globalVars.moo_briefed === true",
+                "onceOnly": true,
+                "sendTimedMessage": { "delay": 1000, "message": "Raj says there's no way back from a hash. No key, nothing to undo." }
+              },
+              {
+                "eventPattern": "global_variable_changed:laptop_open",
+                "condition": "value === true",
+                "onceOnly": true,
+                "sendTimedMessage": { "delay": 2000, "message": "He's just texted me. I'm sacked, he says, for wasting money on a courier. I never booked it!" }
+              },
+              {
+                "eventPattern": "global_variable_changed:laptop_open",
+                "condition": "value === true && !globalVars.bark_hash_matched",
+                "onceOnly": true,
+                "sendTimedMessage": { "delay": 6000, "message": "In already? Raj still needs his proof. Do the check on your station so it's logged. A browser tab isn't." }
               }
             ]
           }
@@ -298,13 +402,11 @@
         "lockedHint": "Server room. Code changed tonight.",
         "objects": [
           {
-            "type": "notes",
-            "id": "captain_meow_note",
-            "name": "Captain Meow's Note",
+            "type": "lodge_wicker_basket1",
+            "id": "captain_meow_carrier",
+            "name": "Cat carrier",
             "takeable": true,
-            "readable": true,
-            "text": "You found me! Now take this note and carry it out of the server room, and we can go home.",
-            "observations": "A note in Captain Meow's paw writing."
+            "observations": "A wicker cat carrier between the racks. Captain Meow is inside, cold, cross and very much alive. She glares at you, then starts to purr."
           }
         ]
       }
