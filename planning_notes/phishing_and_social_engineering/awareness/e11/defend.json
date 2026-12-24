@@ -24,7 +24,7 @@
         },
         {
           "min": 60,
-          "headline": "Getting there: a few reasons slipped past"
+          "headline": "Getting there: a few calls or reasons slipped past"
         },
         {
           "min": 0,
@@ -46,9 +46,9 @@
       "_mirror": "Mirror pair (aw5): item 3 e11_payroll_lookalike is the normal-looking phish catchable on screen (verdict Report). Its partner, e11_sar_everything (the suspicious-looking genuine subject access request), was removed (caepfix ca11-4), and the set has six items. The item that now plays the genuine-but-must-act role beside it is item 2, e11_payroll_notice: a real Payroll notice that still needs the DPO told (verdict Report/Verify, never Trust-and-ignore). Feedback is immediate so item 3's miss is explained after item 2's genuine-but-report lesson.",
       "_localTells": "personal_data_breach is the scenario-local tell (data_rights_request was dropped with the SAR item, caepfix ca11-4) (not in the shared CHANNEL_TELLS / SKILL_NAMES and scored only by E11), declared in channelTells with flagChips labels, set-level skillNames names and tellStrings red-flag sentences. They carry the data-protection items that the built awareness scorer cannot otherwise mark on the lesson (F-E11-1, F-E11-2): items 1, 2 and 4 are genuine messages that must still be reported or routed, so they use the ENG-03a genuine-but-report vehicle (isPhish true as the scoring vehicle, with kindLine and missLabel rewording the card and result so they never say 'phish'), exactly as E8's genuine takeover signs and E16's genuine-but-report asks do. Report or Verify is then the full-marks answer; Trust scores 0 and is a critical miss, with the result line reading 'missed something that needed reporting' (every critical miss on items 1/2/4 carries a missLabel). Item 3 is the one fake. Do not append it to the shared library; promote only if a second set uses it.",
       "title": "Care Laundry desk inbox",
-      "brief": "You're covering the Care Laundry desk at Carrholme Services this morning. The items are a mix of routine messages and ones that need a closer look, and some may be made to trick you. For each one, choose Trust, Report, Delete or Verify (ring back on a number you already hold), then tick what you noticed. Reporting or checking when you're unsure is always fine, though a real one does take a colleague's time to check.",
+      "brief": "You're covering the Care Laundry desk at Carrholme Services this morning. The items are a mix of routine messages and ones that need a closer look, and some may be made to trick you. For each one, choose Trust, Report, Delete or Verify (ring back on a number you already hold), then tick what you noticed. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
       "scoringProfile": "awareness",
-      "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 10, "deleteCountsAsCaught": false },
+      "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 10, "deleteCountsAsCaught": false, "choiceBands": true, "falseClaimsCost": true },
       "verifyVerdict": true,
       "feedbackMode": "immediate",
       "confirmPrompt": true,
@@ -63,8 +63,7 @@
         },
         "teamBadge": "Items reported or checked for the team: {n}",
         "teamBadgeTitle": "Data issues and fakes you reported or checked this round rather than handling alone",
-        "phishCaughtLabel": "Data issues and fakes you reported or checked",
-        "scoreLine": "Right call is most of the score; naming what you noticed is the rest."
+        "phishCaughtLabel": "Data issues and fakes you reported or checked"
       },
       "channelTells": ["lookalike_domain", "vish_callback_pressure", "borrowed_authority", "personal_data_breach"],
       "flagChips": {
@@ -108,7 +107,13 @@
               "personal_data_breach": "Yes. You tell the DPO, and you tell Yusuf you're doing it with him. Owning up the same day gives the DPO time to act. The address book put two Sams next to each other, and that is what gets fixed."
             },
             "ifTrusted": "Nobody told the DPO. The six people were never warned, and the DPO heard it from Hollinsbrook, well into the 72 hours a firm has to tell the regulator.",
-            "reportReply": "Logged as a personal data breach that morning. The six people were told the same day. The DPO told the ICO, the UK's regulator, inside the firm's 72-hour deadline."
+            "reportReply": "Logged as a personal data breach that morning. The six people were told the same day. The DPO told the ICO, the UK's regulator, inside the firm's 72-hour deadline.",
+            "verdictPoints": {
+              "verify": 40,
+              "delete": 0
+            },
+            "verifyLine": "Checking was sound, but this one is already confirmed. Report it so it reaches the DPO this morning.",
+            "deleteLine": "Not this time. Deleting Yusuf's message doesn't undo the breach: the HR file still reached another firm. Report it so it reaches the DPO."
           }
         },
         {
@@ -126,13 +131,15 @@
             "missLabel": "letting a possible pay diversion go unreported",
             "verifyLine": "Ringing Payroll on the number you hold is a sensible check, and it is half of the answer. The other half is telling the DPO the same morning, because a bank change nobody asked for may trace back to Monday's file.",
             "verdictPoints": {
-              "verify": 30
+              "verify": 40,
+              "delete": 0
             },
             "perFlagNote": {
               "personal_data_breach": "Payroll doesn't put names in email, so the notice can't say who it was. A change taken by phone for your team, the day after a staff file went astray, needs two calls: Payroll, on the number you hold, and the DPO. 'Ring us if that is a surprise' is the cue."
             },
             "ifTrusted": "Treat it as routine and the changed bank account stays in place until Friday's run pays it, and the person it belongs to is never told.",
-            "reportReply": "Thanks, passed to the DPO. Payroll will check that change with the person it belongs to before Friday's run."
+            "reportReply": "Thanks, passed to the DPO. Payroll will check that change with the person it belongs to before Friday's run.",
+            "deleteLine": "Not this time. This is a real Payroll notice, and deleting it leaves a bank change nobody may have asked for in place. Report it so it reaches the DPO, and ring Payroll on the number you hold."
           }
         },
         {
@@ -158,7 +165,11 @@
             "headerNote": "The message did pass the technical checks, but that only proves which address really sent it, not that the sender is Carrholme. Carrholme is carrholme.example; this came from carrholme-payroll.example, a separate address anyone can register.",
             "verifyLine": "Checking first is a sound habit. On a fake like this, Report does more, because it also warns the DPO and everyone else.",
             "ifTrusted": "That colleague's bank details would go to a stranger, enough to redirect their pay.",
-            "reportReply": "Thanks. Carrholme's payroll is on carrholme.example and never asks for bank details by email. The look-alike address has been blocked, and the DPO will want to know that someone is already using details from Monday's file."
+            "reportReply": "Thanks. Carrholme's payroll is on carrholme.example and never asks for bank details by email. The look-alike address has been blocked, and the DPO will want to know that someone is already using details from Monday's file.",
+            "verdictPoints": {
+              "verify": 40
+            },
+            "deleteLine": "Safe, but nobody was told. Someone already holds details from Monday's file, so Report it: that warns the DPO and gets the look-alike address blocked."
           }
         },
         {
@@ -182,10 +193,12 @@
             },
             "verifyLine": "Checking first is sensible, but for this one the right call was Report: the care summary is personal data we should not hold, and only the DPO can decide what happens to it. Report it, and do not open it further or forward it.",
             "verdictPoints": {
-              "verify": 30
+              "verify": 40,
+              "delete": 0
             },
             "ifTrusted": "Treat it as a normal laundry list and the care summary sits in our inbox unreported: we hold data we should not, and nobody decides what to do with it.",
-            "reportReply": "Thanks, reported. The DPO will tell Wychbourne Court and decide how to delete it safely. Don't open or forward the file in the meantime."
+            "reportReply": "Thanks, reported. The DPO will tell Wychbourne Court and decide how to delete it safely. Don't open or forward the file in the meantime.",
+            "deleteLine": "Not this time. Deleting it doesn't undo the care summary arriving here, and only the DPO can decide what happens to it. Report it, and don't forward it."
           }
         },
         {

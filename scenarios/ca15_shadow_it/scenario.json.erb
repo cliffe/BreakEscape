@@ -334,10 +334,10 @@
         "reportReply": "Thanks. IT has it and will point you to the approved way.",
         "id": "e15_shortcuts_inbox",
         "title": "Shadow IT: the shortcuts",
-        "brief": "It's Friday, client files are due on Monday and the share is slow. Six things are waiting: USB sticks that turned up, 'quicker way' messages, and a couple of genuine ones. For each, choose Trust, Report, Delete or Verify, then tick what you noticed. Checking when you're unsure is always fine, though a real message does take a colleague's time to check. Only software, online services and devices IT has approved are used here, so report anything else that turns up.",
+        "brief": "It's Friday, client files are due on Monday and the share is slow. Six things are waiting: USB sticks that turned up, 'quicker way' messages, and a couple of genuine ones. For each, choose Trust, Report, Delete or Verify, then tick what you noticed. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it. Only software, online services and devices IT has approved are used here, so report anything else that turns up.",
         "realLabel": "Real notices and replies",
         "scoringProfile": "awareness",
-        "scoring": { "criticalPenalty": 10, "deleteCountsAsCaught": false },
+        "scoring": { "criticalPenalty": 10, "deleteCountsAsCaught": false, "choiceBands": true, "falseClaimsCost": true },
         "verifyVerdict": true,
         "confirmPrompt": true,
         "feedbackMode": "immediate",
@@ -348,7 +348,7 @@
             "trust": { "hint": "This one's safe. I'd act on it." },
             "report": { "hint": "This looks wrong. Tell IT." },
             "delete": { "hint": "This is junk. I'd just bin it." },
-            "verify": { "hint": "I'd check first: ring the sender, or ask IT on a number I already hold." }
+            "verify": { "hint": "I'd check first, on a number or channel I already trust." }
           },
           "verdictFeedback": {
             "delete": {
@@ -357,8 +357,7 @@
           },
           "teamBadge": "Risky shortcuts reported or checked: {n}",
           "teamBadgeTitle": "Unknown USB sticks and unsafe shortcuts you reported or checked this round rather than acting on them",
-          "phishCaughtLabel": "Stopped safely",
-          "scoreLine": "Right call is most of the score; naming what's wrong is the rest."
+          "phishCaughtLabel": "Stopped safely"
         },
         "channelTells": [
           "found_media",
@@ -377,7 +376,7 @@
           },
           {
             "min": 60,
-            "headline": "Getting there: a few reasons slipped past"
+            "headline": "Getting there: a few calls or reasons slipped past"
           },
           {
             "min": 0,
@@ -457,7 +456,12 @@
               "ifTrusted": "Plugging it in could run malware straight away, before you open anything, on your machine and then the share.",
               "reportReply": "Thanks. We'll take the stick and hand it to IT to check safely. We rang the client on the number already on file, and they'd posted nothing. A note's number proves nothing; the stick goes to IT.",
               "kindLine": "The email was genuinely from reception, but the posted stick is a found stick, and plugging it in could run malware.",
-              "missLabel": "treating a posted stick as safe to use"
+              "missLabel": "treating a posted stick as safe to use",
+              "verdictPoints": {
+                "verify": 40
+              },
+              "deleteLine": "Safe for you, but the stick is still at the front desk, where someone else could plug it in. Report it so IT collects it.",
+              "verifyLine": "You didn't plug it in, which is safe. But no check makes a posted stick safe, and the note's number proves nothing. Report it so IT can take it and check it."
             }
           },
           {
@@ -491,7 +495,6 @@
             },
             "truth": {
               "isPhish": true,
-              "critical": false,
               "flags": [
                 "unapproved_tool"
               ],
@@ -537,7 +540,6 @@
             },
             "truth": {
               "isPhish": true,
-              "critical": false,
               "flags": [
                 "found_media"
               ],
@@ -552,7 +554,12 @@
               "ifTrusted": "A giveaway stick is an easy way to get malware onto a firm's machines, whoever printed the logo on it.",
               "reportReply": "Thanks. We'll pass the stick to IT. Kindness and curiosity are why people plug these in, so the kind move is to hand it in rather than plug it in.",
               "kindLine": "A giveaway stick posted to you is still an unchecked stick; it goes to IT, unplugged.",
-              "missLabel": "plugging in a giveaway stick"
+              "missLabel": "plugging in a giveaway stick",
+              "verdictPoints": {
+                "verify": 40
+              },
+              "deleteLine": "Safe for you, but the stick is still on its way, and whoever opens the post may plug it in. Report it so IT takes it when it arrives.",
+              "verifyLine": "You didn't plug it in, which is safe. But even if Benmoor did send it, that doesn't make the stick safe. Report it so IT takes it when it arrives."
             }
           },
           {
@@ -586,7 +593,6 @@
             },
             "truth": {
               "isPhish": true,
-              "critical": false,
               "flags": [
                 "unapproved_tool"
               ],

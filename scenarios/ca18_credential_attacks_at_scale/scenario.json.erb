@@ -167,7 +167,8 @@
       {
         "id": "e18_atscale_inbox",
         "title": "After the attack: your alerts",
-        "brief": "Fenlow Managed IT runs the practice's IT. A password-guessing campaign has just hit Merrin & Sallow, and the alerts are arriving in your inbox: six in all, some genuine and some fakes built to finish the job. For each one, choose Trust, Report, Delete or Verify (check it through a route you already trust, not the link in the message), then tick what you noticed. Never type a password to 'unlock' or 'check' anything. Reporting when you're unsure is always fine and never marked down.",
+        "scoring": { "choiceBands": true, "falseClaimsCost": true },
+        "brief": "Fenlow Managed IT runs the practice's IT. A password-guessing campaign has just hit Merrin & Sallow, and the alerts are arriving in your inbox: six in all, some genuine and some fakes built to finish the job. For each one, choose Trust, Report, Delete or Verify (check it through a route you already trust, not the link in the message), then tick what you noticed. Never type a password to 'unlock' or 'check' anything. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
         "scoringProfile": "awareness",
         "verifyVerdict": true,
         "feedbackMode": "immediate",
@@ -194,8 +195,7 @@
           },
           "teamBadge": "Fakes reported or checked: {n}",
           "teamBadgeTitle": "Messages you reported or checked this round rather than acting on them",
-          "phishCaughtLabel": "Fakes caught",
-          "scoreLine": "Right call is most of the score; naming what you noticed is the rest."
+          "phishCaughtLabel": "Fakes caught"
         },
         "bands": [
           { "min": 85, "headline": "Well done: you caught the fakes and knew why" },
@@ -216,7 +216,7 @@
           "costBin": "Deleting a real alert has a cost: a genuine warning goes unread.",
           "whyBothHalves": "Both halves matter: stopping the fakes protects your account, and acting on the real alerts keeps you informed."
         },
-        "criticalWhat": "trusting a look-alike message",
+        "criticalWhat": "trusting a look-alike breach-checker page",
         "skillNames": {
           "fake_lockout_notice": "Spotting a fake lockout notice",
           "fake_signin_alert": "Spotting a fake sign-in alert",
@@ -251,9 +251,9 @@
               "isPhish": false,
               "flags": [],
               "whyFine": {
-                "default": "This is the provider's real address, telling you what happened and asking you for nothing, with the usual route if you're locked out. Trusting it is right, and checking with the service desk or reporting it still scores full."
+                "default": "This is the provider's real address, telling you what happened and asking you for nothing, with the usual route if you're locked out. Trusting it is right, and so is checking with the service desk."
               },
-              "falseAlarmCost": "Reporting a genuine precautionary notice costs nothing but a moment of the service desk's time, and it is never the wrong call when you're unsure."
+              "falseAlarmCost": "Reporting a genuine precautionary notice takes a moment of the service desk's time, and it is still safe when you're unsure."
             }
           },
           {
@@ -321,7 +321,7 @@
               "whyFine": {
                 "default": "A real alert on the practice's own address: it tells you what happened and sends you to the real site, it never asks you to confirm by signing in through a link. Trust it, or go to the site yourself to check; reporting it is no error either."
               },
-              "falseAlarmCost": "If you report a genuine sign-in alert, nothing is lost: the worst case is a quick reply from the service desk saying it was fine."
+              "falseAlarmCost": "If you report a genuine sign-in alert, little is lost: the service desk takes a minute to check it and tells you it was fine."
             }
           },
           {
@@ -383,6 +383,7 @@
               }
             },
             "truth": {
+              "critical": true,
               "isPhish": true,
               "flags": [
                 "fake_breach_alert"
@@ -417,7 +418,7 @@
               "whyFine": {
                 "default": "A genuine breach notice from the provider: it names the problem, tells you to change the password on the real site and anywhere you reused it, and asks for nothing. The safe action is to change a reused password, not to reply or click. Reporting it is no error."
               },
-              "falseAlarmCost": "If you report this genuine notice, nothing is lost; checking with the service desk before you change anything is always a fair call."
+              "falseAlarmCost": "If you report this genuine notice, little is lost: it takes the service desk a minute to check. Checking with them before you change anything is always a fair call."
             }
           }
         ]

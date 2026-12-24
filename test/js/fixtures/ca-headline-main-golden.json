@@ -96,12 +96,12 @@
   "e11_wrong_sam_breach/delete": {
    "caught": 3,
    "verified": 0,
-   "headline": "How much you read right: 68%. Data issues and fakes you reported or checked: 3 of 4 (3 reported). 1 more was deleted without reporting."
+   "headline": "How much you read right: 63%. Data issues and fakes you reported or checked: 3 of 4 (3 reported). 1 more was deleted without reporting."
   },
   "e11_wrong_sam_breach/verify": {
    "caught": 4,
    "verified": 1,
-   "headline": "How much you read right: 73%. Data issues and fakes you reported or checked: 4 of 4 (3 reported, 1 checked by another route)"
+   "headline": "How much you read right: 70%. Data issues and fakes you reported or checked: 4 of 4 (3 reported, 1 checked by another route)"
   },
   "e11_wrong_sam_breach/trust": {
    "caught": 3,
@@ -116,12 +116,12 @@
   "e11_payroll_notice/delete": {
    "caught": 3,
    "verified": 0,
-   "headline": "How much you read right: 68%. Data issues and fakes you reported or checked: 3 of 4 (3 reported). 1 more was deleted without reporting."
+   "headline": "How much you read right: 63%. Data issues and fakes you reported or checked: 3 of 4 (3 reported). 1 more was deleted without reporting."
   },
   "e11_payroll_notice/verify": {
    "caught": 4,
    "verified": 1,
-   "headline": "How much you read right: 68%. Data issues and fakes you reported or checked: 4 of 4 (3 reported, 1 checked by another route)"
+   "headline": "How much you read right: 70%. Data issues and fakes you reported or checked: 4 of 4 (3 reported, 1 checked by another route)"
   },
   "e11_payroll_notice/trust": {
    "caught": 3,
@@ -138,12 +138,12 @@
   "e11_wrong_sam_breach/delete": {
    "caught": 3,
    "verified": 0,
-   "headline": "How much you read right: 68%. Data issues and fakes you reported or checked: 3 of 4 (3 reported). 1 more was deleted without reporting."
+   "headline": "How much you read right: 63%. Data issues and fakes you reported or checked: 3 of 4 (3 reported). 1 more was deleted without reporting."
   },
   "e11_wrong_sam_breach/verify": {
    "caught": 4,
    "verified": 1,
-   "headline": "How much you read right: 73%. Data issues and fakes you reported or checked: 4 of 4 (3 reported, 1 checked by another route)"
+   "headline": "How much you read right: 70%. Data issues and fakes you reported or checked: 4 of 4 (3 reported, 1 checked by another route)"
   },
   "e11_wrong_sam_breach/trust": {
    "caught": 3,
@@ -158,12 +158,12 @@
   "e11_payroll_notice/delete": {
    "caught": 3,
    "verified": 0,
-   "headline": "How much you read right: 68%. Data issues and fakes you reported or checked: 3 of 4 (3 reported). 1 more was deleted without reporting."
+   "headline": "How much you read right: 63%. Data issues and fakes you reported or checked: 3 of 4 (3 reported). 1 more was deleted without reporting."
   },
   "e11_payroll_notice/verify": {
    "caught": 4,
    "verified": 1,
-   "headline": "How much you read right: 68%. Data issues and fakes you reported or checked: 4 of 4 (3 reported, 1 checked by another route)"
+   "headline": "How much you read right: 70%. Data issues and fakes you reported or checked: 4 of 4 (3 reported, 1 checked by another route)"
   },
   "e11_payroll_notice/trust": {
    "caught": 3,
@@ -180,12 +180,12 @@
   "e15_posted_stick/delete": {
    "caught": 3,
    "verified": 0,
-   "headline": "How much you read right: 68%. Stopped safely: 3 of 4 (3 reported). 1 more was deleted without reporting."
+   "headline": "How much you read right: 70%. Stopped safely: 3 of 4 (3 reported). 1 more was deleted without reporting."
   },
   "e15_posted_stick/verify": {
    "caught": 4,
    "verified": 1,
-   "headline": "How much you read right: 73%. Stopped safely: 4 of 4 (3 reported, 1 checked by another route)"
+   "headline": "How much you read right: 70%. Stopped safely: 4 of 4 (3 reported, 1 checked by another route)"
   },
   "e15_posted_stick/trust": {
    "caught": 3,
@@ -202,12 +202,12 @@
   "e15_posted_stick/delete": {
    "caught": 3,
    "verified": 0,
-   "headline": "How much you read right: 68%. Stopped safely: 3 of 4 (3 reported). 1 more was deleted without reporting."
+   "headline": "How much you read right: 70%. Stopped safely: 3 of 4 (3 reported). 1 more was deleted without reporting."
   },
   "e15_posted_stick/verify": {
    "caught": 4,
    "verified": 1,
-   "headline": "How much you read right: 73%. Stopped safely: 4 of 4 (3 reported, 1 checked by another route)"
+   "headline": "How much you read right: 70%. Stopped safely: 4 of 4 (3 reported, 1 checked by another route)"
   },
   "e15_posted_stick/trust": {
    "caught": 3,

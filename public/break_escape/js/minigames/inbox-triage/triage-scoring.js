@@ -820,7 +820,11 @@ export function genuineFeedback({ messages, answers, profile = 'awareness', titl
         const kind = typeof m.kind === 'string' && m.kind ? m.kind : 'email';
         let pts = 0;
         try { pts = verdictPoints(profile, false, a.verdict, kind, verdictPointsOverride(truth, kind, scoring, false)); } catch (e) { continue; }
-        if (TRUST_VERDICTS.includes(a.verdict) && pts >= FULL_VERDICT_POINTS) {
+        if (bands && rangCallersOwnFirst(m, a, scoring) && pts > 0) {
+            // Rung on the caller's own number first: Safe, so listed with the card's ring-back line, not as checked.
+            const line = typeof safeLine === 'function' ? safeLine(m, a) : null;
+            safer.push({ id: m.id, title: title(m), action: label(m, a), line: isStr(line) ? line : '' });
+        } else if (TRUST_VERDICTS.includes(a.verdict) && pts >= FULL_VERDICT_POINTS) {
             if (a.verdict === 'verify') checked.push({ id: m.id, title: title(m), ...(rangGivenCount([a], [m]) ? { rungGiven: true } : {}) });
             else trusted.push({ id: m.id, title: title(m), verb: pastVerb(m, a), ...(withCheck.has(m.id) ? { letInChecked: true } : {}) });
         } else if (bands && a.verdict === 'report' && choiceBand(pts) === 'right') {
