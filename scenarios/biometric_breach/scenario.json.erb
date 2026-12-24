@@ -3,7 +3,8 @@
     "endGoal": "Recover the stolen Project Sentinel prototype from the intruder's hidden exit route and secure all compromised data.",
     "startRoom": "reception",
     "globalVariables": {
-        "prototype_recovered": false
+        "prototype_recovered": false,
+        "prototype_taken": false
     },
     "music": {
         "events": [
@@ -60,11 +61,18 @@
                 },
                 {
                     "taskId": "take_prototype",
-                    "title": "Recover the stolen prototype (this ends the exercise)",
+                    "title": "Recover the stolen prototype",
                     "type": "collect_items",
                     "targetItemIds": ["stolen_prototype"],
                     "targetCount": 1,
                     "status": "active",
+                    "onComplete": { "setGlobal": { "prototype_taken": true }, "unlockTask": "leave_server_room" }
+                },
+                {
+                    "taskId": "leave_server_room",
+                    "title": "Take it out of the server room to finish",
+                    "type": "manual",
+                    "status": "locked",
                     "onComplete": { "setGlobal": { "prototype_recovered": true } }
                 }
             ]
@@ -96,6 +104,23 @@
             "connections": {
                 "north": "office1"
             },
+            "npcs": [
+                {
+                    "id": "exercise_control",
+                    "displayName": "Exercise Control",
+                    "npcType": "phone",
+                    "phoneId": "exercise_control_line",
+                    "storyPath": "scenarios/biometric_breach/ink/exercise_control.json",
+                    "currentKnot": "start",
+                    "eventMappings": [
+                        {
+                            "eventPattern": "room_entered:office3",
+                            "condition": "globalVars.prototype_taken === true && !globalVars.prototype_recovered",
+                            "completeTask": "leave_server_room"
+                        }
+                    ]
+                }
+            ],
             "objects": [
                 {
                     "type": "phone",
