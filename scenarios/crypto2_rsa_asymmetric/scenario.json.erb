@@ -82,6 +82,14 @@
     "startRoom": "room_start",
     "startItemsInInventory": [
         {
+            "type": "phone",
+            "name": "Your Phone",
+            "takeable": true,
+            "phoneId": "player_phone",
+            "npcIds": ["mcfluffins"],
+            "observations": "Your phone. Mayor McFluffins is in your contacts."
+        },
+        {
             "type": "workstation",
             "name": "Crypto Analysis Station",
             "takeable": true,
@@ -110,6 +118,15 @@
                 "autoStop": true,
                 "fade": true,
                 "headerText": "EXERCISE COMPLETE // BECKETT",
+                "closingCard": {
+                    "lines": [
+                        { "text": "By order of Mayor McFluffins: the town hall is open." },
+                        { "text": "Every llama in Beckett is a person again, except the two who cast the curse." },
+                        { "text": "McFluffins texts: The square's full of people." },
+                        { "text": "There are two llamas by the fountain looking very cross." },
+                        { "text": "I think they're Tim and Julie." }
+                    ]
+                },
                 "credits": [
                     { "text": "THE CURSE IS BROKEN", "style": "title" },
                     { "text": "Beckett is back on two legs", "style": "subtitle" },
@@ -165,6 +182,56 @@
         "lockType": "key",
         "requires": "briefcase_key",
         "keyPins": [40, 60, 30, 50],
+        "npcs": [
+          {
+            "id": "mcfluffins",
+            "displayName": "Mayor McFluffins",
+            "npcType": "phone",
+            "phoneId": "player_phone",
+            "storyPath": "scenarios/crypto2_rsa_asymmetric/ink/mcfluffins.json",
+            "currentKnot": "start",
+            "avatar": "assets/characters/male_office_worker_headshot.png",
+            "eventMappings": [
+              { "eventPattern": "global_variable_changed:c2_m1_briefcase", "condition": "value === true", "onceOnly": true,
+                "sendTimedMessage": { "delay": 1000, "message": "Mrs Okafor just walked into the bakery on two legs. Whatever you did, do more of it." } },
+              { "eventPattern": "room_entered:room_office", "onceOnly": true,
+                "sendTimedMessage": { "delay": 3000, "message": "My old staff badge should still be in the office desk." } },
+              { "eventPattern": "room_entered:room_office", "onceOnly": true,
+                "sendTimedMessage": { "delay": 7000, "message": "I had a keypad fitted on the server room so nobody types their staff number in the open." } },
+              { "eventPattern": "global_variable_changed:c2_m2_servers", "condition": "value === true", "onceOnly": true,
+                "sendTimedMessage": { "delay": 1000, "message": "Mr Patel just climbed out of the duck pond on two legs. He is not pleased." } },
+              { "eventPattern": "global_variable_changed:c2_julie_read", "condition": "value === true && !globalVars.c2_m3_closet", "onceOnly": true,
+                "sendTimedMessage": { "delay": 1000, "skipIfGlobal": "c2_m3_closet", "message": "Julie did her part right: Tim's public key was all she needed. Tim's mistake was writing his private key down. Twice." } },
+              { "eventPattern": "global_variable_changed:c2_m3_closet", "condition": "value === true", "onceOnly": true,
+                "sendTimedMessage": { "delay": 1000, "message": "Mrs Kowalski just let go of the postbox. She'd been chewing it since Tuesday." } },
+              { "eventPattern": "global_variable_changed:c2_m3_closet", "condition": "value === true", "onceOnly": true,
+                "sendTimedMessage": { "delay": 9000, "message": "Only one of those signatures was made for this order. Tim copied the others off my old notices." } },
+              { "eventPattern": "global_variable_changed:c2_sig_checked", "condition": "value === true && !globalVars.c2_m4_office", "onceOnly": true,
+                "sendTimedMessage": { "delay": 1000, "skipIfGlobal": "c2_m4_office", "message": "That's my signature, made for this order. Tim had a hundred of my notices and still couldn't fake it." } },
+              { "eventPattern": "global_variable_changed:c2_m4_office", "condition": "value === true", "onceOnly": true,
+                "sendTimedMessage": { "delay": 1000, "message": "The whole choir's back on two legs, and they're singing about it." } },
+              { "eventPattern": "global_variable_changed:c2_curse_broken", "condition": "value === true", "onceOnly": true,
+                "sendTimedMessage": { "delay": 1000, "message": "The square's full of people. There are two llamas by the fountain looking very cross. I think they're Tim and Julie." } }
+            ]
+          },
+          {
+            "id": "tim",
+            "displayName": "Tim",
+            "npcType": "phone",
+            "phoneId": "player_phone",
+            "storyPath": "scenarios/crypto2_rsa_asymmetric/ink/tim.json",
+            "currentKnot": "start",
+            "avatar": "assets/characters/male_office_worker_v2_headshot.png",
+            "eventMappings": [
+              { "eventPattern": "global_variable_changed:c2_m1_briefcase", "condition": "value === true", "onceOnly": true,
+                "sendTimedMessage": { "delay": 5000, "message": "Who's in my town hall? Put the briefcase down." } },
+              { "eventPattern": "global_variable_changed:c2_m2_servers", "condition": "value === true", "onceOnly": true,
+                "sendTimedMessage": { "delay": 5000, "message": "Stay out of the server room. Nothing in there concerns you." } },
+              { "eventPattern": "global_variable_changed:c2_m3_closet", "condition": "value === true", "onceOnly": true,
+                "sendTimedMessage": { "delay": 5000, "message": "Fine. You'll want the Mayor's order for his office. I've put out a few signed copies. Good luck picking." } }
+            ]
+          }
+        ],
         "objects": [
           {
             "type": "pc",
