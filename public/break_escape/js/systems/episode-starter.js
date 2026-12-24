@@ -96,10 +96,15 @@ export function episodeResultsWaitingNow(w = win()) {
     if (w.breakEscapeConfig?.missionTitleStyle !== 'ca') return false;
     const episode = w.gameScenario?.social?.awarenessEpisode;
     if (!episode || typeof episode !== 'object' || !episode.id || episode.facilitated === true) return false;
-    const raw = w.gameState?.globalVariables?.[stateKey(episode.id)];
+    const globals = w.gameState?.globalVariables;
+    if (globals?.__ca_episode_ended === true) return false; // an older save can end with Finish never pressed
+    const raw = globals?.[stateKey(episode.id)];
     if (!raw || typeof raw !== 'object') return false;
     const state = readState(episode, raw);
-    return state.stage === 'debrief' && !state.done.includes('debrief') && !episodeBeatLiveNow(w);
+    if (state.stage !== 'debrief' || state.done.includes('debrief') || episodeBeatLiveNow(w)) return false;
+    // A holdDebrief beat keeps its waiting card up, with no Finish, until its scene is over (the runner's _debriefHeld).
+    return !stepAwayBeats(episode).some((b) => b.holdDebrief && b.resumeOnDone && b.doneGlobal
+        && raw[b.pickedKey] === true && raw[`${b.pickedKey}Via`] !== 'carry' && globals[b.doneGlobal] !== true);
 }
 
 const beatHandlers = new Set();

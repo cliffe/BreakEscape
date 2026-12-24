@@ -365,6 +365,27 @@ test('results waiting: only a CA, unfacilitated episode at an unfinished debrief
     assert.equal(waiting({ state: waitState({ done: ['brief', 'defend', 'debrief'] }) }), false);
 });
 
+test('results waiting: not in a save already ended without Finish, nor while a scene holds the results back', () => {
+    const waiting = (o, globals = {}) => {
+        const { panel } = waitPanel([], o);
+        Object.assign(window.gameState.globalVariables, globals);
+        const w = window.episodeResultsWaiting();
+        panel.destroy();
+        return w;
+    };
+    assert.equal(waiting({}, { __ca_episode_ended: true }), false, 'an older save that ended from an X');
+    assert.equal(waiting({}, { __ca_episode_ended: false }), true);
+    const beat = { id: 'scene', after: 'defend', resumeOnDone: true, doneGlobal: 'scene_done', holdDebrief: true };
+    const ep = { stepAways: [beat] };
+    const picked = (via) => waitState({ stepAwayPicked: true, ...(via ? { stepAwayPickedVia: via } : {}) });
+    assert.equal(waiting({ ep, state: picked('resumed') }), false, 'the waiting card is up, with no Finish');
+    assert.equal(waiting({ ep, state: picked() }), false);
+    assert.equal(waiting({ ep, state: picked('resumed') }, { scene_done: true }), true, 'the scene is over');
+    assert.equal(waiting({ ep, state: picked('carry') }), true, 'the learner chose to carry on');
+    assert.equal(waiting({ ep }), true, 'the scene was never picked');
+    assert.equal(waiting({ ep: { stepAways: [{ ...beat, holdDebrief: undefined }] }, state: picked('resumed') }), true, 'a beat that holds nothing');
+});
+
 test('results waiting: the row appears when the state is saved, goes on Finish, and shows after a reload', () => {
     const aims = doneAims();
     const { panel } = waitPanel(aims, { state: waitState({ stage: 'defend', done: ['brief'] }) });
