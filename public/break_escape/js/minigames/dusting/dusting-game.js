@@ -554,17 +554,20 @@ export class DustingMinigame extends MinigameScene {
         this.more.hidden = !(this._hasMoreCue() && p.scrollHeight - p.clientHeight - p.scrollTop > MORE_MIN_PX);
     }
 
-    /** Upright narrow phone (the CSS max-width: 480px rule, not short): a "MORE BELOW" cue on .dusting-body, the scroller there.
+    /** Upright narrow phone (the CSS max-width: 480px rule, not short), and compare on any wider screen (its whole-lift and
+     *  unidentified choices fall below a 720 px high window): a "MORE BELOW" cue on .dusting-body, the scroller there.
      *  Rebuilt on every panel render and layout change, since the footer it sits on is replaced. A pinned footer row carries
      *  the cue on its top edge; a pinned primary button (dust, lift) has the cue held above it. Short layouts use this.more. */
     _syncMoreCue() {
         this._dropMoreCue();
         const root = this.root;
-        if (!root || !root.querySelector || root.classList.contains('dusting-short') || window.innerWidth > UPRIGHT_CUE_MAX_W) return;
+        if (!root || !root.querySelector || root.classList.contains('dusting-short')) return;
+        const anySize = this.step === 'compare';
+        if (window.innerWidth > UPRIGHT_CUE_MAX_W && !anySize) return;
         const body = root.querySelector('.dusting-body');
         if (!body) return;
         const footer = body.querySelector('.dusting-body > .dusting-foot');
-        const cue = attachMoreBelowCue(body, footer ? { footer } : {});
+        const cue = attachMoreBelowCue(body, footer ? { footer, anySize } : { anySize });
         const pinned = footer ? null : body.querySelector('.dusting-actions .dusting-primary');
         if (!pinned || !cue.cue) { this._moreCue = cue; return; }
         // The button leaves the foot once its panel has scrolled by, so the offset follows where it is now
