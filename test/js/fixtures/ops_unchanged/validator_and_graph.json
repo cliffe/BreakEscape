@@ -5810,7 +5810,7 @@
       "graphHtmlHash": "57df19980bbdba24b233597753e35dc6a61b814dc94bde8db6bd86f0d8fcaf59"
     },
     "m02_ransomed_trust": {
-      "sourceHash": "4f73849f28cf0377933181391178aac5d04dd2948516b4955057c0a4be2068ce",
+      "sourceHash": "8a19ac684466d8f2a149be197344f19d2ef65ae7be7298dc861971ef9a7efad1",
       "validatorExit": 1,
       "validator": [
         "Validating scenario: <scenarios>/m02_ransomed_trust/scenario.json.erb",
@@ -7848,6 +7848,20 @@
     },
     {
       "scenarios": [
+        "m02_ransomed_trust"
+      ],
+      "reason": "m02 endings: debrief lines gated so none is untrue on its route (refused-then-paid, Doyle KO, arrest-then-KO, cover never restored)",
+      "date": "2026-12-23"
+    },
+    {
+      "scenarios": [
+        "m02_ransomed_trust"
+      ],
+      "reason": "m02 endings: Kim greets with a question after the decision; Architect question asked once",
+      "date": "2026-12-23"
+    },
+    {
+      "scenarios": [
         "ca03_helpdesk_reset",
         "ca12_visitor_tailgater",
         "ca20_remote_and_mobile_working",
@@ -7873,6 +7887,13 @@
         "lab_social_engineering"
       ],
       "reason": "combined build: #882 validator with the #889/#892 lab changes",
+      "date": "2026-12-23"
+    },
+    {
+      "scenarios": [
+        "m02_ransomed_trust"
+      ],
+      "reason": "m02 endings merged with the overlap check on main",
       "date": "2026-12-23"
     }
   ]
