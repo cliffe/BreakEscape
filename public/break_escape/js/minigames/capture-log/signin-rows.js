@@ -97,7 +97,7 @@ function valueFor(c, social, secrets, secretsState) {
     return { value: maskSecret(), valueState: null };
 }
 
-export function buildSignInRows({ captures, secrets = null, secretsState = null, keyring = null, social = {}, openedFiles = null, linkNames = null } = {}) {
+export function buildSignInRows({ captures, secrets = null, secretsState = null, keyring = null, social = {}, openedFiles = null, linkNames = null, earned = null } = {}) {
     const meta = isObj(keyring?.captures) ? keyring.captures : {};
     const entries = Array.isArray(keyring?.entries) ? keyring.entries.filter((e) => isObj(e) && isStr(e.id)) : [];
     const firstSeen = keyring?.firstSeen;
@@ -168,6 +168,17 @@ export function buildSignInRows({ captures, secrets = null, secretsState = null,
             row.use = findingLine(c.host, c.note) || null;
         }
         byKey.set(oldKey, row);
+    }
+
+    // 1b. display-only footholds (captures.js earnedFootholds): a target whose credential holds the
+    // store's one slot still shows the foothold its earnedBy global records. No server tag joins it.
+    for (const c of Array.isArray(earned) ? earned : []) {
+        if (!isObj(c) || !isStr(c.targetId) || c.kind !== 'foothold') continue;
+        const key = `foothold:${c.targetId}`;
+        if (byKey.has(`capture:${c.targetId}`) && byKey.get(`capture:${c.targetId}`).kinds.includes('foothold')) continue;
+        byKey.set(key, { key, type: 'capture', kinds: ['foothold'], sources: [], captures: [c], seenKeys: [key],
+            order: Number.isFinite(c.at) ? c.at : 0, title: c.roleLabel || null, subtitle: null, note: c.note || null,
+            use: footholdLine(c.host, c.note) });
     }
 
     // 2. registry entries (implicit capture entries add no row)

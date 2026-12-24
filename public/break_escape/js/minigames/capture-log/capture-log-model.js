@@ -8,6 +8,7 @@
 // its tray slot is hidden by the tray rule.
 
 import { buildSignInRows } from './signin-rows.js';
+import { earnedFootholds } from '../../systems/captures.js';
 
 export const SEEN_GLOBAL = '__capture_log_seen';
 // One global per seen row (R3): the row key appended to this prefix, value true. This replaces the
@@ -85,7 +86,7 @@ export function buildSections({ holder, items, globals, sessionsSource = null, k
 
     if (holds.captures === true) {
         const rows = buildSignInRows({ captures: isObj(globals?.se_captures) ? globals.se_captures : {}, secrets, secretsState, keyring, social,
-            linkNames: linkNames(items) });
+            linkNames: linkNames(items), earned: earnedFootholds(social, globals) });
         // hash records get a section of their own: a hash is not a sign-in (R1-C15)
         out.signins = rows.signins.filter((r) => r.group !== 'hash');
         out.hashes = rows.signins.filter((r) => r.group === 'hash');

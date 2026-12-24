@@ -41,7 +41,7 @@ export const FACTOR_ORDER = Object.freeze([
 
 export const PRE_SEND_GATE_LINE = "A blank needs evidence you haven't found yet";
 
-export const ATTACHMENT_STATES = Object.freeze(['pass', 'missing', 'wrong-type']);
+export const ATTACHMENT_STATES = Object.freeze(['pass', 'missing', 'wrong-type', 'pretext-mismatch']);
 
 // 00 section 2: one canonical red-flag, pass and fail string per factor.
 /**
@@ -98,6 +98,10 @@ export const CANONICAL = Object.freeze({
     'wrong-type': Object.freeze({
       fail: 'Why would you send me that file type?',
       redFlag: "Attachment type doesn't fit the stated purpose"
+    }),
+    'pretext-mismatch': Object.freeze({
+      fail: "Nothing in this message explains why I'd run a program.",
+      redFlag: 'Asks you to run a program the message gives no reason for'
     })
   }),
   urgencyCalibrated: Object.freeze({
@@ -198,11 +202,15 @@ function listedMode(target, id) {
 /** required / advisory / null (not evaluated) for one factor of one send. */
 function modeFor(target, id, message, ctx) {
   const listed = listedMode(target, id);
-  const exeAttack = attachmentKindOf(message, ctx) === 'executable' && !isStr(message.link);
+  const exeAttached = isStr(message.attachment) && attachmentKindOf(message, ctx) === 'executable';
+  const exeAttack = exeAttached && !isStr(message.link);
   if (id === 'urgencyCalibrated') return listed ? 'advisory' : null; // never gates
   if (id === 'attachmentPlausible') {
-    // An attached executable is always judged, so a trusted-looking email alone never lands one.
-    return exeAttack ? 'required' : listed;
+    // An attached executable is always judged, with or without a link beside it, so neither a
+    // trusted-looking email nor a good link lands one.
+    // So is an ask that names an attachment (needsAttachment), so "run the attached setup"
+    // with nothing attached never lands on the link alone.
+    return exeAttached || neededAttachmentKind(ctx, message) ? 'required' : listed;
   }
   if (id === 'linkCredible') {
     // An executable attack carries no link, so the link factor must not gate it for a link target.
@@ -369,17 +377,34 @@ function attachmentKindOf(message, ctx) {
   return (item && item.kind) || message.attachmentKind || null;
 }
 
+/** The attachment kind a chosen ask template names (`needsAttachment`), or null. */
+function neededAttachmentKind(ctx, message) {
+  const t = template(ctx, ((message && message.templates) || {}).ask);
+  return t && isStr(t.needsAttachment) ? t.needsAttachment : null;
+}
+
+/** The chosen pretext's `programMismatch` line, or null. */
+function programMismatchLine(ctx, message) {
+  const t = template(ctx, ((message && message.templates) || {}).pretext);
+  return t && isStr(t.programMismatch) ? t.programMismatch : null;
+}
+
 /**
  * Whether a target runs an executable attachment (the "human is the exploit" beat). Nobody runs
  * one unless the target authors a `runsExecutable` block, and then only under pressure: the
  * message's urgency must reach `minUrgency` (default high) and, when `requiresTell` is set, carry
  * that template tell (e.g. borrowed_authority). So an obviously-dangerous file still gets run —
- * by a pressured junior, not because the file was clever. Returns 'pass' (she runs it) or
- * 'wrong-type' (she won't). Finance/Careers, with no block, always refuse.
+ * by a pressured junior, not because the file was clever. When the block lists `pretexts`, the
+ * chosen pretext must be one of them (a message that gives a reason to run a program), else
+ * 'pretext-mismatch'. Returns 'pass' (she runs it), 'pretext-mismatch' or 'wrong-type' (she
+ * won't). Finance/Careers, with no block, always refuse.
  */
 function judgeExecutable(target, message, ctx) {
   const cfg = target && target.runsExecutable;
   if (cfg == null || typeof cfg !== 'object') return 'wrong-type';
+  if (Array.isArray(cfg.pretexts) && !cfg.pretexts.includes((message.templates || {}).pretext)) {
+    return 'pretext-mismatch';
+  }
   const urgencyRead = urgencyOf(ctx, message);
   const minU = cfg.minUrgency in URGENCY_RANK ? cfg.minUrgency : 'high';
   const urgentEnough = urgencyRead != null && URGENCY_RANK[urgencyRead] >= URGENCY_RANK[minU];
@@ -391,7 +416,10 @@ function judgeExecutable(target, message, ctx) {
 function judgeAttachment(target, message, ctx) {
   const kind = attachmentKindOf(message, ctx);
   const expected = target.primedFor && target.primedFor.expectedAttachment;
-  if (!isStr(message.attachment)) return expected ? 'missing' : 'pass';
+  const needed = neededAttachmentKind(ctx, message);
+  if (!isStr(message.attachment)) return expected || needed ? 'missing' : 'pass';
+  // Another kind attached: the thing the ask names is still not there.
+  if (needed && kind !== needed) return 'missing';
   // An executable is judged on its own terms (pressure), never against expectedAttachment.
   if (kind === 'executable') return judgeExecutable(target, message, ctx);
   if (!expected) return 'pass';
@@ -544,7 +572,13 @@ export function evaluateMessage(target, message, ctx) {
     } else if (id === 'attachmentPlausible') {
       const state = judgeAttachment(target, message, ctx);
       attachmentState = isStr(message.attachment) || state === 'missing' ? state : 'none';
-      factors.push(entry(target, id, { pass: state === 'pass', state, mode }));
+      const e = entry(target, id, { pass: state === 'pass', state, mode });
+      // The chosen pretext may say in its own words why it gives no reason to run a program.
+      if (state === 'pretext-mismatch') {
+        const own = programMismatchLine(ctx, message);
+        if (own) { e.reply = own; e.line = own; }
+      }
+      factors.push(e);
     } else if (id === 'urgencyCalibrated') {
       const e = entry(target, id, { pass: !urgencyOver, state: urgencyOver ? 'overdone' : 'pass', mode: 'advisory' });
       // The red flag must describe wording the player chose. A template may carry its own

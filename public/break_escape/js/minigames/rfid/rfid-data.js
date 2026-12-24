@@ -241,12 +241,12 @@ export class RFIDDataManager {
                     break;
                 }
 
-                // Add security note
-                if (protocol === 'MIFARE_Classic_Weak_Defaults') {
-                    displayData.securityNote = 'Sectors encrypted with factory default keys';
-                } else {
-                    displayData.securityNote = 'Sectors encrypted with custom keys';
-                }
+                // Keys found: say what the attack achieved, since the full card data (Readable,
+                // Clonable) sits below the fold on a phone.
+                const keyKind = protocol === 'MIFARE_Classic_Weak_Defaults' ? 'Default' : 'Custom';
+                displayData.securityNote = keysKnown >= 16
+                    ? `${keyKind} keys found: every sector readable`
+                    : `${keyKind} keys found: ${keysKnown} of 16 sectors readable`;
                 break;
 
             case 'MIFARE_DESFire':

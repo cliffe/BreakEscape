@@ -21,7 +21,7 @@
 // correct control chosen. A step's `onCompleteGlobal` is set when its items are done, and
 // the block's `onCompleteGlobal` (report_filed) when every step is done.
 
-import { captureList, capturesReveal } from '../../systems/captures.js';
+import { captureList, capturesReveal, earnedFootholds } from '../../systems/captures.js';
 
 export const STATE_KEY = 'se_report_state';
 
@@ -152,7 +152,8 @@ export function buildReportModel(social, globals, mailState) {
 
     // ── results: mail ───────────────────────────────────────────────────────
     const metrics = mailState && typeof mailState.metrics === 'object' && mailState.metrics ? mailState.metrics : {};
-    const nameOf = targetNameResolver(social, block.labelBy === 'role');
+    const byRole = block.labelBy === 'role';
+    const nameOf = targetNameResolver(social, byRole);
     // Row order follows the scenario's phishTargets order, then any other metrics ids sorted,
     // so it does not depend on the key order of a restored (reloaded) metrics object.
     const targetOrder = (Array.isArray(social?.phishTargets) ? social.phishTargets : [])
@@ -178,10 +179,11 @@ export function buildReportModel(social, globals, mailState) {
     const pageRecords = g.se_landing_pages && typeof g.se_landing_pages === 'object' ? g.se_landing_pages : {};
     // Captured sign-in addresses (credential captures), only when the scenario reveals them.
     // Captures carry no page id, so every submitted page's line lists the same addresses.
+    // An address usually spells a person's name, so a report labelled by role names the role instead.
     const captures = captureList(g);
     const revealed = capturesReveal(social)
         ? [...new Set(captures.filter((c) => c.kind === 'credential' && typeof c.address === 'string' && c.address)
-            .map((c) => c.address))].join(', ')
+            .map((c) => (byRole ? `sign-in for ${c.roleLabel || 'a member of staff'}` : c.address)))].join(', ')
         : '';
     const pages = (Array.isArray(social?.landingPages) ? social.landingPages : [])
         .filter((p) => p && typeof p.id === 'string')
@@ -205,7 +207,9 @@ export function buildReportModel(social, globals, mailState) {
         });
 
     // ── results: footholds (role label only, never a name) ──────────────────
-    const footholds = captures.filter((c) => c.kind === 'foothold').map((c) => ({
+    // A foothold the store could not keep (its target already holds a credential capture) shows
+    // from the target's foothold.earnedBy global: display only, never written back.
+    const footholds = [...captures, ...earnedFootholds(social, g)].filter((c) => c.kind === 'foothold').map((c) => ({
         targetId: c.targetId,
         roleLabel: c.roleLabel || 'A member of staff',
         host: c.host || '',
@@ -263,8 +267,17 @@ export function buildReportModel(social, globals, mailState) {
         });
 
     // ── findings (the findings step) ──────────────────────────────────────────
+    // A finding with `shownWhen` appears only once its global is true. A report already filed
+    // stays as filed: a finding that turned up afterwards, with nothing saved for it, stays hidden.
+    const filed = !!block.onCompleteGlobal && isTrue(g[block.onCompleteGlobal]);
+    const shownFinding = (f) => {
+        if (typeof f.shownWhen !== 'string' || !f.shownWhen) return true;
+        if (!isTrue(g[f.shownWhen])) return false;
+        const saved = state.findings[f.id];
+        return !filed || !!(saved && (saved.cause || saved.control));
+    };
     const findings = (Array.isArray(block.findings) ? block.findings : [])
-        .filter((f) => f && typeof f.id === 'string')
+        .filter((f) => f && typeof f.id === 'string' && shownFinding(f))
         .map((f) => {
             const saved = state.findings[f.id] || {};
             const rootCauses = optList(f.rootCauses);

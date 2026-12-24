@@ -278,6 +278,10 @@ Everything after that is joining up the cells' money.
 
 === password_help ===
 ~ password_hint_given = true
+// Past the door, only the backend half still helps.
+{server_room_entered:
+    -> password_backend
+}
 Crypto shops all do it. A coin name and a year.
 Volkova keeps an audit list of the exact words her people pick. Get it. The IT checklist on the checkpoint noticeboard has the rule.
 And once one account falls, try that password on the rest. Admins reuse.
@@ -285,12 +289,15 @@ And once one account falls, try that password on the rest. Admins reuse.
 
 === password_help_choices ===
 + [And on the backend?]
-    The cracking guide covers it. Volkova's list works there too.
-    Type her words into a file on the Kali box and point John the Ripper at it.
-    Bare words, no years. The years are for the doors.
-    -> hub
+    -> password_backend
 + [Got it.]
     -> hub
+
+=== password_backend ===
+The cracking guide covers it. Volkova's list works there too.
+Type her words into a file on the Kali box and point John the Ripper at it.
+Bare words, no years. The years are for the doors.
+-> hub
 
 === blockchain_help ===
 ~ blockchain_hint_given = true
@@ -528,7 +535,8 @@ Try the other way first.
 === function h_money ===
 ~ return not blockchain_hint_given && not found_blockchain_evidence && not found_architects_fund
 === function h_pass ===
-~ return not password_hint_given && not flag1_submitted
+// Hidden while both door clues are held and the door is still shut: its tips are done with.
+~ return not password_hint_given && not flag1_submitted && (server_room_entered or not (server_passphrase_known && found_password_lists))
 === function h_volk ===
 ~ return not irina_guidance_asked && not irina_ko && not irina_fate_decided && not irina_struck
 === function n1 ===

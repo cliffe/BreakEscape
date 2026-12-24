@@ -100,7 +100,7 @@ The VM aim. Flags 1 to 3 are `submit_flags` tasks against the SAFETYNET Drop-Sit
 | `submit_database_flag` Map the backup server and submit the flag left in its public files (flag 3) | | active | Flag 3 submitted. Drop-site reward: the Verified Restore Manifest goes into the inventory. Sets `flag_database_submitted` |
 | `submit_ssh_flag` Get a foothold on the backup server and submit the SSH flag (flag 1) | | active | Flag 1 submitted. Drop-site reward: Gary's Recovery Crib Sheet. Sets `flag_ssh_submitted`, offers the field guides, unlocks `submit_proftpd_flag` and `submit_ghost_log_flag` |
 | `submit_proftpd_flag` Exploit the ProFTPD backdoor and submit the flag (flag 2) | | locked until flag 1 or flag 3 | Flag 2 submitted. Drop-site reward: the Equipment Deployment Log. Sets `flag_proftpd_submitted`; opens aim 5 and completes `unmask_db_window` and `unmask_gather_evidence` |
-| `submit_ghost_log_flag` Recover Ghost's operational log and use its code on the ENTROPY lockbox (flag 4) | | locked until flag 1 or flag 3 | Flag 4 typed into the ENTROPY Lockbox, which opens. Sets `flag_ghost_log_submitted`, `backdoor_fully_exploited`, `network_isolated`, `insider_badge_id_found`, starts the Ghost strike (`ghost_strike_go`). The lockbox holds Ghost's Key Drive |
+| `submit_ghost_log_flag` Recover Ghost's operational log and use its flag on the ENTROPY lockbox (flag 4) | | locked until flag 1 or flag 3 | Flag 4 typed into the ENTROPY Lockbox, which opens. Sets `flag_ghost_log_submitted`, `backdoor_fully_exploited`, `network_isolated`, `insider_badge_id_found`, starts the Ghost strike (`ghost_strike_go`). The lockbox holds Ghost's Key Drive |
 
 **Gates and locks:** the VM Access Terminal and flag station (Server Room); the Spare Network Port (needs the SAFETYNET Field Kit); the ENTROPY Lockbox (`flag` lock, opens on flag 4); the optional Sealed Equipment Case (pick it) holding the PIN Cracker and ENTROPY Asset Tag; the ROT13 rack note (CyberChef, optional).
 **Aim completes when:** all four flag tasks are done. That opens the Ghost strike, Put A Name To The Badge's naming step and Bring The Wards Back.
@@ -114,7 +114,7 @@ The VM aim. Flags 1 to 3 are `submit_flags` tasks against the SAFETYNET Drop-Sit
 
 | Task | Opt | Type | Completes when |
 | --- | --- | --- | --- |
-| `unmask_gather_evidence` Find evidence that someone on staff is working for ENTROPY | | manual | Any source that sets `insider_evidence_partial`: Night Handover Board, Night Rota, Boardroom proposal, Val's notebook or drill question, Kim's `fire_drill` knot, ENTROPY Asset Tag, Supervisor's Wall Safe form (Drill Override Authorisation); or flag 2 |
+| `unmask_gather_evidence` Get a first lead on someone on staff working for ENTROPY | | manual | Any source that sets `insider_evidence_partial`: Night Handover Board, Night Rota, Boardroom proposal, Val's notebook or drill question, Kim's `fire_drill` knot, ENTROPY Asset Tag, Supervisor's Wall Safe form (Drill Override Authorisation); or flag 2 |
 | `unmask_db_window` Find out how they let ENTROPY in | | manual | Flag 2 submitted (HaX quotes Ghost's deployment log) |
 
 **Aim completes when:** both tasks are done. In practice flag 2 finishes it.

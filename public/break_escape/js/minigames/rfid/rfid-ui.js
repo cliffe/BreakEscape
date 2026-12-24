@@ -934,6 +934,17 @@ export class RFIDUIRenderer {
 
         const displayData = this.dataManager.getCardDisplayData(cardData);
         const protocol = displayData.protocol;
+        const firstCrackChoice = (protocol === 'MIFARE_Classic_Weak_Defaults' || protocol === 'MIFARE_Classic_Custom_Keys')
+            && !(cardData.rfid_data?.sectors && Object.keys(cardData.rfid_data.sectors).length);
+
+        // A dictionary miss leaves this line behind after the 3 s result screen, so the player
+        // still reads why the next move is Darkside (gate m03: it passed unseen). It goes first:
+        // on a phone (844x390) only the top 100px of this screen shows, and lower down the
+        // attack looked as if it had done nothing.
+        if (firstCrackChoice && this.minigame?.dictionaryMissUid && this.minigame.dictionaryMissUid === cardData.rfid_data?.uid) {
+            screen.appendChild(iconLine('flipper-info flipper-dict-miss', 'signal',
+                'Dictionary found no keys: this card uses custom keys. Run a Darkside attack instead.'));
+        }
 
         // Breadcrumb
         const breadcrumb = document.createElement('div');
@@ -960,16 +971,8 @@ export class RFIDUIRenderer {
 
         // Security note. Where the first crack is a choice, the note says when each attack
         // works instead (it sits above the data so it shows without scrolling).
-        const firstCrackChoice = (protocol === 'MIFARE_Classic_Weak_Defaults' || protocol === 'MIFARE_Classic_Custom_Keys')
-            && !(cardData.rfid_data?.sectors && Object.keys(cardData.rfid_data.sectors).length);
         if (firstCrackChoice) {
             screen.appendChild(crackChoiceNote());
-            // A dictionary miss leaves this line behind after the 3 s result screen, so the
-            // player still reads why the next move is Darkside (gate m03: it passed unseen).
-            if (this.minigame?.dictionaryMissUid && this.minigame.dictionaryMissUid === cardData.rfid_data?.uid) {
-                screen.appendChild(iconLine('flipper-info flipper-dict-miss', 'signal',
-                    'Dictionary found no keys: this card uses custom keys. Run a Darkside attack instead.'));
-            }
         } else if (displayData.securityNote) {
             const note = document.createElement('div');
             note.className = 'flipper-info';
