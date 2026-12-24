@@ -41,7 +41,7 @@ function game(w, h, over = {}) {
     Object.assign(g, {
         root, panel: doc.querySelector('.dusting-panel'), more: doc.querySelector('.dusting-more'), canvas: { style: {} },
         step: 'compare', patternOk: false, identified: false, candidates: [], final: { quality: 0.9, rating: 'Excellent' },
-        print: { pattern: 'loop', cores: [], deltas: [], minutiae: [] }, data: { name: 'Memo' }, surface: { description: 'Paper.' },
+        print: { pattern: 'loop', cores: [], deltas: [], minutiae: [] }, data: { name: 'Memo' }, surface: { description: 'Paper.' }, diff: {},
         _timers: [], mounted: false, _resultSent: true, _eventListeners: [], ...over
     });
     return g;
@@ -104,9 +104,9 @@ test('a pinned primary button (dust, lift) has the cue held above it, and above 
     assert.equal(scrollTo(500), '0px', 'well clear: back at the foot');
     assert.equal(scrollTo(900), '0px', 'below the fold');
     g._dropMoreCue();
-    cue.style.bottom = 'untouched';
+    cue.style.bottom = '7px';
     body.dispatchEvent(new dom.window.Event('scroll'));
-    assert.equal(cue.style.bottom, 'untouched', 'scroll listener removed');
+    assert.equal(cue.style.bottom, '7px', 'scroll listener removed');
 });
 
 test('no cue in the short layout or on wider screens, and turning the phone removes it', () => {

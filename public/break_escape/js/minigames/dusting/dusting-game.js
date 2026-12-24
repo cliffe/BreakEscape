@@ -39,6 +39,7 @@ const N = 128;
 const MOVED_FOOT = '.dusting-body > .dusting-foot, .dusting-root > .dusting-foot';
 const UPRIGHT_CUE_MAX_W = 480;   // dusting.css: the one-row step tabs use the same width
 const BODY_PAD_PX = 6;           // .dusting-body padding, which sticky offsets are measured inside
+const CUE_H_PX = 20;             // the cue's height (16px line, 2px borders) while it is not drawn
 
 // Button labels with a long and a short form. Parts: a plain string (always shown), {x} (long mode only: display:none
 // in short landscape), {s} (short landscape only: visually hidden detail read after the visible text) or {v:[long, short]}
@@ -522,7 +523,7 @@ export class DustingMinigame extends MinigameScene {
         // the panel's markup order differs in the tight layout (compare), so a change of layout re-renders it
         if (wasTight !== tight && this._drawnStage && this.step === 'compare') this._renderPanel();
         if (this.more) this._updateMore();
-        this._syncMoreCue();
+        this._syncMoreCue?.();
     }
 
     /** Tight short landscape, powder and compare: High contrast and Steady hand end the panel's own scroll, so they take no
@@ -563,7 +564,7 @@ export class DustingMinigame extends MinigameScene {
         // The button leaves the foot once its panel has scrolled by, so the offset follows where it is now
         const lift = () => {
             const b = body.getBoundingClientRect(), p = pinned.getBoundingClientRect();
-            const pad = BODY_PAD_PX, inWay = p.top < b.bottom && p.bottom > b.bottom - pad - (cue.cue.offsetHeight || 0);
+            const pad = BODY_PAD_PX, inWay = p.top < b.bottom && p.bottom > b.bottom - pad - (cue.cue.offsetHeight || CUE_H_PX);
             cue.cue.style.bottom = `${inWay ? Math.max(0, b.bottom - p.top - pad) : 0}px`;
         };
         body.addEventListener('scroll', lift);
