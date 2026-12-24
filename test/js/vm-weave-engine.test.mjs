@@ -107,15 +107,23 @@ test('R1: a reward label replaces "Event triggered" and the raw room id', () => 
     ]);
     assert.match(box.innerHTML, /The gate logs your foothold/);
     assert.match(box.innerHTML, /The server hall door clicks open/);
-    assert.doesNotMatch(box.innerHTML, /Event triggered|Door unlocked: server_hall/);
+    assert.doesNotMatch(box.innerHTML, /\[EVENT\]|Event triggered|Door unlocked: server_hall/);
 });
 
-test('R1: no label keeps the current text', () => {
+test('R1: with no label an event has no row and a door keeps its text', () => {
     const { s } = makeStation();
     const box = el();
     s.showRewards(box, [{ type: 'emit_event', event_name: 'e' }, { type: 'unlock_door', room_id: 'r1' }]);
-    assert.match(box.innerHTML, /Event triggered/);
+    assert.doesNotMatch(box.innerHTML, /\[EVENT\]|Event triggered/);
     assert.match(box.innerHTML, /Door unlocked: r1/);
+});
+
+test('R1: a lone unlabelled event leaves the rewards box alone', () => {
+    const { s } = makeStation();
+    const box = el();
+    const before = box.innerHTML;
+    s.showRewards(box, [{ type: 'emit_event', event_name: 'e' }]);
+    assert.equal(box.innerHTML, before);
 });
 
 test('R1: a labelled set_global reward (previously silent) shows its label', () => {

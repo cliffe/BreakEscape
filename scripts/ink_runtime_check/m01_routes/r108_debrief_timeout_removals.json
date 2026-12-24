@@ -1,0 +1,54 @@
+{
+ "globals": {
+  "talked_to_kevin": true,
+  "kevin_ko": true,
+  "maya_ko": true,
+  "derek_confronted": true,
+  "launch_timed_out": true,
+  "player_launched_attack": true
+ },
+ "steps": [
+  {
+   "note": "R108: the countdown ran out: the removals review records the loss without crediting the player's authority."
+  },
+  {
+   "talk": "debrief",
+   "picks": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "said": [
+    "Shatter went out. I'm noting the loss."
+   ],
+   "notSaid": [
+    "You had the authority"
+   ]
+  }
+ ]
+}

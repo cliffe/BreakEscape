@@ -1,0 +1,52 @@
+{
+ "steps": [
+  {
+   "note": "R102: phone workshop guidance with the attack mapped, before and after the dial."
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "vance_is_ally": true,
+    "server_room_reached": true,
+    "attack_mechanism_known": true
+   }
+  },
+  {
+   "talk": "vance_phone",
+   "knot": "support_call",
+   "picks": [
+    "in the workshop"
+   ]
+  },
+  {
+   "said": [
+    "That's the hard part done.",
+    "Now grid control needs a real reading. Read the dial in Hall 1, then the shutdown."
+   ],
+   "notSaid": [
+    "Nothing you type will hold"
+   ]
+  },
+  {
+   "set": {
+    "anomaly_detected": true
+   }
+  },
+  {
+   "talk": "vance_phone",
+   "knot": "support_call",
+   "reload": "wipe",
+   "picks": [
+    "in the workshop"
+   ]
+  },
+  {
+   "said": [
+    "Now it's the shutdown. Nothing you type will hold."
+   ],
+   "notSaid": [
+    "needs a real reading"
+   ]
+  }
+ ]
+}

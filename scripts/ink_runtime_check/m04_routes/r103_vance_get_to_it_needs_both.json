@@ -1,0 +1,322 @@
+{
+ "steps": [
+  {
+   "note": "R103: after a vent or with the alarm, Vance only sends the player to the shutdown when grid control has the reading and the method."
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "attack_mechanism_known": false,
+    "anomaly_detected": false,
+    "vance_is_ally": true,
+    "racks_vented": true,
+    "hydrogen_alarm": false
+   }
+  },
+  {
+   "talk": "vance_phone",
+   "knot": "support_call",
+   "picks": [
+    "How bad is it"
+   ]
+  },
+  {
+   "said": [
+    "The shutdown won't arm till grid control has the reading and the method. Be quick."
+   ],
+   "notSaid": [
+    "Get to it",
+    "Then go."
+   ]
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "attack_mechanism_known": false,
+    "anomaly_detected": false,
+    "vance_is_ally": true,
+    "racks_vented": false,
+    "hydrogen_alarm": true
+   }
+  },
+  {
+   "talk": "vance_phone",
+   "knot": "support_call",
+   "reload": "wipe",
+   "picks": [
+    "How bad is it"
+   ]
+  },
+  {
+   "said": [
+    "The shutdown won't arm till grid control has the reading and the method. Be quick."
+   ],
+   "notSaid": [
+    "Get to it",
+    "Then go."
+   ]
+  },
+  {
+   "set": {
+    "vance_is_ally": false,
+    "vance_met": false,
+    "vance_spoken": false,
+    "hydrogen_alarm": false,
+    "racks_vented": true
+   }
+  },
+  {
+   "talk": "vance",
+   "knot": "initial_meeting",
+   "picks": [
+    "shut down the other banks"
+   ]
+  },
+  {
+   "said": [
+    "The shutdown won't arm till grid control has the reading and the method. Be quick."
+   ],
+   "notSaid": [
+    "Get to it",
+    "Then go."
+   ]
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "attack_mechanism_known": true,
+    "anomaly_detected": false,
+    "vance_is_ally": true,
+    "racks_vented": true,
+    "hydrogen_alarm": false
+   }
+  },
+  {
+   "talk": "vance_phone",
+   "knot": "support_call",
+   "reload": "wipe",
+   "picks": [
+    "How bad is it"
+   ]
+  },
+  {
+   "said": [
+    "The shutdown won't arm till grid control has the reading and the method. Be quick."
+   ],
+   "notSaid": [
+    "Get to it",
+    "Then go."
+   ]
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "attack_mechanism_known": true,
+    "anomaly_detected": false,
+    "vance_is_ally": true,
+    "racks_vented": false,
+    "hydrogen_alarm": true
+   }
+  },
+  {
+   "talk": "vance_phone",
+   "knot": "support_call",
+   "reload": "wipe",
+   "picks": [
+    "How bad is it"
+   ]
+  },
+  {
+   "said": [
+    "The shutdown won't arm till grid control has the reading and the method. Be quick."
+   ],
+   "notSaid": [
+    "Get to it",
+    "Then go."
+   ]
+  },
+  {
+   "set": {
+    "vance_is_ally": false,
+    "vance_met": false,
+    "vance_spoken": false,
+    "hydrogen_alarm": false,
+    "racks_vented": true
+   }
+  },
+  {
+   "talk": "vance",
+   "knot": "initial_meeting",
+   "reload": "wipe",
+   "picks": [
+    "shut down the other banks"
+   ]
+  },
+  {
+   "said": [
+    "The shutdown won't arm till grid control has the reading and the method. Be quick."
+   ],
+   "notSaid": [
+    "Get to it",
+    "Then go."
+   ]
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "attack_mechanism_known": false,
+    "anomaly_detected": true,
+    "vance_is_ally": true,
+    "racks_vented": true,
+    "hydrogen_alarm": false
+   }
+  },
+  {
+   "talk": "vance_phone",
+   "knot": "support_call",
+   "reload": "wipe",
+   "picks": [
+    "How bad is it"
+   ]
+  },
+  {
+   "said": [
+    "The shutdown won't arm till grid control has the reading and the method. Be quick."
+   ],
+   "notSaid": [
+    "Get to it",
+    "Then go."
+   ]
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "attack_mechanism_known": false,
+    "anomaly_detected": true,
+    "vance_is_ally": true,
+    "racks_vented": false,
+    "hydrogen_alarm": true
+   }
+  },
+  {
+   "talk": "vance_phone",
+   "knot": "support_call",
+   "reload": "wipe",
+   "picks": [
+    "How bad is it"
+   ]
+  },
+  {
+   "said": [
+    "The shutdown won't arm till grid control has the reading and the method. Be quick."
+   ],
+   "notSaid": [
+    "Get to it",
+    "Then go."
+   ]
+  },
+  {
+   "set": {
+    "vance_is_ally": false,
+    "vance_met": false,
+    "vance_spoken": false,
+    "hydrogen_alarm": false,
+    "racks_vented": true
+   }
+  },
+  {
+   "talk": "vance",
+   "knot": "initial_meeting",
+   "reload": "wipe",
+   "picks": [
+    "shut down the other banks"
+   ]
+  },
+  {
+   "said": [
+    "The shutdown won't arm till grid control has the reading and the method. Be quick."
+   ],
+   "notSaid": [
+    "Get to it",
+    "Then go."
+   ]
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "attack_mechanism_known": true,
+    "anomaly_detected": true,
+    "vance_is_ally": true,
+    "racks_vented": true,
+    "hydrogen_alarm": false
+   }
+  },
+  {
+   "talk": "vance_phone",
+   "knot": "support_call",
+   "reload": "wipe",
+   "picks": [
+    "How bad is it"
+   ]
+  },
+  {
+   "said": [
+    "forces the vents. Get to it."
+   ],
+   "notSaid": [
+    "The shutdown won't arm till grid control has the reading and the method. Be quick."
+   ]
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "attack_mechanism_known": true,
+    "anomaly_detected": true,
+    "vance_is_ally": true,
+    "racks_vented": false,
+    "hydrogen_alarm": true
+   }
+  },
+  {
+   "talk": "vance_phone",
+   "knot": "support_call",
+   "reload": "wipe",
+   "picks": [
+    "How bad is it"
+   ]
+  },
+  {
+   "said": [
+    "built for exactly this. Get to it."
+   ],
+   "notSaid": [
+    "The shutdown won't arm till grid control has the reading and the method. Be quick."
+   ]
+  },
+  {
+   "set": {
+    "vance_is_ally": false,
+    "vance_met": false,
+    "vance_spoken": false,
+    "hydrogen_alarm": false,
+    "racks_vented": true
+   }
+  },
+  {
+   "talk": "vance",
+   "knot": "initial_meeting",
+   "reload": "wipe",
+   "picks": [
+    "shut down the other banks"
+   ]
+  },
+  {
+   "said": [
+    "Then go. The shutdown's in the plant room."
+   ],
+   "notSaid": [
+    "The shutdown won't arm till grid control has the reading and the method. Be quick."
+   ]
+  }
+ ]
+}

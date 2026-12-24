@@ -4993,7 +4993,7 @@
       "graphHtmlHash": "02177eb9ea4abf1f0a9f927ac60a56d70cea3ea12478bc8a885bb4444267294f"
     },
     "m01_first_contact": {
-      "sourceHash": "36283e85065df0251fa268e4614b100108fa5d72898752e03d67247dfbbfcbcc",
+      "sourceHash": "d84255b2694b4a22ed0f37291ace79a77937d7cca9b2c7b4fb20206a2ec9ee98",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/m01_first_contact/scenario.json.erb",
@@ -5022,29 +5022,29 @@
         "Checking ink files...",
         "⚠️ Found 1 ink file warning(s):",
         "",
-        "1. 💡 SUGGESTION: 'scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink' line 320: 'Command:' looks like a speaker prefix but matches no NPC. If it is a label (e.g. 'Command: nmap ...') this is fine and renders as written; if it is meant to be dialogue, use the NPC's exact displayName.",
+        "1. 💡 SUGGESTION: 'scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink' line 321: 'Command:' looks like a speaker prefix but matches no NPC. If it is a label (e.g. 'Command: nmap ...') this is fine and renders as written; if it is meant to be dialogue, use the NPC's exact displayName.",
         "",
         "DIALOGUE LINT (scripts/ink_runtime_check/dialoguelint.mjs; advisory, does not affect the result)",
         "⚠️ WARNING: 13 dialogue lint finding(s)",
         "  Totals by rule: you-after-choice=5 not-x-but-y=2 inflated=2 banned-word=1 transition=1 exit-no-reply=1 blank-reentry=1",
         "  you-after-choice (5):",
         "    CHECK <scenarios>/m01_first_contact/ink/m01_derek_confrontation.ink:341  choice is verbal; fold the words into the choice  | No lawyers. No trials. No platform for your twisted philosop...",
-        "    CHECK <scenarios>/m01_first_contact/ink/m01_npc_kevin.ink:450  choice is verbal; fold the words into the choice  | Second question: I've been reviewing the access logs. What c...",
+        "    CHECK <scenarios>/m01_first_contact/ink/m01_npc_kevin.ink:450  choice is verbal; fold the words into the choice  | Second question: server room access. What would worry you mo...",
         "    CHECK <scenarios>/m01_first_contact/ink/m01_npc_kevin.ink:485  choice is verbal; fold the words into the choice  | Third: password security. What's your assessment of the bigg...",
         "    CHECK <scenarios>/m01_first_contact/ink/m01_npc_kevin.ink:519  choice is verbal; fold the words into the choice  | Fourth: personnel security. What's the biggest red flag you ...",
         "    ...and 1 more",
         "  not-x-but-y (2):",
         "    WARN  <scenarios>/m01_first_contact/ink/m01_derek_confrontation.ink:268  \"That's not murder. That\"  | Sixty deaths to save tens of thousands per year. That's not ...",
-        "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_kevin.ink:770  \"That's not me questioning it. That\"  | The report has a \"HEADER MISMATCH DETECTED\" flag. That's not...",
+        "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_kevin.ink:779  \"That's not me questioning it. That\"  | The report has a \"HEADER MISMATCH DETECTED\" flag. That's not...",
         "  inflated (2):",
         "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_kevin.ink:193  \"Let me know if you need anything\"  | Sure. Let me know if you need anything else.",
-        "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_sarah.ink:85  \"Let me know if you need anything\"  | Good luck with the audit! Let me know if you need anything.",
+        "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_sarah.ink:88  \"Let me know if you need anything\"  | Good luck with the audit! Let me know if you need anything.",
         "  banned-word (1):",
         "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_kevin.ink:371  \"enhanced\"  | At first he seemed normal. Then he started requesting \"enhan...",
         "  transition (1):",
-        "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_kevin.ink:655  \"overall\"  | You've identified some key issues. A few things we see diffe...",
+        "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_kevin.ink:660  \"overall\"  | You've identified some key issues. A few things we see diffe...",
         "  exit-no-reply (1):",
-        "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_maya.ink:58  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | Not here. I'll come to your office.",
+        "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_maya.ink:64  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | Not here. I'll come to your office.",
         "  blank-reentry (1):",
         "    CHECK <scenarios>/m01_first_contact/ink/m01_npc_sarah.ink:84  the chat parks at \"hub\" and a re-talk re-enters it, but it prints nothing before its choices. Add a re-entry line for better context, skipped once aft...  | -> hub",
         "",
@@ -5166,13 +5166,13 @@
         "50. ⚠️ WARNING: event 'global_variable_changed:m01_derek_walk_done' can send timed texts less than 4 s apart that fire together: agent_0x99 @3000 ms \"Derek's just wiped the server room d\" + derek_lawson_phone @3000 ms \"I know what you opened. Come and tal\"; agent_0x99 @3000 ms \"Derek's just wiped the server room d\" + derek_lawson_phone @3000 ms \"I know what you opened. Come and tal\". Their toasts stack and the first is gone before it can be read. Space them 4-6 s apart, or fold them into one message.",
         "51. 💡 SUGGESTION: global 'derek_notes_read' is set (/rooms/reception_area/npcs[2]/eventMappings[22]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
         "52. 💡 SUGGESTION: global 'm01_break_room_visited' is set (/rooms/it_room/npcs[1]/eventMappings[4]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "53. 💡 SUGGESTION: global 'lockpicking_guide_requested' is set (scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink:357) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "54. 💡 SUGGESTION: global 'priv_esc_guide_requested' is set (scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink:399) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "55. 💡 SUGGESTION: global 'cyberchef_guide_requested' is set (scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink:417) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "53. 💡 SUGGESTION: global 'lockpicking_guide_requested' is set (scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink:358) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "54. 💡 SUGGESTION: global 'priv_esc_guide_requested' is set (scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink:400) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "55. 💡 SUGGESTION: global 'cyberchef_guide_requested' is set (scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink:418) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
         "56. 💡 SUGGESTION: global 'derek_knows_safetynet' is set (scenarios/m01_first_contact/ink/m01_derek_confrontation.ink:87) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
         "57. 💡 SUGGESTION: credits section \"EVIDENCE\" (/music/events[6]/credits) has 5 entries and every one is conditional, with no unconditional fallback line. If no condition holds the heading prints over nothing (m05 Recruiter). Add an unconditional line, or make sure the conditions cover every path.",
         "58. 💡 SUGGESTION: credits section \"EVIDENCE\" (/music/events[7]/credits) has 5 entries and every one is conditional, with no unconditional fallback line. If no condition holds the heading prints over nothing (m05 Recruiter). Add an unconditional line, or make sure the conditions cover every path.",
-        "59. ⚠️ WARNING: 'scenarios/m01_first_contact/ink/m01_closing_debrief.ink:26': VAR kevin_choice is assigned in this ink (line 69) and is also scenario global 'kevin_choice', which scenarios/m01_first_contact/ink/m01_npc_kevin.ink also sets. The engine syncs an ink VAR to the global of the same name, so if this ink means its own flag the two overwrite each other (m03 guard_hostile, P1-38). Rename the ink VAR if it is a different thing; if it is the scenario's global, say so in a comment on the VAR's line or directly above it (e.g. \"// Synced scenario global\").",
+        "59. ⚠️ WARNING: 'scenarios/m01_first_contact/ink/m01_closing_debrief.ink:27': VAR kevin_choice is assigned in this ink (line 70) and is also scenario global 'kevin_choice', which scenarios/m01_first_contact/ink/m01_npc_kevin.ink also sets. The engine syncs an ink VAR to the global of the same name, so if this ink means its own flag the two overwrite each other (m03 guard_hostile, P1-38). Rename the ink VAR if it is a different thing; if it is the scenario's global, say so in a comment on the VAR's line or directly above it (e.g. \"// Synced scenario global\").",
         "60. ⚠️ WARNING: 'scenarios/m01_first_contact/ink/m01_derek_confrontation.ink:12': VAR final_choice is assigned in this ink (line 321, 324, 327) and is also scenario global 'final_choice', which /rooms/reception_area/npcs[2]/eventMappings[65]/setGlobal also sets. The engine syncs an ink VAR to the global of the same name, so if this ink means its own flag the two overwrite each other (m03 guard_hostile, P1-38). Rename the ink VAR if it is a different thing; if it is the scenario's global, say so in a comment on the VAR's line or directly above it (e.g. \"// Synced scenario global\").",
         "",
         "ℹ Office-life sync budget (V8): heard_ globals 2/8; office-life onceOnly mappings 1/10; small keys 3/64",
@@ -5811,7 +5811,7 @@
       "graphHtmlHash": "57df19980bbdba24b233597753e35dc6a61b814dc94bde8db6bd86f0d8fcaf59"
     },
     "m02_ransomed_trust": {
-      "sourceHash": "4f73849f28cf0377933181391178aac5d04dd2948516b4955057c0a4be2068ce",
+      "sourceHash": "152ad7eb5896594d04e5be52ae3f78f2ebdd5e385cf72167d00ec523cc0ef871",
       "validatorExit": 1,
       "validator": [
         "Validating scenario: <scenarios>/m02_ransomed_trust/scenario.json.erb",
@@ -7849,6 +7849,20 @@
     },
     {
       "scenarios": [
+        "m02_ransomed_trust"
+      ],
+      "reason": "m02 endings: debrief lines gated so none is untrue on its route (refused-then-paid, Doyle KO, arrest-then-KO, cover never restored)",
+      "date": "2026-12-23"
+    },
+    {
+      "scenarios": [
+        "m02_ransomed_trust"
+      ],
+      "reason": "m02 endings: Kim greets with a question after the decision; Architect question asked once",
+      "date": "2026-12-23"
+    },
+    {
+      "scenarios": [
         "ca03_helpdesk_reset",
         "ca12_visitor_tailgater",
         "ca20_remote_and_mobile_working",
@@ -7881,6 +7895,20 @@
         "lab_social_engineering"
       ],
       "reason": "Sofia's hint for a refused program",
+      "date": "2026-12-23"
+    },
+    {
+      "scenarios": [
+        "m02_ransomed_trust"
+      ],
+      "reason": "m02 endings merged with the overlap check on main",
+      "date": "2026-12-23"
+    },
+    {
+      "scenarios": [
+        "m02_ransomed_trust"
+      ],
+      "reason": "MI3: HaX mid-mission lines (phone ink) match what the player has done",
       "date": "2026-12-23"
     }
   ]

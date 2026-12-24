@@ -1,0 +1,46 @@
+{
+ "imports": {
+  "m09_recruiter_offer": "double_crossed"
+ },
+ "steps": [
+  {
+   "note": "Double-cross: she was taken at the core, so HaX doesn't say the player named her."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "database_outcome": "secured",
+    "console_choice": "stopped",
+    "ending": "arrest",
+    "sleeper_caught": true,
+    "wren_at_core": true
+   }
+  },
+  {
+   "talk": "six",
+   "picks": [
+    "That's everyone",
+    "Put the phone",
+    "What did it cost",
+    "And the database",
+    "Go to the van window",
+    "Stand with her",
+    "Leave it"
+   ]
+  },
+  {
+   "said": [
+    "She never reached the key. We had her at the core."
+   ],
+   "notSaid": [
+    "You named her before she reached the key. That was you, not Command."
+   ]
+  },
+  {
+   "expect": {
+    "six_done": true,
+    "closing_done": true
+   }
+  }
+ ]
+}

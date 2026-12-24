@@ -1,0 +1,15 @@
+{
+ "globals": { "keypad_nudge_sent": true, "in_conference_room": true, "ghost_deal_accepted": true, "ghost_keys_used": true, "ransom_decision_made": true, "relay_decision_sent": false, "flag_ghost_log_submitted": true, "flag_proftpd_submitted": true },
+ "steps": [
+  { "note": "MI3 m02 minor: in the boardroom, the hub does not ask who has its code." },
+  { "talk": "phone", "knot": "support_hub", "picks": [] },
+  { "said": ["I took Ghost's deal"], "notSaid": ["Who'd have the boardroom code?"] },
+  { "note": "After the send, the deal topic (\"final choice at that relay\") is gone." },
+  { "set": { "in_conference_room": false, "relay_decision_sent": true } },
+  { "talk": "phone", "knot": "support_hub", "picks": [] },
+  { "notSaid": ["I took Ghost's deal"] },
+  { "set": { "relay_decision_sent": false } },
+  { "talk": "phone", "knot": "support_hub", "picks": [] },
+  { "said": ["Who'd have the boardroom code?", "I took Ghost's deal"] }
+ ]
+}
