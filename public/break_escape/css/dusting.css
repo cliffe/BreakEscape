@@ -67,6 +67,15 @@
 .dusting-steps li.done::after { content: ' \2713'; }
 .dusting-steps li.active { color: #000; background: var(--d-accent); border-color: var(--d-accent); }
 .dusting-step-num { font-family: 'Press Start 2P', monospace; font-size: 16px; margin-right: 4px; }
+/* Upright narrow phone: one row of five. The current step shows its name; the others show number and tick, the name still read aloud. */
+@media (max-width: 480px) {
+    .dusting-root:not(.dusting-short) .dusting-steps { flex-wrap: nowrap; }
+    .dusting-root:not(.dusting-short) .dusting-steps li { flex: 1 1 auto; position: relative; padding: 4px 2px; font-size: 20px; white-space: nowrap; }
+    .dusting-root:not(.dusting-short) .dusting-step-num { margin-right: 0; }
+    .dusting-root:not(.dusting-short) .dusting-steps li:not(.active) .dusting-step-name {
+        position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+    }
+}
 
 .dusting-main { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
 .dusting-stage { flex: 0 0 auto; }
