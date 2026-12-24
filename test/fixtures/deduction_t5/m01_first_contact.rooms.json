@@ -2656,7 +2656,7 @@
                   "eventPattern": "global_variable_changed:derek_confronted",
                   "sendTimedMessage": {
                     "delay": 6000,
-                    "message": "Derek's dealt with. You still need to access the ENTROPY encrypted archive in the server room: the full picture is in there. Finish that, then call me."
+                    "message": "Derek's dealt with. You still need to access the ENTROPY encrypted archive in the server room: the full picture is in there."
                   }
                 },
                 {
@@ -3138,7 +3138,7 @@
                   "eventPattern": "global_variable_changed:derek_confronted",
                   "sendTimedMessage": {
                     "delay": 4000,
-                    "message": "Derek's in custody. You still need to access the ENTROPY encrypted archive in the server room: the full picture is in there. Finish that, then call me."
+                    "message": "Derek's in custody. You still need to access the ENTROPY encrypted archive in the server room: the full picture is in there."
                   }
                 },
                 {

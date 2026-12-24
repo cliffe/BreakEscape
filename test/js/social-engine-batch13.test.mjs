@@ -407,6 +407,25 @@ test('item 3: an item deleteLine shows on the card and in the debrief; the defau
     assert.ok(host.querySelector('.aw-card[data-message-id="r3"] .aw-card-verdict').textContent.includes('Right: it was a real order.'));
 });
 
+test('ca08: a deleteLine on an item to report replaces "Deleting protects you" on the card and in the debrief; marks do not move', () => {
+    const own = 'Deleting this only hides it. Someone else is still signed in.';
+    const withLine = phish('p1'); withLine.truth = { ...withLine.truth, deleteLine: own };
+    const s = openTriage(awareSet([withLine, phish('p2')], { confirmPrompt: false }));
+    startRound(s);
+    answer(s, 'p1', 'delete');
+    assert.ok(cardText(s, 'p1').includes(own));
+    assert.ok(!cardText(s, 'p1').includes('Deleting protects you'));
+    click($(s, '.tri-next'));
+    answer(s, 'p2', 'delete');
+    assert.ok(cardText(s, 'p2').includes('Deleting protects you'), 'an item without its own line keeps the default');
+    const [a, b] = [s._scoreOne(s.messages.find((m) => m.id === 'p1')), s._scoreOne(s.messages.find((m) => m.id === 'p2'))];
+    assert.equal(a.score, b.score, 'the line changes no marks');
+    const { host } = debrief({ set: awareSet([withLine]), result: { percent: 30, answers: [{ id: 'p1', verdict: 'delete', score: 30 }] } });
+    const line = host.querySelector('.aw-card[data-message-id="p1"] .aw-card-verdict').textContent;
+    assert.ok(line.includes(own), line);
+    assert.ok(!line.includes('Deleting protects you'), line);
+});
+
 test('item 3: a genuine call\'s deleteLine is used on the debrief card too', () => {
     const set = awareSet([{ id: 'c1', kind: 'call', callerId: 'Reception', transcript: 'Hello.',
         truth: { isPhish: false, flags: [], deleteLine: 'That was a real visitor, now waiting at the desk.' } }]);

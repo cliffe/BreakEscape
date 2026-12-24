@@ -72,6 +72,26 @@ html .game-display-dialog {
   html .game-display-dialog .game-modal-close + .game-display-body { margin-top: 34px; }
 }
 
+/* A countdown and a confirm at once on a phone (m02's Ward 3 pump, "Pull the lead?", shot 54): the
+   overlay (3000) dimmed and covered the clock (1600), so the player decided blind. While a confirm
+   is open the clock is drawn above it, where the lane layout already put it. Signs, notes and HMI
+   popups are left out (a tall one would have the clock over its title), and so is the ending check. Desktop keeps the clock under the dim. */
+@media (max-width: 899.98px), (max-height: 500px) {
+  body:has(.game-confirm-overlay:not(.game-display-overlay):not(.ending-check-overlay)) #scenario-timer-display {
+    z-index: 3001;
+  }
+}
+/* Sideways phone: a centred confirm reached up into the top bar, where the clock sits, so the
+   clock would now cover its frame and corner X. While a clock shows, a plain confirm (not a sign
+   or HMI, whose rule above already keeps clear of the bar) sits at the foot of the screen, which
+   the overlay covers anyway. "safe" keeps a confirm taller than the screen from losing its top. */
+@media (max-height: 500px) {
+  body:has(#scenario-timer-display:not(.hidden):not([style*="display: none"])) .game-confirm-overlay:not(.game-display-overlay):not(.ending-check-overlay) {
+    align-items: safe flex-end;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
 /* ===== PLAYER HUD BUTTONS (inside inventory) ===== */
 
 #player-hud-buttons {
@@ -541,6 +561,32 @@ html .game-display-dialog {
     transform: none;
     max-width: calc(min(340px, 40vw) / var(--hud-zoom, 1));
   }
+}
+
+/* The full-width caption lies across the player, so it can be put away: an X at its right end
+   (info-label.js sets hud-info-closable while the line is about what the player stands by). Only
+   the X takes the tap; the rest of the caption stays click-through. 44px on screen, whatever the zoom. */
+body.hud-compact #hud-info-label.hud-caption-wide.hud-info-closable.visible {
+    padding-right: calc(44px / var(--hud-zoom, 1));
+    min-height: calc(48px / var(--hud-zoom, 1));
+}
+body.hud-compact #hud-info-label.hud-caption-wide.hud-info-closable.visible::after {
+    content: 'X';
+    content: 'X' / '';   /* a screen reader reads the caption without it */
+    position: absolute;
+    top: 50%;            /* its own height: a one-line caption is shorter than 44px inside a theme's frame */
+    right: 0;
+    width: calc(44px / var(--hud-zoom, 1));
+    height: calc(44px / var(--hud-zoom, 1));
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Press Start 2P', monospace;
+    font-size: max(16px, calc(16px / var(--hud-zoom, 1)));
+    line-height: 16px;
+    pointer-events: auto;
+    cursor: pointer;
 }
 
 /* Phone unread message badge */

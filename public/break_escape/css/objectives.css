@@ -642,6 +642,32 @@
   }
 }
 
+/* Phones held sideways: the same second line for the aim. The pill keeps its height (40px inside
+   the frame: two 18px lines, 1px above and below, the header's 2px line), so nothing under it moves. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .objectives-panel.collapsed .objectives-header {
+    box-sizing: border-box;
+    min-height: 40px;
+    padding: 1px 8px;
+  }
+  .objectives-panel.collapsed .objectives-pill-summary {
+    align-items: center;
+    white-space: normal;
+  }
+  .objectives-panel.collapsed .objectives-pill-count {
+    line-height: 18px;
+  }
+  .objectives-panel.collapsed .objectives-pill-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    line-height: 18px;
+    max-height: 36px;
+    overflow-wrap: break-word;
+  }
+}
+
 /* Touch screens (phone sweep F3): the open panel's X and each aim header take a 44 px high tap,
    from invisible pseudo-elements, so nothing moves and desktop is unchanged. The folded pill keeps
    its whole-pill target (its inset: 0 rule is more specific). The aim header's area reaches 8 px

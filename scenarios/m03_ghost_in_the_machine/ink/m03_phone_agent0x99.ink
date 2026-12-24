@@ -294,7 +294,8 @@ Finish the network first: recon, the services, the distcc box. Once all four fla
 ~ hint_danny_given = true
 Besides the guard and the receptionist, one: Danny Foster, in the south office off the executive wing.
 He drew the recon that made the hospital job possible.
-Whether he answers for that or gets a way out is partly your call. See him before you settle with Sterling.
+// Endings pass: a day or night KO, or her clock running out, leaves no Sterling to settle with.
+Whether he answers for that or gets a way out is partly your call. See him before {victoria_ko or sterling_gone or victoria_fate != "":you leave|you settle with Sterling}.
 + [Got it]
     -> hub
 
@@ -430,23 +431,45 @@ distcc is the one that matters -- that's where the operational logs sit. Submit 
     -> report_end
 }
 { night_confrontation_ready:
+    // Once her car is called, Sterling is the one next step: no Danny, no desk drawer.
+    { sterling_clock_armed and victoria_fate == "" and not sterling_gone and not victoria_ko:
+        Sterling's about to leave. Conference room, now.
+        -> report_end
+    }
     { danny_fate == "":
         // Pass 2 blind fixes: after a KO of Sterling there is no "before Sterling".
-        The case is made. If Danny Foster matters to you, see him {victoria_ko or sterling_gone:before you leave|before Sterling}.
+        // Endings pass: Sterling settled at the confrontation (any fate) is not "before Sterling" either.
+        The case is made. If Danny Foster matters to you, see him {victoria_ko or sterling_gone or victoria_fate != "":before you leave|before Sterling}.
     - else:
         // D5-7: true for each Danny outcome.
         {
         - danny_fate == "ko" or danny_ko:
-            Network's stripped, the case is made, and Danny's out cold in his office.{not victoria_ko and not sterling_gone: Sterling's your last move.}
+            Network's stripped, the case is made, and Danny's out cold in his office.{victoria_fate == "" and not victoria_ko and not sterling_gone: Sterling's your last move.}
         - danny_fate == "protected":
-            Network's stripped, the case is made, and Danny's on his way in.{not victoria_ko and not sterling_gone: Sterling's your last move.}
+            Network's stripped, the case is made, and Danny's on his way in.{victoria_fate == "" and not victoria_ko and not sterling_gone: Sterling's your last move.}
         - danny_fate == "exposed":
-            Network's stripped, the case is made, and Danny's on the record.{not victoria_ko and not sterling_gone: Sterling's your last move.}
+            Network's stripped, the case is made, and Danny's on the record.{victoria_fate == "" and not victoria_ko and not sterling_gone: Sterling's your last move.}
         - else:
-            Network's stripped, the case is made, and Danny's choice is his now.{not victoria_ko and not sterling_gone: Sterling's your last move.}
+            Network's stripped, the case is made, and Danny's choice is his now.{victoria_fate == "" and not victoria_ko and not sterling_gone: Sterling's your last move.}
         }
     }
     {
+    // Endings pass: after the ending warning ("Keep going") the call-in choice is gone and
+    // Sterling is no longer waiting, whichever way she was settled.
+    // victoria_choice_made with the phone still in hand means the ending is held: the objectives
+    // panel shows "End the mission" (ending-check.js), so HaX points there.
+    - victoria_choice_made:
+        { victoria_fate == "escaped" or sterling_gone:
+            Sterling's gone. Finish your sweep, then end it from your objectives list.
+        - else:
+            Sterling's dealt with. Finish your sweep, then end it from your objectives list.
+        }
+    - victoria_fate == "recruited" or victoria_fate == "arrested" or victoria_fate == "escaped":
+        { victoria_fate == "escaped" or sterling_gone:
+            Sterling's gone. Finish your sweep.
+        - else:
+            Sterling's dealt with. Finish your sweep.
+        }
     - victoria_ko:
         Sterling's dealt with. Finish your sweep, then call me and I'll bring you in.
     - sterling_gone:
@@ -458,7 +481,7 @@ distcc is the one that matters -- that's where the operational logs sit. Submit 
         }
     }
     { victoria_fate == "" and not sterling_gone and not (usb_seen or lore_directive_found):
-        And her desk drawer's still got that drive in it, if you want something to bargain with.
+        And her desk drawer's still got that drive in it{not victoria_ko:, if you want something to bargain with}.
     }
     -> report_end
 }
@@ -477,7 +500,11 @@ distcc is the one that matters -- that's where the operational logs sit. Submit 
     }
 }
 { (usb_seen or lore_directive_found) and not directive_decoded:
-    That drive's still unread. The CyberChef workstation's in the server room.
+    { directive_read:
+        You've cracked that drive. Tell me what it says.
+    - else:
+        That drive's still unread. The CyberChef workstation's in the server room.
+    }
 }
 { player_approach != "cautious" and not (draft_seen or roster_seen or usb_seen) and not said_office_unread:
     Sterling's office hasn't been searched yet, if you want her paper as well as her servers.
@@ -514,6 +541,9 @@ distcc is the one that matters -- that's where the operational logs sit. Submit 
 -> report_end
 
 === report_end ===
+// Endings pass: she asks what the drive says, so the player can answer on the spot.
++ {directive_read and not directive_decoded and not night_confrontation_ready} [About that drive.]
+    -> directive_ask
 + [Thanks.]
     Good. Back to it.
     #exit_conversation
@@ -613,7 +643,8 @@ I'm sending the ledger to Command tonight. Above her sign-off there's one more: 
 {
     - sterling_gone:
         Finish up. Sterling's gone, so take what evidence you can before you leave.
-    - sterling_clock_armed:
+    - sterling_clock_armed and victoria_fate == "" and not victoria_ko:
+        // Endings pass: not once she is knocked out or her fate is settled (call replayed late from the hub).
         // m45: the car text already names the conference room, in either order. Add urgency, not the place.
         She's leaving. Move now.
     - danny_fate == "":
@@ -672,7 +703,7 @@ That's not what's on there. I'm logging that one as a guess. Run it again.
 
 === directive_later ===
 #speaker:agent_0x99
-Base64 first, then whatever's under it. Message me when it reads.
+No rush. Message me when it reads.
 -> hub
 
 === directive_right ===
@@ -732,7 +763,8 @@ Sending the copy again. Check your kit.
     Good. Walk out when you're ready. The team's outside.
 }
 { not catalogue_seen:
-    Before you go: the server room safe's still shut.
+    // Endings pass: catalogue_seen is set on reading the catalogue, not on opening the safe.
+    Before you go: the catalogue's still in the server room safe.
 }
 -> extract_choices
 

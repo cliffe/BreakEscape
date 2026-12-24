@@ -1,0 +1,11 @@
+{
+ "globals": { "cover_burned": true, "cover_restored": true, "attacked_guard": true, "guard_knocked_out": true },
+ "steps": [
+  { "note": "MI3 m02 #4: Bernie logged the correction, then Val was knocked out before she opened her office. HaX does not tell the player to ask her." },
+  { "talk": "phone", "knot": "general_advice", "picks": [] },
+  { "said": ["Val's out cold"], "notSaid": ["Ask her to open her office"] },
+  { "set": { "attacked_guard": false, "guard_knocked_out": false } },
+  { "talk": "phone", "knot": "general_advice", "picks": [] },
+  { "said": ["Ask her to open her office"] }
+ ]
+}

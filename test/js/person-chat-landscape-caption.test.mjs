@@ -136,3 +136,14 @@ test('landscape: the "More below" strip sits under the column, clear of Skip, an
     assert.match(skip, /position:\s*sticky/);
     assert.match(skip, /bottom:\s*-8px/);
 });
+
+test('the influence bar is one line on a phone upright as well as on its side', () => {
+    const bar = readFileSync(join(root, 'public/break_escape/css/influence-bar.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const at = bar.indexOf('.person-chat-header .influence-bar {');
+    assert.ok(at > 0, 'the compact person-chat bar exists');
+    const query = bar.slice(bar.lastIndexOf('@media', at), at).split('{')[0].slice('@media'.length);
+    const parts = query.split(',').map((q) => q.trim());
+    assert.ok(parts.includes(QUERY.replace('@media ', '')), 'sideways phone');
+    assert.ok(parts.includes('(max-width: 600px)'), 'upright phone');
+    assert.match(bar.slice(at), /\.ib-infl-legend-item:not\(\.is-reached\)\s*\{[^}]*clip-path: inset\(50%\)/, 'unreached thresholds stay for a screen reader');
+});

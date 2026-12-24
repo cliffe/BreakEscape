@@ -118,12 +118,17 @@
 /* The hint layer hides the line until a wrong lock or a pause; a later display rule must not beat that. */
 .tri-verdict-hint[hidden] { display: none; }
 .triage-client img.tri-icon { width: 16px; height: 16px; margin-right: 4px; }
+.triage-client img.tri-icon-blank { visibility: hidden; }
+/* No icon (a renamed awareness row): the phone layouts' icon column goes too. */
+.triage-client .tri-verdicts .tri-verdict.tri-verdict-plain { grid-template-columns: 1fr; }
 .tri-locked { display: flex; align-items: center; gap: 4px; margin: 6px 0; font-size: 16px; }
 
 /* Row badge in the list. A badge carries a tone (F-E19-7): a right or acceptable call keeps the
    success colour and tick; a wrong call turns danger-coloured and shows a cross, so the list never
    reads as if a wrong verdict went well. */
 .triage-client .mail-row-badge { display: inline-flex; align-items: center; gap: 2px; font-size: 16px; color: var(--ui-success, #6ee08f); }
+/* Cyber Aware: a genuine item that was reported shows neither a tick nor a cross. */
+.triage-client .mail-row-badge.mail-row-badge-plain { color: var(--ui-text, #eef1f8); }
 /* End-of-round sets: sorted, with no hint of right or wrong before the Review step. */
 .triage-client .mail-row-badge.mail-row-badge-locked { color: var(--ui-text, #eef1f8); }
 .triage-client .mail-row-badge.mail-row-badge-wrong { color: var(--ui-danger, #f0896e); }
@@ -210,13 +215,17 @@
 .tri-flag-text { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
 .tri-flag.caught .tri-flag-word { color: var(--ui-success, #6ee08f); }
 .tri-flag.missed .tri-flag-word { color: var(--ui-danger, #ff7a6b); }
-/* F-E9-6: an un-ticked tell on a correctly-handled item ("Also worth noticing:") is neutral, not a danger-red miss. */
-.tri-flag.missed.tri-flag-soft .tri-flag-word { color: var(--ui-text-dim, #a8b2c8); }
+/* F-E9-6: an un-ticked tell on a correctly-handled item ("Also worth noticing:") is neutral, not a danger-red
+   miss. CA 6B #2: the same neutral tone for a sign the verdict credited but the player did not tick (a caught
+   row, so the selector drops `.missed`), so it reads as a note, not as "Caught:". */
+.tri-flag.tri-flag-soft .tri-flag-word { color: var(--ui-text-dim, #a8b2c8); }
 .tri-false-flag .tri-flag-word { color: var(--ui-warn, #e6b04d); }
 /* E19 m-5: the ticked chip's label is its own run, so "Not a flag here:" and the explanation do not read as one run-on sentence. */
 .tri-false-flag .tri-flag-label { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
 .tri-why-fine { list-style: disc; padding-left: 20px; display: block; }
 .tri-it-reply { padding: 6px 8px; border-left: 4px solid var(--ui-accent, #ffcc44); background: rgba(255, 204, 68, 0.08); }
+/* A portrait phone: beside "Caught:" the explanation ran in a narrow column, so it goes under the label. */
+@media (max-width: 480px) { .tri-flag-text { flex-basis: 100%; } }
 .tri-card-score { color: var(--ui-text-dim, #a8b2c8); font-size: 16px; }
 .tri-jump { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
 .tri-jump-select {

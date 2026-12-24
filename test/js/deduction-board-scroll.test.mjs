@@ -437,6 +437,10 @@ test('(b) the cue is pixel art: a crisp-edged chevron in a 2px border, no gradie
     assert.match(rule[1], /border: 2px solid/);
     assert.doesNotMatch(rule[1], /gradient|radius|shadow|font-family|blur/);
     assert.match(css, /\.ded-root \.ded-more-cue\[hidden\] \{ display: none; \}/);
+    // the info sheet's text stops short of the cue: gutter + border + board edge >= the cue's own reach from the right
+    const icons = readFileSync(join(root, 'public/break_escape/css/intel-board-deduction-icons.css'), 'utf8');
+    const info = icons.match(/\.ded-root \.ded-info \{([^}]*)\}/)[1].match(/padding: \d+px (\d+)px/);
+    assert.ok(Number(info[1]) >= 48, 'the info sheet keeps a gutter for the cue');
 });
 
 test('(R2 m1) a picker that a render dropped (guilty, undecided) scrolls again when it reopens by the arrow keys', async () => {
@@ -550,4 +554,34 @@ test('paging under the sticky key bar: the card that runs past the fold starts b
     assert.equal(pageDownStep(body(44, [card(160, 300), card(600, 400)])), 440);
     // nothing to snap to (a card taller than the page): a page less the bar
     assert.equal(pageDownStep(body(44, [card(160, 3000)])), 596);
+});
+
+test('the cue gives way to an open tile popover, so its X can be tapped', () => {
+    const icons = readFileSync(new URL('../../public/break_escape/css/intel-board-deduction-icons.css', import.meta.url), "utf8");
+    assert.match(icons, /\.ded-root:has\(\.ded-tilepop:not\(\.ded-supplypop\)\) \.ded-more-cue \{ display: none; \}/);
+});
+
+test('a tile popup that opens below the fold is scrolled into view, once per opening', async () => {
+    const { social, globals } = pub(['a_okafor_pass']);
+    const { scene } = await open({ social, globals });
+    const body = scene.container.querySelector('.ded-body');
+    fakeScroll(body, { scrollHeight: 1000, clientHeight: 400, scrollTop: 100 });
+    const real = window.HTMLElement.prototype.getBoundingClientRect;
+    window.HTMLElement.prototype.getBoundingClientRect = function () {
+        if (this === body) return { top: 0, bottom: 400, height: 400 };
+        if (this.classList.contains('ded-tilepop')) return { top: 390, bottom: 450, height: 60 };
+        return real.call(this);
+    };
+    try {
+        click(tiles(scene, 'okafor')[1]);
+        assert.ok(card(scene, 'okafor').querySelector('.ded-tilepop'));
+        assert.equal(body.scrollTop, 150, 'the whole popup is in view');
+        body.scrollTop = 120;
+        scene._deduction.render();
+        assert.equal(body.scrollTop, 120, 'a redraw leaves the player where they scrolled');
+        click(scene.container.querySelector('[data-control="tilepop-close"]'));
+        assert.equal(body.scrollTop, 120, 'closing it does not move the board');
+        click(tiles(scene, 'okafor')[1]);
+        assert.equal(body.scrollTop, 170, 'opening it again shows it again');
+    } finally { window.HTMLElement.prototype.getBoundingClientRect = real; }
 });

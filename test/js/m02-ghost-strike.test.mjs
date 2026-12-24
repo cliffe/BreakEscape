@@ -86,7 +86,8 @@ const BRM_SRC = readFileSync(join(js, 'minigames/backup-recovery/backup-recovery
     .split("'../framework/base-minigame.js'").join(`'${dataUrl('export class MinigameScene {}')}'`)
     .split("'../../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)
     .split("'../../utils/global-condition.js'").join(`'${dataUrl(readFileSync(join(js, 'utils/global-condition.js'), 'utf8').replace("'./parse-literal.js'", `'${pathToFileURL(join(js, 'utils/parse-literal.js')).href}'`))}'`);
-const { BackupRecoveryMinigame } = await import(dataUrl(BRM_SRC));
+// scroll-cue.js has no imports of its own, so its file URL resolves from a data: module
+const { BackupRecoveryMinigame } = await import(dataUrl(BRM_SRC.split("'../../utils/scroll-cue.js'").join(`'${pathToFileURL(join(js, 'utils/scroll-cue.js')).href}'`)));
 const CONSOLE = findAll(SC, n => n.id === 'hospital_recovery_console')[0].minigameData;
 function consoleView(G) {
     const c = Object.create(BackupRecoveryMinigame.prototype);

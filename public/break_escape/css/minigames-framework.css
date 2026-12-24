@@ -32,6 +32,13 @@
     font-weight: 400;
 }
 
+/* Phones: solid black, so the HUD's lines behind do not show faintly round a lock's title */
+@media (max-height: 500px), (max-width: 600px) {
+    .minigame-container {
+        background: #000;
+    }
+}
+
 /* Crisp pixel-font titles. `font-smooth: never` (no browser supports it) is gone from main.css and
    player_preferences.css; `-webkit-font-smoothing: none` (player_preferences.css) only works on
    macOS Safari and Chrome. Chrome and Firefox on Windows and Linux ignore it, so a pixel-font

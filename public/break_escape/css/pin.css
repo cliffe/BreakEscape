@@ -300,6 +300,9 @@
 .pin-minigame-attempts-log {
     /* three whole rows (40px each, 8px gaps): the log never ends on a part row; it scrolls
        with the newest row snapped to the bottom edge (sweep B6) */
+    /* the height is fixed too: a log that grew with the first guess moved the keys, as the
+       plate centres its content */
+    height: 136px;
     max-height: 136px;
     overflow-y: auto;
     scroll-snap-type: y proximity;
@@ -472,6 +475,19 @@
     .pin-minigame-attempts-container {
         padding: 12px;
     }
+
+    /* Two rows: the message slot above needs the height */
+    .pin-minigame-attempts-log {
+        height: 88px;
+        max-height: 88px;
+    }
+
+    /* Keeps the title clear of the close X and its hit area (15px in, 30px wide, 14px out),
+       on both sides so it stays centred */
+    .pin-minigame-title {
+        box-sizing: border-box;
+        padding: 0 40px;
+    }
     
     .pin-minigame-attempt {
         font-size: 8px;
@@ -561,7 +577,7 @@
     .pin-minigame-key { min-height: 40px; padding: 8px; }
     .pin-minigame-attempts-container { padding: 10px; }
     .pin-minigame-attempts-title { margin-bottom: 6px; }
-    .pin-minigame-attempts-log { max-height: 88px; }
+    .pin-minigame-attempts-log { height: 88px; max-height: 88px; }
     .pin-minigame-attempt-empty { padding: 6px; }
 }
 
@@ -575,7 +591,7 @@
     .pin-minigame-interface:has(.pin-minigame-toggle-container) { gap: 6px; }
     .pin-minigame-interface:has(.pin-minigame-toggle-container) .pin-minigame-keypad { padding: 10px; }
     .pin-minigame-interface:has(.pin-minigame-toggle-container) .pin-minigame-key { padding: 2px; min-height: 32px; }
-    .pin-minigame-interface:has(.pin-minigame-toggle-container) .pin-minigame-attempts-log { max-height: 64px; }
+    .pin-minigame-interface:has(.pin-minigame-toggle-container) .pin-minigame-attempts-log { height: 64px; max-height: 64px; }
 }
 
 /* A short narrow phone keeps the 400px display size, so its digits are never larger than
@@ -613,17 +629,50 @@
        the plate); two lines of 16px at the keypad's width (R3 m1) */
     .pin-minigame-interface > .pin-minigame-locked-hint { grid-column: 2; grid-row: 2; width: 260px; max-width: none; align-self: end; }
     .pin-minigame-key { min-height: 36px; padding: 6px; }
-    .pin-minigame-attempts-log { max-height: 88px; }
+    .pin-minigame-attempts-log { height: 88px; max-height: 88px; }
+}
+
+/* A short upright phone with a hinted pad: one row of the log, so the hint, the reserved
+   message and every key fit with no scroll (360x640) */
+@media (max-height: 700px) and (max-width: 600px) {
+    .pin-minigame-interface:has(.pin-minigame-locked-hint) .pin-minigame-attempts-log { height: 40px; max-height: 40px; }
+}
+
+/* The message's place: the sizer (longest wrong-PIN line, never drawn) and the live line
+   share one grid cell, so the slot keeps one height whatever the line says */
+.pin-minigame-message-slot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    align-items: start;
+    width: 100%;
+    margin: -12px auto 0;
+}
+
+.pin-minigame-message-slot > * {
+    grid-area: 1 / 1;
+}
+
+.pin-minigame-message-sizer {
+    visibility: hidden;
+}
+
+/* A wrongPinHint inside the line and its sizer: the lockedHint's face at 16px, so a long hint
+   costs a few short rows rather than many tall ones */
+.pin-minigame-message-hint {
+    display: block;
+    font-size: 16px;
+    line-height: 18px;
 }
 
 /* The keypad's message line under the display (critique A10): a wrong code is reported here,
    in the display's green-on-black LCD look, instead of over the keys. It keeps the height of
    two lines (24px each, plus its 2px padding and borders) when empty, so a wrong code that
    wraps ("Incorrect PIN. 2 attempts remaining.") does not push the keys down (review m2). */
+.pin-minigame-message-sizer,
 .pin-minigame-message {
     min-height: 56px;
     max-width: 320px;
-    margin: -12px auto 0;
     font-family: 'VT323', monospace;
     font-size: 24px;
     line-height: 24px;
@@ -745,10 +794,12 @@
    display's bottom margin away. On a short screen the row sits below the display in the flow;
    in the landscape layout it is as wide as the left column, so a wrong code is one line. */
 @media (max-height: 840px) {
-    .pin-minigame-message { margin: 0 auto; }
+    .pin-minigame-message-slot { margin: 0 auto; }
 }
 
 @media (max-height: 520px) and (min-width: 700px) {
+    .pin-minigame-message-slot { max-width: 400px; }
+    .pin-minigame-message-sizer,
     .pin-minigame-message { min-height: 32px; max-width: 400px; width: 100%; box-sizing: border-box; }
 }
 
@@ -814,8 +865,25 @@
         margin: 0;
     }
     .pin-minigame-interface > .pin-minigame-locked-hint { grid-column: 1; grid-row: auto; width: auto; max-width: 100%; align-self: start; }
-    .pin-minigame-interface > .pin-minigame-message { margin: 0 0 8px; }
-    .pin-minigame-interface > .pin-minigame-message:empty { min-height: 0; padding: 0; border: 0; margin: 0; }
+    /* The keys have their own column here, so nothing needs reserving: an empty line collapses */
+    .pin-minigame-interface > .pin-minigame-message-slot { margin: 0 0 8px; }
+    .pin-minigame-interface > .pin-minigame-message-slot:has(> .pin-minigame-message:empty) { margin: 0; }
+    .pin-minigame-message-slot > .pin-minigame-message-sizer { display: none; }
+    .pin-minigame-message-slot > .pin-minigame-message:empty { min-height: 0; padding: 0; border: 0; }
     .pin-minigame-display { letter-spacing: 4px; padding: 8px; }
     .pin-minigame-key { min-height: 44px; padding: 6px; }
+}
+
+/* A pad with a wrongPinHint needs the height: upright, the gaps close up and the slot sits
+   below the display's own margin; sideways, the log shows one row. Keys keep their size, and
+   pads without a hint are untouched. */
+@media (max-width: 600px) {
+    .pin-minigame-interface.pin-minigame-hinted { gap: 10px; }
+    .pin-minigame-hinted .pin-minigame-display-container { margin-bottom: 0; }
+    .pin-minigame-hinted .pin-minigame-message-slot { margin: 0 auto; }
+}
+
+@media (max-height: 520px) and (min-width: 700px) {
+    .pin-minigame-interface.pin-minigame-hinted { row-gap: 6px; }
+    .pin-minigame-hinted .pin-minigame-attempts-log { height: 40px; max-height: 40px; }
 }

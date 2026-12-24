@@ -210,6 +210,24 @@ export function isAddressValue(text) {
     return !!m && m.index === 0 && m[0].length === t.length;
 }
 
+/**
+ * MI3: a short, key-order-free signature of a saved landing-page record (choices and score), so a
+ * removal marker can tell the page it was made against from a page rebuilt since. Saved records
+ * come back from the server with their keys reordered, so keys are sorted before hashing.
+ */
+function recordSig(rec) {
+    if (!isObject(rec)) return '';
+    const norm = (v) => {
+        if (Array.isArray(v)) return v.map(norm);
+        if (isObject(v)) return Object.keys(v).sort().reduce((o, k) => { o[k] = norm(v[k]); return o; }, {});
+        return v;
+    };
+    const text = JSON.stringify(norm({ choices: rec.choices, credibility: rec.credibility, meetsThreshold: rec.meetsThreshold }));
+    let h = 0x811c9dc5;
+    for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return h.toString(16);
+}
+
 export class MailComposer {
     /**
      * @param {HTMLElement} parent
@@ -264,6 +282,10 @@ export class MailComposer {
         this.slots = {};            // slot id -> value id
         this.attachment = null;     // payload-kit item id
         this.link = null;           // payload-kit `link` item id (a built landing page)
+        // MI3 (fixSingleOptions only): the link the player took off this mail, as
+        // { off: kitId, sig: <page record signature> }, so a page the builder attached does not
+        // come back attached by itself. Saved in the draft's `link` key as that object.
+        this._linkOff = null;
         this.gate = { ok: false, reason: 'empty-blank', line: '' };
         this._picker = null;
         this._popPicker = null;
@@ -343,6 +365,7 @@ export class MailComposer {
         }
         if (isStr(prev.attachment)) this.attachment = prev.attachment;
         if (isStr(prev.link)) this.link = prev.link;
+        else this._restoreLinkOff(prev.link);
         if (isStr(prev.freeText)) this.freeText = prev.freeText;
         this._emitChange();
         if (cleared.length) this.carryNotice = `Cleared for this account: ${cleared.join(', ')}.`;
@@ -713,10 +736,18 @@ export class MailComposer {
      */
     setLink(kit) {
         if (!kit || !isStr(kit.id)) { this.link = null; this._emitChange(); this.render(); return; }
-        if (this.link === kit.id) { this.link = null; this._emitChange(); this.render(); return; }
+        if (this.link === kit.id) {
+            this.link = null;
+            // MI3: remember the removal, so the builder's earlier attach does not put it back.
+            if (this.opts.fixSingleOptions === true) this._linkOff = { off: kit.id, sig: recordSig(this._recordOf(kit)) };
+            this._emitChange();
+            this.render();
+            return;
+        }
         const rec = this._recordOf(kit);
         if (rec && rec.built === true) {
             this.link = kit.id;
+            this._linkOff = null;
             this._emitChange();
             this.render();
             return;
@@ -731,9 +762,50 @@ export class MailComposer {
         const rec = this._recordOf(kit);
         if (kit && rec && rec.built === true) {
             this.link = kit.id;
+            this._linkOff = null;
             this._emitChange();
         }
         if (this.root) this.render();
+    }
+
+    /** MI3: take a saved removal marker ({ off, sig }) from a draft's `link`, option on only. */
+    _restoreLinkOff(link) {
+        if (this.opts.fixSingleOptions !== true || !isObject(link) || !isStr(link.off)) return;
+        this._linkOff = { off: link.off, sig: isStr(link.sig) ? link.sig : '' };
+    }
+
+    /**
+     * MI3 (fixSingleOptions only): the builder's "Attach to email" is the attach. Its record's
+     * built flag is set by that press alone (Score and any later change write built: false), so a
+     * mail offering exactly one link whose page is built starts with it attached. A link the
+     * player removed stays off while the page record is the one they removed it from; a page
+     * that is stale or unbuilt is never attached, and a marker for such a page is dropped, so a
+     * later attach in the builder counts again. Two or more links on offer: no change.
+     */
+    _attachBuiltLink() {
+        if (this.opts.fixSingleOptions !== true || !this.target) return;
+        let changed = false;
+        if (this._linkOff) {
+            const kit = this.payloadKit.find((k) => k && k.id === this._linkOff.off && k.kind === 'link');
+            const rec = this._recordOf(kit);
+            if (!kit || !rec || rec.built !== true || recordSig(rec) !== this._linkOff.sig) {
+                this._linkOff = null;
+                changed = true;
+            }
+        }
+        const kits = this.linkKitsForTarget();
+        if (isStr(this.link) && kits.length === 1) {
+            const kit = this.payloadKit.find((k) => k && k.id === this.link && k.kind === 'link');
+            const rec = this._recordOf(kit);
+            if (kit && !(rec && rec.built === true)) { this.link = null; changed = true; }
+        }
+        if (!isStr(this.link) && kits.length === 1) {
+            const kit = kits[0];
+            const rec = this._recordOf(kit);
+            const removed = this._linkOff && this._linkOff.off === kit.id;
+            if (rec && rec.built === true && !removed) { this.link = kit.id; changed = true; }
+        }
+        if (changed) this._emitChange();
     }
 
     /** Every slot across the chosen templates, as [{ part, slot }]. */
@@ -1006,6 +1078,7 @@ export class MailComposer {
         if (isObject(draft.slots)) this.slots = { ...draft.slots };
         if (isStr(draft.attachment)) this.attachment = draft.attachment;
         if (isStr(draft.link)) this.link = draft.link;
+        else this._restoreLinkOff(draft.link);
         if (isStr(draft.freeText)) this.freeText = draft.freeText;
         if (isStr(draft.contactId)) this.contactId = draft.contactId;
         // A draft saved before contactId was persisted (or a non-target one)
@@ -1053,7 +1126,7 @@ export class MailComposer {
             templates: { ...this.choice },
             slots: { ...this.slots },
             attachment: this.attachment,
-            link: this.link,
+            link: this.link == null && this._linkOff && this.opts.fixSingleOptions === true ? { ...this._linkOff } : this.link,
             freeText: this.freeTextEnabled && isStr(this.freeText) ? this.freeText : ''
         };
     }
@@ -1091,6 +1164,7 @@ export class MailComposer {
         const focusKey = this._focusKey();
         this._closePicker();
         this._recordSingleBlanks();
+        this._attachBuiltLink();
         this.evaluateGate();
         this.root.textContent = '';
         this.root.appendChild(el('h2', 'mail-compose-title', 'New message'));

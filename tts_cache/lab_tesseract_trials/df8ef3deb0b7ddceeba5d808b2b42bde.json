@@ -1,0 +1,13 @@
+{
+  "key": "df8ef3deb0b7ddceeba5d808b2b42bde",
+  "npc": "megan_oyelaran",
+  "text": "Nine grand a year would've sorted both. I'll find it somewhere else.",
+  "voice": "Leda",
+  "style": "First-year student, bright, skint and competitive. Consistent Manchester accent throughout. Quick, wry, proud.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "lab_tesseract_trials",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T22:26:17Z"
+}

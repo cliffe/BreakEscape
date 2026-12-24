@@ -1,0 +1,8 @@
+{
+ "steps": [
+  {"note": "R112: evidence shown after Derek is dealt with does not ask whether Derek gets away."},
+  {"set": {"derek_confronted": true, "framing_evidence_seen": true, "contingency_file_read": true}},
+  {"talk": "kevin", "picks": ["I'll need access", "Just the keycard", "implicates you", "They won't"]},
+  {"said": ["Are they still going to think it was me?"], "notSaid": ["going to get away with it", "He's not."]}
+ ]
+}

@@ -1,0 +1,13 @@
+{
+  "key": "8f0736bb5728367e34edb2c80ddceaf4",
+  "npc": "closing_debrief",
+  "text": "Nightshade's copy is with Analysis. Mr Lawson's file went in the feed.",
+  "voice": "Charon",
+  "style": "SAFETYNET's director. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried. Tonight he can finally prove what he has suspected for months, and he will not say the name until he can; under the control is grief for two agents he sent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m09_digital_archaeology",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T20:42:15Z"
+}

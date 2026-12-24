@@ -55,7 +55,7 @@ const events = [];
 globalThis.window = { lockRef: (d) => d?.card_id, eventDispatcher: { emit: (n, d) => events.push([n, d]) } };
 globalThis.document = { createElement: mk };
 
-const { RFIDMinigame, DENIAL_HOLD_MS, DENIAL_HOLD_MAX_MS, denialHoldMs } = await import(url);
+const { RFIDMinigame, DENIAL_HOLD_MS, DENIAL_HOLD_MAX_MS, denialHoldMs, denialHintText } = await import(url);
 const unlockSrc = readFileSync(src('systems/unlock-system.js'), 'utf8');
 
 function setup(params = {}) {
@@ -135,7 +135,7 @@ test('a wrong physical card: denial holds past the old 3 s, returns at 5 s', () 
     const { m, calls, screen } = setup();
     m.handleCardTap(wrongCard);
     assert.deepEqual(calls, [['error', 'Access Denied']]);
-    assert.ok(screen.children.some(c => c.textContent === 'Tap to continue'));
+    assert.ok(screen.children.some(c => c.textContent === 'Click, or press Space or Enter'));
     advance(3000);
     assert.deepEqual(calls, [['error', 'Access Denied']], 'still showing at 3 s');
     advance(1999);
@@ -224,4 +224,12 @@ test('an empty cloner (no keycards, no saved cards) gets a plain refusal, not th
     assert.match(branch, /Access Denied/);
     assert.match(branch, /emitDoorUnlockFailed\('no_card'\)/);
     assert.doesNotMatch(branch, /startRFIDMinigame/);
+});
+
+test('the hint under a refusal names the tap on a touch screen, the click and keys elsewhere', () => {
+    const win = (...on) => ({ matchMedia: (q) => ({ matches: on.includes(q) }) });
+    assert.equal(denialHintText(win('(pointer: coarse)')), 'Tap to continue');
+    assert.equal(denialHintText(win('(hover: none)')), 'Tap to continue');
+    assert.equal(denialHintText(win()), 'Click, or press Space or Enter');
+    assert.equal(denialHintText({}), 'Click, or press Space or Enter');
 });

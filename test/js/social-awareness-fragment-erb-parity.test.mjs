@@ -101,6 +101,8 @@ const STRINGS_ERB_ONLY_OK = new Set(['endCardNext', 'conceptPanel', 'flipCallInt
     'stepLabels']);
 // A3 (slip scenes): the slip card copy of a post-defend beat. Only the full shell has the beat; the defend-only twin has none.
 for (const k of ['stepAwaySlipHeading', 'stepAwaySlip', 'stepAwaySlipGo', 'stepAwaySaving']) STRINGS_ERB_ONLY_OK.add(k);
+// ca05: the Write step's reload note. The defend-only twin has no write stage (like `stages`).
+STRINGS_ERB_ONLY_OK.add('writeReloadNote');
 // triage-set-level keys allowed to exist only in the erb.
 const SET_ERB_ONLY_OK = new Set(['playerSentAuth']);
 

@@ -1,6 +1,6 @@
 // Shared by the m06 "Follow the Money" takes. They run in LIVE mode against the keyed dev Hacktivity server (game 89,
 // playtest03, set 915, all four VM flags already submitted), so a take drives the game as it stands and must never
-// finish the mission from a replayable take: do not confront Satoshi, do not take HaX's "Bring me in", do not open the
+// finish the mission from a replayable take: do not confront Satoshi, do not take HaX's "I'm done here", do not open the
 // conclusion (the ending is its own one-shot take, t04_ending).
 import { sleep, clearScreen } from '../lib/lib.mjs';
 

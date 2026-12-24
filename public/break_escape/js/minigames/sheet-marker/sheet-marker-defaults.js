@@ -142,6 +142,7 @@ export const DEFAULT_SENDER = {
         yourFile: 'Your file',
         addressBook: 'Address book',
         done: 'Carry on',
+        recipientRightLine: 'Sent to the right recipient.',
         resultIntro: ''
     }
 };

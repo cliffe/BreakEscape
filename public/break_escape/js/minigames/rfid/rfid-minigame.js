@@ -44,6 +44,12 @@ export const COPIER_CLOSE_INSET = 12;
 // The battery keeps this gap from the X
 export const COPIER_CLOSE_GAP = 8;
 
+/** The line under a refusal, worded for the device (the same test as the title screen's hint). */
+export function denialHintText(win = globalThis.window) {
+    const is = (q) => !!win?.matchMedia?.(q)?.matches;
+    return is('(pointer: coarse)') || is('(hover: none)') ? 'Tap to continue' : 'Click, or press Space or Enter';
+}
+
 export class RFIDMinigame extends MinigameScene {
     // The X goes inside the frame (MinigameScene.closeInsideFrame), placed by the copier's
     // own placeCloseButton below
@@ -258,7 +264,29 @@ export class RFIDMinigame extends MinigameScene {
         this.cardToClone = card.scenarioData;
         this.cloneFrom = 'inventory';
         this.cloneSource = null;
+        this._readFromList = true;
         this.ui.showReadingScreen();
+    }
+
+    /**
+     * A card with no chip ID in its data (it only names the lock it opens): there is nothing
+     * to show, copy or record, so say so. Back to the Read list if the read began there,
+     * otherwise the copier closes as for an abandoned read.
+     */
+    _showNoCardId() {
+        const back = () => {
+            if (!this._readFromList) {
+                this.complete(false);
+                return;
+            }
+            this.mode = 'unlock';
+            this.cardToClone = null;
+            this.cloneFrom = null;
+            this._readFromList = false;
+            this.ui.showTapInterface();
+        };
+        this._showDenial('No ID on this card', back, null,
+            'The copier gets nothing from this card. Use the card itself.', 'notice');
     }
 
     /**
@@ -285,7 +313,7 @@ export class RFIDMinigame extends MinigameScene {
         if (screen && typeof document !== 'undefined') {
             const hint = document.createElement('div');
             hint.className = 'flipper-error-hint';
-            hint.textContent = 'Tap to continue';
+            hint.textContent = denialHintText();
             const box = (screen.querySelector && screen.querySelector('.flipper-error')) || screen;
             box.appendChild(hint);
         }
@@ -571,6 +599,10 @@ export class RFIDMinigame extends MinigameScene {
         }, readMs).then(() => {
             // Reading complete - show card data
             console.log('📡 Card read complete');
+            if (!this.dataManager.hasReadableId(this.cardToClone)) {
+                this._showNoCardId();
+                return;
+            }
             this.ui.showCardDataScreen(this.cardToClone);
         });
     }

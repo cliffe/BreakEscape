@@ -4,6 +4,7 @@ import { examineDisplaySize } from '../../systems/examine.js';
 import { escapeHtml as esc } from '../../utils/escape-html.js';
 import { sameToastText } from '../../utils/same-toast-text.js';
 import { noticeClass } from '../../systems/notice-style.js';
+import { attachMoreBelowCue } from '../../utils/scroll-cue.js';
 
 /**
  * Examine: the object's sprite at twice its on-screen room size (whole-number
@@ -46,11 +47,25 @@ export class ExamineMinigame extends MinigameScene {
                 img.style.width = `${size.width}px`;
                 img.style.height = `${size.height}px`;
                 img.dataset.scale = String(size.scale);
+                // The card may already be at its full height: nothing else would re-measure it
+                this._moreBelow?.update();
             };
             if (p.imageWidth && p.imageHeight) applySize(p.imageWidth, p.imageHeight);
             else img.addEventListener('load', () => applySize(img.naturalWidth, img.naturalHeight), { once: true });
             img.src = p.imageSrc;
         }
+
+        // A long text runs off a phone's card: MORE BELOW says so. A notice scrolls its panel
+        // inside the sheet, any other object scrolls the whole card (css/examine-minigame.css)
+        this._moreBelow = attachMoreBelowCue(paper
+            ? this.gameContainer.querySelector('.examine-panel')
+            : this.gameContainer);
+    }
+
+    cleanup() {
+        this._moreBelow?.destroy();
+        this._moreBelow = null;
+        super.cleanup();
     }
 
     getTestState() {

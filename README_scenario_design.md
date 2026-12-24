@@ -637,6 +637,7 @@ This laptop object will be placed at the next available `pc` slot in the room te
 | `text` | optional | Body text shown when the player reads the item. In the notebook (`notes` items) it renders a markdown subset: `#` headings, `**bold**`, `*italic*`, `` `code` ``, `- ` bullets, fenced code and tables (a header row, then a `\|---\|---\|` row; `:` sets alignment). Backslash-escape a literal `\|`, `*`, `` ` `` or `\\`. Everything else shows as typed (`js/utils/note-markdown.js`) |
 | `textVariants` | optional | Runtime readable-text overrides. Same format/rules as `observationVariants`; first matching condition is used. |
 | `readDisplay` | optional | `"gameDisplay"` shows a fixed readable object's text in a modal (a copy still goes to notes unless `addToNotes` is `false`). Without it, a fixed readable room object that has no reader of its own (not a `text_file`, notes-family item, phone, container or takeable item, and no `observationDisplay` of `"gameDisplay"`) shows its text in a 5-second toast, except long text (observation plus text over 120 characters, or more than 3 lines; an observation identical to the text counts once) which opens in the same modal so it can be read. `"readDisplay": "toast"` keeps the toast whatever the length |
+| `noObservations` | optional | `true` for a page where the player's own notes make no sense: no empty observations box and no pencil, in the viewer and in the Notepad copy |
 | `collection_group` | optional | Tag used for objective `collect_items` task tracking |
 | `important` | optional | `true` marks item as important in inventory |
 | `isEndGoal` | optional | `true` marks item as the scenario's win condition |
@@ -3708,7 +3709,7 @@ A `triage-workstation` object opens a set by `minigameData.triageSetId`. `conclu
 | `playerSentAuth` | `{ accounts: { <accountId>: auth }, domains: { <domainId>: auth } }`: the header results to show for the player's own mail, by the account it was sent from and the landing domain it linked. `{account_address}` and `{domain}` are the only placeholders |
 | `comparison` | The before-and-after panel on a `post` round's result (design `05` N11). Omit it to get the default, `false` to turn it off, or `{ prePrefix?, requireGlobal? }`. See [Pre and post checks](#pre-and-post-checks-the-comparison-panel) |
 
-An authored message is an email: `{ id, from, to, subject, time, body, links[], attachments[], auth, truth, unread?, forwardedBy? }`. `{{link:<id>}}` in `body` places a link; a link is `{ id, text, destination }`, where `text` is what the email shows and `destination` where it really goes. `auth` is `{ spf, dkim, dmarc, envelopeFrom?, replyTo?, summary? }`. `truth` carries the answer: `isPhish`, `flags[]` (factor or channel-tell ids), `perFlagNote` (a line per flag), `whyFine` (for real mail), `ifTrusted`, `headerNote` and `reportReply`. `perFlagNote` and `whyFine` are objects; the other notes are strings. From the lab:
+An authored message is an email: `{ id, from, to, subject, time, body, links[], attachments[], auth, truth, unread?, forwardedBy? }`. `{{link:<id>}}` in `body` places a link; a link is `{ id, text, destination }`, where `text` is what the email shows and `destination` where it really goes. `auth` is `{ spf, dkim, dmarc, envelopeFrom?, replyTo?, summary? }`. `truth` carries the answer: `isPhish`, `flags[]` (factor or channel-tell ids), `perFlagNote` (a line per flag), `whyFine` (for real mail), `ifTrusted`, `ifDeleted` (optional: replaces `ifTrusted` after a Delete, when `ifTrusted` says the harm was done), `headerNote` and `reportReply`. `perFlagNote` and `whyFine` are objects; the other notes are strings. From the lab:
 
 ```json
 { "id": "lookalike_payroll",
@@ -3847,7 +3848,7 @@ An opt-in line that tells the player how to get past a locked door, whatever its
 - gate door (`door-gates.js`): "Access denied: this door only opens for authorised staff. <hint>", at the same moment `door_gate_denied` fires;
 - any other lock type that falls through to the generic "requires ... to unlock" line.
 
-`wrongPinHint` (PIN keypad objects only, opt-in) is separate from `lockedHint`: when set, it is shown on its own line under each "Incorrect PIN. N attempts remaining." message. `lockedHint` never appears there.
+`wrongPinHint` (PIN keypad objects only, opt-in) is separate from `lockedHint`: when set, it is shown in smaller text on its own line under each "Incorrect PIN. N attempts remaining." message (with a PIN cracker, under just "Incorrect PIN."). `lockedHint` never appears there.
 
 A refusal that carries a hint stays up by the length of the whole line shown (the refusal sentence plus the hint): 300 ms per word, at least 6 s and at most 12 s. Keep the hint to about 30 words, so the line fits inside 12 s. A refusal with no hint keeps its usual short duration.
 
@@ -4973,7 +4974,11 @@ A route says how the fact is earned: `via` is `npc` (the NPC's ink has `#grant_f
   "suspects": ["ded_a_okafor", "ded_a_venn"],  // 1 to 6 NPC ids, each with a social.people name
   "slots": [  // up to 4 questions; exactlyOne or oneOrMore answers per suspect
     { "id": "pass", "label": "Where they were", "perSuspect": "exactlyOne" },
-    { "id": "carry", "label": "What they carry", "perSuspect": "oneOrMore" }
+    { "id": "carry", "label": "What they carry", "perSuspect": "oneOrMore",
+      // optional, icon board: tapping an empty tile reads "What they carry: not found yet. <emptyHint>".
+      // Plain text, 90 characters at most. Every suspect's row shows it, so say where this column's clues
+      // come from and nothing about a person. Out-of-reach, quiet and destroyed tiles do not show it.
+      "emptyHint": "Ask who saw what people had with them." }
   ],
   "clues": {  // answers to the slots; count = how many facts hold it
     "archive_pass": { "slot": "pass", "label": "In the Archive", "count": 1, "clause": "was in the Archive" },
