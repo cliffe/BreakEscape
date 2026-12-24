@@ -1,0 +1,13 @@
+{
+  "key": "ed59d1975f065148c6587cbaa7e73572",
+  "npc": "julian_sallow",
+  "text": "It wore a trusted name, and a colleague's reply to it handed over a security answer we then had to reset.",
+  "voice": "Rasalgethi",
+  "style": "Merrin & Sallow's co-founding partner, in his mid 60s, calm, measured and a little wry; sits on planning panels. Speak with a consistent southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca14_social_media",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T01:26:22Z"
+}

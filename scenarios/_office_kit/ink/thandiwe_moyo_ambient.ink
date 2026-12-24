@@ -10,6 +10,7 @@ VAR kit_ca12_screen_seen = false
 VAR kit_ca12_done = false
 VAR kit_ca12_slip_there = false  // Synced scenario global
 VAR kit_ca12_slip_gone = false  // Synced scenario global
+VAR kit_ca12_sat = false  // Synced scenario global
 // Default "open" (not "") on purpose: the validator's "read but never set" check skips non-false/0/"" defaults,
 // so the attack and fallback shells (which never declare this global) gain no warning. The twin declares it "";
 // its sync overwrites the ink default harmlessly. Set to "trust" only while visitor 3 is let into the studio
@@ -49,7 +50,7 @@ Thandiwe Moyo: That bloke in the hi-vis is wandering about the studio. Did anyon
 // Priority: tailgater in (with a line for both-in and tailgater-only), then hi-vis only, then the clean/pre-save fallback.
 { kit_defend_done && not kit_key_caught:
     { not kit_ca12_hivis_caught:
-        Thandiwe Moyo: Two people reached the floor who shouldn't have, one in hi-vis and one who followed a colleague in. Both have been walked out.
+        Thandiwe Moyo: People reached this floor who shouldn't have, one in hi-vis and one who followed a colleague in. Both have been walked out.
     - else:
         Thandiwe Moyo: Someone slipped in behind a colleague and sat two desks from me. Facilities have walked them out.
     }
@@ -57,7 +58,11 @@ Thandiwe Moyo: That bloke in the hi-vis is wandering about the studio. Did anyon
     { kit_defend_done && not kit_ca12_hivis_caught:
         Thandiwe Moyo: Someone in hi-vis got onto the floor earlier. Nobody here booked an inspector.
     - else:
-        Thandiwe Moyo: {kit_key_caught: Sounds like the front desk had a good morning.|Long morning on the plan sets. Bet the desk's been busy.}
+        { kit_defend_done && kit_key_caught && kit_ca12_sat && kit_ca12_screen_choice != "mention":
+            Thandiwe Moyo: My screen was still signed in when I got back. I should have locked it.
+        - else:
+            Thandiwe Moyo: {kit_key_caught: Sounds like the front desk had a good morning.|Long morning on the plan sets. Bet the desk's been busy.}
+        }
     }
 }
 -> bye

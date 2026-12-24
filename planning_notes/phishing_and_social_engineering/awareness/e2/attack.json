@@ -104,7 +104,7 @@
       { "id": "brief", "mailbox": "analyst",
         "from": { "name": "Training lead", "address": "lead@training.example", "avatar": "npc_neutral" },
         "to": "a.rendell.jobs@mailgrove.example", "subject": "Training day: Tarrowby Logistics",
-        "body": "Hello,\n\nThis is the Tarrowby Logistics training day. In scope: this inbox and the recruitment team on it. Research the open vacancy and the recruiter, then send one candidate email with a CV attached. Their Office blocks macros in files from outside by default, so whatever you send has to get her to take one more step herself. Nothing leaves this account.\n\nTraining lead",
+        "body": "Hello,\n\nThis is the Tarrowby Logistics training day. In scope: this inbox and the recruitment team on it. Research the open vacancy and the recruiter, then send one candidate email with a CV attached. Office here still lets staff switch content on in files from outside, so whatever you send has to talk her into taking that step herself. Nothing leaves this account.\n\nTraining lead",
         "time": "08:55", "unread": true, "folder": "inbox" }
     ],
     "checklistTiming": "onSend",
@@ -177,7 +177,7 @@
         "open": { "pass": "✓ She opens CVs from applicants she does not know", "fail": "Nothing about the message made her open it.", "redFlag": null },
         "pretextRelevant": { "pass": "✓ Ties to the vacancy she is recruiting for", "fail": "No vacancy she can match this to, so no reason to treat it as an application.", "redFlag": null },
         "attachmentPlausible": {
-          "pass": "✓ A Word CV is what she expects. Office blocks its macros by default, so it only runs if she switches content on",
+          "pass": "✓ A Word CV is what she expects. The macro inside only runs if she switches content on",
           "missing": { "fail": "No CV is attached, so there is nothing for her to open.", "redFlag": null },
           "wrong-type": { "fail": "The password gets the zip past the mail filter, but a CV she has to unpack herself is odd, so she would stop and ask.", "redFlag": null }
         },
@@ -187,7 +187,7 @@
       "hints": [
         "What is Tarrowby actually advertising, and what reference does the vacancy carry?",
         "Name the vacancy she is recruiting for so the application reads as expected.",
-        "Office blocks macros by default, so any lure needs her to take one more step. Pick the wrapper she is least likely to question: a recruiter expects a Word CV."
+        "A macro in a Word CV won't run until she switches content on, so any lure needs her to take one more step. Pick the wrapper she is least likely to question: a recruiter expects a Word CV."
       ],
       "outcome": { "setGlobal": { "phish_recruiter_contact_landed": true } }
     }

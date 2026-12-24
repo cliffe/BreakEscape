@@ -76,16 +76,16 @@ test('no silent or leave debrief card claims a question was seen or a choice mad
     assert.ok(seen >= 10, `only ${seen} silent/leave cards found`);
 });
 
-test('ca10: paste and silent are two cards; the silent one opens with "While you were away"', () => {
+test('ca10: paste and silent are two cards; the silent one opens with "Darren got no answer"', () => {
     const cards = cardsOf(parse('ca10_downloads_and_fake_checks')).filter((c) => /kit_ca10_check_choice === '(paste|silent)'/.test(c.condition));
     assert.equal(cards.length, 2);
     const paste = cards.find((c) => /=== 'paste'/.test(c.condition));
     const silent = cards.find((c) => /=== 'silent'/.test(c.condition));
     assert.ok(paste && silent);
     assert.ok(!paste.condition.includes('silent') && !silent.condition.includes('paste'), 'each card has its own value');
-    assert.ok(silent.text.startsWith('While you were away, Darren pasted the line'));
-    assert.ok(paste.text.startsWith('Darren pasted the line'));
-    assert.equal(paste.text.replace(/^Darren pasted/, ''), silent.text.replace(/^While you were away, Darren pasted/, ''), 'the consequence text is the same');
+    assert.ok(silent.text.startsWith('Darren got no answer and pasted the line'));
+    assert.ok(paste.text.startsWith('You told Darren to go on. Darren pasted the line'));
+    assert.equal(paste.text.replace(/^You told Darren to go on\. Darren pasted/, ''), silent.text.replace(/^Darren got no answer and pasted/, ''), 'the consequence text is the same');
 });
 
 test('ca16 silent cards (shell and defend twin) say Niamh heard nothing and give advice that is not a chosen silence', () => {
@@ -252,13 +252,13 @@ for (const shell of [...CLONE_SHELLS, ...HAND_WRITTEN]) {
             assert.equal(sim.globals[choice], 'silent', 'the final value after the debrief');
             const shown = cardsShown(sim.globals);
             assert.equal(shown.length, 1);
-            assert.ok(shown[0].text.startsWith('While you were away'), 'the debrief reads the silent card');
+            assert.ok(shown[0].text.startsWith('Darren got no answer'), 'the debrief reads the silent card');
         });
     }
-    test('ca10: a paste choice shows the plain card, not the "While you were away" one', { skip }, () => {
+    test('ca10: a paste choice shows the plain card, not the "got no answer" one', { skip }, () => {
         const shown = cardsShown({ [choice]: 'paste' });
         assert.equal(shown.length, 1);
-        assert.ok(!shown[0].text.startsWith('While you were away'));
+        assert.ok(!shown[0].text.startsWith('Darren got no answer'));
     });
 }
 

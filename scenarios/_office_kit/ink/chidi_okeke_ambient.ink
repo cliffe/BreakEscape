@@ -54,9 +54,13 @@ Chidi Okeke: Now then. Drinks machine's over there if you fancy one.
 -> bye
 
 === ca09 ===
+{ kit_ca09_done && (kit_ca09_note_choice == "fine" || kit_ca09_note_choice == "silent"):
+    Chidi Okeke: I left that note up on my screen. Should've taken it down.
+    -> bye
+}
 { kit_ca09_done:
     { kit_key_caught:
-        Chidi Okeke: Nice. Get everyone on a manager and a passkey and each sign-in's one person's, no more shared logins on sticky notes.
+        Chidi Okeke: Nice. We should get everyone on a manager and a passkey, so each sign-in's one person's and there's no call for a login on a sticky note.
     - else:
         Chidi Okeke: We still share a login or two on the fleet desk. Nobody could say who did what, mind.
     }
@@ -197,7 +201,7 @@ Chidi Okeke: What do you do about the account?
 + [Change my password and carry on]
     { kit_ca20_login_choice != "asked": -> ca20_login }
     ~ kit_ca20_login_choice = "signin"
-    Chidi Okeke: Right. Change it now and crack on.
+    Chidi Okeke: Changing it's a start, but if they're already in your mail, that's one for the service desk to lock.
     #exit_conversation
     -> DONE
 + [\[Say nothing\]]
@@ -251,8 +255,8 @@ Chidi Okeke: What do you do about the account?
 
 === ca20_react ===
 { kit_key_caught:
-    Chidi Okeke: Good eye. No wifi page needs your work password. One that asks is just after it, to sign in as you later. #delivery: easy-going, approving
+    Chidi Okeke: Good eye. No Wi-Fi page needs your work password. One that asks is just after it, to sign in as you later. #delivery: easy-going, approving
 - else:
-    Chidi Okeke: A café wifi page wanting your work password is the trap, dressed up on a near-enough web address. Accept the terms, nowt else. #delivery: easy-going, matter-of-fact
+    Chidi Okeke: A café Wi-Fi page wanting your work password is the trap, dressed up on a near-enough web address. Accept the terms, nowt else. #delivery: easy-going, matter-of-fact
 }
 -> bye

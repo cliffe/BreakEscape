@@ -1,0 +1,13 @@
+{
+  "key": "e93f587183862a8688fad9764a1b62cc",
+  "npc": "agnieszka_duda",
+  "text": "When a payment goes out on a message nobody rang back about, the team has to re-check every recent one by hand before anything else can go through.",
+  "voice": "Callirrhoe",
+  "style": "Brightwell's part-time payroll officer, in her 30s, calm and matter-of-fact. Speak with a consistent, lightly Polish-accented English throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca07_voice_ceo",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T01:25:18Z"
+}

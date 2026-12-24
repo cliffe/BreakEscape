@@ -1,0 +1,13 @@
+{
+  "key": "b53c30ecd5c71a4556d2e4663bdcfc0f",
+  "npc": "darren_price",
+  "text": "Gordon's number on file was there to ring. Ring it before you reset anything.",
+  "voice": "Orus",
+  "style": "Quayholt's security awareness lead, in his 50s, measured and dry. Speak with a consistent Bristol and West Country accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca03_helpdesk_reset",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T01:24:22Z"
+}

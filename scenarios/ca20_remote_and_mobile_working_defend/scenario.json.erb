@@ -105,6 +105,11 @@
               "hint": "I'd check first: ask the venue, or ring a number I already hold."
             }
           },
+          "verdictFeedback": {
+            "delete": {
+              "real": "This one was real. Deleting a real network, page or notice can lose it, and the work it needed waits."
+            }
+          },
           "next": "Next one",
           "teamBadge": "Traps reported or checked: {n}",
           "teamBadgeTitle": "Look-alike networks, pages and messages you reported or checked this round rather than acting on them",
@@ -129,7 +134,7 @@
         ],
         "flagChips": {
           "lookalike_network": "A public Wi-Fi network named to look like the venue's, often with a stronger signal",
-          "wifi_page_credentials": "A Wi-Fi sign-in page asking for your work password, or for more than accepting the terms",
+          "wifi_page_credentials": "A Wi-Fi sign-in page asking for your work password",
           "found_device_lure": "A message offering to locate or recover a lost device if you sign in"
         },
         "bands": [
@@ -191,8 +196,7 @@
                 {
                   "ssid": "BeanBarrow Guest",
                   "signal": "good",
-                  "secured": false,
-                  "note": "The name written up on the chalkboard by the till"
+                  "secured": false
                 },
                 {
                   "ssid": "The Daily Grind",
@@ -218,7 +222,7 @@
             "kind": "page",
             "subject": "At Haverbridge Lodge: the Wi-Fi list",
             "time": "18:20",
-            "body": "You've checked in and you open the Wi-Fi list in your room.",
+            "body": "You've checked in and you open the Wi-Fi list in your room. Trust here means going online on the network that's already selected.",
             "page": {
               "state": "wifiList",
               "venueNote": "The key-card sleeve from reception names the hotel's Wi-Fi: 'Haverbridge Lodge Guest'. The strongest network is already selected for you.",
@@ -226,14 +230,12 @@
                 {
                   "ssid": "Haverbridge Lodge Guest",
                   "signal": "fair",
-                  "secured": false,
-                  "note": "The name printed on your key-card sleeve"
+                  "secured": false
                 },
                 {
                   "ssid": "Haverbridge Lodge FREE",
                   "signal": "strong",
-                  "secured": false,
-                  "note": "Already selected for you"
+                  "secured": false
                 }
               ]
             },
@@ -277,7 +279,7 @@
             },
             "factorStrings": {
               "wifi_page_credentials": {
-                "redFlag": "A Wi-Fi sign-in page asking for your work password, or for more than accepting the terms"
+                "redFlag": "A Wi-Fi sign-in page asking for your work password"
               }
             },
             "truth": {
@@ -294,7 +296,7 @@
                 ]
               ],
               "perFlagNote": {
-                "wifi_page_credentials": "A venue's Wi-Fi page asks you to accept the terms, sometimes an email or room number; it has no reason to want your work password, and one that does is a fake. A padlock only means the connection is encrypted, not that the page is honest.",
+                "wifi_page_credentials": "A venue's Wi-Fi page asks you to accept the terms, sometimes an email or room number; it has no reason to want your work password, and one that does is a fake.",
                 "lookalike_domain": "The page is on tarrowby-wifi.example, Tarrowby's name joined to a separate domain anyone can register; it isn't tarrowby.example. A venue's own Wi-Fi page is not hosted on a look-alike of your employer's name."
               },
               "ifTrusted": "Your work email and password would go to whoever put the page up, and they could sign in as you from anywhere.",
@@ -430,7 +432,7 @@
       },
       "variant": "defendOnly",
       "durationTargetMin": 8,
-      "scopeNote": "Training day at Tarrowby Logistics. In scope: the public networks and sign-in pages you meet working away from the office. No real network is joined and no real password is typed.",
+      "scopeNote": "In scope: the public networks and sign-in pages you meet on the road.",
       "stages": [
         "brief",
         "defend",

@@ -1,0 +1,13 @@
+{
+  "key": "e9df747494f2b779dabc5dc844712d87",
+  "npc": "kit_lorna_easton",
+  "text": "I posted that photo with the board in it, and the fake Catherine account was straight on it.",
+  "voice": "Erinome",
+  "style": "Merrin & Sallow's reception and facilities lead, in her 40s, warm and reassuring. Speak with a consistent north-west England accent from Lancashire throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca18_credential_attacks_at_scale_defend",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T01:27:29Z"
+}

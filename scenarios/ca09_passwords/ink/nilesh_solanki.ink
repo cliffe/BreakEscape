@@ -32,9 +32,9 @@ VAR hub_quiet = false
             { kit_caught:
                 Nilesh Solanki: You didn't read the number back to that email posing as IT, so the account stayed yours.
             - else:
-                Nilesh Solanki: You kept the number to yourself when that email posing as IT asked for it, which shuts out someone who already has your password.
+                Nilesh Solanki: You kept the number to yourself when that email posing as IT asked for it. Never hand that number to anyone who asks.
             }
-            Nilesh Solanki: To whoever's buying leaked passwords, a reused one is a free way in that looks like you signing in, and you just made it worthless.
+            Nilesh Solanki: To whoever's buying leaked passwords, a reused one is a free way in that looks like you signing in, so give every account its own.
         - else:
             Nilesh Solanki: A reused password gets a stranger to the door, and reading the number back to an email posing as IT lets them in.
             Nilesh Solanki: To whoever's buying leaked passwords, your reused one is a free sign-in that reads as you, and a follow-up text sweeps up the code.
