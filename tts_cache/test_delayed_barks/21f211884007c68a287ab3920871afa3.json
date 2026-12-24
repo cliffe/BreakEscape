@@ -1,0 +1,13 @@
+{
+  "key": "21f211884007c68a287ab3920871afa3",
+  "npc": "ana",
+  "text": "Scanner line one, a plain one from Ana.",
+  "voice": "Aoede",
+  "style": "Office worker, thirties, clear and friendly.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "test_delayed_barks",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T01:27:02Z"
+}
