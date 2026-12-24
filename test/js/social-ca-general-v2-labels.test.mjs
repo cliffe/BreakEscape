@@ -18,7 +18,7 @@ const root = join(here, '../..');
 const js = join(root, 'public/break_escape/js');
 const dir = mkdtempSync(join(tmpdir(), 'ca-genv2-labels-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
-for (const rel of ['minigames/inbox-triage/triage-flags.js', 'systems/phish-rules.js']) {
+for (const rel of ['minigames/inbox-triage/triage-flags.js', 'minigames/inbox-triage/triage-scoring.js', 'systems/phish-rules.js']) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));
 }

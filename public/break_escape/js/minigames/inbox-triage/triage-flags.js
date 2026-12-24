@@ -10,6 +10,7 @@
 // if the author set one, otherwise the canonical string. Never null, never empty.
 
 import { CANONICAL, FACTOR_ORDER, CHANNEL_TELLS } from '../../systems/phish-rules.js';
+import { FULL_VERDICT_POINTS, FULL_SIGN_POINTS } from './triage-scoring.js';
 
 export { FACTOR_ORDER };
 
@@ -351,18 +352,27 @@ export function messageScoreLine(labels, score, detail = null, noun = 'message')
     const tpl = own('cardScore');
     if (tpl) return tpl.split('{score}').join(String(score));
     const line = `Score for this ${noun}: ${score} of 100`;
-    const why = signsShortfallLine(score, detail) || deleteMarksLine(score, detail, labels);
+    const why = deleteMarksLine(score, detail, labels) || signsShortfallLine(score, detail);
     return why ? `${line}. ${why}` : line;
 }
 
+/** How many ticks were for signs the item does not have, as "1 that wasn't there". */
+function wrongTicks(n, noun = '') {
+    const what = noun ? ` ${noun}${n === 1 ? '' : 's'}` : '';
+    return `${n}${what} that ${n === 1 ? "wasn't" : "weren't"} there`;
+}
+
+const wrongTickCount = (per) => (Array.isArray(per?.falseClaims) ? per.falseClaims.length : 0);
+
 /**
  * MI3 (ca01: a real email deleted showed "70 of 100" beside "worth another look"): on an email the
- * learner deleted, say that Delete earns half the 60 for the choice. Cyber Aware only, and only
- * when the caller asks for it (`detail.explainDelete`, the inbox review card; the debrief's repeat
- * of the same item leaves it out). '' unless every number it states is this item's own: Delete
- * worth 30, the best choice 60 (Report 60 on a scam, as the sentence says), a real one's 40 for
- * signs, and the figure equal to the two parts. A set that relabels Delete, scores wrong ticks or
- * credits tells by the verdict keeps the plain line.
+ * learner deleted, say that Delete earns half the choice marks. Cyber Aware only, and only when the
+ * caller asks for it (`detail.explainDelete`, the inbox review card; the debrief's repeat of the
+ * same item leaves it out). '' unless every number it states is this item's own: Delete worth half
+ * of the best choice, the best choice worth full marks (Report on a scam, as the sentence says),
+ * and the figure equal to the two parts. A set that relabels Delete or credits tells by the verdict
+ * keeps the plain line. Where wrong ticks cost marks, a real item no longer gets the signs marks
+ * come what may, so the sentence says what the ticks earned instead.
  *
  * `detail.row` is verdictRow(truth, kind, profile, scoring) for the item.
  */
@@ -371,25 +381,36 @@ export function deleteMarksLine(score, detail, labels = null) {
     const { per, kind, profile, scoring, row } = detail;
     if (profile !== 'awareness' || !per || typeof per !== 'object' || !row || typeof row !== 'object') return '';
     if (per.answered === false || per.verdict !== 'delete' || per.tellsCredited === true || kind !== 'email') return '';
-    if (isObj(scoring) && (scoring.falseClaimsCost === true
-        || (Array.isArray(scoring.tellsCreditedByVerdict) && scoring.tellsCreditedByVerdict.length))) return '';
+    if (isObj(scoring) && Array.isArray(scoring.tellsCreditedByVerdict) && scoring.tellsCreditedByVerdict.length) return '';
     if (isObj(labels) && isObj(labels.verdict) && labels.verdict.delete !== undefined) return '';
+    const costs = isObj(scoring) && scoring.falseClaimsCost === true;
     const best = Math.max(...Object.values(row).filter((n) => Number.isFinite(n)));
-    if (row.delete !== 30 || best !== 60 || per.verdictPoints !== 30 || per.score !== score) return '';
+    const half = row.delete;
+    if (best !== FULL_VERDICT_POINTS || half * 2 !== best || per.verdictPoints !== half) return '';
+    if (per.score !== score || score !== half + per.flagPoints) return '';
+    const wrong = costs ? wrongTickCount(per) : 0;
+    const signs = `so your signs scored ${per.flagPoints} of ${FULL_SIGN_POINTS}`;
+    const share = `half the marks for the choice (${half} of ${best})`;
     if (per.isPhish === true) {
-        if (row.report !== 60 || score !== 30 + per.flagPoints) return '';
-        return 'Deleting it earns half the marks for the choice (30 of 60).';
+        if (row.report !== best) return '';
+        const line = `Deleting it earns ${share}.`;
+        return wrong ? `${line} You ticked ${wrongTicks(wrong)}, ${signs}.` : line;
     }
-    if (per.isPhish !== false || per.flagPoints !== 40 || score !== 70) return '';
-    return 'Deleting a real one earns half the marks for the choice (30 of 60), plus the 40 every real one gets for signs.';
+    if (per.isPhish !== false) return '';
+    if (wrong) return `Deleting a real one earns ${share}. You ticked ${wrongTicks(wrong, 'sign')}, ${signs}.`;
+    if (per.flagPoints !== FULL_SIGN_POINTS) return '';
+    return costs
+        ? `Deleting a real one earns ${share}, plus ${FULL_SIGN_POINTS} for signs as you ticked none that weren't there.`
+        : `Deleting a real one earns ${share}, plus the ${FULL_SIGN_POINTS} every real one gets for signs.`;
 }
 
 /**
- * Marks review (MI3, section 1): on a phish whose choice earned the full 60 but whose ticks earned
- * less than the 40, say where the rest went, since nothing else on the card links the figure to
- * the signs. Cyber Aware only (the awareness profile). Returns '' unless every number it would
- * print is the one this item was marked on, so a set with its own verdict points, tells credited by
- * the verdict, a cost for wrong ticks or a choice card keeps the plain line.
+ * Marks review (MI3, section 1): say how a figure was made up where nothing else on the card links
+ * it to the signs. On a phish whose choice earned full marks but whose ticks did not, it says where
+ * the rest went. Where wrong ticks cost marks (`scoring.falseClaimsCost`), it also says how many
+ * ticks were not there, on any choice and on real items too. Cyber Aware only (the awareness
+ * profile). Returns '' unless every number it would print is the one this item was marked on, so
+ * tells credited by the verdict or a choice card keeps the plain line.
  *
  * `detail` is { per, kind, profile, scoring }: `per` is the item's scoreTriage perMessage entry.
  */
@@ -397,14 +418,26 @@ export function signsShortfallLine(score, detail) {
     if (!detail || typeof detail !== 'object') return '';
     const { per, kind, profile, scoring } = detail;
     if (profile !== 'awareness' || !per || typeof per !== 'object') return '';
-    if (per.isPhish !== true || per.answered === false || per.tellsCredited === true || kind === 'choice') return '';
-    if (scoring && typeof scoring === 'object' && scoring.falseClaimsCost === true) return '';
+    if (per.answered === false || per.tellsCredited === true || kind === 'choice') return '';
+    const costs = isObj(scoring) && scoring.falseClaimsCost === true;
+    const wrong = costs ? wrongTickCount(per) : 0;
+    const phish = per.isPhish === true;
+    if (!phish && !wrong) return '';
+    // The card's figure must be exactly the choice marks plus the signs marks.
+    if (per.score !== score || score !== per.verdictPoints + per.flagPoints) return '';
     const units = Array.isArray(per.units) ? per.units : [];
     const total = units.length;
     const ticked = units.filter((u) => u && u.caught === true).length;
-    if (!total || ticked >= total) return '';
-    // The card's figure must be exactly 60 for the choice plus 40 x ticked / total for the signs.
-    const signPts = Math.floor((40 * ticked) / total + 0.5);
-    if (per.verdictPoints !== 60 || per.flagPoints !== signPts || per.score !== score || score !== 60 + signPts) return '';
-    return `The right choice earns 60; the other 40 is for ticking its signs, and you spotted ${ticked} of its ${total}.`;
+    if (phish && !total) return '';
+    const signs = `so your signs scored ${per.flagPoints} of ${FULL_SIGN_POINTS}`;
+    if (per.verdictPoints !== FULL_VERDICT_POINTS) {
+        return wrong
+            ? `That is ${per.verdictPoints} of ${FULL_VERDICT_POINTS} for the choice and ${per.flagPoints} of ${FULL_SIGN_POINTS} for signs. You ticked ${wrongTicks(wrong, 'sign')}.`
+            : '';
+    }
+    if (!phish) return `The right choice earns ${FULL_VERDICT_POINTS}. You ticked ${wrongTicks(wrong, 'sign')}, ${signs}.`;
+    const lead = `The right choice earns ${FULL_VERDICT_POINTS}; the other ${FULL_SIGN_POINTS} is for ticking its signs`;
+    if (wrong) return `${lead}. You spotted ${ticked} of its ${total} and ticked ${wrongTicks(wrong)}, ${signs}.`;
+    if (ticked >= total || per.flagPoints !== Math.floor((FULL_SIGN_POINTS * ticked) / total + 0.5)) return '';
+    return `${lead}, and you spotted ${ticked} of its ${total}.`;
 }

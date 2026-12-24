@@ -115,10 +115,11 @@ test('score line: sets with their own numbers or wording never get a 60/40 sente
     const credited = { tellsCreditedByVerdict: ['push'] };
     const cd = detail(push, { verdict: 'report', flags: [] }, 'awareness', credited);
     assert.equal(messageScoreLine(null, cd.per.score, cd), `Score for this message: ${cd.per.score} of 100`);
-    // Wrong ticks cost points (ca16): the sentence would leave that out, so it does not show.
+    // Wrong ticks cost points: with none ticked the sentence is still true, so it shows.
     const fc = { falseClaimsCost: true };
     const fd = detail(m, { verdict: 'report', flags: [] }, 'awareness', fc);
-    assert.equal(signsShortfallLine(fd.per.score, fd), '');
+    assert.equal(signsShortfallLine(fd.per.score, fd),
+        'The right choice earns 60; the other 40 is for ticking its signs, and you spotted 0 of its 2.');
     // A figure on the card that differs from the item's own marking (a stored score) is not explained.
     assert.equal(messageScoreLine(null, 70, d), 'Score for this message: 70 of 100');
 });
@@ -349,7 +350,7 @@ test('delete line: overrides that change the numbers, relabels and other kinds k
     assert.equal(kd.per.score, 70);
     assert.equal(messageScoreLine(null, 70, kd), 'Score for this message: 70 of 100', 'best choice not 60');
     const fc = delDetail(real('f'), { verdict: 'delete', flags: [] }, 'awareness', { falseClaimsCost: true });
-    assert.equal(deleteMarksLine(fc.per.score, fc), '');
+    assert.doesNotMatch(deleteMarksLine(fc.per.score, fc), /every real one/);
     const g = delDetail(real('g'), { verdict: 'delete', flags: [] });
     assert.equal(messageScoreLine({ verdict: { delete: { label: 'Bin it' } } }, 70, g), 'Score for this message: 70 of 100');
     assert.equal(messageScoreLine({ cardScore: 'Points: {score}' }, 70, g), 'Points: 70');

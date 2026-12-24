@@ -223,6 +223,9 @@ export function verdictRow(truth, kind, profile, scoring = null) {
 /** The most verdict points any verdict can earn on this message (60): "handled right" means this. */
 export const FULL_VERDICT_POINTS = 60;
 
+/** The most points the signs (reasons) can earn on a message (40), beside FULL_VERDICT_POINTS. */
+export const FULL_SIGN_POINTS = 40;
+
 /**
  * A critical miss (awareness only): Trust on a phish push (approved), call (complied with) or
  * email (P4-3). `critical` is the message's own `truth.critical`: true makes Trust on any phish
@@ -271,10 +274,10 @@ export function flagPoints(profile, isPhish, { caught, falseClaims, authored }, 
     if (isPhish) {
         if (authored === 0) return 0;
         const net = penalise ? caught - falseClaims : caught;
-        return 40 * clamp01(net / authored);
+        return FULL_SIGN_POINTS * clamp01(net / authored);
     }
-    if (profile === 'awareness' && !penalise) return 40;
-    return falseClaims === 0 ? 40 : falseClaims === 1 ? 20 : 0;
+    if (profile === 'awareness' && !penalise) return FULL_SIGN_POINTS;
+    return falseClaims === 0 ? FULL_SIGN_POINTS : falseClaims === 1 ? FULL_SIGN_POINTS / 2 : 0;
 }
 
 export function bandFor(percent, bands = DEFAULT_BANDS) {

@@ -826,6 +826,10 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 ? this.labels.scoreLine
                 : 'Right call is most of the score; naming the flags is the rest.'));
         }
+        // Where a wrong tick costs marks, a check says so before the first item, compact or not.
+        if (['pre', 'post'].includes(this.stage) && this.profile === 'awareness' && this.set.scoring?.falseClaimsCost === true) {
+            p.appendChild(el('p', 'tri-brief-ticks', 'Tick only the signs you can see: each wrong tick costs marks.'));
+        }
         // The set's own brief often already says "You'll see how you did at the end"; the engine
         // line then says it once, not twice (P3 N13/N-9). An end-of-round set shows each item
         // marked on the Review step and a short item list on the Result step, so "right and
