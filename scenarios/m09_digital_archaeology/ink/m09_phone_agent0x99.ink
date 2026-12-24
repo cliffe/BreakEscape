@@ -1277,7 +1277,7 @@ Sent. He'll read it tonight.
     }
     ~ status_early_row = 2
 - else:
-    Get inside, go to the reading room, use the laptop on the desk, and get into the catalogue.
+    Go to the reading room, use the laptop on the desk, and get into the catalogue.
     {status_early_row == 3:
         The dock and the open stacks lead through to it. Start with the laptop on the desk, and I'll point you at the next thing.
     }
