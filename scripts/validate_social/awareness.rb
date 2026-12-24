@@ -3480,6 +3480,9 @@ module ValidateSocial
         end
         issues << warn_('sortDrill.acceptable is set on an unscored drill; it is never read') if scored == false
       end
+      if d.key?('retryWrong') && ![true, false].include?(d['retryWrong'])
+        issues << err('sortDrill.retryWrong must be true or false')
+      end
       issues.concat(sort_drill_card_checks(d, ids))
       issues
     end
@@ -3524,6 +3527,7 @@ module ValidateSocial
           end
           issues << warn_("#{cw}.acceptable is set on an unscored drill; it is never read") if d['scored'] == false
         end
+        issues.concat(sort_drill_wrong_reason_checks(d, c, cw, ids, answers)) if c.key?('wrongReasons')
         if c['locked'] == true
           issues << err("#{cw} is locked but has more than one accepted answer; a locked card has one fixed answer") if answers.length > 1
           issues << err("#{cw} is locked and confirmed: false; a locked card is always drawn") if c['confirmed'] == false
@@ -3537,6 +3541,27 @@ module ValidateSocial
         issues << err('sortDrill.drawCount must be a whole number of cards, 1 or more')
       elsif count && rules.is_a?(Hash) && rules['oneOfEachAnswer'] == true && count < answered.uniq.length
         issues << err("sortDrill.drawCount #{count} is below the #{answered.uniq.length} bins the cards answer, so oneOfEachAnswer cannot hold")
+      end
+      issues
+    end
+
+    # A card's wrongReasons (retryWrong drills): one line per wrong bin, never for an answer bin, and
+    # never naming an answer bin's label (the retry must not give the answer away).
+    def self.sort_drill_wrong_reason_checks(drill, card, where, ids, answers)
+      wr = card['wrongReasons']
+      return [err("#{where}.wrongReasons must be an object { <binId>: line }")] unless wr.is_a?(Hash)
+
+      issues = []
+      issues << warn_("#{where}.wrongReasons is set but the drill has no retryWrong: true; it is never shown") unless drill['retryWrong'] == true
+      labels = Array(drill['bins']).select { |b| b.is_a?(Hash) && answers.include?(b['id']) }.map { |b| b['label'].to_s }
+      wr.each do |bin, line|
+        issues << err("#{where}.wrongReasons '#{bin}' is not one of the bins (#{ids.join(', ')})") unless ids.include?(bin)
+        issues << warn_("#{where}.wrongReasons '#{bin}' is an answer bin; it is never shown") if answers.include?(bin)
+        issues << err("#{where}.wrongReasons '#{bin}' must be a non-empty line") if Mail.blank?(line)
+        next unless line.is_a?(String)
+
+        named = labels.find { |l| !l.empty? && line.downcase.include?(l.downcase) }
+        issues << warn_("#{where}.wrongReasons '#{bin}' names the right bin (#{named}); say why this bin does not fit instead") if named
       end
       issues
     end
