@@ -1,0 +1,53 @@
+{
+ "globals": {
+  "talked_to_kevin": true,
+  "kevin_ko": true,
+  "maya_ko": true,
+  "derek_confronted": true,
+  "player_launched_attack": true
+ },
+ "steps": [
+  {
+   "note": "R109: a deliberate launch keeps the authority wording."
+  },
+  {
+   "talk": "debrief",
+   "picks": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "said": [
+    "You had the authority. I'm noting the loss."
+   ],
+   "notSaid": [
+    "Shatter went out. I'm noting the loss."
+   ]
+  }
+ ]
+}

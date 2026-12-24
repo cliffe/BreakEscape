@@ -143,7 +143,7 @@ test('Derek after a reload once confronted: the restarted story ends at once (no
 
 test('(b) Derek in session, real saved position, restartOnRetalk false: resumes at the saved choices', async () => {
     manager.clearNPCState('derek_lawson');
-    setGlobals({ entropy_reveal_read: true });
+    setGlobals({ entropy_reveal_read: true, found_casualty_projections: true });
     const first = chat({ id: 'derek_lawson', json: derekJson, restartOnRetalk: false });
     await first.mg.startConversation();
     // Take "I've seen the casualty projections." and save mid-scene, as a close does

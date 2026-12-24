@@ -30,7 +30,7 @@ Jamal Clarke: Sample box for one of the partners. My hands are full, so buzz me 
     Jamal Clarke: It's for one of the partners.
     #exit_conversation
     -> DONE
-+ [Leave it at the desk, I'll sign for it.]
++ [I can't let you in. Leave it at the desk.]
     { ca12d_v4_verdict != "": -> after }
     ~ ca12d_v4_verdict = "delete"
     Jamal Clarke: Right, I'll leave it with you.

@@ -1,0 +1,18 @@
+{
+ "steps": [
+  {"note": "R104 (endings review, phone item 1): the locked-office help sends the player to Kevin only while he is a lead. Holding picks: use them. Kevin knocked out: no Kevin line, no 'Where exactly is Kevin?'."},
+  {"set": {"derek_office_locked_seen": true}},
+  {"talk": "phone", "knot": "event_derek_office_locked", "picks": []},
+  {"said": ["Kevin in IT might be able to help", "[choice] Where exactly is Kevin?"],
+   "notSaid": ["You've got picks"]},
+  {"set": {"has_lockpick": true}},
+  {"talk": "phone", "knot": "event_derek_office_locked", "reload": "page", "picks": []},
+  {"said": ["You've got picks. Use them on the door."],
+   "notSaid": ["A lockpick would do the trick", "Kevin in IT", "[choice] Where exactly is Kevin?"]},
+  {"set": {"has_lockpick": false}},
+  {"ko": "kevin_park"},
+  {"talk": "phone", "knot": "event_derek_office_locked", "reload": "page", "picks": []},
+  {"said": ["A lockpick would do the trick", "spare key"],
+   "notSaid": ["Kevin in IT", "[choice] Where exactly is Kevin?", "You've got picks"]}
+ ]
+}

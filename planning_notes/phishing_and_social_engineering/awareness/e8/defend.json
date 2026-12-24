@@ -46,7 +46,7 @@
       "_localTells": "unexpected_sent_item, unrequested_reset and ransomware_note are account-takeover and malware signs with no built equivalent, so they are scenario-local to this set (00 section 2's CHANNEL_TELLS is untouched, and no SKILL_NAMES entry is added to phish-rules.js/triage.rb). Each is declared in channelTells with a flagChips label and a set-level skillNames name (triage-flags.js reads set.skillNames for a local tell's skill name), and every flagging message carries a factorStrings.<id>.redFlag sentence. Promote one to the shared library only if a 10 check item later scores it. unrequested_mfa_push and secrecy_or_bypass are shared-library tells and need no label.",
       "_playerSentAuth_note": "playerSentAuth is NOT carried in this fragment: it is erb-only (SET_ERB_ONLY_OK) and the flip-only auth read of the sent email, so it lives in full_only.json for the full erb and is kept out of the generated defend-only shell.",
       "title": "Ayaan's inbox after the click",
-      "brief": "You're covering Ayaan's inbox after the click. Six things have turned up. For each one, choose Trust, Report, Delete or Verify (ring the service desk or Anjali on a number you already hold), then tick what you noticed. Reporting when you're unsure is always fine, but on a routine item, such as a maintenance notice, a report scores less than answering it or checking first. Ayaan clicked, so a message that seems to come from his account may not be his. Not everything here is part of the attack, so judge each message on its own.",
+      "brief": "You're covering Ayaan's inbox after the click. Six things have turned up. For each one, choose Trust, Report, Delete or Verify (ring the service desk or Anjali on a number you already hold), then tick what you noticed. A sign-in prompt has its own buttons. Reporting when you're unsure is always fine, but on a routine item, such as a maintenance notice, a report scores less than answering it or checking first. Ayaan clicked, so a message that seems to come from his account may not be his. Not everything here is part of the attack, so judge each message on its own.",
       "scoringProfile": "awareness",
       "scoring": { "criticalPenalty": 10, "deleteCountsAsCaught": false },
       "verifyVerdict": true,
@@ -61,20 +61,24 @@
         "secrecy_or_bypass"
       ],
       "flagChips": {
-        "unexpected_sent_item": "Something sent that you didn't write",
-        "unrequested_reset": "A change you didn't make",
+        "unexpected_sent_item": "Something Ayaan didn't send",
+        "unrequested_reset": "A change Ayaan didn't make",
         "ransomware_note": "A demand to unlock your files"
       },
       "sheetNudge": "Next time, tick what made you decide, or choose Nothing looks wrong.",
       "skillNames": {
-        "unexpected_sent_item": "Noticing a sent item you didn't send",
-        "unrequested_reset": "Noticing a change you didn't make",
+        "unexpected_sent_item": "Noticing a sent item Ayaan didn't send",
+        "unrequested_reset": "Noticing a change Ayaan didn't make",
         "ransomware_note": "Recognising a ransom note"
       },
       "labels": {
         "teamBadgeTitle": "Signs of a taken-over account you reported or checked this round rather than carrying on",
         "teamBadge": "Signs reported or checked for the team: {n}",
         "phishCaughtLabel": "Signs spotted",
+        "pushActions": {
+          "approve": { "hint": "Yes, Ayaan is signing in." },
+          "deny_report": { "hint": "Block it and tell security someone else has the password." }
+        },
         "verdict": {
           "report": {
             "hint": "Something here is wrong. Send it to security."
@@ -106,6 +110,8 @@
             "perFlagNote": {
               "unrequested_mfa_push": "A sign-in prompt Ayaan did not start, from an unknown location outside the UK on a Windows PC, may mean someone has the password and is hoping for a tap on Approve. Deny it and report it"
             },
+            "reportLine": "Right call: denied and reported. Someone else has the password, and security can now reset it.",
+            "deleteLine": "Denying kept them out this time, but someone else has the password and nobody has been told. Report it, so security can reset it.",
             "ifTrusted": "Approving would let whoever sent the prompt into the account from a computer outside the UK.",
             "reportReply": "Thanks. We've blocked that sign-in and reset the password, and we're checking what else was done from the account.",
             "critical": true
@@ -144,6 +150,7 @@
           "truth": {
             "isPhish": true,
             "kindLine": "This really did leave Ayaan's mailbox, but he did not write it, so someone is signed in as him. Report it straight away.",
+            "deleteLine": "Deleting this hides it, but whoever sent it is still signed in as Ayaan. Report it, so security can sign them out, change the password and warn the client.",
             "missLabel": "leaving a message the attacker sent from Ayaan's account",
             "flags": [
               "unexpected_sent_item",
@@ -184,6 +191,7 @@
           "truth": {
             "isPhish": true,
             "kindLine": "This notice is genuine, but Ayaan did not reset his password, so someone else did. Report it, or ring the service desk.",
+            "deleteLine": "Deleting this only removes the notice. Someone else still has the new password. Report it, so security can reset it again and sign them out.",
             "missLabel": "ignoring a password reset Ayaan didn't ask for",
             "flags": [
               "unrequested_reset"
@@ -243,6 +251,7 @@
           "truth": {
             "isPhish": true,
             "kindLine": "This is a ransom note. Report it at once and leave the device as it is.",
+            "deleteLine": "Deleting the note doesn't unlock anything, and security may need to see it. Report it at once and leave the device as it is.",
             "flags": [
               "ransomware_note"
             ],
@@ -341,14 +350,14 @@
         "secrecy_or_bypass"
       ],
       "flagChips": {
-        "unexpected_sent_item": "Something sent that you didn't write",
-        "unrequested_reset": "A change you didn't make",
+        "unexpected_sent_item": "Something Hana didn't send",
+        "unrequested_reset": "A change Hana didn't make",
         "ransomware_note": "A demand to unlock your files"
       },
       "sheetNudge": "Next time, tick what made you decide, or choose Nothing looks wrong.",
       "skillNames": {
-        "unexpected_sent_item": "Noticing a sent item you didn't send",
-        "unrequested_reset": "Noticing a change you didn't make",
+        "unexpected_sent_item": "Noticing a sent item Hana didn't send",
+        "unrequested_reset": "Noticing a change Hana didn't make",
         "ransomware_note": "Recognising a ransom note"
       },
       "labels": {
@@ -392,6 +401,7 @@
           "truth": {
             "isPhish": true,
             "kindLine": "This reply is from a real client, but it answers an email Hana never wrote, so someone has been writing as her. Report it straight away, or ring the service desk.",
+            "deleteLine": "Deleting this hides it, but whoever wrote to the client is still signed in as Hana. Report it, so security can sign them out and stop the payment.",
             "missLabel": "letting a reply to an email Hana never sent go unremarked",
             "flags": [
               "unexpected_sent_item",
@@ -461,6 +471,7 @@
           "truth": {
             "isPhish": true,
             "kindLine": "This notice is genuine, but Hana did not add a phone, so someone else did. Report it, or ring the service desk.",
+            "deleteLine": "Deleting this only removes the notice. The stranger's phone can still sign in as Hana. Report it, so security can remove the phone and sign them out.",
             "missLabel": "ignoring a new sign-in method Hana didn't add",
             "flags": [
               "unrequested_reset"
@@ -499,6 +510,7 @@
           "truth": {
             "isPhish": true,
             "kindLine": "Gordon is real and was right not to click it, but Hana sent no such email, so someone is writing as her. Report it, or ring him and the service desk.",
+            "deleteLine": "Deleting this leaves Gordon without an answer, and someone is still writing as Hana. Report it, so security can sign them out and warn everyone else.",
             "missLabel": "answering a colleague's question about an email Hana didn't send as if it were nothing",
             "flags": [
               "unexpected_sent_item"
@@ -573,6 +585,7 @@
           "truth": {
             "isPhish": true,
             "kindLine": "This notice is genuine, but Hana did not reset her password, so someone else did. Report it, or ring the service desk.",
+            "deleteLine": "Deleting this only removes the notice. Someone else still has the new password. Report it, so security can reset it again and sign them out.",
             "missLabel": "ignoring a password reset Hana didn't ask for",
             "flags": [
               "unrequested_reset"
@@ -608,7 +621,7 @@
     },
     "strings": {
       "allPhishRight": "Every sign was caught, with every reason named.",
-      "teamLine": "By reporting or checking {n} of these rather than carrying on, you got a taken-over account looked at sooner.",
+      "teamLine": "You reported or checked {n} of the warning signs rather than carrying on. A report gets a taken-over account looked at sooner.",
       "weakestTells": "The signs most often missed: {names} ({counts} each).",
       "weakestTell": "The sign most often missed: {names} ({counts}).",
       "brief": "You are at Quayholt Insurance, on the afternoon a fake sign-in page asked Hana for her password twice. First you sit in the stranger's chair and see what the first hour after the click looks like from the other end. Then you are Hana, and choose what to do at the minute she noticed. Then you cover for a second colleague, Ayaan, and sort the signs in his account. Only that last part is scored.",

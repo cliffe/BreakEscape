@@ -22,6 +22,9 @@ VAR doc_patricia_notes = false
 
 // Global variable synced from scenario: set once the launch device is aborted or fired
 VAR ready_for_debrief = false
+// Synced scenario globals: the launch went out (pressed, or the countdown ran out)
+VAR player_launched_attack = false
+VAR launch_timed_out = false
 // A29: talk_to_maya stays locked until Kevin is met (including a KO). Catch-up mapping
 // completes it later if Maya was already talked to.
 VAR talked_to_kevin = false
@@ -146,6 +149,21 @@ Maya Chen: They're planning to kill people. On purpose. They call it "Operation 
 ~ discussed_operation = true
 #unlock_task:inform_safetynet_operation_shatter
 
+// After the device is used there is no countdown left to describe.
+{ready_for_debrief:
+    {player_launched_attack or launch_timed_out:
+        Maya Chen: It went out, didn't it? Go. There's nothing left to stop here.
+    - else:
+        Maya Chen: It's over? Then go. I'll be all right.
+    }
+    -> hub
+}
+// Timed out, code not yet entered: the alerts are out, so no countdown either.
+{launch_timed_out:
+    Maya Chen: It's gone out, hasn't it? Then go and finish it.
+    -> hub
+}
+
 Maya Chen: From what I've gathered, Operation Shatter is a coordinated disinformation attack.
 
 Maya Chen: They've profiled millions of people: who reacts fastest to an alert, who forwards without checking, who trusts which channels.
@@ -202,7 +220,7 @@ Maya Chen: Derek's the operations lead. He built the target lists, wrote the fak
     -> derek_intel
 + {not asked_about_patricia} [What happened to Patricia?]
     -> patricia_story
-+ {revealed_informant and not ready_for_debrief} [What should I do first?]
++ {revealed_informant and not ready_for_debrief and not launch_timed_out} [What should I do first?]
     -> tactical_advice
 + [I need to keep investigating]
     #exit_conversation
@@ -245,7 +263,7 @@ Maya Chen: If you want her side of it, try the briefcase in her office.
 }
 Maya Chen: Derek notices who goes where, so don't hang around.
 
-+ {not maya_launch_told} [How long have we got?]
++ {not maya_launch_told and not launch_timed_out} [How long have we got?]
     Maya Chen: Operation Shatter launches Sunday. We don't have much time.
     -> hub
 + [I'll get started]

@@ -647,7 +647,7 @@ LINES = {
         'Thanks, Zainab.', 'Any time.'),
     ('e9', 'defend'): (
         "Your own account now: prompts coming in, and a few password choices. Deny anything you didn't start, and pick the stronger option each time. Nothing you type here is real.",
-        {'catch': ("You didn't read the number back to that email posing as IT, so the account stayed yours.",
+        {'catch': ("You didn't give that email posing as IT the number it asked for.",
                    'IT never asks you to read back a number or approve a prompt. Whoever asks is holding your password.'),
          'miss': ('That email posing as IT, asking you to read back a number, was the one to stop.',
                   "That number finishes their sign-in. Read it back, or tap Approve, and the sender walks straight into your account.")},

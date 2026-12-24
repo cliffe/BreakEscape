@@ -86,7 +86,7 @@ You're not an IT contractor. And you've found Operation Shatter.
     ~ confrontation_approach = "aggressive"
     ~ derek_knows_safetynet = true
     -> derek_response_direct
-+ [I've seen the casualty projections.]
++ {found_casualty_projections} [I've seen the casualty projections.]
     ~ confrontation_approach = "evidence_based"
     ~ derek_knows_safetynet = true
     -> derek_response_evidence

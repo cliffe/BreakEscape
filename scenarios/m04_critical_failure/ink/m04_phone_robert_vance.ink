@@ -139,13 +139,13 @@ Then I'll tell them you've gone home. Come to the desk and say that to my face.
 
 === support_hub ===
 // lint: call-knot
-+ {not asked_charge_control} [How do the charge controls work?]
++ {not asked_charge_control and not attack_prevented} [How do the charge controls work?]
     ~ asked_charge_control = true
     ~ vance_trust_level += 3
     # influence_increased
     -> charge_control_systems_explanation
 
-+ {server_room_reached and not asked_server_room} [I'm in the workshop. What am I looking for?]
++ {server_room_reached and not asked_server_room and not attack_prevented} [I'm in the workshop. What am I looking for?]
     ~ asked_server_room = true
     ~ vance_trust_level += 3
     # influence_increased
@@ -157,7 +157,7 @@ Then I'll tell them you've gone home. Come to the desk and say that to my face.
     # influence_increased
     -> safe_disabling_guidance
 
-+ {plant_reader_seen and not asked_plant_reader} [The plant room's on a fingerprint reader.]
++ {plant_reader_seen and not asked_plant_reader and not attack_prevented} [The plant room's on a fingerprint reader.]
     ~ asked_plant_reader = true
     HV room. Authorised persons only, and tonight that's me.
     I can't leave the desk. Somebody has to watch the hydrogen, and I don't know who's through there.
@@ -196,7 +196,12 @@ SCADA's theirs, so the only thing that works is the hardwired shutdown in the pl
 // lint: call-knot
 {attack_mechanism_known:
     You've got their setup mapped. That's the hard part done.
-    Now it's the shutdown. Nothing you type will hold. They own that layer.
+    {
+    - anomaly_detected:
+        Now it's the shutdown. Nothing you type will hold. They own that layer.
+    - else:
+        Now grid control needs a real reading. Read the dial in Hall 1, then the shutdown.
+    }
 - else:
     The terminal in there reaches the BMS jump server.
     If they staged anything, it's on that box.
@@ -295,10 +300,20 @@ Sounding it now. Gareth's on the radio. {crew_hurt:Eight|Nine} of them, out thro
     Not any more. The cells are cooling.
 - racks_vented:
     Bank B's gone. A and C are holding, for now.
-    The hardwired shutdown isolates what's left and forces the vents. Get to it.
+    {
+    - attack_mechanism_known and anomaly_detected:
+        The hardwired shutdown isolates what's left and forces the vents. Get to it.
+    - else:
+        The shutdown won't arm till grid control has the reading and the method. Be quick.
+    }
 - hydrogen_alarm:
     Bank B's venting hydrogen. That's the stage before fire.
-    The ESD is built for exactly this. Get to it.
+    {
+    - attack_mechanism_known and anomaly_detected:
+        The ESD is built for exactly this. Get to it.
+    - else:
+        The shutdown won't arm till grid control has the reading and the method. Be quick.
+    }
 - anomaly_detected:
     Your dial says sixty-one. I've the hydrogen readout from the vent controller up here, it's off their network, and it's climbing.
     They've set it for 0800, but cells that hot don't wait for a clock.
