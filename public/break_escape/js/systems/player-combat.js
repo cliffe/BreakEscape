@@ -37,6 +37,8 @@ const TOO_FAR_GAP_MS = 4000;
 
 // A press turns to a calm foe only when no hit or chair kick has landed for this long and no fight is on this close (calmFoeToFace)
 const CALM_FACE_AFTER_HIT_MS = 2000;
+// After a foe goes down, presses left over from the fight never open "Accuse X?" on a suspect standing by, for this long
+const SLIP_AFTER_KO_MS = 2000;
 const CALM_FACE_FIGHT_RANGE = 300;
 const CALM_FACE_SETTLE_MS = 350; // presses this soon after such a turn do nothing: a double tap must not punch who it turned to
 
@@ -142,6 +144,7 @@ export class PlayerCombat {
     this.scene = scene;
     this.lastPunchTime = 0;
     this.lastHitLandedAt = 0; // Date.now() of the last punch that landed on an NPC
+    this.lastFoeDownAt = 0; // Date.now() of the last punch that knocked a hostile NPC out
     this.isPunching = false;
     // The punch being thrown: 'jab' or 'cross' (COMBAT_CONFIG.interactionModes)
     this.currentPunch = 'jab';
@@ -968,7 +971,7 @@ export class PlayerCombat {
     // fresh hit lands on that suspect only. While a fight is on (a hostile NPC in the swing, or one standing
     // within punchRange + 160 px with no wall between: a landed punch knocks the foe well past punch reach)
     // a stray calm suspect is a slip, not a decision: they are dropped from the swing (no confirm, damage,
-    // hostility or event) and the rest of it lands. A hostile held asleep, koImmune, or walking
+    // hostility or event) and the rest of it lands. So is one hit within SLIP_AFTER_KO_MS of the last foe going down. A hostile held asleep, koImmune, or walking
     // home after giving up its chase is no fight.
     // No deduction runtime (no case), no gate: unchanged (§4.10).
     const ded = window.deductionRuntime;
@@ -983,7 +986,8 @@ export class PlayerCombat {
       let gated = hits.filter(h => !h.isHostile && ded.fightGate(h.npcId) === 'confirm');
       const unfightable = (id) => window.npcHostileSystem.isNPCWakeHeld?.(id) || window.npcHostileSystem.isNPCKOImmune?.(id)
         || window.npcBehaviorManager?.getBehavior?.(id)?._gaveUpChase === true;
-      if (gated.length && (hits.some(h => h.isHostile) || this.nearestHostile(punchRange + 160, unfightable))) {
+      const justWon = Date.now() - (this.lastFoeDownAt || 0) < SLIP_AFTER_KO_MS;
+      if (gated.length && (justWon || hits.some(h => h.isHostile) || this.nearestHostile(punchRange + 160, unfightable))) {
         for (const h of gated) hits.splice(hits.indexOf(h), 1);
         gated = [];
       }
@@ -1018,6 +1022,7 @@ export class PlayerCombat {
     for (const h of hits) {
       landPunch(this, h.npcId, punchDamage, h.isHostile, h.npcSprite, this.currentPunch, infos.get(h.npcId));
       hitCount++;
+      if (h.isHostile && window.npcHostileSystem.isNPCKO(h.npcId)) this.lastFoeDownAt = Date.now();
     }
 
     // Check for chairs in range and direction
