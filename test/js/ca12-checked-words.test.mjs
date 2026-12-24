@@ -102,3 +102,27 @@ test('the shipped ca12 shells carry both lines, and the desk shells mark only th
     assert.deepEqual(marked, f === 'test_ca12_fallback' ? [] : [CLIENT], f);
   }
 });
+
+test('the screen box has one wording without a mention, and it claims no missed chance', () => {
+  const social = json('scenarios/ca12_visitor_tailgater/scenario.json.erb');
+  const find = (o, key) => (o && typeof o === 'object')
+    ? (o[key] !== undefined ? o[key] : Object.values(o).map(v => find(v, key)).find(v => v !== undefined))
+    : undefined;
+  const boxes = find(social, 'conceptPanel').filter(b => b.heading === 'Thandiwe\'s screen');
+  const shown = (g) => boxes.filter(b => new Function('globalVars', `return (${b.condition});`)(g));
+  const out = { kit_ca12_out: true, kit_ca12_sat: true };
+
+  for (const choice of ['', 'silent', 'snoop', undefined]) {
+    const hit = shown({ ...out, kit_ca12_screen_choice: choice });
+    assert.equal(hit.length, 1);
+    assert.doesNotMatch(hit[0].text, /when she came back|would have|\bYou\b/);
+    assert.match(hit[0].text, /screen left open/);
+  }
+  const told = shown({ ...out, kit_ca12_screen_choice: 'mention' });
+  assert.equal(told.length, 1);
+  assert.match(told[0].text, /^You told Thandiwe/);
+
+  const waiting = find(social, 'stepAwayWaiting');
+  assert.match(waiting, /more to see in the studio/);
+  assert.match(waiting, /I'm done out there/);
+});
