@@ -1,9 +1,18 @@
 {
-    "scenario_brief": "You are a security specialist tasked with investigating a high-security research facility after reports of unauthorized access. Your mission is to use biometric tools to identify the intruder, secure sensitive research data, and recover the stolen prototype before it leaves the facility.",
+    "scenario_brief": "03:50. Project Sentinel's prototype has gone from the Director's safe, and the night guard thinks it is still in the building. The doors run on fingerprint readers. Your kit can lift prints and holds the staff enrolment cards. Find the prototype before it leaves.",
     "endGoal": "Recover the Sentinel prototype and the copied research data, and carry them back to the Research Wing.",
     "startRoom": "reception",
     "globalVariables": {
+        "bb_s1": false,
+        "bb_s2": false,
+        "bb_s3": false,
+        "bb_s4": false,
+        "bb_s5": false,
+        "bb_s5a": false,
+        "bb_s6": false,
+        "bb_s7": false,
         "empty_case_read": false,
+        "prototype_in_hand": false,
         "prototype_recovered": false,
         "prototype_taken": false
     },
@@ -124,6 +133,14 @@
             "name": "Lockpick",
             "takeable": true,
             "observations": "A tool for picking locks"
+        },
+        {
+            "type": "phone",
+            "name": "Phone",
+            "takeable": true,
+            "phoneId": "player_phone",
+            "npcIds": ["night_guard"],
+            "observations": "Your phone. The night guard's number is in it."
         }
     ],
     "rooms": {
@@ -148,9 +165,57 @@
                         },
                         {
                             "eventPattern": "global_variable_changed:empty_case_read",
-                            "condition": "globalVars.empty_case_read === true && !globalVars.prototype_taken",
+                            "condition": "globalVars.empty_case_read === true && !globalVars.prototype_in_hand",
                             "onceOnly": true,
                             "unlockTask": "trace_prototype"
+                        }
+                    ]
+                },
+                {
+                    "id": "night_guard",
+                    "displayName": "Sarah Mensah",
+                    "npcType": "phone",
+                    "phoneId": "player_phone",
+                    "storyPath": "scenarios/biometric_breach/ink/night_guard.json",
+                    "currentKnot": "start",
+                    "avatar": "assets/characters/female_security_guard_headshot.png",
+                    "voice": { "name": "Despina", "style": "British-Ghanaian night security guard in her forties, London accent, tired and worried, brisk and plain", "language": "en-GB" },
+                    "timedMessages": [
+                        {
+                            "delay": 3000,
+                            "message": "Sarah Mensah, night guard. I rang this in. The prototype's gone from the Director's safe, and the server room safe stopped taking my print at 02:16."
+                        },
+                        {
+                            "delay": 7000,
+                            "message": "I'm staying on the loading-dock gate. Anyone taking that thing out comes through the dock. Message me if you're stuck."
+                        }
+                    ],
+                    "eventMappings": [
+                        { "eventPattern": "room_entered:office1", "setGlobal": { "bb_s1": true } },
+                        { "eventPattern": "room_entered:office2", "setGlobal": { "bb_s2": true } },
+                        { "eventPattern": "room_entered:ceo", "setGlobal": { "bb_s3": true } },
+                        {
+                            "eventPattern": "room_entered:closet",
+                            "onceOnly": true,
+                            "setGlobal": { "bb_s4": true },
+                            "sendTimedMessage": { "delay": 1500, "message": "A car's just pulled into the south lot. Plate MA70 KVZ. That's one off the staff parking list. The driver's still in it." }
+                        },
+                        { "eventPattern": "fingerprint_collected:alex_morgan", "condition": "data.quality >= 0.8", "setGlobal": { "bb_s5a": true } },
+                        { "eventPattern": "item_unlocked", "condition": "data.itemId === 'closet_wall_safe'", "setGlobal": { "bb_s5": true } },
+                        { "eventPattern": "item_unlocked", "condition": "data.itemId === 'director_cabinet_safe'", "setGlobal": { "bb_s6": true } },
+                        { "eventPattern": "room_entered:server1", "setGlobal": { "bb_s7": true } },
+                        { "eventPattern": "item_picked_up:notes", "condition": "data.itemId === 'stolen_prototype'", "setGlobal": { "prototype_in_hand": true } },
+                        {
+                            "eventPattern": "global_variable_changed:empty_case_read",
+                            "condition": "value === true && !globalVars.prototype_in_hand",
+                            "onceOnly": true,
+                            "sendTimedMessage": { "delay": 1500, "message": "That tracker last pinged from the server room. And the camera log has the consultant's login in there at 03:41." }
+                        },
+                        {
+                            "eventPattern": "global_variable_changed:prototype_taken",
+                            "condition": "value === true",
+                            "onceOnly": true,
+                            "sendTimedMessage": { "delay": 0, "message": "That driver just tried the dock door. I'd bolted it, and they've driven off. Carry it all back to the Research Wing." }
                         }
                     ]
                 }
