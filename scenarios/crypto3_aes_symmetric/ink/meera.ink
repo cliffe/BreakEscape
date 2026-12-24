@@ -2,7 +2,7 @@
 // Knots the scenario opens: start (first talk), resend (after report_leak), key_talk (after send_payrun).
 // Completes agree_send (resend or key_talk) and decide_key (key_talk). Sets warned_meera, resent_ecb,
 // key_choice and, as the last line of the closing, pay_run_done (credits).
-// The closing names the same-pay line by the marker "line NN"; chunk B puts the number in.
+// The closing names the same-pay line from the scenario's values; change it only with the refused file.
 
 VAR leak_reported = false
 VAR key_found = false
@@ -11,6 +11,7 @@ VAR run_sent = false
 VAR warned_meera = false
 VAR resent_ecb = false
 VAR key_choice = ""
+// Synced scenario global: also set by the scenario if Meera is knocked out after the run is sent.
 VAR pay_run_done = false
 VAR callum_ko = false
 
@@ -188,11 +189,11 @@ Meera Chandra: That's my list done. Once we wrap up, the job's over. Anything yo
 {
 - callum_ko:
     Meera Chandra: Callum explained it before. My script encrypted each record on its own, so matching records showed to anyone holding the file.
-    Meera Chandra: Joan's way starts from a new IV and chains the blocks, so nothing repeats. The one on line NN didn't show because its tax code differs.
+    Meera Chandra: Joan's way starts from a new IV and chains the blocks, so nothing repeats. The one on line three didn't show because its tax code differs.
 - else:
     Narrator: Callum puts his head round the door.
     Callum Hughes: Your script encrypted each record on its own. The same record always made the same block, so anyone with the file could see which matched.
-    Callum Hughes: The one on line NN had the same pay and didn't show. Its tax code is different, and that's in the same block.
+    Callum Hughes: The one on line three had the same pay and didn't show. Its tax code is different, and that's in the same block.
     Callum Hughes: Joan's way chains each block to the one before and starts from a new IV. Nothing repeats, even if you send the same file twice.
     Callum Hughes: The IV only has to be new, not secret. And none of it tells the bank if a figure was changed. That's their signature check.
 }
