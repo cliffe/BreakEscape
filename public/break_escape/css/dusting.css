@@ -307,8 +307,9 @@
 .dusting-root:not(.dusting-short) .dusting-prompt::before { content: 'What to do: '; }
 /* A status line that only repeats the step is read, not drawn (the "what to do" line shows it). So are the Find step's
    "Nothing there" and near-print cue: the feedback line shows them. Other messages show as before. */
-.dusting-status.dusting-repeat,
-.dusting-root[data-step="find"] .dusting-status:empty {   /* Find: no gap that comes and goes, which moved the picture */
+/* Find: the empty line leaves no gap that comes and goes, which moved the picture */
+.dusting-root[data-step="find"] .dusting-status:empty,
+.dusting-status.dusting-repeat {
     position: absolute; width: 1px; height: 1px; min-height: 0; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
 }
 .dusting-short .dusting-panel > .dusting-prompt { margin: 0 0 4px; padding: 0 6px; border-width: 0 0 0 2px; font-size: 16px; line-height: 16px; position: sticky; top: 0; z-index: 4; background: var(--d-bg); }
@@ -494,8 +495,6 @@
    key lines at the foot fit (live proof r1: scrollHeight 693 against 660). The status line repeats the feedback line, so it is
    visually hidden here (still in the tree as the live region); with a very long candidate name the body may still scroll a little. */
 @media (min-width: 761px) {
-    /* Find: room for the two-line miss from the start, so the centred card doesn't grow and shift the picture under the mouse */
-    .dusting-root:not(.dusting-short)[data-step="find"] .dusting-feedback { min-height: 2.4em; }
     .dusting-root:not(.dusting-short)[data-step="compare"] { padding-top: 8px; padding-bottom: 8px; }
     .dusting-root:not(.dusting-short)[data-step="compare"] .dusting-stage-note { font-size: 16px; line-height: 1.1; }
     .dusting-root:not(.dusting-short)[data-step="compare"] .dusting-forensic { margin-top: 6px; padding-top: 6px; }
@@ -509,6 +508,11 @@
     .dusting-root:not(.dusting-short)[data-step="compare"] .dusting-status {
         position: absolute; width: 1px; height: 1px; min-height: 0; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
     }
+}
+
+@media (min-width: 761px) {
+    /* Find: room for the two-line miss from the start, so the centred card doesn't grow and shift the picture under the mouse */
+    .dusting-root:not(.dusting-short)[data-step="find"] .dusting-feedback { min-height: 2.4em; }
 }
 
 /* Powder and dust on a 720 px high desktop frame: the jar, brush and wand art at its own size (32 px wide, whole-number scale), and

@@ -152,9 +152,8 @@ test('one-row tabs are scoped to upright narrow screens and clip the other names
 });
 
 test('Find: the card keeps its height as the messages change, and the find is announced in the words it shows', () => {
-    assert.match(css, /\.dusting-root\[data-step="find"\] \.dusting-status:empty \{[^}]*position: absolute;/);
-    const wide = css.slice(css.indexOf('@media (min-width: 761px) {'));
-    assert.match(wide.slice(0, wide.indexOf('\n}')), /not\(\.dusting-short\)\[data-step="find"\] \.dusting-feedback \{ min-height: 2\.4em; \}/);
+    assert.match(css, /\.dusting-root\[data-step="find"\] \.dusting-status:empty,\s*\.dusting-status\.dusting-repeat \{[^}]*position: absolute;/);
+    assert.match(css, /@media \(min-width: 761px\) \{\n[^\n]*\n    \.dusting-root:not\(\.dusting-short\)\[data-step="find"\] \.dusting-feedback \{ min-height: 2\.4em; \}\n\}/);
     const src = readFileSync(join(pub, 'js/minigames/dusting/dusting-game.js'), 'utf8');
     assert.match(src, /this\.message = 'Found it: a latent print\.';\s*this\._refreshDynamic\(\);\s*this\.announce\(this\.message\);/);
 });
