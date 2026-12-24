@@ -270,10 +270,13 @@ test('a scenario already loaded when the panel first updates subscribes on that 
 });
 
 // ── fixtures: all CA episodes ──
-test('fixture scan: with no beat live the CA pick is the first-active pick for every scenarios/ca* file; with each ca15/ca16 beat live the picks are the place aims', () => {
+test('fixture scan: with no beat live the CA pick is the first active aim with a required task open in every scenarios/ca* file; with each ca15/ca16 beat live the picks are the place aims', () => {
     const root = join(repoRoot, 'scenarios');
     let n = 0;
-    const firstActive = (aims) => (aims || []).find((a) => a && a.status !== 'completed' && a.status !== 'locked') || null;
+    const isActive = (x) => x && x.status !== 'completed' && x.status !== 'locked' && x.status !== 'skipped';
+    const firstActive = (aims) => (aims || []).find(isActive) || null;
+    const firstMain = (aims) => (aims || []).find((a) => isActive(a) && !a.optional && (a.tasks || []).some((t) => isActive(t) && !t.optional));
+    const passedOver = [];   // a skippable opening aim no longer holds the pill
     for (const d of readdirSync(root).filter((x) => /^ca/.test(x))) {
         const j = scenario(d);   // a parse error fails the test
         window.gameState = { globalVariables: {} };
@@ -281,11 +284,14 @@ test('fixture scan: with no beat live the CA pick is the first-active pick for e
         const live = window.episodeBeatLive();
         assert.equal(live, false, `${d}: no beat live from a fresh game`);
         const ctx = { ca: true, beatLive: live };
-        assert.equal(ObjectivesPanel.pillAim(j.objectives, ctx), firstActive(j.objectives), d);
+        const aim = ObjectivesPanel.pillAim(j.objectives, ctx);
+        assert.equal(aim, firstMain(j.objectives) || firstActive(j.objectives), d);
+        if (aim !== firstActive(j.objectives)) passedOver.push(`${d}: ${firstActive(j.objectives).aimId} -> ${aim.aimId}`);
         n++;
     }
     assert.equal(n, readdirSync(root).filter((x) => /^ca/.test(x)).length, 'every ca* directory scanned');
     assert.ok(n >= 64, `${n} scenarios scanned`);
+    assert.deepEqual(passedOver, ['ca20_remote_and_mobile_working: attacker_morning_aim -> tell_them_apart_aim']);
 
     const pick = (name, beatId, unlock = []) => {
         const j = scenario(name);
@@ -304,6 +310,8 @@ test('fixture scan: with no beat live the CA pick is the first-active pick for e
         assert.equal(window.episodeBeatLive(), true, `${name} ${beatId} is live`);
         return ObjectivesPanel.pillAim(j.objectives, { ca: true, beatLive: true }).aimId;
     };
+    // ca20's skippable attacker's morning: the kiosk is named until it sends the player out, then the café job
+    assert.equal(pick('ca20_remote_and_mobile_working', 'set_trap'), 'attacker_morning_aim');
     assert.equal(pick('ca15_shadow_it', 'red_stick'), 'red_team_drop_aim');
     assert.equal(pick('ca15_shadow_it', 'found_stick', ['debrief_aim']), 'debrief_aim', 'no worse than main');
     assert.equal(pick('ca16_insider_risk', 'ross_desk'), 'leaver_desk_aim');

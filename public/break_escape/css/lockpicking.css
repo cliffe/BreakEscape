@@ -680,6 +680,13 @@
         margin-bottom: 8px;
     }
 
+    /* While a scenario countdown shows, the title goes to the left: the centred clock strip covered it
+       at 844x390, and a taller header would take the room from the lock (ui/hud-lanes.js places the
+       clock in the header's free part) */
+    body:has(#scenario-timer-display:not(.hidden):not([style*="display: none"])) .minigame-container:has(#phaser-game-container.lockpicking-fit) .minigame-header {
+        text-align: left;
+    }
+
     /* Mode switch: the icon alone (the label is in aria-label and title), 48px square */
     .lockpicking-mode-row {
         flex: 0 0 auto;

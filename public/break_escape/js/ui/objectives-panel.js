@@ -328,8 +328,8 @@ export class ObjectivesPanel {
   }
 
   /**
-   * The pill's line: the first active aim and how many of its visible tasks are done, as
-   * { title, done, total }, or null with no active aim. Pure; tested.
+   * The pill's line: the aim it names (pillAim) and how many of that aim's visible tasks are done,
+   * as { title, done, total }, or null with no active aim. Pure; tested.
    */
   static pillSummary(aims, ctx = null) {
     // A focus rule with its own words has no tasks to count
@@ -352,11 +352,16 @@ export class ObjectivesPanel {
   }
 
   /**
-   * The aim the pill names. The first active aim, always, except while a CA episode's step-away or
-   * world beat is live (ctx.ca && ctx.beatLive): then the last active aim that is not the
-   * missionConclusion aim and has an open task (an optional one counts), so the pill names the place the
-   * player was sent to and not the kiosk task. Falls back to the first-active rule. Pure; tested.
-   * A live `objectivesFocus` rule naming an active aim (ctx.focus.aimId) wins over both.
+   * The aim the pill names: the main next step first. That is the first active aim, in the list's
+   * order, with a required task the player can do now; with none open anywhere, the first with an
+   * optional task open; with none of those either, the first active aim. So an optional aim that comes
+   * earlier in the list no longer holds the pill (m07's "Trace the Intrusion" did, all through the
+   * Mercer scene), and an aim whose required tasks are still locked is passed over. Every task of an
+   * aim marked `optional` counts as optional.
+   * Two things win over it: a live `objectivesFocus` rule naming an active aim (ctx.focus.aimId),
+   * then a CA episode's step-away or world beat (ctx.ca && ctx.beatLive): the last active aim that is
+   * not the missionConclusion aim and has an open task (an optional one counts), so the pill names the
+   * place the player was sent to and not the kiosk task. Pure; tested.
    */
   static pillAim(aims, ctx = null) {
     const list = aims || [];
@@ -365,14 +370,16 @@ export class ObjectivesPanel {
       const named = list.find(a => active(a) && a.aimId === ctx.focus.aimId);
       if (named) return named;
     }
+    const isOpen = (t) => t.status !== 'locked' && t.status !== 'completed' && t.status !== 'skipped';
+    const openTask = (a) => (a.tasks || []).some(isOpen);
+    const openRequired = (a) => a.optional !== true && (a.tasks || []).some(t => isOpen(t) && t.optional !== true);
     if (ctx && ctx.ca && ctx.beatLive) {
-      const openTask = (a) => (a.tasks || []).some(t => t.status !== 'locked' && t.status !== 'completed' && t.status !== 'skipped');
       for (let i = list.length - 1; i >= 0; i--) {
         const a = list[i];
         if (active(a) && !a.missionConclusion && openTask(a)) return a;
       }
     }
-    return list.find(active) || null;
+    return list.find(a => active(a) && openRequired(a)) || list.find(a => active(a) && openTask(a)) || list.find(active) || null;
   }
 
   /** Title of the first open task of the pill's aim, or ''. Pure; tested. */
