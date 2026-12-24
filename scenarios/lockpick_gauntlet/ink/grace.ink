@@ -8,6 +8,7 @@
 VAR workshop_open = false
 VAR store_tried = false
 VAR store_open = false
+VAR store_key_held = false
 VAR record_secured = false
 VAR letter_read = false
 VAR grace_warned = false
@@ -48,8 +49,8 @@ VAR thanked = false
 + [Why can't you come and open up?]
     I'm at a trade fair in Birmingham, and my keys are in my bag. First train gets in at ten.
     -> hub
-+ {store_tried and not store_open} [Is there a spare key to the store?]
-    Key cabinet in my office. I know, I know.
++ {store_tried and not store_open and not store_key_held} [Is there a spare key to the store?]
+    Key cabinet in my office, on the wall.
     -> hub
 + {grace_warned and not thanked} [Thanks for ringing the hospital.]
     ~ thanked = true

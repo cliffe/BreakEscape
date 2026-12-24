@@ -106,7 +106,7 @@ Hardwire: Workshop door next. Same as the office, one pin fewer.
 // Workshop open, office still shut.
 === stage_office ===
 {store_tried:
-    Hardwire: The store needs its key. Next, the office door. Same as the workshop, one more pin.
+    Hardwire: The store needs its key. Meanwhile, the office door: one more pin.
 - else:
     Hardwire: Office door, north of the counter. Same again, one more pin.
 }
@@ -122,7 +122,7 @@ Hardwire: Workshop door next. Same as the office, one pin fewer.
 {store_tried:
     Hardwire: That store lock won't pick. Its key's somewhere in the shop.
 - else:
-    Hardwire: Store door's at the back of the workshop. It won't pick, so its key's somewhere in the shop.
+    Hardwire: Store door's at the back of the workshop. Have a look at it.
 }
 + [Where?]
     ~ key_place_known = true

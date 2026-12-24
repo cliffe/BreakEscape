@@ -263,7 +263,7 @@
               "eventPattern": "room_entered:back_store",
               "condition": "!globalVars.record_secured",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "Nothing's gone. They never got past that door. Take the hospital file and tell me, and we're done. Anything else to check, do it first." }
+              "sendTimedMessage": { "delay": 1500, "message": "Nothing's gone in here. Take the hospital file and tell me, and we're done. Anything else to check, do it first." }
             },
             {
               "eventPattern": "global_variable_changed:record_secured",
@@ -513,7 +513,7 @@
             ] },
             { "name": "HARDWIRE", "clauses": [
               { "text": "Knocked out on the shop floor by his own partner.", "condition": "globalVars.hardwire_ko", "style": "warning" },
-              { "text": "Didn't pick a single lock. You opened every one." }
+              { "text": "Didn't pick a single lock. You opened every door yourself." }
             ] }
           ] },
           { "section": "ELSEWHERE", "people": [
