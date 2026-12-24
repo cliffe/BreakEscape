@@ -1,0 +1,13 @@
+{
+  "key": "1a23a0cc867e90e38cdc7844386e2c17",
+  "npc": "kit_chidi_okeke",
+  "text": "The desk locked it. They're checking where your mail goes.",
+  "voice": "Zubenelgenubi",
+  "style": "Tarrowby's fleet coordinator at the Shipley depot, in his 40s, easy-going and knows every driver. Speak with a consistent West Yorkshire accent with a light Nigerian inflection throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca09_passwords_defend",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T01:26:17Z"
+}

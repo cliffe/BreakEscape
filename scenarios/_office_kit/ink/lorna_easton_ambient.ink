@@ -50,10 +50,14 @@ Lorna Easton: Hiya. Grab five on the sofa if you need it.
 -> bye
 
 === ca14 ===
+{ kit_ca14_photo_choice == "post" || kit_ca14_photo_choice == "silent":
+    Lorna Easton: I posted that photo with the board in it, and the fake Catherine account was straight on it.
+    -> bye
+}
 { kit_key_caught:
-    Lorna Easton: Good shout. A new account with a familiar name is worth a second look.
+    Lorna Easton: Good shout. A brand-new account with no history behind it is worth a second look.
 - else:
-    Lorna Easton: Everyone's still comparing notes about that fake Catherine account.
+    Lorna Easton: Everyone's still comparing notes about those fake messages.
 }
 -> bye
 

@@ -64,6 +64,48 @@ module BreakEscape
       [1, 2].each { |n| [0, 1, 3, 4].each { |m| assert_operator seen[[n, m]], :>, 0, "#{n} cultist(s), M #{m}" } }
     end
 
+    # A five-member case where a and b are the cultists, with a barman's quest beside the members' and `taken` accepted.
+    def errands(outcomes, taken:, staff_handed: false, strip: [], globals: {})
+      game = five(%w[m_a m_b], MEMBERS.to_h { |s| [s, 'untouched'] }.merge('m_a' => 'beaten', 'm_b' => 'beaten').merge(outcomes))
+      config = game.scenario_data.dig('social', 'deduction')
+      config['quests']['barman'] = {}
+      credits = config['accusation']['credits']
+      MEMBERS.each { |s| credits[s]['errand_open'] = "#{s} open" }
+      credits['barman'] = { 'errand_done' => 'barman done', 'errand_open' => 'barman open' }
+      strip.each { |id, key| credits[id].delete(key) }
+      game.player_state['deduction']['quests'] << 'barman' if staff_handed
+      taken.each { |s| game.player_state['globalVariables']["pq_#{s}_taken"] = true }
+      game.player_state['globalVariables'].merge!(globals)
+      game.deduction_finale_record('tide')
+    end
+
+    def lines_of(rec)
+      rec['credits'].to_h { |c| [c['npc'], c['line']] }
+    end
+
+    test 'an errand taken on and left gets its own line, and only where nothing else happened to the person' do
+      rec = errands({ 'm_a' => 'standing', 'm_c' => 'wronged', 'm_d' => 'helped' }, taken: MEMBERS)
+      assert_equal({ 'm_a' => 'm_a standing', 'm_b' => 'm_b beaten', 'm_c' => 'm_c wronged', 'm_d' => 'm_d helped',
+                     'm_e' => 'm_e open' }, lines_of(rec))
+      assert_equal 'm_e untouched', lines_of(errands({}, taken: []))['m_e'], 'an errand never taken on'
+      assert_equal 'm_e untouched', lines_of(errands({}, taken: MEMBERS, strip: [%w[m_e errand_open]]))['m_e'], 'no line authored'
+      assert_equal 'm_e untouched', lines_of(errands({}, taken: [], globals: { 'pq_m_e_taken' => 'yes' }))['m_e'], 'not a true flag'
+    end
+
+    test 'another quest giver is named only once their errand was taken on, after the members' do
+      assert_not lines_of(errands({}, taken: [])).key?('barman')
+      rec = errands({}, taken: %w[barman])
+      assert_equal({ 'npc' => 'barman', 'line' => 'barman open' }, rec['credits'].last)
+      assert_equal 'barman done', lines_of(errands({}, taken: %w[barman], staff_handed: true))['barman']
+      assert_equal 'barman done', lines_of(errands({}, taken: [], staff_handed: true))['barman'], 'handed in is enough'
+      assert_not lines_of(errands({}, taken: %w[barman], strip: [%w[barman errand_open]])).key?('barman')
+    end
+
+    test 'the errand lines change no count, grade or list of the lost' do
+      plain, all = [[], MEMBERS + %w[barman]].map { |taken| errands({ 'm_a' => 'standing' }, taken: taken) }
+      assert_equal plain.except('credits', 'at'), all.except('credits', 'at')
+    end
+
     test 'without fedAt the altar is fed only when every cultist is on it and nobody else was rewarded or wronged' do
       every_deal do |cultists, outcomes|
         rec = five(cultists, outcomes, accusation: {}).deduction_finale_record('tide')

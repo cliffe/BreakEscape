@@ -213,26 +213,41 @@ module BreakEscape
       global_true?("pq_#{suspect}_revealed")
     end
 
-    # Per member, the credits line for the outcome the player's own acts gave. Authored under
-    # `accusation.credits.<member>.<outcome>`; a member with no template for an outcome gets no line.
+    # Per member, then per other quest giver, the credits line for the outcome the player's own acts gave. Authored under
+    # `accusation.credits.<id>.<outcome>`; an id with no template for an outcome gets no line. `errand_open` (a quest the
+    # player took on and never handed in) replaces `untouched` where it is authored. A quest giver who is not a member
+    # has `errand_done` and `errand_open` only, and no line for a quest never taken on.
     def deduction_finale_credits(rec, beaten, handed, cultists)
       cfg = deduction_accusation_config['credits']
       return [] unless cfg.is_a?(Hash)
 
-      deduction_suspects.filter_map do |s|
-        templates = cfg[s]
-        next unless templates.is_a?(Hash)
-
+      members = deduction_suspects.filter_map do |s|
         outcome = if rec['wronged'].include?(s) then 'wronged'
         elsif beaten.include?(s) then 'beaten'
         elsif rec['altar'].include?(s) then 'handed_cultist'
         elsif handed.include?(s) && !cultists.include?(s) then 'helped_innocent'
         elsif rec['standing'].include?(s) then 'standing'
+        elsif deduction_quest_taken?(s) && deduction_credits_line(cfg, s, 'errand_open') then 'errand_open'
         else 'untouched'
         end
-        line = templates[outcome]
-        { 'npc' => s, 'line' => line } if line.is_a?(String) && !line.empty?
+        deduction_credits_line(cfg, s, outcome)
       end
+      members + (deduction_quests.keys - deduction_suspects).filter_map do |s|
+        next deduction_credits_line(cfg, s, 'errand_done') if handed.include?(s)
+
+        deduction_credits_line(cfg, s, 'errand_open') if deduction_quest_taken?(s)
+      end
+    end
+
+    # Whether the player took the quest on: the global the ask's ink sets, which also lists it on the Quests page. The
+    # client can write it, so it only ever picks a credits line, never a score or a grade.
+    def deduction_quest_taken?(npc_id)
+      global_true?("pq_#{npc_id}_taken")
+    end
+
+    def deduction_credits_line(cfg, npc_id, outcome)
+      line = cfg.dig(npc_id, outcome) if cfg[npc_id].is_a?(Hash)
+      { 'npc' => npc_id, 'line' => line } if line.is_a?(String) && !line.empty?
     end
 
     # The display globals every go-below writes (plan 2.4): scaling and credits read the record, never these.

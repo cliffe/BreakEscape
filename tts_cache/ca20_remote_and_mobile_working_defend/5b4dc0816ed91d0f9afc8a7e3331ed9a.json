@@ -1,0 +1,13 @@
+{
+  "key": "5b4dc0816ed91d0f9afc8a7e3331ed9a",
+  "npc": "kit_chidi_okeke",
+  "text": "I went ahead with that CV, and IT cut my machine off within seconds. I should have left it blocked and reported it.",
+  "voice": "Zubenelgenubi",
+  "style": "Tarrowby's fleet coordinator at the Shipley depot, in his 40s, easy-going and knows every driver. Speak with a consistent West Yorkshire accent with a light Nigerian inflection throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca20_remote_and_mobile_working_defend",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T01:27:56Z"
+}

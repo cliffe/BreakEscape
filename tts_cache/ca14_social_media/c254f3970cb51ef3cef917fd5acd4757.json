@@ -1,0 +1,13 @@
+{
+  "key": "c254f3970cb51ef3cef917fd5acd4757",
+  "npc": "kit_lorna_easton",
+  "text": "Good shout. A brand-new account with no history behind it is worth a second look.",
+  "voice": "Erinome",
+  "style": "Merrin & Sallow's reception and facilities lead, in her 40s, warm and reassuring. Speak with a consistent north-west England accent from Lancashire throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca14_social_media",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T05:59:57Z"
+}

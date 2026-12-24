@@ -29,7 +29,7 @@ Anjali Rao: Hello. Grab a drink from the cooler whenever you like.
 -> bye
 
 === ca03 ===
-{ kit_ca03_choice == "read" || kit_ca03_choice == "silent":
+{ kit_ca03_choice == "read" || kit_ca03_choice == "silent" || (kit_ca03_choice == "asked" && kit_ca03_done):
     Anjali Rao: I should have hung up. IT have locked me out with everyone else. #delivery: rueful
     -> bye
 }
