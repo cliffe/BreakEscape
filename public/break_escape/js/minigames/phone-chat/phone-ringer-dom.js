@@ -62,6 +62,11 @@ export function installPhoneRinger(win = window) {
         const m = nm();
         return !!(npc && typeof m?.contactNameHidden === 'function' && m.contactNameHidden(npc));
     };
+    // A withheld number shows no name, face or caption, unless the story has since named a shownName contact
+    const numberHidden = (view, npc) => {
+        const m = nm();
+        return !!view.withheld && !(npc && typeof m?.contactNamed === 'function' && m.contactNamed(npc));
+    };
     // Display popups a call set aside, and which descriptor owns each (a newer descriptor takes them over)
     let asidePopups = [];
     const popupOwner = new WeakMap();
@@ -273,9 +278,9 @@ export function installPhoneRinger(win = window) {
         phone.showIncomingCall({
             npcId: view.npcId,
             name,
-            caption: view.withheld ? '' : ringCaption(view, npc),
-            avatar: (!view.withheld && !faceHidden(npc) && npc?.avatar) ? avatarSrc(npc) : null,
-            withheld: !!view.withheld,
+            caption: numberHidden(view, npc) ? '' : ringCaption(view, npc),
+            avatar: (!numberHidden(view, npc) && !faceHidden(npc) && npc?.avatar) ? avatarSrc(npc) : null,
+            withheld: numberHidden(view, npc),
             forced: !!view.forced,
             connecting: !!view.connecting,
             menuHold: !!view.menuHold,
@@ -290,7 +295,7 @@ export function installPhoneRinger(win = window) {
     function showBanner(view) {
         const npc = nm()?.getNPC?.(view.npcId);
         if (view.inPhone) {
-            const phoneName = view.withheld ? 'No caller ID' : shownName(npc, view.npcId);
+            const phoneName = numberHidden(view, npc) ? 'No caller ID' : shownName(npc, view.npcId);
             if (showPhonePanel(view, npc, phoneName)) return;
         }
         hidePhonePanel();
@@ -303,11 +308,11 @@ export function installPhoneRinger(win = window) {
         // Sweep item 9: when the banner rings while a tutorial step panel is up, drop it clear of
         // SKIP TUTORIAL and the step counter (CSS moves the top-centre layer to the bottom).
         layer.classList.toggle('under-tutorial', tutorialStep() !== null);
-        const name = view.withheld ? 'No caller ID' : shownName(npc, view.npcId);
+        const name = numberHidden(view, npc) ? 'No caller ID' : shownName(npc, view.npcId);
         const box = el('div', 'incoming-call');
         box.dataset.npcId = view.npcId;
         const avatar = el('div', 'incoming-call-avatar');
-        if (!view.withheld && !faceHidden(npc) && npc?.avatar) {
+        if (!numberHidden(view, npc) && !faceHidden(npc) && npc?.avatar) {
             const img = doc.createElement('img');
             img.alt = '';
             img.src = avatarSrc(npc);
@@ -318,7 +323,7 @@ export function installPhoneRinger(win = window) {
         box.appendChild(avatar);
         const body = el('div', 'incoming-call-body');
         body.appendChild(el('div', 'incoming-call-name', name));
-        const caption = view.withheld ? '' : ringCaption(view, npc);
+        const caption = numberHidden(view, npc) ? '' : ringCaption(view, npc);
         if (caption) body.appendChild(el('div', 'incoming-call-caption', caption));
         body.appendChild(el('div', 'incoming-call-status',
             view.overMinigame ? 'Incoming call · Answer puts them on hold until you close this' : 'Incoming call'));
@@ -352,7 +357,7 @@ export function installPhoneRinger(win = window) {
         const lost = takeLostFocus();
         clearLayer();
         const npc = nm()?.getNPC?.(view.npcId);
-        const name = view.withheld ? 'Caller' : shownName(npc, view.npcId);
+        const name = numberHidden(view, npc) ? 'Caller' : shownName(npc, view.npcId);
         // A held pill (an overlay is up over a ringing call) says the same as the waiting one and sits above
         // the overlay (phone-ring.css .ring-held); it takes no clicks and has no buttons.
         layer.classList.toggle('ring-held', !!view.held);

@@ -595,6 +595,15 @@ export default class NPCManager {
   }
 
   /**
+   * True once the story has named a contact that has a `shownName` setting. Such a contact's calls
+   * show the name from then on, `withheld` or not; without the setting a withheld call never does.
+   */
+  contactNamed(npcOrId) {
+    const npc = typeof npcOrId === 'string' ? this.getNPC(npcOrId) : npcOrId;
+    return !!contactShownNameGlobal(npc) && !this.contactNameHidden(npc);
+  }
+
+  /**
    * A contact with `shownName` registered: once per `until` global, redraw what is open when
    * the story sets it (the contact list, the open thread's header, the ringer). A reload
    * needs nothing: the first draw reads the restored globals.
@@ -851,7 +860,8 @@ export default class NPCManager {
    */
   addCallRow(npcId, callEvent, opts = {}) {
     if (!this.npcs.has(npcId)) return null;
-    const withheld = opts.withheld === true;
+    // The row says what the player could see when the call was logged: a later naming leaves it as it was
+    const withheld = opts.withheld === true && !this.contactNamed(npcId);
     const mss = (sec) => {
       const n = Math.max(0, Math.min(359999, Math.floor(Number(sec) || 0)));
       return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
@@ -937,7 +947,7 @@ export default class NPCManager {
           const phoneGone = !!(ringer?.isClosed?.() || ringer?.isSuspended?.());
           if (!opts.quiet && !phoneGone && typeof window !== 'undefined' && window.showNotification) {
             const text = () => {
-              const name = opts.withheld ? null : (contactShownNameGlobal(npc) ? this.contactShownName(npc) : npc.displayName);
+              const name = opts.withheld && !this.contactNamed(npc) ? null : (contactShownNameGlobal(npc) ? this.contactShownName(npc) : npc.displayName);
               return name ? `New voicemail from ${name}` : 'New voicemail';
             };
             // A contact with shownName: the held toast works its name out again when shown

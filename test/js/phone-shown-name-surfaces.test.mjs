@@ -82,6 +82,59 @@ test('a withheld ring still says "No caller ID" and its pill "Caller"', async ()
     } finally { w2.restore(); }
 });
 
+test('a withheld ring once the story has named the contact: real name and face on the banner, real name on the pill', async () => {
+    const w = world({ named: true });
+    try {
+        await ring(w, { ring: { withheld: true } });
+        assert.equal(text('.incoming-call-name'), REAL);
+        assert.equal(attr('.incoming-call-answer', 'aria-label'), `Answer call from ${REAL}`);
+        assert.ok(document.querySelector('.incoming-call-avatar img'), 'the face shows with the name');
+    } finally { w.restore(); }
+    const w2 = world();
+    try {
+        openPanel(w2, 'person-chat');
+        await ring(w2, { ring: { withheld: true } });
+        assert.equal(text('.incoming-call-waiting .incoming-call-status'), 'Caller · call waiting');
+        reveal(w2);
+        await w2.advance(100);
+        assert.equal(text('.incoming-call-waiting .incoming-call-status'), `${REAL} · call waiting`);
+    } finally { w2.restore(); }
+});
+
+test('a withheld ring while it is ringing: the banner takes the name when the story gives it', async () => {
+    const w = world();
+    try {
+        await ring(w, { ring: { withheld: true } });
+        assert.equal(text('.incoming-call-name'), 'No caller ID');
+        reveal(w);
+        await w.advance(100);
+        assert.equal(text('.incoming-call-name'), REAL);
+    } finally { w.restore(); }
+});
+
+test('a withheld ring from a contact without shownName never shows the name, nor does its row', async () => {
+    const w = world({ npc: victor({ shownName: undefined }), named: true });
+    try {
+        await ring(w, { ring: { withheld: true } });
+        assert.equal(text('.incoming-call-name'), 'No caller ID');
+        noRealName(document.querySelector('#phone-ring-layer').innerHTML, 'the ring layer');
+        assert.equal(w.nm.addCallRow('victor', 'missed', { withheld: true }).text, 'Missed call: No caller ID');
+        assert.equal(w.nm.addCallRow('victor', 'incoming', { withheld: true, seconds: 5 }).text, 'Call: No caller ID');
+    } finally { w.restore(); }
+});
+
+test('withheld call rows: no caller ID until the story names them, the ordinary words after; old rows stay', async () => {
+    const w = world();
+    try {
+        const old = w.nm.addCallRow('victor', 'missed', { withheld: true });
+        assert.equal(old.text, 'Missed call: No caller ID');
+        reveal(w);
+        assert.equal(w.nm.addCallRow('victor', 'missed', { withheld: true }).text, 'Missed call');
+        assert.equal(w.nm.addCallRow('victor', 'incoming', { withheld: true, seconds: 65 }).text, 'Incoming call, 1:05');
+        assert.equal(old.text, 'Missed call: No caller ID');
+    } finally { w.restore(); }
+});
+
 test('a call waiting while a panel is open: the pill uses the shown name, then the real one', async () => {
     const w = world();
     try {
@@ -178,6 +231,8 @@ test('the voicemail toast: shown name and refresh; withheld names nobody', async
         assert.equal(w.toasts.at(-1).opts?.refresh?.().message ?? 'New voicemail', 'New voicemail');
         await w.nm.runVoicemail('victor', 'ring_vm');
         namedToast(w, w.toasts.at(-1), (n) => `New voicemail from ${n}`);
+        await w.nm.runVoicemail('victor', 'ring_vm', { withheld: true });
+        assert.equal(w.toasts.at(-1).message, `New voicemail from ${REAL}`, 'named by now, so the toast says who');
     } finally { w.restore(); }
 });
 
@@ -921,7 +976,7 @@ const PINNED = {
         'if (own && id !== ownNpcId && own.displayName &&',
         'own.displayName.toLowerCase() === normalized) {',
         'displayName: realId,',
-        'const name = opts.withheld ? null : (contactShownNameGlobal(npc) ? this.contactShownName(npc) : npc.displayName);',
+        'const name = opts.withheld && !this.contactNamed(npc) ? null : (contactShownNameGlobal(npc) ? this.contactShownName(npc) : npc.displayName);',
         'return (npc?.shownName && this.contactShownName(npc)) || npc?.displayName || id;',
         'npcName: npc.displayName,',
         'title: (npc.shownName && this.contactShownName(npc)) || npc.displayName || \'Phone\',',
