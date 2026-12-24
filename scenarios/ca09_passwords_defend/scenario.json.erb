@@ -166,13 +166,13 @@
               "request": "Are you trying to sign in?",
               "account": "you@tarrowby.example",
               "location": "Leeds, UK",
-              "device": "your own phone, where you just signed in"
+              "device": "your own phone"
             },
             "truth": {
               "isPhish": false,
               "flags": [],
               "whyFine": {
-                "default": "This prompt is on your own phone, from Leeds, seconds after you signed in. That is the normal second step, so Approve it. Denying or reporting it is no error, though it will hold you up."
+                "default": "This prompt is on your own phone, from Leeds, at the start of your working day. That is the normal second step, so approving it was fine. Reporting or denying it when you're not sure is safe too; it only holds you up."
               }
             }
           },
@@ -241,7 +241,7 @@
                 "addressedTo": "A real service desk would use your name. A generic 'Hello' is a weak tell on its own, but it fits the rest."
               },
               "ifTrusted": "Reading back the number, or approving, lets the sender straight into your account.",
-              "reportReply": "Thanks. That wasn't IT: we never ask you to read back a number or approve a prompt. We've reset the password and the prompts have stopped."
+              "reportReply": "Thanks. That wasn't IT: we never ask you to read back a number or approve a prompt. We've reset your password, which locks out anyone who had it, and the prompts stop."
             }
           },
           {
@@ -366,7 +366,7 @@
                   "verdict": "trust"
                 }
               ],
-              "note": "Turn on the strongest the service offers; all three beat a password on its own, so pick the one that is hardest to trick."
+              "note": "Turn on the strongest the service offers; all three beat a password on its own."
             },
             "truth": {
               "isPhish": true,

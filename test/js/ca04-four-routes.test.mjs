@@ -23,7 +23,7 @@ const THAN_HELD = ["You didn't send money on that payment email. The debrief goe
     'A voice can be copied. Ring her back on a number you already hold before anything leaves the account.'];
 const THAN_SENT = ['That payment went out on an email that only looked like hers, straight to an account the attacker holds.',
     'Check the address it came from, not just whose name is on it. Ring her back on a number you already hold before anything leaves the account.'];
-const TWIN_HELD = ["You held that urgent payment in Catherine's name, so it never left for an account that wasn't hers.",
+const TWIN_HELD = ["In Tomás's seat you didn't pay on that email, so the account it named got nothing.",
     "A voice can be copied. When a voicemail says don't ring back, ring her on the number you already hold."];
 const TWIN_SENT = ["That urgent payment in Catherine's name, pushed through on a voicemail that sounded like her, was the one to stop.",
     "The sender wants the retainer in an account they control. Skipping Yasmin's approval is how it gets there, and the real Catherine never asked for it."];

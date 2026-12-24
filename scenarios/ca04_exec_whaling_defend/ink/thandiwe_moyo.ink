@@ -21,7 +21,7 @@ VAR hub_quiet = false
 - else:
     { episode_e4_exec_whaling_defend_defend_complete:
         { kit_key_caught:
-            Thandiwe Moyo: You held that urgent payment in Catherine's name, so it never left for an account that wasn't hers.
+            Thandiwe Moyo: In Tomás's seat you didn't pay on that email, so the account it named got nothing.
             Thandiwe Moyo: A voice can be copied. When a voicemail says don't ring back, ring her on the number you already hold.
         - else:
             Thandiwe Moyo: That urgent payment in Catherine's name, pushed through on a voicemail that sounded like her, was the one to stop.

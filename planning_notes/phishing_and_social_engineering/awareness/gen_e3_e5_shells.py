@@ -73,7 +73,7 @@ LINES = {
     ('e5', 'defend'): (
         "Hiya. There are five pages open on the kiosk, some from links in this morning's emails, others from a bookmark or the intranet.\n"
         "        Niamh Doherty: Have a look at each and decide whether you'd sign in.",
-        {'catch': ('You read the address before signing in, so that lookalike page never got your password.',
+        {'catch': ('You didn\'t sign in there, so that lookalike page never got your password.',
                    "The look and the padlock both copy fine. The address bar is the one bit they can't fake."),
          'miss': ('That page copying our sign-on, on an address that was almost right, was the one to stop.',
                   "Whoever runs that lookalike address would get your email and password, then sign in as you and read your mail.")},
@@ -155,7 +155,7 @@ EPISODES = {
             'extra_globals': {'ca03_rang_caller_number': False},
             'ring': {
                 'var': 'ca03_rang_caller_number',
-                'line': 'On that first call you rang the number the caller gave you, and of course he vouched for himself. Ring the number we hold on file.',
+                'line': 'The number a caller gives you only reaches the caller. Ring the number we hold on file.',
                 'lines': [
                     ('ring_gordon', "Gordon McLeish. No, I haven't rung the service desk, I'm at the conference. Whoever that was, you were right to ring me."),
                     ('ring_gordon', "Yes, that's me. A bit of a faff, ringing me back, but I'd rather you checked than didn't. Go on, then."),
