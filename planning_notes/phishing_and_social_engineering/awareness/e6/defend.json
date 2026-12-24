@@ -279,11 +279,7 @@
               "senderTrust": "The warehouse manager's name on a personal inbox at mailgrove.example, not tarrowby.example"
             },
             "ifTrusted": "Once you text that number, the 'favour' follows: usually gift cards or a payment, from someone who isn't Colin.",
-            "reportReply": "Thanks. Colin didn't send it. His only address is on tarrowby.example.",
-            "fairToNotice": {
-              "secrecy_or_bypass": "Yes: 'keep it between us' and 'not my work one' move the chat somewhere nobody can check it's really Colin.",
-              "urgencyCalibrated": "'Before 12' is real pressure, enough to get you texting before you think of ringing Colin's work number."
-            }
+            "reportReply": "Thanks. Colin didn't send it. His only address is on tarrowby.example."
           }
         },
         {
@@ -480,11 +476,7 @@
               "senderTrust": "The recruitment lead's name on a personal inbox at hastypost.example, not tarrowby.example"
             },
             "ifTrusted": "£300 of voucher codes would go to the sender, and vouchers can't be traced or clawed back.",
-            "reportReply": "Thanks. Fatima didn't send it. Her address is on tarrowby.example, and HR never asks staff to buy vouchers.",
-            "fairToNotice": {
-              "secrecy_or_bypass": "'Keep it quiet so it's a surprise' sounds friendly, but it stops you asking HR, who would say they never ask staff to buy vouchers.",
-              "urgencyCalibrated": "'On your card today' pushes too: codes bought in a hurry are spent before anyone spots the request was fake."
-            }
+            "reportReply": "Thanks. Fatima didn't send it. Her address is on tarrowby.example, and HR never asks staff to buy vouchers."
           }
         },
         {
