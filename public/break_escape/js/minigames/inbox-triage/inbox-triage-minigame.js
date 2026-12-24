@@ -824,8 +824,9 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             let marks = '';
             if (this._checkMarksSplit()) {
                 const split = ` Each ${info.item[0]} is marked out of ${FULL_VERDICT_POINTS + FULL_SIGN_POINTS}: ${FULL_VERDICT_POINTS} for the right choice and ${FULL_SIGN_POINTS} for the signs`;
+                // Under the switch a Wrong choice earns no signs, a real one included.
                 marks = costs
-                    ? `${split}. A real one keeps the ${FULL_SIGN_POINTS} if you tick nothing.`
+                    ? `${split}. A real one keeps the ${FULL_SIGN_POINTS} if you tick nothing${this._bandsOn() ? ', unless the choice is wrong' : ''}.`
                     : `${split}, which you earn on a scam by ticking the ones you spotted (a real one gets the ${FULL_SIGN_POINTS} anyway).`;
             }
             p.appendChild(el('p', 'tri-brief-score', `Finishing the check is what counts here.${marks}`));
@@ -1559,6 +1560,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             // The item's own reportLine/verifyLine/kindLine were handled above; here only the set
             // override (fb) and the generic defaults remain.
             const verify = `Checking first is a sound habit. ${what}`;
+            // Under the switch a Delete the item scores 0 (rule 8) is Wrong, so the built "Safe" line would contradict it.
+            if (bands && aware && !fb && verdict === 'delete' && this._answerPoints(rec, { verdict }) <= 0) return CHOICE_BAND_LINES.phishDeleteWrong;
             return {
                 report: fb || 'Right call: reported. A report warns everyone else.',
                 delete: fb || 'Safe, but not reported. Deleting protects you; reporting warns everyone else.',

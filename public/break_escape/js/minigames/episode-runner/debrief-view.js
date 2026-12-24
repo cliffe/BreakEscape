@@ -163,11 +163,19 @@ function verdictWordAndLine(answer, msg, phish, labels = null, scoring = null) {
     // ca08: a deleteLine wins on an item to report as well, as it does on the inbox card.
     const ownLine = isObj(msg?.truth)
         ? (answer.verdict === 'delete' ? msg.truth.deleteLine : (answer.verdict === 'trust' && !phish ? msg.truth.trustLine : null)) : null;
+    // THE SWITCH (scoring.choiceBands): each line says what the answer's band says (Right, Safe, Wrong).
+    const bands = choiceBandsOn(scoring);
+    const band = bands ? answerBand(msg, answer, 'awareness', scoring) : null;
     if (kind === 'choice') {
         // An authored-choice card (ENG-09a): the option's own label, then right or wrong, not the email verdicts.
         const right = wrongVerdict(answer, msg, 'awareness', scoring) === false;
         return { word: choiceOptionFor(msg, answer.action, answer.verdict)?.label || String(answer.verdict ?? ''),
-            line: choiceText(right ? 'right' : 'wrong', labels) };
+            line: choiceText(band || (right ? 'right' : 'wrong'), labels) };
+    }
+    // Under the switch a Ring back to the caller's own number first is Safe (rule 5): its line says so,
+    // over the set's labels.verdictFeedback, as the inbox card does.
+    if (bands && rangCallersOwnFirst(msg, answer, scoring)) {
+        return { word: actionById(kind, answer.action, answer.verdict, labels).label, line: kindVerdictLine('call', phish, 'verify', true) };
     }
     if (kind === 'call' || kind === 'push') {
         const action = actionById(kind, answer.action, answer.verdict, labels);
@@ -177,7 +185,7 @@ function verdictWordAndLine(answer, msg, phish, labels = null, scoring = null) {
         const callKindLine = phish && answer.verdict === 'trust' && isObj(msg?.truth) && isStr(msg.truth.kindLine) ? msg.truth.kindLine : null;
         return { word: action.label,
             line: isStr(ownLine) ? ownLine : callKindLine ? `${callKindLine} Here is what to look for next time.`
-                : (verdictFeedbackOverride(labels, answer.verdict, phish) || kindVerdictLine(kind, phish, answer.verdict, rangGivenCount([answer], [msg]) > 0) || '') };
+                : (verdictFeedbackOverride(labels, answer.verdict, phish) || kindVerdictLine(kind, phish, answer.verdict, rangGivenCount([answer], [msg]) > 0, bands) || '') };
     }
     // truth.kindLine (optional): what a genuine-but-report item really was, in place of "built to look right".
     const kindLine = phish && answer.verdict === 'trust' && isObj(msg?.truth) && isStr(msg.truth.kindLine) ? msg.truth.kindLine : null;
@@ -197,11 +205,20 @@ function verdictWordAndLine(answer, msg, phish, labels = null, scoring = null) {
     // wrong" would contradict the score beside it, so say what the score says (labels.reportScoredLess).
     let reportLine = null;
     if (!phish && answer.verdict === 'report' && !fb && wrongVerdict(answer, msg, 'awareness', scoring)) {
-        reportLine = isStr(labels?.reportScoredLess) ? labels.reportScoredLess : LINES.real.reportScoredLess;
+        reportLine = isStr(labels?.reportScoredLess) ? labels.reportScoredLess
+            : (bands ? CHOICE_BAND_LINES.genuineReportScoredLess : LINES.real.reportScoredLess);
+    }
+    // Under the switch the built lines follow the band where the old one would say otherwise: a
+    // genuine Report the item scores at 60, a genuine Delete (Wrong), a rule-8 Delete (Wrong, not "Safe").
+    let bandLine = null;
+    if (bands && !fb && band) {
+        if (!phish && answer.verdict === 'report' && band === 'right') bandLine = CHOICE_BAND_LINES.genuineReportRight;
+        else if (!phish && answer.verdict === 'delete') bandLine = CHOICE_BAND_LINES.genuineDelete;
+        else if (phish && answer.verdict === 'delete' && band === 'wrong') bandLine = CHOICE_BAND_LINES.phishDeleteWrong;
     }
     return { word,
         line: isStr(ownLine) ? ownLine : kindLine ? `${kindLine} Here is what to look for next time.`
-            : (phishVerifyLine || reportLine || fb || LINES[phish ? 'phish' : 'real'][answer.verdict] || '') };
+            : (phishVerifyLine || reportLine || bandLine || fb || LINES[phish ? 'phish' : 'real'][answer.verdict] || '') };
 }
 
 /**
@@ -353,7 +370,9 @@ function buildCard(answer, msg, set = null, routeName = null, showScore = true, 
     }
     if (kindOf(msg) === 'choice') {
         // The right pick shows why (reportReply); a wrong one shows the better option and what could go wrong.
-        const right = wrongVerdict(answer, msg, 'awareness', set?.scoring) === false;
+        // Under the switch a Safe pick names the better option but not "What could go wrong" (the inbox card does the same).
+        const band = choiceBandsOn(set?.scoring) ? answerBand(msg, answer, 'awareness', set?.scoring) : null;
+        const right = band ? band === 'right' : wrongVerdict(answer, msg, 'awareness', set?.scoring) === false;
         const labels = set?.labels;
         if (right && typeof truth.reportReply === 'string' && truth.reportReply) {
             card.appendChild(el('p', 'aw-if-trusted', `${choiceText('whyRight', labels)}: ${truth.reportReply}`));
@@ -361,7 +380,7 @@ function buildCard(answer, msg, set = null, routeName = null, showScore = true, 
             const best = (Array.isArray(msg?.choice?.options) ? msg.choice.options : [])
                 .find((o) => isObj(o) && o.verdict === truth.correct);
             if (best && isStr(best.label)) card.appendChild(el('p', 'aw-choice-better', `${choiceText('better', labels)}: ${best.label}`));
-            if (typeof truth.ifTrusted === 'string' && truth.ifTrusted) {
+            if (band !== 'safe' && typeof truth.ifTrusted === 'string' && truth.ifTrusted) {
                 card.appendChild(el('p', 'aw-if-trusted', `${choiceText('ifWrong', labels)}: ${truth.ifTrusted}`));
             }
         }

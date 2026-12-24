@@ -383,7 +383,11 @@ export const CHOICE_BAND_LINES = Object.freeze({
     genuineDelete: 'Not this time. That one was real, and the work it needed waits.',
     genuineReportSafe: 'Reported, which is safe, though it costs a colleague a little time to check. For next time, here is why this one was fine.',
     genuineReportRight: 'Right call: reported. This one was real, and it still needed reporting.',
-    deleteStillIn: "Deleting it doesn't stop this"
+    deleteStillIn: "Deleting it doesn't stop this",
+    // Rule 8 fallback for an item with no deleteLine of its own: the Delete scored 0, so not "Safe".
+    phishDeleteWrong: 'Not this time. This one shows something has already happened.',
+    // The debrief's genuine Report line at Safe (labels.reportScoredLess still wins).
+    genuineReportScoredLess: "Reporting when you're unsure is safe, though it costs a colleague a little time to check. Here, answering it or checking first scored more."
 });
 
 /** The four built verdicts an option may map to. */

@@ -62,10 +62,9 @@ const msgs = () => [
       truth: { isPhish: true, flags: ['unrequested_mfa_push'], perFlagNote: { unrequested_mfa_push: 'x' } } }
 ];
 const makeSet = (extra = {}) => ({
-    ...extra,
     id: 'rb', title: 'Ring back', stage: 'training', scoringProfile: 'awareness', verifyVerdict: true,
     feedbackMode: 'immediate', headerPanel: 'collapsed', glossary: 'closed', channelTells: ['vish_callback_pressure', 'unrequested_mfa_push'],
-    outcome: { setGlobalPrefix: 'rb_', passPercent: 60 }, confirmPrompt: false, messages: extra.messages || msgs()
+    outcome: { setGlobalPrefix: 'rb_', passPercent: 60 }, confirmPrompt: false, ...extra, messages: extra.messages || msgs()
 });
 
 let current = null;
@@ -245,4 +244,29 @@ test('item 3: without the switch the same Delete keeps "What this one was after"
     act(s, 'e_reset', 'delete');
     assert.equal(cardOf(s, 'e_reset').querySelector('.tri-if-trusted').textContent,
         'What this one was after: Whoever changed it is still in your account.');
+});
+
+test('item 4: a rule-8 Delete with no line of its own is not called "Safe" on the card under the switch', () => {
+    let s = open({}, { ...BANDS, messages: [resetMail()] });
+    click($(s, '.tri-start'));
+    act(s, 'e_reset', 'delete');
+    const line = cardOf(s, 'e_reset').querySelector('.tri-card-verdict').textContent;
+    assert.match(line, /^You chose Delete\. Not this time\. This one shows something has already happened\. /);
+    assert.doesNotMatch(line, /Safe/);
+    s = open({}, { messages: [resetMail()] });
+    click($(s, '.tri-start'));
+    act(s, 'e_reset', 'delete');
+    assert.match(cardOf(s, 'e_reset').querySelector('.tri-card-verdict').textContent, /Safe, but not reported\./);
+});
+
+test('item 4: the pre/post brief says a real one loses the 40 on a wrong choice, under the switch only', () => {
+    const real = { id: 'r1', from: { name: 'Sam', address: 'sam@quayholt.example' }, to: 'you@quayholt.example', subject: 'Rota', time: '09:05', body: 'Hi.',
+        truth: { isPhish: false, flags: [], whyFine: { default: 'Fine.' } } };
+    const brief = (scoring) => {
+        const s = open({}, { stage: 'pre', feedbackMode: 'end', scoring, messages: [plainPhish(), real] });
+        return $(s, '.tri-brief-score')?.textContent ?? null;
+    };
+    const base = 'Finishing the check is what counts here. Each message is marked out of 100: 60 for the right choice and 40 for the signs. A real one keeps the 40 if you tick nothing';
+    assert.equal(brief({ falseClaimsCost: true }), `${base}.`);
+    assert.equal(brief(BANDS.scoring), `${base}, unless the choice is wrong.`);
 });

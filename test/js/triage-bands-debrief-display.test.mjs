@@ -47,3 +47,66 @@ test('item 3: without the switch the rule-8 Delete keeps "What this one was afte
     const out = show([resetMail()], [{ id: 'e_reset', verdict: 'delete', flags: [] }]);
     assert.equal(out.after('e_reset'), 'What this one was after: Whoever changed it is still in your account.');
 });
+
+const real = (id, extra = {}) => ({ id, from: { name: 'Sam', address: 'sam@quayholt.example' }, subject: `Real ${id}`,
+    truth: { isPhish: false, flags: [], whyFine: { default: 'It is fine.' }, ...extra } });
+const ladder = () => ({
+    id: 'c_ladder', kind: 'choice', subject: 'Pick the strongest sign-in',
+    choice: { prompt: 'Pick one.', options: [
+        { id: 'passkey', label: 'A passkey', verdict: 'report' },
+        { id: 'app', label: 'The authenticator app', verdict: 'trust' },
+        { id: 'sms', label: 'A text code', verdict: 'delete' }
+    ] },
+    truth: { isPhish: true, flags: [], correct: 'report', verdictPoints: { trust: 40, delete: 0 }, ifTrusted: 'A text code can be relayed.' }
+});
+const callback = { ringMs: 1, options: [
+    { id: 'onfile', label: 'Directory', number: 'ext 1', source: 'Directory', onFile: true, answer: { speaker: 'x', text: 'Yes.' } },
+    { id: 'given', label: 'Caller', number: '07700 900222', source: 'Caller', onFile: false, answer: { speaker: 'y', text: 'Yes.' } }
+] };
+const impostor = () => ({ id: 'call_imp', kind: 'call', callerId: 'Gordon', callback, transcript: [{ who: 'Caller', text: 'Reset it.' }],
+    truth: { isPhish: true, flags: [], ifTrusted: 'He gets the reset.' } });
+
+test('item 4: a Safe choice reads "Safe, but not the best choice here." and leaves out "What could go wrong"', () => {
+    const out = show([ladder()], [{ id: 'c_ladder', verdict: 'trust', action: 'app', flags: [] }], ON);
+    assert.equal(out.line('c_ladder'), 'You chose The authenticator app. Safe, but not the best choice here.');
+    assert.match(out.card('c_ladder').querySelector('.aw-choice-better').textContent, /A passkey$/);
+    assert.equal(out.after('c_ladder'), null);
+    const off = show([ladder()], [{ id: 'c_ladder', verdict: 'trust', action: 'app', flags: [] }]);
+    assert.equal(off.line('c_ladder'), 'You chose The authenticator app. Not the best choice here.');
+    assert.equal(off.after('c_ladder'), 'What could go wrong: A text code can be relayed.');
+});
+
+test('item 4: a genuine Report at Safe says it was safe, and what scored more; labels.reportScoredLess still wins', () => {
+    const msgs = [real('r1')];
+    const a = [{ id: 'r1', verdict: 'report', flags: [] }];
+    assert.equal(show(msgs, a, ON).line('r1'),
+        "You chose Report. Reporting when you're unsure is safe, though it costs a colleague a little time to check. Here, answering it or checking first scored more.");
+    assert.equal(show(msgs, a, ON, { reportScoredLess: 'Own words.' }).line('r1'), 'You chose Report. Own words.');
+    // Off: a genuine report is full marks, so it has no card at all, as before.
+    assert.equal(show(msgs, a).card('r1'), null);
+});
+
+test('item 4: a genuine Report the item scores at 60 reads Right under the switch', () => {
+    const out = show([real('r1', { verdictPoints: { report: 60 } }), real('r2')],
+        [{ id: 'r1', verdict: 'report', flags: ['x'] }, { id: 'r2', verdict: 'delete', flags: [] }], ON);
+    assert.equal(out.line('r1'), 'You chose Report. Right call: reported. This one was real, and it still needed reporting.');
+});
+
+test('item 4: a genuine Delete reads "Not this time" under the switch; the old line without it', () => {
+    const a = [{ id: 'r1', verdict: 'delete', flags: [] }];
+    assert.equal(show([real('r1')], a, ON).line('r1'), 'You chose Delete. Not this time. That one was real, and the work it needed waits.');
+    assert.equal(show([real('r1')], a).line('r1'), 'You chose Delete. This one was real. Deleting real mail can lose it, and the work it needed waits.');
+});
+
+test('item 4: a rule-8 Delete with no line of its own is not called "Safe" under the switch', () => {
+    const a = [{ id: 'e_reset', verdict: 'delete', flags: [] }];
+    assert.equal(show([resetMail()], a, ON).line('e_reset'), 'You chose Delete. Not this time. This one shows something has already happened.');
+    assert.match(show([resetMail()], a).line('e_reset'), /^You chose Delete\. Safe, but not reported\./);
+});
+
+test("item 4: a Ring back to the caller's own number first wins over labels.verdictFeedback under the switch only", () => {
+    const labels = { verdictFeedback: { verify: { phish: 'Set line for a check.' } } };
+    const a = [{ id: 'call_imp', verdict: 'verify', action: 'verify_callback', flags: [], rang: ['given', 'onfile'] }];
+    assert.match(show([impostor()], a, ON, labels).line('call_imp'), /the first number you rang was the caller's own/);
+    assert.equal(show([impostor()], a, null, labels).line('call_imp'), 'You chose Ring back. Set line for a check.');
+});
