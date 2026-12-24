@@ -607,7 +607,7 @@ You're in a fight. Close this and deal with Hollis.
 === function nfs_guide_open() ===
 ~ return nfs_guide_offered and not nfs_guide_hint_given and not flag2_submitted
 === function ssh_guide_open() ===
-~ return ssh_guide_offered and not ssh_guide_hint_given and not flag3_submitted
+~ return ssh_guide_offered and not ssh_guide_hint_given and not flag3_submitted and not flag4_submitted
 === function privesc_guide_open() ===
 ~ return privesc_guide_offered and not privesc_guide_hint_given and not flag4_submitted
 

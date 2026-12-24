@@ -248,7 +248,6 @@ scada_password = "CascadeWindow19"
           <%# Game 40 (B): these rows read only the two vault printouts, so they say no more than that. %>
           { "text": "ON SITE: The cable vault searched, one of its two printouts left unread", "style": "entry", "condition": "globalVars.found_tomb_gamma && !globalVars.found_mole_evidence" },
           { "text": "ON SITE: The cable vault searched, one of its two printouts left unread", "style": "entry", "condition": "!globalVars.found_tomb_gamma && globalVars.found_mole_evidence" },
-          { "text": "ON SITE: Went for the grid", "style": "warning", "condition": "!globalVars.found_tomb_gamma && !globalVars.found_mole_evidence" },
           { "text": "DR. JAMES MERCER (BLACKOUT): Detained, signed casualty projection in evidence", "style": "entry", "condition": "globalVars.mercer_fate === 'arrested' && globalVars.casualty_projection_found" },
           { "text": "DR. JAMES MERCER (BLACKOUT): Detained in the control room", "style": "entry", "condition": "globalVars.mercer_fate === 'arrested' && !globalVars.casualty_projection_found" },
           { "text": "DR. JAMES MERCER (BLACKOUT): Neutralised at the console, questioning deferred", "style": "warning", "condition": "globalVars.mercer_ko" },
@@ -293,7 +292,7 @@ scada_password = "CascadeWindow19"
           { "text": "SITE PAPERS: Bagged and logged for the evidence team", "style": "entry", "condition": "globalVars.found_tomb_gamma || globalVars.found_mole_evidence" },
           { "text": "TOMB GAMMA: Dossier recovered, the Architect's workshop, no coordinates on file", "style": "entry", "condition": "globalVars.found_tomb_gamma" },
           { "text": "MOLE INTERCEPT: Evidence recovered, SAFETYNET tasking read before it was sent", "style": "entry", "condition": "globalVars.found_mole_evidence" },
-          { "text": "NOTHING FURTHER RECOVERED: The two printouts behind the vault splice went to the evidence team unread", "style": "warning", "condition": "!globalVars.found_tomb_gamma && !globalVars.found_mole_evidence" },
+          { "text": "NOTHING FURTHER RECOVERED: The two printouts in the cable vault went to the evidence team unread", "style": "warning", "condition": "!globalVars.found_tomb_gamma && !globalVars.found_mole_evidence" },
           { "text": "" },
           { "text": "── ON THE RECORD ──", "style": "section-header" },
           { "text": "AGENT 0x00: Defended the call, the triage was sound on what was known", "style": "entry", "condition": "globalVars.debrief_stance === 'defended'" },
@@ -415,7 +414,7 @@ scada_password = "CascadeWindow19"
       HaX (the list row does the same through take_the_debrief's titleWhenGlobal). Pill only: tasks
       and score are unchanged. Off once the debrief has started. %>
   "objectivesFocus": [
-    { "condition": "globalVars.grid_saved && globalVars.debrief_requested && !globalVars.debrief_played",
+    { "condition": "globalVars.grid_saved && globalVars.debrief_requested && !globalVars.debrief_played && globalVars.flag1_submitted && globalVars.flag2_submitted && globalVars.flag3_submitted && globalVars.flag4_submitted",
       "title": "Finish what's left. HaX will bring you in." }
   ],
   "objectives": [

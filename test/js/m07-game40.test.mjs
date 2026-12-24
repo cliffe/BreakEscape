@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { createRequire } from 'node:module';
 import { renderScenario, makeSim, npcsOf, root } from './helpers/mapping-sim.mjs';
 import { shimAim } from './helpers/aim-shim.mjs';
 
@@ -40,15 +41,14 @@ const site = (rows) => {
     const end = rows.findIndex((t, i) => i > from && t.startsWith('──'));
     return [...rows.filter((t) => t.startsWith('ON SITE')), ...rows.slice(from + 1, end < 0 ? rows.length : end)];
 };
-const OLD = [/the rest left as it was/i, /rest of the site left as it was/i, /site's other papers/i, /THOMAS PARK: Talked,/];
+const OLD = [/ON SITE: Went for the grid/, /behind the vault splice/, /the rest left as it was/i, /rest of the site left as it was/i, /site's other papers/i, /THOMAS PARK: Talked,/];
 
 const SEARCHED_ONE = 'ON SITE: The cable vault searched, one of its two printouts left unread';
 const PAPERS = 'SITE PAPERS: Bagged and logged for the evidence team';
 const TOMB = "TOMB GAMMA: Dossier recovered, the Architect's workshop, no coordinates on file";
 const MOLE = 'MOLE INTERCEPT: Evidence recovered, SAFETYNET tasking read before it was sent';
 const CARDS = {
-    neither: ['ON SITE: Went for the grid',
-        'NOTHING FURTHER RECOVERED: The two printouts behind the vault splice went to the evidence team unread'],
+    neither: ['NOTHING FURTHER RECOVERED: The two printouts in the cable vault went to the evidence team unread'],
     dossier: [SEARCHED_ONE, PAPERS, TOMB],
     intercept: [SEARCHED_ONE, PAPERS, MOLE],
     both: ['ON SITE: Searched room by room', PAPERS, TOMB, MOLE]
@@ -95,15 +95,36 @@ test("the debrief task and pill read 'Finish what's left' only once asked, the p
     assert.notEqual(before.pill, WORDS, 'before asking: pill');
     assert.ok(before.row.includes(task.title) && !before.row.includes(WORDS), 'before asking: row');
 
-    const asked = view({ debrief_requested: true });
+    const flags = { flag1_submitted: true, flag2_submitted: true, flag3_submitted: true, flag4_submitted: true };
+    for (const missing of Object.keys(flags)) {
+        const v = view({ ...flags, [missing]: false, debrief_requested: true });
+        assert.notEqual(v.pill, WORDS, `${missing} out: pill`);
+        assert.ok(v.row.includes(WORDS), `${missing} out: row`);
+    }
+
+    const asked = view({ ...flags, debrief_requested: true });
     assert.equal(asked.pill, WORDS, 'after asking: pill');
     assert.ok(asked.row.includes(WORDS) && !asked.row.includes(task.title), 'after asking: row');
 
-    const started = view({ debrief_requested: true, debrief_played: true });
+    const started = view({ ...flags, debrief_requested: true, debrief_played: true });
     assert.notEqual(started.pill, WORDS, 'debrief started: pill');
     assert.ok(started.row.includes(WORDS), 'debrief started: the row keeps the new words');
 
-    assert.notEqual(view({ debrief_requested: true, grid_saved: false }).pill, WORDS, 'grid not saved: pill');
+    assert.notEqual(view({ ...flags, debrief_requested: true, grid_saved: false }).pill, WORDS, 'grid not saved: pill');
+});
+
+// ---- the SSH guide ----
+test('the SSH guide closes once flag 3 or flag 4 is in', () => {
+    const inkjs = createRequire(import.meta.url)(join(js, '../assets/vendor/ink.js'));
+    const src = readFileSync(join(root, 'scenarios/m07_architects_gambit/ink/m07_phone_agent_0x99.json'), 'utf8').replace(/^\uFEFF/, '');
+    const open = (over) => {
+        const story = new inkjs.Story(src);
+        for (const [k, v] of Object.entries({ ssh_guide_offered: true, ...over })) story.variablesState[k] = v;
+        return !!story.EvaluateFunction('ssh_guide_open');
+    };
+    assert.equal(open({}), true);
+    assert.equal(open({ flag3_submitted: true }), false, 'flag 3');
+    assert.equal(open({ flag4_submitted: true }), false, 'flag 4 alone');
 });
 
 // ---- the flag-2 texts ----
