@@ -1128,7 +1128,10 @@ function buildIconBoard(a) {
                     const out = !destroyed && c.outOfReach === true;
                     const quiet = !destroyed && !out && c.quiet === true;
                     const tmpl = destroyed ? S.tileDestroyed : out ? S.tileOutOfReach : quiet ? S.tileQuiet : S.tileUnknown;
-                    tiles.push({ slot: y.id, state: destroyed ? 'destroyed' : out ? 'out' : quiet ? 'quiet' : 'unknown', ...(out ? { short: S.outOfReach } : quiet ? { short: S.quietShort } : {}), alt: fillString(tmpl, { 'slot label': y.label || '' }), aria: fillString(tmpl, { 'slot label': y.label || '' }), badges: destroyed ? ['destroyed'] : out ? ['out'] : quiet ? ['quiet'] : [] });
+                    let text = fillString(tmpl, { 'slot label': y.label || '' });
+                    // The column's own hint, on the plain not-found tile only; the same on every row
+                    if (tmpl === S.tileUnknown && typeof y.emptyHint === 'string' && y.emptyHint) text = `${text.replace(/\.$/, '')}. ${y.emptyHint}`;
+                    tiles.push({ slot: y.id, state: destroyed ? 'destroyed' : out ? 'out' : quiet ? 'quiet' : 'unknown', ...(out ? { short: S.outOfReach } : quiet ? { short: S.quietShort } : {}), alt: text, aria: text, badges: destroyed ? ['destroyed'] : out ? ['out'] : quiet ? ['quiet'] : [] });
                 }
             }
         }

@@ -994,14 +994,19 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         // selected to add it to notes; the 1px screen-reader hint alone left keyboard and sighted
         // users with no cue (E14-M1). The block button is already the control, so the label on it
         // is reachable. Default off keeps every other deployment unchanged.
-        const pin = this._offersPin(block) && !held
+        // Answer mode (a call on hold): a noted fact block keeps its Pin beside the Noted tick, since
+        // pinning it is how the note goes back to the call. Without it, a ring-again after a rejection
+        // showed every candidate as Noted with nothing to press, and only hanging up was left (ca03 M1).
+        const pinnable = !held || (!!fact && !!this._answerSpec());
+        const pin = this._offersPin(block) && pinnable
             ? h('span', { class: 'ob-pin' }, icon('pin'),
                 h('span', { class: 'ob-pin-word', text: this.osint.pinLabel || 'Pin' }))
             : null;
         const btn = h('button', { type: 'button', class: `ob-block${held ? ' is-noted' : ''}`, 'data-id': id,
             'data-kind': block.kind || 'p', 'data-fact': fact, 'data-focus': `block:${id}`, 'aria-describedby': HINT_ID },
             ...this._lines(block),
-            held ? h('span', { class: 'ob-badge' }, icon('mark-tick'), h('span', { class: 'ob-badge-word', text: 'Noted' })) : pin);
+            held ? h('span', { class: 'ob-badge' }, icon('mark-tick'), h('span', { class: 'ob-badge-word', text: 'Noted' })) : pin,
+            held ? pin : null);
         this.addEventListener(btn, 'click', (e) => {
             e.preventDefault?.();
             this.selectBlock(block);
@@ -1143,7 +1148,8 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
      * Answer mode, notes carry across questions: when the browser opens for a question and the player
      * already holds exactly one note that fills the blank (noted earlier, in the prep step or for an
      * earlier question), use it, so it does not have to be picked again. Two or more different values
-     * (a real fact and a look-alike) are left for the player to choose between. A short line says what
+     * (a real fact and a look-alike) are left for the player to choose between, and so is a note whose
+     * value is in answer.tried (given before and rejected or not yet accepted). A short line says what
      * was used, then the call comes back.
      */
     _carryHeldNotes() {
@@ -1161,6 +1167,9 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         const options = lib.optionsForSlot({ type: slot.type, about: slot.about },
             { entries: lib.heldProvides(held, social.intelFacts), people: social.people });
         if (options.length !== 1) return;
+        // The one held note is a value already given on this call (or a call before) and caught wrong,
+        // or given and not yet accepted: leave the pages open so a different note can be pinned (ca03 M1)
+        if (Array.isArray(answer.tried) && answer.tried.includes(options[0].value)) return;
         this._carrying = true;
         this._showNoteToast(`Already in your notes: ${options[0].label}`);
         // The banner line says why the call is about to come back (the toast alone was too small and brief to read)

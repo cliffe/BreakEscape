@@ -4,6 +4,7 @@ require 'test_helper'
 require_relative 'lodge_dealt_codes_test'
 require_relative '../../../scripts/validate_social'
 require_relative '../../../scripts/validate_social/deduction'
+require_relative '../../../scripts/validate_capture_log'
 
 # Dealt codes S3 (tmp/handover/eh/codes/PLAN.md sections 0 and 5): the codes dealt per game, over many renders and
 # cultist deals. The matching and walking helpers are the inventory test's (loading this file loads that one too).
@@ -205,6 +206,30 @@ module BreakEscape
     end
 
     # ---------------------------------------------------------------- every deal
+
+    # The validator refuses a lock answer quoted in a capture's public strings (validate_capture_log.rb). A dealt
+    # code that is an ordinary word of a label trips it in a few renders only, which looks like a flaky validator.
+    # Inside a longer word it is only a warning (capture_string_quote), so it is not a fault here.
+    # So every value the deal can draw is tried against the labels of every render, not only the ones dealt together.
+    test 'no value the deal can draw is quoted in a public capture string' do
+      cm = BreakEscape::CaptureModel
+      faults = quietly do
+        drawn = dealt_values.flat_map { |id, values| values.map { |value| [value.to_s, id] } }
+        RENDER_SEEDS.flat_map do |seed|
+          data = render(seed)
+          fixed = cm.each_lock_answer(data).flat_map { |_type, value, path| Array(value).map { |v| [v.to_s, path] } }
+          answers = (drawn + fixed).select { |value, _name| value.length >= 3 }
+          texts = cm.all_capture_candidates(data).flat_map do |cand|
+            %w[note roleLabel address host].map { |field| [cand[:fields]['targetId'], field, cand[:fields][field].to_s] }
+          end
+          texts.uniq.flat_map do |target, field, text|
+            answers.select { |value, _name| capture_string_quote(text, value) == :whole }
+                   .map { |_value, name| "#{field} of #{target} quotes an answer of #{name}" }
+          end.uniq
+        end
+      end
+      assert_empty faults.tally, 'a public capture string quotes a lock answer (counts are renders)'
+    end
 
     test 'every render and cultist deal holds each code exactly where the inventory says, under the dealt rules' do
       quietly do

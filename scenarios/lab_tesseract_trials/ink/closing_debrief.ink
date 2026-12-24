@@ -13,6 +13,7 @@ VAR ending = ""
 VAR warned_out_of_band = false
 VAR late_warning = false
 VAR megan_choice = ""
+VAR megan_file_read = false
 VAR report_read_claimed = ""
 VAR ghost_greeted = false
 
@@ -109,8 +110,10 @@ Agent HaX: That's worth knowing. I didn't enjoy learning it.
     Agent HaX: Megan Oyelaran walked away from CryptoSecure. Still skint. Still free.
 - megan_choice == "protected":
     Agent HaX: Megan Oyelaran has a bursary from a donor she'll never meet. Don't tell her.
-- ending == "sent" or ending == "double":
+- megan_file_read and (ending == "sent" or ending == "double"):
     Agent HaX: Megan Oyelaran took a CryptoSecure summer placement. We'll keep an eye on her. You could have warned her.
+- ending == "sent" or ending == "double":
+    Agent HaX: Megan Oyelaran took a CryptoSecure summer placement. We'll keep an eye on her.
 - else:
     Agent HaX: Megan Oyelaran's placement vanished with CryptoSecure. She's still eleven thousand down and still looking.
 }

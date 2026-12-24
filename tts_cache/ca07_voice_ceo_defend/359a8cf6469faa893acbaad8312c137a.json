@@ -1,0 +1,13 @@
+{
+  "key": "359a8cf6469faa893acbaad8312c137a",
+  "npc": "agnieszka_duda",
+  "text": "You didn't act on that payment email in the boss's name, and that was the right call.",
+  "voice": "Callirrhoe",
+  "style": "Brightwell's part-time payroll officer, in her 30s, calm and matter-of-fact. Speak with a consistent, lightly Polish-accented English throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca07_voice_ceo_defend",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T19:14:28Z"
+}

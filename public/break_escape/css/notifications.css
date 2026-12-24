@@ -323,6 +323,12 @@ body.hud-compact .notification.error.placed-over-panel:not(.verbatim) .notificat
     line-clamp: none;
     overflow: visible;
 }
+/* It covers no more of that panel than its words need: a short toast is a short card at the
+   right end of its lane, not a bar across the screen. A long one still fills the lane. */
+body.hud-compact .notification.placed-over-panel {
+    width: fit-content;
+    margin-left: auto;
+}
 
 /* Confirmation dialog */
 .game-confirm-overlay {

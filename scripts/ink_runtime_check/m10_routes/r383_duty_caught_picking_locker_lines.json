@@ -1,0 +1,39 @@
+{
+ "steps": [
+  {
+   "note": "Caught picking the fitter's locker: the locker lines."
+  },
+  {
+   "set": {
+    "wanted_photo_read": true
+   }
+  },
+  {
+   "talk": "guard",
+   "knot": "duty_caught",
+   "picks": [
+    "Read what it says under the photo",
+    "Back off"
+   ]
+  },
+  {
+   "talk": "guard",
+   "knot": "duty",
+   "picks": []
+  },
+  {
+   "said": [
+    "I read it. It says nothing about that locker.",
+    "Step away from that locker. Last chance.",
+    "[choice] (Pick it anyway.) (Fight him.)",
+    "Keep away from that locker."
+   ],
+   "notSaid": [
+    "Back out of my office",
+    "Stay put",
+    "Keep walking",
+    "about you standing here"
+   ]
+  }
+ ]
+}

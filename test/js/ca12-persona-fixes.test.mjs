@@ -145,7 +145,7 @@ test('m3: the objective and task wording send the learner to the kiosk first', (
 test("m3: Lorna's briefing second line, and the kiosk-started line, are in the compiled story", () => {
   const j = inkText('scenarios/ca12_visitor_tailgater_defend/ink/lorna_easton.json');
   assert.ok(j.includes('Start at the kiosk, and the first visitor will be along shortly. Talk to each one, and I\'ll keep the visitor log.'));
-  assert.ok(j.includes('The first visitor will be along shortly. Talk to each one, and I\'ll keep the visitor log.'));
+  assert.ok(j.includes('Talk to each visitor as they arrive, and I\'ll keep the visitor log.'));
   assert.ok(j.includes('ca12d_desk_started'), 'the ink declares and tests the synced kiosk-started global');
 });
 
@@ -156,7 +156,7 @@ test("m3: Efua's trust reply and Julian's let-in line are in the compiled storie
 
 test('M1: the defend, twin and fallback sets carry trustedLead, and the debrief line uses it', async () => {
   const { genuineFeedbackText } = await import(join(root, 'public/break_escape/js/minigames/inbox-triage/triage-scoring.js'));
-  const lead = "It worked this time, though checking the day's list first is the safer habit.";
+  const lead = "That was right, and the desk's lists confirm it.";
   for (const f of ['ca12_visitor_tailgater_defend', 'ca12_visitor_tailgater', 'test_ca12_fallback']) {
     const sc = JSON.parse(readFileSync(join(root, 'scenarios', f, 'scenario.json.erb'), 'utf8'));
     const found = [];

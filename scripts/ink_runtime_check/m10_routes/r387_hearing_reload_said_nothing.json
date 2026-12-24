@@ -1,0 +1,44 @@
+{
+ "imports": {
+  "m09_completed": true
+ },
+ "steps": [
+  {
+   "note": "As r386, but the player said nothing: the line above that menu is the one replayed."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "console_choice": "stopped",
+    "database_outcome": "both_wiped",
+    "ending": "scorched"
+   }
+  },
+  {
+   "talk": "hearing",
+   "picks": [
+    "(Say nothing.)"
+   ]
+  },
+  {
+   "said": [
+    "two days later"
+   ]
+  },
+  {
+   "talk": "hearing",
+   "picks": [],
+   "reload": "page"
+  },
+  {
+   "said": [
+    "All he has left is what's in his head.",
+    "Wait for them to call you"
+   ],
+   "notSaid": [
+    "two days later",
+    "Tell them. Short"
+   ]
+  }
+ ]
+}

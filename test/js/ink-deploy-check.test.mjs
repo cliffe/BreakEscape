@@ -1,7 +1,7 @@
 // tools/ink_deploy_check.js: names the knots an ink change removes, and fails only when the
 // deployed scenario names one. Runs on a throwaway git repo built from fixtures/missing_knot.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync, readdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
@@ -45,7 +45,20 @@ try {
   assert.equal(named.status, 1, 'a lost knot the deployed scenario names fails');
   assert.match(named.stdout, /NAMED-BY-SCENARIO call_knot/);
 
-  assert.deepEqual(readdirSync(childTmp), [], 'the temp copies are removed');
+  // Names scenario_grep would mask (capitals, digits, a line full of other values) still count,
+  // and the scenario's own text is never printed.
+  for (const line of ['"targetKnot": "Call_Knot2", "password": "hush-hush"', '"secret": "hush-hush", "storyPath": "pat.Call_Knot2"']) {
+    const story = JSON.parse(readFileSync(fixture('v1.json'), 'utf8').replace(/^\uFEFF/, '').replaceAll('call_knot', 'Call_Knot2'));
+    writeFileSync(join(repo, 'scenarios/demo/scenario.json.erb'), `{ ${line} }\n`);
+    writeFileSync(join(repo, 'scenarios/demo/ink/pat.json'), JSON.stringify(story));
+    git('add', 'scenarios'); git('commit', '-qm', 'masked name');
+    const masked = run(git('rev-parse', 'HEAD'), after);
+    assert.equal(masked.status, 1, 'a name scenario_grep masks still fails');
+    assert.match(masked.stdout, /NAMED-BY-SCENARIO Call_Knot2/);
+    assert.doesNotMatch(masked.stdout + masked.stderr, /hush-hush/);
+  }
+
+  assert.deepEqual(readdirSync(childTmp), [], 'no temp copies are left');
   console.log('ink-deploy-check: all passed');
 } finally {
   rmSync(repo, { recursive: true, force: true });

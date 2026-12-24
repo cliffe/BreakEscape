@@ -269,6 +269,19 @@ test('the chip list: seven factors then Nothing looks wrong; none is exclusive; 
     assert.match($(s, '.tri-card-verdict').textContent, /You chose Trust\./);
 });
 
+test('truth.ifDeleted replaces ifTrusted after a Delete only (ca07: the money never went)', () => {
+    for (const [v, want, not] of [['delete', /What this one was after: The harm it wanted\./, /The harm was done/], ['trust', /What would have happened: The harm was done\./, /The harm it wanted/]]) {
+        const messages = msgs();
+        Object.assign(messages.find((m) => m.id === 'm3_parcel').truth, { ifTrusted: 'The harm was done.', ifDeleted: 'The harm it wanted.' });
+        const s = open(makeSet({ messages }));
+        click($(s, '.tri-start'));
+        verdict(s, 'm3_parcel', v, ['senderTrust']);
+        const text = $(s, '.tri-review-card').textContent;
+        assert.match(text, want);
+        assert.doesNotMatch(text, not);
+    }
+});
+
 test('immediate feedback: the review card names caught, missed and false flags and what would have happened', () => {
     const s = open(makeSet());
     click($(s, '.tri-start'));

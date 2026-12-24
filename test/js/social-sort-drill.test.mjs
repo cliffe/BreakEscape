@@ -278,6 +278,20 @@ test('scored: a right drop is marked right, a wrong one gives the answer, and As
     assert.match($(s, '.sd-col[data-bin="bin"] .sd-mark-wrong').textContent, /Ask first/);
 });
 
+test('the results open on their heading, without the last card\'s announcement', () => {
+    const s = open(teachingConfig());
+    click($(s, '.sd-start'));
+    drop(s, 'post'); next(s);
+    drop(s, 'tweak'); next(s);
+    drop(s, 'tweak');
+    assert.notEqual(st(s).live, '');
+    next(s);
+    assert.equal(st(s).step, 'summary');
+    assert.equal(st(s).live, '');
+    assert.equal($(s, '.sd-summary .sd-heading').dataset.autofocus, '1');
+    assert.equal($(s, '.sd-finish').dataset.autofocus, undefined);
+});
+
 test('a double drop is ignored: the first answer stands', () => {
     const s = open(scoredConfig());
     click($(s, '.sd-start'));
@@ -294,6 +308,23 @@ test('keys 1 to 4 choose the first to fourth bin', () => {
     assert.deepEqual(st(s).placements, [{ id: 'A', bin: 'ask' }]);
     $(s, '.sd-next').dispatchEvent(new window.KeyboardEvent('keydown', { key: '9', bubbles: true, cancelable: true }));
     assert.equal(st(s).placements.length, 1, 'a key past the last bin does nothing');
+});
+
+test('the outline on the pick: good or bad colour only when scored, never the green accent', () => {
+    const chosen = (s) => $(s, '.sd-chosen').className;
+    const s = open(scoredConfig());
+    click($(s, '.sd-start'));
+    drop(s, 'keep'); // A belongs in keep
+    assert.match(chosen(s), /sd-chosen-right/);
+    next(s);
+    drop(s, 'keep'); // B does not
+    assert.match(chosen(s), /sd-chosen-wrong/);
+    const t = open(teachingConfig());
+    click($(t, '.sd-start'));
+    drop(t, 'hold');
+    assert.doesNotMatch(chosen(t), /sd-chosen-(right|wrong)/);
+    const css = readFileSync(new URL('../../public/break_escape/css/sort-drill-minigame.css', import.meta.url), 'utf8');
+    assert.match(css, /\.sd-chosen \{ outline: 3px solid var\(--sd-dim\)/);
 });
 
 test('unscored: teaching only, no mark anywhere and nothing recorded as one', () => {
@@ -347,6 +378,19 @@ test('a per-card acceptable pick shows a neutral summary mark, never a red miss 
     click($(s, '.sd-next'));
     assert.equal($$(s, '.sd-miss').length, 0);
     assert.equal($(s, '.sd-col[data-bin="ask"] .sd-col-card').dataset.mark, 'caution');
+});
+
+test('a safe pick: same marks, named as safe on the summary, and left out of the recap', () => {
+    const cards = [card('A', 'keep', { acceptable: ['ask'] }), card('B', 'bin')];
+    const s = open(scoredConfig({ alwaysScoresBin: undefined, cards }));
+    click($(s, '.sd-start'));
+    drop(s, 'ask'); next(s);
+    drop(s, 'keep'); next(s);
+    const r = st(s).result;
+    assert.deepEqual([r.correct, r.points, r.max], [0, 1, 4], 'marks unchanged');
+    assert.deepEqual(r.recap.map((x) => x.situation), ['Situation B']);
+    assert.match($(s, '.sd-score').textContent, /0 of 2 in the right bin\. 1 more was a safe choice\./);
+    assert.equal($(s, '.sd-mark-caution').textContent, 'Safe choice, not marked wrong. It could have gone straight into Keep.');
 });
 
 test('the intro warns that closing or reloading restarts the cards, and the line is data (E17-m5)', () => {

@@ -5,6 +5,9 @@
 // summary, the per-message "Score for this message: N of 100" line, and the "Reported N% of the phish"
 // line. The item counts (Phish caught: N of M) stay. Set false in facilitated mode and when the host
 // hides results (awarenessSettings().showResult === false).
+// `episodeTrims` (optional, default false; CA 6B #3): the episode runner's defend round used the
+// trimmed tell rows, so each sign row names the tick-box label and the note (chipNoteText), as the
+// inbox review card did. Off, the red-flag sentence stays.
 // `concernRecap` (optional, batch 13): the concern form's report, { facts: [label], missing: [label],
 // conclusion: label | '' } (episode-model.js concernRecap). When it holds a fact, a "Your report"
 // section lists the facts filed, any required fact left out and whether a conclusion was left in.
@@ -42,9 +45,9 @@
 // Every string goes in with textContent. The wording never blames the learner.
 
 import { evaluateActionCondition, resolveCopyStrings } from '../../utils/global-condition.js';
-import { redFlagString, skillName, chipLabel, messageScoreLine } from '../inbox-triage/triage-flags.js';
-import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow, notCaughtText, checkedFirstWordingNow, scoreTriage, criticalWhat } from '../inbox-triage/triage-scoring.js';
-import { kindOf, isNonEmail, actionById, kindVerdictLine, defaultSubject, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride } from '../inbox-triage/triage-kinds.js';
+import { redFlagString, skillName, chipLabel, chipNoteText, messageScoreLine } from '../inbox-triage/triage-flags.js';
+import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow, notCaughtText, notCaughtSentence, checkedFirstWordingNow, scoreTriage, criticalWhat, leftOutOfCaught } from '../inbox-triage/triage-scoring.js';
+import { kindOf, isNonEmail, actionById, kindVerdictLine, defaultSubject, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride, itemNounOf, setNounOf } from '../inbox-triage/triage-kinds.js';
 
 /** What the debrief percentage measures. The stored mission score is completion, a different number. */
 export const READ_RIGHT_LABEL = 'How much you read right';
@@ -110,7 +113,26 @@ function messageFor(set, id) {
     return list.find((m) => isObj(m) && m.id === id) || null;
 }
 
-function titleOf(msg, id) {
+/**
+ * CA 6B #4: the debrief title for an item, told apart from any other item in the set with the
+ * same title (ca04: a real and a fake voicemail both from "Catherine Merrin"). The duplicate
+ * gets its time, else its subject, in brackets: "Catherine Merrin (09:40)". With no `set`, or no
+ * other item of that title, the plain title stands. Callers pass the set only under the episode
+ * trims (the runner's defend round), so the pre/post/annual checks keep their pinned titles.
+ */
+function titleOf(msg, id, set = null) {
+    const base = baseTitleOf(msg, id);
+    if (!isObj(msg) || !Array.isArray(set?.messages)) return base;
+    const twins = set.messages.filter((m) => isObj(m) && m !== msg && m.id !== msg.id && baseTitleOf(m, m.id) === base);
+    if (!twins.length) return base;
+    const time = isStr(msg.time) ? msg.time.trim() : '';
+    if (time && !twins.some((m) => isStr(m.time) && m.time.trim() === time)) return `${base} (${time})`;
+    const subject = isStr(msg.subject) ? msg.subject.trim() : '';
+    if (subject && subject !== base && !base.includes(subject) && !twins.some((m) => isStr(m.subject) && m.subject.trim() === subject)) return `${base} (${subject})`;
+    return base;
+}
+
+function baseTitleOf(msg, id) {
     if (!isObj(msg)) return id;
     const subject = isStr(msg.subject) ? msg.subject : '';
     const who = isObj(msg.from) ? (msg.from.name || msg.from.address || '') : (typeof msg.from === 'string' ? msg.from : '');
@@ -134,8 +156,9 @@ function verdictWordAndLine(answer, msg, phish, labels = null, scoring = null) {
     // batch-13 item 3 (E17 C4 D2): a genuine item's own truth.trustLine / truth.deleteLine is its
     // review line on the inbox card (inbox-triage-minigame.js _verdictLine), so the debrief card
     // uses it too, for every kind, rather than a set-wide or built line that may say otherwise.
-    const ownReal = !phish && isObj(msg?.truth)
-        ? (answer.verdict === 'trust' ? msg.truth.trustLine : (answer.verdict === 'delete' ? msg.truth.deleteLine : null)) : null;
+    // ca08: a deleteLine wins on an item to report as well, as it does on the inbox card.
+    const ownLine = isObj(msg?.truth)
+        ? (answer.verdict === 'delete' ? msg.truth.deleteLine : (answer.verdict === 'trust' && !phish ? msg.truth.trustLine : null)) : null;
     if (kind === 'choice') {
         // An authored-choice card (ENG-09a): the option's own label, then right or wrong, not the email verdicts.
         const right = wrongVerdict(answer, msg, 'awareness', scoring) === false;
@@ -149,7 +172,7 @@ function verdictWordAndLine(answer, msg, phish, labels = null, scoring = null) {
         // described as a phish by a set-wide feedback line.
         const callKindLine = phish && answer.verdict === 'trust' && isObj(msg?.truth) && isStr(msg.truth.kindLine) ? msg.truth.kindLine : null;
         return { word: action.label,
-            line: isStr(ownReal) ? ownReal : callKindLine ? `${callKindLine} Here is what to look for next time.`
+            line: isStr(ownLine) ? ownLine : callKindLine ? `${callKindLine} Here is what to look for next time.`
                 : (verdictFeedbackOverride(labels, answer.verdict, phish) || kindVerdictLine(kind, phish, answer.verdict) || '') };
     }
     // truth.kindLine (optional): what a genuine-but-report item really was, in place of "built to look right".
@@ -173,7 +196,7 @@ function verdictWordAndLine(answer, msg, phish, labels = null, scoring = null) {
         reportLine = isStr(labels?.reportScoredLess) ? labels.reportScoredLess : LINES.real.reportScoredLess;
     }
     return { word,
-        line: isStr(ownReal) ? ownReal : kindLine ? `${kindLine} Here is what to look for next time.`
+        line: isStr(ownLine) ? ownLine : kindLine ? `${kindLine} Here is what to look for next time.`
             : (phishVerifyLine || reportLine || fb || LINES[phish ? 'phish' : 'real'][answer.verdict] || '') };
 }
 
@@ -247,13 +270,13 @@ function unnamedOnRightCalls(answers, set, profile, scoring) {
     return out;
 }
 
-function buildCard(answer, msg, set = null, routeName = null, showScore = true) {
+function buildCard(answer, msg, set = null, routeName = null, showScore = true, episodeTrims = false) {
     const truth = isObj(msg?.truth) ? msg.truth : { isPhish: false, flags: [] };
     const phish = truth.isPhish === true;
     const verdict = answer.verdict;
     const card = el('article', 'aw-card');
     card.dataset.messageId = answer.id;
-    const title = el('h3', 'aw-card-title', titleOf(msg, answer.id));
+    const title = el('h3', 'aw-card-title', titleOf(msg, answer.id, episodeTrims === true ? set : null));
     title.tabIndex = -1;
     card.appendChild(title);
     const { word, line } = verdictWordAndLine(answer, msg, phish, set?.labels, set?.scoring);
@@ -278,18 +301,26 @@ function buildCard(answer, msg, set = null, routeName = null, showScore = true) 
         for (const unit of flagUnits(truth.flags, truth.flagAlternatives)) {
             const hit = unitAccepts(unit).find((m) => picked.has(m));
             const caught = !!hit || answer.tellsCredited === true;
+            // CA 6B #2: a sign the verdict credited (tellsCreditedByVerdict) with no tick of the
+            // player's own reads neutrally ("Also worth noticing:"), not "Spotted:", which claimed
+            // the player named a sign they never ticked. Display only; the mark is unchanged.
+            const neutralCredit = !hit && answer.tellsCredited === true;
             const id = hit && unit.members.includes(hit) ? hit : unit.note;
-            const li = el('li', `aw-flag ${caught ? 'aw-flag-caught' : 'aw-flag-missed'}`);
+            const li = el('li', `aw-flag ${caught ? 'aw-flag-caught' : 'aw-flag-missed'}${neutralCredit ? ' aw-flag-soft' : ''}`);
             li.dataset.flag = id;
             const sentence = redFlagString(id, msg, set);
             // D227 A3: a risky item the learner let in with no tick sheet names its tells as
             // "What gave them away:", as the removed result card did.
             const missWord = answer.sheetless === true && wrongVerdict(answer, msg, 'awareness', set?.scoring) ? (isStr(truth.tellsLabel) && truth.tellsLabel.trim() ? `${truth.tellsLabel.trim()} ` : 'What gave them away: ') : 'Look for: ';
             const gaveRow = !caught && answer.sheetless === true && missWord !== 'Look for: ';
-            if (!(gaveRow && gaveHeadingShown)) li.append(el('span', 'aw-flag-word', caught ? 'Spotted: ' : missWord));
+            if (!(gaveRow && gaveHeadingShown)) li.append(el('span', 'aw-flag-word', neutralCredit ? 'Also worth noticing: ' : (caught ? (leftOutOfCaught(set, msg.id, answer.verdict) ? 'You ticked: ' : 'Spotted: ') : missWord)));
             if (gaveRow) gaveHeadingShown = true;
+            // CA 6B #3: under the episode trims the inbox card names the sign with the tick-box label
+            // and the note (chipNoteText); the debrief does the same, so the learner sees the words
+            // they ticked. Every other host keeps the sentence in both places.
+            const trimmed = episodeTrims === true ? chipNoteText(set, id, notes[id] || notes[unit.note]) : null;
             li.append(
-                el('span', 'aw-flag-text', typeof notes[id] === 'string' && notes[id] ? `${sentence} (${notes[id]})` : sentence));
+                el('span', 'aw-flag-text', trimmed || (typeof notes[id] === 'string' && notes[id] ? `${sentence} (${notes[id]})` : sentence)));
             ul.appendChild(li);
             // A second tick from the same either-tick group is covered by the first: say so.
             if (caught) {
@@ -342,10 +373,11 @@ function buildCard(answer, msg, set = null, routeName = null, showScore = true) 
         if (attackerIn) {
             const lead = verdict === 'trust' ? 'What could have happened'
                 : (kind === 'call' ? 'What this caller was after' : 'What this one was after');
-            card.appendChild(el('p', 'aw-if-trusted', `${lead}: ${truth.ifTrusted}`));
+            const said = verdict === 'delete' && isStr(truth.ifDeleted) ? truth.ifDeleted : truth.ifTrusted;
+            card.appendChild(el('p', 'aw-if-trusted', `${lead}: ${said}`));
         }
     }
-    if (showScore && Number.isFinite(answer.score)) card.appendChild(el('p', 'aw-card-score', messageScoreLine(set?.labels, answer.score, scoreDetail(answer, msg, set))));
+    if (showScore && Number.isFinite(answer.score)) card.appendChild(el('p', 'aw-card-score', messageScoreLine(set?.labels, answer.score, scoreDetail(answer, msg, set), itemNounOf(msg))));
     return card;
 }
 
@@ -371,7 +403,7 @@ function scoreDetail(answer, msg, set) {
  * taken, and the item scores, the penalty and the shown figure agree (a reopened debrief whose
  * stored figure differs gets no line). '' otherwise.
  */
-export function penaltyLine(result, set) {
+export function penaltyLine(result, set, episodeTrims = false) {
     const misses = Array.isArray(result?.criticalMisses) ? result.criticalMisses : [];
     const off = Number(result?.criticalPenalty);
     const answers = Array.isArray(result?.answers) ? result.answers.filter(isObj) : [];
@@ -388,11 +420,11 @@ export function penaltyLine(result, set) {
     const byWhat = new Map();
     misses.forEach((id, i) => {
         const what = criticalWhat([result.criticalKinds?.[i]], [result.criticalLabels?.[i]], set?.criticalWhat) || 'a critical miss';
-        byWhat.set(what, [...(byWhat.get(what) || []), `'${titleOf(messageFor(set, id), id)}'`]);
+        byWhat.set(what, [...(byWhat.get(what) || []), `'${titleOf(messageFor(set, id), id, episodeTrims === true ? set : null)}'`]);
     });
     const named = join([...byWhat].map(([what, titles]) => `${what} (${join(titles)})`));
     // With no itemNoun the set may be all calls or prompts, so the plural names no kind.
-    const lead = answers.length === 1 ? `Your ${noun || 'message'} scored ${mean}%.`
+    const lead = answers.length === 1 ? `Your ${noun || itemNounOf(messageFor(set, answers[0].id))} scored ${mean}%.`
         : `Your ${answers.length} ${noun ? `${noun} ` : ''}scores average ${mean}%.`;
     const end = clamped ? 'so the figure stops at 0%.' : `so the figure is ${result.percent}%.`;
     return `${lead} ${off} ${off === 1 ? 'point comes' : 'points come'} off that for ${named}, ${end}`;
@@ -443,14 +475,37 @@ function teamProtectedOf(result) {
  * `checkedFirst` (social.awareness.checkedFirstWording, off by default) swaps the default for the plain
  * wording: "You reported or checked one phish this round, so it never reached the 40 people on your
  * team." The template override keeps priority either way.
+ * `split` (CA 6B #5, optional): { reported, checked } adding up to `count`. Only a report keeps a
+ * phish from colleagues; a check keeps it from catching the learner out. With a split the line says
+ * which did what. Without one (the pre/post/annual checks, a reopened debrief with only the stored
+ * total) the wording is as before.
  */
-export function teamLine(count, teamSize, template = null, checkedFirst = false) {
+export function teamLine(count, teamSize, template = null, checkedFirst = false, split = null) {
     if (!Number.isFinite(count) || count < 1) return '';
     const sized = Number.isInteger(teamSize) && teamSize >= 2;
     if (typeof template === 'string' && template.trim() && (sized || !template.includes('{team}'))) {
         return template.replace(/\{n\}/g, String(count)).replace(/\{team\}/g, String(teamSize));
     }
     const what = count === 1 ? 'one phish' : `${count} phish`;
+    const whole = (v) => Number.isInteger(v) && v >= 0;
+    if (isObj(split) && whole(split.reported) && whole(split.checked) && split.reported + split.checked === count) {
+        const r = split.reported, c = split.checked;
+        const phish = (n) => (n === 1 ? 'one phish' : `${n} phish`);
+        const team = sized ? `the ${teamSize} people on your team` : 'the rest of your team';
+        if (c === 0) {
+            return checkedFirst === true
+                ? `You reported ${phish(r)} this round, so ${r === 1 ? 'it' : 'they'} never reached ${team}.`
+                : `Your reports this round kept ${phish(r)} away from ${team}.`;
+        }
+        if (r === 0) {
+            const it = c === 1 ? 'it' : 'them';
+            return `You checked ${phish(c)} before acting on ${it} this round, so ${c === 1 ? 'it' : 'they'} did not catch you out. Reporting ${it} as well warns ${team}.`;
+        }
+        const more = c === 1 ? 'one more' : `${c} more`;
+        return checkedFirst === true
+            ? `You reported ${phish(r)} this round, so ${r === 1 ? 'it' : 'they'} never reached ${team}, and you checked ${more} before acting.`
+            : `Your reports this round kept ${phish(r)} away from ${team}, and you checked ${more} before acting.`;
+    }
     if (checkedFirst === true) {
         const they = count === 1 ? 'it' : 'they';
         return sized
@@ -468,11 +523,11 @@ export function teamLine(count, teamSize, template = null, checkedFirst = false)
  * with a card above points at it rather than repeating its "why this one was fine" lines. Three or
  * more items fold into a <details>. Returns { node, trusted, flagged } or null.
  */
-function buildGenuine(set, answers, reviewedIds, profile) {
+function buildGenuine(set, answers, reviewedIds, profile, episodeTrims = false) {
     const messages = Array.isArray(set?.messages) ? set.messages.filter(isObj) : [];
     const fb = genuineFeedback({
         messages, answers, profile, scoring: set?.scoring,
-        titleOf: (m) => titleOf(m, m.id),
+        titleOf: (m) => titleOf(m, m.id, episodeTrims === true ? set : null),
         actionLabel: (m, a) => verdictWordAndLine(a, m, false, set?.labels, set?.scoring).word,
         actionPast: (m, a) => actionById(kindOf(m) === 'call' || kindOf(m) === 'push' ? kindOf(m) : 'email', a.action, a.verdict, set?.labels).past
     });
@@ -566,7 +621,8 @@ function conceptEntryShown(entry, globals) {
 
 export function renderDebrief(container, { result, set, strings: rawStrings = {}, variant = 'full', onFinish,
     reportRoute = null, ruleOfThumb = null, teamSize = null, drillRecap = [], sandboxRecap = [], sandboxTally = null, assistantRecap = [],
-    concernRecap = null, showScore = true, readOnly = false, globals = null, folded = false, bandHeadline = null, weakestNudge = null, hostId = null } = {}) {
+    concernRecap = null, showScore = true, readOnly = false, globals = null, folded = false, bandHeadline = null, weakestNudge = null, hostId = null,
+    episodeTrims = false } = {}) {
     // CA R5 E2: any copy key may be a conditional array of { condition?, text }; resolve it against the live globals first.
     const strings = resolveCopyStrings(rawStrings, globals);
     const root = el('section', 'aw-debrief');
@@ -620,6 +676,7 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
     // (outcome.messageCaughtVerdicts, e.g. the ca19 ransom heads-up caught by Report or Verify): a
     // Delete there is not in the count and is named "deleted without reporting".
     const total = Number(result?.phishTotal);
+    let outside = '';
     if (Number.isFinite(total) && total > 0 && Number.isFinite(result?.phishCaught)) {
         // E8 F6 / E13 F-10: a caught phish handled with a safe refuse is not a "delete" — a push
         // Deny and a call Refuse (both verdict 'delete') read as denied / turned away, never
@@ -631,8 +688,14 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
         const caughtLabel = isObj(set?.labels) && isStr(set.labels.phishCaughtLabel) ? set.labels.phishCaughtLabel : 'Phish caught';
         // deleteCountsAsCaught: false leaves the deletes out of the count; name them so they do not vanish.
         const noted = notCaughtText(result, set?.scoring, (id) => kindOf(messageFor(set, id)));
-        const parts = how.length ? how.join(', ') + (noted ? `; ${noted}` : '') : noted;
+        // Awareness puts them in their own sentence, so they do not read as part of the count.
+        const apart = set?.scoringProfile !== 'analyst';
+        const parts = how.length ? how.join(', ') + (noted && !apart ? `; ${noted}` : '') : (apart ? '' : noted);
         bits.push(`${caughtLabel}: ${result.phishCaught} of ${total}${parts ? ` (${parts})` : ''}`);
+        if (apart && noted) {
+            outside = notCaughtSentence(noted, result.phishCaught);
+            bits.push(outside);
+        }
         // resultCopy.stoppedNotReported (opt-in, {n}): the phish stopped but not reported or checked
         // (the deletes and denies worth fewer marks), so a "5 of 5" headline shows the gap.
         const reportedN = Number.isFinite(result.reportCount) ? result.reportCount : Math.round((result.reportRate || 0) * total);
@@ -653,11 +716,11 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
         }
         if (Number.isFinite(result?.verifyCount) && result.verifyCount > 0) bits.push(`${checkedFirstWordingNow() ? 'Checked first' : 'Checked by another route'}: ${result.verifyCount}`);
     }
-    summary.textContent = bits.join('. ');
+    summary.textContent = bits.join('. ') + (outside && bits[bits.length - 1] === outside ? '.' : '');
     if (bits.length) root.appendChild(summary);
     // MI3: the folded result card carried the penalty line; with it folded, the debrief says it.
     if (showScore && folded === true) {
-        const pen = penaltyLine(result, set);
+        const pen = penaltyLine(result, set, episodeTrims === true);
         if (pen) root.appendChild(el('p', 'aw-penalty', pen));
     }
 
@@ -689,7 +752,7 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
     const foldLabel = isStr(strings?.debriefCardsFoldLabel) && strings.debriefCardsFoldLabel.trim() ? strings.debriefCardsFoldLabel.trim() : 'Why';
     for (const a of reviewed) {
         const msg = messageFor(set, a.id);
-        const card = buildCard(a, msg, set, routeName, showScore);
+        const card = buildCard(a, msg, set, routeName, showScore, episodeTrims === true);
         if (foldCards && rightVerdictKnown(a, msg, set?.scoring)) {
             // A right-verdict card is in the debrief only because a sign was missed or the score fell
             // short, so the missed "Look for:" rows stay open under the verdict; the caught rows, the
@@ -738,7 +801,10 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
             const unnamed = unnamedOnRightCalls(answers, set, profile, set?.scoring);
             const onlyUnnamed = ids.every((id) => (unnamed[id] || 0) >= (result.perFactor[id]?.missed || 0));
             const counts = `${onlyUnnamed ? 'named' : 'spotted'} ${weak.caught} of ${weak.caught + weak.missed}`;
-            const names = ids.map((id) => skillName(id, set));
+            // CA 6B #6: in Cyber Aware the skill names sit mid-sentence with capitals ("...missed:
+            // Sign-in approval requests and Greeting"), so each is quoted as the label it is. Not
+            // lower-cased: an authored name may start with a proper noun. Analyst text unchanged.
+            const names = ids.map((id) => skillName(id, set)).map((n) => (profile === 'awareness' ? `‘${n}’` : n));
             // M1 (ca02 persona R, 5 Dec): the "Your call(s) were right, but ..." phrasing is a global
             // claim and must never appear when the learner got a verdict wrong. On a mixed round (a
             // tell skipped on an item they did call right, alongside at least one wrong call) the line
@@ -752,8 +818,8 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
             const tmpl = onlyUnnamed
                 ? (anyWrong
                     ? (one
-                        ? (isObj(strings) && isStr(strings.weakestUnnamedMixed) ? strings.weakestUnnamedMixed : 'One tell slipped past on a call you did get right: {names} ({counts}).')
-                        : (isObj(strings) && isStr(strings.weakestUnnamedsMixed) ? strings.weakestUnnamedsMixed : 'These tells slipped past on the calls you did get right: {names} ({counts} each).'))
+                        ? (isObj(strings) && isStr(strings.weakestUnnamedMixed) ? strings.weakestUnnamedMixed : (profile === 'analyst' ? 'One tell slipped past on a call you did get right: {names} ({counts}).' : 'One warning sign slipped past on a call you did get right: {names} ({counts}).'))
+                        : (isObj(strings) && isStr(strings.weakestUnnamedsMixed) ? strings.weakestUnnamedsMixed : (profile === 'analyst' ? 'These tells slipped past on the calls you did get right: {names} ({counts} each).' : 'These warning signs slipped past on the calls you did get right: {names} ({counts} each).')))
                     : (one
                         ? (isObj(strings) && isStr(strings.weakestUnnamed) ? strings.weakestUnnamed : 'Your call was right, but you did not name this tell: {names} ({counts}).')
                         : (isObj(strings) && isStr(strings.weakestUnnameds) ? strings.weakestUnnameds : 'Your calls were right, but you did not name these tells: {names} ({counts} each).')))
@@ -774,7 +840,7 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
     }
     // disc_visible: the real items, after the cards it may point at.
     const genuine = set?.genuineFeedback === false ? null
-        : buildGenuine(set, answers, new Set(reviewed.map((a) => a.id)), set?.scoringProfile === 'analyst' ? 'analyst' : 'awareness');
+        : buildGenuine(set, answers, new Set(reviewed.map((a) => a.id)), set?.scoringProfile === 'analyst' ? 'analyst' : 'awareness', episodeTrims === true);
     if (!reviewed.length && answers.length) {
         root.appendChild(el('p', 'aw-all-right', genuine?.flagged ? str(strings, 'allPhishRight') : str(strings, 'allRight')));
     }
@@ -875,7 +941,13 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
     // aw6: a thank-you for the phish the learner kept from the team. Positive only: no
     // denominator and nothing about what was missed.
     const team = teamProtectedOf(result);
-    const teamText = teamLine(team, teamSize, isObj(strings) ? strings.teamLine : null, checkedFirstWordingNow());
+    // CA 6B #5: under the episode trims the line tells a report (protects the team) from a check
+    // (protects the learner), from the round's own counts. The checks pass no trims and keep the
+    // pinned wording; a reopen with only a stored total keeps it too (the split must add up).
+    const n0 = (v) => (Number.isInteger(v) && v >= 0 ? v : null);
+    const teamSplit = episodeTrims === true && n0(result?.reportCount) !== null
+        ? { reported: n0(result.reportCount), checked: n0(result?.phishVerified) ?? 0 } : null;
+    const teamText = teamLine(team, teamSize, isObj(strings) ? strings.teamLine : null, checkedFirstWordingNow(), teamSplit);
     if (teamText) root.appendChild(el('p', 'aw-team', teamText));
 
     // aw4: one rule of thumb, the same in every debrief of a deployment.
@@ -907,7 +979,8 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
     const critical = Array.isArray(result?.criticalMisses) && result.criticalMisses.length > 0;
     if (noBlame) {
         root.appendChild(el('p', `aw-no-blame${critical ? ' aw-no-blame-critical' : ''}`,
-            str(strings, critical ? 'noBlameLineCritical' : 'noBlameLine')));
+            str(strings, critical ? 'noBlameLineCritical' : 'noBlameLine')
+                .replace(/^These messages /, `These ${setNounOf(set?.messages)[1]} `)));
     }
 
     // D263: a re-read after Finish is read only; the kiosk's X closes it, so there is no Finish.

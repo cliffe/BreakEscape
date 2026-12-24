@@ -1,0 +1,14 @@
+{
+ "steps": [
+  {"note": "R105 (endings review, phone item 2): Derek knocked out before the archive and the shatter account. What now? does not send the player to the device without the code; once the account is done it does."},
+  {"ko": "derek_lawson"},
+  {"expect": {"derek_confronted": true, "entropy_reveal_read": false}},
+  {"talk": "phone", "knot": "what_now", "picks": []},
+  {"said": ["Derek's down. You still need the abort code, and that's on the server."],
+   "notSaid": ["Use the launch device to abort Shatter"]},
+  {"set": {"sudo_flag_submitted": true}},
+  {"talk": "phone", "knot": "what_now", "reload": "page", "picks": []},
+  {"said": ["Derek's dealt with. Use the launch device to abort Shatter."],
+   "notSaid": ["You still need the abort code"]}
+ ]
+}

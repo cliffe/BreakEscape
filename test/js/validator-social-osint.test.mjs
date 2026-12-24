@@ -274,9 +274,9 @@ test('ask-about: a tip with source ask_about granted by an ink tag passes; one g
 test('eh_lodge: the real validator run prints no DL18 or DL39 line for the lodge_lead_* facts', { skip }, () => {
   const r = rubySync([join(root, 'scripts/validate_scenario.rb'), join(root, 'scenarios/eh_lodge/scenario.json.erb')], { encoding: 'utf8', env });
   const out = `${r.stdout}\n${r.stderr}`;
-  assert.equal(r.status, 0, `the validator ran to completion\n${out.slice(-2000)}`);
-  // errors are printed well above the tail of a long run, so name them in the failure message
+  // errors are printed well above the tail of a long run and also set the exit status, so name them in both messages
   const errors = out.split('\n').filter((l) => l.includes('❌'));
+  assert.equal(r.status, 0, `the validator ran to completion with no errors\n${errors.join('\n')}\n${out.slice(-2000)}`);
   assert.match(out, /^Result: 0 errors\b/m, `the validator printed its result line with no errors\n${errors.join('\n') || out.slice(-2000)}`);
   assert.deepEqual(out.split('\n').filter((l) => /DL18|DL39|granted by nothing/.test(l) && /lodge_lead_/.test(l)), []);
 });

@@ -1571,6 +1571,8 @@ export class PhoneChatMinigame extends MinigameScene {
             }
         } else {
             this.ui.addMessages(history, {
+                // Several unread texts (or one long one) start at the first, not the last
+                openAt: history.find(m => unreadNpc.has(m)) || null,
                 typeTerminalOpening: firstOpen,
                 speakLine,
                 shouldStop: stale,
@@ -1667,7 +1669,12 @@ export class PhoneChatMinigame extends MinigameScene {
         // terminal look too (m07 Architect's ringer calls, test_phone_calls caller_terminal): the
         // clip starts once the line has typed, the timing those calls had before this branch.
         const together = speaks && !isVoicedCall(this.params) && !!this.ui.isTerminalTheme && !this.ui.isCallMode;
-        const typed = this.ui.addMessage(line.type, line.text);
+        // One time per message: the bubble shows the time its stored row holds, so reopening
+        // the thread shows the same. A written-ahead row has its time already.
+        const waiting = this._aheadRows?.find(r => r && r.type === line.type && r.text === line.text);
+        const arrived = Number.isFinite(waiting?.gameTime)
+            ? { gameTime: waiting.gameTime } : (this.npcManager?._gameTimeAt?.() || {});
+        const typed = this.ui.addMessage(line.type, line.text, true, Number.isFinite(arrived.gameTime) ? arrived : null);
         const clip = together
             ? this._speakCallLine(line, raw, { delivery, together: true }).catch(e => console.warn('⚠️ terminal line voice failed:', e?.message))
             : null;
@@ -1698,7 +1705,7 @@ export class PhoneChatMinigame extends MinigameScene {
             } else {
                 // A replayed call (Call back, a re-ring after a hit) writes a line once: the earlier attempt's copy goes
                 this._supersedeForReplay();
-                this.history.addMessage(line.type, line.text, { read: true, ...this._callRowTags() });
+                this.history.addMessage(line.type, line.text, { read: true, ...arrived, ...this._callRowTags() });
             }
         }
         if (line.type !== 'player') this._markLineTyped(line.text);   // read floor; voiced floor kept (test)
@@ -2791,9 +2798,12 @@ export class PhoneChatMinigame extends MinigameScene {
         this.saveStoryState();
         this._holdTone(true);
         this.params.suspended = true;
+        // Values already given for this question and caught wrong, or not yet accepted: the browser
+        // will not fill one of those in by itself, so the player can pin a different note (ca03 M1)
+        const tried = this._pretext.session?.notAcceptedValues?.(blank) || [];
         const child = fw.startMinigame('osint-browser', null, {
             siteIds: Array.isArray(this.params.lookupSites) && this.params.lookupSites.length ? this.params.lookupSites : undefined,
-            answer: { blank, question, callId: this.params.pretextCallId },
+            answer: { blank, question, callId: this.params.pretextCallId, ...(tried.length ? { tried } : {}) },
             returnTo: { sceneType: this._sceneType, params: { startKnot: undefined, blanks: {}, lookupReturn: true } }
         });
         if (!child) {
