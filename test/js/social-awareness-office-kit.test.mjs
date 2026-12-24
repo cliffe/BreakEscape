@@ -1073,7 +1073,7 @@ const W6 = {
     partner: 'kit_delphine_arvanitis', partnerStub: 'delphine_arvanitis', partnerGuard: 'kit_ca18_moved && kit_key_caught',
     there: 'kit_ca18_there', choice: 'kit_ca18_reset_choice', silent: 'silent', knot: 'ca18_reset', visitKnot: 'ca18_visit', right: 'words', wrong: 'save', values: ['words', 'save', 'silent'],
     askedFirst: 'kit_ca14_asked', kioskVariants: 1, requestDelay: 5500, spawn: { x: 3.9, y: 6 }, pcPos: { x: 3.28125, y: 6.96875, elevation: 24.2 },
-    pcName: "Lorna's PC", pron: 'hers', movedSprite: 'pc1', panelEntries: 2, arrayWrap: false, walks: 1,
+    pcName: "Lorna's PC", pron: 'hers', movedSprite: 'pc1', panelEntries: 3, arrayWrap: false, walks: 1,
     // CA R5 C10: both follow-through rows drop !done and read the live choice (same shape as ca05).
     followThroughNoDone: true,
   },
@@ -2482,7 +2482,7 @@ test('wave 6: kiosk: the last variant is the finished one, every earlier one rea
 test('wave 6: host and speaker inks: out/done/moved VARs, the recap branches in order, and the host-bark count', () => {
   const BR = {
     ca10: ['- kit_key_caught && not kit_ca10_moved && (kit_ca10_check_choice == "" || kit_ca10_check_choice == "close"):', '- else:\n            Niamh Doherty: Follow a page like that'],
-    ca07: ['- kit_key_caught && not kit_ca07_moved && (kit_ca07_call_choice == "" || kit_ca07_call_choice == "ringback"):', '- kit_key_caught:', '- else:\n            Agnieszka Duda: When a payment goes out on a voice alone'],
+    ca07: ['- kit_key_caught && not kit_ca07_moved && (kit_ca07_call_choice == "" || kit_ca07_call_choice == "ringback"):', '- kit_key_caught:', '- else:\n            Agnieszka Duda: When a payment goes out on a message nobody rang back about'],
     ca18: ['- kit_key_caught && not kit_ca18_moved && (kit_ca18_reset_choice == "" || kit_ca18_reset_choice == "words"):', '{ kit_caught && not kit_ca18_out:', '- not kit_key_caught:'],
   };
   w6Each((name, w, sc) => {
