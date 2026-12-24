@@ -196,7 +196,12 @@ SCADA's theirs, so the only thing that works is the hardwired shutdown in the pl
 // lint: call-knot
 {attack_mechanism_known:
     You've got their setup mapped. That's the hard part done.
-    Now it's the shutdown. Nothing you type will hold. They own that layer.
+    {
+    - anomaly_detected:
+        Now it's the shutdown. Nothing you type will hold. They own that layer.
+    - else:
+        Now grid control needs a real reading. Read the dial in Hall 1, then the shutdown.
+    }
 - else:
     The terminal in there reaches the BMS jump server.
     If they staged anything, it's on that box.
@@ -295,10 +300,20 @@ Sounding it now. Gareth's on the radio. {crew_hurt:Eight|Nine} of them, out thro
     Not any more. The cells are cooling.
 - racks_vented:
     Bank B's gone. A and C are holding, for now.
-    The hardwired shutdown isolates what's left and forces the vents. Get to it.
+    {
+    - attack_mechanism_known and anomaly_detected:
+        The hardwired shutdown isolates what's left and forces the vents. Get to it.
+    - else:
+        The shutdown won't arm till grid control has the reading and the method. Be quick.
+    }
 - hydrogen_alarm:
     Bank B's venting hydrogen. That's the stage before fire.
-    The ESD is built for exactly this. Get to it.
+    {
+    - attack_mechanism_known and anomaly_detected:
+        The ESD is built for exactly this. Get to it.
+    - else:
+        The shutdown won't arm till grid control has the reading and the method. Be quick.
+    }
 - anomaly_detected:
     Your dial says sixty-one. I've the hydrogen readout from the vent controller up here, it's off their network, and it's climbing.
     They've set it for 0800, but cells that hot don't wait for a clock.

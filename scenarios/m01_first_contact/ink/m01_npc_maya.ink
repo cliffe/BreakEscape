@@ -22,8 +22,14 @@ VAR doc_patricia_notes = false
 
 // Global variable synced from scenario: set once the launch device is aborted or fired
 VAR ready_for_debrief = false
+// Synced scenario globals: the launch went out (pressed, or the countdown ran out)
+VAR player_launched_attack = false
+VAR launch_timed_out = false
 // A29: talk_to_maya stays locked until Kevin is met (including a KO). Catch-up mapping
 // completes it later if Maya was already talked to.
+// Synced scenario globals: the confrontation with Derek is over; the code is in and the countdown started
+VAR derek_confronted = false
+VAR m01_derek_code_in = false
 VAR talked_to_kevin = false
 VAR m01_kevin_met = false
 
@@ -146,6 +152,25 @@ Maya Chen: They're planning to kill people. On purpose. They call it "Operation 
 ~ discussed_operation = true
 #unlock_task:inform_safetynet_operation_shatter
 
+// After the device is used there is no countdown left to describe.
+{ready_for_debrief:
+    {player_launched_attack or launch_timed_out:
+        Maya Chen: It went out, didn't it? Go. There's nothing left to stop here.
+    - else:
+        Maya Chen: It's over? Then go. I'll be all right.
+    }
+    -> hub
+}
+// Timed out, code not yet entered: the alerts are out, so no countdown either.
+{launch_timed_out:
+    Maya Chen: It's gone out, hasn't it? Then go and finish it.
+    -> hub
+}
+{m01_derek_code_in:
+    Maya Chen: He's started it? Don't stand here. Go!
+    -> hub
+}
+
 Maya Chen: From what I've gathered, Operation Shatter is a coordinated disinformation attack.
 
 Maya Chen: They've profiled millions of people: who reacts fastest to an alert, who forwards without checking, who trusts which channels.
@@ -172,6 +197,11 @@ Maya Chen: The panic will swamp real emergency capacity and cause deaths: delaye
 {maya_away: -> not_here}
 ~ maya_settled = false
 ~ warned_about_derek = true
+
+{derek_confronted:
+    Maya Chen: Derek. He was never really marketing. He ran the whole thing.
+    -> hub
+}
 
 Maya Chen: Derek. He's not really marketing.
 
@@ -200,13 +230,20 @@ Maya Chen: Derek's the operations lead. He built the target lists, wrote the fak
     -> operation_details
 + {not warned_about_derek} [What can you tell me about Derek?]
     -> derek_intel
-+ {not asked_about_patricia} [What happened to Patricia?]
++ {not asked_about_patricia} [Has anyone else here asked questions about Derek?]
     -> patricia_story
-+ {revealed_informant and not ready_for_debrief} [What should I do first?]
++ {revealed_informant and not ready_for_debrief and not launch_timed_out and not derek_confronted and not m01_derek_code_in} [What should I do first?]
     -> tactical_advice
 + [I need to keep investigating]
     #exit_conversation
-    Maya Chen: Be careful. Derek's paranoid. If he suspects you're onto him, he won't just walk away.
+    {
+    - derek_confronted and ready_for_debrief:
+        Maya Chen: Take care. I'll be all right.
+    - derek_confronted:
+        Maya Chen: Finish it. I'll be all right.
+    - else:
+        Maya Chen: Be careful. Derek's paranoid. If he suspects you're onto him, he won't just walk away.
+    }
     // Ends the story (not -> hub): -> hub ran on to the hub choices in the same step, so the reopen
     // showed this goodbye as its recap (same shape as Kevin's A31). A finished story restarts at start, which greets.
     -> DONE
@@ -245,7 +282,7 @@ Maya Chen: If you want her side of it, try the briefcase in her office.
 }
 Maya Chen: Derek notices who goes where, so don't hang around.
 
-+ {not maya_launch_told} [How long have we got?]
++ {not maya_launch_told and not launch_timed_out and not m01_derek_code_in} [How long have we got?]
     Maya Chen: Operation Shatter launches Sunday. We don't have much time.
     -> hub
 + [I'll get started]
