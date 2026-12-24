@@ -64,13 +64,8 @@
         "realLabel": "Real messages",
         "scoringProfile": "awareness",
         "scoring": {
-          "kindPoints": {
-            "push": {
-              "phish": {
-                "delete": 60
-              }
-            }
-          },
+          "choiceBands": true,
+          "falseClaimsCost": true,
           "tellsCreditedByVerdict": [
             "push"
           ]
@@ -307,6 +302,7 @@
               "button": "Sign in"
             },
             "truth": {
+              "critical": true,
               "isPhish": true,
               "flags": [
                 "lookalike_domain",

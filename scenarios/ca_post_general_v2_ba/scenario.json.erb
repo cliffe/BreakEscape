@@ -89,10 +89,16 @@
       {
         "id": "general_v2_form_a",
         "title": "Everyday threats check",
-        "brief": "Ten items from a Quayholt Insurance inbox: emails, a web page and a sign-in prompt. For each one, choose Trust, Report or Delete, then tick what you noticed. You'll see how you did at the end. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+        "brief": "Ten items from a Quayholt Insurance inbox: emails, a web page and a sign-in prompt. For each one, choose Trust, Report or Delete, then tick what you noticed. You'll see how you did at the end. Reporting when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
         "stage": "post",
         "scoringProfile": "awareness",
-        "scoring": { "falseClaimsCost": true },
+        "scoring": {
+          "choiceBands": true,
+          "falseClaimsCost": true,
+          "tellsCreditedByVerdict": [
+            "push"
+          ]
+        },
         "feedbackMode": "end",
         "headerPanel": "collapsed",
         "glossary": "closed",
@@ -137,6 +143,7 @@
               "button": "I am human"
             },
             "truth": {
+              "critical": true,
               "isPhish": true,
               "flags": [
                 "lookalike_domain",

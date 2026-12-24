@@ -25,7 +25,7 @@
       "brief": "A mixed run of the year's messages across email, calls, a voicemail, a text, a sign-in prompt and a page, from Brightwell, Quayholt and Tarrowby. Some are real; some are the year's scams. For each, decide and say why. You stand in for a different person at each desk: first a payments inbox, then the IT service desk, then someone's phone.",
       "realLabel": "Real messages",
       "scoringProfile": "awareness",
-      "scoring": { "kindPoints": { "push": { "phish": { "delete": 60 } } }, "tellsCreditedByVerdict": ["push"] },
+      "scoring": { "choiceBands": true, "falseClaimsCost": true, "tellsCreditedByVerdict": ["push"] },
       "verifyVerdict": true,
       "feedbackMode": "immediate",
       "headerPanel": "off",
@@ -180,6 +180,7 @@
             "button": "Sign in"
           },
           "truth": {
+            "critical": true,
             "isPhish": true,
             "flags": ["lookalike_domain", "padlock_myth"],
             "chips": ["lookalike_domain", "padlock_myth"],
