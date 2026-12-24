@@ -1,0 +1,82 @@
+{
+ "ink": "tim",
+ "steps": [
+  {
+   "note": "early: only why",
+   "talk": "start",
+   "offers": [
+    "Why curse your own town",
+    "(Close.)"
+   ],
+   "lacks": [
+    "Which of these signatures",
+    "hooves"
+   ]
+  },
+  {
+   "picks": [
+    "Why curse your own town"
+   ],
+   "said": [
+    "nobody learned my name"
+   ],
+   "lacks": [
+    "Why curse your own town"
+   ]
+  },
+  {
+   "note": "closet: the slips question",
+   "set": {
+    "c2_m3_closet": true
+   },
+   "picks": [
+    "(Close.)"
+   ],
+   "offers": [
+    "Which of these signatures"
+   ]
+  },
+  {
+   "picks": [
+    "Which of these signatures"
+   ],
+   "said": [
+    "Work it out yourself"
+   ],
+   "lacks": [
+    "Which of these signatures"
+   ]
+  },
+  {
+   "note": "after the curse breaks",
+   "set": {
+    "c2_m4_office": true,
+    "c2_curse_broken": true
+   },
+   "picks": [
+    "(Close.)"
+   ],
+   "offers": [
+    "hooves",
+    "(Close.)"
+   ],
+   "lacks": [
+    "Which of these signatures"
+   ]
+  },
+  {
+   "picks": [
+    "hooves"
+   ],
+   "said": [
+    "llama glaring"
+   ],
+   "lacks": [
+    "hooves"
+   ],
+   "offers": [
+    "(Close.)"
+   ]
+  }
+ ]
+}

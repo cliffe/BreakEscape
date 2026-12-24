@@ -1,0 +1,42 @@
+{
+ "ink": "mcfluffins",
+ "steps": [
+  {
+   "note": "step 3 after decrypting: the nudge points at the closet door",
+   "set": {
+    "c2_m1_briefcase": true,
+    "c2_m2_servers": true,
+    "c2_julie_read": true
+   },
+   "talk": "start",
+   "picks": [
+    "read Julie",
+    "Thanks, that"
+   ],
+   "said": [
+    "The closet code is in Julie"
+   ],
+   "notSaid": [
+    "so only his private key reads it"
+   ]
+  },
+  {
+   "note": "step 4 after a passing check: the nudge points at the cabinet",
+   "set": {
+    "c2_m3_closet": true,
+    "c2_sig_checked": true
+   },
+   "picks": [
+    "(Close.)",
+    "which signature is yours",
+    "Thanks, that"
+   ],
+   "said": [
+    "One of them passed"
+   ],
+   "notSaid": [
+    "against the words it was made for"
+   ]
+  }
+ ]
+}

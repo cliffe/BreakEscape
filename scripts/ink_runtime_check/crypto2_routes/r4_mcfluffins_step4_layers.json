@@ -1,0 +1,79 @@
+{
+ "ink": "mcfluffins",
+ "steps": [
+  {
+   "note": "step 4: only this step is offered",
+   "set": {
+    "c2_m1_briefcase": true,
+    "c2_m2_servers": true,
+    "c2_m3_closet": true
+   },
+   "talk": "start",
+   "said": [],
+   "offers": [
+    "which signature is yours",
+    "(Close.)"
+   ],
+   "lacks": [
+    "stuck on the briefcase",
+    "stuck on the server room door",
+    "read Julie",
+    "stuck on your safe"
+   ]
+  },
+  {
+   "note": "nudge only, then back to the hub",
+   "picks": [
+    "which signature is yours",
+    "Thanks, that"
+   ],
+   "said": [
+    "against the words it was made for"
+   ],
+   "notSaid": [
+    "From Hex, then RSA Verify"
+   ],
+   "offers": [
+    "which signature is yours"
+   ]
+  },
+  {
+   "note": "all three layers, each only when asked",
+   "picks": [
+    "which signature is yours",
+    "Still stuck"
+   ],
+   "said": [
+    "From Hex, then RSA Verify"
+   ],
+   "notSaid": [
+    "the one that says Verified OK"
+   ],
+   "offers": [
+    "Just tell me what to do",
+    "Thanks, that"
+   ]
+  },
+  {
+   "picks": [
+    "Just tell me what to do"
+   ],
+   "said": [
+    "the one that says Verified OK"
+   ],
+   "offers": [
+    "which signature is yours",
+    "(Close.)"
+   ]
+  },
+  {
+   "note": "closing returns to the same hub",
+   "picks": [
+    "(Close.)"
+   ],
+   "offers": [
+    "which signature is yours"
+   ]
+  }
+ ]
+}

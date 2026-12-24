@@ -1,0 +1,80 @@
+{
+ "ink": "mcfluffins",
+ "steps": [
+  {
+   "note": "step 5: only this step is offered",
+   "set": {
+    "c2_m1_briefcase": true,
+    "c2_m2_servers": true,
+    "c2_m3_closet": true,
+    "c2_m4_office": true
+   },
+   "talk": "start",
+   "said": [],
+   "offers": [
+    "stuck on your safe",
+    "(Close.)"
+   ],
+   "lacks": [
+    "stuck on the briefcase",
+    "stuck on the server room door",
+    "read Julie",
+    "which signature is yours"
+   ]
+  },
+  {
+   "note": "nudge only, then back to the hub",
+   "picks": [
+    "stuck on your safe",
+    "Thanks, that"
+   ],
+   "said": [
+    "two primes inside n"
+   ],
+   "notSaid": [
+    "Worked Example: phi, then d"
+   ],
+   "offers": [
+    "stuck on your safe"
+   ]
+  },
+  {
+   "note": "all three layers, each only when asked",
+   "picks": [
+    "stuck on your safe",
+    "Still stuck"
+   ],
+   "said": [
+    "Worked Example: phi, then d"
+   ],
+   "notSaid": [
+    "Type d, then that last remainder"
+   ],
+   "offers": [
+    "Just tell me what to do",
+    "Thanks, that"
+   ]
+  },
+  {
+   "picks": [
+    "Just tell me what to do"
+   ],
+   "said": [
+    "Type d, then that last remainder"
+   ],
+   "offers": [
+    "stuck on your safe",
+    "(Close.)"
+   ]
+  },
+  {
+   "note": "closing returns to the same hub",
+   "picks": [
+    "(Close.)"
+   ],
+   "offers": [
+    "stuck on your safe"
+   ]
+  }
+ ]
+}

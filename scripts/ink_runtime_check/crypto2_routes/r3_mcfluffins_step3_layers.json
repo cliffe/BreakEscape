@@ -1,0 +1,78 @@
+{
+ "ink": "mcfluffins",
+ "steps": [
+  {
+   "note": "step 3: only this step is offered",
+   "set": {
+    "c2_m1_briefcase": true,
+    "c2_m2_servers": true
+   },
+   "talk": "start",
+   "said": [],
+   "offers": [
+    "read Julie",
+    "(Close.)"
+   ],
+   "lacks": [
+    "stuck on the briefcase",
+    "stuck on the server room door",
+    "which signature is yours",
+    "stuck on your safe"
+   ]
+  },
+  {
+   "note": "nudge only, then back to the hub",
+   "picks": [
+    "read Julie",
+    "Thanks, that"
+   ],
+   "said": [
+    "so only his private key reads it"
+   ],
+   "notSaid": [
+    "From Base64, then RSA Decrypt"
+   ],
+   "offers": [
+    "read Julie"
+   ]
+  },
+  {
+   "note": "all three layers, each only when asked",
+   "picks": [
+    "read Julie",
+    "Still stuck"
+   ],
+   "said": [
+    "From Base64, then RSA Decrypt"
+   ],
+   "notSaid": [
+    "Paste key note 1, then key note 2"
+   ],
+   "offers": [
+    "Just tell me what to do",
+    "Thanks, that"
+   ]
+  },
+  {
+   "picks": [
+    "Just tell me what to do"
+   ],
+   "said": [
+    "Paste key note 1, then key note 2"
+   ],
+   "offers": [
+    "read Julie",
+    "(Close.)"
+   ]
+  },
+  {
+   "note": "closing returns to the same hub",
+   "picks": [
+    "(Close.)"
+   ],
+   "offers": [
+    "read Julie"
+   ]
+  }
+ ]
+}
