@@ -4716,9 +4716,12 @@ export default class NPCManager {
       // or #speaker:player) goes in the thread as the player's, and the bark is the
       // first line after it that is the NPC's (U3).
       // Narration ("Narrator: …", #speaker:narrator) is skipped the same way (never a bark).
+      // A scene line ("Background[file]:", person-chat's) is not speech either: skipped, and kept out of the thread.
+      const isSceneLine = t => /^Background\s*\[[^\]]+\]\s*(?::.*)?$/i.test(t.trim());
       const leadingLines = r => (r.text ? phoneStepLines(r.text, r.tags).map(l => classifyPhoneLine('npc', l)) : []);
       let result = inkEngine.continue();
       for (let guard = 0; guard < 50 && result.text; guard++) {
+        if (isSceneLine(result.text)) { result = inkEngine.continue(); continue; }
         const lines = leadingLines(result);
         if (lines.length === 0 || lines.some(l => l.type === 'npc')) break;
         this._flushRingHeld(npcId);
