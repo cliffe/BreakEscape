@@ -1,7 +1,7 @@
 {
-  "key": "03c239f88f0eee3d7fc6ac720789f842",
+  "key": "59d126eeb15c0eb3d82a0f014319822c",
   "npc": "priya_s",
-  "text": "But you'd found the session on the jump server by then. Tell Ofgem that as well.",
+  "text": "But you'd found the session on the jump server by then. Say that was the likely way in.",
   "voice": "Leda",
   "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "sis02_energy",
   "source": "generate",
   "generated": "2026-12-24",
-  "recorded_at": "2026-12-24T03:55:01Z"
+  "recorded_at": "2026-12-24T05:19:32Z"
 }

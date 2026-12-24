@@ -303,7 +303,7 @@ Helen Marsh: We trip at fifty-five, well short of eighty, where cells can start 
 - esd_activated:
     Helen Marsh: So nothing automatic was going to save that hall. It took the ESD.
 - else:
-    Helen Marsh: So nothing automatic will save that hall now. It's the ESD or nowt.
+    Helen Marsh: So nothing automatic will act in time to save that hall. It's the ESD or nowt.
 }
 -> sis_more
 
