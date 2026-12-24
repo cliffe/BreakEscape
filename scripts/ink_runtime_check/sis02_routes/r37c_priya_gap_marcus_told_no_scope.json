@@ -1,0 +1,43 @@
+{
+ "steps": [
+  {
+   "note": "Marcus told of the session, scope left unchosen: Priya does not re-tell the gap"
+  },
+  {
+   "set": {
+    "marcus_webb_contacted": true,
+    "historian_flatline_found": true,
+    "jump_server_confirmed": true
+   }
+  },
+  {
+   "talk": "marcus",
+   "knot": "rdp_session_confirmed",
+   "picks": []
+  },
+  {
+   "expect": {
+    "global_marcus_rdp_briefed": true,
+    "isolation_scope": ""
+   }
+  },
+  {
+   "talk": "priya",
+   "knot": "root_cause",
+   "picks": []
+  },
+  {
+   "said": [
+    "early days for forensics"
+   ]
+  },
+  {
+   "notSaid": [
+    "only started at 01:47"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

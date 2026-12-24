@@ -286,6 +286,16 @@ Helen Marsh: Last test was October. Signed off. It's the one thing in here I'd s
 === sis_compromise ===
 ~ topic_sis_explained = true
 Helen Marsh: Eighty-five. It was certified at fifty-five. And the hydrogen alarm's at three point eight per cent, not one.
+// The SIS alarm was moved to 3.8%; the hall's own detector is separate and still at 1.0%
+// (information_pack.md:769, 795). Said with the 3.8% figure, whether or not it has sounded.
+{ not h2_detector_explained:
+    ~ h2_detector_explained = true
+    { hydrogen_alarm:
+        Helen Marsh: The gas alarm you heard is the hall's own detector. It's separate from the safety system, and it's still set at one per cent.
+    - else:
+        Helen Marsh: That's the safety system's alarm. The hall's own gas detector is separate, and it's still set at one per cent.
+    }
+}
 Helen Marsh: We trip at fifty-five, well short of eighty, where cells can start heating themselves. At eighty-five, it trips too late.
 {
 - facility_evacuated:
@@ -293,13 +303,7 @@ Helen Marsh: We trip at fifty-five, well short of eighty, where cells can start 
 - esd_activated:
     Helen Marsh: So nothing automatic was going to save that hall. It took the ESD.
 - else:
-    Helen Marsh: So nothing automatic will save that hall now. It's the ESD or nowt.
-}
-// Playtest route 1: the gas alarm sounds at 1% after the player has seen 3.8%. The hall's own
-// detector is separate from the SIS and still at 1.0% (information_pack.md:795).
-{ hydrogen_alarm and not h2_detector_explained:
-    ~ h2_detector_explained = true
-    Helen Marsh: The gas alarm you heard is the hall's own detector. It's separate from the safety system, and it's still set at one per cent.
+    Helen Marsh: So nothing automatic will act in time to save that hall. It's the ESD or nowt.
 }
 -> sis_more
 

@@ -1,0 +1,13 @@
+{
+  "key": "3deb16cf0db40464a3a637296a2e5eb3",
+  "npc": "priya_s",
+  "text": "But you'd found the session on the jump server by then. Put it down as the likely way in.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis02_energy",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T05:21:42Z"
+}
