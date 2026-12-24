@@ -989,6 +989,8 @@ test('the on-screen keyboard types a hyphen, with Shift off and on', () => {
     const tap = (k) => q(`.key[data-key="${k}"]`).click();
     ['Shift', 'a', '-', '1', 'Shift', '-', 'b'].forEach(tap);
     assert.equal(q('#password-field').value, 'A-1-b');
+    // It sits in the short bottom row: a tenth key on the A to L row wraps on an upright phone
+    assert.ok(q('.key[data-key="-"]').parentElement.querySelector('[data-key="Enter"]'));
 });
 
 test('R3 m3: a lockout keeps its own result when the player then closes', async () => {

@@ -1086,7 +1086,6 @@ export class PasswordMinigame extends MinigameScene {
                             <button class="key" data-key="j">J</button>
                             <button class="key" data-key="k">K</button>
                             <button class="key" data-key="l">L</button>
-                            <button class="key" data-key="-" aria-label="Hyphen">-</button>
                         </div>
                         <div class="keyboard-row">
                             <button class="key key-shift" data-key="Shift" id="shift-key">Shift</button>
@@ -1100,6 +1099,7 @@ export class PasswordMinigame extends MinigameScene {
                             <button class="key key-space" data-key=" ">Space</button>
                         </div>
                         <div class="keyboard-row">
+                            <button class="key" data-key="-" aria-label="Hyphen">-</button>
                             <button class="key key-special" data-key="Enter">Enter</button>
                             <button class="key key-special" data-key="Escape">Esc</button>
                         </div>
