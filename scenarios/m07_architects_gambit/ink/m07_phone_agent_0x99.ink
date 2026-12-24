@@ -735,12 +735,10 @@ You're in a fight. Close this and deal with Hollis.
     {mercer_deferred and not mercer_left and not mercer_ko and mercer_fate == "":
         Mercer's still at the console. Bring you in now and he's gone before the police reach that room.
     }
-    {not generator_hall_reached or not found_mole_evidence:
-        {grid_saved:
-            All four flags are in. Once he's on, the night's over.
-        - else:
-            All four flags are in. The plant's still got things worth bagging, south of the server hall. Once he's on, the night's over.
-        }
+    {not grid_saved and (not generator_hall_reached or not found_mole_evidence):
+        All four flags are in. The plant's still got things worth bagging, south of the server hall. Once Netherton's on, the night's over.
+    - else:
+        All four flags are in. Once Netherton's on, the night's over.
     }
 }
 -> bring_choices
