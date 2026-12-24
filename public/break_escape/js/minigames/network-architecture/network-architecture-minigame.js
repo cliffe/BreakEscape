@@ -108,7 +108,7 @@ export class NetworkArchitectureMinigame extends MinigameScene {
         <span class="nad-detail-toggle-label">Details</span><span class="nad-detail-toggle-state">[SHOW]</span>
       </button>
       <div class="nad-detail-content" id="nad-detail-content">
-        <div class="nad-detail-hint">Click any system node to see details and attack paths</div>
+        <div class="nad-detail-hint">Select any system node to see details and attack paths</div>
       </div>
     </div>
   </div>

@@ -44,7 +44,7 @@
       "order": 1,
       "unlockCondition": { "aimCompleted": "authorise" },
       "tasks": [
-        { "taskId": "pick_objectives", "title": "Pick the engagement objective", "type": "manual", "status": "active" },
+        { "taskId": "pick_objectives", "title": "Pick the engagement objective on the whiteboard", "type": "manual", "status": "active" },
         { "taskId": "pick_measures", "title": "Pick the success measure", "type": "manual", "status": "active" }
       ]
     },
@@ -56,7 +56,7 @@
       "order": 2,
       "unlockCondition": { "aimCompleted": "plan" },
       "tasks": [
-        { "taskId": "enter_recon", "title": "Go into the Recon Room", "type": "enter_room", "targetRoom": "recon_room", "status": "active" },
+        { "taskId": "enter_recon", "title": "Get the Recon key from Ruth and go into the Recon Room", "type": "enter_room", "targetRoom": "recon_room", "status": "active" },
         { "taskId": "email_pattern_found", "title": "Work out how Ledgerwell builds email addresses", "type": "manual", "status": "active" },
         { "taskId": "metadata_read", "title": "Read the published PDF's properties", "type": "manual", "status": "active" },
         { "taskId": "ready_hampshire", "title": "Learn enough to approach Chris Hampshire", "type": "manual", "status": "active" },
@@ -107,13 +107,13 @@
           password you already captured — the password-reuse finding. %>
       "aimId": "escalate",
       "title": "Escalate (optional)",
-      "description": "Optional: get a payload run on a staff machine, then see how far one reused password reaches.",
+      "description": "Optional: get a payload run on Sofia's machine, then see how far one reused password reaches. Stuck? Ask Ruth on your phone.",
       "status": "locked",
       "order": 6,
-      "unlockCondition": { "aimCompleted": "recon" },
+      "unlockCondition": { "aimCompleted": "phish_hard" },
       "tasks": [
-        { "taskId": "foothold_got", "title": "Optional: get an attached payload run on a staff machine", "type": "manual", "status": "active", "optional": true },
-        { "taskId": "archive_opened", "title": "Optional: open the archive on her desktop with a password you already have", "type": "manual", "status": "active", "optional": true }
+        { "taskId": "foothold_got", "title": "Optional: get an attached payload run on Sofia's machine", "type": "manual", "status": "active", "optional": true },
+        { "taskId": "archive_opened", "title": "Optional: open the archive on Sofia's desktop with a password you already have", "type": "manual", "status": "active", "optional": true }
       ]
     },
     {
@@ -278,6 +278,13 @@
       }
     ]
   },
+
+  <%# The folded objectives line names the first active aim, which was the optional Escalate aim all
+      through the report and the defence. Line only: no aim, task or mark changes. %>
+  "objectivesFocus": [
+    { "condition": "globalVars.sends_done && !globalVars.report_filed", "aimId": "report" },
+    { "condition": "globalVars.report_filed", "aimId": "defend" }
+  ],
 
   "globalVariables": {
     "briefing_heard": false,
@@ -662,7 +669,7 @@
           "time": "07:58", "unread": false, "folder": "inbox" },
         { "id": "freemail_welcome", "mailbox": "freemail",
           "from": { "name": "Freemail", "address": "noreply@freemail.example", "avatar": "npc_helper" },
-          "to": "tarnside.test@freemail.example", "subject": "Welcome to Freemail",
+          "to": "New account holder", "subject": "Welcome to Freemail",
           "body": "Hello,\n\nYour Freemail account is ready. Anyone can sign up for one of these.\n\nFreemail",
           "time": "08:01", "unread": true, "folder": "inbox" }
       ],
@@ -715,15 +722,18 @@
               { "id": "row_pierce", "kind": "staff", "person": "pierce", "name": "Melanie Pierce",
                 "role": "Finance", "fact": "pierce_role" },
               { "id": "row_baker", "kind": "staff", "person": "baker", "name": "Jed Baker",
-                "role": "Finance" },
+                "role": "Finance",
+                "note": "Jed isn't one of the three you're approaching, and this line doesn't say who trusts him." },
               { "id": "row_lord", "kind": "staff", "person": "lord", "name": "Sofia Lord",
                 "role": "Finance (intern)", "fact": "lord_intern" },
               { "id": "row_hampshire", "kind": "staff", "person": "hampshire", "name": "Chris Hampshire",
-                "role": "Careers", "address": "careers@ledgerwell.example" } ] },
+                "role": "Careers", "address": "careers@ledgerwell.example",
+                "note": "You have the address. The Careers page says what they do with mail from strangers." } ] },
             { "id": "notes", "title": "Team notes", "blocks": [
               { "id": "note_q3", "kind": "p", "text": "Jed: I'll send Mel the Q3 balance sheet on Friday.",
                 "fact": "pierce_expects_balance_sheet" },
-              { "id": "note_lunch", "kind": "p", "text": "Friday lunch is in the kitchen. Bring a plate." } ] },
+              { "id": "note_lunch", "kind": "p", "text": "Friday lunch is in the kitchen. Bring a plate.",
+                "note": "An office lunch. It doesn't say what anyone expects by email." } ] },
             { "id": "careers", "title": "Careers", "blocks": [
               { "id": "careers_inbox", "kind": "p", "text": "Send your CV to careers@ledgerwell.example. We read every one.",
                 "fact": "hampshire_careers" },
@@ -732,7 +742,8 @@
             { "id": "apply", "title": "How to apply", "blocks": [
               { "id": "apply_format", "kind": "p", "text": "We accept .odt and .docx only.",
                 "fact": "careers_attachment" },
-              { "id": "apply_closing", "kind": "p", "text": "Applications close when the post is filled." } ] },
+              { "id": "apply_closing", "kind": "p", "text": "Applications close when the post is filled.",
+                "note": "It doesn't say what kind of file Careers will open." } ] },
             { "id": "archive", "title": "Archive", "blocks": [
               { "id": "org_old_chart", "kind": "p",
                 "text": "Organisation chart (2019): Jed Baker, Finance Manager; interns sit under Accounts. This page is no longer maintained.",
@@ -744,21 +755,26 @@
             { "person": "pierce", "posts": [
               { "id": "post_pierce_jed", "text": "First week in finance and Jed's showing me the ropes. He is the one I'd ask about anything.",
                 "fact": "pierce_trusts_jed" },
-              { "id": "post_pierce_train", "text": "Train cancelled again. Working from the kitchen table." } ] },
+              { "id": "post_pierce_train", "text": "Train cancelled again. Working from the kitchen table.",
+                "note": "A bad commute. It doesn't say who she trusts or what she's expecting." } ] },
             { "person": "hampshire", "showIf": "se_intel_hampshire_careers", "posts": [
               { "id": "post_hampshire_cvs", "text": "So many CVs to get through before Friday.",
                 "fact": "hampshire_cv_backlog" },
-              { "id": "post_hampshire_tea", "text": "The kettle in Careers has died. Send help." } ] },
+              { "id": "post_hampshire_tea", "text": "The kettle in Careers has died. Send help.",
+                "note": "It doesn't say what Chris is busy with." } ] },
             { "person": "lord", "posts": [
               { "id": "post_lord_payslip", "text": "Sorting my first payslip on the staff portal. Grown up now.",
                 "fact": "lord_portal" },
-              { "id": "post_lord_gig", "text": "Gig on Saturday. Counting down." } ] } ] },
+              { "id": "post_lord_gig", "text": "Gig on Saturday. Counting down.",
+                "note": "Her weekend. It says nothing about the systems she uses at work." } ] } ] },
 
         { "id": "deck", "name": "Q3.pdf", "url": "ledgerwell.example/Q3.pdf", "type": "document", "card": "tool_exiftool",
           "fields": [
             { "id": "f_author", "label": "Author", "value": "mpierce", "fact": "username_convention" },
-            { "id": "f_software", "label": "Software", "value": "Microsoft Excel" },
-            { "id": "f_path", "label": "Path", "value": "C:\\Users\\mpierce\\Documents" } ] }
+            { "id": "f_software", "label": "Software", "value": "Microsoft Excel",
+                "note": "The program that made the file. It doesn't identify anyone." },
+            { "id": "f_path", "label": "Path", "value": "C:\\Users\\mpierce\\Documents",
+              "fact": "username_convention", "alsoAwards": true } ] }
       ],
       "tools": [
         { "id": "hunter", "label": "Hunter lookup: ledgerwell.example", "card": "tool_hunter",
@@ -769,12 +785,14 @@
         { "id": "name_baker", "label": "Name search: J. Baker", "card": "tool_harvester",
           "unlockedBy": { "visited": "company.team" },
           "results": [
-            { "id": "r_baker_staff", "text": "Jed Baker, Finance, ledgerwell.example" },
+            { "id": "r_baker_staff", "text": "Jed Baker, Finance, ledgerwell.example",
+                "note": "The team page says the same, so this adds nothing new." },
             { "id": "r_namesake", "text": "J. Baker, plumbing firm, Leeds", "fact": "baker_namesake" } ] },
         { "id": "handle_decoy", "label": "Handle search: @mpierce_official", "card": "tool_recon",
           "unlockedBy": { "visited": "deck" },
           "results": [
-            { "id": "r_decoy_parked", "text": "@mpierce_official: parked account, no posts since the day it was made. Not Melanie — anyone can register an official-looking handle." } ] }
+            { "id": "r_decoy_parked", "text": "@mpierce_official: parked account, no posts since the day it was made. Not Melanie — anyone can register an official-looking handle.",
+                "note": "A dead end, so there is nothing to pin." } ] }
       ]
     },
 
@@ -824,10 +842,15 @@
             "doneString": "Chris is racing through CVs before Friday, so one more won't get a close look." }
         ],
         "lord": [
-          { "label": "Her payroll system", "needsIntel": ["lord_portal", "lord_intern"],
+          <%# Two lines, so a player holding one fact is told which is missing. Both are still needed. %>
+          { "label": "Who she is", "needsIntel": ["lord_intern"],
+            "gapString": "You still don't know what she does here.",
+            "goalString": "The team page names the staff.",
+            "doneString": "She is an intern in Finance." },
+          { "label": "Her payroll system", "needsIntel": ["lord_portal"],
             "gapString": "You still don't know which staff system she uses.",
-            "goalString": "The team page and her social profile help.",
-            "doneString": "She is a new intern and uses a staff payroll portal." }
+            "goalString": "Try her social profile.",
+            "doneString": "She gets her payslips on a staff portal." }
         ]
       }
     },
@@ -863,6 +886,9 @@
         },
         "replies": { "landed": "Cheers, straight onto the Friday pile with the rest." },
         "hints": ["An open inbox trusts anyone who looks like an applicant.", "What does the careers page ask applicants to send?"],
+        "hintsByFactor": {
+          "pretextRelevant": "This inbox reads one kind of email. Does your reason for writing match it?"
+        },
         <%# The foothold the opened file would give. Recorded on a landed attachment send and shown
             in the Captures view and the report (role-labelled). The "why" — opening a file runs
             code through a reader/parser flaw — is taught on the concept card and in Tomasz's debrief. %>
@@ -1068,12 +1094,20 @@
         <%# lab3: on the flip, mark the player's own two sends, so the attack-to-defence mirror
             lands for everyone (not only those who open Tomasz's optional topic). UI text only. %>
         "flagPlayerSent": "You sent this one. From the blue-team side, the header gives it away.",
+        <%# 66 is the lowest mark one button for all 8 messages cannot reach: Report on everything
+            scores 60, or up to 65 with the same ticks on each. Two wrong verdicts still pass with
+            one reason ticked per phish caught. test/js/social-lab-triage-pass-mark.test.mjs holds both. %>
         "bands": [
           { "min": 85, "headline": "Sharp" },
-          { "min": 60, "headline": "A pass" },
-          { "min": 0, "headline": "Worth another look" }
+          { "min": 66, "headline": "A pass" },
+          { "min": 0, "headline": "Not a pass yet" }
         ],
-        "outcome": { "setGlobalPrefix": "triage_", "passPercent": 60 },
+        "genuineCopy": {
+          "costReport": "Reporting a real message has a cost: a colleague has to stop and check it, and the real request waits. Each false alarm lowers the score.",
+          "costBin": "Deleting a real message has a cost: a payment or a request goes unanswered. Each false alarm lowers the score.",
+          "costBoth": "Reporting or deleting a real message has a cost: a colleague has to check it, or a request goes unanswered. Each false alarm lowers the score."
+        },
+        "outcome": { "setGlobalPrefix": "triage_", "passPercent": 66 },
         "playerSentAuth": {
           "accounts": {
             "guest": {
@@ -1286,6 +1320,11 @@
           { "id": "w_slips", "match": false, "slips": true, "text": "Plese login to veiw you're payslip." }
         ],
         "strings": {
+          <%# The page is scored before the email is written, so these three can't speak of the email. %>
+          "purposePass": "✓ Page: a payslip notice is something {firstName} is expecting.",
+          "purposePartial": "~ Page: a plain sign-in is believable, but it gives {firstName} no reason to use it today.",
+          "purposeFail": "x Page: {firstName} has no reason to expect this.",
+          "pretextNote": "The page and your email have to tell the same story. Pick the service, the reason and the wording this person is already expecting.",
           "defDomainTier0": "The address has no connection to the service it claims to be.",
           "defDomainTier1": "The address is {shown}, not {real}. One letter is wrong.",
           "defDomainTier2": "The address is {shown}, not {real}. Read it from the right.",
@@ -1391,9 +1430,9 @@
         <%# lab4 / R13 Q1: seed the "no report button" fact as a plain results datum, above Q1. It
             states the mechanism (no channel to flag mail), not the consequence, so Q1 ("which can
             these results NOT tell him?") still needs the step of reasoning from the datum rather
-            than matching its wording to the answer. R15 N3: "Email and page reports", so the row
-            cannot read as contradicting the call line above it when Dev reported a call. %>
-        "unseenNote": "Email and page reports received: none. Ledgerwell has no button or inbox for staff to flag a suspect email or page.",
+            than matching its wording to the answer. It gives no count of reports: "none" read as
+            the results answering Q1 themselves. %>
+        "unseenNote": "Ledgerwell has no button or inbox for staff to flag a suspect email or page.",
         "steps": [
           { "id": "results", "onCompleteGlobal": "report_results_done" },
           { "id": "findings", "onCompleteGlobal": "report_findings_done" }

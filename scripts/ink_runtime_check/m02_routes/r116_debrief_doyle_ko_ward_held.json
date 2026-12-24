@@ -6,7 +6,7 @@
  },
  "steps": [
   {
-   "note": "r116 (endings m02 #2): Sister Doyle knocked out, fast route, nobody in her bay harmed. The 'It held' line stays."
+   "note": "r116 (endings m02 #2): Sister Doyle knocked out, fast route, nobody in her bay harmed. The 'Her bay pulled through' line stays."
   },
   {
    "talk": "debrief",
@@ -14,7 +14,10 @@
   },
   {
    "said": [
-    "It held. You were not owed that."
+    "Her bay pulled through. You were not owed that."
+   ],
+   "notSaid": [
+    "Her bay paid for it."
    ]
   }
  ]

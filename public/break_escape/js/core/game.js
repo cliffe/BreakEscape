@@ -12,7 +12,7 @@ import { initializeInventory, processInitialInventoryItems, registerTrayRule, re
 import { checkObjectInteractions, setGameInstance, isObjectInInteractionRange } from '../systems/interactions.js';
 import { wallClearFrom, findClearStandPoint, sameRoomFrom, playerFeet, roomIdOfTarget } from '../systems/interaction-walls.js';
 import { openDoorwayWalkThrough, canonicalDoorway, inDoorwayTapZone, personAgainst } from '../systems/path-doorways.js';
-import { sharedTwinYieldsToCurrentRoom, aimX, reachX, reachY, withoutChairsIfOthers, takeablesBeforeChairs, npcGivesWay, objectIdOf, withoutLeavingNpcsIfObjects, walkAwayTracker, occupantUnderTap, npcStandPoint, npcStandPointAllSides } from '../systems/interaction-reach.js';
+import { sharedTwinYieldsToCurrentRoom, aimX, reachX, reachY, withoutChairsIfOthers, takeablesBeforeChairs, npcGivesWay, objectIdOf, withoutLeavingNpcsIfObjects, walkAwayTracker, occupantUnderTap, npcStandPoint, npcStandPointAllSides, npcTalkMute } from '../systems/interaction-reach.js';
 import '../systems/door-gaps.js'; // registers open-doorway lookup for combat reach
 import { backWallFoot } from '../systems/back-wall-tap.js';
 import { createInfoLabel, updateInfoLabel } from '../ui/info-label.js';
@@ -2919,7 +2919,7 @@ export async function create() {
                 keepsTap: (n) => !!(n.npcId && window.npcManager?.getNPC?.(n.npcId)?.keepsTap === true),
                 onFigure: (n) => opaqueAt(n, worldX, worldY, keepAlpha, { unreadable: false }),
                 onPixels: (o) => opaqueAt(o, worldX, worldY, keepAlpha),
-                hostile: yieldDeps.hostile,
+                hostile: (n) => yieldDeps.hostile(n) || npcTalkMute(n.npcId),
                 ko: (n) => !!(n.npcId && window.npcHostileSystem?.isNPCKO?.(n.npcId)),
                 sameRoom: sameRoomAsPlayer
             });
@@ -2930,6 +2930,9 @@ export async function create() {
                 return;
             }
         }
+        // A tap passes over a hostile person (E7) and one with no conversation and no lines (npcTalkMute): neither is
+        // walked to for a talk, so what is behind them, or plain movement, takes the tap
+        const passedOver = (n) => yieldDeps.hostile(n) || npcTalkMute(n.npcId);
         let onlyHit = null;
         let farFirst = null;
         {
@@ -2944,7 +2947,7 @@ export async function create() {
                     sameRoom: sameRoomAsPlayer,
                     isSeat: isSeatOrSwivel,
                     givesWay: (npc) => npcGivesWay(window.player, npc, tapObjectIds),
-                    hostile: yieldDeps.hostile,
+                    hostile: passedOver,
                     stackKey: hitStackKey
                 });
                 // D1 rule 3: a far overlap. Walk to where every hit is in reach and stop; the next
@@ -3004,7 +3007,7 @@ export async function create() {
                 givesWay: (npc) => npcGivesWay(window.player, npc, tapObjectIds)
             });
             // A far hostile never takes the tap from what is near it: she is only toasted, below
-            const farNpcs = farNpcsAll.filter(n => !yieldDeps.hostile(n));
+            const farNpcs = farNpcsAll.filter(n => !passedOver(n));
             // Only a far object hides her: an in-reach one over her shares the menu (D5)
             const farObjectsUnderTap = objectsUnderTap.filter(o => !isObjectInInteractionRange(o));
             // A chair with someone seated on it, tapped on her figure, is for her (interaction-reach.js occupantUnderTap)
@@ -3076,7 +3079,7 @@ export async function create() {
         if (onlyHit) {
             npcAtPosition = onlyHit._isNPC ? onlyHit : null;
         } else {
-            npcAtPosition = npcsUnderTap.find(n => !yieldDeps.hostile(n)) ?? null;
+            npcAtPosition = npcsUnderTap.find(n => !passedOver(n)) ?? null;
             if (npcAtPosition && objectUnderTap() && npcGivesWay(window.player, npcAtPosition, tapObjectIds)) {
                 npcAtPosition = null;
             }
@@ -3638,6 +3641,7 @@ function gatherInteractablesNearClick(worldX, worldY, tapObjectIds = [], tapTest
                     leavingNpc: npcGivesWay(player, sprite, tapObjectIds),
                     isNpc: true,
                     hostile: !!hostile,
+                    noTalk: npcTalkMute(sprite.npcId),
                     underTap: hitsBounds(sprite) && (npcOnFigure ? npcOnFigure(sprite) : true)
                         && !(npcCovered && npcCovered(sprite)),
                     inBounds: hitsBounds(sprite),
@@ -4627,7 +4631,7 @@ function openCoverArrivalMenu(cover, obj) {
         givesWay: (npc) => npcGivesWay(window.player, npc, tapObjectIds)
     });
     const farObjects = farLists.farObjects;
-    const farNpcs = farLists.farNpcs.filter(n => !yieldDeps.hostile(n));
+    const farNpcs = farLists.farNpcs.filter(n => !yieldDeps.hostile(n) && !npcTalkMute(n.npcId));
     const koSys = window.npcHostileSystem;
     const seatTakenByNpc = (o) => !!occupantUnderTap(o, npcsUnderTap, { npcOnFigure: npcOnFigure, isKo: (n) => !!(koSys && n.npcId && koSys.isNPCKO(n.npcId)) });
     const tapTests = { onPixels: onPixels, onPixelsNear: npcOnFigure, npcOnFigure: npcOnFigure, seatTakenByNpc: seatTakenByNpc, npcCovered: (npc) => npcYieldsToObject(npc, farObjectsUnderTap, yieldDeps) };

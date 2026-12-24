@@ -24,7 +24,7 @@ const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 export const DEFAULT_LOOK_TEXT = Object.freeze({
     heading: 'The shared dispatch PC',
-    intro: 'Your converter is running. You have one file to get out. Click round and choose.',
+    intro: 'Your converter is running. You have one file to get out. Look round and choose.',
     sendLabel: 'Send this one',
     finishLabel: 'See what happened',
     trackerLabel: 'Ways in found',

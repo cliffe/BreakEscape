@@ -1,0 +1,6 @@
+{"steps":[
+{"note": "MS2 routes 2: on the brushoff route the player did answer Ffion (\"Something like that\" or \"Forgot something\"), so Terry calls them cagey rather than claiming no reason was given."},
+{"set": {"briefing_played": true, "mission_phase": "act2_infiltration", "clone_call_done": true, "ffion_night_story": "brushoff"}},
+{"talk": "terry", "knot": "start", "picks": []},
+{"said": ["Ffion rang. Said someone come in at eleven, bit cagey about it."], "notSaid": ["wouldn't say what for"]}
+]}

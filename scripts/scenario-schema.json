@@ -691,6 +691,12 @@
       "type": ["number", "string"],
       "description": "Seed for the NPC needs system's per-NPC jitter RNG (systems/npc-needs.js). Default: the scenario name. Same seed and inputs give the same decision log."
     },
+    "catchFirstWarning": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "description": "Opt-in (systems/lockpick-catch.js): the first time in a page load that a watcher would catch a lockpick, the pick is stopped and this text is shown instead, with {name} replaced by the watcher's displayName. lockpick_used_in_view is not emitted, so nothing is charged; every later catch is as usual. Plain text."
+    },
     "catchHint": {
       "oneOf": [
         { "type": "string" },
@@ -1915,7 +1921,7 @@
           "required": ["type", "facts"]
         } }
       ],
-      "x-type-only": { "facts": ["grant_facts", "deduction_tamper"], "place": ["grant_facts"], "route": ["grant_fact", "grant_facts"], "source": ["doom_add"], "logSource": ["log_row"], "row": ["log_row"], "revealsOutcome": ["doom_add"], "syncSoon": ["set_global"] },
+      "x-type-only": { "facts": ["grant_facts", "deduction_tamper"], "place": ["grant_facts"], "route": ["grant_fact", "grant_facts"], "source": ["doom_add"], "logSource": ["log_row"], "row": ["log_row"], "revealsOutcome": ["doom_add"], "syncSoon": ["set_global"], "ask": ["open_rite"] },
       "properties": {
         "source": {"type": "string", "description": "doom_add: a source id declared in doom.sources."},
         "logSource": {"type": "string", "description": "log_row: a source id declared in logSources."},
@@ -1955,6 +1961,7 @@
         },
         "confirmLabel": { "type": "string", "minLength": 1, "pattern": "\\S", "description": "confirm_action: the confirm button's label, a named action (\"Switch off\", \"Flip it\"). Absent: Confirm." },
         "cancelLabel": { "type": "string", "minLength": 1, "pattern": "\\S", "description": "confirm_action: the cancel button's label (\"Leave it\"). Absent: Cancel." },
+        "ask": { "type": "string", "maxLength": 200, "pattern": "\\S", "description": "open_rite: a question put before a rite screen that has an X (Look now / Not yet). Not yet opens nothing. A trigger with no X (the tide, all unmasked) never asks." },
         "closeX": { "type": "boolean", "description": "confirm_action: true gives the dialog a corner X and one named button (confirmLabel); the X is the leave-it answer and cancelLabel is not drawn." },
         "objectId": { "type": "string", "x-ref": "object" },
         "itemId": { "type": "string", "x-ref": "item", "description": "wear: the held wearable item to put on; take_off: the worn item to take off (absent: whatever is worn)" },
@@ -2738,7 +2745,7 @@
     },
     "socialOsintField": {
       "type": "object",
-      "properties": {"id": {"type": "string"}, "label": {"type": "string"}, "value": {"type": "string"}, "fact": {"type": "string"}},
+      "properties": {"id": {"type": "string"}, "label": {"type": "string"}, "value": {"type": "string"}, "fact": {"type": "string"}, "alsoAwards": {"type": "boolean", "description": "As on a block: this property credits a fact another block already awards"}, "note": {"type": "string", "description": "Shown when a property that carries no fact is picked, or after the fact when it does"}},
       "patternProperties": {"^_": {}},
       "additionalProperties": false
     },
@@ -6064,7 +6071,7 @@
         "refuseWhenServerGlobal": { "type": "string", "description": "Opt-in. While this server-written global is true the task cannot be completed and an untrusted skip (POST skip_task) is refused; the server's own skip still runs. The global must be one a server list writes (DL33)." },
         "completeRequires": { "type": ["object", "array"], "x-id-map": false, "description": "SERVER_TRUST_FIX_PLAN.md S7, opt-in: a server-evidence spec (lib/break_escape/server_evidence.rb) the server must find met before a client completion of this task counts. One kind key ({ \"roomUnlocked\": \"store_room\" }, { \"signedIn\": [\"hot_desk_pc\"] }), a list (all), or { \"anyOf\": [...] }. Until it is met POST complete_task answers 422 { error: 'Not yet', reason: 'evidence', retryable: true } and the client queues a retry. Trusted completions (creditOnPass, the /flags credit, server lists) and skips ignore it. Needs a global_variable_changed:<name> eventMapping with condition `value === true` that completes the task, so a reload re-posts it. Use only where the evidence is written before the client trigger fires on every honest route." },
         "skipsOnComplete": { "type": "array", "items": { "type": "string", "x-ref": "task" }, "description": "Opt-in. Task ids the server skips (trusted skips, from the scenario only) as this task completes; the answer returns skippedTasks and the objectives panel mirrors them. Each must be a task in the scenario." },
-        "endingCheck": { "type": "boolean", "description": "Opt-in. false: this task never counts as an open optional objective in the 'You have done what the mission needs' warning." },
+        "endingCheck": { "type": "boolean", "description": "Opt-in. false: this task never counts as an open optional objective in the 'The mission can end now' warning." },
         "scored": { "type": "boolean", "description": "Opt-in. false: the task is out of total_tasks and never counts in tasks_completed (the score's task share)." },
         "conclusionCredit": { "type": "boolean", "description": "Opt-in. false: once this task is completed, its aim never adds to objectives_completed (the score's aim share), by whichever path the aim completes." },
         "onComplete": {
