@@ -363,8 +363,11 @@ html .game-display-dialog {
 }
 
 /* Health only where it sits in the portrait group: at 480px and less, and on small
-   phones held sideways, it is fixed above the strip (ui-themes.css), over the play area, and keeps its own pointer-events: none */
-@media (min-width: 481px) {
+   phones held sideways, it is fixed above the strip (ui-themes.css), over the play area, and keeps its own pointer-events: none.
+   Mouse screens only: hearts do nothing on a tap, so on a touch screen a finger on them reaches
+   the room showing between them. On a full tray the group has a solid backing and the slot-row
+   band behind it still catches it. */
+@media (min-width: 481px) and (hover: hover) and (pointer: fine) {
     #inventory-container #health-ui-container {
         pointer-events: auto;
     }

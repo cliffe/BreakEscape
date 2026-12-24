@@ -1,0 +1,27 @@
+{
+ "steps": [
+  {
+   "note": "Wendell told: he is at the post and speaks of Dale."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "database_outcome": "secured",
+    "console_choice": "stopped",
+    "ending": "arrest",
+    "wendell_outcome": "told"
+   }
+  },
+  {
+   "talk": "six",
+   "picks": [
+    "Go to Wendell"
+   ]
+  },
+  {
+   "said": [
+    "Dale stayed home."
+   ]
+  }
+ ]
+}

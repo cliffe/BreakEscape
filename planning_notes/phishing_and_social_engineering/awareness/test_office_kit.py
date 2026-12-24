@@ -53,6 +53,33 @@ def row(**kw):
     return base
 
 
+# Runs a script and prints every change it makes to the file system, or process it starts (which could write).
+WATCHED = 'write watch done'
+WRITE_WATCH = '''
+import os, runpy, sys
+sys.dont_write_bytecode = True
+seen = []
+CHANGES = ('os.rename', 'os.remove', 'os.rmdir', 'os.mkdir', 'os.truncate', 'os.symlink', 'os.link', 'os.chmod',
+           'os.utime', 'shutil.copyfile', 'shutil.move', 'shutil.rmtree', 'shutil.copytree', 'subprocess.Popen',
+           'os.system', 'os.posix_spawn', 'os.exec', 'os.fork')
+def watch(event, args):
+    if event == 'open':
+        if args[2] & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND):
+            seen.append(f'open {args[0]}')
+    elif event in CHANGES:
+        seen.append(f'{event} {args}')
+sys.argv = sys.argv[1:]
+sys.path.insert(0, os.path.dirname(sys.argv[0]))
+sys.addaudithook(watch)
+try:
+    runpy.run_path(sys.argv[0], run_name='__main__')
+finally:
+    for change in seen:
+        print('WROTE', change)
+    print('write watch done')
+'''
+
+
 class FixtureEquivalence(unittest.TestCase):
     def setUp(self):
         self.fx = fixture_at_commit()
@@ -859,13 +886,13 @@ class RegenerateTheChain(unittest.TestCase):
         self.assertTrue(any(x.startswith('global ') for x in ok.reverts(mine, b)))
 
     def test_kit_cli_needs_an_out_folder_and_writes_nothing_without_one(self):
-        before = subprocess.run(['git', '-C', REPO, 'status', '--short', '--', 'scenarios'], capture_output=True, text=True).stdout
-        r = subprocess.run([sys.executable, os.path.join(HERE, 'apply_training_room.py'), '--repo', REPO, '--kit'],
+        # Watch the run itself. `git status` of the checkout also picked up other tests' temporary files.
+        r = subprocess.run([sys.executable, '-c', WRITE_WATCH, os.path.join(HERE, 'apply_training_room.py'), '--repo', REPO, '--kit'],
                            capture_output=True, text=True, cwd=tempfile.gettempdir())
         self.assertNotEqual(r.returncode, 0)
         self.assertIn('--kit needs an output folder', r.stderr + r.stdout)
-        after = subprocess.run(['git', '-C', REPO, 'status', '--short', '--', 'scenarios'], capture_output=True, text=True).stdout
-        self.assertEqual(before, after)
+        self.assertIn(WATCHED, r.stdout, r.stderr)   # the watch ran to the end
+        self.assertEqual([line for line in r.stdout.splitlines() if line.startswith('WROTE ')], [])
         with self.assertRaises(SystemExit):
             atr.kit(None)
 

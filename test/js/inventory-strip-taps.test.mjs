@@ -1,6 +1,6 @@
 // Phone playtest (pi1): empty parts of the inventory strip swallowed floor and doorway taps. At 844x390
 // the strip is 624x108; a tap on a doorway at its top edge, in the 20px band above the slots, did nothing.
-// - the strip takes no pointer events; its controls (slots, the avatar, its ring, health) take them back;
+// - the strip takes no pointer events; its controls (slots, the avatar, its ring, and health on a mouse screen) take them back;
 // - the slot row, gaps included, is one control (a ::before band inventory.js places), so a near miss
 //   between two slots does nothing rather than walk, and a swipe or wheel there scrolls the strip;
 // - a mouse over a full tray's classic scrollbar turns the strip's events back on, so it can be dragged.
@@ -118,9 +118,9 @@ test('the strip takes no pointer events; its controls and the slot-row band take
         'the ring rule is still [data-ui-theme] #player-hud-buttons::before (one id), which two ids outrank');
 });
 
-test('health takes taps only in the portrait group: not when fixed above the strip at 480px and less', () => {
+test('health takes the pointer only on a mouse screen and in the portrait group: not when fixed above the strip at 480px and less', () => {
     const hud = readFileSync(join(cssDir, 'hud.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-    const scoped = [...hud.matchAll(/@media\s*\(min-width:\s*481px\)\s*\{\s*#inventory-container #health-ui-container\s*\{([^}]*)\}\s*\}/g)];
+    const scoped = [...hud.matchAll(/@media\s*\(min-width:\s*481px\)\s*and\s*\(hover:\s*hover\)\s*and\s*\(pointer:\s*fine\)\s*\{\s*#inventory-container #health-ui-container\s*\{([^}]*)\}\s*\}/g)];
     assert.equal(scoped.length, 1);
     assert.match(scoped[0][1], /pointer-events:\s*auto/);
     // and no rule outside that query gives it back

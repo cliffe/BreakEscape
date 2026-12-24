@@ -956,7 +956,10 @@ Agent HaX: Dr. Kim kept her position. Private reprimand, no public consequences.
     Agent HaX: You told Kim to pay, then found a way that didn't need paying.
     Agent HaX: She was ready to go into that boardroom and argue for a cheque. She never had to sign that cheque.
 }
-{advised_board_refuse and not paid_ransom:
+{advised_board_refuse and ghost_keys_used:
+    Agent HaX: Dr Kim held the board off as you asked. Nobody paid, but the keys you brought her were Ghost's.
+}
+{advised_board_refuse and not paid_ransom and not ghost_keys_used:
     {bed2_fate_settled():
         Agent HaX: You kept your word to Kim. You got the keys without paying. It took longer than she'd staked on.
     - else:

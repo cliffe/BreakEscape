@@ -106,7 +106,7 @@ export const CREDITS_THEMES = {
 
 /**
  * A scenario's own words for the safetynet credits overlay (m07 E7: every mission
- * showed "OPERATION: IRONSEAL" and "ENTROPY CONTAINED ... WELL PLAYED"). Both are
+ * showed "OPERATION: IRONSEAL" and "ENTROPY CONTAINED ... WELL PLAYED", now "DEBRIEF COMPLETE ... WELL PLAYED"). Both are
  * optional; without them the overlay keeps its built-in text.
  *   "creditsOverlay": { "operation": "SCHRODINGER", "ticker": ["LINE", "LINE"] }
  * operation fills the header's OPERTN: row (no rotation); ticker replaces the

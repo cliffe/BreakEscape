@@ -159,6 +159,7 @@ const handlerJson = readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_handle
 function askReady(vars = {}) {
     const story = new Story(handlerJson);
     story.variablesState.eh_briefing_done = true;
+    story.variablesState.rite_call = 0; // every case declares it; unset means an old case (lodge-old-case-message)
     for (const [k, v] of Object.entries(vars)) story.variablesState[k] = v;
     story.ChoosePathString('hub');
     while (story.canContinue) story.Continue();
@@ -277,6 +278,7 @@ test('ready_below goes straight to Go below once a route has opened the way, and
     for (const g of ['pq_seal', 'pq_last_bell', 'pq_wrong_ko_finale']) {
         const story = new Story(handlerJson);
         story.variablesState.eh_briefing_done = true;
+        story.variablesState.rite_call = 0; // every case declares it; unset means an old case (lodge-old-case-message)
         story.variablesState[g] = true;
         story.ChoosePathString('ready_below');
         const lines = [];
@@ -286,6 +288,7 @@ test('ready_below goes straight to Go below once a route has opened the way, and
     }
     const early = new Story(handlerJson);
     early.variablesState.eh_briefing_done = true;
+    early.variablesState.rite_call = 0; // every case declares it; unset means an old case (lodge-old-case-message)
     early.ChoosePathString('ready_below');
     const lines = [];
     while (early.canContinue) lines.push(early.Continue().trim());

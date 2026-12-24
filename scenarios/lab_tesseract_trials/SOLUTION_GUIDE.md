@@ -159,7 +159,7 @@ HaX's phone has two helpers for any step: **[I'm stuck.]** gives a three-rung hi
   - Running **From Hex** (or Magic) on the unspaced digits. This gives **four capital letters**, e.g. `IVTH` for seed 42. They look like an answer but the keypad takes only digits. Students who hit this should be told that the capitals mean something read their digits as hex.
   - Splitting in the wrong places (groups of three, say). The output is wrong characters or an error.
   - Three wrong PINs: the pad shows **"System locked"**. Closing and reopening the pad resets it.
-- **Say to a stuck student.** "The keypad wants four digits and you have eight. What does that suggest about how many characters are hidden in them? What number range are the digits 0 to 9 in on the ASCII chart? Is that two digits or three?" Then: "CyberChef cannot guess where one code stops. Tell it, with a space."
+- **Say to a stuck student.** "The card in the lockbox has eight digits and the keypad wants four. What does that suggest about how many characters are hidden in them? What number range are the digits 0 to 9 in on the ASCII chart? Is that two digits or three?" Then: "CyberChef cannot guess where one code stops. Tell it, with a space."
 - **Optional help in the room.** The noticeboard and Megan both nudge towards "read it as characters, not as a number". Send a stuck student to either rather than telling them.
 
 ### L3. Trial III: Keyholder guest terminal, teaching lab (binary)

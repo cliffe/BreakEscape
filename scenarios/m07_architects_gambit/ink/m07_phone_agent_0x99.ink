@@ -45,7 +45,7 @@ VAR park_resolved = ""
 VAR backup_cut = false // Synced scenario global: Park opened the transfer switch
 VAR relay_powered = true // Synced scenario global: false while the plant is dark and the relay down
 VAR mercer_sabotage_started = false // Synced scenario global: Mercer is opening breakers
-VAR mercer_sabotage_reversed = false // Synced scenario global: the feeders are closed again
+VAR mercer_sabotage_reversed = true // Synced scenario global: the feeders are closed again. True only until synced: see the hub
 // PASS 4 round 3: synced. Set by HaX's "let it hurt" text (scenario mapping on
 // the commit, or on first ops-floor entry); also set by "How do you carry that?".
 VAR hurt_line_said = false
@@ -307,7 +307,16 @@ Meltdown. Passed up and confirmed.
 // SUPPORT HUB -- gated on mission state
 // ===========================================
 
+// Old saves: a game started before the feeders existed has neither global, so
+// reversed keeps its default with nothing ever started. A new game syncs both,
+// and can only reverse after Mercer starts.
+=== function clear_old_save_feeders() ===
+{grid_saved and mercer_sabotage_reversed and not mercer_sabotage_started:
+    ~ endgame_clear = true
+}
+
 === hub ===
+~ clear_old_save_feeders()
 // m4 / R1 B1: lock the hub only while the fight is live. hollis_resolved stays "ko"
 // after a walk-away; hollis_fight_tips_pending is the live-fight latch.
 {hollis_fight_tips_pending and not hollis_ko:
@@ -414,6 +423,8 @@ You're in a fight. Close this and deal with Hollis.
 // capture). Text only, then the hub; owns no choices, so a reopen can't land here.
 // ===========================================
 === report_progress ===
+// A restored menu can come here without the hub running again.
+~ clear_old_save_feeders()
 // S7-I2: after the grid is held, the answer is given once. A second ask gets the short line,
 // until the debrief is requested (then the ladder's "Netherton's waiting" row is new).
 {grid_saved and report_progress_done and endgame_clear and not debrief_requested and (relay_powered or (flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted)):
@@ -451,7 +462,7 @@ You're in a fight. Close this and deal with Hollis.
 - grid_saved and not endgame_clear and not debrief_requested:
     {countdown_expired:The abort's in|Grid's held}, but Mercer's feeders are still open. Get them closed, then tell me to bring you in.
 - grid_saved and debrief_requested and flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted:
-    It's done. Netherton's waiting. Next door you go through, he's on the link.
+    It's done. Netherton's ready when you are. If your objectives offer to end the mission, take that and he's on.
 - grid_saved and flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted and mercer_fate == "" and not mercer_ko and not mercer_left:
     {
     - countdown_expired:
@@ -735,12 +746,10 @@ You're in a fight. Close this and deal with Hollis.
     {mercer_deferred and not mercer_left and not mercer_ko and mercer_fate == "":
         Mercer's still at the console. Bring you in now and he's gone before the police reach that room.
     }
-    {not generator_hall_reached or not found_mole_evidence:
-        {grid_saved:
-            All four flags are in. Once he's on, the night's over.
-        - else:
-            All four flags are in. The plant's still got things worth bagging, south of the server hall. Once he's on, the night's over.
-        }
+    {not grid_saved and (not generator_hall_reached or not found_mole_evidence):
+        All four flags are in. The plant's still got things worth bagging, south of the server hall. Once Netherton's on, the night's over.
+    - else:
+        All four flags are in. Once Netherton's on, the night's over.
     }
 }
 -> bring_choices
@@ -904,7 +913,11 @@ The window stays open until that operator login goes through the relay, or the t
 
 + [No. Leave them where they are.]
     #set_global:redirect_declined:true
-    #set_global:redirect_call_done:true
+    // Sent only the first time: after "I want to read those numbers myself first" on the call it is already
+    // true, and sending it again would add the "Holding position" text on top of the line below.
+    {not redirect_call_done:
+        #set_global:redirect_call_done:true
+    }
     ~ redirect_declined = true
     ~ redirect_call_done = true
     Then they stay. I'll log that you weighed it and held. Tell me if that changes while the window's open.

@@ -52,6 +52,11 @@ test('a win never shows an alarm value', () => {
     assert.ok(!/CRITICAL|BREACH|HIGH/.test(r.text), 'no audio level word');
 });
 
+test('the default credits ticker makes no claim about ENTROPY', () => {
+    assert.ok(vis.includes('DEBRIEF COMPLETE'), 'default ticker words');
+    assert.ok(!vis.includes('ENTROPY CONTAINED'), 'old default gone');
+});
+
 test('a failed ending shows ACTIVE (title, header or status)', () => {
     assert.ok(T.creditsThreat({ over: true, credits: failCredits }).text === 'ACTIVE', 'title FAILED');
     assert.ok(T.creditsThreat({ over: true, headerText: 'MISSION FAILED // AUDIO INTEL' }).text === 'ACTIVE', 'header');

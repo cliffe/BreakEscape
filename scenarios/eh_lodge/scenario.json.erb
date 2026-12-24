@@ -7068,7 +7068,7 @@ CREDITS
           {
             "id": "lodge_hs_gwen_hargreaves_vestry",
             "saysGlobal": "lodge_hs_mark_gwen_hargreaves_vestry",
-            "said": { "mark": "Off to the loo just after 9:10, back after the tide bell", "clean": "Off to the loo just after 9:10, back well before the bell" },
+            "said": { "mark": "Back up the vestry corridor just after the tide bell", "clean": "Off to the loo just after 9:10, back well before the bell" },
             "dealFrom": {
               "subject": "ded_l_hargreaves",
               "slot": "W"
@@ -7173,7 +7173,8 @@ CREDITS
             {
               "kind": "capture",
               "id": "lodge_dock_menon",
-              "label": "Get the sign-in for Ravi's laptop."
+              "label": "Get the sign-in for Ravi's laptop.",
+              "or": { "kind": "unlocked", "id": "lodge_av_laptop" }
             },
             {
               "kind": "unlocked",
@@ -9209,7 +9210,7 @@ CREDITS
         },
         {
           "taskId": "lodge_ready_below", "skippedLabel": "too late",
-          "title": "Tell your handler to start the rite",
+          "title": "Tell your handler you're ready to go below",
           "type": "manual",
           "status": "locked"
         },

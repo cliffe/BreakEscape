@@ -1494,7 +1494,7 @@ scada_password = "CascadeWindow19"
               "condition": "value === true && !globalVars.debrief_requested && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true",
               "onceOnly": true,
               "setGlobal": { "debrief_requested": true },
-              "sendTimedMessage": { "delay": 500, "message": "Netherton's done waiting. Next door you go through, he's on the link. Anything left to do here, finish it before you take that door.", "urgent": true }
+              "sendTimedMessage": { "delay": 500, "message": "Netherton's done waiting, and he wants his debrief. Wrap up what you're doing. Not sure how to reach him? Ask me where you stand.", "urgent": true }
             },
 <% [1, 2, 3].each do |n| %>
             {
@@ -1579,9 +1579,9 @@ scada_password = "CascadeWindow19"
               "sendTimedMessage": { "delay": 2500, "message": "Redirecting. Austin confirmed, forty minutes out." }
             },
             {
-              "_comment": "S4-I5 B: HaX confirms the hold after the Architect's redirect call.",
+              "_comment": "S4-I5 B: HaX confirms the hold after the Architect's redirect call. Only when the player chose to hold: 'I want to read those numbers myself first' answers the call and leaves the choice open.",
               "eventPattern": "global_variable_changed:redirect_call_done",
-              "condition": "value === true && !globalVars.team_redirected && !globalVars.redirect_call_missed",
+              "condition": "value === true && globalVars.redirect_declined === true && !globalVars.team_redirected && !globalVars.redirect_call_missed",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2500, "message": "Holding position. The team stays where it is." }
             },

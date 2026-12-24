@@ -483,6 +483,30 @@ test('the bar measures the timer where the CSS puts it while hud-lanes has it mo
   r.ui.destroy();
 });
 
+// Review R1 m3 (banners): beside the open objectives sheet (sideways) hud-lanes caps the timer's width
+// (placeTimerBySheet, data-hud-away="sheet"). The bar measures it at its CSS width, so opening the sheet
+// never changes the strip (DT4 (d)), and the cap is put back after
+test('with the objectives sheet open the bar measures the timer without the sheet\'s width cap, and puts the cap back', async () => {
+  const r = rig(); await r.ui.ready;
+  const t = r.doc.getElementById('scenario-timer-display');
+  t.setAttribute('data-hud-away', 'sheet');
+  t.style.maxWidth = '180px';
+  const seen = [];
+  const proto = r.win.Element.prototype;
+  const orig = proto.getBoundingClientRect;
+  proto.getBoundingClientRect = function () {
+    if (this.id === 'scenario-timer-display') seen.push(this.style.maxWidth);
+    return orig.call(this);
+  };
+  r.win.dispatchEvent(new r.win.Event('resize'));
+  await new Promise(res => setTimeout(res, 120));
+  assert.ok(seen.length >= 1, 'the bar measured the timer');
+  assert.equal(seen[0], '', 'measured at its CSS width');
+  assert.equal(t.style.maxWidth, '180px', 'the sheet\'s cap put back');
+  proto.getBoundingClientRect = orig;
+  r.ui.destroy();
+});
+
 // Tide proof, 22 Dec: at 844x390 the Block and Punch buttons (above every HUD panel) covered the card's last lines
 test('the card opens clear of the Block and Punch buttons: beside them when there is room, else ending above them', async () => {
   const r = rig(); await r.ui.ready;
