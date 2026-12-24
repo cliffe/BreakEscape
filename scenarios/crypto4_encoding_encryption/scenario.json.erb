@@ -1,6 +1,7 @@
 {
     "scenario_brief": "Thursday evening, the Digital Help drop-in in the School of Computing common room. You're the third-year on duty. Leah Costa, a second-year, has just walked in: something she wrote to her friend in their own secret code is up on the course's anonymous Confessions page.",
     "startRoom": "room_common",
+    "disableAttacks": true,
     "validSprites": [
         "female_hacker_hood_v2",
         "male_hacker_hood_v2",
@@ -22,10 +23,10 @@
             "takeable": true,
             "observations": "The Digital Help laptop, with CyberChef on it.",
             "decodeWatch": [
-                { "contains": "__W1__", "setVariable": "leah_line_read" },
-                { "contains": "__W2__", "setVariable": "sam_header_read" },
-                { "contains": "__W4__", "setVariable": "sam_line_read" },
-                { "contains": "__W3__", "setVariable": "poster_matched" }
+                { "contains": "you left your charger behind the big monitor", "setVariable": "leah_line_read" },
+                { "contains": "for Leah C from Sam M", "setVariable": "sam_header_read" },
+                { "contains": "swear on Biscuit", "setVariable": "sam_line_read" },
+                { "contains": "b59621b2b432894316aab73972589e1b", "setVariable": "poster_matched" }
             ]
         },
         {
@@ -206,7 +207,7 @@
                     "readDisplay": "gameDisplay",
                     "addToNotes": false,
                     "observations": "The common-room screen, showing the course's anonymous Confessions page.",
-                    "text": "CONFESSIONS: School of Computing\nSay it here. Nobody knows it's you.\n\nPoster __V7__, 18:42\n\"__POST_QUOTE__\"\n\nAbout: every poster gets an ID made from their uni username, so nobody can tell who you are. Example: username __V5_SAMPLE__ gets ID __V6__.",
+                    "text": "CONFESSIONS: School of Computing\nSay it here. Nobody knows it's you.\n\nPoster b59621b2b432, 18:42\n\"I'm properly thinking about switching to Games Design and my mum doesn't know yet\"\n\nAbout: every poster gets an ID made from their uni username, so nobody can tell who you are. Example: username ataylor92 gets ID a681914b8f07.",
                     "textVariants": [
                         {
                             "condition": "globalVars.choice_apology && !globalVars.id_flaw_missed",
@@ -214,7 +215,7 @@
                         },
                         {
                             "condition": "globalVars.choice_apology",
-                            "value": "CONFESSIONS: School of Computing\nSay it here. Nobody knows it's you.\n\n[Deleted by its author]\n[Deleted by its author] Leah, Sam: sorry. That was out of order.\n\nAbout: every poster gets an ID made from their uni username, so nobody can tell who you are. Example: username __V5_SAMPLE__ gets ID __V6__."
+                            "value": "CONFESSIONS: School of Computing\nSay it here. Nobody knows it's you.\n\n[Deleted by its author]\n[Deleted by its author] Leah, Sam: sorry. That was out of order.\n\nAbout: every poster gets an ID made from their uni username, so nobody can tell who you are. Example: username ataylor92 gets ID a681914b8f07."
                         },
                         {
                             "condition": "globalVars.choice_report && !globalVars.id_flaw_missed",
@@ -222,11 +223,11 @@
                         },
                         {
                             "condition": "globalVars.choice_report",
-                            "value": "CONFESSIONS: School of Computing\nSay it here. Nobody knows it's you.\n\n[Removed by a moderator]\n[Removed by a moderator]\n\nAbout: every poster gets an ID made from their uni username, so nobody can tell who you are. Example: username __V5_SAMPLE__ gets ID __V6__."
+                            "value": "CONFESSIONS: School of Computing\nSay it here. Nobody knows it's you.\n\n[Removed by a moderator]\n[Removed by a moderator]\n\nAbout: every poster gets an ID made from their uni username, so nobody can tell who you are. Example: username ataylor92 gets ID a681914b8f07."
                         },
                         {
                             "condition": "globalVars.second_post_up",
-                            "value": "CONFESSIONS: School of Computing\nSay it here. Nobody knows it's you.\n\nPoster __V7__, just now\nYear 2 think their secret code is secret. It isn't. More tomorrow.\n\nPoster __V7__, 18:42\n\"__POST_QUOTE__\"\n\nAbout: every poster gets an ID made from their uni username, so nobody can tell who you are. Example: username __V5_SAMPLE__ gets ID __V6__."
+                            "value": "CONFESSIONS: School of Computing\nSay it here. Nobody knows it's you.\n\nPoster b59621b2b432, just now\nYear 2 think their secret code is secret. It isn't. More tomorrow.\n\nPoster b59621b2b432, 18:42\n\"I'm properly thinking about switching to Games Design and my mum doesn't know yet\"\n\nAbout: every poster gets an ID made from their uni username, so nobody can tell who you are. Example: username ataylor92 gets ID a681914b8f07."
                         }
                     ]
                 },
@@ -268,7 +269,7 @@
                             "name": "Year 2 chat screenshot",
                             "takeable": true,
                             "readable": true,
-                            "text": "YEAR 2 (all), Monday\nPriya: anyone got Tuesday's slides?\nDan: Moodle, week 9 folder\nLeah, to Sam:\n__V1__\nTom: is that Welsh\nPriya: it's their code thing, ignore them\n\nYEAR 2 (all), today, 17:55\nSam, to Leah:\n__V8__\n__V10__\nDan: here we go again"
+                            "text": "YEAR 2 (all), Monday\nPriya: anyone got Tuesday's slides?\nDan: Moodle, week 9 folder\nLeah, to Sam:\nSSdtIHByb3Blcmx5IHRoaW5raW5nIGFib3V0IHN3aXRjaGluZyB0byBHYW1lcyBEZXNpZ24gYW5kIG15IG11bSBkb2Vzbid0IGtub3cgeWV0LiBQUyB5b3UgbGVmdCB5b3VyIGNoYXJnZXIgYmVoaW5kIHRoZSBiaWcgbW9uaXRvciBpbiBMYWIgMywgdGhlIGRvb3IgY29kZSB0aGlzIHdlZWsgaXMgN0REODlCLg==\nTom: is that Welsh\nPriya: it's their code thing, ignore them\n\nYEAR 2 (all), today, 17:55\nSam, to Leah:\nTmV3IG1lc3NhZ2UgZm9yIExlYWggQyBmcm9tIFNhbSBNIHwgVGh1cnNkYXkgZXZlbmluZw==\n2PCHCWgnXZgkBd1SapB5Gwd1BqNusZHWgq8nFHFAUy2axEVHaXyAamMBFlqUItcuNlZm15/NMoXbZgstqA4zCznuRF4N/GRMf/NToISb1uMXyeCxofflBTc06HAZt/7VFzvXeriBlL0Z7MIcH4hzTexPGqaepIekQ4mfuPUTHb1g4+TSJZTiyDPBW3iS+KnPSzqqLHSq7tjlz/xG8EtHYI0QOpXYxjw9I6Ms/h8201iUBLfdQ3vP8hRbGaTaaKguwJo3c0cOG3quNcewqJIVI3WoO1h9AU2Xuxj/GX6YjCjaaZzDsNxC7G463tabGfMqUoTQ4fErBKYhz2sU4KkRPvLUmueTeVxruWQYxz8YoC4=\nDan: here we go again"
                         },
                         {
                             "id": "leah_key_note",
@@ -277,7 +278,7 @@
                             "takeable": true,
                             "readable": true,
                             "addToNotes": false,
-                            "text": "Key:\n__V9A__\n\nIV (not secret: Sam's app sends a new one with each message. I've copied this one out):\n__V9B__\n\nPaste the second line of Sam's message, not the first. In CyberChef: From Base64, then AES Decrypt. Put in the key and the IV, and change Input to Raw. Leave everything else as it is."
+                            "text": "Key:\n14db2e0abf1e605da7a1a95839c93f45\n\nIV (not secret: Sam's app sends a new one with each message. I've copied this one out):\n0a8831c7bee3e9559fb68114a5a81698\n\nPaste the second line of Sam's message, not the first. In CyberChef: From Base64, then AES Decrypt. Put in the key and the IV, and change Input to Raw. Leave everything else as it is."
                         }
                     ],
                     "eventMappings": [
@@ -445,7 +446,7 @@
             },
             "locked": true,
             "lockType": "password",
-            "requires": "__V2__",
+            "requires": "7DD89B",
             "lockedHint": "Year 2 code. Changed every Monday.",
             "objects": [
                 {
@@ -455,7 +456,7 @@
                     "takeable": false,
                     "locked": true,
                     "lockType": "password",
-                    "requires": "__V4__",
+                    "requires": "sp5vnw6y",
                     "lockedHint": "Shared PC. Year 2 password on the technician's notice.",
                     "observations": "The shared PC by the door. Whoever used it last left a browser open.",
                     "contents": [
@@ -465,7 +466,7 @@
                             "name": "Confessions: your post is live",
                             "takeable": true,
                             "readable": true,
-                            "text": "CONFESSIONS: your post is live\n\nYour poster ID: __V7__\nPosted: today, 18:42\n\nEvery poster gets an ID made from their uni username, so nobody can tell who you are. Example: username __V5_SAMPLE__ gets ID __V6__.\n\n[Post another]"
+                            "text": "CONFESSIONS: your post is live\n\nYour poster ID: b59621b2b432\nPosted: today, 18:42\n\nEvery poster gets an ID made from their uni username, so nobody can tell who you are. Example: username ataylor92 gets ID a681914b8f07.\n\n[Post another]"
                         },
                         {
                             "id": "josh_draft",
@@ -485,7 +486,7 @@
                     "takeable": false,
                     "readable": true,
                     "addToNotes": true,
-                    "text": "Shared PC, Year 2 only\n__V3__\nProblems? Technician's office, room 2.14."
+                    "text": "Shared PC, Year 2 only\n596561722032207368617265642050432070617373776f72642074686973207465726d3a20737035766e773679202d20706c65617365206c6f67206f6666207768656e20796f75206c656176652e2054656368207465616d\nProblems? Technician's office, room 2.14."
                 },
                 {
                     "id": "signin_sheet",
@@ -495,7 +496,7 @@
                     "takeable": false,
                     "readable": true,
                     "addToNotes": true,
-                    "text": "Shared PC sign-in\nName, username, time in\n\nSam Mehta, __V5_SAM__, 14:10\nKwame Asante, __V5_OTHER__, 15:35\nJosh Kendall, __V5_JOSH__, 18:20"
+                    "text": "Shared PC sign-in\nName, username, time in\n\nSam Mehta, smehta32, 14:10\nAisha Rahman, arahman76, 15:35\nJosh Kendall, jkendall82, 18:20"
                 }
             ],
             "npcs": [
