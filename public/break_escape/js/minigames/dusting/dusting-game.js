@@ -1702,7 +1702,7 @@ export class DustingMinigame extends MinigameScene {
         this.foundAt = performance.now();
         this.message = 'Found it: a latent print.';
         this._refreshDynamic();
-        this.announce('Found the print.');
+        this.announce(this.message);
         this.dirty = true;
         this._later(() => this._setStep('powder'), this.reduceMotion ? 0 : 450);
     }

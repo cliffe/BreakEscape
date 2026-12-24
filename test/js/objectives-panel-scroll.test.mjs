@@ -168,6 +168,21 @@ test('phone sheet: a task in view, a folded aim and a finished list leave the sc
     assert.equal(over.content.scrollTop, 0);
 });
 
+test('phone sheet: a task under the fade at the foot of the list is out of view; at the end of the list there is no fade', () => {
+    const under = sheetWith({ rowTop: 90 });
+    under.content.scrollHeight = 400;
+    under.revealOpenTask();
+    assert.equal(under.content.scrollTop, 62);
+    const last = sheetWith({ rowTop: 90 });
+    last.content.scrollHeight = 120;
+    last.revealOpenTask();
+    assert.equal(last.content.scrollTop, 0);
+    const first = sheetWith({ rowTop: 30 });
+    first.content.scrollHeight = 400;
+    first.revealOpenTask();
+    assert.equal(first.content.scrollTop, 0, 'nothing done yet: the list stays at its top');
+});
+
 test('only opening the sheet on a phone moves the list: not folding it, and not the desktop panel', () => {
     const run = (startCollapsed, compact) => {
         const p = sheetWith({ rowTop: 300 });
@@ -187,5 +202,5 @@ test('only opening the sheet on a phone moves the list: not folding it, and not 
 
 test('the phone sheet opens at full height at once: a sliding sheet is 16 px tall when the list is measured', () => {
     const css = readFileSync(join(root, 'public/break_escape/css/objectives.css'), 'utf8');
-    assert.match(css, /\.objectives-panel\.objectives-sheet \{\s*transition: none;/);
+    assert.match(css, /\.objectives-panel\.objectives-sheet \{[^}]*transition: none;/);
 });

@@ -745,7 +745,9 @@ export class ObjectivesPanel {
     const k = c.offsetHeight && view.height ? view.height / c.offsetHeight : 1;   // HUD zoom, as in revealAim
     const top = (box.top - view.top) / k + c.scrollTop;
     const height = box.height / k;
-    if (top >= c.scrollTop && top + height <= c.scrollTop + c.clientHeight) return;
+    // The foot of the list fades out while there is more below (40 px, solid from 24), so a task under it is out of view
+    const seen = c.clientHeight - (ObjectivesPanel.hasMoreBelow(c) ? 32 : 0);
+    if (top >= c.scrollTop && top + height <= c.scrollTop + seen) return;
     c.scrollTop = Math.max(0, top - Math.min(height, 32));
     this.updateMoreBelow();
   }
