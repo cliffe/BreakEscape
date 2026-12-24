@@ -57,6 +57,9 @@ export const HEADING = 'Before the mission ends';
 export const END_LABEL = 'End the mission now';
 export const KEEP_LABEL = 'Keep going';
 export const PANEL_BUTTON_LABEL = 'End the mission';
+// The panel button's question (askEndHeldEnding): the owner's rule is a warning before the debrief
+export const ASK_HELD_HEADING = 'End the mission now?';
+export const ASK_HELD_BODY = 'The mission can end now.';
 
 // An early ask (#ending_check:early) ends nothing: the story goes on (m10's fight and two decisions
 // still follow), and only the open objectives are left behind. So it never says the mission is ending
@@ -636,6 +639,7 @@ let showing = null;            // the open modal's promise, shared by a second a
 let finishOpen = null;         // answers the open modal (finish(endNow)), while it is up
 let overlayVanished = false;   // set while endingIsAsking answers a vanished overlay (no pointer toast then)
 let held = null;               // { proceed, reason } after "Keep going" from a late trigger
+let heldAsk = null;            // closes the panel button's question (askEndHeldEnding) while it is up
 let watching = false;
 
 // A held ending must survive a page reload, or the mission soft-locks: the in-memory `held`
@@ -704,6 +708,7 @@ export function _resetEndingCheck() {
     debriefChat = null;
     clearStamp();
     held = null;
+    heldAsk = null;
     watching = false;
     showing = null;
     finishOpen = null;
@@ -921,6 +926,9 @@ export function endHeldEnding() {
     const { proceed, reason } = held;
     held = null;
     writeHeldRecord(null);   // the hold is spent: a reload now must not restore it
+    // The panel's question is up (the watcher got here first: the last optional task was done):
+    // close it without an answer, so the ending runs once, from here
+    if (heldAsk) { const close = heldAsk; heldAsk = null; close(false); }
     // The player asked to end it (or nothing optional is left): do not ask a second time.
     if (!isCaReason(reason)) confirmTasks(openOptionalObjectives().map((o) => o.taskId));
     if (!isCaReason(reason)) commitEnding(`held-${reason}`);
@@ -932,6 +940,46 @@ export function endHeldEnding() {
         console.error('[ending-check] held ending failed:', e);
     }
     win()?.objectivesManager?.notifyListeners?.();
+    return true;
+}
+
+/**
+ * The objectives panel's End button: ask "End the mission now?" first, in the ending question's own
+ * dialog (the open optional tasks, Keep going and End now), and end the held ending only on End now.
+ * Esc, the X and Keep going leave it held and the button in place; nothing is saved, so a reload with
+ * the question up keeps the hold (endHeldEnding clears the record). Asked for this button only: the
+ * watcher and every other caller use endHeldEnding as before. A Cyber Aware held ending opens its own
+ * question, and required work still open gets the "Not yet" message, so both go straight to
+ * endHeldEnding. A second tap while a question is up draws the eye to it instead of opening another.
+ * Returns whether the question opened.
+ *
+ * Any other asker while it is up shares it (confirmEnding returns `showing`): Keep going answers it
+ * false; on End now, or when the watcher ends the mission under it, its promise is left unsettled, as
+ * a sibling of the ending gate's is, so the ending runs once and is never held a second time.
+ */
+export function askEndHeldEnding(deps = {}) {
+    if (!held) return false;
+    if (isCaReason(held.reason)) { endHeldEnding(); return false; }
+    if (blockingRequired({ manager: deps.manager, exceptTaskId: held.taskId }).blocked) { endHeldEnding(); return false; }
+    if (endingIsAsking()) { nudgeEndingCheck(); return false; }
+    if (typeof document === 'undefined') return false;
+    const open = openOptionalObjectives(deps.manager);
+    // Nothing optional listed (the watcher has not run yet): the same dialog with a plain line instead of an empty list
+    const copy = open.length ? null : { heading: ASK_HELD_HEADING, body: ASK_HELD_BODY };
+    showing = new Promise((resolve) => {
+        const finish = openModal(open, (endNow) => {
+            showing = null;
+            finishOpen = null;
+            const closedByEnding = heldAsk === null;   // endHeldEnding closed it: the ending is already running
+            heldAsk = null;
+            console.log(`[ending-check] panel button: ${closedByEnding ? 'ended under the question' : endNow ? 'end now' : 'keep going'}`);
+            if (closedByEnding) return;
+            if (endNow) { endHeldEnding(); return; }
+            resolve(false);
+        }, copy, false, null, ASK_HELD_HEADING);
+        finishOpen = finish;
+        heldAsk = finish;
+    });
     return true;
 }
 
@@ -1313,7 +1361,7 @@ export function heldEndingLabel() {
     return held?.reason === CA_REASON ? CA_END_LABEL : PANEL_BUTTON_LABEL;
 }
 
-function openModal(open, done, copy = null, early = false, blocked = null) {
+function openModal(open, done, copy = null, early = false, blocked = null, heading = null) {
     const doc = document;
     // Required work still open keeps its own wording: nothing can go on from there either way.
     early = early && !blocked;
@@ -1344,7 +1392,7 @@ function openModal(open, done, copy = null, early = false, blocked = null) {
     const title = doc.createElement('h1');
     title.id = 'ending-check-title';
     title.className = 'game-display-title ending-check-heading';
-    title.textContent = displayDashes(copy?.heading || (early ? EARLY_HEADING : HEADING));
+    title.textContent = displayDashes(copy?.heading || heading || (early ? EARLY_HEADING : HEADING));
     dialog.appendChild(title);
 
     // The text and the objectives list scroll inside the frame; the clock, the question and the buttons do not.
@@ -1540,6 +1588,7 @@ if (typeof window !== 'undefined') {
         hold: holdEnding,
         hasHeld: hasHeldEnding,
         endHeld: endHeldEnding,
+        askEndHeld: askEndHeldEnding,
         needsAnswer: endingNeedsAnswer,
         setGate: setEndingGate,
         clearGate: clearEndingGate,

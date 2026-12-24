@@ -137,8 +137,12 @@ export class ObjectivesPanel {
     this.footer.className = 'objectives-footer';
     this.footer.hidden = true;
     this.footer.addEventListener('click', (e) => {
-      // A postponed ending (systems/ending-check.js): "End the mission" finishes it
-      if (e.target.closest('.objectives-end-button')) window.endingCheck?.endHeld?.();
+      // A postponed ending (systems/ending-check.js): "End the mission" asks first, then finishes it
+      // (askEndHeld; a stand-in without it, in a test, ends at once)
+      if (!e.target.closest('.objectives-end-button')) return;
+      const check = window.endingCheck;
+      if (check?.askEndHeld) check.askEndHeld();
+      else check?.endHeld?.();
     });
 
     // Delegate aim header clicks to toggle individual aim collapse

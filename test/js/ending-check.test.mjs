@@ -239,18 +239,26 @@ test('two askers share one modal', async () => {
     assert.deepEqual([await a, await b], [true, true]);
 });
 
-test('a held ending: the panel offers End the mission, and ending it does not ask again', async () => {
+test('a held ending: the panel offers End the mission, asks "End the mission now?", and End now ends it without asking again', async () => {
     let ended = 0;
     E.holdEnding(() => { ended += 1; });
     assert.equal(E.hasHeldEnding(), true);
     const panel = new ObjectivesPanel(window.objectivesManager);
-    window.endingCheck = { hasHeld: E.hasHeldEnding, endHeld: E.endHeldEnding };
+    window.endingCheck = { hasHeld: E.hasHeldEnding, endHeld: E.endHeldEnding, askEndHeld: E.askEndHeldEnding };
     try {
         panel.render(window.objectivesManager.getActiveAims());
         const button = panel.container.querySelector('.objectives-end-button');
         assert.ok(button);
         assert.equal(button.textContent, E.PANEL_BUTTON_LABEL);
         button.click();
+        assert.equal(ended, 0, 'the tap asks first');
+        assert.ok(overlay(), 'the ending question is up');
+        assert.equal(document.getElementById('ending-check-title').textContent, E.ASK_HELD_HEADING);
+        assert.ok(overlay().querySelector('.ending-check-dialog'), 'the ending question\'s own dialog');
+        assert.deepEqual([...overlay().querySelectorAll('.ending-check-list li')].map((li) => li.textContent), ['Find the spare key', 'Read the notice'],
+            'it lists the open optional tasks');
+        click('ending-check-end');
+        assert.equal(overlay(), null);
         assert.equal(ended, 1);
         assert.equal(E.hasHeldEnding(), false);
         assert.equal(E.endingNeedsAnswer(), false, 'the open objectives were agreed to');
@@ -270,6 +278,152 @@ test('a held ending ends by itself once nothing optional is open', () => {
     window.objectivesManager.notifyListeners();
     assert.equal(ended, 1);
     assert.equal(E.hasHeldEnding(), false);
+});
+
+// --- the panel button asks first (BE0, 24 Dec: warn before the debrief) -------------------------
+
+function heldPanel(proceed, persist = null) {
+    E.holdEnding(proceed, { reason: 'mapping', persist }, { manager: window.objectivesManager });
+    const panel = new ObjectivesPanel(window.objectivesManager);
+    window.endingCheck = { hasHeld: E.hasHeldEnding, endHeld: E.endHeldEnding, askEndHeld: E.askEndHeldEnding,
+        heldLabel: E.heldEndingLabel, heldReason: () => null, isCa: () => false };
+    panel.render(window.objectivesManager.getActiveAims());
+    const button = () => panel.container.querySelector('.objectives-end-button');
+    return { panel, button, done: () => { panel.container.remove(); delete window.endingCheck; } };
+}
+
+for (const [how, answer] of [['Keep going', () => click('ending-check-keep')], ['the X', () => click('ending-check-close')], ['Esc', () => key('Escape')]]) {
+    test(`the panel question: ${how} leaves the ending held, its saved record and the button in place`, () => {
+        let ended = 0;
+        const p = heldPanel(() => { ended += 1; }, { reason: 'mapping', id: 'm1' });
+        try {
+            p.button().click();
+            assert.ok(overlay());
+            answer();
+            assert.equal(overlay(), null);
+            assert.equal(ended, 0);
+            assert.equal(E.hasHeldEnding(), true);
+            assert.deepEqual(window.gameState.globalVariables.__ending_held, { reason: 'mapping', id: 'm1' });
+            p.panel.render(window.objectivesManager.getActiveAims());
+            assert.ok(p.button(), 'the button is still offered');
+            assert.equal(E.endingIsAsking(), false);
+        } finally { p.done(); }
+    });
+}
+
+test('the panel question: focus starts on Keep going (Enter keeps going), and Tab stays inside it', () => {
+    const p = heldPanel(() => {});
+    try {
+        p.button().click();
+        assert.equal(document.activeElement?.id, 'ending-check-keep');
+        key('Tab');
+        assert.equal(document.activeElement?.id, 'ending-check-end');
+        key('Tab');
+        assert.equal(document.activeElement?.id, 'ending-check-close');
+        assert.equal(window.player.disableMovement, true, 'the room behind takes no input');
+        click('ending-check-keep');
+        assert.equal(window.player.disableMovement, false);
+    } finally { p.done(); }
+});
+
+test('the panel question: a second tap while it is up opens no second one', () => {
+    let ended = 0;
+    const p = heldPanel(() => { ended += 1; });
+    try {
+        p.button().click();
+        p.button().click();
+        assert.equal(document.querySelectorAll(`#${E.ENDING_CHECK_ID}`).length, 1);
+        click('ending-check-end');
+        assert.equal(ended, 1);
+        assert.equal(overlay(), null);
+    } finally { p.done(); }
+});
+
+test('the panel question: the last optional task done under it closes it and the ending runs once', async () => {
+    let ended = 0;
+    let sibling = 'unsettled';
+    const p = heldPanel(() => { ended += 1; });
+    try {
+        p.button().click();
+        E.confirmEnding({ reason: 'mapping' }).then((v) => { sibling = v; });   // another asker shares it
+        window.objectivesManager.taskIndex.opt1.status = 'completed';
+        window.objectivesManager.taskIndex.opt2.status = 'completed';
+        window.objectivesManager.notifyListeners();
+        assert.equal(overlay(), null, 'the question closed');
+        assert.equal(ended, 1);
+        assert.equal(E.hasHeldEnding(), false);
+        assert.equal(window.gameState.globalVariables.__ending_held, undefined);
+        assert.equal(E.endingIsAsking(), false);
+        await tick();
+        assert.equal(sibling, 'unsettled', 'the sharer is not told to hold the ending again');
+        assert.equal(E.hasHeldEnding(), false);
+    } finally { p.done(); }
+});
+
+test('the panel question: required work still open gets "Not yet" and no question', () => {
+    window.objectivesManager = manager([
+        aim('main', [task('a', 'Do the work'), task('opt1', 'Find the spare key', { optional: true })]),
+        aim('end', [task('final', 'File your debrief')], { missionConclusion: true, concludeRequires: { tasksCompleted: ['a'] } })
+    ]);
+    const alerts = [];
+    window.gameAlert = (...args) => alerts.push(args);
+    let ended = 0;
+    const p = heldPanel(() => { ended += 1; });
+    try {
+        p.button().click();
+        assert.equal(overlay(), null);
+        assert.equal(ended, 0);
+        assert.equal(alerts.length, 1);
+        assert.equal(alerts[0][2], 'Not yet');
+        assert.equal(E.hasHeldEnding(), true);
+    } finally { p.done(); delete window.gameAlert; }
+});
+
+test('the panel question: a Cyber Aware held ending is not asked here (it has its own question)', () => {
+    let ended = 0;
+    E.holdEnding(() => { ended += 1; }, { reason: E.CA_REASON });
+    assert.equal(E.askEndHeldEnding(), false);
+    assert.equal(overlay(), null);
+    assert.equal(ended, 1);
+});
+
+test('the panel question: nothing optional left to list, it still asks, with a plain line', () => {
+    let ended = 0;
+    E.holdEnding(() => { ended += 1; });   // no manager: the watcher is not running
+    window.objectivesManager.taskIndex.opt1.status = 'completed';
+    window.objectivesManager.taskIndex.opt2.status = 'completed';
+    assert.equal(E.askEndHeldEnding(), true);
+    assert.equal(document.getElementById('ending-check-title').textContent, E.ASK_HELD_HEADING);
+    assert.match(overlay().textContent, new RegExp(E.ASK_HELD_BODY));
+    assert.equal(overlay().querySelector('.ending-check-list'), null);
+    click('ending-check-end');
+    assert.equal(ended, 1);
+});
+
+test('the panel question: the watcher and endHeld itself still end at once, with no question', () => {
+    let ended = 0;
+    E.holdEnding(() => { ended += 1; });
+    assert.equal(E.endHeldEnding(), true);
+    assert.equal(overlay(), null);
+    assert.equal(ended, 1);
+});
+
+test('the panel question: a reload with it up keeps the hold (the record is cleared only on End now)', () => {
+    let ended = 0;
+    const record = { reason: 'mapping', id: 'm1' };
+    E.registerHoldRebuilder('mapping', () => () => { ended += 1; });
+    const p = heldPanel(() => { ended += 1; }, record);
+    try {
+        p.button().click();
+        assert.deepEqual(window.gameState.globalVariables.__ending_held, record, 'nothing saved changes while it is up');
+        const saved = { ...window.gameState.globalVariables };
+        // The page reloads: memory is gone, the saved globals come back
+        E._resetEndingCheck();
+        Object.assign(window.gameState.globalVariables, saved);
+        assert.equal(E.restoreHeldEnding({ manager: window.objectivesManager }), true);
+        assert.equal(E.hasHeldEnding(), true);
+        assert.equal(ended, 0);
+    } finally { p.done(); }
 });
 
 // --- the ink tag -------------------------------------------------------------------------------
