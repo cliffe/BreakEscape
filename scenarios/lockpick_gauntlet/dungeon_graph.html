@@ -127,8 +127,8 @@
   </div>
 
   <div class="stats">
-    <h2>Critical Path — 1 hops</h2>
-    <div class="crit-path">Phase 1 — Pick the Gauntlet → Phase 2 — Select the Right Key</div>
+    <h2>Critical Path — 0 hops</h2>
+    <div class="crit-path"></div>
     <div class="note-oos">
       ⚠️&nbsp; Dashed aim arrows = narrative unlock only. A player with physical access to a room may complete an
       objective before the system unlocks that aim. Solid arrows indicate hard dependencies (AND gates, physical
@@ -136,14 +136,14 @@
     </div>
     <table>
       <tr><th>Aims (story objectives)</th><td class="val">2</td></tr>
-      <tr><th>Total tasks</th><td class="val">12</td></tr>
-      <tr><th>Optional tasks</th><td class="val">0 / 12</td></tr>
+      <tr><th>Total tasks</th><td class="val">7</td></tr>
+      <tr><th>Optional tasks</th><td class="val">2 / 7</td></tr>
       <tr><th>VM flag challenges</th><td class="val">0</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
-      <tr><th>Physical locks (puzzle)</th><td class="val">11</td></tr>
-      <tr><th>Rooms</th><td class="val">12</td></tr>
-      <tr><th>Puzzle nodes / edges</th><td class="val">34 / 33</td></tr>
-      <tr><th>Story nodes / edges</th><td class="val">2 / 1</td></tr>
+      <tr><th>Physical locks (puzzle)</th><td class="val">6</td></tr>
+      <tr><th>Rooms</th><td class="val">4</td></tr>
+      <tr><th>Puzzle nodes / edges</th><td class="val">13 / 12</td></tr>
+      <tr><th>Story nodes / edges</th><td class="val">2 / 0</td></tr>
     </table>
   </div>
 
@@ -169,84 +169,39 @@
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
   node_start(("▶"))
-  node_start --> antechamber
+  node_start --> shop_front
 
-  door_gate_1["Gate 1 — 3 Pins<br/>Key lock"]
-  gate_1("Gate 1 — 3 Pins")
-  door_gate_2["Gate 2 — 4 Pins<br/>Key lock"]
-  gate_2("Gate 2 — 4 Pins")
-  door_gate_3["Gate 3 — 5 Pins<br/>Key lock"]
-  gate_3("Gate 3 — 5 Pins")
-  door_gate_4["Gate 4 — 5 Pins (Medium)<br/>Key lock"]
-  gate_4("Gate 4 — 5 Pins (Medium)")
-  door_gate_5["Gate 5 — 6 Pins (Medium)<br/>Key lock"]
-  gate_5("Gate 5 — 6 Pins (Medium)")
-  door_gate_6["Gate 6 — 6 Pins (Hard)<br/>Key lock"]
-  gate_6("Gate 6 — 6 Pins (Hard)")
-  door_gate_7["Gate 7 — 7 Pins (Hard)<br/>Key lock"]
-  gate_7("Gate 7 — 7 Pins (Hard)")
-  door_key_room_a["Key Room A — 8 Pins (Hard)<br/>Key lock"]
-  key_room_a("Key Room A — 8 Pins (Hard)")
-  door_keyed_door_1["Keyed Door 1 — Select the Key (4-cut)<br/>Key lock"]
-  keyed_door_1("Keyed Door 1 — Select the Key (4-cut)")
-  door_keyed_door_2["Keyed Door 2 — Select the Key (6-cut)<br/>Key lock"]
-  keyed_door_2("Keyed Door 2 — Select the Key (6-cut)")
-  door_vault["The Vault — Select the Key (8-cut)<br/>Key lock"]
-  vault("The Vault — Select the Key (8-cut)")
-  antechamber("Range Entry")
+  door_workshop["Workshop<br/>Key lock"]
+  workshop("Workshop")
+  door_office["Office: Private<br/>Key lock"]
+  office("Office: Private")
+  door_back_store["Store: Staff Only<br/>Key lock"]
+  back_store("Store: Staff Only")
+  shop_front("Pinfold Locks")
   lock_pick_set{"Lock Pick Set"}
-  brass_key_4_cut{"Brass Key (4-cut)"}
-  steel_key_4_cut{"Steel Key (4-cut)"}
-  nickel_key_4_cut{"Nickel Key (4-cut)"}
-  gold_key_6_cut{"Gold Key (6-cut)"}
-  iron_key_6_cut{"Iron Key (6-cut)"}
-  copper_key_6_cut{"Copper Key (6-cut)"}
-  master_key_8_cut{"Master Key (8-cut)"}
-  bronze_key_8_cut{"Bronze Key (8-cut)"}
-  silver_key_8_cut{"Silver Key (8-cut)"}
-  grandmaster_s_trophy{"Grandmaster's Trophy"}
+  lock_practice_board["Practice Lock<br/>Key lock"]
+  lock_key_cabinet["Key Cabinet<br/>Key lock"]
+  store_key{"Store Key"}
+  lock_records_cabinet["Records Cabinet<br/>Key lock"]
+  st_aldric_s_key_record{"St Aldric's Key Record"}
 
-  door_gate_1 --> gate_1
-  door_gate_2 --> gate_2
-  door_gate_3 --> gate_3
-  door_gate_4 --> gate_4
-  door_gate_5 --> gate_5
-  door_gate_6 --> gate_6
-  door_gate_7 --> gate_7
-  door_key_room_a --> key_room_a
-  door_keyed_door_1 --> keyed_door_1
-  door_keyed_door_2 --> keyed_door_2
-  door_vault --> vault
-  antechamber --> lock_pick_set
-  lock_pick_set --> door_gate_1
-  lock_pick_set --> door_gate_2
-  lock_pick_set --> door_gate_3
-  lock_pick_set --> door_gate_4
-  lock_pick_set --> door_gate_5
-  lock_pick_set --> door_gate_6
-  lock_pick_set --> door_gate_7
-  lock_pick_set --> door_key_room_a
-  key_room_a --> brass_key_4_cut
-  brass_key_4_cut --> door_keyed_door_1
-  key_room_a -.-> steel_key_4_cut
-  key_room_a -.-> nickel_key_4_cut
-  keyed_door_1 --> gold_key_6_cut
-  gold_key_6_cut --> door_keyed_door_2
-  keyed_door_1 -.-> iron_key_6_cut
-  keyed_door_1 -.-> copper_key_6_cut
-  keyed_door_2 --> master_key_8_cut
-  master_key_8_cut --> door_vault
-  keyed_door_2 -.-> bronze_key_8_cut
-  keyed_door_2 -.-> silver_key_8_cut
-  vault --> grandmaster_s_trophy
+  door_workshop --> workshop
+  door_office --> office
+  door_back_store --> back_store
+  shop_front --> lock_pick_set
+  lock_pick_set --> door_workshop
+  lock_pick_set --> door_office
+  shop_front --> lock_practice_board
+  office --> lock_key_cabinet
+  lock_key_cabinet --> store_key
+  store_key --> door_back_store
+  back_store --> lock_records_cabinet
+  lock_records_cabinet --> st_aldric_s_key_record
 
-  class door_gate_1,door_gate_2,door_gate_3,door_gate_4,door_gate_5,door_gate_6,door_gate_7,door_key_room_a,door_keyed_door_1,door_keyed_door_2,door_vault lock
-  class gate_1,gate_2,gate_3,gate_4,gate_5,gate_6,gate_7,key_room_a,keyed_door_1,keyed_door_2,vault,antechamber room
-  class lock_pick_set,grandmaster_s_trophy item
-  class brass_key_4_cut,steel_key_4_cut,nickel_key_4_cut,gold_key_6_cut,iron_key_6_cut,copper_key_6_cut,master_key_8_cut,bronze_key_8_cut,silver_key_8_cut key
-
-  classDef optional stroke-dasharray:5 2
-  class steel_key_4_cut,nickel_key_4_cut,iron_key_6_cut,copper_key_6_cut,bronze_key_8_cut,silver_key_8_cut optional
+  class door_workshop,door_office,door_back_store,lock_practice_board,lock_key_cabinet,lock_records_cabinet lock
+  class workshop,office,back_store,shop_front room
+  class lock_pick_set,st_aldric_s_key_record item
+  class store_key key
   class node_start start`,
       story:      `flowchart TD
 
@@ -265,12 +220,14 @@
   classDef critical  fill:#2a1500,stroke:#ffaa00,color:#ffdd88
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
-  aim_pick_the_gauntlet{{"Phase 1 — Pick the Gauntlet"}}
-  aim_master_the_keys{{"Phase 2 — Select the Right Key"}}
+  aim_get_into_store{{"Get into Grace's store"}}
+  aim_loose_ends{{"Loose ends"}}
 
-  aim_pick_the_gauntlet -.-> aim_master_the_keys
 
-  class aim_pick_the_gauntlet,aim_master_the_keys critical`,
+  class aim_get_into_store,aim_loose_ends aim
+
+  classDef optional stroke-dasharray:5 2
+  class aim_loose_ends optional`,
       integrated: `flowchart TD
 
   classDef room      fill:#0f2d2d,stroke:#22ddcc,color:#a0ffee
@@ -289,101 +246,48 @@
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
   node_start(("▶"))
-  node_start --> antechamber
+  node_start --> shop_front
 
-  door_gate_1["Gate 1 — 3 Pins<br/>Key lock"]
-  gate_1("Gate 1 — 3 Pins")
-  door_gate_2["Gate 2 — 4 Pins<br/>Key lock"]
-  gate_2("Gate 2 — 4 Pins")
-  door_gate_3["Gate 3 — 5 Pins<br/>Key lock"]
-  gate_3("Gate 3 — 5 Pins")
-  door_gate_4["Gate 4 — 5 Pins (Medium)<br/>Key lock"]
-  gate_4("Gate 4 — 5 Pins (Medium)")
-  door_gate_5["Gate 5 — 6 Pins (Medium)<br/>Key lock"]
-  gate_5("Gate 5 — 6 Pins (Medium)")
-  door_gate_6["Gate 6 — 6 Pins (Hard)<br/>Key lock"]
-  gate_6("Gate 6 — 6 Pins (Hard)")
-  door_gate_7["Gate 7 — 7 Pins (Hard)<br/>Key lock"]
-  gate_7("Gate 7 — 7 Pins (Hard)")
-  door_key_room_a["Key Room A — 8 Pins (Hard)<br/>Key lock"]
-  key_room_a("Key Room A — 8 Pins (Hard)")
-  door_keyed_door_1["Keyed Door 1 — Select the Key (4-cut)<br/>Key lock"]
-  keyed_door_1("Keyed Door 1 — Select the Key (4-cut)")
-  door_keyed_door_2["Keyed Door 2 — Select the Key (6-cut)<br/>Key lock"]
-  keyed_door_2("Keyed Door 2 — Select the Key (6-cut)")
-  door_vault["The Vault — Select the Key (8-cut)<br/>Key lock"]
-  vault("The Vault — Select the Key (8-cut)")
-  antechamber("Range Entry")
+  door_workshop["Workshop<br/>Key lock"]
+  workshop("Workshop")
+  door_office["Office: Private<br/>Key lock"]
+  office("Office: Private")
+  door_back_store["Store: Staff Only<br/>Key lock"]
+  back_store("Store: Staff Only")
+  shop_front("Pinfold Locks")
   lock_pick_set{"Lock Pick Set"}
-  brass_key_4_cut{"Brass Key (4-cut)"}
-  steel_key_4_cut{"Steel Key (4-cut)"}
-  nickel_key_4_cut{"Nickel Key (4-cut)"}
-  gold_key_6_cut{"Gold Key (6-cut)"}
-  iron_key_6_cut{"Iron Key (6-cut)"}
-  copper_key_6_cut{"Copper Key (6-cut)"}
-  master_key_8_cut{"Master Key (8-cut)"}
-  bronze_key_8_cut{"Bronze Key (8-cut)"}
-  silver_key_8_cut{"Silver Key (8-cut)"}
-  grandmaster_s_trophy{"Grandmaster's Trophy"}
-  aim_pick_the_gauntlet{{"Phase 1 — Pick the Gauntlet"}}
-  aim_master_the_keys{{"Phase 2 — Select the Right Key"}}
+  lock_practice_board["Practice Lock<br/>Key lock"]
+  lock_key_cabinet["Key Cabinet<br/>Key lock"]
+  store_key{"Store Key"}
+  lock_records_cabinet["Records Cabinet<br/>Key lock"]
+  st_aldric_s_key_record{"St Aldric's Key Record"}
+  aim_get_into_store{{"Get into Grace's store"}}
+  aim_loose_ends{{"Loose ends"}}
 
-  door_gate_1 --> gate_1
-  door_gate_2 --> gate_2
-  door_gate_3 --> gate_3
-  door_gate_4 --> gate_4
-  door_gate_5 --> gate_5
-  door_gate_6 --> gate_6
-  door_gate_7 --> gate_7
-  door_key_room_a --> key_room_a
-  door_keyed_door_1 --> keyed_door_1
-  door_keyed_door_2 --> keyed_door_2
-  door_vault --> vault
-  antechamber --> lock_pick_set
-  lock_pick_set --> door_gate_1
-  lock_pick_set --> door_gate_2
-  lock_pick_set --> door_gate_3
-  lock_pick_set --> door_gate_4
-  lock_pick_set --> door_gate_5
-  lock_pick_set --> door_gate_6
-  lock_pick_set --> door_gate_7
-  lock_pick_set --> door_key_room_a
-  key_room_a --> brass_key_4_cut
-  brass_key_4_cut --> door_keyed_door_1
-  key_room_a -.-> steel_key_4_cut
-  key_room_a -.-> nickel_key_4_cut
-  keyed_door_1 --> gold_key_6_cut
-  gold_key_6_cut --> door_keyed_door_2
-  keyed_door_1 -.-> iron_key_6_cut
-  keyed_door_1 -.-> copper_key_6_cut
-  keyed_door_2 --> master_key_8_cut
-  master_key_8_cut --> door_vault
-  keyed_door_2 -.-> bronze_key_8_cut
-  keyed_door_2 -.-> silver_key_8_cut
-  vault --> grandmaster_s_trophy
-  aim_pick_the_gauntlet -.-> aim_master_the_keys
-  door_gate_1 -.-> aim_pick_the_gauntlet
-  door_gate_2 -.-> aim_pick_the_gauntlet
-  door_gate_3 -.-> aim_pick_the_gauntlet
-  door_gate_4 -.-> aim_pick_the_gauntlet
-  door_gate_5 -.-> aim_pick_the_gauntlet
-  door_gate_6 -.-> aim_pick_the_gauntlet
-  door_gate_7 -.-> aim_pick_the_gauntlet
-  door_key_room_a -.-> aim_pick_the_gauntlet
-  key_room_a -.-> aim_master_the_keys
-  door_keyed_door_1 -.-> aim_master_the_keys
-  door_keyed_door_2 -.-> aim_master_the_keys
-  door_vault -.-> aim_master_the_keys
-  grandmaster_s_trophy -.-> aim_master_the_keys
+  door_workshop --> workshop
+  door_office --> office
+  door_back_store --> back_store
+  shop_front --> lock_pick_set
+  lock_pick_set --> door_workshop
+  lock_pick_set --> door_office
+  shop_front --> lock_practice_board
+  office --> lock_key_cabinet
+  lock_key_cabinet --> store_key
+  store_key --> door_back_store
+  back_store --> lock_records_cabinet
+  lock_records_cabinet --> st_aldric_s_key_record
+  door_workshop -.-> aim_get_into_store
+  door_office -.-> aim_get_into_store
+  store_key -.-> aim_get_into_store
 
-  class door_gate_1,door_gate_2,door_gate_3,door_gate_4,door_gate_5,door_gate_6,door_gate_7,door_key_room_a,door_keyed_door_1,door_keyed_door_2,door_vault lock
-  class gate_1,gate_2,gate_3,gate_4,gate_5,gate_6,gate_7,key_room_a,keyed_door_1,keyed_door_2,vault,antechamber room
-  class lock_pick_set,grandmaster_s_trophy item
-  class brass_key_4_cut,steel_key_4_cut,nickel_key_4_cut,gold_key_6_cut,iron_key_6_cut,copper_key_6_cut,master_key_8_cut,bronze_key_8_cut,silver_key_8_cut key
-  class aim_pick_the_gauntlet,aim_master_the_keys critical
+  class door_workshop,door_office,door_back_store,lock_practice_board,lock_key_cabinet,lock_records_cabinet lock
+  class workshop,office,back_store,shop_front room
+  class lock_pick_set,st_aldric_s_key_record item
+  class store_key key
+  class aim_get_into_store,aim_loose_ends aim
 
   classDef optional stroke-dasharray:5 2
-  class steel_key_4_cut,nickel_key_4_cut,iron_key_6_cut,copper_key_6_cut,bronze_key_8_cut,silver_key_8_cut optional
+  class aim_loose_ends optional
   class node_start start`,
       rooms:      `flowchart TD
 
@@ -403,35 +307,19 @@
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
   node_start(("▶"))
-  node_start --> antechamber
+  node_start --> shop_front
 
-  antechamber("Range Entry")
-  gate_1["Gate 1 — 3 Pins<br/>(locked)"]
-  gate_2["Gate 2 — 4 Pins<br/>(locked)"]
-  gate_3["Gate 3 — 5 Pins<br/>(locked)"]
-  gate_4["Gate 4 — 5 Pins (Medium)<br/>(locked)"]
-  gate_5["Gate 5 — 6 Pins (Medium)<br/>(locked)"]
-  gate_6["Gate 6 — 6 Pins (Hard)<br/>(locked)"]
-  gate_7["Gate 7 — 7 Pins (Hard)<br/>(locked)"]
-  key_room_a["Key Room A — 8 Pins (Hard)<br/>(locked)"]
-  keyed_door_1["Keyed Door 1 — Select the Key (4-cut)<br/>(locked)"]
-  keyed_door_2["Keyed Door 2 — Select the Key (6-cut)<br/>(locked)"]
-  vault["The Vault — Select the Key (8-cut)<br/>(locked)"]
+  shop_front("Pinfold Locks")
+  workshop["Workshop<br/>(locked)"]
+  office["Office: Private<br/>(locked)"]
+  back_store["Store: Staff Only<br/>(locked)"]
 
-  antechamber --> gate_1
-  gate_1 --> gate_2
-  gate_2 --> gate_3
-  gate_3 --> gate_4
-  gate_4 --> gate_5
-  gate_5 --> gate_6
-  gate_6 --> gate_7
-  gate_7 --> key_room_a
-  key_room_a --> keyed_door_1
-  keyed_door_1 --> keyed_door_2
-  keyed_door_2 --> vault
+  shop_front --> workshop
+  shop_front --> office
+  workshop --> back_store
 
-  class antechamber room
-  class gate_1,gate_2,gate_3,gate_4,gate_5,gate_6,gate_7,key_room_a,keyed_door_1,keyed_door_2,vault lock
+  class shop_front room
+  class workshop,office,back_store lock
   class node_start start`,
       contents:   `flowchart TD
 
@@ -451,80 +339,46 @@
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
   node_start(("▶"))
-  node_start --> antechamber
+  node_start --> shop_front
 
-  antechamber("Range Entry")
-  gate_1["Gate 1 — 3 Pins<br/>(locked)"]
-  gate_2["Gate 2 — 4 Pins<br/>(locked)"]
-  gate_3["Gate 3 — 5 Pins<br/>(locked)"]
-  gate_4["Gate 4 — 5 Pins (Medium)<br/>(locked)"]
-  gate_5["Gate 5 — 6 Pins (Medium)<br/>(locked)"]
-  gate_6["Gate 6 — 6 Pins (Hard)<br/>(locked)"]
-  gate_7["Gate 7 — 7 Pins (Hard)<br/>(locked)"]
-  key_room_a["Key Room A — 8 Pins (Hard)<br/>(locked)"]
-  keyed_door_1["Keyed Door 1 — Select the Key (4-cut)<br/>(locked)"]
-  keyed_door_2["Keyed Door 2 — Select the Key (6-cut)<br/>(locked)"]
-  vault["The Vault — Select the Key (8-cut)<br/>(locked)"]
+  shop_front("Pinfold Locks")
+  workshop["Workshop<br/>(locked)"]
+  office["Office: Private<br/>(locked)"]
+  back_store["Store: Staff Only<br/>(locked)"]
   rc_obj1_1{"Lock Pick Set"}
-  rc_obj2_2{"Range Briefing"}
-  rc_obj3_3{"Tier 1 Placard"}
-  rc_obj4_4{"Tier 2 Placard"}
-  rc_obj5_5{"Tier 3 Placard"}
-  rc_obj6_6{"Tier 4 Placard"}
-  rc_obj7_7{"Tier 5 Placard"}
-  rc_obj8_8{"Tier 6 Placard"}
-  rc_obj9_9{"Tier 7 Placard"}
-  rc_obj10_10{"Key Selection Briefing"}
-  rc_obj11_11{"Brass Key (4-cut)"}
-  rc_obj12_12{"Steel Key (4-cut)"}
-  rc_obj13_13{"Nickel Key (4-cut)"}
-  rc_obj14_14{"Key Room B Briefing"}
-  rc_obj15_15{"Gold Key (6-cut)"}
-  rc_obj16_16{"Iron Key (6-cut)"}
-  rc_obj17_17{"Copper Key (6-cut)"}
-  rc_obj18_18{"Vault Key Briefing"}
-  rc_obj19_19{"Master Key (8-cut)"}
-  rc_obj20_20{"Bronze Key (8-cut)"}
-  rc_obj21_21{"Silver Key (8-cut)"}
-  rc_grandmaster_trophy_22{"Grandmaster's Trophy"}
+  rc_practice_board_2[["Practice Lock"]]
+  rc_obj3_3{"Shop Card"}
+  rc_forged_letter_4{"Letter on the Mat"}
+  rc_npc_hardwire_5("Hardwire")
+  rc_npc_hardwire_6("Hardwire")
+  rc_npc_grace_7("Grace")
+  rc_half_pick_8{"Half a Broken Pick"}
+  rc_key_cabinet_9[["Key Cabinet"]]
+  rc_store_key_10{"Store Key"}
+  rc_records_cabinet_11[["Records Cabinet"]]
+  rc_st_aldrics_record_12{"St Aldric's Key Record"}
 
-  antechamber --> gate_1
-  gate_1 --> gate_2
-  gate_2 --> gate_3
-  gate_3 --> gate_4
-  gate_4 --> gate_5
-  gate_5 --> gate_6
-  gate_6 --> gate_7
-  gate_7 --> key_room_a
-  key_room_a --> keyed_door_1
-  keyed_door_1 --> keyed_door_2
-  keyed_door_2 --> vault
-  antechamber --> rc_obj1_1
-  antechamber --> rc_obj2_2
-  gate_1 --> rc_obj3_3
-  gate_2 --> rc_obj4_4
-  gate_3 --> rc_obj5_5
-  gate_4 --> rc_obj6_6
-  gate_5 --> rc_obj7_7
-  gate_6 --> rc_obj8_8
-  gate_7 --> rc_obj9_9
-  key_room_a --> rc_obj10_10
-  key_room_a --> rc_obj11_11
-  key_room_a --> rc_obj12_12
-  key_room_a --> rc_obj13_13
-  keyed_door_1 --> rc_obj14_14
-  keyed_door_1 --> rc_obj15_15
-  keyed_door_1 --> rc_obj16_16
-  keyed_door_1 --> rc_obj17_17
-  keyed_door_2 --> rc_obj18_18
-  keyed_door_2 --> rc_obj19_19
-  keyed_door_2 --> rc_obj20_20
-  keyed_door_2 --> rc_obj21_21
-  vault --> rc_grandmaster_trophy_22
+  shop_front --> workshop
+  shop_front --> office
+  workshop --> back_store
+  shop_front --> rc_obj1_1
+  shop_front --> rc_practice_board_2
+  rc_practice_board_2 --> rc_obj3_3
+  shop_front --> rc_forged_letter_4
+  shop_front --> rc_npc_hardwire_5
+  shop_front --> rc_npc_hardwire_6
+  shop_front --> rc_npc_grace_7
+  workshop --> rc_half_pick_8
+  office --> rc_key_cabinet_9
+  rc_key_cabinet_9 --> rc_store_key_10
+  back_store --> rc_records_cabinet_11
+  rc_records_cabinet_11 --> rc_st_aldrics_record_12
 
-  class antechamber room
-  class gate_1,gate_2,gate_3,gate_4,gate_5,gate_6,gate_7,key_room_a,keyed_door_1,keyed_door_2,vault lock
-  class rc_obj1_1,rc_obj2_2,rc_obj3_3,rc_obj4_4,rc_obj5_5,rc_obj6_6,rc_obj7_7,rc_obj8_8,rc_obj9_9,rc_obj10_10,rc_obj11_11,rc_obj12_12,rc_obj13_13,rc_obj14_14,rc_obj15_15,rc_obj16_16,rc_obj17_17,rc_obj18_18,rc_obj19_19,rc_obj20_20,rc_obj21_21,rc_grandmaster_trophy_22 item
+  class shop_front room
+  class workshop,office,back_store lock
+  class rc_obj1_1,rc_obj3_3,rc_forged_letter_4,rc_half_pick_8,rc_store_key_10,rc_st_aldrics_record_12 item
+  class rc_practice_board_2,rc_key_cabinet_9,rc_records_cabinet_11 container
+  class rc_npc_hardwire_5,rc_npc_hardwire_6,rc_npc_grace_7 npc
   class node_start start`
     };
     const rendered = {};
