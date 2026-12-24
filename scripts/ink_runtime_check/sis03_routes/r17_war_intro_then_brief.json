@@ -14,7 +14,7 @@
   {"set": {"attribution_brief_reviewed": true}},
   {"talk": "eleanor", "knot": "start", "picks": ["Let's decide the act-of-war exclusion", "Preserve our right", "Hold: preserve our right"]},
   {"notSaid": ["English-law test", "Not quite yet"]},
-  {"said": ["It has three sections.", "Then we'll go through it together."]},
+  {"said": ["It has three sections.", "and we'll go through it together."]},
   {"expect": {"war_exclusion_position": "preserve", "war_position_changed": false}},
   {"talk": "eleanor", "knot": "start", "picks": ["Leave conversation"]},
   {"notSaid": ["[choice] What about the act-of-war exclusion?", "[choice] Let's decide the act-of-war exclusion", "[choice] I'm ready to make the coverage decision", "[choice] About the renewal memo", "[choice] Ready for act-of-war discussion"]},
