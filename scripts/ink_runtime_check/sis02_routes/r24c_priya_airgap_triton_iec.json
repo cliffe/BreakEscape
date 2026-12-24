@@ -18,8 +18,8 @@
   },
   {
    "saidInOrder": [
-    "zones, with every link between them controlled",
-    "a key switch someone must turn before anything changes",
+    "wants every link between zones controlled",
+    "The safety controller's key belongs in run, so nobody can change its trip settings remotely",
     "Triton attackers reprogrammed a Triconex safety controller because its key switch was left in program mode",
     "A bug in their code then shut the plant down"
    ]
