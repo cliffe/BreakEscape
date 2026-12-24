@@ -184,6 +184,23 @@ test('a resumed chat closed before its end releases the hold and keeps the recor
     } finally { n.restore(); }
 });
 
+test('a released resume (closed before its end) asks the server for an ending the page missed', async () => {
+    const { globals, fired } = await reloadMidDebrief();
+    const n = world({ globals, fired });
+    try {
+        let asked = 0;
+        n.win.objectivesManager.recheckMissedConclusion = async () => { asked++; };
+        n.dispatcher.emit('game_loaded', {});
+        await n.advance(2000);
+        assert.equal(n.calls.started.length, 1);
+        assert.equal(asked, 0, 'not while the resumed chat is up');
+        n.state = { hasEnded: false };
+        await close(n);
+        await n.advance(2000);
+        assert.equal(asked, 1, 'asked once the hold is released');
+    } finally { n.restore(); }
+});
+
 for (const [why, setup] of [
     ['the mission is concluded', (w) => { w.win.breakEscapeConfig.missionConcludedAt = '2026-12-23T12:00:00Z'; }],
     ['an ending is held', (w) => { w.win.gameState.globalVariables.__ending_held = { reason: 'mapping' }; }],

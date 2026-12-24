@@ -8,7 +8,8 @@
     "outer_lock_open": true,
     "database_outcome": "secured",
     "console_choice": "stopped",
-    "ending": "arrest"
+    "ending": "arrest",
+    "imran_outcome": "taken_in"
    }
   },
   {
@@ -24,6 +25,7 @@
   },
   {
    "said": [
+    "My mum thinks I'm on a course in Leeds.",
     "Time for one more.",
     "Agent. With me."
    ]

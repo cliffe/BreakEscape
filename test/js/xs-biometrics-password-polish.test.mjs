@@ -14,6 +14,12 @@ test('fingerprint heading has a 24px line pitch (1.5 of 16px)', () => {
 test('fingerprint footer keys use the readable green', () => {
     assert.ok(/\.fpr-keys \{[^}]*color: #7fa88a;/.test(css('biometrics-minigame.css')), '#7fa88a');
 });
+test('the fingerprint reader keyboard line is hidden on touch screens only', () => {
+    const t = css('biometrics-minigame.css');
+    const touch = t.slice(t.indexOf('@media (pointer: coarse)'), t.indexOf('@media (max-height: 500px)'));
+    assert.ok(/\.fpr-keys \{ display: none; \}/.test(touch), 'hidden for touch');
+    assert.equal(t.split('.fpr-keys { display: none; }').length, 2, 'and nowhere else');
+});
 test('hint controls sit 10px under the input, flush on the desktop panel', () => {
     const t = css('password-minigame.css');
     assert.ok(/margin-top:\s*10px;/.test(block(t, '.hint-controls')), 'margin-top 10px');

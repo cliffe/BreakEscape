@@ -1,0 +1,27 @@
+{
+ "globals": {
+  "ghost_contacted_player": true,
+  "flag_proftpd_submitted": true,
+  "patient_bed2_deceased": true
+ },
+ "steps": [
+  {
+   "note": "Route guard 5: the ProFTPD scene replayed after Mrs Hargreaves has died: Ghost does not speak of her as alive."
+  },
+  {
+   "talk": "ghost",
+   "knot": "on_proftpd_exploited",
+   "picks": [
+    "Get off this network"
+   ]
+  },
+  {
+   "said": [
+    "Mrs Hargreaves in bed two died tonight"
+   ],
+   "notSaid": [
+    "One of them a woman on ECMO"
+   ]
+  }
+ ]
+}

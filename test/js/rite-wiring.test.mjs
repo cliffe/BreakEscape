@@ -202,3 +202,89 @@ test("the rite view is built with the gauge's own readout config", async () => {
     assert.deepEqual(t.rite.opens[0].view.display, display);
     t.rt.uninstall();
 });
+
+// ---- open_rite `ask`: the player is offered the screen first -----------------------------------------------------------
+
+// gameConfirm that records its calls and answers when the test says so
+function confirmStub() {
+    const calls = [];
+    window.gameConfirm = (...args) => new Promise((resolve) => calls.push({ args, answer: resolve }));
+    return calls;
+}
+const asked = async (calls) => { for (let i = 0; i < 100 && !calls.length; i++) await wait(5); assert.equal(calls.length, 1, 'the question is up'); };
+
+test('ask: Look now opens the screen, asked before the server fetch', async () => {
+    const t = setup();
+    await load(t);
+    const calls = confirmStub();
+    const p = t.rt.openRite({ trigger: 'seal', ask: '  Look?  ' });
+    await asked(calls);
+    assert.deepEqual(calls[0].args, ['Look?', 'Look now', 'Not yet']);
+    assert.deepEqual(t.order, [], 'nothing is fetched while the question is up');
+    calls[0].answer(true);
+    assert.ok(await p);
+    assert.equal(t.rite.opens.length, 1);
+});
+
+test('ask: Not yet opens and writes nothing, and a later call without ask opens', async () => {
+    const t = setup();
+    await load(t);
+    const calls = confirmStub();
+    const before = { ...t.g };
+    const p = t.rt.openRite({ trigger: 'seal', ask: 'Look?' });
+    await asked(calls);
+    calls[0].answer(false);
+    assert.equal(await p, null);
+    assert.equal(t.rite.opens.length, 0);
+    assert.deepEqual(t.order, []);
+    assert.deepEqual(t.g, before);
+    assert.ok(await t.rt.openRite({ trigger: 'seal' }));
+    assert.equal(calls.length, 1);
+});
+
+test('ask: a second call without ask while the question is up does not ask twice', async () => {
+    const t = setup();
+    await load(t);
+    const calls = confirmStub();
+    const first = t.rt.openRite({ trigger: 'seal', ask: 'Look?' });
+    await asked(calls);
+    const second = t.rt.openRite({ trigger: 'seal' });
+    calls[0].answer(true);
+    assert.equal(await second, await first);
+    assert.equal(calls.length, 1);
+    assert.equal(t.rite.opens.length, 1);
+});
+
+test('ask: the tide never asks', async () => {
+    const t = setup();
+    await load(t);
+    const calls = confirmStub();
+    assert.ok(await t.rt.openRite({ trigger: 'tide', ask: 'Look?' }));
+    assert.equal(calls.length, 0);
+});
+
+test('ask: a tide that arrives during the question opens the screen on Not yet', async () => {
+    const t = setup();
+    await load(t);
+    const calls = confirmStub();
+    const p = t.rt.openRite({ trigger: 'seal', ask: 'Look?' });
+    await asked(calls);
+    t.rt.openRite({ trigger: 'tide' });
+    calls[0].answer(false);
+    assert.ok(await p);
+    assert.equal(t.rite.opens.length, 1);
+    assert.equal(t.rite.opens[0].view.trigger, 'tide');
+});
+
+test('ask: absent, bad, or with no gameConfirm, the screen opens as before', async () => {
+    for (const ask of [undefined, '', '   ', 7, true, 'x'.repeat(201)]) {
+        const t = setup();
+        await load(t);
+        const calls = confirmStub();
+        assert.ok(await t.rt.openRite({ trigger: 'seal', ask }), String(ask));
+        assert.equal(calls.length, 0, String(ask));
+    }
+    const t = setup();
+    await load(t);
+    assert.ok(await t.rt.openRite({ trigger: 'seal', ask: 'Look?' }));
+});

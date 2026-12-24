@@ -1,6 +1,6 @@
 {
 "steps": [
-{ "note": "R17 (design C1, D1 small case). Vector and Nightshade are both punched after their interviews and left standing: neither will talk, so neither can confirm a row. With only Vector hostile, Nightshade can still confirm, so the Director and HaX still send the player to the lab door. With both hostile, step 4 is skipped exactly as when both are knocked out (the audit has no one left to stand behind it), and the Director takes a three-step reading." },
+{ "note": "R17 (design C1, D1 small case). Vector and Nightshade are both punched after their interviews and left standing: neither will talk, so neither can confirm a row. With only Vector hostile, Nightshade can still confirm, so the Director and HaX still send the player to the lab door (the Director to Nightshade only, route guard 23 Dec). With both hostile, step 4 is skipped exactly as when both are knocked out (the audit has no one left to stand behind it), and the Director takes a three-step reading." },
 { "talk": "briefing" },
 { "set": { "briefing_played": true } },
 { "talk": "netherton", "picks": ["Say it", "I'm ready"] },
@@ -18,7 +18,7 @@
 { "talk": "phone", "picks": ["What does the Director need", "Nothing right now"] },
 { "said": ["Ask the men who badge through the lab door"] },
 { "talk": "netherton", "picks": ["About the door audit", "I'm ready"] },
-{ "said": ["Take it to Vector and Nightshade, the two men on that lab door"] },
+{ "said": ["Vector will not talk to you tonight. Take the printout to Nightshade in the Crypto Lab"], "notSaid": ["Take it to Vector and Nightshade"] },
 { "expect": { "audit_misread": false } },
 { "event": "npc_hostile_state_changed", "data": { "npcId": "agent_nightshade", "isHostile": true } },
 { "expect": { "nightshade_hostile": true, "nightshade_ko": false } },

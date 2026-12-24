@@ -1,0 +1,13 @@
+{
+  "key": "65c3c2c1ee43e8b1e9f9fa50f9a88a64",
+  "npc": "helen_carver",
+  "text": "We lost that restore, and they could still be in there. That's about five more days on paper, and Ravi's team can't start another until the network's cut.",
+  "voice": "Pulcherrima",
+  "style": "NHS chief information officer in her mid-fifties, decisive and under pressure, clipped and authoritative. Speak with a consistent well-spoken North Yorkshire (Harrogate) accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T23:47:38Z"
+}

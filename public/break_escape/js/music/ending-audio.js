@@ -23,7 +23,7 @@ const TAG = '[EndingAudio]';
 const GESTURES = ['pointerdown', 'mousedown', 'keydown', 'touchstart', 'click'];
 
 /** Shown on the credits layer while the ending waits for the first click or key. */
-export const AUDIO_HOLD_TEXT = 'CLICK OR PRESS ANY KEY TO PLAY THE ENDING';
+export const AUDIO_HOLD_TEXT = 'TAP, CLICK OR PRESS ANY KEY TO PLAY THE ENDING';
 
 /** How long the credits wait for a track that never reports starting (load failure). */
 export const TRACK_START_TIMEOUT_MS = 12000;

@@ -1159,7 +1159,7 @@ export function applyActions(actions, options = {}) {
             // reads its own data from the server; `trigger` 'tide' means no X (the tide stands).
             case 'open_rite': {
                 const riteTrigger = resolveRiteTrigger(action.trigger, window.gameState?.globalVariables);
-                if (riteTrigger) runtimeCall(() => window.deductionRuntime?.openRite?.({ trigger: riteTrigger, source }), 'open_rite');
+                if (riteTrigger) runtimeCall(() => window.deductionRuntime?.openRite?.({ trigger: riteTrigger, source, ...(action.ask !== undefined && { ask: action.ask }) }), 'open_rite');
                 break;
             }
 

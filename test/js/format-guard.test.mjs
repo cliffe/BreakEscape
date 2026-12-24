@@ -221,3 +221,21 @@ test('showBootstrapRefusal shows the message in #loading on a 409 format, and st
   });
   assert.equal(no, false);
 });
+
+test('a 410 restarted shows the restarted banner (any cause), never reloads; not while this page is restarting', async () => {
+  const s = await setup();
+  s.mod.setHeldFormatVersion(0);
+  s.setResponse(makeResponse({ status: 410, json: { success: false, error: 'restarted' } }));
+  await s.call();
+  assert.equal(s.counters.reloads, 0);
+  const banner = document.getElementById('be-format-banner');
+  assert.ok(banner);
+  assert.ok(String(banner.textContent).includes('This game was restarted. Reload the page to play the new run.'));
+  assert.ok(!String(banner.textContent).includes('another tab'));
+
+  const t = await setup();
+  window.__beRestarting = true;
+  t.setResponse(makeResponse({ status: 410, json: { success: false, error: 'restarted' } }));
+  await t.call();
+  assert.ok(document.getElementById('be-format-banner') === null);
+});

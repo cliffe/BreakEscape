@@ -127,3 +127,80 @@ test('stylesheet: the list has no max-height of its own and shares the panel as 
     const src = shimAim(readFileSync(join(js, 'ui/objectives-panel.js'), 'utf8'));
     assert.ok(!/style\.display = 'block'/.test(src));
 });
+
+// Lodge, 844x390: the sheet opened on a screenful of ticked tasks, the open one below them
+function sheetWith({ rowTop, rowHeight = 28, view = 120, scrollTop = 0, zoom = 1 }) {
+    const panel = panelWith({});
+    const c = panel.content;
+    Object.assign(c, { scrollTop, clientHeight: view, offsetHeight: view, asked: [] });
+    c.getBoundingClientRect = () => ({ top: 60, height: view * zoom });
+    const row = { getBoundingClientRect: () => ({ top: 60 + (rowTop - c.scrollTop) * zoom, height: rowHeight * zoom }) };
+    c.querySelector = (sel) => { c.asked.push(sel); return { querySelector: (q) => (/task-active/.test(q) ? row : null) }; };
+    panel._focus = () => null;
+    panel.updateMoreBelow = () => {};
+    panel._lastAims = [aim('done', 'completed'), aim('evening')];
+    return panel;
+}
+
+test('phone sheet: opens on the next open task when it is out of view, with the line above it showing', () => {
+    const p = sheetWith({ rowTop: 300 });
+    p.revealOpenTask();
+    assert.equal(p.content.scrollTop, 272);
+    assert.match(p.content.asked[0], /data-aim-id="evening"/, "the pill's aim");
+    const z = sheetWith({ rowTop: 300, zoom: 2 });
+    z.revealOpenTask();
+    assert.equal(z.content.scrollTop, 272, 'the same place with the HUD zoomed');
+    const above = sheetWith({ rowTop: 40, scrollTop: 200 });
+    above.revealOpenTask();
+    assert.equal(above.content.scrollTop, 12, 'scrolled past it: back up');
+});
+
+test('phone sheet: a task in view, a folded aim and a finished list leave the scroll alone', () => {
+    const seen = sheetWith({ rowTop: 60 });
+    seen.revealOpenTask();
+    assert.equal(seen.content.scrollTop, 0);
+    const folded = sheetWith({ rowTop: 300, rowHeight: 0 });
+    folded.revealOpenTask();
+    assert.equal(folded.content.scrollTop, 0);
+    const over = sheetWith({ rowTop: 300 });
+    over._lastAims = [aim('done', 'completed')];
+    over.revealOpenTask();
+    assert.equal(over.content.scrollTop, 0);
+});
+
+test('phone sheet: a task under the fade at the foot of the list is out of view; at the end of the list there is no fade', () => {
+    const under = sheetWith({ rowTop: 90 });
+    under.content.scrollHeight = 400;
+    under.revealOpenTask();
+    assert.equal(under.content.scrollTop, 62);
+    const last = sheetWith({ rowTop: 90 });
+    last.content.scrollHeight = 120;
+    last.revealOpenTask();
+    assert.equal(last.content.scrollTop, 0);
+    const first = sheetWith({ rowTop: 30 });
+    first.content.scrollHeight = 400;
+    first.revealOpenTask();
+    assert.equal(first.content.scrollTop, 0, 'nothing done yet: the list stays at its top');
+});
+
+test('only opening the sheet on a phone moves the list: not folding it, and not the desktop panel', () => {
+    const run = (startCollapsed, compact) => {
+        const p = sheetWith({ rowTop: 300 });
+        let n = 0;
+        p.isCollapsed = startCollapsed;
+        p.setCollapsed = (v) => { p.isCollapsed = v; };
+        p.revealOpenTask = () => { n++; };
+        const was = ObjectivesPanel.compactNow;
+        ObjectivesPanel.compactNow = () => compact;
+        try { p.toggleCollapse(); } finally { ObjectivesPanel.compactNow = was; }
+        return n;
+    };
+    assert.equal(run(true, true), 1);
+    assert.equal(run(false, true), 0);
+    assert.equal(run(true, false), 0);
+});
+
+test('the phone sheet opens at full height at once: a sliding sheet is 16 px tall when the list is measured', () => {
+    const css = readFileSync(join(root, 'public/break_escape/css/objectives.css'), 'utf8');
+    assert.match(css, /\.objectives-panel\.objectives-sheet \{[^}]*transition: none;/);
+});

@@ -7,5 +7,5 @@
 {"said": ["You've stopped one sale, and nothing else.", "Two of ours come up the stairs", "bags her phone, the offer still unanswered"], "notSaid": ["accepts the buyer's offer in front of you"]},
 {"expect": {"victoria_fate": "arrested", "sale_offer_closed": true, "next_site_sold": false}},
 {"talk": "debrief", "picks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
-{"said": ["We took Sterling's phone before she answered", "Somewhere on Danny's survey"], "notSaid": ["treating it as sold", "we don't know which", "could have told us which one"]}
+{"said": ["With her in a cell, nobody can warn us about the next hospital.", "We took Sterling's phone before she answered", "Somewhere on Danny's survey"], "notSaid": ["treating it as sold", "we don't know which", "could have told us which one"]}
 ]}
