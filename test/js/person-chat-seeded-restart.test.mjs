@@ -45,7 +45,7 @@ const derekJson = inkText('scenarios/m01_first_contact/ink/m01_derek_confrontati
 const fatimaJson = inkText('scenarios/m01_first_contact/ink/m01_npc_fatima_begum.json');
 
 const OPENING = 'Still auditing? You\'ve been busy.';
-const STALE = 'Oh, you must be the IT contractor. Security audit, right?';
+const STALE = 'The IT contractor. Security audit, yes?';
 const END = END_PROMPT;
 
 // The m01 globals Derek's ink reads (scenario globalVariables)

@@ -77,7 +77,7 @@ VAR sudo_flag_submitted = false
 #set_global:m01_derek_talk_started:true
 {m01_derek_summoned: You came. Good. | {m01_derek_walk_heard: I said I'd want to know why you were in my server room. | Still auditing? You've been busy.}}
 
-{not m01_derek_summoned: I've been watching you, you know. The lockpicking. The server access. The files you've been copying.}
+{not m01_derek_summoned: I've been watching you, you know. The questions. The server access. The files you've been copying.}
 
 You're not an IT contractor. And you've found Operation Shatter.
 
@@ -128,7 +128,7 @@ We're past talking. #delivery: hard, impatient #hostile #exit_conversation
 {entropy_reveal_read:
     -> start
 }
-{m01_derek_walk_heard: You again. Found anything in my server room, or just wandering? | Oh, you must be the IT contractor. Security audit, right?}
+{m01_derek_walk_heard: You again. Found anything in my server room, or just wandering? | The IT contractor. Security audit, yes?}
 // The engine reads ahead past an #exit_conversation tag and saves the story here, after this
 // line and before the next, so a reopen resumes at this point. Recheck the archive flag
 // here too, or a reopen after the archive was read shows this stale hub (m01 deploy-gate finding).
@@ -199,7 +199,7 @@ I was wondering if you'd find those. They're the most honest part of the whole o
 === derek_response_safetynet ===
 SAFETYNET. The organisation that thinks surveillance protects people.
 
-You found the files. The targeting lists. The message templates.
+You've been through our files. You've seen what we are.
 
 Good. Then you understand what's coming.
 
@@ -453,16 +453,16 @@ Narrator: Backup is on its way.
 // ================================================
 
 === choice_expose ===
-Player: I'm taking everything. The casualty projections. The demographic segmentation. The targeting lists. The forged alerts you wrote to weaponise blind trust.
+Player: I'm taking everything I've found on Operation Shatter, and your name's all over it.
 
 Player: I'm giving it all to the press. Let the world see what ENTROPY really is.
 
 You think that hurts me? I WANT people to see this.
 
 {launch_timed_out:
-    Public disclosure means the philosophy spreads. People will read those projections, then look at what the alerts really did.
+    Public disclosure means the philosophy spreads. People will read what you planned, then look at what the alerts really did.
 - else:
-    Public disclosure means the philosophy spreads. People will read those casualty projections and think: what if it happened? What if next time we're not stopped?
+    Public disclosure means the philosophy spreads. People will read what you planned and think: what if next time we're not stopped?
 }
 
 Fear is the first step to wisdom. You're doing my work for me.
