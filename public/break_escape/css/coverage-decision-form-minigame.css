@@ -207,6 +207,71 @@
     }
 }
 
+/* Phone landscape (844x390): the hint sits beside Submit instead of under it, and the sections
+   are set closer, so a question's answers and Submit are in view together */
+@media (max-height: 500px) {
+    .cdf-body {
+        gap: 8px;
+        padding: 6px 12px;
+    }
+
+    .cdf-section {
+        padding: 6px 12px;
+    }
+
+    .cdf-section-title {
+        margin-bottom: 4px;
+        padding-bottom: 2px;
+        line-height: 20px;
+    }
+
+    .cdf-section-desc {
+        margin-bottom: 4px;
+        line-height: 20px;
+    }
+
+    .cdf-radio-row {
+        box-sizing: border-box;
+        min-height: 40px;
+        margin-bottom: 0;
+        line-height: 20px;
+    }
+
+    .cdf-radio-sublabel {
+        margin-top: 0;
+    }
+
+    .cdf-footer {
+        flex-flow: row wrap;
+        align-items: center;
+        padding: 6px 12px;
+    }
+
+    .cdf-outcome-note {
+        flex: 1 0 100%;
+        box-sizing: border-box;
+        padding: 6px 12px;
+        line-height: 20px;
+    }
+
+    .cdf-submit-btn {
+        flex: 1 1 0;
+        width: auto;
+        min-height: 40px;
+        padding: 4px 16px;
+    }
+
+    .cdf-hint,
+    .cdf-submitted-badge {
+        flex: 0 1 auto;
+        max-width: 50%;
+    }
+
+    .cdf-hint {
+        order: 1;
+    }
+}
+
 @media (max-width: 600px) {
     .cdf-body {
         padding: 10px;
