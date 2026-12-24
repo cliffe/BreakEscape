@@ -664,9 +664,10 @@
   #bv-credits-overlay #bv-cr-label.bv-cr-label { padding: 4px 10%; }
   #bv-credits-overlay #bv-cr-label.bv-cr-label .bv-cr-card-line { line-height: 1; }
 }
-/* The smallest phones held sideways: the two badges wrapped the title onto a second line */
+/* The smallest phones held sideways: the two badges wrapped the title onto a second line.
+   !important: their display is an inline style */
 @media (pointer: coarse) and (max-height: 500px) and (max-width: 740px) {
-  #bond-vis-overlay .bv-header > div[style] { display: none; }
+  #bond-vis-overlay .bv-header > div[style] { display: none !important; }
 }
 /* Held upright: the music title takes its own line, so it shows in full */
 @media (pointer: coarse) and (max-width: 600px) {
