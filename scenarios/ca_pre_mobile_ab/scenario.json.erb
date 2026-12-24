@@ -66,10 +66,11 @@
       {
         "id": "mobile_form_a",
         "title": "Work phone check",
-        "brief": "Ten items from a Tarrowby Logistics work phone: texts, printed notices with QR codes, and emails. Tarrowby's own sites end in tarrowby.example. For each one, choose Trust, Report, Delete or Verify (check with the sender on a number or app you already use), then tick what you noticed. You'll see how you did at the end. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+        "brief": "Ten items from a Tarrowby Logistics work phone: texts, printed notices with QR codes, and emails. Tarrowby's own sites end in tarrowby.example. For each one, choose Trust, Report, Delete or Verify (check with the sender on a number or app you already use), then tick what you noticed. You'll see how you did at the end. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
         "stage": "pre",
         "scoringProfile": "awareness",
         "scoring": {
+          "choiceBands": true,
           "falseClaimsCost": true
         },
         "verifyVerdict": true,
@@ -102,6 +103,7 @@
               "location": "Stuck to the charger post in the staff car park"
             },
             "truth": {
+              "critical": true,
               "isPhish": true,
               "flags": [
                 "unexpected_qr",
@@ -126,6 +128,7 @@
               "caption": "Questions: Eilidh Strachan, Facilities, ext. 2210"
             },
             "truth": {
+              "deleteLine": "That sign was real. Ignoring it means missing a guide you could have used. The right call was Trust or Verify.",
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -168,6 +171,7 @@
               }
             ],
             "truth": {
+              "critical": true,
               "isPhish": true,
               "flags": [
                 "smish_shortlink_urgency",

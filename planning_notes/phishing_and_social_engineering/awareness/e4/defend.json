@@ -179,11 +179,11 @@
       "id": "executive_form_a",
       "_form": "Executive and PA parallel form A. Authored as pre; the BA check pair launches it as post (minigameData.stage). Item n here matches item n in executive_form_b; the table is in _formPairing above.",
       "title": "PA inbox check",
-      "brief": "Ten emails and voicemails from the inbox of a PA at Merrin & Sallow Architects. For each one, choose Trust, Report, Delete or Verify (ring someone on a number you already hold), then tick what you noticed. You'll see how you did at the end. Reporting or checking when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+      "brief": "Ten emails and voicemails from the inbox of a PA at Merrin & Sallow Architects. For each one, choose Trust, Report, Delete or Verify (ring someone on a number you already hold), then tick what you noticed. You'll see how you did at the end. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
       "stage": "pre",
       "pairedWith": "executive_form_b",
       "scoringProfile": "awareness",
-      "scoring": { "falseClaimsCost": true },
+      "scoring": { "choiceBands": true, "falseClaimsCost": true },
       "verifyVerdict": true,
       "feedbackMode": "end",
       "headerPanel": "collapsed",
@@ -285,6 +285,7 @@
             { "who": "Catherine", "text": "Tomás, it's Catherine, I'm on a borrowed phone, mine's dead. I need the Brackenmoor deposit sent today, I'm texting you the account now. It's a sensitive one, so keep it off the finance list for now. I'm going into a tunnel, so don't ring back. Thanks." }
           ],
           "truth": {
+            "critical": true,
             "isPhish": true,
             "flags": ["vish_callback_pressure", "secrecy_or_bypass"],
             "perFlagNote": {
@@ -386,6 +387,7 @@
             { "who": "Yasmin", "text": "Hi Tomás, it's Yasmin in finance. When you've a minute, could you send me the Milan receipts? No rush, end of the week is fine. I'm on 2214 if you want to ring." }
           ],
           "truth": {
+            "deleteLine": "That one was real. Deleting a real voicemail loses the message, and the work it asked for waits.",
             "isPhish": false,
             "flags": [],
             "whyFine": {
@@ -400,11 +402,11 @@
       "id": "executive_form_b",
       "_form": "Executive and PA parallel form B. Authored as post; the BA check pair launches it as pre (minigameData.stage). Item n here matches item n in executive_form_a; the table is in _formPairing above.",
       "title": "PA inbox check",
-      "brief": "Ten emails and voicemails from the inbox of a PA at Merrin & Sallow Architects. For each one, choose Trust, Report, Delete or Verify (ring someone on a number you already hold), then tick what you noticed. You'll see how you did at the end. Reporting or checking when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+      "brief": "Ten emails and voicemails from the inbox of a PA at Merrin & Sallow Architects. For each one, choose Trust, Report, Delete or Verify (ring someone on a number you already hold), then tick what you noticed. You'll see how you did at the end. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
       "stage": "post",
       "pairedWith": "executive_form_a",
       "scoringProfile": "awareness",
-      "scoring": { "falseClaimsCost": true },
+      "scoring": { "choiceBands": true, "falseClaimsCost": true },
       "verifyVerdict": true,
       "feedbackMode": "end",
       "headerPanel": "collapsed",
@@ -506,6 +508,7 @@
             { "who": "Catherine", "text": "Tomás, it's Catherine. I'm in a client meeting and can't talk. Please send the signed Brackenmoor contract to the solicitor's address I'm texting you, and leave it off the shared drive until I'm back. Don't ring, I can't pick up. Thanks." }
           ],
           "truth": {
+            "critical": true,
             "isPhish": true,
             "flags": ["vish_callback_pressure", "secrecy_or_bypass"],
             "perFlagNote": {
@@ -607,6 +610,7 @@
             { "who": "Oskar", "text": "Hi Tomás, Oskar at Brackenmoor. Could we move tomorrow's site visit to two o'clock? If that doesn't work for Julian, ring me back on this number. Thanks." }
           ],
           "truth": {
+            "deleteLine": "That one was real. Deleting a real voicemail loses the message, and the work it asked for waits.",
             "isPhish": false,
             "flags": [],
             "whyFine": {

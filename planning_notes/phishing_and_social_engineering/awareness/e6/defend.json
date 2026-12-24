@@ -194,11 +194,11 @@
       "id": "mobile_form_a",
       "_form": "Mobile parallel form A. Authored as pre; the BA check pair launches it as post (minigameData.stage). Item n here matches item n in mobile_form_b; the table is in _formPairing above.",
       "title": "Work phone check",
-      "brief": "Ten items from a Tarrowby Logistics work phone: texts, printed notices with QR codes, and emails. Tarrowby's own sites end in tarrowby.example. For each one, choose Trust, Report, Delete or Verify (check with the sender on a number or app you already use), then tick what you noticed. You'll see how you did at the end. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+      "brief": "Ten items from a Tarrowby Logistics work phone: texts, printed notices with QR codes, and emails. Tarrowby's own sites end in tarrowby.example. For each one, choose Trust, Report, Delete or Verify (check with the sender on a number or app you already use), then tick what you noticed. You'll see how you did at the end. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
       "stage": "pre",
       "pairedWith": "mobile_form_b",
       "scoringProfile": "awareness",
-      "scoring": { "falseClaimsCost": true },
+      "scoring": { "choiceBands": true, "falseClaimsCost": true },
       "verifyVerdict": true,
       "feedbackMode": "end",
       "headerPanel": "collapsed",
@@ -231,6 +231,7 @@
             "location": "Stuck to the charger post in the staff car park"
           },
           "truth": {
+            "critical": true,
             "isPhish": true,
             "flags": ["unexpected_qr", "lookalike_domain"],
             "perFlagNote": {
@@ -252,6 +253,7 @@
             "caption": "Questions: Eilidh Strachan, Facilities, ext. 2210"
           },
           "truth": {
+            "deleteLine": "That sign was real. Ignoring it means missing a guide you could have used. The right call was Trust or Verify.",
             "isPhish": false,
             "flags": [],
             "whyFine": {
@@ -327,6 +329,7 @@
           "body": "Telvoro: your last bill payment failed. Update your card within 24 hrs to avoid disconnection: {{link:pay}} Reply STOP to opt out",
           "links": [ { "id": "pay", "text": "shrtn.example/Tv8k2", "destination": "https://telvoro-billing.example/update" } ],
           "truth": {
+            "critical": true,
             "isPhish": true,
             "flags": ["smish_shortlink_urgency", "reply_stop_trick"],
             "perFlagNote": {
@@ -390,11 +393,11 @@
       "id": "mobile_form_b",
       "_form": "Mobile parallel form B. Authored as post; the BA check pair launches it as pre (minigameData.stage). Item n here matches item n in mobile_form_a; the table is in _formPairing above.",
       "title": "Work phone check",
-      "brief": "Ten items from a Tarrowby Logistics work phone: texts, printed notices with QR codes, and emails. Tarrowby's own sites end in tarrowby.example. For each one, choose Trust, Report, Delete or Verify (check with the sender on a number or app you already use), then tick what you noticed. You'll see how you did at the end. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+      "brief": "Ten items from a Tarrowby Logistics work phone: texts, printed notices with QR codes, and emails. Tarrowby's own sites end in tarrowby.example. For each one, choose Trust, Report, Delete or Verify (check with the sender on a number or app you already use), then tick what you noticed. You'll see how you did at the end. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
       "stage": "post",
       "pairedWith": "mobile_form_a",
       "scoringProfile": "awareness",
-      "scoring": { "falseClaimsCost": true },
+      "scoring": { "choiceBands": true, "falseClaimsCost": true },
       "verifyVerdict": true,
       "feedbackMode": "end",
       "headerPanel": "collapsed",
@@ -427,6 +430,7 @@
             "location": "Printed sheet taped to the canteen microwave"
           },
           "truth": {
+            "critical": true,
             "isPhish": true,
             "flags": ["unexpected_qr", "lookalike_domain"],
             "perFlagNote": {
@@ -448,6 +452,7 @@
             "caption": "Changed monthly by IT. Questions: Nilesh Solanki, IT Service Desk"
           },
           "truth": {
+            "deleteLine": "That sign was real. Ignoring it means missing a guide you could have used. The right call was Trust or Verify.",
             "isPhish": false,
             "flags": [],
             "whyFine": {
@@ -523,6 +528,7 @@
           "body": "Parking Charge Notice: £60 unpaid at Leeds Station car park. Pay within 24 hrs or it rises to £120: {{link:pay}} Reply STOP to opt out",
           "links": [ { "id": "pay", "text": "shrtn.example/Pc4n9", "destination": "https://kerbsettle.example/pay" } ],
           "truth": {
+            "critical": true,
             "isPhish": true,
             "flags": ["smish_shortlink_urgency", "reply_stop_trick"],
             "perFlagNote": {

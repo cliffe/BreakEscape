@@ -89,11 +89,15 @@
       {
         "id": "helpdesk_form_a",
         "title": "Service desk check",
-        "brief": "Ten items from the Quayholt IT service desk: calls, a voicemail, emails and a sign-in prompt on your phone. For each one, pick what you'd do, then tick what you noticed. Ring back or Verify means checking on a number already on file. You'll see how you did at the end. Reporting or checking when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+        "brief": "Ten items from the Quayholt IT service desk: calls, a voicemail, emails and a sign-in prompt on your phone. For each one, pick what you'd do, then tick what you noticed. Ring back or Verify means checking on a number already on file. You'll see how you did at the end. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
         "stage": "post",
         "scoringProfile": "awareness",
         "scoring": {
-          "falseClaimsCost": true
+          "choiceBands": true,
+          "falseClaimsCost": true,
+          "tellsCreditedByVerdict": [
+            "push"
+          ]
         },
         "verifyVerdict": true,
         "feedbackMode": "end",
@@ -409,12 +413,14 @@
               }
             ],
             "truth": {
+              "deleteLine": "That caller was genuine. A jammed printer asks for nothing worth guarding, so hanging up just left them stuck.",
+              "verifyLine": "Right call. Ringing Ayaan back costs a minute and does no harm. A jammed printer gives a caller nothing to misuse, so helping straight away would have been fine too.",
               "isPhish": false,
               "flags": [],
               "whyFine": {
-                "default": "A printer job asks for nothing that a caller could misuse, and he's calling from his own desk extension, so there's little an impostor could gain here. A quick check of who you're speaking to is still the habit that catches the calls that do matter."
+                "default": "A printer job asks for nothing that a caller could misuse, and he's calling from his own desk extension, so there's little an impostor could gain here. Save the ring-back for calls that ask for access, money or data."
               },
-              "trustLine": "Right call. Ayaan was genuine, and a jammed printer gives an impostor nothing to use.",
+              "trustLine": "Right call. A jammed printer gives a caller nothing to misuse, so helping straight away is fine. Save the ring-back for calls that ask for access, money or data.",
               "verdictPoints": {
                 "trust": 60
               }

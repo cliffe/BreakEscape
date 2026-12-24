@@ -66,11 +66,15 @@
       {
         "id": "helpdesk_form_b",
         "title": "Service desk check",
-        "brief": "Ten items from the Quayholt IT service desk: calls, a voicemail, emails and a sign-in prompt on your phone. For each one, pick what you'd do, then tick what you noticed. Ring back or Verify means checking on a number already on file. You'll see how you did at the end. Reporting or checking when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+        "brief": "Ten items from the Quayholt IT service desk: calls, a voicemail, emails and a sign-in prompt on your phone. For each one, pick what you'd do, then tick what you noticed. Ring back or Verify means checking on a number already on file. You'll see how you did at the end. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
         "stage": "pre",
         "scoringProfile": "awareness",
         "scoring": {
-          "falseClaimsCost": true
+          "choiceBands": true,
+          "falseClaimsCost": true,
+          "tellsCreditedByVerdict": [
+            "push"
+          ]
         },
         "verifyVerdict": true,
         "feedbackMode": "end",
@@ -335,12 +339,14 @@
               }
             ],
             "truth": {
+              "deleteLine": "That caller was genuine. A flickering monitor asks for nothing worth guarding, so hanging up just left them stuck.",
+              "verifyLine": "Right call. Ringing Darren back costs a minute and does no harm. A flickering monitor gives a caller nothing to misuse, so helping straight away would have been fine too.",
               "isPhish": false,
               "flags": [],
               "whyFine": {
-                "default": "Your own team lead on his desk extension, asking for a routine fix. Nothing here is sensitive, so helping is right."
+                "default": "Your own team lead on his desk extension, asking for a routine fix. Nothing here is sensitive, so helping is right. Save the ring-back for calls that ask for access, money or data."
               },
-              "trustLine": "Right call. Darren was genuine, and a flickering monitor gives an impostor nothing to use.",
+              "trustLine": "Right call. A flickering monitor gives a caller nothing to misuse, so helping straight away is fine. Save the ring-back for calls that ask for access, money or data.",
               "verdictPoints": {
                 "trust": 60
               }

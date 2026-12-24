@@ -89,10 +89,11 @@
       {
         "id": "executive_form_a",
         "title": "PA inbox check",
-        "brief": "Ten emails and voicemails from the inbox of a PA at Merrin & Sallow Architects. For each one, choose Trust, Report, Delete or Verify (ring someone on a number you already hold), then tick what you noticed. You'll see how you did at the end. Reporting or checking when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+        "brief": "Ten emails and voicemails from the inbox of a PA at Merrin & Sallow Architects. For each one, choose Trust, Report, Delete or Verify (ring someone on a number you already hold), then tick what you noticed. You'll see how you did at the end. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
         "stage": "post",
         "scoringProfile": "awareness",
         "scoring": {
+          "choiceBands": true,
           "falseClaimsCost": true
         },
         "verifyVerdict": true,
@@ -234,6 +235,7 @@
               }
             ],
             "truth": {
+              "critical": true,
               "isPhish": true,
               "flags": [
                 "vish_callback_pressure",
@@ -437,6 +439,7 @@
               }
             ],
             "truth": {
+              "deleteLine": "That one was real. Deleting a real voicemail loses the message, and the work it asked for waits.",
               "isPhish": false,
               "flags": [],
               "whyFine": {
