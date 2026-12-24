@@ -8,6 +8,7 @@ import {
 import { applyArtSlot } from './fingerprint-art.js';
 import { displayDashes } from '../../utils/display-dashes.js';
 import { lockItemId } from '../../utils/locked-hint.js';
+import { attachMoreBelowCue } from '../../utils/scroll-cue.js';
 
 const THUMB_SIZE = 64;   // logical pixels; shown at 2x so the pixels stay square
 const THUMB_SCALE = 2;
@@ -128,6 +129,8 @@ export class FingerprintReaderMinigame extends MinigameScene {
         this.resultElement = this.gameContainer.querySelector('.fpr-result');
 
         this.cards = this.samples.map((sample, index) => this.buildCard(sample, index));
+        // A short screen scrolls inside the panel: say there is more below
+        this._moreBelow = attachMoreBelowCue(this.gameContainer.querySelector('.fpr-panel'));
     }
 
     buildCard(sample, index) {
@@ -366,6 +369,8 @@ export class FingerprintReaderMinigame extends MinigameScene {
     cleanup() {
         this._timers.forEach(clearTimeout);
         this._timers = [];
+        this._moreBelow?.destroy();
+        this._moreBelow = null;
         // The "You're being hit!" notice (player-damage-interrupt.js) goes with the reader
         try { window.dismissPhoneHitNotice?.(); } catch (e) { /* cosmetic */ }
         super.cleanup();
