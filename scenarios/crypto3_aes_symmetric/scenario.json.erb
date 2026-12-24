@@ -18,15 +18,15 @@
                     { "text": "EXERCISE COMPLETE", "style": "title" },
                     { "text": "Dr. Knowitall's time machine plans recovered", "style": "subtitle" },
                     { "section": "WHAT YOU DID", "lines": [
-                        { "text": "You decrypted an AES-CBC message with a key and IV taken from the scientist's own notes." },
-                        { "text": "You decoded a picture from hex, then encrypted it with AES in CBC mode." },
-                        { "text": "You encrypted a formula with the same key in ECB mode." },
-                        { "text": "You opened the office with a number from his notes and worked out the checksum for the last safe." }
+                        { "text": "You opened a safe whose password was an AES-CBC message, keyed from the scientist's own notes." },
+                        { "text": "You opened a safe that asked about a picture stored as hex, then a door that wanted that picture encrypted with AES in CBC mode." },
+                        { "text": "You opened a door that wanted a formula encrypted with the same key in ECB mode." },
+                        { "text": "You opened his office with a number from his notes, then the last safe with a checksum." }
                     ] },
                     { "section": "WORTH REMEMBERING", "lines": [
                         { "text": "AES is symmetric: one secret key both encrypts and decrypts, so whoever holds the key can read everything." },
                         { "text": "A key built from facts about someone can be guessed. Real AES keys are random bytes of the full length." },
-                        { "text": "CBC mixes each block with the one before it, starting from the IV. The IV need not be secret, but it should be new and unpredictable for every message." },
+                        { "text": "CBC XORs each plaintext block with the previous ciphertext block (the IV for the first) before encrypting it. The IV need not be secret, but it should be new and unpredictable for every message." },
                         { "text": "ECB encrypts each block on its own, so equal blocks give equal output and patterns show through. Avoid it." },
                         { "text": "Hex is an encoding, not encryption: anyone can decode it without a key." }
                     ] }
@@ -236,7 +236,7 @@
                             "takeable": true,
                             "readable": true,
                             "observations": "Dr. Knowitall's full plans for his time machine.",
-                            "text": "Dr. Knowitall's full plans for the time machine: the frame drawings, the parts list and the power settings.\nHis note on the last page: \"Never leave these lying around.\"\nTake them out of the workshop the way you came."
+                            "text": "Dr. Knowitall's full plans for the time machine: the frame drawings, the parts list and the power settings.\nHis note on the last page: \"Never leave these lying around.\"\nCarry them back out the way you came."
                         }
                     ]
                 }
