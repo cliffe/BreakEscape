@@ -632,7 +632,7 @@ LINES = {
     ('e15', 'defend'): (
         ("Nilesh, service desk. Today's about shadow IT. That's work done on devices, apps or accounts IT doesn't know about, usually as a shortcut.",
          "On the kiosk there are USB sticks that turned up and 'quicker way' messages to sort. Ask us first, we'd rather help than clean up."),
-        {'catch': ('You passed that posted stick to us without plugging it in, so nothing on it ran on a work machine.',
+        {'catch': ("You didn't plug that posted stick in, so nothing on it ran on a work machine.",
                    "A stick in the post is a found stick, whatever the note says. It comes to us, and nobody plugs it in."),
          'miss': ('That stick posted in, marked from the client, was the one to bring to us.',
                   "A stick like that can run code the moment it's plugged in, and from that machine it can reach the share.")},
@@ -992,7 +992,7 @@ EPISODES = {
             },
             'df_pet': {
                 'text': "A dog photo, captioned as a 'name a pet' answer, gives your pet's name, a common security-question answer.",
-                'reduceNote': "Keep pet, school, birthday and first car out of public view; use a made-up security answer kept in your manager.",
+                'reduceNote': "Keep pet, school, birthday and first car out of public view; use a made-up security answer kept in your password manager.",
             },
         },
         'cybok': [{'ka': 'HF', 'topic': 'Human Factors',

@@ -109,7 +109,7 @@
             "ifTrusted": "Plugging it in could run malware straight away, before you open anything, on your machine and then the share.",
             "reportReply": "Thanks. We'll take the stick and hand it to IT to check safely. We rang the client on the number already on file, and they'd posted nothing. A note's number proves nothing; the stick goes to IT.",
             "kindLine": "The email was genuinely from reception, but the posted stick is a found stick, and plugging it in could run malware.",
-            "missLabel": "plugging in a posted stick"
+            "missLabel": "treating a posted stick as safe to use"
           }
         },
         {
