@@ -44,13 +44,13 @@ mrs_moo: At seven, Professor Bark walked out of his office with a cat carrier. H
 + [Bark? He wanted her for his advert. I said no.]
     mrs_moo: Well, he's not taking no for an answer.
 + [Where is she now?]
-    mrs_moo: Still in the building, I think. He's not let her out of his sight.
+    mrs_moo: Still in the building, I think. He went out the front without the carrier.
 + [Hold on. Give me a moment.]
     #exit_conversation
     mrs_moo: Be quick. Come back and I'll tell you the rest.
     -> hub_q
-- mrs_moo: There's a courier booked for half eleven, to collect a parcel from the server room.
-mrs_moo: It was booked from my email. I never sent it. And he's changed the server room code.
+- mrs_moo: The courier was booked from my email, and I never sent it.
+mrs_moo: And my code won't open the server room any more. He's changed it.
 ~ heard_part1 = true
 -> opener_where
 
@@ -64,7 +64,7 @@ mrs_moo: It was booked from my email. I never sent it. And he's changed the serv
 - mrs_moo: And Raj in IT is always moaning about Bark's passwords. Raj's office is past the open-plan.
 ~ heard_opener = true
 #complete_task:moo_talk
-mrs_moo: I'll text you so you've got my number. Message me if you get stuck.
+mrs_moo: Message me if you get stuck.
 -> hub_q
 
 // ---------------------------------------------------------------- hub
@@ -99,11 +99,11 @@ mrs_moo: I'll text you so you've got my number. Message me if you get stuck.
     -> hub_q
 + {laptop_open and not carrier_found and not asked_email_early} [How did he use your email?]
     ~ asked_email_early = true
-    mrs_moo: Find Captain Meow first. Then I'll show you what's odd about my account.
+    mrs_moo: Find Captain Meow first. Then we'll work out how he did it.
     -> hub_q
 + {carrier_found and not asked_q1 and not email_explained} [Here she is. Cold, cross and safe.]
     -> reunion
-+ {asked_q1 and not q1_right and not explained_here and not email_explained} [About your email. Ask me again.]
++ {asked_q1 and not q1_right and not explained_here and not email_explained} [About your email. I've had another think.]
     mrs_moo: Go on, then. How did he send it from my email?
     -> email_q
 + {q1_right and not explained_here and not email_explained} [About your row in Raj's list.]
@@ -127,16 +127,16 @@ mrs_moo: I'll text you so you've got my number. Message me if you get stuck.
 === reunion ===
 ~ asked_q1 = true
 mrs_moo: Oh, look at you. You're frozen. Come here, Captain.
-mrs_moo: Now. How did he send that booking from my email? I've never told anyone my password.
+mrs_moo: Now. How did he send that booking from my email? I've never told a soul my password.
 -> email_q
 
 === email_q ===
 + [He watched you type it.]
-    mrs_moo: Nobody stands behind me at this desk. That doesn't explain my row in Raj's list.
+    mrs_moo: Nobody stands behind me at this desk.
     mrs_moo: So how did he do it?
     -> email_q
 + [He reset your password.]
-    mrs_moo: Then my old one would have stopped working. It hasn't. That doesn't explain my row in Raj's list.
+    mrs_moo: Then my old one would have stopped working. It hasn't.
     mrs_moo: So how did he do it?
     -> email_q
 + [Your row in Raj's list is the same as his. You've got the same password.]
@@ -153,12 +153,12 @@ mrs_moo: Now. How did he send that booking from my email? I've never told anyone
 + [The two rows match, character for character.]
     ~ explained_here = true
     #complete_task:explain_email
-    mrs_moo: Same password, same hash, and no salt to make them differ. You've shown how he did it.
-    mrs_moo: He set my account up on my first day. I never changed it. So he could log in as me whenever he liked.
+    mrs_moo: Same password, same hash. Raj is always saying we need a salt.
+    mrs_moo: He set my account up on my first day, and I never changed it. So he could log in as me whenever he liked.
     mrs_moo: That clears my name. So what do I do about it?
     -> fix
 + [The list shows you both used the same salt.]
-    mrs_moo: There's no salt at all. With one, our rows would look different.
+    mrs_moo: Raj says there's no salt at all. With one, our rows would look different.
     mrs_moo: So how can you tell?
     -> email_follow
 + [Both rows are the same length.]
@@ -178,7 +178,7 @@ mrs_moo: Now. How did he send that booking from my email? I've never told anyone
     mrs_moo: And I'll tell the board who booked that courier.
     -> home_gate
 + [Get Raj to switch the list to SHA-256.]
-    mrs_moo: Raj's memo says a plain hash falls just as fast. He wants Argon2 with a salt.
+    mrs_moo: That's just as quick to guess. Raj wants Argon2 with a salt.
     mrs_moo: So what do I do?
     -> fix
 + [Let's talk about that later.]
@@ -189,8 +189,7 @@ mrs_moo: Now. How did he send that booking from my email? I've never told anyone
 // ---------------------------------------------------------------- gate and point of no return
 === home_gate ===
 { not bark_hash_matched:
-    mrs_moo: Raj needs his proof before the board will fix that list. Match Bark's row on your station first, so it's logged.
-    mrs_moo: A browser tab isn't logged. Come back when it's done.
+    mrs_moo: Before you take her, match Bark's row on your analysis station. Raj's log is what the board will believe.
     -> hub_q
 }
 mrs_moo: Taking her home now? Once you go, that's the night done.
@@ -206,7 +205,7 @@ mrs_moo: Taking her home now? Once you go, that's the night done.
 === closing ===
 ~ went_home = true
 mrs_moo: Go on, get her somewhere warm. The courier can collect an empty room.
-mrs_moo: You cleared my name, and Raj has his proof. The board hears all of it in the morning.
+mrs_moo: You cleared my name, and Raj has his proof.
 #complete_task:take_cat_home
 #exit_conversation
 mrs_moo: Night, Captain. Night, love. Thank you.

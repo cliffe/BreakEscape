@@ -151,22 +151,21 @@ VAR h_brief = 0
     Prints stay on smooth things people hold.
     Dust something of his with your kit, lift the print, then use it at the reader.
 - s == 1 and k == 3:
-    His mug's on the kitchen counter in the open-plan office. Dust that.
+    His mug's on a desk in the open-plan office. Dust that.
 - s == 2 and k == 1 and laptop_open:
-    Raj still needs his proof. Match Bark's row on your analysis station, so it's logged.
+    Raj still needs his proof. Match Bark's row on your analysis station.
 - s == 2 and k == 1:
     Raj keeps an old list of logins in the IT office. Read his memo.
 - s == 2 and k == 2:
     The list keeps each password as an MD5 hash. You can't undo a hash, but you can hash a guess and compare.
-    Raj says Bark uses things off his desk. Put one word in CyberChef, search MD5, double-tap it, and compare with pbark's row.
-    Use your analysis station, not a new tab, so it's logged.
+    Raj says Bark uses things off his desk. Try one in CyberChef on your analysis station: search MD5, double-tap it, compare with pbark's row.
 - s == 2 and k == 3:
     Type each word exactly as written, capital first, with no space or new line after it.
     When the output is pbark's row, that word is his password.
 - s == 3 and k == 1:
-    Bark's login is pbark. The old list has his row.
+    You've matched pbark's row. His laptop shows the same login.
 - s == 3 and k == 2:
-    Whatever word made pbark's row in CyberChef is the password.
+    Whatever word made pbark's row on your analysis station is the password.
 - s == 3 and k == 3:
     Type that word at the laptop exactly as you hashed it, capital first.
 - s == 4 and k == 1:
@@ -178,8 +177,7 @@ VAR h_brief = 0
 - s == 5:
     She'll be in the server room. Look between the racks.
 - s == 6 and k == 1:
-    Bring her to me at reception first.
-    For my question, look at Raj's list again, not only Bark's row.
+    Bring her to me at reception. I've a question about my email, and Raj's list holds the answer.
 - s == 6 and k == 2:
     With no salt, the same password always gives the same hash.
 - s == 6 and k == 3:

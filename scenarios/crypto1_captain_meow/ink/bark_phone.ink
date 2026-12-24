@@ -13,7 +13,7 @@ VAR carrier_found = false
     Somewhere safe. She's booked for my advert at nine. Go home.
     -> hub
 * {not carrier_found} [Give her back and I'll forget this.]
-    I asked nicely. You said no. So I stopped asking.
+    You said no. So I stopped asking.
     -> hub
 * {carrier_found} [She's coming home with me.]
     Fine. Don't expect a free sample.

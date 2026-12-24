@@ -22,7 +22,7 @@
         "He watched you type it."
       ],
       "saidNow": [
-        "doesn't explain my row"
+        "Nobody stands behind me"
       ],
       "offers": [
         "He reset your password."
@@ -33,7 +33,7 @@
         "He reset your password."
       ],
       "saidNow": [
-        "doesn't explain my row"
+        "would have stopped working"
       ],
       "noTags": [
         "complete_task:explain_email"
@@ -85,7 +85,7 @@
         "SHA-256"
       ],
       "saidNow": [
-        "plain hash falls just as fast"
+        "just as quick to guess"
       ]
     },
     {
