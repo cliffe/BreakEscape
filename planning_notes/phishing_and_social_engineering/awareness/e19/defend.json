@@ -11,9 +11,9 @@
       "_localTells": "app_consent_grab, ransomware_note, macro_enable_content and disable_security_software are consent/malware signs with no built equivalent, so they are scenario-local to this set (00 section 2's CHANNEL_TELLS is untouched, and no SKILL_NAMES entry is added to phish-rules.js/triage.rb). Each is declared in channelTells with a flagChips label and a set-level skillNames name (triage-flags.js reads set.skillNames for a local tell's skill name), and every flagging message carries a factorStrings.<id>.redFlag sentence. ransomware_note is the same local tell id E8 declares for its own set: each set declares it locally with its own flagChips label, so there is no shared-library change. Promote one to the shared library only if a 10 check item or a second set later scores it (then it also needs a SKILL_NAMES entry, ENG-08). The shared-library secrecy_or_bypass tell was dropped from this set (playtest F-E19-1, 2026-10-29): its chip reads 'keep it secret', which neither the enable-content nor the disable-protection message asks for, so scoring it produced an unfair 'weakest skill: Secrecy'. The bypass is still taught by each item's own local tell (macro_enable_content, disable_security_software).",
       "_order": "Message array order is the teaching order (E19 spec section 11): the two consent cards first (the mirror pair, item 1 phish then item 2 genuine, so the 'allow this app' lesson is set before anything else), then the ransom-note heads-up (3), the enable-content document (4), the disable-protection message (5), and the genuine device-update prompt (6) as the calibration item, so 'anything unusual is a trap' cannot win.",
       "title": "The desk inbox",
-      "brief": "You're covering a Quayholt desk inbox this afternoon. For each item, choose Trust, Report, Delete or Verify (check it yourself through a route you already trust, like ringing the service desk or Anjali on a number you already hold), then tick what you noticed. Some of it is ordinary and some of it isn't. Reporting when you're unsure is always fine and never marked down. A message telling you about an incident is one to report to security, not only to answer.",
+      "brief": "You're covering a Quayholt desk inbox this afternoon. For each item, choose Trust, Report, Delete or Verify (check it yourself through a route you already trust, like ringing the service desk or Anjali on a number you already hold), then tick what you noticed. Some of it is ordinary and some of it isn't. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it. A message telling you about an incident is one to report to security, not only to answer.",
       "scoringProfile": "awareness",
-      "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 10, "headlineUsesCaughtVerdicts": true },
+      "scoring": { "choiceBands": true, "falseClaimsCost": true, "criticalPenalty": 5, "criticalPenaltyCap": 10, "headlineUsesCaughtVerdicts": true },
       "verifyVerdict": true,
       "feedbackMode": "immediate",
       "headerPanel": "off",
@@ -41,8 +41,7 @@
         },
         "teamBadge": "Problems reported or checked: {n}",
         "teamBadgeTitle": "Messages and incidents you reported or checked this round rather than acting on them",
-        "phishCaughtLabel": "Problems caught",
-        "scoreLine": "Right call is most of the score; naming what you noticed is the rest."
+        "phishCaughtLabel": "Problems caught"
       },
       "bands": [
         {
@@ -134,6 +133,8 @@
             "ransomware_note": { "redFlag": "A message that your files are locked, with a demand to pay to get them back" }
           },
           "truth": {
+            "verdictPoints": { "delete": 0 },
+              "deleteLine": "Not this time. Leo is still stuck and security doesn't know. Report it fast: that is what limits how far it spreads.",
             "isPhish": true,
             "kindLine": "This was a real ransom message on a colleague's screen, and it needed reporting fast.",
             "missLabel": "a colleague's locked screen going unreported",
