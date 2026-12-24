@@ -203,6 +203,63 @@ test('the pump keypad and Confirm keep their side-by-side places, and fit the st
     assert.equal(g.kpY0, 400 + 12 + 180 + 8);
 });
 
+// sis01 finger play, 24 Dec: at 844x390 the typed rate and Confirm were never in view together
+test('a short window puts the keypad beside the pump screen, with Confirm under the typed rate', () => {
+    const P = InfusionPumpMinigame;
+    assert.equal(P.shortWidth(844, 350), 784, 'phone held sideways');
+    assert.equal(P.shortWidth(740, 320), 640, 'narrower phone held sideways');
+    assert.equal(P.shortWidth(390, 804), 0, 'upright phone: stacked as before');
+    assert.equal(P.shortWidth(1366, 728), 0, 'laptop: side by side as before');
+    assert.equal(P.shortWidth(800, 510), 0, 'the side-by-side pump fits exactly');
+    assert.equal(P.shortWidth(568, 280), 0, 'too narrow for two panels');
+    assert.equal(P.shortWidth(844, 0), 0, 'no height yet');
+    for (const w of [784, 640]) {
+        const L = P.layoutFor(false, w);
+        assert.equal(L.pmp.x + L.pmp.w, w - 8);
+        const g = P.pumpGeometry(L.pmp, 190, true);
+        const right = g.ix + g.iw;
+        assert.ok(g.ix + 3 * g.btnW + 2 * 5 < g.scr.x, 'keys end before the screen');
+        assert.equal(g.scr.x + g.scr.w, right);
+        assert.ok(g.btnW >= 44 && g.btnH >= 50, 'keys are big enough for a finger');
+        assert.ok(g.scr.w >= 184, 'LIBRARY RANGE fits on one line');
+        assert.equal(g.confY, g.scr.y + g.scr.h + 8, 'Confirm sits straight under the screen');
+        assert.equal(g.confX, g.scr.x);
+        assert.ok(g.confY + 54 <= 300, 'the whole pump shows above the More below strip at 390px');
+        const keysEnd = g.kpY0 + 4 * g.btnH + 3 * 5;
+        assert.ok(keysEnd <= g.confY + 54 && keysEnd > g.confY + 50, 'the keypad ends level with Confirm');
+    }
+});
+
+// The More below strip shrinks the box; the layout follows the frame, so it cannot flip back and forth
+test('the pump changes layout with the window, once, and not with the More below strip', () => {
+    const { mg } = pumpWithBox();
+    const root = mg.gameContainer;
+    const frame = root.querySelector('.ip-scroll-frame');
+    const box = root.querySelector('#ip-phaser-container');
+    let size = { width: 844, height: 804 };
+    let strip = 0;
+    frame.getBoundingClientRect = () => ({ ...size });
+    box.getBoundingClientRect = () => ({ width: size.width, height: size.height - strip });
+    const calls = [];
+    mg._relayout = (stacked, shortW) => { calls.push([stacked, shortW]); mg._L = InfusionPumpMinigame.layoutFor(stacked, shortW); };
+    mg.phaserGame = { scale: { zoom: 1, setZoom() {} } };
+    mg.placeCloseButton = () => {};
+    mg._L = InfusionPumpMinigame.layoutFor(false);
+    mg._fitZoom();
+    assert.deepEqual(calls, []);
+    size = { width: 844, height: 350 };
+    mg._fitZoom();
+    strip = 44;
+    mg._fitZoom();
+    assert.deepEqual(calls, [[false, 784]]);
+    size = { width: 390, height: 804 };
+    mg._fitZoom();
+    size = { width: 844, height: 530 };
+    mg._fitZoom();
+    mg._fitZoom();
+    assert.deepEqual(calls, [[false, 784], [true, 0], [false, 0]], '530px frame with the strip out stays side by side');
+});
+
 test('pump pop-ups centre on the part of the canvas the box shows', () => {
     const y = InfusionPumpMinigame.modalCentreY;
     assert.equal(y(0, 960, 1, 510, 320), 255, 'whole canvas shown: canvas centre');
@@ -418,4 +475,42 @@ test('the pump stops only compatibility mouse events: sourceCapabilities first, 
         'no sourceCapabilities: a mouse event 10px from the touch within 800ms is its echo');
     assert.equal(InfusionPumpMinigame.isCompatMouse(1000, 100, ev({ clientX: 100 }), near), false,
         'no sourceCapabilities: after 800ms it is a real click');
+});
+
+test('short pump: a message over two lines drops to 16px and typing restores 32px; other layouts never change size', () => {
+    const run = (short, text) => {
+        const t = { size: '32px', text: '', setColor() { return t; }, setText(s) { t.text = s; return t; },
+            setFontSize(s) { t.size = s; return t; },
+            get height() { return Math.ceil(t.text.length / 17) * 32; } };
+        const pump = Object.create(InfusionPumpMinigame.prototype);
+        Object.assign(pump, { _L: { short }, _displayText: t, _messageRoom: 64, _messageShrunk: false, currentInput: '' });
+        pump._showMessage(text, '#00ff88');
+        const shown = t.size;
+        pump.currentInput = '5';
+        pump._updateDisplay();
+        return [shown, t.size];
+    };
+    const long = 'A message that needs three lines of the short screen';
+    assert.deepEqual(run(true, long), ['16px', '32px']);
+    assert.deepEqual(run(true, 'RATE SET'), ['32px', '32px']);
+    assert.deepEqual(run(false, long), ['32px', '32px'], 'desktop and upright phone as before');
+});
+
+test('short pump: both answers of a warning show at once; other layouts keep their stacked answers', () => {
+    const P = InfusionPumpMinigame;
+    for (const kind of ['conflict', 'verify']) {
+        for (const w of [640, 784]) {
+            const m = P.modalLayout(kind, w, true);
+            assert.ok(m.mh <= 260, `${kind}: fits the 276px a 740x360 phone shows`);
+            assert.equal(m.yes.y, m.no.y, 'side by side');
+            assert.ok(m.no.x - m.yes.x >= m.btnW + 8, 'with a gap between them');
+            assert.ok(m.no.x + m.btnW / 2 <= m.mw / 2 - 8 && m.yes.y + m.btnH / 2 <= m.mh / 2 - 8, 'inside the window');
+            assert.ok(m.btnH >= 44, 'big enough for a finger');
+            assert.ok(m.prompt + 18 <= m.yes.y - m.btnH / 2, 'clear of a two-line question');
+        }
+    }
+    assert.deepEqual(P.modalLayout('conflict', 784), { mw: 420, mh: 320, title: 18, drug: -80, lib: -46, entry: -10,
+        mar: 18, prompt: 40, btnW: 380, btnH: 38, wrap: 0, yes: { x: 0, y: 88 }, no: { x: 0, y: 138 } });
+    assert.deepEqual(P.modalLayout('verify', 784), { mw: 380, mh: 300, title: 20, drug: -60, dose: -18,
+        prompt: 40, btnW: 340, btnH: 38, wrap: 0, yes: { x: 0, y: 82 }, no: { x: 0, y: 130 } });
 });
