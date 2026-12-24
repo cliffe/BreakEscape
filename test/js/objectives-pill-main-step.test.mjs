@@ -55,6 +55,40 @@ test('the first of several open required tasks wins, by the list order', () => {
     assert.equal(pill([aim('a', [task('One')], { status: 'locked' }), aim('b', [task('Two')])]), 'Two');
 });
 
+test('the ending is not named while another active aim still has required work, even locked', () => {
+    const end = (over = {}, tasks = [task('Report to HaX')]) => aim('end', tasks, { missionConclusion: true, ...over });
+    const gap = (...more) => aim('story', [task('Wait for the call', 'locked'), ...more]);
+    assert.equal(pill([gap(task('Extra', 'active', true)), end()]), 'Extra');
+    assert.equal(pill([gap(), end()]), 'Aim story', 'nothing else to do: the aim itself, not the way out');
+    // Work left in the ending aim itself is safe to name: doing it does not end the mission
+    assert.equal(pill([gap(), end({}, [task('Get the drive'), task('Report', 'locked')])]), 'Get the drive');
+    // Settled, optional or not yet opened aims do not hold it back
+    assert.equal(pill([aim('story', [task('Call', 'completed')], { status: 'completed' }), end()]), 'Report to HaX');
+    assert.equal(pill([aim('bonus', [task('Bonus', 'locked')], { optional: true }), end()]), 'Report to HaX');
+    assert.equal(pill([aim('later', [task('Later')], { status: 'locked' }), end()]), 'Report to HaX');
+    // The mission's own rule for ending decides when it has one
+    const needs = { concludeRequires: { tasksCompleted: ['Key work'] } };
+    assert.equal(pill([gap(task('Key work', 'completed')), end(needs)]), 'Report to HaX');
+    assert.equal(pill([gap(task('Key work', 'locked')), end(needs)]), 'Aim story');
+});
+
+test('a task being sent is not the next step', () => {
+    const list = [aim('a', [task('Sent', 'completing')]), aim('b', [task('Next')])];
+    assert.equal(pill(list), 'Next');
+    assert.equal(ObjectivesPanel.nextTaskTitle([aim('a', [task('Sent', 'completing'), task('Then')])]), 'Then');
+});
+
+test('opening the list does not scroll to a task the pill does not name', () => {
+    let asked = 0;
+    const panel = (ctx) => ({ content: { querySelector: () => { asked++; return null; } }, _lastAims: [aim('main', [task('Main job')])], _pillCtx: () => ctx });
+    ObjectivesPanel.prototype.revealOpenTask.call(panel({ resultsWaiting: true }));
+    ObjectivesPanel.prototype.revealOpenTask.call(panel({ focus: { title: 'Get to Bed 4' } }));
+    assert.equal(asked, 0);
+    globalThis.CSS = { escape: String };
+    ObjectivesPanel.prototype.revealOpenTask.call(panel({}));
+    assert.equal(asked, 1);
+});
+
 test('a focus rule, waiting results and a live Cyber Aware beat still come first', () => {
     const list = [aim('main', [task('Main job')]), aim('side', [task('Side job', 'active', true)])];
     assert.equal(pill(list, { focus: { aimId: 'side' } }), 'Side job');

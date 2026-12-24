@@ -357,9 +357,13 @@ export class ObjectivesPanel {
    * optional task open; with none of those either, the first active aim. So an optional aim that comes
    * earlier in the list no longer holds the pill (m07's "Trace the Intrusion" did, all through the
    * Mercer scene), and an aim whose required tasks are still locked is passed over. Every task of an
-   * aim marked `optional` counts as optional.
-   * Two things win over it: a live `objectivesFocus` rule naming an active aim (ctx.focus.aimId),
-   * then a CA episode's step-away or world beat (ctx.ca && ctx.beatLive): the last active aim that is
+   * aim marked `optional` counts as optional. A task being sent (`completing`) is not open.
+   * The missionConclusion aim is passed over (then an optional task, then the first active aim) while
+   * its only required task left would end the mission although another active aim still has required
+   * work, locked included: the pill must not send the player off early in a gap between two beats.
+   * Its own concludeRequires, once met, settle that the mission may end, so it is named then.
+   * Order over all of this: a focus rule's own title, results waiting (both in pillSummary), an
+   * `objectivesFocus` rule naming an active aim (ctx.focus.aimId), then a CA episode's step-away or world beat (ctx.ca && ctx.beatLive): the last active aim that is
    * not the missionConclusion aim and has an open task (an optional one counts), so the pill names the
    * place the player was sent to and not the kiosk task. Pure; tested.
    */
@@ -370,7 +374,7 @@ export class ObjectivesPanel {
       const named = list.find(a => active(a) && a.aimId === ctx.focus.aimId);
       if (named) return named;
     }
-    const isOpen = (t) => t.status !== 'locked' && t.status !== 'completed' && t.status !== 'skipped';
+    const isOpen = ObjectivesPanel._isOpenTask;
     const openTask = (a) => (a.tasks || []).some(isOpen);
     const openRequired = (a) => a.optional !== true && (a.tasks || []).some(t => isOpen(t) && t.optional !== true);
     if (ctx && ctx.ca && ctx.beatLive) {
@@ -379,7 +383,25 @@ export class ObjectivesPanel {
         if (active(a) && !a.missionConclusion && openTask(a)) return a;
       }
     }
-    return list.find(a => active(a) && openRequired(a)) || list.find(a => active(a) && openTask(a)) || list.find(active) || null;
+    const now = list.filter(a => active(a) && !ObjectivesPanel._endsEarly(a, list));
+    return now.find(openRequired) || now.find(openTask) || list.find(active) || null;
+  }
+
+  /** A task the player can do now: not locked, settled or being sent. */
+  static _isOpenTask(t) {
+    return !['locked', 'completed', 'skipped', 'completing'].includes(t.status);
+  }
+
+  /** Whether doing this aim's next task would end the mission with another active aim's required work undone. */
+  static _endsEarly(aim, list) {
+    if (!aim.missionConclusion) return false;
+    const undone = (a) => (a.tasks || []).filter(t => t.optional !== true && t.status !== 'completed' && t.status !== 'skipped');
+    if (undone(aim).length > 1) return false;
+    const needed = aim.concludeRequires?.tasksCompleted || [];
+    const done = (id) => list.some(a => (a.tasks || []).some(t => t.taskId === id && t.status === 'completed'));
+    if (needed.length && needed.every(id => done(id) || undone(aim)[0]?.taskId === id)) return false;
+    return list.some(a => a && a !== aim && a.optional !== true
+      && a.status !== 'completed' && a.status !== 'locked' && undone(a).length > 0);
   }
 
   /** Title of the first open task of the pill's aim, or ''. Pure; tested. */
@@ -387,7 +409,7 @@ export class ObjectivesPanel {
     if (ctx?.focus?.title) return ctx.focus.title;
     if (ctx?.resultsWaiting) return ObjectivesPanel.RESULTS_WAITING_TEXT;
     const aim = ObjectivesPanel.pillAim(aims, ctx);
-    const open = (aim?.tasks || []).filter(x => x.status !== 'locked' && x.status !== 'completed' && x.status !== 'skipped');
+    const open = (aim?.tasks || []).filter(ObjectivesPanel._isOpenTask);
     // A required task first; an optional one only when nothing required is open (review R2 m3)
     const t = open.find(x => x.optional !== true) || open[0];
     return t?.title || '';
@@ -824,7 +846,9 @@ export class ObjectivesPanel {
    */
   revealOpenTask() {
     const c = this.content;
-    const aim = ObjectivesPanel.pillAim(this._lastAims, this._pillCtx(this._lastAims));
+    const ctx = this._pillCtx(this._lastAims);
+    if (ctx.resultsWaiting || ctx.focus?.title) return;   // the pill names no task then
+    const aim = ObjectivesPanel.pillAim(this._lastAims, ctx);
     const el = aim && c?.querySelector?.(`[data-aim-id="${selectorValue(aim.aimId)}"]`);
     const row = el?.querySelector?.('.task-active:not(.task-optional)') || el?.querySelector?.('.task-active');
     if (!row?.getBoundingClientRect) return;

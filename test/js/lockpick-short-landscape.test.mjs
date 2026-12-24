@@ -259,7 +259,7 @@ test('the compact block holds only the mapped strip selectors plus a named exemp
     const NON_STRIP = [
         /^\.minigame-container:has\(#phaser-game-container\.lockpicking-fit\) \.minigame-header( p)?$/,
         // the title makes way for the countdown strip (pill-main-step)
-        /^body:has\(#scenario-timer-display[^{]*\) \.minigame-container:has\(#phaser-game-container\.lockpicking-fit\) \.minigame-header$/,
+        /^body:has\(#scenario-timer-display:not\(\.hidden\):not\(\[style\*="display: none"\]\)\) \.minigame-container:has\(#phaser-game-container\.lockpicking-fit\) \.minigame-header$/,
         /^\.lockpicking-mode-row( |$)/,
         /^\.minigame-game-container:has\(> #phaser-game-container\.lockpicking-fit\)( > |$)/
     ];

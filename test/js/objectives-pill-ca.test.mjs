@@ -50,7 +50,7 @@ test('CA, conclusion aim first, a side aim of optional tasks: no beat live names
     assert.equal(ObjectivesPanel.pillSummary(aims, live).title, 'Finish the episode at the kiosk');
 });
 
-test('non-CA with the same data, and no ctx at all: the first active aim, as before', () => {
+test('non-CA with the same data, and no ctx at all: the first active aim with a required task open', () => {
     const aims = aimsFixture();
     assert.equal(ObjectivesPanel.pillSummary(aims, { ca: false, beatLive: true }).title, 'Finish the episode at the kiosk');
     assert.equal(ObjectivesPanel.pillSummary(aims).title, 'Finish the episode at the kiosk');
