@@ -9081,6 +9081,11 @@
     "tmg_checker"
    ]
   },
+  "test_typed_lock_loose": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_unlock_gaps": {
    "fightDifficulty": "story",
    "hostile": {},
