@@ -30,7 +30,7 @@
       "feedbackMode": "immediate",
       "headerPanel": "off",
       "glossary": "closed",
-      "labels": { "verdict": { "report": { "hint": "Send it to security. Do this when you're not sure." } } },
+      "labels": { "teamBadge": "Phish stopped for the team: {n}", "verdict": { "report": { "hint": "Send it to security. Do this when you're not sure." } } },
       "resultCopy": { "stoppedNotReported": "You stopped {n} by denying or binning it rather than reporting it. That stops this one. Reporting it as well lets security warn the rest of your team and deal with anything the attacker already has, such as a password that needs resetting." },
       "channelTells": ["unrequested_mfa_push", "vish_callback_pressure", "borrowed_authority", "lookalike_domain", "padlock_myth", "changed_bank_details", "secrecy_or_bypass", "smish_shortlink_urgency"],
       "outcome": { "setGlobalPrefix": "episode_core_17_annual_2027_defend_defend_", "passPercent": 0 },
