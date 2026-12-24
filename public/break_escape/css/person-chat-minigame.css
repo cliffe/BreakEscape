@@ -20,6 +20,9 @@
     color: #fff;
     position: relative;
     overflow: hidden;
+    /* The Skip lane (.person-chat-lane): its height, and the width of the Skip / Skip all box in it */
+    --pc-lane-h: 52px;
+    --pc-skip-box-w: 328px;
 }
 
 /* Main content area - portrait fills background */
@@ -81,12 +84,12 @@
     background-color: #000;
 }
 
-/* Caption area - a flat dark band at the bottom, as tall as its content, full width.
-   Pixel art (UX slice 16 R1 m14): no gradient fade. The top edge steps down in two 4 px
-   bands drawn by hard shadows with no blur (an outer shadow is only drawn outside the box). */
+/* Caption area - a flat dark band at the bottom, as tall as its content, full width, standing on
+   the Skip lane. Pixel art (UX slice 16 R1 m14): no gradient fade. The top edge steps down in two
+   4 px bands drawn by hard shadows with no blur (an outer shadow is only drawn outside the box). */
 .person-chat-caption-area {
     position: absolute;
-    bottom: 0;
+    bottom: var(--pc-lane-h);
     left: 0;
     right: 0;
     width: 100%;
@@ -99,32 +102,52 @@
     /* flex-start, not flex-end: overflow past the start edge of a flex-end box cannot be scrolled
        to. The band hugs its content, so this only matters once it hits max-height. */
     align-items: flex-start;
-    /* Never taller than the chat box: a long line and many choices scroll inside the band
-       instead of growing upward off the top (heights up to ~700 px) */
-    max-height: 100%;
+    /* Never taller than the chat box above the lane: a long line and many choices scroll inside
+       the band instead of growing upward off the top (heights up to ~700 px) */
+    max-height: calc(100% - var(--pc-lane-h));
     overflow-y: auto;
     /* Reserve the scrollbar's width so it does not shift the text when the band starts to scroll.
        Both edges, so the text stays centred on desktop; the phone and landscape blocks go back to
        the start-edge-less "stable" because there the extra 14px would cost real width. */
     scrollbar-gutter: stable both-edges;
-    /* A Tab-focused choice scrolls clear of the "More below" strip laid over the foot */
-    scroll-padding-bottom: 36px;
+    /* "More below" lies in the lane, not over the band, so a Tab-focused choice needs no extra room */
+    scroll-padding-bottom: 4px;
     scroll-padding-top: 4px;
     padding: 20px;
 }
 
-/* "More below" (R2 m4): whenever the caption scrolls (the script toggles [hidden]) a strip lies
-   over its foot. It is a button (BL1): a tap scrolls the caption on and never reaches the choice
-   under it, which a tap used to pick unseen. The phone block puts it back in flow under the caption. */
+/* "More below" (R2 m4): whenever the caption scrolls (the script toggles [hidden]) a strip shows.
+   It is a button (BL1): a tap scrolls the caption on and never picks a choice. It lies in the
+   left part of the Skip lane under the band and stops short of the Skip box (8px gap), so it costs
+   no strip of its own and never sits where Skip is. The phone on its side keeps it in the caption
+   column instead. */
 .person-chat-more:not([hidden]) {
     display: flex;
     position: absolute;
-    /* Stops 14px short on both sides (the caption's scrollbar gutter) so the scrollbar track and
-       its thumb stay visible beside the strip */
-    left: 14px;
-    right: 14px;
+    left: 0;
+    right: calc(max(34px, calc((100% - 1200px) / 2)) + var(--pc-skip-box-w) + 8px);
     width: auto;
     bottom: 0;
+    height: var(--pc-lane-h);
+}
+
+/* The Skip lane: a fixed place for Skip, Skip all, Continue and Close, outside the scrolling
+   caption, where no reply ever appears. It is never hidden; with replies up its buttons are, and the
+   empty lane takes the tap (person-chat-ui.js). Under the band it is a full-width strip with the
+   Skip box at the right, under the controls column (34px = the band's 20px padding and 14px gutter). */
+.person-chat-lane {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--pc-lane-h);
+    box-sizing: border-box;
+    padding: 4px max(34px, calc((100% - 1200px) / 2));
+    display: flex;
+    justify-content: flex-end;
+    align-items: stretch;
+    background: rgba(0, 0, 0, 0.82);
+    z-index: 10;
 }
 
 /* Inner container for caption content - constrained to max-width */
@@ -334,12 +357,16 @@
     cursor: not-allowed;
 }
 
-/* Skip and Skip all side by side; each at least 44px tall for a finger */
+/* Skip and Skip all side by side in a box of fixed width, so Skip's place never moves; each 44px
+   tall for a finger. Alone (Continue, Close) a button fills the box. */
 .person-chat-skip-row {
     display: flex;
     flex-direction: row;
     gap: 8px;
     align-items: stretch;
+    flex: 0 0 auto;
+    width: var(--pc-skip-box-w);
+    max-width: 100%;
 }
 
 .person-chat-skip-row > .person-chat-continue-button,
@@ -347,6 +374,12 @@
     flex: 1 1 0;
     min-width: 0;
     min-height: 44px;
+    box-sizing: border-box;
+    padding: 4px 8px;
+    justify-content: center;
+    gap: 2px;
+    line-height: 1.1;
+    white-space: nowrap;
 }
 
 /* Skip all: same frame as Skip, quieter colour so the one-line Skip stays the main button */
@@ -427,32 +460,29 @@
 }
 
 /* Desktop video call (heights 521-700): the status bar (z20) and the self-view PiP (top 44,
-   176 x 132, or 120 x 90 up to 768 wide) would cover a capped caption, so it stops short of them.
+   176 x 132, or 120 x 90 up to 768 wide) would cover a capped caption, so it stops short of them
+   (the band stands on the lane, so the lane's height comes off too).
    Phone landscape and phone width have their own rules below. */
 @media (min-width: 600.02px) {
     .video-call-mode .person-chat-caption-area {
-        max-height: calc(100% - 180px);
+        max-height: calc(100% - 180px - var(--pc-lane-h));
     }
 }
 
 @media (min-width: 600.02px) and (max-width: 768px) {
     .video-call-mode .person-chat-caption-area {
-        max-height: calc(100% - 138px);
+        max-height: calc(100% - 138px - var(--pc-lane-h));
     }
 }
 
 /* Side-by-side layout: the line sits at the foot of the row, so beside ten choices in a short
    window it started below the fold with its half of the box empty. It now stays in view while the
-   choices scroll. 20px is the caption's own padding (no move when everything fits); the "More
-   below" strip needs more, or it would cover the last line. */
+   choices scroll. 20px is the caption's own padding (no move when everything fits); "More below"
+   is in the lane under the band, so it covers no line. */
 @media (min-width: 600.02px) and (min-height: 520.02px) {
     .person-chat-talk-right {
         position: sticky;
         bottom: 20px;
-    }
-
-    .person-chat-caption-area:has(~ .person-chat-more:not([hidden])) .person-chat-talk-right {
-        bottom: 48px;
     }
 }
 
@@ -471,6 +501,9 @@
     .person-chat-caption-area {
         right: auto;
         width: var(--pc-caption-col);
+        /* The lane is beside the column, not under it, so the column keeps the full height */
+        bottom: 0;
+        max-height: 100%;
         padding: 8px 16px;
         /* One-sided: the 14px stays on the right only */
         scrollbar-gutter: stable;
@@ -523,19 +556,27 @@
         height: 30px;
     }
 
-    /* Laid over the foot of the column the strip covered Skip, so the column stops above it */
+    /* Laid over the foot of the column the strip covered the last choice, so the column stops above it */
     .person-chat-caption-area:has(+ .person-chat-more:not([hidden])) {
         bottom: 30px;
         max-height: calc(100% - 30px);
         scroll-padding-bottom: 4px;
     }
 
-    /* Skip stays on screen while a long line scrolls above it */
-    .person-chat-controls-area:has(> .person-chat-skip-row:not([style*="display: none"])) {
-        position: sticky;
-        bottom: -8px;
-        padding-bottom: 8px;
-        background: #000;
+    /* The Skip lane at the bottom right, beside the 60% column that replies never leave. Its
+       width is capped (a short mouse window such as 1280x500 gets this layout too) and it clears
+       the column by 16px. Over the portrait, so it has no band of its own. */
+    .person-chat-lane {
+        left: auto;
+        right: 16px;
+        bottom: 8px;
+        width: min(288px, calc(100% - var(--pc-caption-col) - 32px));
+        padding: 4px 0;
+        background: none;
+    }
+
+    .person-chat-skip-row {
+        width: 100%;
     }
 
     /* Video call: the status bar (top 0) and the self-view PiP (top 44) would cover the top of
@@ -583,9 +624,11 @@
        leaves the portrait its --pc-portrait-h, so the head is never cropped. */
     .person-chat-caption-area {
         position: relative;
+        bottom: auto;
         flex: 0 1 auto;
         min-height: 0;
-        max-height: calc(100% - var(--pc-portrait-h, 64%));
+        /* The lane under it is in flow too */
+        max-height: calc(100% - var(--pc-portrait-h, 64%) - var(--pc-lane-h));
         overflow-y: auto;
         align-items: flex-start;
         padding: 16px;
@@ -623,15 +666,45 @@
         min-width: 0;
     }
 
-    /* "More below" (R2 m4): in flow under the caption while its choices run past the bottom edge */
-    .person-chat-more:not([hidden]) {
-        position: static;
+    /* The Skip lane, in flow at the foot under the caption: a full-width strip, Skip box at the right */
+    .person-chat-lane {
+        position: relative;
+        left: auto;
+        right: auto;
+        bottom: auto;
+        flex: 0 0 var(--pc-lane-h);
         width: 100%;
+        padding: 4px 16px;
+        background: #000;
+    }
+
+    /* "More below" (R2 m4): over the left part of the lane while the choices run past the
+       caption's foot, stopping short of the Skip box */
+    .person-chat-more:not([hidden]) {
+        left: 0;
+        right: calc(16px + var(--pc-skip-box-w) + 8px);
     }
 
     .person-chat-caption-area {
         scroll-padding-bottom: 4px;
         scrollbar-gutter: stable;
+    }
+
+    .person-chat-root {
+        --pc-skip-box-w: 232px;
+    }
+}
+
+/* Narrow phones: a smaller Skip box leaves "More below" its words; below 340px only its arrow */
+@media (max-width: 380px) {
+    .person-chat-root {
+        --pc-skip-box-w: 208px;
+    }
+}
+
+@media (max-width: 340px) {
+    .person-chat-more-label {
+        display: none;
     }
 }
 
@@ -682,13 +755,6 @@
     .person-chat-choice-button {
         box-sizing: border-box;
         min-height: 40px;
-    }
-}
-
-/* Where the strip lies over the caption (wider than a phone in portrait) */
-@media (pointer: coarse) and (min-width: 600.02px) {
-    .person-chat-caption-area {
-        scroll-padding-bottom: 48px;
     }
 }
 
@@ -911,21 +977,6 @@
 
 .se-chat-header .pretext-tells li {
     margin: 0 0 4px;
-}
-
-/* Overlay scrollbars (no ::-webkit-scrollbar, e.g. Firefox with thin/overlay bars) reserve no gutter,
-   so the "More below" strip goes back to the full edge instead of leaving a 14px notch */
-@supports not selector(::-webkit-scrollbar) {
-    .person-chat-more:not([hidden]) {
-        left: 0;
-        right: 0;
-    }
-    @media (min-width: 600.02px) and (max-height: 520px) {
-        .person-chat-more:not([hidden]) {
-            right: auto;
-            width: var(--pc-caption-col);
-        }
-    }
 }
 
 /* Held until the first display decides (spentBark NPCs): a spent re-talk closes unseen (engine-sweep F) */

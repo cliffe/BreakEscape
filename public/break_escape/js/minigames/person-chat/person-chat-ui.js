@@ -16,7 +16,7 @@ import { displayDashes } from '../../utils/display-dashes.js';
 import { portraitFor } from '../../utils/portrait-variants.js';
 import { cameraViewFor, phonePortraitSize, PHONE_FRAME_PX } from './person-chat-camera.js';
 import { ChatInfluence } from '../../ui/pretext-chrome.js';
-import { MoreBelowTapGuard, scrollCaptionOn, forwardStripScroll } from './more-below.js';
+import { MoreBelowTapGuard, scrollCaptionOn, forwardStripScroll, stripOverlapPx } from './more-below.js';
 import { prefersReducedMotion } from '../../systems/sprite-breath.js';
 
 export const MORE_BELOW_TEXT = 'More below';
@@ -203,13 +203,14 @@ export default class PersonChatUI {
           <span class="person-chat-continue-hint">[SHIFT+SPACE]</span>
         `;
 
+        // Skip, Skip all, Continue and Close live in the lane (below), outside the scrolling caption,
+        // so a line that moves on by itself as the player taps Skip never puts a reply under the tap
         const skipRow = document.createElement('div');
         skipRow.className = 'person-chat-skip-row';
         skipRow.appendChild(continueButton);
         skipRow.appendChild(skipAllButton);
-        controlsArea.appendChild(skipRow);
         
-        // Choices container (in controls area, below continue button)
+        // Choices container (in controls area)
         const choicesContainer = document.createElement('div');
         choicesContainer.className = 'person-chat-choices-container';
         choicesContainer.id = 'choices-container';
@@ -237,7 +238,7 @@ export default class PersonChatUI {
         moreBelow.hidden = true;
         moreBelow.tabIndex = -1;
         moreBelow.setAttribute('aria-hidden', 'true');
-        moreBelow.innerHTML = `<span class="person-chat-more-arrow"></span><span>${MORE_BELOW_TEXT}</span>`;
+        moreBelow.innerHTML = `<span class="person-chat-more-arrow"></span><span class="person-chat-more-label">${MORE_BELOW_TEXT}</span>`;
         this._moreTaps = new MoreBelowTapGuard();
         moreBelow.addEventListener('mousedown', (e) => e.preventDefault());
         moreBelow.addEventListener('click', (e) => {
@@ -261,11 +262,25 @@ export default class PersonChatUI {
             e.stopPropagation();
         }, { capture: true });
 
-        // Assemble main content
+        // The lane: a fixed place for Skip, Skip all, Continue and Close that no reply ever takes.
+        // It is never hidden (its buttons are, by display, which the test bridge reads), so with
+        // replies up it stays empty in its place, and a late tap there lands on nothing. The CSS puts
+        // it under the caption band (desktop, upright phone, with "More below" laid over its left
+        // part) or beside the caption column at the bottom right (phone on its side).
+        const lane = document.createElement('div');
+        lane.className = 'person-chat-lane';
+        lane.appendChild(skipRow);
+        lane.addEventListener('click', (e) => {
+            if (!e.target?.closest?.('button')) e.stopPropagation();
+        });
+
+        // Assemble main content: caption, More strip, lane (the CSS's + and ~ rules need this order)
         mainContent.appendChild(portraitSection);
         mainContent.appendChild(captionArea);
         mainContent.appendChild(moreBelow);
+        mainContent.appendChild(lane);
         this.elements.moreBelow = moreBelow;
+        this.elements.lane = lane;
         this._onCaptionChange = () => this.updateScrollCue();
         // On a phone the portrait's height comes from the box, not the caption (see updatePortraitHeight)
         this._onBoxChange = () => this.updatePortraitHeight();
@@ -550,7 +565,7 @@ export default class PersonChatUI {
         if (this.elements.skipAllButton) this.elements.skipAllButton.style.display = visible ? '' : 'none';
     }
 
-    /** Show or hide the Skip / Skip all row (hidden while choices are up, so it leaves no gap). */
+    /** Show or hide the Skip / Skip all row. Hidden while choices are up; the lane keeps its place. */
     setSkipRowVisible(visible) {
         if (this.elements.skipRow) this.elements.skipRow.style.display = visible ? '' : 'none';
     }
@@ -861,14 +876,15 @@ export default class PersonChatUI {
         return below;
     }
 
-    /** One "More below" step: the strip's own height counts as covered where it lies over the caption. */
+    /** One "More below" step: only the part of the strip that lies over the caption counts as covered
+     * (in the lane, or under a lifted caption column, it covers nothing). */
     scrollMoreBelow() {
         const area = this.elements?.captionArea;
         const more = this.elements?.moreBelow;
         if (!area) return 0;
         let coverPx = 0;
         try {
-            if (more && !more.hidden && getComputedStyle(more).position === 'absolute') coverPx = more.offsetHeight || 0;
+            if (more && !more.hidden) coverPx = stripOverlapPx(area.getBoundingClientRect(), more.getBoundingClientRect());
         } catch (e) { /* no layout (tests): nothing covered */ }
         return scrollCaptionOn(area, { coverPx, reduced: prefersReducedMotion() });
     }
