@@ -75,8 +75,8 @@
       "optional": false
     },
     {
-      "id": "lock_safe",
-      "label": "safe<br/>Password lock",
+      "id": "lock_ceo_s_safe",
+      "label": "CEO's Safe<br/>Password lock",
       "kind": "lock",
       "optional": false
     },
@@ -125,7 +125,7 @@
     },
     {
       "from": "ceo",
-      "to": "lock_safe",
+      "to": "lock_ceo_s_safe",
       "soft": false
     },
     {

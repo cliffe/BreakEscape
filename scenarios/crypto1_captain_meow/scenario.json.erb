@@ -1,6 +1,66 @@
 {
     "scenario_brief": "Your beloved kitty sidekick, Captain Meow, has vanished without a trace! As a renowned adventurer and detective, you suspect foul play. The last clue? A cryptic paw print left on your desk and a strange voicemail message on your phone. Can you crack the codes, follow the trail, and rescue Captain Meow before it's too late?",
-    "endGoal": "Recover the stolen Project Sentinel prototype from the intruder's hidden exit route and secure all compromised data.",
+    "endGoal": "Follow Captain Meow's trail of clues, find them, and carry their note back out.",
+
+    "globalVariables": {
+        "captain_meow_note_taken": false,
+        "captain_meow_note_recovered": false
+    },
+
+    "music": {
+        "events": [
+            {
+                "trigger": "global_variable_changed:captain_meow_note_recovered",
+                "condition": "value === true",
+                "playlist": "victory",
+                "autoStop": true,
+                "fade": true,
+                "headerText": "EXERCISE COMPLETE // CAPTAIN MEOW",
+                "credits": [
+                    { "text": "EXERCISE COMPLETE", "style": "title" },
+                    { "text": "Captain Meow is safe", "style": "subtitle" },
+                    { "section": "WHAT YOU DID", "lines": [
+                        { "text": "You decoded Morse code, Base64 and octal to find passwords." },
+                        { "text": "You lifted a fingerprint to get past the fingerprint locks." },
+                        { "text": "You paired a Bluetooth scanner with Captain Meow's tablet." },
+                        { "text": "You found encrypted text hidden in an image's bytes and decrypted it with AES." },
+                        { "text": "You hashed a name with MD5 to open the data safe." },
+                        { "text": "You picked out the one IP address outside the private ranges." }
+                    ] },
+                    { "section": "WORTH REMEMBERING", "lines": [
+                        { "text": "Encoding such as Base64, hex, octal or Morse hides nothing: anyone can reverse it without a key." },
+                        { "text": "A hash goes one way: the same text always gives the same hash. MD5 is too weak for security use today." },
+                        { "text": "AES is symmetric: the same key encrypts and decrypts. In CBC mode the IV should be new and unpredictable for each message." },
+                        { "text": "The private IPv4 ranges (10.x, 172.16 to 172.31, 192.168.x) are not routed on the public internet." }
+                    ] }
+                ]
+            }
+        ]
+    },
+
+    "objectives": [
+        {
+            "aimId": "rescue_captain_meow",
+            "title": "Rescue Captain Meow",
+            "status": "active",
+            "order": 0,
+            "missionConclusion": true,
+            "concludeRequires": {},
+            "conclusionScreen": { "type": "bond_visualiser", "deferToMusic": true },
+            "tasks": [
+                { "taskId": "get_past_reception", "title": "Get through the reception door", "type": "enter_room", "targetRoom": "office1", "status": "active",
+                  "onComplete": { "unlockTask": "get_into_ceo_office" } },
+                { "taskId": "get_into_ceo_office", "title": "Get into the CEO's office", "type": "enter_room", "targetRoom": "ceo", "status": "locked",
+                  "onComplete": { "unlockTask": "get_into_server_room" } },
+                { "taskId": "get_into_server_room", "title": "Get into the server room", "type": "enter_room", "targetRoom": "server1", "status": "locked" },
+                { "taskId": "recover_captain_meow_note", "title": "Find Captain Meow's note", "type": "collect_items",
+                  "targetItemIds": ["captain_meow_note"], "targetCount": 1, "status": "active",
+                  "onComplete": { "setGlobal": { "captain_meow_note_taken": true }, "unlockTask": "leave_with_captain_meow" } },
+                { "taskId": "leave_with_captain_meow", "title": "Carry the note out of the CEO's office to finish", "type": "manual", "status": "locked",
+                  "onComplete": { "setGlobal": { "captain_meow_note_recovered": true } } }
+            ]
+        }
+    ],
 
     "startRoom": "reception",
     "startItemsInInventory": [
@@ -18,23 +78,40 @@
         "connections": {
           "north": "office1"
         },
+        "npcs": [
+          {
+            "id": "exercise_control",
+            "displayName": "",
+            "npcType": "phone",
+            "phoneId": "exercise_control_line",
+            "storyPath": "scenarios/crypto1_captain_meow/ink/exercise_control.json",
+            "currentKnot": "start",
+            "eventMappings": [
+              {
+                "eventPattern": "room_entered:office2",
+                "condition": "globalVars.captain_meow_note_taken === true && !globalVars.captain_meow_note_recovered",
+                "completeTask": "leave_with_captain_meow"
+              }
+            ]
+          }
+        ],
         "objects": [
           {
             "type": "phone",
             "name": "Reception Phone",
             "takeable": false,
             "readable": true,
-            "voice": ".--. / .-. / --- / ..-. / ..-. / . / ... / --- / .-.",
+            "voice": ".--. / .-. / --- / ..-. / . / ... / ... / --- / .-.",
             "sender": "Anonymous Caller",
             "timestamp": "Now",
-            "observations": "You hear a series of dots and dashes on the phone. The message is directing you towards finding the villain's identity. Maybe the first letter would be capitalised."
+            "observations": "You hear a series of dots and dashes on the phone. The message is directing you towards finding the villain's identity."
           },
           {
             "type": "notes",
             "name": "Hidden Clue Note",
             "takeable": true,
             "readable": true,
-            "text": "If you are reading this then I have been outsmarted and sadly captured...there are a series of clues I left behind for such circumstance, follow them to rescue me. I believe in you do not let me down :)",
+            "text": "If you are reading this then I have been outsmarted and sadly captured...there are a series of clues I left behind for such circumstance, follow them to rescue me. The two messages I left in this room are each only half of the door password, and the phone's half comes first. Type the first half, one space, then the second half, exactly as CyberChef shows them, capitals included. I believe in you do not let me down :)",
             "observations": "A cry for help?"
           },
           {
@@ -42,7 +119,7 @@
             "name": "Reception Computer",
             "takeable": false,
             "readable": true,
-            "text": "QmFyay4=",
+            "text": "QmFyaw==",
             "observations": "A locked computer with a mysterious message on the screen. It looks like a familiar encoding. There are pawprints on the desk."
           }
         ]
@@ -56,7 +133,7 @@
         },
         "locked": true,
         "lockType": "password",
-        "requires": "Professor Bark",
+        "requires": "PROFESSOR Bark",
         "objects": [
             {
             "type": "pc",
@@ -102,14 +179,14 @@
             "takeable": true,
             "readable": true,
             "observations": "Deeper meaning into the image",
-            "text": "Professor Bark did not act alone, the hooveprint should be enough indication to who else is involved. To get the name, find the name hidden in the image using AES. The key is my favorite meal."
+            "text": "Professor Bark did not act alone: someone else was in on it, and I made sure their name stays locked away. To get it, decrypt the name hidden in the image with AES. The key is my favourite meal. The image is shown as hex bytes. In CyberChef, use From Hex to turn them back into text, then find the word secret. The text after it is the encrypted name, written in hex: paste that as the AES Decrypt input. AES is symmetric, so the same key locks and unlocks, and an AES-128 key is 16 bytes: here, 16 characters. In CBC mode the IV is always 16 bytes, whatever the key size. The IV can be sent openly with the message, but in CBC it should be new and unpredictable each time. In CyberChef's AES Decrypt, switch both the Key box and the IV box from Hex to UTF8, keep the mode on CBC, the input on Hex and the output on Raw, and type this IV: PawprintsAndPurr"
           },
           {
             "type": "pc",
             "name": "Image.jpeg",
             "takeable": false,
             "text": "",
-            "observations": "89504E470D0A1A0A0000000D49484452000000070000000608060000000F0E8476000000017352474200AECE1CE90000000467414D410000B18F0BFC61050000000970485973000012740000127401DE661F780000001B49444154185763646060F80FC458011394C60AE82DC92EC2CE0000AE7E012D8347D0010000000049454E44AE4260827365637265740000000000000000000000003164623237653536373663363036316665373962386563343432373263326239"
+            "observations": "89504E470D0A1A0A0000000D49484452000000070000000608060000000F0E8476000000017352474200AECE1CE90000000467414D410000B18F0BFC61050000000970485973000012740000127401DE661F780000001B49444154185763646060F80FC458011394C60AE82DC92EC2CE0000AE7E012D8347D0010000000049454E44AE4260827365637265743631313830666537343266346364383733346432666636366533303036643636"
           },
           {
             "type": "tablet",
@@ -118,8 +195,19 @@
             "takeable": false,
             "locked": true,
             "lockType": "bluetooth",
+            "requires": "00:AB:CD:EF:12:34",
             "mac": "00:AB:CD:EF:12:34",
-            "observations": "-Fav meal: Tuna Fish Sandwich With Chives And A Side Of CocaCola And A Cup Of Milk -Fav color: Black -Fav number: Eight -Fav country: Meowland -Fav activity: Napping"
+            "observations": "Captain Meow's tablet, with a paw print sticker on the case. The screen is locked and asks for a paired Bluetooth device.",
+            "contents": [
+              {
+                "type": "notes",
+                "name": "Favourites List",
+                "takeable": true,
+                "readable": true,
+                "text": "-Fav meal: Sardine Pancakes -Fav color: Black -Fav number: Eight -Fav country: Meowland -Fav activity: Napping",
+                "observations": "A list of Captain Meow's favourite things, open on the tablet."
+              }
+            ]
           },
           {
             "type": "bluetooth_scanner",
@@ -147,15 +235,15 @@
             "type": "pc",
             "name": "IT Staff Computer",
             "takeable": false,
-            "observations": "146 157 165 162 40 145 151 147 150 164 40 164 167 157 40 156 151 156 145"
+            "observations": "Sticky note: server room door code. None of the digits goes above 7.\n146 157 165 162 40 145 151 147 150 164 40 164 167 157 40 156 151 156 145"
           },
           {
             "type": "notes",
             "name": "Dr Octopus data",
             "takeable": true,
             "readable": true,
-            "text": "We have noticed a security breached.",
-            "observations": "Suspicious activity logged, passcode encrypted for safety purposes."
+            "text": "We have noticed a security breach.",
+            "observations": "Suspicious activity logged. The server room passcode is encoded on the IT Staff Computer."
           }
         ]
       },
@@ -173,7 +261,7 @@
             "type": "pc",
             "name": "CEO Computer",
             "takeable": false,
-            "observations": "To find me, locate the public IP address to locate me."
+            "observations": "To find me, locate the public IP address."
           },
           {
             "type": "suitcase",
@@ -183,7 +271,7 @@
             "lockType": "key",
             "requires": "briefcase_key",
             "keyPins": [45, 25, 55, 35],
-            "observations": "An expensive leather briefcase with a sturdy lock.",
+            "observations": "An expensive leather briefcase with a sturdy lock. A luggage tag says the key is locked away in the server room.",
             "contents": [
               {
                 "type": "notes",
@@ -197,18 +285,22 @@
           },
           {
             "type": "safe",
-            "name": "safe",
+            "name": "CEO's Safe",
             "takeable": false,
+            "observations": "A wall safe. Its keypad takes an IP address.",
             "locked": true,
             "lockType": "password",
             "requires": "203.0.113.78",
             "contents": [
               {
                 "type": "notes",
-                "name": "Flag",
+                "id": "captain_meow_note",
+                "name": "Captain Meow's Note",
                 "takeable": true,
                 "readable": true,
-                "text": "I knew you could do it! You found me! Here is your prize for rescuing me: \nflag{sampleflaghere}"              }
+                "text": "You found me! That was the last lock between us. On the way you met three kinds of hidden text. Encodings such as Base64 and octal can be undone by anyone, with no key. A hash such as MD5 only goes one way. AES needs the secret key, and the same key locks and unlocks. Knowing which one you are looking at is half the job. Now take this note and carry it out of the CEO's office, and we can go home.",
+                "observations": "A note in Captain Meow's paw writing."
+              }
             ]
           }
         ]
@@ -227,7 +319,7 @@
             "name": "Server Terminal",
             "position": { "x": 4.41, "y": 5.19, "elevation": 30 },
             "takeable": false,
-            "observations": "Hash my name 'Captain Meow'"
+            "observations": "A hash turns any text into a fixed-length fingerprint. The same text always gives the same hash, and there is no direct way to work back from the hash to the text. Hash my name, Captain Meow (capital C and M, one space), with MD5, for example with CyberChef's MD5 operation."
           },
 
           {
@@ -237,7 +329,7 @@
             "locked": true,
             "lockType": "password",
             "requires": "acffd84890456241cba3469e32fd46d3",
-            "observations": "A locked closet containing an important key. It requires a PIN to open.",
+            "observations": "A locked closet containing an important key. It asks for a password. A label says it only takes a hash.",
             "contents": [
               {
                 "type": "key",

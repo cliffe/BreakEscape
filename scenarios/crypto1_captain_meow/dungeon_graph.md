@@ -8,14 +8,14 @@ Your beloved kitty sidekick, Captain Meow, has vanished without a trace! As a re
 
 | Metric | Value |
 |---|---|
-| Story aims | 0 |
-| Total tasks | 0 (0 optional) |
+| Story aims | 1 |
+| Total tasks | 5 (0 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 9 |
 | AND-gate convergences | 0 |
 | Rooms | 5 |
 | Puzzle graph nodes / edges | 14 / 9 |
-| Story graph nodes / edges | 0 / 0 |
+| Story graph nodes / edges | 1 / 0 |
 
 ## Critical Path
 
@@ -81,7 +81,7 @@ flowchart TD
   server1("Server1")
   lock_captain_meow_s_tablet["Captain Meow's Tablet<br/>Lock"]
   lock_ceo_briefcase["CEO Briefcase<br/>Key lock"]
-  lock_safe["safe<br/>Password lock"]
+  lock_ceo_s_safe["CEO's Safe<br/>Password lock"]
   lock_data_safe["Data safe<br/>Password lock"]
   reception("Reception")
 
@@ -92,10 +92,10 @@ flowchart TD
   door_server1 --> server1
   office2 --> lock_captain_meow_s_tablet
   ceo --> lock_ceo_briefcase
-  ceo --> lock_safe
+  ceo --> lock_ceo_s_safe
   server1 --> lock_data_safe
 
-  class door_office1,door_office2,door_office3,door_ceo,door_server1,lock_captain_meow_s_tablet,lock_ceo_briefcase,lock_safe,lock_data_safe lock
+  class door_office1,door_office2,door_office3,door_ceo,door_server1,lock_captain_meow_s_tablet,lock_ceo_briefcase,lock_ceo_s_safe,lock_data_safe lock
   class office1,office2,office3,ceo,server1,reception room
   class node_start start
 ```
@@ -122,8 +122,10 @@ flowchart TD
   classDef critical  fill:#2a1500,stroke:#ffaa00,color:#ffdd88
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
+  aim_rescue_captain_meow{{"Rescue Captain Meow"}}
 
 
+  class aim_rescue_captain_meow aim
 ```
 
 ## Story + Puzzle (Integrated)
@@ -163,8 +165,9 @@ flowchart TD
   server1("Server1")
   lock_captain_meow_s_tablet["Captain Meow's Tablet<br/>Lock"]
   lock_ceo_briefcase["CEO Briefcase<br/>Key lock"]
-  lock_safe["safe<br/>Password lock"]
+  lock_ceo_s_safe["CEO's Safe<br/>Password lock"]
   lock_data_safe["Data safe<br/>Password lock"]
+  aim_rescue_captain_meow{{"Rescue Captain Meow"}}
   reception("Reception")
 
   door_office1 --> office1
@@ -174,11 +177,15 @@ flowchart TD
   door_server1 --> server1
   office2 --> lock_captain_meow_s_tablet
   ceo --> lock_ceo_briefcase
-  ceo --> lock_safe
+  ceo --> lock_ceo_s_safe
   server1 --> lock_data_safe
+  door_office1 -.-> aim_rescue_captain_meow
+  door_ceo -.-> aim_rescue_captain_meow
+  door_server1 -.-> aim_rescue_captain_meow
 
-  class door_office1,door_office2,door_office3,door_ceo,door_server1,lock_captain_meow_s_tablet,lock_ceo_briefcase,lock_safe,lock_data_safe lock
+  class door_office1,door_office2,door_office3,door_ceo,door_server1,lock_captain_meow_s_tablet,lock_ceo_briefcase,lock_ceo_s_safe,lock_data_safe lock
   class office1,office2,office3,ceo,server1,reception room
+  class aim_rescue_captain_meow aim
   class node_start start
 ```
 
@@ -259,23 +266,25 @@ flowchart TD
   rc_obj1_1{"Reception Phone"}
   rc_obj2_2{"Hidden Clue Note"}
   rc_obj3_3{"Reception Computer"}
-  rc_obj4_4{"Office Computer"}
-  rc_obj5_5{"IT Memo"}
-  rc_obj6_6{"Fingerprint Kit"}
-  rc_obj7_7{"Shredded Note (Half)"}
-  rc_obj8_8{"Image.jpeg"}
-  rc_obj9_9{"Captain Meow's Tablet"}
-  rc_obj10_10{"Bluetooth Scanner"}
-  rc_obj11_11{"IT Staff Computer"}
-  rc_obj12_12{"Dr Octopus data"}
-  rc_obj13_13{"CEO Computer"}
-  rc_obj14_14[["CEO Briefcase"]]
-  rc_obj15_15{"Incriminating Documents"}
-  rc_obj16_16[["safe"]]
-  rc_obj17_17{"Flag"}
-  rc_obj18_18{"Server Terminal"}
-  rc_obj19_19[["Data safe"]]
-  rc_obj20_20{"Briefcase Key"}
+  rc_npc__4("")
+  rc_obj5_5{"Office Computer"}
+  rc_obj6_6{"IT Memo"}
+  rc_obj7_7{"Fingerprint Kit"}
+  rc_obj8_8{"Shredded Note (Half)"}
+  rc_obj9_9{"Image.jpeg"}
+  rc_obj10_10[["Captain Meow's Tablet"]]
+  rc_obj11_11{"Favourites List"}
+  rc_obj12_12{"Bluetooth Scanner"}
+  rc_obj13_13{"IT Staff Computer"}
+  rc_obj14_14{"Dr Octopus data"}
+  rc_obj15_15{"CEO Computer"}
+  rc_obj16_16[["CEO Briefcase"]]
+  rc_obj17_17{"Incriminating Documents"}
+  rc_obj18_18[["CEO's Safe"]]
+  rc_captain_meow_note_19{"Captain Meow's Note"}
+  rc_obj20_20{"Server Terminal"}
+  rc_obj21_21[["Data safe"]]
+  rc_obj22_22{"Briefcase Key"}
 
   reception --> office1
   office1 --> office2
@@ -285,27 +294,30 @@ flowchart TD
   reception --> rc_obj1_1
   reception --> rc_obj2_2
   reception --> rc_obj3_3
-  office1 --> rc_obj4_4
+  reception --> rc_npc__4
   office1 --> rc_obj5_5
   office1 --> rc_obj6_6
-  office2 --> rc_obj7_7
+  office1 --> rc_obj7_7
   office2 --> rc_obj8_8
   office2 --> rc_obj9_9
   office2 --> rc_obj10_10
-  office3 --> rc_obj11_11
-  office3 --> rc_obj12_12
-  ceo --> rc_obj13_13
-  ceo --> rc_obj14_14
-  rc_obj14_14 --> rc_obj15_15
+  rc_obj10_10 --> rc_obj11_11
+  office2 --> rc_obj12_12
+  office3 --> rc_obj13_13
+  office3 --> rc_obj14_14
+  ceo --> rc_obj15_15
   ceo --> rc_obj16_16
   rc_obj16_16 --> rc_obj17_17
-  server1 --> rc_obj18_18
-  server1 --> rc_obj19_19
-  rc_obj19_19 --> rc_obj20_20
+  ceo --> rc_obj18_18
+  rc_obj18_18 --> rc_captain_meow_note_19
+  server1 --> rc_obj20_20
+  server1 --> rc_obj21_21
+  rc_obj21_21 --> rc_obj22_22
 
   class reception room
   class office1,office2,office3,ceo,server1 lock
-  class rc_obj1_1,rc_obj2_2,rc_obj3_3,rc_obj4_4,rc_obj5_5,rc_obj6_6,rc_obj7_7,rc_obj8_8,rc_obj9_9,rc_obj10_10,rc_obj11_11,rc_obj12_12,rc_obj13_13,rc_obj15_15,rc_obj17_17,rc_obj18_18,rc_obj20_20 item
-  class rc_obj14_14,rc_obj16_16,rc_obj19_19 container
+  class rc_obj1_1,rc_obj2_2,rc_obj3_3,rc_obj5_5,rc_obj6_6,rc_obj7_7,rc_obj8_8,rc_obj9_9,rc_obj11_11,rc_obj12_12,rc_obj13_13,rc_obj14_14,rc_obj15_15,rc_obj17_17,rc_captain_meow_note_19,rc_obj20_20,rc_obj22_22 item
+  class rc_npc__4 npc
+  class rc_obj10_10,rc_obj16_16,rc_obj18_18,rc_obj21_21 container
   class node_start start
 ```

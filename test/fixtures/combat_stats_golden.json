@@ -659,7 +659,9 @@
   "crypto1_captain_meow": {
    "fightDifficulty": "story",
    "hostile": {},
-   "defaultNpcs": []
+   "defaultNpcs": [
+    "exercise_control"
+   ]
   },
   "crypto2_rsa_asymmetric": {
    "fightDifficulty": "story",
