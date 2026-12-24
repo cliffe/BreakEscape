@@ -51,4 +51,7 @@ test('F12: held sideways, the footer gives its room to a five-line card', () => 
     const block = media('(pointer: coarse) and (max-height: 500px)');
     assert.match(rule(block, `${o} .bv-footer`), /display:\s*none/);
     assert.match(rule(block, '#bv-credits-overlay #bv-cr-label.bv-cr-label'), /padding:\s*4px 10%/);
+    assert.match(rule(block, '#bv-credits-overlay #bv-cr-label.bv-cr-label .bv-cr-card-line'), /line-height:\s*1;/);
+    const small = media('(pointer: coarse) and (max-height: 500px) and (max-width: 740px)');
+    assert.match(rule(small, `${o} .bv-header > div[style]`), /display:\s*none/);
 });
