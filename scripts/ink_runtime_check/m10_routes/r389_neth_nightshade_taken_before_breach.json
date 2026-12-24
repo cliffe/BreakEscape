@@ -1,0 +1,56 @@
+{
+ "imports": {
+  "m08_nightshade_triple_agent": true,
+  "m09_nightshade_shown_file": true,
+  "m09_completed": true
+ },
+ "steps": [
+  {
+   "note": "Nightshade agreed to come. Before the breach Netherton says he goes down with you; after it, that he went."
+  },
+  {
+   "set": {
+    "briefing_done": true,
+    "briefing_played": true,
+    "aside_done": true,
+    "door_scene_done": true,
+    "nightshade_taken_in": true
+   }
+  },
+  {
+   "talk": "netherton",
+   "picks": [
+    "What about Nightshade",
+    "Back to it"
+   ]
+  },
+  {
+   "said": [
+    "He goes down with you. If he holds up"
+   ],
+   "notSaid": [
+    "He went down with you"
+   ]
+  },
+  {
+   "set": {
+    "breach_open": true
+   }
+  },
+  {
+   "talk": "netherton",
+   "knot": "hub",
+   "picks": [
+    "What about Nightshade"
+   ]
+  },
+  {
+   "said": [
+    "He went down with you. If he holds up"
+   ],
+   "notSaid": [
+    "He goes down with you"
+   ]
+  }
+ ]
+}

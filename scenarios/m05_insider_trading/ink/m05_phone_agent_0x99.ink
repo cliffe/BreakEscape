@@ -515,7 +515,7 @@ Whatever she offered, she's very good at making a bad trade sound reasonable. It
     - not flag2_submitted:
         That one came early. Flag 2's still on the portal. Log in and use the upload flaw.
     - else:
-        For root, see what that account can run. The authorisation sits where only root can read. Ask me for the sudo guide.
+        For root, see what that account can run. The authorisation sits where only root can read. {privesc_guide_hint_given:The sudo guide's in your kit.|Ask me for the sudo guide.}
     }
 - flag2_submitted and not flag2_discussed:
     ~ flag1_discussed = true
@@ -848,8 +848,11 @@ Checked. All four nights.
     -> hax_case_why
 }
 // D1 (2026-10-16): with flag 3 in, that spare staged the manifest.
-{flag3_submitted:
+{
+- flag3_submitted:
     And that spare staged the portal manifest. Now find me why.
+- has_motive():
+    Now get me proof it's leaving.
 - else:
     Now find me why, and proof it's leaving.
 }
@@ -868,7 +871,12 @@ Checked. All four nights.
 ~ patricia_authorised_server = true
 Patricia's down. She was our way into that building.
 I've printed you a contractor pass against their visitor system. It's in your kit.
-Owen will get a message "from Security". Ask him for the server-room password, and for an office spare once you've got grounds to search one.
+{
+- not owen_ko and not server_password_obtained:
+    Owen will get a message "from Security". Ask him for the server-room password, and for an office spare once you've got grounds to search one.
+- not owen_ko and not office_card_obtained:
+    Owen will get a message "from Security". He'll give you an office spare once you've got grounds to search one.
+}
 {not torres_identified:
     When you've got a name and the proof, bring it to me instead.
 }
@@ -1407,7 +1415,11 @@ Thursday, nine o'clock. My office.
     // R2 (m4): only until the front-door reason has cleared her.
     - halloran_accused and not torres_suspected and not found_halloran_alibi:
         You put Halloran's name up, and the upload sped up when Security moved.
-        Check it holds. Where was she on the twenty-third?
+        {halloran_ko:
+            Check it holds. Her desk in the lab may show where she was on the twenty-third.
+        - else:
+            Check it holds. Where was she on the twenty-third?
+        }
     // Puzzle R1 (P1/D-D): the badge-log hints get more specific as the player
     // goes. The method itself comes only after a wrong reason, and giving it
     // sets door_log_hinted, which bars the early-naming reward.

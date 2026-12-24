@@ -1,0 +1,26 @@
+{
+ "globals": {
+  "ransom_decision_made": true,
+  "ghost_deal_refused": true,
+  "paid_ransom": true,
+  "ward_recovering": true,
+  "exposed_hospital": false
+ },
+ "steps": [
+  {
+   "note": "r113 (endings m02 #1): refused Ghost's deal, paid, kept the papers internal. Ghost was paid, so no 'didn't get their example'."
+  },
+  {
+   "talk": "debrief",
+   "knot": "hospital_quiet_path"
+  },
+  {
+   "said": [
+    "said no, then paid them. You kept it internal, but Ghost still got the money"
+   ],
+   "notSaid": [
+    "didn't get their example"
+   ]
+  }
+ ]
+}

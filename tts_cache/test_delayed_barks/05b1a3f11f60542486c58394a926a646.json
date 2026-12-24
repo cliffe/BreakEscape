@@ -1,0 +1,13 @@
+{
+  "key": "05b1a3f11f60542486c58394a926a646",
+  "npc": "cat",
+  "text": "Scanner line three, from Cat, which sets a value when shown.",
+  "voice": "Kore",
+  "style": "Security guard, forties, plain and patient.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "test_delayed_barks",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T01:27:20Z"
+}

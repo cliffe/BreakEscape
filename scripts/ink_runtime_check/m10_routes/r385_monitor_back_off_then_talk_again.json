@@ -1,0 +1,44 @@
+{
+ "steps": [
+  {
+   "note": "Gallery monitor guard, not waiting: Back off leaves without a fight, and a second talk offers the same choices."
+  },
+  {
+   "talk": "guard",
+   "knot": "monitor",
+   "picks": [
+    "(Back off.)"
+   ]
+  },
+  {
+   "expect": {
+    "monitor_fought": false
+   }
+  },
+  {
+   "talk": "guard",
+   "knot": "monitor",
+   "picks": []
+  },
+  {
+   "said": [
+    "Shift's not over. Who let you up here?",
+    "[choice] (Back off.)",
+    "Back down the stairs. Now.",
+    "[choice] Nobody. I let myself up."
+   ]
+  },
+  {
+   "talk": "guard",
+   "knot": "monitor",
+   "picks": [
+    "(Back off.)"
+   ]
+  },
+  {
+   "expect": {
+    "monitor_fought": false
+   }
+  }
+ ]
+}

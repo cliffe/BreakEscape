@@ -178,6 +178,7 @@ export default class PhoneChatUI {
                         <div class="messages-container" id="messages-container">
                             <!-- Message bubbles will be added here -->
                         </div>
+                        <div class="thread-more-anchor"><div class="thread-more-cue" id="thread-more-cue" aria-hidden="true">▼ new</div></div>
                         <div class="typing-indicator" id="typing-indicator" style="display: none;">
                             <span></span>
                             <span></span>
@@ -241,6 +242,7 @@ export default class PhoneChatUI {
             typingIndicator: document.getElementById('typing-indicator'),
             choicesContainer: document.getElementById('choices-container'),
             choicesMoreCue: document.getElementById('choices-more-cue'),
+            threadMoreCue: document.getElementById('thread-more-cue'),
             callTimer: document.getElementById('call-timer'),
             callEndButton: document.getElementById('call-end-button'),
             callNotesButton: document.getElementById('call-notes-button'),
@@ -277,7 +279,13 @@ export default class PhoneChatUI {
         // height, and when the window resizes (round 7, m06 M2)
         this._bottomPin?.destroy();
         this._bottomPin = createBottomPin(this.elements.messagesContainer, {
-            watch: [this.elements.choicesContainer, this.elements.typingIndicator]
+            watch: [this.elements.choicesContainer, this.elements.typingIndicator],
+            // Unread texts that do not all fit: say so, the replies are on screen under them
+            onUnseen: (below) => this.elements.threadMoreCue?.classList.toggle('visible', below)
+        });
+        this.elements.threadMoreCue?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this._bottomPin?.pageDown();
         });
 
         console.log('✅ Phone UI rendered');
@@ -1777,6 +1785,9 @@ export default class PhoneChatUI {
     /**
      * Add multiple messages at once (for loading history)
      * @param {Array} messages - Array of message objects
+     * @param {Object} [opts]
+     * @param {Object} [opts.openAt] - the entry to open the thread on (the first unread one);
+     *   without it the thread opens on its last bubble
      */
     addMessages(messages, opts = {}) {
         if (!messages || messages.length === 0) {
@@ -1830,12 +1841,15 @@ export default class PhoneChatUI {
         }
 
         this.isTerminalTheme = false;
+        let openRow = null;
         messages.forEach(msg => {
             this.addMessage(msg.type, msg.text, false, msg);
+            if (opts.openAt && msg === opts.openAt) openRow = this.elements.messagesContainer.lastElementChild;
         });
         this.isTerminalTheme = savedTheme;
 
-        this.scrollToBottom();
+        if (openRow && this._bottomPin?.openAt) this._bottomPin.openAt(openRow);
+        else this.scrollToBottom();
         console.log(`💬 Added ${messages.length} messages from history`);
     }
     
@@ -1844,6 +1858,7 @@ export default class PhoneChatUI {
      */
     clearMessages() {
         this.elements.messagesContainer.innerHTML = '';
+        this.elements.threadMoreCue?.classList.remove('visible');
         console.log('🗑️ Cleared all messages');
     }
     
@@ -1890,7 +1905,9 @@ export default class PhoneChatUI {
         // Notepad and Casebook (either look) go live now the choices are on screen
         this.syncPanelButtons();
 
-        this.scrollToBottom();
+        // A thread just opened on its first unread message stays there while its replies fill in
+        if (this._bottomPin?.settle) this._bottomPin.settle();
+        else this.scrollToBottom();
         this.updateChoicesScrollCue();
         this.syncSkipHint();
         // Measure again once the buttons have laid out

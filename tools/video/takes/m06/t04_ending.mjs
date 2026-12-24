@@ -1,11 +1,11 @@
 // t04_ending (m06), ONE-SHOT, the mission ending. The player opens the phone on Agent HaX (agent_0x99) and calls the
-// extraction in: "I'm done here. Bring me in." -> "Bring me in." -> "On my way." (#set start_debrief_cutscene). If the
+// extraction in: "I'm done here. Call me." -> "Bring me in." -> "On my way." (#set start_debrief_cutscene). If the
 // "optional objectives still open" warning comes up, the take presses "End the mission" on camera. The closing debrief
 // (Director Netherton and HaX, voiced person chat) plays through with every line heard and the first offered choice at
 // each menu; when it closes the mission concludes (the victory cue, the closing card / credits, the conclusion screen).
 // Holds on the conclusion.
 //
-// ENTRY STATE (hard requirement): the "Bring me in" option is gated on `ready_to_extract`, which the engine sets only
+// ENTRY STATE (hard requirement): the "I'm done here" option is gated on `ready_to_extract`, which the engine sets only
 // once BOTH story decisions and all four flags are in:
 //   assets_decided === true   (the cold-storage freeze decision, data centre -> custody console -> exec wing)
 //   irina_fate_decided === true (Dr Volkova recruited or detained)
@@ -45,12 +45,12 @@ export default async (page, bridge, mark) => {
   const c = await openHax(bridge);
   mark('contact-picked', { ok: c && c.ok });
   // Call the extraction in. The phone reopens on its saved first_call_choices, so the hub (where the
-  // "[I'm done here. Bring me in.]" option lives) is reached by first picking "I've been busy. Where are
-  // we up to?" -> recap -> hub. Then the call-in: "I'm done here. Bring me in." -> extract_offer,
+  // "[I'm done here. Call me.]" option lives) is reached by first picking "I've been busy. Where are
+  // we up to?" -> recap -> hub. Then the call-in: "I'm done here. Call me." -> extract_offer,
   // "Bring me in." -> extract_confirm, "On my way." -> extract_go (sets start_debrief_cutscene).
   // The phone types its narrative then renders the next choice set, so poll for each target choice and
   // click it when it appears (choices come from getState().dialogue.choices, the DOM .choice-button list).
-  const callTargets = [/where are we up to|been busy/i, /Bring me in/i, /Bring me in/i, /On my way/i];
+  const callTargets = [/where are we up to|been busy/i, /I'm done here/i, /Bring me in/i, /On my way/i];
   let cti = 0;
   const callStart = Date.now();
   while (cti < callTargets.length && Date.now() - callStart < 70000) {

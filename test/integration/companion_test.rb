@@ -131,6 +131,16 @@ module BreakEscape
       File.directory?(dir.to_s) ? Dir.glob("#{dir}/**/*", File::FNM_DOTMATCH).select { |f| File.file?(f) } : []
     end
 
+    # A git commit hash can hold the PIN's digits by chance, so the commit value in meta.json is
+    # left out, and only when it is a plain hash. Everything else in every file is still checked.
+    def assert_pin_not_saved(files = session_files)
+      files.each do |f|
+        raw = File.binread(f)
+        raw = raw.sub(/("commit":\s*")\h{7,40}(?=")/, '\1') if File.basename(f) == 'meta.json'
+        assert_not_includes raw, PIN, File.basename(f)
+      end
+    end
+
     def companion_routes
       BreakEscape::Engine.routes.routes.map { |r| r.path.spec.to_s }.grep(/companion/)
     end
@@ -387,7 +397,7 @@ module BreakEscape
         assert_response :created
         files = session_files
         assert_not_empty files
-        files.each { |f| assert_not_includes File.binread(f), PIN, File.basename(f) }
+        assert_pin_not_saved(files)
         assert_includes File.read(files.grep(%r{items/1\.json}).first), '[masked]'
       end
     end
@@ -641,7 +651,7 @@ module BreakEscape
         assert_includes said, '[masked]'
         assert_not_includes said, PIN
         assert_equal JSON.parse(File.read(session_dir_path.join('items/1.json').to_s))['text'], said, 'the text as saved'
-        session_files.each { |f| assert_not_includes File.binread(f), PIN, File.basename(f) }
+        assert_pin_not_saved
         inbox = File.read(session_dir_path.join('inbox.jsonl').to_s)
         assert_operator inbox.bytesize, :<=, 1024
         assert_equal 1, inbox.count("\n")
@@ -832,7 +842,7 @@ module BreakEscape
         post_beat({ event: 'room_entered', room: PIN })
         assert_response :created
         assert_equal '[masked]', inbox_lines.last['room']
-        session_files.each { |f| assert_not_includes File.binread(f), PIN, File.basename(f) }
+        assert_pin_not_saved
         C::Masker.stub(:for_game, ->(_) { C::Masker.new(%w[room room_entered first]) }) { post_beat(BEAT) }
         assert_response :created
         line = inbox_lines.last

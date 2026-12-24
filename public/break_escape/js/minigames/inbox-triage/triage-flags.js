@@ -212,6 +212,19 @@ export function chipLabel(set, id) {
 }
 
 /**
+ * A tell row under the episode trims (D227 A2): the chip label the learner ticked, then the
+ * author's note, e.g. "It's pushing me to hurry. The deadline is today." Null when there is no
+ * note or no label, so the caller keeps its sentence. Shared by the inbox review card and the
+ * awareness debrief so both name a sign with the tick-box wording (CA 6B #3).
+ */
+export function chipNoteText(set, id, note) {
+    if (!isStr(note)) return null;
+    const label = String(chipLabel(set, id) || '').trim().replace(/[.:;,]+$/, '');
+    if (!label) return null;
+    return `${label}${/[!?]$/.test(label) ? '' : '.'} ${note}`;
+}
+
+/**
  * The red-flag sentence for a tell on one message (00 section 2). `message` supplies
  * `factorStrings` (per-message override), its `attachments` (to pick the attachment
  * state) and nothing else.

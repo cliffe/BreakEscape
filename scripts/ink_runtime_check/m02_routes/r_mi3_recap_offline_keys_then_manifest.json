@@ -1,0 +1,11 @@
+{
+ "globals": { "flag_ssh_submitted": true, "offline_keys_recovered": true, "dr_kim_met": true, "keycard_held": true, "scanning_guide_offered": true, "field_kit_connected": true },
+ "steps": [
+  { "note": "MI3 m02 #2: the store safe opened early, flag 1 in, no restore point yet. The recap does not send the player back to the safe." },
+  { "talk": "phone", "knot": "general_advice", "picks": [] },
+  { "said": ["You have the offline keys. Now get the restore point"], "notSaid": ["the safe in the emergency store has the offline keys", "Two tracks"] },
+  { "set": { "offline_keys_recovered": false } },
+  { "talk": "phone", "knot": "general_advice", "picks": [] },
+  { "said": ["Two tracks", "You want both to recover"] }
+ ]
+}
