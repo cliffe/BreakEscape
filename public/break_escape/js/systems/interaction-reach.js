@@ -915,7 +915,9 @@ export function npcHasConversation(npc) {
     return !!(npc && (npc.storyJSON || npc.storyPath || npc.callId));
 }
 
-const SECRET_TOPICS = new Set(['login_aloud']);   // said only for a listening window (npc-needs.js PRIORITY_MUTTERS)
+// Topics said about something that is happening (npc-needs.js PICTURE_CHATTER): a failure, a workaround, a phone
+// call, cake, a line for a listening window. Out of their moment a tap must not say them.
+const SITUATIONAL = /^(grumble|wk_|work_fail|phone)|^(cake|station_fail|usb_refused|social_blocked|news|login_aloud)$/;
 const isLine = l => typeof l === 'string' && l.trim() !== '';
 
 function poolLines(pools) {
@@ -924,26 +926,22 @@ function poolLines(pools) {
         : Object.entries(gate).every(([name, value]) => globals[name] === value));
     if (!pools || typeof pools !== 'object') return [];
     return Object.entries(pools).flatMap(([topic, pool]) => {
-        if (SECRET_TOPICS.has(topic)) return [];
+        if (SITUATIONAL.test(topic)) return [];
         if (Array.isArray(pool)) return pool.filter(isLine);
         return pool && open(pool.requireGlobal) && Array.isArray(pool.lines) ? pool.lines.filter(isLine) : [];
     });
 }
 
 /**
- * The lines this person can say when tapped, the best source there is: their office chatter (their own pools, plus the
- * scenario's when they have needs), else what they have already said, else the barks and texts authored for them
- * (those last may belong to an event that has not happened yet, so they come last).
+ * The lines this person can say when tapped: their own everyday chatter pools, else what they have already said
+ * (fired barks are in the history). Never a line authored for an event that has not happened.
  */
 export function npcSpokenLines(npc) {
     if (!npc) return [];
-    const chatter = [...poolLines(npc.chatter), ...(npc.needs ? poolLines(W().gameScenario?.chatter) : [])];
+    const chatter = poolLines(npc.chatter);
     if (chatter.length) return chatter;
-    const said = (W().npcManager?.conversationHistory?.get?.(npc.id) || [])
+    return (W().npcManager?.conversationHistory?.get?.(npc.id) || [])
         .filter(m => m?.type === 'npc').map(m => m.text).filter(isLine);
-    if (said.length) return said;
-    const mappings = Object.values(npc.eventMappings || npc.eventMapping || {}).flat();
-    return [...mappings.map(m => m?.bark || m?.message), ...(npc.timedMessages || []).map(m => m?.text || m?.message)].filter(isLine);
 }
 
 // Only someone standing in the world: rooms.js gives a sprite to 'person' and 'both' records.

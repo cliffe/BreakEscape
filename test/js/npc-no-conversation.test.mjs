@@ -40,25 +40,28 @@ test('no story but lines: talk is offered, and a tap says one without opening th
     assert.equal(barks[0].openPhone, false);
 });
 
-test('where lines come from: chatter first, then said, then authored barks and texts', () => {
+test('where lines come from: own chatter first, then what was said; never an unfired bark or text', () => {
     const npc = person({ eventMappings: [{ eventPattern: 'a', bark: 'Barked' }], timedMessages: [{ text: 'Texted' }] });
     world(npc);
-    assert.deepEqual(npcSpokenLines(npc), ['Barked', 'Texted']);
+    assert.deepEqual(npcSpokenLines(npc), []);
+    assert.equal(npcTalkMute('jo'), true);
     window.npcManager.conversationHistory.set('jo', [{ type: 'npc', text: 'Said' }]);
     assert.deepEqual(npcSpokenLines(npc), ['Said']);
-    npc.chatter = { t: ['Chat'] };
+    npc.chatter = { coffee: ['Chat'] };
     assert.deepEqual(npcSpokenLines(npc), ['Chat']);
 });
 
-test('chatter: secret topics and shut gates are left out; scenario pools only for people with needs', () => {
-    const npc = person({ chatter: { login_aloud: ['secret'], gated: { requireGlobal: 'open', lines: ['Later'] } } });
-    world(npc, { gameScenario: { chatter: { t: ['Shared'] } }, gameState: { globalVariables: {} } });
+test('chatter: own pools only; situational topics and shut gates are left out', () => {
+    const situational = ['grumble', 'grumble_off', 'cake', 'station_fail', 'work_fail', 'work_fail_printer', 'usb_refused',
+        'wk_borrow', 'login_aloud', 'social_blocked', 'news', 'phone', 'phone_message'];
+    const npc = person({ needs: {}, chatter: {
+        ...Object.fromEntries(situational.map(t => [t, ['not now']])),
+        gated: { requireGlobal: 'open', lines: ['Later'] }
+    } });
+    world(npc, { gameScenario: { chatter: { coffee: ['Shared'] } }, gameState: { globalVariables: {} } });
     assert.deepEqual(npcSpokenLines(npc), []);
     window.gameState.globalVariables.open = true;
     assert.deepEqual(npcSpokenLines(npc), ['Later']);
-    delete npc.chatter;
-    npc.needs = {};
-    assert.deepEqual(npcSpokenLines(npc), ['Shared']);
 });
 
 test('a story attached later is seen at the moment of the tap', () => {

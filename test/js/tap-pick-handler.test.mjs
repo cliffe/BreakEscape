@@ -4309,6 +4309,18 @@ for (const [how, pointer] of [['click', { wasTouch: false }], ['tap', { wasTouch
         const w = mute();
         assert.ok(!press(w).some(l => /^(talk|menu|toast)/.test(l)), w.log.join());
     });
+    test(`no conversation, far (${how}): no talk walk; plain movement or the object behind takes the tap`, () => {
+        const alone = mute({ x: 300 });
+        assert.deepEqual(press(alone, 300), ['walk:300,100']);
+        assert.ok(!alone.pendingNpcTalk.get(), 'no talk armed');
+        const guard = npc('guard', 300, 100, { depth: 50 });
+        const w = world({ player: { x: 100, y: 100 }, npcs: [guard], objects: [sprite('pc', 290, 90, 20, 20, { depth: 10 })] });
+        w.win.npcManager = { getNPC: () => ({ id: 'guard', npcType: 'person' }) };
+        globalThis.window = w.win;
+        w.tap(300, 100, pointer);
+        assert.ok(!w.pendingNpcTalk.get(), 'no talk armed');
+        assert.equal(w.pendingTapUse.get()?.obj?.id, 'pc', w.log.join());
+    });
     test(`no conversation, hostile (${how}): in reach and far, as any hostile`, () => {
         assert.deepEqual(press(mute({ hostile: ['guard'] })), ['talk:guard']);   // tryInteractWithNPC: the toast
         assert.deepEqual(press(mute({ hostile: ['guard'], x: 300 }), 300), ['toast:guard']);
