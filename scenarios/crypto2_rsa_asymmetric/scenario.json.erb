@@ -1,3 +1,82 @@
+<%
+  # crypto2 per-game puzzle values (rework PLAN.md, sections 6 and 7). This block runs once per render; a game
+  # keeps the values it was created with. Hand-sum values use Kernel#rand, which the leak check seeds; the two
+  # RSA keys come from OpenSSL, which srand does not reach, so every render makes new ones. Standard library only.
+  require 'openssl'
+  c2_pow = lambda { |b, x, m| r = 1; x.times { r = r * b % m }; r }
+  c2_prime = lambda { |x| x > 1 && (2..Integer.sqrt(x)).none? { |k| (x % k).zero? } }
+  c2_two = lambda { |x| x.between?(10, 99) }
+
+  # Diffie-Hellman: p a prime from 23 to 97, g a primitive root of p no bigger than 7, Tim's and Julie's private
+  # numbers 3 and 4 (one each). Both public values and the shared key are two-digit, all different, none 0, 1 or g.
+  c2_dh_pool = []
+  (23..97).select(&c2_prime).each do |p|
+    (2..7).each do |g|
+      next unless (1...(p - 1)).none? { |k| c2_pow.call(g, k, p) == 1 }
+      [[3, 4], [4, 3]].each do |tim, julie|
+        v = [c2_pow.call(g, tim, p), c2_pow.call(g, julie, p), c2_pow.call(g, 12, p)]
+        next unless v.all?(&c2_two) && v.uniq.size == 3 && (v & [0, 1, g]).empty?
+        c2_dh_pool << { p: p, g: g, tim_private: tim, julie_public: v[1], shared: v[2] }
+      end
+    end
+  end
+  c2_dh = c2_dh_pool[rand(c2_dh_pool.size)]
+
+  # The door plate's textbook RSA key: n = p x q under 100 (no prime 2), e coprime to phi and at most 5,
+  # d under 20 and not e, found by (phi + 1) / e or (2 x phi + 1) / e. Usable messages are two-digit, below n,
+  # lock to a different two-digit value, and do not come back when locked a second time. Ten or more per key.
+  c2_plate_pool = []
+  (3..50).select(&c2_prime).combination(2) do |p, q|
+    n = p * q
+    next unless n < 100
+    phi = (p - 1) * (q - 1)
+    (2..5).each do |e|
+      next unless phi.gcd(e) == 1
+      top = [phi + 1, 2 * phi + 1].find { |x| (x % e).zero? }
+      next unless top && top / e < 20 && top / e != e
+      usable = (10..[99, n - 1].min).select do |m|
+        c = c2_pow.call(m, e, n)
+        c != m && c2_two.call(c) && c2_pow.call(c, e, n) != m
+      end
+      c2_plate_pool << { n: n, e: e, d: top / e, usable: usable } if usable.size >= 10
+    end
+  end
+  c2_plate = c2_plate_pool[rand(c2_plate_pool.size)]
+  c2_staff = c2_safe_plain = c2_door_code = c2_safe_locked = nil
+  200.times do
+    c2_staff, c2_safe_plain = c2_plate[:usable].sample(2)
+    c2_door_code = c2_pow.call(c2_staff, c2_plate[:e], c2_plate[:n])
+    c2_safe_locked = c2_pow.call(c2_safe_plain, c2_plate[:e], c2_plate[:n])
+    break unless [c2_dh[:shared], c2_safe_locked].include?(c2_door_code) || c2_safe_locked == c2_dh[:shared]
+  end
+  c2_safe_code = "#{c2_plate[:d]}#{c2_safe_plain}"
+
+  # Julie's message to Tim: one four-digit code, RSA-OAEP (SHA-1, MGF1-SHA-1) with Tim's 2048-bit public key,
+  # Base64. Tim's private key PEM is split at a line boundary; part 1 ends in a newline.
+  c2_closet_code = rand(1000..9999).to_s
+  c2_tim_key = OpenSSL::PKey::RSA.new(2048)
+  c2_julie_words = "Tim, the closet door code is now #{c2_closet_code}. Don't write this one down. Julie"
+  c2_julie_b64 = Base64.strict_encode64(c2_tim_key.public_key.public_encrypt(c2_julie_words, OpenSSL::PKey::RSA::PKCS1_OAEP_PADDING))
+  c2_tim_pem = c2_tim_key.to_pem.lines
+  c2_tim_part1 = c2_tim_pem[0, c2_tim_pem.size / 2].join
+  c2_tim_part2 = c2_tim_pem[(c2_tim_pem.size / 2)..-1].join.chomp
+
+  # The Mayor's 2048-bit key signs the order (PKCS#1 v1.5, SHA-256) and two old notices that never appear in the
+  # room; those two real signatures are Tim's copied slips. Lower-case hex. A new key if two slips share a prefix.
+  c2_order_words = 'Order 14. The key to the office of the Mayor is kept in the closet key cabinet. Mayor McFluffins'
+  c2_old_notices = ['Notice. The town hall closes at noon on Fridays. Mayor McFluffins',
+                    'Notice. The market moves to the square for the summer. Mayor McFluffins']
+  c2_mayor_key = c2_sigs = nil
+  20.times do
+    c2_mayor_key = OpenSSL::PKey::RSA.new(2048)
+    c2_sigs = ([c2_order_words] + c2_old_notices).map { |t| c2_mayor_key.sign(OpenSSL::Digest.new('SHA256'), t).unpack1('H*') }
+    break if c2_sigs.map { |s| s[0, 4] }.uniq.size == 3
+  end
+  raise 'crypto2: the signature slips could not be given different prefixes' unless c2_sigs.map { |s| s[0, 4] }.uniq.size == 3
+  c2_slips = c2_sigs[1, 2].insert(rand(3), c2_sigs[0])
+  c2_cabinet_code = c2_sigs[0][0, 4]
+  c2_mayor_public_pem = c2_mayor_key.public_key.to_pem.chomp
+%>
 {
     "scenario_brief": "You are locked in Beckett Town Hall. Tim and Julie, the council's two clerks, have cursed the town: while the hall stays locked, the villagers outside turn into llamas, and so will you. Mayor McFluffins is stuck outside and can only text. Tim and Julie locked everything with keys they were careless with. Get to the Mayor's safe and read the counter-curse.",
     "startRoom": "room_start",
@@ -97,7 +176,7 @@
                 "name": "Town key exchange (Diffie-Hellman)",
                 "takeable": false,
                 "readable": true,
-                "text": "Beckett council key exchange (Diffie-Hellman)\nPrime modulus p = 97\nBase g = 5\nYour public key = g to the power of your private number, MOD p.\n\nMOD means the remainder after dividing. Example: 3^4 MOD 7. 3^4 = 3 x 3 x 3 x 3 = 81. 81 divided by 7 is 11, remainder 4. So 3^4 MOD 7 = 4.\n\nHelpdesk tip for phone calculators. Remainder: work out a x b, divide by p, keep the whole number, multiply that by p, and take it away from a x b.\n\nThese numbers are tiny so the sums can be done by hand. Real key exchange uses numbers thousands of bits long, or elliptic curves (X25519), and on its own it does not prove who is on the other end."
+                "text": "Beckett council key exchange (Diffie-Hellman)\nPrime modulus p = <%= c2_dh[:p] %>\nBase g = <%= c2_dh[:g] %>\nYour public key = g to the power of your private number, MOD p.\n\nMOD means the remainder after dividing. Example: 3^4 MOD 7. 3^4 = 3 x 3 x 3 x 3 = 81. 81 divided by 7 is 11, remainder 4. So 3^4 MOD 7 = 4.\n\nHelpdesk tip for phone calculators. Remainder: work out a x b, divide by p, keep the whole number, multiply that by p, and take it away from a x b.\n\nThese numbers are tiny so the sums can be done by hand. Real key exchange uses numbers thousands of bits long, or elliptic curves (X25519), and on its own it does not prove who is on the other end."
               },
               {
                 "type": "text_file",
@@ -115,7 +194,7 @@
             "name": "Sticky note under the keyboard",
             "takeable": true,
             "readable": true,
-            "text": "My private number: 4\nDON'T SHARE.\n- Tim",
+            "text": "My private number: <%= c2_dh[:tim_private] %>\nDON'T SHARE.\n- Tim",
             "observations": "A sticky note in Tim's handwriting."
           },
           {
@@ -124,7 +203,7 @@
             "name": "Postcard from Julie",
             "takeable": true,
             "readable": true,
-            "text": "Tim,\nHere's my public key: 28\nFine to send it on a postcard, that's the point.\n- Julie",
+            "text": "Tim,\nHere's my public key: <%= c2_dh[:julie_public] %>\nFine to send it on a postcard, that's the point.\n- Julie",
             "observations": "A postcard pinned to the noticeboard."
           },
           {
@@ -135,7 +214,7 @@
             "takeable": false,
             "locked": true,
             "lockType": "password",
-            "requires": "64",
+            "requires": "<%= c2_dh[:shared] %>",
             "observations": "Tim's briefcase. Its lock takes a two-digit number.",
             "contents": [
               {
@@ -177,7 +256,7 @@
             "sprite": "plaque1",
             "takeable": false,
             "readable": true,
-            "text": "SERVER ROOM\nThis door's public key: n = 51, e = 3\nType your staff number locked with this key: (staff number)^e MOD n\nThe door unlocks it with its private key.",
+            "text": "SERVER ROOM\nThis door's public key: n = <%= c2_plate[:n] %>, e = <%= c2_plate[:e] %>\nType your staff number locked with this key: (staff number)^e MOD n\nThe door unlocks it with its private key.",
             "observations": "A brass plate beside the server room keypad."
           },
           {
@@ -187,7 +266,7 @@
             "sprite": "id_badge",
             "takeable": true,
             "readable": true,
-            "text": "BECKETT TOWN HALL\nMayor McFluffins\nStaff number: 20",
+            "text": "BECKETT TOWN HALL\nMayor McFluffins\nStaff number: <%= c2_staff %>",
             "observations": "An old staff badge, left in the desk drawer."
           }
         ]
@@ -200,7 +279,7 @@
         },
         "locked": true,
         "lockType": "password",
-        "requires": "44",
+        "requires": "<%= c2_door_code %>",
         "objects": [
             {
                 "type": "notes",
@@ -256,7 +335,7 @@
         },
         "locked": true,
         "lockType": "password",
-        "requires": "8835",
+        "requires": "<%= c2_closet_code %>",
         "objects": [
           {
             "type": "notes",
@@ -319,7 +398,7 @@
             "takeable": false,
             "locked": true,
             "lockType": "password",
-            "requires": "70ee",
+            "requires": "<%= c2_cabinet_code %>",
             "observations": "A tall grey key cabinet with a keypad on its door.",
             "contents": [
               {
@@ -350,7 +429,7 @@
             "id": "c2_safe_terminal",
             "name": "Safe terminal",
             "takeable": false,
-            "observations": "Safe code.\nThe server room door's public key (the same plate): n = 51, e = 3\nOne value locked with that key: 31\nThe code is d, the private number for that key, then the number you get by unlocking the value. Type them one after the other, with no spaces.\n\nThe plate's public key was safe on a door only if nobody could split n into its two primes. At this size you just did. Real keys are 2048 bits or more: hundreds of digits."
+            "observations": "Safe code.\nThe server room door's public key (the same plate): n = <%= c2_plate[:n] %>, e = <%= c2_plate[:e] %>\nOne value locked with that key: <%= c2_safe_locked %>\nThe code is d, the private number for that key, then the number you get by unlocking the value. Type them one after the other, with no spaces.\n\nThe plate's public key was safe on a door only if nobody could split n into its two primes. At this size you just did. Real keys are 2048 bits or more: hundreds of digits."
           },
           {
             "type": "notes",
@@ -368,7 +447,7 @@
             "takeable": false,
             "locked": true,
             "lockType": "password",
-            "requires": "1110",
+            "requires": "<%= c2_safe_code %>",
             "observations": "The Mayor's safe. The terminal beside it says how its code is made.",
             "contents": [
               {
