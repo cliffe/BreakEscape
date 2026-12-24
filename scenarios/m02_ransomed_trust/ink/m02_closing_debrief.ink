@@ -915,7 +915,7 @@ Agent HaX: Dr. Kim kept her position. Private reprimand, no public consequences.
     // Only when her bay came through. The game does not record whether she was hit before or after
     // a Bed 2 arrest or Mr Pryce's death, so on those routes nothing here blames the harm on it.
     {not bed2_arrested and (ward_recovering or bed4_manually_stabilised):
-        Agent HaX: It held. You were not owed that.
+        Agent HaX: Her bay pulled through. You were not owed that.
     }
 }
 

@@ -7,7 +7,7 @@
  },
  "steps": [
   {
-   "note": "Sister Doyle knocked out, offline keys recovered, Mr Pryce hand-bagged through. The slow route's ward held too: 'It held', not 'Her bay paid'."
+   "note": "Sister Doyle knocked out, offline keys recovered, Mr Pryce hand-bagged through. The slow route's ward held too: 'Her bay pulled through', not 'Her bay paid'."
   },
   {
    "talk": "debrief",
@@ -15,7 +15,7 @@
   },
   {
    "said": [
-    "It held. You were not owed that."
+    "Her bay pulled through. You were not owed that."
    ],
    "notSaid": [
     "Her bay paid for it."
