@@ -1,0 +1,51 @@
+{
+ "steps": [
+  {
+   "note": "Ravi after the cut, then again once the restore is lost: his team redoes it, never the player"
+  },
+  {
+   "set": {
+    "network_isolated": true,
+    "network_isolation_authorised": true,
+    "itsec_authorised": true,
+    "gave_itsec_code": true
+   }
+  },
+  {
+   "talk": "ravi",
+   "picks": [
+    "What's next",
+    "I'll leave you"
+   ]
+  },
+  {
+   "set": {
+    "backup_restore_initiated": true,
+    "backup_reinfected": true
+   }
+  },
+  {
+   "talk": "ravi",
+   "knot": "start",
+   "picks": [
+    "What's next",
+    "I'll leave you"
+   ]
+  },
+  {
+   "said": [
+    "too late for that restore",
+    "They encrypted the last restore"
+   ],
+   "notSaid": [
+    "needs starting again",
+    "start it again",
+    "The restore's running",
+    "the restore's running"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
