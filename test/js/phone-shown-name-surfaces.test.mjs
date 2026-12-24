@@ -408,6 +408,7 @@ test('named with the contact list open: the row redraws', async () => {
         await w.advance(100);
         assert.ok(rowOf(ui, 'victor').textContent.includes(REAL), rowOf(ui, 'victor').textContent);
         assert.ok(!rowOf(ui, 'victor').textContent.includes(SHOWN));
+        assert.ok(rowOf(ui, 'victor').querySelector('img'), 'the row has its face');
     } finally { w.restore(); }
 });
 
@@ -778,7 +779,23 @@ test('named during a timed video call: its title redraws', () => {
     } finally { w.restore(); }
 });
 
-test('a reply email, a pretext episode call and an items list name a hidden contact by the shown name', async () => {
+test('the items list of a hidden contact is titled with the shown name', async () => {
+    const w = world({ npc: victor({ itemsHeld: [{ type: 'key', name: 'Key' }] }) });
+    try {
+        w.win.npcManager = w.nm;
+        const opened = [];
+        w.win.startContainerMinigame = (...args) => opened.push(args);
+        const { NPCGameBridge } = await imp('systems/npc-game-bridge.js');
+        new NPCGameBridge().showNPCInventory('victor');
+        assert.equal(opened.length, 1);
+        const [container, , , , context] = opened[0];
+        assert.equal(context.npcDisplayName, SHOWN);
+        assert.equal(container.scenarioData.name, `${SHOWN}'s Items`);
+        noRealName(JSON.stringify(container.scenarioData), 'the items list');
+    } finally { w.restore(); }
+});
+
+test('a reply email and a pretext episode call name a hidden contact by the shown name', async () => {
     const w = world();
     try {
         w.win.npcManager = w.nm;
