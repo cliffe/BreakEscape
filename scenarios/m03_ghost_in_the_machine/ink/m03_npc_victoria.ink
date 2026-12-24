@@ -186,7 +186,12 @@ VAR offer_cost_said = false
 { victoria_card_cloned:
     #display:victoria-neutral
     // D2-24: varied, so a reopen doesn't replay one line.
-    Victoria Sterling: {&I'll be in touch.|Reception will see you out.|Was there something else, or are you lost?}
+    // MS2 m03 routes: no "Reception will see you out" with the receptionist knocked out.
+    { receptionist_ko:
+        Victoria Sterling: {&I'll be in touch.|Was there something else, or are you lost?}
+    - else:
+        Victoria Sterling: {&I'll be in touch.|Reception will see you out.|Was there something else, or are you lost?}
+    }
     ~ idle_quiet = true
     #exit_conversation
     -> idle
@@ -301,7 +306,7 @@ Victoria Sterling: What matters is who knows first, and who pays them for knowin
 + [Thank you. I've taken enough of your time.]
     #speaker:victoria_sterling
     { victoria_influence >= 30:
-        Victoria Sterling: You'll do. Reception will have the details by Friday.
+        Victoria Sterling: You'll do. You'll have the details by Friday.
         ~ victoria_trusts_player = true
     }
     { (victoria_influence < 30) && (victoria_influence >= 10):
@@ -975,6 +980,8 @@ Victoria Sterling: You've got my drive. Whatever's on it, I know which week, and
 Narrator: She lets the bag slide off her shoulder onto the desk.
 Victoria Sterling: I don't have the Architect's name. Nobody does. But I have the comms protocol and the rails the money moves on.
 Victoria Sterling: Some of what they bought from me is already installed.
+// Owner (24 Dec): the player hears what turning her gains. "After tonight": a live offer still goes through below.
+Victoria Sterling: After tonight, when a buyer asks me for a hospital, you get its name.
 Victoria Sterling: You didn't move me. You're simply a better bet than a shallow grave.
 { offer_open():
     -> accept_offer ->
@@ -1043,7 +1050,8 @@ Narrator: She's past you and gone before the lift doors settle.
 { sterling_alerted:
     Narrator: Sterling's on the phone, packing her laptop into a slim bag.
     Victoria Sterling: Keep the car out front. I'll be down when I'm finished here.
-    Narrator: She hasn't seen you. You step back out.
+    // MS2 m03 routes: she has seen the player in the window (the_reckoning_close).
+    Narrator: She doesn't look round. You step back out.
 - else:
     Narrator: Sterling is on the phone by the window, her back to the door, voice low.
     Victoria Sterling: No. Not tonight. I said I'd deal with it myself.

@@ -413,7 +413,10 @@ test('no menu detail is clamped or cut with an ellipsis', () => {
     assert.ok(rule, 'the detail has a rule');
     assert.doesNotMatch(rule[1], /line-clamp|text-overflow|overflow\s*:\s*hidden|white-space\s*:\s*nowrap|max-height|-webkit-box/,
         'the detail wraps to as many lines as it needs');
-    assert.doesNotMatch(css, /ellipsis|line-clamp/, 'nothing in the menu is cut with an ellipsis');
+    // Only the room's own touch menu may shorten (be-im-short, more-below-tap.test.mjs); never this one.
+    const rest = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/#be-interaction-menu\.be-im-short [^{]*\{[^}]*\}/g, '');
+    assert.doesNotMatch(rest, /ellipsis|line-clamp/, 'nothing else in the menu is cut with an ellipsis');
+    assert.equal(document.getElementById('be-interaction-menu').classList.contains('be-im-short'), false, 'an item menu is never shortened');
     const detail = document.querySelector('.be-im-detail');
     assert.match(detail.textContent, /The card stays where it is\.$/, 'the whole detail is in the entry');
     closeInteractionMenu();

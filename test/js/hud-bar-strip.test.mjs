@@ -194,3 +194,20 @@ test('css: review R1 F8 step and F9 no glow on the strip', () => {
   assert.match(rule('body.hud-bar-strip #scenario-timer-display.scenario-timer--strip-tight'), /padding-left:\s*4px[\s\S]*padding-right:\s*4px/);
   assert.match(css, /body\.hud-bar-strip #scenario-timer-display\.scenario-timer--amber,\s*body\.hud-bar-strip #scenario-timer-display\.scenario-timer--red \{\s*box-shadow:\s*none;/);
 });
+
+test('css: the strip label stands clear of the digits although the box is shown with an inline display:block', () => {
+  // scenario-timer.js shows the box with an inline display:block, so only an !important flex turns the 4px gap on.
+  // Read as text: jsdom lets an inline style beat !important
+  const css = readFileSync(join(here, '../../public/break_escape/css/hud.css'), 'utf8');
+  const rule = (sel) => {
+    const i = css.indexOf(`${sel} {`);
+    assert.ok(i >= 0, `${sel} is in hud.css`);
+    return css.slice(i, css.indexOf('}', i));
+  };
+  const strip = 'body.hud-bar-strip #scenario-timer-display';
+  assert.match(rule(strip), /gap:\s*4px;/);
+  assert.match(rule(`${strip}:not([style*="display: none"])`), /display:\s*flex !important;/);
+  assert.match(rule(`${strip} .scenario-timer-row2 .scenario-timer-label`), /margin-bottom:\s*4px;/);
+  const js = readFileSync(join(here, '../../public/break_escape/js/ui/scenario-timer.js'), 'utf8');
+  assert.match(js, /displayElement\.style\.display = 'none'/, 'the hidden state the attribute test looks for');
+});

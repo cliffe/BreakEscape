@@ -1,0 +1,68 @@
+{
+ "globals": {
+  "insider_confronted": true
+ },
+ "steps": [
+  {
+   "note": "Route guard 6: the kit-drop scene replayed after Reeves was confronted, then after he was knocked out: Ghost speaks of the insider in the past."
+  },
+  {
+   "talk": "ghost",
+   "knot": "on_backup_located",
+   "picks": [
+    "Was that meant to frighten me?"
+   ]
+  },
+  {
+   "said": [
+    "was on my side. You've met him."
+   ],
+   "notSaid": [
+    "they know who you are"
+   ]
+  },
+  {
+   "set": {
+    "insider_confronted": false,
+    "night_security_supervisor_ko": true
+   }
+  },
+  {
+   "talk": "ghost",
+   "knot": "on_backup_located",
+   "reload": "wipe",
+   "picks": [
+    "Was that meant to frighten me?"
+   ]
+  },
+  {
+   "said": [
+    "was on my side. You've met him."
+   ],
+   "notSaid": [
+    "they know who you are"
+   ]
+  },
+  {
+   "set": {
+    "night_security_supervisor_ko": false
+   }
+  },
+  {
+   "talk": "ghost",
+   "knot": "on_backup_located",
+   "reload": "wipe",
+   "picks": [
+    "Was that meant to frighten me?"
+   ]
+  },
+  {
+   "said": [
+    "they know who you are"
+   ],
+   "notSaid": [
+    "You've met him"
+   ]
+  }
+ ]
+}

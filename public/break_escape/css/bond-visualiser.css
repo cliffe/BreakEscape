@@ -651,11 +651,23 @@
   #bond-vis-overlay .bv-controls .bv-btn { padding: 8px 6px; }
 }
 
-/* Touch phones (phone sweep F12): Exit mission takes a 40px tap, the visualiser, pause and auto
-   buttons 36px. Real heights, as neighbours leave no room for a larger invisible area. */
+/* Touch phones (phone sweep F12): every button takes a 44px tap. Real heights, as neighbours
+   leave no room for a larger invisible area. */
 @media (pointer: coarse) and (max-height: 500px), (pointer: coarse) and (max-width: 600px) {
-  #bond-vis-overlay .bv-close-btn { min-height: 40px; }
-  #bond-vis-overlay .bv-controls .bv-btn { min-height: 36px; }
+  #bond-vis-overlay .bv-close-btn { min-height: 44px; }
+  #bond-vis-overlay .bv-controls .bv-btn { min-height: 44px; min-width: 44px; }
+}
+/* Held sideways: the 44px buttons took the room of a card's fifth line. The footer (a slogan and a
+   clock) gives way, and the card's plate is a little tighter. */
+@media (pointer: coarse) and (max-height: 500px) {
+  #bond-vis-overlay .bv-footer { display: none; }
+  #bv-credits-overlay #bv-cr-label.bv-cr-label { padding: 4px 10%; }
+  #bv-credits-overlay #bv-cr-label.bv-cr-label .bv-cr-card-line { line-height: 1; }
+}
+/* The smallest phones held sideways: the two badges wrapped the title onto a second line.
+   !important: their display is an inline style */
+@media (pointer: coarse) and (max-height: 500px) and (max-width: 740px) {
+  #bond-vis-overlay .bv-header > div[style] { display: none !important; }
 }
 /* Held upright: the music title takes its own line, so it shows in full */
 @media (pointer: coarse) and (max-width: 600px) {

@@ -141,7 +141,7 @@ test('the modal is a framed dialog: title inside the frame, an X that keeps goin
 test('the modal names what is open, and Keep going resolves false', async () => {
     const answer = E.confirmEnding({ reason: 'credits' });
     assert.ok(overlay());
-    assert.match(overlay().querySelector('.ending-check-intro').textContent, /^You have done what the mission needs\. 2 optional objectives are still open:$/);
+    assert.match(overlay().querySelector('.ending-check-intro').textContent, /^The mission can end now\. 2 optional objectives are still open:$/);
     assert.deepEqual([...overlay().querySelectorAll('li')].map((li) => li.textContent), ['Find the spare key', 'Read the notice']);
     assert.deepEqual([...overlay().querySelectorAll('.ending-check-buttons button')].map((b) => b.textContent), ['Keep going', 'End the mission now']);
     assert.equal(window.player.disableMovement, true);

@@ -1,0 +1,26 @@
+{
+ "globals": {
+  "gary_defensive": true,
+  "gave_keycard": true,
+  "cover_burned": true,
+  "radio_burn_heard": true,
+  "staff_lanyard_obtained": true
+ },
+ "steps": [
+  {
+   "note": "Route guard 8: defensive Gary does not offer a pass to a player already wearing a staff lanyard."
+  },
+  {
+   "talk": "gary",
+   "knot": "defensive_hub"
+  },
+  {
+   "said": [
+    "[choice] Fine."
+   ],
+   "notSaid": [
+    "[choice] Someone's pulled my booking with security. I need a pass."
+   ]
+  }
+ ]
+}

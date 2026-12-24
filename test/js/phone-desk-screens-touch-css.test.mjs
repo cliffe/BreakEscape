@@ -115,7 +115,7 @@ test('capture log, network architecture: rows are 40px (8, 9)', () => {
 
 test('biometrics: the field notes summary is 40px and keeps its marker (10)', () => {
     const inside = atLeast40(read('biometrics-minigame.css'), ['.biometrics-field-notes summary']);
-    assert.doesNotMatch(inside, /display:/);
+    assert.doesNotMatch(decls(inside, '.biometrics-field-notes summary'), /display:/);
     // 28px line plus 6px padding each side centres the label
     assert.equal(px(decls(inside, '.biometrics-field-notes summary'), 'line-height'), 28);
 });

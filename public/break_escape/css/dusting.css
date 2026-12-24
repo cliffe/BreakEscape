@@ -67,6 +67,17 @@
 .dusting-steps li.done::after { content: ' \2713'; }
 .dusting-steps li.active { color: #000; background: var(--d-accent); border-color: var(--d-accent); }
 .dusting-step-num { font-family: 'Press Start 2P', monospace; font-size: 16px; margin-right: 4px; }
+/* Upright narrow phone: one row of five. The current step shows its name; the others show number and tick, the name still read aloud. */
+@media (max-width: 480px) {
+    /* the title on one line, so the first pattern shows on Compare */
+    .dusting-root:not(.dusting-short) .dusting-title h2 { font-size: 16px; line-height: 24px; }
+    .dusting-root:not(.dusting-short) .dusting-steps { flex-wrap: nowrap; }
+    .dusting-root:not(.dusting-short) .dusting-steps li { flex: 1 1 auto; position: relative; padding: 4px 2px; font-size: 20px; white-space: nowrap; }
+    .dusting-root:not(.dusting-short) .dusting-step-num { margin-right: 0; }
+    .dusting-root:not(.dusting-short) .dusting-steps li:not(.active) .dusting-step-name {
+        position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+    }
+}
 
 .dusting-main { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
 .dusting-stage { flex: 0 0 auto; }
@@ -294,8 +305,10 @@
 .dusting-prompt:empty { display: none; }
 .dusting-root:not(.dusting-short) .dusting-prompt { border: 0; padding: 0; background: none; line-height: 1.2; }
 .dusting-root:not(.dusting-short) .dusting-prompt::before { content: 'What to do: '; }
-/* A status line that only repeats the step is read, not drawn (the "what to do" line shows it). Other messages
-   (the near-print cue, "Nothing there") show as before. */
+/* A status line that only repeats the step is read, not drawn (the "what to do" line shows it). So are the Find step's
+   "Nothing there" and near-print cue: the feedback line shows them. Other messages show as before. */
+/* Find: the empty line leaves no gap that comes and goes, which moved the picture */
+.dusting-root[data-step="find"] .dusting-status:empty,
 .dusting-status.dusting-repeat {
     position: absolute; width: 1px; height: 1px; min-height: 0; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
 }
@@ -367,7 +380,7 @@
 /* The jar art at its own size (32x56): at 2x the first jar ends below the fold at 667x375 */
 .dusting-short .dusting-jar [data-slot] canvas { width: 32px !important; height: 56px !important; }
 /* Examine, find and powder: a status line that only repeats the step is read, not drawn (the prompt says it). Other messages
-   (the near-print cue, steady hand) show as before; empty, it takes no height. */
+   (steady hand) show as before; empty, it takes no height. */
 .dusting-short:is([data-step="examine"], [data-step="find"], [data-step="powder"]) .dusting-status { min-height: 0; }
 .dusting-short:is([data-step="examine"], [data-step="find"], [data-step="powder"]) .dusting-status.dusting-repeat {
     position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
@@ -495,6 +508,11 @@
     .dusting-root:not(.dusting-short)[data-step="compare"] .dusting-status {
         position: absolute; width: 1px; height: 1px; min-height: 0; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
     }
+}
+
+@media (min-width: 761px) {
+    /* Find: room for the two-line miss from the start, so the centred card doesn't grow and shift the picture under the mouse */
+    .dusting-root:not(.dusting-short)[data-step="find"] .dusting-feedback { min-height: 2.4em; }
 }
 
 /* Powder and dust on a 720 px high desktop frame: the jar, brush and wand art at its own size (32 px wide, whole-number scale), and

@@ -2,7 +2,7 @@
 {"note": "S3 B2.2-B2.5: night_on_call and idle variants, sterling_gone offers no confrontation, the Danny coat line, the escaped call-in sets the fate. R1: the idle pick is replaced by notSaid on the choice text (the runner prints 'pick not found' and moves on, so a pick of a hidden choice proves nothing)."},
 {"set": {"briefing_played": true, "victoria_card_cloned": true, "mission_phase": "act2_infiltration", "clone_call_done": true, "night_confrontation_ready": false, "sterling_alerted": true}},
 {"talk": "victoria", "knot": "night_on_call", "picks": []},
-{"said": ["packing her laptop into a slim bag", "Keep the car out front. I'll be down when I'm finished here.", "She hasn't seen you. You step back out."], "notSaid": ["her back to the door, voice low", "Now."]},
+{"said": ["packing her laptop into a slim bag", "Keep the car out front. I'll be down when I'm finished here.", "She doesn't look round. You step back out."], "notSaid": ["her back to the door, voice low", "Now."]},
 {"set": {"night_confrontation_ready": false, "sterling_alerted": false}},
 {"talk": "victoria", "reload": "wipe", "knot": "night_on_call", "picks": []},
 {"said": ["voice low", "I said I'd deal with it myself"], "notSaid": ["Keep the car out front"]},

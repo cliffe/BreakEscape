@@ -1,0 +1,10 @@
+{ "steps": [
+{ "note": "R89 (route guard, 23 Dec). The player reads Phantom his travel-desk row, then leaves before the naming, then leaves again, then accuses him. He never tells them to go and check his morning or pull the manifest." },
+{ "set": { "found_badge_audit": true } },
+{ "talk": "phantom", "picks": ["Travel desk has you", "We'll talk again"] },
+{ "said": ["Wheels up 10:09", "You've seen my morning. Now go and find out whose doesn't hold."], "notSaid": ["check my morning", "Check my morning"] },
+{ "talk": "phantom", "picks": ["We'll talk again"] },
+{ "said": ["You've seen my morning."], "notSaid": ["Check my morning"] },
+{ "talk": "phantom", "picks": ["I think it's you", "We'll talk again"] },
+{ "said": ["thirty thousand feet over France", "You've seen my morning."], "notSaid": ["Pull the manifest", "Check my morning"] }
+] }

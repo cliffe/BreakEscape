@@ -38,6 +38,10 @@ VAR fight_was_reset = false
 // Slice 3 (B2.1-B2.2): he walks out to tell Sterling, radios her on a run, and comes
 // back to challenge a lie. The first three are scenario globals; lie_caught is local.
 VAR sterling_alerted = false // Synced scenario global
+// MS2 m03 routes: synced, read only. Once Danny has left or been knocked out, Terry no longer
+// says he is sat in his office.
+VAR danny_fate = ""
+VAR danny_ko = false
 VAR terry_to_sterling = false // Synced scenario global
 VAR victoria_fate = "" // Synced scenario global
 VAR guard_told_safetynet = false // Synced scenario global
@@ -115,7 +119,7 @@ VAR odd_hours_said = false
     - ffion_night_story == "sterling":
         Terry Mott: Ffion reckons Ms. Sterling's expecting you.{day_greeted: The three o'clock, back again.} She never said nothing to me.
     - ffion_night_story == "brushoff":
-        Terry Mott: Ffion rang. Said someone come in at eleven and wouldn't say what for.{day_greeted: Didn't say it was the three o'clock.| That you?}
+        Terry Mott: Ffion rang. Said someone come in at eleven, bit cagey about it.{day_greeted: Didn't say it was the three o'clock.| That you?}
     // W3-5: he gets shorter, never louder.
     - day_greeted:
         Terry Mott: You. The three o'clock. Building's shut, and you're a long way from the conference room.
@@ -643,8 +647,13 @@ Terry Mott: What do you need from me?
     -> coop_hub
 * [Have you noticed anything unusual? Strange visitors? Odd hours?]
     Terry Mott: More late meetings lately. Last week, some bloke who wouldn't give a name. Didn't like being asked.
-    Terry Mott: And Ms. Sterling's had a packed bag under her desk since Tuesday. Didn't think anything of it till now.
-    Terry Mott: And Mr Foster's been sat in his office since this evening. Hasn't come out.
+    // MS2 m03 routes: not once she has gone or been dealt with.
+    { victoria_fate == "" and not sterling_gone:
+        Terry Mott: And Ms. Sterling's had a packed bag under her desk since Tuesday. Didn't think anything of it till now.
+    }
+    { (danny_fate == "" or danny_fate == "exposed") and not danny_ko:
+        Terry Mott: And Mr Foster's been sat in his office since this evening. Hasn't come out.
+    }
     ~ guard_influence = guard_influence + 5
     # influence_increased
     -> coop_hub

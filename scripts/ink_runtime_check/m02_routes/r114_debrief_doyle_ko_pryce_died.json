@@ -7,7 +7,7 @@
  },
  "steps": [
   {
-   "note": "r114 (endings m02 #2): Sister Doyle knocked out, offline keys only, Mr Pryce died. The ward did not hold."
+   "note": "r114 (endings m02 #2): Sister Doyle knocked out, offline keys only, Mr Pryce died. The game cannot tell which came first, so no line blames the harm on the knockout."
   },
   {
    "talk": "debrief",
@@ -15,10 +15,11 @@
   },
   {
    "said": [
-    "the one qualified pair of hands down"
+    "the nurse in charge on the floor"
    ],
    "notSaid": [
-    "It held"
+    "Her bay pulled through",
+    "Her bay paid"
    ]
   }
  ]

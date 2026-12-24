@@ -1,0 +1,37 @@
+{
+ "imports": {
+  "m02_completed": true,
+  "m02_gary_protected": true
+ },
+ "steps": [
+  {
+   "note": "Imran left alone is still at his bench at six (his credit), so he neither speaks at the post beside Gary nor is offered there."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "database_outcome": "secured",
+    "console_choice": "stopped",
+    "ending": "arrest",
+    "imran_outcome": "avoided"
+   }
+  },
+  {
+   "talk": "six",
+   "picks": [
+    "Go to Quintero",
+    "Go to Gary"
+   ]
+  },
+  {
+   "said": [
+    "You kept my name clean at St. Catherine's."
+   ],
+   "notSaid": [
+    "Go to Imran",
+    "came to my bench",
+    "Left me to it"
+   ]
+  }
+ ]
+}
