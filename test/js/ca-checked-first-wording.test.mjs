@@ -237,23 +237,27 @@ test('every combined shell sets the flag; no pinned shell and no twin does', () 
     assert.equal(combined, 20);
 });
 
-// The team-line correction (debrief team line + in-play badge) must reach every combined shell and every
-// _defend twin, and no pinned shell. The combined shells carry it through checkedFirstWording; the twins
-// through plainTeamLine (a separate boolean, so checkedFirstWording keeps governing the "checked first"
-// words only). The pinned pre/post/annual/room_aw shells leave both unset and render byte-for-byte.
-test('plainTeamLine is set on every _defend twin and no other shell; the correction reaches every combined and twin, no pinned shell', () => {
-    const PINNED = /^(ca_pre_|ca_post_|ca_annual_|room_aw_)/;
+// The team-line correction (debrief team line + in-play badge) reaches every combined shell, every
+// _defend twin, the start and end checks and the annual refresher. The combined shells carry it through
+// checkedFirstWording; the rest through plainTeamLine (a separate boolean, so checkedFirstWording keeps
+// governing the "checked first" words only).
+test('plainTeamLine is set on every _defend twin, check and annual shell and no other', () => {
+    const CHECK = /^(ca_pre_|ca_post_|ca_annual_)/;
     let twins = 0;
+    let checks = 0;
     for (const d of readdirSync(join(root, 'scenarios')).sort()) {
         const f = join(root, 'scenarios', d, 'scenario.json.erb');
         if (!existsSync(f) || !/^ca[0-9]+_|^ca_/.test(d)) continue;
         const aw = JSON.parse(readFileSync(f, 'utf8'))?.social?.awareness;
         const isTwin = /^ca[0-9]+_/.test(d) && d.endsWith('_defend');
         const isCombined = /^ca[0-9]+_/.test(d) && !d.endsWith('_defend');
+        const isCheck = CHECK.test(d);
         if (isTwin) twins += 1;
-        assert.equal(aw?.plainTeamLine === true, isTwin, `${d}: plainTeamLine ${isTwin ? 'on' : 'off'}`);
+        if (isCheck) checks += 1;
+        assert.equal(aw?.plainTeamLine === true, isTwin || isCheck, `${d}: plainTeamLine ${isTwin || isCheck ? 'on' : 'off'}`);
         const corrected = aw?.checkedFirstWording === true || aw?.plainTeamLine === true;
-        assert.equal(corrected, (isCombined || isTwin) && !PINNED.test(d), `${d}: team-line correction ${(isCombined || isTwin) && !PINNED.test(d) ? 'on' : 'off'}`);
+        assert.equal(corrected, isCombined || isTwin || isCheck, `${d}: team-line correction ${isCombined || isTwin || isCheck ? 'on' : 'off'}`);
     }
     assert.equal(twins, 20);
+    assert.equal(checks, 29);
 });

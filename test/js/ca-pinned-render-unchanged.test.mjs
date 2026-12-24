@@ -1,5 +1,5 @@
 // The PINNED awareness shells (ca_pre_*, ca_post_*, ca_annual_*) must render the checked-by-another-route
-// strings exactly as before slice C's opt-in "checked first" wording. For every triage set in those shells
+// strings without slice C's opt-in "checked first" wording. For every triage set in those shells
 // this renders, from fixed answers: the result card numbers (grid line and row label), the team badge
 // title, caughtHow, the genuine-feedback text, the team line and the debrief summary line, and compares the
 // lot with test/js/fixtures/ca-pinned-render-golden.json.
@@ -72,6 +72,8 @@ function resultFor(set, messages, answers) {
 const text = (n) => (n ? n.textContent : null);
 
 function render(name, social) {
+    // The live game reads social.awareness from window.gameScenario (the team-line wording flag).
+    window.gameScenario = { social };
     const out = {};
     for (const set of social.triageSets || []) {
         if (!Array.isArray(set.messages)) continue;
@@ -132,10 +134,11 @@ test('every pinned scenario file parses and the golden covers exactly them', () 
     assert.deepEqual(Object.keys(golden).sort(), Object.keys(shells).sort());
 });
 
-test('the golden holds the old wording (a regenerated golden must still say "another route")', () => {
+test('the golden holds the approved wording (a regenerated golden must still say "another route")', () => {
     const s = JSON.stringify(golden);
     assert.match(s, /checked by another route/);
-    assert.match(s, /kept (one phish|\d+ phish) away from the 40 people on your team/);
+    assert.match(s, /You reported or checked (one phish|\d+ phish) this round\. Reporting warns IT and helps protect the 40 people on your team\./);
+    assert.doesNotMatch(JSON.stringify(Object.values(golden).map((g) => Object.values(g).map((set) => (Array.isArray(set) ? [] : Object.values(set).map((r) => r.debriefTeam))))), /away from the/);
     assert.doesNotMatch(s, /checked first/i);
 });
 
