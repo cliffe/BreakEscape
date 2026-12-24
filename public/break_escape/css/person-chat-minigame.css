@@ -595,7 +595,7 @@
 }
 
 /* Phone width (UX slice 16 R1 m11, m12): the portrait sits at the top and grows to fill the
-   height above the caption (never below --pc-portrait-h), and the caption follows it in flow,
+   height above the caption (never below --pc-portrait-h less the Skip lane), and the caption follows it in flow,
    so the speaker's name and line never cover the face;
    the line and the choices stack in one column and the choices take the full width. The
    caption scrolls if a long line and many choices outgrow the space below the portrait. */
@@ -605,8 +605,8 @@
     }
 
     /* The portrait grows to fill the spare height, so the room background runs down to the
-       dialogue band and no black area is left under a short line. It never gets less than
-       --pc-portrait-h, which the UI sets from the box height (phonePortraitSize): the height of
+       dialogue band and no black area is left under a short line. The picture never gets less than
+       --pc-portrait-h (its frame can be the Skip lane shorter), which the UI sets from the box height (phonePortraitSize): the height of
        the largest whole pixel scale that leaves about 330px for the caption. The sprite is drawn
        at that viewport scale (PersonChatPortraits.setFixedHeight), not at a scale taken from the
        canvas height, so it stays one size from line to line while the canvas grows and shrinks
