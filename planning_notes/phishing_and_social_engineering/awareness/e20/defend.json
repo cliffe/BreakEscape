@@ -109,7 +109,7 @@
             "whyFine": {
               "default": "The board names the café's network: join 'BeanBarrow Guest', let the VPN come up, and ordinary work on it is fine. A stronger signal, a different name, or one shouting FREE proves nothing about who runs it; anyone can fake the venue's name. Join the posted name, or ask staff."
             },
-            "falseAlarmCost": "Reported instead of joined, you spend the afternoon on your phone's data and the VPN never comes up, over a network the café's own staff named on the board."
+            "falseAlarmCost": "Without it, you spend the afternoon on your phone's data and the VPN never comes up, over a network the café's own staff named on the board."
           }
         },
         {
@@ -196,7 +196,7 @@
               "wifi_page_credentials": "It asks for no password, just the terms. A Wi-Fi page turning up is not the tell; what it asks for is.",
               "default": "A real venue page asks you to accept the terms and nothing more. Tick and connect, and let the VPN cover the rest."
             },
-            "falseAlarmCost": "Reported instead of accepted, you never get on the café's Wi-Fi and spend the afternoon on your phone's data, over a page that only asked you to tick a box."
+            "falseAlarmCost": "Without it, you never get on the café's Wi-Fi and spend the afternoon on your phone's data, over a page that only asked you to tick a box."
           }
         },
         {
@@ -216,7 +216,7 @@
               "addressedTo": "'A reminder for everyone on the road' is an all-staff notice, so it isn't addressed to you by name. A broadcast reminder like this is normal, not a tell.",
               "default": "A genuine reminder from the service desk on Tarrowby's own address, asking for nothing and naming the usual route. The lock buys time; reporting at once is what lets them lock, wipe and sign the device out. Keep the 24/7 number to hand."
             },
-            "falseAlarmCost": "Reported as if it were a scam, you might not save the one number that matters when a device actually goes missing, and the hours before you ring are the ones that count."
+            "falseAlarmCost": "Reported or deleted, you might not save the one number that matters when a device actually goes missing, and the hours before you ring are the ones that count."
           }
         },
         {

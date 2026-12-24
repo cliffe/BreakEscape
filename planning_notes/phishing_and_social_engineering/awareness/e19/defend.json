@@ -118,7 +118,7 @@
             "whyFine": {
               "default": "This is the app IT rolled out, and you started it yourself a moment ago from Quayholt Apps, so approving it is right. The tell isn't that a box appeared; it's whether you, or IT, started it. If you're unsure, a quick check with the service desk is fine."
             },
-            "falseAlarmCost": "Reported instead of approved, your Quayholt Files setup stays half-finished until the service desk confirms the step you already started, and your files don't sync across your devices until it's done."
+            "falseAlarmCost": "Until you approve it, your Quayholt Files setup stays half-finished and your files don't sync across your devices."
           }
         },
         {
@@ -210,7 +210,7 @@
               "urgencyCalibrated": "'Restart within a day, or it restarts itself at 19:00' is a clear deadline with a stated reason, from IT's own address. That is how a genuine update prompt reads, not a tell.",
               "default": "This is your device's own update, sent by IT, and acting on it is right: save your work and restart, as many fixes only finish after a restart. This is not a web page offering an update (those are never genuine); it's your machine finishing a fix IT already sent."
             },
-            "falseAlarmCost": "Reported rather than acted on, the fix waits until the laptop restarts itself at 19:00, as the notice warned, and any work you left unsaved goes with it."
+            "falseAlarmCost": "Until you restart, the fix isn't finished. The laptop restarts itself at 19:00, as the notice warned, and any work you left unsaved goes with it."
           }
         }
       ]
