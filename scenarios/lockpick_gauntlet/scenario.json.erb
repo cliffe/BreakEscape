@@ -477,5 +477,46 @@
         }
       ]
     }
+  },
+
+  "music": {
+    "events": [
+      { "trigger": "game_loaded", "condition": "!globalVars.job_done", "playlist": "noir", "fade": false },
+      {
+        "trigger": "global_variable_changed:job_done",
+        "condition": "value === true",
+        "playlist": "victory",
+        "autoStop": true,
+        "disableClose": true,
+        "fade": true,
+        "closingCard": {
+          "lines": [
+            { "text": "St Aldric's key record never left the shop." },
+            { "text": "Grace rang St Aldric's before the shop opened. The seven o'clock collection was refused.", "condition": "globalVars.grace_warned" },
+            { "text": "At seven, a courier with a hospital letter knocked at Pinfold Locks. Grace had heard nothing about it.", "condition": "!globalVars.grace_warned" },
+            { "text": "Half a snapped pick went to SAFETYNET's lab.", "condition": "globalVars.half_pick_recovered" }
+          ]
+        },
+        "credits": [
+          { "text": "JOB DONE", "style": "title" },
+          { "section": "AT PINFOLD LOCKS", "people": [
+            { "name": "GRACE PINFOLD", "clauses": [
+              { "text": "Stopped the seven o'clock collection with one phone call.", "condition": "globalVars.grace_warned" },
+              { "text": "Back on the ten o'clock train." }
+            ] },
+            { "name": "HARDWIRE", "clauses": [
+              { "text": "Knocked out on the shop floor by his own partner.", "condition": "globalVars.hardwire_ko", "style": "warning" },
+              { "text": "Watched you find every binding pin yourself on the last two locks." }
+            ] }
+          ] },
+          { "section": "ELSEWHERE", "people": [
+            { "name": "THE COURIER", "clauses": [
+              { "text": "Traced from half a snapped pick.", "condition": "globalVars.half_pick_recovered" },
+              { "text": "Untraced.", "style": "warning" }
+            ] }
+          ] }
+        ]
+      }
+    ]
   }
 }
