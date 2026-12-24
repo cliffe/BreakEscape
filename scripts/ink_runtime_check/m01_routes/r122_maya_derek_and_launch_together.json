@@ -1,0 +1,12 @@
+{
+ "steps": [
+  {"note": "R122: Maya knows the player, then Derek is dealt with and the launch goes out before the next chat. She speaks of both, once."},
+  {"talk": "maya", "picks": ["You seem nervous", "SAFETYNET sent me", "Who's behind it", "What about the others here", "I need to keep investigating"]},
+  {"said": ["I need to keep investigating"]},
+  {"set": {"derek_confronted": true, "player_launched_attack": true, "ready_for_debrief": true}},
+  {"talk": "maya", "knot": "start", "picks": ["I'm sorry", "I have to go"]},
+  {"said": ["So Derek's done. But one of his alerts just came through", "Take care."], "notSaid": ["Anything new? Keep your voice down", "Another alert"]},
+  {"talk": "maya", "knot": "start", "picks": ["I have to go"]},
+  {"said": ["Another alert just came through."], "notSaid": ["So Derek's done"]}
+ ]
+}

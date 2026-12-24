@@ -1,0 +1,12 @@
+{
+ "steps": [
+  {"note": "R125: the audit taken after Derek is dealt with, two sound answers. Kevin no longer doubts themself about Derek."},
+  {"set": {"derek_confronted": true}},
+  {"talk": "kevin", "picks": ["Happy to help", "You were right about him", "take all of it"]},
+  {"talk": "kevin", "picks": ["preliminary security audit",
+    "The old mechanical locks", "Mostly normal office-hours", "Passwords aren't the real issue", "A manager investigating security concerns", "Data handling looks standard", "I have to go"]},
+  {"said": ["That wasn't maintenance", "He was using it to hide something", "I was right about Derek, so"],
+   "notSaid": ["Maybe I'm reading too much into it", "still seems excessive", "something's wrong here", "Keep investigating"]},
+  {"expect": {"audit_correct_answers": 2, "security_audit_completed": true}}
+ ]
+}

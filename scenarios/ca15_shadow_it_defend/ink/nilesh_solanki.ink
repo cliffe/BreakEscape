@@ -21,7 +21,7 @@ VAR hub_quiet = false
 - else:
     { episode_e15_shadow_it_defend_defend_complete:
         { kit_key_caught:
-            Nilesh Solanki: You passed that posted stick to us without plugging it in, so nothing on it ran on a work machine.
+            Nilesh Solanki: You didn't plug that posted stick in, so nothing on it ran on a work machine.
             Nilesh Solanki: A stick in the post is a found stick, whatever the note says. It comes to us, and nobody plugs it in.
         - else:
             Nilesh Solanki: That stick posted in, marked from the client, was the one to bring to us.

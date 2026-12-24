@@ -1,0 +1,13 @@
+{
+  "key": "2697f604c81ad6b6bbfcb7b8c0d5c245",
+  "npc": "ama_owusu",
+  "text": "You stopped the fake lockout notice, so its link got nothing from you.",
+  "voice": "Autonoe",
+  "style": "Security lead on Merrin & Sallow's outsourced IT provider (Fenlow Managed IT), in her 40s, warm and practical. Speak with a consistent London and southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca18_credential_attacks_at_scale",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T01:27:17Z"
+}

@@ -100,6 +100,13 @@
           "padlock_myth",
           "unrequested_mfa_push"
         ],
+        "skillNames": {
+          "unrequested_mfa_push": "Sign-in approval requests",
+          "padlock_myth": "Padlocks"
+        },
+        "flagChips": {
+          "unrequested_mfa_push": "A sign-in approval request you didn't start"
+        },
         "outcome": {
           "setGlobalPrefix": "triage_{stage}_",
           "passPercent": 0
@@ -172,6 +179,7 @@
               "location": "Unknown location, outside the UK",
               "device": "Mac"
             },
+            "factorStrings": { "unrequested_mfa_push": { "redFlag": "A sign-in approval request you didn't start" } },
             "truth": {
               "isPhish": true,
               "flags": [

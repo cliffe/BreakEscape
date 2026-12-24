@@ -1,0 +1,13 @@
+{
+  "key": "b12d5c7ec5f77eddde4009b7ae216b04",
+  "npc": "darren_price",
+  "text": "The number a caller gives you only reaches the caller. Ring the number we hold on file.",
+  "voice": "Orus",
+  "style": "Quayholt's security awareness lead, in his 50s, measured and dry. Speak with a consistent Bristol and West Country accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca03_helpdesk_reset",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T01:24:26Z"
+}

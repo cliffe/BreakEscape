@@ -31,6 +31,11 @@ VAR doc_it_incident_log = false
 VAR m01_kevin_wipe_said = false            // the wipe bark was shown
 VAR m01_kevin_wipe_greeted = false         // Kevin has opened a chat on the wipe
 VAR m01_kevin_chat_closed = false          // a first chat has ended: the quiz opens from the next
+VAR player_launched_attack = false         // the launch went out: pressed, or the countdown ran out
+VAR launch_timed_out = false
+// Saved flags: he has reacted to Derek being dealt with, and to the fake alerts
+VAR kevin_derek_said = false
+VAR kevin_alerts_said = false
 // kevin_warned is tracked via kevin_choice == "warn"
 
 // Security Audit Variables
@@ -51,13 +56,29 @@ VAR m01_audit_offered = false     // synced global: the hub has offered the quiz
 #set_variable:talked_to_kevin=true
 #complete_task:meet_kevin
 {not met_kevin:
+    // Met only once Derek is dealt with, he already knows (first_meeting, security_situation), so derek_news must not repeat it.
+    ~ kevin_derek_said = derek_confronted
     Kevin Park: Oh hey! You found the IT room. I'm Kevin. IT manager, sole IT department, and professional worrier.
-    Kevin Park: You're the security auditor, right? Thank god you're here.
-    Kevin Park: I've been telling them we need a review for months.
+    {derek_confronted:
+        Kevin Park: You're the security auditor, right? I just heard about Derek. I've been worried about him for months.
+    - else:
+        Kevin Park: You're the security auditor, right? Thank god you're here.
+        Kevin Park: I've been telling them we need a review for months.
+    }
     -> first_meeting
 }
 {met_kevin:
-    {not m01_door_log_wiped or m01_kevin_wipe_greeted:
+    // Hub opens on the news or the wipe the first time; these are the chats after that.
+    {
+    - (derek_confronted and not kevin_derek_said) or ((player_launched_attack or launch_timed_out) and not kevin_alerts_said):
+    - m01_door_log_wiped and not m01_kevin_wipe_greeted:
+    - kevin_choice == "wrongly_accused":
+        Kevin Park: What do you need now? #delivery: flat, tired
+    - player_launched_attack or launch_timed_out:
+        Kevin Park: I'm still getting the word round about those alerts. What do you need?
+    - derek_confronted:
+        Kevin Park: Hi again. What do you need?
+    - else:
         Kevin Park: Hey, what's up? Found anything interesting yet?
     }
     -> hub
@@ -94,6 +115,21 @@ VAR m01_audit_offered = false     // synced global: the hub has offered the quiz
 // ================================================
 
 === security_situation ===
+{not derek_confronted: -> security_situation_open}
+
+Kevin Park: Derek's login kept opening the server room at 2 AM. I flagged it to management three times. Nothing happened.
+
++ [You were right about him.]
+    ~ warned_about_derek = true
+    ~ influence += 1
+    # influence_increased
+    Kevin Park: I'd rather have been wrong.
+    -> offer_tools
++ [I still need to check what he left behind.]
+    Kevin Park: Then you'll want to get into the servers.
+    -> offer_tools
+
+=== security_situation_open ===
 Kevin Park: Honestly? I'm worried.
 
 Kevin Park: Someone's been accessing the server room without authorisation. Late at night. Multiple times.
@@ -181,10 +217,12 @@ Kevin Park: I've set up a Kali Linux workstation in there for you. Use it for th
     ~ given_password_hints = true
     #give_item:lockpick
     #give_item:keycard
+    #give_item:notes
     #gesture:give
     Kevin Park: Here you go. The lockpicks work on most of the older locks around here.
-    #give_item:notes
-    Kevin Park: Just... be careful, okay? Something's not right here.
+    {not derek_confronted:
+        Kevin Park: Just... be careful, okay? Something's not right here.
+    }
     -> hub
 + [Just the keycard for now]
     ~ given_keycard = true
@@ -198,6 +236,10 @@ Kevin Park: I've set up a Kali Linux workstation in there for you. Use it for th
 // ================================================
 
 === hub ===
+// His reaction to Derek being dealt with, then to the alerts, once each. If both are new, alerts_news covers
+// both, unless he was reported: that he raises himself.
+{derek_confronted and not kevin_derek_said and (kevin_choice == "wrongly_accused" or kevin_alerts_said or not (player_launched_attack or launch_timed_out)): -> derek_news}
+{(player_launched_attack or launch_timed_out) and not kevin_alerts_said: -> alerts_news}
 // The first chat after the door-log wipe opens on it. It sits here, not in start, because a
 // chat closed with X reopens at the hub.
 {m01_door_log_wiped and not m01_kevin_wipe_greeted:
@@ -227,12 +269,68 @@ Kevin Park: I've set up a Kali Linux workstation in there for you. Use it for th
     -> ask_passwords
 + {not asked_about_derek and influence >= 3} [What else can you tell me about Derek?]
     -> ask_about_derek
-+ [I'll keep investigating. Thanks for the help.]
++ [{derek_confronted:I have to go. Thanks for the help.|I'll keep investigating. Thanks for the help.}]
     #exit_conversation
-    Kevin Park: No problem. And seriously, if you find anything, let me know. I need to know I'm not going crazy.
+    {
+    - kevin_choice == "wrongly_accused":
+        Kevin Park: Just tell them the truth about me. Please.
+    - derek_confronted:
+        Kevin Park: Any time. I mean it.
+    - else:
+        Kevin Park: No problem. And seriously, if you find anything, let me know. I need to know I'm not going crazy.
+    }
     // Ends the story (not -> hub): -> hub ran on to the hub choices in the same step, so the reopen
     // showed this goodbye as its recap (R2 proof). A finished story restarts at start, which greets.
     -> DONE
+
+// ================================================
+// AFTERMATH: his reaction, once each. The flags are set in the choices, so a chat closed
+// with X at them opens on the same line again. He never learns who sent the alerts.
+// ================================================
+
+=== derek_news ===
+{
+- kevin_choice == "wrongly_accused":
+    Kevin Park: I heard about Derek. You reported the wrong man. #delivery: hurt, controlled
+    + [I know. I'll tell them that.]
+        ~ kevin_derek_said = true
+        Kevin Park: Then do it soon. My name's on that report.
+        -> hub
+    + [That's for the investigators now.]
+        ~ kevin_derek_said = true
+        Kevin Park: Then I'd better find a solicitor.
+        -> hub
+- else:
+    {kevin_advice == "calm" and not m01_kevin_warned_after_derek:
+        Kevin Park: I heard about Derek. I acted normal, like you said.
+    - else:
+        Kevin Park: I heard about Derek. So I wasn't going crazy.
+    }
+    + [{kevin_advice == "calm" and not m01_kevin_warned_after_derek:You did well.|You weren't.} It was him in your server room.]
+        ~ kevin_derek_said = true
+        Kevin Park: Finally. Somebody actually looked.
+        -> hub
+    + [Keep it quiet for now.]
+        ~ kevin_derek_said = true
+        Kevin Park: Easy. Nobody asks IT anything.
+        -> hub
+}
+
+=== alerts_news ===
+{derek_confronted and not kevin_derek_said:
+    Kevin Park: I heard about Derek, and now this.
+}
+Kevin Park: My phone won't stop. Emergency alerts, all saying the hospital's shut. The sender looks wrong to me. Are they fake?
++ [They're fake. Warn everyone you can.]
+    ~ kevin_alerts_said = true
+    ~ kevin_derek_said = derek_confronted
+    Kevin Park: I'll ring home first, then message everyone on the staff list.
+    -> hub
++ [I can't say much. Don't trust any of them.]
+    ~ kevin_alerts_said = true
+    ~ kevin_derek_said = derek_confronted
+    Kevin Park: That's all I needed. I'll get the word round.
+    -> hub
 
 // ================================================
 // GET LOCKPICKS
@@ -355,7 +453,11 @@ Kevin Park: Password security here is... not great.
 
 Kevin Park: Company name plus numbers. Birthdays. Anniversary dates.
 
-Kevin Park: Derek uses his birthday or anniversary in everything. Makes his passwords easy to guess.
+{derek_confronted:
+    Kevin Park: Derek was one of the worst. His birthday or his anniversary, in everything.
+- else:
+    Kevin Park: Derek uses his birthday or anniversary in everything. Makes his passwords easy to guess.
+}
 
 -> hub
 
@@ -365,6 +467,8 @@ Kevin Park: Derek uses his birthday or anniversary in everything. Makes his pass
 
 === ask_about_derek ===
 ~ asked_about_derek = true
+
+{derek_confronted: -> derek_looking_back}
 
 Kevin Park: Derek's been here about 18 months. Senior Marketing Manager.
 
@@ -385,6 +489,18 @@ Kevin Park: Said it was for "client confidentiality" but... marketing doesn't ne
     ~ patricia_introduced = true
     -> hub
 
+=== derek_looking_back ===
+Kevin Park: He asked for his own network segment and a locked office. Client confidentiality, he said. I set it all up for him.
+
++ [You couldn't have known.]
+    ~ influence += 2
+    # influence_increased
+    Kevin Park: Maybe. I'm going through everything he ever asked me for, starting tonight.
+    -> hub
++ [Who else was he working with?]
+    Kevin Park: He met people from outside and called them "partners." I never got a name.
+    -> hub
+
 // ================================================
 // SECURITY AUDIT - MCQ Assessment
 // ================================================
@@ -402,7 +518,11 @@ Kevin Park: I mean, you're the professional. What's your assessment of our secur
 
 Player: I've been observing and testing. Let me give you some preliminary findings.
 
-Kevin Park: Please, go ahead. I need to know if I'm overreacting or if we really do have problems.
+{derek_confronted:
+    Kevin Park: Please, go ahead. I need to know what else I've missed.
+- else:
+    Kevin Park: Please, go ahead. I need to know if I'm overreacting or if we really do have problems.
+}
 
 -> audit_question_1
 
@@ -453,16 +573,24 @@ Player: Second question: server room access. What would worry you most in the lo
     ~ audit_wrong_answers += 1
     ~ influence -= 1
     # influence_decreased
-    Kevin Park: But... what about those 2 AM logins to the server room?
-    Kevin Park: Maybe I'm reading too much into it.
+    {derek_confronted:
+        Kevin Park: Derek was logging in to the server room at 2 AM. That wasn't maintenance.
+    - else:
+        Kevin Park: But... what about those 2 AM logins to the server room?
+        Kevin Park: Maybe I'm reading too much into it.
+    }
     -> audit_question_3
 + [Derek's credentials being used for server room access at 2 AM is a red flag]
     ~ audit_correct_answers += 1
     ~ influence += 1
     # influence_increased
     Kevin Park: Thank you! I knew I wasn't crazy!
-    Kevin Park: Management keeps telling me he's just "dedicated" and "works odd hours."
-    Kevin Park: But we don't have anything in that server room that marketing should be accessing at all.
+    {derek_confronted:
+        Kevin Park: Management kept telling me he was just dedicated. I should have pushed harder.
+    - else:
+        Kevin Park: Management keeps telling me he's just "dedicated" and "works odd hours."
+        Kevin Park: But we don't have anything in that server room that marketing should be accessing at all.
+    }
     -> audit_question_3
 + [The access logs seem fine, but you should implement better monitoring]
     ~ audit_wrong_answers += 1
@@ -538,7 +666,11 @@ Player: Fourth: personnel security. What's the biggest red flag you see?
     Kevin Park: Right?! That's what worries me most!
     Kevin Park: {patricia_introduced: Patricia was asking the right questions. Then she was gone.|Patricia, our old manager, was asking the right questions. Then she was gone.}
     ~ patricia_introduced = true
-    Kevin Park: It sends a message: don't ask questions about Derek.
+    {derek_confronted:
+        Kevin Park: And it worked. After that, nobody asked questions about Derek.
+    - else:
+        Kevin Park: It sends a message: don't ask questions about Derek.
+    }
     -> audit_question_5
 + [You need better background checks and security clearances]
     ~ audit_wrong_answers += 1
@@ -565,7 +697,11 @@ Player: Finally: data protection practices. What concerns you about how sensitiv
     ~ influence -= 1
     # influence_decreased
     Kevin Park: I suppose most people follow the basics...
-    Kevin Park: Though Derek's setup still seems excessive to me.
+    {derek_confronted:
+        Kevin Park: But not Derek. He was using it to hide something.
+    - else:
+        Kevin Park: Though Derek's setup still seems excessive to me.
+    }
     -> audit_complete
 + [Derek's encrypted comms and separate network segments lack business justification]
     ~ audit_correct_answers += 1
@@ -574,8 +710,12 @@ Player: Finally: data protection practices. What concerns you about how sensitiv
 
     Kevin Park: Yes! That's exactly it!
     Kevin Park: Marketing doesn't need that level of segmentation. We're not handling credit cards or medical records.
-    Kevin Park: He claims it's for "client confidentiality" but I've never seen documentation justifying the architecture.
-    Kevin Park: It looks less like security and more like... hiding something.
+    {derek_confronted:
+        Kevin Park: He told me it was for client confidentiality. I should have asked to see that in writing.
+    - else:
+        Kevin Park: He claims it's for "client confidentiality" but I've never seen documentation justifying the architecture.
+        Kevin Park: It looks less like security and more like... hiding something.
+    }
     -> audit_complete
 + [You need better encryption across the board]
     ~ audit_wrong_answers += 1
@@ -664,8 +804,12 @@ Kevin Park: Thank you. Seriously, thank you for taking the time to go through th
 }
 {audit_correct_answers == 2:
     Kevin Park: I appreciate the feedback, even if we see some things differently.
-    Kevin Park: Maybe I am being too paranoid about some of this stuff.
-    Kevin Park: But... I still can't shake the feeling something's wrong here.
+    {derek_confronted:
+        Kevin Park: But I was right about Derek, so I'm keeping my own list.
+    - else:
+        Kevin Park: Maybe I am being too paranoid about some of this stuff.
+        Kevin Park: But... I still can't shake the feeling something's wrong here.
+    }
     ~ influence += 1
     # influence_increased
 }
@@ -679,10 +823,18 @@ Kevin Park: Thank you. Seriously, thank you for taking the time to go through th
 {audit_correct_answers >= 2:
     Kevin Park: I'm going to document your findings in my incident log.
 
-    Kevin Park: If management won't listen to me, maybe they'll listen to the security auditor.
+    {derek_confronted:
+        Kevin Park: Management didn't listen to me about Derek. They might listen to an auditor.
+    - else:
+        Kevin Park: If management won't listen to me, maybe they'll listen to the security auditor.
+    }
 }
 
-Kevin Park: Keep investigating. And please, if you find anything concrete, tell me immediately.
+{derek_confronted:
+    Kevin Park: If you find anything else of Derek's, please tell me.
+- else:
+    Kevin Park: Keep investigating. And please, if you find anything concrete, tell me immediately.
+}
 
 -> hub
 

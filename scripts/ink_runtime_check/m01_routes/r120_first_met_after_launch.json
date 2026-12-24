@@ -1,0 +1,10 @@
+{
+ "steps": [
+  {"note": "R120: neither met until Derek is dealt with and the player has launched. Maya not yet revealed is wary, then reacts once she is."},
+  {"set": {"derek_confronted": true, "player_launched_attack": true, "ready_for_debrief": true}},
+  {"talk": "kevin", "picks": ["I'll need access", "Just the keycard", "They're fake", "I have to go"]},
+  {"said": ["You found the IT room", "I just heard about Derek", "Emergency alerts"], "notSaid": ["I heard about Derek", "Thank god you're here", "Found anything interesting yet"]},
+  {"talk": "maya", "picks": ["You seem nervous", "SAFETYNET sent me", "Who's behind it", "I'm sorry", "I have to go"]},
+  {"said": ["One of Derek's alerts just came through"], "notSaid": ["Another alert", "So Derek's done"]}
+ ]
+}

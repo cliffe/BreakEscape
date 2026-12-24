@@ -1,0 +1,13 @@
+{
+  "key": "6d11907d5db1e909e1a25dd418aeb326",
+  "npc": "kevin_park",
+  "text": "But I was right about Derek, so I'm keeping my own list.",
+  "voice": "Charon",
+  "style": "Enthusiastic, nerdy tech professional. Speak with a consistent Australian accent throughout — do not shift to any other accent. Use a slightly higher-pitched, energetic voice. Slightly anxious and overworked.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T07:43:37Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "45fc7439d25dd85570a5e03cbabcf800",
+  "npc": "kit_darren_price",
+  "text": "The machine from this morning is still with IT. They reckon it'll be the afternoon before it's back.",
+  "voice": "Orus",
+  "style": "Quayholt's security awareness lead, in his 50s, measured and dry. Speak with a consistent Bristol and West Country accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca16_insider_risk",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T01:27:01Z"
+}

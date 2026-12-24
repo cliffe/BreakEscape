@@ -45,7 +45,7 @@ VAR hub_quiet = false
             { kit_caught:
                 Anjali Rao: You kept your sign-in to yourself, so every action still points at whoever actually did it.
             - else:
-                Anjali Rao: You held the line on the one that counted, the sign-in someone wanted to borrow, before your name ended up on their work.
+                Anjali Rao: You held the line on the sign-in someone wanted to borrow, before your name ended up on their work.
             }
         }
         { kit_ca16_signin_choice == "lend":

@@ -175,19 +175,19 @@ test('E19: reload halfway: the quiz is offered again and the old score does not 
 
 test('E20b: with Derek dealt with, every warning list has choices, and each warning marks it late', async () => {
     const globals = () => ({ derek_confronted: true, contingency_file_read: true });
-    const direct = (await chat(globals())).from('hub').pick(/need to tell you something/);
+    const direct = (await chat(globals())).from('hub').pick(/You weren't/).pick(/need to tell you something/);
     assert.deepEqual(direct.choices().length, 2);
     assert.match(direct.choices()[0], /Derek set you up/);
     direct.pick(/set you up/);
     assert.equal(direct.choices().length, 2, JSON.stringify(direct.choices()));
     for (const re of [/Stay put/, /Document everything/]) {
-        const c = (await chat(globals())).from('hub').pick(/need to tell you something/).pick(/set you up/).pick(re);
+        const c = (await chat(globals())).from('hub').pick(/You weren't/).pick(/need to tell you something/).pick(/set you up/).pick(re);
         assert.equal(c.gs.m01_kevin_warned_after_derek, true);
         assert.ok(c.choices().length > 0);
     }
     for (const file of [true, false]) {
         const c = (await chat({ derek_confronted: true, contingency_file_read: file, framing_evidence_seen: true }))
-            .from('hub').pick(/implicates you/);
+            .from('hub').pick(/You weren't/).pick(/implicates you/);
         assert.ok(c.choices().length >= 3, JSON.stringify(c.choices()));
         if (file) {
             c.pick(/We have his contingency files/);

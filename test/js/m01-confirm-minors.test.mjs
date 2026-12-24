@@ -45,10 +45,10 @@ function hubChoices(file, hubKnot, ready, vars) {
 test('Maya hides "What should I do first?" once ready_for_debrief', () => {
     const q = 'What should I do first?';
     const before = hubChoices('m01_npc_maya.json', 'hub', false, { revealed_informant: true });
-    const after = hubChoices('m01_npc_maya.json', 'hub', true, { revealed_informant: true });
+    const after = hubChoices('m01_npc_maya.json', 'hub', true, { revealed_informant: true, maya_end_said: true });
     assert.ok(before.includes(q), 'offered before the abort');
     assert.ok(!after.includes(q), 'hidden after the abort');
-    assert.ok(after.includes('I need to keep investigating'), 'exit still offered');
+    assert.ok(after.includes('I have to go.'), 'exit still offered');
 });
 
 test('Sarah hides "Where exactly is the IT room?" once ready_for_debrief', () => {
