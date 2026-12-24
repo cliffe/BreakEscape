@@ -2,6 +2,31 @@
     "scenario_brief": "You are a security specialist tasked with investigating a high-security research facility after reports of unauthorized access. Your mission is to use biometric tools to identify the intruder, secure sensitive research data, and recover the stolen prototype before it leaves the facility.",
     "endGoal": "Recover the stolen Project Sentinel prototype from the intruder's hidden exit route and secure all compromised data.",
     "startRoom": "reception",
+    "objectives": [
+        {
+            "aimId": "recover_prototype",
+            "title": "Stop the breach",
+            "status": "active",
+            "order": 0,
+            "missionConclusion": true,
+            "concludeRequires": {},
+            "conclusionScreen": {
+                "type": "success",
+                "title": "Prototype recovered",
+                "body": "You used the receptionist's fingerprint to get past the first reader, reached the server room and opened the suitcase with the intruder's own print. The stolen prototype is safe."
+            },
+            "tasks": [
+                {
+                    "taskId": "take_prototype",
+                    "title": "Recover the stolen prototype (this ends the exercise)",
+                    "type": "collect_items",
+                    "targetItemIds": ["stolen_prototype"],
+                    "targetCount": 1,
+                    "status": "active"
+                }
+            ]
+        }
+    ],
     "startItemsInInventory": [
         {
             "type": "fingerprint_kit",
@@ -397,6 +422,7 @@
                     "observations": "A suspicious case hidden behind server racks with a fingerprint scanner",
                     "contents": [
                         {
+                            "id": "stolen_prototype",
                             "type": "notes",
                             "name": "Project Sentinel Prototype",
                             "takeable": true,

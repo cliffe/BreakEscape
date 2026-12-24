@@ -8,14 +8,14 @@ You are a security specialist tasked with investigating a high-security research
 
 | Metric | Value |
 |---|---|
-| Story aims | 0 |
-| Total tasks | 0 (0 optional) |
+| Story aims | 1 |
+| Total tasks | 1 (0 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 9 |
 | AND-gate convergences | 0 |
 | Rooms | 5 |
 | Puzzle graph nodes / edges | 14 / 9 |
-| Story graph nodes / edges | 0 / 0 |
+| Story graph nodes / edges | 1 / 0 |
 
 ## Critical Path
 
@@ -122,8 +122,10 @@ flowchart TD
   classDef critical  fill:#2a1500,stroke:#ffaa00,color:#ffdd88
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
+  aim_recover_prototype{{"Stop the breach"}}
 
 
+  class aim_recover_prototype aim
 ```
 
 ## Story + Puzzle (Integrated)
@@ -165,6 +167,7 @@ flowchart TD
   lock_hidden_safe["Hidden Safe<br/>Biometric lock"]
   lock_secure_data_safe["Secure Data Safe<br/>Biometric lock"]
   lock_suspicious_case["Suspicious Case<br/>Biometric lock"]
+  aim_recover_prototype{{"Stop the breach"}}
   reception("Reception")
 
   door_office1 --> office1
@@ -179,6 +182,7 @@ flowchart TD
 
   class door_office1,door_office2,door_ceo,door_closet,door_server1,lock_secure_cabinet_safe,lock_hidden_safe,lock_secure_data_safe,lock_suspicious_case lock
   class office1,office2,ceo,closet,server1,reception room
+  class aim_recover_prototype aim
   class node_start start
 ```
 
@@ -292,7 +296,7 @@ flowchart TD
   rc_obj31_31{"Project Sentinel Data"}
   rc_obj32_32{"Security Camera Log"}
   rc_obj33_33[["Suspicious Case"]]
-  rc_obj34_34{"Project Sentinel Prototype"}
+  rc_stolen_prototype_34{"Project Sentinel Prototype"}
   rc_obj35_35{"Buyer Details"}
 
   reception --> office1
@@ -334,12 +338,12 @@ flowchart TD
   rc_obj30_30 --> rc_obj31_31
   rc_obj30_30 --> rc_obj32_32
   server1 --> rc_obj33_33
-  rc_obj33_33 --> rc_obj34_34
+  rc_obj33_33 --> rc_stolen_prototype_34
   rc_obj33_33 --> rc_obj35_35
 
   class reception,office3 room
   class office1,office2,ceo,closet,server1 lock
-  class rc_obj1_1,rc_obj2_2,rc_obj3_3,rc_obj4_4,rc_obj5_5,rc_obj6_6,rc_obj7_7,rc_obj8_8,rc_obj9_9,rc_obj10_10,rc_obj11_11,rc_obj12_12,rc_obj13_13,rc_obj14_14,rc_obj15_15,rc_obj16_16,rc_obj17_17,rc_obj18_18,rc_obj19_19,rc_obj20_20,rc_obj22_22,rc_obj23_23,rc_obj24_24,rc_obj26_26,rc_obj27_27,rc_obj28_28,rc_obj29_29,rc_obj31_31,rc_obj32_32,rc_obj34_34,rc_obj35_35 item
+  class rc_obj1_1,rc_obj2_2,rc_obj3_3,rc_obj4_4,rc_obj5_5,rc_obj6_6,rc_obj7_7,rc_obj8_8,rc_obj9_9,rc_obj10_10,rc_obj11_11,rc_obj12_12,rc_obj13_13,rc_obj14_14,rc_obj15_15,rc_obj16_16,rc_obj17_17,rc_obj18_18,rc_obj19_19,rc_obj20_20,rc_obj22_22,rc_obj23_23,rc_obj24_24,rc_obj26_26,rc_obj27_27,rc_obj28_28,rc_obj29_29,rc_obj31_31,rc_obj32_32,rc_stolen_prototype_34,rc_obj35_35 item
   class rc_obj21_21,rc_obj25_25,rc_obj30_30,rc_obj33_33 container
   class node_start start
 ```
