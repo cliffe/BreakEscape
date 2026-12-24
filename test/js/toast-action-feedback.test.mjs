@@ -58,7 +58,7 @@ test('the engine raises pickups, clicked-object hints and `immediate: true` hint
     assert.match(src('systems/inventory.js'),
         /window\.gameAlert\(toast\.message, toast\.type, toast\.title, toast\.duration, \{ immediate: true \}\)/);
     const apply = src('systems/apply-actions.js');
-    assert.match(apply, /source === 'object_interact' \|\| action\.immediate === true\) window\.gameAlert\?\.\(action\.message, hintTone, hintTitle,\s+Number\.isFinite\(hintMs\) \? hintMs : 5000, \{ immediate: true, hint: true \}\)/);
+    assert.match(apply, /source === 'object_interact' \|\| action\.immediate === true\) window\.gameAlert\?\.\(action\.message, hintTone, hintTitle,\s+Number\.isFinite\(hintMs\) \? hintMs : 5000, \{ immediate: true, hint: true, \.\.\.cost \}\)/);
     assert.match(apply, /else if \(Number\.isFinite\(hintMs\)\) window\.gameAlert\?\.\(action\.message, hintTone, hintTitle, hintMs, \{ hint: true \}\)/);
 });
 

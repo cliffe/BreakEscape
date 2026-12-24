@@ -284,4 +284,13 @@ test('hint: a tone of error or warning sets the toast type; anything else stays 
         { type: 'hint', message: 'Default.' }
     ]));
     assert.deepEqual(alerts.map(a => a[1]), ['error', 'warning', 'info', 'info']);
+    // A cost the player must notice is never cut at a phone's three lines (sis01: "about five days longer")
+    assert.deepEqual(alerts.map(a => a[4]), [{ hint: true, whole: true }, { hint: true, whole: true }, { hint: true }, { hint: true }]);
+});
+
+test('hint: an immediate warning is whole too, and keeps its place in the queue', async () => {
+    const alerts = [];
+    window.gameAlert = (...a) => alerts.push(a);
+    await quietly(() => applyActions([{ type: 'hint', message: 'Careful.', tone: 'warning', immediate: true }]));
+    assert.deepEqual(alerts[0][4], { immediate: true, hint: true, whole: true });
 });
