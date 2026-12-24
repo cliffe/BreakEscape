@@ -248,7 +248,7 @@ flowchart TD
   rc_obj2_2{"Fun facts about me - ordering from favorite to least favorite"}
   rc_obj3_3[["Safe1"]]
   rc_obj4_4{"Briefcase Key"}
-  rc_obj5_5{"Render the image and input the colour to open the safe in all lower caps"}
+  rc_obj5_5{"Render the image and type the colour of the circle to open the safe, in lower case"}
   rc_obj6_6[["Final Safe"]]
   rc_obj7_7{"CBC mode"}
   rc_obj8_8{"ECB pc"}
