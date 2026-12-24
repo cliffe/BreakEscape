@@ -644,3 +644,131 @@
 @media (pointer: coarse) and (max-height: 500px) {
     .pc-monitor .pc-file-pager ~ .pc-file-status { max-height: 35px; }
 }
+
+/* The observations' copy at the end of the text: shown only on a short landscape screen
+   (below), where the status bar goes */
+.pc-monitor .pc-file-body .pc-file-obs {
+    display: none;
+}
+
+/* Short landscape (a phone on its side, 844x390; a short laptop window): the text gets the
+   height. Copy, Add to Notepad, Prev, the count and Next share one 48px band under the title
+   bar, and the observations move to the end of the text, whole, where they scroll with it.
+   The DOM is unchanged, so Tab and screen-reader order stay as they are: the grid places it.
+   The screen is about 420px wide here, so Prev and Next show their arrows and Add to Notepad
+   shows "Notepad"; the full words stay for screen readers. */
+@media (orientation: landscape) and (max-height: 640px) {
+    .pc-monitor .pc-file-window {
+        display: grid;
+        grid-template-columns: auto auto minmax(0, 1fr);
+        grid-template-rows: auto auto minmax(0, 1fr);
+        column-gap: 6px;
+    }
+    .pc-monitor .pc-file-window > .share-folder-titlebar {
+        grid-row: 1;
+        grid-column: 1 / -1;
+    }
+    /* The band behind the row, the pager's look */
+    .pc-monitor .pc-file-window::before {
+        content: '';
+        grid-row: 2;
+        grid-column: 1 / -1;
+        background: #22303c;
+        border-bottom: 2px solid #3a3a3a;
+    }
+    .pc-monitor .pc-file-window > .pc-file-toolbar {
+        display: contents;
+    }
+    .pc-monitor .pc-file-window .pc-file-toolbar button.pc-os-btn {
+        grid-row: 2;
+        align-self: center;
+        min-height: 44px;
+        padding: 4px 8px;
+        box-sizing: border-box;
+        white-space: nowrap;
+    }
+    .pc-monitor .pc-file-window .pc-file-toolbar #copy-btn {
+        grid-column: 1;
+        margin: 2px 0 4px 8px;
+    }
+    .pc-monitor .pc-file-window .pc-file-toolbar #minigame-notebook {
+        grid-column: 2;
+        margin: 2px 0 4px;
+    }
+    /* The result line after Copy or a page move: on the title bar, left of the X */
+    .pc-monitor .pc-file-window .pc-file-message {
+        grid-row: 1;
+        grid-column: 1 / -1;
+        justify-self: end;
+        align-self: center;
+        position: relative;
+        z-index: 1;
+        flex: none;
+        max-width: calc(100% - 140px);
+        margin: 0 44px 4px 0;
+        padding: 0 4px;
+        background: #000080;
+        color: #ffffff;
+    }
+    .pc-monitor .pc-file-window .pc-file-message.pc-file-message-error {
+        color: #ffb0b0;
+    }
+    .pc-monitor .pc-file-window .pc-file-pager {
+        grid-row: 2;
+        grid-column: 3;
+        min-width: 0;
+        gap: 6px;
+        padding: 2px 8px 4px 0;
+        background: none;
+        border-bottom: 0;
+    }
+    .pc-monitor .pc-file-pager button.pc-os-btn {
+        min-width: 44px;
+        padding: 4px 12px;
+    }
+    .pc-monitor .pc-file-pager .notes-pager-counter {
+        padding: 4px;
+    }
+    .pc-monitor .pc-file-window .pc-file-body {
+        grid-row: 3;
+        grid-column: 1 / -1;
+    }
+    .pc-monitor .pc-file-window .pc-file-status {
+        display: none;
+    }
+    .pc-monitor .pc-file-body .pc-file-obs {
+        display: block;
+        margin: 8px 0 0;
+        padding: 2px 6px;
+        background: #c0c0c0;
+        border: 2px solid #808080;
+        border-right-color: #ffffff;
+        border-bottom-color: #ffffff;
+        color: #000000;
+        font-size: 16px;
+        line-height: 18px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    /* "Notepad" on screen; the button's aria-label keeps "Add to Notepad". The label is
+       drawn by ::before (::after is the tap strip), put after the icon by order */
+    .pc-monitor .pc-file-window .pc-file-toolbar #minigame-notebook {
+        font-size: 0;
+    }
+    .pc-monitor .pc-file-window .pc-file-toolbar #minigame-notebook::before {
+        content: 'Notepad';
+        order: 1;
+        font-size: 16px;
+        line-height: 16px;
+    }
+    /* Arrows and "2 of 4" only on screen; the words stay for screen readers */
+    .pc-monitor .pc-file-pager .pc-pager-word,
+    .pc-monitor .pc-file-pager .notes-pager-where {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}
