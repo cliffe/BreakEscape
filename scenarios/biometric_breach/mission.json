@@ -3,6 +3,7 @@
   "description": "Investigate a security breach at a high-security research facility. Work through a building of fingerprint readers with a forensics kit to recover the stolen prototype and data.",
   "difficulty_level": 3,
   "secgen_scenario": null,
+  "scoring": "partial_then_complete",
   "collection": "escape_room",
   "cybok": [
     {
