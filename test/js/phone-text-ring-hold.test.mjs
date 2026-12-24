@@ -325,3 +325,68 @@ test('dismissing a contact, and the end of the mission, reach the texts waiting 
     await g.run(6);
     assert.deepEqual(g.toasts, []);
 }));
+
+// One contact's texts always read in the order they were sent, however each was sent
+const mapBark = (g, message, extra = {}, id = 'hax') => g.nm._handleEventMapping(id, `b:${message}`, { handlerIndex: 0, bark: message, ...extra }, {});
+
+test('an event text sent mid-ring goes in after the timed text the ring was holding', () => withWorld(async (g) => {
+    g.ring();
+    g.text('first', 2);
+    g.text('other contact', 2, {}, 'second');
+    await g.run(4);
+    assert.deepEqual(g.rows(), []);
+    mapBark(g, 'reply');
+    await g.run(1);
+    assert.deepEqual([g.rows(), g.rows('second'), g.toasts], [['first', 'reply'], [], []]);
+    g.click('.incoming-call-decline');
+    await g.run(20);
+    assert.deepEqual(g.rows(), ['first', 'reply']);
+    assert.deepEqual(g.toasts.filter((t) => t !== 'other contact'), ['reply']);   // newest per contact, as for any held toasts
+    assert.deepEqual(g.toasts.filter((t) => t === 'other contact').length, 1);
+}));
+
+test('an event text sent as the call is declined still goes in after the one that was held', () => withWorld(async (g) => {
+    g.ring();
+    g.text('first');
+    g.text('second one', 1);
+    await g.run(3);
+    g.click('.incoming-call-decline');
+    mapBark(g, 'reply');          // before the next one-second tick
+    assert.deepEqual(g.rows(), ['first', 'second one', 'reply']);
+    await g.run(20);
+    assert.deepEqual([g.rows(), g.toasts], [['first', 'second one', 'reply'], ['first', 'second one', 'reply']]);
+}));
+
+test('a text due between two ticks of the ring is not passed either', () => withWorld(async (g) => {
+    g.ring();
+    await g.run(2);
+    g.text('first', 0.2);
+    await g.advance(400);
+    mapBark(g, 'reply');
+    assert.deepEqual(g.rows(), ['first', 'reply']);
+}));
+
+test('a countdown text let through a ring goes in after the same contact\'s held text', () => withWorld(async (g) => {
+    g.ring();
+    g.text('first', 1);
+    g.text('countdown', 3, { overMinigame: true });
+    await g.run(2);
+    assert.deepEqual(g.rows(), []);
+    await g.run(3);
+    assert.deepEqual(g.rows(), ['first', 'countdown']);
+}));
+
+test('a held text whose moment has passed is not brought back by a newer one, and one held by a global stays held', () => withWorld(async (g) => {
+    const on = { jam: true };
+    g.win.gameState = Object.assign(g.win.gameState || {}, { globalVariables: Object.assign(g.win.gameState?.globalVariables || {}, on) });
+    g.ring();
+    g.text('stale', 0, { skipIfGlobal: 'done' });
+    g.nm.scheduleTimedMessage({ npcId: 'hax', text: 'jammed', triggerTime: 0, holdWhileGlobal: 'jam' });
+    await g.run(2);
+    g.win.gameState.globalVariables.done = true;
+    mapBark(g, 'reply');
+    assert.deepEqual(g.rows(), ['reply']);
+    g.click('.incoming-call-decline');
+    await g.run(5);
+    assert.deepEqual(g.rows(), ['reply']);
+}));

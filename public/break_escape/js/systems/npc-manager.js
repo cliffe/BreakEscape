@@ -4246,6 +4246,7 @@ export default class NPCManager {
         }
         // B1: a due-reaction token rides on the bark; showBark claims it (a lapsed _delayBark settles it)
         if (!reaction?.settled) reaction?.claim();
+        this._flushRingHeld(npcId);
         // Add bark message to conversation history (marked as bark)
         this.addMessage(npcId, 'npc', barkText, {
           eventPattern,
@@ -4719,6 +4720,7 @@ export default class NPCManager {
       for (let guard = 0; guard < 50 && result.text; guard++) {
         const lines = leadingLines(result);
         if (lines.length === 0 || lines.some(l => l.type === 'npc')) break;
+        this._flushRingHeld(npcId);
         lines.forEach(l => this.addMessage(npcId, l.type, l.text.trim(), {
           eventPattern, knot: knotName, isBark: true
         }));
@@ -4729,6 +4731,7 @@ export default class NPCManager {
         let answered = null;
         try { answered = onText?.(result.text) || null; } catch (e) { answered = null; }
 
+        this._flushRingHeld(npcId);
         // Add to conversation history (marked as bark)
         this.addMessage(npcId, 'npc', result.text, { 
           eventPattern,
@@ -5376,6 +5379,7 @@ export default class NPCManager {
 
   /** Deliver a text whose hold has lifted, with what the hold decision asks of delivery. */
   _deliverHeldAware(message, hold, elapsed, state) {
+    if (!(message.skipIfGlobal && this._skipGlobalSet(message.skipIfGlobal)) && this.getNPC(message.npcId)) this._flushRingHeld(message.npcId, message);
     if (!state.scenarioOff) {
       const dropped = message.skipIfGlobal && this._skipGlobalSet(message.skipIfGlobal);
       if (message.deliverWhileTalking && !dropped && this.getNPC(message.npcId)) this._flushHeldBefore(message, elapsed, state.talking || state.busy);
@@ -5404,6 +5408,33 @@ export default class NPCManager {
   }
 
   /**
+   * Before a newer text from a contact goes in the thread, put in the ones a ringing call has kept back, so a
+   * reply never comes before the text it follows. That includes ones the tick after the ring has not reached
+   * yet. Only the thread line and badge go in early: while the call rings, their toasts still wait for it.
+   * Texts held by a global stay: what they say is not true yet.
+   * @param {string} npcId
+   * @param {Object} [newer] the timed text about to go out; without it, one sent now
+   */
+  _flushRingHeld(npcId, newer = null) {
+    const elapsed = Date.now() - this.gameStartTime;
+    const stopSince = this._timedStopSince ?? null;
+    const earlier = this.timedMessages
+      .filter(m => m !== newer && m.npcId === npcId && !m.delivered && !m._globalHeldAt
+        && !(m.holdWhileGlobal && this._skipGlobalSet(m.holdWhileGlobal))
+        && m.triggerTime !== null && elapsed >= m.triggerTime && !(newer && m.triggerTime > newer.triggerTime)
+        && !this._heldByStop(m, stopSince)
+        && (m._ringHeld || this._heldForRing(m)))
+      .sort((a, b) => a.triggerTime - b.triggerTime);
+    for (const m of earlier) if (this._deliverTimedMessage(m) !== false) m.delivered = true;
+  }
+
+  /** Does a ringing call keep this text back? Remembered on the text, for _flushRingHeld. */
+  _heldForRing(m) {
+    if (m.deliverWhileTalking || !window.phoneRinger?.ringHoldsTexts?.() || this._timedTextOverMinigame(m)) return false;
+    return (m._ringHeld = true);
+  }
+
+  /**
    * Is a due text held by a call? While any call rings, every contact's text waits until the player has
    * answered it or let it go (phoneRinger.ringHoldsTexts). While the text's own contact is on the line,
    * it would land between two lines of the call in the same thread, so it waits too. Either way it goes
@@ -5417,7 +5448,7 @@ export default class NPCManager {
   _heldForCall(m, elapsed) {
     if (m.deliverWhileTalking) return false;
     if (elapsed - m.triggerTime >= NPCManager.DEFAULT_WAIT_IDLE_MAX_MS) return false;
-    return (!!window.phoneRinger?.ringHoldsTexts?.() && !this._timedTextOverMinigame(m)) || window.phoneRinger?.stateOf?.(m.npcId) === 'connected';
+    return this._heldForRing(m) || window.phoneRinger?.stateOf?.(m.npcId) === 'connected';
   }
 
   /**
