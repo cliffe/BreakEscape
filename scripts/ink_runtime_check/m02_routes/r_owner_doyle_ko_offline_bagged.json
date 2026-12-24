@@ -1,0 +1,25 @@
+{
+ "globals": {
+  "ransom_decision_made": true,
+  "ward_nurse_ko": true,
+  "ward_recovering": false,
+  "bed4_manually_stabilised": true
+ },
+ "steps": [
+  {
+   "note": "Sister Doyle knocked out, offline keys recovered, Mr Pryce hand-bagged through. The slow route's ward held too: 'It held', not 'Her bay paid'."
+  },
+  {
+   "talk": "debrief",
+   "knot": "staff_outcomes"
+  },
+  {
+   "said": [
+    "It held. You were not owed that."
+   ],
+   "notSaid": [
+    "Her bay paid for it."
+   ]
+  }
+ ]
+}
