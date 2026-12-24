@@ -124,6 +124,7 @@ module TestDatabaseSets
 
     def fallback_lock_dir
       dir = File.join(Dir.tmpdir, "be-test-db-sets")
+      $stderr.puts "test_helper: no shared git directory for the test database locks, using #{dir}"
       FileUtils.mkdir_p(dir)
       dir
     end

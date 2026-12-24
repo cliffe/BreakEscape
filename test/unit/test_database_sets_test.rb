@@ -105,6 +105,9 @@ class TestDatabaseSetsTest < ActiveSupport::TestCase
   end
 
   test "a worktree and a separate clone use the main checkout's lock directory" do
+    # Without a hook's GIT_DIR, which would send these commands to the real repository.
+    location = %w[GIT_DIR GIT_COMMON_DIR GIT_WORK_TREE GIT_INDEX_FILE]
+    saved = location.to_h { |name| [ name, ENV.delete(name) ] }
     git = ->(*args) { assert system("git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args, chdir: @dir, out: File::NULL, err: File::NULL), args.join(" ") }
     git.call("init", "-q", "main")
     git.call("-C", "main", "commit", "-q", "--allow-empty", "-m", "x")
@@ -118,9 +121,14 @@ class TestDatabaseSetsTest < ActiveSupport::TestCase
     expected.each do |tree, owner|
       assert_equal File.join(root, owner, ".git/be-test-db-sets"), TestDatabaseSets.lock_dir(File.join(root, tree)), tree
     end
+  ensure
+    saved&.each { |name, value| ENV[name] = value }
   end
 
   test "outside a repository the lock directory is the temporary one" do
-    assert_equal File.join(Dir.tmpdir, "be-test-db-sets"), TestDatabaseSets.lock_dir(@dir)
+    dir = nil
+    _, err = capture_io { dir = TestDatabaseSets.lock_dir(@dir) }
+    assert_equal File.join(Dir.tmpdir, "be-test-db-sets"), dir
+    assert_match(/no shared git directory/, err)
   end
 end

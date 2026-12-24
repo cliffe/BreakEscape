@@ -119,24 +119,24 @@ usage() {
   exit 2
 }
 
-# The git directory the clone with git directory $1 was made from, when that is a checkout on this machine:
-# the one it borrows objects from (git clone --shared or --reference), else its origin if that is a local path.
-# Nothing when there is none, or it cannot be written to.
-clone_source() {
-  local from=""
-  { IFS= read -r from; } 2>/dev/null < "$1/objects/info/alternates"
-  if [ -n "$from" ]; then
-    from="$(cd "$1/objects" 2>/dev/null && cd "$from/.." 2>/dev/null && pwd -P)"
-  else
-    from="$(git --git-dir="$1" config --get remote.origin.url 2>/dev/null)"
-    from="${from#file://}"
-    case "$from" in
-      /* | ./* | ../*) from="$(cd "$1/.." 2>/dev/null && cd "$from" 2>/dev/null && cd "$(git rev-parse --git-common-dir 2>/dev/null)" 2>/dev/null && pwd -P)" ;;
-      *) from="" ;;
-    esac
+# The git directory the clone with git directory $1 was made from, when that is a checkout on this machine that
+# can be written to: one it borrows objects from (git clone --shared or --reference), else its origin if that is
+# a local path. Nothing when there is none. A GIT_DIR from a hook must not answer for the origin's folder.
+clone_source() (
+  unset GIT_DIR GIT_COMMON_DIR GIT_WORK_TREE
+  try() { if [ "${1##*/}" = .git ] && [ "$1" != "$own" ] && [ -w "$1" ]; then echo "$1"; exit 0; fi; }
+  own="$1"
+  if [ -r "$own/objects/info/alternates" ]; then
+    while IFS= read -r from; do
+      [ -z "$from" ] || try "$(cd "$own/objects" 2>/dev/null && cd "$from/.." 2>/dev/null && pwd -P)"
+    done < "$own/objects/info/alternates"
   fi
-  if [ "${from##*/}" = .git ] && [ -w "$from" ]; then echo "$from"; fi
-}
+  from="$(git --git-dir="$own" config --get remote.origin.url 2>/dev/null)"
+  from="${from#file://}"
+  case "$from" in
+    /* | ./* | ../*) try "$(cd "$own/.." 2>/dev/null && cd "$from" 2>/dev/null && cd "$(git rev-parse --git-common-dir 2>/dev/null)" 2>/dev/null && pwd -P)" ;;
+  esac
+)
 
 # The main checkout's git directory, from anywhere in it, a worktree or a clone. Fails outside a repository.
 main_git_dir() {
@@ -145,7 +145,7 @@ main_git_dir() {
   # A clone of a clone leads back to the main checkout in a few steps; the limit ends a loop.
   for _ in 1 2 3 4 5 6 7 8; do
     from="$(clone_source "$dir")"
-    [ -n "$from" ] && [ "$from" != "$dir" ] || break
+    [ -n "$from" ] || break
     dir="$from"
   done
   echo "$dir"

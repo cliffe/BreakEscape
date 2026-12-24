@@ -272,7 +272,9 @@ test('two worktrees of one repository share the slots', opts, async () => {
 
 test("a separate clone uses the main checkout's folder, and HEAVY_SLOT_DIR still wins", opts, () => {
     const dir = realpathSync(freshDir());
-    const git = (cwd, ...args) => assert.equal(spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...args], { cwd }).status, 0, args.join(' '));
+    // Without a hook's GIT_DIR, which would send these commands to the real repository.
+    const clean = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_(DIR|COMMON_DIR|WORK_TREE|INDEX_FILE)$/.test(k)));
+    const git = (cwd, ...args) => assert.equal(spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...args], { cwd, env: clean }).status, 0, args.join(' '));
     const at = (name) => join(dir, name);
     const github = (name) => git(at(name), 'remote', 'set-url', 'origin', 'https://example.invalid/x.git');
     mkdirSync(at('main'));
@@ -288,20 +290,24 @@ test("a separate clone uses the main checkout's folder, and HEAVY_SLOT_DIR still
     git(dir, 'clone', '-q', 'main', 'loop'); git(at('loop'), 'remote', 'set-url', 'origin', at('loop'));
     git(dir, 'clone', '-q', '--bare', 'main', 'bare.git');
     git(dir, 'clone', '-q', 'bare.git', 'from-bare');
+    git(dir, 'clone', '-q', '--reference', 'bare.git', 'main', 'cached');
+    git(dir, 'clone', '-q', '--shared', 'main', 'a relative one'); github('a relative one');
+    writeFileSync(at('a relative one/.git/objects/info/alternates'), '../../../main/.git/objects\n');
     // The folder a run from `tree` takes its slot in: the one that gains a slot file.
     const folder = (tree, extra = {}) => {
-        const { HEAVY_SLOT_DIR: _, ...rest } = env(dir);
+        const { HEAVY_SLOT_DIR: _, ...rest } = { ...clean, ...env(dir), GIT_DIR: undefined, GIT_COMMON_DIR: undefined, GIT_WORK_TREE: undefined };
         const r = spawnSync('bash', [SCRIPT, '--label', tree, 'bash', '-c', 'readlink -f /proc/$PPID/fd/* | grep be-heavy-slots/slot; true'],
             { cwd: at(tree), env: { ...rest, ...extra }, encoding: 'utf8', timeout: 30000 });
         assert.equal(r.status, 0, r.stderr);
         return r.stdout.trim().split('/be-heavy-slots/')[0];
     };
     const main = at('main/.git');
-    for (const tree of ['main', 'local', 'shared', 'chained', 'fileurl', 'shared-wt']) assert.equal(folder(tree), main, tree);
+    for (const tree of ['main', 'local', 'shared', 'chained', 'fileurl', 'shared-wt', 'cached', 'a relative one']) assert.equal(folder(tree), main, tree);
     for (const tree of ['remote-only', 'gone', 'loop', 'from-bare']) assert.equal(folder(tree), at(`${tree}/.git`), tree);
+    assert.equal(folder('local', { GIT_DIR: at('local/.git') }), main, 'with GIT_DIR set, as in a hook');
     assert.equal(folder('shared', { HEAVY_SLOT_DIR: at('own/be-heavy-slots') }), at('own'));
 
-    const gitDir = (cwd) => spawnSync('bash', [SCRIPT, '--git-dir'], { cwd, env: env(dir), encoding: 'utf8' });
+    const gitDir = (cwd) => spawnSync('bash', [SCRIPT, '--git-dir'], { cwd, env: { ...clean, HEAVY_SLOT_DIR: at('own') }, encoding: 'utf8' });
     assert.equal(gitDir(at('chained')).stdout, `${main}\n`);
     assert.equal(gitDir(dir).status, 1, 'not in a repository');
     assert.equal(gitDir(dir).stdout, '');
