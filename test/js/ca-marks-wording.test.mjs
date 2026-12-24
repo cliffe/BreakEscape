@@ -173,7 +173,7 @@ test('brief: every real ca_pre_*/ca_post_* set states the split with the wrong-t
         for (const set of j.social.triageSets) {
             const s = open(set, { social: { ...j.social, triageSets: j.social.triageSets } });
             assert.equal(set.scoring?.falseClaimsCost, true, `${stage}_${id}_${half} ${set.id}`);
-            assert.match(briefScore(s), /^Finishing the check is what counts here\.( Each [^:]+ is marked out of 100: 60 for the right choice and 40 for the signs\. A real one keeps the 40 if you tick nothing\.)?$/, `${stage}_${id}_${half} ${set.id}`);
+            assert.match(briefScore(s), /^Finishing the check is what counts here\.( Each [^:]+ is marked out of 100: 60 for the right choice and 40 for the signs\. A real one keeps the 40 if you tick nothing, unless the choice is wrong\.)?$/, `${stage}_${id}_${half} ${set.id}`);
             n += 1;
         }
     }
@@ -221,14 +221,14 @@ const debrief = (opts) => {
 };
 const penaltyText = (host) => host.querySelector('.aw-penalty')?.textContent ?? null;
 
-test('debrief: the real ca01 round (66 from 81) names the 15 points', () => {
+test('debrief: the real ca01 round (68 from 83) names the 15 points', () => {
     const r = ca01Result();
-    assert.equal(r.percent, 66);
-    assert.deepEqual(r.answers.map((a) => a.score), [70, 100, 100, 100, 100, 100, 0]);
+    assert.equal(r.percent, 68);
+    assert.deepEqual(r.answers.map((a) => a.score), [80, 100, 100, 100, 100, 100, 0]);
     const host = debrief({ result: r, set: ca01, folded: true, showScore: true });
     assert.equal(penaltyText(host),
-        "Your 7 scores average 81%. 15 points come off that for trusting a phish email ('INV-2217: updated bank details before the run'), so the figure is 66%.");
-    assert.equal(host.querySelector('.aw-band-score').textContent, '66%', 'the figure shown agrees');
+        "Your 7 scores average 83%. 15 points come off that for trusting a phish email ('INV-2217: updated bank details before the run'), so the figure is 68%.");
+    assert.equal(host.querySelector('.aw-band-score').textContent, '68%', 'the figure shown agrees');
 });
 
 test('debrief: no line when scores are hidden, the card was not folded, or no penalty was taken', () => {
@@ -239,12 +239,12 @@ test('debrief: no line when scores are hidden, the card was not folded, or no pe
 });
 
 test('debrief: a set with its own penalty states its real number', () => {
-    const set = { ...ca01, scoring: { criticalPenalty: 5 } };
+    const set = { ...ca01, scoring: { ...ca01.scoring, criticalPenalty: 5 } };
     const s = scoreTriage({ messages: set.messages, answers: ca01Answers, profile: 'awareness', scoring: set.scoring });
     const r = buildTriageResult(s, ca01Answers, { setId: set.id, stage: 'mission', profile: 'awareness', total: 7 });
-    assert.equal(r.percent, 76);
+    assert.equal(r.percent, 78);
     assert.equal(penaltyLine(r, set),
-        "Your 7 scores average 81%. 5 points come off that for trusting a phish email ('INV-2217: updated bank details before the run'), so the figure is 76%.");
+        "Your 7 scores average 83%. 5 points come off that for trusting a phish email ('INV-2217: updated bank details before the run'), so the figure is 78%.");
 });
 
 test('debrief: clamped at 0 says the figure stops there', () => {
@@ -280,12 +280,12 @@ test('debrief: a trusted phish that scored 0 without being a critical miss is sa
 });
 
 test('debrief: a 1-point penalty reads "1 point comes"', () => {
-    const set = { ...ca01, scoring: { criticalPenalty: 1 } };
+    const set = { ...ca01, scoring: { ...ca01.scoring, criticalPenalty: 1 } };
     const s = scoreTriage({ messages: set.messages, answers: ca01Answers, profile: 'awareness', scoring: set.scoring });
     const r = buildTriageResult(s, ca01Answers, { setId: set.id, stage: 'mission', profile: 'awareness', total: 7 });
-    assert.equal(r.percent, 80);
+    assert.equal(r.percent, 82);
     assert.equal(penaltyLine(r, set),
-        "Your 7 scores average 81%. 1 point comes off that for trusting a phish email ('INV-2217: updated bank details before the run'), so the figure is 80%.");
+        "Your 7 scores average 83%. 1 point comes off that for trusting a phish email ('INV-2217: updated bank details before the run'), so the figure is 82%.");
 });
 
 test('debrief: a reopened round whose stored figure differs shows no line; one that agrees does', () => {
@@ -293,8 +293,8 @@ test('debrief: a reopened round whose stored figure differs shows no line; one t
     const host = debrief({ result: stored, set: ca01, folded: true, showScore: true });
     assert.equal(penaltyText(host), null);
     assert.equal(host.querySelector('.aw-band-score').textContent, '72%');
-    const agrees = { ...ca01Result(), percent: 66 };
-    assert.match(penaltyText(debrief({ result: agrees, set: ca01, folded: true, showScore: true })), /so the figure is 66%\.$/);
+    const agrees = { ...ca01Result(), percent: 68 };
+    assert.match(penaltyText(debrief({ result: agrees, set: ca01, folded: true, showScore: true })), /so the figure is 68%\.$/);
 });
 
 test('debrief card: the signs sentence on an awareness card, not with labels.cardScore', () => {
@@ -393,7 +393,8 @@ test('triage review card: Delete on a real and a scam email, awareness only', ()
 
 test('triage review card: the real ca01 inbox, a real email deleted', () => {
     const s = open(ca01);
-    assert.equal(deleteOn(s, 'e1_po_pennine'), `Score for this message: 70 of 100. ${GENUINE_DELETE}`);
+    // ca01 scores on choice bands: deleting a genuine email is Wrong, so no half-marks line.
+    assert.equal(deleteOn(s, 'e1_po_pennine'), 'Score for this message: 0 of 100');
 });
 
 test('debrief card: a deleted item shows its figure without the delete line', () => {
