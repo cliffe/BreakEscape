@@ -70,9 +70,14 @@
               "condition": "!globalVars.player_launched_attack"
             },
             {
+              "text": "ESTIMATED CASUALTIES: 42 to 85. Attack launched",
+              "style": "entry",
+              "condition": "globalVars.player_launched_attack && !globalVars.launch_timed_out"
+            },
+            {
               "text": "ESTIMATED CASUALTIES: 42 to 85. Attack not stopped in time",
               "style": "entry",
-              "condition": "globalVars.player_launched_attack"
+              "condition": "globalVars.player_launched_attack && globalVars.launch_timed_out"
             },
             {
               "text": ""
@@ -269,9 +274,14 @@
               "condition": "!globalVars.player_launched_attack"
             },
             {
+              "text": "ESTIMATED CASUALTIES: 42 to 85. Attack launched",
+              "style": "entry",
+              "condition": "globalVars.player_launched_attack && !globalVars.launch_timed_out"
+            },
+            {
               "text": "ESTIMATED CASUALTIES: 42 to 85. Attack not stopped in time",
               "style": "entry",
-              "condition": "globalVars.player_launched_attack"
+              "condition": "globalVars.player_launched_attack && globalVars.launch_timed_out"
             },
             {
               "text": ""
