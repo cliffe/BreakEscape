@@ -453,7 +453,7 @@ Yard-staff globals (office-life delta): `fp_staff_upset` (set by a hit on Darren
 - New global `core_files_read` (set by reading the core file index). Tesseract's "You wrote the notice and kept it" argument needs it.
 - HaX gives a last-chance line before "Stop it." (`last_chance`) naming open optional work (backdoor, WREN unnamed); both "Not yet" replies name it too (`loose_ends`). When WREN walks in unnamed, HaX says the naming task is closed (`wren_react`) and the alibi check is skipped. `close_the_night` is required by design: the credits fire on `night_closed`, and the engine runs a mapping's setGlobal before its completeTask, so it shows open for a moment at the credits.
 - Closing the Kowalczyk choice with X: HaX texts that she is at the key and to talk to Tesseract again. Both fight labels say "She hits hard, and you could be knocked down."
-- Debrief: unnamed WREN is "Command matched her to the cloner paperwork after the fact"; named is "You named her before she reached the key."
+- Debrief: unnamed WREN is "Command matched her to the cloner paperwork afterwards."; named is "You named her before she reached the key."; on the double-cross, where she is taken at the core, "She never reached the key. We had her at the core."
 - Arakawa's gate call waits 20 s after flag 1 (and after the Netherton close); the blast-door arm stays at 1.5 s.
 - The WREN fight (S1w, S1i): Kowalczyk at the core can be hostile (`wren_fight_live`); knocked out she sets `wren_down` and Tesseract's chat reopens on `core_router`; if the player is knocked out first, `wren_fight_lost` reopens it on the lost branch (`tess:wren_fight`, `wren_resume`).
 

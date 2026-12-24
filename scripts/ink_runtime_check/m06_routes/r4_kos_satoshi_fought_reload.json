@@ -25,7 +25,7 @@
 {"ko": "satoshi_nakamoto"},
 {"talk": "phone", "knot": "on_satoshi_ko", "picks": ["Leave it running"]},
 {"expect": {"monitoring_enabled": true, "assets_decided": true, "ready_to_extract": true}},
-{"talk": "phone", "picks": ["Bring me in", "Bring me in", "On my way"]},
+{"talk": "phone", "picks": ["I'm done here. Call me.", "Bring me in", "On my way"]},
 {"expect": {"start_debrief_cutscene": true, "debrief_played": false}},
 {"note": "Page reload before the debrief's first line: the next room entry re-emits start_debrief_cutscene."},
 {"backstops": {"expect": ["re-emit"]}},

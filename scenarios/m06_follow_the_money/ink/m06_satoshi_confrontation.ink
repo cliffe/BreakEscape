@@ -441,7 +441,7 @@ Satoshi Nakamoto II: That's the state I've been warning people about. You just p
 === immediate_impact_response ===
 #speaker:satoshi
 
-Satoshi Nakamoto II: The balances, sure. The advances went out a week ago, and nobody's asking for them back.
+Satoshi Nakamoto II: What was left, sure. The advances went out a week ago, and nobody's asking for them back.
 
 -> arrest_finale
 
@@ -468,7 +468,10 @@ Satoshi Nakamoto II: Wrong, but human.
 #set_variable:assets_decided=true
 #complete_task:decide_asset_strategy
 
+// Endings check (m06): with the cover strained he named SAFETYNET in his opener.
 {
+- cover_strained:
+    Satoshi Nakamoto II: You'll let it run. I didn't expect that from SAFETYNET.
 - minder_vouched:
     Satoshi Nakamoto II: Irina doesn't vouch for regulators. SAFETYNET, then.
 - else:
@@ -577,7 +580,11 @@ Satoshi Nakamoto II: They'll convict me. They'll want an example.
 {irina_recruited and not irina_ko:
     Satoshi Nakamoto II: Irina will hurt us for a while. She was the best we had.
 }
-{irina_ko and not irina_arrested:
+// Endings check (m06): a turned Irina had already helped.
+{irina_ko and irina_recruited:
+    Satoshi Nakamoto II: And Irina turned for you, and now she's on the trading-floor carpet, I hear. Your side treats its friends strangely.
+}
+{irina_ko and not irina_arrested and not irina_recruited:
     Satoshi Nakamoto II: And Irina is on the trading-floor carpet, I hear. Your side has a strange way of treating people who might have helped it.
 }
 

@@ -1,0 +1,13 @@
+{
+  "key": "b348d5dde05d03c7b934c75d7b215909",
+  "npc": "tunnel_guard",
+  "text": "Back out of my office. Last chance.",
+  "voice": "Sadachbia",
+  "style": "Hired night security in a converted Montana bunker. Consistent General American accent throughout -- do not shift to any other accent. Bored, wary, paid not to ask questions.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T22:35:42Z"
+}

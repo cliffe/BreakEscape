@@ -45,7 +45,7 @@ const derekJson = inkText('scenarios/m01_first_contact/ink/m01_derek_confrontati
 const fatimaJson = inkText('scenarios/m01_first_contact/ink/m01_npc_fatima_begum.json');
 
 const OPENING = 'Still auditing? You\'ve been busy.';
-const STALE = 'Oh, you must be the IT contractor. Security audit, right?';
+const STALE = 'The IT contractor. Security audit, yes?';
 const END = END_PROMPT;
 
 // The m01 globals Derek's ink reads (scenario globalVariables)
@@ -143,7 +143,7 @@ test('Derek after a reload once confronted: the restarted story ends at once (no
 
 test('(b) Derek in session, real saved position, restartOnRetalk false: resumes at the saved choices', async () => {
     manager.clearNPCState('derek_lawson');
-    setGlobals({ entropy_reveal_read: true });
+    setGlobals({ entropy_reveal_read: true, found_casualty_projections: true });
     const first = chat({ id: 'derek_lawson', json: derekJson, restartOnRetalk: false });
     await first.mg.startConversation();
     // Take "I've seen the casualty projections." and save mid-scene, as a close does

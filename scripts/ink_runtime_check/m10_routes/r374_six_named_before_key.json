@@ -1,0 +1,42 @@
+{
+ "steps": [
+  {
+   "note": "The player did name her: the line is unchanged."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "database_outcome": "secured",
+    "console_choice": "stopped",
+    "ending": "arrest",
+    "sleeper_caught": true
+   }
+  },
+  {
+   "talk": "six",
+   "picks": [
+    "That's everyone",
+    "Put the phone",
+    "What did it cost",
+    "And the database",
+    "Go to the van window",
+    "Stand with her",
+    "Leave it"
+   ]
+  },
+  {
+   "said": [
+    "You named her before she reached the key. That was you, not Command."
+   ],
+   "notSaid": [
+    "She never reached the key. We had her at the core."
+   ]
+  },
+  {
+   "expect": {
+    "six_done": true,
+    "closing_done": true
+   }
+  }
+ ]
+}

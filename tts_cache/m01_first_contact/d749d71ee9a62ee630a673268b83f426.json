@@ -1,0 +1,13 @@
+{
+  "key": "d749d71ee9a62ee630a673268b83f426",
+  "npc": "maya_chen",
+  "text": "He's started it? Don't stand here. Go!",
+  "voice": "Leda",
+  "style": "Content analyst in her late twenties. Speak with a consistent Chinese-American (California) accent throughout — do not shift to any other accent. Soft, mid-to-high pitch; quiet, hesitant pace. Nervous and concerned.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T23:05:06Z"
+}

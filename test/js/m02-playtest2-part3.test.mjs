@@ -246,8 +246,8 @@ test('HaX: Bed 2 ladder and the ghost_clinical_cut arms (S59, S29)', () => {
     const nudge = knot(FILES.H, 'crisis_nudge');
     assert.equal(nudge.filter(l => l.trim() === '{ghost_clinical_cut:').length, 2);
     assert.ok(nudge.some(l => /crisis_nudge_level == 2:/.test(l)));
-    // every cut-arm is a multi-line block with an else
-    assert.equal(nudge.filter(l => l.trim() === '- else:').length, 3);
+    // every cut-arm is a multi-line block with an else; MI3 adds a fourth for Sister Doyle knocked out
+    assert.equal(nudge.filter(l => l.trim() === '- else:').length, 4);
 });
 
 test('Hodan and Bernie: the insider_identified gates (S62, S75, S79)', () => {

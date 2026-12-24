@@ -1,0 +1,15 @@
+{
+ "steps": [
+  {"note": "R106: the countdown running out sets launch_timed_out and player_launched_attack together, before the code is entered. Maya gives no countdown; HaX's archive report and Who's ENTROPY? never order a stop."},
+  {"talk": "maya", "picks": ["You seem nervous", "SAFETYNET sent me", "Who's behind it", "What about the others here", "I need to keep investigating"]},
+  {"said": ["[choice] What should I do first"]},
+  {"set": {"launch_timed_out": true, "player_launched_attack": true, "entropy_reveal_read": true, "derek_confronted": true}},
+  {"talk": "maya", "reload": true, "picks": ["Tell me about Operation Shatter"]},
+  {"said": ["It's gone out, hasn't it? Then go and finish it."],
+   "notSaid": ["three days", "[choice] What should I do first", "[choice] When does it launch"]},
+  {"talk": "phone", "knot": "general_advice", "reload": "page", "picks": ["Who's ENTROPY?"]},
+  {"said": ["It was Derek. Focus on wrapping up."], "notSaid": ["Now stop the launch"]},
+  {"talk": "phone", "knot": "report_operation_shatter", "reload": "page", "picks": []},
+  {"said": ["And those alerts went out."], "notSaid": ["before those messages go out", "you stopped it before a single alert"]}
+ ]
+}

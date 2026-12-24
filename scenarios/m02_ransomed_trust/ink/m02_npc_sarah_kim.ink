@@ -241,7 +241,7 @@ Dr. Sarah Kim: The server room I can't help with at all.
 {hub_quiet:
     ~ hub_quiet = false
 - else:
-    Dr. Sarah Kim: {offline_keys_recovered and not kim_has_escrow_keys and not ransom_decision_made: Tell me you have something I can take into that room.|{kim_cold: Ask what you need and go.|{&Progress?|Yes?|What do you need?}}}
+    Dr. Sarah Kim: {offline_keys_recovered and not kim_has_escrow_keys and not ransom_decision_made: Tell me you have something I can take into that room.|{kim_cold: Ask what you need and go.|{ransom_decision_made:What do you need?|{&Progress?|Yes?|What do you need?}}}}
 }
 // Newest topics first (m01 support_hub pattern); spent topics retire; the fixed
 // choices (boardroom code, goodbye) sit last.
@@ -597,6 +597,6 @@ Dr. Sarah Kim: We're finished. From now on you get what the job needs from me, a
     ~ hub_quiet = true
     -> hub
 }
-Dr. Sarah Kim: {kim_cold: Ask what you need and go.|Progress?}
+Dr. Sarah Kim: {kim_cold: Ask what you need and go.|{ransom_decision_made:What do you need?|Progress?}}
 ~ hub_quiet = true
 -> hub

@@ -3317,7 +3317,22 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           <%# Blind playtest (m04): a pc with no desktopUser only raised a short alert, so the laptop read as dead. It is a fixed thing read in place like the process diagram: the text opens in the game display (text only, not voiced). %>
           "readDisplay": "gameDisplay",
           "text": "REMOTE OVERCHARGE CONTROLLER — ARMED\n\nTarget: Albion Rack Banks A / B / C\nTrigger: 0800 local (countdown running)\nSCADA thermal feed: SPOOFED (nominal)\nHydrogen vent fans: FORCED OFF\nESD interlocks (software): DISABLED\n\nSoftware abort: LOCKED until trigger. Hardwired ESD: OUT OF OUR REACH.",
-          "observations": "Critical Mass's command laptop: the overcharge is armed and counting down. The software won't stop it; the hardwired ESD will."
+          "observations": "Critical Mass's command laptop: the overcharge is armed and counting down. The software won't stop it; the hardwired ESD will.",
+          <%# Live screen: first match wins, so the vented cases sit above the plain ones.
+              A bank lost to a vent clock alone leaves the countdown running for A and C,
+              so it keeps the armed text. vented_by_trigger means Voltage sent it by hand. %>
+          "observationVariants": [
+            { "condition": "globalVars.attack_prevented && globalVars.vented_by_trigger", "value": "Critical Mass's command laptop: Voltage sent the trigger and Bank B is lost. The hardwired ESD stopped it before A and C went." },
+            { "condition": "globalVars.attack_prevented && globalVars.racks_vented", "value": "Critical Mass's command laptop: the countdown has stopped. Bank B went first; the hardwired ESD saved A and C." },
+            { "condition": "globalVars.attack_prevented", "value": "Critical Mass's command laptop: the countdown has stopped. The hardwired ESD did what the software couldn't." },
+            { "condition": "globalVars.vented_by_trigger", "value": "Critical Mass's command laptop: the trigger has been sent and Bank B has gone. The software won't stop the rest; the hardwired ESD will." }
+          ],
+          "textVariants": [
+            { "condition": "globalVars.attack_prevented && globalVars.vented_by_trigger", "value": "REMOTE OVERCHARGE CONTROLLER — ABORTED\n\nTarget: Albion Rack Banks A / B / C\nBank B: LOST. Banks A / C: ISOLATED\nTrigger: SENT BY HAND (before 0800)\nSCADA thermal feed: SPOOFED (nominal)\nHydrogen vent fans: RUNNING AT MAXIMUM\nESD interlocks (software): DISABLED\n\nSoftware abort: NOT USED. Hardwired ESD: OPERATED. OUT OF OUR REACH." },
+            { "condition": "globalVars.attack_prevented && globalVars.racks_vented", "value": "REMOTE OVERCHARGE CONTROLLER — ABORTED\n\nTarget: Albion Rack Banks A / B / C\nBank B: LOST. Banks A / C: ISOLATED\nTrigger: 0800 local (countdown stopped)\nSCADA thermal feed: SPOOFED (nominal)\nHydrogen vent fans: RUNNING AT MAXIMUM\nESD interlocks (software): DISABLED\n\nSoftware abort: NOT USED. Hardwired ESD: OPERATED. OUT OF OUR REACH." },
+            { "condition": "globalVars.attack_prevented", "value": "REMOTE OVERCHARGE CONTROLLER — ABORTED\n\nTarget: Albion Rack Banks A / B / C\nBanks A / B / C: ISOLATED\nTrigger: 0800 local (countdown stopped)\nSCADA thermal feed: SPOOFED (nominal)\nHydrogen vent fans: RUNNING AT MAXIMUM\nESD interlocks (software): DISABLED\n\nSoftware abort: NOT USED. Hardwired ESD: OPERATED. OUT OF OUR REACH." },
+            { "condition": "globalVars.vented_by_trigger", "value": "REMOTE OVERCHARGE CONTROLLER — TRIGGERED\n\nTarget: Albion Rack Banks A / B / C\nBank B: THERMAL RUNAWAY. Banks A / C: OVERCHARGING\nTrigger: SENT BY HAND (countdown over)\nSCADA thermal feed: SPOOFED (nominal)\nHydrogen vent fans: FORCED OFF\nESD interlocks (software): DISABLED\n\nSoftware abort: LOCKED. Hardwired ESD: OUT OF OUR REACH." }
+          ]
         },
         {
           "type": "notes",
