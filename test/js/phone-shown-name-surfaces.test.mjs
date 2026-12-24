@@ -5,6 +5,7 @@
 import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { join } from 'node:path';
 import { makeWorld, endCall, jsRoot } from './phone-ring-harness.mjs';
@@ -447,4 +448,208 @@ test('reload: a fresh world draws the shown name before the story named the cont
             if (!named) noRealName(ui.container.innerHTML, 'the reloaded thread');
         } finally { w.restore(); }
     }
+});
+
+// ---- 4. no setting: nothing changes; and the displayName reads are pinned ----------------------------------
+
+const plain = { id: 'victor', displayName: REAL, avatar: 'victor.png' };
+const plainWorld = () => phoneWorld({ npc: plain });
+
+test('no shownName: every surface draws displayName, with the face', async () => {
+    const w = plainWorld();
+    try {
+        await ring(w);
+        assert.equal(text('.incoming-call-name'), REAL);
+        assert.equal(attr('.incoming-call-answer', 'aria-label'), `Answer call from ${REAL}`);
+        assert.ok(document.querySelector('.incoming-call-avatar img'));
+    } finally { w.restore(); }
+    const w2 = plainWorld();
+    try {
+        openPanel(w2, 'person-chat');
+        await ring(w2);
+        assert.equal(text('.incoming-call-waiting .incoming-call-status'), `${REAL} · call waiting`);
+    } finally { w2.restore(); }
+    const w3 = plainWorld();
+    try {
+        const ui = makeUI(w3);
+        ui.showContactList('player_phone');
+        assert.equal(rowOf(ui, 'victor').querySelector('.contact-name').textContent, REAL);
+        ui.showConversation('victor');
+        assert.equal(threadName(ui), REAL);
+        assert.equal(regionLabel(ui), `Conversation with ${REAL}`);
+        assert.equal(q(ui, 'img.conversation-avatar')?.alt, REAL);
+        assert.ok(new PhoneChatHistory('victor', w3.nm).exportAsText(false).startsWith(`Conversation with ${REAL}\n`));
+        const note = saver(w3, ui, 'victor');
+        note.mg.saveConversationToNotepad();
+        assert.ok(noteText(note.notes[0]).includes(`CONVERSATION WITH ${REAL.toUpperCase()}`));
+        assert.ok(noteText(note.notes[0]).includes(`Chat: ${REAL}`));
+        const barks = new NPCBarkSystem(w3.nm);
+        barks.showBark({ npcId: 'victor', npcName: REAL, message: 'Pick up.', avatar: 'victor.png' });
+        await w3.advance(100);
+        const el = document.querySelector('.npc-bark');
+        assert.equal(el.querySelector('.npc-bark-text').textContent, `${REAL}: Pick up.`);
+        assert.equal(el.querySelector('img.npc-bark-avatar').alt, REAL);
+    } finally { w3.restore(); }
+});
+
+test('no shownName: toasts carry the same words and no new options', async () => {
+    const only = (w, re) => w.toasts.find((t) => re.test(t.message));
+    const w = plainWorld();
+    try {
+        w.nm._voicemailDeps = async () => ({ Conversation: { runVoicemail: async () => ({ ran: true }) }, InkEngine: class {}, processGameActionTags() {} });
+        await w.nm.runVoicemail('victor', 'ring_vm');
+        const vm = w.toasts.at(-1);
+        assert.deepEqual([vm.message, vm.duration, vm.opts], [`New voicemail from ${REAL}`, undefined, undefined]);
+        openPanel(w, 'lockpick');
+        await ring(w);
+        w.click('.incoming-call-answer');
+        await w.advance(100000);
+        const off = only(w, /rang off/);
+        assert.deepEqual([off.message, off.duration, off.opts], [`${REAL} rang off. Call back from the thread.`, undefined, undefined]);
+    } finally { w.restore(); }
+    const w2 = plainWorld();
+    try {
+        w2.win.playerInCombat = () => true;
+        await ring(w2);
+        const t = only(w2, /is calling/);
+        assert.equal(t.message, `${REAL} is calling. It rings when the fight is over.`);
+        assert.deepEqual(Object.keys(t.opts), ['staleIf']);
+    } finally { w2.restore(); }
+    const w3 = plainWorld();
+    let saved;
+    try {
+        await ring(w3);
+        saved = JSON.parse(JSON.stringify(w3.nm.exportPhoneState()));
+        w3.click('.incoming-call-answer');
+        await w3.advance(2000);
+        endCall(w3, { _endedByCall: true, _hungUpEarly: true });
+        await w3.advance(500);
+        const t = only(w3, /Call ended early/);
+        assert.equal(t.message, `Call ended early. Call ${REAL} back from the phone.`);
+        assert.deepEqual(Object.keys(t.opts).sort(), ['action', 'staleIf']);
+    } finally { w3.restore(); }
+    const w4 = plainWorld();
+    try {
+        w4.nm.restorePhoneState(saved);
+        w4.dispatcher.emit('game_loaded', {});
+        await w4.advance(500);
+        const t = only(w4, /Missed call/);
+        assert.equal(t.message, `Missed call from ${REAL}.`);
+        assert.deepEqual(Object.keys(t.opts).sort(), ['action', 'staleIf', 'untilClose']);
+    } finally { w4.restore(); }
+});
+
+// ---- the ways in that still draw the real name (engine faults, each with its repro) ----------------------------
+
+test('a scripted message held during a fight names the contact by the shown name',
+    { todo: 'engine: NPCManager._toastHeld reads displayName' }, () => {
+        const w = world();
+        try {
+            w.nm._toastHeld('victor', 'message');
+            noRealName(w.toasts.at(-1).message, 'the held-message toast');
+        } finally { w.restore(); }
+    });
+
+test('a call opened by an event mapping without a ring titles the phone with the shown name',
+    { todo: 'engine: NPCManager._openMappingConversation passes title: displayName' }, async () => {
+        const w = world();
+        try {
+            w.nm._handleEventMapping('victor', 'room_entered', cfg({ ring: false }), {});
+            await w.advance(2000);
+            const started = w.calls.started.find((c) => c.type === 'phone-chat');
+            assert.ok(started, 'the phone opened');
+            noRealName(String(started.params.title), 'the phone header title');
+        } finally { w.restore(); }
+    });
+
+test('a timed video call from a phone contact is titled with the shown name',
+    { todo: 'engine: NPCManager._deliverTimedConversation passes title: displayName to person-chat' }, async () => {
+        const w = world();
+        try {
+            w.nm._deliverTimedConversation({ npcId: 'victor', targetKnot: 'ring_call', videoCall: true });
+            await w.advance(2000);
+            const started = w.calls.started.find((c) => c.type === 'person-chat');
+            assert.ok(started, 'the video call opened');
+            noRealName(String(started.params.title), 'the video call title');
+        } finally { w.restore(); }
+    });
+
+// ---- the pinned reads --------------------------------------------------------------------------------------------
+
+/** Every code line that reads or writes displayName, without comments and console logs. */
+const displayNameLines = (rel) => readFileSync(join(jsRoot, rel), 'utf8').split('\n')
+    .map((l) => l.trim().replace(/\s+\/\/ .*$/, ''))
+    .filter((l) => /\bdisplayName\b/.test(l) && !/^(\/\/|\*|\/\*)/.test(l) && !/\bconsole\./.test(l));
+
+// A new line here is a new way for a real name to reach the player: draw it through the contact's
+// shown name (or be sure it only matches), then add it to the list.
+const PINNED = {
+    'minigames/phone-chat/phone-chat-history.js': [
+        'const npcName = shown ? this.npcManager.contactShownName(npc) : (npc?.displayName || this.npcId);',
+    ],
+    'minigames/phone-chat/phone-chat-minigame.js': [
+        'return npc.shownName && typeof fn === \'function\' ? fn.call(this.npcManager, npc) : (npc.displayName || npc.id);',
+    ],
+    'minigames/phone-chat/phone-chat-ui.js': [
+        'speakerNpc = Array.from(npcs.values()).find(n => String(n?.displayName || \'\').toLowerCase() === want) || null;',
+        'return npc.shownName && typeof fn === \'function\' ? fn.call(this.npcManager, npc) : (npc.displayName || npc.id);',
+        'return Array.from(npcs.values()).map(n => n?.displayName).filter(Boolean);',
+    ],
+    'minigames/phone-chat/phone-call-ui.js': [
+        'return { speaker: shownName || contact?.displayName || contact?.id || null, text: body };',
+    ],
+    'minigames/phone-chat/phone-ringer-dom.js': [
+        'return npc?.shownName && typeof m?.contactShownName === \'function\' ? m.contactShownName(npc) : (npc?.displayName || id);',
+        'displayName: (npcId) => { const npc = nm()?.getNPC?.(npcId); return npc ? (shownName(npc, null) || null) : null; },',
+    ],
+    'minigames/phone-chat/phone-ringer.js': [
+        'const name = call(\'displayName\', o.npcId);',
+        'const name = call(\'displayName\', o.npcId);',
+        'const name = rec.withheld ? null : call(\'displayName\', npcId);',
+    ],
+    'systems/npc-barks.js': [
+        'const contact = (this.npcManager || window.npcManager)?.getNPC?.(payload.npcId) || { id: payload.npcId, displayName: payload.npcName };',
+        'const contact = manager.getNPC?.(payload.npcId) || { id: payload.npcId, displayName: payload.npcName };',
+        '|| { id: payload?.npcId, displayName: payload?.npcName };',
+        'const contact = (npcId && this.npcManager?.getNPC?.(npcId)) || { id: npcId, displayName: npcName };',
+        'const displayName = shownSender || npcName || npcId || \'NPC\';',
+        'textSpan.textContent = `${displayName}: ${displayDashes(followUp ? `${text} ${followUp}` : text)}`;',
+        'npcName: npcName || (npcData && npcData.displayName) || npcId,',
+    ],
+    'systems/npc-manager.js': [
+        'if (id !== \'player\' && character?.displayName && character.displayName.toLowerCase() === normalized) {',
+        'if (own && id !== ownNpcId && own.displayName &&',
+        'own.displayName.toLowerCase() === normalized) {',
+        'displayName: realId,',
+        'const name = opts.withheld ? null : (contactShownNameGlobal(npc) ? this.contactShownName(npc) : npc.displayName);',
+        'const shownName = (id) => this.getNPC(id)?.displayName || id;',
+        'npcName: npc.displayName,',
+        'title: npc.displayName || \'Phone\',',
+        'npcName: npc.displayName,',
+        'npcName: npc.displayName,',
+        'title: npc.displayName || conversation.npcId,',
+    ],
+    'minigames/person-chat/person-chat-ui.js': [
+        'return character.displayName;',
+        'displayName: this.playerData.displayName || \'You\',',
+        'const displayName = this._shownName(character) || (characterId === \'player\' ? \'You\' :',
+        'this.elements.portraitLabel.textContent = displayName;',
+        'this.elements.speakerName.textContent = displayName;',
+        'displayName: character.displayName || \'Agent 0x00\',',
+    ],
+    'minigames/person-chat/person-chat-minigame.js': [
+        ': { id: \'player\', displayName: \'Agent 0x00\', spriteSheet: \'hacker\' };',
+        'const keys = [\'displayName\', \'spriteSheet\', \'spriteTalk\', \'spriteVisemes\', \'spriteGestures\'];',
+        'const name = this.npcManager?.contactShownName ? this.npcManager.contactShownName(this.npc) : this.npc.displayName;',
+        'const shownNpc = this.npc?.shownName && this.npcManager?.contactShownName ? this.npcManager.contactShownName(this.npc) : this.npc.displayName;',
+        'if (id !== \'player\' && character.displayName && character.displayName.toLowerCase() === normalized) {',
+        'npcName: this.npc.displayName,',
+        'const isOwnNpcByName = parsedSpeaker && this.npc?.displayName &&',
+        'parsedSpeaker.displayName === this.npc.displayName;',
+    ],
+};
+
+test('the displayName reads in the files that draw a contact are the ones reviewed', () => {
+    for (const [rel, lines] of Object.entries(PINNED)) assert.deepEqual(displayNameLines(rel), lines, rel);
+    assert.equal(Object.keys(PINNED).length, 10);
 });
