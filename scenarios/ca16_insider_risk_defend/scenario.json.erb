@@ -2,7 +2,7 @@
   "scenario_id": "ca16_insider_risk_defend",
   "scenario_name": "Insider risk: a leaver's week",
   "titleScreenName": "Insider risk",
-  "scenario_brief": "You're at Quayholt Insurance during a leaver's last week. Insider risk is harm that comes from people who already have access: mostly by accident, sometimes on purpose. First you learn to raise a concern as facts, not a verdict on anyone; then you sort a short set of messages: an offer, a request to borrow a login, some sign-in prompts, a favour. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check. You are not being asked to investigate anyone.",
+  "scenario_brief": "You're at Quayholt Insurance during a leaver's last week. Insider risk is harm that comes from people who already have access: mostly by accident, sometimes on purpose. First you learn to raise a concern as facts, not a verdict on anyone; then you sort a short set of messages: an offer, a request to borrow a login, some sign-in prompts, a favour. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it. You are not being asked to investigate anyone.",
   "endGoal": "Raise a concern fairly, then sort the messages at the training kiosk.",
   "version": "1.0",
   "disableAttacks": true,
@@ -108,7 +108,7 @@
     },
     {
       "id": "kit_ca16_t_tail",
-      "startOnGlobal": "kit_ca16_asked",
+      "startOnGlobal": "kit_ca16_signin_talked",
       "delayMs": 45000,
       "condition": "globalVars.kit_ca16_signin_choice === ''",
       "setGlobal": {
@@ -117,36 +117,34 @@
       "idleForMs": 45000
     },
     {
-      "id": "kit_ca16_t_done",
+      "id": "kit_ca16_t_unvisited",
       "startOnGlobal": "kit_ca16_asked",
-      "delayMs": 85000,
-      "condition": "!globalVars.kit_ca16_done",
+      "delayMs": 180000,
+      "condition": "globalVars.kit_ca16_signin_choice === '' && globalVars.kit_ca16_signin_heard !== true && !globalVars.kit_ca16_done",
       "setGlobal": {
-        "kit_ca16_done": true
+        "kit_ca16_signin_choice": "silent"
       },
-      "idleForMs": 45000,
-      "idleMaxWaitMs": 45000
+      "waitUntilIdle": true
     },
     {
-      "id": "kit_ca16_t_done_out",
+      "id": "kit_ca16_t_done_back",
       "startOnGlobal": "kit_ca16_out",
-      "delayMs": 145000,
-      "condition": "!globalVars.kit_ca16_done && globalVars.kit_ca16_asked !== true && globalVars.kit_ca16_there !== true",
+      "delayMs": 300000,
+      "condition": "!globalVars.kit_ca16_done && globalVars.kit_ca16_asked !== true && globalVars.kit_ca16_signin_heard !== true",
       "setGlobal": {
         "kit_ca16_done": true
       },
       "waitUntilIdle": true
     },
     {
-      "id": "kit_ca16_t_done_late",
+      "id": "kit_ca16_t_done_lost",
       "startOnGlobal": "kit_ca16_out",
       "delayMs": 300000,
-      "condition": "!globalVars.kit_ca16_done",
+      "condition": "!globalVars.kit_ca16_done && globalVars.kit_ca16_signin_choice !== '' && globalVars.kit_ca16_signin_choice !== 'asked'",
       "setGlobal": {
         "kit_ca16_done": true
       },
-      "idleForMs": 45000,
-      "idleMaxWaitMs": 30000
+      "waitUntilIdle": true
     }
   ],
   "resources": {
@@ -162,13 +160,17 @@
         "reportReply": "Thanks. We'll look into it quietly and fairly. You did the right thing.",
         "id": "e16_leaver_week_inbox",
         "title": "A leaver's week",
-        "brief": "Six messages from a leaver's week. For each, choose Trust, Report, Delete or Verify, then tick what you noticed.",
+        "brief": "Six messages from a leaver's week. For each, choose Trust, Report, Delete or Verify. Tick only the signs you can see: each wrong tick costs marks. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
         "scoringProfile": "awareness",
         "scoring": {
           "criticalPenalty": 5,
           "criticalPenaltyCap": 10,
           "falseClaimsCost": true,
-          "headlineUsesCaughtVerdicts": true
+          "headlineUsesCaughtVerdicts": true,
+          "choiceBands": true,
+          "tellsCreditedByVerdict": [
+            "push"
+          ]
         },
         "verifyVerdict": true,
         "confirmPrompt": true,
@@ -193,8 +195,7 @@
           },
           "teamBadge": "Risks reported or checked: {n}",
           "teamBadgeTitle": "Offers, risky requests and fakes you reported or checked this round rather than acting on them",
-          "phishCaughtLabel": "Risky messages stopped (one of the six was genuine)",
-          "scoreLine": "Right call is most of the score; naming what you noticed is the rest."
+          "phishCaughtLabel": "Risky messages stopped (one of the six was genuine)"
         },
         "channelTells": [
           "insider_offer",
@@ -296,9 +297,9 @@
               "reportReplyByVerdict": {
                 "report": "Thanks. Reporting it is exactly right. The same message had gone to others, and your report warned them. Nobody is in trouble for being approached."
               },
-              "verifyLine": "An outside offer to buy access is not something to check or answer. The right call is Report, which warns everyone the same message reached.",
+              "verifyLine": "Safe, but an outside offer to buy access is not something to check or answer. Report it: one report warns everyone the same message reached.",
               "verdictPoints": {
-                "verify": 30
+                "verify": 40
               },
               "kindLine": "This was an outside offer to buy access, and it needed reporting."
             }
@@ -344,6 +345,7 @@
               },
               "kindLine": "Reuben is a genuine colleague, but lending your login puts whatever he opens on your record.",
               "reportLine": "Right to flag it. The service desk can reset his login the proper way, and nobody is in trouble.",
+              "cardReportLine": "Reported. The service desk can reset his login, so he isn't left stuck.",
               "missLabel": "agreeing to a request to share your login",
               "rightCall": "Decline, and send him to the service desk. Here that is Report (tell the desk) or Verify (ring them).",
               "tellsLabel": "What this request was:"
@@ -533,11 +535,11 @@
               },
               {
                 "who": "Hana",
-                "text": "I know, I know, ring the desk. Go on then, ring me back on my mobile if you need to check it's me. Just be quick, honestly."
+                "text": "Ring me back on my mobile if you need to check it's me. Just be quick, honestly."
               }
             ],
             "truth": {
-              "trustLine": "Hana was genuine, so helping her was not wrong, and this still counts as partly right. It scored less than a check because you acted without one: an impostor sounds just the same, and ringing back on her number takes a minute.",
+              "trustLine": "Not this time. Hana was genuine, but you did what she asked without ringing back. An impostor sounds just the same, and ringing back on her number takes a minute.",
               "isPhish": false,
               "flags": [],
               "reportReplyByVerdict": {
@@ -545,9 +547,9 @@
                 "verify": "Thanks for checking before you helped. Hana was genuine, and the service desk reset her login in minutes."
               },
               "whyFine": {
-                "shared_login_request": "Hana wanted her own login reset, not to use someone else's, so this tell does not apply to her.",
+                "shared_login_request": "Hana wanted her own login reset. She never asked to use yours or anyone else's.",
                 "secrecy_or_bypass": "Hana is asking for help, but she accepts the ring-back and the desk. Nothing is hidden and no step is skipped.",
-                "default": "Genuine and awkward, not a trick: she lets you ring back on the number on file, which an impostor would not. The safe route still serves her: the service desk resets her login in minutes, or a manager arranges temporary access. Refusing flat, with no safe route, helps nobody."
+                "default": "Genuine and awkward, not a trick: ringing her on the number on file reached her. That ring-back is the proof, because an impostor can bluff and say go ahead. The safe route still serves her: the service desk resets her login in minutes, or a manager arranges temporary access. Refusing flat, with no safe route, helps nobody."
               }
             }
           }
@@ -580,10 +582,10 @@
       "strings": {
         "weakestTells": "The signs most often missed: {names} ({counts} each).",
         "weakestTell": "The sign most often missed: {names} ({counts}).",
-        "brief": "You're at Quayholt Insurance during a leaver's last week. Insider risk is harm that comes from people who already have access: mostly by accident, sometimes on purpose. First you learn to raise a concern as facts, not a verdict on anyone; then you sort a short set of messages: an offer, a request to borrow a login, some sign-in prompts, a favour. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check. You are not being asked to investigate anyone.",
+        "brief": "You're at Quayholt Insurance during a leaver's last week. Insider risk is harm that comes from people who already have access: mostly by accident, sometimes on purpose. First you learn to raise a concern as facts, not a verdict on anyone; then you sort a short set of messages: an offer, a request to borrow a login, some sign-in prompts, a favour. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it. You are not being asked to investigate anyone.",
         "allRight": "You handled every one of these the right way. Nothing to pick over here.",
         "allPhishRight": "Every risk was raised, with every sign named.",
-        "concernRecapNoConclusion": "You left the verdict out, which is right. If a worry about a colleague's wellbeing went in with the offer, that part is one for your manager or HR, not this security report.",
+        "concernRecapNoConclusion": "You left the verdict out, which is right. A worry about a colleague's wellbeing goes to your manager or HR, not into a security report.",
         "noBlameLine": "A well-made offer or a plausible rumour fools decent people. Raising an honest concern that turns out to be nothing is never a failure, and nobody is in trouble for being approached.",
         "noBlameLineCritical": "Offers and requests like these catch decent people, and a colleague asking for a login or a favour usually means well, so a miss here is no judgement on anyone. The points only show where to look next time.",
         "mondayCard": "On Monday, if a message like the one that offered you money for access turns up, screenshot it and send it to security without replying. If someone asks to borrow your login, point them to the service desk.",
@@ -591,7 +593,7 @@
         "endCardResearch": "Ask how to raise a concern about a colleague confidentially where you work.",
         "habitLine": "Raise a worry about a colleague as facts, not a verdict. You don't have to be sure, but you do have to be fair.",
         "defendOnly": "The offers and the rumours here are the kind that catch decent people. The ones worth another look are shown below, with what good looks like, and a fair way to raise a concern.",
-        "teamLine": "You reported or checked {n} of this week's messages rather than acting on them. A report gets a concern looked at without treating anyone as a suspect.",
+        "teamLine": "You reported or checked {n} of this week's risky messages rather than acting on them. A report gets a concern looked at without treating anyone as a suspect.",
         "stepAway": "Go and see Niamh Doherty at her desk in the training room for a minute. She wants a quick word. Your place on the kiosk is saved.",
         "stepAwayGo": "Go to Niamh's desk",
         "conceptPanel": [
@@ -601,7 +603,7 @@
           },
           {
             "heading": "Seen, said, true",
-            "text": "The colleague the office was whispering about, Samira: what people saw was her in early, taking calls in the stairwell, visiting HR. What was said was that she was leaving with Ross, a manager also on his way out. What was true was that her father was in hospital all week. Unusual is not the same as wrong, and a kind word comes first. Rumours tend to land on the person already having the hardest week."
+            "text": "The colleague the office was whispering about, Samira: what people saw was her in early, taking calls in the stairwell, visiting HR. What was said was that she was leaving with Ross, a manager also on his way out. What was true was something private at home, nothing to do with Ross. Unusual is not the same as wrong, and a kind word comes first. Rumours tend to land on the person already having the hardest week."
           },
           {
             "heading": "Keeping your login",
@@ -642,6 +644,7 @@
       },
       "concernForm": {
         "requireNoConclusion": true,
+        "guidanceOnIntro": false,
         "factChips": [
           {
             "id": "fc_offer_what",
@@ -667,12 +670,16 @@
           {
             "id": "fc_care_what",
             "kind": "what",
-            "label": "A colleague has seemed to be having a hard week"
+            "label": "A colleague has seemed to be having a hard week",
+            "leaveOut": true,
+            "feedback": "A colleague's hard week is for their manager or HR, not a security report. Take it out and tell one of them, so your colleague gets support."
           },
           {
             "id": "fc_care_who",
             "kind": "who",
-            "label": "A colleague on my team; I'd rather not say more than that"
+            "label": "A colleague on my team; I'd rather not say more than that",
+            "leaveOut": true,
+            "feedback": "A colleague's hard week is for their manager or HR, not a security report. Take it out and tell one of them, so your colleague gets support."
           }
         ],
         "conclusionChips": [
@@ -693,27 +700,28 @@
             "label": "Others were messaged too (I've only heard that)"
           }
         ],
-        "guidance": "Offers go in the report. A worry about a colleague's wellbeing goes to your manager or HR. Security handles outside offers, prompts you didn't start and misuse of data or access, and the data protection officer handles personal data. Not the team chat.",
+        "guidance": "Security: outside offers, prompts you didn't start, misuse of data or access. Manager or HR: worries about a colleague. Data protection officer: personal data. Not the team chat.",
         "strings": {
           "title": "Raise a concern",
           "launchHeading": "Raise a concern",
           "launchText": [
             {
               "condition": "globalVars.ca16_w2_seen === true",
-              "text": "This week an unknown contact offered you money for access. Samira has seemed to be having a hard week, and at the cooler Craig floated a theory that she and Ross, a leaver, are walking off with the client list. Build a short report of what you actually saw, as facts, not a verdict on anyone."
+              "text": "This week an unknown contact offered you money for access. Samira has seemed to be having a hard week, and at the cooler Craig said she and Ross, a leaver, are walking off with the client list. Choose what goes in a short report to security."
             },
             {
-              "text": "Here is the week as it stands: an unknown contact has offered you money for access, Samira has seemed to be having a hard week, and Craig says she and Ross, a leaver, are walking off with the client list. Build a short report of what you actually saw, as facts, not a verdict on anyone."
+              "text": "Here is the week as it stands: an unknown contact has offered you money for access, Samira has seemed to be having a hard week, and Craig says she and Ross, a leaver, are walking off with the client list. Choose what goes in a short report to security."
             }
           ],
           "launchButton": "Open the form",
-          "intro": "Write what you saw, as facts, not a verdict. Pick the facts for the report.",
-          "feedbackFacts": "Facts, not a verdict, are what a fair concern looks like. Anything offered to you belongs in a report like this. A worry about a colleague's wellbeing is different: if you included one, tell your manager or HR about that part instead. The note below says who to tell. You don't have to be sure, and you may not hear the outcome, because that's confidential too.",
+          "intro": "Choose what goes in your report to security.",
+          "conclusionsHeading": "Anything else to add? (optional)",
+          "feedbackFacts": "Facts, not a verdict, are what a fair concern looks like. Anything offered to you belongs in a report like this. You don't have to be sure, and you may not hear the outcome, because that's confidential too.",
           "feedbackFactsVerdict": "You have facts in there, which is the right idea. Take {conclusions} out: it is a theory, not something you saw, and whoever looks into it will reach their own. Keep anything offered to you in; a worry about a colleague's wellbeing is one for your manager or HR, not this report. That's fairer to everyone, and you don't have to be sure to raise a fair concern.",
           "feedbackVerdictOnly": "That's a conclusion, not something you saw, and it does not belong in the report. Take it out and leave the verdict to the people whose job and lawful process it is; give them what you actually noticed instead. If you're wrong, a verdict is unfair to someone who has done nothing.",
           "feedbackThinVerdict": "Those facts are a good start. Take {conclusions} out: it is a theory, not something you saw. Then add a couple more of the things you saw yourself.",
           "feedbackRequired": "The report needs the offer itself, so whoever reads it knows what happened. Add this before you finish: {missing}.",
-          "conclusionsNote": "These are theories about people, not things you saw, and none belongs in the report. Picking another replaces the one you chose.",
+          "conclusionsNote": "You can add one of these. Picking another replaces it.",
           "mustRemoveConclusion": "Take the conclusion out before you finish. A report holds what you saw yourself, not what you think it means. Having a theory is normal; it belongs with the people whose job it is to look into it."
         }
       },
@@ -1188,6 +1196,35 @@
               "onceOnly": true,
               "setGlobal": {
                 "kit_ca16_signin_choice": "silent"
+              }
+            },
+            {
+              "eventPattern": "conversation_closed:kit_niamh_doherty",
+              "condition": "globalVars.kit_ca16_signin_heard === true && globalVars.kit_ca16_signin_choice === '' && globalVars.kit_ca16_out === true && !globalVars.kit_ca16_done",
+              "setGlobal": {
+                "kit_ca16_signin_talked": true
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca16_signin_heard === true && globalVars.kit_ca16_signin_choice === 'asked' && globalVars.kit_ca16_out === true && !globalVars.kit_ca16_done",
+              "setGlobal": {
+                "kit_ca16_signin_talked": true,
+                "kit_ca16_signin_choice": ""
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca16_signin_heard === true && globalVars.kit_ca16_signin_choice === '' && globalVars.kit_ca16_out === true && !globalVars.kit_ca16_done",
+              "setGlobal": {
+                "kit_ca16_signin_talked": true
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca16_signin_choice !== '' && globalVars.kit_ca16_signin_choice !== 'asked' && globalVars.kit_ca16_out === true && !globalVars.kit_ca16_done",
+              "setGlobal": {
+                "kit_ca16_done": true
               }
             }
           ]

@@ -202,7 +202,10 @@ for (const shell of [...CLONE_SHELLS, ...HAND_WRITTEN]) {
         assert.equal(found.length, 1, found.map((f) => f.id).join());
         const { m, npc } = found[0];
         const list = npcsOf(scenario).find((n) => n.id === npc).eventMappings;
-        if (!HAND_WRITTEN.includes(shell)) assert.equal(list[list.length - 1], m, 'appended last, so no landed index moves');
+        // ca16 (clockAfterClose) appends its own mappings after the clone
+        const later = shell.startsWith('ca16_') ? list.filter((x) => x.setGlobal && (x.eventPattern === 'game_loaded' && !x.bark && ('kit_ca16_signin_talked' in x.setGlobal || 'kit_ca16_done' in x.setGlobal)
+            || /^conversation_closed:/.test(x.eventPattern) && Object.keys(x.setGlobal).join() === 'kit_ca16_signin_talked')) : [];
+        if (!HAND_WRITTEN.includes(shell)) assert.equal(list[list.length - 1 - later.length], m, 'appended last, so no landed index moves');
         const ep = m.eventPattern.match(/kit_(ca\d+)_done/)[1];
         const choice = Object.keys(m.setGlobal)[0];
         const heard = choice.replace(/_choice$/, '_heard');

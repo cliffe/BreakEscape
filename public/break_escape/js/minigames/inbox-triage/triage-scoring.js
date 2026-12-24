@@ -164,6 +164,9 @@ export const SAFE_VERDICT_POINTS = 40;
 // so the analyst profile can ignore them (the switch is for the awareness profile).
 const BAND_DEFAULT_KEYS = Symbol('bandDefaultKeys');
 
+/** Under the switch, what the genuine summary calls one item that is not an email or a page. */
+const BAND_NOUNS = Object.freeze({ call: 'call', push: 'sign-in prompt', sms: 'text', voicemail: 'voicemail', qr: 'QR notice' });
+
 /** Whether a set's scoring block turns the choice bands on (`scoring.choiceBands === true`). */
 export function choiceBandsOn(scoring) {
     return isObj(scoring) && scoring.choiceBands === true;
@@ -846,7 +849,8 @@ export function genuineFeedback({ messages, answers, profile = 'awareness', titl
             const why = (typeof wf.default === 'string' && wf.default.trim())
                 || Object.values(wf).find((v) => typeof v === 'string' && v.trim()) || '';
             const cost = typeof truth.falseAlarmCost === 'string' ? truth.falseAlarmCost.trim() : '';
-            flagged.push({ id: m.id, title: title(m), verdict: a.verdict, action: label(m, a), why: String(why).trim(), cost, fullMarks: pts >= FULL_VERDICT_POINTS, ...(kind === 'page' ? { noun: m.page?.state === 'wifiList' ? 'network' : 'page' } : {}),
+            flagged.push({ id: m.id, title: title(m), verdict: a.verdict, action: label(m, a), why: String(why).trim(), cost, fullMarks: pts >= FULL_VERDICT_POINTS, ...(kind === 'page' ? { noun: m.page?.state === 'wifiList' ? 'network' : 'page' } : bands ? { noun: BAND_NOUNS[kind] || 'message' } : {}),
+                ...(bands ? { mixedNoun: 'item' } : {}),
                 // Under the switch a denied prompt of one's own costs only a fresh sign-in (rule 6), not a missed payment.
                 ...(choiceBandsOn(scoring) && kind === 'push' && a.verdict === 'delete' ? { ownPrompt: true } : {}) });
         }
@@ -960,10 +964,10 @@ export function genuineFeedbackText(fb, { detail = false, strings = null, checke
         // checkedFirst (social.awareness.checkedFirstWording): "You checked X first", plain words that
         // match the Verify / Ring back / Check first buttons. Off keeps "by another route first".
         sentences.push(checkedFirst === true
-            ? `You checked ${these(checked.length, all)} first, which is just as right: ${names(checked)}.`
+            ? `You checked ${these(checked.length, all)} first, which is also a right answer: ${names(checked)}.`
             : `You checked ${these(checked.length, all)} by another route first, which is just as right: ${names(checked)}.`);
     }
-    // Last, so the ring-back sentence's "just as right" never follows an unchecked let-in.
+    // Last, so the ring-back sentence's praise never follows an unchecked let-in.
     if (unchecked.length) sentences.push(trustedPart(unchecked, S.trustedUncheckedLead));
     out.trusted = sentences.join(' ');
     const safer = Array.isArray(fb.safer) ? fb.safer : [];
@@ -1005,7 +1009,7 @@ export function genuineFeedbackText(fb, { detail = false, strings = null, checke
         const anyBin = binned.length > 0;
         // "a real page" when every item the line is about is a page.
         const nouns = new Set([...costedReports, ...binned].map((f) => f.noun || 'message'));
-        const noun = nouns.size === 1 ? [...nouns][0] : 'message';
+        const noun = nouns.size === 1 ? [...nouns][0] : (costedReports[0] || binned[0])?.mixedNoun || 'message';
         out.cost = anyReport && anyBin
             ? pick('costBoth', `Reporting when you're unsure is never wrong, but treating a real ${noun} as a phish has a cost: a report takes a colleague's time to check, and a deleted or refused one can mean a missed payment or a colleague left waiting.`)
             : anyReport
