@@ -4426,10 +4426,13 @@ module BreakEscape
       if player_state['unlockedObjects'].present? && room['objects'].present?
         unlocked_ids = player_state['unlockedObjects']
         room['objects'].each_with_index do |obj, index|
-          client_generated_id = "#{room_id}_#{obj['type']}_#{index}"
+          # An object with an id (every object in a game made since stamp_scenario_object_ids!) is
+          # never matched by its place: this list has lost the items already taken, so the place of
+          # an unsolved lock can spell the stamped id of a solved one of the same type.
+          place_id = "#{room_id}_#{obj['type']}_#{index}" if obj['id'].blank?
           if unlocked_ids.include?(obj['id']) ||
              unlocked_ids.include?(obj['name']) ||
-             unlocked_ids.include?(client_generated_id)
+             (place_id && unlocked_ids.include?(place_id))
             obj['locked'] = false
           end
         end
