@@ -417,7 +417,7 @@ module ValidateSocial
     end
 
     LABEL_QUEUES = %w[inbox call push callPush voicemail page sms choice other].freeze
-    CHOICE_TEXT_KEYS = %w[brief group answered right wrong better whyRight ifWrong].freeze
+    CHOICE_TEXT_KEYS = %w[brief group answered right wrong safe better whyRight ifWrong].freeze
     LABEL_KINDS = %w[email sms voicemail qr page call push choice].freeze
 
     # The wording options (resultCopy, reportReplyFrom, skillNames, tellStrings, labels), and the
@@ -636,7 +636,7 @@ module ValidateSocial
         if k == 'playerSent'
           issues.concat(player_sent_checks(ctx, set, m, universe, mw))
         else
-          issues.concat(authored_checks(m, k, universe, mw))
+          issues.concat(authored_checks(m, k, universe, mw, bands: set.is_a?(Hash) && set.dig('scoring', 'choiceBands') == true))
         end
         issues.concat(voicemail_voice_checks(ctx, m, mw)) if k == 'voicemail'
         issues.concat(truth_when_checks(ctx, m, mw, msgs)) if m.key?('truthWhen')
@@ -805,7 +805,7 @@ module ValidateSocial
       issues
     end
 
-    def self.authored_checks(m, k, universe, mw)
+    def self.authored_checks(m, k, universe, mw, bands: false)
       issues = []
       email = k == 'email'
       issues << err("#{mw}.from.name is empty") if blank?(m.dig('from', 'name')) && email
@@ -823,7 +823,7 @@ module ValidateSocial
         issues << warn_("#{mw} is a #{k} message with 'auth'; only email has a header panel, so it is ignored")
       end
       issues.concat(kind_field_checks(m, k, mw))
-      issues.concat(k == 'choice' ? choice_checks(m, mw) : truth_checks(m, universe, mw))
+      issues.concat(k == 'choice' ? choice_checks(m, mw, bands: bands) : truth_checks(m, universe, mw))
       issues.concat(truth_correct_checks(m, mw)) unless k == 'choice'
       issues
     end
@@ -961,6 +961,9 @@ module ValidateSocial
     # The verdicts that earn full marks under the awareness profile, by truth (triage-scoring.js
     # VERDICT_POINTS): the right option must be one of them.
     FULL_MARKS_VERDICTS = { true => %w[report verify], false => %w[trust report verify] }.freeze
+    # Under scoring.choiceBands (triage-scoring.js CHOICE_BAND_POINTS) Report on a genuine item is
+    # Safe (40), not full marks, so a genuine card's right option is Trust or Verify.
+    FULL_MARKS_VERDICTS_BANDS = { true => %w[report verify], false => %w[trust verify] }.freeze
     BUILT_VERDICTS = %w[trust report delete verify].freeze
     # A verdict-points override is worth 0..60 (the verdict is 60 of the 100-point item;
     # triage-scoring.js VERDICT_POINTS_MIN/MAX). Shared by truth.verdictPoints and
@@ -1044,7 +1047,7 @@ module ValidateSocial
     end
 
     # A choice card has no flags to tick; its truth names the verdict of the right option.
-    def self.choice_checks(m, mw)
+    def self.choice_checks(m, mw, bands: false)
       t = m['truth']
       return [err("#{mw}.truth is missing; the round could not score this choice")] unless t.is_a?(Hash)
 
@@ -1064,7 +1067,7 @@ module ValidateSocial
       %w[ifTrusted reportReply].each do |f|
         issues << err("#{mw}.truth.#{f} is empty; the review card would show a blank line") if t.key?(f) && blank?(t[f])
       end
-      full = FULL_MARKS_VERDICTS[t['isPhish']]
+      full = (bands ? FULL_MARKS_VERDICTS_BANDS : FULL_MARKS_VERDICTS)[t['isPhish']]
       correct = t['correct']
       unless BUILT_VERDICTS.include?(correct)
         issues << err("#{mw}.truth.correct must be one of #{BUILT_VERDICTS.join(', ')} (the verdict of the right option)")
