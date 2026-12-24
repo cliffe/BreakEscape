@@ -32,7 +32,7 @@ VAR hub_quiet = false
         {
         - kit_key_caught && not kit_ca02_moved && (kit_ca02_cv_choice == "" || kit_ca02_cv_choice == "report"):
             { kit_caught:
-                Fatima Begum: You spotted the one that wanted a second click to open, so nothing ran and the inbox is clean.
+                Fatima Begum: You spotted the one that wanted a second click to open, so nothing ran.
             - else:
                 Fatima Begum: You stopped the CV that wanted content switched on. The debrief has more on how the rest went.
             }

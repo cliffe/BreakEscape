@@ -45,6 +45,7 @@ VAR hub_quiet = false
         - else:
             Agnieszka Duda: When a payment goes out on a message nobody rang back about, the team has to re-check every recent one by hand before anything else can go through.
             Agnieszka Duda: To whoever cloned that voice, that release is money moved straight on, and the plea to keep it quiet is what buys them the time.
+            Agnieszka Duda: Ring back on a number you already hold before releasing it.
         }
         ~ kit_ca07_host_said = true
     - else:
