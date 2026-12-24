@@ -132,13 +132,14 @@ Narrator: She goes out through the lock without looking back at him.
 }
 // Row 11: outside the chain, so it plays on every route that set the flag (the setter is a mapping on agent_0x99).
 {zd_counter_trace:
-    Dr Adrian Tesseract: Zero Day traced you at that console. They know it was you.
+    // Set before the line it guards: a close on the line keeps it, so arrival_late doesn't say it again.
     ~ tess_trace_said = true
+    Dr Adrian Tesseract: Zero Day traced you at that console. They know it was you.
 }
 Narrator: He turns a small key beside the cover. The readout above it changes to ARMED.
 Dr Adrian Tesseract: That's Seattle, my first city. When you've finished on my terminal, its count begins. #delivery: polite only as a threat; no warmth, no amusement; every word measured and final
-Dr Adrian Tesseract: The rest go at six, whatever we say. Or all of it now, if someone presses this. I'd rather it was you. #delivery: cold, low and unhurried, quiet menace, every word a threat, no warmth
 ~ release_armed = true
+Dr Adrian Tesseract: The rest go at six, whatever we say. Or all of it now, if someone presses this. I'd rather it was you. #delivery: cold, low and unhurried, quiet menace, every word a threat, no warmth
 // FA row 72; alignment A6 moved it here from his case: the freeze.
 { m06_assets_seized:
     Dr Adrian Tesseract: You froze my bank. I had to economise on guards. I expect you noticed.
@@ -169,19 +170,19 @@ Dr Adrian Tesseract: The rest go at six, whatever we say. Or all of it now, if s
 
 // PX m10 core: the arrival was closed with X (core_greeted is set on its last step) and
 // flag 4 is in. Only the facts a close can have cut, word for word so the voiced clips
-// match; "When you've finished on my terminal" is wrong by now and is not said. The head-start
-// line is always seen (X closes on a shown line). The m06 freeze, HaX's return and the
-// Voltage line are colour and are dropped. A close inside this knot replays it: both
-// globals are set after its last line.
+// match; "When you've finished on my terminal" is wrong by now and is not said (HaX names Seattle
+// and its count in flag4_lines). The head-start line, the m06 freeze, HaX's return and the
+// Voltage line are colour and are dropped. Each guard is set before the line it guards, so a
+// close on that line never brings it back.
 === arrival_late ===
 { not release_armed:
     { zd_counter_trace and not tess_trace_said:
-        Dr Adrian Tesseract: Zero Day traced you at that console. They know it was you.
         ~ tess_trace_said = true
+        Dr Adrian Tesseract: Zero Day traced you at that console. They know it was you.
     }
     Narrator: He turns a small key beside the cover. The readout above it changes to ARMED.
-    Dr Adrian Tesseract: The rest go at six, whatever we say. Or all of it now, if someone presses this. I'd rather it was you. #delivery: cold, low and unhurried, quiet menace, every word a threat, no warmth
     ~ release_armed = true
+    Dr Adrian Tesseract: The rest go at six, whatever we say. Or all of it now, if someone presses this. I'd rather it was you. #delivery: cold, low and unhurried, quiet menace, every word a threat, no warmth
 }
 ~ core_greeted = true
 -> flag4_lines
@@ -258,7 +259,7 @@ Dr Adrian Tesseract: Seattle's gone. The rest go at six, or if you press it.
 // PX m10 core: set before HaX's first line, so a close on it still starts Seattle's count.
 ~ flag4_heard = true
 agent_0x99: I'm on his box. I can try to kill the release feed, but I can't see what he's wired behind his console.
-agent_0x99: Our vault's line is open from here, so whatever you decide reaches our copy too. Seattle's counting: eight minutes, and anything you do elsewhere comes out of that.
+agent_0x99: Our vault's line is open from here, so whatever you decide reaches our copy too. His first city is Seattle, and it goes in eight minutes. Anything you do elsewhere comes out of that.
 -> core_router
 
 // FA §4.1 step 1; SE §2.2; MC §6.2. The Publication, the offer every player
@@ -1576,7 +1577,7 @@ Director Magnus Netherton: Send ours to the vendors, and two operations go dark.
 { ending != "" or not tess_reaching:
     -> core_router
 }
-agent_0x99: I've cut his purge key. He can't hurt anyone now. Take him in.
+agent_0x99: I've cut the purge. He can't hurt anyone now. Take him in.
 -> reach.choose
 
 // R4 M1: Hold fire before the purge is off. The gun stays on him, HaX gets the purge off, arrest.
@@ -1585,7 +1586,7 @@ agent_0x99: I've cut his purge key. He can't hurt anyone now. Take him in.
 ~ media_story_ran = m07_completed and m07_team_assignment != "fracture"
 ~ ending = "arrest"
 Narrator: You keep the gun on him and your finger off the trigger. His hand stays on the key.
-agent_0x99: I've cut it. He can't seal the room.
+agent_0x99: I've cut the purge. He can't seal the room.
 -> ending_arrest
 
 // R4 M3: Fire after HaX said the purge is off. He was no longer a threat.

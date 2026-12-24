@@ -79,7 +79,7 @@ function arrivalLineCount() {
 }
 
 /** After flag 4 the chat opens on core_router: HaX's scene, once, never the terminal again. */
-function assertFlag4Scene(s, box, seen) {
+function assertFlag4Scene(s, box, seen, reloaded = false) {
     s.variablesState.flag4_submitted = true;
     s.ChoosePathString('core_router');
     const out = drain(s).lines;
@@ -93,6 +93,14 @@ function assertFlag4Scene(s, box, seen) {
     assert.ok(all.some((l) => ARMED.test(l)), 'the key turning to ARMED is seen');
     assert.ok(all.some((l) => REST.test(l)), '"The rest go at six" is seen');
     assert.ok(all.some((l) => TRACE.test(l)), 'the Zero Day trace is seen');
+    // A reload loses the file-local trace guard, so only that line may come back after one.
+    for (const re of reloaded ? [ARMED, REST] : [ARMED, REST, TRACE]) {
+        // ARMED replays when the close came between it and "The rest go at six": that line is still owed.
+        const owed = seen.some((l) => ARMED.test(l)) && !seen.some((l) => REST.test(l));
+        const max = re === ARMED && owed ? 2 : 1;
+        const n = all.filter((l) => re.test(l)).length;
+        assert.ok(n <= max, `${re} said ${n} times`);
+    }
     // The next talk goes on to his case; HaX's scene is not played again.
     s.ChoosePathString('core_router');
     const next = drain(s).lines;
@@ -126,9 +134,22 @@ for (let n = 1; n <= N; n += 1) {
         const s = reload(a);
         const box = { n: 0 };
         watchF4(s, box);
-        assertFlag4Scene(s, box, seen);
+        assertFlag4Scene(s, box, seen, true);
     });
 }
+
+test('X on "The rest go at six", a walk-up that resumes there, then flag 4: nothing is said twice', () => {
+    const s = story(TESS, BEFORE_F4);
+    const box = { n: 0 };
+    watchF4(s, box);
+    s.ChoosePathString('core_router');
+    const seen = [];
+    while (s.canContinue && !REST.test(seen[seen.length - 1] || '')) seen.push(s.Continue().trim());
+    assert.equal(s.variablesState.release_armed, true, 'kept by a close on this line');
+    const resumed = drain(s).lines; // a walk-up picks the story up where it stopped
+    assert.ok(resumed.length > 0);
+    assertFlag4Scene(s, box, seen.concat(resumed));
+});
 
 test('no X: the arrival to its menu, to the terminal, then flag 4: HaX\'s scene once', () => {
     const s = story(TESS, BEFORE_F4);
@@ -217,7 +238,7 @@ test('reach: after HaX\'s cut the line is hers, and the hold label is plain', ()
     s.variablesState.purge_disarmed = true;
     s.ChoosePathString('reach_purge_off');
     const out = drain(s).lines;
-    assert.deepEqual(out, ["agent_0x99: I've cut his purge key. He can't hurt anyone now. Take him in."]);
+    assert.deepEqual(out, ["agent_0x99: I've cut the purge. He can't hurt anyone now. Take him in."]);
     assert.deepEqual(s.currentChoices.map((c) => c.text), ['Fire.', 'Hold fire.']);
 });
 
@@ -228,7 +249,7 @@ test('reach endings: hold live is arrest with HaX\'s cut; fire live is lethal', 
     let out = drain(s);
     assert.equal(s.variablesState.ending, 'arrest');
     assert.equal(s.variablesState.fire_held, true);
-    assert.ok(out.lines.includes("agent_0x99: I've cut it. He can't seal the room."));
+    assert.ok(out.lines.includes("agent_0x99: I've cut the purge. He can't seal the room."));
     assert.ok(out.tags.includes('exit_conversation'));
     s = toReach();
     drain(s);
@@ -264,7 +285,7 @@ test('reach: the live label picked just after the cut lands still gives the afte
     take(s, /^Hold fire\. \(Give HaX/);
     const out = drain(s).lines;
     assert.equal(s.variablesState.ending, 'arrest');
-    assert.ok(!out.some((l) => /I've cut it\./.test(l)), 'no second "cut" line');
+    assert.ok(!out.some((l) => /I've cut the purge\./.test(l)), 'no second "cut" line');
 });
 
 test('reach: X on the second-key or HaX line, then a talk: his_end\'s menu, then the whole reach again', () => {
@@ -291,7 +312,7 @@ test('reach: X on "You have ten seconds.", then a talk: "Ten seconds, Agent. Dec
 });
 
 // ---- The six o'clock scene and the ending check ----
-const HELD_LINE = 'Director Magnus Netherton: You held fire with his hand on a live purge key. That goes in my report.';
+const HELD_LINE = 'Director Magnus Netherton: You held fire with his hand on a live purge key. That goes in my report, and it counts for you.';
 function numbersCost(vars) {
     const s = story(SIX, { ending: 'arrest', tess_reaching: true, ...vars });
     s.ChoosePathString('numbers_cost');
