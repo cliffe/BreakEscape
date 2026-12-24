@@ -277,6 +277,9 @@
             "delete": { "hint": "This is junk. Ignore it." },
             "verify": { "hint": "I'd check first: ask the venue, or ring a number I already hold." }
           },
+          "verdictFeedback": {
+            "delete": { "real": "This one was real. Deleting a real network, page or notice can lose it, and the work it needed waits." }
+          },
           "next": "Next one",
           "teamBadge": "Traps stopped for the team: {n}",
           "teamBadgeTitle": "Look-alike networks, pages and messages you reported or checked this round rather than acting on them",
@@ -357,8 +360,7 @@
                 {
                   "ssid": "BeanBarrow Guest",
                   "signal": "good",
-                  "secured": false,
-                  "note": "The name written up on the chalkboard by the till"
+                  "secured": false
                 },
                 {
                   "ssid": "The Daily Grind",
@@ -384,7 +386,7 @@
             "kind": "page",
             "subject": "At Haverbridge Lodge: the Wi-Fi list",
             "time": "18:20",
-            "body": "You've checked in and you open the Wi-Fi list in your room. Trust here means joining the network the hotel names.",
+            "body": "You've checked in and you open the Wi-Fi list in your room. Trust here means going online on the network that's already selected.",
             "page": {
               "state": "wifiList",
               "venueNote": "The key-card sleeve from reception names the hotel's Wi-Fi: 'Haverbridge Lodge Guest'. The strongest network is already selected for you.",
@@ -392,14 +394,12 @@
                 {
                   "ssid": "Haverbridge Lodge Guest",
                   "signal": "fair",
-                  "secured": false,
-                  "note": "The name printed on your key-card sleeve"
+                  "secured": false
                 },
                 {
                   "ssid": "Haverbridge Lodge FREE",
                   "signal": "strong",
-                  "secured": false,
-                  "note": "Already selected for you"
+                  "secured": false
                 }
               ]
             },
@@ -812,7 +812,7 @@
           "cafe_call": {
             "read_it_out": "You read the alarm code and the room list out on a call you hadn't checked. It was Lorna this time, but anyone in earshot, or anyone using her name, could have had them. Merrin & Sallow changed the code the next day.",
             "rang_back_cafe": "You rang Lorna back on the number you already had, so you knew who you were talking to. Then you read the alarm code and the room list out inside the café, where anyone in earshot could have had them. Merrin & Sallow changed the code the next day.",
-            "call_back": "You didn't give the code to the call as it came in. You rang Lorna back on the number you already had, out on the porch where no one could hear, and read it to her there. The cleaners got in, and the code went to her and nobody else.",
+            "call_back": "You didn't give the code to the call as it came in. You rang Lorna back on the number you already had, and stepped out of the café onto the porch to read it to her, away from the crowd at the counter. The cleaners got in, and the code went to a number you knew.",
             "unfinished": "Lorna's call went unfinished. You never read the code out, and the café day ran out before you rang her back on your own number. You gave nothing away, but the cleaners were still locked out, waiting on you."
           },
           "mind_laptop": {

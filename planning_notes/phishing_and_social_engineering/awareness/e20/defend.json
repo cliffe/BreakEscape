@@ -31,6 +31,9 @@
           "delete": { "hint": "This is junk. Ignore it." },
           "verify": { "hint": "I'd check first: ask the venue, or ring a number I already hold." }
         },
+        "verdictFeedback": {
+          "delete": { "real": "This one was real. Deleting a real network, page or notice can lose it, and the work it needed waits." }
+        },
         "next": "Next one",
         "teamBadge": "Traps stopped for the team: {n}",
         "teamBadgeTitle": "Look-alike networks, pages and messages you reported or checked this round rather than acting on them",
@@ -96,7 +99,7 @@
             "state": "wifiList",
             "venueNote": "The chalkboard by the till names the guest network 'BeanBarrow Guest'.",
             "networks": [
-              { "ssid": "BeanBarrow Guest", "signal": "good", "secured": false, "note": "The name written up on the chalkboard by the till" },
+              { "ssid": "BeanBarrow Guest", "signal": "good", "secured": false },
               { "ssid": "The Daily Grind", "signal": "strong", "secured": false }
             ]
           },
@@ -116,13 +119,13 @@
           "kind": "page",
           "subject": "At Haverbridge Lodge: the Wi-Fi list",
           "time": "18:20",
-          "body": "You've checked in and you open the Wi-Fi list in your room. Trust here means joining the network the hotel names.",
+          "body": "You've checked in and you open the Wi-Fi list in your room. Trust here means going online on the network that's already selected.",
           "page": {
             "state": "wifiList",
             "venueNote": "The key-card sleeve from reception names the hotel's Wi-Fi: 'Haverbridge Lodge Guest'. The strongest network is already selected for you.",
             "networks": [
-              { "ssid": "Haverbridge Lodge Guest", "signal": "fair", "secured": false, "note": "The name printed on your key-card sleeve" },
-              { "ssid": "Haverbridge Lodge FREE", "signal": "strong", "secured": false, "note": "Already selected for you" }
+              { "ssid": "Haverbridge Lodge Guest", "signal": "fair", "secured": false },
+              { "ssid": "Haverbridge Lodge FREE", "signal": "strong", "secured": false }
             ]
           },
           "factorStrings": {

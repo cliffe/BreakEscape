@@ -201,7 +201,7 @@ Chidi Okeke: What do you do about the account?
 + [Change my password and carry on]
     { kit_ca20_login_choice != "asked": -> ca20_login }
     ~ kit_ca20_login_choice = "signin"
-    Chidi Okeke: Right. Change it now and crack on.
+    Chidi Okeke: Changing it's a start, but if they're already in your mail, that's one for the service desk to lock.
     #exit_conversation
     -> DONE
 + [\[Say nothing\]]
