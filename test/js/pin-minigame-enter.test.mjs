@@ -126,3 +126,79 @@ test('another line written over it is not cleared by the next digit', async () =
     pin.handleNumberInput('3');
     assert.equal(line(pin), 'Another line');
 });
+
+// A check that got no answer used to end as "Incorrect PIN" with the reject sound, on a right code.
+function makeLivePin(answers) {
+    const pin = makeShortPin('');
+    delete pin.validatePinWithServer;
+    delete pin.handleFailure;
+    pin.sent = [];
+    pin.solved = 0;
+    pin.refused = [];
+    Object.assign(pin, {
+        maxAttempts: 5, dustSet: null, hasPinCracker: false, infoLeakMode: false,
+        params: { type: 'door', lockable: { doorProperties: { connectedRoom: 'vault' } }, onRefused: (r) => pin.refused.push(r) }
+    });
+    pin.handleSuccess = () => { pin.solved++; };
+    globalThis.window.ApiClient = {
+        unlock: async (type, id, code) => {
+            pin.sent.push(code);
+            const answer = answers.shift();
+            if (answer instanceof Error) throw answer;
+            return answer;
+        }
+    };
+    return pin;
+}
+const status = (code) => Object.assign(new Error(`HTTP ${code}`), { status: code, body: {} });
+const NETWORK_LINE = 'Network error. Press ENTER to try again.';
+const noAnswers = { 'dropped request': () => new TypeError('Failed to fetch'), 'server fault': () => status(503) };
+
+for (const [name, fail] of Object.entries(noAnswers)) {
+    test(`${name}: the network line stays, nothing is counted, and ENTER sends the same code again`, async () => {
+        const pin = makeLivePin([fail(), fail(), { success: true }]);
+        pin.currentInput = '1234';
+        for (let i = 0; i < 2; i++) {
+            await pin.handleEnter();
+            assert.equal(line(pin), NETWORK_LINE);
+            assert.equal(pin.currentInput, '1234', 'the code stays');
+            assert.deepEqual([pin.attemptCount, pin.attempts.length, pin.isLocked], [0, 0, false]);
+            assert.deepEqual(pin.sounds, [], 'no reject sound');
+            assert.deepEqual(pin.refused, []);
+        }
+        await pin.handleEnter();
+        assert.deepEqual(pin.sent, ['1234', '1234', '1234']);
+        assert.equal(pin.solved, 1);
+        assert.deepEqual([pin.attemptCount, pin.attempts.length], [1, 1]);
+        assert.equal(line(pin), '', 'the line went when the code was sent again');
+    });
+}
+
+test('after a dropped request, a digit starts the code over and DEL edits it', async () => {
+    const typed = makeLivePin([noAnswers['dropped request']()]);
+    typed.currentInput = '1234';
+    await typed.handleEnter();
+    typed.handleNumberInput('9');
+    assert.deepEqual([typed.currentInput, line(typed)], ['9', '']);
+    typed.handleNumberInput('8');
+    assert.equal(typed.currentInput, '98', 'only the first digit clears it');
+
+    const edited = makeLivePin([noAnswers['dropped request']()]);
+    edited.currentInput = '1234';
+    await edited.handleEnter();
+    edited.handleBackspace();
+    assert.deepEqual([edited.currentInput, line(edited)], ['123', '']);
+    edited.handleNumberInput('5');
+    assert.equal(edited.currentInput, '1235');
+});
+
+test('a wrong code the server judged still counts, is logged and sounds wrong', async () => {
+    const pin = makeLivePin([noAnswers['dropped request'](), status(422)]);
+    pin.currentInput = '1234';
+    await pin.handleEnter();
+    await pin.handleEnter();
+    assert.match(line(pin), /^Incorrect PIN/);
+    assert.deepEqual([pin.attemptCount, pin.attempts.length], [1, 1]);
+    assert.deepEqual(pin.sounds, ['reject']);
+    assert.deepEqual(pin.refused, ['wrong_pin']);
+});
