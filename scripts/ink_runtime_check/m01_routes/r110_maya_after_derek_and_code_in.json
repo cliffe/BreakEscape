@@ -1,0 +1,11 @@
+{
+ "steps": [
+  {"note": "R110: with Derek dealt with, Maya speaks of him in the past and offers no first-steps advice; during the countdown she gives no three-day window."},
+  {"set": {"derek_confronted": true}},
+  {"talk": "maya", "picks": ["You seem nervous", "What message?", "I'm from SAFETYNET", "Who's behind it", "I need to keep investigating"]},
+  {"said": ["He was never really marketing", "Finish it. I'll be all right.", "[choice] Has anyone else here asked questions about Derek?"], "notSaid": ["he won't just walk away", "[choice] What should I do first?"]},
+  {"set": {"derek_confronted": false, "m01_derek_code_in": true}},
+  {"talk": "maya", "picks": ["Tell me about Operation Shatter", "I need to keep investigating"]},
+  {"said": ["He's started it? Don't stand here. Go!", "he won't just walk away"], "notSaid": ["three days", "[choice] What should I do first?"]}
+ ]
+}

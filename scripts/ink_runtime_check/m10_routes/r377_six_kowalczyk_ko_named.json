@@ -1,0 +1,34 @@
+{
+ "steps": [
+  {
+   "note": "Kowalczyk knocked out, WREN named: the bruises line and its menu don't appear."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "database_outcome": "secured",
+    "console_choice": "stopped",
+    "ending": "arrest",
+    "kowalczyk_ko": true,
+    "sleeper_caught": true
+   }
+  },
+  {
+   "talk": "six",
+   "picks": [
+    "That's everyone",
+    "Put the phone",
+    "What did it cost"
+   ]
+  },
+  {
+   "said": [
+    "And the database?"
+   ],
+   "notSaid": [
+    "Some of our own have bruises ENTROPY did not give them.",
+    "And the rest of it?"
+   ]
+  }
+ ]
+}

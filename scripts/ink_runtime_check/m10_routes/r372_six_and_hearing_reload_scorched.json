@@ -1,0 +1,205 @@
+{
+ "imports": {
+  "m09_completed": true,
+  "m09_memo_stance": "no",
+  "m09_recruiter_secret": "denied"
+ },
+ "steps": [
+  {
+   "note": "Scorched Earth: a page reload at the season menu, the suspension menu and each hearing menu."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "console_choice": "stopped",
+    "database_outcome": "both_wiped",
+    "ending": "scorched"
+   }
+  },
+  {
+   "talk": "six",
+   "picks": [
+    "That's everyone",
+    "Put the phone",
+    "What did it cost",
+    "And the database"
+   ]
+  },
+  {
+   "said": [
+    "Nobody holds the",
+    "Sir?"
+   ]
+  },
+  {
+   "talk": "six",
+   "picks": [],
+   "reload": "page"
+  },
+  {
+   "said": [
+    "Nobody holds the",
+    "Sir?"
+   ],
+   "notSaid": [
+    "A number with no name",
+    "Netherton comes down"
+   ]
+  },
+  {
+   "talk": "six",
+   "picks": [
+    "Sir?"
+   ],
+   "reload": "page"
+  },
+  {
+   "said": [
+    "wrong about all of it",
+    "As of now you are suspended"
+   ]
+  },
+  {
+   "talk": "six",
+   "picks": [],
+   "reload": "page"
+  },
+  {
+   "said": [
+    "wrong about all of it",
+    "As of now you are suspended"
+   ],
+   "notSaid": [
+    "Nobody holds the"
+   ]
+  },
+  {
+   "talk": "six",
+   "picks": [
+    "Understood",
+    "Leave it"
+   ],
+   "reload": "page"
+  },
+  {
+   "expect": {
+    "six_done": true
+   }
+  },
+  {
+   "said": [
+    "That is why you are suspended and I am not"
+   ]
+  },
+  {
+   "talk": "hearing",
+   "picks": []
+  },
+  {
+   "said": [
+    "two days later"
+   ]
+  },
+  {
+   "talk": "hearing",
+   "picks": [],
+   "reload": "page"
+  },
+  {
+   "said": [
+    "two days later",
+    "They'll want to know why I did it"
+   ]
+  },
+  {
+   "expect": {
+    "hearing_open": true
+   }
+  },
+  {
+   "talk": "hearing",
+   "picks": [
+    "(Say nothing.)"
+   ],
+   "reload": "page"
+  },
+  {
+   "said": [
+    "You told me she was fishing"
+   ]
+  },
+  {
+   "talk": "hearing",
+   "picks": [],
+   "reload": "page"
+  },
+  {
+   "said": [
+    "You told me she was fishing"
+   ],
+   "notSaid": [
+    "two days later"
+   ]
+  },
+  {
+   "expect": {
+    "hearing_open": true
+   }
+  },
+  {
+   "talk": "hearing",
+   "picks": [
+    "Tell her the truth"
+   ],
+   "reload": "page"
+  },
+  {
+   "said": [
+    "Don't do that to me again",
+    "tell me the rest"
+   ]
+  },
+  {
+   "talk": "hearing",
+   "picks": [],
+   "reload": "page"
+  },
+  {
+   "said": [
+    "Don't do that to me again",
+    "tell me the rest"
+   ],
+   "notSaid": [
+    "she was fishing",
+    "two days later"
+   ]
+  },
+  {
+   "expect": {
+    "hearing_open": true
+   }
+  },
+  {
+   "talk": "hearing",
+   "picks": [
+    "tell me the rest",
+    "Leave it"
+   ],
+   "reload": "page"
+  },
+  {
+   "said": [
+    "he asked me to go with him"
+   ],
+   "notSaid": [
+    "two days later"
+   ]
+  },
+  {
+   "expect": {
+    "closing_done": true,
+    "night_closed": true
+   }
+  }
+ ]
+}

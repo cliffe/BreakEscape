@@ -48,7 +48,8 @@ let src = readFileSync(join(js, 'minigames/backup-recovery/backup-recovery-minig
 src = src.split("'../framework/base-minigame.js'").join(`'${dataUrl('export class MinigameScene {}')}'`);
 src = src.split("'../../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`);
 src = src.split("'../../utils/global-condition.js'").join(`'${dataUrl(globalCondition)}'`);
-const { BackupRecoveryMinigame } = await import(dataUrl(src));
+// scroll-cue.js has no imports of its own, so its file URL resolves from a data: module
+const { BackupRecoveryMinigame } = await import(dataUrl(src.split("'../../utils/scroll-cue.js'").join(`'${pathToFileURL(join(js, 'utils/scroll-cue.js')).href}'`)));
 const { evaluateGlobalCondition } = await import(dataUrl(globalCondition));
 
 // What the console draws at these globals: the real computeView over the rendered minigameData.

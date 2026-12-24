@@ -433,8 +433,10 @@ agent_0x99: If she's in that room, she means it. Get past her. Don't argue with 
     Director Magnus Netherton: In the van. Still just the door.
 - not door_scene_done:
     Director Magnus Netherton: At the table. He asked for you, and he is waiting.
-- neth_ns == "shown" and nightshade_taken_in:
+- neth_ns == "shown" and nightshade_taken_in and breach_open:
     Director Magnus Netherton: He went down with you. If he holds up, he gets a new identity after tonight.
+- neth_ns == "shown" and nightshade_taken_in:
+    Director Magnus Netherton: He goes down with you. If he holds up, he gets a new identity after tonight.
 - neth_ns == "shown":
     Director Magnus Netherton: At the post, where nobody below can see him. He stays useful.
 - neth_ns == "unshown":

@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "Blind 1218 leg 5 leftover: WREN never named (she reached the core herself), so HaX's debrief says Command matched her after the fact, never the named-her line."
+   "note": "Blind 1218 leg 5 leftover: WREN never named (she reached the core herself), so HaX's debrief says Command matched her afterwards, never the named-her line."
   },
   {
    "set": {
@@ -29,7 +29,7 @@
   },
   {
    "said": [
-    "Command matched her to the cloner paperwork after the fact.",
+    "Command matched her to the cloner paperwork afterwards.",
     "You'll want a lawyer, Adrian. Get a good one. I'm testifying."
    ],
    "notSaid": [
