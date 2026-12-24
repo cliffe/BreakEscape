@@ -1851,10 +1851,37 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         // A score figure: hidden with the host's show_result false, as in the episode debrief.
         // Cyber Aware (MI3): a right choice with signs unticked says where the other points went,
         // and a deleted email says Delete earns half the choice marks (this card only, not the debrief).
-        if (this.showResult) card.appendChild(el('p', 'tri-card-score', messageScoreLine(this.labels, per.score,
-            { per, kind: kindOf(rec), profile: this.profile, scoring: this.set?.scoring, explainDelete: true,
-                row: this.profile === 'awareness' ? verdictRow(rec.truth, kindOf(rec), this.profile, this.set?.scoring) : null }, itemNounOf(rec))));
+        if (this.showResult) card.appendChild(this._cardScore(rec, per));
         return card;
+    }
+
+    /** The card's score figure (shown only with showResult). Redrawn after a ring under the switch. */
+    _cardScore(rec, per) {
+        return el('p', 'tri-card-score', messageScoreLine(this.labels, per.score,
+            { per, kind: kindOf(rec), profile: this.profile, scoring: this.set?.scoring, explainDelete: true,
+                row: this.profile === 'awareness' ? verdictRow(rec.truth, kindOf(rec), this.profile, this.set?.scoring) : null }, itemNounOf(rec)));
+    }
+
+    /**
+     * Under the switch a ring changes the mark (rule 5: the caller's own number first is Safe), so the
+     * card's tone, line and score, and the row badge, are drawn again from the new answer. Off, the
+     * ring touches only the callback block, as before.
+     */
+    _redrawAfterRing(rec) {
+        if (!this._bandsOn()) return;
+        const ans = this.answers.get(rec.id);
+        const card = ans && [...this.container.querySelectorAll('.tri-review-card')].find((c) => c.dataset.messageId === rec.id);
+        if (!card) return;
+        const oldVerdict = card.querySelector('.tri-card-verdict');
+        if (oldVerdict) oldVerdict.replaceWith(this._cardVerdict(rec, ans));
+        const oldScore = card.querySelector('.tri-card-score');
+        if (oldScore) oldScore.replaceWith(this._cardScore(rec, this._scoreOne(rec)));
+        try {
+            const list = this.reader?.list;
+            const top = list ? list.scrollTop : 0;
+            this.reader?._renderList?.();
+            if (list) list.scrollTop = top;
+        } catch (e) { /* the badge is redrawn on the next pick */ }
     }
 
     // ── ring-back in a call card (ca03 part B) ───────────────────────────────
@@ -1964,6 +1991,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             this._cbStopTone();
             this._cbState.set(rec.id, {});
             this._redrawCallback(rec.id);
+            this._redrawAfterRing(rec);
             this._scrollToCallbackEnd(rec.id, opt.id);
             if (opt.answer?.speaker) this._cbSpeak(opt.answer.speaker, opt.answer.text);
         };
