@@ -1,0 +1,24 @@
+{
+ "mission": "lab_feeling_blu",
+ "steps": [
+  {
+   "note": "The usual redirect after a login is a 302"
+  },
+  {
+   "talk": "start",
+   "picks": [
+    "Getting in",
+    "Brute forcing",
+    "How do I spot the right password"
+   ]
+  },
+  {
+   "said": [
+    "302"
+   ],
+   "notSaid": [
+    "301"
+   ]
+  }
+ ]
+}

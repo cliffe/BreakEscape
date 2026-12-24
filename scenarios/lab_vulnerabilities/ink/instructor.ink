@@ -123,7 +123,7 @@ Penetration Testing Instructor: When an attacker can run any code they like, thi
     }
 
 + (asked_2) [Can you give me a real-world example?]
-    Penetration Testing Instructor: Sure. Adobe Reader versions before 8.1.2 had vulnerabilities that allowed attackers to craft malicious PDF documents.
+    Penetration Testing Instructor: Sure. Adobe Reader had vulnerabilities that allowed attackers to craft malicious PDF documents.
 
     Penetration Testing Instructor: When a victim opened the PDF, the attacker could execute arbitrary code on their system - just by opening what appeared to be a normal document.
 
@@ -520,7 +520,7 @@ Penetration Testing Instructor: Local exploits target applications running on th
 
 Penetration Testing Instructor: These often require some social engineering to get the victim to open a malicious file or visit a malicious website.
 
-Penetration Testing Instructor: A classic example is the Adobe PDF Escape EXE vulnerability (CVE-2010-1240). This affected Adobe Reader versions before 8.1.2.
+Penetration Testing Instructor: A classic example is the Adobe PDF Escape EXE vulnerability (CVE-2010-1240).
 
 -> local_exploits_menu
 
@@ -666,7 +666,7 @@ Penetration Testing Instructor: A great example is the Distcc vulnerability (CVE
 
     Penetration Testing Instructor: Not all exploits support this, and it's not 100% reliable, but it's worth trying.
 
-    Penetration Testing Instructor: For Distcc specifically, the check function isn't supported, but trying it doesn't hurt.
+    Penetration Testing Instructor: The Distcc exploit does support it, so check first there.
 
     { asked_24 == 1:
         ~ instructor_rapport += 5
@@ -1007,5 +1007,16 @@ Penetration Testing Instructor: In the lab environment, you'll practice both loc
 + [Back to main menu]
     -> vulnerability_hub
 - -> ready_for_practice_menu
+
+-> vulnerability_hub
+
+// Event-triggered: the lab's one flag has been handed in.
+=== flags_completed_congrats ===
+~ instructor_rapport += 10
+#influence_increased
+
+Penetration Testing Instructor: That's the flag, and it's the only one in this lab. Nicely done.
+
+Penetration Testing Instructor: You got into a server through a flaw in one of its network services, then found your way around it.
 
 -> vulnerability_hub

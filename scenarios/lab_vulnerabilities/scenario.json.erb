@@ -88,7 +88,14 @@
           "eventMappings": [
             { "eventPattern": "vm_launched", "completeTask": "start_vm" },
             { "eventPattern": "flag_submitted", "completeTask": "start_vm" },
-            { "eventPattern": "objective_aim_completed:complete_vm_lab", "skipTask": ["talk_to_instructor", "open_lab_sheet", "start_vm"] }
+            { "eventPattern": "objective_aim_completed:complete_vm_lab", "skipTask": ["talk_to_instructor", "open_lab_sheet", "start_vm"] },
+            {
+              "eventPattern": "objective_aim_completed:complete_vm_lab",
+              "targetKnot": "flags_completed_congrats",
+              "conversationMode": "person-chat",
+              "autoTrigger": true,
+              "cooldown": 0
+            }
           ],
           "itemsHeld": []
         }

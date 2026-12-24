@@ -55,6 +55,20 @@ test('m02: Bed 4 holds the pill until his window closes', () => {
     assert.equal(pill({ ...g, patient_bed4_deceased: true }), 'Find whose badge');
 });
 
+test('m02: after the relay send the pill names the close, then the debrief', () => {
+    const done = { status: 'completed' };
+    const list = [
+        { aimId: 'identify_inside_asset', title: 'Put A Name To The Badge', status: 'completed', tasks: [] },
+        { aimId: 'restore_hospital_systems', title: 'Bring The Wards Back', status: 'active', tasks: [
+            { taskId: 'decide_hospital_exposure', title: 'Decide what goes out on the comms relay', ...done },
+            { taskId: 'hear_debrief', title: 'Report back to Agent HaX', status: 'active' }] }
+    ];
+    const g = { flag_ghost_log_submitted: true, ransom_decision_made: true };
+    assert.equal(pill({ ...g, relay_decision_sent: true }, list), 'Boardroom: close the comms relay', 'sent, still open');
+    assert.equal(pill({ ...g, relay_decision_sent: true, relay_closed: true }, list), 'Report back to Agent HaX', 'closed');
+    assert.equal(pill(g, aims()), 'Find whose badge', 'nothing sent yet');
+});
+
 const m01Source = readFileSync(join(root, 'scenarios/m01_first_contact/scenario.json.erb'), 'utf8');
 const m01 = JSON.parse(m01Source.match(/"objectivesFocus": (\[[\s\S]*?\n  \])/)[1]);
 const m01Aims = (done = [], locked = []) => ['search_derek_office', 'return_intel', 'disrupt_the_cell', 'deactivate_the_launch', 'close_the_case'].map(id => ({

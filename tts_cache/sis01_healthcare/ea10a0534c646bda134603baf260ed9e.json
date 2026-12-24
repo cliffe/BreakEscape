@@ -1,0 +1,13 @@
+{
+  "key": "ea10a0534c646bda134603baf260ed9e",
+  "npc": "dr_sharma",
+  "text": "Mr Ahmed died of an arrhythmia nobody at the desk could see. Sarah heard nothing about when the screens would be back, so nobody was put with him.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T01:40:13Z"
+}

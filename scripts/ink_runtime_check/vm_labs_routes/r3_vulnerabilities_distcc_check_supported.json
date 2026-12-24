@@ -1,0 +1,10 @@
+{
+ "mission": "lab_vulnerabilities",
+ "steps": [
+  { "note": "Asked about checking first, the instructor says the Distcc exploit supports it, as its command list does" },
+  { "talk": "remote_exploits_menu", "picks": ["Can I check if a target is vulnerable first?"] },
+  { "said": ["The Distcc exploit does support it"], "notSaid": ["isn't supported"] },
+  { "talk": "commands_reference", "picks": ["Show me the Distcc exploit commands", "Show me the Distcc exploit commands"] },
+  { "said": ["check (to see if target is vulnerable)"] }
+ ]
+}

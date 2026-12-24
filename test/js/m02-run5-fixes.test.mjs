@@ -111,7 +111,7 @@ test('ransom paid: Ghost and HaX each add one short plain text, on their lists',
     assert.equal(dealPaid.sendTimedMessage.delay, g.sendTimedMessage.delay);
     assert.equal(dealPaid.sendTimedMessage.targetKnot, g.sendTimedMessage.targetKnot);
     assert.ok(ghost.eventMappings.includes(dealPaid), 'deal-then-paid mapping stays on the Ghost list');
-    assert.match(ghost.eventMappings.at(-2).sendTimedMessage.message, /Saying yes isn't using them/);
+    assert.match(ghost.eventMappings.at(-3).sendTimedMessage.message, /Saying yes isn't using them/); // then the R4 m4 paid-route text and the phone B3 cracker text
     assert.match(h.sendTimedMessage.message, /no trail back to Ghost/);
 });
 
