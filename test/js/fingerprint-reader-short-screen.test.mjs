@@ -62,7 +62,7 @@ test('the result box is never squashed below its text, and leaves room for the c
     // min-height replaces the automatic minimum, so as a flex item it would shrink to 52px
     assert.match(rule, /flex-shrink: 0;/);
     const margin = Number(rule.match(/scroll-margin-bottom: (\d+)px;/)?.[1]);
-    assert.ok(margin >= 24, 'the "MORE BELOW" line is 24px tall');
+    assert.ok(margin >= 24 + 20, 'the 24px "MORE BELOW" line sits above up to 20px of panel padding');
 });
 
 // The real finishScan on a reader whose parts only record what is done to them

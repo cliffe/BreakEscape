@@ -567,8 +567,8 @@
     min-height: 52px;
     /* An explicit min-height lets the panel squash the box below its text on a short screen */
     flex-shrink: 0;
-    /* Scrolled into view, it clears the "MORE BELOW" line at the panel's foot */
-    scroll-margin-bottom: 32px;
+    /* Scrolled into view, it clears the 24px "MORE BELOW" line and the panel's padding (20px at most) */
+    scroll-margin-bottom: 48px;
     box-sizing: border-box;
     padding: 8px 12px;
     font-size: 22px;
