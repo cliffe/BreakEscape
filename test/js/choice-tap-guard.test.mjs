@@ -228,3 +228,15 @@ test('wired up: a finger is read from pointerType; a tap on the lines then on th
     r.fire(next, 'click', 0);
     assert.deepEqual(r.picks, ['1. Yes', '1. No'], 'keyboard');
 });
+
+test('wired up: a tap on the phone Skip slot (a span with its own tap area) starts no habit run', async (t) => {
+    const r = rig(t);
+    const slot = document.createElement('span');
+    slot.className = 'phone-skip-slot';
+    r.el('c').prepend(slot);
+    r.at(1980); r.fire(slot, 'pointerdown', 0);
+    r.at(2000); await r.offer('<button class="r">1. Yes</button>');
+    const reply = r.box.querySelector('.r');
+    r.at(2600); r.press(reply);
+    assert.deepEqual(r.picks, ['1. Yes']);
+});

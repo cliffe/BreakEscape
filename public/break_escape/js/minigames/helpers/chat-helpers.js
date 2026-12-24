@@ -199,9 +199,10 @@ export function guardChoiceTaps(scene, box, buttonSelector) {
         // The stamp is when the finger landed, before any wait for a busy page; some engines stamp epoch time
         const stamped = Math.abs(now - e.timeStamp) < 60000;
         const outside = !scene.container.contains(e.target);
+        // The phone's Skip slot is a span whose tap area reaches past its button
         guard.press(e.clientX, e.clientY, stamped ? e.timeStamp : now, outside, {
             touch: e.pointerType === 'touch',
-            lines: !outside && !e.target?.closest?.('button, a[href], input, select, textarea, [role="button"]')
+            lines: !outside && !e.target?.closest?.('button, a[href], input, select, textarea, [role="button"], .phone-skip-slot')
         });
     }, { capture: true });
     scene.addEventListener(scene.container, 'click', (e) => {
