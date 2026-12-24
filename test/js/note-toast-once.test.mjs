@@ -137,6 +137,9 @@ function stubAll(file) {
     const dflt = /^\w+/.test(m[1].trim()) ? 'export default {};' : '';
     out[m[2]] = (out[m[2]] || '') + dflt + names.map((n) => `export const ${n} = () => {};`).join('');
   }
+  // The note's wording and its read rule are real code (no imports of their own)
+  const wording = '../utils/note-read-on-open.js';
+  if (out[wording]) out[wording] = readFileSync(join(js, 'utils/note-read-on-open.js'), 'utf8');
   return out;
 }
 

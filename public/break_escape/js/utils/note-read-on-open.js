@@ -4,6 +4,21 @@
 // leaves it pending, a reload after the open leaves nothing to fire.
 // Default (item.readOnOpen absent) behaviour is unchanged: callers apply onRead at once.
 
+/**
+ * The wording of a note as it is handed over (an NPC's gift, a reward): its textVariants and
+ * observationVariants are resolved from the globals of that moment, as a note read in the world is.
+ * Observations with no variants of their own stay as written: the resolver's default lines for a
+ * searched object ("Nothing here you don't already have.") are not for a gift.
+ * window.resolveObjectField is set by utils/conditional-text.js; without it the raw text is used.
+ * @returns {{text: string, observations: string}}
+ */
+export function handedNoteWording(item, win = (typeof window !== 'undefined' ? window : null)) {
+    const pick = (field, variants) => (Array.isArray(variants) && variants.length && win?.resolveObjectField
+        ? win.resolveObjectField(item, field, null)
+        : item?.[field]) || '';
+    return { text: pick('text', item?.textVariants), observations: pick('observations', item?.observationVariants) };
+}
+
 /** The setVariable map a handed-over item defers, or null when it does not defer. */
 export function deferredReadAction(item) {
     if (!item || item.readOnOpen !== true) return null;
