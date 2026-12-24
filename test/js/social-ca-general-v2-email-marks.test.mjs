@@ -2,7 +2,8 @@
 // reports the CEO-video phish (form A, gva_ceo_video) or the AI-assistant phish (form B, gvb_ai_assistant)
 // and ticks the look-alike domain instead of the authored "link looks credible" flag. Both describe the
 // same tell, so truth.flagAlternatives groups them into one scoring unit: either tick now credits it.
-// Before the fix that honest answer lost 20 of 100 (80, "one tell missed"); after it scores 100.
+// Ungrouped, that honest answer scores 60: the look-alike tick is then a wrong tick, which costs marks in the
+// checks (owner v51) and cancels the one tell caught. Grouped, it scores 100.
 // The fix must not move any other mark, and form A and form B must stay in parity.
 // Run with: node test/js/social-ca-general-v2-email-marks.test.mjs
 import test from 'node:test';
@@ -76,8 +77,8 @@ for (const [name, id] of Object.entries(TARGET)) {
         assert.deepEqual(t.flagAlternatives, [['linkCredible', 'lookalike_domain']]);
     });
 
-    test(`${name}: reporting + the look-alike domain now scores 100 (was 80)`, () => {
-        assert.equal(msgScore(before, id, 'report', ['senderTrust', 'lookalike_domain']), 80);
+    test(`${name}: reporting + the look-alike domain now scores 100 (ungrouped: 60)`, () => {
+        assert.equal(msgScore(before, id, 'report', ['senderTrust', 'lookalike_domain']), 60);
         assert.equal(msgScore(after, id, 'report', ['senderTrust', 'lookalike_domain']), 100);
     });
 

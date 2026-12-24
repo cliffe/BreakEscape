@@ -60,7 +60,8 @@ for (const { id: ID, reason: REASON, label: LABEL, says: SAYS, padlockSays, name
     test(`${name}: the new reason earns the same as the padlock; with the look-alike it is full marks`, () => {
         assert.equal(mark(score(set, 'report', [REASON])), 80);
         assert.equal(mark(score(set, 'report', ['lookalike_domain', REASON])), 100);
-        assert.equal(mark(score(before, 'report', ['lookalike_domain', REASON])), 80);
+        // Without the reason grouped it is a wrong tick, which costs marks in the checks (owner v51).
+        assert.equal(mark(score(before, 'report', ['lookalike_domain', REASON])), 60);
         assert.equal(mark(score(set, 'report', ['lookalike_domain', 'padlock_myth', REASON])), 100);
     });
 
