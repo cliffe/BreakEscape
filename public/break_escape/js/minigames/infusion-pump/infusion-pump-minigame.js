@@ -673,8 +673,11 @@ export class InfusionPumpMinigame extends MinigameScene {
             ...wrap
         });
 
+        this._messageRoom = 2 * this._displayText.height;
+        this._messageShrunk = false;
+
         // Stacked or short: room for a message that wraps to two lines (RATE SET, PHARMACY AGREED)
-        const scrH = flow ? Math.ceil(displayY - SCR_Y + 2 * this._displayText.height + 8) : SCR_H;
+        const scrH = flow ? Math.ceil(displayY - SCR_Y + this._messageRoom + 8) : SCR_H;
         gfx.fillStyle(0x0a1a0a);
         gfx.fillRect(SCR_X, SCR_Y, SCR_W, scrH);
 
@@ -778,7 +781,22 @@ export class InfusionPumpMinigame extends MinigameScene {
             if (this._displayBaseColour) this._displayText.setColor(this._displayBaseColour);
         }
         const cursor = this._showCursor ? '_' : ' ';
+        if (this._messageShrunk) {
+            this._displayText.setFontSize('32px');
+            this._messageShrunk = false;
+        }
         this._displayText.setText((this.currentInput || '') + cursor);
+    }
+
+    // A message in the display row. The short layout's narrow screen has room for two lines;
+    // a longer message drops to the 16px grid size, so none of it runs under CONFIRM.
+    _showMessage(text, colour) {
+        this._displayText.setText(text).setColor(colour);
+        if (!this._L?.short || this._messageShrunk) return;
+        if (this._displayText.height > this._messageRoom) {
+            this._displayText.setFontSize('16px');
+            this._messageShrunk = true;
+        }
     }
 
     // ── Input handlers ────────────────────────────────────────────────────────
@@ -858,7 +876,7 @@ export class InfusionPumpMinigame extends MinigameScene {
         if (!this._displayText) return;
         if (!this._flashUntil) this._displayBaseColour = this._displayText.style?.color || '#00ff88';
         this._flashUntil = Date.now() + 1800;
-        this._displayText.setText(text).setColor('#ff4444');
+        this._showMessage(text, '#ff4444');
         setTimeout(() => {
             if (!this.confirmed && this._displayText) this._updateDisplay();
         }, 1850);
@@ -881,7 +899,7 @@ export class InfusionPumpMinigame extends MinigameScene {
         this.setGlobalAndNotify('pump_dose_correct', true);
 
         if (this._displayText) {
-            this._displayText.setText(`RATE SET \u2014 ${this.currentInput} mg/hr`).setColor('#00ff88');
+            this._showMessage(`RATE SET \u2014 ${this.currentInput} mg/hr`, '#00ff88');
         }
         if (this._screenRect) {
             this._screenRect.setStrokeStyle(2, 0x00c853);
@@ -897,7 +915,7 @@ export class InfusionPumpMinigame extends MinigameScene {
         this.setGlobalAndNotify('pump_dose_error', true);
 
         if (this._displayText) {
-            this._displayText.setText(`RATE SET \u2014 ${this.currentInput} mg/hr`).setColor('#00ff88');
+            this._showMessage(`RATE SET \u2014 ${this.currentInput} mg/hr`, '#00ff88');
         }
         if (this._screenRect) {
             this._screenRect.setStrokeStyle(2, 0x00c853);
@@ -1008,7 +1026,7 @@ export class InfusionPumpMinigame extends MinigameScene {
         this.setGlobalAndNotify('drug_library_override', true);
         this._acceptCorrect();
         if (this.sd.pharmacy_hold_text && this._displayText) {
-            this._displayText.setText(this.sd.pharmacy_hold_text).setColor('#00ff88');
+            this._showMessage(this.sd.pharmacy_hold_text, '#00ff88');
         }
     }
 
@@ -1099,7 +1117,7 @@ export class InfusionPumpMinigame extends MinigameScene {
         this._recordProgrammedTime();
         this.setGlobalAndNotify('pump_dose_error', true);
         if (this._displayText) {
-            this._displayText.setText(`RATE SET \u2014 ${this.currentInput} mg/hr`).setColor('#00ff88');
+            this._showMessage(`RATE SET \u2014 ${this.currentInput} mg/hr`, '#00ff88');
         }
         setTimeout(() => this.complete(true), 1500);
     }

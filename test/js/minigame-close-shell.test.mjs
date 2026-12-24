@@ -476,3 +476,22 @@ test('the pump stops only compatibility mouse events: sourceCapabilities first, 
     assert.equal(InfusionPumpMinigame.isCompatMouse(1000, 100, ev({ clientX: 100 }), near), false,
         'no sourceCapabilities: after 800ms it is a real click');
 });
+
+test('short pump: a message over two lines drops to 16px and typing restores 32px; other layouts never change size', () => {
+    const run = (short, text) => {
+        const t = { size: '32px', text: '', setColor() { return t; }, setText(s) { t.text = s; return t; },
+            setFontSize(s) { t.size = s; return t; },
+            get height() { return Math.ceil(t.text.length / 17) * 32; } };
+        const pump = Object.create(InfusionPumpMinigame.prototype);
+        Object.assign(pump, { _L: { short }, _displayText: t, _messageRoom: 64, _messageShrunk: false, currentInput: '' });
+        pump._showMessage(text, '#00ff88');
+        const shown = t.size;
+        pump.currentInput = '5';
+        pump._updateDisplay();
+        return [shown, t.size];
+    };
+    const long = 'A message that needs three lines of the short screen';
+    assert.deepEqual(run(true, long), ['16px', '32px']);
+    assert.deepEqual(run(true, 'RATE SET'), ['32px', '32px']);
+    assert.deepEqual(run(false, long), ['32px', '32px'], 'desktop and upright phone as before');
+});
