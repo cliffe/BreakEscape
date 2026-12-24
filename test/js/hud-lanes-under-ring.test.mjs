@@ -18,10 +18,11 @@ const { applyLanes } = await import(process.env.HUD_LANES_FILE
 const SIZES = {
   upright: { vw: 390, vh: 844, dockTop: 730, banner: [16, 12, 374, 132], topBar: [16, 14, 200, 74] },
   sideways: { vw: 844, vh: 390, dockTop: 300, banner: [202, 4, 642, 76], topBar: [16, 14, 200, 60], timer: [337, 10, 507, 70] },
+  tablet: { vw: 768, vh: 1024, dockTop: 920, banner: [204, 12, 564, 84], topBar: [16, 14, 200, 74] },
   desktop: { vw: 1400, vh: 900, dockTop: 800, banner: [520, 12, 880, 104], topBar: [16, 14, 200, 74] }
 };
 
-function scene(size, { cardH = 56, timer = false, speechH = 0, hold = false } = {}) {
+function scene(size, { cardH = 56, timer = false, hold = false } = {}) {
   const S = SIZES[size];
   const win = new JSDOM('<!doctype html><html><body></body></html>', { pretendToBeVisual: true }).window;
   Object.defineProperty(win, 'innerWidth', { value: S.vw, configurable: true });
@@ -57,14 +58,6 @@ function scene(size, { cardH = 56, timer = false, speechH = 0, hold = false } = 
   add('<div id="inventory-container"></div>', [200, S.dockTop, 450, S.vh]);
   const toasts = add('<div id="notification-container"></div>');
   const host = add('<div id="npc-bark-container"></div>');
-  if (speechH) {
-    const sp = add('<div id="npc-speech-container"><div class="npc-bark-speech"></div></div>', [62, 100, 782, 100 + speechH]);
-    for (const el of [sp, sp.firstElementChild]) {
-      el._r = [62, 100, 782, 100 + speechH];
-      Object.defineProperty(el, 'scrollHeight', { value: speechH });
-      Object.defineProperty(el, 'offsetHeight', { value: speechH });
-    }
-  }
   const layer = add('<div id="phone-ring-layer"></div>');
   const call = add(`<div class="incoming-call${hold ? ' incoming-call-hold' : ''}"><button>Answer</button><button>Decline</button></div>`, S.banner, layer);
   const card = add('<div class="npc-bark npc-bark--phone">Agent HaX: ...</div>', null, host);
@@ -76,7 +69,7 @@ function scene(size, { cardH = 56, timer = false, speechH = 0, hold = false } = 
 }
 const top = (el) => parseFloat(el.style.top);
 
-for (const [size, opts] of [['upright', {}], ['sideways', {}], ['sideways', { timer: true }]]) {
+for (const [size, opts] of [['upright', {}], ['sideways', {}], ['sideways', { timer: true }], ['tablet', {}]]) {
   test(`${size}${opts.timer ? ' with a countdown' : ''}: the card starts under the ringing banner and goes back when the call does`, () => {
     const r = scene(size, opts);
     r.run();
@@ -148,4 +141,24 @@ test('the boss bar\'s short layout keeps its own lane', () => {
     return t;
   };
   assert.equal(at(true), at(false));
+});
+
+test('over an open read-only note the banner sits at the foot of the screen: the lane keeps its place', () => {
+  for (const size of ['upright', 'sideways']) {
+    const at = (withCall) => {
+      const r = scene(size);
+      if (!withCall) r.call.remove();
+      const { vw, vh } = r.S;
+      const ov = r.add('<div class="game-confirm-overlay game-display-overlay"><div class="game-display-title">Note</div>'
+        + '<button class="game-modal-close">X</button></div>', [0, 0, vw, vh]);
+      ov.querySelector('.game-display-title')._r = [60, 40, vw - 60, 80];
+      ov.querySelector('.game-modal-close')._r = [vw - 50, 40, vw - 10, 80];
+      r.run();
+      if (withCall) assert.ok(r.banner().top > vh / 2, `${size}: the banner is at the foot`);
+      const t = r.win.__hudLanes.lanes.notify.top;
+      r.win.close();
+      return t;
+    };
+    assert.equal(at(true), at(false), size);
+  }
 });

@@ -2533,7 +2533,9 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   let underRing = false;
   if (m.compact && !panelOpen && !bossShort && doc.querySelector('#phone-ring-layer .incoming-call:not(.incoming-call-hold)')) {
     const n0 = computeLanes(m).notify;
-    const ring = placeRingLayer(doc, win, { notify: n0 }, measure, timerBox, { panelOpen, bossBox })?.box;
+    const spot = placeRingLayer(doc, win, { notify: n0 }, measure, timerBox, { panelOpen, bossBox });
+    // Over an open note the banner sits at the foot of the screen: the lane stays where it was
+    const ring = ['default', 'under', 'top-left'].includes(spot?.name) ? spot.box : null;
     if (ring && ring.left < n0.left + n0.width && ring.right > n0.left) {
       underRing = true;
       m.notifyTopMin = Math.max(m.notifyTopMin || 0, ring.bottom);
