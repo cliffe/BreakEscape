@@ -296,7 +296,8 @@ export function tapPickList(candidates, farObjects, farOthers = []) {
     const far = Array.isArray(farObjects) ? farObjects : [];
     const others = Array.isArray(farOthers) ? farOthers.filter(Boolean) : [];
     // Filter only when there is one, so an unchanged list stays the same array (R4 m1)
-    if (list.some(c => c && c.hostile)) list = list.filter(c => !(c && c.hostile));
+    // A person with no conversation and no lines (noTalk) leaves it too: no talk entry
+    if (list.some(c => c && (c.hostile || c.noTalk))) list = list.filter(c => !(c && (c.hostile || c.noTalk)));
     // An in-reach object under the tap on its own pixels is what the player points at: an
     // NPC only near the tap, or covered by it there, leaves the list (code review R2 m1)
     const pointedAt = list.some(c => c && c.isObject && !c.isChair && c.onObjectPixels);

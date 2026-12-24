@@ -72,6 +72,20 @@ export function timeRangeOf(row, clock) {
     return TIME_RANGES.find(r => h >= r.from && h < r.to)?.id || null;
 }
 
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/**
+ * A copy of the rows in time order (minigameData.sortByTime): by day name (Sun first) when the stamps
+ * carry one, then by clock time. Rows with no readable time go last; equal times keep their order.
+ */
+export function sortRowsByTime(rows, clock) {
+    const key = (r) => {
+        const p = partsOf(r, clock);
+        return p ? (Math.max(0, DAYS.indexOf(p.day)) * 24 + p.hours) * 60 + p.minutes : Number.MAX_SAFE_INTEGER;
+    };
+    return [...rows].sort((a, b) => key(a) - key(b));
+}
+
 /** The value a column shows for a row. */
 export function cellText(row, key, clock) {
     if (key === 'time') return timeText(row, clock);

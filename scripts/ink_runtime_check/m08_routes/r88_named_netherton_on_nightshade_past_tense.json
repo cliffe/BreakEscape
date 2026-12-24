@@ -1,0 +1,10 @@
+{ "steps": [
+{ "note": "R88 (route guard, 23 Dec). The player names Nightshade on the door audit without ever asking the Director about him, then asks. He speaks of it as done, not as an 'if'." },
+{ "talk": "briefing" }, { "set": { "briefing_played": true, "found_badge_audit": true } },
+{ "talk": "netherton", "picks": ["Say it", "I'm ready"] },
+{ "read": "timeline_reconstruction" },
+{ "talk": "vector", "picks": ["door audit has you", "That's all"] },
+{ "talk": "netherton", "picks": ["I can name the leak", "Nightshade.", "10:38", "Tell me about Nightshade", "I'm ready"] },
+{ "expect": { "mole_identified": true } },
+{ "said": ["It was him. I stood beside him for years and noticed nothing."], "notSaid": ["If it is him, I have stood beside him"] }
+] }

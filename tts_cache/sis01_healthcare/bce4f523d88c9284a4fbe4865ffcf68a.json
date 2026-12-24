@@ -1,0 +1,13 @@
+{
+  "key": "bce4f523d88c9284a4fbe4865ffcf68a",
+  "npc": "patrol_nurse",
+  "text": "Nothing new on the pumps. It's the monitors I need back.",
+  "voice": "Despina",
+  "style": "Busy NHS staff nurse in her late twenties, brisk and focused. Speak with a consistent Sheffield, South Yorkshire accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T21:57:02Z"
+}

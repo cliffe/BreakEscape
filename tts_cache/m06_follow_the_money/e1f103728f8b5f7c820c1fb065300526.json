@@ -1,0 +1,13 @@
+{
+  "key": "e1f103728f8b5f7c820c1fb065300526",
+  "npc": "blockchain_analyst",
+  "text": "You've got my write-up already. If I'm wrong, tell me.",
+  "voice": "Leda",
+  "style": "Blockchain forensics analyst in her mid-thirties, British-Indian, who loves the work and has not yet understood what her own graph proves. Speak with a consistent Northern English (Leeds) accent throughout — do not shift to any other accent. Bright, mid-to-high pitch; quick pace. Enthusiastic and technical.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m06_follow_the_money",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T23:02:56Z"
+}

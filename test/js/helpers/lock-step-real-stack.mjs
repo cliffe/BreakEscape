@@ -24,10 +24,10 @@ const REAL = [
     'systems/room-ready.js', 'systems/ui-sounds.js', 'systems/key-lock-system.js', 'systems/lockpick-catch.js',
     'systems/global-writer.js', 'utils/key-cut-calculator.js', 'utils/constants.js', 'utils/locked-hint.js',
     'utils/remote-host-text.js', 'utils/lock-titles.js', 'utils/conditional-text.js', 'utils/parse-literal.js', 'utils/flag-wording.js',
-    'utils/display-dashes.js', 'utils/escape-html.js',
+    'utils/display-dashes.js', 'utils/escape-html.js', 'utils/scroll-cue.js',
     // the tray menu and the overlay it opens (a carried locked item is opened from here: S8c R1-CLIENT1)
     'systems/inventory-menu.js', 'systems/item-drop.js', 'systems/table-drop.js', 'systems/receptacle-drop.js', 'systems/consumables.js',
-    'ui/interaction-menu.js', 'ui/modal-stack.js',
+    'ui/interaction-menu.js', 'ui/modal-stack.js', 'utils/scroll-cue.js',
     'minigames/framework/base-minigame.js', 'minigames/pin/pin-minigame.js',
     'minigames/password/password-minigame.js', 'utils/computer-keywords.js', 'utils/pc-monitor.js', 'utils/npc-headshot.js'
 ];

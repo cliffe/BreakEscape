@@ -1,0 +1,13 @@
+{
+  "key": "1e091594a68816858953d8780a4bb5d3",
+  "npc": "terry_mott",
+  "text": "Ffion rang. Said someone come in at eleven, bit cagey about it. That you?",
+  "voice": "Algieba",
+  "style": "Contract security guard in his fifties. Speak with a consistent South London / Estuary English accent throughout -- do not shift to any other accent. Low, slightly gravelly pitch; slow, flat pace. Tired, dry and procedural; not stupid, and not paid enough to be a hero.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T22:59:32Z"
+}

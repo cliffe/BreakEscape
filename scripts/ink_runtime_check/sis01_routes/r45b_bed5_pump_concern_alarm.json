@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "Mrs Kowalski: pump error, she asks for help, the player raises the alarm"
+   "note": "Mrs Kowalski: pump error, the player raises the alarm. The rescue line waits for the next visit"
   },
   {
    "talk": "bed5",
@@ -18,14 +18,32 @@
   {
    "talk": "bed5",
    "picks": [
-    "I'll get the nurse now",
-    "I'll let you rest"
+    "I'll get the nurse now"
    ]
   },
   {
    "expect": {
     "bed2_alarm_raised": true
    }
+  },
+  {
+   "said": [
+    "Shout for her"
+   ],
+   "notSaid": [
+    "They got to her"
+   ]
+  },
+  {
+   "talk": "bed5",
+   "picks": [
+    "I'll let you rest"
+   ]
+  },
+  {
+   "said": [
+    "They got to her"
+   ]
   },
   {
    "maxRun": 9

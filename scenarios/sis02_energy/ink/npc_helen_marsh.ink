@@ -186,7 +186,11 @@ Helen Marsh: Fifty-one on the dial. Twenty-eight on my screen. {esd_activated: T
         Helen Marsh: Look at the historian. If my numbers haven't moved, I want to know.
     - else:
         Helen Marsh: Dials stick. They don't climb twenty-three degrees by themselves, though.
-        Helen Marsh: Have a look at the historian. See if my numbers have moved at all.
+        { historian_flatline_found:
+            Helen Marsh: And you've seen the historian. My numbers haven't moved since last night.
+        - else:
+            Helen Marsh: Have a look at the historian. See if my numbers have moved at all.
+        }
     }
     -> hub
 + [The dial. It's mechanical, and no network can touch what it reads.]
@@ -194,7 +198,7 @@ Helen Marsh: Fifty-one on the dial. Twenty-eight on my screen. {esd_activated: T
     #set_global:gauge_verdict:dial
     Helen Marsh: That's my bet. A dial can stick, but it doesn't climb to fifty-one on its own.
     -> hub
-+ [{esd_activated:Neither. The ESD was a precaution, and the historian will show which one drifted.|Neither yet. The historian will show which one has drifted.}]
++ { not historian_flatline_found } [{esd_activated:Neither. The ESD was a precaution, and the historian will show which one drifted.|Neither yet. The historian will show which one has drifted.}]
     ~ gauge_verdict = "historian"
     #set_global:gauge_verdict:historian
     Helen Marsh: {esd_activated: Fair enough. It's off charge, so take your time.|Fair enough. Be quick, mind. If the dial's right, every minute counts.}
@@ -252,7 +256,11 @@ Helen Marsh: Marcus needs this. He's OT security, and he's been on about that bo
 Helen Marsh: It's a relay and a pair of contactors. Press it and the A racks drop off charge. No software gets a vote.
 Helen Marsh: That's only true if the wiring's still as drawn. We prove it every year with everything digital switched off.
 Helen Marsh: Last test was October. Signed off. It's the one thing in here I'd stake my name on.
-Helen Marsh: There's a station by the hall door, one on my console and one inside. Anybody can press one. Nobody needs to ask.
+{ hydrogen_alarm:
+    Helen Marsh: Use the station by the hall door or the one on my console, not the one inside. Stay out while that alarm's on. You don't need to ask.
+- else:
+    Helen Marsh: There's a station by the hall door, one on my console and one inside. Anybody can press one. Nobody needs to ask.
+}
 -> esd_more
 
 === esd_more ===
@@ -278,7 +286,14 @@ Helen Marsh: There's a station by the hall door, one on my console and one insid
 ~ topic_sis_explained = true
 Helen Marsh: Eighty-five. It was certified at fifty-five. And the hydrogen alarm's at three point eight per cent, not one.
 Helen Marsh: We trip at fifty-five, well short of eighty, where cells can start heating themselves. At eighty-five, it trips too late.
-Helen Marsh: So nothing automatic will save that hall now. It's the ESD or nowt.
+{
+- facility_evacuated:
+    Helen Marsh: So nothing automatic was going to save that hall. Only the ESD could, and it went in too late.
+- esd_activated:
+    Helen Marsh: So nothing automatic was going to save that hall. It took the ESD.
+- else:
+    Helen Marsh: So nothing automatic will save that hall now. It's the ESD or nowt.
+}
 -> sis_more
 
 === sis_more ===

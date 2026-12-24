@@ -165,3 +165,75 @@ export function renderNoteMarkdown(text) {
         ? p
         : `<div class="note-md-text">${p}</div>`)).join('');
 }
+
+// A long unbroken coded string (Base64, hex, a hash): 32 or more characters of the Base64 set, with
+// "=" only as padding at the end, so "token=" before it is left out. Spaces, line breaks, quotes,
+// brackets or punctuation may stand either side. A path (leading slash) is not one, and neither is a
+// rule of one repeated sign or a long word: somewhere a letter must meet a digit, or a small letter
+// a capital. No lookbehind: older iPhones can't read it.
+const CODED_RUN = /(^|[^A-Za-z0-9+/._@%#?~\\-])(?!\/)(?=[A-Za-z0-9+/]*(?:[a-z][A-Z]|\d[A-Za-z]|[A-Za-z]\d))([A-Za-z0-9+/]{32,}={0,2})(?=$|[\s)\]}"',;:!?&]|\.(?:$|\s))/g;
+
+/**
+ * Adds a Copy button after each coded string in a rendered note (renderNoteMarkdown output, so
+ * every < and > is a tag; only the text between tags is searched). On a phone, selecting such a
+ * string means dragging a finger over many wrapped lines; copying the whole note takes the words
+ * around it too, and that does not decode.
+ */
+export function addCodedCopyButtons(html) {
+    return String(html ?? '').split(/(<[^>]*>)/).map((part, i) => (i % 2 ? part : part.replace(CODED_RUN, (m, before, run) =>
+        `${before}<span class="note-coded">${run}</span> <button type="button" class="note-coded-copy" title="Copy the coded text">Copy</button>`))).join('');
+}
+
+// Puts text on the clipboard. The Clipboard API needs a secure page and may be refused, so the
+// older copy command is the fallback. Resolves to whether it worked.
+async function putOnClipboard(text) {
+    try {
+        if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+            return true;
+        }
+    } catch (err) {
+        console.warn('Clipboard write refused, trying the copy command:', err);
+    }
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.readOnly = true; // no phone keyboard
+    area.className = 'note-coded-copy-area';
+    document.body.appendChild(area);
+    try {
+        area.focus({ preventScroll: true }); // select() alone doesn't focus it in every browser
+        area.select();
+        area.setSelectionRange(0, text.length); // iOS ignores select() on a read-only box
+        return document.execCommand('copy');
+    } catch (err) {
+        return false;
+    } finally {
+        area.remove();
+    }
+}
+
+// A note's Copy button copies the coded string before it, and says on itself how that went
+export async function copyCodedText(button) {
+    const text = button.previousElementSibling?.textContent || '';
+    if (!text) return;
+    const ok = await putOnClipboard(text);
+    button.textContent = ok ? 'Copied' : 'Not copied';
+    clearTimeout(button._resetTimer);
+    button._resetTimer = setTimeout(() => { button.textContent = 'Copy'; }, 2000);
+    button.focus?.({ preventScroll: true });
+}
+
+/**
+ * The same Copy buttons in the paper popup (gameDisplay), where a note on the wall is first read.
+ * Published on window by main.js. The body's text is already escaped or plain when this runs.
+ */
+export function wireCodedCopy(body) {
+    const html = body.innerHTML;
+    const out = addCodedCopyButtons(html);
+    if (out === html) return;
+    body.innerHTML = out;
+    body.addEventListener('click', (e) => {
+        const button = e.target?.closest?.('.note-coded-copy');
+        if (button) copyCodedText(button);
+    });
+}

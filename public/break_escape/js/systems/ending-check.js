@@ -98,13 +98,13 @@ const CA_RELEASED_GLOBAL = '__ca_episode_ended';     // the player chose to end 
 const win = () => (typeof window !== 'undefined' ? window : null);
 
 /**
- * The sentence above the list: "You have done what the mission needs. 2 optional objectives are still open:".
+ * The sentence above the list: "The mission can end now. 2 optional objectives are still open:".
  * An early ask (commit: false, put before the final choice) has not ended anything yet, so it says only
  * that the player cannot come back for them (EARLY_LEAD).
  */
 export function introText(count, early = false) {
     const noun = count === 1 ? '1 optional objective is still open' : `${count} optional objectives are still open`;
-    const lead = early ? EARLY_LEAD : 'You have done what the mission needs.';
+    const lead = early ? EARLY_LEAD : 'The mission can end now.';
     return `${lead} ${noun}:`;
 }
 

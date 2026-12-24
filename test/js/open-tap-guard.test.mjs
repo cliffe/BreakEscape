@@ -27,7 +27,7 @@ const dir = mkdtempSync(join(tmpdir(), 'open-tap-guard-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 for (const rel of [
     'minigames/framework/minigame-manager.js', 'minigames/framework/base-minigame.js',
-    'minigames/pin/pin-minigame.js', 'utils/lock-scope-refusal.js', 'utils/display-dashes.js', 'utils/escape-html.js',
+    'minigames/pin/pin-minigame.js', 'utils/lock-scope-refusal.js', 'utils/scroll-cue.js', 'utils/display-dashes.js', 'utils/escape-html.js',
 ]) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));

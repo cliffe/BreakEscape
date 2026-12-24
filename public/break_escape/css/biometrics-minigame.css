@@ -791,6 +791,9 @@
         box-sizing: border-box;
         line-height: 28px;
     }
+
+    /* A phone has no arrow or number keys: the keyboard line only takes room there */
+    .fpr-keys { display: none; }
 }
 
 /* Short screens (a phone on its side, 844x390): one lift and its name fit without scrolling.

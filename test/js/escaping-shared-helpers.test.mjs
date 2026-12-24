@@ -208,7 +208,7 @@ test('VM launcher: a refused panel URL in Hacktivity mode says the panel is unav
     box.appendChild(mg.buildVmDisplay());
     assert.ok(box.querySelector('a') === null, 'no link');
     assert.match(box.textContent, /VM panel unavailable\./);
-    assert.doesNotMatch(box.textContent, /VirtualBox|click the console button/);
+    assert.doesNotMatch(box.textContent, /VirtualBox|select the console button/);
     assert.equal(box.textContent.includes('evil.com'), false, 'the refused value is not shown');
 
     // Standalone mode keeps its instructions

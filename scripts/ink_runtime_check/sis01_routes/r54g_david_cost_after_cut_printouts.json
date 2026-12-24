@@ -1,0 +1,30 @@
+{
+ "steps": [
+  {
+   "note": "signs after the cut, printouts were arranged"
+  },
+  {
+   "set": {
+    "network_isolated": true,
+    "isolation_compensating_controls": true
+   }
+  },
+  {
+   "talk": "david",
+   "knot": "isolation_cost",
+   "picks": [
+    "The other wards lose the EHR copy"
+   ]
+  },
+  {
+   "said": [
+    "Dr Hartley got the printouts out to them"
+   ]
+  },
+  {
+   "notSaid": [
+    "already got the printouts going out"
+   ]
+  }
+ ]
+}

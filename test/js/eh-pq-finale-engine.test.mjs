@@ -82,6 +82,9 @@ test('the open_rite action calls openRite with the resolved trigger and skips an
     globalThis.window.gameState.globalVariables.pq_seal = true;
     await actions.applyActions([{ type: 'open_rite', trigger: 'auto' }, { type: 'open_rite' }], { source: 't' });
     assert.deepEqual(calls.map((c) => c.trigger), ['seal', 'tide']);
+    calls.length = 0;
+    await actions.applyActions([{ type: 'open_rite', trigger: 'auto', ask: 'Look?' }], { source: 't' });
+    assert.equal(calls[0].ask, 'Look?', 'ask is passed through');
     delete globalThis.window.deductionRuntime;
 });
 
