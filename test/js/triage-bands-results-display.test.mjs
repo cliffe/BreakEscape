@@ -122,7 +122,9 @@ function playRows(set, rows) {
         click(q('.tri-confirm'));
         cards[id] = q(`.tri-review-card[data-message-id="${id}"]`).cloneNode(true);
     }
-    click(q('.tri-review .tri-next'));
+    const next = q('.tri-review .tri-next') || q('.tri-next');
+    if (next) click(next);
+    assert.ok(q('.tri-result-title'), 'the result screen is showing');
     return { s, cards, q };
 }
 // A real check row (ca_pre_general_v2_ab, read only): the first message whose truth.fairToNotice has a line.
@@ -154,4 +156,30 @@ test('item 2: the mark is the same with and without the fair tick under the swit
     assert.equal(ticked, plain);
     const off = playRows({ ...fairSet, messages: [fairMsg], scoring: { ...(fairSet.scoring || {}), choiceBands: false } }, [[fairMsg.id, verdict, [fairId]]]);
     assert.equal(off.cards[fairMsg.id].querySelectorAll(`.tri-false-flag[data-flag="${fairId}"]`).length, 1);
+});
+
+// ── item 3: one count line for real messages reported at Safe ───────────────────────────────────
+const realMail = (id, extra = {}) => ({ id, from: { name: 'Sam', address: 'sam@quayholt.example' }, subject: `Real ${id}`, body: 'Lunch at one?',
+    truth: { isPhish: false, flags: [], whyFine: { default: 'It is fine.' }, ...extra } });
+const phishMail = (id) => ({ id, from: { name: 'IT', address: 'it@quayh0lt.example' }, subject: `Reset ${id}`, body: 'Reset now.',
+    truth: { isPhish: true, flags: [], ifTrusted: 'They get your password.' } });
+const plainSet = (messages, scoring) => ({ id: 'rr', title: 'Real reports', stage: 'training', scoringProfile: 'awareness', verifyVerdict: true,
+    feedbackMode: 'immediate', headerPanel: 'off', glossary: 'closed', outcome: { setGlobalPrefix: 'rr_', passPercent: 60 },
+    messages, ...(scoring ? { scoring } : {}) });
+const reportsLine = (out) => out.q('.tri-real-reports')?.textContent ?? null;
+
+test('item 3: under the switch three real messages reported give one count line; one gives the singular', () => {
+    const msgs = [realMail('r1'), realMail('r2'), realMail('r3'), phishMail('p1')];
+    let out = playRows(plainSet(msgs, ON), [['r1', 'report', []], ['r2', 'report', []], ['r3', 'report', []], ['p1', 'report', []]]);
+    assert.equal(reportsLine(out), "You reported 3 real messages. That's safe, but each one takes a colleague's time.");
+    out = playRows(plainSet(msgs, ON), [['r1', 'report', []], ['r2', 'trust', []], ['r3', 'trust', []], ['p1', 'report', []]]);
+    assert.equal(reportsLine(out), "You reported a real message. That's safe, but it takes a colleague's time to check.");
+});
+
+test('item 3: no line for a Report the item scores as Right, for none reported, or without the switch', () => {
+    const msgs = [realMail('r1', { verdictPoints: { report: 60 } }), realMail('r2'), phishMail('p1')];
+    let out = playRows(plainSet(msgs, ON), [['r1', 'report', []], ['r2', 'trust', []], ['p1', 'report', []]]);
+    assert.equal(reportsLine(out), null, 'a Right report is not counted');
+    out = playRows(plainSet([realMail('r1'), phishMail('p1')], null), [['r1', 'report', []], ['p1', 'report', []]]);
+    assert.equal(reportsLine(out), null, 'off: no line');
 });

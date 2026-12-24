@@ -1668,6 +1668,26 @@ export class InboxTriageMinigame extends SocialOverlayScene {
     }
 
     /**
+     * Under the switch, the results line for genuine items answered Report in the Safe band:
+     * "You reported 3 real messages. That's safe, but each one takes a colleague's time." Null when
+     * there are none, or without the switch. The noun is labels.itemNoun when set, else the set's.
+     */
+    _realReportsLine() {
+        if (!this._bandsOn()) return null;
+        const n = this.messages.filter((m) => {
+            const ans = this.answers.get(m.id);
+            return ans && ans.verdict === 'report' && m?.truth?.isPhish !== true && kindOf(m) !== 'choice'
+                && answerBand(m, ans, this.profile, this.set?.scoring) === 'safe';
+        }).length;
+        if (!n) return null;
+        const own = isStr(this.labels?.itemNoun) && this.labels.itemNoun.trim() ? this.labels.itemNoun.trim() : null;
+        const [one, many] = own ? [own, `${own}s`] : setNounOf(this.messages);
+        return n === 1
+            ? `You reported a real ${one}. That's safe, but it takes a colleague's time to check.`
+            : `You reported ${n} real ${many}. That's safe, but each one takes a colleague's time.`;
+    }
+
+    /**
      * Under the switch, the ticks on a truth.fairToNotice reason that are not scored signs: the
      * scorer leaves them out (neither right nor wrong), so they are not in falseClaims, but the
      * learner who ticked one still sees its "Fair to notice:" line. Empty without the switch, where
@@ -2317,6 +2337,10 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             score.setAttribute('aria-label', `Score ${percent} percent`);
             p.appendChild(score);
         }
+        // Under the switch: how many genuine items were reported at Safe (a Report the item scores
+        // as Right is not counted), as one plain line. Not on a reopened result (no live answers).
+        const realReports = stored ? null : this._realReportsLine();
+        if (realReports) p.appendChild(el('p', 'tri-real-reports', realReports));
         // A check below the pass mark: Hacktivity lets the learner retake it from the course page.
         const passMark = this.passPercent;
         if (['pre', 'post'].includes(this.stage) && passMark > 0 && percent < passMark) {
