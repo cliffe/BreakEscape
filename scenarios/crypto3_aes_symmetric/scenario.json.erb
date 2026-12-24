@@ -1,6 +1,61 @@
 {
     "scenario_brief": "You've discovered the workshop of the brilliant scientist, Dr. Knowitall, who has built a time machine. With him out, you plan to sneak in and grab the blueprints, but they're hidden behind a series of cryptographic puzzles. Solve each one to reach the next room, and the blueprints are yours.",
     "startRoom": "room_reception",
+    "globalVariables": {
+        "plans_taken": false,
+        "plans_recovered": false
+    },
+    "music": {
+        "events": [
+            {
+                "trigger": "global_variable_changed:plans_recovered",
+                "condition": "value === true",
+                "playlist": "victory",
+                "autoStop": true,
+                "fade": true,
+                "headerText": "EXERCISE COMPLETE // AES",
+                "credits": [
+                    { "text": "EXERCISE COMPLETE", "style": "title" },
+                    { "text": "Dr. Knowitall's time machine plans recovered", "style": "subtitle" },
+                    { "section": "WHAT YOU DID", "lines": [
+                        { "text": "You decrypted an AES-CBC message with a key and IV taken from the scientist's own notes." },
+                        { "text": "You decoded a picture from hex, then encrypted it with AES in CBC mode." },
+                        { "text": "You encrypted a formula with the same key in ECB mode." },
+                        { "text": "You opened the office with a number from his notes and worked out the checksum for the last safe." }
+                    ] },
+                    { "section": "WORTH REMEMBERING", "lines": [
+                        { "text": "AES is symmetric: one secret key both encrypts and decrypts, so whoever holds the key can read everything." },
+                        { "text": "A key built from facts about someone can be guessed. Real AES keys are random bytes of the full length." },
+                        { "text": "CBC mixes each block with the one before it, starting from the IV. The IV need not be secret, but it should be new and unpredictable for every message." },
+                        { "text": "ECB encrypts each block on its own, so equal blocks give equal output and patterns show through. Avoid it." },
+                        { "text": "Hex is an encoding, not encryption: anyone can decode it without a key." }
+                    ] }
+                ]
+            }
+        ]
+    },
+    "objectives": [
+        {
+            "aimId": "recover_time_machine_plans",
+            "title": "Recover the time machine plans",
+            "status": "active",
+            "order": 0,
+            "missionConclusion": true,
+            "concludeRequires": {},
+            "conclusionScreen": { "type": "bond_visualiser", "deferToMusic": true },
+            "tasks": [
+                { "taskId": "reach_workshop", "title": "Get into the workshop", "type": "enter_room", "targetRoom": "room_office", "status": "active" },
+                { "taskId": "reach_server_room", "title": "Get into the server room", "type": "enter_room", "targetRoom": "room_servers", "status": "active" },
+                { "taskId": "reach_closet", "title": "Get into the closet", "type": "enter_room", "targetRoom": "room_closet", "status": "active" },
+                { "taskId": "reach_office", "title": "Get into Dr. Knowitall's office", "type": "enter_room", "targetRoom": "room_ceo", "status": "active" },
+                { "taskId": "take_plans", "title": "Take the time machine plans", "type": "collect_items",
+                  "targetItemIds": ["time_machine_plans", "Time Machine Plans"], "targetCount": 1, "status": "active",
+                  "onComplete": { "setGlobal": { "plans_taken": true }, "unlockTask": "leave_with_plans" } },
+                { "taskId": "leave_with_plans", "title": "Carry the plans back into the closet to finish", "type": "manual", "status": "locked",
+                  "onComplete": { "setGlobal": { "plans_recovered": true } } }
+            ]
+        }
+    ],
     "startItemsInInventory": [
         {
             "type": "workstation",
@@ -19,6 +74,23 @@
             "lockType": "key",
             "requires": "briefcase_key",
             "keyPins": [35, 55, 45, 25],
+            "npcs": [
+                {
+                    "id": "exercise_control",
+                    "displayName": "",
+                    "npcType": "phone",
+                    "phoneId": "exercise_control_line",
+                    "storyPath": "scenarios/crypto3_aes_symmetric/ink/exercise_control.json",
+                    "currentKnot": "start",
+                    "eventMappings": [
+                        {
+                            "eventPattern": "room_entered:room_closet",
+                            "condition": "globalVars.plans_taken === true && !globalVars.plans_recovered",
+                            "completeTask": "leave_with_plans"
+                        }
+                    ]
+                }
+            ],
             "objects": [
                 {
                     "type": "pc",
@@ -159,11 +231,12 @@
                     "contents": [
                         {
                             "type": "notes",
-                            "name": "Congratulations Note",
+                            "id": "time_machine_plans",
+                            "name": "Time Machine Plans",
                             "takeable": true,
                             "readable": true,
-                            "observations": "A note left with the blueprints.",
-                            "text": "Congratulations! You've recovered my time machine blueprints.\n You outsmarted me and for that I believe you deserve these blueprints more than me! \n flag{timemachineflag123}."
+                            "observations": "Dr. Knowitall's full plans for his time machine.",
+                            "text": "Dr. Knowitall's full plans for the time machine: the frame drawings, the parts list and the power settings.\nHis note on the last page: \"Never leave these lying around.\"\nTake them out of the workshop the way you came."
                         }
                     ]
                 }
