@@ -238,7 +238,7 @@ Priya S.: Albion's safety case claimed the safety system trips whatever happens 
         Priya S.: CastleTech rang Marcus back before they touched your boundary. That's how it should work.
     }
 - else:
-    Priya S.: The enterprise side was never cut off. Whatever was using the historian may still be there.
+    Priya S.: The enterprise side was never cut off. Whoever got in through it may still be there.
 }
 {
 - not jump_server_isolated:
@@ -377,6 +377,7 @@ Priya S.: The last step was an old contractor's account, Ellison's: locked on th
 // proxy needs no RDP). Marcus explains it when told of the session; isolation_scope is only set after that.
 { historian_flatline_found and jump_server_confirmed and isolation_scope == "" and not global_marcus_rdp_briefed:
     Priya S.: The session on the jump server only started at 01:47. The screen values had been false since 23:12, written through the historian's proxy, which needs no remote desktop at all.
+    Priya S.: So the jump server was never their only way in.
 }
 -> closing_summary
 
