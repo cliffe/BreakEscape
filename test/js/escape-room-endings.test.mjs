@@ -30,7 +30,7 @@ const ROOMS = [
 assert.ok(ROOMS.length, 'ENDINGS_ROOM names no room in the list');
 
 const ENDS_ON_UNLOCK = new Set(['crypto2_rsa_asymmetric']);
-const ENDS_ON_TALK = new Set([]);
+const ENDS_ON_TALK = new Set(['crypto4_encoding_encryption']);
 const endingKind = (name) => ({ endsOnUnlock: ENDS_ON_UNLOCK.has(name), endsOnTalk: ENDS_ON_TALK.has(name) });
 
 // Render with the validator's renderer, as other JS tests do (no Rails, no database).
