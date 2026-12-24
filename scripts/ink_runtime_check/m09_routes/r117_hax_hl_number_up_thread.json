@@ -1,0 +1,18 @@
+{
+"globals": { "tran_outcome": "left" },
+"steps": [
+{ "note": "R117 (brief 09, m9c m): once afterwards has run on a no-sale call, HaX's hub has a way back to the box's number: it points up the thread, never repeats it. Gone on a sale, once the box is open, and in the debrief." },
+{ "set": { "dock_heard": true, "flag1_submitted": true, "flag1_read_done": true, "flag1_read_heard": true, "flag2_submitted": true, "ledger_read_done": true, "ledger_read_heard": true, "stacks_entered": true, "cage_opened": true, "deck_choice_made": true, "afterwards_heard": true, "recruiter_offer": "named", "deck_pulled": "her_file" } },
+{ "talk": "phone", "knot": "support_hub", "picks": ["What was the number for Harwick and Lowe's box?"] },
+{ "said": ["It's further up this thread, in my texts after the Recruiter's call."] },
+{ "set": { "recruiter_offer": "taken", "sleeper_named": true } },
+{ "talk": "phone", "knot": "support_hub" },
+{ "notSaid": ["[choice] What was the number for Harwick and Lowe's box?"] },
+{ "set": { "recruiter_offer": "refused", "sleeper_named": false, "hl_box_opened": true } },
+{ "talk": "phone", "knot": "support_hub" },
+{ "notSaid": ["[choice] What was the number for Harwick and Lowe's box?"] },
+{ "set": { "hl_box_opened": false } },
+{ "talk": "phone", "knot": "support_hub" },
+{ "said": ["[choice] What was the number for Harwick and Lowe's box?"] }
+]
+}
