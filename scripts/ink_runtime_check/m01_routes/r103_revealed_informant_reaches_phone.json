@@ -32,7 +32,7 @@
   {"said": ["It went out, didn't it?"],
    "notSaid": ["It's over?", "three days"]},
   {"set": {"player_launched_attack": false, "player_aborted_attack": true}},
-  {"talk": "maya", "knot": "operation_details", "reload": "page", "picks": []},
+  {"talk": "maya", "knot": "operation_details", "reload": "wipe", "picks": []},
   {"said": ["It's over? Then go."],
    "notSaid": ["It went out", "three days"]}
  ]

@@ -6,8 +6,8 @@
    "notSaid": ["Only if you're here to stop it", "[choice] Tell me about Operation Shatter"]},
   {"talk": "maya", "reload": true, "picks": ["What should I do first", "I'll get started"]},
   {"said": ["[choice] What should I do first", "I was starting to think no one cared about stopping this"]},
-  {"set": {"ready_for_debrief": true}},
-  {"talk": "maya", "reload": true, "picks": ["I need to keep investigating"]},
+  {"set": {"derek_confronted": true, "ready_for_debrief": true}},
+  {"talk": "maya", "reload": true, "picks": ["Nothing went out", "I have to go"]},
   {"said": ["[choice] What can you tell me about Derek", "[choice] Has anyone else here asked questions about Derek"],
    "notSaid": ["[choice] What should I do first", "Derek's office, the server room: that's where the real answers are"]}
  ]

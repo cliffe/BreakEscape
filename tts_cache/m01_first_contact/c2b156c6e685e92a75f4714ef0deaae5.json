@@ -1,0 +1,13 @@
+{
+  "key": "c2b156c6e685e92a75f4714ef0deaae5",
+  "npc": "kevin_park",
+  "text": "He told me it was for client confidentiality. I should have asked to see that in writing.",
+  "voice": "Charon",
+  "style": "Enthusiastic, nerdy tech professional. Speak with a consistent Australian accent throughout — do not shift to any other accent. Use a slightly higher-pitched, energetic voice. Slightly anxious and overworked.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T07:43:33Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "59a0a469ecdc232b9add0de2211d695d",
+  "npc": "maya_chen",
+  "text": "Then tell people it's fake, as fast as you can.",
+  "voice": "Leda",
+  "style": "Content analyst in her late twenties. Speak with a consistent Chinese-American (California) accent throughout — do not shift to any other accent. Soft, mid-to-high pitch; quiet, hesitant pace. Nervous and concerned.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T06:24:58Z"
+}
