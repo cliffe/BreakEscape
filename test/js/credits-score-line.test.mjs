@@ -39,7 +39,7 @@ for (const sub of ['music', 'ui', 'utils']) mkdirSync(join(dir, sub));
 const put = (p, src) => writeFileSync(join(dir, p), src);
 for (const p of ['music/bond-visualiser.js', 'music/credits-theme.js', 'music/closing-sequence.js',
     'music/conclude-mission.js', 'music/scenario-music-events.js', 'utils/display-dashes.js']) put(p, real(p));
-put('music/music-controller.js', 'const base = { isLeader: false, context: null, getState() { return {}; } }; export default new Proxy(base, { get: (t, k) => (k in t ? t[k] : () => false), set: (t, k, v) => { t[k] = v; return true; } });');
+put('music/music-controller.js', 'const base = { isLeader: false, context: null, analyser: null, getState() { return {}; } }; export default new Proxy(base, { get: (t, k) => (k in t ? t[k] : () => false), set: (t, k, v) => { t[k] = v; return true; } });');
 put('music/ending-audio.js', 'export const silenceBackgroundForEnding = () => {}; export const AUDIO_HOLD_TEXT = ""; export const playEndingMusic = () => null; export const whenEndingAudible = () => ({ ready: Promise.resolve() });');
 put('music/music-config.js', 'export const MUSIC_CONFIG = {};');
 put('music/cctv-feeds.js', 'export const cctvFeeds = () => [];');
@@ -239,3 +239,34 @@ test('endingReplayOptions shows no score when a host owns scoring (missionScore 
     }
 });
 
+test('showEndScore false also drops the SIEM threat score panels and moves the next panel to the top', async () => {
+    // The tests above ended the mission, so that screen never closes: use a second copy.
+    document.getElementById('bond-vis-overlay').remove();
+    const { BondVisualiser: vis } = await import(pathToFileURL(join(dir, 'music/bond-visualiser.js')).href + '?siem');
+    const frames = [];
+    const realRaf = globalThis.requestAnimationFrame;
+    globalThis.requestAnimationFrame = (fn) => frames.push(fn);
+    // One SIEM frame: every label drawn, with its y.
+    const siemFrame = (cfg) => {
+        win.breakEscapeConfig = cfg;
+        frames.length = 0;
+        vis.open({});
+        document.querySelector('#bond-vis-overlay [data-mode="siem"]').click();
+        const canvas = document.getElementById('bv-vis-canvas');
+        canvas.width = 860; canvas.height = 540; // jsdom has no layout
+        const drawn = {};
+        ctx2d.fillText = (text, x, y) => { drawn[text] = y; };
+        frames.forEach(fn => fn());
+        delete ctx2d.fillText;
+        vis.close();
+        return drawn;
+    };
+    try {
+        const usual = siemFrame({});
+        assert.ok('▸ THREAT SCORE' in usual && '▸ SCORE HISTORY' in usual);
+        const hidden = siemFrame({ showEndScore: false });
+        assert.deepEqual(Object.keys(hidden).filter(t => /SCORE/.test(t)), []);
+        assert.equal(hidden['▸ FREQ BANDS'], usual['▸ THREAT SCORE'], 'no gap at the top of the column');
+        assert.equal(hidden['▸ EVENT TOTALS'] - hidden['▸ FREQ BANDS'], usual['▸ EVENT TOTALS'] - usual['▸ FREQ BANDS']);
+    } finally { globalThis.requestAnimationFrame = realRaf; win.breakEscapeConfig = {}; }
+});
