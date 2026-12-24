@@ -273,7 +273,7 @@ test('taker: the fifth click shows a visible pad-full line, cleared by the next 
     jot('manager');
     const msg = q('.smk-pad-msg');
     assert.equal(msg.hidden, false);
-    assert.match(msg.textContent, /The pad is full\. Click a jotted cell \(or a line on the pad\) to cross it off\./);
+    assert.match(msg.textContent, /The pad is full\. Select a jotted cell \(or a line on the pad\) to cross it off\./);
     assert.match(q('.smk-live').textContent, /The pad is full/, 'still announced');
     jot('rate');
     assert.equal(q('.smk-pad-msg').hidden, true, 'cleared by a successful toggle');

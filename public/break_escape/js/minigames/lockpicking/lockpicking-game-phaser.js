@@ -334,7 +334,7 @@ export class LockpickingMinigamePhaser extends MinigameScene {
 
         this.headerElement.innerHTML = `
             <h3>Lockpicking</h3>
-            <p>Apply tension and hold click on pins to lift them to the shear line</p>
+            <p>Apply tension, then press and hold pins to lift them to the shear line</p>
         `;
         
         // Create the lockable item display section if item info is provided
@@ -503,7 +503,7 @@ export class LockpickingMinigamePhaser extends MinigameScene {
                 if (self.keyMode && !self.skipStartingKey) {
                     self.keyOps.createKey();
                     self.toolMgr.hideLockpickingTools();
-                    self.keyInsertion.updateFeedback("Click the key to insert it into the lock");
+                    self.keyInsertion.updateFeedback("Select the key to insert it into the lock");
                 } else if (self.keyMode && self.skipStartingKey) {
                     // Skip creating initial key, will show key selection instead
                     // But we still need to initialize keyData for the correct key
