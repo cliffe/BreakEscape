@@ -78,6 +78,8 @@ Narrator: Miskatonic University. Freshers' week.
 Narrator[player]: You join them. Nobody looks at you twice.
 ```
 
+**One background for a whole ink file.** A tag above the file's first content, `# chat_background: assets/backgrounds/rooms/<name>_blended.png`, sets the background for every person-chat in that file, whichever knot it opens at, without clearing the frame. It wins over the scenario's `background` and `chatBackground`; a `Background[...]` line still replaces it, and `Background[room]:` returns to it. Prefer the room's `chatBackground` in the scenario; use the tag when one character always needs their own view.
+
 **Making a background.** Backgrounds are 400×400 pixel art (older ones are 320×320). Paint a 1024×1024 concept (Gemini), keep it as `assets/backgrounds/<name>_nonpixelart.png`, then convert it with `python3 tools/pixelate_background.py <concept> <out_dir> "pixel art, <scene>"` (PixelLab pixflux, init strength 500 by default; try 600 if signs or labels must stay legible). The person-chat canvas is 16:9: with nobody in frame it shows almost the full width but only the middle ~55% of the height (the top and bottom ~22% are always cut off), and with a portrait on screen it draws at the portrait's pixel scale, showing only about the central 57% × 32%. Keep anything the scene needs (signs, a door, a key object) in the middle band.
 
 ### Voiced lines hold only spoken words: delivery goes in a `#delivery:` tag

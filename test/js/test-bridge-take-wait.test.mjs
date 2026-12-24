@@ -20,7 +20,7 @@ for (const f of ['systems/test-bridge/minigames.js', 'utils/display-dashes.js', 
     writeFileSync(join(dir, f), readFileSync(join(js, f), 'utf8'));
 }
 writeFileSync(join(dir, 'systems/test-bridge/input.js'),
-    'export const clickElement = (el) => { (globalThis.__clicks ||= []).push(el.title); };\n' +
+    'export const clickElement = (el) => { (globalThis.__clicks ||= []).push(el.title); };\nexport const disabledState = () => null;\n' +
     'export const sleep = (ms) => new Promise(r => setTimeout(r, ms));\n' +
     'export const sleepFrames = async () => {};\n' +
     ['typeInto', 'keyDown', 'keyUp'].map(n => `export const ${n} = () => {};`).join('\n') + '\n');
