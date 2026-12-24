@@ -61,3 +61,15 @@ test('the object name stays escaped in the examine view', () => {
     const g = examineGame('panel_e'); g.data.name = '<b>x</b>';
     assert.ok(!g._htmlExamine().includes('<b>x</b>'), 'name escaped');
 });
+
+test('observations and text that say the same thing are shown once; different or single fields are unchanged', () => {
+    const view = fields => { const g = examineGame('panel_f'); Object.assign(g.data, fields); return g._htmlExamine(); };
+    const count = (html, s) => html.split(s).length - 1;
+    const same = view({ observations: 'A smear on the glass.', text: '  A smear on the glass.\n' });
+    assert.equal(count(same, 'A smear on the glass.'), 1, 'shown once');
+    assert.ok(!same.includes('dusting-quote'), 'the quoted paragraph is the one left out');
+    const differ = view({ observations: 'A smear on the glass.', text: 'PROPERTY OF STORES' });
+    assert.ok(differ.includes('<p>A smear on the glass.</p>') && differ.includes('<p class="dusting-quote">PROPERTY OF STORES</p>'), 'both shown');
+    assert.ok(view({ observations: 'Only observed.' }).includes('<p>Only observed.</p>'), 'observations alone');
+    assert.ok(view({ text: 'Only written.' }).includes('<p class="dusting-quote">Only written.</p>'), 'text alone');
+});

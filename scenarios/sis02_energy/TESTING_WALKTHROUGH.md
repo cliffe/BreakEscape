@@ -276,13 +276,13 @@ Enter the Engineering Workshop. Objects in this room include:
 
 **Second tab: ENG TOOL HISTORY** (`sis_audit`): the engineering workstation's own record of SIS configurator commands. The safety controller keeps no change log, so this is the only trace. At 03:22 the c.ellison session wrote `THERMAL_RUNAWAY_T` 55°C to 85°C and `H2_ALARM_THRESHOLD` 1.0% to 3.8% by volume, with no change request. A 06:00 BACKUP_FAILED line closes the list.
 
-> **`requireAllTabs: true` and the flag step.** Completion needs the **session flagged** *and* the ENG TOOL HISTORY tab viewed. The task `identify_rdp_session` completes on the flag confirm alone (`flagActions`), and its title now says to flag the session. `jump_server_confirmed` is set by the completion actions once both parts are done. Viewing both tabs and looking up the IP completes nothing on its own. After the flag, if the tab has not yet been viewed, a prompt with **[VIEW ENG TOOL HISTORY →]** appears in the session detail; before the flag there is no such prompt.
+> **`requireAllTabs: true` and the flag step.** Completion needs the **session flagged** *and* the ENG TOOL HISTORY tab viewed. The task `identify_rdp_session` completes on the flag confirm alone (`flagActions`), and its title now says to flag the session. `jump_server_confirmed` is set by the completion actions once both parts are done. Closing the window after the flag but before the tab sets it too; `sis_audit_reviewed` stays false until the tab is opened. Viewing both tabs and looking up the IP completes nothing on its own. After the flag, if the tab has not yet been viewed, a prompt with **[VIEW ENG TOOL HISTORY →]** appears in the session detail; before the flag there is no such prompt.
 
 **Verify**:
 - `sis_audit_reviewed` = `true` (`progressActions: tab_viewed:sis_audit`)
 - `jump_server_threat_intel_viewed` = `true` (`progressActions: threat_intel_opened`)
 - Task `identify_rdp_session` complete at the flag confirm
-- `jump_server_confirmed` = `true` after flag and tab (`completionActions: set_global`)
+- `jump_server_confirmed` = `true` after flag and tab, or on closing after the flag (`completionActions: set_global`)
 - Helen's mapping on `jump_server_confirmed` sets `incident_aware` and unlocks the Investigate the SIS and Isolate the Attacker aims
 - Helen sends a text 2 s later about the Ellison account, that it was left over a year, and that the engineering workstation can reach the safety controller: have a look at the SIS panel
 - Tom Hadley's mapping on `jump_server_confirmed` unlocks the optional Warn Trent Water aim and sends a text 9 s later about a file written to the shared server and opened on a Trent Water PC

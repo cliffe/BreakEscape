@@ -1,0 +1,16 @@
+{
+ "steps": [
+  {"note": "R114: exposing Derek after the timeout claims no projections."},
+  {"set": {"launch_timed_out": true}},
+  {"talk": "derek", "picks": ["exposing everything", "handcuffs"]},
+  {"said": ["People will read what you planned, then look"], "notSaid": ["those projections"]},
+  {"note": "With Derek dealt with and the device resolved, Maya's goodbye asks for nothing more."},
+  {"set": {"launch_timed_out": false, "derek_confronted": true, "ready_for_debrief": true}},
+  {"talk": "maya", "picks": ["You seem nervous", "SAFETYNET sent me", "Who's behind it", "I need to keep investigating"]},
+  {"said": ["Take care. I'll be all right."], "notSaid": ["he won't just walk away", "Finish it."]},
+  {"note": "Tactical advice reached during the countdown does not offer the launch date."},
+  {"set": {"derek_confronted": false, "ready_for_debrief": false, "m01_derek_code_in": true}},
+  {"talk": "maya", "knot": "tactical_advice", "reload": "wipe", "picks": []},
+  {"said": ["Derek notices who goes where"], "notSaid": ["[choice] How long have we got?"]}
+ ]
+}

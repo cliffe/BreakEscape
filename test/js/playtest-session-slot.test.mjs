@@ -119,7 +119,7 @@ test('a session that crashes before its browser opens frees its slot', opts, asy
     await until('the slot frees', () => /^browser slot 1 free$/m.test(status(t)));
 });
 
-test('HEAVY_SLOT_SKIP=1 and a missing helper launch at once without a slot', opts, async () => {
+test('HEAVY_SLOT_SKIP=1 launches at once without a slot', opts, async () => {
     const t = tree();
     const other = holdSlot(t);
     await until('the other holder has the slot', () => other.out !== '');
@@ -128,14 +128,85 @@ test('HEAVY_SLOT_SKIP=1 and a missing helper launch at once without a slot', opt
     assert.doesNotMatch(s.err, /waits/);
     s.kill('SIGKILL');
     await s.done;
-    const bare = tree(true);
-    const b = session(bare);
-    await until('the session with no helper launches', () => launched(bare));
-    assert.match(b.err, /launching without a browser slot \(no .*heavy-slot\.sh\)/);
-    b.kill('SIGKILL');
-    await b.done;
     other.stdin.end();
     await other.done;
+});
+
+test('a session that cannot find the queue script refuses to start', opts, async () => {
+    const bare = tree(true);
+    for (const script of ['.claude/skills/playtest-scenario/scripts/playtest-session.js', 'tools/phone_calls/ps.js']) {
+        const b = track(spawn(process.execPath, [join(bare, script), '--url', 'http://127.0.0.1:9/x', '--headless', '--no-log'],
+            { cwd: bare, env: env(bare) }));
+        assert.equal(await b.done, 78, b.err);
+        assert.match(b.err, /not starting a browser outside the browser queue \(no tools\/heavy-slot\.sh above /);
+        assert.equal(b.out, '', 'stdout carries only the JSON protocol');
+        assert.equal(launched(bare), false);
+    }
+});
+
+test('a queue script that fails means no browser', opts, async () => {
+    const t = tree(true);
+    writeFileSync(join(t, 'tools/heavy-slot.sh'), 'exit 5\n');
+    const s = session(t);
+    assert.equal(await s.done, 78, s.err);
+    assert.match(s.err, /not starting a browser outside the browser queue \(\/.*tools\/heavy-slot\.sh ended with 5\)/);
+    assert.equal(launched(t), false);
+});
+
+test('a queue script that finds no queue where it runs means no browser', opts, async () => {
+    const t = tree();
+    writeFileSync(join(t, 'not-a-folder'), '');
+    const s = track(spawn(process.execPath, [join(t, '.claude/skills/playtest-scenario/scripts/playtest-session.js'),
+        '--url', 'http://127.0.0.1:9/x', '--headless', '--no-log'],
+        { cwd: t, env: { ...env(t), HEAVY_SLOT_DIR: join(t, 'not-a-folder') } }));
+    assert.equal(await s.done, 78, s.err);
+    assert.match(s.err, /not starting a browser outside the browser queue \(.*found no queue/);
+    assert.equal(launched(t), false);
+});
+
+test('copied session scripts find the queue above them, or above the folder they were started in', opts, async () => {
+    const t = tree();
+    const kits = [[join(t, 'tmp/handover/proof/kit'), root], [join(root, 'kit-elsewhere'), join(t, 'tmp')]];
+    for (const [kit, cwd] of kits) {
+        cpSync(join(t, '.claude/skills/playtest-scenario/scripts'), join(kit, 'scripts'), { recursive: true });
+        cpSync(join(t, 'node_modules'), join(kit, 'node_modules'), { recursive: true });
+        rmSync(join(t, 'stub/launched'), { force: true });
+        const s = track(spawn(process.execPath, [join(kit, 'scripts/playtest-session.js'), '--url', 'http://127.0.0.1:9/x', '--headless', '--no-log'],
+            { cwd, env: env(t) }));
+        await until('the browser launches', () => launched(t) || s.exitCode !== null);
+        assert.match(status(t), /^browser slot 1 held by playtest-session/m, s.err);
+        s.kill('SIGKILL');
+        await s.done;
+        await until('the slot frees', () => /^browser slot 1 free$/m.test(status(t)));
+    }
+});
+
+test("a start works in an ordinary clone (its own queue) and in a worktree (the main checkout's queue)", opts, async () => {
+    const t = tree();
+    const git = (...args) => {
+        const r = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', ...args], { cwd: t, encoding: 'utf8' });
+        assert.equal(r.status, 0, r.stderr);
+    };
+    git('init', '-q');
+    git('add', '-f', '.claude', 'tools', 'node_modules');
+    git('commit', '-qm', 'x');
+    const clone = `${t}-clone`;
+    const worktree = `${t}-worktree`;
+    git('clone', '-q', t, clone);
+    git('worktree', 'add', '-q', '--detach', worktree);
+    for (const [dir, repo] of [[clone, clone], [worktree, t]]) {
+        mkdirSync(join(dir, 'stub'));
+        const e = env(dir);
+        delete e.HEAVY_SLOT_DIR; // the real lock folder: inside the repository's own git folder
+        const s = track(spawn(process.execPath, [join(dir, '.claude/skills/playtest-scenario/scripts/playtest-session.js'),
+            '--url', 'http://127.0.0.1:9/x', '--headless', '--no-log'], { cwd: dir, env: e }));
+        await until('the browser launches', () => launched(dir) || s.exitCode !== null);
+        const held = spawnSync('bash', [join(dir, 'tools/heavy-slot.sh'), '--pool', 'browser', '--status'],
+            { env: { ...e, HEAVY_SLOT_DIR: join(repo, '.git/be-heavy-slots') }, encoding: 'utf8' }).stdout;
+        assert.match(held, /^browser slot 1 held by playtest-session/m, s.err);
+        s.kill('SIGKILL');
+        await s.done;
+    }
 });
 
 test('the phone-calls session takes a slot too', opts, async () => {

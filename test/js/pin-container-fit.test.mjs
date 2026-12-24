@@ -61,7 +61,8 @@ const pin = css('pin.css');
 const box = css('container-minigame.css');
 
 test('B6: the message row is not pulled up over the display on short screens', () => {
-    const short = rule(pin, '.pin-minigame-message', '(max-height: 840px)');
+    // the margins sit on the message's slot, which reserves its space
+    const short = rule(pin, '.pin-minigame-message-slot', '(max-height: 840px)');
     assert.ok(short.margin, 'a short-screen rule sets the message margin');
     assert.ok(!/-\d/.test(short.margin), 'no negative margin: it overlapped the display border by 12px');
     const base = rule(pin, '.pin-minigame-message');

@@ -9,6 +9,8 @@ Update 19 Dec (PX fix 1): M1 testimony once; M2 clone sign-off; M3 tidy wording;
 Update 19 Dec (PX R2 slice 1): M4 tell (`route_log_requested` 45 s after the breach; ATHENA's lobby bark; Nightshade's lab bark keyed on the tell); clean-route act (clock-out text, tidy and locker text); m1 same-clock locker text; m29 KO texts skipped once the debrief starts; m32 tidy blocked once the mole is named or the fate is decided.
 
 Update 19 Dec (PX R2 slice 2): m2 second-visit exits (`left_before`); m3/m8/m30 arrest and Tomb Gamma lines; m4 `nightshade_instinct_first` (synced; debrief drops "clock, not the face" after an instinct-first call); m5/m23 way-in and safe sentences are guarded appended HaX mappings (only while suite_code_found is not true); m13 PIN-device clause removed (no source); m20 pointer names the server log or HaX's timeline by what the player holds; m31 HaX voice note after a KO before the fate; t8 Director's reading plays his minutes line; t10 debrief order (this file). Not changed: m11, m12, m16, t7, t11 (live proofs), m33 (backstop opens the board; live proof).
+Update 23 Dec (endings continuity): the debrief stance mentions the sealed warning only if the player heard it (`neth:audit_right.reading`, not the Director's own reading after two wrong names) or read Okafor's evaluation; the tip-off line says nothing was cleared when there was no tidy; KO before fate after he admitted it says "half a confession on tape"; `debrief:the_next` no-coordinate line: "the court will not ask him for it. I shall put the question to him myself."; `neth:done` after all four flags: "Go. He is waiting for you in the suite." Routes r82 to r84, r2.
+
 Update 19 Dec (PX R2 slice 1, R1 fixes): ATHENA's tell names a planning-access account, not terminal 03; the bark stays an early tell (`route_log_pulled` and `nightshade_tipped_off` both unset). Four-minute texts say "before he acts on it". The KO-before-he-spoke text skips once `start_debrief_cutscene` is set. Known limit: a reload before the 45 s / 240 s timers loses the tell and the act (delayed mappings are not persisted).
 
 ## 1. How to use and maintain this file
@@ -143,8 +145,8 @@ She knows all three suspects personally ("I trained with him", "We did survival 
 | "[I can name the leak.]" (the player names him to her) | (netherton_ko or netherton_hostile) and found_badge_audit and a clock and not mole_identified. She asks "Who opened the plan?" and files each name as a verdict report (`hax_read_1`, stitch `names`). A wrong name: "That's a miss, and it's on the record" (`hax_read_miss`); sets audit_misread; the names stay open. Right: she gives the row and `#verdict_close`; sets named_by_hax, mole_identified. Credits and debrief then record the miss (section 6) | `hax:hub`, `hax_read_1`, `hax_read_miss`, `hax_read_right` |
 | "What does the Director need from me?" | not mole_identified and not audit_closed; the reply steps through: Director down or hostile and no audit; no clock ("My timeline's on the break-room table"); no confirmed row ("Ask the men who badge through the lab door"); audit_warned; audit_misread; else "Door, clock, a confirmed row" | `hax:hub` |
 | "The Director's taken the audit off me." | audit_closed, Director neither KO nor hostile, not mole_identified | `hax:hub` |
-| "Where would the door logs be?" | not found_badge_audit; says Security Archives and "Try the break room, round the coffee machine" for the passphrase | `hax:hub` |
-| "How do I get into the interrogation suite?" | before the name: "The code's in the Director's safe... Ask ATHENA, or look at what he signs"; after the name and before the fate: "His safe opens on his service number. He signs it on every personnel printout" | `hax:hub` |
+| "Where would the door logs be?" | not found_badge_audit and not mole_identified; says Security Archives and "Try the break room, round the coffee machine" for the passphrase | `hax:hub` |
+| "How do I get into the interrogation suite?" | before the name: "The code's in the Director's safe... Ask ATHENA, or look at what he signs"; after the name and before the fate: "His safe opens on his service number. He signs it on every personnel printout". Hidden when named on evidence (the Director reads the code out), unless he is KO or hostile before his reading (not heard_reading); hidden once suite_code_found | `hax:hub` |
 | "It's really Nightshade." | mole_identified, not fate_decided, not asked_really | `hax:hub` |
 | "Why isn't he in the interrogation room yet?" | mole_identified and not all_flags_submitted | `hax:hub` |
 | VM hints, one per stage | each gated on the stage's found_ global (gitlist, leaked creds, architect comms, access logs); the intercept key line differs if found_drop_seal | `hax:hub` |
@@ -160,8 +162,8 @@ She says nothing of Okafor and never gives the safe number.
 | Opening ("Don't say anything kind, I'll come apart") | first talk; sets hax_person_met | `haxp:start` |
 | "How are you holding up?" | two versions on mole_identified | `haxp:hub` |
 | "Who's your money on?" | not mole_identified; reply differs on nightshade_suspected | `haxp:hub` |
-| "Nightshade had a bag packed." | go_bag_lining_known, not nightshade_tidied, not asked_bag | `haxp:hub` |
-| "It's Nightshade." | mole_identified and not told_her ("She already knew") | `haxp:hub` |
+| "Nightshade had a bag packed." | go_bag_lining_known, not nightshade_tidied, not asked_bag, not fate_decided | `haxp:hub` |
+| "It's Nightshade." | mole_identified, not told_her, not fate_decided ("She already knew"; "You told me on the line" when named_by_hax, else "It got to me before you did") | `haxp:hub` |
 | "It's done." | fate_decided and not told_fate; reply differs on nightshade_triple_agent | `haxp:hub` |
 | "Any advice for the room?" | not fate_decided; "Don't argue the philosophy" | `haxp:hub` |
 | "Netherton send you down here?" | always | `haxp:hub` |
@@ -305,7 +307,7 @@ Struck-and-left-standing lines (office-life delta), each printed when the NPC's 
 | vector_audit_confirmed / nightshade_audit_confirmed | a man on the audit owned his row | `vec:audit_beat`, `ns:hub` | `neth:audit_case` |
 | mole_identified | case made | `neth:audit_right`, `neth:audit_wrong` (second wrong name with the box), `hax:hax_read_right`, `sc` flag-4 fallback mappings | suite, confrontation, debrief, music |
 | named_by_hax | audit read to HaX | `hax:hax_read_right` | credits |
-| heard_reading | right minute given, the Director's reading heard | `neth:audit_right` stitch `reading` | `neth:hub` ("About when the plan was opened") |
+| heard_reading | right minute given, the Director's reading heard | `neth:audit_right` stitch `reading` | `neth:hub` ("About when the plan was opened"); `debrief:stance` (heard the sealed warning: heard_reading and not named_by_director, or found_nightshade_profile; otherwise "[You trusted him, in a war...]" and "[Then own that gap...]") |
 | deduction_wrong_calls, deduction_closed, deduction_outcome_<npc> | the case board's record, written by the engine | deduction runtime | `neth:audit_report`, `hax:hax_read_1` |
 | fate_decided | disposition entered | `conf:lock_in`, `sc` agent_0x99 npc_ko mapping | debrief start |
 | tomb_gamma_location_known | coordinates heard | `conf:hub`, `conf:lock_in` | credits, debrief, Architect line |
@@ -319,12 +321,12 @@ Struck-and-left-standing lines (office-life delta), each printed when the NPC's 
 | server_room_entered | player has entered the server room | `sc` server-room entry | `neth:clone_debrief` (skip the sign-off) |
 | found_deep_state_manual | torn recruitment page taken | pickup | `conf:opening` "Not well enough" gate |
 | nightshade_tipped_off / tipoff_source | the mole knows we are looking, and the first cause | `sc` mappings; `neth:audit_wrong` | `conf:opening`; credits "Tipped off before he was named" |
-| nightshade_tidied | lab and locker cleared after a tip-off, before the naming and before the fate | `sc` room_entered mappings | `haxp:hub`, `conf:opening` |
+| nightshade_tidied | lab and locker cleared after a tip-off, before the naming and before the fate | `sc` room_entered mappings | `haxp:hub`, `conf:opening`, `debrief:the_hunt` (tipped off and not tidied: "He didn't get to clear anything, at least.") |
 | found_go_bag with ns_move "done", no key from him, not tidied | the player emptied his locker first | locker search | `ns:hub` once: "You've been through my locker. A packed bag isn't evidence. Ask your questions." The after-locker line covers the other order; a player hears only one |
 | found_nightshade_profile false at the evidence wall | the player never read his evaluation | archive search | `conf:wall`: the heading now has one name on it, his (with the profile found, the wall shows the pinned evaluation detail instead) |
 | locker_breach_logged | witness saw a locker pick; HaX warned; starts the 240 s timer | `sc` locker_seen_picked mappings (fresh clock, or same clock if the breach is already logged) | `sc` timer mapping |
 | breach_logged | HaX warned on server-room entry; starts the 240 s timer | `sc` server_room_entered mapping | `sc` timer mapping only (no ink VAR) |
-| nightshade_broken_by | what broke him in the suite: "mail", "print" (the first piece) or "pressed" (he argued first); "" before | `conf:evidence`, `conf:press` | `debrief:disposition` (not on the knock-out routes) |
+| nightshade_broken_by | what broke him in the suite: "mail", "print" (the first piece) or "pressed" (he argued first); "" before | `conf:evidence`, `conf:press` | `debrief:disposition` (on KO before fate only to pick "half a confession on tape" over "without a word of his own on the record"; not on the after-confession KO) |
 | asked_recruit | player asked how he was recruited | `conf` reply (`#set_global`) | `conf`, `debrief` |
 | ops_watch_upset | trouble on the ops floor: a hit on an officer, a KO of an officer, the analyst or Vector, a hit on Vector or on the analyst (never cleared) | `sc` npc_attacked, KO mappings, and the delta setters on vector_hostile / analyst_hostile | `relief`; the analyst's ink (`upset`) |
 | julian_hostile / agnieszka_hostile / analyst_hostile / athena_hostile / hax_hostile | the bystander was hit and left standing (cleared by a Restart reset) | `sc` HaX npc_hostile_state_changed latch mappings (appended last) | credits "struck" lines; the HaX watch text; the vector/analyst upset setters |

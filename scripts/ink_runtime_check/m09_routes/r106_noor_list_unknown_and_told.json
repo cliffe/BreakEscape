@@ -1,0 +1,9 @@
+{
+"steps": [
+{ "note": "R106: Noor, cold start, ledger not read. Nothing has shown that she is on the Recruiter's list, so HaX must not say she is when the player guesses what the bonus was for." },
+{ "talk": "noor", "picks": ["SAFETYNET. Someone in this building", "How long have you worked for Sorensen", "That bonus wasn't for filing", "Not tonight. Not from here"] },
+{ "said": ["Tell her what that bonus was and she goes home tonight", "Don't let her ring from here. A call from this desk tells Sorensen she knows"],
+  "notSaid": ["She's on the Recruiter's list"] },
+{ "expect": { "noor_told": true } }
+]
+}

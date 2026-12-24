@@ -1,0 +1,17 @@
+{
+ "globals": { "cover_burned": true, "attacked_guard": true, "guard_knocked_out": true, "read_handover_board": true },
+ "steps": [
+  { "note": "MI3 m02 minor: Val knocked out. HaX does not offer the Val-led booking options or tell the player to ask her." },
+  { "talk": "phone", "knot": "support_hub", "picks": [] },
+  { "notSaid": ["My booking's been pulled"] },
+  { "talk": "phone", "knot": "cover_burned_who", "picks": ["staff, not an intruder"] },
+  { "said": ["somebody with standing"], "notSaid": ["Ask Val."] },
+  { "talk": "phone", "knot": "name_the_badge_choices", "picks": ["not sure yet"] },
+  { "said": ["The night rota's in the security office"], "notSaid": ["Ask Val who's been on nights"] },
+  { "set": { "attacked_guard": false, "guard_knocked_out": false } },
+  { "talk": "phone", "knot": "support_hub", "picks": [] },
+  { "said": ["My booking's been pulled"] },
+  { "talk": "phone", "knot": "name_the_badge_choices", "picks": ["not sure yet"] },
+  { "said": ["Ghost's operational log names the badge"] }
+ ]
+}
