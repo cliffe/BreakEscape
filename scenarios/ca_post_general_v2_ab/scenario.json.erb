@@ -98,14 +98,18 @@
         "channelTells": [
           "lookalike_domain",
           "padlock_myth",
-          "unrequested_mfa_push"
+          "unrequested_mfa_push",
+          "download_run"
         ],
         "skillNames": {
           "unrequested_mfa_push": "Sign-in approval requests",
-          "padlock_myth": "Padlocks"
+          "padlock_myth": "Fake-page signs",
+          "download_run": "Fake-page signs"
         },
+        "tellStrings": { "download_run": "The page asks you to download and run something" },
         "flagChips": {
           "unrequested_mfa_push": "A sign-in approval request you didn't start",
+          "download_run": "Asks me to download and run something",
           "addressedTo": "It opens with 'Dear Sir or Madam' or similar, not my name or team"
         },
         "outcome": {
@@ -131,6 +135,7 @@
               "replyTo": "anjali.rao@quayholt.example"
             },
             "truth": {
+              "chipsOmit": ["download_run"],
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -158,11 +163,14 @@
               "isPhish": true,
               "flags": [
                 "lookalike_domain",
-                "padlock_myth"
+                "padlock_myth",
+                "download_run"
               ],
+              "flagAlternatives": [["padlock_myth", "download_run"]], "alternativesAreSeparateSigns": true,
               "perFlagNote": {
                 "lookalike_domain": "The address is quayholt-update.example, a separate site with a word added by a hyphen. Quayholt's own pages end in quayholt.example.",
-                "padlock_myth": "The page tells you to trust the padlock, but it was issued to quayholt-update.example. A padlock only means the connection is private, not that the site is Quayholt's or that the download is safe."
+                "padlock_myth": "The page tells you to trust the padlock, but it was issued to quayholt-update.example. A padlock only means the connection is private, not that the site is Quayholt's or that the download is safe.",
+                "download_run": "The page says you must run its download before the video will play. Once you run a program, it can do whatever its maker wants on your laptop."
               },
               "ifTrusted": "The 'update' is malware. Real updates for your work laptop come through IT, not a download a web page pushes at you to watch a video.",
               "reportReply": "Thanks. That isn't our site, and updates don't arrive as a download a page tells you to run. We've blocked quayholt-update.example."
@@ -182,6 +190,7 @@
             },
             "factorStrings": { "unrequested_mfa_push": { "redFlag": "A sign-in approval request you didn't start" } },
             "truth": {
+              "chipsOmit": ["download_run"],
               "isPhish": true,
               "flags": [
                 "unrequested_mfa_push"
@@ -211,6 +220,7 @@
               "replyTo": "it-notices@quayholt.example"
             },
             "truth": {
+              "chipsOmit": ["download_run"],
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -243,6 +253,7 @@
               "replyTo": "it-notices@quayholt.example"
             },
             "truth": {
+              "chipsOmit": ["download_run"],
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -273,6 +284,7 @@
               "replyTo": "it-notices@quayholt.example"
             },
             "truth": {
+              "chipsOmit": ["download_run"],
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -305,6 +317,7 @@
               "replyTo": "priya.nadar@mailgrove.example"
             },
             "truth": {
+              "chipsOmit": ["download_run"],
               "isPhish": true,
               "flags": [
                 "senderTrust",
@@ -349,6 +362,7 @@
               "replyTo": "peopleteam@quayholt.example"
             },
             "truth": {
+              "chipsOmit": ["download_run"],
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -375,6 +389,7 @@
               "replyTo": "owen.treharne@quayholt.example"
             },
             "truth": {
+              "chipsOmit": ["download_run"],
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -400,6 +415,7 @@
               "replyTo": "d.ferris@hastypost.example"
             },
             "truth": {
+              "chipsOmit": ["download_run"],
               "isPhish": true,
               "flags": [
                 "senderTrust"

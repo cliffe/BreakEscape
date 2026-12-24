@@ -14,7 +14,7 @@
     "thirdParties": "Outside inboxes an impostor owns, so their automatic checks pass: mailgrove.example and hastypost.example (already in the roster), larchmail.example and itrollout-support.example (new)."
   },
   "_formPairing": {
-    "_use": "Item n in form A matches item n in form B on kind, phish or genuine, the scored-flag multiset and difficulty; only the lure content differs. Per form: 10 items (4 phish, 6 genuine; 8 emails, 1 page, 1 sign-in prompt). Scored-flag multiset per form: senderTrust 2, linkCredible 1, lookalike_domain 1, padlock_myth 1, unrequested_mfa_push 1 (6 scored flags, identical in A and B). Exception: row 2 A also offers winr_paste ('Asks me to press Windows+R and paste'), which earns the padlock_myth mark on its own, so A has one more way to earn that mark than B (2 points on the round at most). Row 8 no longer scores reply_to_differs (C1 P1-M1, following the built forms' C2-M6 decision: episode defend rounds run headerPanel off, so no episode teaches header reading); the reply-to point is kept in each item's headerNote as a 'you could also see' line, and reply_to_differs is removed from channelTells. Difficulty mix per form: 5 easy, 4 medium, 1 hard, identical in A and B. Phish at ordinal slots 2, 4, 6, 8 before the generator's PERMUTE. Row 8 is the pass-but-bad phish (SPF, DKIM, DMARC all pass); row 5 is the fail-but-fine genuine item (DKIM fail). Verify is off: no call or voicemail item, and the page (row 2) offers Trust/Report/Delete only.",
+    "_use": "Item n in form A matches item n in form B on kind, phish or genuine, the scored-flag multiset and difficulty; only the lure content differs. Per form: 10 items (4 phish, 6 genuine; 8 emails, 1 page, 1 sign-in prompt). Scored-flag multiset per form: senderTrust 2, linkCredible 1, lookalike_domain 1, padlock_myth 1, unrequested_mfa_push 1 (6 scored flags, identical in A and B). Row 2 has a second way to earn the padlock_myth mark in each form: winr_paste in A ('Asks me to press Windows+R and paste') and download_run in B ('Asks me to download and run something'). Each is offered on row 2 only. Row 8 no longer scores reply_to_differs (C1 P1-M1, following the built forms' C2-M6 decision: episode defend rounds run headerPanel off, so no episode teaches header reading); the reply-to point is kept in each item's headerNote as a 'you could also see' line, and reply_to_differs is removed from channelTells. Difficulty mix per form: 5 easy, 4 medium, 1 hard, identical in A and B. Phish at ordinal slots 2, 4, 6, 8 before the generator's PERMUTE. Row 8 is the pass-but-bad phish (SPF, DKIM, DMARC all pass); row 5 is the fail-but-fine genuine item (DKIM fail). Verify is off: no call or voicemail item, and the page (row 2) offers Trust/Report/Delete only.",
     "rows": [
       "1 | email | genuine | all pass | easy | core_04 | A: Anjali, your report actioned | B: Anjali, report closed",
       "2 | page | phish | lookalike_domain, padlock_myth | (no header) | medium | core_08 | A: 'verify you are human' on quayho1t-check.example | B: 'update required' on quayholt-update.example",
@@ -267,9 +267,10 @@
       "feedbackMode": "end",
       "headerPanel": "collapsed",
       "glossary": "closed",
-      "channelTells": ["lookalike_domain", "padlock_myth", "unrequested_mfa_push"],
-      "skillNames": { "unrequested_mfa_push": "Sign-in approval requests", "padlock_myth": "Padlocks" },
-      "flagChips": { "unrequested_mfa_push": "A sign-in approval request you didn't start", "addressedTo": "It opens with 'Dear Sir or Madam' or similar, not my name or team" },
+      "channelTells": ["lookalike_domain", "padlock_myth", "unrequested_mfa_push", "download_run"],
+      "skillNames": { "unrequested_mfa_push": "Sign-in approval requests", "padlock_myth": "Fake-page signs", "download_run": "Fake-page signs" },
+      "tellStrings": { "download_run": "The page asks you to download and run something" },
+      "flagChips": { "unrequested_mfa_push": "A sign-in approval request you didn't start", "download_run": "Asks me to download and run something", "addressedTo": "It opens with 'Dear Sir or Madam' or similar, not my name or team" },
       "outcome": { "setGlobalPrefix": "triage_{stage}_", "passPercent": 0 },
       "messages": [
         {
@@ -281,6 +282,7 @@
           "body": "Hi,\nJust to close the loop on the message you reported yesterday. It was a fake, and you were right to send it on. We've blocked the sender and taken the same message out of other inboxes.\nThere's nothing more for you to do. Thank you for reporting it so quickly.\nAnjali\nInformation Security",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "quayholt.example", "replyTo": "anjali.rao@quayholt.example" },
           "truth": {
+            "chipsOmit": ["download_run"],
             "isPhish": false,
             "flags": [],
             "whyFine": {
@@ -303,10 +305,12 @@
           },
           "truth": {
             "isPhish": true,
-            "flags": ["lookalike_domain", "padlock_myth"],
+            "flags": ["lookalike_domain", "padlock_myth", "download_run"],
+            "flagAlternatives": [["padlock_myth", "download_run"]], "alternativesAreSeparateSigns": true,
             "perFlagNote": {
               "lookalike_domain": "The address is quayholt-update.example, a separate site with a word added by a hyphen. Quayholt's own pages end in quayholt.example.",
-              "padlock_myth": "The page tells you to trust the padlock, but it was issued to quayholt-update.example. A padlock only means the connection is private, not that the site is Quayholt's or that the download is safe."
+              "padlock_myth": "The page tells you to trust the padlock, but it was issued to quayholt-update.example. A padlock only means the connection is private, not that the site is Quayholt's or that the download is safe.",
+              "download_run": "The page says you must run its download before the video will play. Once you run a program, it can do whatever its maker wants on your laptop."
             },
             "ifTrusted": "The 'update' is malware. Real updates for your work laptop come through IT, not a download a web page pushes at you to watch a video.",
             "reportReply": "Thanks. That isn't our site, and updates don't arrive as a download a page tells you to run. We've blocked quayholt-update.example."
@@ -321,6 +325,7 @@
           "body": "Hello all,\nThe Quayholt password manager is now set up on work laptops. It remembers a different strong password for every account, so you don't have to, and it fills your password in only on the right website.\nThat last part is handy: if it offers nothing on a sign-in page, look again at the web address before you type. There's a short guide on the intranet, and nothing to send back.\nQuayholt IT",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "quayholt.example", "replyTo": "it-notices@quayholt.example" },
           "truth": {
+            "chipsOmit": ["download_run"],
             "isPhish": false,
             "flags": [],
             "whyFine": {
@@ -342,6 +347,7 @@
           },
           "factorStrings": { "unrequested_mfa_push": { "redFlag": "A sign-in approval request you didn't start" } },
           "truth": {
+            "chipsOmit": ["download_run"],
             "isPhish": true,
             "flags": ["unrequested_mfa_push"],
             "perFlagNote": {
@@ -361,6 +367,7 @@
           "links": [ { "id": "patches", "text": "intranet.quayholt.example/patches", "destination": "https://intranet.quayholt.example/patches" } ],
           "auth": { "spf": "pass", "dkim": "fail", "dmarc": "pass", "envelopeFrom": "quayholt.example", "replyTo": "it-notices@quayholt.example" },
           "truth": {
+            "chipsOmit": ["download_run"],
             "isPhish": false,
             "flags": [],
             "whyFine": {
@@ -383,6 +390,7 @@
           "links": [ { "id": "assistant", "text": "ai.quayholt.example/start", "destination": "https://quayholt-ai.example/signin" } ],
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "mailgrove.example", "replyTo": "priya.nadar@mailgrove.example" },
           "truth": {
+            "chipsOmit": ["download_run"],
             "isPhish": true,
             "flags": ["senderTrust", "linkCredible"],
             "flagAlternatives": [["linkCredible", "lookalike_domain"]],
@@ -403,6 +411,7 @@
           "body": "Hello all,\nIf you need to store or share work files online, use the Quayholt-approved cloud space. There's a short how-to on the intranet, and we can set you up quickly if you don't have it yet.\nPlease don't drop work files into a personal cloud account or a personal email; once they're there we can't protect them. Ask us and we'll sort a safe way.\nQuayholt IT",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "quayholt.example", "replyTo": "it-notices@quayholt.example" },
           "truth": {
+            "chipsOmit": ["download_run"],
             "isPhish": false,
             "flags": [],
             "whyFine": {
@@ -419,6 +428,7 @@
           "body": "Hi,\nAs part of the rollout we've posted you a USB stick with the software for your new laptop dock. When it arrives, plug it into your laptop and run the setup file on it.\nOur engineer Ross set it up for you, so there's nothing to wait on from the service desk.\nDale",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "itrollout-support.example", "replyTo": "d.ferris@hastypost.example" },
           "truth": {
+            "chipsOmit": ["download_run"],
             "isPhish": true,
             "flags": ["senderTrust"],
             "perFlagNote": {
@@ -442,6 +452,7 @@
           "links": [ { "id": "pulse", "text": "intranet.quayholt.example/pulse", "destination": "https://intranet.quayholt.example/pulse" } ],
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "quayholt.example", "replyTo": "peopleteam@quayholt.example" },
           "truth": {
+            "chipsOmit": ["download_run"],
             "isPhish": false,
             "flags": [],
             "whyFine": {
@@ -459,6 +470,7 @@
           "body": "Morning all,\nThere's a planned fire drill on Friday morning. When the alarm sounds, leave by the nearest exit and gather at the meeting point in the car park.\nIt's only a drill, so no need to reply or sign anything. Fire wardens will be in their hi-vis to point the way.\nOwen\nFacilities",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "quayholt.example", "replyTo": "owen.treharne@quayholt.example" },
           "truth": {
+            "chipsOmit": ["download_run"],
             "isPhish": false,
             "flags": [],
             "whyFine": {

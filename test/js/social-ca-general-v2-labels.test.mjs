@@ -1,5 +1,5 @@
 // Owner form v38, CA-check-small-points (points 2 and 4): the general_v2 start/end check sets carry
-// plainer office-staff wording. The weakest-skills line reads "Padlocks", and the sign-in prompt's
+// plainer office-staff wording. The weakest-skills line reads "Fake-page signs", and the sign-in prompt's
 // review card and result row no longer say "An MFA prompt you didn't trigger" (a message-level
 // factorStrings override feeds the red-flag sentence, not just the chip). The CEO-video phish gives
 // a sensible reason for the "pushing me to hurry" false tick instead of the flat generic line.
@@ -33,13 +33,13 @@ const PUSH_ID = {
     ca_post_general_v2_ab: 'gvb_push_sunday',
     ca_pre_general_v2_ba: 'gvb_push_sunday',
 };
-// Form A's page can be caught by the padlock or by the Windows+R request (owner v51), so its row has a
-// name that is true of either; form B's page has only the padlock.
+// Each form's page can be caught by the padlock or by what it asks you to do (Windows+R in A, a download
+// in B), so the row has a name that is true of either.
 const PAGE_SKILL = {
     ca_pre_general_v2_ab: 'Fake-page signs',
     ca_post_general_v2_ba: 'Fake-page signs',
-    ca_post_general_v2_ab: 'Padlocks',
-    ca_pre_general_v2_ba: 'Padlocks',
+    ca_post_general_v2_ab: 'Fake-page signs',
+    ca_pre_general_v2_ba: 'Fake-page signs',
 };
 const PUSH_REDFLAG = "A sign-in approval request you didn't start";
 const load = (name) => {
