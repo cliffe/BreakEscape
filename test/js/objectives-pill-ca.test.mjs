@@ -310,3 +310,117 @@ test('fixture scan: with no beat live the CA pick is the first-active pick for e
     assert.equal(pick('ca16_insider_risk', 'corner'), 'leaver_desk_aim');
     assert.equal(pick('ca16_insider_risk', 'found_stick', ['colleague_visit_aim']), 'colleague_visit_aim');
 });
+
+// ── results closed before Finish: the kiosk stays the next step (owner approved, Dec 2026) ──
+const WAIT_EP = { id: 'w1', variant: 'full', stages: ['brief', 'defend', 'debrief'], defend: { setId: 's' } };
+const WAIT_KEY = M.stateKey('w1');
+const waitState = (extra = {}) => ({ stage: 'debrief', done: ['brief', 'defend'], ...extra });
+const waitPanel = (aims, { ep = {}, state = waitState(), style = 'ca', held = null } = {}) => {
+    window.breakEscapeConfig = { missionTitleStyle: style };
+    return panelFor(aims, { held, scenarioJson: { social: { awarenessEpisode: { ...WAIT_EP, ...ep } } }, globals: state ? { [WAIT_KEY]: state } : {} });
+};
+const waitRow = (panel) => panel.container.querySelector('.objective-results-waiting');
+const doneAims = () => [{ aimId: 'a', title: 'Work through the inbox', status: 'completed', tasks: [task('t', 'Work through the inbox', 'completed')] }];
+
+test('results waiting: with every aim done, or none at all, the pill, header and list name the kiosk', () => {
+    for (const aims of [doneAims(), []]) {
+        const { panel } = waitPanel(aims);
+        panel.render(aims);
+        assert.equal(pillText(panel), ObjectivesPanel.RESULTS_WAITING_TEXT);
+        assert.match(headerTitle(panel), /Finish your results at the kiosk/);
+        assert.equal(waitRow(panel).textContent.includes(ObjectivesPanel.RESULTS_WAITING_TEXT), true);
+        assert.equal(panel.container.querySelector('.no-objectives'), null);
+        const folds = { ...panel.aimCollapsed };
+        waitRow(panel).querySelector('.aim-header').click();
+        assert.deepEqual({ ...panel.aimCollapsed }, folds, 'a click on the row folds nothing');
+        panel.destroy();
+    }
+});
+
+test('results waiting: an open optional task does not hide it, an open required one does, a held ending wins', () => {
+    const optional = [{ aimId: 'o', title: SIDE, status: 'active', tasks: [task('n', 'Read the notice', 'active', true)] }];
+    let { panel } = waitPanel(optional);
+    panel.render(optional);
+    assert.equal(pillText(panel), ObjectivesPanel.RESULTS_WAITING_TEXT);
+    assert.ok(waitRow(panel));
+    panel.destroy();
+    const required = [{ aimId: 'r', title: 'Sort the inbox', status: 'active', tasks: [task('n', 'Sort the inbox')] }];
+    ({ panel } = waitPanel(required));
+    panel.render(required);
+    assert.equal(pillText(panel), 'Sort the inbox');
+    assert.equal(waitRow(panel), null);
+    panel.destroy();
+    ({ panel } = waitPanel(doneAims(), { held: 'ca-episode' }));
+    panel.render(doneAims());
+    assert.equal(pillText(panel), 'Open to end the episode');
+    assert.equal(waitRow(panel), null);
+    panel.destroy();
+});
+
+test('results waiting: only a CA, unfacilitated episode at an unfinished debrief', () => {
+    const waiting = (o) => { const { panel } = waitPanel([], o); const w = window.episodeResultsWaiting(); panel.destroy(); return w; };
+    assert.equal(waiting(), true);
+    assert.equal(waiting({ style: 'safetynet' }), false);
+    assert.equal(waiting({ ep: { facilitated: true } }), false);
+    assert.equal(waiting({ state: null }), false);
+    assert.equal(waiting({ state: waitState({ stage: 'defend', done: ['brief'] }) }), false);
+    assert.equal(waiting({ state: waitState({ done: ['brief', 'defend', 'debrief'] }) }), false);
+});
+
+test('results waiting: the row appears when the state is saved, goes on Finish, and shows after a reload', () => {
+    const aims = doneAims();
+    const { panel } = waitPanel(aims, { state: waitState({ stage: 'defend', done: ['brief'] }) });
+    panel.render(aims);
+    window.eventDispatcher.emit('game_loaded');
+    assert.equal(waitRow(panel), null);
+    const g = window.gameState.globalVariables;
+    g[WAIT_KEY] = waitState();
+    window.eventDispatcher.emit(`global_variable_changed:${WAIT_KEY}`);
+    assert.ok(waitRow(panel));
+    assert.equal(pillText(panel), ObjectivesPanel.RESULTS_WAITING_TEXT);
+    g[WAIT_KEY] = waitState({ done: ['brief', 'defend', 'debrief'] });
+    window.eventDispatcher.emit(`global_variable_changed:${WAIT_KEY}`);
+    assert.equal(waitRow(panel), null);
+    assert.notEqual(pillText(panel), ObjectivesPanel.RESULTS_WAITING_TEXT);
+    panel.destroy();
+    // reload: the panel is built and drawn before the saved state arrives
+    const next = waitPanel(aims, { state: null });
+    const saved = window.gameScenario;
+    window.gameScenario = null;
+    next.panel.render(aims);
+    assert.equal(waitRow(next.panel), null);
+    window.gameScenario = saved;
+    window.gameState.globalVariables[WAIT_KEY] = waitState();
+    window.eventDispatcher.emit('game_loaded');
+    assert.ok(waitRow(next.panel));
+    next.panel.destroy();
+    delete window.breakEscapeConfig;
+});
+
+test('results waiting: the episode kiosk says so, over its own "done" text, and gives that text back after Finish', async () => {
+    const { resolveObjectField, KIOSK_RESULTS_TEXT } = await import('../../public/break_escape/js/utils/conditional-text.js');
+    const DONE = 'Nothing left to do here.';
+    const kiosk = (over = {}) => ({
+        type: 'kiosk', name: 'Training kiosk', observations: 'Five emails are waiting.',
+        observationVariants: [{ condition: 'globalVars.round_done', value: DONE }], ...over
+    });
+    const read = (o, obj, field = 'observations') => {
+        const { panel } = waitPanel([], o);
+        window.gameState.globalVariables.round_done = true;
+        const text = resolveObjectField(obj, field);
+        panel.destroy();
+        return text;
+    };
+    const { panel } = waitPanel([]);
+    const id = window.gameScenario.social.awarenessEpisode.id;
+    panel.destroy();
+    const own = kiosk({ minigameData: { episodeId: id } });
+    assert.equal(read(undefined, own), KIOSK_RESULTS_TEXT);
+    assert.equal(read(undefined, kiosk({ observationVariants: undefined })), KIOSK_RESULTS_TEXT, 'needs no authored variant');
+    assert.equal(read({ state: waitState({ done: ['brief', 'defend', 'debrief'] }) }, own), DONE, 'after Finish');
+    assert.equal(read({ state: waitState({ stage: 'defend', done: ['brief'] }) }, own), DONE, 'not at the results yet');
+    assert.equal(read({ style: 'safetynet' }, own), DONE);
+    assert.equal(read(undefined, kiosk({ minigameData: { episodeId: 'another' } })), DONE, "another episode's kiosk");
+    assert.equal(read(undefined, { ...own, type: 'notes' }), DONE, 'any other object');
+    assert.equal(read(undefined, own, 'name'), 'Training kiosk', 'only the observations change');
+});

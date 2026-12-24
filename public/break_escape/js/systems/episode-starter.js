@@ -43,7 +43,7 @@ export function installStepAwayHold(w = win()) {
 /**
  * X1: the success screen's Cyber Aware hold. A CA episode that runs a debrief keeps the screen
  * back until the player has read it and chosen "End the episode" (systems/ending-check.js asks
- * when the debrief closes). Brief-only and check episodes have no debrief, so nothing holds them.
+ * once the debrief is finished). Brief-only and check episodes have no debrief, so nothing holds them.
  * Non-CA games never hold.
  */
 export function caEndHoldNow(w = win()) {
@@ -87,12 +87,27 @@ export function episodeBeatLiveNow(w = win()) {
             || (b.slipGlobal && raw[`${b.pickedKey}Via`] === 'resumed' && globals?.[b.slipGlobal] !== true)));
 }
 
+/**
+ * X1: whether a Cyber Aware learner's results are waiting on the kiosk: the episode is at its debrief,
+ * Finish has not been pressed, and no step-away or world beat has sent the learner elsewhere. Read from
+ * saved state alone, so it holds after a reload. The objectives panel shows it as the next step.
+ */
+export function episodeResultsWaitingNow(w = win()) {
+    if (w.breakEscapeConfig?.missionTitleStyle !== 'ca') return false;
+    const episode = w.gameScenario?.social?.awarenessEpisode;
+    if (!episode || typeof episode !== 'object' || !episode.id || episode.facilitated === true) return false;
+    const raw = w.gameState?.globalVariables?.[stateKey(episode.id)];
+    if (!raw || typeof raw !== 'object') return false;
+    const state = readState(episode, raw);
+    return state.stage === 'debrief' && !state.done.includes('debrief') && !episodeBeatLiveNow(w);
+}
+
 const beatHandlers = new Set();
 let beatSubscribedFor = null;   // the episode object the global subscriptions were made for
 
 /**
- * Subscribe `fn` to every event that can change episodeBeatLive: the step-away and world beat events,
- * each beat's done global and the shell's `kit_<ep>_out` / `_done` pair (a kit_ prefix wildcard). The beats come from
+ * Subscribe `fn` to every event that can change episodeBeatLive or episodeResultsWaiting: the episode's
+ * own saved state, the step-away and world beat events, each beat's done global and the shell's `kit_<ep>_out` / `_done` pair (a kit_ prefix wildcard). The beats come from
  * gameScenario, so call it once the scenario is loaded; calling it again for the same scenario
  * adds the handler but no second set of subscriptions. Returns a function that removes the handler
  * (the shared event subscriptions stay: they only call the handler set); false for a non-function.
@@ -106,7 +121,7 @@ export function onEpisodeBeatChange(fn, w = win()) {
     if (!ed?.on || !episode || typeof episode !== 'object' || !episode.id || beatSubscribedFor === episode) return unsubscribe;
     beatSubscribedFor = episode;
     const fire = () => { for (const h of beatHandlers) { try { h(); } catch (e) { /* a listener fault must not break the game */ } } };
-    const names = new Set(['episode_step_away', 'episode_world_beat', 'global_variable_changed:kit_*']);
+    const names = new Set(['episode_step_away', 'episode_world_beat', 'global_variable_changed:kit_*', `global_variable_changed:${stateKey(episode.id)}`]);
     for (const beat of stepAwayBeats(episode)) {
         if (beat.event) names.add(beat.event);
         if (beat.doneGlobal) names.add(`global_variable_changed:${beat.doneGlobal}`);
@@ -155,6 +170,7 @@ export function episodeEndRecap(w = win()) {
 if (typeof window !== 'undefined') {
     window.episodeHasDebrief = () => episodeHasDebriefNow(window);
     window.episodeBeatLive = () => episodeBeatLiveNow(window);
+    window.episodeResultsWaiting = () => episodeResultsWaitingNow(window);
     window.episodeEndRecap = () => episodeEndRecap(window);
     window.onEpisodeBeatChange = (fn) => onEpisodeBeatChange(fn, window);
 }
