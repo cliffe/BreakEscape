@@ -1,0 +1,12 @@
+{
+ "steps": [
+  {"note": "R121: Maya never revealed herself. After Derek is dealt with she says so once, still wary, then her usual line."},
+  {"talk": "maya", "picks": ["You seem nervous"]},
+  {"said": ["I have reason to be"]},
+  {"set": {"derek_confronted": true}},
+  {"talk": "maya", "knot": "start", "picks": ["I need to keep investigating"]},
+  {"said": ["I heard about Derek. Is it safe to talk now?"], "notSaid": ["What about the launch?", "Keep your voice down"]},
+  {"talk": "maya", "knot": "start", "picks": ["I need to keep investigating"]},
+  {"said": ["Is it safe to talk?"], "notSaid": ["I heard about Derek"]}
+ ]
+}
