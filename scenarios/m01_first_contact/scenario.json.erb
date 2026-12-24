@@ -169,7 +169,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           { "text": "" },
           { "text": "The Architect remains at large...",         "style": "warning" },
           { "text": "" },
-          { "text": "MISSION PASSED",                            "style": "subtitle" },
+          { "text": "MISSION PASSED",                            "style": "subtitle", "condition": "!globalVars.player_launched_attack" },
           { "text": "NEXT: Mission 2, Ransomed Trust",           "style": "entry" }
         ]
       }<%= ending_i.zero? ? "," : "" %>
@@ -1203,7 +1203,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 6000,
-                "message": "Derek's dealt with. You still need to access the ENTROPY encrypted archive in the server room: the full picture is in there. Finish that, then call me."
+                "message": "Derek's dealt with. You still need to access the ENTROPY encrypted archive in the server room: the full picture is in there."
               }
             },
             {
@@ -1443,7 +1443,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "sendTimedMessage": {"delay": 4000, "message": "Derek's in custody, and ENTROPY's full picture is in your hands. Use the launch device."} },
             { "_comment": "Arrest twin, archive not read yet.",
               "eventPattern": "global_variable_changed:derek_confronted", "condition": "value === true && !globalVars.entropy_reveal_read && globalVars.m01_derek_ko !== true && globalVars.launch_timed_out !== true && globalVars.final_choice === 'arrest'", "onceOnly": true,
-              "sendTimedMessage": {"delay": 4000, "message": "Derek's in custody. You still need to access the ENTROPY encrypted archive in the server room: the full picture is in there. Finish that, then call me."} },
+              "sendTimedMessage": {"delay": 4000, "message": "Derek's in custody. You still need to access the ENTROPY encrypted archive in the server room: the full picture is in there."} },
             { "_comment": "Abort, archive read before HaX's after-abort call was taken: the waiting call asks for the report, so this text does not. Appended so saved-game indices hold.",
               "eventPattern": "global_variable_changed:entropy_reveal_read",
               "condition": "value === true && globalVars.player_aborted_attack === true && globalVars.m01_abort_call_done !== true",
