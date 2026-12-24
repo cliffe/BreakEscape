@@ -183,7 +183,6 @@ module ValidatePhoneCalls
     text.match?(/(?<![[:alnum:]_])#{Regexp.escape(word)}(?![[:alnum:]_])/i)
   end
 
-  # Names assigned in ink (`~ name = value`): the engine syncs those to a declared global
   # Previews, barks and exports drop only the thread's own prefix, so a "<displayName>:" line in
   # another phone contact's ink or message prints a hidden contact's real name. An id prefix is
   # no fix: those surfaces print the raw id.
@@ -206,6 +205,7 @@ module ValidatePhoneCalls
     end
   end
 
+  # Names assigned in ink (`~ name = value`): the engine syncs those to a declared global
   def ink_assigned_names(recs, base_dir)
     recs.flat_map do |npc, _|
       _, source = read_ink(npc, base_dir)
