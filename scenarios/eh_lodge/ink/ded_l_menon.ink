@@ -428,7 +428,11 @@ Ravi Menon: Oh, fine. Since you're so keen. #delivery: reluctant
 
 === menon_bag ===
 ~ menon_bag_asked = true
-Ravi Menon: The laptop bag? Work stuff. Volunteer work stuff, which is worse. Not showing you, sorry.
+{ pq_ded_l_menon_handed:
+    Ravi Menon: Cables, and volunteer work I'm behind on. The rest is private, sorry.
+- else:
+    Ravi Menon: My stick, some cables, and volunteer work I'm behind on. Just the stick, please. The rest is private.
+}
 -> hub.topics
 
 === menon_early ===
