@@ -52,7 +52,7 @@ const URGENT = [
   ["m07_architects_gambit","agent_0x99","You've got the operator's name. Elena sa",2,2],
   ["m07_architects_gambit","agent_0x99","When you submit the operator login flag ",1,1],
   ["m07_architects_gambit","agent_0x99","Seattle's dark. Step one ran. Steps two to four haven't. Get",1,1],
-  ["m07_architects_gambit","agent_0x99","Netherton's done waiting. Next door you ",1,1],
+  ["m07_architects_gambit","agent_0x99","Netherton's done waiting, and he wants ",1,1],
   ["m07_architects_gambit","agent_0x99","Netherton's done waiting. The moment the",3,3],
   ["m07_architects_gambit","agent_0x99","Mercer's opening breakers. Close them at",1,1],
   ["m07_architects_gambit","agent_0x99","Mercer's opening breakers. Park, the cab",1,1],

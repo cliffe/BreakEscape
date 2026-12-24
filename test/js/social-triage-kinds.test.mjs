@@ -287,6 +287,12 @@ test('qr nudge (ca06 m4): set.labels.qrWhereNudge draws one line under the Where
     assert.equal(nudge.textContent, 'Not sure a code is genuine? Check where it leads first.');
     // It follows the button, so it reads as a cue for that affordance.
     assert.ok($(withNudge, '.tri-kind-qr .tri-qr-where'), 'the Where button is still present');
+    // It comes before the notice text and the code, so it is on screen as the notice opens.
+    const order = [...$(withNudge, '.tri-kind-qr').children].map((x) => x.classList[0]);
+    const at = (c) => order.indexOf(c);
+    assert.ok(at('tri-qr-where') < at('tri-notice-text') || at('tri-notice-text') < 0);
+    assert.ok(at('tri-qr-where') < at('tri-qr'));
+    assert.equal(at('tri-qr-where-nudge'), at('tri-qr-where') + 1);
 
     // Default: no label, nothing drawn (every other set unchanged).
     const noNudge = open(makeSet());

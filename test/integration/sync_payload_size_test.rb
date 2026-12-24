@@ -55,7 +55,12 @@ module BreakEscape
       # room_entered:P1 completion, about 1.9 KB raw between them); one global, lw_wireless_known
       # (+26 B); and the objectives (+10 B: opt_* statuses change "active" to "locked", the wireless
       # gate is a globalVariable). Secrets are still withheld (checked: none in the body).
-      'lab_physical_pentest' => 33_712
+      # 2026-12-24, closing lines that only claim what the player did: measured 34,778 B, base raised to
+      # that figure. main measured 34,325 B, so this change is +453 B, all of it in `music`, where the
+      # credits are: one catch-all credits line became six, each with its own condition. The browser
+      # picks the lines at the end from flags the bootstrap already lists. The other 613 B is earlier growth
+      # that fitted inside the 1 KB allowance.
+      'lab_physical_pentest' => 34_778
     }.freeze
 
     FIXTURES = File.expand_path('../fixtures/files/sync_bodies', __dir__)
