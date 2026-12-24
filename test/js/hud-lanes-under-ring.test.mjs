@@ -40,7 +40,7 @@ function scene(size, { cardH = 56, timer = false, hold = false } = {}) {
       const c = this.parentElement.style;
       const top = parseFloat(c.top) || 0;
       const left = parseFloat(c.left) || 0;
-      return rect(left, top, left + (parseFloat(c.width) || 300), top + cardH);
+      return rect(left, top, left + (parseFloat(c.width) || 300), top + (this._h || cardH));
     }
     if (this._r) return rect(...this._r);
     return rect(0, 0, 0, 0);
@@ -126,6 +126,48 @@ test('answered: the text that waited stays held until the call\'s panel closes, 
   assert.ok(!r.card.classList.contains('hud-lane-yield'), 'shown once the call is over');
   assert.deepEqual(r.card.yields, [true, false]);
   assert.equal(r.card._ringWait, false);
+  r.win.close();
+});
+
+test('a shorter text arriving during the ring does not free the one that waits', () => {
+  const r = scene('sideways', { timer: true, cardH: 150 });
+  r.run();
+  const newer = r.add('<div class="npc-bark npc-bark--phone">Agent HaX: ok</div>', null, r.host);
+  newer._h = 56;
+  newer.yields = [];
+  newer._onLaneYield = (h) => newer.yields.push(h);
+  r.run();
+  assert.deepEqual([r.card.yields, newer.yields], [[true], []], 'the newer one shows, the older waits');
+  let active = true;
+  r.win.phoneRinger = { callActive: () => active };
+  r.call.remove();
+  r.run();
+  r.win.MinigameFramework = { currentMinigame: { _sceneType: 'phone-chat' } };
+  const panel = r.add('<div class="minigame-container"><div data-minigame="phone-chat"></div></div>', [0, 0, 844, 390]);
+  panel.firstElementChild._r = [0, 0, 844, 390];
+  newer.remove();   // read out its time
+  r.run();
+  r.run();
+  assert.deepEqual(r.card.yields, [true], 'still waiting behind the call');
+  panel.remove();
+  active = false;
+  r.win.MinigameFramework = { currentMinigame: null };
+  r.run();
+  assert.deepEqual(r.card.yields, [true, false]);
+  r.win.close();
+});
+
+test('answered but refused: with the call on hold and nothing open the text shows', () => {
+  const r = scene('sideways', { timer: true, cardH: 150 });
+  r.run();
+  let active = true;
+  r.win.phoneRinger = { callActive: () => active };
+  r.call.remove();
+  r.run();
+  active = false;
+  r.add('<div class="incoming-call incoming-call-hold"></div>', null, r.layer);
+  r.run();
+  assert.deepEqual(r.card.yields, [true, false]);
   r.win.close();
 });
 

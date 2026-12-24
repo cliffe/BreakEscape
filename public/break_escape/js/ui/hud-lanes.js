@@ -2504,6 +2504,7 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   for (const el of urgent) {
     if (!el.classList.contains('hud-lane-yield')) continue;
     el.classList.remove('hud-lane-yield');
+    el._ringWait = false;
     try { el._onLaneYield?.(false); } catch (e) { /* the bark closed meanwhile */ }
   }
   const texts = allTexts.filter(el => !urgent.includes(el));
@@ -2541,8 +2542,8 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
       m.notifyTopMin = Math.max(m.notifyTopMin || 0, ring.bottom);
     }
   }
-  // A text the ring held back has never been seen. Answered, it would come up behind the call's own panel and
-  // run out there, so it waits until the call and any open panel are gone (callActive covers the gap before
+  // A text hidden under a ringing banner would, once the call is answered, come up behind the call's own panel
+  // and run out there unseen, so it waits until the call and any open panel are gone (callActive covers the gap before
   // the panel opens). A countdown text shows over a panel, so it does not wait
   const afterRing = !underRing && (panelOpen || !!win.phoneRinger?.callActive?.());
   let ringHeld = 0;   // how many texts, oldest first, up to the newest one still held
@@ -2570,7 +2571,8 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     // step aside for a toast or speech, and only the newest text shows on its own (their countdowns wait)
     const yieldBudget = bossShort ? 1 : budget;
     // The fight column has room for one phone text: the older ones wait, countdowns paused
-    const older = fight && !phoneStays ? Math.max(0, textH.length - 1) : 0;
+    // Texts held after a ring are not drawn either, so nothing makes room for them
+    const older = Math.max(ringHeld, fight && !phoneStays ? textH.length - 1 : 0);
     const out = laneYields({ caption: cap.h, speech: speechH, toasts: toastH, phone: phoneStays ? [] : textH.slice(older), phoneExtra: phoneStays ? 0 : clearAllH }, yieldBudget);
     // A caption taller than the whole message lane steps aside too, alone or not: readable or not
     // shown, never a sliver (phone sweep F2). It comes back when the lane has room again.
@@ -2583,7 +2585,6 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     // Under a ringing call's banner too: it shows whole once the call is answered, declined or missed.
     sheetWait = (!!sheetFit.card || underRing) && !phoneStays && textH.length > 0 && textH[textH.length - 1] > budget;
     if (sheetWait) out.phoneHidden = textH.length;
-    out.phoneHidden = Math.max(out.phoneHidden, ringHeld);
     return out;
   };
   let y = decide();
@@ -2604,9 +2605,9 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   texts.forEach((el, i) => {
     const hide = toHide > 0;
     if (hide) toHide--;
-    el._ringWait = hide && ((underRing && sheetWait) || (!!el._ringWait && i < ringHeld));
+    el._ringWait = hide && (underRing || i < ringHeld);
     // No toast waits for it meanwhile (notifications.js textHasTurn)
-    el._sheetWait = hide && (sheetWait || el._ringWait);
+    el._sheetWait = hide && (sheetWait || i < ringHeld);
     const was = el.classList.contains('hud-lane-yield');
     if (hide === was) return;
     el.classList.toggle('hud-lane-yield', hide);
