@@ -1,10 +1,10 @@
 {
  "steps": [
-  {"note": "R60 PX R4-5 and R4-6: the Shatter report names the tip the player actually met (Maya's, or just 'the tip' if they never talked to her); the after-abort call closes on the next step."},
+  {"note": "R60 PX R4-5 and R4-6: the Shatter report names the tip the player actually met (Maya's once she has said she sent it, otherwise just 'the tip'); the after-abort call closes on the next step."},
   {"talk": "phone", "knot": "report_operation_shatter", "picks": []},
   {"said": ["So that's Shatter. The tip only gave us the name."],
    "notSaid": ["Maya's tip"]},
-  {"set": {"talked_to_maya": true}},
+  {"set": {"talked_to_maya": true, "revealed_informant": true}},
   {"talk": "phone", "knot": "report_operation_shatter", "reload": true, "picks": []},
   {"said": ["So that's Shatter. Maya's tip only gave us the name."],
    "notSaid": ["The tip only gave us the name"]},

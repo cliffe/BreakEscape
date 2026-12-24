@@ -11,7 +11,7 @@ const files = {
     'minigames/sheet-marker/sheet-marker-defaults.js': ['Select a name.', 'Select cells on the sheet', 'Select {name} to go back.',
         'Select a jotted cell', 'Select a column heading'],
     'minigames/network-architecture/network-architecture-minigame.js': ['Select any system node'],
-    'minigames/lockpicking/lockpicking-game-phaser.js': ['press and hold pins', 'Select the key to insert it'],
+    'minigames/lockpicking/lockpicking-game-phaser.js': ['press and hold a pin', 'Select the key to insert it'],
     'minigames/vm-launcher/vm-launcher-minigame.js': ['select the console button below'],
     'minigames/biometrics/biometrics-minigame.js': ['Select a highlighted surface'],
     'minigames/bluetooth/bluetooth-scanner-minigame.js': ['Select devices to save'],
