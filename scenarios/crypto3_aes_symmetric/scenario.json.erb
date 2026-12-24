@@ -24,7 +24,7 @@
                     "type": "pc",
                     "name": "AES Encrypted Terminal",
                     "takeable": false,
-                    "observations": "A terminal displaying an encrypted message, in hex: 'd42da80d1c288c74b57f72309995d71a'. \n The key is my favorite scientist + a space, and the IV is my favorite theory, both from my fun facts note. In CyberChef's AES Decrypt, switch both the Key box and the IV box from Hex to UTF8, keep the mode on CBC, the input on Hex and the output on Raw. \n AES is symmetric, so the same key locks and unlocks, and an AES-128 key is exactly 16 characters of plain text (16 bytes). The length matters because the key size sets how many keys an attacker would have to try. In CBC mode the IV is always 16 bytes, whatever the key size. It isn't secret."
+                    "observations": "A terminal displaying an encrypted message, in hex: 'd42da80d1c288c74b57f72309995d71a'. \n The key is my favorite scientist + a space, and the IV is my favorite theory, both from my fun facts note. In CyberChef's AES Decrypt, switch both the Key box and the IV box from Hex to UTF8, keep the mode on CBC, the input on Hex and the output on Raw. \n AES is symmetric, so the same key locks and unlocks, and an AES-128 key is 16 bytes: here, 16 characters. In CBC mode the IV is always 16 bytes, whatever the key size. It isn't secret."
                 },
                 {
                     "type": "notes",
@@ -67,7 +67,7 @@
             "objects": [
                 {
                     "type": "pc",
-                    "name": "Render the image and type the colour of the circle to open the safe, in lower case",
+                    "name": "Image Terminal",
                     "takeable": false,
                     "text": "Render the image and type the colour of the circle to open the safe, in lower case",
                     "observations": "89504e470d0a1a0a0000000d49484452000000800000008008020000004c5cf69c0000010a4944415478daeddcb911c0400c0331f5dff4b905677a882d814835aa9224499224499224499224a9bff73b5b358c0e63d0e830c64d8f61c4f418464c8f61c4f4d10c6f64d66790bdfe7183b72aeb33c85eff8ec15b9ef51964afbfd80080f5530dded1accf0080f51900b03e0300d66700c0fa0c00589f0100000000583fd40000000000ac1f6a607a000004000000000000000000000000000000006090b13e00000000388c885e1f000000001844af0f8041fcfa0018c4af0f8041fcfa0018c4af0f8041fcfa570d6a5dd607900de0753183f8f5b71bd499accf207bfd450c753eeb33c85e7f20432567fa50069bb731d8b98dc1b60d18366cc0b0952449922449922449922469401f8a9d20c6cc87e1ef0000000049454e44ae426082"                
@@ -86,7 +86,7 @@
                             "name": "CBC mode",
                             "takeable": true,
                             "readable": true,
-                            "text": "Since you've made it this far, encrypt the image you rendered with the same key and IV and the first six digits will lead you to the next cryptic puzzle.",
+                            "text": "Since you've made it this far, encrypt the image you rendered with the same key and IV (put its hex in with AES Encrypt's Input set to Hex), and the first six characters of the hex output will lead you to the next cryptic puzzle.",
                             "observations": "Thank you for doing my dirty work for me :)"
                         }
                     ]
@@ -109,7 +109,7 @@
                     "name": "ECB pc",
                     "position": { "x": 4.41, "y": 5.19, "elevation": 30 },
                     "takeable": false,
-                    "observations": "Encrypt this formula with the same key, this time in ECB mode: 'E = mc2'. The first six characters of the hex output open the next door. ECB takes no IV: each block is encrypted on its own, so there is nothing to chain."
+                    "observations": "Encrypt this formula with the same key, as plain text again (Key box on UTF8), this time in ECB mode: 'E = mc2'. The first six characters of the hex output open the next door. ECB takes no IV: each block is encrypted on its own, so there is nothing to chain."
                 }
             ]
         },
