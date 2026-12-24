@@ -40,12 +40,19 @@
 .signin-row-greyed .signin-row-tag-kind { background: transparent; color: var(--ui-text, #eef1f8); border-color: var(--ui-line, #4c5b80); }
 .signin-secret-loading, .signin-secret-failed { letter-spacing: 0; opacity: 0.8; }
 .signin-secret-failed { color: var(--ui-warn, #ffb86b); }
+/* A hash row's Crack button: the row is a column, so it keeps its own width, not the row's */
+.signin-crack { align-self: flex-start; min-width: 140px; max-width: 100%; margin-top: 4px; padding: 4px 16px; box-sizing: border-box;
+    background: var(--ui-surface, #1c2438); color: var(--ui-text, #eef1f8); border: 2px solid var(--ui-accent, #8fb3ff);
+    border-radius: 0; font: inherit; font-size: 16px; line-height: 24px; cursor: pointer; }
+.signin-crack:hover, .signin-crack:focus-visible { background: var(--ui-accent, #8fb3ff); color: #10141f; outline: none; }
 
-/* Touch screens: capture rows and a hash row's Crack button are 40px (phone sweep, groups 7 and 9) */
+/* Touch screens: capture rows are 40px and a hash row's Crack button 44px */
 @media (pointer: coarse) {
-    .capture-log-open,
-    .signin-crack {
+    .capture-log-open {
         min-height: 40px;
         box-sizing: border-box;
+    }
+    .signin-crack {
+        min-height: 44px;
     }
 }
