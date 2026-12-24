@@ -34,8 +34,8 @@
 // a plain paragraph (.aw-habit-line) right under the shared rule-of-thumb box, for episodes whose
 // lesson is not an incoming message (E15, E17, E20, E11). Absent, nothing is drawn.
 // The team line (aw6) says how many phish the learner reported or checked ("by another route", or
-// "checked first" with social.awareness.checkedFirstWording)
-// ("kept the team safe"); it shows only when that is at least one, and never counts misses.
+// "checked first" with social.awareness.checkedFirstWording). Reporting warns IT and helps protect
+// the team; a check keeps the learner safe. It shows only when that is at least one, and never counts misses.
 // getState() -> { items: number, mondayCard: boolean, noBlame: boolean,
 //                 conceptPanel: boolean, voicePanel: boolean, reportRoute: 'configured' |
 //                 'generic' | null, ruleOfThumb: boolean, habitLine?: true, teamProtected: number | null,
