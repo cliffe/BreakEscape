@@ -1,0 +1,8 @@
+{
+"globals": { "hatch_talked": true, "cage_opened": true },
+"steps": [
+{ "note": "R114: the same warning on the hatch route, when no bin was chosen at the hatch." },
+{ "talk": "door", "knot": "handover", "picks": [] },
+{ "said": ["That box behind Sorensen is the legacy files. Go for the cabinet or leave the cage, and she'll shred it"] }
+]
+}
