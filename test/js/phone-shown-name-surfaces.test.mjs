@@ -334,3 +334,117 @@ test('the thread text export uses the shown name, then the real one', () => {
         assert.ok(history.exportAsText(false).startsWith(`Conversation with ${REAL}\n`));
     } finally { w.restore(); }
 });
+
+// ---- 3. the story names the contact while something is open, the listener, and a reload --------------------
+
+/** An open phone-chat on the framework, as far as NPCManager's repaint reads it. */
+const openChat = (w, ui, extra = {}) => { w.fw.currentMinigame = { _sceneType: 'phone-chat', _ending: false, params: ui.params, ui, ...extra }; };
+
+test('named with the thread open: header, region label and face redraw', () => {
+    const w = phoneWorld();
+    try {
+        const ui = makeUI(w);
+        ui.showConversation('victor');
+        openChat(w, ui);
+        assert.equal(threadName(ui), SHOWN);
+        reveal(w);
+        assert.equal(threadName(ui), REAL);
+        assert.equal(regionLabel(ui), `Conversation with ${REAL}`);
+        assert.equal(q(ui, 'img.conversation-avatar')?.alt, REAL);
+        assert.equal(ui.container.querySelectorAll('.npc-name').length, 1, 'redrawn, not added');
+    } finally { w.restore(); }
+});
+
+test('named during a call: the call header and the phone title redraw', () => {
+    const w = phoneWorld();
+    try {
+        const ui = makeUI(w, { voiced: true, npcId: 'victor', title: SHOWN });
+        ui.showConversation('victor');
+        const headerElement = document.body.appendChild(document.createElement('div'));
+        headerElement.innerHTML = `<h3>${SHOWN}</h3>`;
+        const mg = Object.assign(Object.create(PhoneChatMinigame.prototype),
+            { npcManager: w.nm, ui, params: ui.params, headerElement, _sceneType: 'phone-chat', _ending: false });
+        w.fw.currentMinigame = mg;
+        reveal(w);
+        assert.equal(threadName(ui), REAL);
+        assert.equal(headerElement.querySelector('h3').textContent, REAL);
+        assert.equal(mg.params.title, REAL, 'the note footer reads the title');
+    } finally { w.restore(); }
+});
+
+// ENGINE FAULT: refreshContactList swaps only the row's meta and last message, so an open list keeps the
+// shown name (and the placeholder face) until it is opened again. Remove `todo` once that is fixed.
+test('named with the contact list open: the row redraws', { todo: 'engine: refreshContactList leaves the name and face' }, async () => {
+    const w = phoneWorld();
+    try {
+        const ui = makeUI(w);
+        ui.showContactList('player_phone');
+        openChat(w, ui);
+        assert.ok(rowOf(ui, 'victor').textContent.includes(SHOWN));
+        reveal(w);
+        await w.advance(100);
+        assert.ok(rowOf(ui, 'victor').textContent.includes(REAL), rowOf(ui, 'victor').textContent);
+        assert.ok(!rowOf(ui, 'victor').textContent.includes(SHOWN));
+    } finally { w.restore(); }
+});
+
+test('named with the banner ringing: name, Answer label and face redraw', async () => {
+    const w = world();
+    try {
+        await ring(w);
+        assert.equal(text('.incoming-call-name'), SHOWN);
+        reveal(w);
+        await w.advance(50);
+        assert.equal(text('.incoming-call-name'), REAL);
+        assert.equal(attr('.incoming-call-answer', 'aria-label'), `Answer call from ${REAL}`);
+        assert.ok(document.querySelector('.incoming-call-avatar img'), 'the face shows');
+    } finally { w.restore(); }
+});
+
+test('registerNPC sets the listener, once per global, and only for a truthy change', () => {
+    const w = makeWorld();
+    try {
+        const painted = [];
+        w.nm._repaintShownNames = (g) => painted.push(g);
+        w.nm.registerNPC(victor({ npcType: 'phone', phoneId: 'player_phone' }));
+        w.nm.registerNPC(victor({ id: 'second', npcType: 'phone', phoneId: 'player_phone' }));
+        w.dispatcher.emit(`global_variable_changed:${UNTIL}`, { value: false });
+        assert.deepEqual(painted, []);
+        w.dispatcher.emit(`global_variable_changed:${UNTIL}`, { value: true });
+        assert.deepEqual(painted, [UNTIL]);
+    } finally { w.restore(); }
+});
+
+test('reload: a fresh world draws the shown name before the story named the contact, the real one after, old rows too', async () => {
+    const first = phoneWorld();
+    let saved;
+    try {
+        await ring(first);
+        first.click('.incoming-call-decline');
+        await first.advance(100);
+        saved = JSON.parse(JSON.stringify(first.nm.exportPhoneState()));
+    } finally { first.restore(); }
+    const savedText = JSON.stringify(saved);
+    noRealName(savedText, 'the saved state');
+    assert.ok(!savedText.includes(SHOWN), 'no name is stored');
+    for (const named of [false, true]) {
+        const w = phoneWorld({ named });
+        try {
+            w.nm.conversationHistory.clear();   // a fresh page holds no rows of its own
+            w.nm.restorePhoneState(saved);
+            const rows = w.nm.getConversationHistory('victor');
+            assert.ok(rows.some((m) => m.type === 'call'), 'the old call row came back');
+            const name = named ? REAL : SHOWN;
+            const ui = makeUI(w);
+            ui.showContactList('player_phone');
+            assert.ok(rowOf(ui, 'victor').textContent.includes(name));
+            ui.showConversation('victor');
+            assert.equal(threadName(ui), name);
+            const note = saver(w, ui, 'victor');
+            note.mg.saveConversationToNotepad();
+            assert.ok(noteText(note.notes[0]).includes(`${name}: Are you there?`), noteText(note.notes[0]));
+            assert.ok(new PhoneChatHistory('victor', w.nm).exportAsText(false).startsWith(`Conversation with ${name}\n`));
+            if (!named) noRealName(ui.container.innerHTML, 'the reloaded thread');
+        } finally { w.restore(); }
+    }
+});
