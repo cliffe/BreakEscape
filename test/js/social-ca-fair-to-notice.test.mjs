@@ -1,5 +1,5 @@
 // truth.fairToNotice on the real Cyber Aware check rows: the "Fair to notice:" line on the review card and
-// in the result screen's sign list, and the data behind it (24 entries, the plainer greeting label).
+// in the result screen's sign list, and the data behind it (16 entries, the plainer greeting label).
 // Run with: node test/js/social-ca-fair-to-notice.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -115,16 +115,16 @@ function repeated(node) {
 }
 const count = (node, text) => node.textContent.split(text).length - 1;
 
-test('the pre shells carry 24 entries on 21 messages', () => {
-    assert.equal(ENTRIES.length, 24);
-    assert.equal(ROWS.length, 21);
+test('the pre shells carry 16 entries on 16 messages', () => {
+    assert.equal(ENTRIES.length, 16);
+    assert.equal(ROWS.length, 16);
 });
 
 for (const verdict of ['report', 'verify', 'delete']) {
     test(`each entry, on ${verdict}: "Fair to notice:" and its line once on the card and once in the sign list`, () => {
         // Only the sets with the Verify choice offer it (general_v2 and HR do not).
         const entries = ENTRIES.filter((e) => verdict !== 'verify' || e.set.verifyVerdict);
-        assert.ok(entries.length >= (verdict === 'verify' ? 15 : 24), `${entries.length} entries`);
+        assert.ok(entries.length >= (verdict === 'verify' ? 11 : 16), `${entries.length} entries`);
         for (const e of entries) {
             const at = `${e.m.id}.${e.id} ${verdict}`;
             const { card, item } = play(e, [e.id], verdict);
@@ -189,7 +189,7 @@ test('the same rows without the map render as before', () => {
     }
 });
 
-test('the 24 entries in all 28 shells equal the planning sources', () => {
+test('the 16 entries in all 28 shells equal the planning sources', () => {
     const seen = new Set();
     for (const name of SHELLS) {
         for (const set of shells[name]) {
@@ -204,7 +204,7 @@ test('the 24 entries in all 28 shells equal the planning sources', () => {
             }
         }
     }
-    assert.equal(seen.size, 24);
+    assert.equal(seen.size, 16);
 });
 
 test('no entry is for a scored sign', () => {

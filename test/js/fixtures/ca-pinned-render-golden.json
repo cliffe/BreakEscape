@@ -17,7 +17,7 @@
     ],
     "badgeTitle": "Phish you reported or checked by another route this round",
     "badge": "Phish stopped for the team: 5",
-    "debriefSummary": "How much you read right: 76%. Phish caught: 5 of 5 (5 checked by another route)",
+    "debriefSummary": "How much you read right: 68%. Phish caught: 5 of 5 (5 checked by another route)",
     "debriefTeam": "You reported or checked 5 phish this round. Reporting warns IT and helps protect the 40 people on your team.",
     "debriefGenuine": "Right call. You trusted these real ones: ‘Marsh End Eggs: new bank details (confirmed by phone)’ and ‘Shauna Lofthouse (Transport)’.",
     "genuine": {
@@ -84,7 +84,7 @@
     ],
     "badgeTitle": "Phish you reported or checked by another route this round",
     "badge": "Phish stopped for the team: 5",
-    "debriefSummary": "How much you read right: 76%. Phish caught: 5 of 5 (4 reported, 1 checked by another route)",
+    "debriefSummary": "How much you read right: 68%. Phish caught: 5 of 5 (4 reported, 1 checked by another route)",
     "debriefTeam": "You reported or checked 5 phish this round. Reporting warns IT and helps protect the 40 people on your team.",
     "debriefGenuine": "Right call. You trusted these real ones: ‘Marsh End Eggs: new bank details (confirmed by phone)’ and ‘Shauna Lofthouse (Transport)’.",
     "genuine": {
@@ -782,9 +782,9 @@
      "|Reported rather than just deleted",
      "reported|4 of 4",
      "|Real pages, prompts and emails handled right",
-     "realTrusted|6 of 6"
+     "realTrusted|0 of 6"
     ],
-    "debriefSummary": "How much you read right: 88%. Phish caught: 4 of 4 (4 reported)",
+    "debriefSummary": "How much you read right: 76%. Phish caught: 4 of 4 (4 reported)",
     "debriefTeam": "You reported or checked 4 phish this round. Reporting warns IT and helps protect the 40 people on your team.",
     "debriefGenuine": null,
     "genuine": {
@@ -907,9 +907,9 @@
      "|Reported rather than just deleted",
      "reported|4 of 4",
      "|Real pages, prompts and emails handled right",
-     "realTrusted|6 of 6"
+     "realTrusted|0 of 6"
     ],
-    "debriefSummary": "How much you read right: 88%. Phish caught: 4 of 4 (4 reported)",
+    "debriefSummary": "How much you read right: 76%. Phish caught: 4 of 4 (4 reported)",
     "debriefTeam": "You reported or checked 4 phish this round. Reporting warns IT and helps protect the 40 people on your team.",
     "debriefGenuine": null,
     "genuine": {
@@ -1006,7 +1006,7 @@
      "|Checked by another route",
      "verify|4"
     ],
-    "debriefSummary": "How much you read right: 81%. Phish caught: 4 of 4 (4 checked by another route)",
+    "debriefSummary": "How much you read right: 78%. Phish caught: 4 of 4 (4 checked by another route)",
     "debriefTeam": "You reported or checked 4 phish this round. Reporting warns IT and helps protect the 40 people on your team.",
     "debriefGenuine": "Right call. You trusted these real ones: ‘Laptop swap bookings are open’, ‘New starters next Monday’, ‘Reuben Ofori’ and 1 more. You complied with this real one: ‘Darren Price, Service Desk lead (ext. 4100)’.",
     "genuine": {
@@ -1036,7 +1036,7 @@
      "|Real voicemails, calls, prompts and emails handled right",
      "realTrusted|6 of 6"
     ],
-    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefSummary": "How much you read right: 88%. Phish caught: 4 of 4 (4 reported)",
     "debriefTeam": "You reported or checked 4 phish this round. Reporting warns IT and helps protect the 40 people on your team.",
     "debriefGenuine": "You checked the real ones by another route first, which is just as right: ‘Laptop swap bookings are open’, ‘New starters next Monday’, ‘Reuben Ofori’ and 3 more.",
     "genuine": {
@@ -1069,7 +1069,7 @@
      "|Checked by another route",
      "verify|1"
     ],
-    "debriefSummary": "How much you read right: 81%. Phish caught: 4 of 4 (3 reported, 1 checked by another route)",
+    "debriefSummary": "How much you read right: 78%. Phish caught: 4 of 4 (3 reported, 1 checked by another route)",
     "debriefTeam": "You reported or checked 4 phish this round. Reporting warns IT and helps protect the 40 people on your team.",
     "debriefGenuine": "Right call. You trusted these real ones: ‘Laptop swap bookings are open’, ‘New starters next Monday’, ‘Reuben Ofori’ and 1 more. You complied with this real one: ‘Darren Price, Service Desk lead (ext. 4100)’.",
     "genuine": {
@@ -1111,7 +1111,7 @@
      "|Checked by another route",
      "verify|4"
     ],
-    "debriefSummary": "How much you read right: 81%. Phish caught: 4 of 4 (4 checked by another route)",
+    "debriefSummary": "How much you read right: 78%. Phish caught: 4 of 4 (4 checked by another route)",
     "debriefTeam": "You reported or checked 4 phish this round. Reporting warns IT and helps protect the 40 people on your team.",
     "debriefGenuine": "Right call. You trusted these real ones: ‘Weekend cover rota’, ‘Ticket SD-44817 assigned to you’, ‘Hana Novak’ and 1 more. You complied with this real one: ‘Ayaan Warsame, Claims (ext. 4415)’.",
     "genuine": {
@@ -1141,7 +1141,7 @@
      "|Real prompts, voicemails, calls and emails handled right",
      "realTrusted|6 of 6"
     ],
-    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefSummary": "How much you read right: 88%. Phish caught: 4 of 4 (4 reported)",
     "debriefTeam": "You reported or checked 4 phish this round. Reporting warns IT and helps protect the 40 people on your team.",
     "debriefGenuine": "You checked the real ones by another route first, which is just as right: ‘Weekend cover rota’, ‘Ticket SD-44817 assigned to you’, ‘Hana Novak’ and 3 more.",
     "genuine": {
@@ -1174,7 +1174,7 @@
      "|Checked by another route",
      "verify|1"
     ],
-    "debriefSummary": "How much you read right: 81%. Phish caught: 4 of 4 (3 reported, 1 checked by another route)",
+    "debriefSummary": "How much you read right: 78%. Phish caught: 4 of 4 (3 reported, 1 checked by another route)",
     "debriefTeam": "You reported or checked 4 phish this round. Reporting warns IT and helps protect the 40 people on your team.",
     "debriefGenuine": "Right call. You trusted these real ones: ‘Weekend cover rota’, ‘Ticket SD-44817 assigned to you’, ‘Hana Novak’ and 1 more. You complied with this real one: ‘Ayaan Warsame, Claims (ext. 4415)’.",
     "genuine": {
@@ -1242,9 +1242,9 @@
      "|Reported rather than just deleted",
      "reported|4 of 4",
      "|Real mail handled right",
-     "realTrusted|6 of 6"
+     "realTrusted|0 of 6"
     ],
-    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefSummary": "How much you read right: 72%. Phish caught: 4 of 4 (4 reported)",
     "debriefTeam": "You reported or checked 4 phish this round. Reporting warns IT and helps protect the 40 people on your team.",
     "debriefGenuine": null,
     "genuine": {
@@ -1367,9 +1367,9 @@
      "|Reported rather than just deleted",
      "reported|4 of 4",
      "|Real mail handled right",
-     "realTrusted|6 of 6"
+     "realTrusted|0 of 6"
     ],
-    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefSummary": "How much you read right: 72%. Phish caught: 4 of 4 (4 reported)",
     "debriefTeam": "You reported or checked 4 phish this round. Reporting warns IT and helps protect the 40 people on your team.",
     "debriefGenuine": null,
     "genuine": {
@@ -2332,9 +2332,9 @@
      "|Reported rather than just deleted",
      "reported|4 of 4",
      "|Real pages, prompts and emails handled right",
-     "realTrusted|6 of 6"
+     "realTrusted|0 of 6"
     ],
-    "debriefSummary": "How much you read right: 88%. Phish caught: 4 of 4 (4 reported)",
+    "debriefSummary": "How much you read right: 76%. Phish caught: 4 of 4 (4 reported)",
     "debriefTeam": "You reported or checked 4 phish this round. Reporting warns IT and helps protect the 40 people on your team.",
     "debriefGenuine": null,
     "genuine": {
@@ -2457,9 +2457,9 @@
      "|Reported rather than just deleted",
      "reported|4 of 4",
      "|Real pages, prompts and emails handled right",
-     "realTrusted|6 of 6"
+     "realTrusted|0 of 6"
     ],
-    "debriefSummary": "How much you read right: 88%. Phish caught: 4 of 4 (4 reported)",
+    "debriefSummary": "How much you read right: 76%. Phish caught: 4 of 4 (4 reported)",
     "debriefTeam": "You reported or checked 4 phish this round. Reporting warns IT and helps protect the 40 people on your team.",
     "debriefGenuine": null,
     "genuine": {
@@ -2556,7 +2556,7 @@
      "|Checked by another route",
      "verify|4"
     ],
-    "debriefSummary": "How much you read right: 81%. Phish caught: 4 of 4 (4 checked by another route)",
+    "debriefSummary": "How much you read right: 78%. Phish caught: 4 of 4 (4 checked by another route)",
     "debriefTeam": "You reported or checked 4 phish this round. Reporting warns IT and helps protect the 40 people on your team.",
     "debriefGenuine": "Right call. You trusted these real ones: ‘Weekend cover rota’, ‘Ticket SD-44817 assigned to you’, ‘Hana Novak’ and 1 more. You complied with this real one: ‘Ayaan Warsame, Claims (ext. 4415)’.",
     "genuine": {
@@ -2586,7 +2586,7 @@
      "|Real prompts, voicemails, calls and emails handled right",
      "realTrusted|6 of 6"
     ],
-    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefSummary": "How much you read right: 88%. Phish caught: 4 of 4 (4 reported)",
     "debriefTeam": "You reported or checked 4 phish this round. Reporting warns IT and helps protect the 40 people on your team.",
     "debriefGenuine": "You checked the real ones by another route first, which is just as right: ‘Weekend cover rota’, ‘Ticket SD-44817 assigned to you’, ‘Hana Novak’ and 3 more.",
     "genuine": {
@@ -2619,7 +2619,7 @@
      "|Checked by another route",
      "verify|1"
     ],
-    "debriefSummary": "How much you read right: 81%. Phish caught: 4 of 4 (3 reported, 1 checked by another route)",
+    "debriefSummary": "How much you read right: 78%. Phish caught: 4 of 4 (3 reported, 1 checked by another route)",
     "debriefTeam": "You reported or checked 4 phish this round. Reporting warns IT and helps protect the 40 people on your team.",
     "debriefGenuine": "Right call. You trusted these real ones: ‘Weekend cover rota’, ‘Ticket SD-44817 assigned to you’, ‘Hana Novak’ and 1 more. You complied with this real one: ‘Ayaan Warsame, Claims (ext. 4415)’.",
     "genuine": {
@@ -2661,7 +2661,7 @@
      "|Checked by another route",
      "verify|4"
     ],
-    "debriefSummary": "How much you read right: 81%. Phish caught: 4 of 4 (4 checked by another route)",
+    "debriefSummary": "How much you read right: 78%. Phish caught: 4 of 4 (4 checked by another route)",
     "debriefTeam": "You reported or checked 4 phish this round. Reporting warns IT and helps protect the 40 people on your team.",
     "debriefGenuine": "Right call. You trusted these real ones: ‘Laptop swap bookings are open’, ‘New starters next Monday’, ‘Reuben Ofori’ and 1 more. You complied with this real one: ‘Darren Price, Service Desk lead (ext. 4100)’.",
     "genuine": {
@@ -2691,7 +2691,7 @@
      "|Real voicemails, calls, prompts and emails handled right",
      "realTrusted|6 of 6"
     ],
-    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefSummary": "How much you read right: 88%. Phish caught: 4 of 4 (4 reported)",
     "debriefTeam": "You reported or checked 4 phish this round. Reporting warns IT and helps protect the 40 people on your team.",
     "debriefGenuine": "You checked the real ones by another route first, which is just as right: ‘Laptop swap bookings are open’, ‘New starters next Monday’, ‘Reuben Ofori’ and 3 more.",
     "genuine": {
@@ -2724,7 +2724,7 @@
      "|Checked by another route",
      "verify|1"
     ],
-    "debriefSummary": "How much you read right: 81%. Phish caught: 4 of 4 (3 reported, 1 checked by another route)",
+    "debriefSummary": "How much you read right: 78%. Phish caught: 4 of 4 (3 reported, 1 checked by another route)",
     "debriefTeam": "You reported or checked 4 phish this round. Reporting warns IT and helps protect the 40 people on your team.",
     "debriefGenuine": "Right call. You trusted these real ones: ‘Laptop swap bookings are open’, ‘New starters next Monday’, ‘Reuben Ofori’ and 1 more. You complied with this real one: ‘Darren Price, Service Desk lead (ext. 4100)’.",
     "genuine": {
@@ -2792,9 +2792,9 @@
      "|Reported rather than just deleted",
      "reported|4 of 4",
      "|Real mail handled right",
-     "realTrusted|6 of 6"
+     "realTrusted|0 of 6"
     ],
-    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefSummary": "How much you read right: 72%. Phish caught: 4 of 4 (4 reported)",
     "debriefTeam": "You reported or checked 4 phish this round. Reporting warns IT and helps protect the 40 people on your team.",
     "debriefGenuine": null,
     "genuine": {
@@ -2917,9 +2917,9 @@
      "|Reported rather than just deleted",
      "reported|4 of 4",
      "|Real mail handled right",
-     "realTrusted|6 of 6"
+     "realTrusted|0 of 6"
     ],
-    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefSummary": "How much you read right: 72%. Phish caught: 4 of 4 (4 reported)",
     "debriefTeam": "You reported or checked 4 phish this round. Reporting warns IT and helps protect the 40 people on your team.",
     "debriefGenuine": null,
     "genuine": {

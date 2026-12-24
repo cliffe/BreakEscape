@@ -172,7 +172,7 @@ for (const name of HR_A) {
         assert.ok(!s.includes('Tuesday and Wednesday afternoons next week'), 'old dates gone');
         assert.ok(s.includes('A named job, a named person,'), 'whyFine wording fixed');
         assert.ok(!s.includes('A named job, your name,'), 'old whyFine wording gone');
-        assert.ok(s.includes('though reporting a genuine one does take a colleague'), 'brief wording fixed');
+        assert.ok(s.includes('Reporting a real one scores a little less, because a colleague has to check it.'), 'brief wording fixed');
         assert.ok(!s.includes("though a real one does take a colleague"), 'old brief wording gone');
     });
 }
@@ -182,7 +182,7 @@ for (const name of HR_B) {
         assert.ok(s.includes('Reference_form.doc"') || s.includes('Reference_form.doc\\'), 'fake reference form renamed to .doc');
         assert.ok(!s.includes('Reference_form.docx'), 'no .docx fake reference form remains');
         assert.ok(s.includes('Reference_Bethany_Hirst.docx'), 'the genuine reference stays .docx');
-        assert.ok(s.includes('though reporting a genuine one does take a colleague'), 'brief wording fixed');
+        assert.ok(s.includes('Reporting a real one scores a little less, because a colleague has to check it.'), 'brief wording fixed');
         assert.ok(!s.includes("though a real one does take a colleague"), 'old brief wording gone');
     });
 }

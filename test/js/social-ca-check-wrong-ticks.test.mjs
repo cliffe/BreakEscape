@@ -3,7 +3,7 @@
 //  - all 28 check shells and the 7 planning sources carry it, on the check forms only;
 //  - nothing changes for an answer with no wrong tick, and no answer scores higher than before;
 //  - reporting everything and ticking every box no longer reaches the top band;
-//  - reporting a genuine message without ticking anything still loses nothing;
+//  - reporting a genuine message without ticking anything is Safe: 80, not full marks;
 //  - forms A and B of a role give the same figures;
 //  - either member of a flagAlternatives pair is never a wrong tick.
 // Run with: node test/js/social-ca-check-wrong-ticks.test.mjs
@@ -84,23 +84,31 @@ const SOURCE_FILES = [
     ['e6/defend.json', 'mobile'],
 ];
 for (const [file, role] of SOURCE_FILES) {
-    test(`source ${file}: parses, and carries the setting on the ${role} check forms only`, () => {
+    test(`source ${file}: parses, and the setting is on the ${role} check forms and on any other set with choice bands`, () => {
         const sets = setsIn(read(`${SOURCES}/${file}`));
         const isForm = (s) => new RegExp(`^${role}_form_[ab]$`).test(s.id);
         assert.deepEqual(sets.filter(isForm).map((s) => s.id).sort(), [`${role}_form_a`, `${role}_form_b`]);
-        for (const s of sets) assert.equal(s.scoring?.falseClaimsCost === true, isForm(s), `${s.id}`);
+        for (const s of sets) assert.equal(s.scoring?.falseClaimsCost === true, isForm(s) || s.scoring?.choiceBands === true, `${s.id}`);
     });
 }
 
-test('outside the 28 checks, only the two ca16 scenarios have the setting', () => {
-    const having = readdirSync(join(root, 'scenarios'), { withFileTypes: true })
-        .filter((d) => d.isDirectory())
-        .map((d) => d.name)
-        .filter((name) => ['scenario.json.erb', 'scenario.json'].some((f) => {
-            const path = join(root, 'scenarios', name, f);
-            return existsSync(path) && readFileSync(path, 'utf8').includes('falseClaimsCost');
-        }));
-    assert.deepEqual(having.sort(), [...SHELLS, 'ca16_insider_risk', 'ca16_insider_risk_defend'].sort());
+test('outside the 28 checks, the setting is only on ca16 and on sets with choice bands', () => {
+    const others = readdirSync(join(root, 'scenarios'), { withFileTypes: true })
+        .filter((d) => d.isDirectory() && !SHELLS.includes(d.name))
+        .map((d) => d.name);
+    for (const name of others) {
+        for (const file of ['scenario.json.erb', 'scenario.json']) {
+            const path = join(root, 'scenarios', name, file);
+            if (!existsSync(path)) continue;
+            const text = readFileSync(path, 'utf8');
+            const ca16 = ['ca16_insider_risk', 'ca16_insider_risk_defend'].includes(name);
+            if (ca16) { assert.ok(text.includes('falseClaimsCost'), name); continue; }
+            if (!text.includes('falseClaimsCost') && !text.includes('choiceBands')) continue;
+            for (const s of setsIn(JSON.parse(text))) {
+                assert.equal(s.scoring?.falseClaimsCost === true, s.scoring?.choiceBands === true, `${name}/${s.id}`);
+            }
+        }
+    }
 });
 
 for (const p of PREPARED.values()) {
@@ -136,15 +144,17 @@ for (const p of PREPARED.values()) {
         assert.ok(!String(after.bandKey).startsWith('85'), `band ${after.bandKey}`);
     });
 
-    test(`${p.name}: reporting a genuine message without ticks loses nothing`, () => {
-        const base = rightAnswers(p);
+    test(`${p.name}: reporting a genuine message without ticks is Safe, 80`, () => {
+        // The two callers who ask for access are rung back: Comply there is Wrong (0), even though genuine.
+        const base = rightAnswers(p).map((x) => (/_call_(hr|comms)_awkward$/.test(x.id) ? { ...x, verdict: 'verify' } : x));
         p.info.forEach((m, i) => {
             if (m.phish) return;
             const answers = base.map((a, j) => (j === i ? { id: m.id, verdict: 'report', flags: [] } : a));
             const after = p.on(answers);
             assert.equal(after.perMessage[i].score, p.off(answers).perMessage[i].score, m.id);
-            assert.ok(after.perMessage[i].score >= p.on(base).perMessage[i].score, `${m.id}: report below trust`);
-            assert.ok(after.percent >= p.on(base).percent, m.id);
+            // Safe band: 40 for the choice plus the 40 a genuine item keeps for signs.
+            assert.equal(after.perMessage[i].score, 80, m.id);
+            assert.ok(after.percent <= p.on(base).percent, m.id);
         });
     });
 
