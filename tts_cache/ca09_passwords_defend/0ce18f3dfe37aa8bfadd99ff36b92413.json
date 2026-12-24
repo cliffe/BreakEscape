@@ -1,0 +1,13 @@
+{
+  "key": "0ce18f3dfe37aa8bfadd99ff36b92413",
+  "npc": "kit_fatima_begum",
+  "text": "I put it in lost property, like you said, but that's where someone could plug it in. A found USB should go to IT unopened.",
+  "voice": "Vindemiatrix",
+  "style": "Tarrowby's recruitment lead and owner of the recruitment inbox, in her 30s, friendly and organised. Speak with a consistent Yorkshire accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca09_passwords_defend",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T01:25:49Z"
+}

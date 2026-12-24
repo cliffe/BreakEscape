@@ -448,3 +448,47 @@
         box-sizing: border-box;
     }
 }
+
+
+/* Short screens (phone landscape, 844x390): the paper still scrolls as one column, and Submit
+   stays pinned along its bottom edge, so it is in view with every answer. The title area is
+   `display: contents` so that Submit sticks for the whole length of the paper. */
+@media (max-height: 500px) {
+    .wcc-doc-header {
+        display: contents;
+    }
+
+    .wcc-doc-title {
+        margin: 0;
+        padding: 6px 24px 0;
+    }
+
+    .wcc-doc-meta {
+        padding: 6px 24px;
+    }
+
+    .wcc-gate-note {
+        margin: 0 24px 8px;
+        line-height: 1.2;
+    }
+
+    .wcc-pending-note {
+        margin: 0;
+        padding: 0 24px 8px;
+    }
+
+    .wcc-doc-body {
+        border-top: 2px solid #1a233a;
+    }
+
+    .wcc-header-actions {
+        order: 1;
+        position: sticky;
+        bottom: 0;
+        z-index: 1;
+        margin: 0;
+        padding: 4px 24px;
+        background: #fefcf8;
+        border-top: 2px solid #1a233a;
+    }
+}

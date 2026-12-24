@@ -394,7 +394,7 @@ for (const sh of SHELLS) {
         const slip = runInk(darrenJson, { kit_ep: 'ca08', kit_defend_done: true, kit_key_caught: false });
         assert.ok(slip.text.includes("A message from Ayaan's account had a sign-in link, so I used it. Whoever it was has my password now."));
         const clean = runInk(darrenJson, { kit_ep: 'ca08', kit_defend_done: true, kit_key_caught: true });
-        assert.ok(clean.text.includes('flagged it fast'));
+        assert.ok(clean.text.includes('you reported that prompt fast'));
     });
     test('ca08: done fires on a clean run at 12 s, on a slip at the Darren conversation closing or the 90 s backstop', { skip }, () => {
         const timers = scenario.timers || scenario.globalTimers || scenario.kit?.timers || [];

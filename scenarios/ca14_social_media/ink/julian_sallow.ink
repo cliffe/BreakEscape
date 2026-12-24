@@ -38,7 +38,7 @@ VAR hub_quiet = false
                 Julian Sallow: You stopped the message wearing a colleague's name. The debrief goes through the rest.
             }
         - not kit_key_caught:
-            Julian Sallow: It knew real details and wore a trusted name, so one reply handed over a security answer we then had to reset.
+            Julian Sallow: It wore a trusted name, and a colleague's reply to it handed over a security answer we then had to reset.
         }
         Julian Sallow: A new contact gets checked by a route you already know before you tell them anything, however well they seem to know us.
         ~ kit_ca14_host_said = true
