@@ -1,0 +1,11 @@
+{
+"steps": [
+{ "note": "After a fight, with the letters in hand: he can still be talked down, so his greeting doesn't say that only a knock-out stops the wipe." },
+{ "set": { "cage_bin": "letters", "tran_hostile": true } },
+{ "talk": "tran", "picks": ["You can explain these", "No deal"] },
+{ "said": ["Then we do this the hard way."] },
+{ "talk": "tran", "picks": ["Leave him to it"] },
+{ "said": ["Back for round two?", "Yeah. Walk away."], "notSaid": ["till you knock me out"] },
+{ "maxRun": 9 }
+]
+}

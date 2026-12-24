@@ -46,8 +46,13 @@ Jesse Tran: Paper. You people break into buildings at night for paper.
 === hub ===
 {not hub_quiet:
     // Tran pushback: he has come at the player once (a Respawn calms him), so no banter.
-    {tran_hostile:
+    // Release play 24 Dec: nothing after the fight said that Punch stops the wipe, so he says it.
+    // With the letters in hand he can still be talked down, so there he doesn't.
+    {
+    - tran_hostile and cage_bin == "letters":
         Jesse Tran: {&Back for round two?|What now?}
+    - tran_hostile:
+        Jesse Tran: {&Back for round two? The tape wipe runs till you knock me out.|What now?}
     - else:
         Jesse Tran: {&Still here? Bold.|What. I'm working.}
     }
