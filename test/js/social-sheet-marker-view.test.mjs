@@ -690,7 +690,7 @@ test('R3 m3/n5: after Stop the sheet highlight and the pad are the row that rang
     assert.match(q('.smk-pad-name').textContent, /Priya/, 'the pad names the row that rang');
     assert.ok(q('.smk-row-picked').textContent.includes('Priya'), 'the highlighted row is the one that rang');
     assert.match(q('.smk-pad-item').textContent, /Payroll number/, 'the pad holds what was on it');
-    assert.ok(![...qa('.smk-note')].some((n) => /Click cells on the sheet/.test(n.textContent)), 'no live jotting instruction in an ended run');
+    assert.ok(![...qa('.smk-note')].some((n) => /Select cells on the sheet/.test(n.textContent)), 'no live jotting instruction in an ended run');
     assert.equal(qa('.smk-step-current').length, 0, 'no step is current once the run is over');
     assert.equal(q('.smk-step-link'), null);
 });
