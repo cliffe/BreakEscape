@@ -2741,7 +2741,9 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         return genuineFeedback({
             messages: this.messages, answers: this._answerList(), profile: this.profile,
             titleOf: (m) => shortTitle(m) || this._cardTitle(m), actionLabel: (m, a) => this._actionLabel(m, a),
-            actionPast: (m, a) => actionById(isNonEmail(m) ? kindOf(m) : 'email', a.action, a.verdict, this.labels).past
+            actionPast: (m, a) => actionById(isNonEmail(m) ? kindOf(m) : 'email', a.action, a.verdict, this.labels).past,
+            // Passed only under the switch, so a set without it reads as before.
+            ...(this._bandsOn() ? { scoring: this.set.scoring, safeLine: (m, a) => this._verdictLine(m, a.verdict, a) } : {})
         });
     }
 
@@ -2758,6 +2760,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         box.setAttribute('aria-label', 'The real ones');
         const later = this.params.debriefFollows === true;
         if (text.trusted) box.appendChild(el('p', 'tri-genuine-trusted', text.trusted));
+        for (const s of text.safer || []) box.appendChild(el('p', 'tri-genuine-safer', s.text));
         if (text.flaggedLead && this.feedbackMode !== 'end') box.appendChild(el('p', 'tri-genuine-flagged', text.flaggedLead));
         if (text.cost && !later) box.appendChild(el('p', 'tri-genuine-cost', text.cost));
         if (text.why && !later) box.appendChild(el('p', 'tri-genuine-why', text.why));

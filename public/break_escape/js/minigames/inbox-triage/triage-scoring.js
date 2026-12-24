@@ -768,9 +768,13 @@ export function listCap(titles, max = 3) {
  *
  *   genuineFeedback({ messages, answers, profile, titleOf?, actionLabel? }) -> null | {
  *     realTotal, trusted: [{ id, title }], checked: [{ id, title }],
- *     flagged: [{ id, title, verdict, action, why, cost }]
+ *     flagged: [{ id, title, verdict, action, why, cost }],
+ *     safer?: [{ id, title, action, line, trustedWay? }]
  *   }
  *
+ * safer    only under scoring.choiceBands: a Safe Delete on a real item, kept out of `flagged`.
+ *          `line` is safeLine(m, a), the item's own card line; `trustedWay` marks a Delete the set
+ *          names as going the trusted way.
  * trusted  real items answered Trust for full verdict marks. `letInChecked` marks an id listed in
  *          `checkedLetIns` (a Trust whose own wording included the check). Comply on an unchecked genuine
  *          caller is not listed: the result grid does not count it as right.
@@ -784,7 +788,7 @@ export function listCap(titles, max = 3) {
  * Returns null when the round has no answered real item, or the set opts out
  * (set.genuineFeedback === false, read by the callers).
  */
-export function genuineFeedback({ messages, answers, profile = 'awareness', titleOf, actionLabel, actionPast, scoring = null, checkedLetIns = null } = {}) {
+export function genuineFeedback({ messages, answers, profile = 'awareness', titleOf, actionLabel, actionPast, scoring = null, checkedLetIns = null, safeLine = null } = {}) {
     if (!Array.isArray(messages)) return null;
     const withCheck = new Set(checkedLetIns || []);
     const byId = new Map();
@@ -798,6 +802,9 @@ export function genuineFeedback({ messages, answers, profile = 'awareness', titl
     const trusted = [];
     const checked = [];
     const flagged = [];
+    // THE SWITCH: Safe answers that are not a report (`safer`): [{ id, title, action, line, trustedWay? }].
+    const safer = [];
+    const bands = profile === 'awareness' && choiceBandsOn(scoring);
     let realTotal = 0, answered = 0;
     for (const m of messages) {
         if (!m || typeof m !== 'object') continue;
@@ -816,6 +823,12 @@ export function genuineFeedback({ messages, answers, profile = 'awareness', titl
         if (TRUST_VERDICTS.includes(a.verdict) && pts >= FULL_VERDICT_POINTS) {
             if (a.verdict === 'verify') checked.push({ id: m.id, title: title(m), ...(rangGivenCount([a], [m]) ? { rungGiven: true } : {}) });
             else trusted.push({ id: m.id, title: title(m), verb: pastVerb(m, a), ...(withCheck.has(m.id) ? { letInChecked: true } : {}) });
+        } else if (bands && a.verdict === 'delete' && choiceBand(pts) === 'safe') {
+            // Going the trusted way (ca10's renamed Delete), or denying one's own prompt: not treated as a fake.
+            const action = label(m, a);
+            const trustedWay = /\btrusted way\b/i.test(action);
+            const line = !trustedWay && typeof safeLine === 'function' ? safeLine(m, a) : null;
+            safer.push({ id: m.id, title: title(m), action, line: isStr(line) ? line : '', ...(trustedWay ? { trustedWay: true } : {}) });
         } else if (FLAG_VERDICTS.includes(a.verdict)) {
             const wf = truth.whyFine && typeof truth.whyFine === 'object' ? truth.whyFine : {};
             const why = (typeof wf.default === 'string' && wf.default.trim())
@@ -827,7 +840,7 @@ export function genuineFeedback({ messages, answers, profile = 'awareness', titl
         }
     }
     if (!answered) return null;
-    return { realTotal, trusted, checked, flagged };
+    return { realTotal, trusted, checked, flagged, ...(safer.length ? { safer } : {}) };
 }
 
 /**
@@ -861,6 +874,9 @@ export function missedPhishText(perMessage, messages, titleOf, profile = 'awaren
     const list = q.length === 1 ? q[0] : `${q.slice(0, -1).join(', ')} and ${q[q.length - 1]}`;
     return `You trusted ${titles.length === 1 ? 'this phish' : 'these phish'}: ${list}. The review cards showed the ${profile === 'analyst' ? 'tells' : 'warning signs'} you missed.`;
 }
+
+/** Under the switch, what a genuine page reached the trusted way gets in the round summary. */
+export const TRUSTED_WAY_LINE = 'Going the trusted way on a genuine page is safe, only slower.';
 
 /** Why both halves matter, in one sentence (no numbers). */
 export const GENUINE_WHY_LINE = 'Both halves matter: catching a phish stops the attack, and trusting the real ones '
@@ -935,6 +951,15 @@ export function genuineFeedbackText(fb, { detail = false, strings = null, checke
     // Last, so the ring-back sentence's "just as right" never follows an unchecked let-in.
     if (unchecked.length) sentences.push(trustedPart(unchecked, S.trustedUncheckedLead));
     out.trusted = sentences.join(' ');
+    const safer = Array.isArray(fb.safer) ? fb.safer : [];
+    if (safer.length) {
+        // The trusted-way line once, however many pages; every other one with its own line.
+        out.safer = [
+            ...(safer.some((f) => f.trustedWay === true) ? [{ text: TRUSTED_WAY_LINE }] : []),
+            ...safer.filter((f) => f.trustedWay !== true && f.line)
+                .map((f) => ({ id: f.id, text: `${quoted(f.title)} (${f.action}): ${f.line}` }))
+        ];
+    }
     if (flagged.length) {
         const reported = flagged.filter((f) => f.verdict === 'report');
         const binned = flagged.filter((f) => f.verdict !== 'report');

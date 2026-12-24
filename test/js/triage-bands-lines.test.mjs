@@ -103,8 +103,11 @@ const feedback = (messages, scoring) => genuineFeedback({
     messages, scoring, answers: messages.map((m) => ({ id: m.id, verdict: 'delete', flags: [] }))
 });
 
-test('own prompt denied: under the switch the cost line is only signing in again', () => {
-    const fb = feedback([ownPush()], BANDS.scoring);
+// An own prompt the item scores 0 for denying (authored), so it stays with the refused real ones.
+const ownPushWrong = () => ({ ...ownPush(), truth: { ...ownPush().truth, verdictPoints: { delete: 0 } } });
+
+test('own prompt denied and scored 0: under the switch the cost line is only signing in again', () => {
+    const fb = feedback([ownPushWrong()], BANDS.scoring);
     assert.equal(fb.flagged[0].ownPrompt, true);
     assert.equal(genuineFeedbackText(fb).cost, PUSH_COST);
     assert.equal(genuineFeedbackText(fb, { detail: true }).cost, PUSH_COST);
@@ -117,8 +120,8 @@ test('own prompt denied: without the switch the old cost of a refused real one',
 });
 
 test('own prompt line gives way to a set\'s costBin, and to a second real one that was deleted', () => {
-    assert.equal(genuineFeedbackText(feedback([ownPush()], BANDS.scoring), { strings: { costBin: 'Set wording.' } }).cost, 'Set wording.');
-    assert.match(genuineFeedbackText(feedback([ownPush(), real('r1')], BANDS.scoring)).cost, /^Deleting or refusing a real one/);
+    assert.equal(genuineFeedbackText(feedback([ownPushWrong()], BANDS.scoring), { strings: { costBin: 'Set wording.' } }).cost, 'Set wording.');
+    assert.match(genuineFeedbackText(feedback([ownPushWrong(), real('r1')], BANDS.scoring)).cost, /^Deleting or refusing a real one/);
 });
 
 test('own prompt denied: the built line is Safe with bands, as before without', () => {

@@ -600,13 +600,18 @@ function buildGenuine(set, answers, reviewedIds, profile, episodeTrims = false, 
         messages, answers, profile, scoring: set?.scoring, checkedLetIns,
         titleOf: (m) => titleOf(m, m.id, episodeTrims === true ? set : null),
         actionLabel: (m, a) => verdictWordAndLine(a, m, false, set?.labels, set?.scoring).word,
-        actionPast: (m, a) => actionById(kindOf(m) === 'call' || kindOf(m) === 'push' ? kindOf(m) : 'email', a.action, a.verdict, set?.labels).past
+        actionPast: (m, a) => actionById(kindOf(m) === 'call' || kindOf(m) === 'push' ? kindOf(m) : 'email', a.action, a.verdict, set?.labels).past,
+        safeLine: (m, a) => verdictWordAndLine(a, m, false, set?.labels, set?.scoring).line
     });
     const text = fb ? genuineFeedbackText(fb, { detail: true, strings: set?.genuineCopy, checkedFirst: checkedFirstWordingNow() }) : null;
     if (!text) return null;
     const box = el('section', 'aw-genuine');
     box.setAttribute('aria-label', 'The real ones');
     if (text.trusted) box.appendChild(el('p', 'aw-genuine-trusted', text.trusted));
+    for (const s of text.safer || []) {
+        // An item with a card above already shows its own line there.
+        if (!s.id || !reviewedIds.has(s.id)) box.appendChild(el('p', 'aw-genuine-safer', s.text));
+    }
     if (text.items.length) {
         const ul = el('ul', 'aw-genuine-list');
         for (const f of fb.flagged) {

@@ -239,3 +239,49 @@ test('result list: without the switch the words are as before', () => {
     assert.match(listMark(s, 'p1'), /: right call$/);
     assert.match(listMark(s, 'r1'), /: fine to check$/);
 });
+
+// ── the round summary: a Safe Delete on a genuine item is not "treated as a fake" ──────────────
+const TRUSTED = 'Going the trusted way on a genuine page is safe, only slower.';
+const page = (id) => ({ id, kind: 'page', subject: `Update ${id}`, body: 'Relaunch to finish.',
+    page: { url: 'about:browser', heading: 'An update is ready', button: 'Relaunch' },
+    truth: { isPhish: false, flags: [], verdictPoints: { delete: 40 }, whyFine: { default: 'The browser itself.' } } });
+const ownPush = () => ({ id: 'push_own', kind: 'push', time: '09:30', push: { app: 'Authenticator', request: 'Approve?', account: 'a@b.example' },
+    truth: { isPhish: false, flags: [], whyFine: { default: 'You started this sign-in.' } } });
+const trustedWay = { labels: { verdict: { delete: { label: 'Go the trusted way', past: 'Went the trusted way' } } } };
+const summaryText = (s) => s.container.querySelector('.tri-genuine')?.textContent ?? '';
+const debriefText = (set, answers) => {
+    const r = scoreTriage({ messages: set.messages, answers, profile: 'awareness', scoring: set.scoring });
+    const box = document.createElement('div');
+    renderDebrief(box, { result: { ...r, answers }, set, folded: true });
+    return box;
+};
+const unanswered = (id, verdict) => ({ id, verdict, flags: [] });
+
+test('round summary: under the switch a genuine page reached the trusted way gets its own line, once', () => {
+    const set = { ...plainSet([page('g1'), page('g2'), phishMail('p1')], ON), ...trustedWay };
+    const s = playEnd(set, [['g1', 'delete'], ['g2', 'delete'], ['p1', 'report']]);
+    const text = summaryText(s);
+    assert.equal(text.split(TRUSTED).length - 1, 1, text);
+    assert.doesNotMatch(text, /treated as|can be missed|has a cost/);
+});
+
+test('round summary: any other Safe Delete on a genuine item uses its own card line', () => {
+    const s = playEnd(plainSet([ownPush(), phishMail('p1')], ON), [['push_own', 'deny'], ['p1', 'report']]);
+    const text = summaryText(s);
+    assert.match(text, /\(Deny\): Safe\. That one was yours, so denying it only means signing in again\./);
+    assert.doesNotMatch(text, /treated as|trusted way|has a cost/);
+});
+
+test('debrief: under the switch a genuine page reached the trusted way is not treated as a fake', () => {
+    const set = { ...plainSet([page('g1'), phishMail('p1')], ON), ...trustedWay };
+    const text = debriefText(set, [unanswered('g1', 'delete'), unanswered('p1', 'report')]).querySelector('.aw-genuine').textContent;
+    assert.ok(text.includes(TRUSTED), text);
+    assert.doesNotMatch(text, /treated as|can be missed|has a cost/);
+});
+
+test('round summary: without the switch a Delete on a genuine page reads as before', () => {
+    const set = { ...plainSet([page('g1'), phishMail('p1')], null), ...trustedWay };
+    const s = playEnd(set, [['g1', 'delete'], ['p1', 'report']]);
+    assert.doesNotMatch(summaryText(s), /only slower/);
+    assert.match(summaryText(s), /has a cost/);
+});
