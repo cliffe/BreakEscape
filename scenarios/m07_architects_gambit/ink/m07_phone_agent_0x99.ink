@@ -594,7 +594,22 @@ You're in a fight. Close this and deal with Hollis.
 
 // PASS 5 scenario design r1 (m15): is any field guide offered and not yet sent?
 === function guide_waiting() ===
-~ return (rfid_guide_offered and not rfid_guide_hint_given) or (lockpicking_guide_offered and not lockpicking_guide_hint_given) or (recon_guide_offered and not recon_guide_hint_given) or (nfs_guide_offered and not nfs_guide_hint_given) or (ssh_guide_offered and not ssh_guide_hint_given) or (privesc_guide_offered and not privesc_guide_hint_given)
+~ return rfid_guide_open() or lockpicking_guide_open() or recon_guide_open() or nfs_guide_open() or ssh_guide_open() or privesc_guide_open()
+
+// Game 40 (F): a guide is open only while it can still help. The step it covers is done once
+// the door it opens has been walked through or the flag it leads to is in.
+=== function rfid_guide_open() ===
+~ return rfid_guide_offered and not rfid_guide_hint_given and not server_hall_reached
+=== function lockpicking_guide_open() ===
+~ return lockpicking_guide_offered and not lockpicking_guide_hint_given and not generator_hall_reached
+=== function recon_guide_open() ===
+~ return recon_guide_offered and not recon_guide_hint_given and not flag1_submitted
+=== function nfs_guide_open() ===
+~ return nfs_guide_offered and not nfs_guide_hint_given and not flag2_submitted
+=== function ssh_guide_open() ===
+~ return ssh_guide_offered and not ssh_guide_hint_given and not flag3_submitted
+=== function privesc_guide_open() ===
+~ return privesc_guide_offered and not privesc_guide_hint_given and not flag4_submitted
 
 // PASS 5 scenario design r1 (m15): choices-only, so a reopen replays nothing.
 // "Never mind." is sticky, so the menu is never empty.
@@ -602,17 +617,17 @@ You're in a fight. Close this and deal with Hollis.
 {hollis_fight_tips_pending and not hollis_ko:
     -> hub_fight
 }
-+ {rfid_guide_offered and not rfid_guide_hint_given} [The RFID cloning guide.]
++ {rfid_guide_open()} [The RFID cloning guide.]
     -> guide_rfid
-+ {lockpicking_guide_offered and not lockpicking_guide_hint_given} [The lockpicking guide.]
++ {lockpicking_guide_open()} [The lockpicking guide.]
     -> guide_lockpicking
-+ {recon_guide_offered and not recon_guide_hint_given} [The recon and network mapping guide.]
++ {recon_guide_open()} [The recon and network mapping guide.]
     -> guide_recon
-+ {nfs_guide_offered and not nfs_guide_hint_given} [The NFS and netcat guide.]
++ {nfs_guide_open()} [The NFS and netcat guide.]
     -> guide_nfs
-+ {ssh_guide_offered and not ssh_guide_hint_given} [The SSH guide.]
++ {ssh_guide_open()} [The SSH guide.]
     -> guide_ssh
-+ {privesc_guide_offered and not privesc_guide_hint_given} [The privilege escalation guide.]
++ {privesc_guide_open()} [The privilege escalation guide.]
     -> guide_privesc
 + [Never mind.]
     -> hub
