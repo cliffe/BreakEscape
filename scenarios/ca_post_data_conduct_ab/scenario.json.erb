@@ -158,7 +158,10 @@
                 "pretextRelevant": "There is no good reason you'd email full staff records, with dates of birth, NI numbers and bank details, to anyone. A genuine migration moves data through a controlled transfer, not a reply."
               },
               "ifTrusted": "Replying would send the whole workforce's personal and financial data out of Carrholme to whoever owns that address, a serious data breach and a gift to a fraudster.",
-              "reportReply": "Thanks. No migration asked for that, and staff records never go out by email. We've passed it to the DPO and blocked the address."
+              "reportReply": "Thanks. No migration asked for that, and staff records never go out by email. We've passed it to the DPO and blocked the address.",
+              "fairToNotice": {
+                "urgencyCalibrated": "'Today please' on a tight window leans on you, and on a request for everyone's bank details it leaves no time to check with the DPO."
+              }
             }
           },
           {
@@ -326,6 +329,9 @@
                 "senderAuth": "One automatic check on this message failed. That's a reason to look a little closer, not proof it's fake: genuine mail fails a check now and then when it's forwarded or routed through certain systems. The address is Carrholme's, it's your own manager, and she asks for the routine access report.",
                 "pretextRelevant": "Your manager reviewing who has access to what is part of her job and within need-to-know. Checking access is good practice, not a data risk, so the ask fits the person and the routine.",
                 "default": "Elaine's real Carrholme address, your own line manager, and the access report you prepare for the quarterly review. Nothing goes outside and nothing is skipped, so this is a normal request."
+              },
+              "fairToNotice": {
+                "senderAuth": "A failed DKIM check is worth a second look. Here it's your own manager on her Carrholme address, asking for the access report you already prepare."
               }
             }
           },
@@ -383,7 +389,10 @@
               },
               "headerNote": "The automatic checks pass because the message really was sent from cobweb-mail.example, a domain the sender owns. A pass shows which mail system sent it, not that the sender is a Carrholme colleague. You could also see, if you open the header, that the reply-to is a different outside address again (hastypost.example), so a reply wouldn't reach anyone at Carrholme.",
               "ifTrusted": "Overriding the sensitivity check sends client data out unprotected, which may be a breach, and it trains you to switch off the one control that was working. Being asked to override the check for one file is the whole trick.",
-              "reportReply": "Thanks. There's no Rhona Baxter on carrholme.example, and we don't override the sensitivity check to send a file out. We've reported it to the DPO and blocked the address."
+              "reportReply": "Thanks. There's no Rhona Baxter on carrholme.example, and we don't override the sensitivity check to send a file out. We've reported it to the DPO and blocked the address.",
+              "fairToNotice": {
+                "urgencyCalibrated": "The 'today' adds pressure too. It gives you a reason to override the block now instead of stopping to ask IT."
+              }
             }
           }
         ],

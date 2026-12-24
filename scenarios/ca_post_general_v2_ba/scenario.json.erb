@@ -259,6 +259,9 @@
                 "senderAuth": "One of the automatic checks on this message came back as a fail. That is a clue to look closer, not proof of a fake: forwarding and some mail systems break a check on real mail too. Here the address is Quayholt's, the link goes to Quayholt's own intranet, and nothing is being asked of you.",
                 "linkCredible": "The link goes where it says, to Quayholt's own intranet, and you could reach the same page from the intranet home.",
                 "default": "IT's real address, a routine heads-up about updates, and nothing to send back. Applying updates promptly is one of the simplest things that keeps a laptop safe."
+              },
+              "fairToNotice": {
+                "senderAuth": "DKIM failed here, so a closer look was right. The rest checks out: Quayholt's own address, an intranet link, and nothing asked of you."
               }
             }
           },
@@ -307,7 +310,10 @@
                 "urgencyCalibrated": "Fair to notice: a push to sign in by a deadline is always a reason to slow down. Here it is mild, and a real manager might say 'today' too, so it isn't what proves this one fake. The personal mailgrove.example address and a link that really goes to quayholt-briefing.example do."
               },
               "ifTrusted": "The page the link opens collects your Quayholt password. The 'video' is bait, and the sign-in to 'confirm you've viewed it' is the whole point.",
-              "reportReply": "Thanks. Helen didn't send that, and her real address is on quayholt.example. We've blocked the page the link went to."
+              "reportReply": "Thanks. Helen didn't send that, and her real address is on quayholt.example. We've blocked the page the link went to.",
+              "fairToNotice": {
+                "urgencyCalibrated": "A sign-in by today is worth slowing down for. It's mild here, though: the personal address and the link going elsewhere are what give it away."
+              }
             }
           },
           {

@@ -247,6 +247,9 @@
               "whyFine": {
                 "attachmentPlausible": "An invoice PDF for a trip you booked is what you'd expect.",
                 "default": "Larkspur's real domain, a trip you booked, payment to the account on file, and nothing changed. It asks for nothing new."
+              },
+              "fairToNotice": {
+                "senderAuth": "SPF failed, and the header shows a booking mailer sent it. Worth checking; Larkspur's own address and payment to the account on file settle it."
               }
             }
           },
@@ -379,7 +382,10 @@
                 "linkCredible": "The link text names one site, but it really goes to speaker-portal-signin.example"
               },
               "ifTrusted": "The page would ask for passport details and a sign-in, and the sender would keep both.",
-              "reportReply": "Thanks. Nobody here is booked at that event, and the link went to a sign-in page that isn't theirs."
+              "reportReply": "Thanks. Nobody here is booked at that event, and the link went to a sign-in page that isn't theirs.",
+              "fairToNotice": {
+                "senderTrust": "Well spotted: the sender is fennicksummit-speakers.example, but its own link text says fennicksummit.example. A mismatch like that deserves a check before you sign in anywhere."
+              }
             }
           },
           {

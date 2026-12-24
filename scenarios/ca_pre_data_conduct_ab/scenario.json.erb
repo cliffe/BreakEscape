@@ -303,6 +303,9 @@
                 "senderAuth": "One of the automatic checks came back as a fail. Treat that as a reason to look closer, not proof of a fake: real mail fails a check now and then when it's forwarded or passed through certain systems. Here the address is Carrholme's, it's your own manager, and she asks only for the report you already share with her.",
                 "pretextRelevant": "Your manager asking for the monthly caseload report you go through together is within her remit and within need-to-know. Unusual isn't wrong: a request that fits the person and the routine is a normal one.",
                 "default": "Elaine's real Carrholme address, your own line manager, and the routine report you share each month. There's nothing to skip or send outside, so this is a normal ask."
+              },
+              "fairToNotice": {
+                "senderAuth": "DKIM failed, so checking again made sense. Elaine's own Carrholme address and a request for the monthly report you already share settle it."
               }
             }
           },
@@ -335,7 +338,10 @@
               },
               "headerNote": "The automatic checks pass because the message really was sent from larchmail.example, a domain the sender owns. A pass tells you which mail system sent it, not that the sender is a Carrholme colleague. You could also see, if you open the header, that the reply-to is a different outside address again (cobweb-mail.example), so a reply would go there, not to anyone at Carrholme.",
               "ifTrusted": "Work data moved to a personal email leaves Carrholme's control for good, and it may be personal data you're now responsible for losing. Being asked to send it by personal email is also how an attacker gets you to skip the route that would have stopped it.",
-              "reportReply": "Thanks. There's no Gavin Shaw on carrholme.example, and work files never go out through a personal email. We've reported it to the DPO and blocked the address."
+              "reportReply": "Thanks. There's no Gavin Shaw on carrholme.example, and work files never go out through a personal email. We've reported it to the DPO and blocked the address.",
+              "fairToNotice": {
+                "urgencyCalibrated": "Yes, 'out today' is real pressure. Paired with 'don't wait on a ticket', it gets the file out before anyone can stop it."
+              }
             }
           },
           {

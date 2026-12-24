@@ -220,6 +220,9 @@
             "whyFine": {
               "attachmentPlausible": "An invoice PDF for a trip you booked is what you'd expect.",
               "default": "Larkspur's real domain, a trip you booked, payment to the account on file, and nothing changed. It asks for nothing new."
+            },
+            "fairToNotice": {
+              "senderAuth": "SPF failed, and the header shows a booking mailer sent it. Worth checking; Larkspur's own address and payment to the account on file settle it."
             }
           }
         },
@@ -344,7 +347,10 @@
               "linkCredible": "The link text names one site, but it really goes to speaker-portal-signin.example"
             },
             "ifTrusted": "The page would ask for passport details and a sign-in, and the sender would keep both.",
-            "reportReply": "Thanks. Nobody here is booked at that event, and the link went to a sign-in page that isn't theirs."
+            "reportReply": "Thanks. Nobody here is booked at that event, and the link went to a sign-in page that isn't theirs.",
+            "fairToNotice": {
+              "senderTrust": "Well spotted: the sender is fennicksummit-speakers.example, but its own link text says fennicksummit.example. A mismatch like that deserves a check before you sign in anywhere."
+            }
           }
         },
         {
@@ -433,6 +439,9 @@
             "whyFine": {
               "attachmentPlausible": "A booking confirmation PDF for a booking you made is what you'd expect.",
               "default": "The venue's real domain, a booking you made, payment to the account on file, and nothing changed. It asks for nothing new."
+            },
+            "fairToNotice": {
+              "senderAuth": "One check failed, and the header shows an outside mailer sent it. A second look made sense; the venue's own address and your booking settle it."
             }
           }
         },
@@ -557,7 +566,10 @@
               "linkCredible": "The link text names one site, but it really goes to travel-portal-signin.example"
             },
             "ifTrusted": "The page would ask for passport details and a sign-in, and the sender would keep both.",
-            "reportReply": "Thanks. We didn't book through them, and the link went to a sign-in page that isn't theirs."
+            "reportReply": "Thanks. We didn't book through them, and the link went to a sign-in page that isn't theirs.",
+            "fairToNotice": {
+              "senderTrust": "True: the sender's larkmoor-travel.example has a hyphen that the link text's larkmoortravel.example lacks. Small differences like that are worth checking before you sign in."
+            }
           }
         },
         {
