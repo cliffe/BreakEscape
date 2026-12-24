@@ -2369,7 +2369,12 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
       }
     }
     // A toast left showing by this pass has been on screen
-    for (const t of cand) { if (!t.classList.contains(SHORT_HELD)) t._lanesShown = true; }
+    for (const t of cand) {
+      if (t.classList.contains(SHORT_HELD)) continue;
+      t._lanesShown = true;
+      // It waited for a text and is on screen by another path (a fight started): not unseen any more
+      if (t._textWaiting && !t.classList.contains('hud-lane-yield')) { t._textWaiting = false; t._speechWaiting = false; }
+    }
     // Only the toasts that show are marked done, unless the cap fired: one still held behind a newer
     // (immediate, short or right-column) toast waits again for the line (review R2-3)
     if (!speechWait) endSpeechHold(el, shortHeld && !capped ? cand.filter(t => !t.classList.contains(SHORT_HELD)) : cand);

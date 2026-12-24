@@ -109,3 +109,36 @@ test('a toast waiting for the text being read, never on screen, comes back after
   assert.equal(after[0]._toast.seen, false, 'never on screen: still unseen');
   T.clearWaitingToasts?.();
 });
+
+test('a toast that waited for a text but was then shown by a boss fight starting is not replayed after a panel', async () => {
+  // The first test's toast must be gone, or this one queues behind it
+  for (let i = 0; i < 80 && toasts.querySelector('.notification'); i++) await wait(100);
+  assert.ok(!toasts.querySelector('.notification'), 'set-up: no toast left over');
+  const text = add('div', 'npc-bark npc-bark--phone', null, phone);
+  text.dataset.h = '60';
+  text._onLaneYield = () => {};
+  run();
+  T.showNotification('Picked up torch', 'info', 'Item added', 8000);
+  await wait(T.RECENT_TOAST_MS + 100);
+  const first = toastsOf('Picked up torch')[0];
+  first.dataset.h = '150';
+  run();
+  assert.ok(hidden(first) && first._textWaiting, 'set-up: the toast waits for the text');
+  const boss = add('div', 'boss-bar--on', [200, 14, 640, 40]);
+  boss.id = 'boss-bar';
+  doc.body.classList.add('hud-boss-short');
+  run();
+  assert.ok(!hidden(first), 'set-up: the boss layout shows it');
+  assert.ok(!first._speechWaiting && !first._textWaiting, 'on screen: no longer counted as unseen');
+  await wait(T.TOAST_MIN_READ_MS + 200);
+  boss.remove();
+  doc.body.classList.remove('hud-boss-short');
+  text.remove();
+  run();
+  MF.startMinigame('panel', null, {});
+  await wait(300);
+  MF.endMinigame(true, null);
+  await wait(1500);
+  assert.equal(toastsOf('Picked up torch').filter(el => el !== first).length, 0, 'it was read: not shown a second time');
+  T.clearWaitingToasts?.();
+});
