@@ -1,0 +1,77 @@
+{
+ "steps": [
+  {
+   "note": "Phone play, 24 Dec: Elena alone gave the player Austin. The Architect's call says so, offers a third choice to read the numbers first, and HaX's hub then carries the move. Nothing counts as holding the team."
+  },
+  {
+   "talk": "briefing",
+   "picks": [
+    "Understood. Talk to me",
+    "I've made the call",
+    "Fracture",
+    "Yes. Send them"
+   ]
+  },
+  {
+   "set": {
+    "projection_revised": true
+   }
+  },
+  {
+   "talk": "architect",
+   "knot": "redirect_live",
+   "picks": [
+    "read those numbers myself"
+   ]
+  },
+  {
+   "said": [
+    "Elena told you about Austin. She was right. It was the real target, and your team is in Washington.",
+    "Then read quickly.",
+    "Read it, then message me if you want them moved."
+   ],
+   "notSaid": [
+    "You found the real Austin numbers",
+    "Staying put. Loyal"
+   ]
+  },
+  {
+   "expect": {
+    "redirect_call_done": true,
+    "redirect_declined": false,
+    "team_redirected": false,
+    "team_assignment": "fracture"
+   }
+  },
+  {
+   "advance": 4
+  },
+  {
+   "expect": {
+    "redirect_call_missed": false
+   }
+  },
+  {
+   "notSaid": [
+    "You missed his call"
+   ]
+  },
+  {
+   "talk": "phone",
+   "knot": "hub",
+   "picks": [
+    "Those numbers were understated",
+    "Move them"
+   ]
+  },
+  {
+   "expect": {
+    "team_redirected": true,
+    "team_assignment": "trojan_horse"
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
