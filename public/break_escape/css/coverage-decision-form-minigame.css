@@ -207,7 +207,7 @@
     }
 }
 
-/* Phone landscape (844x390): the hint sits beside Submit instead of under it, and the sections
+/* Phone landscape (844x390): Submit and the hint take one line each, and the sections
    are set closer, so a question's answers and Submit are in view together */
 @media (max-height: 500px) {
     .cdf-body {
@@ -262,13 +262,13 @@
         padding: 4px 16px;
     }
 
-    .cdf-hint,
     .cdf-submitted-badge {
         flex: 0 1 auto;
         max-width: 50%;
     }
 
     .cdf-hint {
+        flex: 1 0 100%;
         order: 1;
     }
 }
