@@ -96,3 +96,18 @@ test('every other either-tick group keeps its wording, and both cards use the sh
         assert.ok(!src.includes('names the same tell'), rel);
     }
 });
+
+test('the planning source parses, and its fake page matches both shipped copies', () => {
+    const src = JSON.parse(readFileSync(join(root, 'planning_notes/phishing_and_social_engineering/awareness/checks_v2/general_v2.json'), 'utf8'));
+    const find = (o) => {
+        if (!o || typeof o !== 'object') return null;
+        if (o.id === ID) return o;
+        for (const v of Object.values(o)) { const hit = find(v); if (hit) return hit; }
+        return null;
+    };
+    const page = find(src);
+    assert.ok(page);
+    for (const name of ['ca_pre_general_v2_ab', 'ca_post_general_v2_ba']) {
+        assert.deepEqual(parse(name)[0].messages.find((m) => m.id === ID).truth, page.truth, name);
+    }
+});
