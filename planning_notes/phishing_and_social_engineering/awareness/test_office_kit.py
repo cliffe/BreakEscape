@@ -1229,8 +1229,10 @@ class CaRegateMinors(unittest.TestCase):
         words = [p for p in panels if p.get('condition') == "globalVars.kit_ca18_reset_choice === 'words'"]
         self.assertEqual(len(words), 1)
         self.assertIn(rule, words[0]['text'])
-        # the save/silent outcome keeps its own panel
-        self.assertTrue(any("'save'" in p.get('condition', '') and "'silent'" in p.get('condition', '') for p in panels))
+        # the save and silent outcomes each keep their own panel
+        for choice in ('save', 'silent'):
+            self.assertEqual([p.get('condition') for p in panels if f"'{choice}'" in p.get('condition', '')],
+                             [f"globalVars.kit_ca18_reset_choice === '{choice}'"])
         piece = ok.load_kit('merrin_sallow')['setPieces']['ca18_reset_password']
         pc = next(o for o in piece['objects'] if o['id'] == 'kit_ca18_pc')
         v = next(v for v in pc['requiresItemHintVariants'] if "'words'" in v['condition'])

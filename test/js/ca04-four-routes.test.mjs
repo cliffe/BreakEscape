@@ -14,7 +14,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const dir = join(root, 'scripts/ink_runtime_check/ca04_routes');
 
 const JULIAN_KEY_VM = "You held the payment itself, and that's what counts. Something else in that inbox still got through, so give the debrief another look.";
-const JULIAN_KEY_ONLY = "You held the payment itself, and that's what counts. A voicemail in her voice still nearly got one through, so give the debrief another look.";
+const JULIAN_KEY_ONLY = "You held the email, but you trusted a voicemail asking for the same money. Have another look in the debrief.";
 const JULIAN_MISS = "Finance are on to the bank about that retainer. Not a good morning.";
 const LORNA_KEY_VM = "You stopped the big one. Something else in that inbox still got past you, so it's worth a second look in the debrief.";
 const LORNA_KEY_ONLY = "You stopped the big one. A voicemail still slipped past, though, so it's worth a second look in the debrief.";
