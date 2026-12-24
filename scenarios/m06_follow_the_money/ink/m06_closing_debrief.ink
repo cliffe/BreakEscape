@@ -184,13 +184,13 @@ Agent HaX: Greed I could bargain with. These people believe it.
 {assets_seized:
     {
     - sweep_3_lost:
-        Agent HaX: $3.2 million is in our wallet, but the freeze doesn't stop the cells that were already paid.
+        Agent HaX: $3.2 million is in our wallet, but the freeze can't claw back the advances. All six cells have theirs.
     - sweep_2_lost:
-        Agent HaX: $6.4 million is in our wallet, but the freeze doesn't stop the cells that were already paid.
+        Agent HaX: $6.4 million is in our wallet, but the freeze can't claw back the advances. All six cells have theirs.
     - sweep_1_lost:
-        Agent HaX: $9.6 million is in our wallet, but the freeze doesn't stop the cells that were already paid.
+        Agent HaX: $9.6 million is in our wallet, but the freeze can't claw back the advances. All six cells have theirs.
     - else:
-        Agent HaX: All $12.8 million is in our wallet, but the freeze doesn't stop the cells that were already paid.
+        Agent HaX: All $12.8 million is in our wallet, but the freeze can't claw back the advances. All six cells have theirs.
     }
     Agent HaX: And ENTROPY knows we were inside their bank. We won't get in again.
 - else:

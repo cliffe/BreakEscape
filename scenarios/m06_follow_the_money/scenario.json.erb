@@ -577,7 +577,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
         },
         {
           "taskId": "access_satoshi_office",
-          "title": "Walk into the CEO's office",
+          "title": "Walk into the CEO's office (needs Volkova's executive badge)",
           "type": "enter_room",
           "targetRoom": "satoshi_office",
           "status": "active",
@@ -1302,7 +1302,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "eventPattern": "room_entered:trading_floor",
               "onceOnly": true,
               "setGlobal": { "rfid_guide_offered": true, "guard_resolved": true },
-              "sendTimedMessage": { "delay": 3000, "message": "You're on the floor. One door here is on RFID, and your cloner reads a badge from across a desk. Ask if you want the guide." }
+              "sendTimedMessage": { "delay": 3000, "message": "You're on the floor. One door here is on RFID, and your cloner reads a badge from across a desk. Ask if you want the guide.", "skipIfGlobal": "irina_badge_cloned" }
             },
             {
               "_comment": "PASS 3 P8: leaving for the lobby ends the guard's grace after a catch, so the cover works again on the next approach. cooldown 0: the 5000 ms default (npc-manager.js:518) would skip a quick re-entry.",
@@ -1350,7 +1350,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "eventPattern": "objective_task_completed:submit_flag1",
               "onceOnly": true,
               "setGlobal": { "flag1_submitted": true, "privesc_guide_offered": true },
-              "sendTimedMessage": { "delay": 1200, "message": "First account's yours, one of the weak staff passwords Volkova flagged on the floor. Admin rights? I've a guide.", "skipIfGlobal": "flag2_submitted" }
+              "sendTimedMessage": { "delay": 1200, "message": "First account's yours, one of the weak service accounts Volkova flagged on the floor. Admin rights? I've a guide.", "skipIfGlobal": "flag2_submitted" }
             },
             {
               "eventPattern": "objective_task_completed:submit_flag2",
@@ -1872,13 +1872,13 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "eventPattern": "global_variable_changed:found_architects_fund",
               "condition": "value === true && globalVars.found_wallet_keys !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 6000, "message": "That opening paged his phone. His minder's moving to his door. Get the authorisations first. Enter his wing with them and he'll see your badge and start moving the money." }
+              "sendTimedMessage": { "delay": 6000, "message": "That opening paged the CEO's phone. His minder's going to his door. Get the authorisations first: take them into his wing and he'll start paying the cells early." }
             },
             {
               "eventPattern": "global_variable_changed:found_architects_fund",
               "condition": "value === true && globalVars.found_wallet_keys === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 6000, "message": "That opening went to his on-call phone. His minder's moving to his door. The moment you're through the wing door he'll see your badge on the log, so be ready." }
+              "sendTimedMessage": { "delay": 6000, "message": "That opening went to the CEO's on-call phone. His minder's moving to his door. The moment you're through the wing door he'll see your badge, so be ready." }
             },
             {
               "eventPattern": "room_entered:executive_wing",
@@ -1891,7 +1891,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "eventPattern": "global_variable_changed:transfer_started",
               "condition": "value === true && globalVars.assets_decided !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 800, "message": "He's sweeping the fund into fresh wallets. Each time that clock runs out, another $3.2 million is gone. Get to him.", "urgent": true, "overMinigame": true }
+              "sendTimedMessage": { "delay": 800, "message": "He's sending the payout early, into fresh wallets. Each time that clock runs out, another $3.2 million is gone. Get to him.", "urgent": true, "overMinigame": true }
             },
             {
               "eventPattern": "global_variable_changed:sweep_1_lost",

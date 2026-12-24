@@ -46,7 +46,7 @@ const URGENT = [
   ["m06_follow_the_money","agent_0x99_handler","That console just logged a slot that was",1,1],
   ["m06_follow_the_money","agent_0x99_handler","He's coming, and he won't wait while you",1,1],
   ["m06_follow_the_money","agent_0x99_handler","He won't wait while you read this. Tap Pu",1,1],
-  ["m06_follow_the_money","agent_0x99_handler","He's sweeping the fund into fresh wallet",1,1],
+  ["m06_follow_the_money","agent_0x99_handler","He's sending the payout early, into fres",1,1],
   ["m06_follow_the_money","agent_0x99_handler","A quarter of the balance, $3.2 million, ",1,1],
   ["m06_follow_the_money","agent_0x99_handler","Half of it now. $6.4 million gone.",1,1],
   ["m07_architects_gambit","agent_0x99","You've got the operator's name. Elena sa",2,2],

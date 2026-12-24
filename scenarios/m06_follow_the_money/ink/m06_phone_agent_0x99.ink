@@ -515,7 +515,7 @@ Try the other way first.
 === function h_priya ===
 ~ return blockchain_debrief_available && not reacted_blockchain && not found_architects_fund
 === function h_flag1 ===
-~ return flag1_submitted && not reacted_first_server && not flag3_submitted
+~ return flag1_submitted && not reacted_first_server && not flag2_submitted && not flag3_submitted
 === function h_lists ===
 ~ return found_password_lists && not reacted_password_lists && not flag1_submitted && not server_room_entered
 === function h_reader ===
