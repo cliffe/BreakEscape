@@ -236,3 +236,11 @@ test('the pad says MORE BELOW through the shared cue, as the last thing in the p
     PinMinigame.prototype.cleanup.call(pin); // a second close is harmless
     assert.equal(removed, 1);
 });
+
+test('sideways, the MORE BELOW badge sits left of the keypad, not over ENTER (m07 cable vault, 844x390)', () => {
+    const side = '(max-height: 520px) and (min-width: 700px)';
+    const cue = rule('.pin-minigame-game-container > .scroll-cue-below', side);
+    assert.equal(cue['align-self'], 'flex-start');
+    assert.match(cue['margin-left'], /^0 !important$/, "beats the cue's inline margin-left: auto");
+    assert.equal(rule('.pin-minigame-interface > .pin-minigame-keypad', side)['grid-column'], '2');
+});
