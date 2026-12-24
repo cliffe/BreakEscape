@@ -6295,6 +6295,13 @@
     "glimpse_watcher"
    ]
   },
+  "test_handed_notes": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "nadia"
+   ]
+  },
   "test_hangup_callback": {
    "fightDifficulty": "standard",
    "hostile": {
