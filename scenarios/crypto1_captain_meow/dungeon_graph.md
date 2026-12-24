@@ -2,7 +2,7 @@
 
 # crypto1_captain_meow — Scenario Graph Reference
 
-Your beloved kitty sidekick, Captain Meow, has vanished without a trace! As a renowned adventurer and detective, you suspect foul play. The last clue? A cryptic paw print left on your desk and a strange voicemail message on your phone. Can you crack the codes, follow the trail, and rescue Captain Meow before it's too late?
+Captain Meow, your sidekick and the internet's most famous cat, went to Bark & Co. Pet Foods tonight and didn't come home. Last month Professor Bark asked to book her for his cat-food advert. You said no. Mrs Moo on reception has just rung you: Bark left his office with a cat carrier, and a courier is booked to collect a "parcel" from the server room at half eleven. The booking came from her email. She never sent it.
 
 ## Scenario Statistics
 
@@ -11,10 +11,10 @@ Your beloved kitty sidekick, Captain Meow, has vanished without a trace! As a re
 | Story aims | 1 |
 | Total tasks | 5 (0 optional) |
 | VM flag challenges | 0 |
-| Physical locks | 2 |
+| Physical locks | 3 |
 | AND-gate convergences | 0 |
 | Rooms | 5 |
-| Puzzle graph nodes / edges | 7 / 4 |
+| Puzzle graph nodes / edges | 8 / 5 |
 | Story graph nodes / edges | 1 / 0 |
 
 ## Critical Path
@@ -73,16 +73,18 @@ flowchart TD
   ceo("Professor Bark's office")
   door_server1["Server room<br/>PIN lock"]
   server1("Server room")
+  lock_bark_laptop["Bark's laptop<br/>Password lock"]
   reception("Reception")
   office1("Open-plan office")
   office3("IT office")
 
   door_ceo --> ceo
   door_server1 --> server1
+  ceo --> lock_bark_laptop
   reception --> office1
   office1 --> office3
 
-  class door_ceo,door_server1 lock
+  class door_ceo,door_server1,lock_bark_laptop lock
   class ceo,server1,reception,office1,office3 room
   class node_start start
 ```
@@ -144,6 +146,7 @@ flowchart TD
   ceo("Professor Bark's office")
   door_server1["Server room<br/>PIN lock"]
   server1("Server room")
+  lock_bark_laptop["Bark's laptop<br/>Password lock"]
   reception("Reception")
   office1("Open-plan office")
   office3("IT office")
@@ -151,13 +154,14 @@ flowchart TD
 
   door_ceo --> ceo
   door_server1 --> server1
+  ceo --> lock_bark_laptop
   reception --> office1
   office1 --> office3
   office1 -.-> aim_rescue_captain_meow
   door_ceo -.-> aim_rescue_captain_meow
   door_server1 -.-> aim_rescue_captain_meow
 
-  class door_ceo,door_server1 lock
+  class door_ceo,door_server1,lock_bark_laptop lock
   class ceo,server1,reception,office1,office3 room
   class aim_rescue_captain_meow aim
   class node_start start
@@ -234,13 +238,21 @@ flowchart TD
   office3("IT office")
   ceo["Professor Bark's office<br/>(locked)"]
   server1["Server room<br/>(locked)"]
-  rc_obj1_1{"Reception Computer"}
+  rc_obj1_1{"Mrs Moo's computer"}
   rc_npc__2("")
-  rc_obj3_3{"Office Computer"}
-  rc_obj4_4{"IT Memo"}
-  rc_obj5_5{"IT Staff Computer"}
-  rc_obj6_6{"Dr Octopus data"}
-  rc_captain_meow_note_7{"Captain Meow's Note"}
+  rc_bark_mug_3{"Mug"}
+  rc_raj_audit_memo_4{"Raj's audit memo"}
+  rc_raj_old_pc_5{"Old PC"}
+  rc_old_staff_logins_6{"Old staff logins (MD5)"}
+  rc_bark_laptop_7[["Bark's laptop"]]
+  rc_courier_booking_page_8{"Courier booking page"}
+  rc_keepsake_photo_9{"Framed photo"}
+  rc_keepsake_yacht_10{"Sunset photo"}
+  rc_keepsake_scarf_11{"Mountain photo"}
+  rc_keepsake_book_12{"Book"}
+  rc_keepsake_certificate_13{"Framed certificate"}
+  rc_keepsake_trophy_14{"Award plaque"}
+  rc_captain_meow_note_15{"Captain Meow's Note"}
 
   reception --> office1
   office1 --> ceo
@@ -248,15 +260,24 @@ flowchart TD
   office3 --> server1
   reception --> rc_obj1_1
   reception --> rc_npc__2
-  office1 --> rc_obj3_3
-  office1 --> rc_obj4_4
-  office3 --> rc_obj5_5
-  office3 --> rc_obj6_6
-  server1 --> rc_captain_meow_note_7
+  office1 --> rc_bark_mug_3
+  office3 --> rc_raj_audit_memo_4
+  office3 --> rc_raj_old_pc_5
+  office3 --> rc_old_staff_logins_6
+  ceo --> rc_bark_laptop_7
+  rc_bark_laptop_7 --> rc_courier_booking_page_8
+  ceo --> rc_keepsake_photo_9
+  ceo --> rc_keepsake_yacht_10
+  ceo --> rc_keepsake_scarf_11
+  ceo --> rc_keepsake_book_12
+  ceo --> rc_keepsake_certificate_13
+  ceo --> rc_keepsake_trophy_14
+  server1 --> rc_captain_meow_note_15
 
   class reception,office1,office3 room
   class ceo,server1 lock
-  class rc_obj1_1,rc_obj3_3,rc_obj4_4,rc_obj5_5,rc_obj6_6,rc_captain_meow_note_7 item
+  class rc_obj1_1,rc_bark_mug_3,rc_raj_audit_memo_4,rc_raj_old_pc_5,rc_old_staff_logins_6,rc_courier_booking_page_8,rc_keepsake_photo_9,rc_keepsake_yacht_10,rc_keepsake_scarf_11,rc_keepsake_book_12,rc_keepsake_certificate_13,rc_keepsake_trophy_14,rc_captain_meow_note_15 item
   class rc_npc__2 npc
+  class rc_bark_laptop_7 container
   class node_start start
 ```

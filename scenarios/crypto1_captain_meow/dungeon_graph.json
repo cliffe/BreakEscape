@@ -27,6 +27,12 @@
       "optional": false
     },
     {
+      "id": "lock_bark_laptop",
+      "label": "Bark's laptop<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "reception",
       "label": "Reception",
       "kind": "room",
@@ -54,6 +60,11 @@
     {
       "from": "door_server1",
       "to": "server1",
+      "soft": false
+    },
+    {
+      "from": "ceo",
+      "to": "lock_bark_laptop",
       "soft": false
     },
     {
