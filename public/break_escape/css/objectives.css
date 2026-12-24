@@ -669,6 +669,70 @@
   }
 }
 
+/* Phones held sideways, sheet open, an ending held: the sheet is at most 195px tall at 390px, and
+   a footer row under the list left it about a line and a half. The "End the mission" button moves
+   into the header row, just after the title, so the list keeps its room. The DOM order stays
+   (footer after the list): the sheet becomes a grid, the header a subgrid across it, and the footer
+   takes the header row's second column. Columns: title | button | gap | X. The gap is at least
+   50px: 44px clear of the X's 44px touch area, which reaches 6px past its 32px box, because a tap
+   on End can end the mission at once (ending-check.js endHeldEnding). The header's height is the
+   same with or without the button (the button is shorter); its touch target is the header row. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .objectives-panel.objectives-sheet.has-end-footer {
+    --obj-footer-h: 0px;   /* the fade and arrow sit at the bottom edge */
+    display: grid;
+    grid-template-columns: auto minmax(0, max-content) minmax(50px, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .objectives-panel.objectives-sheet.has-end-footer .objectives-header {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: center;
+  }
+  .objectives-panel.objectives-sheet.has-end-footer .objectives-title { grid-column: 1; }
+  .objectives-panel.objectives-sheet.has-end-footer .objectives-controls { grid-column: 4; }
+  .objectives-panel.objectives-sheet.has-end-footer .objectives-content {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .objectives-panel.objectives-sheet.has-end-footer .objectives-footer:not([hidden]) {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: stretch;
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    max-width: 260px;   /* a long label from the host is cut, not let to push the gap */
+    padding: 0 0 2px 8px;   /* centred over the header, above its 2px line */
+    border-top: none;
+  }
+  .objectives-panel.objectives-sheet.has-end-footer .objectives-end-held {
+    margin-top: 0;
+    min-width: 0;
+    max-width: 100%;
+  }
+  /* One line, cut with an ellipsis; its title attribute keeps the full words */
+  .objectives-panel.objectives-sheet.has-end-footer .objectives-end-button {
+    display: block;
+    max-width: 100%;
+    padding: 4px 8px;
+    font-size: 16px;
+    line-height: 18px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* The touch target is the footer's box: the full height of the header row */
+  .objectives-panel.objectives-sheet.has-end-footer .objectives-end-button::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 0 8px;
+  }
+}
+
 /* Touch screens (phone sweep F3): the open panel's X and each aim header take a 44 px high tap,
    from invisible pseudo-elements, so nothing moves and desktop is unchanged. The folded pill keeps
    its whole-pill target (its inset: 0 rule is more specific). The aim header's area reaches 8 px

@@ -204,3 +204,46 @@ test('the phone sheet opens at full height at once: a sliding sheet is 16 px tal
     const css = readFileSync(join(root, 'public/break_escape/css/objectives.css'), 'utf8');
     assert.match(css, /\.objectives-panel\.objectives-sheet \{[^}]*transition: none;/);
 });
+
+// m10 at 844x390: with an ending held, the footer's 52px row under the list left the sheet (capped
+// at 50vh) about a line and a half of tasks. Sideways, the End button now sits in the header row
+// after the title, well clear of the X, and the footer takes no row of its own.
+test('sideways phone, ending held: the End button sits in the header row after the title, the footer takes no row', () => {
+    const css = readFileSync(join(root, 'public/break_escape/css/objectives.css'), 'utf8');
+    // every @media (max-height: 500px) and (orientation: landscape) block, brace-matched
+    const blocks = [];
+    const head = '@media (max-height: 500px) and (orientation: landscape) {';
+    for (let at = css.indexOf(head); at >= 0; at = css.indexOf(head, at + 1)) {
+        let depth = 0, i = at + head.length - 1;
+        for (; i < css.length; i++) { if (css[i] === '{') depth++; else if (css[i] === '}' && --depth === 0) break; }
+        blocks.push(css.slice(at + head.length, i));
+    }
+    const sheet = '.objectives-panel.objectives-sheet.has-end-footer';
+    const block = blocks.find((b) => b.includes(sheet));
+    assert.ok(block, 'a sideways-phone block for the open sheet with an ending held');
+    const rules = [...block.matchAll(/([^{}]+)\{([^}]*)\}/g)].map((m) => ({ sel: m[1].replace(/\/\*[\s\S]*?\*\//g, '').trim(), body: m[2] }));
+    for (const r of rules) assert.ok(r.sel.startsWith(sheet), `scoped to the open sheet with an ending held: ${r.sel}`);
+    const body = (suffix) => rules.find((r) => r.sel === sheet + suffix)?.body ?? '';
+    assert.match(body(''), /--obj-footer-h: 0px;/, 'the fade and arrow sit at the bottom edge');
+    assert.match(body(''), /display: grid;/);
+    assert.match(body(''), /grid-template-columns: auto minmax\(0, max-content\) minmax\(50px, 1fr\) auto;/,
+        'title | button | at least 50px (44px clear of the X\'s touch area) | X');
+    assert.ok(!/max-height|height:/.test(body('')), 'the sheet\'s height and cap stay as they are');
+    assert.match(body(' .objectives-header'), /grid-row: 1;[\s\S]*grid-template-columns: subgrid;/);
+    assert.match(body(' .objectives-title'), /grid-column: 1;/);
+    assert.match(body(' .objectives-controls'), /grid-column: 4;/, 'the X keeps the last column');
+    assert.match(body(' .objectives-content'), /grid-row: 2;/);
+    const footer = body(' .objectives-footer:not([hidden])');
+    assert.match(footer, /grid-column: 2;\s*grid-row: 1;/, 'the footer shares the header row, just after the title');
+    assert.match(footer, /min-width: 0;/);
+    assert.match(footer, /max-width: \d+px;/, 'a host label cannot widen it past its cap');
+    const button = body(' .objectives-end-button');
+    assert.match(button, /white-space: nowrap;[\s\S]*overflow: hidden;[\s\S]*text-overflow: ellipsis;/, 'one line, cut with an ellipsis');
+    assert.ok(Number(/font-size: (\d+)px/.exec(button)?.[1]) >= 16, 'font 16px or larger');
+    assert.ok(!/border-radius/.test(block), 'no rounded corners');
+    // Upright phones and desktop keep the footer row
+    assert.match(css, /\n\.objectives-panel\.has-end-footer \{ --obj-footer-h: 52px; \}/);
+    // Reading order: the footer still follows the list in the DOM
+    const src = readFileSync(join(js, 'ui/objectives-panel.js'), 'utf8');
+    assert.ok(src.indexOf('this.container.appendChild(this.content)') < src.indexOf('this.container.appendChild(this.footer)'));
+});
