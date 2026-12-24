@@ -336,6 +336,10 @@ Command: sudo -u otherusername bash gives you a shell as that user.
 
 You've found encoded notes. Decode them in CyberChef, or with the command-line tools on the Kali desktop.
 
+// Only reached once there is something to decode (whiteboard_cipher_seen gates the hub choice).
+// Nudge, not a location: the tool is among Patricia's things. She is named, as the player may not have met her yet.
+No decoding tool yet? Patricia Wells, the manager they fired, was digging into Derek before she went. See what she left behind.
+
 {
 - cyberchef_guide_hint_given:
     The CyberChef guide has the steps.
