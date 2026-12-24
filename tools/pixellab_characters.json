@@ -836,6 +836,16 @@
       "use": "d2f9cf23-e106-4a12-b081-aa997d4cccfb"
     }
   },
+  "harriet_quayle": {
+    "character_id": "2eb629cb-3d15-4978-9df6-57f85041f472",
+    "name": "Professor Harriet Quayle, an elderly white English...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-24",
+    "sit_from": "37506b85-f1d9-4762-9a49-450a688d2547"
+  },
   "hashchain_guard": {
     "character_id": "429ff98c-3927-4eb8-9d37-0b2abd2c30f5",
     "name": "Make portrait for the Checkpoint Guard\nA stocky Br...",
