@@ -11,10 +11,10 @@ Your beloved kitty sidekick, Captain Meow, has vanished without a trace! As a re
 | Story aims | 1 |
 | Total tasks | 5 (0 optional) |
 | VM flag challenges | 0 |
-| Physical locks | 9 |
+| Physical locks | 2 |
 | AND-gate convergences | 0 |
 | Rooms | 5 |
-| Puzzle graph nodes / edges | 14 / 9 |
+| Puzzle graph nodes / edges | 7 / 4 |
 | Story graph nodes / edges | 1 / 0 |
 
 ## Critical Path
@@ -69,34 +69,21 @@ flowchart TD
   node_start(("▶"))
   node_start --> reception
 
-  door_office1["Office1<br/>Password lock"]
-  office1("Office1")
-  door_office2["Office2<br/>Biometric lock"]
-  office2("Office2")
-  door_office3["Office3<br/>Biometric lock"]
-  office3("Office3")
-  door_ceo["Ceo<br/>Password lock"]
-  ceo("Ceo")
-  door_server1["Server1<br/>PIN lock"]
-  server1("Server1")
-  lock_captain_meow_s_tablet["Captain Meow's Tablet<br/>Lock"]
-  lock_ceo_briefcase["CEO Briefcase<br/>Key lock"]
-  lock_ceo_s_safe["CEO's Safe<br/>Password lock"]
-  lock_data_safe["Data safe<br/>Password lock"]
+  door_ceo["Professor Bark's office<br/>Biometric lock"]
+  ceo("Professor Bark's office")
+  door_server1["Server room<br/>PIN lock"]
+  server1("Server room")
   reception("Reception")
+  office1("Open-plan office")
+  office3("IT office")
 
-  door_office1 --> office1
-  door_office2 --> office2
-  door_office3 --> office3
   door_ceo --> ceo
   door_server1 --> server1
-  office2 --> lock_captain_meow_s_tablet
-  ceo --> lock_ceo_briefcase
-  ceo --> lock_ceo_s_safe
-  server1 --> lock_data_safe
+  reception --> office1
+  office1 --> office3
 
-  class door_office1,door_office2,door_office3,door_ceo,door_server1,lock_captain_meow_s_tablet,lock_ceo_briefcase,lock_ceo_s_safe,lock_data_safe lock
-  class office1,office2,office3,ceo,server1,reception room
+  class door_ceo,door_server1 lock
+  class ceo,server1,reception,office1,office3 room
   class node_start start
 ```
 
@@ -153,38 +140,25 @@ flowchart TD
   node_start(("▶"))
   node_start --> reception
 
-  door_office1["Office1<br/>Password lock"]
-  office1("Office1")
-  door_office2["Office2<br/>Biometric lock"]
-  office2("Office2")
-  door_office3["Office3<br/>Biometric lock"]
-  office3("Office3")
-  door_ceo["Ceo<br/>Password lock"]
-  ceo("Ceo")
-  door_server1["Server1<br/>PIN lock"]
-  server1("Server1")
-  lock_captain_meow_s_tablet["Captain Meow's Tablet<br/>Lock"]
-  lock_ceo_briefcase["CEO Briefcase<br/>Key lock"]
-  lock_ceo_s_safe["CEO's Safe<br/>Password lock"]
-  lock_data_safe["Data safe<br/>Password lock"]
-  aim_rescue_captain_meow{{"Rescue Captain Meow"}}
+  door_ceo["Professor Bark's office<br/>Biometric lock"]
+  ceo("Professor Bark's office")
+  door_server1["Server room<br/>PIN lock"]
+  server1("Server room")
   reception("Reception")
+  office1("Open-plan office")
+  office3("IT office")
+  aim_rescue_captain_meow{{"Rescue Captain Meow"}}
 
-  door_office1 --> office1
-  door_office2 --> office2
-  door_office3 --> office3
   door_ceo --> ceo
   door_server1 --> server1
-  office2 --> lock_captain_meow_s_tablet
-  ceo --> lock_ceo_briefcase
-  ceo --> lock_ceo_s_safe
-  server1 --> lock_data_safe
-  door_office1 -.-> aim_rescue_captain_meow
+  reception --> office1
+  office1 --> office3
+  office1 -.-> aim_rescue_captain_meow
   door_ceo -.-> aim_rescue_captain_meow
   door_server1 -.-> aim_rescue_captain_meow
 
-  class door_office1,door_office2,door_office3,door_ceo,door_server1,lock_captain_meow_s_tablet,lock_ceo_briefcase,lock_ceo_s_safe,lock_data_safe lock
-  class office1,office2,office3,ceo,server1,reception room
+  class door_ceo,door_server1 lock
+  class ceo,server1,reception,office1,office3 room
   class aim_rescue_captain_meow aim
   class node_start start
 ```
@@ -215,20 +189,18 @@ flowchart TD
   node_start --> reception
 
   reception("Reception")
-  office1["Office1<br/>(locked)"]
-  office2["Office2<br/>(locked)"]
-  office3["Office3<br/>(locked)"]
-  ceo["Ceo<br/>(locked)"]
-  server1["Server1<br/>(locked)"]
+  office1("Open-plan office")
+  office3("IT office")
+  ceo["Professor Bark's office<br/>(locked)"]
+  server1["Server room<br/>(locked)"]
 
   reception --> office1
-  office1 --> office2
+  office1 --> ceo
   office1 --> office3
-  office2 --> ceo
   office3 --> server1
 
-  class reception room
-  class office1,office2,office3,ceo,server1 lock
+  class reception,office1,office3 room
+  class ceo,server1 lock
   class node_start start
 ```
 
@@ -258,66 +230,33 @@ flowchart TD
   node_start --> reception
 
   reception("Reception")
-  office1["Office1<br/>(locked)"]
-  office2["Office2<br/>(locked)"]
-  office3["Office3<br/>(locked)"]
-  ceo["Ceo<br/>(locked)"]
-  server1["Server1<br/>(locked)"]
-  rc_obj1_1{"Reception Phone"}
-  rc_obj2_2{"Hidden Clue Note"}
-  rc_obj3_3{"Reception Computer"}
-  rc_npc__4("")
-  rc_obj5_5{"Office Computer"}
-  rc_obj6_6{"IT Memo"}
-  rc_obj7_7{"Fingerprint Kit"}
-  rc_obj8_8{"Shredded Note (Half)"}
-  rc_obj9_9{"Image.jpeg"}
-  rc_obj10_10[["Captain Meow's Tablet"]]
-  rc_obj11_11{"Favourites List"}
-  rc_obj12_12{"Bluetooth Scanner"}
-  rc_obj13_13{"IT Staff Computer"}
-  rc_obj14_14{"Dr Octopus data"}
-  rc_obj15_15{"CEO Computer"}
-  rc_obj16_16[["CEO Briefcase"]]
-  rc_obj17_17{"Incriminating Documents"}
-  rc_obj18_18[["CEO's Safe"]]
-  rc_captain_meow_note_19{"Captain Meow's Note"}
-  rc_obj20_20{"Server Terminal"}
-  rc_obj21_21[["Data safe"]]
-  rc_obj22_22{"Briefcase Key"}
+  office1("Open-plan office")
+  office3("IT office")
+  ceo["Professor Bark's office<br/>(locked)"]
+  server1["Server room<br/>(locked)"]
+  rc_obj1_1{"Reception Computer"}
+  rc_npc__2("")
+  rc_obj3_3{"Office Computer"}
+  rc_obj4_4{"IT Memo"}
+  rc_obj5_5{"IT Staff Computer"}
+  rc_obj6_6{"Dr Octopus data"}
+  rc_captain_meow_note_7{"Captain Meow's Note"}
 
   reception --> office1
-  office1 --> office2
+  office1 --> ceo
   office1 --> office3
-  office2 --> ceo
   office3 --> server1
   reception --> rc_obj1_1
-  reception --> rc_obj2_2
-  reception --> rc_obj3_3
-  reception --> rc_npc__4
-  office1 --> rc_obj5_5
-  office1 --> rc_obj6_6
-  office1 --> rc_obj7_7
-  office2 --> rc_obj8_8
-  office2 --> rc_obj9_9
-  office2 --> rc_obj10_10
-  rc_obj10_10 --> rc_obj11_11
-  office2 --> rc_obj12_12
-  office3 --> rc_obj13_13
-  office3 --> rc_obj14_14
-  ceo --> rc_obj15_15
-  ceo --> rc_obj16_16
-  rc_obj16_16 --> rc_obj17_17
-  ceo --> rc_obj18_18
-  rc_obj18_18 --> rc_captain_meow_note_19
-  server1 --> rc_obj20_20
-  server1 --> rc_obj21_21
-  rc_obj21_21 --> rc_obj22_22
+  reception --> rc_npc__2
+  office1 --> rc_obj3_3
+  office1 --> rc_obj4_4
+  office3 --> rc_obj5_5
+  office3 --> rc_obj6_6
+  server1 --> rc_captain_meow_note_7
 
-  class reception room
-  class office1,office2,office3,ceo,server1 lock
-  class rc_obj1_1,rc_obj2_2,rc_obj3_3,rc_obj5_5,rc_obj6_6,rc_obj7_7,rc_obj8_8,rc_obj9_9,rc_obj11_11,rc_obj12_12,rc_obj13_13,rc_obj14_14,rc_obj15_15,rc_obj17_17,rc_captain_meow_note_19,rc_obj20_20,rc_obj22_22 item
-  class rc_npc__4 npc
-  class rc_obj10_10,rc_obj16_16,rc_obj18_18,rc_obj21_21 container
+  class reception,office1,office3 room
+  class ceo,server1 lock
+  class rc_obj1_1,rc_obj3_3,rc_obj4_4,rc_obj5_5,rc_obj6_6,rc_captain_meow_note_7 item
+  class rc_npc__2 npc
   class node_start start
 ```
