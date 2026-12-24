@@ -41,7 +41,7 @@
 
 import { SocialOverlayScene } from '../framework/social-overlay.js';
 import { MailReader } from '../mail-client/mail-reader.js';
-import { scoreTriage, weakestFactor, bandFor, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, CRITICAL_PENALTY, criticalWhat,
+import { scoreTriage, weakestFactor, bandFor, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, FULL_SIGN_POINTS, CRITICAL_PENALTY, criticalWhat,
     genuineFeedback, genuineFeedbackText, dedupeSentences, missedPhishText, bandsFor, wrongTickEntries, caughtHow, rangGivenCount, notCaughtText, notCaughtSentence, checkedFirstWordingOf, plainTeamLineOf, verdictRow, leftOutOfCaught } from './triage-scoring.js';
 import { buildTriageMessages, resolveTruth } from './triage-messages.js';
 import { buildHeaderPanel } from './header-panel.js';
@@ -816,9 +816,15 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         } else if (['pre', 'post'].includes(this.stage)) {
             // Cyber Aware (MI3): the check is completion-scored, but the item figures shown at the end
             // follow the 60/40 split, so say so when this set really marks every item that way.
-            p.appendChild(el('p', 'tri-brief-score', this._checkMarksSplit()
-                ? `Finishing the check is what counts here. Each ${info.item[0]} is marked out of 100: 60 for the right choice and 40 for the signs, which you earn on a scam by ticking the ones you spotted (a real one gets the 40 anyway).`
-                : 'Finishing the check is what counts here; the flags you tick shape your feedback.'));
+            const costs = this.set.scoring?.falseClaimsCost === true;
+            let marks = '';
+            if (this._checkMarksSplit()) {
+                const split = ` Each ${info.item[0]} is marked out of ${FULL_VERDICT_POINTS + FULL_SIGN_POINTS}: ${FULL_VERDICT_POINTS} for the right choice and ${FULL_SIGN_POINTS} for the signs`;
+                marks = costs
+                    ? `${split}. A real one keeps the ${FULL_SIGN_POINTS} if you tick nothing.`
+                    : `${split}, which you earn on a scam by ticking the ones you spotted (a real one gets the ${FULL_SIGN_POINTS} anyway).`;
+            }
+            p.appendChild(el('p', 'tri-brief-score', `Finishing the check is what counts here.${marks}`));
         } else {
             // labels.scoreLine (optional) overrides this, for a set where "flags" collides with the
             // compose meter's "Red flags" (weak-line #5). Absent, the default reads as before.
@@ -826,8 +832,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 ? this.labels.scoreLine
                 : 'Right call is most of the score; naming the flags is the rest.'));
         }
-        // Where a wrong tick costs marks, a check says so before the first item, compact or not.
-        if (['pre', 'post'].includes(this.stage) && this.profile === 'awareness' && this.set.scoring?.falseClaimsCost === true) {
+        // Where a wrong tick costs marks, any round says so before the first item, compact or not.
+        if (this.profile === 'awareness' && this.set.scoring?.falseClaimsCost === true) {
             p.appendChild(el('p', 'tri-brief-ticks', 'Tick only the signs you can see: each wrong tick costs marks.'));
         }
         // The set's own brief often already says "You'll see how you did at the end"; the engine
@@ -1483,15 +1489,16 @@ export class InboxTriageMinigame extends SocialOverlayScene {
 
     /**
      * MI3: this check marks every item 60 for the choice and 40 for the signs: the awareness
-     * profile, no choice cards, no authored verdict points per kind, no tells credited by the verdict
-     * and no cost for wrong ticks. Any of those and the split is not stated. Per-message
+     * profile, no choice cards, no authored verdict points per kind and no tells credited by the
+     * verdict. Any of those and the split is not stated. A cost for wrong ticks keeps the split (the
+     * brief words the signs differently). Per-message
      * verdictPoints keep the split only on a genuine item where each one gives the full 60 (one more
      * right choice).
      */
     _checkMarksSplit() {
         if (this.profile !== 'awareness' || !this.messages.length) return false;
         const sc = isObj(this.set?.scoring) ? this.set.scoring : {};
-        if (isObj(sc.kindPoints) || (Array.isArray(sc.tellsCreditedByVerdict) && sc.tellsCreditedByVerdict.length) || sc.falseClaimsCost === true) return false;
+        if (isObj(sc.kindPoints) || (Array.isArray(sc.tellsCreditedByVerdict) && sc.tellsCreditedByVerdict.length)) return false;
         return this.messages.every((m) => kindOf(m) !== 'choice'
             && (!isObj(m?.truth?.verdictPoints)
                 || (m.truth.isPhish !== true && Object.values(m.truth.verdictPoints).every((p) => p === FULL_VERDICT_POINTS))));

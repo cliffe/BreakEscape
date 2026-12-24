@@ -394,13 +394,13 @@ export function deleteMarksLine(score, detail, labels = null) {
     if (per.isPhish === true) {
         if (row.report !== best) return '';
         const line = `Deleting it earns ${share}.`;
-        return wrong ? `${line} You ticked ${wrongTicks(wrong)}, ${signs}.` : line;
+        return wrong ? `${line} You ticked ${wrongTicks(wrong, 'sign')}, ${signs}.` : line;
     }
     if (per.isPhish !== false) return '';
     if (wrong) return `Deleting a real one earns ${share}. You ticked ${wrongTicks(wrong, 'sign')}, ${signs}.`;
     if (per.flagPoints !== FULL_SIGN_POINTS) return '';
     return costs
-        ? `Deleting a real one earns ${share}, plus ${FULL_SIGN_POINTS} for signs as you ticked none that weren't there.`
+        ? `Deleting a real one earns ${share}, plus the full ${FULL_SIGN_POINTS} for signs, as you made no wrong ticks.`
         : `Deleting a real one earns ${share}, plus the ${FULL_SIGN_POINTS} every real one gets for signs.`;
 }
 

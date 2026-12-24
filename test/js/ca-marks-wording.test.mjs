@@ -51,7 +51,8 @@ const { buildTriageResult } = await load('minigames/inbox-triage/triage-result.j
 const { renderDebrief, penaltyLine } = await load('minigames/episode-runner/debrief-view.js');
 const { InboxTriageMinigame } = await load('minigames/inbox-triage/inbox-triage-minigame.js');
 
-const OLD_BRIEF = 'Finishing the check is what counts here; the flags you tick shape your feedback.';
+const PLAIN_BRIEF = 'Finishing the check is what counts here.';
+const COST_BRIEF = (noun) => `Finishing the check is what counts here. Each ${noun} is marked out of 100: 60 for the right choice and 40 for the signs. A real one keeps the 40 if you tick nothing.`;
 const NEW_BRIEF = (noun) => `Finishing the check is what counts here. Each ${noun} is marked out of 100: 60 for the right choice and 40 for the signs, which you earn on a scam by ticking the ones you spotted (a real one gets the 40 anyway).`;
 
 // ── fixtures ─────────────────────────────────────────────────────────────────
@@ -154,15 +155,16 @@ test('brief: an awareness pre/post check states the 60/40 split, with the set no
 });
 
 test('brief: analyst checks, sets with their own points and scored rounds keep their text', () => {
-    assert.equal(briefScore(open(checkSet({ scoringProfile: 'analyst' }))), OLD_BRIEF);
-    assert.equal(briefScore(open(checkSet({ messages: [phish('p1', undefined, { verdictPoints: { delete: 60 } }), real('r1')] }))), OLD_BRIEF);
-    assert.equal(briefScore(open(checkSet({ scoring: { kindPoints: { email: { delete: 60 } } } }))), OLD_BRIEF);
-    assert.equal(briefScore(open(checkSet({ scoring: { falseClaimsCost: true } }))), OLD_BRIEF);
+    assert.equal(briefScore(open(checkSet({ scoringProfile: 'analyst' }))), PLAIN_BRIEF);
+    assert.equal(briefScore(open(checkSet({ messages: [phish('p1', undefined, { verdictPoints: { delete: 60 } }), real('r1')] }))), PLAIN_BRIEF);
+    assert.equal(briefScore(open(checkSet({ scoring: { kindPoints: { email: { delete: 60 } } } }))), PLAIN_BRIEF);
+    assert.equal(briefScore(open(checkSet({ scoring: { falseClaimsCost: true } }))), COST_BRIEF('message'));
+    assert.equal(briefScore(open(checkSet({ scoring: { falseClaimsCost: true, kindPoints: { email: { delete: 60 } } } }))), PLAIN_BRIEF, 'another reason too');
     assert.equal(briefScore(open(checkSet({ stage: 'mission' }))), 'Right call is most of the score; naming the flags is the rest.');
     assert.equal(briefScore(open(checkSet({ compactBrief: true }))), null);
 });
 
-test('brief: every real ca_pre_*/ca_post_* set drops the split, as wrong ticks cost marks there', () => {
+test('brief: every real ca_pre_*/ca_post_* set states the split with the wrong-tick wording', () => {
     const fs = readFileSync;
     const ids = ['data_conduct', 'executive', 'finance', 'general_v2', 'helpdesk', 'hr', 'mobile'];
     let n = 0;
@@ -171,7 +173,7 @@ test('brief: every real ca_pre_*/ca_post_* set drops the split, as wrong ticks c
         for (const set of j.social.triageSets) {
             const s = open(set, { social: { ...j.social, triageSets: j.social.triageSets } });
             assert.equal(set.scoring?.falseClaimsCost, true, `${stage}_${id}_${half} ${set.id}`);
-            assert.equal(briefScore(s), OLD_BRIEF, `${stage}_${id}_${half} ${set.id}`);
+            assert.match(briefScore(s), /^Finishing the check is what counts here\.( Each [^:]+ is marked out of 100: 60 for the right choice and 40 for the signs\. A real one keeps the 40 if you tick nothing\.)?$/, `${stage}_${id}_${half} ${set.id}`);
             n += 1;
         }
     }

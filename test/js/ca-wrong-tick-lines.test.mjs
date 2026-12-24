@@ -71,9 +71,9 @@ test('Delete on the review card: half marks, and the real-item signs claim only 
     assert.equal(line(phish, 'delete', [], review),
         'Score for this message: 30 of 100. Deleting it earns half the marks for the choice (30 of 60).');
     assert.equal(line(phish, 'delete', ['lookalike_domain', WRONG], review),
-        "Score for this message: 30 of 100. Deleting it earns half the marks for the choice (30 of 60). You ticked 1 that wasn't there, so your signs scored 0 of 40.");
+        "Score for this message: 30 of 100. Deleting it earns half the marks for the choice (30 of 60). You ticked 1 sign that wasn't there, so your signs scored 0 of 40.");
     assert.equal(line(real, 'delete', [], review),
-        "Score for this message: 70 of 100. Deleting a real one earns half the marks for the choice (30 of 60), plus 40 for signs as you ticked none that weren't there.");
+        "Score for this message: 70 of 100. Deleting a real one earns half the marks for the choice (30 of 60), plus the full 40 for signs, as you made no wrong ticks.");
     assert.equal(line(real, 'delete', [WRONG], review),
         "Score for this message: 50 of 100. Deleting a real one earns half the marks for the choice (30 of 60). You ticked 1 sign that wasn't there, so your signs scored 20 of 40.");
     assert.doesNotMatch(line(real, 'delete', [], review), /every real one/);
@@ -83,7 +83,7 @@ test('Delete on the review card: half marks, and the real-item signs claim only 
         'Score for this message: 40 of 100');
 });
 
-test('the brief of every start and end check says wrong ticks cost marks; other rounds do not', () => {
+test('the brief says wrong ticks cost marks wherever an awareness set has that rule, and nowhere else', () => {
     let current = null;
     const brief = (set, social) => {
         current?.cleanup();
@@ -109,6 +109,7 @@ test('the brief of every start and end check says wrong ticks cost marks; other 
     const base = { id: 'x', scoringProfile: 'awareness', outcome: { setGlobalPrefix: 'x_' }, messages: [] };
     assert.equal(brief({ ...base, stage: 'pre', compactBrief: true, scoring: COSTS }, {}), TICKS);
     assert.equal(brief({ ...base, stage: 'pre' }, {}), null);
-    assert.equal(brief({ ...base, stage: 'mission', scoring: COSTS }, {}), null);
+    assert.equal(brief({ ...base, stage: 'mission', scoring: COSTS }, {}), TICKS);
+    assert.equal(brief({ ...base, stage: 'mission' }, {}), null);
     assert.equal(brief({ ...base, stage: 'pre', scoringProfile: 'analyst', scoring: COSTS }, {}), null);
 });
