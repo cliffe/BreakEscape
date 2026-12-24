@@ -45,7 +45,21 @@ class CompanionWatchTest < Minitest::Test
     rescue Errno::ESRCH
       # already gone
     end
+    wait_for_children(io)
+  ensure
     io.close
+  end
+
+  # TERM ends the shell at once, but a touch or sleep it was running finishes a
+  # moment later, and that touch can put guide.alive back while teardown removes
+  # the folder. Each of them holds the output pipe, so its end means all are gone.
+  def wait_for_children(io, wait: 5)
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + wait
+    loop do
+      left = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      flunk 'a process started by watch.sh outlived it' unless left.positive? && io.wait_readable(left)
+      return if io.read_nonblock(4096, exception: false).nil?
+    end
   end
 
   def read_line(io, wait: 5)
