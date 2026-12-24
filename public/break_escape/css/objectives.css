@@ -670,18 +670,27 @@
 }
 
 /* Phones held sideways, sheet open, an ending held: the sheet is at most 195px tall at 390px, and
-   a footer row under the list left it about a line and a half. The "End the mission" button moves
-   into the header row, just after the title, so the list keeps its room. The DOM order stays
-   (footer after the list): the sheet becomes a grid, the header a subgrid across it, and the footer
-   takes the header row's second column. Columns: title | button | gap | X. The gap is at least
-   50px: 44px clear of the X's 44px touch area, which reaches 6px past its 32px box, because a tap
-   on End can end the mission at once (ending-check.js endHeldEnding). The header's height is the
-   same with or without the button (the button is shorter); its touch target is the header row. */
+   a footer row under the list left it about a line and a half. The End button moves into the
+   header row, just after the title, so the list keeps its room. The DOM order stays (footer after
+   the list): the sheet becomes a grid, the header a subgrid across it, and the footer takes the
+   header row's second column. Columns: title | button | gap | X.
+   - Only where subgrid works (Chrome/WebView 117+, Safari 16+): without it the header's columns
+     are its own, the footer would start at the panel's left edge and paint over the title, so
+     older browsers keep the footer row under the list.
+   - The button has a 128px floor (our own "End mission" in full) and the title gives way first,
+     cut with an ellipsis: at a 320px sheet in a 28px theme frame both still read. A longer host
+     label is cut with an ellipsis at 260px; its title attribute has the full words.
+   - The gap is at least 16px: the X's 44px touch area reaches 7px past its box, so the End
+     button's area stays 9px clear of it. A tap on End asks first (ending-check.js
+     askEndHeldEnding), so a slip costs one "Keep going".
+   - The header's height is the same with or without the button (the button is shorter); its
+     touch target is the header row. */
+@supports (grid-template-columns: subgrid) {
 @media (max-height: 500px) and (orientation: landscape) {
   .objectives-panel.objectives-sheet.has-end-footer {
     --obj-footer-h: 0px;   /* the fade and arrow sit at the bottom edge */
     display: grid;
-    grid-template-columns: auto minmax(0, max-content) minmax(50px, 1fr) auto;
+    grid-template-columns: minmax(28px, max-content) minmax(auto, max-content) minmax(16px, 1fr) auto;
     grid-template-rows: auto minmax(0, 1fr);
   }
   .objectives-panel.objectives-sheet.has-end-footer .objectives-header {
@@ -691,7 +700,13 @@
     grid-template-columns: subgrid;
     align-items: center;
   }
-  .objectives-panel.objectives-sheet.has-end-footer .objectives-title { grid-column: 1; }
+  /* The title gives way first: the clipboard stays, the word is cut with an ellipsis */
+  .objectives-panel.objectives-sheet.has-end-footer .objectives-title {
+    grid-column: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .objectives-panel.objectives-sheet.has-end-footer .objectives-controls { grid-column: 4; }
   .objectives-panel.objectives-sheet.has-end-footer .objectives-content {
     grid-column: 1 / -1;
@@ -704,7 +719,8 @@
     position: relative;
     display: flex;
     align-items: center;
-    min-width: 0;
+    box-sizing: border-box;
+    min-width: 128px;   /* "End mission" in full: the title gives way before the button does */
     max-width: 260px;   /* a long label from the host is cut, not let to push the gap */
     padding: 0 0 2px 8px;   /* centred over the header, above its 2px line */
     border-top: none;
@@ -725,12 +741,15 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  /* Our own label reads "End mission" here (objectives-panel.js marks the word) */
+  .objectives-panel.objectives-sheet.has-end-footer .objectives-end-the { display: none; }
   /* The touch target is the footer's box: the full height of the header row */
   .objectives-panel.objectives-sheet.has-end-footer .objectives-end-button::before {
     content: '';
     position: absolute;
     inset: 0 0 0 8px;
   }
+}
 }
 
 /* Touch screens (phone sweep F3): the open panel's X and each aim header take a 44 px high tap,

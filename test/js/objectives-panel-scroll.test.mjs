@@ -220,26 +220,37 @@ test('sideways phone, ending held: the End button sits in the header row after t
     }
     const sheet = '.objectives-panel.objectives-sheet.has-end-footer';
     const block = blocks.find((b) => b.includes(sheet));
+    // Only where subgrid works: without it the footer would paint over the title (review R1 m1),
+    // so older browsers keep the footer row under the list
+    const sup = '@supports (grid-template-columns: subgrid) {';
+    const supAt = css.indexOf(sup);
+    assert.ok(supAt >= 0, 'an @supports (grid-template-columns: subgrid) block');
+    let depth = 0, supEnd = supAt + sup.length - 1;
+    for (; supEnd < css.length; supEnd++) { if (css[supEnd] === '{') depth++; else if (css[supEnd] === '}' && --depth === 0) break; }
+    const uses = [...css.matchAll(/\.objectives-panel\.objectives-sheet\.has-end-footer/g)].map((m) => m.index);
+    assert.ok(uses.length > 0 && uses.every((i) => i > supAt && i < supEnd), 'every header-row rule is inside the @supports block');
     assert.ok(block, 'a sideways-phone block for the open sheet with an ending held');
     const rules = [...block.matchAll(/([^{}]+)\{([^}]*)\}/g)].map((m) => ({ sel: m[1].replace(/\/\*[\s\S]*?\*\//g, '').trim(), body: m[2] }));
     for (const r of rules) assert.ok(r.sel.startsWith(sheet), `scoped to the open sheet with an ending held: ${r.sel}`);
     const body = (suffix) => rules.find((r) => r.sel === sheet + suffix)?.body ?? '';
     assert.match(body(''), /--obj-footer-h: 0px;/, 'the fade and arrow sit at the bottom edge');
     assert.match(body(''), /display: grid;/);
-    assert.match(body(''), /grid-template-columns: auto minmax\(0, max-content\) minmax\(50px, 1fr\) auto;/,
-        'title | button | at least 50px (44px clear of the X\'s touch area) | X');
+    assert.match(body(''), /grid-template-columns: minmax\(28px, max-content\) minmax\(auto, max-content\) minmax\(16px, 1fr\) auto;/,
+        'title (gives way to the clipboard) | button (its floor) | at least 16px (9px clear of the X\'s touch area) | X');
     assert.ok(!/max-height|height:/.test(body('')), 'the sheet\'s height and cap stay as they are');
     assert.match(body(' .objectives-header'), /grid-row: 1;[\s\S]*grid-template-columns: subgrid;/);
-    assert.match(body(' .objectives-title'), /grid-column: 1;/);
+    assert.match(body(' .objectives-title'), /grid-column: 1;[\s\S]*min-width: 0;[\s\S]*overflow: hidden;[\s\S]*text-overflow: ellipsis;/,
+        'the title gives way first, cut with an ellipsis');
     assert.match(body(' .objectives-controls'), /grid-column: 4;/, 'the X keeps the last column');
     assert.match(body(' .objectives-content'), /grid-row: 2;/);
     const footer = body(' .objectives-footer:not([hidden])');
     assert.match(footer, /grid-column: 2;\s*grid-row: 1;/, 'the footer shares the header row, just after the title');
-    assert.match(footer, /min-width: 0;/);
+    assert.match(footer, /box-sizing: border-box;[\s\S]*min-width: 128px;/, 'a floor that keeps "End mission" readable at a 320px themed sheet');
     assert.match(footer, /max-width: \d+px;/, 'a host label cannot widen it past its cap');
     const button = body(' .objectives-end-button');
     assert.match(button, /white-space: nowrap;[\s\S]*overflow: hidden;[\s\S]*text-overflow: ellipsis;/, 'one line, cut with an ellipsis');
     assert.ok(Number(/font-size: (\d+)px/.exec(button)?.[1]) >= 16, 'font 16px or larger');
+    assert.match(body(' .objectives-end-the'), /display: none;/, 'our own label reads "End mission" there');
     assert.ok(!/border-radius/.test(block), 'no rounded corners');
     // Upright phones and desktop keep the footer row
     assert.match(css, /\n\.objectives-panel\.has-end-footer \{ --obj-footer-h: 52px; \}/);
