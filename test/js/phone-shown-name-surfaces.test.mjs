@@ -11,6 +11,7 @@ import { makeWorld, endCall, jsRoot } from './phone-ring-harness.mjs';
 
 const inert = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : inert()), apply: () => inert(), set: () => true });
 globalThis.AudioContext = window.AudioContext = function AudioContext() { return inert(); };
+globalThis.Audio = window.Audio = function Audio() { return inert(); };
 const imp = (rel) => import(pathToFileURL(join(jsRoot, rel)).href);
 
 const REAL = 'Victor Hale';
@@ -175,5 +176,161 @@ test('the voicemail toast: shown name and refresh; withheld names nobody', async
         assert.equal(w.toasts.at(-1).opts?.refresh?.().message ?? 'New voicemail', 'New voicemail');
         await w.nm.runVoicemail('victor', 'ring_vm');
         namedToast(w, w.toasts.at(-1), (n) => `New voicemail from ${n}`);
+    } finally { w.restore(); }
+});
+
+// ---- 2. the phone screens, barks, notes and the text export ------------------------------------------------
+
+const { default: PhoneChatUI } = await imp('minigames/phone-chat/phone-chat-ui.js');
+const { default: PhoneChatHistory } = await imp('minigames/phone-chat/phone-chat-history.js');
+const { PhoneChatMinigame } = await imp('minigames/phone-chat/phone-chat-minigame.js');
+const { default: NPCBarkSystem } = await imp('systems/npc-barks.js');
+const omar = { id: 'omar', displayName: 'Omar Said' };
+
+/** A world with a second contact and a line in each thread. */
+function phoneWorld(opts = {}) {
+    const w = world(opts);
+    w.nm.npcs.set('omar', { npcType: 'phone', phoneId: 'player_phone', currentKnot: 'start', homeKnot: 'start', ...omar });
+    w.nm.conversationHistory.set('victor', [{ type: 'npc', text: 'Are you there?', timestamp: 1, read: true }]);
+    w.nm.conversationHistory.set('omar', [{ type: 'npc', text: 'victor: I am on the line too.', timestamp: 2, read: true }]);
+    return w;
+}
+function makeUI(w, params = {}) {
+    const host = document.body.appendChild(document.createElement('div'));
+    const ui = new PhoneChatUI(host, { phoneId: 'player_phone', ...params }, w.nm);
+    ui.render();
+    return ui;
+}
+const q = (ui, sel) => ui.container.querySelector(sel);
+const rowOf = (ui, id) => q(ui, `[data-npc-id="${id}"]`);
+const threadName = (ui) => q(ui, '.npc-name')?.textContent;
+const regionLabel = (ui) => ui.container.querySelector('[aria-label^="Conversation with"]')?.getAttribute('aria-label');
+
+test('the contact list row uses the shown name and hides the face', () => {
+    const w = phoneWorld();
+    try {
+        const ui = makeUI(w);
+        ui.showContactList('player_phone');
+        const row = rowOf(ui, 'victor');
+        assert.ok(row.textContent.includes(SHOWN), row.textContent);
+        noRealName(row.outerHTML, 'the contact row');
+        assert.equal(row.querySelector('img'), null, 'the face is hidden with the name');
+        assert.ok(rowOf(ui, 'omar').textContent.includes('Omar Said'));
+    } finally { w.restore(); }
+});
+
+test('the thread header and region label use the shown name and hide the face; the real ones once named', () => {
+    const w = phoneWorld();
+    try {
+        const ui = makeUI(w);
+        ui.showConversation('victor');
+        assert.equal(threadName(ui), SHOWN);
+        assert.equal(regionLabel(ui), `Conversation with ${SHOWN}`);
+        assert.equal(q(ui, 'img.conversation-avatar'), null);
+        noRealName(ui.container.innerHTML, 'the open thread');
+    } finally { w.restore(); }
+    const w2 = phoneWorld({ named: true });
+    try {
+        const ui = makeUI(w2);
+        ui.showConversation('victor');
+        assert.equal(threadName(ui), REAL);
+        assert.equal(regionLabel(ui), `Conversation with ${REAL}`);
+        assert.equal(q(ui, 'img.conversation-avatar')?.alt, REAL);
+    } finally { w2.restore(); }
+});
+
+test('a hidden contact speaking in another thread is labelled by the shown name', async () => {
+    const w = phoneWorld();
+    try {
+        const ui = makeUI(w);
+        ui.showConversation('omar');
+        // The minigame draws the stored rows; the ui draws one at a time
+        ui.addMessage('npc', w.nm.conversationHistory.get('omar')[0].text);
+        await w.advance(100);
+        assert.equal(q(ui, '.message-sender')?.textContent.replace(/:$/, ''), SHOWN);
+        noRealName(ui.container.innerHTML, "another contact's thread");
+    } finally { w.restore(); }
+});
+
+test('the call screen: header and subtitle speaker use the shown name', async () => {
+    const w = phoneWorld();
+    try {
+        const ui = makeUI(w, { voiced: true });
+        ui.showConversation('victor');
+        ui.addMessage('npc', 'Listen to me.');
+        await w.advance(100);
+        assert.equal(threadName(ui), SHOWN);
+        assert.ok(ui.container.textContent.includes('Listen to me.'), 'the subtitle drew');
+        assert.ok(ui.container.textContent.includes(SHOWN));
+        noRealName(ui.container.innerHTML, 'the call screen');
+    } finally { w.restore(); }
+});
+
+test('a bark queued before the story names the contact shows the real name when it is drawn, and not before', async () => {
+    for (const named of [false, true]) {
+        const w = phoneWorld();
+        try {
+            const barks = new NPCBarkSystem(w.nm);
+            w.win.currentConversationMinigameType = 'person-chat';
+            barks.showBark({ npcId: 'victor', npcName: REAL, message: 'Pick up.', avatar: 'victor.png' });
+            assert.equal(barks.deferredBarkQueue.length, 1, 'held behind the chat');
+            if (named) reveal(w);
+            delete w.win.currentConversationMinigameType;
+            const drained = barks.drainDeferredBarks();
+            await w.advance(3000);
+            await drained;
+            const el = document.querySelector('.npc-bark');
+            assert.equal(el?.querySelector('.npc-bark-text').textContent, `${named ? REAL : SHOWN}: Pick up.`);
+            const img = el.querySelector('img.npc-bark-avatar');
+            if (named) assert.equal(img?.alt, REAL);
+            else { assert.equal(img, null, 'no face while the name is hidden'); noRealName(el.outerHTML, 'the bark'); }
+        } finally { delete w.win.currentConversationMinigameType; w.restore(); }
+    }
+});
+
+/** A phone-chat minigame reduced to what the two "Save to notes" methods read. */
+function saver(w, ui, thread) {
+    const mg = Object.create(PhoneChatMinigame.prototype);
+    Object.assign(mg, { npcManager: w.nm, ui, params: ui.params, phoneId: 'player_phone', currentNPCId: thread,
+        history: thread ? new PhoneChatHistory(thread, w.nm) : null });
+    const notes = [];
+    w.win.startNotesMinigame = (item) => notes.push(item);
+    return { mg, notes };
+}
+const noteText = (note) => JSON.stringify(note.scenarioData || note);
+
+test('"Save to notes" from the list and from the thread keep the name as shown when saved', () => {
+    const w = phoneWorld();
+    try {
+        const ui = makeUI(w);
+        ui.showConversation('victor');
+        const list = saver(w, ui, null);
+        list.mg.saveContactListToNotepad();
+        assert.ok(noteText(list.notes[0]).includes(`• ${SHOWN}`), noteText(list.notes[0]));
+        noRealName(noteText(list.notes[0]), 'the contacts note');
+        const thread = saver(w, ui, 'victor');
+        thread.mg.saveConversationToNotepad();
+        const note = thread.notes[0];
+        const before = noteText(note);
+        assert.ok(before.includes(`CONVERSATION WITH ${SHOWN.toUpperCase()}`), before);
+        assert.ok(before.includes(`${SHOWN}: Are you there?`), before);
+        assert.ok(before.includes(`Chat: ${SHOWN}`), before);
+        noRealName(before, 'the thread note');
+        reveal(w);
+        assert.equal(noteText(note), before, 'a note saved before the reveal keeps the shown name');
+        thread.mg.saveConversationToNotepad();
+        assert.ok(noteText(thread.notes[1]).includes(`${REAL}: Are you there?`));
+    } finally { w.restore(); }
+});
+
+test('the thread text export uses the shown name, then the real one', () => {
+    const w = phoneWorld();
+    try {
+        const history = new PhoneChatHistory('victor', w.nm);
+        const before = history.exportAsText(false);
+        assert.ok(before.startsWith(`Conversation with ${SHOWN}\n`), before);
+        noRealName(before, 'the export');
+        reveal(w);
+        assert.ok(history.exportAsText(false).startsWith(`Conversation with ${REAL}\n`));
     } finally { w.restore(); }
 });
