@@ -765,8 +765,13 @@ That's the vault account.
     Volkova's yours to decide about too. Don't leave it to the police by default.
 }
 // RC play F2: with the fund and Volkova both settled, neither line above answers the question.
+// The servers are only done once the first three flags are in too.
 {assets_decided and irina_fate_decided:
-    The servers are done, the fund's settled, and so is Volkova. Tell me when you want out.
+    {flag1_submitted and flag2_submitted and flag3_submitted:
+        The servers are done, the fund's settled, and so is Volkova. Tell me when you want out.
+    - else:
+        Before I pull you out, finish the backend. I want all four flags at the drop-site.
+    }
 }
 {assets_decided:
     -> hub
@@ -774,7 +779,14 @@ That's the vault account.
 -> on_network_choices
 
 === on_network_choices ===
-+ [What about the wallet?]
+// Satoshi knocked out: there's nobody in his office to decide it with, so decide it here.
++ {satoshi_ko} [What about the wallet?]
+    {not found_architects_fund:
+        -> satoshi_ko_wait
+    }
+    Satoshi's down, so it's yours to settle with me. What do we do with it?
+    -> satoshi_ko_choice
++ {not satoshi_ko} [What about the wallet?]
     {reacted_fund:
         Same call as before. His office, your choice.
     - else:
@@ -783,11 +795,11 @@ That's the vault account.
     }
     #exit_conversation
     -> hub
-+ {not satoshi_confronted} [I'm going in.]
++ {not satoshi_confronted and not satoshi_ko} [I'm going in.]
     He'll be expecting someone. Let it be you.
     #exit_conversation
     -> hub
-+ {satoshi_confronted} [Understood.]
++ {satoshi_confronted or satoshi_ko} [Understood.]
     #exit_conversation
     -> hub
 

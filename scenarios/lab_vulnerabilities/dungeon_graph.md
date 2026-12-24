@@ -8,14 +8,14 @@ Welcome to the Vulnerabilities, Exploits, and Remote Access Payloads Lab! Your p
 
 | Metric | Value |
 |---|---|
-| Story aims | 1 |
-| Total tasks | 1 (0 optional) |
+| Story aims | 2 |
+| Total tasks | 4 (0 optional) |
 | VM flag challenges | 1 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |
 | Rooms | 2 |
 | Puzzle graph nodes / edges | 4 / 2 |
-| Story graph nodes / edges | 1 / 0 |
+| Story graph nodes / edges | 2 / 0 |
 
 ## Critical Path
 
@@ -69,7 +69,7 @@ flowchart TD
   node_start(("▶"))
   node_start --> instruction_room
 
-  vmch_submit_all_flags["Submit the flag from Linux victim server"]
+  vmch_submit_all_flags["Find the flag (a secret code word) on the Linux victim server and enter it at the Flag Submission Terminal in the VM Lab Room"]
   vmfl_submit_all_flags{"All Flags Flag"}
   instruction_room("Instruction Room")
   vm_lab_room("Vm Lab Room")
@@ -105,10 +105,11 @@ flowchart TD
   classDef critical  fill:#2a1500,stroke:#ffaa00,color:#ffdd88
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
+  aim_lab_get_started{{"Get started"}}
   aim_complete_vm_lab{{"Complete VM Lab Exercises"}}
 
 
-  class aim_complete_vm_lab aim
+  class aim_lab_get_started,aim_complete_vm_lab aim
 ```
 
 ## Story + Puzzle (Integrated)
@@ -136,10 +137,11 @@ flowchart TD
   node_start(("▶"))
   node_start --> instruction_room
 
-  vmch_submit_all_flags["Submit the flag from Linux victim server"]
+  vmch_submit_all_flags["Find the flag (a secret code word) on the Linux victim server and enter it at the Flag Submission Terminal in the VM Lab Room"]
   vmfl_submit_all_flags{"All Flags Flag"}
   instruction_room("Instruction Room")
   vm_lab_room("Vm Lab Room")
+  aim_lab_get_started{{"Get started"}}
   aim_complete_vm_lab{{"Complete VM Lab Exercises"}}
 
   vmch_submit_all_flags --> vmfl_submit_all_flags
@@ -149,7 +151,7 @@ flowchart TD
   class vmch_submit_all_flags vm
   class vmfl_submit_all_flags flag
   class instruction_room,vm_lab_room room
-  class aim_complete_vm_lab aim
+  class aim_lab_get_started,aim_complete_vm_lab aim
   class node_start start
 ```
 

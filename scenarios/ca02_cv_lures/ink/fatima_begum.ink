@@ -34,7 +34,7 @@ VAR hub_quiet = false
             { kit_caught:
                 Fatima Begum: You spotted the one that wanted a second click to open, so nothing ran and the inbox is clean.
             - else:
-                Fatima Begum: You stopped the one that wanted enabling, so nothing ran. A couple of the others are worth another look, and the debrief goes through them.
+                Fatima Begum: You stopped the risky CV. The debrief has more on how the rest went.
             }
             Fatima Begum: A real CV opens in the viewer. Anything that asks you to switch something on first is the one to flag.
         - kit_key_caught:

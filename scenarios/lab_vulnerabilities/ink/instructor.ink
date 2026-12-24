@@ -16,6 +16,7 @@ VAR player_name = "Agent 0x00"
 ~ instructor_rapport = 0
 ~ exploitation_ethics = 0
 
+#complete_task:talk_to_instructor
 Welcome back. What would you like to discuss?
 
 -> vulnerability_hub
@@ -28,6 +29,7 @@ Welcome back. What would you like to discuss?
 ~ instructor_rapport = 0
 ~ exploitation_ethics = 0
 
+#complete_task:talk_to_instructor
 Welcome to Vulnerabilities and Exploitation. I'm your penetration testing instructor for this session.
 
 This lab explores one of the most critical threats in cybersecurity: software vulnerabilities. Even systems running only "trusted" software from major vendors can be compromised due to programming mistakes.
@@ -40,7 +42,7 @@ First, there's a Lab Sheet Workstation in this room. This gives you access to de
 
 Second, in the VM lab room to the north, you'll find terminals to launch virtual machines. You'll work with a Kali Linux attacker machine, a Windows victim system, and a Linux server for hands-on exploitation practice.
 
-Finally, there's a Flag Submission Terminal where you'll submit flags you capture during the exercises. These flags demonstrate that you've successfully completed the challenges.
+Finally, there's a Flag Submission Terminal in the VM lab room. There's one flag to capture, on the Linux server. Submit it there to complete the lab.
 
 You can talk to me anytime to explore vulnerability concepts, get tips, or ask questions about the material. I'm here to help guide your learning.
 
@@ -928,7 +930,9 @@ Penetration Testing Instructor: On Windows, use Adobe Reader specifically, not C
 + (asked_35) [Tips for the Distcc exploit?]
     Penetration Testing Instructor: The Linux victim VM is the server running Distcc. You can't open it directly - that's expected.
 
-    Penetration Testing Instructor: The IP address typically ends in .3 and starts with the same three octets as your Kali and Windows VMs.
+    Penetration Testing Instructor: Find its address by scanning from Kali: "nmap -sn NET.1-254", where NET is the first three numbers of your Kali address.
+
+    Penetration Testing Instructor: The server is on that network, and it's neither Kali nor the Windows VM.
 
     Penetration Testing Instructor: After you get shell access, remember you can upgrade to an interactive shell with that Python one-liner.
 
@@ -958,7 +962,7 @@ Penetration Testing Instructor: On Windows, use Adobe Reader specifically, not C
 
     Penetration Testing Instructor: For Distcc, look in /home for user directories, then search for flag files.
 
-    Penetration Testing Instructor: Read the flag with "cat flag".
+    Penetration Testing Instructor: List what's in each folder first, then read the file that stands out.
 
     { asked_37 == 1:
         ~ instructor_rapport += 5

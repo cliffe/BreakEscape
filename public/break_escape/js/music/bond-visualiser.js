@@ -1176,26 +1176,30 @@ function drawSIEM(data, W, H, audio) {
     function vtext(txt,x,y,col,size=12) { _visCtx.font=`${size}px "VT323"`; _visCtx.fillStyle=col; _visCtx.fillText(txt,x,y); }
 
     // ── COL 1: threat score + sparkline + freq bands + event totals ──────────
-    const c1y=PAD;
-    panelBox(col1X,c1y,col1W,68,'▸ THREAT SCORE','#FF003C');
-    const score=Math.floor(siemThreatScore);
-    const scoreCol=score>70?'#FF003C':score>45?'#FFD700':score>25?'#00FFFF':'#00FF41';
-    const lvl=score>70?'CRITICAL':score>45?'HIGH':score>25?'MEDIUM':'LOW';
-    _visCtx.font='16px "Press Start 2P"'; _visCtx.fillStyle=scoreCol; _visCtx.textAlign='center';
-    _visCtx.fillText(String(score).padStart(3,'0'),Math.round(col1X+col1W/2),Math.round(c1y+40)); _visCtx.textAlign='left';
-    ptext(lvl,col1X+4,c1y+62,scoreCol);
+    // Where the ending leaves its score out (showEndScore false, conclude-mission.js), these two panels go too:
+    // a big number beside the credits reads as the player's mark. The panels below move up.
+    const c1y=PAD, scorePanels=window.breakEscapeConfig?.showEndScore!==false;
+    if (scorePanels) {
+        panelBox(col1X,c1y,col1W,68,'▸ THREAT SCORE','#FF003C');
+        const score=Math.floor(siemThreatScore);
+        const scoreCol=score>70?'#FF003C':score>45?'#FFD700':score>25?'#00FFFF':'#00FF41';
+        const lvl=score>70?'CRITICAL':score>45?'HIGH':score>25?'MEDIUM':'LOW';
+        _visCtx.font='16px "Press Start 2P"'; _visCtx.fillStyle=scoreCol; _visCtx.textAlign='center';
+        _visCtx.fillText(String(score).padStart(3,'0'),Math.round(col1X+col1W/2),Math.round(c1y+40)); _visCtx.textAlign='left';
+        ptext(lvl,col1X+4,c1y+62,scoreCol);
 
-    const spkY=c1y+76,spkH=30,spkW=col1W-8;
-    panelBox(col1X,spkY,col1W,spkH+14,'▸ SCORE HISTORY','#009933');
-    for (let i=1;i<120;i++) {
-        const idx=(siemSparkIdx-120+i+120)%120, v=siemSparkline[idx]/100;
-        const sx=col1X+4+(i/120)*spkW, sy=spkY+13+spkH-v*spkH;
-        _visCtx.fillStyle=v>0.7?'#FF003C':v>0.4?'#FFD700':'#00FF41';
-        _visCtx.fillRect(Math.round(sx/PIX)*PIX, Math.round(sy/PIX)*PIX, PIX, PIX);
+        const spkY=c1y+76,spkH=30,spkW=col1W-8;
+        panelBox(col1X,spkY,col1W,spkH+14,'▸ SCORE HISTORY','#009933');
+        for (let i=1;i<120;i++) {
+            const idx=(siemSparkIdx-120+i+120)%120, v=siemSparkline[idx]/100;
+            const sx=col1X+4+(i/120)*spkW, sy=spkY+13+spkH-v*spkH;
+            _visCtx.fillStyle=v>0.7?'#FF003C':v>0.4?'#FFD700':'#00FF41';
+            _visCtx.fillRect(Math.round(sx/PIX)*PIX, Math.round(sy/PIX)*PIX, PIX, PIX);
+        }
     }
 
     // Freq band meters
-    const bandY=spkY+spkH+22;
+    const bandY=scorePanels?c1y+128:c1y;
     const bands2=[{l:'KICK',v:kick,c:'#FF003C'},{l:'SNRE',v:snare,c:'#FFD700'},{l:'MID ',v:mid,c:'#00FFFF'},{l:'HIGH',v:high,c:'#00FF41'}];
     panelBox(col1X,bandY,col1W,bands2.length*14+16,'▸ FREQ BANDS','#009933');
     bands2.forEach(({l,v,c},i)=>{

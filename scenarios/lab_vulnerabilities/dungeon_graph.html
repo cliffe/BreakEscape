@@ -135,15 +135,15 @@
       puzzle-lock chains). The critical path above shows the minimum mandatory sequence to reach mission completion.
     </div>
     <table>
-      <tr><th>Aims (story objectives)</th><td class="val">1</td></tr>
-      <tr><th>Total tasks</th><td class="val">1</td></tr>
-      <tr><th>Optional tasks</th><td class="val">0 / 1</td></tr>
+      <tr><th>Aims (story objectives)</th><td class="val">2</td></tr>
+      <tr><th>Total tasks</th><td class="val">4</td></tr>
+      <tr><th>Optional tasks</th><td class="val">0 / 4</td></tr>
       <tr><th>VM flag challenges</th><td class="val">1</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
       <tr><th>Physical locks (puzzle)</th><td class="val">0</td></tr>
       <tr><th>Rooms</th><td class="val">2</td></tr>
       <tr><th>Puzzle nodes / edges</th><td class="val">4 / 2</td></tr>
-      <tr><th>Story nodes / edges</th><td class="val">1 / 0</td></tr>
+      <tr><th>Story nodes / edges</th><td class="val">2 / 0</td></tr>
     </table>
   </div>
 
@@ -171,7 +171,7 @@
   node_start(("▶"))
   node_start --> instruction_room
 
-  vmch_submit_all_flags["Submit the flag from Linux victim server"]
+  vmch_submit_all_flags["Find the flag (a secret code word) on the Linux victim server and enter it at the Flag Submission Terminal in the VM Lab Room"]
   vmfl_submit_all_flags{"All Flags Flag"}
   instruction_room("Instruction Room")
   vm_lab_room("Vm Lab Room")
@@ -200,10 +200,11 @@
   classDef critical  fill:#2a1500,stroke:#ffaa00,color:#ffdd88
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
+  aim_lab_get_started{{"Get started"}}
   aim_complete_vm_lab{{"Complete VM Lab Exercises"}}
 
 
-  class aim_complete_vm_lab aim`,
+  class aim_lab_get_started,aim_complete_vm_lab aim`,
       integrated: `flowchart TD
 
   classDef room      fill:#0f2d2d,stroke:#22ddcc,color:#a0ffee
@@ -224,10 +225,11 @@
   node_start(("▶"))
   node_start --> instruction_room
 
-  vmch_submit_all_flags["Submit the flag from Linux victim server"]
+  vmch_submit_all_flags["Find the flag (a secret code word) on the Linux victim server and enter it at the Flag Submission Terminal in the VM Lab Room"]
   vmfl_submit_all_flags{"All Flags Flag"}
   instruction_room("Instruction Room")
   vm_lab_room("Vm Lab Room")
+  aim_lab_get_started{{"Get started"}}
   aim_complete_vm_lab{{"Complete VM Lab Exercises"}}
 
   vmch_submit_all_flags --> vmfl_submit_all_flags
@@ -237,7 +239,7 @@
   class vmch_submit_all_flags vm
   class vmfl_submit_all_flags flag
   class instruction_room,vm_lab_room room
-  class aim_complete_vm_lab aim
+  class aim_lab_get_started,aim_complete_vm_lab aim
   class node_start start`,
       rooms:      `flowchart TD
 

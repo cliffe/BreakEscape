@@ -2745,7 +2745,7 @@
     },
     "socialOsintField": {
       "type": "object",
-      "properties": {"id": {"type": "string"}, "label": {"type": "string"}, "value": {"type": "string"}, "fact": {"type": "string"}},
+      "properties": {"id": {"type": "string"}, "label": {"type": "string"}, "value": {"type": "string"}, "fact": {"type": "string"}, "alsoAwards": {"type": "boolean", "description": "As on a block: this property credits a fact another block already awards"}, "note": {"type": "string", "description": "Shown when a property that carries no fact is picked, or after the fact when it does"}},
       "patternProperties": {"^_": {}},
       "additionalProperties": false
     },

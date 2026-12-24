@@ -1,0 +1,20 @@
+{"steps":[
+{"note": "HaX's answer to \"The whole estate is mapped. Where does that leave us?\": the servers are only done with all four flags in, and with Satoshi knocked out the wallet is decided in the chat."},
+{"set": {"briefing_played": true, "guard_resolved": true, "exchange_infiltrated": true, "flag2_submitted": true, "flag3_submitted": true, "flag4_submitted": true, "found_architects_fund": true, "satoshi_confronted": true, "assets_decided": true, "assets_seized": true, "irina_fate_decided": true, "irina_recruited": true}},
+{"note": "Fund and Volkova settled, first flag missing"},
+{"talk": "phone", "knot": "on_network_complete", "picks": ["I'm good for now"]},
+{"said": ["Before I pull you out, finish the backend. I want all four flags at the drop-site."], "notSaid": ["The servers are done"]},
+{"note": "The first flag in"},
+{"set": {"flag1_submitted": true, "reacted_network": false}},
+{"talk": "phone", "reload": "page", "knot": "on_network_complete", "picks": ["I'm good for now"]},
+{"said": ["The servers are done, the fund's settled, and so is Volkova. Tell me when you want out."], "notSaid": ["finish the backend"]},
+{"note": "Satoshi knocked out, the wallet still open"},
+{"set": {"assets_decided": false, "assets_seized": false, "satoshi_confronted": false, "satoshi_ko": true, "reacted_network": false}},
+{"talk": "phone", "reload": "page", "knot": "on_network_complete", "picks": ["What about the wallet?", "Leave it running"]},
+{"said": ["Satoshi's down, so it's yours to settle with me. What do we do with it?", "Tagged and watching."], "notSaid": ["in his office", "I'm going in", "The servers are done"]},
+{"expect": {"assets_decided": true, "monitoring_enabled": true}},
+{"note": "Satoshi knocked out before the fund is found"},
+{"set": {"assets_decided": false, "monitoring_enabled": false, "found_architects_fund": false, "reacted_network": false}},
+{"talk": "phone", "reload": "page", "knot": "on_network_complete", "picks": ["What about the wallet?"]},
+{"said": ["The custody console in the data centre. Message me when you've opened it."], "notSaid": ["in his office", "What do we do with it?"]}
+]}

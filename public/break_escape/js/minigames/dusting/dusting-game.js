@@ -1505,20 +1505,27 @@ export class DustingMinigame extends MinigameScene {
         if (near === !!this.nearPrint) return;
         this.nearPrint = near;
         if (!near) { this._clearNear(); return; }
-        // The status line is both the visible text and the live region. A message spoken in the last second
+        // Shown on the feedback line, read from the status line. A message spoken in the last second
         // (a "Nothing there") is not cut off: the cue waits for it.
         const wait = 1000 - (performance.now() - (this._saidAt || -1e9));
-        if (wait <= 0) this.announce(NEAR_TEXT);
+        if (wait <= 0) this._sayNear();
         else if (!this._nearTimer) {
             this._nearTimer = this._later(() => {
                 this._nearTimer = null;
-                if (this.nearPrint && this.step === 'find' && !this.found) this.announce(NEAR_TEXT);
+                if (this.nearPrint && this.step === 'find' && !this.found) this._sayNear();
             }, wait);
         }
     }
 
+    _sayNear() {
+        this._nearShown = true;
+        this._refreshDynamic();
+        this.announce(NEAR_TEXT);
+    }
+
     _clearNear() {
         this.nearPrint = false;
+        if (this._nearShown) { this._nearShown = false; this._refreshDynamic(); }
         if (this._nearTimer) { clearTimeout(this._nearTimer); this._timers = this._timers.filter(x => x !== this._nearTimer); this._nearTimer = null; }
         if (this.statusEl && this.statusEl.textContent === NEAR_TEXT) this.statusEl.textContent = '';
     }
@@ -1682,6 +1689,7 @@ export class DustingMinigame extends MinigameScene {
         }
         if (!hit) {
             this.misses = (this.misses || 0) + 1;
+            this._nearShown = false;   // the miss takes the feedback line
             this._armNudge();
             if (hintNudgeDue({ misses: this.misses })) this._showNudge();
             this.message = 'Nothing there. Keep the torch low and look for a small patch of curved ridges, not a straight reflection.';
@@ -1694,7 +1702,7 @@ export class DustingMinigame extends MinigameScene {
         this.foundAt = performance.now();
         this.message = 'Found it: a latent print.';
         this._refreshDynamic();
-        this.announce('Found the print.');
+        this.announce(this.message);
         this.dirty = true;
         this._later(() => this._setStep('powder'), this.reduceMotion ? 0 : 450);
     }
@@ -1766,8 +1774,9 @@ export class DustingMinigame extends MinigameScene {
         const pct = v => `${Math.round(v * 100)}%`;
         const pctFloor = v => `${Math.floor(v * 100 + 1e-9)}%`;   // 45% never shows while Lift (needs 45%) is still locked
         const word = v => (v >= 0.85 ? 'good' : v >= 0.6 ? 'fair' : v >= 0.3 ? 'faint' : 'low');
+        if (this.step === 'find') this._setFeedback((this._nearShown ? NEAR_TEXT : this.message) || '');
+        if (this.step === 'compare') this._setDyn('feedback', el => { el.textContent = this.message; });
         if (this.step === 'find' || this.step === 'compare') {
-            this._setDyn('feedback', el => { el.textContent = this.message; });
             this._setDyn('nudge', el => { el.textContent = this.nudged ? NUDGE_TEXT : ''; });
             return;
         }
@@ -1847,7 +1856,10 @@ export class DustingMinigame extends MinigameScene {
     announce(raw) {
         const msg = this._noKeys(raw);
         if (!msg || !this.statusEl) return;
-        this.statusEl.classList?.toggle('dusting-repeat', msg === STEP_SAY[this.step]);
+        // Read, not drawn, when the same words already show: the step's own line, or on the Find step the feedback line
+        // ("Nothing there", the near-print cue)
+        const onPanel = this.step === 'find' && msg === this._noKeys((this._nearShown ? NEAR_TEXT : this.message) || '');
+        this.statusEl.classList?.toggle('dusting-repeat', msg === STEP_SAY[this.step] || onPanel);
         this._saidAt = performance.now();
         this.statusEl.textContent = '';
         // a changed text node is what a screen reader notices

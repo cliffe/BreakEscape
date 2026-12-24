@@ -159,3 +159,19 @@ test('the validator refuses a bad rule', () => {
     assert.match(run([{ condition: 'globalVars.known', title: 'Go', aimId: 'one' }]), /exactly one of/);
     assert.match(run([{ condition: 'globalVars.known', aimId: 'gone' }]), /gone/);
 });
+
+const labSource = readFileSync(join(root, 'scenarios/lab_social_engineering/scenario.json.erb'), 'utf8');
+const lab = JSON.parse(labSource.replace(/<%#[\s\S]*?%>/g, ''));
+
+test('social engineering lab: the pill names the report, then the defence, ahead of the optional aim', () => {
+    const list = (states) => lab.objectives.map((a) => ({ ...a, status: states[a.aimId] || 'completed' }));
+    const named = (globals, states) => {
+        const aims = list(states);
+        return ObjectivesPanel.pillAim(aims, { focus: ObjectivesPanel.focusRule(lab.objectivesFocus, aims, globals) })?.aimId;
+    };
+    assert.equal(named({ sends_done: true }, { escalate: 'active', report: 'active', defend: 'locked' }), 'report');
+    assert.equal(named({ sends_done: true, report_filed: true }, { escalate: 'active', defend: 'active' }), 'defend');
+    assert.equal(named({}, { phish_hard: 'active', escalate: 'locked', report: 'locked', defend: 'locked' }), 'phish_hard', 'no rule holds yet');
+    // Between the last send and the report opening, and once the lab is over, the usual first-active rule stands
+    assert.equal(named({ sends_done: true }, { escalate: 'active', report: 'locked', defend: 'locked' }), 'escalate');
+});
