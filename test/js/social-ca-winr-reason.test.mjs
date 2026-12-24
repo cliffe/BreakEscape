@@ -1,0 +1,78 @@
+// Owner v51, CA-winr-reason (a): the fake "Verify you are human" page in general_v2 form A offers
+// "Asks me to press Windows+R and paste" as a reason and counts it as correct. It is grouped with the
+// padlock sign, so the page still has two scored signs and no answer scores less than before.
+// Run with: node test/js/social-ca-winr-reason.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const js = join(root, 'public/break_escape/js');
+const dir = mkdtempSync(join(tmpdir(), 'ca-winr-'));
+writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
+for (const rel of ['minigames/inbox-triage/triage-scoring.js', 'minigames/inbox-triage/triage-flags.js', 'systems/phish-rules.js']) {
+    mkdirSync(dirname(join(dir, rel)), { recursive: true });
+    writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));
+}
+const { scoreTriage } = await import(pathToFileURL(join(dir, 'minigames/inbox-triage/triage-scoring.js')));
+const F = await import(pathToFileURL(join(dir, 'minigames/inbox-triage/triage-flags.js')));
+
+const ID = 'gva_verify_human';
+const LABEL = 'Asks me to press Windows+R and paste';
+const parse = (name) => { const j = JSON.parse(readFileSync(join(root, 'scenarios', name, 'scenario.json.erb'), 'utf8')); return (j.social || j).triageSets || []; };
+const kindOf = (m) => m.kind || 'email';
+
+function score(set, verdict, flags) {
+    const answers = set.messages.map((m) => ({
+        id: m.id,
+        verdict: m.id === ID ? verdict : (m.truth.isPhish ? 'report' : 'trust'),
+        flags: m.id === ID ? flags : (m.truth.flags || []),
+    }));
+    return scoreTriage({ messages: set.messages, answers, profile: 'awareness', scoring: set.scoring || null });
+}
+const mark = (s) => s.perMessage.find((p) => p.id === ID).score;
+
+for (const name of ['ca_pre_general_v2_ab', 'ca_post_general_v2_ba']) {
+    const set = parse(name)[0];
+    const page = set.messages.find((m) => m.id === ID);
+    const before = JSON.parse(JSON.stringify(set));
+    const old = before.messages.find((m) => m.id === ID).truth;
+    old.flags = ['lookalike_domain', 'padlock_myth'];
+    delete old.flagAlternatives;
+
+    test(`${name}: the reason is offered on the fake page and on no other message`, () => {
+        assert.ok(F.chipIdsFor(set, 'page', page).includes('winr_paste'));
+        assert.equal(F.chipLabel(set, 'winr_paste'), LABEL);
+        for (const m of set.messages) if (m.id !== ID) assert.ok(!F.chipIdsFor(set, kindOf(m), m).includes('winr_paste'), m.id);
+        // Every other message offers exactly the ticks it did before the reason was added.
+        const plain = { ...set, channelTells: set.channelTells.filter((id) => id !== 'winr_paste') };
+        for (const m of set.messages) if (m.id !== ID) assert.deepEqual(F.chipIdsFor(set, kindOf(m), m), F.chipIdsFor(plain, kindOf(m), m), m.id);
+    });
+
+    test(`${name}: Windows+R earns the same as the padlock; with the look-alike it is full marks`, () => {
+        assert.equal(mark(score(set, 'report', ['winr_paste'])), 80);
+        assert.equal(mark(score(set, 'report', ['lookalike_domain', 'winr_paste'])), 100);
+        assert.equal(mark(score(before, 'report', ['lookalike_domain', 'winr_paste'])), 80);
+        assert.equal(mark(score(set, 'report', ['lookalike_domain', 'padlock_myth', 'winr_paste'])), 100);
+    });
+
+    test(`${name}: no answer that was possible before scores differently, on any verdict`, () => {
+        for (const v of ['report', 'verify', 'delete', 'trust']) {
+            for (const flags of [[], ['lookalike_domain'], ['padlock_myth'], ['lookalike_domain', 'padlock_myth'], ['unrequested_mfa_push']]) {
+                const a = score(before, v, flags); const b = score(set, v, flags);
+                assert.equal(mark(b), mark(a), `${v} ${flags}`);
+                assert.equal(b.percent, a.percent, `${v} ${flags} round`);
+            }
+        }
+    });
+
+    test(`${name}: the page still counts as two signs, and the results row name is true of either tick`, () => {
+        const s = score(set, 'report', ['winr_paste']);
+        assert.equal(s.perMessage.find((p) => p.id === ID).units.length, 2);
+        assert.deepEqual(s.perFactor.padlock_myth, { caught: 1, missed: 0 });
+        assert.equal(F.skillName('padlock_myth', set), 'Fake-page signs');
+    });
+}

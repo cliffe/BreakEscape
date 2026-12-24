@@ -40,9 +40,10 @@
       "feedbackMode": "end",
       "headerPanel": "collapsed",
       "glossary": "closed",
-      "channelTells": ["lookalike_domain", "padlock_myth", "unrequested_mfa_push"],
-      "skillNames": { "unrequested_mfa_push": "Sign-in approval requests", "padlock_myth": "Padlocks" },
-      "flagChips": { "unrequested_mfa_push": "A sign-in approval request you didn't start" },
+      "channelTells": ["lookalike_domain", "padlock_myth", "unrequested_mfa_push", "winr_paste"],
+      "skillNames": { "unrequested_mfa_push": "Sign-in approval requests", "padlock_myth": "Fake-page signs", "winr_paste": "Fake-page signs" },
+      "tellStrings": { "winr_paste": "The page asks you to press Windows+R and paste something" },
+      "flagChips": { "unrequested_mfa_push": "A sign-in approval request you didn't start", "winr_paste": "Asks me to press Windows+R and paste" },
       "outcome": { "setGlobalPrefix": "triage_{stage}_", "passPercent": 0 },
       "messages": [
         {
@@ -54,6 +55,7 @@
           "body": "Hi,\nThanks for reporting that odd email last week. You did exactly the right thing. We've blocked the sender and pulled the message from everyone's inbox, so there's nothing more for you to do.\nReports like yours are how we catch these early, so please keep sending them.\nAnjali\nInformation Security",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "quayholt.example", "replyTo": "anjali.rao@quayholt.example" },
           "truth": {
+            "chipsOmit": ["winr_paste"],
             "isPhish": false,
             "flags": [],
             "whyFine": {
@@ -76,10 +78,12 @@
           },
           "truth": {
             "isPhish": true,
-            "flags": ["lookalike_domain", "padlock_myth"],
+            "flags": ["lookalike_domain", "padlock_myth", "winr_paste"],
+            "flagAlternatives": [["padlock_myth", "winr_paste"]],
             "perFlagNote": {
               "lookalike_domain": "Read the address slowly: quayho1t has a digit 1 where the l should be, so this is quayho1t-check.example, not a Quayholt site. Quayholt pages end in quayholt.example.",
-              "padlock_myth": "The page has a padlock, but it was issued to quayho1t-check.example. The padlock shows the connection is private to whoever runs that site, not that the site is Quayholt's."
+              "padlock_myth": "The page has a padlock, but it was issued to quayho1t-check.example. The padlock shows the connection is private to whoever runs that site, not that the site is Quayholt's.",
+              "winr_paste": "No real check asks you to press Windows and R, then paste. Those keys open a box that runs whatever you paste into it."
             },
             "ifTrusted": "A real page never asks you to press keys and paste something in to prove you are human. Following those steps would run a command on your computer that installs malware. No document was waiting.",
             "reportReply": "Thanks. That isn't our site, and no page should ever walk you through pressing keys and pasting text. We've blocked quayho1t-check.example."
@@ -94,6 +98,7 @@
           "body": "Hello all,\nFrom this week your Quayholt account uses 2-step verification (also called MFA). After your password, the authenticator app on your phone will ask you to approve the sign-in.\nTwo things to remember: approve a prompt only when you started the sign-in yourself, and the service desk will never ask you to approve one or read out a code. There's nothing to set up and nothing to send back.\nQuayholt IT",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "quayholt.example", "replyTo": "it-notices@quayholt.example" },
           "truth": {
+            "chipsOmit": ["winr_paste"],
             "isPhish": false,
             "flags": [],
             "whyFine": {
@@ -115,6 +120,7 @@
           },
           "factorStrings": { "unrequested_mfa_push": { "redFlag": "A sign-in approval request you didn't start" } },
           "truth": {
+            "chipsOmit": ["winr_paste"],
             "isPhish": true,
             "flags": ["unrequested_mfa_push"],
             "perFlagNote": {
@@ -134,6 +140,7 @@
           "links": [ { "id": "updates", "text": "intranet.quayholt.example/updates", "destination": "https://intranet.quayholt.example/updates" } ],
           "auth": { "spf": "pass", "dkim": "fail", "dmarc": "pass", "envelopeFrom": "quayholt.example", "replyTo": "it-notices@quayholt.example" },
           "truth": {
+            "chipsOmit": ["winr_paste"],
             "isPhish": false,
             "flags": [],
             "whyFine": {
@@ -153,6 +160,7 @@
           "links": [ { "id": "video", "text": "team-briefing.quayholt.example", "destination": "https://quayholt-briefing.example/play" } ],
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "mailgrove.example", "replyTo": "helen.achterberg@mailgrove.example" },
           "truth": {
+            "chipsOmit": ["winr_paste"],
             "isPhish": true,
             "flags": ["senderTrust", "linkCredible"],
             "flagAlternatives": [["linkCredible", "lookalike_domain"]],
@@ -176,6 +184,7 @@
           "body": "Hello all,\nIf a file is too big to email, or you'd like to try a new app or online tool for work, ask us first. There's a request form on the intranet, and we'll usually say yes quickly and point you to a safe way to do it.\nThe reason we ask is that free converter sites and random apps can leak the files you put through them. You won't get in trouble for asking; that's what we're here for.\nQuayholt IT",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "quayholt.example", "replyTo": "it-notices@quayholt.example" },
           "truth": {
+            "chipsOmit": ["winr_paste"],
             "isPhish": false,
             "flags": [],
             "whyFine": {
@@ -192,6 +201,7 @@
           "body": "Hi,\nI know IT are backed up, so here's a shortcut while we wait. Rather than raise a ticket, run the client files through a free converter site and send them straight on. I've used it plenty. Reply to me and I'll send you the link.\nSaves us a few days.\nWesley",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "larchmail.example", "replyTo": "w.tan.docs@hastypost.example" },
           "truth": {
+            "chipsOmit": ["winr_paste"],
             "isPhish": true,
             "flags": ["senderTrust"],
             "perFlagNote": {
@@ -212,6 +222,7 @@
           "links": [ { "id": "guide", "text": "intranet.quayholt.example/new-starter-guide", "destination": "https://intranet.quayholt.example/new-starter-guide" } ],
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "quayholt.example", "replyTo": "sofia.marchetti@quayholt.example" },
           "truth": {
+            "chipsOmit": ["winr_paste"],
             "isPhish": false,
             "flags": [],
             "whyFine": {
@@ -229,6 +240,7 @@
           "body": "Morning all,\nLift engineers are in on Thursday to service the lifts. They'll sign in at reception, wear a visitor badge and be escorted, so you don't need to let anyone in or hold a door for them.\nIf someone you don't know asks you to let them through, it's fine to point them to reception; that's the whole point of the badge.\nOwen\nFacilities",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "quayholt.example", "replyTo": "owen.treharne@quayholt.example" },
           "truth": {
+            "chipsOmit": ["winr_paste"],
             "isPhish": false,
             "flags": [],
             "whyFine": {

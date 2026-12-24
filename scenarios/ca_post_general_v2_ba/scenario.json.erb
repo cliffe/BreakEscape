@@ -98,14 +98,18 @@
         "channelTells": [
           "lookalike_domain",
           "padlock_myth",
-          "unrequested_mfa_push"
+          "unrequested_mfa_push",
+          "winr_paste"
         ],
         "skillNames": {
           "unrequested_mfa_push": "Sign-in approval requests",
-          "padlock_myth": "Padlocks"
+          "padlock_myth": "Fake-page signs",
+          "winr_paste": "Fake-page signs"
         },
+        "tellStrings": { "winr_paste": "The page asks you to press Windows+R and paste something" },
         "flagChips": {
-          "unrequested_mfa_push": "A sign-in approval request you didn't start"
+          "unrequested_mfa_push": "A sign-in approval request you didn't start",
+          "winr_paste": "Asks me to press Windows+R and paste"
         },
         "outcome": {
           "setGlobalPrefix": "triage_{stage}_",
@@ -132,11 +136,14 @@
               "isPhish": true,
               "flags": [
                 "lookalike_domain",
-                "padlock_myth"
+                "padlock_myth",
+                "winr_paste"
               ],
+              "flagAlternatives": [["padlock_myth", "winr_paste"]],
               "perFlagNote": {
                 "lookalike_domain": "Read the address slowly: quayho1t has a digit 1 where the l should be, so this is quayho1t-check.example, not a Quayholt site. Quayholt pages end in quayholt.example.",
-                "padlock_myth": "The page has a padlock, but it was issued to quayho1t-check.example. The padlock shows the connection is private to whoever runs that site, not that the site is Quayholt's."
+                "padlock_myth": "The page has a padlock, but it was issued to quayho1t-check.example. The padlock shows the connection is private to whoever runs that site, not that the site is Quayholt's.",
+                "winr_paste": "No real check asks you to press Windows and R, then paste. Those keys open a box that runs whatever you paste into it."
               },
               "ifTrusted": "A real page never asks you to press keys and paste something in to prove you are human. Following those steps would run a command on your computer that installs malware. No document was waiting.",
               "reportReply": "Thanks. That isn't our site, and no page should ever walk you through pressing keys and pasting text. We've blocked quayho1t-check.example."
@@ -160,6 +167,7 @@
               "replyTo": "anjali.rao@quayholt.example"
             },
             "truth": {
+              "chipsOmit": ["winr_paste"],
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -185,6 +193,7 @@
               "replyTo": "it-notices@quayholt.example"
             },
             "truth": {
+              "chipsOmit": ["winr_paste"],
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -206,6 +215,7 @@
             },
             "factorStrings": { "unrequested_mfa_push": { "redFlag": "A sign-in approval request you didn't start" } },
             "truth": {
+              "chipsOmit": ["winr_paste"],
               "isPhish": true,
               "flags": [
                 "unrequested_mfa_push"
@@ -242,6 +252,7 @@
               "replyTo": "it-notices@quayholt.example"
             },
             "truth": {
+              "chipsOmit": ["winr_paste"],
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -276,6 +287,7 @@
               "replyTo": "helen.achterberg@mailgrove.example"
             },
             "truth": {
+              "chipsOmit": ["winr_paste"],
               "isPhish": true,
               "flags": [
                 "senderTrust",
@@ -316,6 +328,7 @@
               "replyTo": "it-notices@quayholt.example"
             },
             "truth": {
+              "chipsOmit": ["winr_paste"],
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -348,6 +361,7 @@
               "replyTo": "sofia.marchetti@quayholt.example"
             },
             "truth": {
+              "chipsOmit": ["winr_paste"],
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -374,6 +388,7 @@
               "replyTo": "w.tan.docs@hastypost.example"
             },
             "truth": {
+              "chipsOmit": ["winr_paste"],
               "isPhish": true,
               "flags": [
                 "senderTrust"
@@ -404,6 +419,7 @@
               "replyTo": "owen.treharne@quayholt.example"
             },
             "truth": {
+              "chipsOmit": ["winr_paste"],
               "isPhish": false,
               "flags": [],
               "whyFine": {
