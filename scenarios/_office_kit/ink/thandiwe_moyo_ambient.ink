@@ -61,7 +61,7 @@ Thandiwe Moyo: That bloke in the hi-vis is wandering about the studio. Did anyon
         { kit_defend_done && kit_key_caught && kit_ca12_sat && kit_ca12_screen_choice != "mention":
             Thandiwe Moyo: My screen was still signed in when I got back. I should have locked it.
         - else:
-            Thandiwe Moyo: {kit_key_caught: Sounds like the front desk had a good morning.|Long morning on the plan sets. Bet the desk's been busy.}
+            Thandiwe Moyo: {kit_key_caught: I hear nobody slipped in behind a colleague at the badge door.|Long morning on the plan sets. Bet the desk's been busy.}
         }
     }
 }
