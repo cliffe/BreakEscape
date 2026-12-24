@@ -36,7 +36,11 @@
    {"k": "chg_ca16_there_sets_ca16_asked~reminder", "h": "f59aedc9"},
    {"k": "chg_ca16_there_knot_ca16_signin_slip", "h": "1ec96a42"},
    {"k": "chg_ca16_there_knot_ca16_signin_slip~rearm", "h": "b56b9160"},
-   {"k": "chg_ca16_done_sets_ca16_signin_choice~visit", "h": "31cc5a42"}
+   {"k": "chg_ca16_done_sets_ca16_signin_choice~visit", "h": "31cc5a42"},
+   {"k": "conversation_closed_niamh_doherty_heard_sets_ca16_signin_choice_talked", "h": "83422db4"},
+   {"k": "game_loaded_ca16_signin_choice_mid_question", "h": "f8beb697"},
+   {"k": "game_loaded_ca16_signin_choice_heard", "h": "db9a7405"},
+   {"k": "game_loaded_ca16_signin_choice_answered", "h": "d9b84acd"}
   ]
  }
 }

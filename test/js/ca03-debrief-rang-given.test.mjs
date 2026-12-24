@@ -137,7 +137,7 @@ test('the genuine-caller line gives credit only for a ring on the number on file
     };
     const mixed = real(wrong, ['directory']);
     assert.equal(mixed.fb.checked.length, 2, 'the count is the same');
-    assert.match(mixed.text.trusted, /^You checked this real one first, which is just as right: .Caller 1.\.$/);
+    assert.match(mixed.text.trusted, /^You checked this real one first, which is also a right answer: .Caller 1.\.$/);
     assert.equal(real(wrong).text?.trusted || '', '');
     assert.match(real(['directory'], ['directory']).text.trusted, /^You checked the real ones first/);
 });
@@ -147,7 +147,7 @@ test('a debrief with only that ring on a genuine call has no empty line', () => 
     const answers = [{ id: 'e3_call_gordon_real', verdict: 'verify', flags: [], rang: wrong }];
     const box = document.createElement('div');
     renderDebrief(box, { result: { ...scoreTriage({ messages, answers }), answers }, set: { ...set, messages } });
-    assert.doesNotMatch(box.textContent, /just as right/);
+    assert.doesNotMatch(box.textContent, /just as right|also a right answer/);
     for (const p of box.querySelectorAll('.aw-genuine, .aw-genuine p')) assert.ok(p.textContent.trim());
 });
 

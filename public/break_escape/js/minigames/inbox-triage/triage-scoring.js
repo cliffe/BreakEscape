@@ -956,10 +956,10 @@ export function genuineFeedbackText(fb, { detail = false, strings = null, checke
         // checkedFirst (social.awareness.checkedFirstWording): "You checked X first", plain words that
         // match the Verify / Ring back / Check first buttons. Off keeps "by another route first".
         sentences.push(checkedFirst === true
-            ? `You checked ${these(checked.length, all)} first, which is just as right: ${names(checked)}.`
+            ? `You checked ${these(checked.length, all)} first, which is also a right answer: ${names(checked)}.`
             : `You checked ${these(checked.length, all)} by another route first, which is just as right: ${names(checked)}.`);
     }
-    // Last, so the ring-back sentence's "just as right" never follows an unchecked let-in.
+    // Last, so the ring-back sentence's praise never follows an unchecked let-in.
     if (unchecked.length) sentences.push(trustedPart(unchecked, S.trustedUncheckedLead));
     out.trusted = sentences.join(' ');
     const safer = Array.isArray(fb.safer) ? fb.safer : [];
