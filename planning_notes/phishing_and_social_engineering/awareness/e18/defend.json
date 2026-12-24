@@ -71,7 +71,7 @@
       "messages": [
         {
           "id": "e18_lockout_genuine",
-          "_note": "Row 1. Genuine: a precautionary lockout notice from the real IT provider (Fenlow Managed IT, fenlow.example), asking for nothing and naming the usual service-desk route. The genuine half of the explicit mirror pair with row 2 (same surface, a lockout email). Under the awareness profile, trusting it scores full; verifying or reporting it still scores full.",
+          "_note": "Row 1. Genuine: a precautionary lockout notice from the real IT provider (Fenlow Managed IT, fenlow.example), asking for nothing and naming the usual service-desk route. The genuine half of the explicit mirror pair with row 2 (same surface, a lockout email). Under the awareness profile, trusting it scores full; verifying it still scores full, and reporting it scores a little less.",
           "from": { "name": "Fenlow Managed IT", "address": "security@fenlow.example" },
           "to": "you@merrinsallow.example",
           "subject": "Some accounts were briefly locked this morning",
@@ -117,7 +117,7 @@
         },
         {
           "id": "e18_signin_genuine",
-          "_note": "Row 3. Genuine: a real new-sign-in alert from the practice's own sign-in system. It tells you what happened and sends you to the real site, never asking you to confirm through its link. Supporting contrast with row 4 (fake sign-in alert). Trusting scores full; verifying or reporting still scores full.",
+          "_note": "Row 3. Genuine: a real new-sign-in alert from the practice's own sign-in system. It tells you what happened and sends you to the real site, never asking you to confirm through its link. Supporting contrast with row 4 (fake sign-in alert). Trusting scores full; verifying still scores full, and reporting scores a little less.",
           "from": { "name": "Merrin & Sallow Sign-in", "address": "no-reply@merrinsallow.example" },
           "to": "you@merrinsallow.example",
           "subject": "New sign-in to your account",
@@ -189,7 +189,7 @@
         },
         {
           "id": "e18_breach_genuine",
-          "_note": "Row 6. Genuine: the provider's real breach-monitoring notice. It names the problem, tells you to change the password on the real site and anywhere you reused it, and asks for nothing. The safe action is to change a reused password, not to reply or click. Supporting contrast with row 5. Trusting / acting on it the safe way scores full; reporting it still scores full.",
+          "_note": "Row 6. Genuine: the provider's real breach-monitoring notice. It names the problem, tells you to change the password on the real site and anywhere you reused it, and asks for nothing. The safe action is to change a reused password, not to reply or click. Supporting contrast with row 5. Trusting / acting on it the safe way scores full; reporting it scores a little less.",
           "from": { "name": "Fenlow Managed IT", "address": "breach-monitoring@fenlow.example" },
           "to": "you@merrinsallow.example",
           "subject": "Your work address was found in a breach of another site",

@@ -104,7 +104,7 @@
         },
         {
           "id": "e19_consent_quayholt_files",
-          "_note": "Row 2. The suspicious-looking genuine half of the consent mirror pair (aw5), placed right after row 1 so a learner who reported row 1 meets a request that looks the same and is the right one to approve. It is the app IT rolled out, and the learner started it a moment ago from Quayholt Apps. Under the awareness profile, Trust (approve) and Verify both score full, and reporting is never marked down. Quayholt Files is the existing core_06/core_07 Quayholt slot.",
+          "_note": "Row 2. The suspicious-looking genuine half of the consent mirror pair (aw5), placed right after row 1 so a learner who reported row 1 meets a request that looks the same and is the right one to approve. It is the app IT rolled out, and the learner started it a moment ago from Quayholt Apps. Under the awareness profile, Trust (approve) and Verify both score full, and reporting scores a little less. Quayholt Files is the existing core_06/core_07 Quayholt slot.",
           "from": { "name": "Quayholt Apps", "address": "apps@quayholt.example" },
           "to": "you@quayholt.example",
           "subject": "Finish setting up Quayholt Files",
