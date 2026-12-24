@@ -301,8 +301,9 @@ export function queueConcludeRetry(gameId, deps = {}) {
             if (result.refused) { stop(); return result; }
             stop();
             if (result.concluded) {
-                // The row said PENDING SYNC: replace it with the score the server now holds.
-                const note = scoreStatusNote(result.score);
+                // The row said PENDING SYNC: replace it with the score the server now holds,
+                // or with a plain word when the mission leaves the figure out.
+                const note = endScoreShown() ? scoreStatusNote(result.score) : 'RECORDED';
                 if (note) w?.BondVisualiser?.setEndNote?.(note, { replace: true });
                 notify(RECORDED_NOTICE, 'success', 'Synced');
             } else {

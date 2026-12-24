@@ -172,6 +172,18 @@ test('setEndNote replaces a stale PENDING SYNC row on a late success', async () 
     q.stop();
 });
 
+test('a late success with showEndScore false replaces PENDING SYNC with RECORDED, not the score', async () => {
+    win.breakEscapeConfig = { showEndScore: false };
+    const q = cm.queueConcludeRetry(7, { window: { BondVisualiser, gameAlert() {} }, every: 1e9, sync: async () => {},
+        fetch: async () => ({ ok: true, json: async () => ({ success: true, score: 77 }) }), csrf: 'x' });
+    await rollCredits(cm.offlineEndingOptions({ credits: [{ text: 'THE END' }], missionOver: true }));
+    assert.equal(statusText(), 'PENDING SYNC');
+    await q.attempt();
+    assert.equal(statusText(), 'RECORDED');
+    q.stop();
+    win.breakEscapeConfig = {};
+});
+
 test('the offline path shows no score and no note', async () => {
     const opts = cm.offlineEndingOptions({ credits: cm.withScoreLine([{ text: 'THE END' }], null), endNote: cm.scoreStatusNote(null), missionOver: true });
     assert.equal(opts.endNote, undefined);
