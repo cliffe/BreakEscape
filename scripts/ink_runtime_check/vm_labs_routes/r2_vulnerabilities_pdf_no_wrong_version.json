@@ -1,0 +1,22 @@
+{
+ "mission": "lab_vulnerabilities",
+ "steps": [
+  {
+   "note": "The PDF example names its CVE without the wrong affected version"
+  },
+  {
+   "talk": "start",
+   "picks": [
+    "Local exploits"
+   ]
+  },
+  {
+   "said": [
+    "CVE-2010-1240"
+   ],
+   "notSaid": [
+    "8.1.2"
+   ]
+  }
+ ]
+}
