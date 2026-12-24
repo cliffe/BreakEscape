@@ -1303,8 +1303,23 @@ module BreakEscape
     # deletes its state key). Does not save!; the caller does.
     # Imported globals (CarryOver) are read-only: a client write to one, delete
     # included, is dropped.
+    # One bad key never costs the rest of the sync (bl1 bad value): a key whose name or value jsonb
+    # cannot store (a NUL character, a number past Postgres's numeric range, a non-finite float) is
+    # skipped. Its stored value stays as it was, its name goes in #skipped_global_keys for the
+    # answer, and only the name is logged. The check runs first, the same for every name, so the
+    # answer says nothing about which names the server owns or refuses. An error raised by the merge
+    # itself is an engine or database fault, not a bad value: it still fails the whole sync, so it is
+    # reported and the client resends.
     def merge_global_variables!(variables)
+      @skipped_global_keys = []
+      @skipped_global_log_lines = 0
       globals = player_state['globalVariables'] ||= {}
+      variables = variables.reject do |key, value|
+        next false if jsonb_storable_key?(key) && jsonb_storable_value?(value)
+
+        skip_global_key!(key)
+        true
+      end
       # Server-owned globals (sync deltas R2, 6a) are never stored here: se_captures is recorded
       # through record_capture! in the sync_state capture step, so the client's write (an old
       # tab's whole map, or a stray key) is dropped whenever it appears.
@@ -1364,6 +1379,12 @@ module BreakEscape
           globals[key] = value
         end
       end
+      log_skipped_global_overflow
+    end
+
+    # Names of the globals the last merge_global_variables! skipped as unstorable
+    def skipped_global_keys
+      @skipped_global_keys || []
     end
 
     # The closing scene record (npc-manager.js resumeForcedScene): { npcId, eventPattern, handlerIndex, at }
@@ -1426,6 +1447,64 @@ module BreakEscape
       end
     end
     private :scene_record_value, :scene_resume_mapping?, :normalised_event_mappings
+
+    # Postgres numeric holds up to 131072 digits before the decimal point; a jsonb number past it fails the save
+    JSONB_MAX_INTEGER_DIGITS = 131_072
+    # Below this many bits an integer has fewer than 131072 digits, so its digits need not be counted
+    JSONB_SAFE_INTEGER_BITS = 435_000
+    # The JSON parser refuses nesting past 100 before the action runs; this bound only keeps the walk off the stack limit
+    JSONB_WALK_MAX_DEPTH = 1000
+    # The log names at most this many skipped keys per sync, each cut to this many characters
+    SKIPPED_GLOBAL_LOG_LINES = 5
+    SKIPPED_GLOBAL_LOG_NAME_CHARS = 80
+
+    # A jsonb object key: valid UTF-8 with no NUL (Postgres refuses \u0000 in jsonb text)
+    def jsonb_storable_key?(key)
+      jsonb_storable_string?(key.to_s)
+    end
+
+    def jsonb_storable_string?(str)
+      str.valid_encoding? && !str.include?("\u0000")
+    end
+
+    # A value the jsonb column can store as sent. Strings and keys at every depth: valid UTF-8 with no NUL;
+    # integers within Postgres numeric; floats finite (a non-finite float would be saved as null). Any other
+    # type is left to the merge as today.
+    def jsonb_storable_value?(value, depth = 0)
+      return false if depth > JSONB_WALK_MAX_DEPTH
+
+      case value
+      when String then jsonb_storable_string?(value)
+      when Integer
+        value.bit_length < JSONB_SAFE_INTEGER_BITS || value.abs.to_s.length <= JSONB_MAX_INTEGER_DIGITS
+      when Float then value.finite?
+      when Hash then value.all? { |k, v| jsonb_storable_key?(k) && jsonb_storable_value?(v, depth + 1) }
+      when Array then value.all? { |v| jsonb_storable_value?(v, depth + 1) }
+      else true
+      end
+    end
+
+    # Record a skipped global and log its name (never its value).
+    # The name is the client's: unprintable characters become '?', it is cut short, and a sync logs a few at most.
+    def skip_global_key!(key)
+      @skipped_global_keys << key.to_s
+      return if @skipped_global_log_lines >= SKIPPED_GLOBAL_LOG_LINES
+
+      @skipped_global_log_lines += 1
+      Rails.logger.warn "[BreakEscape] Skipped global '#{loggable_global_name(key)}' in a sync: a value the database cannot store"
+    end
+
+    def log_skipped_global_overflow
+      extra = @skipped_global_keys.size - @skipped_global_log_lines
+      Rails.logger.warn "[BreakEscape] Skipped #{extra} more globals in the same sync" if extra.positive?
+    end
+
+    def loggable_global_name(key)
+      name = key.to_s.scrub('?').gsub(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/, '?')
+      name.length > SKIPPED_GLOBAL_LOG_NAME_CHARS ? "#{name[0, SKIPPED_GLOBAL_LOG_NAME_CHARS]}..." : name
+    end
+    private :jsonb_storable_key?, :jsonb_storable_string?, :jsonb_storable_value?, :skip_global_key!,
+            :log_skipped_global_overflow, :loggable_global_name
 
     # The current value of a scenario global for a server-side gate: the player's own value if
     # the key is set, else the scenario's declared default in globalVariables, else nil. Read
