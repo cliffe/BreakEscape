@@ -217,9 +217,9 @@ Kevin Park: I've set up a Kali Linux workstation in there for you. Use it for th
     ~ given_password_hints = true
     #give_item:lockpick
     #give_item:keycard
+    #give_item:notes
     #gesture:give
     Kevin Park: Here you go. The lockpicks work on most of the older locks around here.
-    #give_item:notes
     {not derek_confronted:
         Kevin Park: Just... be careful, okay? Something's not right here.
     }
