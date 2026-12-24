@@ -1579,9 +1579,9 @@ scada_password = "CascadeWindow19"
               "sendTimedMessage": { "delay": 2500, "message": "Redirecting. Austin confirmed, forty minutes out." }
             },
             {
-              "_comment": "S4-I5 B: HaX confirms the hold after the Architect's redirect call.",
+              "_comment": "S4-I5 B: HaX confirms the hold after the Architect's redirect call. Only when the player chose to hold: 'I want to read those numbers myself first' answers the call and leaves the choice open.",
               "eventPattern": "global_variable_changed:redirect_call_done",
-              "condition": "value === true && !globalVars.team_redirected && !globalVars.redirect_call_missed",
+              "condition": "value === true && globalVars.redirect_declined === true && !globalVars.team_redirected && !globalVars.redirect_call_missed",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2500, "message": "Holding position. The team stays where it is." }
             },

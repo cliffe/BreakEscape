@@ -189,6 +189,57 @@ test('2. a gated choice appears when its flag flips; nothing is written (refresh
     assert.equal(reopen(e).mode, 'unchanged');
 });
 
+test('2b. a choice with the same words but another target replaces the saved one (refreshed)', async () => {
+    const e = await env(compile(`VAR ready = false
+VAR early = true
+-> hub
+=== hub ===
+Ravi: Well?
++ {ready} [I have your stick.] -> thanks
++ {early} [I have your stick.] -> still_open
++ [Leave it.] -> DONE
+=== thanks ===
+Ravi: Thank you.
+-> DONE
+=== still_open ===
+Ravi: A step is still open.
+-> DONE
+`));
+    toChoices(e);
+    const before = texts(e);
+    e.gs.ready = true;
+    e.gs.early = false;
+    assert.equal(reopen(e).mode, 'refreshed');
+    assert.deepEqual(texts(e), before, 'the player sees the same words');
+    e.story.ChooseChoiceIndex(0);
+    let said = '';
+    while (e.story.canContinue) said += e.story.Continue();
+    assert.match(said, /Thank you/);
+});
+test('2c. a later choice whose target changed while the list was open is replaced too (refreshed)', async () => {
+    const e = await env(compile(`VAR ready = false
+-> hub
+=== hub ===
+Ravi: Well?
++ [Leave it.] -> DONE
++ {ready} [I have your stick.] -> thanks
++ {not ready} [I have your stick.] -> still_open
+=== thanks ===
+Ravi: Thank you.
+-> DONE
+=== still_open ===
+Ravi: A step is still open.
+-> DONE
+`));
+    toChoices(e);
+    // the quest finished while the list was on screen, so the saved state already says ready
+    e.story.variablesState.ready = true;
+    assert.equal(reopen(e).mode, 'refreshed');
+    e.story.ChooseChoiceIndex(1);
+    let said = '';
+    while (e.story.canContinue) said += e.story.Continue();
+    assert.match(said, /Thank you/);
+});
 test('3. a stitch hub prelude is not repeated', async () => {
     const e = await env(base);
     toChoices(e, 'shop');
