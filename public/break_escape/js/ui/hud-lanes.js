@@ -451,9 +451,11 @@ export function timerSpot({ vw, vh = 0, size, home, frame = null, titles = [], t
       return null;
     };
     const first = withHome ? [['default', dflt.left, dflt.top]] : [];
+    // Above and below keep the CSS box's centre: a narrower box moves right by half what it lost
+    const midLeft = dflt.left + (w0 - w) / 2;
     if (frame) {
       first.push(['right', frame.right + gap, dflt.top], ['left', frame.left - gap - w, dflt.top],
-        ['below', dflt.left, frame.bottom + gap], ['above', dflt.left, frame.top - gap - h]);
+        ['below', midLeft, frame.bottom + gap], ['above', midLeft, frame.top - gap - h]);
     }
     const inside = (r, bar) => bar.left <= r.left && bar.top <= r.top && bar.right >= r.right && bar.bottom >= r.bottom;
     // A header's own box is no blocker, only what is drawn in it
@@ -484,18 +486,21 @@ export function timerSpot({ vw, vh = 0, size, home, frame = null, titles = [], t
   // Nothing clears at the CSS width. Narrower, the label wraps and the clock stays whole (sis02's NIS
   // form at 1400x1000: 317 px free each side of the window, a 375 px box): each group again, widest
   // first. Only here, so a timer that places today places the same.
-  const sizes = [];
-  if (typeof sizeAt === 'function') {
-    for (const mw of narrow) {
-      if (!(mw < w0)) continue;
+  // Each width is measured only when first tried (a forced layout each: review R1 m6)
+  const widths = typeof sizeAt === 'function' ? narrow.filter(mw => mw < w0) : [];
+  const sized = new Map();
+  const at = (mw) => {
+    if (!sized.has(mw)) {
       const sz = sizeAt(mw);
-      if (sz && sz.width > 0 && sz.height > 0) sizes.push({ mw, sz, r: rungs(sz.width, sz.height, false) });
+      sized.set(mw, sz && sz.width > 0 && sz.height > 0 ? { sz, r: rungs(sz.width, sz.height, false) } : null);
     }
-  }
+    return sized.get(mw);
+  };
   for (const group of ['clear', 'bar', 'strip']) {
-    for (const { mw, sz, r } of sizes) {
-      const spot = r[group]();
-      if (spot) return { ...spot, maxWidth: mw, width: sz.width, height: sz.height };
+    for (const mw of widths) {
+      const e = at(mw);
+      const spot = e && e.r[group]();
+      if (spot) return { ...spot, maxWidth: mw, width: e.sz.width, height: e.sz.height };
     }
   }
   // Last before covering a title: the top strip over a header's bare top edge, clear of its words and
@@ -1375,17 +1380,30 @@ function placeTimer(doc, win, measure, panelOpen) {
 
 /**
  * The countdown's box at a narrower cap (screen px), for timerSpot's `sizeAt`: the label wraps, and a
- * clock that would wrap or spill too ("72 h left" on two lines) makes it null. Leaves the cap off.
+ * clock that would wrap or spill too ("72 h left" on two lines) makes it null. So does a label cut
+ * short: the compact one-line countdown's label is nowrap with an ellipsis, or a two-line clamp
+ * (css/hud.css), and narrowed it would read "NOTIFY OF..." (review R1 m1). Leaves the cap off.
+ * Answers are kept per element for the same words, zoom, classes (its own and the body's) and viewport, so a pass with a panel
+ * open does not force up to four layouts each time (review R1 m6).
  */
-function timerSizeAt(el, maxWidth) {
+export function timerSizeAt(el, maxWidth) {
+  const win = el.ownerDocument?.defaultView;
+  const key = [el.textContent, el.className, el.ownerDocument?.body?.className, zoomOf(el), win?.innerWidth, win?.innerHeight].join('|');
+  if (el._sizeAtKey !== key) { el._sizeAtKey = key; el._sizeAt = new Map(); }
+  if (el._sizeAt.has(maxWidth)) return el._sizeAt.get(maxWidth);
   const clocks = [...el.querySelectorAll('.scenario-timer-clock')];
+  const labels = [...el.querySelectorAll('.scenario-timer-label')];
   const before = clocks.map(c => c.getBoundingClientRect().height);
   setPx(el, 'maxWidth', maxWidth);
   const r = el.getBoundingClientRect();
-  const ok = el.scrollWidth <= el.clientWidth + 1
-    && clocks.every((c, i) => c.getBoundingClientRect().height <= before[i] + 1 && c.scrollWidth <= c.clientWidth + 1);
+  const whole = c => c.scrollWidth <= c.clientWidth + 1;
+  const ok = whole(el)
+    && clocks.every((c, i) => c.getBoundingClientRect().height <= before[i] + 1 && whole(c))
+    && labels.every(c => whole(c) && c.scrollHeight <= c.clientHeight + 1);
   el.style.maxWidth = '';
-  return ok && r.width > 0 && r.height > 0 ? { width: r.width, height: r.height } : null;
+  const out = ok && r.width > 0 && r.height > 0 ? { width: r.width, height: r.height } : null;
+  el._sizeAt.set(maxWidth, out);
+  return out;
 }
 
 // Held sideways on a short phone (pi1 fight view, layout item 1) the countdown is a slim strip in the top

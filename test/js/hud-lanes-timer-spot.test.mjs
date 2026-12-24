@@ -11,7 +11,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const target = process.env.HUD_LANES_FILE
   ? pathToFileURL(process.env.HUD_LANES_FILE).href
   : pathToFileURL(join(here, '../../public/break_escape/js/ui/hud-lanes.js')).href;
-const { timerSpot, toastSpot, applyLanes, startHudLanes } = await import(target);
+const { timerSpot, toastSpot, applyLanes, startHudLanes, timerSizeAt } = await import(target);
 
 const B = (left, top, right, bottom) => ({ left, top, right, bottom });
 const hit = (s, size, r) => s.left < r.right && r.left < s.left + size.width && s.top < r.bottom && r.top < s.top + size.height;
@@ -78,6 +78,77 @@ test('timerSpot: a narrow box that fits a header\'s free room goes there before 
   assert.equal(s.name, 'header');
   assert.ok(s.maxWidth < 375);
   assert.ok(clearOf(s, { width: s.width, height: s.height }, bars[0].used));
+});
+
+// Review R1 m2: a narrowed box above or below the frame keeps the CSS box's centre, not its left edge
+test('timerSpot: a narrowed box below the frame sits on the CSS box\'s centre line', () => {
+  const size = { width: 375, height: 72 };
+  const home = { left: 512, top: 60 };
+  const frame = B(100, 100, 1300, 700);   // no side room for the box
+  const titles = [B(100, 100, 1300, 140)];
+  // Under the box's left end below the frame and above it, and the bottom strip: only a narrower, centred box clears
+  const controls = [B(512, 750, 540, 760), B(512, 30, 540, 40), B(600, 930, 700, 940)];
+  assert.equal(timerSpot({ vw: 1400, vh: 1000, size, home, frame, titles, controls }).name, 'default');
+  const s = timerSpot({ vw: 1400, vh: 1000, size, home, frame, titles, controls, sizeAt: narrowAt });
+  assert.equal(s.name, 'below');
+  assert.equal(s.maxWidth, 280);
+  assert.ok(Math.abs((s.left + s.width / 2) - (home.left + size.width / 2)) <= 1, `centre ${s.left + s.width / 2}`);
+});
+
+// Review R1 m6: the narrower widths are measured only as they are tried
+test('timerSpot: a narrower width is measured only when it is tried', () => {
+  const asked = [];
+  const s = timerSpot({ vw: 1400, vh: 1000, ...NIS, sizeAt: (mw) => { asked.push(mw); return narrowAt(mw); } });
+  assert.equal(s.maxWidth, 280);
+  assert.deepEqual(asked, [320, 280]);
+});
+
+// Review R1 m1: the compact one-line countdown's label is nowrap with an ellipsis (css/hud.css): narrowed,
+// it reads "NOTIFY OF...". timerSizeAt refuses a width that cuts the label, and keeps its answers
+function sizeRig({ labelCut = false } = {}) {
+  const dom = new JSDOM('<!doctype html><body><div id="scenario-timer-display"><span class="scenario-timer-label">NOTIFY OFGEM WITHOUT UNDUE DELAY</span><span class="scenario-timer-clock">72 h left</span></div></body>');
+  const doc = dom.window.document;
+  const el = doc.getElementById('scenario-timer-display');
+  const label = el.querySelector('.scenario-timer-label');
+  const clock = el.querySelector('.scenario-timer-clock');
+  let layouts = 0;
+  el.getBoundingClientRect = () => { layouts++; const w = parseFloat(el.style.maxWidth) || 375; return { left: 0, top: 0, right: w, bottom: 40, width: w, height: 40 }; };
+  clock.getBoundingClientRect = () => ({ left: 0, top: 0, right: 80, bottom: 16, width: 80, height: 16 });
+  for (const [node, sw, cw] of [[el, 0, 0], [clock, 80, 80]]) {
+    Object.defineProperty(node, 'scrollWidth', { value: sw, configurable: true });
+    Object.defineProperty(node, 'clientWidth', { value: cw, configurable: true });
+  }
+  Object.defineProperty(label, 'scrollWidth', { get: () => (labelCut && el.style.maxWidth ? 360 : 200), configurable: true });
+  Object.defineProperty(label, 'clientWidth', { get: () => 200, configurable: true });
+  Object.defineProperty(label, 'scrollHeight', { value: 16, configurable: true });
+  Object.defineProperty(label, 'clientHeight', { value: 16, configurable: true });
+  return { el, label, layouts: () => layouts };
+}
+
+test('timerSizeAt: a label cut short (one-line ellipsis) refuses the width; a whole one gives the size', () => {
+  const cut = sizeRig({ labelCut: true });
+  assert.equal(timerSizeAt(cut.el, 240), null);
+  assert.equal(cut.el.style.maxWidth, '', 'the cap is left off');
+  const ok = sizeRig();
+  assert.deepEqual(timerSizeAt(ok.el, 240), { width: 240, height: 40 });
+});
+
+test('timerSizeAt: a label clamped to two lines with more hidden refuses the width', () => {
+  const r = sizeRig();
+  Object.defineProperty(r.label, 'scrollHeight', { value: 48, configurable: true });
+  Object.defineProperty(r.label, 'clientHeight', { value: 32, configurable: true });
+  assert.equal(timerSizeAt(r.el, 240), null);
+});
+
+test('timerSizeAt: the same words and viewport are measured once per width', () => {
+  const r = sizeRig();
+  timerSizeAt(r.el, 240);
+  const n = r.layouts();
+  assert.deepEqual(timerSizeAt(r.el, 240), { width: 240, height: 40 });
+  assert.equal(r.layouts(), n, 'no second layout');
+  r.label.textContent = 'ANOTHER AIM';
+  timerSizeAt(r.el, 240);
+  assert.ok(r.layouts() > n, 'new words are measured afresh');
 });
 
 test('timerSpot: sizeAt never changes a timer that places at its CSS width', () => {
