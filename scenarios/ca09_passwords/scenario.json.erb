@@ -268,7 +268,7 @@
         "title": "Your Tarrowby account under attack",
         "brief": "It's your own Tarrowby account now, and someone has a password of yours. Eight things come up: sign-in prompts, a message dressed up as IT, and a few password choices. No clock, and no real password is typed. Reporting when you're unsure is always fine.",
         "scoringProfile": "awareness",
-        "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 5, "tellsCreditedByVerdict": ["push"] },
+        "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 5, "tellsCreditedByVerdict": ["push"], "choiceBands": true, "falseClaimsCost": true },
         "verifyVerdict": true,
         "feedbackMode": "immediate",
         "headerPanel": "off",
@@ -522,7 +522,7 @@
               "flags": [],
               "correct": "report",
               "verdictPoints": {
-                "trust": 30
+                "trust": 40
               },
               "reportReply": "A passkey only works on the real site, so it can't be phished or relayed the way the fake 'IT' message tried. The app with number matching is next best; a text code is a last resort, still better than a password alone.",
               "ifTrusted": "The app and the text code are both worth having, but they can be phished or relayed. Where a passkey is offered, it is the one to choose."

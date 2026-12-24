@@ -203,8 +203,9 @@
       {
         "id": "e5_links_inbox",
         "title": "Quayholt sign-in pages",
-        "brief": "Five pages are open in your browser: some from links in your Quayholt inbox this morning, others from your bookmark or the intranet. For each one, choose Trust (you'd sign in), Report or Delete (you'd close it), then tick what you noticed. Press the address bar, the padlock and the certificate to look closer. Read the site name in the address bar, up to the first single /: the name it ends in is what tells you whether a page is Quayholt's own, so check it before you decide. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+        "brief": "Five pages are open in your browser: some from links in your Quayholt inbox this morning, others from your bookmark or the intranet. For each one, choose Trust (you'd sign in), Report or Delete (you'd close it), then tick what you noticed. Press the address bar, the padlock and the certificate to look closer. Read the site name in the address bar, up to the first single /: the name it ends in is what tells you whether a page is Quayholt's own, so check it before you decide. Reporting when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
         "scoringProfile": "awareness",
+        "scoring": { "choiceBands": true, "falseClaimsCost": true },
         "verifyVerdict": false,
         "feedbackMode": "immediate",
         "headerPanel": "off",
@@ -244,6 +245,7 @@
               "button": "Sign in"
             },
             "truth": {
+              "critical": true,
               "isPhish": true,
               "flags": [
                 "lookalike_domain",
@@ -279,6 +281,7 @@
               "button": "Sign in"
             },
             "truth": {
+              "deleteLine": "Not this time. This was Quayholt's real sign-in, opened from your bookmark, so closing it just holds up your work.",
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -310,6 +313,7 @@
               "button": "View calendar"
             },
             "truth": {
+              "critical": true,
               "isPhish": true,
               "flags": [
                 "lookalike_domain"
@@ -343,6 +347,7 @@
               "button": "Keep my mail"
             },
             "truth": {
+              "critical": true,
               "isPhish": true,
               "flags": [
                 "lookalike_domain",
@@ -378,6 +383,7 @@
               "button": "Sign in"
             },
             "truth": {
+              "deleteLine": "Not this time. This was the real service desk page, reached from the intranet, so closing it leaves your password to expire.",
               "isPhish": false,
               "flags": [],
               "whyFine": {

@@ -201,6 +201,7 @@
         "title": "Brightwell payments inbox",
         "brief": "You're covering Brightwell's payments inbox before the three o'clock payment run. Seven messages are waiting. For each one, choose Trust, Report, Delete or Verify (ring someone on a number you already hold), then tick what you noticed. Reporting when you're unsure is always fine, but on a routine item, such as a supplier's ordinary invoice, a report scores less than answering it or checking first.",
         "scoringProfile": "awareness",
+        "scoring": { "choiceBands": true, "falseClaimsCost": true },
         "verifyVerdict": true,
         "feedbackMode": "immediate",
         "headerPanel": "off",
@@ -214,7 +215,7 @@
         },
         "bands": [
           { "min": 85, "headline": "Well read: you caught the fakes and knew why" },
-          { "min": 60, "headline": "Getting there: a few slipped past" },
+          { "min": 60, "headline": "Getting there: a few calls or reasons slipped past" },
           { "min": 0, "headline": "Worth practising: here's where to look first" }
         ],
         "channelTells": [
@@ -255,7 +256,6 @@
               "replyTo": "accounts@harlowpackaging.example"
             },
             "truth": {
-              "verdictPoints": { "report": 30 },
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -324,7 +324,6 @@
               "replyTo": "meilin.chau@brightwellfoods.example"
             },
             "truth": {
-              "verdictPoints": { "report": 30 },
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -423,7 +422,6 @@
               "replyTo": "adaeze.okafor@brightwellfoods.example"
             },
             "truth": {
-              "verdictPoints": { "report": 30 },
               "isPhish": false,
               "flags": [],
               "whyFine": {

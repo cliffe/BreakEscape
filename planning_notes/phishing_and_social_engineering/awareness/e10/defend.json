@@ -44,9 +44,9 @@
       "_localTells": "fake_check_paste, fake_update_prompt, dangerous_download, fake_alarm_callback and browser_permission_grab are all scenario-local to E10 (a tell used by only one set today, scored by no `10` check item). Each is declared in channelTells with a flagChips label, a set-level skillNames name (triage-flags.js reads set.skillNames for a local tell's result-breakdown name), and a factorStrings.<id>.redFlag sentence on the one card that flags it. Do NOT append any to the shared CHANNEL_TELLS / SKILL_NAMES. Promote one only if a second set uses it or a `10` check item scores it (ENG-08). lookalike_domain and padlock_myth are shared-library tells (reused from E5) and need no label; they are listed so the learner can still reach for them as chips.",
       "_states": "Each item is the built `page` kind with an optional ENG-03a `page.state`. A genuine page with no state renders as the built E5 page. The set relabels the built three verdicts (trust -> 'Carry on', report -> 'Close and report', delete -> 'Go the trusted way', set.verdictLabels); the verdict ids and the awareness scoring are unchanged (report = full 60, delete = safe-but-partial 30, trust = miss 0 on a phish; trust = full 60 on a genuine page).",
       "title": "A morning of Quayholt web pages",
-      "brief": "The kiosk has a morning's worth of web pages open, the kind that turn up while you're trying to work: fake downloads, 'verify you are human' boxes, pop-ups that want you to call. For each one, decide whether you'd carry on, close and report it, or go the trusted way, then tick what you noticed. The rule holds every time: a check or pop-up that tells you to paste a command, run a file you did not ask for, or ring a number is the attack, even on a site you use every week. Reporting when you're unsure is always fine and never marked down, and reporting fast after you've clicked or pasted is what limits the damage.",
+      "brief": "The kiosk has a morning's worth of web pages open, the kind that turn up while you're trying to work: fake downloads, 'verify you are human' boxes, pop-ups that want you to call. For each one, decide whether you'd carry on, close and report it, or go the trusted way, then tick what you noticed. The rule holds every time: a check or pop-up that tells you to paste a command, run a file you did not ask for, or ring a number is the attack, even on a site you use every week. Reporting when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it. Reporting fast after you've clicked or pasted is what limits the damage.",
       "scoringProfile": "awareness",
-      "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 10 },
+      "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 10, "choiceBands": true, "falseClaimsCost": true },
       "verifyVerdict": false,
       "feedbackMode": "immediate",
       "confirmPrompt": true,
@@ -65,7 +65,7 @@
         "verdictFeedback": {
           "delete": {
             "phish": "Safe, but not reported. Going the trusted way protects you; reporting the page warns everyone else.",
-            "real": "That page was genuine. Going the trusted way is cautious, but you could have carried on."
+            "real": "Safe. That page was genuine, so going the trusted way only slowed you down; you could have carried on."
           }
         },
         "_use": "MA1 (E10 C1): the sub-hint under each button and the summary-list past-tense tag come from VERDICT_ACTIONS unless labels.verdict overrides them (triage-kinds.js relabel applies label, past and hint). verdictLabels only sets each button's label, so without this block the browser verdicts kept the email-world sub-text ('Go the trusted way' read 'This is junk. Bin it.') and the list tags read 'Trusted'/'Reported'. hint and past here match the relabelled browser buttons; label stays with verdictLabels.",
@@ -149,6 +149,7 @@
             "button": "Continue"
           },
           "truth": {
+            "verdictPoints": {"delete": 40},
             "isPhish": false,
             "flags": [],
             "whyFine": {
@@ -172,6 +173,7 @@
             "button": "Download update"
           },
           "truth": {
+            "critical": true,
             "isPhish": true,
             "kindLine": "That 'update' came from a web page, not your browser.",
             "flags": ["fake_update_prompt"],
@@ -196,6 +198,7 @@
             "button": "Relaunch"
           },
           "truth": {
+            "verdictPoints": {"delete": 40},
             "isPhish": false,
             "flags": [],
             "whyFine": {
