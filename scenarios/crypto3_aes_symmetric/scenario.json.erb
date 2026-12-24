@@ -34,7 +34,7 @@
                         { "text": "You encrypted the run again in CBC, with an IV nobody had used." },
                         { "text": "You warned Meera off resending with her old script, and she shelved it.", "condition": "globalVars.warned_meera === true" },
                         { "text": "You sent Joan's run before Meera could resend with her old script, and the script stayed shelved.", "condition": "globalVars.warned_meera !== true && globalVars.resent_ecb !== true" },
-                        { "text": "Paid a day late: 12 care home staff, 14 bakery staff and 14 bus depot staff, because the old script ran again. Joan's way the first time would have paid them today.", "condition": "globalVars.resent_ecb === true" },
+                        { "text": "Paid five days late: 12 care home staff, 14 bakery staff and 14 bus depot staff, because the old script ran again. Joan's way the first time would have paid them today.", "condition": "globalVars.resent_ecb === true" },
                         { "text": "About 40 people at the bakery, the care home and the bus depot were paid before Christmas.", "condition": "globalVars.resent_ecb !== true" },
                         { "text": "Meera told the three care home staff before lunch that their pay had leaked, and that her script was the cause." },
                         { "text": "Both keys are retired: Joan's, and the old one built into Meera's script. A new key starts tomorrow.", "condition": "globalVars.key_choice === 'retired'" },
@@ -44,7 +44,7 @@
                     { "section": "WORTH REMEMBERING", "lines": [
                         { "text": "ECB encrypts each block on its own, so equal blocks give equal output. Anyone can see which lines match, with no key." },
                         { "text": "CBC mixes each block with the one before, starting from an IV, so repeated lines no longer look the same." },
-                        { "text": "The IV need not be secret, but it must be new. Reuse an IV with the same key and the same file comes out the same." },
+                        { "text": "The IV doesn't have to be secret, only random and new every time. Reuse an IV with the same key and the same file comes out the same." },
                         { "text": "Neither mode proves a file wasn't changed. That needs a MAC or a signature." },
                         { "text": "The key is what you guard. An old key left live at the bank is still a key." }
                     ] }
@@ -67,7 +67,7 @@
                   "onComplete": { "setGlobal": { "leak_reported": true } } },
                 { "taskId": "find_key", "title": "Find Joan's key", "type": "collect_items", "targetItemIds": ["key_printout"], "targetCount": 1, "status": "active",
                   "onComplete": { "setGlobal": { "key_found": true } } },
-                { "taskId": "open_payrun", "title": "Open Joan's pay run", "type": "unlock_object", "targetObject": "send_tool", "status": "active",
+                { "taskId": "open_payrun", "title": "Give Joan's send tool the batch reference", "type": "unlock_object", "targetObject": "send_tool", "status": "active",
                   "onComplete": { "setGlobal": { "payrun_opened": true } } },
                 { "taskId": "agree_send", "title": "Settle with Meera how the run is sent", "type": "manual", "status": "active" },
                 { "taskId": "send_payrun", "title": "Send the pay run", "type": "unlock_object", "targetObject": "upload_check", "status": "active",
@@ -111,7 +111,7 @@
                     "spriteSheet": "male_nerd_v2",
                     "spriteTalk": "assets/characters/male_nerd_talk.png",
                     "spriteVisemes": "assets/characters/male_nerd_visemes.png",
-                    "voice": { "name": "Puck", "style": "friendly, slightly nervous young man from south London", "language": "en-GB" },
+                    "voice": { "name": "Puck", "style": "friendly, slightly nervous young man with a Yorkshire accent, consistent accent throughout", "language": "en-GB" },
                     "storyPath": "scenarios/crypto3_aes_symmetric/ink/callum.json",
                     "currentKnot": "start",
                     "globalVarOnKO": "callum_ko",
@@ -173,7 +173,7 @@
                             "eventPattern": "global_variable_changed:resent_ecb",
                             "condition": "value === true",
                             "onceOnly": true,
-                            "sendTimedMessage": { "delay": 10000, "message": "Brindle Street: second file refused, same matching blocks. Your bureau is now on manual review. Today's run will clear tomorrow." }
+                            "sendTimedMessage": { "delay": 10000, "message": "Brindle Street: second file refused, same matching blocks. Your bureau is now on manual review. Today's run will clear on Tuesday." }
                         },
                         {
                             "eventPattern": "global_variable_changed:run_sent",
@@ -185,7 +185,7 @@
                             "eventPattern": "global_variable_changed:run_sent",
                             "condition": "value === true && globalVars.resent_ecb === true",
                             "onceOnly": true,
-                            "sendTimedMessage": { "delay": 3000, "message": "Brindle Street pay run received. Signature check passed. Manual review holds it, so it clears tomorrow." }
+                            "sendTimedMessage": { "delay": 3000, "message": "Brindle Street pay run received. Signature check passed. Manual review holds it, so it clears on Tuesday." }
                         },
                         {
                             "eventPattern": "global_variable_changed:key_choice",
@@ -214,6 +214,12 @@
                             "condition": "value === 'safe'",
                             "onceOnly": true,
                             "actions": [ { "type": "remove_item", "item": "key_printout" } ]
+                        },
+                        {
+                            "eventPattern": "global_variable_changed:key_choice",
+                            "condition": "value === 'left'",
+                            "onceOnly": true,
+                            "actions": [ { "type": "remove_item", "item": "key_printout" } ]
                         }
                     ]
                 }
@@ -224,6 +230,7 @@
                     "id": "joan_pc",
                     "name": "Joan's PC",
                     "takeable": false,
+                    "position": { "x": 7.1, "y": 3.9, "elevation": 20 },
                     "locked": false,
                     "observations": "Joan's computer. She left it logged in.",
                     "contents": [
@@ -242,6 +249,7 @@
                     "id": "send_tool",
                     "name": "Payroll send tool",
                     "takeable": false,
+                    "position": { "x": 8.4, "y": 5.3, "elevation": 20 },
                     "locked": true,
                     "lockType": "password",
                     "requires": "KSSNB4",
@@ -264,6 +272,7 @@
                     "id": "iv_sheet",
                     "name": "IV sheet",
                     "takeable": true,
+                    "position": { "x": 7.3, "y": 5.3, "elevation": 20 },
                     "readable": true,
                     "observations": "Joan's sheet of IVs, one per file, ticked and dated as she uses them.",
                     "text": "IV sheet: Joan Ellery\nOne IV per file. Tick and date it when used.\n\n[x] 18 Nov 2026, HMRC test\n93ff0d076b23b8dd3ee056b02fb72705\n\n[x] 25 Nov 2026, pay run\nc8c1b7e49e71555c797f4b75fe8a8746\n\n[x] 2 Dec 2026, bakery rerun\nbf7b21df4db3b2396bc395d7ed392de8\n\n[x] 9 Dec 2026, pension file\n7af8f96035205f6760dbc3eddfa49698\n\n[x] 16 Dec 2026, bakery rerun\n6ce4a249f375e0b2c180e924e38e0025\n\n[x] 23 Dec 2026, pay run, test gateway\n4a14ba268a8abeeb9928591097d41d45\n\n[ ] (unused)\nf0b3d7aac5fe79104ae838329f4c6249"
@@ -283,7 +292,7 @@
                     "takeable": false,
                     "locked": false,
                     "position": { "x": 4.5, "y": 2.5 },
-                    "observations": "A grey filing cabinet. The lock has been broken for years.",
+                    "observations": "A filing cabinet. The lock has been broken for years.",
                     "contents": [
                         {
                             "type": "notes",
@@ -313,7 +322,7 @@
                     "position": { "x": 6.3, "y": 3.4 },
                     "spriteSheet": "priya_s",
                     "spriteVisemes": "assets/characters/priya_s_visemes.png",
-                    "voice": { "name": "Kore", "style": "brisk director in her fifties, warm when calm, clipped when worried", "language": "en-GB" },
+                    "voice": { "name": "Kore", "style": "brisk director in her fifties with a Leicester accent, warm when calm, clipped when worried, consistent accent throughout", "language": "en-GB" },
                     "storyPath": "scenarios/crypto3_aes_symmetric/ink/meera.json",
                     "currentKnot": "start",
                     "eventMappings": [
@@ -327,12 +336,14 @@
                         {
                             "eventPattern": "objective_task_completed:report_leak",
                             "onceOnly": true,
+                            "fireOnlyWhenLoaded": true,
                             "conversationMode": "person-chat",
                             "targetKnot": "resend"
                         },
                         {
                             "eventPattern": "objective_task_completed:send_payrun",
                             "onceOnly": true,
+                            "fireOnlyWhenLoaded": true,
                             "conversationMode": "person-chat",
                             "targetKnot": "key_talk"
                         },
@@ -360,7 +371,7 @@
                             "id": "refusal_notice",
                             "name": "Refusal notice",
                             "takeable": false,
-                            "text": "Harbour and County Payments\nFile refused: Brindle Street Payroll, care home batch, 24 Dec.\n\nReason: sent in ECB mode. Some lines share an encrypted block, so anyone holding the file can see which staff are paid the same.\n\nBefore we take a new file:\n1. Name the matching lines on the incident form in the payment portal.\n2. Resend the run in CBC with a new IV.\n\nCut-off 14:00."
+                            "text": "Harbour and County Payments\nFile refused: Brindle Street Payroll, care home batch, 24 Dec.\n\nReason: sent in ECB mode. Some lines share an encrypted block, so anyone holding the file can see which lines hold identical records.\n\nBefore we take a new file:\n1. Name the matching lines on the incident form in the payment portal.\n2. Resend the run in CBC with a new IV.\n\nCut-off 14:00."
                         },
                         {
                             "type": "text_file",
@@ -377,6 +388,7 @@
                     "id": "portal_pc",
                     "name": "Payment portal",
                     "takeable": false,
+                    "position": { "x": 8.2, "y": 5.1 },
                     "locked": true,
                     "lockType": "pin",
                     "requires": "040609",
