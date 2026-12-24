@@ -22,6 +22,9 @@ module ValidatePhoneCalls
   # {once...}, {stopping:/cycle:/shuffle:, {&a|b} {!a|b} {~a|b}, or a bare {a|b} (no colon: a conditional has one)
   REPLAY_SEQUENCE = /\{\s*(?:once|stopping|cycle|shuffle)\b|\{[^{}:]*\|[^{}:]*\}|\{[&!~][^{}:]*\}/.freeze
   CALL_KEYS = %w[knot when unavailable button].freeze
+  # A contact's name shown until the story names it: { name, until } (phone-chat-speaker.js contactShownName)
+  SHOWN_NAME_KEYS = %w[name until].freeze
+  SHOWN_NAME_MAX = 40
   ON_MISSED = %w[callback voicemail].freeze
   UNAVAILABLE = %w[no_answer hidden].freeze
   CALL_ME = /\b(?:call|ring|phone) me\b/i.freeze
@@ -49,6 +52,70 @@ module ValidatePhoneCalls
     globals = known_globals(json_data, recs, base_dir)
     recs.each do |npc, path|
       issues.concat(check_npc(npc, path, base_dir, phones, globals))
+    end
+    if recs.any? { |npc, _| npc.key?('shownName') }
+      setters = known_globals(json_data.merge('globalVariables' => {}), recs, base_dir)
+      recs.each do |npc, path|
+        issues.concat(check_shown_name(json_data, npc, path, setters)) if npc.key?('shownName')
+      end
+    end
+    issues
+  end
+
+  # `shownName: { name, until }` on a phone contact: the name the player sees until the story sets the
+  # global `until` (public/break_escape/js/minigames/phone-chat/phone-chat-speaker.js contactShownName).
+  # The engine treats a malformed setting as absent and shows displayName, which gives the name away, so
+  # shape problems are errors. `setters` are the global names something in the scenario writes.
+  def check_shown_name(json_data, npc, path, setters)
+    issues = []
+    err = ->(msg) { issues << "❌ ERROR: phone calls: '#{path}' (#{npc['id']}) #{msg}" }
+    warn = ->(msg) { issues << "⚠️ WARNING: phone calls: '#{path}' (#{npc['id']}) #{msg}" }
+    sn = npc['shownName']
+    err.call('shownName is only for phone NPCs') unless npc['npcType'] == 'phone'
+    unless sn.is_a?(Hash)
+      err.call('shownName must be an object { "name": "...", "until": "<global>" }')
+      return issues
+    end
+    sn.each_key { |k| warn.call("shownName: unknown field \"#{k}\" (the engine ignores it)") unless SHOWN_NAME_KEYS.include?(k) }
+    display = npc['displayName'].is_a?(String) ? npc['displayName'].strip : ''
+    name = sn['name']
+    if !name.is_a?(String) || name.strip.empty?
+      err.call('shownName.name must be a non-empty string')
+    elsif name.strip.length > SHOWN_NAME_MAX
+      err.call("shownName.name must be #{SHOWN_NAME_MAX} characters or fewer (got #{name.strip.length})")
+    elsif !display.empty? && name.strip.casecmp?(display)
+      warn.call("shownName.name equals displayName \"#{display}\" (no effect)")
+    elsif !display.empty? && name.downcase.include?(display.downcase)
+      err.call("shownName.name \"#{name.strip}\" contains the contact's displayName, so it gives the name away")
+    end
+    until_name = sn['until']
+    if !until_name.is_a?(String) || until_name.strip.empty?
+      err.call('shownName.until is required and must be a global name')
+    else
+      until_name = until_name.strip
+      gv = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
+      if !gv.key?(until_name)
+        err.call("shownName.until \"#{until_name}\" is not in globalVariables: the name would never be revealed")
+      else
+        v = gv[until_name]
+        warn.call("globalVariables.#{until_name} starts truthy: the real name shows from the start") unless [false, nil, 0, ''].include?(v)
+      end
+      if respond_to?(:scenario_server_owned_globals, true) && scenario_server_owned_globals(json_data).include?(until_name)
+        err.call("shownName.until \"#{until_name}\" is a server-owned global, which ink cannot set")
+      end
+      warn.call("nothing sets globalVars.#{until_name} (no #set_global tag or setter): the name is never revealed") unless setters.include?(until_name)
+    end
+    unless display.empty?
+      labels = [npc['callLabel']]
+      tc = npc['timedConversation']
+      labels << tc['callLabel'] if tc.is_a?(Hash)
+      Array(npc['eventMappings']).each { |m| labels << m['callLabel'] if m.is_a?(Hash) }
+      labels.compact.select { |l| l.is_a?(String) && l.downcase.include?(display.downcase) }.uniq.each do |l|
+        warn.call("callLabel \"#{l}\" contains displayName and shows under the hidden name on a call")
+      end
+      video = Array(npc['eventMappings']).any? { |m| m.is_a?(Hash) && m['conversationMode'] == 'video-call' } ||
+              (tc.is_a?(Hash) && (tc['videoCall'] == true || tc['conversationMode'] == 'video-call'))
+      warn.call("a video call shows this contact's face while the name is hidden") if video
     end
     issues
   end
