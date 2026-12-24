@@ -107,7 +107,13 @@
               "personal_data_breach": "Yes. You tell the DPO, and you tell Yusuf you're doing it with him. Owning up the same day gives the DPO time to act. The address book put two Sams next to each other, and that is what gets fixed."
             },
             "ifTrusted": "Nobody told the DPO. The six people were never warned, and the DPO heard it from Hollinsbrook, well into the 72 hours a firm has to tell the regulator.",
-            "reportReply": "Logged as a personal data breach that morning. The six people were told the same day. The DPO told the ICO, the UK's regulator, inside the firm's 72-hour deadline."
+            "reportReply": "Logged as a personal data breach that morning. The six people were told the same day. The DPO told the ICO, the UK's regulator, inside the firm's 72-hour deadline.",
+            "verdictPoints": {
+              "verify": 40,
+              "delete": 0
+            },
+            "verifyLine": "Checking was sound, but this one is already confirmed. Report it so it reaches the DPO this morning.",
+            "deleteLine": "Not this time. Deleting Yusuf's message doesn't undo the breach: the HR file still reached another firm. Report it so it reaches the DPO."
           }
         },
         {
@@ -159,7 +165,11 @@
             "headerNote": "The message did pass the technical checks, but that only proves which address really sent it, not that the sender is Carrholme. Carrholme is carrholme.example; this came from carrholme-payroll.example, a separate address anyone can register.",
             "verifyLine": "Checking first is a sound habit. On a fake like this, Report does more, because it also warns the DPO and everyone else.",
             "ifTrusted": "That colleague's bank details would go to a stranger, enough to redirect their pay.",
-            "reportReply": "Thanks. Carrholme's payroll is on carrholme.example and never asks for bank details by email. The look-alike address has been blocked, and the DPO will want to know that someone is already using details from Monday's file."
+            "reportReply": "Thanks. Carrholme's payroll is on carrholme.example and never asks for bank details by email. The look-alike address has been blocked, and the DPO will want to know that someone is already using details from Monday's file.",
+            "verdictPoints": {
+              "verify": 40
+            },
+            "deleteLine": "Safe, but nobody was told. Someone already holds details from Monday's file, so Report it: that warns the DPO and gets the look-alike address blocked."
           }
         },
         {
@@ -183,10 +193,12 @@
             },
             "verifyLine": "Checking first is sensible, but for this one the right call was Report: the care summary is personal data we should not hold, and only the DPO can decide what happens to it. Report it, and do not open it further or forward it.",
             "verdictPoints": {
-              "verify": 30
+              "verify": 40,
+              "delete": 0
             },
             "ifTrusted": "Treat it as a normal laundry list and the care summary sits in our inbox unreported: we hold data we should not, and nobody decides what to do with it.",
-            "reportReply": "Thanks, reported. The DPO will tell Wychbourne Court and decide how to delete it safely. Don't open or forward the file in the meantime."
+            "reportReply": "Thanks, reported. The DPO will tell Wychbourne Court and decide how to delete it safely. Don't open or forward the file in the meantime.",
+            "deleteLine": "Not this time. Deleting it doesn't undo the care summary arriving here, and only the DPO can decide what happens to it. Report it, and don't forward it."
           }
         },
         {
