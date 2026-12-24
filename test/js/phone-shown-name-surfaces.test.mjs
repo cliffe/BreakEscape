@@ -227,6 +227,34 @@ test('the contact list row uses the shown name and hides the face', () => {
     } finally { w.restore(); }
 });
 
+test("the row preview names a hidden contact by the shown name in another contact's row, and the real one once named", () => {
+    for (const prefix of ['victor', REAL]) {
+        const w = phoneWorld();
+        try {
+            w.nm.conversationHistory.set('omar', [{ type: 'npc', text: `${prefix}: On the line.`, timestamp: 2, read: true }]);
+            const ui = makeUI(w);
+            ui.showContactList('player_phone');
+            const preview = () => rowOf(ui, 'omar').querySelector('.contact-last-message').textContent.trim();
+            assert.equal(preview(), `${SHOWN}: On the line.`, `prefix ${prefix}`);
+            noRealName(rowOf(ui, 'omar').outerHTML, "another contact's row");
+            w.win.gameState.globalVariables[UNTIL] = true;
+            assert.ok(ui.refreshContactList());
+            assert.equal(preview(), `${REAL}: On the line.`, `prefix ${prefix}`);
+        } finally { w.restore(); }
+    }
+});
+
+test('a voicemail row preview drops the "voice:" marker; the player\'s own words are left alone', () => {
+    const w = phoneWorld();
+    try {
+        const ui = makeUI(w);
+        const omarNpc = w.nm.getNPC('omar');
+        assert.equal(ui.previewText({ type: 'npc', text: 'voice: Call me back.' }, omarNpc), 'Call me back.');
+        assert.equal(ui.previewText({ type: 'player', text: 'victor: who is that?' }, omarNpc), 'You: victor: who is that?');
+        assert.equal(ui.previewText({ type: 'npc', text: 'Note: bring the badge.' }, omarNpc), 'Note: bring the badge.');
+    } finally { w.restore(); }
+});
+
 test('the thread header and region label use the shown name and hide the face; the real ones once named', () => {
     const w = phoneWorld();
     try {

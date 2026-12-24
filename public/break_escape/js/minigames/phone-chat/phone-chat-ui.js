@@ -1077,7 +1077,14 @@ export default class PhoneChatUI {
         const maxLength = 40;
         const line = displayPhoneLine(message.type, message.text, npc);
         if (line.type === 'narrator') return null;
-        const previewText = line.type === 'player' ? `You: ${line.text}` : line.text;
+        let previewText = line.type === 'player' ? `You: ${line.text}` : line.text;
+        if (line.type === 'npc') {
+            // As the thread draws it: no "voice:" marker, and another character's line under the
+            // name the player may see (never a raw id, nor a shownName contact's name too early)
+            previewText = previewText.trim().replace(/^voice:\s*/i, '');
+            const other = this._shownOther(otherSpeaker(previewText, npc, this._knownSpeakerNames(), this._knownSpeakerIds()));
+            if (other) previewText = `${other.name}: ${other.text}`;
+        }
         return previewText.length > maxLength
             ? previewText.substring(0, maxLength) + '...'
             : previewText;
@@ -1122,12 +1129,7 @@ export default class PhoneChatUI {
         let lastMessageTime = '';
         
         if (lastMessage) {
-            const maxLength = 40;
-            const line = displayPhoneLine(lastMessage.type, lastMessage.text, npc);
-            const previewText = line.type === 'player' ? `You: ${line.text}` : line.text;
-            lastMessagePreview = previewText.length > maxLength
-                ? previewText.substring(0, maxLength) + '...'
-                : previewText;
+            lastMessagePreview = this.previewText(lastMessage, npc);
             lastMessageTime = this.formatTimestamp(lastMessage.timestamp);
         }
         
