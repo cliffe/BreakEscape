@@ -305,9 +305,8 @@
 .dusting-prompt:empty { display: none; }
 .dusting-root:not(.dusting-short) .dusting-prompt { border: 0; padding: 0; background: none; line-height: 1.2; }
 .dusting-root:not(.dusting-short) .dusting-prompt::before { content: 'What to do: '; }
-/* A status line that only repeats the step is read, not drawn (the "what to do" line shows it). The Find
-   step's "Nothing there" too, except in short landscape: the feedback line shows it. Other messages (the near-print cue)
-   show as before. */
+/* A status line that only repeats the step is read, not drawn (the "what to do" line shows it). So are the Find step's
+   "Nothing there" and near-print cue: the feedback line shows them. Other messages show as before. */
 .dusting-status.dusting-repeat {
     position: absolute; width: 1px; height: 1px; min-height: 0; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
 }
@@ -379,7 +378,7 @@
 /* The jar art at its own size (32x56): at 2x the first jar ends below the fold at 667x375 */
 .dusting-short .dusting-jar [data-slot] canvas { width: 32px !important; height: 56px !important; }
 /* Examine, find and powder: a status line that only repeats the step is read, not drawn (the prompt says it). Other messages
-   (the near-print cue, steady hand) show as before; empty, it takes no height. */
+   (steady hand) show as before; empty, it takes no height. */
 .dusting-short:is([data-step="examine"], [data-step="find"], [data-step="powder"]) .dusting-status { min-height: 0; }
 .dusting-short:is([data-step="examine"], [data-step="find"], [data-step="powder"]) .dusting-status.dusting-repeat {
     position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;

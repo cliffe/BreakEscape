@@ -151,23 +151,35 @@ test('one-row tabs are scoped to upright narrow screens and clip the other names
     assert.equal(css.split('.dusting-step-name').length, 2, 'no rule for the names outside that block');
 });
 
-test('Find: "Nothing there" shows once: the status line is read, not drawn, unless the kit is in short landscape', () => {
-    const drawn = (short, step, message, said) => {
-        const flags = new Set();
-        const g = Object.create(DustingMinigame.prototype);
-        Object.assign(g, {
-            step, message, _isTouch: () => true,
-            root: { classList: { contains: (c) => c === 'dusting-short' && short } },
-            statusEl: { textContent: '', classList: { toggle: (c, on) => (on ? flags.add(c) : flags.delete(c)) } }
-        });
-        g.announce(said);
-        assert.equal(g.statusEl.textContent, said, 'always read out');
-        return !flags.has('dusting-repeat');
-    };
-    const miss = 'Nothing there. Keep the torch low.';
-    assert.equal(drawn(false, 'find', miss, miss), false);
-    assert.equal(drawn(true, 'find', miss, miss), true, 'short landscape can have the feedback line out of sight');
-    assert.equal(drawn(false, 'find', miss, 'Faint ridges catch the light here.'), true, 'the near cue has no other copy');
-    assert.equal(drawn(false, 'find', '', 'Step note'), true);
-    assert.equal(drawn(false, 'compare', miss, miss), true, 'other steps as before');
+test('Find: a miss and the near cue show once, on the feedback line; the status line is read, not drawn', () => {
+    const NEAR = 'Faint ridges catch the light here.';
+    for (const [w, h] of [[390, 844], [844, 390], [1280, 720]]) {
+        const scrolled = [];
+        const g = game(w, h, { step: 'find', message: '', nudged: false, _isTouch: () => true, statusEl: null, metrics: {} });
+        g.statusEl = doc.querySelector('.dusting-status');
+        g.panel.innerHTML = '<p class="dusting-feedback" data-dyn="feedback"></p>';
+        const line = g.panel.firstElementChild;
+        line.scrollIntoView = () => scrolled.push(line.textContent);
+        const drawn = () => !g.statusEl.classList.contains('dusting-repeat');
+
+        g.nearPrint = true; g._sayNear();
+        assert.equal(line.textContent, NEAR);
+        assert.equal(g.statusEl.textContent, NEAR, 'read out');
+        assert.equal(drawn(), false);
+
+        // a miss while near takes the line over
+        g.print.mask = new Float32Array(256 * 256); g._armNudge = () => {};
+        g._attemptFind({ x: 1, y: 1 });
+        assert.match(line.textContent, /^Nothing there/);
+        assert.equal(g.statusEl.textContent, line.textContent);
+        assert.equal(drawn(), false);
+
+        // near again, then away: the miss advice comes back
+        g._sayNear(); assert.equal(line.textContent, NEAR);
+        g._clearNear(); assert.match(line.textContent, /^Nothing there/);
+        assert.equal(scrolled.length, h <= 500 ? 4 : 0, 'short landscape scrolls each new line into view');
+
+        g.announce('Steady hand on: powder fogs half as fast.');
+        assert.equal(drawn(), true, 'a message with no other copy is drawn');
+    }
 });

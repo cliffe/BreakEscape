@@ -184,3 +184,8 @@ test('only opening the sheet on a phone moves the list: not folding it, and not 
     assert.equal(run(false, true), 0);
     assert.equal(run(true, false), 0);
 });
+
+test('the phone sheet opens at full height at once: a sliding sheet is 16 px tall when the list is measured', () => {
+    const css = readFileSync(join(root, 'public/break_escape/css/objectives.css'), 'utf8');
+    assert.match(css, /\.objectives-panel\.objectives-sheet \{\s*transition: none;/);
+});

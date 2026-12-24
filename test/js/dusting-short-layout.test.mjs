@@ -668,8 +668,8 @@ test('short status is hidden only while it repeats the step, on examine, find an
     Object.assign(g, { step: 'find', statusEl: { textContent: '', classList: { toggle: (c, on) => (on ? flags.add(c) : flags.delete(c)) } } });
     g.announce('Step 1, find the print. Sweep the torch across the surface and mark the patch of curved ridges.');
     assert.ok(flags.has('dusting-repeat'));
-    g.announce('Faint ridges catch the light here.');
-    assert.ok(!flags.has('dusting-repeat'), 'the near cue has no other visible copy');
+    g.announce('Steady hand off.');
+    assert.ok(!flags.has('dusting-repeat'), 'a message with no other visible copy is drawn');
 });
 
 test('touch drops key letters from coach and announcements; a mouse keeps them', () => {
