@@ -305,8 +305,9 @@
 .dusting-prompt:empty { display: none; }
 .dusting-root:not(.dusting-short) .dusting-prompt { border: 0; padding: 0; background: none; line-height: 1.2; }
 .dusting-root:not(.dusting-short) .dusting-prompt::before { content: 'What to do: '; }
-/* A status line that only repeats the step is read, not drawn (the "what to do" line shows it). Other messages
-   (the near-print cue, "Nothing there") show as before. */
+/* A status line that only repeats the step is read, not drawn (the "what to do" line shows it). The Find
+   step's "Nothing there" too, except in short landscape: the feedback line shows it. Other messages (the near-print cue)
+   show as before. */
 .dusting-status.dusting-repeat {
     position: absolute; width: 1px; height: 1px; min-height: 0; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
 }

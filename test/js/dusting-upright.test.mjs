@@ -150,3 +150,24 @@ test('one-row tabs are scoped to upright narrow screens and clip the other names
     assert.doesNotMatch(block, /display: none|border-radius/);
     assert.equal(css.split('.dusting-step-name').length, 2, 'no rule for the names outside that block');
 });
+
+test('Find: "Nothing there" shows once: the status line is read, not drawn, unless the kit is in short landscape', () => {
+    const drawn = (short, step, message, said) => {
+        const flags = new Set();
+        const g = Object.create(DustingMinigame.prototype);
+        Object.assign(g, {
+            step, message, _isTouch: () => true,
+            root: { classList: { contains: (c) => c === 'dusting-short' && short } },
+            statusEl: { textContent: '', classList: { toggle: (c, on) => (on ? flags.add(c) : flags.delete(c)) } }
+        });
+        g.announce(said);
+        assert.equal(g.statusEl.textContent, said, 'always read out');
+        return !flags.has('dusting-repeat');
+    };
+    const miss = 'Nothing there. Keep the torch low.';
+    assert.equal(drawn(false, 'find', miss, miss), false);
+    assert.equal(drawn(true, 'find', miss, miss), true, 'short landscape can have the feedback line out of sight');
+    assert.equal(drawn(false, 'find', miss, 'Faint ridges catch the light here.'), true, 'the near cue has no other copy');
+    assert.equal(drawn(false, 'find', '', 'Step note'), true);
+    assert.equal(drawn(false, 'compare', miss, miss), true, 'other steps as before');
+});

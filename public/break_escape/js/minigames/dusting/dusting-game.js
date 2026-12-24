@@ -1847,7 +1847,11 @@ export class DustingMinigame extends MinigameScene {
     announce(raw) {
         const msg = this._noKeys(raw);
         if (!msg || !this.statusEl) return;
-        this.statusEl.classList?.toggle('dusting-repeat', msg === STEP_SAY[this.step]);
+        // Read, not drawn, when the same words already show: the step's own line, or (outside short landscape, where
+        // the feedback line can be scrolled out of sight) the Find step's "Nothing there" feedback
+        const onPanel = this.step === 'find' && !!this.message && msg === this._noKeys(this.message)
+            && !this.root?.classList?.contains('dusting-short');
+        this.statusEl.classList?.toggle('dusting-repeat', msg === STEP_SAY[this.step] || onPanel);
         this._saidAt = performance.now();
         this.statusEl.textContent = '';
         // a changed text node is what a screen reader notices
