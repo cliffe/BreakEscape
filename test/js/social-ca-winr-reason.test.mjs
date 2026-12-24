@@ -81,7 +81,7 @@ for (const name of ['ca_pre_general_v2_ab', 'ca_post_general_v2_ba']) {
             const line = F.alsoTickedText(set, page.truth, id, first);
             assert.ok(line.startsWith(F.chipLabel(set, id)), line);
             assert.ok(line.includes(says), line);
-            assert.ok(line.endsWith('Either this or the sign above earns the mark, so it is not counted twice.'), line);
+            assert.ok(line.endsWith('You only needed one of these two for full marks.'), line);
             assert.ok(!line.includes('same tell'), line);
         }
     });
