@@ -38,7 +38,7 @@ test('warranty checklist: Submit is pinned to the bottom, on short screens only'
     assert.doesNotMatch(decls(outside, '.wcc-doc-header'), /contents/);
 });
 
-test('coverage form: the hint sits beside Submit, on short screens only', () => {
+test('coverage form: Submit and the hint take a line each, on short screens only', () => {
     const { inside, outside } = split('coverage-decision-form-minigame.css');
     assert.match(decls(inside, '.cdf-footer'), /flex-flow:\s*row wrap/);
     assert.match(decls(inside, '.cdf-submit-btn'), /min-height:\s*4\dpx/);
