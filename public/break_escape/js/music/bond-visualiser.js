@@ -150,6 +150,12 @@ let _autoCloseOnEnd   = false; // close visualiser when musiccontroller:trackend
 let _disableClose     = false; // hide × and block Esc — for forced/cutscene contexts
 let _endNote          = null;  // a short result line (the score) kept in the STATUS row once the credits end
 let _missionOver      = false; // past the point of no return: × becomes EXIT MISSION, never unset
+let _creditsSkippable = false; // a tap, click or Esc jumps to the final screen
+let _creditsSkipNow   = null;  // the rolling credits' skip, while there is one
+let _controlsQuietUntil = 0;   // after a skip: the controls it revealed ignore a tap (double taps)
+let _skipQuietUntil   = 0;     // after REPLAY: a second tap of a double tap does not skip it
+const TAP_QUIET_MS    = 600;
+const TAP_SLOP_PX     = 10;    // a press that moves further is a drag or scroll, not a tap
 
 // ── MusicController state ─────────────────────────────────────────────────
 let _mcState   = {};
@@ -343,6 +349,7 @@ function _buildOverlay() {
     <button class="bv-btn gold" id="bv-skip-btn">⏭ SKIP</button>
     <button class="bv-btn" id="bv-pause-btn">⏸ PAUSE</button>
     <button class="bv-btn gold active" id="bv-auto-btn">⏱ AUTO</button>
+    <span class="bv-skip-hint" id="bv-skip-hint" hidden></span>
     <button class="bv-btn gold bv-replay-btn" id="bv-replay-btn" hidden title="Roll the credits again">REPLAY</button>
   </div>
 
@@ -1658,6 +1665,72 @@ function _showReplay(on) {
     _fitCreditsBand(document.getElementById('bv-credits-overlay'));
 }
 
+// The same test as continueHintText (minigames/title-screen/title-screen-input.js), copied
+// because this module is loaded alone by the node tests.
+function _skipHintText(win = window) {
+    try {
+        if (win?.matchMedia?.('(pointer: coarse)')?.matches || win?.matchMedia?.('(hover: none)')?.matches) return 'Tap to skip';
+    } catch (e) { /* fall through */ }
+    return 'Click or press Esc to skip';
+}
+
+/** Skipping on or off, with its hint in the controls bar (where REPLAY shows at the end). */
+function _setCreditsSkippable(on) {
+    _creditsSkippable = !!on;
+    const hint = document.getElementById('bv-skip-hint');
+    if (!hint || hint.hidden === !on) return;
+    if (on) hint.textContent = _skipHintText();
+    hint.hidden = !on;
+    // The bar may wrap when the hint appears or goes
+    _fitCreditsBand(document.getElementById('bv-credits-overlay'));
+}
+
+const _CONTROL_SEL = 'button, a, input, select, textarea, label, summary, [role="button"], [role="slider"], [contenteditable=""], [contenteditable="true"]';
+
+// Is something drawn over the credits? Ask what is on top at the centre of the window.
+// A minigame or panel left open underneath the visualiser does not count, and an open
+// dialog on the modal stack stops Esc before it gets here.
+function _somethingOnTop() {
+    const el = document.elementFromPoint?.(window.innerWidth / 2, window.innerHeight / 2);
+    if (!el) return false;
+    return !_overlay?.contains(el) && !document.getElementById('bv-credits-overlay')?.contains(el);
+}
+
+let _press = null;   // the pointer press that may become a skipping tap
+function _onCreditsPress(e) {
+    _press = { x: e.clientX, y: e.clientY, moved: false, target: e.target };
+}
+function _onCreditsDrag(e) {
+    if (!_press) return;
+    // The log scrolls itself: a scroll is a drag only if it moved what was pressed
+    if (e.type === 'scroll' && !e.target?.contains?.(_press.target)) return;
+    if (e.type !== 'pointermove' || Math.hypot(e.clientX - _press.x, e.clientY - _press.y) > TAP_SLOP_PX) _press.moved = true;
+}
+function _onCreditsClick(e) {
+    const press = _press;
+    _press = null;
+    if (!_creditsSkippable || !_creditsSkipNow) return;
+    if (e.button || Date.now() < _skipQuietUntil) return;
+    if (e.target?.closest?.(_CONTROL_SEL)) return;        // a control keeps its own action
+    if (press && (press.moved || Math.hypot(e.clientX - press.x, e.clientY - press.y) > TAP_SLOP_PX)) return;
+    _creditsSkipNow();   // the click reached us, so nothing covers that point
+}
+// The controls bar's SKIP: the credits while they can be skipped, otherwise the track
+function _onSkipButton() {
+    if (_creditsSkippable && _creditsSkipNow) _creditsSkipNow();
+    else MusicController.skip();
+}
+// Runs first (capture): the second tap of a double tap that skipped must not press the
+// REPLAY or EXIT control that has just appeared under the finger, or skip the ending's
+// track with the SKIP button that skipped the credits. Keyboard presses
+// (detail 0) are never held back.
+function _guardRevealedControls(e) {
+    if (!e.detail || Date.now() >= _controlsQuietUntil) return;
+    if (!e.target?.closest?.('#bv-replay-btn, #bv-close-btn, #bv-skip-btn')) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+}
+
 /**
  * The roll has shown its last line: keep that frame up until the player closes the screen
  * (EXIT MISSION or the close button) or presses REPLAY. Nothing fades.
@@ -1680,9 +1753,85 @@ function _replayCredits() {
         const opts = window.startEndingReplayMusic?.(window.gameScenario);
         if (opts?.autoStop) MusicController.stopAfterCurrentTrack();
     }
+    _skipQuietUntil = Date.now() + TAP_QUIET_MS;
     _startCredits(_lastCredits, true);
     // The button just hid itself: keep keyboard focus on a live control
     document.getElementById('bv-close-btn')?.focus?.();
+}
+
+/** Write one credit item into the log (themes with logCredits), as the roll shows it. */
+function _logCreditItem(item) {
+    if (Array.isArray(item.lines) && item.lines.length) {
+        for (const line of item.lines) addLog('> ' + displayDashes(line));
+    } else {
+        addLog(displayDashes(creditsLogLine(item)));
+    }
+}
+
+/**
+ * Draw one credit item into the label in its own style, logging it when `log` is set.
+ * Returns how long it stays up. Used by the roll and by a skip, so both draw it the same.
+ */
+function _drawCreditItem(label, overlay, item, log) {
+    const baseStyle = STYLE_MAP[item.style] || STYLE_MAP['entry'];
+    label.className = 'bv-cr-label';
+    label.style.cssText = `text-align:center;transition:opacity 0.4s ease;${baseStyle}`;
+    _fitCreditsBand(overlay);
+    label.scrollTop = 0;
+    let holdMs = 3000;
+    if (Array.isArray(item.lines) && item.lines.length) {
+        // A closing card or teaser: its lines together, one per row
+        label.textContent = '';
+        for (const line of item.lines) {
+            const row = document.createElement('div');
+            row.className = 'bv-cr-card-line';
+            // auto sides: centre the row once CSS caps it to the map panel's width
+            row.style.margin = '0.25em auto';
+            row.textContent = displayDashes(line);
+            label.appendChild(row);
+            // Rows are blocks, so this space never shows, but textContent (screen
+            // readers, tests) would otherwise run the lines together: "could get.A".
+            label.appendChild(document.createTextNode(' '));
+        }
+        holdMs = cardHoldMs(item.lines.length);
+    } else {
+        const parts = item.style === 'section-header' ? splitSectionHeader(item.text) : null;
+        if (parts) {
+            label.textContent = '';
+            const deco = (t) => { const d = document.createElement('span'); d.className = 'bv-cr-deco'; d.textContent = t; return d; };
+            const title = document.createElement('span');
+            title.className = 'bv-cr-section-title';
+            title.textContent = displayDashes(parts.title);
+            label.append(deco(parts.lead + ' '), title, deco(' ' + parts.trail));
+        } else {
+            label.textContent = displayDashes(item.text);
+        }
+    }
+    if (log) _logCreditItem(item);
+    label.style.opacity = '1';
+    _syncCreditsScroll(label);
+    return holdMs;
+}
+
+/**
+ * The end steps of a roll, the same whether it ran out or was skipped: REPLAY shows,
+ * a forced screen gets its close control back, and the end note goes in STATUS.
+ */
+function _finishCredits() {
+    _setCreditsSkippable(false);
+    _creditsSkipNow = null;
+    _holdCreditsEnd();
+    // A forced (disableClose) credits screen waits for the track to end, which
+    // a muted or headless browser may never report: the close control stayed
+    // hidden for 12 minutes (m07 blind M1). Once the last line has shown, let
+    // the player close it.
+    if (_disableClose) {
+        _disableClose = false;
+        const closeBtn = document.getElementById('bv-close-btn');
+        if (closeBtn) closeBtn.style.display = '';
+    }
+    // The last frame stays up; the result also goes in the STATUS row.
+    if (_missionOver && _endNote) _writeEndNote();
 }
 
 function _startCredits(lines, isReplay = false) {
@@ -1724,71 +1873,48 @@ function _startCredits(lines, isReplay = false) {
 
     // Filter to non-empty lines only (a card carries its own lines)
     const items = lines.filter(l => (Array.isArray(l.lines) && l.lines.length) || (l.text && l.text.trim()));
+    // A replay writes nothing to the log: the first roll already did
+    const log = !!_themeDef.logCredits && !isReplay;
 
-    let idx = 0;
+    let idx = 0;    // the next item to show
+    let drawn = 0;  // items drawn (and logged) so far
 
     function showNext() {
         if (!_creditsActive || idx >= items.length) {
-            const finished = _creditsActive && idx >= items.length;
-            if (finished) _holdCreditsEnd(); else _stopCredits();
-            // A forced (disableClose) credits screen waits for the track to end, which
-            // a muted or headless browser may never report: the close control stayed
-            // hidden for 12 minutes (m07 blind M1). Once the last line has shown, let
-            // the player close it.
-            if (finished && _disableClose) {
-                _disableClose = false;
-                const closeBtn = document.getElementById('bv-close-btn');
-                if (closeBtn) closeBtn.style.display = '';
-            }
-            // The last frame stays up; the result also goes in the STATUS row.
-            if (finished && _missionOver && _endNote) _writeEndNote();
+            if (_creditsActive && idx >= items.length) _finishCredits(); else _stopCredits();
             return;
         }
+        // The first item (the closing card) has had its full reading time
+        if (idx >= 1) _setCreditsSkippable(true);
         const item = items[idx++];
-        const baseStyle = STYLE_MAP[item.style] || STYLE_MAP['entry'];
 
         label.style.opacity = '0';
         _creditsTimerId = setTimeout(() => {
-            label.className = 'bv-cr-label';
-            label.style.cssText = `text-align:center;transition:opacity 0.4s ease;${baseStyle}`;
-            _fitCreditsBand(overlay);
-            label.scrollTop = 0;
-            let holdMs = 3000;
-            if (Array.isArray(item.lines) && item.lines.length) {
-                // A closing card or teaser: its lines together, one per row
-                label.textContent = '';
-                for (const line of item.lines) {
-                    const row = document.createElement('div');
-                    row.className = 'bv-cr-card-line';
-                    // auto sides: centre the row once CSS caps it to the map panel's width
-                    row.style.margin = '0.25em auto';
-                    row.textContent = displayDashes(line);
-                    label.appendChild(row);
-                    // Rows are blocks, so this space never shows, but textContent (screen
-                    // readers, tests) would otherwise run the lines together: "could get.A".
-                    label.appendChild(document.createTextNode(' '));
-                    if (_themeDef.logCredits && !isReplay) addLog('> ' + displayDashes(line));
-                }
-                holdMs = cardHoldMs(item.lines.length);
-            } else {
-                const parts = item.style === 'section-header' ? splitSectionHeader(item.text) : null;
-                if (parts) {
-                    label.textContent = '';
-                    const deco = (t) => { const d = document.createElement('span'); d.className = 'bv-cr-deco'; d.textContent = t; return d; };
-                    const title = document.createElement('span');
-                    title.className = 'bv-cr-section-title';
-                    title.textContent = displayDashes(parts.title);
-                    label.append(deco(parts.lead + ' '), title, deco(' ' + parts.trail));
-                } else {
-                    label.textContent = displayDashes(item.text);
-                }
-                if (_themeDef.logCredits && !isReplay) addLog(displayDashes(creditsLogLine(item)));
-            }
-            label.style.opacity = '1';
-            _syncCreditsScroll(label);
-            _creditsTimerId = setTimeout(showNext, holdMs);
+            drawn = idx;
+            _creditsTimerId = setTimeout(showNext, _drawCreditItem(label, overlay, item, log));
         }, 450); // brief fade-out gap before switching text
     }
+
+    // Jump to the last item, drawn in full, logging the lines not yet shown in order,
+    // then end as a natural run-out does.
+    _creditsSkipNow = () => {
+        if (!_creditsActive || !_creditsSkippable) return false;
+        clearTimeout(_creditsTimerId);
+        _creditsTimerId = null;
+        const last = items.length - 1;
+        if (drawn <= last) {
+            if (log) for (let i = drawn; i < last; i++) _logCreditItem(items[i]);
+            _drawCreditItem(label, overlay, items[last], log);
+            // No fade-in: the final screen is there at once
+            label.style.transition = 'none';
+        }
+        idx = drawn = items.length;
+        _controlsQuietUntil = Date.now() + TAP_QUIET_MS;
+        _finishCredits();
+        return true;
+    };
+    // A replay has been seen before: it can be skipped at once
+    _setCreditsSkippable(isReplay);
 
     showNext();
 }
@@ -1820,6 +1946,8 @@ function _showCreditsHold(text) {
 function _stopCredits() {
     _creditsActive = false;
     _creditsOnScreen = false;
+    _setCreditsSkippable(false);
+    _creditsSkipNow = null;
     _showReplay(false);
     _unwatchCreditsBand();
     clearTimeout(_creditsTimerId);
@@ -2230,6 +2358,9 @@ function _close_overlay() {
     _creditsHoldToken++;
     _creditsActive = false;
     _creditsOnScreen = false;
+    _setCreditsSkippable(false);
+    _creditsSkipNow = null;
+    _press = null;
     _unwatchCreditsBand();
     clearTimeout(_creditsTimerId);  _creditsTimerId  = null;
     clearTimeout(_creditsHideTimer); _creditsHideTimer = null;
@@ -2294,16 +2425,45 @@ function _init() {
     document.getElementById('bv-replay-btn').addEventListener('click', _replayCredits);
 
     // Skip / Pause
-    document.getElementById('bv-skip-btn').addEventListener('click', () => MusicController.skip());
+    document.getElementById('bv-skip-btn').addEventListener('click', _onSkipButton);
     document.getElementById('bv-pause-btn').addEventListener('click', () => {
         if (MusicController.getState()?.paused) MusicController.resume();
         else MusicController.pause();
     });
 
-    // Keyboard: Escape closes, V cycles mode
+    // Skipping the credits. The credits layer has pointer-events:none, so a tap lands on the
+    // visualiser beneath it, or on the label when it scrolls; listening on these two roots
+    // (not the document) leaves anything shown over them, such as a dialog, to its own taps.
+    // Installed once with the overlay, and idle unless credits are skippable.
+    for (const root of [_overlay, document.getElementById('bv-credits-overlay')]) {
+        if (!root) continue;
+        root.addEventListener('click', _guardRevealedControls, true);
+        root.addEventListener('pointerdown', _onCreditsPress, true);
+        root.addEventListener('pointermove', _onCreditsDrag, true);
+        root.addEventListener('pointercancel', _onCreditsDrag, true);
+        root.addEventListener('scroll', _onCreditsDrag, true);   // scroll does not bubble; capture sees the log's
+        root.addEventListener('click', _onCreditsClick);
+    }
+
+    // Keyboard: Escape closes (or skips credits that cannot be closed), V cycles mode
     document.addEventListener('keydown', e => {
         if (!_open) return;
-        if (e.key === 'Escape' && !_disableClose) BondVisualiser.close();
+        if (e.key === 'Escape') {
+            if (_creditsSkippable && (_disableClose || _missionOver)) {
+                // An ending that Esc cannot close: Esc skips to the final screen. A held key
+                // repeats nothing, and something on top of the credits keeps its own Esc.
+                if (!e.repeat && !e.defaultPrevented && !_somethingOnTop() && _creditsSkipNow?.()) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                }
+            } else if (!e.repeat && !_disableClose && Date.now() >= _controlsQuietUntil) {
+                // (A held Esc that just skipped a forced screen must not then close it.)
+                BondVisualiser.close();
+            }
+            // While Esc cannot close this screen it goes no further: the game menu listens on
+            // window and would open unseen behind the credits.
+            if (_open && (_disableClose || _missionOver) && !_somethingOnTop()) e.stopPropagation();
+        }
         if (e.key === 'v' || e.key === 'V') _setMode(_nextMode());
     });
 
@@ -2376,6 +2536,8 @@ export const BondVisualiser = {
     isOpen() { return _open; },
     /** True once it has been opened with missionOver: it can no longer be closed. */
     isMissionOver() { return _missionOver; },
+    /** True while a tap, click or Esc would jump the credits to their final screen. */
+    isCreditsSkippable() { return _creditsSkippable && !!_creditsSkipNow; },
     /**
      * Suppress (or re-enable) the auto-open that fires when the music playlist
      * switches to 'victory'. Set while a conclusion decision is pending, so the
