@@ -960,7 +960,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
               "onceOnly": true
 <%# Reading pass (C40): bark and barkDelay removed so fewer voices fire at once on the cut; David's
     isolation_cost tells the pump console loss. The mapping stays so no index moves. %>
-<%# Bark timing (clip lengths measured, at least 0.3 s between voices that can fire together). network_isolated, both paths: Helen 8.0, David 16.1 (his variant for the path); Ravi 0.5 on the bypass path only; each allows about 0.2 s for a voice to start after its bark shows. drug_library_compromised: nurse 0, David 4.3, Sarah 10.3 (longest variant 5.6 s), Helen 16.3. ico_deadline_missed: Sarah 2, Hartley 7.3. patient_bed4_deceased: nurse 0.8, Sarah 2.8, Helen 6.6. patient_bed4_state: nurse 0, Mr Ahmed 4.3. %>
+<%# Bark timing (clip lengths measured, at least 0.3 s between voices that can fire together). network_isolated, both paths: Helen 8.0, David 16.1 (his variant for the path); Ravi 0.5 on the bypass path only; each allows about 0.2 s for a voice to start after its bark shows. drug_library_compromised: nurse 0, David 4.3, Sarah 10.3 (longest variant 5.6 s), Helen 16.3. ico_deadline_missed: Sarah 2, Hartley 7.3. patient_bed4_deceased: nurse 0.8, Sarah 2.8 (5.1 s), Helen 8.5. patient_bed4_state: nurse 0, Mr Ahmed 4.3. %>
             },
             {
               "eventPattern": "global_variable_changed:drug_library_compromised",
@@ -2519,7 +2519,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
               "condition": "value === true",
               "onceOnly": true,
               "bark": "Mr Ahmed? I'll have to tell the Board.",
-              "barkDelay": 6600
+              "barkDelay": 8500
             },
             {
               "eventPattern": "global_variable_changed:patient_bed2_deceased",
