@@ -105,7 +105,11 @@ Winston Achebe: Oi. That's not a key.
     #exit_conversation
     #set_global:porter_caught_you:true
     #set_global:porter_read_letter:true
-    Winston Achebe: Head's signature. Go on, then. I'm putting the kettle on.
+    { rosa_ko:
+        Winston Achebe: Head's signature. Go on, then. I'm ringing someone for Rosa.
+    - else:
+        Winston Achebe: Head's signature. Go on, then. I'm putting the kettle on.
+    }
     ~ said_bye = true
     -> back
 + [It's a test. Rosa set it up.]
