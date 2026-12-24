@@ -18,7 +18,7 @@ writeFileSync(join(dir, 'conditional-text.mjs'),
         .replace("'./parse-literal.js'", JSON.stringify(new URL('../../public/break_escape/js/utils/parse-literal.js', import.meta.url).href)));
 writeFileSync(join(dir, 'background.mjs'), readFileSync(src, 'utf8')
     .replace("'../../utils/conditional-text.js'", "'./conditional-text.mjs'"));
-const { resolvePersonChatBackground, conversationRoomIds, personChatBackgroundFor, pickRoomBackground } =
+const { resolvePersonChatBackground, conversationRoomIds, personChatBackgroundFor, pickRoomBackground, storyBackground } =
     await import(pathToFileURL(join(dir, 'background.mjs')).href);
 
 const rooms = {
@@ -189,4 +189,17 @@ test('personChatBackgroundFor reads the live global variables', () => {
     assert.equal(personChatBackgroundFor({ npcId: 'nurse' }, w), 'day.png');
     w.gameState = { globalVariables: { clone_call_done: true } };
     assert.equal(personChatBackgroundFor({ npcId: 'nurse' }, w), 'night.png');
+});
+
+test("an ink file's own chat_background tag is read; any other tag is not", () => {
+    assert.equal(storyBackground({ globalTags: ['title: x', 'chat_background: assets/backgrounds/rooms/a.png '] }), 'assets/backgrounds/rooms/a.png');
+    for (const story of [null, {}, { globalTags: null }, { globalTags: ['speaker:npc', 'chat_background:'] }]) {
+        assert.equal(storyBackground(story), null);
+    }
+});
+
+test("Eleanor Vance's ink names a background that exists", () => {
+    const root = join(here, '../..');
+    const tag = /^# chat_background: (\S+)$/m.exec(readFileSync(join(root, 'scenarios/sis03_cyber_insurance/ink/npc_eleanor_vance.ink'), 'utf8'))[1];
+    assert.ok(readFileSync(join(root, 'public/break_escape', tag)).length > 1000);
 });

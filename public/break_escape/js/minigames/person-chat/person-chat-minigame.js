@@ -26,7 +26,7 @@ import { deliveryFromTags, speakerHasVoice } from '../../systems/tts-delivery.js
 import { rememberNpcLine, getRememberedNpcLine, rememberShownText, rememberPlayerChoice, markClosedByExit, isExitTag, drainReopenEcho, reopenContextLine, refreshHubAfterMidKnotReopen, refreshReopenedChoices, closedByExit, resumedStoryHadOnlyTheEnd, resumedStoryEndedEmpty, restoredStoryShouldRestart, pendingKnotOnReopen, seededContextLine, choiceEchoMatcher, spentBarkFor, storeRestLine, readRestLine } from './person-chat-reopen.js';
 import { safeEvaluateCondition } from '../../systems/npc-manager.js';
 import { startEventConversation } from './person-chat-event-start.js';
-import { personChatBackgroundFor } from './person-chat-background.js';
+import { personChatBackgroundFor, storyBackground } from './person-chat-background.js';
 import { advanceDelayMs, readingTimeMs, hasSkipStopTag } from './dialogue-pacing.js';
 import { isSessionOverlayShowing, onSessionOverlayClosed, whenSessionOverlayClosed } from '../../utils/session-overlay-pause.js';
 import { displayDashes } from '../../utils/display-dashes.js';
@@ -769,6 +769,10 @@ export class PersonChatMinigame extends MinigameScene {
                 return;
             }
             this._markSettlingStory();
+
+            // The ink file's own background (`# chat_background:`), before the first line shows
+            this.storyBackground = this.videoCall ? null : storyBackground(this.inkEngine?.story);
+            if (this.storyBackground) this.ui?.portraitRenderer?.setBackground(this.storyBackground);
 
             // Speakers the reply names (after the teardown check: cleanup clears the conversation)
             this.addStorySpeakerRoster(this.conversation?.storyJson?.speakerRoster);
@@ -3093,7 +3097,7 @@ export class PersonChatMinigame extends MinigameScene {
             // Background[room]: this conversation's own background (the NPC's or its room's
             // chatBackground), e.g. to cut back inside after an exterior establishing shot
             if (backgroundFilename.trim().toLowerCase() === 'room') {
-                backgroundFilename = personChatBackgroundFor({ npcId: this.npcId, videoCall: this.videoCall }) || 'none';
+                backgroundFilename = this.storyBackground || personChatBackgroundFor({ npcId: this.npcId, videoCall: this.videoCall }) || 'none';
             }
             // Call setBackground to load and render the new background
             this.ui.portraitRenderer.setBackground(backgroundFilename);
