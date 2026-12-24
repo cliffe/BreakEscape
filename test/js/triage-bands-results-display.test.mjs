@@ -298,3 +298,23 @@ test('round summary and debrief: under the switch a Safe Verify on a genuine ite
     const box = debriefText(set, [unanswered('s1', 'verify'), unanswered('p1', 'report')]);
     assert.ok(box.querySelector('.aw-genuine').textContent.includes(SLIP));
 });
+
+// ── M4: a genuine item whose Report is Right is praised, not "reported just in case" ────────────
+const rightReport = () => realMail('r1', { verdictPoints: { report: 60 } });
+
+test('round summary and debrief: under the switch a Right Report on a genuine item is praised', () => {
+    const set = plainSet([rightReport(), phishMail('p1')], ON);
+    const s = playEnd(set, [['r1', 'report'], ['p1', 'report']]);
+    const debrief = debriefText(set, [unanswered('r1', 'report'), unanswered('p1', 'report')]).querySelector('.aw-genuine').textContent;
+    for (const text of [summaryText(s), debrief]) {
+        assert.match(text, /Right call\. You reported this real one: ‘Real r1’\./);
+        assert.doesNotMatch(text, /just in case|has a cost/);
+    }
+});
+
+test('round summary: a Right Report keeps the plain lead when the set splits its trusted leads', () => {
+    const genuineCopy = { trustedCheckedLead: 'Checked, then let in.', trustedUncheckedLead: 'Let in unchecked.' };
+    const s = playEnd({ ...plainSet([rightReport(), phishMail('p1')], ON), genuineCopy }, [['r1', 'report'], ['p1', 'report']]);
+    assert.match(summaryText(s), /Right call\. You reported this real one/);
+    assert.doesNotMatch(summaryText(s), /Let in unchecked|Checked, then let in/);
+});

@@ -823,6 +823,10 @@ export function genuineFeedback({ messages, answers, profile = 'awareness', titl
         if (TRUST_VERDICTS.includes(a.verdict) && pts >= FULL_VERDICT_POINTS) {
             if (a.verdict === 'verify') checked.push({ id: m.id, title: title(m), ...(rangGivenCount([a], [m]) ? { rungGiven: true } : {}) });
             else trusted.push({ id: m.id, title: title(m), verb: pastVerb(m, a), ...(withCheck.has(m.id) ? { letInChecked: true } : {}) });
+        } else if (bands && a.verdict === 'report' && choiceBand(pts) === 'right') {
+            // A genuine item the set scores Right on a report is praised, not counted as reported just in case.
+            const past = typeof actionPast === 'function' ? actionPast(m, a) : null;
+            trusted.push({ id: m.id, title: title(m), verb: isStr(past) ? past.toLowerCase() : 'reported', reportedRight: true });
         } else if (bands && a.verdict === 'verify' && choiceBand(pts) === 'safe') {
             // A check that is Safe only (e8's colleague slip): listed with the item's own verifyLine.
             const line = isStr(truth.verifyLine) ? truth.verifyLine : (typeof safeLine === 'function' ? safeLine(m, a) : null);
@@ -941,8 +945,11 @@ export function genuineFeedbackText(fb, { detail = false, strings = null, checke
         return `${lead} ${trustedSentences.join(' ')}`;
     };
     const split = isStr(S.trustedCheckedLead) && isStr(S.trustedUncheckedLead);
-    const unchecked = split ? trusted.filter((t) => t.letInChecked !== true) : [];
+    // A Right report was not a let-in, so under a split it takes neither let-in lead.
+    const unchecked = split ? trusted.filter((t) => t.letInChecked !== true && t.reportedRight !== true) : [];
     const praised = split ? trusted.filter((t) => t.letInChecked === true) : trusted;
+    const reportedRight = split ? trusted.filter((t) => t.reportedRight === true) : [];
+    if (reportedRight.length) sentences.push(trustedPart(reportedRight, pick('trustedLead', 'Right call.')));
     if (praised.length) sentences.push(trustedPart(praised, split ? S.trustedCheckedLead : pick('trustedLead', 'Right call.')));
     if (checked.length) {
         const all = checked.length === realTotal && checked.length > 1;
