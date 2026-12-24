@@ -105,9 +105,9 @@ test('a gate counts as open by its group, and only a door carries the mark', () 
     assert.deepEqual(refusalOptions({ scenarioData: { type: 'safe' } }), {});
 });
 
-test('left up: an alarm, an answer to a tap, a toast for the call, one until closed comes back; other panels and the contact list touch none', async () => {
+test('left up: an answer to a tap, a toast for the call, one until closed comes back; other panels and the contact list touch none', async () => {
     reset();
-    for (const [m, o] of [['Alarm', { alarm: true }], ['Tap', { answersTap: true, immediate: true }], ['Call', { toastDuringCall: true }]]) {
+    for (const [m, o] of [['Tap', { answersTap: true, immediate: true }], ['Call', { toastDuringCall: true }]]) {
         reset();
         T.showNotification(m, 'warning', '', 6000, o);
         open();
@@ -136,4 +136,51 @@ test('one raised while the conversation is open shows as before', async () => {
     T.showNotification('Raised inside', 'error', '', 5000);
     await wait(50);
     assert.equal(up('Raised inside').length, 1);
+});
+
+const contactList = () => {
+    window.MinigameFramework.currentMinigame = { _sceneType: 'phone-chat', currentNPCId: null, ui: { getCurrentView: () => 'contact-list' }, params: {} };
+};
+
+test('a look at the contact list neither shows it nor loses it; it shows once when the phone closes', async () => {
+    reset();
+    T.showNotification(LONG, 'error', 'Door', 9000);
+    open();
+    for (const flush of [false, true]) {
+        contactList();
+        if (flush) T.flushHeldNotifications();
+        await wait(400);
+        assert.equal(up(LONG).length, 0, 'the list does not let it go');
+        open();
+    }
+    contactList();
+    T.showNotification('Other news', 'info', '', 5000);
+    await wait(700);
+    assert.equal(up('Other news').length, 1, 'other toasts still show over the list');
+    await close();
+    assert.equal(up(LONG).length, 1, 'back once the phone is shut');
+    open();
+    await close();
+    assert.equal(up(LONG).length, 0);
+});
+
+test('raised again during the call it shows then, and not a second time after', async () => {
+    reset();
+    T.showNotification(LONG, 'error', 'Door', 9000);
+    open();
+    T.showNotification(LONG, 'error', 'Door', 9000);
+    assert.equal(up(LONG).length, 1);
+    T.removeNotification(up(LONG)[0]);
+    await close();
+    assert.equal(up(LONG).length, 0);
+});
+
+test('time spent stepped aside is not reading time', async () => {
+    reset();
+    T.showNotification(LONG, 'error', 'Door', 9000);
+    age(LONG, 20000);
+    up(LONG)[0]._yieldLeft = 8500;   // half a second in view
+    open();
+    await close();
+    assert.equal(up(LONG).length, 1);
 });

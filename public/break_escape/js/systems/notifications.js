@@ -532,8 +532,33 @@ function releaseHeldNotifications() {
         return;
     }
     if (anyPanelOpen() || panelExpected()) return;
+    const waiting = takeWaitingForPhone();
+    if (waiting.length && !heldNotifications.length) { heldNotifications.push(...waiting); return; }
     clearInterval(holdTimer);
     holdTimer = null;
+    releaseHeldNow();
+    putBackForPhone(waiting);
+}
+
+// A warning a call or thread took down waits for the whole phone to close, not for a look at its contact
+// list: let go there, the next thread opened would take it down again, half read, for good.
+function takeWaitingForPhone() {
+    const waiting = [];
+    if (!phoneListShowing()) return waiting;
+    for (let i = heldNotifications.length - 1; i >= 0; i--) {
+        if (heldNotifications[i].untilPhoneShut === true) waiting.unshift(...heldNotifications.splice(i, 1));
+    }
+    return waiting;
+}
+
+function putBackForPhone(waiting) {
+    if (!waiting.length) return;
+    heldNotifications.push(...waiting);
+    heldDuringChat = true;
+    if (!holdTimer) holdTimer = setInterval(releaseHeldNotifications, HOLD_POLL_MS);
+}
+
+function releaseHeldNow() {
     // A chat close: the earned Complete first, the rest TOAST_STAGGER_MS apart (releaseSpaced).
     // Other panels keep the waiting line, so four Task Completes still come out two at a time.
     if (heldDuringChat) {
@@ -609,11 +634,14 @@ export function releaseSpaced(queue = heldNotifications, render = renderNotifica
 export function flushHeldNotifications() {
     if (chatOpen()) return 0;
     if (anyPanelOpen() || panelExpected()) return 0;
+    const waiting = takeWaitingForPhone();
+    let shown;
     if (heldDuringChat) {
         heldDuringChat = false;
-        return releaseSpaced(heldNotifications);
-    }
-    return flushHeldEntries(heldNotifications, renderNotification);
+        shown = releaseSpaced(heldNotifications);
+    } else shown = flushHeldEntries(heldNotifications, renderNotification);
+    putBackForPhone(waiting);
+    return shown;
 }
 if (typeof window !== 'undefined') window.flushHeldNotifications = flushHeldNotifications;
 
@@ -623,8 +651,9 @@ if (typeof window !== 'undefined') window.flushHeldNotifications = flushHeldNoti
  * the open phone), so it goes: for good once it has had its reading time, 250 ms a word and at least
  * TOAST_MIN_READ_MS; otherwise into the hold, to show once more after the close. One already shown
  * again (seen) never comes back a second time, and one that stays until closed always waits for its
- * close. Left up: an alarm (options.alarm), an answer to a tap in the open screen (answersTap), a toast
- * meant for the chat (overChat, toastDuringCall), and one still waiting for a place over a panel.
+ * close. Left up: an answer to a tap in the open screen (answersTap), a toast meant for the chat
+ * (overChat, toastDuringCall), and one still waiting for a place over a panel. An alarm raised once the
+ * screen is open shows over it as before.
  * A door's refusal (options.refusal) is old news after 15 s (dropAgedFeedback).
  * @returns {number} how many went into the hold
  */
@@ -635,16 +664,20 @@ export function clearWarningsForChat(now = Date.now(), container = document.getE
         const t = el._toast;
         if (!t || t.pulled || t.closing || t.pending || HOLDABLE_TYPES.has(t.type)) return;
         const o = t.options || {};
-        if (o.alarm === true || t.answersTap || t.overChat || t.toastDuringCall || typeof t.shownAt !== 'number') return;
+        if (t.answersTap || t.overChat || t.toastDuringCall || typeof t.shownAt !== 'number') return;
         const paused = (t.modalPausedMs || 0)
             + (typeof t.modalPausedAt === 'number' ? Math.max(0, now - t.modalPausedAt) : 0);
         const words = String(t.message || '').trim().split(/\s+/).filter(Boolean).length;
-        const read = t.duration > 0 && now - t.shownAt - paused >= Math.max(TOAST_MIN_READ_MS, words * 250);
+        // One that stepped aside for something in its lane was hidden: only its time in view counts
+        const inView = typeof el._yieldLeft === 'number' ? t.duration - el._yieldLeft : now - t.shownAt - paused;
+        const read = t.duration > 0 && inView >= Math.max(TOAST_MIN_READ_MS, words * 250);
         const again = !read && t.seen !== true;
         t.pulled = true;
         removeNotification(el);
         if (!again) return;
-        pushHeld([t.message, t.type, t.title, t.duration, true, { ...o }], now);
+        const entry = [t.message, t.type, t.title, t.duration, true, { ...o }];
+        entry.untilPhoneShut = true;
+        pushHeld(entry, now);
         held++;
     });
     if (held && !holdTimer) holdTimer = setInterval(releaseHeldNotifications, HOLD_POLL_MS);
@@ -885,6 +918,11 @@ export function showNotification(message, type = 'info', title = '', duration = 
     // A toast raised over a chat is meant to be read there and paints at once.
     if (HOLDABLE_TYPES.has(type) && !overChat && typeof setTimeout === 'function') {
         return deferFirstPaint([message, type, title, duration, seen, options]);
+    }
+    // The same warning raised again while its taken-down copy waits: this one is it
+    for (let i = heldNotifications.length - 1; i >= 0; i--) {
+        const q = heldNotifications[i];
+        if (q.untilPhoneShut === true && q[0] === message && q[1] === type && q[2] === title) heldNotifications.splice(i, 1);
     }
     return renderNotification(message, type, title, duration, seen, options);
 }
