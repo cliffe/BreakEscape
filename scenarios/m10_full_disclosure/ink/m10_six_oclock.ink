@@ -92,8 +92,8 @@ Narrator: The forward post, a few minutes before six. Floodlights, engines runni
 // Quintero first (L3-2: no pick cap, see below). One line each. Nobody absent is offered.
 === walkabout ===
 ~ temp gary_here = m02_completed and (m02_gary_protected or not m02_exposed_hospital) and gary_outcome != "left_in_place"
-// Alignment R12-m1: card_cloned is Gary's "stay at the bench" pick; Imran stays where Gary stays.
-~ temp imran_here = imran_outcome != "talked_round" and imran_outcome != "card_cloned"
+// Imran is only out here if he was brought out. Left alone, his credit has him still at his bench at six.
+~ temp imran_here = imran_outcome == "taken_in" or imran_outcome == "ko"
 ~ temp wendell_here = (not m04_voltage_captured and not m04_voltage_escaped) or (m04_voltage_escaped and (not m04_static_left or m04_static_left_alone))
 ~ temp vic_here = victoria_gallery == "arrested_here" or victoria_gallery == "ko"
 ~ temp kow_here = sleeper_caught or wren_at_core
@@ -353,10 +353,6 @@ Halina Kowalczyk 'Lantern': I liked you. I'd still have pressed it.
     Gary Whitlock: I sat with Imran till the medics came. He asked who it was. I said I didn't see.
 - m02_gary_protected:
     Gary Whitlock: You kept my name clean at St. Catherine's. Tonight I got to spend it.
-    // Release playtest 2026-11-20: Imran's own closing beat when Gary stands up for the pair and Imran was never engaged.
-    {imran_outcome == "avoided":
-        Imran Siddiqui: Nobody came to my bench all night. I'll take the quiet. It's what I'm used to.
-    }
 - gary_outcome == "talked_round":
     Gary Whitlock: St. Catherine's sacked me for being right. A board finally listened. Shame it's a review board.
 - gary_outcome == "taken_in":
@@ -369,16 +365,14 @@ Halina Kowalczyk 'Lantern': I liked you. I'd still have pressed it.
 }
 -> walk_back
 
-// Imran (group C's voice), when Gary isn't here and Imran didn't go home.
+// Imran (group C's voice), when Gary isn't here and Imran was taken in or knocked out.
 === walk_imran ===
 ~ six_g = true
 {
 - imran_outcome == "taken_in":
     Imran Siddiqui: My mum thinks I'm on a course in Leeds. Can someone ring her before the news does?
-- imran_outcome == "ko":
-    Imran Siddiqui: You could have just asked me.
 - else:
-    Imran Siddiqui: Left me to it all night. Same as the board.
+    Imran Siddiqui: You could have just asked me.
 }
 -> walk_back
 
