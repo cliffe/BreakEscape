@@ -1,0 +1,13 @@
+{
+  "key": "719fa321147c6b4fdd12ac1691ea588b",
+  "npc": "sarah_mitchell",
+  "text": "David Osei needs to hear that. He's in the incident room.",
+  "voice": "Kore",
+  "style": "Black British charge nurse in her mid-40s, calm, tired but professional. Speak with a consistent Leeds, West Yorkshire accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T02:55:05Z"
+}

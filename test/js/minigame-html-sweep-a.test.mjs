@@ -151,6 +151,32 @@ test('drug library terminal: header, every tab, source modals and pump log are t
     assert.equal(window.__pwned, undefined, 'no handler ran');
 });
 
+test('drug library terminal: the pump log never says stable after a wrong rate or a death', () => {
+    const outcome = (globals) => {
+        const el = fresh();
+        const params = dliParams();
+        const fleet = params.sprite.scenarioData.minigameData.fleetReport;
+        fleet.activePumpGlobals.linkedDoseErrorGlobal = 'bad_g';
+        fleet.outcomeText = { safe: 'SAFE TEXT', risk: 'RISK TEXT' };
+        const mg = new DrugLibraryIntegrityMinigame(el, params);
+        mg.init();
+        const panel = el.querySelector('#dli-panel');
+        window.gameState.globalVariables = globals;
+        mg._renderFleetTab(panel);
+        mg._showPumpActivityLog({ ...mg._fleet.affectedPumps[0], _programmedNow: false }, panel);
+        return panel.querySelector('.dli-activity-log').textContent.replace(/\s+/g, ' ');
+    };
+    assert.match(outcome({ ok_g: true }), /outcome: stable\. SAFE TEXT/);
+    assert.match(outcome({ bad_g: true }), /outcome: at risk\. RISK TEXT/);
+    const both = outcome({ ok_g: true, bad_g: true });
+    assert.match(both, /outcome: check at the bedside\. A wrong rate was also programmed/);
+    assert.doesNotMatch(both, /stable|SAFE TEXT/);
+    const died = outcome({ ok_g: true, bad_g: true, patient_bed2_deceased: true });
+    assert.match(died, /outcome: died\. A wrong rate was programmed/);
+    assert.doesNotMatch(died, /stable|SAFE TEXT/);
+    assert.doesNotMatch(outcome({ ok_g: true, patient_bed2_deceased: true }), /stable|wrong rate/);
+});
+
 test('drug library terminal: the restore button label (textContent) is not double escaped', () => {
     const el = fresh();
     const mg = new DrugLibraryIntegrityMinigame(el, dliParams());

@@ -88,6 +88,9 @@ Sarah Mitchell: Ravi left you this pass for the IT office. Before you go up, loo
     Sarah Mitchell: He left you this pass for the IT office. Before you go up, look at Bed 4's monitor and come back to me.
     ~ hub_quiet = true
     -> hub
+// An unreported wrong rate in Bed 2's pump goes straight to the hub, where telling her is the first option.
+- pump_dose_error and not bed2_alarm_raised and not patient_bed2_deceased:
+    -> hub
 - not bed4_raised and not bed4_escalated and not patient_bed4_deceased and not network_isolated and not drug_library_compromised:
     -> bed4_concern
 - else:
@@ -108,13 +111,23 @@ Sarah Mitchell: Ravi left you this pass for the IT office. Before you go up, loo
 - else:
     Sarah Mitchell: Mr Ahmed's six-thirty obs were borderline, and his monitor's been alarming since. I've bleeped outreach.
 }
+// He can die while this is closed part-way: she tells the player that instead of asking again.
+{patient_bed4_deceased:
+    -> hub
+}
 Sarah Mitchell: They're stretched across the hospital. Until they come, someone should be with him, and that means taking Amy off the round.
 -> bed4_options
 
 // Blind playtest (lab sheet Q7/Q11): the estimate is the escalation decision, and
 // Sarah now says so before the player answers, so it reads as its own decision.
 === bed4_options ===
+{patient_bed4_deceased:
+    -> hub
+}
 Sarah Mitchell: If it's hours, I escalate him, and Amy sits with him till outreach come. If it's minutes, she stays on the round.
+{patient_bed4_deceased:
+    -> hub
+}
 Sarah Mitchell: So when does that central station come back? Minutes, or hours?
 + [Hours at least. Plan as if it's not coming back today.]
     ~ bed4_escalated = true
@@ -182,7 +195,8 @@ Sarah Mitchell: And the pumps have lost their console. Anything new on my ward, 
 {
 - patient_bed2_deceased:
     Sarah Mitchell: Her pump's quarantined. It gets reported to the MHRA.
-- pump_dose_correct:
+// Once a wrong rate has been owned up to, "already on two, from her chart" isn't true.
+- pump_dose_correct and not (pump_dose_error and bed2_alarm_raised):
     Sarah Mitchell: Ms Okafor's already on two, from her chart. Nobody touches that pump until pharmacy's been.
 - pump_dose_error:
     Sarah Mitchell: And pharmacy checks whatever went into Bed 2 this morning.
@@ -232,6 +246,14 @@ Sarah Mitchell: And the pumps have lost their console. Anything new on my ward, 
 === pump_override_report ===
 ~ sarah_pump_warned = true
 #set_global:sarah_pump_warned:true
+// She already knows a wrong rate went in, from the player or from the death: "You did right to stop" would be wrong.
+{told_rate or (pump_dose_error and patient_bed2_deceased):
+    Sarah Mitchell: So it took the wrong rate and argued with the right one. Two was right.
+    {not tamper_told and not drug_library_restored:
+        Sarah Mitchell: David Osei needs to hear that. He's in the incident room.
+    }
+    -> hub
+}
 Sarah Mitchell: Twenty. That's ten times her prescription, and the chart even warns about that decimal point.
 {
 - tamper_told:
@@ -246,13 +268,58 @@ Sarah Mitchell: Twenty. That's ten times her prescription, and the chart even wa
 
 
 // ===========================================
+// BED 2 WRONG RATE REPORTED (first hub option as soon as a wrong rate has gone in)
+// Putting the rate right doesn't help her on its own: she needs naloxone, so
+// telling Sarah is what sends help. Same switch as the other two ways of calling it.
+// ===========================================
+
+=== pump_rate_report ===
+// She can die while this menu is open.
+{patient_bed2_deceased:
+    -> hub
+}
+~ bed2_alarm_raised = true
+#set_global:bed2_alarm_raised:true
+{bed4_escalated:
+    Sarah Mitchell: I'm going to her. Put out the crash call, and get me the naloxone.
+- else:
+    Sarah Mitchell: Amy! Bed 2, now, and bring the naloxone. Put out the crash call.
+}
+// The game doesn't record which rate went in last, so nothing here says what the pump is on now.
+Sarah Mitchell: I'll check that pump myself. Too much morphine can stop her breathing, and I can't treat what I don't know about.
+Sarah Mitchell: Did the pump say anything when you put that rate in?
+-> pump_rate_answers
+
+=== pump_rate_answers ===
+~ told_rate = true
++ [Nothing. It just took it.]
+    {tamper_told:
+        Sarah Mitchell: That's what they changed the library for. One slip, and nothing in the pump to catch it.
+    - else:
+        Sarah Mitchell: Our range is half to four. That pump should never have taken a rate that far out. Get David Osei to look at that library.
+    }
++ [It asked me to check it against the chart. I said yes.]
+    Sarah Mitchell: Then the pump did its job and we didn't.
+- Sarah Mitchell: Next time, check the chart before you start it.
+~ hub_quiet = true
+-> hub
+
+
+// ===========================================
 // MR AHMED'S DEATH (pending check in hub once patient_bed4_deceased)
 // ===========================================
 
 === bed2_death ===
 ~ okafor_death_told = true
 Sarah Mitchell: Ms Okafor's gone. The crash team couldn't bring her back.
-Sarah Mitchell: Her pump was running badly wrong. Her chart says two.
+{
+- pump_dose_correct and sarah_pump_warned:
+    Sarah Mitchell: You told me you'd kept two. You never told me a wrong rate had gone in as well.
+- pump_dose_correct:
+    Sarah Mitchell: The right rate was entered in her pump, and so was a wrong one. Nobody told us about the wrong one.
+- else:
+    Sarah Mitchell: Her pump was running badly wrong. Her chart says two.
+}
 Sarah Mitchell: I'm reporting it. Nobody touches that pump.
 -> hub
 
@@ -297,6 +364,10 @@ Sarah Mitchell: I'm reporting it as a patient safety incident. Somebody has to r
         Sarah Mitchell: {&Talk to me.|One minute.|What now?}
     }
 }
+// 24 Dec: a wrong rate can be reported at once, whether or not it has been put right,
+// and even if the pump's warning has already been talked about.
++ {pump_dose_error and not bed2_alarm_raised and not patient_bed2_deceased} [I put a wrong rate into Bed 2's pump.]
+    -> pump_rate_report
 // Round 2 (C2): once the pump has argued, this report is the first option: the credits verdict hangs on it.
 + {drug_library_override and not sarah_pump_warned} [The pump called 2.0 too low. I kept two against its warning.]
     -> pump_override_report
@@ -318,19 +389,8 @@ Sarah Mitchell: I'm reporting it as a patient safety incident. Somebody has to r
 // Round R3 (SAR3-1, decision E3): the player owns the misread rate. Two barriers
 // failed together: a misread decimal, and a library changed to let it through.
 + {pump_dose_error and bed2_alarm_raised and not patient_bed2_deceased and not told_rate} [About Ms Okafor's pump. I read her chart badly wrong.]
-    ~ told_rate = true
     Sarah Mitchell: Badly wrong? Her chart says two point nought. Did the pump say anything?
-    ++ [Nothing. It just took it.]
-        {tamper_told:
-            Sarah Mitchell: That's what they changed the library for. One slip, and nothing in the pump to catch it.
-        - else:
-            Sarah Mitchell: Our range is half to four. That pump should never have taken a rate that far out. Get David Osei to look at that library.
-        }
-    ++ [It asked me to check it against the chart. I said yes.]
-        Sarah Mitchell: Then the pump did its job and we didn't.
-    -- Sarah Mitchell: Next time, check the chart before you start it.
-    ~ hub_quiet = true
-    -> hub
+    -> pump_rate_answers
 + {sarah_given_soon_estimate and not bed4_escalated and not patient_bed4_deceased} [About Mr Ahmed. Plan for hours, not minutes.]
     ~ bed4_escalated = true
     #set_global:bed4_escalated:true

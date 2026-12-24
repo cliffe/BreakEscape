@@ -1,0 +1,32 @@
+{
+ "steps": [
+  {
+   "note": "Imran knocked out was carried out of the building, so he is offered at the forward post at six."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "database_outcome": "secured",
+    "console_choice": "stopped",
+    "ending": "arrest",
+    "imran_outcome": "ko"
+   }
+  },
+  {
+   "talk": "six",
+   "picks": [
+    "Go to Quintero",
+    "Go to Imran"
+   ]
+  },
+  {
+   "said": [
+    "You could have just asked me."
+   ],
+   "notSaid": [
+    "My mum thinks",
+    "Left me to it"
+   ]
+  }
+ ]
+}
