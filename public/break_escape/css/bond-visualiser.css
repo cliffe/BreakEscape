@@ -587,7 +587,7 @@
 }
 /* "MORE BELOW" under a card that scrolls (bond-visualiser.js _moreCue): the look of
    utils/scroll-cue.js in the visualiser's gold. The card gives up 32px at its foot while the
-   cue shows, and the cue sits in that room, 4px above the controls band, so it covers neither
+   cue shows, and the cue sits in that room, 12px above the controls band (4px under the card), so it covers neither
    the card's words nor a button. */
 #bv-credits-overlay.bv-cr-more-shown #bv-cr-label.bv-cr-label {
   max-height: calc(100% - 32px);

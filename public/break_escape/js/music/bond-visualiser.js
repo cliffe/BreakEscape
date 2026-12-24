@@ -30,7 +30,7 @@ import MusicController from './music-controller.js';
 import { silenceBackgroundForEnding, AUDIO_HOLD_TEXT } from './ending-audio.js';
 import { displayDashes } from '../utils/display-dashes.js';
 import { resolveCreditsTheme, getCreditsTheme, trackInfoLabel, DEFAULT_CREDITS_THEME, scenarioCreditsOverlay, nextCreditsHeader, creditsHeader, nextCreditsText, creditsStatus, splitSectionHeader, creditsLogLine, creditsThreat } from './credits-theme.js';
-import { creditHoldMs } from './closing-sequence.js';
+import { creditHoldMs, cardHoldMs, CREDIT_HOLD_BASE_MS } from './closing-sequence.js';
 import { returnToMissions } from '../ui/success-screen.js';
 import { cctvFeeds } from './cctv-feeds.js';
 import { ASSETS_PATH } from '../config.js';
@@ -1640,11 +1640,14 @@ function _fitCreditsBand(overlay) {
 function _syncCreditsScroll(label) {
     // Measured with the cue's room given back, so making that room never turns the cue off
     const overlay = label.parentElement;
+    // Giving the room back grows the label and the browser clamps scrollTop: keep the reader's place
+    const keepTop = label.scrollTop;
     overlay?.classList?.remove('bv-cr-more-shown');
     const scrolls = label.scrollHeight > label.clientHeight + 1;
     label.classList.toggle('bv-cr-scrolls', scrolls);
     if (overlay?.id === 'bv-credits-overlay') {
         overlay.classList.toggle('bv-cr-more-shown', scrolls);
+        label.scrollTop = keepTop;
         _syncMoreCue(label, _moreCue(overlay, label), scrolls);
     }
 }
@@ -1851,10 +1854,11 @@ function _setCreditsPaused(on) {
         _creditsPaused = false;
         if (_creditsInGap && label) { label.style.opacity = '0'; _hideMoreCue(); }
         if (_creditsStep) _creditsAfter(_creditsStep.fn, _creditsStep.left ?? 0);
-        if (_musicPausedByCredits) {
-            _musicPausedByCredits = false;
-            if (MusicController.getState?.()?.paused) MusicController.resume();
-        }
+        // RESUME restarts paused music whoever paused it: the button says RESUME, and there is no
+        // other way to get it back while the roll runs. Ended or unplayed music is not paused.
+        _musicPausedByCredits = false;
+        const music = MusicController.getState?.();
+        if (music?.paused && music.isLeader !== false) MusicController.resume();
     }
     _syncPauseLabel();
 }
@@ -1870,7 +1874,10 @@ function _onPauseButton() {
 function _syncPauseLabel() {
     const btn = document.getElementById('bv-pause-btn');
     if (!btn) return;
-    const paused = _creditsActive ? _creditsPaused : !!_mcState?.paused;
+    // The leader's own flag clears as soon as resume() is called; its report (_mcState) only comes
+    // once the track has loaded. A follower's flag is local, so it goes by the report.
+    const st = MusicController.getState?.();
+    const paused = _creditsActive ? _creditsPaused : !!(st?.isLeader === false ? _mcState?.paused : st?.paused);
     btn.innerHTML = paused ? '▶ RESUME' : '⏸ PAUSE';
 }
 
@@ -2051,7 +2058,7 @@ function _startCredits(lines, isReplay = false) {
             if (_creditsActive && idx >= items.length) _finishCredits(); else _stopCredits();
             return;
         }
-        // The first item (the closing card) has had its full reading time
+        // The first item (the closing card) has had its reading time
         if (idx >= 1) _setCreditsSkippable(true);
         const item = items[idx++];
 
@@ -2061,7 +2068,18 @@ function _startCredits(lines, isReplay = false) {
         _creditsAfter(() => {
             _creditsInGap = false;
             drawn = idx;
-            _creditsAfter(showNext, _drawCreditItem(label, overlay, item, log));
+            const hold = _drawCreditItem(label, overlay, item, log);
+            const oldHold = item.lines?.length ? cardHoldMs(item.lines.length) : CREDIT_HOLD_BASE_MS;
+            if (idx === 1 && !_creditsSkippable && hold > oldHold) {
+                // A longer first item can be skipped once its old time is up, and stays up for
+                // the rest. Two steps of the one roll clock, so PAUSE, skip and close hold or drop them
+                _creditsAfter(() => {
+                    _setCreditsSkippable(true);
+                    _creditsAfter(showNext, hold - oldHold);
+                }, oldHold);
+            } else {
+                _creditsAfter(showNext, hold);
+            }
         }, 450); // brief fade-out gap before switching text
     }
 

@@ -35,7 +35,10 @@ const stub = `const MusicController = { isLeader: true, requestLeadership() {},
   getState: () => ({ playing: globalThis.__music.playing, paused: globalThis.__music.paused, isLeader: true }),
   skip() {}, stopAfterCurrentTrack() {},
   pause() { const m = globalThis.__music; m.pauses++; if (!m.playing || m.paused) return; m.paused = true; m.playing = false; globalThis.__musicState(); },
-  resume() { const m = globalThis.__music; m.resumes++; if (!m.paused) return; m.paused = false; m.playing = true; globalThis.__musicState(); } };`;
+  resume() { const m = globalThis.__music; m.resumes++; if (!m.paused) return; m.paused = false;
+    // As the real one: paused clears at once, but it plays and reports only once the track has loaded
+    setTimeout(() => { if (m.paused) return; m.playing = true; globalThis.__musicState(); }, LOAD_MS); } };
+const LOAD_MS = 200;`;
 const src = readFileSync(moduleSrc, 'utf8')
   .replace("import MusicController from './music-controller.js';", stub)
   .replace(/import \{ silenceBackgroundForEnding, AUDIO_HOLD_TEXT \} from '\.\/ending-audio\.js';/, "const silenceBackgroundForEnding = () => {}; const AUDIO_HOLD_TEXT = 'HOLD';")
@@ -199,6 +202,7 @@ test('outside the credits PAUSE is the music control, as before', () => {
   assert.ok(paused(), 'RESUME from the music state');
   click(pauseBtn());
   assert.equal(music.paused, false);
+  tick(200);   // the track has loaded and reported
   assert.ok(!paused());
   BV.close();
 });
@@ -309,6 +313,119 @@ test('a card that scrolls shows MORE BELOW, gone at the bottom, and holds 3 s lo
   assert.equal(label().textContent, 'SHORT');
   assert.equal(cue().hidden, true, 'no cue when the card fits');
   assert.equal($('bv-credits-overlay').classList.contains('bv-cr-more-shown'), false);
+  BV.close();
+});
+
+// ── Review fixes ─────────────────────────────────────────────────────────────
+test('a re-measure keeps a reader at the bottom of a tall card there, with no MORE BELOW', () => {
+  reset();
+  BV.open({ credits: [{ text: 'TALL' }], headerText: 'CREDITS' });
+  const l = label();
+  // Layout as a browser does it: the cue's room takes 32px, and a layout read clamps scrollTop
+  const view = () => ($('bv-credits-overlay').classList.contains('bv-cr-more-shown') ? 68 : 100);
+  let top = 0;
+  const layout = () => { top = Math.min(top, 300 - view()); };
+  Object.defineProperty(l, 'scrollHeight', { configurable: true, get: () => { layout(); return 300; } });
+  Object.defineProperty(l, 'clientHeight', { configurable: true, get: view });
+  Object.defineProperty(l, 'scrollTop', { configurable: true, get: () => top, set: (v) => { top = v; layout(); } });
+  tick(T1 + 100);
+  l.scrollTop = 232;
+  l.dispatchEvent(new dom.window.Event('scroll'));
+  assert.equal(cue().style.visibility, 'hidden');
+  tick(6000);   // the roll finishes on this card and the band is measured again
+  assert.equal($('bv-replay-btn').hidden, false);
+  assert.equal(l.scrollTop, 232, 'still at the bottom');
+  assert.equal(cue().style.visibility, 'hidden', 'MORE BELOW did not come back');
+  for (const p of ['scrollHeight', 'clientHeight', 'scrollTop']) delete l[p];
+  BV.close();
+});
+
+test('a skip while paused says PAUSE at once, before the resumed track reports', () => {
+  reset();
+  BV.open({ credits: SHORT, headerText: 'CREDITS' });
+  tick(T2 + 500);
+  click(pauseBtn());
+  tap(document.querySelector('.bv-stage') || $('bond-vis-overlay'));
+  assert.equal(label().textContent, 'THIRD');
+  assert.equal(music.playing, false, 'the track is still loading');
+  assert.ok(!paused(), 'no stale RESUME');
+  tick(200);
+  assert.ok(!paused());
+  BV.close();
+});
+
+test('RESUME during the credits restarts music paused before they began', () => {
+  reset();
+  Object.assign(music, { playing: false, paused: true });
+  globalThis.__musicState();
+  BV.open({ credits: SHORT, headerText: 'CREDITS' });
+  tick(T1 + 500);
+  assert.equal(music.resumes, 0, 'the roll alone leaves it paused');
+  click(pauseBtn());
+  click(pauseBtn());
+  assert.equal(music.resumes, 1);
+  assert.equal(music.paused, false);
+  tick(200);
+  assert.equal(music.playing, true);
+  BV.close();
+});
+
+const skippable = () => BV.isCreditsSkippable();
+
+test('a long first item can be skipped after its old time and stays up for the new one', () => {
+  for (const [first, oldMs] of [[{ text: words(23) }, 3000], [{ lines: [words(12), words(11)] }, CS.cardHoldMs(2)]]) {
+    reset();
+    BV.open({ credits: [first, { text: 'NEXT' }], headerText: 'CREDITS' });
+    tick(T1 + oldMs - 50);
+    assert.equal(skippable(), false);
+    tick(100);
+    assert.equal(skippable(), true, `skippable after ${oldMs} ms`);
+    tick(CS.creditHoldMs(first) - oldMs - 100);
+    assert.notEqual(label().textContent, 'NEXT', 'still up');
+    tick(50 + 450);
+    assert.equal(label().textContent, 'NEXT');
+    BV.close();
+  }
+  // A short first item: locked until its hold ends, as before
+  reset();
+  BV.open({ credits: SHORT, headerText: 'CREDITS' });
+  tick(T1 + 2950);
+  assert.equal(skippable(), false);
+  tick(100);
+  assert.equal(skippable(), true);
+  BV.close();
+});
+
+test('PAUSE before the unlock holds the unlock too', () => {
+  reset();
+  BV.open({ credits: [{ text: words(23) }, { text: 'NEXT' }], headerText: 'CREDITS' });
+  tick(T1 + 1000);
+  click(pauseBtn());
+  tick(20000);
+  assert.equal(skippable(), false, 'held');
+  click(pauseBtn());
+  tick(1950);
+  assert.equal(skippable(), false, 'the remaining 2000 ms');
+  tick(100);
+  assert.equal(skippable(), true);
+  tick(4500 - 100);
+  assert.notEqual(label().textContent, 'NEXT');
+  tick(150 + 450);
+  assert.equal(label().textContent, 'NEXT');
+  BV.close();
+});
+
+test('close before the unlock: the old unlock never fires, the next roll has its own', () => {
+  reset();
+  const credits = [{ text: words(23) }, { text: 'NEXT' }];
+  BV.open({ credits, headerText: 'CREDITS' });
+  tick(T1 + 2000);
+  BV.close();
+  BV.open({ credits, headerText: 'CREDITS' });
+  tick(1500);   // past when the closed roll would have unlocked
+  assert.equal(skippable(), false);
+  tick(T1 + 3000 - 1500 + 50);
+  assert.equal(skippable(), true);
   BV.close();
 });
 
