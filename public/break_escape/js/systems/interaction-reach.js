@@ -696,6 +696,7 @@ export function pickInteractable(player, deps) {
             room.npcSprites.forEach(sprite => {
                 if (!sprite.active || !sprite._isNPC || !sprite.visible) return;
                 if (sprite.npcId && W().npcHostileSystem && W().npcHostileSystem.isNPCKO(sprite.npcId)) return;
+                if (npcTalkMute(sprite.npcId)) return;   // nothing to act on: no prompt, and E goes to what else is in reach
                 npcsToConsider.push(sprite);
             });
         }
@@ -905,8 +906,84 @@ export function npcStandPointAllSides({ stand, standLineClear = true, feet, star
     return best.arrival ? { x: best.c.x, y: best.c.y, arrival: best.arrival } : { x: best.c.x, y: best.c.y };
 }
 
+// ── People with no conversation ─────────────────────────────────────────────────────────────────────────
+// Everything here reads the NPC's record at the moment of asking: a story can be given or changed during play
+// (changeStoryPath on an event mapping, a restored save).
+
+/** Can a talk open a chat with this record? person-chat loads storyJSON or storyPath; a callId runs the pretext flow. */
+export function npcHasConversation(npc) {
+    return !!(npc && (npc.storyJSON || npc.storyPath || npc.callId));
+}
+
+const SECRET_TOPICS = new Set(['login_aloud']);   // said only for a listening window (npc-needs.js PRIORITY_MUTTERS)
+const isLine = l => typeof l === 'string' && l.trim() !== '';
+
+function poolLines(pools) {
+    const globals = W().gameState?.globalVariables || {};
+    const open = gate => !gate || (typeof gate === 'string' ? !!globals[gate]
+        : Object.entries(gate).every(([name, value]) => globals[name] === value));
+    if (!pools || typeof pools !== 'object') return [];
+    return Object.entries(pools).flatMap(([topic, pool]) => {
+        if (SECRET_TOPICS.has(topic)) return [];
+        if (Array.isArray(pool)) return pool.filter(isLine);
+        return pool && open(pool.requireGlobal) && Array.isArray(pool.lines) ? pool.lines.filter(isLine) : [];
+    });
+}
+
 /**
- * Is a talk with this person refused outright? True for a hostile one (a tap or E shows the "past talking" toast, no punch) and for
+ * The lines this person can say when tapped, the best source there is: their office chatter (their own pools, plus the
+ * scenario's when they have needs), else what they have already said, else the barks and texts authored for them
+ * (those last may belong to an event that has not happened yet, so they come last).
+ */
+export function npcSpokenLines(npc) {
+    if (!npc) return [];
+    const chatter = [...poolLines(npc.chatter), ...(npc.needs ? poolLines(W().gameScenario?.chatter) : [])];
+    if (chatter.length) return chatter;
+    const said = (W().npcManager?.conversationHistory?.get?.(npc.id) || [])
+        .filter(m => m?.type === 'npc').map(m => m.text).filter(isLine);
+    if (said.length) return said;
+    const mappings = Object.values(npc.eventMappings || npc.eventMapping || {}).flat();
+    return [...mappings.map(m => m?.bark || m?.message), ...(npc.timedMessages || []).map(m => m?.text || m?.message)].filter(isLine);
+}
+
+// Only someone standing in the world: rooms.js gives a sprite to 'person' and 'both' records.
+const isPerson = npc => npc?.npcType === 'person' || npc?.npcType === 'both';
+
+/** No conversation and nothing to say: talk is not offered at all. An unknown id is left to the talk's own warning. */
+export function npcTalkMute(npcId) {
+    const npc = npcId ? W().npcManager?.getNPC?.(npcId) : null;
+    return isPerson(npc) && !npcHasConversation(npc) && npcSpokenLines(npc).length === 0;
+}
+
+export const SPOKEN_TAP_GAP_MS = 3000;
+const spokenTaps = new WeakMap();   // npc record -> { at, n }
+
+/**
+ * A talk with a person who has no conversation: say one of their lines as a bark (nothing when they have none).
+ * Returns true when it took the talk, so no chat opens; false when there is a conversation to open.
+ */
+export function talkWithoutConversation(npcId, now = Date.now()) {
+    const npc = npcId ? W().npcManager?.getNPC?.(npcId) : null;
+    if (!isPerson(npc) || npcHasConversation(npc)) return false;
+    const lines = npcSpokenLines(npc);
+    const last = spokenTaps.get(npc);
+    if (!lines.length || (last && now - last.at < SPOKEN_TAP_GAP_MS)) return true;
+    const n = last ? last.n + 1 : 0;
+    spokenTaps.set(npc, { at: now, n });
+    (W().barkSystem || W().npcManager.barkSystem)?.showBark({
+        npcId: npc.id,
+        npcName: npc.displayName,
+        message: lines[n % lines.length],
+        avatar: npc.avatar,
+        useTTS: npc.npcType === 'person' && !!npc.voice,
+        openPhone: false   // there is no thread to open
+    });
+    return true;
+}
+
+/**
+ * Is a talk with this person refused outright? True for a hostile one (a tap or E shows the "past talking" toast, no punch), for one
+ * with no conversation and no lines (npcTalkMute) and for
  * one walking out of the room (systems/npc-walk.js; handleObjectInteraction ignores her). Not the same as
  * npcWalkingAway, the follower tracker E and the tap use to let a leaving owner give way. A locked social
  * channel is left out: its refusal explains itself with a toast. Drives the talk icon and tryInteractWithNPC,
@@ -916,5 +993,5 @@ export function npcTalkBlocked(sprite) {
     if (!sprite || !sprite.npcId) return false;
     const w = W();
     if (w.npcHostileSystem?.isNPCHostile?.(sprite.npcId)) return true;
-    return !!w.npcBehaviorManager?.isWalkingOut?.(sprite.npcId);
+    return !!w.npcBehaviorManager?.isWalkingOut?.(sprite.npcId) || npcTalkMute(sprite.npcId);
 }

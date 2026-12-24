@@ -6815,6 +6815,18 @@ def check_recommended_fields(json_data)
             warnings << "Missing recommended: '#{path}' has no behavior - NPCs should have storyPath, timedMessages, timedConversation, or eventMappings"
           end
 
+          # A clickable person with no conversation and no lines: the game offers no talk at all
+          if npc['npcType'] == 'person' && npc['position'] && !npc.dig('behavior', 'initiallyHidden')
+            mappings = npc['eventMappings'] || npc['eventMapping']
+            mappings = mappings.is_a?(Hash) ? mappings.values.flatten : Array(mappings)
+            pools = [npc['chatter'], (json_data['chatter'] if npc['needs'])].grep(Hash).flat_map(&:values)
+            talks = npc['storyPath'] || npc['storyJSON'] || npc['callId'] ||
+                    mappings.grep(Hash).any? { |m| m['changeStoryPath'] || m['bark'] || m['message'] } ||
+                    Array(npc['timedMessages']).any? ||
+                    pools.any? { |p| Array(p.is_a?(Hash) ? p['lines'] : p).any? }
+            warnings << "⚠️ WARNING: '#{path}' (#{npc['id']}) has no conversation and no lines: a player cannot talk to them. Add a storyPath, barks or a chatter pool." unless talks
+          end
+
           # Track timed conversations (for cut-scene recommendation)
           if npc['timedConversation']
             has_timed_conversation_npc = true
