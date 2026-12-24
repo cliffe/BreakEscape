@@ -159,7 +159,7 @@ It's in the Director's cabinet.
 + [Still stuck.] -> hint_s7_c
 + [Got it.] -> hub
 = hint_s7_c
-Take the Server Room Key from the cabinet and use it on the server room door, through the Research Wing.
+Take the Server Room Key from the cabinet and use it on the server room door, past the Fingerprint Analysis Station.
 -> hub
 
 === hint_s8 ===
@@ -183,5 +183,5 @@ Open the case again and take the Copied Research Data.
 -> hub
 
 === hint_done ===
-Carry it all back to the Research Wing.
+Carry it all out of the server room.
 -> hub

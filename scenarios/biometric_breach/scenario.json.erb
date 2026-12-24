@@ -1,6 +1,6 @@
 {
     "scenario_brief": "03:50. Project Sentinel's prototype has gone from the Director's safe, and the night guard thinks it is still in the building. The doors run on fingerprint readers. Your kit can lift prints and holds the staff enrolment cards. Find the prototype before it leaves.",
-    "endGoal": "Recover the Sentinel prototype and the copied research data, and carry them back to the Research Wing.",
+    "endGoal": "Recover the Sentinel prototype and the copied research data, and carry them out of the server room.",
     "startRoom": "reception",
     "lighting": { "enabled": true, "defaultMode": "motion", "ambient": "#b8bfce" },
     "globalVariables": {
@@ -114,7 +114,7 @@
                 },
                 {
                     "taskId": "leave_server_room",
-                    "title": "Carry it back to the Research Wing to finish",
+                    "title": "Carry it out of the server room to finish",
                     "type": "manual",
                     "status": "locked",
                     "onComplete": { "setGlobal": { "prototype_recovered": true } }
@@ -217,7 +217,7 @@
                             "eventPattern": "global_variable_changed:prototype_taken",
                             "condition": "value === true",
                             "onceOnly": true,
-                            "sendTimedMessage": { "delay": 0, "message": "That driver just tried the dock door. I'd bolted it, and they've driven off. Carry it all back to the Research Wing." }
+                            "sendTimedMessage": { "delay": 0, "message": "That driver just tried the dock door. I'd bolted it, and they've driven off. Carry it all out of the server room." }
                         }
                     ]
                 }
@@ -273,7 +273,7 @@
                     "position": { "x": 6.62, "y": 1.65, "elevation": 30 },
                     "takeable": true,
                     "readable": true,
-                    "text": "Facility Layout:\n- Reception (Main Entrance)\n- Main Office (North of Reception)\n- Biometrics Lab (North of Main Office)\n- Research Wing (North of Main Office)\n- Director's Office (North of Biometrics Lab)\n- Server Room (North of Research Wing)\n- Storage Closet (North of Director's Office)",
+                    "text": "Facility Layout:\n- Reception (Main Entrance)\n- Main Office (North of Reception)\n- Biometrics Lab (North of Main Office)\n- Analysis Lab (North of Main Office)\n- Director's Office (North of Biometrics Lab)\n- Server Room (North of Analysis Lab)\n- Storage Closet (North of Director's Office)",
                     "observations": "A map of the facility showing all major areas"
                 }
             ]
@@ -383,7 +383,7 @@
         },
         "office3": {
             "type": "room_office",
-            "door_sign": "Research Wing",
+            "door_sign": "Analysis Lab",
             "lighting": { "mode": "motion", "flicker": true },
             "connections": {
                 "north": "server1",

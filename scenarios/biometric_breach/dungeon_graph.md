@@ -218,7 +218,7 @@ flowchart TD
   reception("Reception")
   office1["Main Office<br/>(locked)"]
   office2["Biometrics Lab<br/>(locked)"]
-  office3("Research Wing")
+  office3("Analysis Lab")
   ceo["Director's Office<br/>(locked)"]
   closet["Storage Closet<br/>(locked)"]
   server1["Server Room<br/>(locked)"]
@@ -263,7 +263,7 @@ flowchart TD
   reception("Reception")
   office1["Main Office<br/>(locked)"]
   office2["Biometrics Lab<br/>(locked)"]
-  office3("Research Wing")
+  office3("Analysis Lab")
   ceo["Director's Office<br/>(locked)"]
   closet["Storage Closet<br/>(locked)"]
   server1["Server Room<br/>(locked)"]
