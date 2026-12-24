@@ -183,3 +183,23 @@ test('the band is measured again after the close control has its label and visib
     assert.ok(fit > open.indexOf('closeBtn.style.display'));
 });
 
+
+test('shorter upright phones: the header and controls give way to the credits card', () => {
+    const m = css.match(/@media \(max-width: (\d+)px\) and \(max-height: (\d+)px\) \{/);
+    assert.ok(m, 'short upright media query exists');
+    const rule = block(m[0]);
+    for (const [w, h, on] of [[375, 667, true], [360, 640, true], [390, 664, true], [320, 568, true], [360, 740, true],
+        [375, 812, true], [390, 844, false], [844, 390, false], [1280, 720, false]]) {
+        assert.equal(w <= Number(m[1]) && h <= Number(m[2]), on, `${w}x${h}`);
+    }
+    assert.match(rule, /\.bv-title-block p \{ display: none; \}/);
+    assert.match(rule, /\.bv-header > div\[style\] \{ display: none !important; \}/);
+    assert.match(rule, /\.bv-footer \{ display: none; \}/);
+    // the picture buttons go only on the mission's end screen; nothing hides PAUSE, REPLAY, AUTO or EXIT
+    assert.match(rule, /:has\(\.bv-exit-btn\) \.bv-controls \.bv-mode-group \{ display: none; \}/);
+    const hidden = [...rule.matchAll(/([^{}]+)\{ display: none[^}]*\}/g)].map(x => x[1]).join(' ');
+    assert.doesNotMatch(hidden, /bv-btn|bv-close-btn|bv-status|bv-track-info|bv-skip-hint/);
+    // equal specificity: it has to come after the blocks it overrides
+    assert.ok(css.indexOf(m[0]) > css.indexOf('@media (pointer: coarse) and (max-width: 600px) {'));
+    assert.doesNotMatch(rule, /border-radius|gradient|blur/);
+});

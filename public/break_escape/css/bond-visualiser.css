@@ -82,6 +82,7 @@
   position: relative;
   z-index: 10;
   height: 100vh;
+  height: 100dvh; /* a phone browser's own bars covered the foot of the controls */
   display: grid;
   grid-template-rows: auto 1fr auto;
   /* minmax(0, ...): a wide child (the ticker, the canvas) can't widen the page
@@ -593,7 +594,7 @@
   letter-spacing: 0.04em !important;
   line-height: 1.25 !important;
 }
-#bv-credits-overlay #bv-cr-label.bv-cr-label.bv-cr-tight { font-size: 22px !important; }
+#bv-credits-overlay #bv-cr-label.bv-cr-label.bv-cr-tight { font-family: 'VT323', monospace; font-size: 22px !important; }
 #bv-credits-overlay #bv-cr-label.bv-cr-label.bv-cr-tighter { font-size: 16px !important; }
 
 /* "MORE BELOW" under a card that scrolls (bond-visualiser.js _moreCue): the look of
@@ -713,4 +714,21 @@
 /* Held upright: the music title takes its own line, so it shows in full */
 @media (pointer: coarse) and (max-width: 600px) {
   #bond-vis-overlay .bv-track-info { flex: 1 0 100%; white-space: normal; }
+}
+/* Shorter upright phones (375x667, or any phone with its browser's bars showing): the header and
+   the controls took all but about 20px of the height, so every credits card was a sliver. The
+   tagline, the badges and the footer give way and the padding is tighter. On the mission's end
+   screen (.bv-exit-btn) the picture buttons go too: AUTO still changes the picture. */
+@media (max-width: 600px) and (max-height: 820px) {
+  #bond-vis-overlay .bv-app { padding: 8px; gap: 8px; }
+  #bond-vis-overlay .bv-header { gap: 4px 12px; padding: 4px 8px; }
+  /* a 2px shadow is two of this size's pixels and smears the letters */
+  #bond-vis-overlay .bv-title-block h1 { font-family: 'Press Start 2P', monospace; font-size: 8px; text-shadow: none; animation: none; }
+  #bond-vis-overlay .bv-title-block p { display: none; }
+  /* !important: their display is an inline style */
+  #bond-vis-overlay .bv-header > div[style] { display: none !important; }
+  #bond-vis-overlay .bv-status-line { margin-bottom: 0; }
+  #bond-vis-overlay .bv-controls { padding: 4px 8px; gap: 4px 8px; }
+  #bond-vis-overlay:has(.bv-exit-btn) .bv-controls .bv-mode-group { display: none; }
+  #bond-vis-overlay .bv-footer { display: none; }
 }
