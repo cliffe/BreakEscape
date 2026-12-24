@@ -138,7 +138,7 @@ Agent HaX: I see.
     -> launch_aftermath
 
 === launch_aftermath ===
-Agent HaX: The casualties are being assessed. Our teams are on the ground.
+Agent HaX: Some people have died. The full number is still being assessed. Our teams are on the ground.
 
 {launch_timed_out:
     Agent HaX: It went out on your watch, and you'll carry it.
