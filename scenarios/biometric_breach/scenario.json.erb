@@ -3,6 +3,7 @@
     "endGoal": "Recover the stolen Project Sentinel prototype from the intruder's hidden exit route and secure all compromised data.",
     "startRoom": "reception",
     "globalVariables": {
+        "empty_case_read": false,
         "prototype_recovered": false,
         "prototype_taken": false
     },
@@ -21,8 +22,12 @@
                     { "section": "WHAT YOU DID", "lines": [
                         { "text": "You used the receptionist's fingerprint to get past the first reader." },
                         { "text": "You made your way to the server room." },
-                        { "text": "You opened the suitcase with the intruder's own print." },
+                        { "text": "You opened the Suspicious Case with the intruder's own print." },
                         { "text": "You took back the stolen prototype." }
+                    ] },
+                    { "section": "WHO WAS BEHIND IT", "lines": [
+                        { "text": "Everything left behind points to one person: Alex Morgan, the security consultant." },
+                        { "text": "The prints, the camera system login and an old job at Rivera Technologies all lead back to them." }
                     ] },
                     { "section": "WORTH REMEMBERING", "lines": [
                         { "text": "People leave fingerprints on the things they touch, and those prints can be copied." },
@@ -69,8 +74,18 @@
                     "onComplete": { "setGlobal": { "prototype_taken": true }, "unlockTask": "leave_server_room" }
                 },
                 {
+                    "taskId": "trace_prototype",
+                    "title": "The safe was empty: follow the prototype's tracker",
+                    "type": "collect_items",
+                    "targetItemIds": ["stolen_prototype"],
+                    "targetCount": 1,
+                    "status": "locked",
+                    "optional": true,
+                    "scored": false
+                },
+                {
                     "taskId": "leave_server_room",
-                    "title": "Carry it back to the office next to the server room to finish",
+                    "title": "Carry it back to the Research Wing to finish",
                     "type": "manual",
                     "status": "locked",
                     "onComplete": { "setGlobal": { "prototype_recovered": true } }
@@ -117,6 +132,12 @@
                             "eventPattern": "room_entered:office3",
                             "condition": "globalVars.prototype_taken === true && !globalVars.prototype_recovered",
                             "completeTask": "leave_server_room"
+                        },
+                        {
+                            "eventPattern": "global_variable_changed:empty_case_read",
+                            "condition": "globalVars.empty_case_read === true && !globalVars.prototype_taken",
+                            "onceOnly": true,
+                            "unlockTask": "trace_prototype"
                         }
                     ]
                 }
@@ -127,7 +148,7 @@
                     "name": "Reception Phone",
                     "takeable": false,
                     "readable": true,
-                    "voice": "Security alert: Unauthorized access detected in the biometrics lab. All personnel must verify identity at security checkpoints. Server room PIN changed to 5923. Security lockdown initiated.",
+                    "voice": "Security alert: Unauthorized access detected in the biometrics lab. All personnel must verify identity at security checkpoints. Security lockdown initiated.",
                     "sender": "Security Team",
                     "timestamp": "02:45 AM",
                     "observations": "The reception phone's message light is blinking with an urgent message"
@@ -137,7 +158,7 @@
                     "name": "Security Log",
                     "takeable": true,
                     "readable": true,
-                    "text": "Unusual access patterns detected:\n- Lab 1: 23:45 PM\n- Biometrics Lab: 01:30 AM\n- Server Room: 02:15 AM\n- Loading Dock: 03:05 AM\n- Director's Office: 03:22 AM",
+                    "text": "Unusual access patterns detected:\n- Lab 1: 23:45\n- Biometrics Lab: 01:30 AM\n- Server Room: 02:15 AM\n- Loading Dock: 03:05 AM\n- Director's Office: 03:22 AM",
                     "observations": "A concerning security log from last night"
                 },
                 {
@@ -163,13 +184,14 @@
                     "position": { "x": 6.62, "y": 1.65, "elevation": 30 },
                     "takeable": true,
                     "readable": true,
-                    "text": "Facility Layout:\n- Reception (Main Entrance)\n- Main Office (North of Reception)\n- Administrative Office (North of Main Office)\n- Research Wing (North of Main Office)\n- Director's Office (North of Administrative Office)\n- Server Room (North of Research Wing)\n- Storage Closet (North of Director's Office)",
+                    "text": "Facility Layout:\n- Reception (Main Entrance)\n- Main Office (North of Reception)\n- Biometrics Lab (North of Main Office)\n- Research Wing (North of Main Office)\n- Director's Office (North of Biometrics Lab)\n- Server Room (North of Research Wing)\n- Storage Closet (North of Director's Office)",
                     "observations": "A map of the facility showing all major areas"
                 }
             ]
         },
         "office1": {
             "type": "room_office",
+            "door_sign": "Main Office",
             "connections": {
                 "north": ["office2", "office3"],
                 "south": "reception"
@@ -202,7 +224,7 @@
                     "position": { "x": 1.15, "y": 5.2, "elevation": 30 },
                     "takeable": true,
                     "readable": true,
-                    "text": "Security Alert: Unauthorized access to biometrics lab detected at 01:30 AM. Biometric scanner in server room requires admin fingerprint or emergency override key.",
+                    "text": "Security Alert: Unauthorised access to the Biometrics Lab detected at 01:30 AM.\n\nServer room door reader offline since the power fluctuations. The door is back on its ordinary key until the reader is repaired.",
                     "observations": "A security tablet showing access logs and alerts"
                 },
                 {
@@ -218,7 +240,7 @@
                     "name": "Team Information",
                     "takeable": true,
                     "readable": true,
-                    "text": "Project Sentinel Team:\nDr. Eleanor Chen (Director)\nDr. Marcus Patel (Lead Researcher)\nDr. Wei Zhang (Biometrics Specialist)\nAlex Morgan (Security Consultant)",
+                    "text": "Project Sentinel Team:\nDr. Eleanor Chen (Director)\nDr. Marcus Patel (Lead Researcher)\nDr. Wei Zhang (Biometrics Specialist)\nAlex Morgan (Security Consultant)\n\nBiometrics Lab door reader: research staff only.",
                     "observations": "Information about the Project Sentinel research team"
                 },
                 {
@@ -234,6 +256,7 @@
         },
         "office2": {
             "type": "room_office",
+            "door_sign": "Biometrics Lab",
             "connections": {
                 "north": "ceo",
                 "south": "office1"
@@ -272,6 +295,7 @@
         },
         "office3": {
             "type": "room_office",
+            "door_sign": "Research Wing",
             "connections": {
                 "north": "server1",
                 "south": "office1"
@@ -289,7 +313,7 @@
                     "name": "Biometric Override Codes",
                     "takeable": true,
                     "readable": true,
-                    "text": "Emergency Override Procedure:\n1. Director's Office Biometric Scanner: Code 72958\n2. Loading Dock Security Gate: Code 36714\n\nWARNING: Use only in emergency situations. All uses are logged and reviewed.",
+                    "text": "Emergency Override Procedure:\n1. Director's Office Closet Keypad: Code 72958\n2. Loading Dock Security Gate: Code 36714\n\nWARNING: Use only in emergency situations. All uses are logged and reviewed.",
                     "observations": "A highly sensitive document with emergency override codes"
                 },
                 {
@@ -312,6 +336,7 @@
         },
         "ceo": {
             "type": "room_ceo",
+            "door_sign": "Director's Office",
             "connections": {
                 "north": "closet",
                 "south": "office2"
@@ -357,9 +382,10 @@
                             "name": "Empty Prototype Case",
                             "takeable": true,
                             "readable": true,
-                            "text": "PROJECT SENTINEL PROTOTYPE\nProperty of Biometric Research Division\nAUTHORIZED ACCESS ONLY\n\nCase opened at 03:26 AM - SECURITY ALERT TRIGGERED",
-                            "observations": "An empty case that previously held the prototype device",
-                            "important": true
+                            "text": "PROJECT SENTINEL PROTOTYPE\nProperty of Biometric Research Division\nAUTHORISED ACCESS ONLY\n\nCase opened at 03:26 AM - SECURITY ALERT TRIGGERED\n\nAsset tracker: device left the case at 03:26 AM.\nLast ping 03:41 AM, beside the cooling unit fitted on 03/08.",
+                            "observations": "An empty case. The foam still holds the shape of the missing device.",
+                            "important": true,
+                            "onRead": { "setVariable": { "empty_case_read": true } }
                         },
                         {
                             "type": "notes",
@@ -383,6 +409,7 @@
         },
         "closet": {
             "type": "room_closet",
+            "door_sign": "Storage Closet",
             "connections": {
                 "south": "ceo"
             },
@@ -392,13 +419,13 @@
             "objects": [
                 {
                     "type": "safe",
-                    "name": "Hidden Safe",
+                    "name": "Wall Safe",
                     "takeable": false,
                     "locked": true,
                     "lockType": "biometric",
                     "requires": "intruder",
                     "biometricMatchThreshold": 0.8,
-                    "observations": "A well-hidden wall safe behind a painting with a fingerprint scanner",
+                    "observations": "A small wall safe with a fingerprint scanner. It looks newer than anything else in the closet.",
                     "contents": [
                         {
                             "type": "notes",
@@ -424,13 +451,14 @@
                     "name": "Scribbled Note",
                     "takeable": true,
                     "readable": true,
-                    "text": "A = Meet at dock, 4AM\nN = Bring everything\nM = Getaway car ready\n\nLH will pay other half when delivered.",
+                    "text": "A = Meet at dock, 4AM\nN = Bring everything\nM = Getaway car ready\n\nLH will pay other half when delivered.\nThe safe in here is set to my print. Nobody else gets in.",
                     "observations": "A hastily scribbled note, partially crumpled"
                 }
             ]
         },
         "server1": {
             "type": "room_servers",
+            "door_sign": "Server Room",
             "connections": {
                 "south": "office3"
             },
@@ -458,7 +486,7 @@
                     "lockType": "biometric",
                     "requires": "intruder",
                     "biometricMatchThreshold": 0.8,
-                    "observations": "A secure safe with a fingerprint scanner containing the sensitive research data",
+                    "observations": "A secure safe with a fingerprint scanner, holding the sensitive research data. Its screen reads: ENROLMENT CHANGED 02:16 AM.",
                     "contents": [
                         {
                             "type": "notes",
@@ -487,7 +515,7 @@
                     "lockType": "biometric",
                     "requires": "intruder",
                     "biometricMatchThreshold": 0.8,
-                    "observations": "A suspicious case hidden behind server racks with a fingerprint scanner",
+                    "observations": "A case with a fingerprint scanner, pushed out of sight behind the server racks. It has no company asset tag.",
                     "contents": [
                         {
                             "id": "stolen_prototype",
@@ -496,7 +524,7 @@
                             "takeable": true,
                             "readable": true,
                             "text": "PROJECT SENTINEL BIOMETRIC SCANNER PROTOTYPE\nSERIAL: PS-001-X\nCLASSIFICATION: TOP SECRET\n\nWARNING: Authorized handling only. Technology contains classified components.",
-                            "observations": "The stolen prototype device, ready to be smuggled out. Congratulations! You've recovered the prototype and secured the sensitive research data. flag{biometric_breach_flag}",
+                            "observations": "The stolen prototype, packed and ready to be smuggled out. It still needs to leave the server room in your hands.",
                             "important": true,
                             "isEndGoal": true
                         },
