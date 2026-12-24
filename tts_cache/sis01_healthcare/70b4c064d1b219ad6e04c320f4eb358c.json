@@ -1,0 +1,13 @@
+{
+  "key": "70b4c064d1b219ad6e04c320f4eb358c",
+  "npc": "dr_sharma",
+  "text": "That puts Amy with him. If the screens come back early, the round has lost a nurse for nothing. I'd take that.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T00:32:15Z"
+}
