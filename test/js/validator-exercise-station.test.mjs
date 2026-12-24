@@ -60,6 +60,46 @@ test('retryWrong and wrongReasons: a clean drill passes; bad keys, answer bins a
   expectIn(bad({ a: 'x' }), /wrongReasons 'a' is an answer bin/);
   expectIn(bad({ b: '' }), /wrongReasons 'b' must be a non-empty line/);
   expectIn(bad({ b: 'Try Alpha instead.' }), /names the right bin \(Alpha\)/);
+  expectIn(bad({ b: 'That is about alphabets.' }), /names the right bin/, 0); // whole words only
+});
+
+test('a wrongReasons line on a bin that settles the card is flagged as never shown', { skip }, () => {
+  const bins = ['a', 'b', 'c'].map((id) => ({ id, label: `Bin ${id}` }));
+  const c = (extra = {}) => ({ id: 'c1', situation: 'S', answer: 'a', reason: 'R', wrongReasons: { b: 'No.' }, ...extra });
+  const settles = /settles the card/;
+  expectIn(drillLint(retryDrill({ bins, cards: [c()] })), settles, 0);
+  expectIn(drillLint(retryDrill({ bins, cards: [c({ acceptable: ['b'] })] })), settles);
+  expectIn(drillLint(retryDrill({ bins, cards: [c()], acceptable: ['b'] })), settles);
+  expectIn(drillLint(retryDrill({ bins, cards: [c({ acceptable: [] })], acceptable: ['b'] })), settles, 0); // card switches it off
+  expectIn(drillLint(retryDrill({ bins, cards: [c()], alwaysScoresBin: 'b' })), settles);
+});
+
+// check_objectives_wiring alone, on an inline scenario whose NPC ink completes a required task.
+test('knockout fallback: an eventMapping completeTask may be a list', { skip }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ko-fallback-'));
+  writeFileSync(join(dir, 'a.ink'), '# complete_task:t1\n# complete_task:t2\n');
+  const wiring = (completeTask) => {
+    const json = {
+      objectives: [{ aimId: 'aim', tasks: [{ taskId: 't1', type: 'custom' }, { taskId: 't2', type: 'custom' }] }],
+      rooms: { hall: { npcs: [
+        { id: 'talker', npcType: 'person', storyPath: 'a.ink' },
+        { id: 'phone', npcType: 'phone', eventMappings: completeTask ? [{ completeTask }] : [] }
+      ] } }
+    };
+    const script = `require 'json'
+      require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
+      puts JSON.generate(check_objectives_wiring(JSON.parse(${JSON.stringify(JSON.stringify(json))}), ${JSON.stringify(dir)}))`;
+    const r = rubySync(['-e', script], { encoding: 'utf8', env });
+    assert.equal(r.status, 0, r.stderr);
+    return JSON.parse(r.stdout.trim().split('\n').pop());
+  };
+  try {
+    expectIn(wiring(null), /knockout-safe fallback/, 2);
+    expectIn(wiring('t1'), /knockout-safe fallback/);
+    expectIn(wiring(['t1', 't2']), /knockout-safe fallback/, 0);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('the schema knows retryWrong and wrongReasons on a sort drill', () => {

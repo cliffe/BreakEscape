@@ -3554,13 +3554,17 @@ module ValidateSocial
       issues = []
       issues << warn_("#{where}.wrongReasons is set but the drill has no retryWrong: true; it is never shown") unless drill['retryWrong'] == true
       labels = Array(drill['bins']).select { |b| b.is_a?(Hash) && answers.include?(b['id']) }.map { |b| b['label'].to_s }
+      # Bins that settle the card without being an answer (scored drills only; see settles() in the model).
+      cautious = drill['scored'] == true ? Array(card.key?('acceptable') ? card['acceptable'] : drill['acceptable']) + [drill['alwaysScoresBin']] : []
       wr.each do |bin, line|
         issues << err("#{where}.wrongReasons '#{bin}' is not one of the bins (#{ids.join(', ')})") unless ids.include?(bin)
         issues << warn_("#{where}.wrongReasons '#{bin}' is an answer bin; it is never shown") if answers.include?(bin)
+        issues << warn_("#{where}.wrongReasons '#{bin}' is a bin that settles the card (acceptable or alwaysScoresBin); it is never shown") if !answers.include?(bin) && cautious.include?(bin)
         issues << err("#{where}.wrongReasons '#{bin}' must be a non-empty line") if Mail.blank?(line)
         next unless line.is_a?(String)
 
-        named = labels.find { |l| !l.empty? && line.downcase.include?(l.downcase) }
+        # Whole words only: a bin called "AAA" or "Post" is not given away by "AAAA" or "postpone".
+        named = labels.find { |l| !l.empty? && line.match?(/(?<![[:alnum:]])#{Regexp.escape(l)}(?![[:alnum:]])/i) }
         issues << warn_("#{where}.wrongReasons '#{bin}' names the right bin (#{named}); say why this bin does not fit instead") if named
       end
       issues

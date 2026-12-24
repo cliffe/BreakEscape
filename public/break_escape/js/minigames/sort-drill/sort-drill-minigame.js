@@ -423,7 +423,8 @@ export class SortDrillMinigame extends SocialOverlayScene {
     }
 
     requestClose() {
-        if (this.closeMode === 'abort' && this.placements.size > 0) {
+        // tried is only filled by a retryWrong drill: wrong tries alone are progress too.
+        if (this.closeMode === 'abort' && (this.placements.size > 0 || this.tried.size > 0)) {
             if (this._closeAsk) { this._dropCloseAsk(); this.abort(); return; }
             this._askClose();
             return;

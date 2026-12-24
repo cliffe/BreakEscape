@@ -540,7 +540,9 @@ test('retryWrong: Close and Esc still abort mid-card; unscored drills retry unti
     const s = open(retryConfig());
     click($(s, '.sd-start'));
     drop(s, 'bin');
-    esc();
+    esc(); // a wrong try is progress: the keep-going check first
+    assert.equal(s.gameState.isActive, true);
+    s.requestClose(); // Close again leaves
     assert.equal(s.gameState.isActive, false);
     assert.deepEqual(s.gameResult, { aborted: true });
     const t = open({ ...teachingConfig(), retryWrong: true });
@@ -549,6 +551,23 @@ test('retryWrong: Close and Esc still abort mid-card; unscored drills retry unti
     assert.equal(st(t).feedbackTone, 'retry');
     drop(t, 'post');
     assert.equal(st(t).feedbackTone, 'teach');
+});
+
+test('retryWrong: with only wrong tries made, the Close control asks before leaving', () => {
+    const s = open(retryConfig());
+    click($(s, '.sd-start'));
+    drop(s, 'bin');
+    assert.deepEqual(st(s).placements, []);
+    s.requestClose();
+    assert.equal(s.gameState.isActive, true, 'asked, still open');
+    assert.ok(s._closeAsk);
+    s.requestClose(); // Close again leaves
+    assert.equal(s.gameState.isActive, false);
+    assert.deepEqual(s.gameResult, { aborted: true });
+    const t = open(retryConfig()); // nothing tried: closes at once
+    click($(t, '.sd-start'));
+    t.requestClose();
+    assert.equal(t.gameState.isActive, false);
 });
 
 test('a Cyber Aware drill (episode-runner params, no retryWrong) behaves exactly as before', () => {
