@@ -544,7 +544,7 @@ On a phone NPC, beside `call` and `callLabel`:
 
 Something in the scenario has to set the global, usually `#set_global:<name>:true` on the ink line that gives the name. Set it from ink (that tag, or `~ <name> = true`) or with a `setGlobal` setting: a script that writes `globalVariables` directly emits nothing, so open screens keep the shown name until they next draw. It can't be a server-owned global. In ink, write speaker prefixes with the contact's id (`victor:`), since a prefix written with the shown name is not recognised. A withheld ring still reads "No caller ID". `callLabel` shows while the name is hidden, so keep the name out of it, and remember that a video call shows the contact's face. `scripts/validate_phone_calls.rb` checks these rules. The test scenario is `scenarios/test_caller_name`.
 
-The setting is read from the game's scenario snapshot, so games created before a mission gained it don't have it.
+A `social.characters` entry has its own `displayName`, which this setting does not change: keep the two consistent. The setting is read from the game's scenario snapshot, so games created before a mission gained it don't have it.
 
 ### 3.3 Every form, old and new
 

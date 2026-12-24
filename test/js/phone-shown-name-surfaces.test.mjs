@@ -13,6 +13,7 @@ import { makeWorld, endCall, jsRoot } from './phone-ring-harness.mjs';
 const inert = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : inert()), apply: () => inert(), set: () => true });
 globalThis.AudioContext = window.AudioContext = function AudioContext() { return inert(); };
 globalThis.Audio = window.Audio = function Audio() { return inert(); };
+globalThis.requestAnimationFrame = window.requestAnimationFrame = (f) => setTimeout(f, 0);
 const imp = (rel) => import(pathToFileURL(join(jsRoot, rel)).href);
 
 const REAL = 'Victor Hale';
@@ -748,6 +749,18 @@ test('named during a timed video call: its title redraws', () => {
     } finally { w.restore(); }
 });
 
+test('a reply email, a pretext episode call and an items list name a hidden contact by the shown name', async () => {
+    const w = world();
+    try {
+        w.win.npcManager = w.nm;
+        const npc = w.nm.getNPC('victor');
+        const { MailRunner } = await imp('systems/mail-runner.js');
+        assert.equal(MailRunner.prototype._senderFor.call({ _getNpc: () => npc }, { npcId: 'victor' }).name, SHOWN);
+        const { openBookLaunch } = await imp('minigames/episode-runner/episode-model.js');
+        assert.equal(openBookLaunch({}, {}, npc, 'victor', {}).params.title, SHOWN);
+    } finally { w.restore(); }
+});
+
 // ---- the pinned reads --------------------------------------------------------------------------------------------
 
 /** Every code line that reads or writes displayName, without comments and console logs. */
@@ -758,6 +771,30 @@ const displayNameLines = (rel) => readFileSync(join(jsRoot, rel), 'utf8').split(
 // A new line here is a new way for a real name to reach the player: draw it through the contact's
 // shown name (or be sure it only matches), then add it to the list.
 const PINNED = {
+    'systems/mail-runner.js': [
+        'const name = (record?.shownName && globalThis.window?.npcManager?.contactShownName?.(record)) || (record && (record.displayName || record.name)) || job.character || job.npcId;',
+        'from: { name: account ? (account.displayName || account.address || \'\') : \'\', address: this._accountAddress(acct) },',
+        'from: { name: (contact && contact.name) || (record?.shownName && globalThis.window?.npcManager?.contactShownName?.(record)) || (record && (record.displayName || record.name)) || job.npcId, address: contactAddress(contact) },',
+    ],
+    'systems/social-feed.js': [
+        'const name = (rec?.shownName && w.npcManager?.contactShownName?.(rec)) || (rec && (rec.displayName || rec.name));',
+    ],
+    'ui/lock-step-pane.js': [
+        'const name = (rec?.shownName && m.contactShownName?.(rec)) || (rec && (rec.displayName || rec.name));',
+    ],
+    'minigames/episode-runner/episode-model.js': [
+        'if (isStr(npc.displayName)) params.title = npc.displayName;',
+    ],
+    'systems/npc-game-bridge.js': [
+        'const ownerName = (npc.shownName && window.npcManager?.contactShownName?.(npc)) || npc.displayName;',
+    ],
+    'minigames/person-chat/person-chat-portraits.js': [
+        '(this.npc.shownName && globalThis.window?.npcManager?.contactShownName?.(this.npc)) || this.npc.displayName || this.npc.id,',
+    ],
+    'minigames/pretext-prep/pretext-card.js': [
+        'const characterName = isStr(character?.displayName) ? character.displayName : \'\';',
+        'if (isStr(npc.displayName)) params.title = npc.displayName;',
+    ],
     'minigames/helpers/chat-helpers.js': [
         'const displayName = (npc?.shownName && window.npcManager.contactShownName?.(npc)) || npc?.displayName || npc?.name || npcId;',
         'result.message = `+ Influence: ${displayName}`;',
@@ -800,7 +837,7 @@ const PINNED = {
         'const contact = (npcId && this.npcManager?.getNPC?.(npcId)) || { id: npcId, displayName: npcName };',
         'const displayName = shownSender || npcName || npcId || \'NPC\';',
         'textSpan.textContent = `${displayName}: ${displayDashes(followUp ? `${text} ${followUp}` : text)}`;',
-        'npcName: npcName || (npcData && npcData.displayName) || npcId,',
+        'npcName: (npcData?.shownName && manager.contactShownName?.(npcData)) || npcName || (npcData && npcData.displayName) || npcId,',
     ],
     'systems/npc-manager.js': [
         'if (id !== \'player\' && character?.displayName && character.displayName.toLowerCase() === normalized) {',
@@ -838,5 +875,5 @@ const PINNED = {
 
 test('the displayName reads in the files that draw a contact are the ones reviewed', () => {
     for (const [rel, lines] of Object.entries(PINNED)) assert.deepEqual(displayNameLines(rel), lines, rel);
-    assert.equal(Object.keys(PINNED).length, 12);
+    assert.equal(Object.keys(PINNED).length, 19);
 });

@@ -1915,7 +1915,7 @@ export default class NPCBarkSystem {
     // Build minigame params
     const params = {
       npcId: npcId,
-      npcName: npcName || (npcData && npcData.displayName) || npcId,
+      npcName: (npcData?.shownName && manager.contactShownName?.(npcData)) || npcName || (npcData && npcData.displayName) || npcId,
       avatar: avatar || (npcData && npcData.avatar),
       inkStoryPath: inkStoryPath || (npcData && npcData.storyPath),
       // Only a knot the text itself names (sendTimedMessage.targetKnot, a mapping's knot).
