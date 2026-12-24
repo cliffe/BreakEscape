@@ -651,7 +651,11 @@ def _clock_after_close(piece, choice_key, done_key, out_key, talked_key, heard_k
     piece['timers'] = [t for t in timers if t['id'] not in drop] + [{
         'id': stem + '_t_unvisited', 'startOnGlobal': out_key, 'delayMs': piece['clockAfterClose']['fallbackMs'],
         'condition': f"globalVars.{choice_key} === '' && globalVars.{heard_key} !== true",
-        'setGlobal': {choice_key: silent}, 'waitUntilIdle': True}]
+        'setGlobal': {choice_key: silent}, 'waitUntilIdle': True}, {
+        # backstop so the beat always ends: records no answer itself, and never fires under an open or waiting chat
+        'id': stem + '_t_done_back', 'startOnGlobal': out_key, 'delayMs': 300000,
+        'condition': f"!globalVars.{done_key} && globalVars.{choice_key} !== 'asked'",
+        'setGlobal': {done_key: True}, 'waitUntilIdle': True}]
     npc, maps, closed = next((name, r['eventMappings'], m) for name, r in piece['staff'].items()
                              for m in r.get('eventMappings', []) if _is_x_close(m, choice_key))
     live = f'globalVars.{out_key} === true && !globalVars.{done_key}'

@@ -114,6 +114,7 @@ async function play(scenario, { caught = true } = {}) {
             while (story.canContinue) { story.Continue(); await sync(); }
             await p.close();
         },
+        dropPending() { sim.pending.length = 0; },
         async reload() {
             const saved = dispatcher.exportState(now);
             openScene = null;
@@ -244,6 +245,26 @@ for (const dir of ['ca16_insider_risk', 'ca16_insider_risk_defend']) {
         assert.equal(p.g.kit_ca16_signin_choice, 'silent');
         await p.until(108);
         assert.equal(p.g.kit_ca16_done, true);
+    });
+
+    run('backstop: a lost done still ends at 300 s, and the answer is left as given', {}, async (p) => {
+        await p.until(30);
+        await p.open();
+        await p.choose(0);
+        p.dropPending();                 // lose the delayed done mapping
+        await p.until(299);
+        assert.notEqual(p.g.kit_ca16_done, true);
+        await p.until(302);
+        assert.equal(p.g.kit_ca16_done, true);
+        assert.equal(p.g.kit_ca16_signin_choice, 'desk');
+    });
+
+    run('backstop: does not fire under a chat open and waiting across 300 s', {}, async (p) => {
+        await p.until(290);
+        await p.open();
+        await p.until(330);
+        assert.notEqual(p.g.kit_ca16_done, true);
+        assert.equal(p.choices(), 3);
     });
 
     run('reload between the answer and done still ends', {}, async (p) => {
