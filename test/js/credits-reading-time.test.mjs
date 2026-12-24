@@ -490,3 +490,46 @@ test('the first drag on a scrolling card scrolls it and does not skip; a tap on 
   assert.equal(label().textContent, 'FIRST', 'the cue scrolls, it does not skip');
   assert.ok(l.scrollTop > 40, 'the cue tap scrolled the card on');
 });
+
+test('a card too tall for its gap drops to smaller type before it scrolls, and gets its size back', () => {
+  reset();
+  BV.open({ credits: [{ text: 'ONE' }, { text: 'TWO' }], headerText: 'CREDITS' });
+  const l = label();
+  const has = (c) => l.classList.contains(c);
+  // Heights at the normal size, 22px and 16px, in a gap of 100
+  let sizes = [90, 80, 70];
+  fakeOverflow(l, { content: () => sizes[has('bv-cr-tighter') ? 2 : has('bv-cr-tight') ? 1 : 0], view: 100 });
+  const resize = (s) => { sizes = s; window.dispatchEvent(new window.Event('resize')); };
+  const look = () => [has('bv-cr-tight'), has('bv-cr-tighter'), has('bv-cr-scrolls'), !!cue() && !cue().hidden];
+  tick(T1 + 10);
+  assert.deepEqual(look(), [false, false, false, false], 'a card that fits keeps its size');
+  sizes = [300, 95, 60];
+  tick(3000 + 450);
+  assert.equal(l.textContent, 'TWO');
+  assert.deepEqual(look(), [true, false, false, false], '22px is enough');
+  const raf = globalThis.requestAnimationFrame;
+  globalThis.requestAnimationFrame = (f) => { f(); return 0; };
+  try {
+    resize([400, 200, 95]);
+    assert.deepEqual(look(), [false, true, false, false], '16px is enough');
+    resize([500, 300, 200]);
+    assert.deepEqual(look(), [false, true, true, true], 'still too tall: it scrolls, with MORE BELOW');
+    resize([90, 80, 70]);
+    assert.deepEqual(look(), [false, false, false, false], 'room again: its own size');
+  } finally { globalThis.requestAnimationFrame = raf; }
+  BV.close();
+});
+
+test('MORE BELOW goes once only a few px of padding are left', () => {
+  reset();
+  BV.open({ credits: [{ text: 'TALL' }], headerText: 'CREDITS' });
+  fakeOverflow(label(), { content: () => 300, view: 100 });
+  tick(T1 + 10);
+  label().scrollTop = 190;
+  label().dispatchEvent(new dom.window.Event('scroll'));
+  assert.equal(cue().style.visibility, 'visible');
+  label().scrollTop = 196;
+  label().dispatchEvent(new dom.window.Event('scroll'));
+  assert.equal(cue().style.visibility, 'hidden');
+  BV.close();
+});

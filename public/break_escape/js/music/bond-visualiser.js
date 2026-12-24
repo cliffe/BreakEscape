@@ -1636,14 +1636,30 @@ function _fitCreditsBand(overlay) {
     if (label) _syncCreditsScroll(label);
 }
 
-/** Show the pixel scrollbar (and take the pointer) only when the label overflows. */
+// Smaller type for a card too tall for its gap (a long lesson line on a phone), one step at a
+// time, so it is read without scrolling. The sizes are in bond-visualiser.css.
+const CREDIT_TIGHT_CLASSES = ['bv-cr-tight', 'bv-cr-tighter'];
+
+/**
+ * Fit the label to its gap: smaller type first, and only if it is still too tall the pixel
+ * scrollbar (which takes the pointer) and MORE BELOW. Worked out afresh each time, so a
+ * rotation or resize gives the larger type back when there is room.
+ */
 function _syncCreditsScroll(label) {
     // Measured with the cue's room given back, so making that room never turns the cue off
     const overlay = label.parentElement;
     // Giving the room back grows the label and the browser clamps scrollTop: keep the reader's place
     const keepTop = label.scrollTop;
     overlay?.classList?.remove('bv-cr-more-shown');
-    const scrolls = label.scrollHeight > label.clientHeight + 1;
+    label.classList.remove('bv-cr-scrolls', ...CREDIT_TIGHT_CLASSES);
+    const tooTall = () => label.scrollHeight > label.clientHeight + 1;
+    let scrolls = tooTall();
+    for (const size of CREDIT_TIGHT_CLASSES) {
+        if (!scrolls) break;
+        label.classList.remove(...CREDIT_TIGHT_CLASSES);
+        label.classList.add(size);
+        scrolls = tooTall();
+    }
     label.classList.toggle('bv-cr-scrolls', scrolls);
     if (overlay?.id === 'bv-credits-overlay') {
         overlay.classList.toggle('bv-cr-more-shown', scrolls);
@@ -1694,10 +1710,12 @@ function _hideMoreCue() {
     const cue = document.getElementById('bv-cr-more');
     if (cue) cue.style.visibility = 'hidden';
 }
+const MORE_CUE_SLACK_PX = 6;
 function _syncMoreCue(label, cue, scrolls) {
     cue.hidden = !scrolls;
     const left = label.scrollHeight - label.clientHeight - label.scrollTop;
-    cue.style.visibility = scrolls && left > 2 ? 'visible' : 'hidden';
+    // A few px left are padding, not words
+    cue.style.visibility = scrolls && left > MORE_CUE_SLACK_PX ? 'visible' : 'hidden';
 }
 
 let _creditsResizeRaf = 0;

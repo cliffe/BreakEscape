@@ -585,6 +585,17 @@
     scrollbar-color: var(--bv-gold, #FFD700) #000;
   }
 }
+/* A card too tall for its gap drops to smaller type before it scrolls (bond-visualiser.js
+   CREDIT_TIGHT_CLASSES). !important: the item's own size is an inline style (STYLE_MAP). */
+#bv-credits-overlay #bv-cr-label.bv-cr-label.bv-cr-tight,
+#bv-credits-overlay #bv-cr-label.bv-cr-label.bv-cr-tighter {
+  padding: 8px 12px;
+  letter-spacing: 0.04em !important;
+  line-height: 1.25 !important;
+}
+#bv-credits-overlay #bv-cr-label.bv-cr-label.bv-cr-tight { font-size: 22px !important; }
+#bv-credits-overlay #bv-cr-label.bv-cr-label.bv-cr-tighter { font-size: 16px !important; }
+
 /* "MORE BELOW" under a card that scrolls (bond-visualiser.js _moreCue): the look of
    utils/scroll-cue.js in the visualiser's gold. The card gives up 32px at its foot while the
    cue shows, and the cue sits in that room, 12px above the controls band (4px under the card), so it covers neither

@@ -78,7 +78,7 @@ const grab = (name) => {
     }
     assert.fail('unbalanced');
 };
-const src = `${grab('_fitCreditsBand')}\n${grab('_syncCreditsScroll')}\nreturn _fitCreditsBand;`;
+const src = `${js.match(/^const CREDIT_TIGHT_CLASSES = .*$/m)[0]}\n${grab('_fitCreditsBand')}\n${grab('_syncCreditsScroll')}\nreturn _fitCreditsBand;`;
 const rect = (top, height) => ({ top, bottom: top + height, height });
 function setup({ header, controls, innerHeight = 844, label }) {
     const vars = {};
@@ -97,7 +97,7 @@ function setup({ header, controls, innerHeight = 844, label }) {
 }
 const mkLabel = (scrollHeight, clientHeight) => {
     const set = new Set();
-    return { scrollHeight, clientHeight, classList: { toggle: (c, on) => (on ? set.add(c) : set.delete(c)), has: (c) => set.has(c) }, set };
+    return { scrollHeight, clientHeight, classList: { add: (...c) => c.forEach(x => set.add(x)), remove: (...c) => c.forEach(x => set.delete(x)), toggle: (c, on) => (on ? set.add(c) : set.delete(c)), has: (c) => set.has(c) }, set };
 };
 
 test('both bands laid out: top and bottom are measured gap edges plus 8px', () => {
