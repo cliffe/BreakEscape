@@ -81,6 +81,35 @@ export function laneYields(h, budget, gap = LANE_GAP) {
   out.phone = n > 0 && n === texts.length;
   return out;
 }
+
+/**
+ * Which phone texts step aside, one flag each (true = hidden, countdown paused), when they and the rest
+ * of the lanes need more than the budget. Texts not seen yet go first, newest first, so waiting texts
+ * come back oldest first; then, only when `seenMayHide`, texts already seen, oldest first. A seen text
+ * is the one being read: an ordinary toast waits for it instead (applyLanesPass). At least `keep` texts
+ * stay. Pure.
+ * @param {{h:number[], seen?:boolean[], fixed?:number, extra?:number, seenMayHide?:boolean, keep?:number}} a
+ *   h: each text's height, oldest first (0 = not laid out, never counted); fixed: the other members'
+ *   need with their gaps (caption, speech, toasts); extra: the "Clear all" button, counted while two or
+ *   more texts show
+ * @returns {boolean[]}
+ */
+export function textsToHide({ h = [], seen = [], fixed = 0, extra = 0, seenMayHide = true, keep = 1 } = {}, budget, gap = LANE_GAP) {
+  const hide = h.map(() => false);
+  const shown = () => h.filter((x, i) => x > 0 && !hide[i]);
+  const need = () => {
+    const s = shown();
+    return fixed + s.reduce((a, x) => a + x + gap, 0) + (s.length >= 2 && extra > 0 ? extra + gap : 0);
+  };
+  const order = [];
+  for (let i = h.length - 1; i >= 0; i--) if (h[i] > 0 && !seen[i]) order.push(i);
+  if (seenMayHide) for (let i = 0; i < h.length; i++) if (h[i] > 0 && seen[i]) order.push(i);
+  for (const i of order) {
+    if (need() <= budget || shown().length <= keep) break;
+    hide[i] = true;
+  }
+  return hide;
+}
 export const NOTIFY_SHARE = { compact: 0.4, wide: 0.5 };
 export const MESSAGE_SHARE = { compact: 0.3, wide: 0.3 };
 
@@ -2681,6 +2710,27 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   // A countdown text over a minigame never steps aside, away yet or not: on the pass it arrives the
   // block's answer is still the old one, and a hidden text's countdown would be paused
   const phoneStays = awayPhone || overMg;
+  const priority = el => el.classList.contains('brief') || el.classList.contains('immediate');
+  // (a toast held on a short viewport is placeNotifyBlock's to bring back, not this loop's)
+  const toastEls = toastsEl ? Array.from(toastsEl.querySelectorAll('.notification'))
+    .filter(el => !el._toast?.closing && !el.classList.contains('toast-pending') && !el.classList.contains(SHORT_HELD)) : [];
+  const yieldToast = (el, hide) => {
+    if (el.classList.contains('hud-lane-yield') === hide) return;
+    el.classList.toggle('hud-lane-yield', hide);
+    try { el._onLaneYield?.(hide); } catch (e) { /* the toast closed meanwhile */ }
+  };
+  // Under a confirm or read-only popup placeNotifyBlock alone holds and releases them
+  // The tutorial prompt counts only with warnings and errors alone up: it hides no other toast, so an
+  // ordinary or brief one keeps the lanes' own rules. Not under a panel or chat, which lies over it.
+  const prompt = !panelOpen && toastEls.length > 0 && toastEls.every(isLoud);
+  const dialog = toastsEl?.querySelector('.notification') ? measureDialog(doc, { prompt }) : null;
+  // An ordinary toast: a timed info or success line with nothing to press and no answer to a tap. It alone
+  // waits for a phone text already being read (seen); every other toast, and speech, has the text step aside.
+  const ordinary = (el) => {
+    const r = el._toast || {};
+    return (r.type === 'info' || r.type === 'success') && !priority(el) && !isLoud(el) && r.duration > 0
+      && !r.action && r.kind !== 'feedback' && !r.answersTap;
+  };
   let budget = 0;   // the toast loop below reads it too
   let sheetWait = false;   // the newest text waits for the sheet (or a ringing call) to go, not for a toast
   const decide = () => {
@@ -2698,9 +2748,19 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     // A caption taller than the whole message lane steps aside too, alone or not: readable or not
     // shown, never a sliver (phone sweep F2). It comes back when the lane has room again.
     if (!out.caption && cap.h > 0 && cap.h > lanes.message.maxHeight) out.caption = true;
-    // Of those sharing, the oldest out.phoneHidden step aside (empty heights are not counted by laneYields)
+    // laneYields decides the caption; textsToHide which of those sharing step aside: the ones not seen yet
+    // first, newest first, and a seen one only for speech, a toast that is not ordinary, a panel or popup,
+    // the short boss layout, or with no toast up (as before, oldest first). Otherwise an ordinary toast
+    // waits for the seen text (the toast loop below).
+    // Under a ringing banner and in the short boss layout the old order stands (oldest first, the newest shows)
+    const oldOrder = underRing || bossShort;
+    const seenMayHide = oldOrder || panelOpen || speechH > 0 || toastH === 0 || !!dialog
+      || toastEls.some(el => !el.classList.contains('hud-lane-yield') && !ordinary(el));
+    const flags = textsToHide({ h: sharing.map(i => textH[i]), seen: sharing.map(i => oldOrder || typeof texts[i]._seenAt === 'number'),
+      fixed: sum([out.caption ? 0 : cap.h, speechH, toastH]), extra: phoneStays ? 0 : clearAllH, seenMayHide,
+      keep: speechH > 0 || toastH > 0 ? 0 : 1 }, yieldBudget);
     const hide = textH.map((h, i) => i < older || panelHeld[i]);
-    sharing.slice(0, out.phoneHidden).forEach(i => { hide[i] = true; });
+    sharing.forEach((i, k) => { if (flags[k]) hide[i] = true; });
     out.hide = hide;
     // One text taller than the whole lane waits too: its Open and X would be cut off the end (568x320)
     if (fight && !phoneStays && hide.some(h => !h) && textH[textH.length - 1] > budget) hide.fill(true);
@@ -2757,20 +2817,6 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   // gets the brief line's height whole (notifyFloor). With no brief line they all come back.
   // An immediate toast (feedback on something the player just did) skips the cap the same way,
   // so on the one-toast phone lane the others step aside for it too.
-  const priority = el => el.classList.contains('brief') || el.classList.contains('immediate');
-  // (a toast held on a short viewport is placeNotifyBlock's to bring back, not this loop's)
-  const toastEls = toastsEl ? Array.from(toastsEl.querySelectorAll('.notification'))
-    .filter(el => !el._toast?.closing && !el.classList.contains('toast-pending') && !el.classList.contains(SHORT_HELD)) : [];
-  const yieldToast = (el, hide) => {
-    if (el.classList.contains('hud-lane-yield') === hide) return;
-    el.classList.toggle('hud-lane-yield', hide);
-    try { el._onLaneYield?.(hide); } catch (e) { /* the toast closed meanwhile */ }
-  };
-  // Under a confirm or read-only popup placeNotifyBlock alone holds and releases them
-  // The tutorial prompt counts only with warnings and errors alone up: it hides no other toast, so an
-  // ordinary or brief one keeps the lanes' own rules. Not under a panel or chat, which lies over it.
-  const prompt = !panelOpen && toastEls.length > 0 && toastEls.every(isLoud);
-  const dialog = toastsEl?.querySelector('.notification') ? measureDialog(doc, { prompt }) : null;
   // Over a panel or popup the block logic decides instead (placeNotifyBlock)
   const bossHold = bossShort && !panelOpen && !dialog;
   if (dialog || bossHold) { /* nothing steps aside here */ } else if (toastEls.some(priority)) {
@@ -2795,6 +2841,21 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     // when the speech line or text that needed the room ends (review R3 m1). A toast with
     // nothing else to share the lanes with always comes back.
     let tH = toastH;
+    // A phone text being read (seen, showing) keeps its place: an ordinary toast that would crowd it waits,
+    // newest first, countdown paused, and comes back below once the text has gone. Other toasts never wait
+    // here (textsToHide has the text step aside for them). Not under a panel, whose own rules stand.
+    if (!panelOpen && texts.some((el, i) => !y.hide[i] && typeof el._seenAt === 'number')) {
+      for (const el of [...toastEls].reverse()) {
+        if (sum([tH, phoneSum(y.hide)]) + m.messageContent <= budget) break;
+        if (el.classList.contains('hud-lane-yield') || !ordinary(el)) continue;
+        const oh = outerHeightOf(el);
+        if (oh > 0) el._laneH = oh;
+        tH = Math.max(0, tH - oh);
+        yieldToast(el, true);
+        m.notifyContent = sum([clueShown, tH, phoneSum(y.hide)]);
+        lanes = computeLanes(m);
+      }
+    }
     for (const el of toastEls) {
       if (!el.classList.contains('hud-lane-yield')) continue;
       const back = el._laneH || 0;
