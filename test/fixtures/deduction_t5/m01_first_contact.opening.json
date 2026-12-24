@@ -55,6 +55,7 @@
             {
               "text": "OPERATION SHATTER: ABORTED",
               "style": "entry",
+              "outcome": "contained",
               "condition": "!globalVars.player_launched_attack"
             },
             {
@@ -253,6 +254,7 @@
             {
               "text": "OPERATION SHATTER: ABORTED",
               "style": "entry",
+              "outcome": "contained",
               "condition": "!globalVars.player_launched_attack"
             },
             {
