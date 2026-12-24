@@ -104,7 +104,7 @@ export function installPhoneRinger(win = window) {
     let registeredPhone = null;
     const callerPhoneId = (npcId) => nm()?.getNPC?.(npcId)?.phoneId || 'player_phone';
     /** The open minigame when it is the registered phone and the caller's own phone (row 10), else null. */
-    /** Toasts offering to call a contact back: { npcId, seen, handle }. */
+    /** Toasts offering to call a contact back: { npcId, seen, handle, staleIf }. */
     const owedToasts = new Set();
     const hostPhone = (npcId) => {
         const m = openMinigame();
@@ -756,9 +756,9 @@ export function installPhoneRinger(win = window) {
             if (!opts) { win.showNotification?.(text, 'info', 'Phone'); return; }
             if (!owedBy) { win.showNotification?.(text, 'info', 'Phone', 5000, opts); return; }
             const rec = { npcId: owedBy, seen: false, handle: null };
-            const staleIf = opts.staleIf;
+            rec.staleIf = () => rec.seen || opts.staleIf?.() === true;
             rec.handle = win.showNotification?.(text, 'info', 'Phone', 5000,
-                { ...opts, staleIf: () => rec.seen || staleIf?.() === true });
+                { ...opts, staleIf: rec.staleIf });
             owedToasts.add(rec);
         },
         /**
@@ -988,8 +988,14 @@ export function installPhoneRinger(win = window) {
                 if (npcId ? rec.npcId !== npcId : callerPhoneId(rec.npcId) !== (phoneId || 'player_phone')) continue;
                 owedToasts.delete(rec);
                 rec.seen = true;
-                if (!rec.handle) continue;
-                try { win.removeNotification?.(rec.handle); } catch (e) { /* cosmetic: it goes on its timer */ }
+                // One held behind a panel (the call's own screen) gave no handle, and is a new element once
+                // it shows: found by its staleIf, which the shown toast keeps
+                const shown = [...(doc.querySelectorAll?.('#notification-container .notification') || [])]
+                    .filter((el) => el._toast?.staleIf === rec.staleIf);
+                for (const target of new Set([rec.handle, ...shown])) {
+                    if (!target) continue;
+                    try { win.removeNotification?.(target); } catch (e) { /* cosmetic: it goes on its timer */ }
+                }
             }
         },
         /**

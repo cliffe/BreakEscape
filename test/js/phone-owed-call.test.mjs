@@ -167,3 +167,27 @@ test('the toast goes, shown or held, once the phone shows its list or that conta
         w.restore();
     }
 });
+
+test('a "Call ended early" toast that was held behind the call (no handle) goes too, and only that one', async (t) => {
+    const w = await world(t);
+    const removed = [];
+    w.win.removeNotification = (el) => removed.push(el);
+    const raise = w.win.showNotification;
+    w.win.showNotification = (...x) => { raise(...x); return null; };   // held: no handle
+    w.offer();
+    w.win.phoneRinger.answer('ceo');
+    await w.advance(1500);
+    endCall(w, { _endedByCall: true, _hungUpEarly: true });
+    await w.advance(50);
+    assert.equal(w.toasts.length, 1);
+    assert.match(w.toasts[0].text, /^Call ended early/);
+    // Released from the hold: painted as new elements that keep the options' staleIf
+    const own = { _toast: { staleIf: w.toasts[0].opts.staleIf } };
+    const others = [{ _toast: { staleIf: () => false } }, { _toast: { staleIf: null } }, {}];
+    const real = w.win.document.querySelectorAll;
+    w.win.document.querySelectorAll = (sel) => (/notification/.test(sel) ? [others[0], own, others[1], others[2]] : real?.call(w.win.document, sel) || []);
+    w.win.phoneRinger.seenOnPhone({ phoneId: 'player_phone' });
+    assert.equal(removed.length, 1);
+    assert.equal(removed[0], own);
+    w.win.document.querySelectorAll = real;
+});
