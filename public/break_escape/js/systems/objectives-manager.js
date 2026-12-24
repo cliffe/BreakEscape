@@ -1666,7 +1666,7 @@ export class ObjectivesManager {
     try { window.endScenarioTimersForMission?.(); } catch (e) { /* timers keep running */ }
     if (window.breakEscapeConfig?.missionConcludedAt) return; // the page loaded concluded; main.js replays it
     if (this._deferredScreenAim) return;
-    if (window.BondVisualiser?.isOpen?.()) return;
+    if (window.BondVisualiser?.isMissionOver?.()) return; // the credits are up, not a visualiser from the music widget
     if (window.endingCheck?.caEnded?.()) return;
     if (this._sceneOpen()) {
       this._pendingConclusionTaskId = taskId;
@@ -1679,7 +1679,8 @@ export class ObjectivesManager {
   /** Is the mission-conclusion aim finished here, while this page knows of no conclusion? Returns a task of it to post, or null. */
   _missedConclusionTask() {
     if (this._conclusionHandled || this._deferredScreenAim || this._pendingConclusionTaskId) return null;
-    if (window.breakEscapeConfig?.missionConcludedAt || window.BondVisualiser?.isOpen?.() || window.endingCheck?.caEnded?.()) return null;
+    // Only the credits (a mission-over visualiser) count as an ending on screen, not one opened from the music widget
+    if (window.breakEscapeConfig?.missionConcludedAt || window.BondVisualiser?.isMissionOver?.() || window.endingCheck?.caEnded?.()) return null;
     if (window.gameState?.globalVariables?.__ending_held) return null; // "Keep going": the player ends it
     const aim = Object.values(this.aimIndex).find(a => a?.missionConclusion);
     const done = aim?.tasks?.find(t => t.status === 'completed');
@@ -1732,11 +1733,13 @@ export class ObjectivesManager {
       await new Promise(resolve => setTimeout(resolve, 250));
     }
     if (this._conclusionHandled || window.breakEscapeConfig?.missionConcludedAt || window.endingCheck?.caEnded?.()) return;
+    if (window.gameState?.globalVariables?.__ending_held) return; // "Keep going" chosen during the wait: a later load shows it
     // The aim may not be the concluding one: a credit elsewhere can meet its gate (applyServerMissionConcluded)
     const ending = aim?.missionConclusion ? aim : (Object.values(this.aimIndex).find(a => a?.missionConclusion) || aim);
     if (!ending) return;
-    if (window.musicEndingOwnsScreen?.() || window.BondVisualiser?.isOpen?.()) {
-      this.handleMissionConcluded({ ...ending, conclusionScreen: null }); // the credits are up: only the rest of a conclusion
+    // The credits are up (a mission-over visualiser, not one opened from the music widget): only the rest of a conclusion
+    if (window.musicEndingOwnsScreen?.() || window.BondVisualiser?.isMissionOver?.()) {
+      this.handleMissionConcluded({ ...ending, conclusionScreen: null });
       return;
     }
     if (window.breakEscapeConfig) window.breakEscapeConfig.missionConcludedAt = concludedAt || new Date().toISOString();
