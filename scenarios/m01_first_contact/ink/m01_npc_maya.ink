@@ -289,6 +289,8 @@ Maya Chen: Derek's the operations lead. He built the target lists, wrote the fak
         Maya Chen: Take care. I'll be all right.
     - derek_confronted:
         Maya Chen: Finish it. I'll be all right.
+    - ready_for_debrief and not player_launched_attack and not launch_timed_out:
+        Maya Chen: Be careful. He'll know by now that someone stopped it.
     - else:
         Maya Chen: Be careful. Derek's paranoid. If he suspects you're onto him, he won't just walk away.
     }
@@ -315,7 +317,7 @@ Maya Chen: So Derek's done. What about the launch?
 
 === stopped_news ===
 ~ maya_settled = false
-{maya_derek_said:
+{maya_derek_said or not derek_confronted:
     Maya Chen: Well? Did you stop it?
 - else:
     Maya Chen: So Derek's done. Did you stop the launch?

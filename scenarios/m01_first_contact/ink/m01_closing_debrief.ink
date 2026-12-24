@@ -686,8 +686,8 @@ Agent HaX: I noticed you gave Kevin a security assessment during your cover oper
         Agent HaX: Four of the five. Solid work.
     - else:
         Agent HaX: Your security analysis was strong. Four of the five, and the one you missed didn't cost you Kevin.
+        Agent HaX: That's good security consulting.
     }
-    Agent HaX: That's good security consulting.
 }
 {audit_correct_answers == 5:
     Agent HaX: Your security analysis was excellent. You identified every major vulnerability correctly.
@@ -706,12 +706,14 @@ Agent HaX: I noticed you gave Kevin a security assessment during your cover oper
     }
     + [I wanted to maintain my cover properly]
         {
+        - kevin_choice == "warn" or kevin_choice == "evidence":
+            Agent HaX: Kevin trusted you because you showed real expertise. That's why the warning landed.
         - sarah_ko:
             Agent HaX: With Kevin, you did. He trusted you because you showed real expertise.
-        - kevin_choice == "warn" or kevin_choice == "evidence":
-            Agent HaX: You did, until warning Kevin mattered more. He trusted you because you showed real expertise.
+        - kevin_choice == "wrongly_accused":
+            Agent HaX: It held. He trusted you right up to the report.
         - else:
-            Agent HaX: And you did. Kevin trusted you completely because you demonstrated real expertise.
+            Agent HaX: And the expertise is what sold it.
         }
         -> derek_discussion
     + [The vulnerabilities were pretty obvious once I looked]

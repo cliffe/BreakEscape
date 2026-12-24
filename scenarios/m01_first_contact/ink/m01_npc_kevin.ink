@@ -260,7 +260,7 @@ Kevin Park: I've set up a Kali Linux workstation in there for you. Use it for th
     -> evidence_confrontation
 + {contingency_file_read and kevin_choice == ""} [I need to tell you something about Derek]
     -> warn_kevin_direct
-+ {ready_for_debrief and not player_launched_attack and not launch_timed_out and not kevin_stopped_told} [Fake emergency alerts were about to go out from here. I stopped them.]
++ {ready_for_debrief and not player_launched_attack and not launch_timed_out and not kevin_stopped_told} [Fake emergency alerts were about to go out from here. They've been stopped.]
     ~ kevin_stopped_told = true
     {
     - kevin_choice == "wrongly_accused":
@@ -270,7 +270,7 @@ Kevin Park: I've set up a Kali Linux workstation in there for you. Use it for th
     - derek_confronted:
         Kevin Park: From here? My own family would have believed them. Thank you.
     - else:
-        Kevin Park: From here? That's Derek. It has to be. Please don't let him walk out.
+        Kevin Park: From here? That has to be Derek. Please don't let him walk out.
     }
     -> hub
 + {not (security_audit_given or security_audit_completed) and (given_lockpick or given_keycard) and m01_kevin_chat_closed} [{audit_paused: Let's finish that audit update.|I'd like to give you a preliminary security audit update}]
