@@ -10,7 +10,7 @@ const upright = css.slice(at, css.indexOf('@media', at + 1));
 
 test('upright phones: cells do not wrap and the columns grow to fit', () => {
     assert.ok(at >= 0);
-    assert.match(upright, /\.ol-table \{ table-layout: auto; \}/);
+    assert.match(upright, /\.ol-table \{ table-layout: auto;[^}]*\}/);
     assert.match(upright, /\.ol-cell:not\(\.ol-message-cell\) \{ white-space: nowrap; \}/);
 });
 

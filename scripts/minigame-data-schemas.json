@@ -80,7 +80,8 @@
       "burnOnWrongFlag",
       "burnMessage",
       "flaggedNote",
-      "wrongNotes"
+      "wrongNotes",
+      "sortByTime"
     ]
   },
   "log_filter_terminal": {

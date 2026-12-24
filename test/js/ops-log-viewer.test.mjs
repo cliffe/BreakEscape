@@ -643,7 +643,7 @@ test('wiring: scene registered, texture and screen glow set, API call shape, sch
     assert.match(read('systems/lighting.js'), /\|log_filter_terminal\|ops_log_terminal\|/);
     const schemas = JSON.parse(readFileSync(join(here, '../../scripts/minigame-data-schemas.json'), 'utf8'));
     assert.deepEqual(schemas.ops_log_terminal.required, ['logSource']);
-    assert.deepEqual(schemas.ops_log_terminal.optional, ['anomaly', 'flagActionLabel', 'flagCue', 'instructionText', 'flagActions', 'completionActions', 'burnOnWrongFlag', 'burnMessage', 'flaggedNote', 'wrongNotes']);
+    assert.deepEqual(schemas.ops_log_terminal.optional, ['anomaly', 'flagActionLabel', 'flagCue', 'instructionText', 'flagActions', 'completionActions', 'burnOnWrongFlag', 'burnMessage', 'flaggedNote', 'wrongNotes', 'sortByTime']);
     assert.equal(schemas.ops_log_terminal.optional.includes('title'), false, 'the title is the source\'s, from the server (m12)');
     assert.deepEqual(schemas.log_filter_terminal, {
         required: ['logEntries'],
@@ -1228,6 +1228,9 @@ test('upright phones: an opened detail cannot squeeze the rows away, the viewer 
     assert.match(upright, /\.ol-wrapper \{[^}]*overflow-y: auto/);
     assert.match(upright, /\.ol-table-wrap \{[^}]*flex: none;[^}]*max-height: 260px/);
     assert.match(upright, /\.ol-detail \{[^}]*max-height: none;[^}]*overflow: visible/);
+    // Columns only as wide as their text, so a column that runs off the edge is seen to
+    assert.match(upright, /\.ol-table \{ table-layout: auto; min-width: 100%; \}/);
+    assert.match(upright, /\.ol-th\[data-col\] \{ width: auto; \}/);
     // The script asks the CSS whether the viewer scrolls, so it holds no sizes of its own
     assert.match(read('minigames/ops-log/ops-log-minigame.js'), /getComputedStyle\?\.\(wrap\)\?\.overflowY !== 'auto'/);
     assert.match(css, /@media \(max-height: 500px\) \{\s*\.ol-wrapper \{[^}]*overflow-y: auto/);
@@ -1330,4 +1333,28 @@ test('wrongNotes: not used on a log that burns on a wrong flag', async () => {
     pick(m, 0);
     assert.equal(flagNote(m).textContent, 'Locked now.');
     unhook();
+});
+
+test('sortByTime: rows show in time order, off by default, and a flag on a row that moved is still right', async () => {
+    const served = () => [answer([seed('s1', '20:10'), seed('s2', '20:28'), seed('s3', '20:21')])];
+    const data = { anomaly: { rowId: 's3' }, flagActions: [{ type: 'set_global', key: 'sorted_flag', value: true }] };
+    const times = (m) => bodyRows(m).map(tr => cells(tr)[0]);
+
+    clearOpsLogCache();
+    const plain = await open({ answers: served(), data });
+    await settle();
+    assert.deepEqual(times(plain), ['20:10', '20:28', '20:21'], 'the served order without the field');
+
+    clearOpsLogCache();
+    const m = await open({ answers: served(), data: { ...data, sortByTime: true } });
+    await settle();
+    assert.deepEqual(times(m), ['20:10', '20:21', '20:28']);
+    assert.deepEqual(bodyRows(m).map(tr => tr.attrs['data-row-id']), ['s1', 's3', 's2']);
+    pick(m, 2);   // s2 now sits where s3 was served: a wrong pick
+    assert.equal(m._flaggedId, null);
+    pick(m, 1);
+    assert.equal(m._flaggedId, 's3');
+
+    const dated = rows.sortRowsByTime([seed('a', 'Tue 00:10'), seed('b', 'Mon 23:58'), { id: 'c' }], null);
+    assert.deepEqual(dated.map(r => r.id), ['b', 'a', 'c']);
 });

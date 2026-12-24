@@ -16,13 +16,20 @@ export function isContinueKey(event) {
         code === 'Space' || code === 'Enter' || code === 'NumpadEnter';
 }
 
+/** "Start?" on a game with no saved progress (there is nothing to continue), else "Continue?". */
+export function continuePromptText(config = globalThis.window?.breakEscapeConfig) {
+    return config?.hasProgress === false ? 'Start?' : 'Continue?';
+}
+
 /**
- * The line under "Continue?". Touch-first screens say "Tap", others name the keys
+ * The line under "Continue?" / "Start?". Touch-first screens say "Tap", others name the keys
  * (the same test as the phone's skip hint).
  */
 export function continueHintText(win = globalThis.window) {
     try {
-        if (win?.matchMedia?.('(pointer: coarse)')?.matches || win?.matchMedia?.('(hover: none)')?.matches) return 'Tap to continue';
+        if (win?.matchMedia?.('(pointer: coarse)')?.matches || win?.matchMedia?.('(hover: none)')?.matches) {
+            return win.breakEscapeConfig?.hasProgress === false ? 'Tap to start' : 'Tap to continue';
+        }
     } catch (e) { /* fall through */ }
     return 'Click, or press Space or Enter';
 }

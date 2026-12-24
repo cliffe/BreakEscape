@@ -1142,7 +1142,7 @@
               "name": "Mail relay panel",
               "sprite": "lodge_log_terminal1",
               "takeable": false,
-              "observations": "Inside, the mail relay panel shows what was sent in her name. It logs who followed each link the relay sent, and from where.",
+              "observations": "Inside, the mail relay panel shows what was sent under a member's name. It logs who followed each link the relay sent, and from where.",
               "routeFacts": [
                 "lodge_oduya_m"
               ],
@@ -1155,6 +1155,7 @@
                 "flagCue": true,
                 "instructionText": "Members open these links on the catalogue PC, the portal PC or the AV laptop. One was opened at a desk only staff use. Select that row, press Flag it, then press CONFIRM.",
                 "flaggedNote": "Gwen is staff, not a member. Saved as a lead: Oduya posts to Tidings from the Taproom PC. Stay near Oduya, then read Tidings on the catalogue PC.",
+                "sortByTime": true,
                 "wrongNotes": {"named": "This row is in a member's own name. It doesn't show which computer they used.", "unnamed": "Members use that computer, so an opened link there is nothing unusual."},
                 "flagActions": [
                   {
@@ -4019,6 +4020,7 @@
                 "flagCue": true,
                 "instructionText": "Members open these links on the catalogue PC, the portal PC or the AV laptop. One was opened at a desk only staff use. Select that row, press Flag it, then press CONFIRM.",
                 "flaggedNote": "Gwen is staff, not a member. Saved as a lead: Oduya posts to Tidings from the Taproom PC. Stay near Oduya, then read Tidings on the catalogue PC.",
+                "sortByTime": true,
                 "wrongNotes": {"named": "This row is in a member's own name. It doesn't show which computer they used.", "unnamed": "Members use that computer, so an opened link there is nothing unusual."},
                 "flagActions": [ { "type": "set_global", "key": "lodge_relay_log_done", "value": true } ]
               }

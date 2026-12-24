@@ -193,7 +193,9 @@
     .ol-table-wrap { flex: none; max-height: 260px; }
     .ol-detail { max-height: none; overflow: visible; }
     /* Rows stay one line high: the columns grow to their text and the frame scrolls sideways */
-    .ol-table { table-layout: auto; }
+    .ol-table { table-layout: auto; min-width: 100%; }
+    /* No spare width in a column, so the fourth one shows cut off at the edge: the sign that there is more */
+    .ol-th[data-col] { width: auto; }
     .ol-cell:not(.ol-message-cell) { white-space: nowrap; }
 }
 /* Short and wide: the filters share one row and the detail fields sit two to a line */

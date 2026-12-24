@@ -397,7 +397,7 @@ module BreakEscape
       get room_game_url(@game, room_id: 'office'), as: :json
       assert_response :success
       reader = find_object(JSON.parse(response.body), 'night_log_pc')
-      assert_equal({ 'logSource' => 'night_log', 'anomaly' => { 'rowId' => 's3' }, 'flagActionLabel' => 'Flag the odd swipe',
+      assert_equal({ 'logSource' => 'night_log', 'sortByTime' => true, 'anomaly' => { 'rowId' => 's3' }, 'flagActionLabel' => 'Flag the odd swipe',
                      'wrongNotes' => { 'named' => 'That swipe fits a normal working day. Look at when each one happened.',
                                        'unnamed' => 'That row has no name on it.' },
                      'flagActions' => [{ 'type' => 'set_global', 'key' => 'found_night_swipe', 'value' => true }],

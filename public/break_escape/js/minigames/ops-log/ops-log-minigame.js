@@ -21,7 +21,7 @@ import { MinigameScene } from '../framework/base-minigame.js';
 import { ApiClient } from '../../api-client.js';
 import {
     COLUMNS, TIME_RANGES, EMPTY_FILTERS, buildFilterOptions, applyFilters, cellText,
-    countText, detailFields, cleanRows, pruneFilters
+    countText, detailFields, cleanRows, pruneFilters, sortRowsByTime
 } from './ops-log-rows.js';
 
 // Stylesheet: the page links it with a version stamp (show.html.erb, id ops-log-css); this is
@@ -77,6 +77,8 @@ export class OpsLogMinigame extends MinigameScene {
         const route = params?.sprite?.sourceRoute;
         this._route = route && typeof route === 'object' ? route : null;
         const data = sd.minigameData && typeof sd.minigameData === 'object' ? sd.minigameData : {};
+        // Rows are shown in the server's order unless the reader asks for time order (rows are matched by id either way)
+        this._sortByTime = data.sortByTime === true;
         this._flaggable = !!data.anomaly && typeof data.anomaly === 'object';
         this._anomalyId = this._flaggable && typeof data.anomaly.rowId === 'string' ? data.anomaly.rowId : null;
         this._flagActions = Array.isArray(data.flagActions) ? data.flagActions : [];
@@ -201,7 +203,8 @@ export class OpsLogMinigame extends MinigameScene {
             if (this._note) { this._note = ''; this._renderStatus(); }
             return;
         } else if (Array.isArray(answer.rows)) {
-            this._rows = cleanRows(answer.rows);
+            const served = cleanRows(answer.rows);
+            this._rows = this._sortByTime ? sortRowsByTime(served, this._clock) : served;
             this._title = typeof answer.title === 'string' ? answer.title : '';
             this._rev = typeof answer.rev === 'string' ? answer.rev : null;
             this._state = 'ready';
