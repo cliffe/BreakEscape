@@ -270,13 +270,15 @@ Maya Chen: Derek's the operations lead. He built the target lists, wrote the fak
 }
 + {not discussed_operation} [Tell me about Operation Shatter]
     -> operation_details
-+ {not warned_about_derek} [What can you tell me about Derek?]
+// Once Derek is dealt with, the Derek questions are worded for after the fact (derek_intel and
+// patricia_story answers already fit), and the goodbye no longer talks about investigating.
++ {not warned_about_derek} [{derek_confronted:Who was Derek, really?|What can you tell me about Derek?}]
     -> derek_intel
-+ {not asked_about_patricia} [Has anyone else here asked questions about Derek?]
++ {not asked_about_patricia} [{derek_confronted:Did Derek hurt anyone else here?|Has anyone else here asked questions about Derek?}]
     -> patricia_story
 + {revealed_informant and not ready_for_debrief and not launch_timed_out and not derek_confronted and not m01_derek_code_in} [What should I do first?]
     -> tactical_advice
-+ [{ready_for_debrief:I have to go.|I need to keep investigating}]
++ [{ready_for_debrief or launch_timed_out or derek_confronted:I have to go.|I need to keep investigating}]
     #exit_conversation
     {
     - not revealed_informant and derek_confronted:
