@@ -20,7 +20,7 @@
 {"talk": "satoshi", "picks": ["Satoshi's Ghost", "You worked out how many", "You're a criminal", "I'm freezing it", "Whatever hadn't gone out", "No. Your ideology"]},
 {"said": ["handcuffed and then knocked flat"]},
 {"notSaid": ["And Irina in handcuffs as well"]},
-{"talk": "phone", "picks": ["Bring me in", "Bring me in", "On my way"]},
+{"talk": "phone", "picks": ["I'm done here. Call me.", "Bring me in", "On my way"]},
 {"talk": "debrief", "picks": ["Start with the fund", "How does anyone", "She knew what she was building", "He'll be making speeches", "Walk me through it", "Their door passphrases", "Two service accounts", "Every cold wallet", "What's next"]},
 {"said": ["after you'd detained her. The police carried her out"]},
 {"notSaid": ["from her desk"]},

@@ -8,6 +8,7 @@ import { loadCanvasFonts } from './utils/canvas-fonts.js';
 import { autoPixelScale } from './utils/pixel-scale.js';
 import { installPhaserGameCleanup } from './utils/phaser-game-cleanup.js';
 import { attachMoreBelowCue } from './utils/scroll-cue.js';
+import { wireCodedCopy } from './utils/note-markdown.js';
 // Bluetooth scanner is now handled as a minigame
 // Biometrics is now handled as a minigame
 import { startLockpickingMinigame } from './systems/minigame-starters.js';
@@ -23,6 +24,7 @@ import './utils/global-condition.js';
 
 // The read-only popup (gameDisplay, systems/notifications.js) takes its "MORE BELOW" cue from here
 window.attachMoreBelowCue = attachMoreBelowCue;
+window.wireCodedCopy = wireCodedCopy;
 
 // Import minigame framework
 import './minigames/index.js';

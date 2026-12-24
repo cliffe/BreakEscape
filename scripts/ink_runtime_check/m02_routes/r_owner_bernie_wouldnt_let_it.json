@@ -1,0 +1,45 @@
+{
+ "globals": {
+  "ransom_decision_made": true,
+  "bernie_vouched": true
+ },
+ "steps": [
+  {
+   "note": "r_owner (23 Dec): the player's answer about Reeves's call names Bernie, whom they met by that name."
+  },
+  {
+   "talk": "debrief",
+   "knot": "q_the_phone_call",
+   "picks": [
+    "Bernie wouldn't let it"
+   ]
+  },
+  {
+   "said": [
+    "[choice] It didn't work. Bernie wouldn't let it.",
+    "Bernadette Nwosu."
+   ],
+   "notSaid": [
+    "A night receptionist put her own staff number"
+   ]
+  },
+  {
+   "note": "No vouch: the choice is not offered."
+  },
+  {
+   "set": {
+    "bernie_vouched": false
+   }
+  },
+  {
+   "talk": "debrief",
+   "reload": true,
+   "knot": "q_the_phone_call"
+  },
+  {
+   "notSaid": [
+    "Bernie wouldn't let it"
+   ]
+  }
+ ]
+}

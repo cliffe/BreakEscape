@@ -17,5 +17,5 @@
 {"notSaid":["The executive wing reader"]},
 {"set":{"resolve_aim_open":true}},
 {"talk":"phone","picks":["Remind me where we are","I'm good for now"]},
-{"said":["Get the vault account before you go into the executive wing."]}
+{"said":["You need the vault account off the backend to freeze that wallet."],"notSaid":["before you go into the executive wing"]}
 ]}

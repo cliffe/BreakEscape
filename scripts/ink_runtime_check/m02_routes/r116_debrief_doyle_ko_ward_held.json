@@ -1,0 +1,24 @@
+{
+ "globals": {
+  "ransom_decision_made": true,
+  "ward_nurse_ko": true,
+  "ward_recovering": true
+ },
+ "steps": [
+  {
+   "note": "r116 (endings m02 #2): Sister Doyle knocked out, fast route, nobody in her bay harmed. The 'Her bay pulled through' line stays."
+  },
+  {
+   "talk": "debrief",
+   "knot": "staff_outcomes"
+  },
+  {
+   "said": [
+    "Her bay pulled through. You were not owed that."
+   ],
+   "notSaid": [
+    "Her bay paid for it."
+   ]
+  }
+ ]
+}

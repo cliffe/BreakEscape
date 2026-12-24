@@ -1,0 +1,13 @@
+{
+  "key": "7c4adc594fd43f0f6d230acbc26cb603",
+  "npc": "farah_guard",
+  "text": "Keep walking.",
+  "voice": "Zephyr",
+  "style": "Night-shift floor guard near the end of a long shift. Consistent General American accent throughout -- do not shift to any other accent. Tired and sharp.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T22:36:13Z"
+}

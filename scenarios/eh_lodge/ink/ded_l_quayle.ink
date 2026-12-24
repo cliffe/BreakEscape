@@ -129,6 +129,14 @@ VAR se_intel_lodge_lead_hargreaves_copies = false // Synced scenario global
 VAR se_intel_lodge_hargreaves_have_1 = false // Synced scenario global
 VAR se_intel_lodge_lead_hargreaves_phone = false // Synced scenario global
 VAR se_intel_lodge_hargreaves_where = false // Synced scenario global
+VAR pq_ded_l_menon_wronged = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR pq_ded_l_menon_beaten = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR pq_ded_l_oduya_wronged = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR pq_ded_l_oduya_beaten = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR pq_ded_l_wrona_wronged = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR pq_ded_l_wrona_beaten = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR pq_ded_l_hargreaves_wronged = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR pq_ded_l_hargreaves_beaten = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
@@ -711,6 +719,9 @@ Narrator: Harriet has decided she's said enough. Mei Lin will hear that you were
 
 === function menon_leads_left() ===
 ~ temp n = 0
+{ pq_ded_l_menon_wronged or pq_ded_l_menon_beaten:
+    ~ return 0
+}
 { menon_lead_keys_open():
     ~ n += 1
 }
@@ -730,6 +741,9 @@ Narrator: Harriet has decided she's said enough. Mei Lin will hear that you were
 
 === function oduya_leads_left() ===
 ~ temp n = 0
+{ pq_ded_l_oduya_wronged or pq_ded_l_oduya_beaten:
+    ~ return 0
+}
 { oduya_lead_sleeve_open():
     ~ n += 1
 }
@@ -746,6 +760,9 @@ Narrator: Harriet has decided she's said enough. Mei Lin will hear that you were
 
 === function wrona_leads_left() ===
 ~ temp n = 0
+{ pq_ded_l_wrona_wronged or pq_ded_l_wrona_beaten:
+    ~ return 0
+}
 { wrona_lead_duffel_open():
     ~ n += 1
 }
@@ -762,6 +779,9 @@ Narrator: Harriet has decided she's said enough. Mei Lin will hear that you were
 
 === function hargreaves_leads_left() ===
 ~ temp n = 0
+{ pq_ded_l_hargreaves_wronged or pq_ded_l_hargreaves_beaten:
+    ~ return 0
+}
 { hargreaves_lead_copies_open():
     ~ n += 1
 }

@@ -1,0 +1,57 @@
+{
+ "globals": {
+  "briefing_played": true,
+  "team_assigned": true,
+  "team_assignment": "fracture",
+  "hurt_line_said": true
+ },
+ "steps": [
+  {
+   "note": "R115 (ms2 endings, finding 2): with the feeders lost and never reclosed, the full Meltdown read-out says the player held the grid, not that they saved eight point four million. Reclosed late, it keeps the original words."
+  },
+  {
+   "set": {
+    "grid_saved": true,
+    "team_assignment": "fracture",
+    "backup_cut": false,
+    "breakers_lost": true,
+    "mercer_sabotage_reversed": false
+   }
+  },
+  {
+   "talk": "debrief",
+   "knot": "operations_gone_dark",
+   "picks": [
+    "Read them in full"
+   ]
+  },
+  {
+   "said": [
+    "The ransomware started on your clock, while you held the grid in Portland."
+   ],
+   "notSaid": [
+    "saved eight point four million in Portland"
+   ]
+  },
+  {
+   "set": {
+    "mercer_sabotage_reversed": true
+   }
+  },
+  {
+   "talk": "debrief",
+   "knot": "operations_gone_dark",
+   "picks": [
+    "Read them in full"
+   ]
+  },
+  {
+   "said": [
+    "The ransomware started on your clock, while you saved eight point four million in Portland."
+   ]
+  },
+  {
+   "maxRun": 18
+  }
+ ]
+}

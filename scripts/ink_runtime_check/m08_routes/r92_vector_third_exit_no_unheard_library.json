@@ -1,0 +1,7 @@
+{ "steps": [
+{ "note": "R92 (route guard, 23 Dec). The player never asks Vector where he was, and leaves him three times. His third exit doesn't mention a library door log he has never told them about." },
+{ "talk": "vector", "picks": ["That's all"] },
+{ "talk": "vector", "picks": ["That's all"] },
+{ "talk": "vector", "picks": ["That's all"] },
+{ "said": ["You'll clear me on the evidence", "Back to the maths, then."], "notSaid": ["library"] }
+] }

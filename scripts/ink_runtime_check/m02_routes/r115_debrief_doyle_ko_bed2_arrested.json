@@ -1,0 +1,28 @@
+{
+ "globals": {
+  "ransom_decision_made": true,
+  "ward_nurse_ko": true,
+  "ward_recovering": true,
+  "bed2_pump_hijacked": true,
+  "bed2_arrested": true,
+  "bed2_back": true
+ },
+ "steps": [
+  {
+   "note": "r115 (endings m02 #2): Sister Doyle knocked out, fast route, but Bed 2 arrested before anyone found the pump. The game cannot tell which came first, so no line blames the harm on the knockout."
+  },
+  {
+   "talk": "debrief",
+   "knot": "staff_outcomes"
+  },
+  {
+   "said": [
+    "the nurse in charge on the floor"
+   ],
+   "notSaid": [
+    "Her bay pulled through",
+    "Her bay paid"
+   ]
+  }
+ ]
+}

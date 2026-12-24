@@ -110,7 +110,12 @@ EXTERNAL player_name()
     -> vance_hub
 
 + {racks_vented and not attack_prevented} [I'll shut down the other banks.]
-    Robert Vance: Then go. The shutdown's in the plant room.
+    {
+    - attack_mechanism_known and anomaly_detected:
+        Robert Vance: Then go. The shutdown's in the plant room.
+    - else:
+        Robert Vance: The shutdown won't arm till grid control has the reading and the method. Be quick.
+    }
     ~ vance_met = true
     ~ vance_quiet = true
     #exit_conversation
@@ -722,7 +727,10 @@ Come back to the ops desk when you need me.
 // M2: he names the night crew here, with his reason to hold the alarm until
 // there is a real reading. crew_discussed retires the "anyone working" ask.
 ~ crew_discussed = true
-{crew_hurt:
+{
+- racks_vented:
+    Robert Vance: I had {crew_hurt:eight|nine} in Hall 2. Two banks left. Don't let them have those as well.
+- crew_hurt:
     {anomaly_detected or attack_mechanism_known:
         Robert Vance: I've eight in Hall 2 till six. You've got the proof. Say the word and I'll sound it.
     - else:

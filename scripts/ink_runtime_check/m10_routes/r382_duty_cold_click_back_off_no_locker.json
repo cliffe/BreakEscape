@@ -1,0 +1,36 @@
+{
+ "steps": [
+  {
+   "note": "Cold click, the other opener, Back off, then click him again."
+  },
+  {
+   "talk": "guard",
+   "knot": "duty",
+   "picks": [
+    "You don't want to do this",
+    "Back off"
+   ]
+  },
+  {
+   "talk": "guard",
+   "knot": "duty",
+   "picks": []
+  },
+  {
+   "said": [
+    "I get paid either way.",
+    "Back out of my office. Last chance.",
+    "Keep walking."
+   ],
+   "notSaid": [
+    "locker",
+    "Pick it anyway"
+   ]
+  },
+  {
+   "expect": {
+    "duty_warnings": 1
+   }
+  }
+ ]
+}

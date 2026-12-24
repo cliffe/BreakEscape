@@ -49,6 +49,7 @@ VAR insider_confronted = false // Synced scenario global: Reeves has been named 
 VAR cover_burned = false
 VAR cover_restored = false
 VAR board_coverup_email_found = false
+VAR gary_evidence_recovered = false // Synced scenario global: the player has taken Gary's emails from his cabinet
 VAR offline_keys_recovered = false
 VAR ransom_decision_made = false // Synced scenario global: the ransom decision has been made at the console
 VAR paid_ransom = false
@@ -241,7 +242,7 @@ Dr. Sarah Kim: The server room I can't help with at all.
 {hub_quiet:
     ~ hub_quiet = false
 - else:
-    Dr. Sarah Kim: {offline_keys_recovered and not kim_has_escrow_keys and not ransom_decision_made: Tell me you have something I can take into that room.|{kim_cold: Ask what you need and go.|{&Progress?|Yes?|What do you need?}}}
+    Dr. Sarah Kim: {offline_keys_recovered and not kim_has_escrow_keys and not ransom_decision_made: Tell me you have something I can take into that room.|{kim_cold: Ask what you need and go.|{ransom_decision_made:What do you need?|{&Progress?|Yes?|What do you need?}}}}
 }
 // Newest topics first (m01 support_hub pattern); spent topics retire; the fixed
 // choices (boardroom code, goodbye) sit last.
@@ -400,7 +401,11 @@ Narrator: She sets both phones down.
     Dr. Sarah Kim: Whatever happens on this vote, that doesn't.
 }
 
-Dr. Sarah Kim: You have my statement and his emails. If it comes to it, you have me in a committee room saying it out loud.
+{gary_evidence_recovered:
+    Dr. Sarah Kim: You have my statement and his emails. If it comes to it, you have me in a committee room saying it out loud.
+- else:
+    Dr. Sarah Kim: You have my statement, and he has seven emails. If it comes to it, you have me in a committee room saying it out loud.
+}
 
 
 + [Good. Hold that when the room gets warm.]
@@ -496,7 +501,7 @@ Dr. Sarah Kim: Careful. I'll say it on that call as though I thought of it mysel
     ~ hub_quiet = true
     -> hub
 
-+ [Don't pay. Give me the time and I'll bring you the keys myself.]
++ [{offline_keys_recovered:Don't pay. I've got the offline keys. Hold them off while I use them.|Don't pay. Give me the time and I'll bring you the keys myself.}]
     #set_global:advised_board_refuse:true
     #set_global:advised_board_pay:false
     # influence_increased
@@ -597,6 +602,6 @@ Dr. Sarah Kim: We're finished. From now on you get what the job needs from me, a
     ~ hub_quiet = true
     -> hub
 }
-Dr. Sarah Kim: {kim_cold: Ask what you need and go.|Progress?}
+Dr. Sarah Kim: {kim_cold: Ask what you need and go.|{ransom_decision_made:What do you need?|Progress?}}
 ~ hub_quiet = true
 -> hub

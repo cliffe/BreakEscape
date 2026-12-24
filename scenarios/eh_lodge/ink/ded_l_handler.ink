@@ -92,11 +92,11 @@ VAR call_is_callback = false
 === function lesson_member_settled() ===
 // A tile found on a member already unmasked, beaten or handed over teaches nothing: their row is settled (playtest 08)
 { lodge_lesson_who:
-- "Prof. Harriet Quayle": ~ return pq_ded_l_quayle_revealed or pq_ded_l_quayle_beaten or pq_ded_l_quayle_handed
-- "Ravi Menon": ~ return pq_ded_l_menon_revealed or pq_ded_l_menon_beaten or pq_ded_l_menon_handed
-- "Delphine Oduya": ~ return pq_ded_l_oduya_revealed or pq_ded_l_oduya_beaten or pq_ded_l_oduya_handed
-- "Tomasz Wrona": ~ return pq_ded_l_wrona_revealed or pq_ded_l_wrona_beaten or pq_ded_l_wrona_handed
-- "Mei Lin Hargreaves": ~ return pq_ded_l_hargreaves_revealed or pq_ded_l_hargreaves_beaten or pq_ded_l_hargreaves_handed
+- "Prof. Harriet Quayle": ~ return pq_ded_l_quayle_revealed or pq_ded_l_quayle_beaten or pq_ded_l_quayle_wronged or pq_ded_l_quayle_handed
+- "Ravi Menon": ~ return pq_ded_l_menon_revealed or pq_ded_l_menon_beaten or pq_ded_l_menon_wronged or pq_ded_l_menon_handed
+- "Delphine Oduya": ~ return pq_ded_l_oduya_revealed or pq_ded_l_oduya_beaten or pq_ded_l_oduya_wronged or pq_ded_l_oduya_handed
+- "Tomasz Wrona": ~ return pq_ded_l_wrona_revealed or pq_ded_l_wrona_beaten or pq_ded_l_wrona_wronged or pq_ded_l_wrona_handed
+- "Mei Lin Hargreaves": ~ return pq_ded_l_hargreaves_revealed or pq_ded_l_hargreaves_beaten or pq_ded_l_hargreaves_wronged or pq_ded_l_hargreaves_handed
 }
 ~ return false
 
@@ -203,6 +203,10 @@ Answer my call. I'll explain the job there.
     ~ lodge_lesson_waiting = true
     Fine. You've found something already. #set_global:lodge_lesson_waiting:true
     -> hub
+- (not se_intel_lodge_quayle_b and (pq_ded_l_quayle_wronged or pq_ded_l_quayle_beaten)) or pq_ded_l_hargreaves_wronged or pq_ded_l_hargreaves_beaten:
+    // The directions name these two. Thread text only: the voiced call keeps its own lines.
+    Fine. Get a member to show you something. Ask one friendly question first. I'll text you when you've found something.
+    -> hub.choices
 - else:
     -> lesson_directions ->
     -> hub.choices
@@ -211,7 +215,7 @@ Answer my call. I'll explain the job there.
 === hub_wait ===
 // The exit now says the next step, so it gives something: a state-based nudge, not a random bark.
 { any_public():
-    Fine. Keep handing members in or unmasking them. When you think all five are done, choose Report in.
+    Fine. Keep unmasking cultists. When you think you've found them all, choose Report in.
 - else:
     Fine. Talk to the members first and watch your casebook fill. Call me when you've something for the board.
 }
@@ -386,9 +390,9 @@ Does it show the sign?
 { lodge_lesson_n:
 - 1:
     {
-    - will_show(se_intel_lodge_hargreaves_b, ded_l_hargreaves_show_refused, ded_l_hargreaves_cold, pq_ded_l_hargreaves_beaten):
+    - will_show(se_intel_lodge_hargreaves_b, ded_l_hargreaves_show_refused, ded_l_hargreaves_cold, pq_ded_l_hargreaves_wronged or pq_ded_l_hargreaves_beaten or pq_ded_l_hargreaves_revealed):
         Next, Mei Lin Hargreaves. Something friendly, then her folder.
-    - will_show(se_intel_lodge_quayle_b, ded_l_quayle_show_refused, ded_l_quayle_cold, pq_ded_l_quayle_beaten):
+    - will_show(se_intel_lodge_quayle_b, ded_l_quayle_show_refused, ded_l_quayle_cold, pq_ded_l_quayle_wronged or pq_ded_l_quayle_beaten or pq_ded_l_quayle_revealed):
         Next, Professor Quayle. Something friendly, then her cuff pocket.
     - else:
         Next, get another member to show you something. Be friendly first.

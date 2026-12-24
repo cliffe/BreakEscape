@@ -101,7 +101,7 @@ test('the real popup: Keep going resolves false, End the mission now true and sa
     assert.equal(window.gameState.globalVariables.__ending_confirmed, undefined, 'Keep going saves nothing');
     p = H.confirmEndingBeforeChoice(['ending_check']);
     await tick();
-    assert.match(document.querySelector('.ending-check-intro').textContent, /^You have done what the mission needs\./, 'a plain ask keeps the done wording');
+    assert.match(document.querySelector('.ending-check-intro').textContent, /^The mission can end now\./, 'a plain ask keeps the done wording');
     clickButton('ending-check-end');
     assert.equal(await p, true);
     assert.deepEqual(window.gameState.globalVariables.__ending_confirmed, ['opt_a', 'opt_b']);
