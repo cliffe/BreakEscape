@@ -175,7 +175,7 @@
                     "spriteSheet": "junior_analyst",
                     "storyPath": "scenarios/crypto4_encoding_encryption/ink/sam_foyer.json",
                     "currentKnot": "start",
-                    "voice": { "name": "Kore", "style": "Earnest young British-Indian woman, 21, a bit stung but warm", "language": "en-GB" },
+                    "voice": { "name": "Kore", "style": "Earnest young British-Indian student, 21, a bit stung but warm", "language": "en-GB" },
                     "spriteVisemes": "assets/characters/junior_analyst_visemes.png",
                     "hiddenIf": "!globalVars.choice_made",
                     "eventMappings": [
@@ -300,7 +300,7 @@
                     "spriteSheet": "male_hacker_hood_down",
                     "unlockableAvatar": false,
                     "storyPath": "scenarios/crypto4_encoding_encryption/ink/josh.json",
-                    "currentKnot": "deflect",
+                    "currentKnot": "start",
                     "voice": { "name": "Puck", "style": "Breezy young white British man, 20, deflecting", "language": "en-GB" },
                     "spriteVisemes": "assets/characters/male_hacker_hood_down_visemes.png",
                     "hiddenIf": "!globalVars.josh_left",
@@ -329,7 +329,7 @@
                     "timedMessages": [
                         {
                             "delay": 60000,
-                            "message": "Hi, it's Sam. Is Leah with you? She won't answer me.",
+                            "message": "Hi, it's Sam. Is Leah with you?",
                             "targetKnot": "hello"
                         }
                     ],
@@ -356,7 +356,7 @@
                             "eventPattern": "global_variable_changed:sam_hurt",
                             "condition": "value === 2",
                             "onceOnly": true,
-                            "sendTimedMessage": { "delay": 3000, "message": "Again? I'm on her side, you know.", "targetKnot": "hurt_2" }
+                            "sendTimedMessage": { "delay": 3000, "message": "Again? What did you tell her this time?", "targetKnot": "hurt_2" }
                         },
                         {
                             "eventPattern": "global_variable_changed:choice_made",
@@ -373,19 +373,19 @@
                     "phoneId": "player_phone",
                     "avatar": "assets/characters/male_office_worker_headshot.png",
                     "storyPath": "scenarios/crypto4_encoding_encryption/ink/rashid_phone.json",
-                    "currentKnot": "reply_report",
+                    "currentKnot": "start",
                     "eventMappings": [
                         {
                             "eventPattern": "global_variable_changed:choice_made",
                             "condition": "value === true && globalVars.choice_report === true",
                             "onceOnly": true,
-                            "sendTimedMessage": { "delay": 8000, "message": "Leah's told me what happened. The post is down, and I'll see Josh tomorrow.", "targetKnot": "reply_report" }
+                            "sendTimedMessage": { "delay": 8000, "message": "Leah's told me what happened. Both posts are down, and I'll see Josh tomorrow.", "targetKnot": "reply_report" }
                         },
                         {
                             "eventPattern": "global_variable_changed:choice_made",
                             "condition": "value === true && globalVars.choice_apology === true",
                             "onceOnly": true,
-                            "sendTimedMessage": { "delay": 8000, "message": "Leah's sent me a note about the Confessions page. Thanks for helping her tonight.", "targetKnot": "reply_apology" }
+                            "sendTimedMessage": { "delay": 8000, "message": "Leah's told me what happened, and that Josh has taken the posts down. I'll leave that between them. Thanks for helping her tonight.", "targetKnot": "reply_apology" }
                         }
                     ]
                 },

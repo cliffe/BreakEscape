@@ -126,7 +126,6 @@ leah: So who could have read that?
 {not j1_missed:
     ~ j1_missed = true
     leah: Then it was Sam. I'm asking Sam why.
-    Narrator: Leah types fast and hits send.
     ~ sam_hurt = sam_hurt + 1
 }
 leah: Hang on. You read it without our key, just on your laptop.
@@ -149,7 +148,6 @@ leah: If our code was that easy, can anyone read Sam's new one?
 {not j2_missed:
     ~ j2_missed = true
     leah: Then Sam's app is no better. We might as well go back to our old code.
-    Narrator: Leah sends Sam a message.
     ~ sam_hurt = sam_hurt + 1
 }
 leah: Wait, no. It opens on my phone with the key. A hash never would, and a stranger can't.
@@ -168,7 +166,6 @@ leah: Here, see for yourself. Then I want that back.
 === key_return ===
 leah: You've read it? Can I have that back, then?
 ~ key_back = true
-Narrator: You hand Leah her note.
 leah: Fine. Maybe it wasn't Sam. #delivery: grudging, quietly
 -> hub
 
@@ -189,7 +186,6 @@ leah: The page says nobody can tell who posted. True?
 {not id_flaw_missed:
     ~ id_flaw_missed = true
     leah: Then I'll tell Dr Rashid the page is sound and it's down to whoever posted.
-    Narrator: Leah sends a quick message.
 }
 {pick == 1:
     leah: You couldn't turn the example back, though. You had to hash names and compare.
