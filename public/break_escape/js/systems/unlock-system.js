@@ -105,6 +105,10 @@ export function noAnswerAlert(line = "Couldn't reach the lock. Try again.") {
     window.gameAlert?.(line, 'error', 'No connection', 3000);
 }
 
+// The same for a door or container that isn't locked: opening it still asks the server, but there is
+// no lock for the player to have failed to reach.
+const NOT_LOCKED_NO_ANSWER = "Couldn't open it. Try again.";
+
 // The key or pick attempt was refused by the server (or never answered): say so in plain words.
 function refusedAttemptAlert(serverResponse, method, lockable) {
     if (serverResponse?.secondStepCancelled || serverResponse?.notPickable) return; // already said
@@ -1284,7 +1288,7 @@ function verifyAndOpen(lockable, type) {
         if (openingNow.get(lockable) === attempt) openingNow.delete(lockable);
     };
     const failedToVerify = () => {
-        noAnswerAlert();
+        noAnswerAlert(NOT_LOCKED_NO_ANSWER);
         lockable.onOpenSettled?.();
         if (type === 'door') window.doorWalkCancel?.(lockable);
     };
@@ -1327,7 +1331,7 @@ function verifyAndOpen(lockable, type) {
         } else {
             done();
             if (serverResponse?.networkError) {   // no answer or a 5xx: not a refusal, so no hint
-                noAnswerAlert();
+                noAnswerAlert(NOT_LOCKED_NO_ANSWER);
             } else if (!serverResponse?.secondStepCancelled) {  // S8c: a cancelled second step is silent
                 window.gameAlert('Access denied', 'error', 'Error', lockedHintDuration(lockable, 3000, 'Access denied'), refusalOptions(lockable));
             }
@@ -1391,7 +1395,7 @@ export function handleUnlock(lockable, type, opts = {}) {
         if (resp && resp.success) {
             unlockTarget(lockable, type, lockable.layer, resp, { method: 'unlocked' });
         } else if (resp?.networkError) {
-            noAnswerAlert();
+            noAnswerAlert(NOT_LOCKED_NO_ANSWER);
         } else if (!resp?.secondStepCancelled) {
             window.gameAlert('Access denied', 'error', 'Error', lockedHintDuration(lockable, 3000, 'Access denied'), refusalOptions(lockable));
         }
