@@ -179,6 +179,10 @@ test('markup and style: pixel font, no radius, hidden attribute respected', () =
     const block = rule.slice(0, rule.indexOf('}'));
     assert.match(block, /font-family: 'GNF'/);
     assert.doesNotMatch(block, /border-radius/);
+    // Status text, not a button: no border, no fill, still 16px
+    assert.match(block, /border: 0;/);
+    assert.match(block, /background: none;/);
+    assert.match(block, /font-size: 16px/);
     assert.match(css, /\.phone-skip-hint\[hidden\]\s*\{\s*display: none/);
     // The pill no longer needs a strip of its own on a landscape phone: it is not shown there
     assert.doesNotMatch(css, /\.phone-terminal-theme \.conversation-view \.choices-container:empty \{ min-height: 36px; \}/);

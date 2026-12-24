@@ -811,16 +811,17 @@
     .phone-terminal-theme .phone-header { padding-right: 44px; }
 }
 
-/* "Your reply options follow": lines are playing before a reply set (hidden at choices). Pixel font, no radius. */
+/* "Your reply options follow": lines are playing before a reply set (hidden at choices). Pixel font.
+   Plain status text, no box: with a border and fill it read as a button. */
 .phone-terminal-theme .phone-skip-hint {
     position: absolute;
     right: 14px;
     bottom: 10px;
     z-index: 101;
-    padding: 2px 8px;
-    background: #000;
-    border: 2px solid rgba(0, 255, 65, 0.6);
-    color: #00ff41;
+    padding: 2px 0;
+    background: none;
+    border: 0;
+    color: rgba(0, 255, 65, 0.75);
     font-family: 'GNF', monospace;
     font-size: 16px;
     line-height: 1.2;
@@ -2650,5 +2651,19 @@
 }
 .phone-call-mode .call-status-bar .call-status-dot { display: inline-block; margin-right: 8px; }
 .phone-call-mode .call-status-bar .call-timer { padding-left: 6px; flex-shrink: 0; }
+/* 320 wide: "ON CALL" showed as "ON C..." beside Skip. Skip keeps its size and place; the room kept for the
+   buttons loses its 10px slack, the label its letter spacing, the gaps 2px each. With Casebook too that is
+   still 50px short, so there the dot goes and the timer leaves the bar (screen readers still read it). */
+@media screen and (max-width: 359px) and (max-height: 820px) {
+    .phone-call-mode #conversation-view.call-panel-buttons { --call-bar-room: 88px; }
+    .phone-call-mode #conversation-view.call-panel-casebook { --call-bar-room: 132px; }
+    .phone-call-mode .call-status-bar .phone-skip-slot { margin-right: 4px; }
+    .phone-call-mode .call-status-bar .call-status-label { letter-spacing: 0; }
+    .phone-call-mode .call-status-bar .call-timer { padding-left: 4px; }
+    .phone-call-mode #conversation-view.call-panel-casebook .call-status-dot { display: none; }
+    .phone-call-mode #conversation-view.call-panel-casebook .call-timer {
+        position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+    }
+}
 /* The reply group takes keyboard focus after a keyboard pick (not its first reply) */
 .conversation-view .choices-container:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }

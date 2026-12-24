@@ -55,6 +55,8 @@ const TALL_MEDIA = '@media (min-height: 680.02px)';
 const SHORT_MEDIA = '@media (min-height: 500.02px) and (max-height: 680px)';
 const LEGEND_MEDIA = '@media (min-height: 500.02px) and (max-height: 820px)';
 const MID_MEDIA = '@media (min-height: 680.02px) and (max-height: 820px)';
+// 320 wide: room for "ON CALL" beside Skip in the call bar (phone-skip-slot.test.mjs checks it)
+const NARROW_BAR_MEDIA = '@media screen and (max-width: 359px) and (max-height: 820px)';
 // The end-call button rules serve every call screen up to 820px tall, so they live in one shared block
 const shared = all.filter(r => r.media === SHARED_MEDIA);
 const L = sel => { const r = land.concat(shared).find(x => x.selector.split(', ').includes(V + ' ' + sel)); assert.ok(r, 'landscape or shared rule ' + sel); return r; };
@@ -317,7 +319,7 @@ check('portrait and tall-desktop (over 820px) base call rules are unchanged', ()
     assert.match(B('.phone-call-mode .conversation-header'), /padding:\s*16px/);
     assert.match(B('.phone-call-mode .call-status-bar'), /padding:\s*8px 14px/);
     // call mode rules live only in the two exact blocks (shared end-button, taller than 500px) (nothing in the tablet block)
-    assert.ok(!all.some(r => /820px/.test(r.media) && r.media !== SHARED_MEDIA && r.media !== LEGEND_MEDIA && r.media !== MID_MEDIA && r.selector.includes('phone-call-mode')));
+    assert.ok(!all.some(r => /820px/.test(r.media) && r.media !== SHARED_MEDIA && r.media !== LEGEND_MEDIA && r.media !== MID_MEDIA && r.media !== NARROW_BAR_MEDIA && r.selector.includes('phone-call-mode')));
 });
 
 check('landscape call: the influence bar stacks (head over a full-width track) inside the 40px header row', () => {
