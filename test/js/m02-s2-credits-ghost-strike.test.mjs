@@ -51,3 +51,25 @@ test('Ghost Ward 3 lines: one for paying, one for the keys, plain wording', () =
     assert.equal(keys.sendTimedMessage.message, "You read my log. Ward 3's pumps were next. You took my keys, so they're safe from me.");
     for (const m of [paid, keys]) { assert.equal(m.onceOnly, true); assert.ok(!/paper/.test(m.sendTimedMessage.message)); }
 });
+
+// The hospital headline: exactly one of two lines, on every ending. The pharmacy line shows only when Ghost
+// locked it again after a broken promise; a save from before the setting existed counts as not locked.
+const headline = (G) => credits
+    .filter(c => /^ST\. CATHERINE'S REGIONAL:/.test(c.text))
+    .filter(c => !c.condition || new Function('globalVars', `return (${c.condition});`)(G)).map(c => c.text);
+test('credits: the hospital headline follows the pharmacy', () => {
+    const restored = ["ST. CATHERINE'S REGIONAL: CLINICAL SYSTEMS RESTORED"];
+    const relocked = ["ST. CATHERINE'S REGIONAL: WARDS RESTORED; PHARMACY LOCKED AGAIN BY GHOST"];
+    const without = { ...SC.globalVariables };
+    delete without.ghost_pharmacy_relocked;
+    const endings = [{ ghost_keys_used: true }, { paid_ransom: true }, { ward_recovering: true }, {}];
+    for (const e of endings) {
+        for (const exposed_hospital of [true, false]) {
+            const over = { ransom_decision_made: true, exposed_hospital, ...e };
+            const label = JSON.stringify(over);
+            assert.deepEqual(headline({ ...without, ...over }), restored, `missing: ${label}`);
+            assert.deepEqual(headline({ ...without, ...over, ghost_pharmacy_relocked: false }), restored, `false: ${label}`);
+            assert.deepEqual(headline({ ...without, ...over, ghost_pharmacy_relocked: true }), relocked, `true: ${label}`);
+        }
+    }
+});

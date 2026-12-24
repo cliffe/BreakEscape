@@ -244,7 +244,8 @@ ops_escrow_bed4 = [
           { "text": "MISSION COMPLETE",                                    "style": "title" },
           { "text": "RANSOMED TRUST",                                      "style": "subtitle" },
           { "text": "" },
-          { "text": "ST. CATHERINE'S REGIONAL: CLINICAL SYSTEMS RESTORED", "style": "entry" },
+          { "text": "ST. CATHERINE'S REGIONAL: CLINICAL SYSTEMS RESTORED", "style": "entry", "condition": "!globalVars.ghost_pharmacy_relocked" },
+          { "text": "ST. CATHERINE'S REGIONAL: WARDS RESTORED; PHARMACY LOCKED AGAIN BY GHOST", "style": "warning", "condition": "globalVars.ghost_pharmacy_relocked" },
           { "text": "PATIENT DEATHS: 1 (cardiac event before ward monitoring returned)", "style": "entry", "condition": "globalVars.ghost_keys_used || globalVars.paid_ransom" },
           { "text": "PATIENT DEATHS: 2 (cardiac events during system transition)", "style": "entry", "condition": "globalVars.ward_recovering && !globalVars.paid_ransom && !globalVars.ghost_keys_used" },
           <%# S10b: escrow alone. Bay B 2 + one Renal dialysis failure, plus Mr Pryce unless he was bagged: 4, or 3. Mrs Hargreaves adds one when her fate was settled (the same test as the press terminal and the debrief; ward_recovering excludes a player who read the escrow tile and then chose a faster route). %>

@@ -10,6 +10,10 @@ const H = 510;  // canvas height (side by side)
 // Narrower than W: the MAR record stacks above the pump in one column this wide, which fits a
 // 390px phone even with a 15px scrollbar beside it (critique B IP1)
 export const STACK_W = 368;
+// A window shorter than H (a phone held sideways) gets the keypad beside the pump's screen, with
+// Confirm under the screen, so the typed rate and Confirm are always in view together. Two canvas
+// widths: W, or this one on phones narrower than W.
+export const SHORT_NARROW_W = 640;
 
 // Layout constants (side by side)
 const RX_X = 8;   const RX_Y = 8;   const RX_W = 290; const RX_H = 494;  // prescription panel
@@ -108,9 +112,25 @@ export class InfusionPumpMinigame extends MinigameScene {
         return Number.isFinite(boxWidth) && boxWidth > 0 && boxWidth < W;
     }
 
-    // Panel rectangles for either layout. Stacked heights start at 0: the scene measures its
-    // text and fills them in (_buildPrescriptionPanel, _buildScreen, _buildPumpDevice).
-    static layoutFor(stacked) {
+    // Canvas width of the short layout for a box this size, or 0 when another layout applies.
+    // The height is the whole frame's, not the box's: the More below strip comes and goes under
+    // the box, and a height that moved with it would flip the layout back and forth.
+    static shortWidth(boxWidth, frameHeight) {
+        if (!(frameHeight > 0 && frameHeight < H) || !(boxWidth >= SHORT_NARROW_W)) return 0;
+        return boxWidth >= W ? W : SHORT_NARROW_W;
+    }
+
+    // Panel rectangles for each layout. Stacked and short heights start at 0: the scene measures
+    // its text and fills them in (_buildPrescriptionPanel, _buildScreen, _buildPumpDevice).
+    // shortW is shortWidth()'s answer and wins over stacked.
+    static layoutFor(stacked, shortW = 0) {
+        if (shortW) {
+            const rxW = shortW >= W ? RX_W : 250;
+            const pmpX = RX_X + rxW + 4;
+            return { stacked: false, short: true, w: shortW, h: 0,
+                rx: { x: RX_X, y: RX_Y, w: rxW, h: 0 },
+                pmp: { x: pmpX, y: PMP_Y, w: shortW - pmpX - 8, h: 0 } };
+        }
         if (!stacked) {
             return { stacked: false, w: W, h: H,
                 rx: { x: RX_X, y: RX_Y, w: RX_W, h: RX_H },
@@ -122,15 +142,27 @@ export class InfusionPumpMinigame extends MinigameScene {
     }
 
     // Pump inner area (12px inside the bezel), screen, keypad and Confirm, from the pump's
-    // rectangle and the screen's height
-    static pumpGeometry(pmp, scrH = SCR_H) {
+    // rectangle and the screen's height. Short: keypad on the left (the X takes the top-right
+    // corner), screen on the right with Confirm under it, keys as tall as the two together.
+    static pumpGeometry(pmp, scrH = SCR_H, short = false) {
         const ix = pmp.x + 12;
         const iw = pmp.w - 24;
+        if (short) {
+            const keyW = iw >= 440 ? 66 : 46;
+            const confX = ix + 3 * keyW + 2 * KP_GAP + 8;
+            const confW = ix + iw - confX;
+            const top = pmp.y + 12;
+            const minConfY = top + 4 * KP_BTN_H + 3 * KP_GAP - CONF_H;
+            const shortConfY = Math.max(minConfY, top + scrH + 8);
+            const keyH = Math.floor((shortConfY + CONF_H - top - 3 * KP_GAP) / 4);
+            return { ix, iw, scr: { x: confX, y: top, w: confW, h: scrH }, kpY0: top, btnW: keyW,
+                btnH: keyH, confX, confW, confY: shortConfY };
+        }
         const scr = { x: ix, y: pmp.y + 12, w: iw, h: scrH };
         const kpY0 = scr.y + scr.h + 8;
         const btnW = Math.floor((iw - KP_GAP * 2) / 3);
         const confY = kpY0 + 4 * (KP_BTN_H + KP_GAP) + 3;
-        return { ix, iw, scr, kpY0, btnW, confY };
+        return { ix, iw, scr, kpY0, btnW, btnH: KP_BTN_H, confX: ix, confW: iw, confY };
     }
 
     _boxWidth() {
@@ -139,15 +171,21 @@ export class InfusionPumpMinigame extends MinigameScene {
         return bw > 0 ? bw : (typeof window !== 'undefined' ? window.innerWidth : W);
     }
 
-    // The window crossed the stacking width (a phone turned round): rebuild the scene in the
-    // other layout. The rate typed so far is kept; an open pop-up closes.
-    _relayout(stacked) {
+    _frameHeight() {
+        const frame = this.gameContainer?.querySelector?.('.ip-scroll-frame');
+        const fh = frame?.getBoundingClientRect?.().height;
+        return fh > 0 ? fh : (typeof window !== 'undefined' ? window.innerHeight : H);
+    }
+
+    // The window now calls for another layout (a phone turned round): rebuild the scene in
+    // it. The rate typed so far is kept; an open pop-up closes.
+    _relayout(stacked, shortW = 0) {
         const game = this.phaserGame;
         if (!game?.scale || !this.scene || this.confirmed || this._relayingOut) return;
         this._relayingOut = true;
         this._destroyModal();
         this._modalVisible = false;
-        this._L = InfusionPumpMinigame.layoutFor(stacked);
+        this._L = InfusionPumpMinigame.layoutFor(stacked, shortW);
         game.scale.resize(this._L.w, this._L.h || H);
         this.scene.scene.restart();
     }
@@ -156,8 +194,14 @@ export class InfusionPumpMinigame extends MinigameScene {
         const game = this.phaserGame;
         const box = this.gameContainer?.querySelector?.('#ip-phaser-container');
         if (!game?.scale || !box) return;
-        const stacked = InfusionPumpMinigame.isStacked(box.getBoundingClientRect().width);
-        if (this._L && stacked !== this._L.stacked) { this._relayout(stacked); return; }
+        const boxW = box.getBoundingClientRect().width;
+        const shortW = InfusionPumpMinigame.shortWidth(boxW, this._frameHeight());
+        const stacked = !shortW && InfusionPumpMinigame.isStacked(boxW);
+        const drawnShortW = this._L?.short ? this._L.w : 0;
+        if (this._L && (stacked !== this._L.stacked || shortW !== drawnShortW)) {
+            this._relayout(stacked, shortW);
+            return;
+        }
         const L = this._L || InfusionPumpMinigame.layoutFor(false);
         const z = InfusionPumpMinigame.wholeZoom(box.clientWidth, box.clientHeight, L.w, L.h);
         if (game.scale.zoom !== z) game.scale.setZoom(z);
@@ -360,8 +404,8 @@ export class InfusionPumpMinigame extends MinigameScene {
                 self._stopCursor();
                 self._buildPrescriptionPanel(this);
                 self._buildPumpDevice(this);
-                // A stacked layout knows its height only once its text is measured
-                if (self._L.stacked) this.scale.resize(self._L.w, self._L.h);
+                // Stacked and short layouts know their height only once their text is measured
+                if (self._L.stacked || self._L.short) this.scale.resize(self._L.w, self._L.h);
                 self._startCursor();
                 self._updateDisplay();
                 // The canvas exists now: pick its whole-number zoom, then put the X
@@ -373,7 +417,9 @@ export class InfusionPumpMinigame extends MinigameScene {
             }
         }
 
-        this._L = InfusionPumpMinigame.layoutFor(InfusionPumpMinigame.isStacked(this._boxWidth()));
+        const boxW = this._boxWidth();
+        this._L = InfusionPumpMinigame.layoutFor(InfusionPumpMinigame.isStacked(boxW),
+            InfusionPumpMinigame.shortWidth(boxW, this._frameHeight()));
         try {
             this.phaserGame = new Phaser.Game({
                 type: Phaser.AUTO,
@@ -513,6 +559,8 @@ export class InfusionPumpMinigame extends MinigameScene {
         if (L.stacked) {
             L.rx.h = Math.ceil(y + 4 - RX_Y);
             L.pmp.y = RX_Y + L.rx.h + 8;
+        } else if (L.short) {
+            L.rx.h = Math.ceil(y + 4 - RX_Y);
         }
         bg.fillStyle(0xf5f0e8);
         bg.fillRect(RX_X, RX_Y, RX_W, L.rx.h);
@@ -528,12 +576,15 @@ export class InfusionPumpMinigame extends MinigameScene {
         const gfx = scene.add.graphics().setDepth(-2);
 
         const scrH = this._buildScreen(scene);
-        this._G = InfusionPumpMinigame.pumpGeometry(L.pmp, scrH);
+        this._G = InfusionPumpMinigame.pumpGeometry(L.pmp, scrH, L.short);
         this._buildKeypad(scene);
         this._buildConfirmButton(scene);
 
         if (L.stacked) {
             L.pmp.h = this._G.confY + CONF_H + 12 - L.pmp.y;
+            L.h = L.pmp.y + L.pmp.h + 8;
+        } else if (L.short) {
+            L.pmp.h = Math.max(L.rx.h, this._G.confY + CONF_H + 12 - L.pmp.y);
             L.h = L.pmp.y + L.pmp.h + 8;
         }
         const { x: PMP_X, y: PMP_Y, w: PMP_W, h: PMP_H } = L.pmp;
@@ -554,13 +605,13 @@ export class InfusionPumpMinigame extends MinigameScene {
     }
 
     // Draws the pump screen and returns its height. Side by side the rows sit at fixed
-    // offsets in a 155px screen; stacked, the screen is narrower, so rows wrap and each goes
+    // offsets in a 155px screen; stacked or short, the screen is narrower, so rows wrap and each goes
     // below the last, and the screen grows to hold them and a two-line message.
     _buildScreen(scene) {
         const L = this._L;
-        const { scr } = InfusionPumpMinigame.pumpGeometry(L.pmp);
+        const { scr } = InfusionPumpMinigame.pumpGeometry(L.pmp, SCR_H, L.short);
         const { x: SCR_X, y: SCR_Y, w: SCR_W } = scr;
-        const flow = L.stacked;
+        const flow = L.stacked || L.short;
         // Screen background, under the rows
         const gfx = scene.add.graphics().setDepth(-1);
 
@@ -622,8 +673,11 @@ export class InfusionPumpMinigame extends MinigameScene {
             ...wrap
         });
 
-        // Stacked: room for a message that wraps to two lines (RATE SET, PHARMACY AGREED)
-        const scrH = flow ? Math.ceil(displayY - SCR_Y + 2 * this._displayText.height + 8) : SCR_H;
+        this._messageRoom = 2 * this._displayText.height;
+        this._messageShrunk = false;
+
+        // Stacked or short: room for a message that wraps to two lines (RATE SET, PHARMACY AGREED)
+        const scrH = flow ? Math.ceil(displayY - SCR_Y + this._messageRoom + 8) : SCR_H;
         gfx.fillStyle(0x0a1a0a);
         gfx.fillRect(SCR_X, SCR_Y, SCR_W, scrH);
 
@@ -635,7 +689,7 @@ export class InfusionPumpMinigame extends MinigameScene {
     }
 
     _buildKeypad(scene) {
-        const { ix: PMP_IX, kpY0: KP_Y0, btnW: KP_BTN_W } = this._G;
+        const { ix: PMP_IX, kpY0: KP_Y0, btnW: KP_BTN_W, btnH } = this._G;
         const keys = ['1','2','3','4','5','6','7','8','9','.','0','DEL'];
 
         keys.forEach((k, i) => {
@@ -643,9 +697,9 @@ export class InfusionPumpMinigame extends MinigameScene {
             const row = Math.floor(i / 3);
 
             const bx = PMP_IX + col * (KP_BTN_W + KP_GAP);
-            const by = KP_Y0  + row * (KP_BTN_H + KP_GAP);
+            const by = KP_Y0  + row * (btnH + KP_GAP);
             const cx = bx + KP_BTN_W / 2;
-            const cy = by + KP_BTN_H / 2;
+            const cy = by + btnH / 2;
 
             // Colour differentiation
             const isBack    = (k === 'DEL');
@@ -655,7 +709,7 @@ export class InfusionPumpMinigame extends MinigameScene {
             const fillDown  = isBack ? 0xb0a090 : isDot ? 0xb0b0a0 : 0xb0b5b8;
             const strokeCol = isBack ? 0x9a7060 : isDot ? 0x9a9a70 : 0x8a9199;
 
-            const btn = scene.add.rectangle(cx, cy, KP_BTN_W, KP_BTN_H, fillNorm)
+            const btn = scene.add.rectangle(cx, cy, KP_BTN_W, btnH, fillNorm)
                 .setStrokeStyle(2, strokeCol)
                 .setInteractive({ useHandCursor: true })
                 .on('pointerover',  () => btn.setFillStyle(fillHover))
@@ -672,18 +726,19 @@ export class InfusionPumpMinigame extends MinigameScene {
             const label = isBack ? 'DEL' : k;   // pixel font has no erase glyph (slice 7)
             scene.add.text(cx, cy, label, {
                 fontFamily: "'Press Start 2P', monospace",
-                fontSize:   '16px',   // Press Start 2P on its 8px grid; DEL matches the digits (R3 n3)
+                // Press Start 2P on its 8px grid; DEL matches the digits (R3 n3) unless its key is too narrow
+                fontSize:   isBack && KP_BTN_W < 56 ? '8px' : '16px',
                 color: '#1a1a1a'
             }).setOrigin(0.5);
         });
     }
 
     _buildConfirmButton(scene) {
-        const { ix: PMP_IX, iw: PMP_IW, confY: CONF_Y } = this._G;
-        const cx = PMP_IX + PMP_IW / 2;
+        const { confX, confW, confY: CONF_Y } = this._G;
+        const cx = confX + confW / 2;
         const cy = CONF_Y + CONF_H / 2;
 
-        this._confirmBtn = scene.add.rectangle(cx, cy, PMP_IW, CONF_H, 0x1a4a1a)
+        this._confirmBtn = scene.add.rectangle(cx, cy, confW, CONF_H, 0x1a4a1a)
             .setStrokeStyle(2, 0x00c853)
             .setInteractive({ useHandCursor: true })
             .on('pointerover',  () => this._confirmBtn.setFillStyle(0x2a5a2a))
@@ -727,7 +782,22 @@ export class InfusionPumpMinigame extends MinigameScene {
             if (this._displayBaseColour) this._displayText.setColor(this._displayBaseColour);
         }
         const cursor = this._showCursor ? '_' : ' ';
+        if (this._messageShrunk) {
+            this._displayText.setFontSize('32px');
+            this._messageShrunk = false;
+        }
         this._displayText.setText((this.currentInput || '') + cursor);
+    }
+
+    // A message in the display row. The short layout's narrow screen has room for two lines;
+    // a longer message drops to the 16px grid size, so none of it runs under CONFIRM.
+    _showMessage(text, colour) {
+        this._displayText.setText(text).setColor(colour);
+        if (!this._L?.short || this._messageShrunk) return;
+        if (this._displayText.height > this._messageRoom) {
+            this._displayText.setFontSize('16px');
+            this._messageShrunk = true;
+        }
     }
 
     // ── Input handlers ────────────────────────────────────────────────────────
@@ -807,7 +877,7 @@ export class InfusionPumpMinigame extends MinigameScene {
         if (!this._displayText) return;
         if (!this._flashUntil) this._displayBaseColour = this._displayText.style?.color || '#00ff88';
         this._flashUntil = Date.now() + 1800;
-        this._displayText.setText(text).setColor('#ff4444');
+        this._showMessage(text, '#ff4444');
         setTimeout(() => {
             if (!this.confirmed && this._displayText) this._updateDisplay();
         }, 1850);
@@ -830,7 +900,7 @@ export class InfusionPumpMinigame extends MinigameScene {
         this.setGlobalAndNotify('pump_dose_correct', true);
 
         if (this._displayText) {
-            this._displayText.setText(`RATE SET \u2014 ${this.currentInput} mg/hr`).setColor('#00ff88');
+            this._showMessage(`RATE SET \u2014 ${this.currentInput} mg/hr`, '#00ff88');
         }
         if (this._screenRect) {
             this._screenRect.setStrokeStyle(2, 0x00c853);
@@ -846,7 +916,7 @@ export class InfusionPumpMinigame extends MinigameScene {
         this.setGlobalAndNotify('pump_dose_error', true);
 
         if (this._displayText) {
-            this._displayText.setText(`RATE SET \u2014 ${this.currentInput} mg/hr`).setColor('#00ff88');
+            this._showMessage(`RATE SET \u2014 ${this.currentInput} mg/hr`, '#00ff88');
         }
         if (this._screenRect) {
             this._screenRect.setStrokeStyle(2, 0x00c853);
@@ -854,6 +924,27 @@ export class InfusionPumpMinigame extends MinigameScene {
         setTimeout(() => this.complete(true), 2000);
     }
 
+    // Sizes and offsets from the pop-up's centre. Only the short layout differs.
+    static modalLayout(kind, canvasW, short = false) {
+        const conflict = kind === 'conflict';
+        if (short) {
+            // Answers side by side, so both show with the question on a phone held sideways
+            const mw = Math.min(600, canvasW - 16);
+            const btnW = Math.floor((mw - 40 - 12) / 2);
+            const btnX = (btnW + 12) / 2;
+            const btn = { btnW, btnH: 48, wrap: btnW - 12, yes: { x: -btnX, y: 76 }, no: { x: btnX, y: 76 } };
+            return conflict
+                ? { mw, mh: 250, title: 14, drug: -84, lib: -60, entry: -34, mar: -14, prompt: 16, ...btn }
+                : { mw, mh: 240, title: 16, drug: -72, dose: -34, prompt: 14, ...btn };
+        }
+        const mw = Math.min(conflict ? 420 : 380, canvasW - 16);
+        const btn = { btnW: mw - 40, btnH: 38, wrap: 0 };
+        return conflict
+            ? { mw, mh: 320, title: 18, drug: -80, lib: -46, entry: -10, mar: 18, prompt: 40, ...btn,
+                yes: { x: 0, y: 88 }, no: { x: 0, y: 138 } }
+            : { mw, mh: 300, title: 20, drug: -60, dose: -18, prompt: 40, ...btn,
+                yes: { x: 0, y: 82 }, no: { x: 0, y: 130 } };
+    }
     // Pop-ups centre on the part of the canvas the box shows, so a scrolled or stacked pump
     // shows them where the player is looking (whole canvas pixels, inside the canvas)
     static modalCentreY(scrollTop, clientHeight, zoom, canvasH, mh) {
@@ -882,33 +973,33 @@ export class InfusionPumpMinigame extends MinigameScene {
         this._hideSceneX(true);
         const scene = this.scene;
 
-        const mw = Math.min(420, this._L.w - 16);
-        const mh = 320;
+        const m = InfusionPumpMinigame.modalLayout('conflict', this._L.w, this._L.short);
+        const { mw, mh } = m;
         const { mx, my } = this._modalCentre(mh);
 
         const overlay  = scene.add.rectangle(this._L.w / 2, this._L.h / 2, this._L.w, this._L.h, 0x000000, 0.78).setDepth(100);
         const box      = scene.add.rectangle(mx, my, mw, mh, 0x1a0d00)
             .setStrokeStyle(2, 0xff8800).setDepth(101);
-        const titleTxt = scene.add.text(mx, my - mh / 2 + 18, this.sd.conflict_title || 'DRUG LIBRARY RANGE CONFLICT', {
+        const titleTxt = scene.add.text(mx, my - mh / 2 + m.title, this.sd.conflict_title || 'DRUG LIBRARY RANGE CONFLICT', {
             fontFamily: "'Press Start 2P', monospace",
             fontSize: '8px', color: '#ff8800',
             align: 'center', wordWrap: { width: mw - 32 }
         }).setOrigin(0.5, 0).setDepth(102);
-        const drugTxt  = scene.add.text(mx, my - 80, this.drugName, {
+        const drugTxt  = scene.add.text(mx, my + m.drug, this.drugName, {
             fontFamily: "'Press Start 2P', monospace", fontSize: '8px', color: '#cccccc'
         }).setOrigin(0.5).setDepth(102);
-        const libTxt   = scene.add.text(mx, my - 46, `LIBRARY MIN: ${this.libraryMin} mg/hr`, {
+        const libTxt   = scene.add.text(mx, my + m.lib, `LIBRARY MIN: ${this.libraryMin} mg/hr`, {
             fontFamily: 'VT323', fontSize: '28px', color: '#ff8800'
         }).setOrigin(0.5).setDepth(102);
-        const entryTxt = scene.add.text(mx, my - 10,
+        const entryTxt = scene.add.text(mx, my + m.entry,
             `Your entry: ${enteredValue} mg/hr \u2014 flagged as below minimum`, {
             fontFamily: 'VT323', fontSize: '16px', color: '#ffcc88',
             align: 'center', wordWrap: { width: mw - 40 }
         }).setOrigin(0.5).setDepth(102);
-        const marTxt   = scene.add.text(mx, my + 18, `Paper MAR prescription: ${this.rateDisplay}`, {
+        const marTxt   = scene.add.text(mx, my + m.mar, `Paper MAR prescription: ${this.rateDisplay}`, {
             fontFamily: 'VT323', fontSize: '16px', color: '#dddddd'
         }).setOrigin(0.5).setDepth(102);
-        const promptTxt = scene.add.text(mx, my + 40, this.sd.conflict_prompt || 'Trust the paper record and override the device?', {
+        const promptTxt = scene.add.text(mx, my + m.prompt, this.sd.conflict_prompt || 'Trust the paper record and override the device?', {
             fontFamily: 'VT323', fontSize: '16px', color: '#aaaaaa',
             align: 'center', wordWrap: { width: mw - 40 }
         }).setOrigin(0.5).setDepth(102);
@@ -916,24 +1007,26 @@ export class InfusionPumpMinigame extends MinigameScene {
         // Both answers look the same (sis01 blind playtest decision): the colour
         // must not say which one is right.
         const BTN_FILL = 0x1c2430, BTN_HOVER = 0x2c3848, BTN_EDGE = 0x8fa3b8, BTN_TEXT = '#dde6f0';
-        const confirmBtn = scene.add.rectangle(mx, my + 88, mw - 40, 38, BTN_FILL)
+        const confirmBtn = scene.add.rectangle(mx + m.yes.x, my + m.yes.y, m.btnW, m.btnH, BTN_FILL)
             .setStrokeStyle(2, BTN_EDGE).setInteractive({ useHandCursor: true }).setDepth(102)
             .on('tap', () => this._confirmLibraryOverride())
             .on('pointerover',  () => confirmBtn.setFillStyle(BTN_HOVER))
             .on('pointerout',   () => confirmBtn.setFillStyle(BTN_FILL));
-        const confirmTxt = scene.add.text(mx, my + 88, this.sd.hold_label || 'CONFIRM OVERRIDE \u2014 USE PAPER MAR', {
-            fontFamily: "'Press Start 2P', monospace", fontSize: '8px', color: BTN_TEXT
+        const confirmTxt = scene.add.text(mx + m.yes.x, my + m.yes.y, this.sd.hold_label || 'CONFIRM OVERRIDE \u2014 USE PAPER MAR', {
+            fontFamily: "'Press Start 2P', monospace", fontSize: '8px', color: BTN_TEXT,
+            align: 'center', lineSpacing: 4, wordWrap: { width: m.wrap }
         }).setOrigin(0.5).setDepth(103);
 
-        const cancelBtn = scene.add.rectangle(mx, my + 138, mw - 40, 38, BTN_FILL)
+        const cancelBtn = scene.add.rectangle(mx + m.no.x, my + m.no.y, m.btnW, m.btnH, BTN_FILL)
             .setStrokeStyle(2, BTN_EDGE).setInteractive({ useHandCursor: true }).setDepth(102)
             .on('tap', () => this._dismissModal())
             .on('pointerover',  () => cancelBtn.setFillStyle(BTN_HOVER))
             .on('pointerout',   () => cancelBtn.setFillStyle(BTN_FILL));
         this._armTap(confirmBtn);
         this._armTap(cancelBtn);
-        const cancelTxt = scene.add.text(mx, my + 138, this.sd.reenter_label || 'CANCEL \u2014 RE-ENTER', {
-            fontFamily: "'Press Start 2P', monospace", fontSize: '8px', color: BTN_TEXT
+        const cancelTxt = scene.add.text(mx + m.no.x, my + m.no.y, this.sd.reenter_label || 'CANCEL \u2014 RE-ENTER', {
+            fontFamily: "'Press Start 2P', monospace", fontSize: '8px', color: BTN_TEXT,
+            align: 'center', lineSpacing: 4, wordWrap: { width: m.wrap }
         }).setOrigin(0.5).setDepth(103);
 
         this._modalObjects = [overlay, box, titleTxt, drugTxt, libTxt, entryTxt, marTxt,
@@ -957,7 +1050,7 @@ export class InfusionPumpMinigame extends MinigameScene {
         this.setGlobalAndNotify('drug_library_override', true);
         this._acceptCorrect();
         if (this.sd.pharmacy_hold_text && this._displayText) {
-            this._displayText.setText(this.sd.pharmacy_hold_text).setColor('#00ff88');
+            this._showMessage(this.sd.pharmacy_hold_text, '#00ff88');
         }
     }
 
@@ -969,8 +1062,8 @@ export class InfusionPumpMinigame extends MinigameScene {
         this._hideSceneX(true);
         const scene = this.scene;
 
-        const mw = Math.min(380, this._L.w - 16);
-        const mh = 300;
+        const m = InfusionPumpMinigame.modalLayout('verify', this._L.w, this._L.short);
+        const { mw, mh } = m;
         const { mx, my } = this._modalCentre(mh);
 
         // Semi-transparent overlay
@@ -981,7 +1074,7 @@ export class InfusionPumpMinigame extends MinigameScene {
             .setStrokeStyle(2, 0xf59e0b).setDepth(101);
 
         // Title
-        const titleTxt = scene.add.text(mx, my - mh / 2 + 20, 'VERIFY DOSE BEFORE ADMINISTRATION', {
+        const titleTxt = scene.add.text(mx, my - mh / 2 + m.title, 'VERIFY DOSE BEFORE ADMINISTRATION', {
             fontFamily: "'Press Start 2P', monospace",
             fontSize: '8px',
             color: '#f59e0b',
@@ -991,47 +1084,47 @@ export class InfusionPumpMinigame extends MinigameScene {
         }).setOrigin(0.5, 0).setDepth(102);
 
         // Drug name
-        const drugTxt = scene.add.text(mx, my - 60, this.drugName, {
+        const drugTxt = scene.add.text(mx, my + m.drug, this.drugName, {
             fontFamily: "'Press Start 2P', monospace",
             fontSize: '8px',
             color: '#cccccc'
         }).setOrigin(0.5).setDepth(102);
 
         // Entered dose — large, red, VT323 (the "is this really what you want?" moment)
-        const doseTxt = scene.add.text(mx, my - 18, `${enteredValue} mg/hr`, {
+        const doseTxt = scene.add.text(mx, my + m.dose, `${enteredValue} mg/hr`, {
             fontFamily: 'VT323',
             fontSize: '52px',
             color: '#ff4444'
         }).setOrigin(0.5).setDepth(102);
 
         // Prompt
-        const promptTxt = scene.add.text(mx, my + 40, 'Does this match the paper prescription?', {
+        const promptTxt = scene.add.text(mx, my + m.prompt, 'Does this match the paper prescription?', {
             fontFamily: 'VT323',
             fontSize: '16px',
             color: '#aaaaaa'
         }).setOrigin(0.5).setDepth(102);
 
         // "CORRECT — ADMINISTER" button
-        const correctBtn = scene.add.rectangle(mx, my + 82, mw - 40, 38, 0x1a4a1a)
+        const correctBtn = scene.add.rectangle(mx + m.yes.x, my + m.yes.y, m.btnW, m.btnH, 0x1a4a1a)
             .setStrokeStyle(2, 0x00c853).setInteractive({ useHandCursor: true }).setDepth(102)
             .on('tap', () => this._confirmWrongDose())
             .on('pointerover',  () => correctBtn.setFillStyle(0x2a5a2a))
             .on('pointerout',   () => correctBtn.setFillStyle(0x1a4a1a));
-        const correctTxt = scene.add.text(mx, my + 82, 'CORRECT \u2014 ADMINISTER', {
+        const correctTxt = scene.add.text(mx + m.yes.x, my + m.yes.y, 'CORRECT \u2014 ADMINISTER', {
             fontFamily: "'Press Start 2P', monospace",
             fontSize: '8px',
             color: '#00ff88'
         }).setOrigin(0.5).setDepth(103);
 
         // "INCORRECT — RE-ENTER" button
-        const wrongBtn = scene.add.rectangle(mx, my + 130, mw - 40, 38, 0x4a1a1a)
+        const wrongBtn = scene.add.rectangle(mx + m.no.x, my + m.no.y, m.btnW, m.btnH, 0x4a1a1a)
             .setStrokeStyle(2, 0xd32f2f).setInteractive({ useHandCursor: true }).setDepth(102)
             .on('tap', () => this._dismissModal())
             .on('pointerover',  () => wrongBtn.setFillStyle(0x5a2a2a))
             .on('pointerout',   () => wrongBtn.setFillStyle(0x4a1a1a));
         this._armTap(correctBtn);
         this._armTap(wrongBtn);
-        const wrongTxt = scene.add.text(mx, my + 130, 'INCORRECT \u2014 RE-ENTER', {
+        const wrongTxt = scene.add.text(mx + m.no.x, my + m.no.y, 'INCORRECT \u2014 RE-ENTER', {
             fontFamily: "'Press Start 2P', monospace",
             fontSize: '8px',
             color: '#ff6666'
@@ -1048,7 +1141,7 @@ export class InfusionPumpMinigame extends MinigameScene {
         this._recordProgrammedTime();
         this.setGlobalAndNotify('pump_dose_error', true);
         if (this._displayText) {
-            this._displayText.setText(`RATE SET \u2014 ${this.currentInput} mg/hr`).setColor('#00ff88');
+            this._showMessage(`RATE SET \u2014 ${this.currentInput} mg/hr`, '#00ff88');
         }
         setTimeout(() => this.complete(true), 1500);
     }

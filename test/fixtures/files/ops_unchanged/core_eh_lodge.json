@@ -2426,7 +2426,7 @@
             },
             "creds": {
               "username": "r.menon",
-              "password": "butterfly"
+              "password": "hunter"
             },
             "captureProof": [
               {
@@ -2685,7 +2685,7 @@
             "sprite": "laptop1",
             "locked": true,
             "lockType": "password",
-            "requires": "butterfly",
+            "requires": "hunter",
             "contents": [
               {
                 "type": "notes",
@@ -2874,7 +2874,7 @@
                 "name": "Card",
                 "takeable": true,
                 "readable": true,
-                "text": "AV laptop: butterfly"
+                "text": "AV laptop: hunter"
               },
               {
                 "type": "notes",
@@ -5171,7 +5171,7 @@
             },
             "creds": {
               "username": "s.doyle",
-              "password": "ambermoon"
+              "password": "anchormeadow"
             },
             "captureProof": [
               {
@@ -5398,7 +5398,7 @@
             "routeKeepsText": true,
             "locked": true,
             "lockType": "password",
-            "requires": "ambermoon",
+            "requires": "anchormeadow",
             "contents": [
               {
                 "type": "keycard",
@@ -5521,7 +5521,7 @@
                 "name": "Sticky note",
                 "takeable": true,
                 "readable": true,
-                "text": "PC: ambermoon"
+                "text": "PC: anchormeadow"
               },
               {
                 "type": "notes",
@@ -5546,7 +5546,7 @@
             },
             "observations": "Siobhan's booking sheet for Members' Night.",
             "readable": true,
-            "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: butterfly. Hall set up by 19:00."
+            "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: hunter. Hall set up by 19:00."
           },
           {
             "_comment": "S8 tea: Siobhan's only tea source used to be lodge_bar_kettle, three rooms away, so her tea parked no_source and she never left her PC. A kettle in her own room loads with her. B4b: on top of the oak filing cabinet (room art, x 258-285, y 132-186 px), elevation 34 so it draws over the cabinet; stand point on the floor strip east of the cabinet (about 307,155 px after the rescore moved useFrom dx 0.75 to 1.10, because her feet landed 11 px west of the stand point, partly behind the cabinet), 41 px clear of the forum PC.",
@@ -5588,7 +5588,7 @@
             "sprite": "notes_postit1",
             "observations": "A yellow sticky note by Siobhan's desk.",
             "readable": true,
-            "text": "S. Doyle. PC: ambermoon"
+            "text": "S. Doyle. PC: anchormeadow"
           },
           {
             "type": "ops_log_terminal",
@@ -8134,7 +8134,7 @@
                   {
                     "id": "lodge_tid_b",
                     "text": "Biscuit is three today!! Tuna for everyone.",
-                    "date": "4 March",
+                    "date": "18 March",
                     "fact": "lodge_hargreaves_date"
                   }
                 ]
@@ -9280,7 +9280,7 @@
           "source": "lodge_tid_a"
         },
         "lodge_hargreaves_date": {
-          "text": "Mei Lin Hargreaves posts a special date on Tidings: 4 March.",
+          "text": "Mei Lin Hargreaves posts a special date on Tidings: 18 March.",
           "label": "Hargreaves: a date on Tidings",
           "subject": "ded_l_hargreaves",
           "source": "lodge_tid_b"
@@ -12934,7 +12934,7 @@
           {
             "taskId": "lodge_ready_below",
             "skippedLabel": "too late",
-            "title": "Tell your handler to start the rite",
+            "title": "Tell your handler you're ready to go below",
             "type": "manual",
             "status": "locked"
           },
@@ -17975,7 +17975,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "ambermoon",
+        "password": "anchormeadow",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -17994,7 +17994,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "ambermoon",
+        "password": "anchormeadow",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -18065,7 +18065,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "ambermoon",
+        "password": "anchormeadow",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -18084,7 +18084,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "ambermoon",
+        "password": "anchormeadow",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -19837,7 +19837,7 @@
                       "posts": [
                         {
                           "id": "lodge_tid_b",
-                          "date": "4 March",
+                          "date": "18 March",
                           "fact": "lodge_hargreaves_date",
                           "text": "Biscuit is three today!! Tuna for everyone."
                         }
@@ -20980,7 +20980,7 @@
                 "subject": "ded_l_quayle"
               },
               "lodge_hargreaves_date": {
-                "text": "Mei Lin Hargreaves posts a special date on Tidings: 4 March.",
+                "text": "Mei Lin Hargreaves posts a special date on Tidings: 18 March.",
                 "label": "Hargreaves: a date on Tidings",
                 "source": "lodge_tid_b",
                 "subject": "ded_l_hargreaves"
@@ -26101,7 +26101,7 @@
                 },
                 {
                   "type": "manual",
-                  "title": "Tell your handler to start the rite",
+                  "title": "Tell your handler you're ready to go below",
                   "status": "locked",
                   "taskId": "lodge_ready_below",
                   "skippedLabel": "too late"
@@ -31391,7 +31391,7 @@
                   {
                     "id": "lodge_siobhan_note",
                     "name": "Sticky note",
-                    "text": "PC: ambermoon",
+                    "text": "PC: anchormeadow",
                     "type": "notes",
                     "readable": true,
                     "takeable": true
@@ -31417,7 +31417,7 @@
               {
                 "id": "lodge_booking_sheet",
                 "name": "Booking sheet",
-                "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: butterfly. Hall set up by 19:00.",
+                "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: hunter. Hall set up by 19:00.",
                 "type": "notes",
                 "position": {
                   "x": 3.1,
@@ -31455,7 +31455,7 @@
               {
                 "id": "lodge_siobhan_postit",
                 "name": "Sticky note",
-                "text": "S. Doyle. PC: ambermoon",
+                "text": "S. Doyle. PC: anchormeadow",
                 "type": "notes",
                 "sprite": "notes_postit1",
                 "position": {
@@ -35394,7 +35394,7 @@
                       "posts": [
                         {
                           "id": "lodge_tid_b",
-                          "date": "4 March",
+                          "date": "18 March",
                           "fact": "lodge_hargreaves_date",
                           "text": "Biscuit is three today!! Tuna for everyone."
                         }
@@ -36537,7 +36537,7 @@
                 "subject": "ded_l_quayle"
               },
               "lodge_hargreaves_date": {
-                "text": "Mei Lin Hargreaves posts a special date on Tidings: 4 March.",
+                "text": "Mei Lin Hargreaves posts a special date on Tidings: 18 March.",
                 "label": "Hargreaves: a date on Tidings",
                 "source": "lodge_tid_b",
                 "subject": "ded_l_hargreaves"
@@ -41658,7 +41658,7 @@
                 },
                 {
                   "type": "manual",
-                  "title": "Tell your handler to start the rite",
+                  "title": "Tell your handler you're ready to go below",
                   "status": "locked",
                   "taskId": "lodge_ready_below",
                   "skippedLabel": "too late"
