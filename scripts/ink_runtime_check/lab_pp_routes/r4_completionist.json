@@ -23,7 +23,7 @@
     { "said": ["plain stick", "QR card", "strange cable"] },
     { "choices": { "count": 9, "last": "File it" } },
     { "talk": "debrief", "picks": ["records door", "A turnstile, and staff", "A turnstile on the records door"] },
-    { "said": ["piggybacking", "shouts a number", "Both routes get you the same side of the door", "Len stopped you", "Reading a PIN over a shoulder"] },
+    { "said": ["piggybacking", "shouts a number", "Both routes get you the same side of the door", "When Len challenges a stranger", "Reading a PIN over a shoulder"] },
     { "choices": { "count": 9, "last": "File it" } },
     { "talk": "debrief", "picks": ["cupboard, the controller"] },
     { "said": ["opens for anyone with picks", "door controller", "admin page", "written on a card in the drawer beside it", "24 orders", "your copy got you into the riser", "Your copy died with it"], "notSaid": ["never missed"] },
