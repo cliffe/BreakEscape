@@ -1549,12 +1549,12 @@ end
     {
       "aimId": "breach_the_perimeter",
       "title": "Breach The Perimeter",
-      "description": "Netherton runs the briefing at the forward post. Give Netherton your call on Nightshade at the table, then get a foothold on the bunker's security monitoring from the gate terminal. The breach goes when both are done.",
+      "description": "Netherton runs the briefing at the forward post. Give your decision at his table, then get a foothold on the bunker's security monitoring from the gate terminal. The breach goes when both are done.",
       "status": "active",
       "order": 0,
       "tasks": [
         { "taskId": "take_the_briefing", "title": "Take Netherton's briefing at the forward post", "type": "custom", "status": "active" },
-        { "taskId": "settle_the_table", "title": "Give Netherton your call on Nightshade at the table", "type": "custom", "status": "active" },
+        { "taskId": "settle_the_table", "title": "Give your decision at Netherton's table", "type": "custom", "status": "active" },
         { "taskId": "submit_flag_1", "title": "Get a foothold on the security monitoring host and submit the flag at the gate terminal", "type": "submit_flags", "targetFlags": [<%= j.(target_flag.(1)) %>], "targetCount": 1, "currentCount": 0, "showProgress": true, "status": "active", "puzzle_graph_unlocks": "blast_tunnel" },
         { "taskId": "go_through_the_blast_door", "title": "Go through the blast door", "type": "enter_room", "targetRoom": "blast_tunnel", "status": "active" }
       ]
@@ -4312,7 +4312,7 @@ not_tethered = '!globalVars.nightshade_tethered'
       "door_sign": "Gallery Stair",
       "locked": true,
       "lockType": "rfid",
-      "lockedHint": "No badge opens the gallery stair. It's opened from the net once the release console and hatch flags are in and the gallery shutter is cut.",
+      "lockedHint": "Not a badge door. HaX opens it from her end once the release console and hatch flags are in and the shutter's cut. Still shut after that? Ghost is holding it, so ring them back.",
       "requires": "tg_story_lock_gallery",
       "npcUnlockRequires": [ { "task": "submit_flag_2" }, { "task": "submit_flag_3" } ],
       "connections": { "west": "server_hall", "east": "core" },
