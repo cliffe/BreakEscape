@@ -1,0 +1,13 @@
+{
+  "key": "6c0ef4848af2a55f16772af07ae7504f",
+  "npc": "darren_price",
+  "text": "You turned away the prompt that mattered, so the account held. The debrief walks you through the rest.",
+  "voice": "Orus",
+  "style": "Quayholt's security awareness lead, in his 50s, measured and dry. Speak with a consistent Bristol and West Country accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca03_helpdesk_reset",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T01:24:18Z"
+}

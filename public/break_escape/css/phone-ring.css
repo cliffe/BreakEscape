@@ -260,6 +260,14 @@ body:has(.game-display-overlay:not([data-call-aside])):not(:has(.game-confirm-ov
 /* Where the banner sits over the popup is placed by hud-lanes.js (placeRingLayer: measureMinigame lists
    the popup's title and X, ringLayerSpot moves the banner clear of them, at any size or --hud-zoom). */
 
+/* While a call rings, phone texts and speech cards (9999, npc-barks.css) are drawn just under its banner, so
+   none can cover or take a tap meant for Answer or Decline, wherever hud-lanes.js puts them. The banner itself
+   is not raised: the pause menu and confirm questions still cover it. :where() keeps this weaker than every rule
+   that puts the cards lower still (behind a minigame, a dialog or the open phone). */
+body:where(:has(#phone-ring-layer .incoming-call:not(.incoming-call-hold))) :is(#npc-bark-container, #npc-speech-container) {
+  z-index: 2250 !important;
+}
+
 /* A held call-waiting pill (a call rings under the preferences modal, the pause menu, a lock pane, the KO
    screen or the ending question): the layer rises above those overlays so the player sees a call is waiting.
    10100 is above the lock-step pane (10050) and the ending question (10001), below the credits (99999) and the

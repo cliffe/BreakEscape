@@ -333,7 +333,7 @@ function hostLines(conv) {
 test('host layer-2: catch, partial (fraud caught, score under 85), and miss each read as themselves', async () => {
     // Catch: fraud caught and percent >= 85.
     const caught = hostLines(await openHost({ kit_defend_done: true, kit_key_caught: true, kit_caught: true }));
-    assert.ok(caught.includes('went out clean') === true);
+    assert.ok(caught.includes('nothing went to the attacker') === true);
     assert.ok(caught.includes('That was down to you') === false);  // cut in rule-2l pass (extra text)
     assert.ok(caught.includes('recall the payment') === false);
     assert.ok(caught.includes('worth a second look') === false);
@@ -341,9 +341,9 @@ test('host layer-2: catch, partial (fraud caught, score under 85), and miss each
 
     // Partial: fraud caught, percent < 85 (another phish trusted or deleted, or tells missed).
     const partial = hostLines(await openHost({ kit_defend_done: true, kit_key_caught: true, kit_caught: false }));
-    assert.ok(partial.includes('stopped the bank-change email') === true);
+    assert.ok(partial.includes('spotted the look-alike bank-change email') === true);
     assert.ok(partial.includes('worth a second look') === false);  // cut in rule-2l pass: the debrief already shows the misses
-    assert.ok(partial.includes('went out clean') === false);
+    assert.ok(partial.includes('nothing went to the attacker') === false);
     assert.ok(partial.includes('recall the payment') === false);
     assert.ok(partial.includes('never sees a penny') === true);
 
@@ -352,7 +352,7 @@ test('host layer-2: catch, partial (fraud caught, score under 85), and miss each
     assert.ok(miss.includes('onto the supplier file') === true);
     assert.ok(miss.includes('recall the payment') === true);
     assert.ok(miss.includes('six thousand four hundred pounds') === true);
-    assert.ok(miss.includes('went out clean') === false);
+    assert.ok(miss.includes('nothing went to the attacker') === false);
     assert.ok(miss.includes('worth a second look') === false);
     // The miss closes on its own line: 'never sees a penny' would contradict the loss just stated.
     assert.ok(miss.includes('Ring the person back on a number you already hold before you change who gets paid') === true);

@@ -23,13 +23,15 @@ async function run(lines) {
     const barks = [], thread = [], dropped = [];
     const left = lines.slice();
     const engine = { story: {}, goToKnot() {}, continue: () => ({ text: left.shift() || '', tags: [] }) };
-    const self = {
+    const self = Object.assign(Object.create(NPCManager.prototype), {   // the real methods, so a new helper call still works
         _storyFromLoader: () => ({}),
         inkEngineCache: new Map([['pat', engine]]),
         storyCache: new Map(),
+        timedMessages: [],
+        gameStartTime: Date.now(),
         addMessage: (id, type, text) => thread.push([type, text.trim()]),
         barkSystem: { showBark: (p) => barks.push(p.message.trim()) }
-    };
+    });
     await NPCManager.prototype._showBarkFromKnot.call(self, 'pat', { id: 'pat', displayName: 'Pat', storyPath: 'x' },
         'k', 'ev', () => true, null, null, { onShown() {}, onDropped: (o) => dropped.push(o) });
     return { barks, thread, dropped };
