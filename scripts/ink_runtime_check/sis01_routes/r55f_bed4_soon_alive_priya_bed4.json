@@ -1,0 +1,42 @@
+{
+ "steps": [
+  {
+   "note": "Debrief Bed 4 line: alive, told \"soon\", never escalated"
+  },
+  {
+   "set": {
+    "sarah_given_soon_estimate": true
+   }
+  },
+  {
+   "talk": "sharma",
+   "picks": [
+    "ready",
+    2,
+    1,
+    2,
+    2,
+    0,
+    "What do you do about that",
+    "That's everything"
+   ]
+  },
+  {
+   "said": [
+    "Nobody was ever put with Mr Ahmed",
+    "honest answer had to come"
+   ],
+   "notSaid": [
+    "what would you tell Sarah"
+   ]
+  },
+  {
+   "expect": {
+    "debrief_complete": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

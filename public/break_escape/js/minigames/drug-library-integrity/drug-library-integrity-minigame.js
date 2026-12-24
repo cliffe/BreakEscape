@@ -928,7 +928,21 @@ ${activePump ? `
 
         let outcomeLine = '';
         const ot = fr.outcomeText || {};
-        if (g[apg.linkedDoseCorrectGlobal]) {
+        const wrongRateIn = g[apg.linkedDoseErrorGlobal] === true;
+        const wrongRateLine = 'A wrong rate was also programmed into this pump this morning, and the pump accepted it.';
+        if (g.patient_bed2_deceased === true) {
+            // Never "stable" over a patient who has died, whatever rate the pump shows now.
+            outcomeLine = `<div class="dli-outcome-risk">
+  <strong>Patient outcome: died.</strong>${wrongRateIn ? `<br>
+  ${wrongRateLine.replace('also ', '')}` : ''}
+</div>`;
+        } else if (g[apg.linkedDoseCorrectGlobal] && wrongRateIn) {
+            // The flags keep no order, so say both went in, not which was first.
+            outcomeLine = `<div class="dli-outcome-risk">
+  <strong>Patient outcome: check at the bedside.</strong><br>
+  ${wrongRateLine} Setting the right rate doesn't undo a dose already given.
+</div>`;
+        } else if (g[apg.linkedDoseCorrectGlobal]) {
             outcomeLine = `<div class="dli-outcome-safe">
   <strong>Patient outcome: stable.</strong><br>
   ${ot.safe ? escapeHtml(displayDashes(ot.safe)) : `Dose entered was within safe range. Note: the drug library safety limit was not the protective factor &mdash;

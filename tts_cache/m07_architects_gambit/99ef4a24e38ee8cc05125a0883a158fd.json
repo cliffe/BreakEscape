@@ -1,0 +1,22 @@
+{
+  "key": "99ef4a24e38ee8cc05125a0883a158fd",
+  "npc": "the_architect",
+  "text": "Elena told you about Austin. She was right. It was the real target, and your team is in San Francisco.",
+  "delivery": "calm, unhurried, as though discussing the weather",
+  "voice": "Sadaltager",
+  "style": "ENTROPY's planner, a man in his sixties, on a handset he took without being invited. Deliberately unplaceable -- an educated, faintly mid-Atlantic English with every regional marker sanded off, which could be Western European or North American; keep it consistent throughout. Low pitch that never lifts; quiet, slow, deliberate pace with a lecturer's precision. Faintly amused. Nothing that happens tonight surprises him, including losing.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T04:01:42Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/99ef4a24e38ee8cc05125a0883a158fd.mp3",
+    "clean_md5": "dd0148ce659914cf8d92bfe3da5adc9f",
+    "baked_md5": "736dd2d26fb02945058826c0848f4fd2",
+    "baked": "2026-12-24"
+  }
+}

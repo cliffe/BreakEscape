@@ -62,7 +62,9 @@ Narrator: Mr Ahmed's lips are dusky and his breathing is shallow. The monitor sh
     -> hub
 }
 ~ seen_dead = true
-Narrator: The curtains round Bed 4 are drawn. The crash team couldn't get Mr Ahmed back.
+// Narrator[none]: no portrait of him once he has died. The monitor above the bed is off.
+Background[assets/backgrounds/rooms/sis01_ward_bedside_monitor_off_blended.png]:
+Narrator[none]: The curtains round Bed 4 are drawn. The crash team couldn't get Mr Ahmed back.
 -> hub.choices
 
 === state_attended ===
@@ -71,7 +73,8 @@ Narrator: The curtains round Bed 4 are drawn. The crash team couldn't get Mr Ahm
 === hub ===
 {
 - patient_bed4_deceased:
-    Narrator: The curtains round Bed 4 are drawn.
+    Background[assets/backgrounds/rooms/sis01_ward_bedside_monitor_off_blended.png]:
+    Narrator[none]: The curtains round Bed 4 are drawn.
 - bed4_escalated:
     Narrator: Amy is at Mr Ahmed's bedside. She glances up at you, then back to him.
 - patient_bed4_state == "critical":

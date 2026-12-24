@@ -1,0 +1,13 @@
+{
+  "key": "b3ba65d89e0ead1137dcd07aec9b6095",
+  "npc": "sarah_mitchell",
+  "text": "Did the pump say anything when you put that rate in?",
+  "voice": "Kore",
+  "style": "Black British charge nurse in her mid-40s, calm, tired but professional. Speak with a consistent Leeds, West Yorkshire accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T02:55:18Z"
+}

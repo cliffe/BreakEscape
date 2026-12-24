@@ -8,6 +8,8 @@ require 'open3'
 # with HEAD; test_proof5.py runs that proof. No other tier ran it, so a hand edit to a scenario or its
 # ink that was not ported back into a generator went unnoticed until a regeneration overwrote it. This
 # runs it, so a scenario or ink edit that leaves a generator behind fails the train.
+# It reads the shells and ink under scenarios/, so ink-only and scenario-only trains must run it too:
+# tools/playtest/scenario-tests.rb picks a test that says "scenarios" and names no scenario id.
 module BreakEscape
   class AwarenessProof5PythonTest < ActiveSupport::TestCase
     REPO_AWARENESS = BreakEscape::Engine.root.join('planning_notes', 'phishing_and_social_engineering', 'awareness')
