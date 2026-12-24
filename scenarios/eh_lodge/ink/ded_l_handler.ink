@@ -27,6 +27,7 @@ VAR pq_wrong_ko_finale = false
 // -1 is never seen in a case made since the personal quests: its scenario declares rite_call (0) and the sync fills it in
 // before the first line. A case started before them declares none, so it keeps -1: see is_old_case and old_case.
 VAR rite_call = -1
+VAR old_case_told = false // The full message is said once; reopening the thread says it in one line
 VAR deduction_closed = false // Synced scenario global. Only a case from before the quests ever closes; read by old_case only
 VAR pq_ded_l_quayle_handed = false
 VAR pq_ded_l_quayle_revealed = false
@@ -114,9 +115,17 @@ VAR call_is_callback = false
     -> END
 }
 // Names the buttons as the player sees them: Hacktivity's briefing and mission page, then the resume screen's.
+{ old_case_told:
+    Still can't be finished. Choose Start again on Hacktivity, or New Session anywhere else.
+    -> understood
+}
+~ old_case_told = true
 This case was started before an update and can't be finished. You'll need a new one.
 On Hacktivity, leave the game and choose Start again or Start New Mission. Anywhere else, reload the page and choose New Session.
 This case's progress won't carry over. Start over won't help.
+-> understood
+
+= understood
 + [Understood.]
     Good. See you in the new one. #exit_conversation
     -> hub
@@ -210,6 +219,10 @@ Answer my call. I'll explain the job there.
 -> choices
 
 = choices
+// A reply saved before the update (the tide, the kit) comes back here, not through the hub
+{ is_old_case():
+    -> old_case
+}
 + { pq_seal or pq_last_bell or pq_wrong_ko_finale } [Go below] -> go_below
 + [Nothing for now.] -> hub_wait
 + { any_public() } [Report in] -> report_in

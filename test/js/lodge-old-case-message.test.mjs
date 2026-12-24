@@ -44,13 +44,29 @@ test('an old open case hears it from every way into the thread, and nothing asks
     }
 });
 
-test('the reply closes the thread, and opening it again says the same', () => {
+test('the reply closes the thread, and opening it again says it in one line', () => {
     const s = open('hub', OLD);
     read(s);
     s.ChooseChoiceIndex(0);
-    assert.ok(read(s).tags.includes('exit_conversation'));
-    s.ChoosePathString('hub');
-    assert.match(read(s).lines.join(' '), /can't be finished/);
+    const r = read(s);
+    assert.ok(r.tags.includes('exit_conversation'));
+    assert.match(r.lines[0], /See you in the new one/);
+    const lines = r.lines.slice(1);
+    const { choices } = r;
+    assert.equal(lines.length, 1);
+    assert.match(lines[0], /can't be finished.*Start again.*New Session/);
+    assert.deepEqual(choices, ['Understood.']);
+});
+
+test('a reply from the menu saved before the update still ends at the message', () => {
+    // The phone shows the saved choices on the first opening; each one's knot must lead here
+    for (const k of ['hub.choices', 'hub.late_opt_in', 'tips', 'tide_how']) {
+        const s = open(k, OLD);
+        let r = read(s);
+        const text = r.lines.join(' ');
+        assert.match(text, /can't be finished/, k);
+        assert.deepEqual(r.choices, ['Understood.'], k);
+    }
 });
 
 test('an old case that was already closed is sent below, not told to start again', () => {
