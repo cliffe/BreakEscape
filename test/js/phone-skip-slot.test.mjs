@@ -25,10 +25,12 @@ const portraitFor = () => ({}), npcDmFields = () => ({}), onAccentColour = noop;
 class TTSManager {} class MusicController {} class ChatInfluence {} class PhoneChatConversation {} class InkEngine {}
 const hasHiddenChoicesBelow = noop, numberedChoiceText = noop, createBottomPin = () => ({ destroy: noop, pin: noop }),
   isPhoneCallMode = () => false, callLabelFor = noop, formatCallDuration = noop, callSubtitle = noop,
-  CALL_STATUS_HTML = '', CALL_SPEAKING_HTML = '', CALL_CONTROLS_HTML = '';
+  CALL_SPEAKING_HTML = '', CALL_CONTROLS_HTML = '';
 `;
+// The real call status bar, so _renderCallChrome() has the place it puts the slot
+const callStatus = readFileSync(join(chat, 'phone-call-ui.js'), 'utf8').match(/export (const CALL_STATUS_HTML = `[\s\S]*?`;)/)[1];
 const uiSrc = readFileSync(join(chat, 'phone-chat-ui.js'), 'utf8').replace(/^import [\s\S]*?;\s*$/gm, '');
-const uiMod = await import(dataUrl(uiStubs + uiSrc));
+const uiMod = await import(dataUrl(uiStubs + callStatus + '\n' + uiSrc));
 const UI = uiMod.PhoneChatUI || uiMod.default;
 
 // A fake call voice: speak() records the line and holds until skip()/stop(), or a timer of ms.
@@ -169,12 +171,12 @@ async function start(r, c, tags = ['t1:a', 't2:b']) {
 const slot = () => document.getElementById('phone-skip-slot');
 const btn = () => document.getElementById('phone-skip-button');
 const empty = () => slot().classList.contains('phone-skip-slot--empty');
-const renderUI = (terminal) => {
+const renderUI = (terminal, call = false) => {
     document.body.innerHTML = '<div id="h"></div>';
     const ui = Object.create(UI.prototype);
     ui.container = document.getElementById('h');
     ui.params = { theme: terminal ? 'terminal' : 'phone' };
-    ui.isTerminalTheme = terminal; ui.isSocialTheme = false; ui.isCallMode = false; ui.appChrome = false; ui.app = null;
+    ui.isTerminalTheme = terminal; ui.isSocialTheme = false; ui.isCallMode = call; ui.appChrome = false; ui.app = null;
     ui.render();
     return ui;
 };
@@ -193,20 +195,24 @@ test('the slot is in the terminal header, last, and the Call button lands before
 });
 
 test('updateHeader() mid-call keeps the slot, and it still skips', () => {
-    const r = rig({ terminal: false });
-    const host = r.ui.container;
-    host.insertAdjacentHTML('beforeend', '<div id="conversation-view"><div class="conversation-info"></div><div id="call-status-bar"><span id="call-timer"></span></div></div>');
-    slot().remove();
-    const bar = document.getElementById('call-status-bar');
-    bar.insertBefore(r.ui._buildSkipSlot(), document.getElementById('call-timer'));
+    // The real render of a call screen, so where the slot is built is what is tested
+    const ui = renderUI(false, true);
     const before = slot();
-    let presses = 0; r.ui.onSkipPress = () => presses++;
-    r.ui.setSkipBatch(true);
-    r.ui.elements.conversationHeader = host.querySelector('#conversation-view');
-    r.ui.npcManager = { getNPC: () => ({ displayName: 'Desk' }) };
-    r.ui.mountInfluenceBar = () => {};
-    try { r.ui.updateHeader('desk'); } catch (e) { assert.fail('updateHeader threw ' + e.message); }
-    assert.ok(slot() === before && slot().nextElementSibling.id === 'call-timer', 'same slot, same place');
+    const place = () => {
+        assert.equal(slot().parentElement.id, 'call-status-bar', 'in the status bar');
+        assert.equal(slot().nextElementSibling.id, 'call-timer', 'before the timer');
+        assert.equal(slot().closest('.conversation-info'), null, 'not in the block updateHeader() rewrites');
+    };
+    place();
+    ui.currentView = 'conversation';
+    let presses = 0; ui.onSkipPress = () => presses++;
+    ui.setSkipBatch(true);
+    ui.npcManager = { getNPC: () => ({ displayName: 'Desk' }) };
+    ui.mountInfluenceBar = () => {};
+    ui.updateHeader('desk');
+    assert.ok(slot() === before, 'the same slot');
+    place();
+    assert.equal(document.querySelectorAll('#phone-skip-slot').length, 1);
     btn().click();
     assert.equal(presses, 1);
 });

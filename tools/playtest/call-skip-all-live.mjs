@@ -153,15 +153,6 @@ async function waitFor(page, pred, ms, step = 50) {
     return null;
 }
 
-async function messageAreaPoint(page) {   // a point inside the message area, away from bubbles' links and the scrollbar
-    return page.evaluate(() => {
-        const box = document.querySelector('#messages-container');
-        if (!box) return null;
-        const r = box.getBoundingClientRect();
-        return { x: Math.round(r.left + Math.min(r.width - 40, r.width * 0.5)), y: Math.round(r.top + r.height * 0.5), w: r.width, h: r.height };
-    });
-}
-
 // One real press. kind 'key' = Space, 'mouse' = a click on the Skip button. Records the visible text before
 // and after (a settle of SETTLE ms), the /tts POSTs answered so far, and, when waitChoices, the time to the choices.
 async function press(page, kind, label, { waitChoices = false, settle = 500, shot = null } = {}) {
