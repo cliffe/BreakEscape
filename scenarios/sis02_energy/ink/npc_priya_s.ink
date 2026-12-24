@@ -335,7 +335,7 @@ Priya S.: The standard, IEC sixty-two four four three, asks for zones, with ever
 === stale_unknowns ===
 { nis_report_picked_unk_entry_stale:
     Priya S.: You marked how they got in as unknown. How they first got into your network was still open, so fair enough.
-    Priya S.: But you'd found the session on the jump server by then. Say that was the likely way in.
+    Priya S.: But you'd found the session on the jump server by then. Put it down as the likely way in.
 }
 { nis_report_picked_unk_safety_stale:
     Priya S.: You marked the safety system as unknown, after you'd found its trip settings changed.
