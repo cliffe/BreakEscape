@@ -23,7 +23,10 @@ const DIR = path.join(REPO, 'scenarios', route.mission, 'ink');
 const DEFAULTS = {
   leak_reported: false, key_found: false, payrun_opened: false, run_sent: false,
   warned_meera: false, resent_ecb: false, key_choice: '', pay_run_done: false, callum_ko: false,
+  key_decided: false,
 };
+// Task onComplete.setGlobal from the scenario, applied when the ink completes the task.
+const TASK_SETS = { decide_key: { key_decided: true }, wrap_up: { pay_run_done: true } };
 const G = Object.assign({}, DEFAULTS, route.globals || {});
 const stories = {}; const TASKS = new Set();
 let heard = []; let lastChoices = []; let fails = 0;
@@ -43,13 +46,20 @@ function play(s) {
   let exited = false;
   while (s.canContinue) {
     const l = s.Continue().trim();
+    const sets = {};
     for (const t of s.currentTags || []) {
       const tag = t.trim();
-      if (tag.startsWith('complete_task:')) TASKS.add(tag.slice('complete_task:'.length));
+      if (tag.startsWith('complete_task:')) {
+        const id = tag.slice('complete_task:'.length);
+        TASKS.add(id);
+        Object.assign(sets, TASK_SETS[id] || {});
+      }
       if (tag === 'exit_conversation') exited = true;
     }
     if (l) { console.log('   ' + l); heard.push(l); }
     syncOut(s);
+    Object.assign(G, sets);
+    syncIn(s);
   }
   return exited;
 }

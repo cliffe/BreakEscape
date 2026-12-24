@@ -14,7 +14,7 @@
         "key_choice": "",
         "pay_run_done": false,
         "callum_ko": false,
-        "meera_ko": false
+        "key_decided": false
     },
     "music": {
         "events": [
@@ -34,10 +34,9 @@
                         { "text": "You encrypted the run again in CBC, with an IV nobody had used." },
                         { "text": "You warned Meera off resending with her old script, and she shelved it.", "condition": "globalVars.warned_meera === true" },
                         { "text": "You sent Joan's run before Meera could resend with her old script, and the script stayed shelved.", "condition": "globalVars.warned_meera !== true && globalVars.resent_ecb !== true" },
-                        { "text": "Meera resent with her old script. The bank refused it again, and about 40 people were paid a day late.", "condition": "globalVars.resent_ecb === true" },
+                        { "text": "Paid a day late: 12 care home staff, 14 bakery staff and 14 bus depot staff, because the old script ran again. Joan's way the first time would have paid them today.", "condition": "globalVars.resent_ecb === true" },
                         { "text": "About 40 people at the bakery, the care home and the bus depot were paid before Christmas.", "condition": "globalVars.resent_ecb !== true" },
-                        { "text": "Meera told the three care home staff before lunch that their pay had leaked, and that her script was the cause.", "condition": "globalVars.meera_ko !== true" },
-                        { "text": "Meera was knocked out, so nobody told the three care home staff their pay had leaked, and nobody decided about Joan's key. It is still in an open cabinet, and the old script's key is still live at the bank.", "condition": "globalVars.meera_ko === true && globalVars.key_choice === ''" },
+                        { "text": "Meera told the three care home staff before lunch that their pay had leaked, and that her script was the cause." },
                         { "text": "Both keys are retired: Joan's, and the old one built into Meera's script. A new key starts tomorrow.", "condition": "globalVars.key_choice === 'retired'" },
                         { "text": "Joan's key is in Meera's safe and still in use. Anyone who opened that cabinet these past months can read every file sent under it, past and future. The old script's key still works at the bank.", "condition": "globalVars.key_choice === 'safe'" },
                         { "text": "Joan's key is still on paper in an open cabinet, and the old script's key is still live at the bank.", "condition": "globalVars.key_choice === 'left'" }
@@ -73,7 +72,10 @@
                 { "taskId": "agree_send", "title": "Settle with Meera how the run is sent", "type": "manual", "status": "active" },
                 { "taskId": "send_payrun", "title": "Send the pay run", "type": "unlock_object", "targetObject": "upload_check", "status": "active",
                   "onComplete": { "setGlobal": { "run_sent": true } } },
-                { "taskId": "decide_key", "title": "Decide what happens to Joan's key", "type": "manual", "status": "active" }
+                { "taskId": "decide_key", "title": "Decide what happens to Joan's key", "type": "manual", "status": "active",
+                  "onComplete": { "setGlobal": { "key_decided": true }, "unlockTask": "wrap_up" } },
+                { "taskId": "wrap_up", "title": "Wrap up with Meera", "type": "manual", "status": "locked",
+                  "onComplete": { "setGlobal": { "pay_run_done": true } } }
             ]
         }
     ],
@@ -212,24 +214,6 @@
                             "condition": "value === 'safe'",
                             "onceOnly": true,
                             "actions": [ { "type": "remove_item", "item": "key_printout" } ]
-                        },
-                        {
-                            "eventPattern": "global_variable_changed:meera_ko",
-                            "condition": "value === true",
-                            "onceOnly": true,
-                            "completeTask": "decide_key"
-                        },
-                        {
-                            "eventPattern": "global_variable_changed:meera_ko",
-                            "condition": "value === true && globalVars.run_sent === true && !globalVars.pay_run_done",
-                            "onceOnly": true,
-                            "setGlobal": { "pay_run_done": true }
-                        },
-                        {
-                            "eventPattern": "global_variable_changed:run_sent",
-                            "condition": "value === true && globalVars.meera_ko === true && !globalVars.pay_run_done",
-                            "onceOnly": true,
-                            "setGlobal": { "pay_run_done": true }
                         }
                     ]
                 }
@@ -332,8 +316,6 @@
                     "voice": { "name": "Kore", "style": "brisk director in her fifties, warm when calm, clipped when worried", "language": "en-GB" },
                     "storyPath": "scenarios/crypto3_aes_symmetric/ink/meera.json",
                     "currentKnot": "start",
-                    "globalVarOnKO": "meera_ko",
-                    "taskOnKO": "agree_send",
                     "eventMappings": [
                         {
                             "eventPattern": "room_entered:director_office",

@@ -1,7 +1,7 @@
 // Meera Chandra, director of Brindle Street Payroll. Person NPC in director_office.
 // Knots the scenario opens: start (first talk), resend (after report_leak), key_talk (after send_payrun).
-// Completes agree_send (resend or key_talk) and decide_key (key_talk). Sets warned_meera, resent_ecb,
-// key_choice and, as the last line of the closing, pay_run_done (credits).
+// Completes agree_send (resend or key_talk), decide_key (key_talk) and wrap_up (last line of the closing;
+// the task sets pay_run_done, which rolls the credits). Sets warned_meera, resent_ecb and key_choice.
 // The closing names the same-pay line from the scenario's values; change it only with the refused file.
 
 VAR leak_reported = false
@@ -11,7 +11,7 @@ VAR run_sent = false
 VAR warned_meera = false
 VAR resent_ecb = false
 VAR key_choice = ""
-// Synced scenario global: also set by the scenario if Meera is knocked out after the run is sent.
+// Synced scenario global: set by the wrap_up task's onComplete; this ink only reads it.
 VAR pay_run_done = false
 VAR callum_ko = false
 
@@ -23,10 +23,11 @@ VAR key_heard = false
 VAR asked_script = false
 VAR asked_why = false
 VAR script_shelved = false
+VAR wrapped = false
 
 === start ===
 {
-- pay_run_done:
+- pay_run_done or wrapped:
     -> hub
 - key_choice != "":
     -> wrap
@@ -47,12 +48,12 @@ Meera Chandra: Tell the bank what leaked, get Joan's file open, get it sent. Abo
 {
 - hub_quiet:
     ~ hub_quiet = false
-- pay_run_done:
+- pay_run_done or wrapped:
     Meera Chandra: Go home. It's Christmas Eve.
 - else:
     Meera Chandra: {&Anything else?|Yes?|What do you need?}
 }
-+ {key_choice != "" and not pay_run_done} [I'm ready to wrap up.]
++ {key_choice != "" and not pay_run_done and not wrapped} [I'm ready to wrap up.]
     -> closing
 + {run_sent and key_choice == ""} [About Joan's key.]
     -> key_talk
@@ -203,7 +204,8 @@ Meera Chandra: That's my list done. Once we wrap up, the job's over. Anything yo
 === closing_meera ===
 {
 - resent_ecb:
-    Meera Chandra: Forty people get paid tomorrow because I ran that script twice. I'll tell the firms myself.
+    Meera Chandra: Forty people get paid a day late because I ran that script twice. Twelve at the care home, fourteen at the bakery, fourteen at the bus depot.
+    Meera Chandra: Christmas Day instead of Christmas Eve. The bank won't rush a file it's bounced twice.
 - warned_meera:
     Meera Chandra: If you hadn't stopped me, I'd have sent it twice. Forty people get paid today.
 - else:
@@ -219,8 +221,9 @@ Meera Chandra: I'll ring the care home before lunch, so those three staff hear i
     Meera Chandra: Joan can sort her key when she lands. Until then both keys still work at the bank.
 }
 + [Happy Christmas, Meera.]
+    ~ wrapped = true
+    #complete_task:wrap_up
     Meera Chandra: And you. Go home.
-    ~ pay_run_done = true
     ~ hub_quiet = true
     #exit_conversation
     -> hub

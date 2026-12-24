@@ -8,8 +8,11 @@
   { "set": { "key_found": true, "payrun_opened": true, "run_sent": true } },
   { "note": "key talk opens after send_payrun" },
   { "talk": "meera", "knot": "key_talk", "picks": ["Shred it.", "No, I'm done.", "So what changes now?"] },
-  { "expect": { "key_choice": "retired", "pay_run_done": false }, "tasks": { "decide_key": true } },
-  { "said": ["before the cut-off", "line NN", "If you hadn't stopped me", "one new key"], "notSaid": ["clears tomorrow", "before I touched my script"] },
+  { "expect": { "key_choice": "retired", "key_decided": true, "pay_run_done": false }, "tasks": { "decide_key": true, "wrap_up": false } },
+  { "said": ["before the cut-off", "line three", "If you hadn't stopped me", "one new key"], "notSaid": ["clears tomorrow", "before I touched my script", "a day late"] },
   { "talk": "meera", "picks": ["Happy Christmas"] },
-  { "expect": { "pay_run_done": true } }
+  { "expect": { "pay_run_done": true }, "tasks": { "wrap_up": true } },
+  { "note": "a talk straight after the wrap-up: no second closing" },
+  { "talk": "meera", "knot": "start", "picks": [] },
+  { "said": ["Go home. It's Christmas Eve."], "choices": { "lacks": ["I'm ready to wrap up."] } }
 ] }

@@ -63,16 +63,19 @@
   {
    "expect": {
     "key_choice": "safe",
+    "key_decided": true,
     "pay_run_done": true
    },
    "tasks": {
-    "decide_key": true
+    "decide_key": true,
+    "wrap_up": true
    }
   },
   {
    "said": [
     "clears tomorrow",
-    "ran that script twice",
+    "a day late because I ran that script twice",
+    "Christmas Day instead of Christmas Eve",
     "stays in my safe"
    ],
    "notSaid": [

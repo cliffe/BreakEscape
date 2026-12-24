@@ -4,6 +4,6 @@
   { "talk": "meera", "picks": [] },
   { "choices": { "has": ["About Joan's key."] } },
   { "talk": "meera", "picks": ["About Joan's key.", "Shred it.", "No, I'm done.", "So what changes now?", "Happy Christmas"] },
-  { "expect": { "key_choice": "retired", "pay_run_done": true }, "tasks": { "decide_key": true } },
-  { "said": ["Callum explained it before", "line NN"], "notSaid": ["Callum puts his head round the door"] }
+  { "expect": { "key_choice": "retired", "key_decided": true, "pay_run_done": true }, "tasks": { "decide_key": true, "wrap_up": true } },
+  { "said": ["Callum explained it before", "line three"], "notSaid": ["Callum puts his head round the door"] }
 ] }
