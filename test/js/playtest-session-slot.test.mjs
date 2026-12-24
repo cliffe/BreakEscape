@@ -181,6 +181,34 @@ test('copied session scripts find the queue above them, or above the folder they
     }
 });
 
+test("a start works in an ordinary clone (its own queue) and in a worktree (the main checkout's queue)", opts, async () => {
+    const t = tree();
+    const git = (...args) => {
+        const r = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', ...args], { cwd: t, encoding: 'utf8' });
+        assert.equal(r.status, 0, r.stderr);
+    };
+    git('init', '-q');
+    git('add', '-f', '.claude', 'tools', 'node_modules');
+    git('commit', '-qm', 'x');
+    const clone = `${t}-clone`;
+    const worktree = `${t}-worktree`;
+    git('clone', '-q', t, clone);
+    git('worktree', 'add', '-q', '--detach', worktree);
+    for (const [dir, repo] of [[clone, clone], [worktree, t]]) {
+        mkdirSync(join(dir, 'stub'));
+        const e = env(dir);
+        delete e.HEAVY_SLOT_DIR; // the real lock folder: inside the repository's own git folder
+        const s = track(spawn(process.execPath, [join(dir, '.claude/skills/playtest-scenario/scripts/playtest-session.js'),
+            '--url', 'http://127.0.0.1:9/x', '--headless', '--no-log'], { cwd: dir, env: e }));
+        await until('the browser launches', () => launched(dir) || s.exitCode !== null);
+        const held = spawnSync('bash', [join(dir, 'tools/heavy-slot.sh'), '--pool', 'browser', '--status'],
+            { env: { ...e, HEAVY_SLOT_DIR: join(repo, '.git/be-heavy-slots') }, encoding: 'utf8' }).stdout;
+        assert.match(held, /^browser slot 1 held by playtest-session/m, s.err);
+        s.kill('SIGKILL');
+        await s.done;
+    }
+});
+
 test('the phone-calls session takes a slot too', opts, async () => {
     const t = tree();
     const s = track(spawn(process.execPath, [join(t, 'tools/phone_calls/ps.js'), '--url', 'http://127.0.0.1:9/x', '--headless', '--no-log'],
