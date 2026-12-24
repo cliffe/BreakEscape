@@ -82,7 +82,9 @@
  *     voicemail(offer, { quiet })   (A6) run the offer's voicemail knot into the contact's thread;
  *                        `quiet` (a reload) shows no toast
  *     callbackChanged(npcId)   (A6) the contact's callback was set or cleared: refresh the call
- *                        button and the missed row's button
+ *                        button, the missed row's button and an open contact list's marks
+ *     missedOnScreen(npcId)   (optional) true when the caller's phone is open on its list or this
+ *                        contact's thread: the "Missed call" toast is left out
  *     authoredCallCovers(npcId, knot)   (optional) true when the contact has a visible hand-made `call`
  *                        entry on this knot that applies now: a story call ended early then leaves
  *                        no engine callback, that entry's "Call" is the way back
@@ -835,6 +837,18 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         return setCallback(o.npcId, o.knot, o.callLabel, o.callbackWhen, o.once, attempts);
     }
 
+    /**
+     * The toast for a call that was declined or rang out and left a Call back. Not shown while the
+     * caller's phone already has the missed call on screen (its contact list or the caller's thread).
+     */
+    function toastMissed(o) {
+        if (call('missedOnScreen', o.npcId)) return;
+        const name = call('displayName', o.npcId);
+        call('toast', name ? `Missed call from ${name}.` : 'Missed call.',
+            { action: { label: 'Call back', onPress: () => { call('callBack', o.npcId); } },
+                staleIf: () => !callbacks.get(o.npcId) });
+    }
+
     /** The toast for a call ended early that left a Call back; only shown when a callback was set. */
     function toastCallEndedEarly(o) {
         const name = call('displayName', o.npcId);
@@ -907,7 +921,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         finishOffer(o);
         call('emit', `phone_call_declined:${o.npcId}`, eventData(o));
         call('onOutcome', 'declined', o);
-        leaveMissed(o);
+        if (leaveMissed(o)) toastMissed(o);
         takeDisplacedBack(o);
         run();
     }
@@ -928,7 +942,8 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         } else {
             call('onOutcome', 'missed', o);
         }
-        leaveMissed(o);
+        // A ring-out says so too; "rang off" has its own toast above
+        if (leaveMissed(o) && cause !== 'rang_off') toastMissed(o);
         takeDisplacedBack(o);
         run();
     }

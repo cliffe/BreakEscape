@@ -868,6 +868,12 @@ export function installPhoneRinger(win = window) {
             if (m && m._sceneType === 'phone-chat' && m.currentNPCId === npcId && !m._ending) {
                 try { m._refreshCallButton?.(npcId); } catch (e) { /* the thread is going */ }
             }
+            refreshOpenList();
+        },
+        /** The caller's own phone is open on its contact list or the caller's thread, so the missed call shows there. */
+        missedOnScreen(npcId) {
+            const phone = hostPhone(npcId);
+            return !!phone && (phone.ui?.currentView === 'contact-list' || phone.currentNPCId === npcId);
         },
         // The thread rows (A4, plan 2.6)
         onOutcome(kind, offer, extra) {
@@ -909,6 +915,22 @@ export function installPhoneRinger(win = window) {
         return cb;
     }
 
+    /**
+     * An open contact list redraws its "Call back" marks. Deferred to a microtask, one for any number of
+     * changes: building a row reads liveCallback, which can itself clear a stale callback and land here.
+     */
+    let listRefreshQueued = false;
+    function refreshOpenList() {
+        if (listRefreshQueued) return;
+        listRefreshQueued = true;
+        clock.defer(() => {
+            listRefreshQueued = false;
+            const m = openMinigame();
+            if (!m || m._sceneType !== 'phone-chat' || m._ending) return;
+            try { m.ui?.refreshContactList?.(); } catch (e) { /* the list redraws on its next open */ }
+        });
+    }
+
     /** Ask the HUD lanes to place again (they hide the ringing banner while a panel is open). */
     function relayoutLanes() {
         try { win.hudLanesRelayout?.(); } catch (e) { /* cosmetic */ }
@@ -932,6 +954,12 @@ export function installPhoneRinger(win = window) {
                 // The opt-in `ring.ringWhile` is the ringer's re-check condition while queued or ringing.
                 ringCondition: ring ? (ring.ringWhile ?? raw?.ringCondition ?? null) : (raw?.ringWhile ?? raw?.ringCondition ?? null),
             });
+        },
+        /** Whether a call to this contact is still owed (missed, declined or ended early): the contact list marks its row. */
+        owesCallBack(npcId) {
+            if (ringer.isClosed()) return false;
+            const npc = nm()?.getNPC?.(npcId);
+            return !!npc && !npc.callId && !!liveCallback(npcId);
         },
         /**
          * The header button's state for `npcId` in this phone (A5, plan 2.5): `{ label, ariaLabel }`

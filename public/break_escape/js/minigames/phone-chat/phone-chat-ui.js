@@ -1132,6 +1132,16 @@ export default class PhoneChatUI {
     }
     
     /**
+     * Whether the row carries the "Call back" mark: a call to this contact is still owed, whatever its last
+     * line says (after an early hang-up that line is "Incoming call, 0:09"). A mark, not a button: the row
+     * opens the thread, whose header has the button.
+     */
+    _owesCallBack(npcId) {
+        if (this.params?.disableClose || this.params?.ringerCall) return false;
+        try { return window.phoneRinger?.owesCallBack?.(npcId) === true; } catch (e) { return false; }
+    }
+
+    /**
      * Create a contact list item
      * @param {Object} npc - NPC data
      * @returns {HTMLElement} Contact item element
@@ -1147,6 +1157,7 @@ export default class PhoneChatUI {
         // A missed call counts as unread, like a text (plan 2.6)
         const unreadCount = this.unreadCountFor(npc.id);
         const lastIsMissedCall = !!lastMessage && lastMessage.type === 'call' && lastMessage.callEvent === 'missed';
+        const owesCallBack = this._owesCallBack(npc.id);
         
         const contactItem = document.createElement('div');
         contactItem.className = 'contact-item';
@@ -1203,6 +1214,7 @@ export default class PhoneChatUI {
             <div class="contact-meta">
                 ${unreadCount > 0 ? `<div class="unread-badge" id="${nameId}-unread">${unreadCount}<span class="contact-sr-only"> unread</span></div>` : ''}
                 <div class="contact-time" id="${nameId}-time">${escHtml(lastMessageTime)}</div>
+                ${owesCallBack ? `<div class="contact-callback" id="${nameId}-callback"><span aria-hidden="true">☎ </span>Call back</div>` : ''}
             </div>
         `;
         // Name = the contact name alone (the row's ::before "// " is not part of it);
@@ -1214,6 +1226,7 @@ export default class PhoneChatUI {
         const described = [`${nameId}-preview`, `${nameId}-time`];
         if (contactItem.querySelector(`#${nameId}-handle`)) described.push(`${nameId}-handle`);
         if (unreadCount > 0) described.push(`${nameId}-unread`);
+        if (owesCallBack) described.push(`${nameId}-callback`);
         contactItem.setAttribute('aria-describedby', described.join(' '));
         
         return contactItem;
