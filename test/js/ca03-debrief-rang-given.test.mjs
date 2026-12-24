@@ -55,13 +55,13 @@ test('the number on file first: no line, and the clean-round line stays', () => 
 test("the caller's number first: says so, even when the number on file was rung next", () => {
     for (const rang of [['caller_number'], ['caller_number', 'directory']]) {
         const out = show(ans(rang, ['directory']));
-        assert.match(out.line, /^On one call you rang the number the caller gave you first\./);
+        assert.match(out.line, /^On one call, the first number you rang was the one the caller gave you\./);
         assert.equal(out.allRight, false);
     }
 });
 
 test('two calls are counted, and an episode can word the line itself', () => {
-    assert.match(show(ans(['caller_number'], ['caller_number'])).line, /^On 2 calls you rang/);
+    assert.match(show(ans(['caller_number'], ['caller_number'])).line, /^On 2 calls, the first number you rang/);
     assert.equal(show(ans(['caller_number'], ['directory']), { rangGivenFirst: 'Own words.' }).line, 'Own words.');
 });
 
