@@ -2,11 +2,94 @@
     "scenario_brief": "You are a cyber security student tasked with recovering the Professor's backup of the CyBOK LaTeX source files for the CyBOK 1.1 release. According to legend, the HDD is stored in a safe in the Professor's office. Follow the clues scattered around the department office to find the safe code. Time to put your physical security skills to the test! Good luck, and try not to get caught... or expelled.",
     "endGoal": "Recover the CyBOK LaTeX source HDD",
     "startRoom": "reception",
+    "show_scenario_brief": "once",
     "startItemsInInventory": [
     ],
     "globalVariables": {
         "cybok_hdd_taken": false,
-        "cybok_hdd_recovered": false
+        "cybok_hdd_recovered": false,
+        "rosa_briefed": false,
+        "drive_handed_over": false,
+        "findings_done": false,
+        "findings_percent": 0,
+        "rosa_ko": false
+    },
+    "creditsTheme": "cyber",
+    "narrator": {
+        "id": "narrator",
+        "skipTextValidation": true,
+        "voice": {
+            "name": "Charon",
+            "style": "Calm, neutral narrator describing what happens. Speak with a consistent British accent throughout.",
+            "language": "en-GB"
+        }
+    },
+    "social": {
+        "exercises": [
+            {
+                "id": "cybok_findings",
+                "scene": "sort-drill",
+                "setGlobalPrefix": "findings_",
+                "description": "Rosa's findings report: the player puts each thing they used tonight under a CyBOK 1.1 knowledge area. Draft mapping, for the owner to confirm.",
+                "config": {
+                    "scored": true,
+                    "answerKeyProfile": "cybok_1_1_draft",
+                    "retryWrong": true,
+                    "bins": [
+                        { "id": "human_factors", "label": "Human Factors", "hint": "How people actually use security, and why they work round it." },
+                        { "id": "cryptography", "label": "Cryptography", "hint": "Hiding and protecting data with keys: what encryption is and isn't." },
+                        { "id": "aaa", "label": "Authentication, Authorisation & Accountability", "hint": "Proving who someone is, and deciding what they may do." },
+                        { "id": "rmg", "label": "Risk Management & Governance", "hint": "Deciding which risks matter and which controls to pay for." }
+                    ],
+                    "cards": [
+                        {
+                            "id": "encoded_password",
+                            "situation": "The Professor's password was on a sticky note, only Base64-encoded.",
+                            "answer": "cryptography",
+                            "acceptable": ["human_factors"],
+                            "reason": "Base64 uses no key, so anyone can turn it back. Cryptography is about protecting data with keys; an encoding has none, so it protects nothing.",
+                            "wrongReasons": {
+                                "aaa": "This area is about checking who someone is. The weak spot here was how the password was disguised, not the login check.",
+                                "rmg": "Nobody weighed up a risk or chose a control here. The finding is about what Base64 does to the text."
+                            }
+                        },
+                        {
+                            "id": "safe_note",
+                            "situation": "A note on the Professor's PC said how to get the safe code.",
+                            "answer": "human_factors",
+                            "acceptable": ["aaa"],
+                            "reason": "People write down what they can't remember. Human Factors looks at security that people can live with, so they don't need notes like this.",
+                            "wrongReasons": {
+                                "cryptography": "Nothing here was encoded or encrypted. The note was in plain words.",
+                                "rmg": "Nobody weighed up a risk here. The Professor wrote down something they kept forgetting."
+                            }
+                        },
+                        {
+                            "id": "old_locks",
+                            "situation": "The office doors have old locks that can be picked.",
+                            "answer": ["human_factors", "cryptography", "aaa", "rmg"],
+                            "reason": "CyBOK 1.1 has no area for locks and doors, so any area is accepted. Deciding which locks a building needs is closest to risk management."
+                        }
+                    ],
+                    "strings": {
+                        "title": "Findings report",
+                        "heading": "Your findings",
+                        "intro": "Each card is something you used tonight. Put it under the CyBOK area it belongs to.",
+                        "binsLabel": "CyBOK areas",
+                        "pickLabel": "Which area does this go under?",
+                        "binsBoardLabel": "Filed so far",
+                        "caution": "Close: that area fits too, but {bin} fits better.",
+                        "tryAgain": "Not this area. Choose again.",
+                        "finish": "See the report",
+                        "summaryHeading": "Your report",
+                        "summaryAcceptable": "Close. {bin} fits better.",
+                        "scoreLine": "You put {correct} of {total} under the best area.",
+                        "safeOne": "1 more was close.",
+                        "safeMany": "{n} more were close."
+                    }
+                }
+            }
+        ]
     },
     "music": {
         "events": [
@@ -21,9 +104,17 @@
                     { "text": "EXERCISE COMPLETE", "style": "title" },
                     { "text": "The CyBOK source drive is out of the Professor's office", "style": "subtitle" },
                     { "section": "WHAT YOU DID", "lines": [
-                        { "text": "You picked the lock on the admin office door." },
-                        { "text": "You got into the Professor's office." },
-                        { "text": "You opened the wall safe and walked out with the drive." }
+                        { "text": "You got past the admin office door." },
+                        { "text": "You opened the Professor's safe and carried the drive out." },
+                        { "text": "You went through your findings with Rosa.", "condition": "globalVars.findings_done === true" }
+                    ] },
+                    { "section": "WHAT CHANGES", "lines": [
+                        { "text": "The admin office gets a better lock and a door alarm." },
+                        { "text": "The Professor's password goes in a password manager, not on a sticky note." },
+                        { "text": "Rosa sends the source to the printers on time.", "condition": "!globalVars.rosa_ko" },
+                        { "text": "Your report goes to the Head with the source.", "condition": "globalVars.findings_done === true && !globalVars.rosa_ko" },
+                        { "text": "Rosa was knocked out. The release went out late, and no report reached the Head.", "condition": "globalVars.rosa_ko === true && !globalVars.findings_done" },
+                        { "text": "Rosa was knocked out. The release went out late.", "condition": "globalVars.rosa_ko === true && globalVars.findings_done === true" }
                     ] },
                     { "section": "WORTH REMEMBERING", "lines": [
                         { "text": "A pin tumbler lock can be picked: it slows an intruder, it does not stop one." },
@@ -36,17 +127,14 @@
     },
     "objectives": [
         {
-            "aimId": "recover_cybok_source",
-            "title": "Recover the CyBOK source backup",
+            "aimId": "reach_the_safe",
+            "title": "Get to the Professor's safe",
             "status": "active",
             "order": 0,
-            "missionConclusion": true,
-            "concludeRequires": {},
-            "conclusionScreen": { "type": "bond_visualiser", "deferToMusic": true },
             "tasks": [
                 {
                     "taskId": "enter_admin_office",
-                    "title": "Get past the admin office lock",
+                    "title": "Get past the admin office door",
                     "type": "enter_room",
                     "targetRoom": "admin_office",
                     "status": "active"
@@ -57,10 +145,22 @@
                     "type": "enter_room",
                     "targetRoom": "professors_office",
                     "status": "active"
-                },
+                }
+            ]
+        },
+        {
+            "aimId": "recover_cybok_source",
+            "title": "Recover the CyBOK source",
+            "status": "locked",
+            "order": 1,
+            "unlockCondition": { "aimsCompleted": ["reach_the_safe"] },
+            "missionConclusion": true,
+            "concludeRequires": {},
+            "conclusionScreen": { "type": "bond_visualiser", "deferToMusic": true },
+            "tasks": [
                 {
                     "taskId": "take_cybok_hdd",
-                    "title": "Recover the CyBOK source drive",
+                    "title": "Take the source drive from the safe",
                     "type": "collect_items",
                     "targetItemIds": ["cybok_source_hdd"],
                     "targetCount": 1,
@@ -69,7 +169,14 @@
                 },
                 {
                     "taskId": "leave_with_cybok_hdd",
-                    "title": "Carry it back to the admin office to finish",
+                    "title": "Hand the drive to Rosa in reception",
+                    "type": "manual",
+                    "status": "locked",
+                    "onComplete": { "unlockTask": "file_findings" }
+                },
+                {
+                    "taskId": "file_findings",
+                    "title": "Go through your findings with Rosa",
                     "type": "manual",
                     "status": "locked",
                     "onComplete": { "setGlobal": { "cybok_hdd_recovered": true } }
@@ -93,11 +200,41 @@
                     "currentKnot": "start",
                     "eventMappings": [
                         {
-                            "eventPattern": "room_entered:admin_office",
-                            "condition": "globalVars.cybok_hdd_taken === true && !globalVars.cybok_hdd_recovered",
-                            "completeTask": "leave_with_cybok_hdd"
+                            "eventPattern": "room_entered:reception",
+                            "condition": "globalVars.rosa_ko === true && globalVars.cybok_hdd_taken === true && !globalVars.cybok_hdd_recovered",
+                            "completeTask": ["leave_with_cybok_hdd", "file_findings"]
+                        },
+                        {
+                            "eventPattern": "global_variable_changed:rosa_ko",
+                            "condition": "globalVars.rosa_ko === true && globalVars.cybok_hdd_taken === true && !globalVars.cybok_hdd_recovered",
+                            "completeTask": ["leave_with_cybok_hdd", "file_findings"]
                         }
                     ]
+                },
+                {
+                    "id": "rosa_fenwick",
+                    "displayName": "Rosa Fenwick",
+                    "npcType": "person",
+                    "position": { "x": 4, "y": 3 },
+                    "spriteSheet": "female_scientist_v2",
+                    "spriteTalk": "assets/characters/female_scientist_talk.png",
+                    "spriteVisemes": "assets/characters/female_scientist_visemes.png",
+                    "avatar": "assets/characters/female_scientist_v2_headshot.png",
+                    "storyPath": "scenarios/cybok_heist/ink/rosa.json",
+                    "currentKnot": "start",
+                    "voice": {
+                        "name": "Kore",
+                        "style": "A tired university release editor in her forties, brisk and plain-spoken under deadline pressure. Speak with a consistent British accent throughout. Use a mid-range pitch.",
+                        "language": "en-GB"
+                    },
+                    "globalVarOnKO": "rosa_ko",
+                    "timedConversation": {
+                        "delay": 0,
+                        "targetKnot": "opening",
+                        "waitForEvent": "game_loaded",
+                        "skipIfGlobal": "rosa_briefed",
+                        "setGlobalOnStart": "rosa_briefed"
+                    }
                 }
             ],
             "objects": [

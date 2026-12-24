@@ -29,6 +29,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const inkjs = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
 const Story = inkjs.Story || inkjs.default.Story;
 
+// cybok_heist ends with a hand-over to a person instead, checked by checkHandOver below.
 const ROOMS = [
     'biometric_breach',
     'crypto1_captain_meow',
@@ -360,6 +361,96 @@ function flagFails(scenario, events) {
     }
     return fails;
 }
+
+// cybok_heist: the prize goes to a client in the start room. Taking the drive unlocks the hand-over,
+// the hand-over unlocks the findings task, and the findings task sets the global that starts the
+// credits. Both are completed in the client's ink; a phone contact in the start room completes both,
+// in order, if the client is knocked out while the player holds the drive.
+const HANDOVER = { room: 'cybok_heist', prize: 'take_cybok_hdd', handOver: 'leave_with_cybok_hdd', last: 'file_findings',
+    taken: 'cybok_hdd_taken', recovered: 'cybok_hdd_recovered', client: 'rosa_fenwick', koGlobal: 'rosa_ko' };
+
+export function checkHandOver(scenario, h = HANDOVER) {
+    const fails = [];
+    const aim = (scenario.objectives || []).find(a => a.missionConclusion);
+    if (!aim) return ['no aim with missionConclusion'];
+    const task = (id) => (aim.tasks || []).find(t => t.taskId === id);
+    const prize = task(h.prize), handOver = task(h.handOver), last = task(h.last);
+    if (!prize || !handOver || !last) return [`${aim.aimId}: missing ${h.prize}, ${h.handOver} or ${h.last}`];
+    if (prize.type !== 'collect_items') fails.push(`${h.prize}: not collect_items`);
+    if (prize.onComplete?.setGlobal?.[h.taken] !== true) fails.push(`${h.prize}: does not set ${h.taken}`);
+    if (prize.onComplete?.unlockTask !== h.handOver) fails.push(`${h.prize}: does not unlock ${h.handOver}`);
+    if (handOver.status !== 'locked') fails.push(`${h.handOver}: not locked`);
+    if (handOver.onComplete?.unlockTask !== h.last) fails.push(`${h.handOver}: does not unlock ${h.last}`);
+    if (handOver.onComplete?.setGlobal?.[h.recovered]) fails.push(`${h.handOver}: starts the credits early`);
+    if (last.status !== 'locked') fails.push(`${h.last}: not locked`);
+    if (last.onComplete?.setGlobal?.[h.recovered] !== true) fails.push(`${h.last}: does not set ${h.recovered}`);
+    const globals = scenario.globalVariables || {};
+    for (const g of [h.taken, h.recovered, h.koGlobal]) if (globals[g] !== false) fails.push(`${g}: not declared false`);
+
+    const events = (scenario.music && scenario.music.events) || [];
+    const creditsEvent = events.find(e => e.trigger === `global_variable_changed:${h.recovered}` && Array.isArray(e.credits) && e.credits.length);
+    if (!creditsEvent) fails.push(`${h.recovered}: no music event with credits on its change`);
+    else if (creditsEvent.condition !== 'value === true') fails.push(`${h.recovered}: credits event condition is not value === true`);
+
+    const start = scenario.rooms?.[scenario.startRoom] || {};
+    const client = (start.npcs || []).find(n => n.id === h.client);
+    if (!client) fails.push(`${h.client}: not in the start room`);
+    else if (client.globalVarOnKO !== h.koGlobal) fails.push(`${h.client}: globalVarOnKO is not ${h.koGlobal}`);
+
+    // The KO fallback: start-room mappings that complete both tasks, in order, gated on the KO and the drive.
+    const fallbacks = (start.npcs || []).filter(n => n.npcType === 'phone')
+        .flatMap(n => (n.eventMappings || []).map(m => ({ n, m })))
+        .filter(({ m }) => Array.isArray(m.completeTask) && m.completeTask.includes(h.last));
+    for (const pattern of [`room_entered:${scenario.startRoom}`, `global_variable_changed:${h.koGlobal}`]) {
+        if (!fallbacks.some(({ m }) => m.eventPattern === pattern)) fails.push(`${pattern}: no KO fallback mapping`);
+    }
+    for (const { n, m } of fallbacks) {
+        if (JSON.stringify(m.completeTask) !== JSON.stringify([h.handOver, h.last])) fails.push(`${n.id}: KO fallback does not complete ${h.handOver} then ${h.last}`);
+        const cond = String(m.condition || '');
+        for (const part of [`globalVars.${h.koGlobal} === true`, `globalVars.${h.taken} === true`, `!globalVars.${h.recovered}`]) {
+            if (!cond.includes(part)) fails.push(`${n.id}: KO fallback on ${m.eventPattern} is not gated on ${part}`);
+        }
+        if (n.displayName) fails.push(`${n.id}: silent contact has a display name`);
+    }
+    // Nothing else may complete the last task from a mapping (the old walk-out ending is gone).
+    for (const room of Object.values(scenario.rooms || {})) {
+        for (const npc of room.npcs || []) {
+            for (const m of npc.eventMappings || []) {
+                const ids = [].concat(m.completeTask || []);
+                if ((ids.includes(h.handOver) || ids.includes(h.last)) && !fallbacks.some(f => f.m === m)) fails.push(`${npc.id}: ${m.eventPattern} completes the hand-over outside the KO fallback`);
+            }
+        }
+    }
+    if (JSON.stringify(creditsEvent?.credits || []).includes('flag{')) fails.push(`${h.recovered}: credits hold flag{`);
+    return fails;
+}
+
+test(`${HANDOVER.room}: ending follows the hand-over pattern`, () => {
+    const fails = checkHandOver(load(HANDOVER.room));
+    assert.ok(fails.length === 0, `${HANDOVER.room}: ${fails.join('; ')}`);
+});
+
+test(`${HANDOVER.room}: the hand-over check fails on broken copies (altered in memory)`, () => {
+    const base = load(HANDOVER.room);
+    const aimOf = (s) => s.objectives.find(a => a.missionConclusion);
+    const taskOf = (s, id) => aimOf(s).tasks.find(t => t.taskId === id);
+    const maps = (s) => s.rooms[s.startRoom].npcs.flatMap(n => n.eventMappings || []);
+    const cases = {
+        'findings task not locked': (s) => { taskOf(s, HANDOVER.last).status = 'active'; },
+        'hand-over starts the credits': (s) => { taskOf(s, HANDOVER.handOver).onComplete = { setGlobal: { [HANDOVER.recovered]: true } }; },
+        'no KO fallback': (s) => { for (const n of s.rooms[s.startRoom].npcs) delete n.eventMappings; },
+        'fallback out of order': (s) => { for (const m of maps(s)) m.completeTask = [HANDOVER.last, HANDOVER.handOver]; },
+        'ungated fallback': (s) => { for (const m of maps(s)) m.condition = 'true'; },
+        'old walk-out ending': (s) => { s.rooms[s.startRoom].npcs[0].eventMappings.push({ eventPattern: 'room_entered:admin_office', completeTask: HANDOVER.handOver }); },
+        'client without KO global': (s) => { delete s.rooms[s.startRoom].npcs.find(n => n.id === HANDOVER.client).globalVarOnKO; },
+    };
+    for (const [label, alter] of Object.entries(cases)) {
+        const s = JSON.parse(JSON.stringify(base));
+        alter(s);
+        assert.ok(checkHandOver(s).length > 0, `altered copy passed: ${label}`);
+    }
+    assert.equal(checkHandOver(base).length, 0, 'the real file still passes after cloning');
+});
 
 const loaded = Object.fromEntries(ROOMS.map(n => [n, load(n)]));
 
