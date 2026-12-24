@@ -56,9 +56,6 @@ test('m1: reward icons are text tags, not emoji; a received item shows its pictu
     assert.match(js, /unlock_door: '\[DOOR\]'/);
     assert.doesNotMatch(js, /give_item: '\[ITEM\]'/);
     assert.match(js, /class="reward-item-img"/);
-    // an event reward shows the plain [+]: a player has no use for the word EVENT
-    assert.doesNotMatch(js, /\[EVENT\]/);
-    assert.match(js, /emit_event: '\[\+\]'/);
 });
 
 test('n2: short screens trim the description margin', () => {

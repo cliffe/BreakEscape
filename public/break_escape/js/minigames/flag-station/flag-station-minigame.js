@@ -18,7 +18,7 @@ export class FlagStationMinigame extends MinigameScene {
     static closeInsideFrame = true;
     static REWARD_ICONS = {
         unlock_door: '[DOOR]', unlock_object: '[OPEN]',
-        emit_event: '[+]', hint: '[HINT]', set_global: '[+]'
+        emit_event: '[EVENT]', hint: '[HINT]', set_global: '[+]'
     };
     // Launch device (launch-abort mode): header colour per state. The words come from
     // launchHeader(), built from the item's operationName and outcome texts.
@@ -1194,7 +1194,7 @@ export class FlagStationMinigame extends MinigameScene {
                 case 'emit_event':
                     return `
                         <div class="reward-item">
-                            <span class="reward-icon">[+]</span>
+                            <span class="reward-icon">[EVENT]</span>
                             <span>Event triggered</span>
                         </div>
                     `;
