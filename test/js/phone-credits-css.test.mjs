@@ -39,10 +39,10 @@ test('F11: short screens put the status lines on one row and the modes on their 
     assert.ok(css.indexOf('@media (max-height: 500px) {') > css.indexOf('@media (max-width: 700px)'));
 });
 
-test('F12: touch phones get a 40px Exit, 36px controls and the whole music title upright', () => {
+test('F12: touch phones get a 44px Exit, 44px controls and the whole music title upright', () => {
     const block = media('(pointer: coarse) and (max-height: 500px), (pointer: coarse) and (max-width: 600px)');
-    assert.match(rule(block, `${o} .bv-close-btn`), /min-height:\s*40px/);
-    assert.match(rule(block, `${o} .bv-controls .bv-btn`), /min-height:\s*36px/);
+    assert.match(rule(block, `${o} .bv-close-btn`), /min-height:\s*44px/);
+    assert.match(rule(block, `${o} .bv-controls .bv-btn`), /min-height:\s*44px;\s*min-width:\s*44px/);
     const upright = media('(pointer: coarse) and (max-width: 600px)');
     assert.match(rule(upright, `${o} .bv-track-info`), /flex:\s*1 0 100%;\s*white-space:\s*normal/);
 });
