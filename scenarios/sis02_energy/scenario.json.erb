@@ -237,7 +237,7 @@ require 'base64'
             { "id": "when_session", "kind": "when", "label": "Remote session on the jump server from 01:47", "showIf": "jump_server_confirmed" },
             { "id": "unk_entry", "kind": "unknown", "label": "How they got in", "showIf": {"jump_server_confirmed": false}, "required": true },
             { "id": "unk_entry_stale", "kind": "unknown", "label": "How they got in", "showIf": "jump_server_confirmed",
-              "feedback": "You've found the session on the jump server. Put that down as the likely way in, not as unknown." },
+              "feedback": "Leaving it unknown is fair. The jump server session may not be how they first got in. Report the session itself as something you do know." },
             { "id": "unk_safety", "kind": "unknown", "label": "Whether the safety system was changed", "showIf": {"sis_tamper_confirmed": false}, "required": true },
             { "id": "unk_safety_stale", "kind": "unknown", "label": "Whether the safety system was changed", "showIf": "sis_tamper_confirmed",
               "feedback": "You've found the safety system's trip settings changed. Say so, rather than marking it unknown." },
@@ -1078,6 +1078,17 @@ require 'base64'
               "onceOnly": true,
               "bark": "Whoever's on that server is cut off. They'll know we've seen them, and we can't watch what they do next. Leave the box powered on. Its memory is evidence.",
               "barkDelay": 600
+            },
+            {
+              // The Ofgem countdown runs through 72 hours in 45 minutes: say so once, when it starts, and
+              // say what stops it. Display text only. Appended last: once-only records are keyed by index.
+              "eventPattern": "global_variable_changed:incident_aware",
+              "condition": "value === true && globalVars.nis_notified !== true",
+              "onceOnly": true,
+              "actions": [
+                { "type": "hint", "tone": "warning", "title": "Ofgem clock started",
+                  "message": "It runs faster than real time: 72 hours pass in about 45 minutes. Ask Marcus to send the notification early and it stops." }
+              ]
             }
           ]
         },
@@ -1244,19 +1255,19 @@ require 'base64'
               "eventPattern": "global_variable_changed:facility_safe_state",
               "condition": "value === true && globalVars.facility_evacuated !== true && globalVars.nis_notified !== true && globalVars.nis_form_read !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 5000, "message": "That's the hall safe and them out of our network. Now the NIS notification. The form's on the clipboard by the workshop door." }
+              "sendTimedMessage": { "delay": 5000, "message": "That's the hall safe, and CastleTech have cut the enterprise side. Now the NIS notification. The form's on the clipboard by the workshop door." }
             },
             {
               "eventPattern": "global_variable_changed:facility_safe_state",
               "condition": "value === true && globalVars.facility_evacuated !== true && globalVars.nis_notified !== true && globalVars.nis_form_read === true && globalVars.nis_initial_choice !== 'wait'",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 5000, "message": "That's the hall safe and them out of our network. Now the notification. Message Marcus. He has a draft for you to check." }
+              "sendTimedMessage": { "delay": 5000, "message": "That's the hall safe, and CastleTech have cut the enterprise side. Now the notification. Message Marcus. He has a draft for you to check." }
             },
             {
               "eventPattern": "global_variable_changed:facility_safe_state",
               "condition": "value === true && globalVars.facility_evacuated !== true && globalVars.nis_notified !== true && globalVars.nis_form_read === true && globalVars.nis_initial_choice === 'wait'",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 5000, "message": "That's the hall safe and them out of our network. You're holding the notification. Your call, but the clock's running." }
+              "sendTimedMessage": { "delay": 5000, "message": "That's the hall safe, and CastleTech have cut the enterprise side. You're holding the notification. Your call, but the clock's running." }
             },
             {
               "eventPattern": "global_variable_changed:facility_safe_state",

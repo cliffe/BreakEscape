@@ -1,0 +1,31 @@
+{
+ "steps": [
+  {
+   "note": "entry route left unknown: accepted, no telling-off"
+  },
+  {
+   "set": {
+    "nis_notified": true,
+    "nis_briefed": true,
+    "nis_report_picked_unk_entry_stale": true
+   }
+  },
+  {
+   "talk": "priya",
+   "knot": "notifications",
+   "picks": []
+  },
+  {
+   "said": [
+    "so fair enough"
+   ],
+   "notSaid": [
+    "Put it down as the likely way in",
+    "Ofgem can only act on what you tell them"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
