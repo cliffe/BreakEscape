@@ -33,13 +33,13 @@
       "optional": false
     },
     {
-      "id": "lock_professor_s_pc",
+      "id": "lock_prof_pc",
       "label": "Professor's PC<br/>Password lock",
       "kind": "lock",
       "optional": false
     },
     {
-      "id": "lock_wall_safe",
+      "id": "lock_prof_safe",
       "label": "Wall Safe<br/>PIN lock",
       "kind": "lock",
       "optional": false
@@ -75,12 +75,12 @@
     },
     {
       "from": "professors_office",
-      "to": "lock_professor_s_pc",
+      "to": "lock_prof_pc",
       "soft": false
     },
     {
       "from": "professors_office",
-      "to": "lock_wall_safe",
+      "to": "lock_prof_safe",
       "soft": false
     },
     {

@@ -13,8 +13,17 @@
         "findings_done": false,
         "findings_percent": 0,
         "rosa_ko": false,
-        "letter_taken": false
+        "letter_taken": false,
+        "porter_read_letter": false,
+        "porter_lent_key": false,
+        "porter_caught_you": false,
+        "porter_ko": false,
+        "admin_open": false,
+        "prof_open": false,
+        "pc_open": false,
+        "safe_open": false
     },
+    "catchHint": false,
     "creditsTheme": "cyber",
     "narrator": {
         "id": "narrator",
@@ -138,14 +147,16 @@
                     "title": "Get past the admin office door",
                     "type": "enter_room",
                     "targetRoom": "admin_office",
-                    "status": "active"
+                    "status": "active",
+                    "onComplete": { "setGlobal": { "admin_open": true } }
                 },
                 {
                     "taskId": "enter_professors_office",
                     "title": "Get into the Professor's office",
                     "type": "enter_room",
                     "targetRoom": "professors_office",
-                    "status": "active"
+                    "status": "active",
+                    "onComplete": { "setGlobal": { "prof_open": true } }
                 }
             ]
         },
@@ -215,6 +226,54 @@
                             "eventPattern": "item_picked_up:notes",
                             "condition": "data.itemId === 'head_letter'",
                             "setGlobal": { "letter_taken": true }
+                        },
+                        {
+                            "eventPattern": "item_unlocked",
+                            "condition": "data.itemId === 'prof_pc'",
+                            "setGlobal": { "pc_open": true }
+                        },
+                        {
+                            "eventPattern": "item_unlocked",
+                            "condition": "data.itemId === 'prof_safe'",
+                            "setGlobal": { "safe_open": true }
+                        }
+                    ]
+                },
+                {
+                    "id": "winston_achebe",
+                    "displayName": "Winston Achebe",
+                    "npcType": "person",
+                    "position": { "x": 2, "y": 3 },
+                    "spriteSheet": "male_security_guard_v2",
+                    "spriteTalk": "assets/characters/male_security_guard_talk.png",
+                    "spriteVisemes": "assets/characters/male_security_guard_visemes.png",
+                    "avatar": "assets/characters/male_security_guard_v2_headshot.png",
+                    "storyPath": "scenarios/cybok_heist/ink/winston.json",
+                    "currentKnot": "start",
+                    "voice": {
+                        "name": "Algenib",
+                        "style": "An older university night porter, dry and unhurried, who has seen it all. Speak with a consistent London accent throughout. Use a low pitch.",
+                        "language": "en-GB"
+                    },
+                    "globalVarOnKO": "porter_ko",
+                    "itemsHeld": [
+                        {
+                            "type": "key",
+                            "id": "admin_office_key",
+                            "name": "Admin office key",
+                            "takeable": true,
+                            "opens_lock": "admin_office_key",
+                            "keyPins": [60, 50, 40, 30],
+                            "observations": "The porter's key to the admin office, on a tag marked 'Admin'"
+                        }
+                    ],
+                    "eventMappings": [
+                        {
+                            "eventPattern": "lockpick_used_in_view",
+                            "condition": "!globalVars.porter_caught_you",
+                            "setGlobal": { "porter_caught_you": true },
+                            "conversationMode": "person-chat",
+                            "targetKnot": "caught"
                         }
                     ]
                 },
@@ -363,6 +422,7 @@
             "objects": [
                 {
                     "type": "pc",
+                    "id": "prof_pc",
                     "name": "Professor's PC",
                     "takeable": false,
                     "lockType": "password",
@@ -385,6 +445,7 @@
                 },
                 {
                     "type": "safe",
+                    "id": "prof_safe",
                     "name": "Wall Safe",
                     "takeable": false,
                     "locked": true,
