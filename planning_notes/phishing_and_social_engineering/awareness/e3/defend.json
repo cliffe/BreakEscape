@@ -148,7 +148,8 @@
             "whyFine": {
               "vish_callback_pressure": "She's fed up and in a hurry, but she lets you ring back on the number on file. Impatience isn't a tell; talking you out of the callback is.",
               "default": "A real colleague having a bad morning. Ringing her back on the number on file costs her a minute and settles it. Refusing to help would leave her stuck, so offer the callback rather than saying no."
-            }
+            },
+            "trustLine": "Sofia was genuine, but Comply unlocks her account while she's still on the line. She offered you a ring-back, so take it, on the number you hold."
           }
         },
         {
@@ -255,18 +256,18 @@
           "id": "ha_password_expiry",
           "from": { "name": "Quayholt IT", "address": "it-notices@quayholt.example" },
           "to": "servicedesk@quayholt.example",
-          "subject": "Your password expires in 7 days",
+          "subject": "Ticket system maintenance on Saturday",
           "time": "11:15",
-          "body": "Your Quayholt password expires in 7 days. You can change it at any time on the sign-in page:\n{{link:sso}}\nOr press Ctrl+Alt+Del on your work laptop and choose Change a password.\nQuayholt IT",
-          "links": [ { "id": "sso", "text": "sso.quayholt.example/password", "destination": "https://sso.quayholt.example/password" } ],
+          "body": "The service desk ticket system will be unavailable on Saturday from 7am to 9am while we update it. There's nothing you need to do. Progress will be on the status page:\n{{link:status}}\nQuayholt IT",
+          "links": [ { "id": "status", "text": "servicedesk.quayholt.example/status", "destination": "https://servicedesk.quayholt.example/status" } ],
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "quayholt.example", "replyTo": "it-notices@quayholt.example" },
           "truth": {
             "isPhish": false,
             "flags": [],
             "whyFine": {
-              "linkCredible": "The link goes where it says, to Quayholt's own sign-in page, and the email gives you a way that needs no link at all.",
-              "urgencyCalibrated": "Seven days is a normal reminder, not a rush.",
-              "default": "IT's real address, a routine reminder, and no request to reply with anything."
+              "linkCredible": "The link goes where it says, to Quayholt's own service desk site, and you don't need to open it to act on the message.",
+              "urgencyCalibrated": "It's advance notice of planned work, with no deadline to beat.",
+              "default": "IT's real address, a routine notice, and no request to sign in or reply with anything."
             }
           }
         },
@@ -285,7 +286,9 @@
             "flags": [],
             "whyFine": {
               "default": "A printer job asks for nothing that a caller could misuse, and he's calling from his own desk extension, so there's little an impostor could gain here. A quick check of who you're speaking to is still the habit that catches the calls that do matter."
-            }
+            },
+            "trustLine": "Right call. Ayaan was genuine, and a jammed printer gives an impostor nothing to use.",
+            "verdictPoints": { "trust": 60 }
           }
         }
       ]
@@ -360,7 +363,8 @@
             "whyFine": {
               "vish_callback_pressure": "She's stressed and short with you, but she agrees to the callback on the number on file. Impatience isn't a tell; talking you out of the callback is.",
               "default": "A real colleague under pressure. Ringing her back on the number on file takes a minute and settles it. Refusing would leave her stuck, so offer the callback rather than saying no."
-            }
+            },
+            "trustLine": "Niamh was genuine, but Comply unlocks her account while she's still on the line. She offered you a ring-back, so take it, on the number you hold."
           }
         },
         {
@@ -498,7 +502,9 @@
             "flags": [],
             "whyFine": {
               "default": "Your own team lead on his desk extension, asking for a routine fix. Nothing here is sensitive, so helping is right."
-            }
+            },
+            "trustLine": "Right call. Darren was genuine, and a flickering monitor gives an impostor nothing to use.",
+            "verdictPoints": { "trust": 60 }
           }
         }
       ]
