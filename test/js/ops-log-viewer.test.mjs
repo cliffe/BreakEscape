@@ -1228,14 +1228,16 @@ test('upright phones: an opened detail cannot squeeze the rows away, the viewer 
     assert.match(upright, /\.ol-wrapper \{[^}]*overflow-y: auto/);
     assert.match(upright, /\.ol-table-wrap \{[^}]*flex: none;[^}]*max-height: 260px/);
     assert.match(upright, /\.ol-detail \{[^}]*max-height: none;[^}]*overflow: visible/);
-    // The script scrolls at the sizes the two CSS blocks cover
-    assert.match(read('minigames/ops-log/ops-log-minigame.js'), /matchMedia\?\.\('\(max-height: 500px\), \(max-width: 600px\)'\)/);
+    // The script asks the CSS whether the viewer scrolls, so it holds no sizes of its own
+    assert.match(read('minigames/ops-log/ops-log-minigame.js'), /getComputedStyle\?\.\(wrap\)\?\.overflowY !== 'auto'/);
+    assert.match(css, /@media \(max-height: 500px\) \{\s*\.ol-wrapper \{[^}]*overflow-y: auto/);
 });
 
-test('short screens: picking a row and pressing FLAG scroll the viewer to the end of the detail, taller ones do not', async () => {
+test('picking a row and pressing FLAG scroll the viewer to the end of the detail where the viewer scrolls, not elsewhere', async () => {
     hooks();
-    for (const [matches, want] of [[true, 120], [false, 0]]) {
-        window.matchMedia = () => ({ matches });
+    const styleOf = window.getComputedStyle;
+    for (const [overflowY, want] of [['auto', 120], ['hidden', 0]]) {
+        window.getComputedStyle = () => ({ overflowY });
         const m = await openFlaggable();
         const { wrap, detail } = m._dom;
         wrap.scrollTop = 0;
@@ -1247,7 +1249,7 @@ test('short screens: picking a row and pressing FLAG scroll the viewer to the en
         root(m).all('button').find(b => b.attrs['data-action'] === 'flag').click();
         assert.equal(wrap.scrollTop, want, 'FLAG pressed');
     }
-    delete window.matchMedia;
+    if (styleOf) window.getComputedStyle = styleOf; else delete window.getComputedStyle;
     unhook();
 });
 

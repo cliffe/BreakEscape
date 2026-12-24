@@ -511,12 +511,12 @@ export class OpsLogMinigame extends MinigameScene {
         this._revealDetail();
     }
 
-    // Phones, either way up: the whole viewer scrolls as one (same sizes as the CSS), so bring the end of the
+    // Phones, either way up: the CSS makes the whole viewer scroll as one (overflow-y: auto), so bring the end of the
     // opened detail, where FLAG and CONFIRM sit, into view. Only the viewer's own scroll moves.
     _revealDetail() {
         const { wrap, detail } = this._dom;
-        if (!window.matchMedia?.('(max-height: 500px), (max-width: 600px)').matches) return;
         if (!wrap?.getBoundingClientRect || !detail?.getBoundingClientRect) return;
+        if (window.getComputedStyle?.(wrap)?.overflowY !== 'auto') return;
         const below = detail.getBoundingClientRect().bottom - wrap.getBoundingClientRect().bottom;
         if (below > 0) wrap.scrollTop += Math.ceil(below);
     }
