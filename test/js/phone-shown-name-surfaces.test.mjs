@@ -253,6 +253,23 @@ test('a hidden contact speaking in another thread is labelled by the shown name'
     } finally { w.restore(); }
 });
 
+test('a line prefixed with the hidden contact\'s real name is labelled by the shown name, in a thread and on a call', async () => {
+    const line = `${REAL}: Hello there.`;
+    for (const voiced of [false, true]) {
+        const w = phoneWorld();
+        try {
+            const ui = makeUI(w, voiced ? { voiced: true, npcId: 'omar' } : {});
+            ui.showConversation('omar');
+            ui.addMessage('npc', line);
+            await w.advance(100);
+            const who = q(ui, voiced ? '.call-subtitle-speaker' : '.message-sender');
+            assert.equal(who?.textContent.replace(/:$/, ''), SHOWN);
+            if (voiced) assert.equal(threadName(ui), SHOWN, 'the on-the-line header');
+            noRealName(ui.container.innerHTML, voiced ? "another contact's call" : "another contact's thread");
+        } finally { w.restore(); }
+    }
+});
+
 test('the call screen: header and subtitle speaker use the shown name', async () => {
     const w = phoneWorld();
     try {
@@ -593,6 +610,7 @@ const PINNED = {
     'minigames/phone-chat/phone-chat-ui.js': [
         'speakerNpc = Array.from(npcs.values()).find(n => String(n?.displayName || \'\').toLowerCase() === want) || null;',
         'return npc.shownName && typeof fn === \'function\' ? fn.call(this.npcManager, npc) : (npc.displayName || npc.id);',
+        '.filter(n => String(n?.displayName || \'\').trim().toLowerCase() === want);',
         'return Array.from(npcs.values()).map(n => n?.displayName).filter(Boolean);',
     ],
     'minigames/phone-chat/phone-call-ui.js': [

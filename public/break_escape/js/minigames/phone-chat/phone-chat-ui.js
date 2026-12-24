@@ -510,7 +510,7 @@ export default class PhoneChatUI {
 
     /** One subtitle line of a call (replaces a bubble in call mode). */
     _addCallSubtitle(type, text, contact, scrollToBottom) {
-        const other = type === 'npc' ? otherSpeaker(text, contact, this._knownSpeakerNames(), this._knownSpeakerIds()) : null;
+        const other = type === 'npc' ? this._shownOther(otherSpeaker(text, contact, this._knownSpeakerNames(), this._knownSpeakerIds())) : null;
         const sub = callSubtitle(type, text, contact, other, contact ? this._shownName(contact) : null);
         if (!sub.text) return Promise.resolve();
         this._followCallSpeaker(type, other);
@@ -1479,7 +1479,7 @@ export default class PhoneChatUI {
             // Another character's line in this thread ("Name: …") gets their name over
             // the bubble, prefix dropped, instead of reading as the contact's own (F14)
             let bodyText = trimmedText;
-            const other = type === 'npc' ? otherSpeaker(trimmedText, contact, this._knownSpeakerNames(), this._knownSpeakerIds()) : null;
+            const other = type === 'npc' ? this._shownOther(otherSpeaker(trimmedText, contact, this._knownSpeakerNames(), this._knownSpeakerIds())) : null;
             if (other) {
                 const sender = document.createElement('div');
                 sender.className = 'message-sender';
@@ -1515,6 +1515,23 @@ export default class PhoneChatUI {
         }
 
         return Promise.resolve();
+    }
+
+    /**
+     * An otherSpeaker() result as the player may see it: a speaker prefix written with a shownName
+     * contact's real name is labelled with the shown name until the story names them. The id is
+     * carried so the call header still finds them.
+     */
+    _shownOther(other) {
+        if (!other) return other;
+        let npc = other.id ? this.npcManager?.getNPC?.(other.id) : null;
+        if (!npc) {
+            const want = String(other.name || '').toLowerCase();
+            const same = Array.from(this.npcManager?.npcs?.values?.() || [])
+                .filter(n => String(n?.displayName || '').trim().toLowerCase() === want);
+            npc = same.find(n => n.shownName) || null;
+        }
+        return npc?.shownName ? { ...other, id: npc.id, name: this._shownName(npc) } : other;
     }
 
     /** Display names of every registered character, for otherSpeaker(). */
