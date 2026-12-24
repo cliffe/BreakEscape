@@ -44,6 +44,7 @@ for (const rel of [
 const { InboxTriageMinigame } = await import(pathToFileURL(join(dir, 'minigames/inbox-triage/inbox-triage-minigame.js')));
 const { renderDebrief } = await import(new URL(`${js}episode-runner/debrief-view.js`, root));
 const { scoreTriage } = await import(new URL(`${js}inbox-triage/triage-scoring.js`, root));
+const { messageScoreLine } = await import(new URL(`${js}inbox-triage/triage-flags.js`, root));
 const { deskAnswers } = await import(new URL(`${js}episode-runner/desk-mode.js`, root));
 
 const ON = { choiceBands: true, falseClaimsCost: true };
@@ -317,4 +318,35 @@ test('round summary: a Right Report keeps the plain lead when the set splits its
     const s = playEnd({ ...plainSet([rightReport(), phishMail('p1')], ON), genuineCopy }, [['r1', 'report'], ['p1', 'report']]);
     assert.match(summaryText(s), /Right call\. You reported this real one/);
     assert.doesNotMatch(summaryText(s), /Let in unchecked|Checked, then let in/);
+});
+
+// ── M5: a Safe answer on a threat with a sign ticked says the signs count half ──────────────────
+const HALF = 'On a safe but not best choice, signs count half.';
+const signed = () => ({ ...phishMail('p1'), truth: { isPhish: true, flags: ['lookalike_domain', 'padlock_myth'], ifTrusted: 'They get your password.' } });
+const ownScore = { cardScore: 'Points for this one: {score} of 100' };
+function scoreLine(msg, scoring, labels, verdict, flags) {
+    const r = scoreTriage({ messages: [msg], answers: [{ id: msg.id, verdict, flags }], profile: 'awareness', scoring });
+    return messageScoreLine(labels, r.perMessage[0].score,
+        { per: r.perMessage[0], kind: 'email', profile: 'awareness', scoring });
+}
+
+test('score line: under the switch a Safe answer with a sign ticked says so once, with or without cardScore', () => {
+    for (const labels of [null, ownScore]) {
+        for (const flags of [['lookalike_domain'], ['urgency']]) {
+            const line = scoreLine(signed(), ON, labels, 'delete', flags);
+            assert.equal(line.split(HALF).length - 1, 1, line);
+        }
+    }
+    assert.match(scoreLine(signed(), ON, ownScore, 'delete', ['lookalike_domain']), /^Points for this one: \d+ of 100\. On a safe/);
+});
+
+test('score line: no half-signs sentence on a genuine item, a Right or Wrong call, no ticks, or without the switch', () => {
+    const genuine = realMail('r1');
+    for (const labels of [null, ownScore]) {
+        assert.ok(!scoreLine(genuine, ON, labels, 'report', ['urgency']).includes(HALF), 'genuine');
+        assert.ok(!scoreLine(signed(), ON, labels, 'report', ['lookalike_domain']).includes(HALF), 'Right');
+        assert.ok(!scoreLine(signed(), ON, labels, 'trust', ['lookalike_domain']).includes(HALF), 'Wrong');
+        assert.ok(!scoreLine(signed(), ON, labels, 'delete', []).includes(HALF), 'no tick');
+        assert.ok(!scoreLine(signed(), null, labels, 'delete', ['lookalike_domain']).includes(HALF), 'off');
+    }
 });
