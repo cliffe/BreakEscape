@@ -1,11 +1,11 @@
-// Instructions shown to touch and mouse players alike say "Select", not "Click".
+// Instructions shown to touch and mouse players alike use words that suit both, not "Click" alone.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const js = (p) => readFileSync(new URL(`../../public/break_escape/js/${p}`, import.meta.url), 'utf8');
 const files = {
-    'music/ending-audio.js': ['SELECT OR PRESS ANY KEY TO PLAY THE ENDING'],
+    'music/ending-audio.js': ['TAP, CLICK OR PRESS ANY KEY TO PLAY THE ENDING'],
     'minigames/network-segmentation-map/network-segmentation-map-minigame.js': ['select an orange dashed line'],
     'minigames/shared-desk/shared-desk-model.js': ['Look round and choose.'],
     'minigames/sheet-marker/sheet-marker-defaults.js': ['Select a name.', 'Select cells on the sheet', 'Select {name} to go back.',
