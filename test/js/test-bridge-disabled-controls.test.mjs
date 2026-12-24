@@ -146,3 +146,26 @@ test('take refuses a slot with nothing to take or open', async () => {
     refused(res, 'aria-disabled');
     assert.equal(res.control, 'Mug');
 });
+
+test('only the helpers that take allowGreyed suggest it', async () => {
+    open('<button id="cut" aria-disabled="true">Cut the link</button>');
+    assert.match((await minigameBridge.clickText('Cut')).hint, /allowGreyed/);
+    open('<div class="container-content-slot" aria-disabled="true"><img class="container-content-item" title="Mug"></div>');
+    assert.doesNotMatch((await minigameBridge.take('mug')).hint, /allowGreyed/);
+});
+
+test('close refuses a greyed X with the reason', async () => {
+    const mg = open('');
+    const x = mg.container.querySelector('.minigame-close-button');
+    assert.ok(x, 'the minigame has an X');
+    x.setAttribute('aria-disabled', 'true');
+    const res = await minigameBridge.close();
+    assert.equal(res.ok, false);
+    assert.equal(res.reason, 'button is disabled');
+});
+
+test('pickFilter refuses a greyed category', async () => {
+    open('<div class="lf-filter-category" aria-disabled="true">USER</div>');
+    const res = await minigameBridge.pickFilter('USER');
+    assert.equal(res.reason, 'button is disabled');
+});

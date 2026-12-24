@@ -78,7 +78,7 @@ function fail(reason, extra = {}) {
  * they are not ready, and a check of that message has to press them. It never lets a `disabled`
  * control through, because the browser gives a player no click on one.
  */
-function refuseDisabled(el, action, { allowGreyed = false } = {}) {
+function refuseDisabled(el, action, { allowGreyed } = {}) {
     const state = disabledState(el);
     if (!state || (state === 'aria-disabled' && allowGreyed)) return null;
     const result = fail('button is disabled', {
@@ -86,7 +86,8 @@ function refuseDisabled(el, action, { allowGreyed = false } = {}) {
         disabledBy: state,
         hint: state === 'disabled'
             ? 'A player cannot press this yet. Do what enables it first.'
-            : 'This control is greyed (aria-disabled). Do what enables it first, or pass { allowGreyed: true } to check what a tap on it says.'
+            : 'This control is greyed (aria-disabled). Do what enables it first'
+                + (allowGreyed === undefined ? '.' : ', or pass { allowGreyed: true } to check what a tap on it says.')
     });
     logAction(`minigame.${action}`, { control: result.control }, result);
     return result;
@@ -258,10 +259,15 @@ export const minigameBridge = {
         const cats = () => Array.from(mg.container.querySelectorAll('.lf-filter-category')).filter(e => isShown(mg, e));
         const addBtn = Array.from(mg.container.querySelectorAll('button, [role="button"], div')).find(e =>
             /^\[?\s*\+\s*add filter/i.test(text(e)) && isShown(mg, e));
-        if (!cats().length && addBtn) { clickElement(addBtn); await sleepFrames(2); }
+        const pressAdd = !cats().length && addBtn;
+        const addRefused = pressAdd && refuseDisabled(addBtn, 'pickFilter');
+        if (addRefused) return addRefused;
+        if (pressAdd) { clickElement(addBtn); await sleepFrames(2); }
         const wantCat = String(category).toLowerCase();
         const catEl = cats().find(e => text(e).toLowerCase() === wantCat) || cats().find(e => text(e).toLowerCase().includes(wantCat));
         if (!catEl) return fail(`no-filter-category-matching:${category}`, { categories: cats().map(text) });
+        const catRefused = refuseDisabled(catEl, 'pickFilter');
+        if (catRefused) return catRefused;
         if (!catEl.classList.contains('lf-filter-category-open')) { clickElement(catEl); await sleepFrames(2); }
         const items = () => Array.from(mg.container.querySelectorAll('.lf-filter-value-item')).filter(e => isShown(mg, e));
         if (value === undefined) return { ok: true, category: text(catEl), options: items().map(text) };
@@ -733,6 +739,8 @@ export const minigameBridge = {
         const willReturnToContainer = !!window.pendingContainerReturn;
         const closeBtn = mg.container.querySelector('.minigame-close-button');
         if (closeBtn && isShown(mg, closeBtn)) {
+            const refused = refuseDisabled(closeBtn, 'close');
+            if (refused) return refused;
             clickElement(closeBtn);
         } else {
             keyDown('Escape');

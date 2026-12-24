@@ -40,6 +40,7 @@ writeFileSync(join(sysBridge, 'state.js'),
 writeFileSync(join(sysBridge, 'input.js'),
     'export const setHeld = () => {};\nexport const isHeld = () => false;\nexport const releaseAll = () => {};\n' +
     'export const assertLive = () => {};\nexport const syntheticCount = () => 0;\n' +
+    'export const disabledState = () => null;\n' +
     'export const sleepFrames = async () => {};\nexport const sleep = async () => {};\n' +
     'export const pressKey = async (k) => { (globalThis.__keys ||= []).push(k); if (k === "Escape" && globalThis.__escCloses) { globalThis.__overlay = false; globalThis.__confirm = false; } };\n' +
     'export const clickElement = () => {};\n' +

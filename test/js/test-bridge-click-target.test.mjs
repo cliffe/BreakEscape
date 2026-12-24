@@ -42,6 +42,7 @@ writeFileSync(join(sysBridge, 'state.js'),
 writeFileSync(join(sysBridge, 'input.js'),
     'export const setHeld = () => {};\nexport const isHeld = () => false;\nexport const releaseAll = () => {};\n' +
     'export const assertLive = () => {};\nexport const syntheticCount = () => 0;\n' +
+    'export const disabledState = (el) => el?.greyed || null;\n' +
     'export const sleepFrames = async () => {};\nexport const sleep = async () => {};\n' +
     `export const clickWorld = async (x, y) => { ${G}.__clicks.push([x, y]); if (${G}.__onClick) await ${G}.__onClick(x, y); return true; };\n` +
     'export const isWorldPointOnScreen = () => true;\nexport const getScene = () => null;\n' +
@@ -378,7 +379,7 @@ function menuDom(entries, { onPick } = {}) {
 test('chooseInteractionMenu refuses a greyed entry, which does nothing for a player', async () => {
     reset();
     const b = menuDom([['Desk lamp', 'lamp'], ['Desk', 'desk']]);
-    b[0].getAttribute = (n) => (n === 'aria-disabled' ? 'true' : null);
+    b[0].greyed = 'aria-disabled';
     const r = await bridge.chooseInteractionMenu({ id: 'lamp' });
     assert.equal(r.ok, false);
     assert.equal(r.reason, 'menu-entry-disabled');
