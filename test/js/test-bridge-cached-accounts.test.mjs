@@ -88,6 +88,18 @@ test('control shown; a bridge click sends the one real request and the rows read
   assert.equal(accessBridge.collectControl().enabled, true);
 });
 
+test('clickCrack says busy, and presses nothing, while the button is disabled', async () => {
+  const { cracked } = setup('collect_bay_first');
+  accessBridge.clickCollect();
+  await settle();
+  const want = privilegeAnswer('collect_bay_first').held[1].hashId;
+  const button = [...document.querySelectorAll('button.cached-account-crack')].find((b) => b.closest('[data-hash-id]')?.dataset.hashId === want);
+  assert.ok(button, 'the crack button is on the page');
+  button.disabled = true;
+  assert.deepEqual(accessBridge.clickCrack(want), { ok: false, reason: 'busy', hashId: want });
+  assert.deepEqual(cracked, []);
+});
+
 test('clickCrack clicks the real button for that hash, and says so for an unknown hash', async () => {
   const { cracked } = setup('collect_bay_first');
   accessBridge.clickCollect();
