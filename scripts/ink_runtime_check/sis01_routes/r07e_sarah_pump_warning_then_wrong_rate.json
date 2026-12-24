@@ -21,7 +21,7 @@
   {
    "said": [
     "You did right to stop",
-    "I put the wrong rate in Bed 2's pump, then"
+    "I put a wrong rate into Bed 2's pump"
    ]
   },
   {
@@ -32,7 +32,7 @@
   {
    "talk": "sarah",
    "picks": [
-    "I put the wrong rate in Bed 2's pump, then",
+    "I put a wrong rate into Bed 2's pump",
     "Nothing. It just took it",
     "come back"
    ]

@@ -1,7 +1,7 @@
 {
-  "key": "9c765692e16e69be9838b22a3eb286f8",
+  "key": "63781b1cd27e459d3cccabf121192281",
   "npc": "sarah_mitchell",
-  "text": "We'll stop the pump. Too much morphine can stop her breathing, and I can't treat what I don't know about.",
+  "text": "You told me you'd kept two. You never told me a wrong rate had gone in as well.",
   "voice": "Kore",
   "style": "Black British charge nurse in her mid-40s, calm, tired but professional. Speak with a consistent Leeds, West Yorkshire accent throughout — do not shift to any other accent.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "sis01_healthcare",
   "source": "generate",
   "generated": "2026-12-24",
-  "recorded_at": "2026-12-24T02:55:14Z"
+  "recorded_at": "2026-12-24T03:20:24Z"
 }

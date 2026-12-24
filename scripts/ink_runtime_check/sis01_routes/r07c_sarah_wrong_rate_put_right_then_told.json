@@ -14,7 +14,7 @@
   {
    "talk": "sarah",
    "picks": [
-    "I put the wrong rate in Bed 2's pump, then",
+    "I put a wrong rate into Bed 2's pump",
     "It asked me to check it",
     "come back"
    ]
@@ -22,11 +22,10 @@
   {
    "said": [
     "I'm going to her",
-    "What went in before is still in her",
+    "I'll check that pump myself",
     "the pump did its job and we didn"
    ],
    "notSaid": [
-    "The rate I put in Bed 2's pump is wrong",
     "read her chart badly wrong"
    ]
   },
@@ -43,8 +42,7 @@
   },
   {
    "notSaid": [
-    "I put the wrong rate in Bed 2's pump, then",
-    "The rate I put in Bed 2's pump is wrong",
+    "I put a wrong rate into Bed 2's pump",
     "read her chart badly wrong",
     "barely breathing"
    ]

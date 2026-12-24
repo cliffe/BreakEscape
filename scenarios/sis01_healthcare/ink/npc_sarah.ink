@@ -248,7 +248,7 @@ Sarah Mitchell: And the pumps have lost their console. Anything new on my ward, 
 #set_global:sarah_pump_warned:true
 // She already knows a wrong rate went in: "You did right to stop" would be wrong.
 {told_rate:
-    Sarah Mitchell: So it took the wrong rate and argued with the right one. You did right to keep two.
+    Sarah Mitchell: So it took the wrong rate and argued with the right one. Two was right.
     {not tamper_told and not drug_library_restored:
         Sarah Mitchell: David Osei needs to hear that. He's in the incident room.
     }
@@ -285,11 +285,8 @@ Sarah Mitchell: Twenty. That's ten times her prescription, and the chart even wa
 - else:
     Sarah Mitchell: Amy! Bed 2, now, and bring the naloxone. Put out the crash call.
 }
-{pump_dose_correct:
-    Sarah Mitchell: What went in before is still in her. With two on the screen, none of us would have thought to check.
-- else:
-    Sarah Mitchell: We'll stop the pump. Too much morphine can stop her breathing, and I can't treat what I don't know about.
-}
+// The game doesn't record which rate went in last, so nothing here says what the pump is on now.
+Sarah Mitchell: I'll check that pump myself. Too much morphine can stop her breathing, and I can't treat what I don't know about.
 Sarah Mitchell: Did the pump say anything when you put that rate in?
 -> pump_rate_answers
 
@@ -317,9 +314,9 @@ Sarah Mitchell: Did the pump say anything when you put that rate in?
 Sarah Mitchell: Ms Okafor's gone. The crash team couldn't bring her back.
 {
 - pump_dose_correct and sarah_pump_warned:
-    Sarah Mitchell: You told me you'd kept two. You never said the wrong rate had gone in first.
+    Sarah Mitchell: You told me you'd kept two. You never told me a wrong rate had gone in as well.
 - pump_dose_correct:
-    Sarah Mitchell: Her pump had the wrong rate in it before it was set to two. Somebody put it right and didn't tell any of us.
+    Sarah Mitchell: The right rate was entered in her pump, and so was a wrong one. Nobody told us about the wrong one.
 - else:
     Sarah Mitchell: Her pump was running badly wrong. Her chart says two.
 }
@@ -369,9 +366,7 @@ Sarah Mitchell: I'm reporting it as a patient safety incident. Somebody has to r
 }
 // 24 Dec: a wrong rate can be reported at once, whether or not it has been put right,
 // and even if the pump's warning has already been talked about.
-+ {pump_dose_error and pump_dose_correct and not bed2_alarm_raised and not patient_bed2_deceased} [I put the wrong rate in Bed 2's pump, then changed it to two.]
-    -> pump_rate_report
-+ {pump_dose_error and not pump_dose_correct and not bed2_alarm_raised and not patient_bed2_deceased} [The rate I put in Bed 2's pump is wrong.]
++ {pump_dose_error and not bed2_alarm_raised and not patient_bed2_deceased} [I put a wrong rate into Bed 2's pump.]
     -> pump_rate_report
 // Round 2 (C2): once the pump has argued, this report is the first option: the credits verdict hangs on it.
 + {drug_library_override and not sarah_pump_warned} [The pump called 2.0 too low. I kept two against its warning.]

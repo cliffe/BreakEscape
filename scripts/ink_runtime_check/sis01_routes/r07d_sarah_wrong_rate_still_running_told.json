@@ -13,7 +13,7 @@
   {
    "talk": "sarah",
    "picks": [
-    "The rate I put in Bed 2's pump is wrong",
+    "I put a wrong rate into Bed 2's pump",
     "Nothing. It just took it",
     "Someone tampered",
     "get on",
@@ -23,11 +23,10 @@
   {
    "said": [
     "Amy! Bed 2, now",
-    "We'll stop the pump",
+    "I'll check that pump myself",
     "half to four"
    ],
    "notSaid": [
-    "I put the wrong rate in Bed 2's pump, then",
     "already on two"
    ]
   },
