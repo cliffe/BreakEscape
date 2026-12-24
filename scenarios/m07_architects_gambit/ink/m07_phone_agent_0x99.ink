@@ -902,7 +902,11 @@ The window stays open until that operator login goes through the relay, or the t
 
 + [No. Leave them where they are.]
     #set_global:redirect_declined:true
-    #set_global:redirect_call_done:true
+    // Sent only the first time: after "I want to read those numbers myself first" on the call it is already
+    // true, and sending it again would add the "Holding position" text on top of the line below.
+    {not redirect_call_done:
+        #set_global:redirect_call_done:true
+    }
     ~ redirect_declined = true
     ~ redirect_call_done = true
     Then they stay. I'll log that you weighed it and held. Tell me if that changes while the window's open.
