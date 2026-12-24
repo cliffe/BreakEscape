@@ -75,7 +75,7 @@ These are well-documented, vendor-invoiced costs. I've verified each one against
 
 So the amount isn't in doubt. Whether Meridian has to pay it is a separate question. Like the rest of the claim, that turns on the warranties and the war exclusion, and it's yours to answer.
 
-* [Are any of these costs contested by Albion's insurance carrier?]
+* [Are any of these costs contested by Albion's property insurer?]
     No. Albion's property policy excludes cyber, so its property insurer isn't involved.
     Meridian's is the only policy that responds to this loss.
     -> hub
