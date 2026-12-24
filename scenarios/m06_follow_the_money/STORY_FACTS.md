@@ -53,7 +53,7 @@ The year is never spoken. No calendar date is given for tonight (see section 9, 
 7. Data centre: settlement log and custody console. A correct slot sets `found_architects_fund`; a first wrong slot warns, a second trips the console (`console_tripped`) and strains the cover.
 8. Executive badge from Irina (once the fund is found) or HaX's relayed copy; the wing east of the data centre; Kemal.
 9. Satoshi's office: confrontation, freeze or watch (`assets_seized` / `monitoring_enabled`, both `assets_decided`), detention. Optional: signing case (print off the press clipping), the executive safe (`executive_safe_opened`, identity file `architect_identity_found`).
-10. Both decisions plus all four flags set `ready_to_extract` (13.5 s text); "Bring me in" on the phone; debrief; credits.
+10. Both decisions plus all four flags set `ready_to_extract` (13.5 s text); "I'm done here. Call me." on the phone, then "Bring me in." in the call (one tap, "I'm done here. Bring me in.", once the safe's file is read); debrief; credits.
 
 ## 3. Cast
 
@@ -193,7 +193,7 @@ Safe file taken: Tesseract, "Our chief strategist, once". Safe opened, file left
 | Guard: FCA and Volkova | `guard_waved_through` | credits |
 | Picks seen by guard | `guard_caught`, `guard_grace`, `cover_strained` | phone first call, credits, Irina badge gate, Kemal |
 | Irina opener | `irina_suspicious` † then `cover_strained` on close | debrief, Kemal, Satoshi |
-| Badge: borrow or clone | `irina_badge_obtained` / `irina_badge_cloned` | debrief |
+| Badge: borrow, clone or HaX's relayed copy | `irina_badge_obtained` / `irina_badge_cloned` | debrief: "lent" only when she was never KO'd, taken or struck (the relay needs one of those), and "a regulator they've just met" only without `recruitment_offered`; otherwise "And you got hold of her office badge." |
 | Irina: turn, detain, KO | `irina_recruited`, `irina_arrested`, `irina_ko`, `irina_fate_decided` | Kemal vouch, Satoshi, Priya †, Dani †, debrief, credits, ready latch |
 | Slot check with turned Irina | `irina_confirmed_slot`, `slot_checked_visit` | debrief, credits |
 | Console wrong slots | `console_warned`, `console_tripped`, `cover_strained` (2nd strike) | debrief, credits, phone |

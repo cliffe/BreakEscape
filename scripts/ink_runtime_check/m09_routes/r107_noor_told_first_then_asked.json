@@ -1,0 +1,11 @@
+{
+"steps": [
+{ "note": "R107: Noor, ledger read. The player tells her first and asks how long she has worked there afterwards: HaX must not warn that telling her sends her home." },
+{ "set": { "ledger_page_seen": true } },
+{ "talk": "noor", "picks": ["SAFETYNET. Someone in this building", "I've read her ledger", "Not tonight. Not from here"] },
+{ "said": ["She's on the Recruiter's list, and a call from this desk tells them where she is"], "notSaid": ["tells Sorensen she knows"] },
+{ "expect": { "noor_told": true } },
+{ "talk": "noor", "picks": ["How long have you worked for Sorensen", "I'll let you get on"] },
+{ "said": ["Gave me a five-hundred-dollar filing bonus"], "notSaid": ["she goes home tonight"] }
+]
+}

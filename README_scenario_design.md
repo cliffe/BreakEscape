@@ -2946,6 +2946,7 @@ An event entry with `credits` (or `closingCard`) asks the server to conclude the
 - Plain lines (`text`, `style`, `condition`) work as before, and can sit between blocks.
 - **`headerText`:** on the same entry, replaces the visualiser's header `MISSION COMPLETE // AUDIO INTEL` for this ending, e.g. `"headerText": "MISSION FAILED // AUDIO INTEL"` on a failure ending. Without it the header is the theme's heading or that default. A later open with no credits (a `conclusionScreen` of type `bond_visualiser`, the music widget) keeps it.
 - **`statusText`:** on the same entry, replaces the STATUS row's `MONITORING` in the visualiser's top-right panel, e.g. `"statusText": "COMPROMISED"`. Keep it to one short word. Same rules as `headerText`: without it the row shows the theme's status or `MONITORING`, and a later open with no credits keeps it.
+- **Skipping:** once the first item (the closing card, or the first line) has had its full time, a tap or click anywhere on the screen except a control, or Esc, jumps to the final screen: the last line, REPLAY and EXIT (or the close control). The SKIP button in the controls bar also skips the credits while they can be skipped (at other times it skips the music track). A small "Tap to skip" (touch) or "Click or press Esc to skip" hint sits in the controls bar while it works. The final screen, the end note in STATUS and any `logCredits` log lines are the same as for a player who watched; a skip never concludes, saves or leaves. A replay can be skipped at once. Esc skips only where it could not close the screen anyway (`missionOver`, `disableClose`); on a closable visualiser it still closes it. Every scenario with credits gets this, and `disableClose` still means no way to close before the final screen. Code: `public/break_escape/js/music/bond-visualiser.js` (`_finishCredits`); test `test/js/credits-skip.test.mjs`.
 - Code: `public/break_escape/js/music/closing-sequence.js`; test scenario `scenarios/test_finale_calls_credits/`.
 
 ---
@@ -3848,7 +3849,7 @@ An opt-in line that tells the player how to get past a locked door, whatever its
 - gate door (`door-gates.js`): "Access denied: this door only opens for authorised staff. <hint>", at the same moment `door_gate_denied` fires;
 - any other lock type that falls through to the generic "requires ... to unlock" line.
 
-`wrongPinHint` (PIN keypad objects only, opt-in) is separate from `lockedHint`: when set, it is shown on its own line under each "Incorrect PIN. N attempts remaining." message. `lockedHint` never appears there.
+`wrongPinHint` (PIN keypad objects only, opt-in) is separate from `lockedHint`: when set, it is shown in smaller text on its own line under each "Incorrect PIN. N attempts remaining." message (with a PIN cracker, under just "Incorrect PIN."). `lockedHint` never appears there.
 
 A refusal that carries a hint stays up by the length of the whole line shown (the refusal sentence plus the hint): 300 ms per word, at least 6 s and at most 12 s. Keep the hint to about 30 words, so the line fits inside 12 s. A refusal with no hint keeps its usual short duration.
 

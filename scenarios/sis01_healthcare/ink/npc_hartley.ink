@@ -208,6 +208,10 @@ Dr Fiona Hartley: The truth, in person, as soon as we can. That's the duty of ca
 
 === deadline_missed ===
 ~ deadline_warned = true
+// Sent late before Dr Hartley could raise it: she answers the late report instead.
+{ ico_notified:
+    -> post_ico
+}
 Dr Fiona Hartley: The seventy-two hours have passed, and the ICO hasn't heard from us.
 Dr Fiona Hartley: We'll have to explain the delay in the notification. The ICO will look at that as hard as at the breach.
 + [We can still notify late.]
@@ -229,7 +233,7 @@ Dr Fiona Hartley: I would. They've seen this group before, and they'll warn othe
 
 === hub ===
 {
-- ico_deadline_missed and not deadline_warned:
+- ico_deadline_missed and not ico_notified and not deadline_warned:
     -> deadline_missed
 - ico_notified and not ico_ack_given:
     -> post_ico

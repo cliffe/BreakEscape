@@ -1,0 +1,7 @@
+{"steps":[
+{"note": "Endings check (m06 #2): turned, then she lent her office badge to a known SAFETYNET agent. HaX says she lent it, without the regulator line, and the not-returned line stays. Tesseract asked once: the question stays \"Do you know him?\""},
+{"set": {"briefing_played": true, "found_blockchain_evidence": true, "found_architects_fund": true, "found_wallet_keys": true, "flag1_submitted": true, "flag2_submitted": true, "flag3_submitted": true, "flag4_submitted": true, "assets_seized": true, "assets_decided": true, "satoshi_spoken": true, "satoshi_confronted": true, "satoshi_detained": true, "exchange_infiltrated": true, "architect_identity_found": true, "irina_recruited": true, "irina_fate_decided": true, "recruitment_offered": true, "irina_badge_obtained": true}},
+{"talk": "debrief", "picks": ["What does it give us", "What's left of that clock", "What happens to the cells", "Was it the right call", "He'll be making speeches", "Skip it", "Monero", "CTO publishes", "office badges", "How much weight", "Do you know him", "What's next"]},
+{"said": ["And she lent you her office badge.", "You never gave it back, by the way.", "Do you know him?"], "notSaid": ["regulator they've just met", "got hold of her office badge", "What was he like?"]},
+{"maxRun": 9}
+]}

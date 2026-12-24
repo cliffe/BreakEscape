@@ -1,0 +1,7 @@
+{
+  "display_name": "Test: Delayed barks behind a minigame",
+  "description": "Engine test for P139: delayed event barks that come due while a minigame is open show one after another once it closes. Not a mission.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}

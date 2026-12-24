@@ -1,0 +1,13 @@
+{
+  "key": "9783e43f3c80853963b7e9eda3d3a860",
+  "npc": "voltage",
+  "text": "Eleven on the rota tonight. Nine of them were in Hall 2 when Bank B went. Then the duty engineer, and the man on the gate.",
+  "voice": "Alnilam",
+  "style": "Critical Mass field lieutenant, a former grid engineer in his mid-forties. Speak with a consistent South African English (Johannesburg) accent throughout -- do not shift to any other accent. Low, flat pitch; slow, clipped pace. Detached and contemptuous, barely looking up from his laptop; nothing anyone says is new to him.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m04_critical_failure",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T22:52:56Z"
+}

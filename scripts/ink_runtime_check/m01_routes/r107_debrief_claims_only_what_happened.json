@@ -1,0 +1,14 @@
+{
+ "globals": {"talked_to_maya": true, "talked_to_kevin": true, "kevin_evidence_shown": true, "contingency_file_read": true, "kevin_choice": "wrongly_accused"},
+ "steps": [
+  {"note": "R107: a contingency file found after the report is not claimed as known at the time; Maya met but never revealed is not called the primary source."},
+  {"talk": "debrief", "reload": true, "knot": "kevin_wrongly_accused_outcome", "picks": ["enough to justify"]},
+  {"said": ["It wasn't. He showed you the flags and you didn't check."], "notSaid": ["You had the contingency files"]},
+  {"set": {"kevin_ko": true}},
+  {"talk": "debrief", "reload": true, "knot": "worked_with_maya_kevin_removed", "picks": []},
+  {"said": ["You spoke to Maya, but you never got her story."], "notSaid": ["primary source"]},
+  {"set": {"revealed_informant": true}},
+  {"talk": "debrief", "reload": true, "knot": "worked_with_maya_kevin_removed", "picks": []},
+  {"said": ["You used Maya as your primary source."]}
+ ]
+}

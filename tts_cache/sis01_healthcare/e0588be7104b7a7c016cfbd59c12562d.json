@@ -1,0 +1,13 @@
+{
+  "key": "e0588be7104b7a7c016cfbd59c12562d",
+  "npc": "ravi_anand",
+  "text": "David's signed for his side, so the record's complete.",
+  "voice": "Puck",
+  "style": "British Indian IT security manager in his mid-thirties, exhausted after a night shift, matter-of-fact. Speak with a consistent Leeds, with a light British Indian lilt, accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-12-23",
+  "recorded_at": "2026-12-23T21:57:29Z"
+}

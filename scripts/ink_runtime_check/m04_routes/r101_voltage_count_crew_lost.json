@@ -1,0 +1,58 @@
+{
+ "steps": [
+  {
+   "note": "R101: Voltage's count after the crew were lost in Hall 2, unhurt and with Dee taken."
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "racks_vented": true,
+    "crew_lost": true,
+    "crew_hurt": false
+   }
+  },
+  {
+   "talk": "voltage",
+   "picks": [
+    "It's over",
+    "Make me understand",
+    "Why infrastructure",
+    "How many"
+   ]
+  },
+  {
+   "said": [
+    "Eleven on the rota tonight. Nine of them were in Hall 2 when Bank B went. Then the duty engineer, and the man on the gate."
+   ],
+   "notSaid": [
+    "on the night crew"
+   ]
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "racks_vented": true,
+    "crew_lost": true,
+    "crew_hurt": true
+   }
+  },
+  {
+   "talk": "voltage",
+   "reload": "wipe",
+   "picks": [
+    "It's over",
+    "Make me understand",
+    "Why infrastructure",
+    "How many"
+   ]
+  },
+  {
+   "said": [
+    "Eleven on the rota tonight. Eight of them were in Hall 2 when Bank B went. Then the duty engineer, and the man on the gate."
+   ],
+   "notSaid": [
+    "on the night crew"
+   ]
+  }
+ ]
+}

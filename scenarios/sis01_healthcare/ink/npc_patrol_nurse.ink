@@ -11,6 +11,8 @@ VAR bed4_escalated = false
 VAR drug_library_compromised = false
 VAR patient_bed4_deceased = false
 VAR drug_library_restored = false
+VAR library_back_said = false // local: Amy has said the pump library is back
+VAR sarah_tamper_told = false // Synced scenario global: the player told Sarah about the library (npc_sarah)
 VAR bed2_alarm_raised = false
 VAR patient_bed2_deceased = false
 
@@ -57,6 +59,13 @@ VAR death_seen = false
     {
     - patient_bed4_deceased:
         Amy Clarke: Mr Ahmed's gone. I need to get on.
+    - drug_library_restored:
+        { library_back_said:
+            Amy Clarke: Nothing new on the pumps. It's the monitors I need back.
+        - else:
+            ~ library_back_said = true
+            Amy Clarke: The pump library's back. I'm still checking every new rate against its chart.
+        }
     - drug_library_compromised:
         Amy Clarke: Don't go near a pump without the paper chart in your hand.
     - else:
@@ -78,9 +87,14 @@ VAR death_seen = false
 {not drug_warning_given:
     ~ drug_warning_given = true
     {drug_library_restored:
+        ~ library_back_said = true
         Amy Clarke: The pump library's back, but Sarah still wants every new rate checked against its chart.
     - else:
-        Amy Clarke: Sarah's stopped anything new going on a pump until pharmacy clears the library.
+        {sarah_tamper_told:
+            Amy Clarke: Sarah's stopped anything new going on a pump until pharmacy clears the library.
+        - else:
+            Amy Clarke: Pharmacy wants nothing new on a pump until the library's cleared, unless it can't wait. Make sure Sarah knows.
+        }
         Amy Clarke: Everything's by hand and double-checked. Slower, but I know what's going in.
     }
 - else:

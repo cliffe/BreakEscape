@@ -147,7 +147,8 @@ const { FingerprintReaderMinigame } = await (async () => {
         './fingerprint-reader-helpers.js': abs('minigames/biometrics/fingerprint-reader-helpers.js'),
         './fingerprint-art.js': dataUrl('export const applyArtSlot = () => {};'),
         '../../utils/display-dashes.js': dataUrl('export const displayDashes = (s) => s;'),
-        '../../utils/locked-hint.js': abs('utils/locked-hint.js')
+        '../../utils/locked-hint.js': abs('utils/locked-hint.js'),
+        '../../utils/scroll-cue.js': abs('utils/scroll-cue.js')
     })));
 })();
 const LIFT = { id: 's1', owner: 'Ann', ownerName: 'Ann', quality: 0.9, identified: true };
