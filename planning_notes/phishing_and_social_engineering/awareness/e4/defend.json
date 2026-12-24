@@ -223,7 +223,7 @@
               "default": "Larkspur's real domain, a trip you booked, payment to the account on file, and nothing changed. It asks for nothing new."
             },
             "fairToNotice": {
-              "senderAuth": "SPF failed, and the header shows a booking mailer sent it. Worth checking; Larkspur's own address and payment to the account on file settle it."
+              "senderAuth": "Worth checking on an invoice, but not proof of a fake. A mailing service sent it for Larkspur, the other checks passed, and payment goes to the account on file."
             }
           }
         },
@@ -443,7 +443,7 @@
               "default": "The venue's real domain, a booking you made, payment to the account on file, and nothing changed. It asks for nothing new."
             },
             "fairToNotice": {
-              "senderAuth": "One check failed, and the header shows an outside mailer sent it. A second look made sense; the venue's own address and your booking settle it."
+              "senderAuth": "One failed check is a reason to look closer, not proof of a fake. The others passed, and it confirms a booking you made."
             }
           }
         },

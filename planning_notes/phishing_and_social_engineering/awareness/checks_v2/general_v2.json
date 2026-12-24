@@ -149,7 +149,7 @@
               "default": "IT's real address, a routine heads-up about updates, and nothing to send back. Applying updates promptly is one of the simplest things that keeps a laptop safe."
             },
             "fairToNotice": {
-              "senderAuth": "DKIM failed here, so a closer look was right. The rest checks out: Quayholt's own address, an intranet link, and nothing asked of you."
+              "senderAuth": "One automatic check failed, which is a reason to look closer but not proof of a fake. The others passed, and nothing is asked of you."
             }
           }
         },
@@ -369,7 +369,7 @@
               "default": "IT's real address, a routine patch notice, and nothing to send back. Letting patches install promptly is a simple way to keep a laptop safe."
             },
             "fairToNotice": {
-              "senderAuth": "One check, DKIM, failed, which is a good reason to look again. What settles it: IT's own address, a link to the intranet and no request."
+              "senderAuth": "A failed check is a good reason to look again. On its own it doesn't prove a fake: the other checks passed, and there's nothing for you to do."
             }
           }
         },
