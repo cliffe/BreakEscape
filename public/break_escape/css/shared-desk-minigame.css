@@ -133,6 +133,9 @@
 .shd-dock { position: sticky; bottom: 0; z-index: 1; display: flex; flex-direction: column; gap: 4px; padding: 2px 0; background: var(--shd-surface); }
 /* the desk look's Send / Log off row stays in reach at the bottom of the frame (R1209 M1) */
 .shd-look .shd-actions, .shd-summary .shd-actions { position: sticky; bottom: 0; z-index: 1; padding: 4px 0; background: var(--shd-surface); }
+/* the opening task comes first, and its Log off row is not pinned, so it never covers the task line */
+.shd-panel.shd-opening { order: -1; }
+.shd-look.shd-opening .shd-actions { position: static; }
 .shd-runrow { align-items: center; }
 .shd-week .shd-runhint { margin: 0; padding: 4px 8px; border: 2px solid var(--shd-line); background: var(--shd-surface); }
 .shd-run:disabled { opacity: 0.5; cursor: default; border-color: var(--shd-line); }

@@ -204,6 +204,7 @@ export class ObjectivesManager {
     this._reloadAlerted.clear();
     this._pendingConclusionTaskId = null;
     this._conclusionHandled = false;
+    try { window.resumeScenarioTimersForMission?.(); } catch (e) { /* none ended */ }
     this._concludeRecheckTaskId = null;
     this._missedWhileLocked.clear();
     this._missedPickups.clear();
@@ -1172,6 +1173,7 @@ export class ObjectivesManager {
     for (let i = 0; i < attempts; i++) {
       last = await this.serverCompleteTask(taskId, postOpts);
       if (last.success || !last.transient) return last;
+      (this._answersLostHere ||= new Set()).add(taskId); // this page may have completed it without hearing so
       // A throttle answer: more POSTs inside two seconds only add to the throttle count.
       if (last.throttled) return last;
       if (i === attempts - 1) break; // no sleep after the final attempt
@@ -1208,6 +1210,7 @@ export class ObjectivesManager {
    * later outage starts with fast attempts again.
    */
   enqueueRetry(taskId, { transient = false } = {}) {
+    if (transient) (this._answersLostHere ||= new Set()).add(taskId);
     const task = this.taskIndex[taskId];
     if (!task) return;
     this.retryQueue.add(taskId);
@@ -1658,6 +1661,8 @@ export class ObjectivesManager {
    */
   _replayLostConclusion(taskId) {
     if (this._conclusionHandled) return;
+    // The server has concluded: timers stop now, even while the ending waits on a scene or the music (review m1)
+    try { window.endScenarioTimersForMission?.(); } catch (e) { /* timers keep running */ }
     if (window.breakEscapeConfig?.missionConcludedAt) return; // the page loaded concluded; main.js replays it
     if (this._deferredScreenAim) return;
     if (window.BondVisualiser?.isOpen?.()) return;
@@ -1668,6 +1673,73 @@ export class ObjectivesManager {
       return;
     }
     this.applyServerMissionConcluded(taskId);
+  }
+
+  /** Is the mission-conclusion aim finished here, while this page knows of no conclusion? Returns a task of it to post, or null. */
+  _missedConclusionTask() {
+    if (this._conclusionHandled || this._deferredScreenAim || this._pendingConclusionTaskId) return null;
+    if (window.breakEscapeConfig?.missionConcludedAt || window.BondVisualiser?.isOpen?.() || window.endingCheck?.caEnded?.()) return null;
+    if (window.gameState?.globalVariables?.__ending_held) return null; // "Keep going": the player ends it
+    const aim = Object.values(this.aimIndex).find(a => a?.missionConclusion);
+    const done = aim?.tasks?.find(t => t.status === 'completed');
+    if (!done) return null;
+    const hasRequired = aim.tasks.some(t => !t.optional);
+    if (!aim.tasks.every(t => (hasRequired && t.optional) || this.isTaskSettled(t))) return null;
+    return (aim.concludeRequires?.tasksCompleted || []).every(id => this.taskIndex[id]?.status === 'completed') ? done : null;
+  }
+
+  /**
+   * The ending a reload missed. A reload in a mission's last seconds can be served before the old page's
+   * concluding POST lands, while the objectives are read after it: the concluding task then loads completed,
+   * nothing posts it again, and no ending shows. Ask the server once with a re-post of that task (it is
+   * idempotent), and if the mission has concluded, show the ending (_showMissedEnding). Silent when the mission has not concluded: the player did nothing here.
+   * Called on game_loaded (main.js) and when a loaded closing scene's record is cleared (npc-manager). While
+   * that scene waits or plays it does nothing.
+   */
+  async recheckMissedConclusion() {
+    if (this._missedConclusionBusy || window.npcManager?._sceneResumeHolds?.()) return;
+    const task = this._missedConclusionTask();
+    if (!task) return;
+    this._missedConclusionBusy = true;
+    try {
+      const answer = await this.serverCompleteTaskWithRetry(task.taskId, 4, { timeoutMs: this._retryPostTimeoutMs });
+      if (!answer?.success || !(answer.missionConcluded || answer.missionConcludedAt)) return;
+      await this._showMissedEnding(this.aimIndex[task.aimId], answer.missionConcludedAt);
+    } finally {
+      this._missedConclusionBusy = false;
+    }
+  }
+
+  /**
+   * The page before a reload concluded the mission and this page was served before that. Show the ending as a
+   * load of a concluded game does (main.js): the page's conclusion time is set and the screen opens with
+   * replay, because no music event may come to carry it. A music ending that does fire here (a resumed
+   * debrief's own) keeps the screen, so there is never a second one.
+   * @param {number} graceMs how long the screen must be clear first, for a music ending about to start
+   */
+  async _showMissedEnding(aim, concludedAt, graceMs = 0) {
+    // The server has concluded the mission: its scenario timers stop now, before the wait for a clear screen
+    try { window.endScenarioTimersForMission?.(); } catch (e) { /* timers keep running */ }
+    // The brief, any other minigame and the session overlay go first; a brief flag stuck with nothing on screen counts for 60 s
+    let briefWaits = 0;
+    let clearSince = Date.now();
+    for (;;) {
+      const busy = this._sceneOpen() || window.breakEscapeSessionOverlayShowing === true || !!window.musicEndingInFlight?.() ||
+        (window.missionBriefPending === true && briefWaits++ < 240);
+      if (busy) clearSince = Date.now();
+      else if (Date.now() - clearSince >= graceMs) break;
+      await new Promise(resolve => setTimeout(resolve, 250));
+    }
+    if (this._conclusionHandled || window.breakEscapeConfig?.missionConcludedAt || window.endingCheck?.caEnded?.()) return;
+    // The aim may not be the concluding one: a credit elsewhere can meet its gate (applyServerMissionConcluded)
+    const ending = aim?.missionConclusion ? aim : (Object.values(this.aimIndex).find(a => a?.missionConclusion) || aim);
+    if (!ending) return;
+    if (window.musicEndingOwnsScreen?.() || window.BondVisualiser?.isOpen?.()) {
+      this.handleMissionConcluded({ ...ending, conclusionScreen: null }); // the credits are up: only the rest of a conclusion
+      return;
+    }
+    if (window.breakEscapeConfig) window.breakEscapeConfig.missionConcludedAt = concludedAt || new Date().toISOString();
+    this.handleMissionConcluded(ending, { replay: true });
   }
 
   /** Stop both timers and forget the schedule. Called first thing in initialize(). */
@@ -1852,7 +1924,12 @@ export class ObjectivesManager {
 
       if (!response.success) {
         task.status = 'active'; // Revert on server rejection
-        if ((response.needsReload || !(response.retryable || response.transient))) window.endingCheck?.uncommit?.('aim-blocked');
+        // Only the ending's own refusal ends a debrief freeze (ending-check.js noteEndingRefused); another task's does not
+        const endsHere = this.wouldConcludeMission(task);
+        if ((response.needsReload || !(response.retryable || response.transient))) window.endingCheck?.uncommit?.('aim-blocked', { thaw: endsHere });
+        // A 'Not yet' answer (retryable, queued) is still the server refusing the ending: the mission goes on, so a
+        // debrief-chat freeze ends (the commit stays, as before). A failed or lost request (transient) keeps it.
+        else if (response.retryable && !response.transient && endsHere) { try { window.endingCheck?.noteEndingRefused?.('aim-not-yet'); } catch (e) { /* timers stay frozen */ } }
         this.replayPendingPickups(task);
         this._lastThrottled = !!response.throttled;
         if (response.throttled) this._throttledIds.add(taskId); else this._throttledIds.delete(taskId);
@@ -1918,8 +1995,9 @@ export class ObjectivesManager {
         this.handleMissionConcluded(aim);
       } else if (response.message === 'Already completed' && response.missionConcludedAt) {
         // The first answer was lost: the server concluded the mission on that request. Presence only,
-        // the timestamp is never compared.
-        this._replayLostConclusion(taskId);
+        // the timestamp is never compared. No answer lost on this page: the page before a reload concluded it.
+        if (this._answersLostHere?.has(taskId)) this._replayLostConclusion(taskId);
+        else void this._showMissedEnding(this.aimIndex[task.aimId], response.missionConcludedAt, ObjectivesManager.DEFER_TO_MUSIC_GRACE_MS);
       } else if (response.warning) {
         // Conclude race fallback (second line of defence). The gate is blocked
         // because a concludeRequires global had not reached the server when this
@@ -2078,6 +2156,8 @@ export class ObjectivesManager {
     delete task._serverCompleted;
     task.status = 'completed';
     task.completedAt = new Date().toISOString();
+    // The open final debrief chat's own task: the debrief has begun for good (ending-check.js D3)
+    try { window.endingCheck?.noteTaskCompleted?.(taskId); } catch (e) { /* the conclusion still freezes */ }
 
     const fromPickup = this._pickupCompleteIds?.has(taskId) === true;
     if (fromPickup) {
@@ -2741,6 +2821,8 @@ export class ObjectivesManager {
     // request) must not show again. A reload replay passes replay:true on a fresh page, so it is not held.
     if (this._conclusionHandled && !replay) return;
     this._conclusionHandled = true;
+    // The server concluded it: scenario timers stop for good (ui/scenario-timer-dispatcher.js)
+    try { window.endScenarioTimersForMission?.(); } catch (e) { /* timers keep running */ }
     try { window.endingCheck?.commit?.('concluded'); } catch (e) { /* the stand-down is best effort */ }
     this._pendingConclusionTaskId = null; // a held replay has nothing left to show
 
@@ -3451,26 +3533,32 @@ export class ObjectivesManager {
     // A task can carry its own completion line (completionText) so the toast says what was done,
     // not the instruction again (ca16 R5: "Task Complete" repeated the long instruction).
     const doneText = (typeof task.completionText === 'string' && task.completionText) ? task.completionText : task.title;
+    // "completionNeutral": true for a task any answer completes (ca16 answer_craig): a tick, the
+    // green toast and the chime would read as approval of a poor answer.
+    const neutral = task.completionNeutral === true;
+    const line = neutral ? doneText : `✓ ${doneText}`;
+    const type = neutral ? 'info' : 'success';
+    const chime = () => { if (!neutral && window.playUISound) window.playUISound('objective_complete'); };
     // "toastDuringCall": true shows this tick over an open call or thread, with the line that earned it
     const duringCall = task.toastDuringCall === true;
     const callOption = duringCall ? { toastDuringCall: true } : {};
     // A phone: the pill blinks and the task's full text shows as a short line in the notify lane,
     // wrapping as it needs, with no title over it (review R1 M2)
     if (window.objectivesPanel?.foldToast?.('Done', doneText)) {
-      if (window.playUISound) window.playUISound('objective_complete');
-      window.gameAlert?.(`✓ ${doneText}`, 'success', '', 5000, { brief: true, overEpisode: true, ...callOption });
+      chime();
+      window.gameAlert?.(line, type, '', 5000, { brief: true, overEpisode: true, ...callOption });
       return;
     }
     const show = () => {
-      if (window.playUISound) window.playUISound('objective_complete');
+      chime();
       // overEpisode: an episode kiosk stays open for the whole episode, so a hold until it closes put
       // a Write-half tick about ten minutes late (ca07 blind run, 07-p3)
-      return window.gameAlert?.(`✓ ${doneText}`, 'success', 'Task Complete', 5000, { overEpisode: true, ...callOption });
+      return window.gameAlert?.(line, type, 'Task Complete', 5000, { overEpisode: true, ...callOption });
     };
-    const meta = { text: `✓ ${doneText}`, title: 'Task Complete', kind: 'task', id: task.taskId || null, ...(duringCall ? { duringCall: true } : {}) };
+    const meta = { text: line, title: 'Task Complete', kind: 'task', id: task.taskId || null, ...(duringCall ? { duringCall: true } : {}) };
     if (!duringCall && ObjectivesManager.prototype._batchToast.call(this, {
-      kind: 'task', id: meta.id, line: `✓ ${doneText}`, title: 'Task Complete', group: TOAST_BATCH_GROUP.task,
-      completes: true, overEpisode: true, staleIf: null, show, alwaysQueue: true, meta,
+      kind: 'task', id: meta.id, line, title: 'Task Complete', group: TOAST_BATCH_GROUP.task,
+      completes: !neutral, overEpisode: true, staleIf: null, show, alwaysQueue: true, meta,
     })) return;
     ObjectivesManager.prototype.showDesktopToast.call(this, show, true, meta);
   }
@@ -3572,7 +3660,8 @@ export class ObjectivesManager {
       return;
     }
     // One-task aims often share the task's title: say it once
-    const body = doneText === aim.title ? `🏆 ${aim.title}` : `✓ ${doneText}\n🏆 ${aim.title}`;
+    const taskLine = task.completionNeutral === true ? doneText : `✓ ${doneText}`;
+    const body = doneText === aim.title ? `🏆 ${aim.title}` : `${taskLine}\n🏆 ${aim.title}`;
     window.gameAlert?.(body, 'success', 'Objective Complete!', 5000, { overEpisode: true });
   }
 
@@ -3595,8 +3684,10 @@ export class ObjectivesManager {
     const headline = `${tasks.length} new ${allOptional ? 'optional tasks' : 'tasks'}`;
     const MAX_LISTED = 3;
     // "Optional: " in a title repeats the headline when every task is optional
-    const names = tasks.slice(0, MAX_LISTED).map(t => allOptional ? String(t.title).replace(/^Optional:\s*/i, '') : t.title).join(', ');
+    const titles = tasks.slice(0, MAX_LISTED).map(t => allOptional ? String(t.title).replace(/^Optional:\s*/i, '') : String(t.title));
     const more = tasks.length > MAX_LISTED ? ` and ${tasks.length - MAX_LISTED} more` : '';
+    // A title that ends in a full stop loses it before ", " or " and N more" (no "debrief., test")
+    const names = titles.map((n, i) => (i < titles.length - 1 || more) ? n.replace(/\.\s*$/, '') : n).join(', ');
     return `${headline}: ${names}${more}`;
   }
 
@@ -3748,6 +3839,9 @@ export class ObjectivesManager {
     if (this._doneToasts?.timer) clearTimeout(this._doneToasts.timer);
     this._doneToasts = null;
     this._conclusionHandled = false;
+    try { window.resumeScenarioTimersForMission?.(); } catch (e) { /* none ended */ }
+    // Restart: the debrief freeze goes too (not in initialize(), which also runs on a reload)
+    try { window.endingCheck?.endDebrief?.('restart'); } catch (e) { /* none begun */ }
     this._pendingConclusionTaskId = null;
     this.aims.forEach(aim => {
       aim.status = aim.originalStatus || 'active';

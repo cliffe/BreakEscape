@@ -35,7 +35,8 @@ const stubs = {
     './fingerprint-reader-helpers.js': abs('minigames/biometrics/fingerprint-reader-helpers.js'),
     './fingerprint-art.js': dataUrl('export const applyArtSlot = () => {};'),
     '../../utils/display-dashes.js': dataUrl('export const displayDashes = (s) => s;'),
-    '../../utils/locked-hint.js': abs('utils/locked-hint.js')
+    '../../utils/locked-hint.js': abs('utils/locked-hint.js'),
+    '../../utils/scroll-cue.js': abs('utils/scroll-cue.js')
 };
 let src = readFileSync(join(js, 'minigames/biometrics/fingerprint-reader-minigame.js'), 'utf8');
 for (const [spec, url] of Object.entries(stubs)) {

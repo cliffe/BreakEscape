@@ -17,7 +17,7 @@ const js = join(here, '../../public/break_escape/js');
 const dir = mkdtempSync(join(tmpdir(), 'social-triage-scoring-'));
 writeFileSync(join(dir, 'triage-scoring.mjs'), readFileSync(join(js, 'minigames/inbox-triage/triage-scoring.js'), 'utf8'));
 const S = await import(pathToFileURL(join(dir, 'triage-scoring.mjs')).href);
-const { scoreTriage, flagPoints, verdictPoints, bandFor, weakestFactor } = S;
+const { scoreTriage, flagPoints, verdictPoints, bandFor, bandsFor, missedPhishText, weakestFactor } = S;
 
 // Fixture: the four messages of the 05 worked example.
 const messages = [
@@ -191,6 +191,20 @@ test('bands: authored bands replace the defaults; edges are inclusive', () => {
     assert.match(bandFor(0).headline, /^Worth practising/);
     const custom = [{ min: 50, headline: 'Pass' }, { min: 0, headline: 'Fail' }];
     assert.equal(bandFor(50, custom).headline, 'Pass');
+    // The default middle band names tells for the analyst and warning signs for awareness.
+    assert.match(bandFor(70, bandsFor(undefined, 'analyst')).headline, /a few tells slipped past/);
+    assert.match(bandFor(70, bandsFor([], 'awareness')).headline, /a few warning signs slipped past/);
+    // The default top band: the analyst still reads "caught the phish and knew why"; awareness drops it,
+    // because the band opens at 85% and the wording has to hold with a sign or a fake missed (MI3 #1).
+    assert.match(bandFor(85, bandsFor(undefined, 'analyst')).headline, /caught the phish and knew why/);
+    assert.equal(bandFor(85, bandsFor([], 'awareness')).headline, 'Well done: you judged these messages well');
+    assert.equal(bandsFor(custom, 'awareness'), custom);
+    const one = [{ id: 'a', kind: 'email', truth: { isPhish: true, flags: [] } }];
+    const trusted = [{ id: 'a', verdict: 'trust', flags: [] }];
+    assert.equal(missedPhishText(scoreTriage({ messages: one, answers: trusted }).perMessage, one, () => 'A'),
+        "You trusted this phish: \u2018A\u2019. The review cards showed the warning signs you missed.");
+    assert.match(missedPhishText(scoreTriage({ messages: one, answers: trusted, profile: 'analyst' }).perMessage, one, () => 'A', 'analyst'),
+        /the tells you missed/);
     assert.equal(scoreTriage({ messages, answers, profile: 'analyst', bands: custom }).headline, 'Pass');
 });
 
@@ -352,4 +366,25 @@ test('wrong ticks: the skill row counts only the message that carries it; the ge
     assert.deepEqual(S.wrongTickEntries(r.perMessage), [{ id: 'hana', genuine: true, flags: ['shared_login_request'] }]);
     assert.deepEqual(S.wrongTickEntries([]), []);
     assert.deepEqual(S.wrongTickEntries(null), []);
+});
+
+// CA 6B #2: a sign credited by the verdict (scoring.tellsCreditedByVerdict) with no tick of the player's
+// own carries unit.credited, so the review card and debrief can read it as a neutral note rather than
+// claim "Caught:". The count is unchanged: the unit is still caught and the item still full marks.
+test('tellsCreditedByVerdict: an un-ticked credited sign carries unit.credited; a ticked one does not', () => {
+    const push = { id: 'p1', kind: 'push', truth: { isPhish: true, flags: ['unrequested_mfa_push'] } };
+    const scoring = { tellsCreditedByVerdict: ['push'] };
+    const denied = scoreTriage({ messages: [push], answers: [{ id: 'p1', verdict: 'report', flags: [] }], profile: 'awareness', scoring });
+    const unit = denied.perMessage[0].units[0];
+    assert.equal(unit.caught, true, 'the verdict credits the sign');
+    assert.equal(unit.credited, true, 'but the player ticked nothing');
+    assert.equal(denied.perMessage[0].score, 100, 'full marks, unchanged');
+    // Ticked by the player: caught the ordinary way, no credited marker.
+    const ticked = scoreTriage({ messages: [push], answers: [{ id: 'p1', verdict: 'report', flags: ['unrequested_mfa_push'] }], profile: 'awareness', scoring });
+    assert.equal(ticked.perMessage[0].units[0].caught, true);
+    assert.equal(ticked.perMessage[0].units[0].credited, undefined);
+    // Without the option, no credit and no marker (the sign is simply missed on an un-ticked right call).
+    const plain = scoreTriage({ messages: [push], answers: [{ id: 'p1', verdict: 'report', flags: [] }], profile: 'awareness' });
+    assert.equal(plain.perMessage[0].units[0].caught, false);
+    assert.equal(plain.perMessage[0].units[0].credited, undefined);
 });

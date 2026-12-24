@@ -36,6 +36,8 @@ VAR patient_disclosure = ""
 VAR backup_restore_initiated = false
 VAR backup_recovery_source = ""
 VAR backup_reinfected = false
+// Set by the recovery console when a restore starts: "isolated" or "open"; "" in older saves.
+VAR global_restore_started_on_network = ""
 VAR ransom_advice = ""
 VAR vpn_anomaly_identified = false
 VAR siem_escalated = false
@@ -135,13 +137,16 @@ Priya S.: The monitor went dark because of the attack, so when it would come bac
 -
 {
 - patient_bed2_deceased:
-    Priya S.: Ms Okafor died of a morphine overdose: the tampered library took the wrong rate without a warning. It goes to the MHRA, and her family are owed the truth.
+    Priya S.: Ms Okafor died of a morphine overdose: the wrong rate went in, and nothing stopped it. It goes to the MHRA, and her family are owed the truth.
 - pump_dose_error and bed2_alarm_raised:
     Priya S.: Ms Okafor got the wrong rate, and she had naloxone because someone raised the alarm. That alarm was the last check left.
 - pump_dose_error:
-    Priya S.: Ms Okafor got the wrong rate and needed naloxone. The pump asked if it matched the chart, and nobody checked the chart before saying yes.
-- drug_library_override and (sarah_pump_warned or sarah_tamper_told):
+    Priya S.: Ms Okafor got the wrong rate. It left her over-sedated, and nobody raised the alarm.
+- drug_library_override and sarah_pump_warned:
     Priya S.: The pump called her dose too low, and you kept the chart's rate, and told Sarah. A defensible call, though one tap on Confirm stood between her and twenty.
+- drug_library_override and sarah_tamper_told:
+    Priya S.: The pump called her dose too low, and you kept the chart's rate.
+    Priya S.: Sarah heard from you that the library had been changed, but not what her pump asked. One tap on Confirm stood between her and twenty.
 - drug_library_override:
     Priya S.: You kept the chart's rate against the pump. Right, but you didn't tell Sarah. A weaker call: one tap on Confirm stood between her and twenty.
 - pump_dose_correct and drug_library_restored:
@@ -200,7 +205,7 @@ Priya S.: Whose job was it to check that claim against the network, and how ofte
 // Reading pass C3: players who skipped David get one verdict line, not a second quiz.
 // It keeps the Q17 point (Ward 7 never on the new VLAN) from the old right answer.
 === hc001_valid ===
-Priya S.: HC-001 never held. It needed no dual-homed PCs or exception rules, both had been there eighteen months, and nobody checked it during the incident. That's a governance finding.
+Priya S.: HC-001 never held. It needed no dual-homed PCs or exception rules. Both had been there eighteen months, and nobody checked it during the incident. That's a governance finding.
 -> hc003_review
 
 === hc003_review ===
@@ -214,7 +219,7 @@ Priya S.: HC-003 says library changes are authorised and audited. Did that contr
     Priya S.: Right. The control was there on paper, and the audit log had the change in it, but nobody read it.
 - ~ calls_asked += 1
 // Round R3 (PRI3-1, L1): the Q14 and Q2 points play after the gather, whatever the answer.
-Priya S.: A random fault doesn't pick the one drug that kills. This one did. Your audit asked for a device risk register six months ago, with someone watching the library.
+Priya S.: This was no random fault. It went for a drug that can kill. Your audit asked for a device risk register six months ago, with someone watching the library.
 {
 - drug_library_compromised && drug_library_restored:
     Priya S.: You found it and restored it from a verified copy. Call that recovery. It doesn't mean the claim held.
@@ -304,10 +309,14 @@ Priya S.: Who should decide on isolation?
     Priya S.: You restored before the attacker was out, and they encrypted the restore too. Cut them off first, and that copy would still be there.
 - backup_recovery_source == "nas_snapshot":
     Priya S.: The NAS was back in five hours, not eighteen. Ravi's scan only finds what he knew to look for, so you bought those hours with a risk. Write it down.
-- backup_recovery_source == "cloud_vendor" && network_isolated:
+- backup_recovery_source == "cloud_vendor" && global_restore_started_on_network == "isolated":
     Priya S.: Cloud restore after isolation. The copy's clean, and the wards paid for it with eighteen hours on paper. You knew that when you chose it.
+- backup_recovery_source == "cloud_vendor" && global_restore_started_on_network == "open" && network_isolated:
+    Priya S.: Cloud restore, started before the isolation, while the attacker could still reach it. If they got in before the cut, the eighteen hours start again.
+- backup_recovery_source == "cloud_vendor" && global_restore_started_on_network == "open":
+    Priya S.: Cloud restore with the attacker's route still open. If they reach it, the eighteen hours start again.
 - backup_recovery_source == "cloud_vendor":
-    Priya S.: Cloud restore, started before the isolation, while the attacker could still reach it. If they do, the eighteen hours start again.
+    Priya S.: Cloud restore. It's the copy you can trust most, and it costs the wards eighteen hours on paper.
 - backup_recovery_source == "tape_library":
     Priya S.: Tape comes back clean, but it takes three to five days and only reaches Friday night. You chose certainty, and the wards pay for it in days on paper.
 - not backup_restore_initiated:
@@ -422,7 +431,7 @@ Priya S.: Ward 7's exceptions were written up as "as low as reasonably practicab
 
 === closing ===
 // Fix pass (MJ5, 3b): "One last thing" folded in; the rehearsal is named with its nineteen months.
-Priya S.: One last thing. Almost everything that failed today was known before Monday: the segmentation gap, the vendor VPN, and the yearly isolation rehearsal, last run nineteen months ago.
+Priya S.: One last thing. Almost everything that failed today was known before Monday: the segmentation gap, the vendor VPN, and the six-monthly isolation rehearsal, last run nineteen months ago.
 Priya S.: People knew, and nothing went wrong, so each quiet month the gaps looked safer. That's normalisation of deviance: a risky shortcut slowly becoming normal.
 -> closing_questions
 

@@ -212,12 +212,12 @@
             {
               "text": "Ms Okafor (Bed 2): Stable — you kept the prescribed rate when the pump called it too low, and told Sarah",
               "style": "entry",
-              "condition": "!globalVars.patient_bed2_deceased && globalVars.drug_library_override && (globalVars.sarah_pump_warned || globalVars.sarah_tamper_told)"
+              "condition": "!globalVars.patient_bed2_deceased && globalVars.drug_library_override && globalVars.sarah_pump_warned"
             },
             {
-              "text": "Ms Okafor (Bed 2): Stable — you kept the prescribed rate when the pump called it too low, but never told Sarah; one tap on the pump's Confirm button was all that stood between her and twenty",
+              "text": "Ms Okafor (Bed 2): Stable — you kept the prescribed rate when the pump called it too low, but never told Sarah what her pump had asked; one tap on the pump's Confirm button was all that stood between her and a badly wrong rate",
               "style": "entry",
-              "condition": "!globalVars.patient_bed2_deceased && globalVars.drug_library_override && !globalVars.sarah_pump_warned && !globalVars.sarah_tamper_told"
+              "condition": "!globalVars.patient_bed2_deceased && globalVars.drug_library_override && !globalVars.sarah_pump_warned"
             },
             {
               "text": "Ms Okafor (Bed 2): Stable — prescribed rate set after the library was restored",
@@ -383,12 +383,12 @@
               "condition": "!globalVars.safety_claim_hc003_assessed && !globalVars.drug_library_compromised && !globalVars.drug_library_restored"
             },
             {
-              "text": "CLAIM-HC-007: Joint sign-off honoured; the annual rehearsal had lapsed (19 months)",
+              "text": "CLAIM-HC-007: Joint sign-off honoured; the six-monthly rehearsal had lapsed (19 months)",
               "style": "entry",
               "condition": "globalVars.network_isolation_authorised"
             },
             {
-              "text": "CLAIM-HC-007: Joint sign-off skipped; the annual rehearsal had lapsed (19 months)",
+              "text": "CLAIM-HC-007: Joint sign-off skipped; the six-monthly rehearsal had lapsed (19 months)",
               "style": "entry",
               "condition": "globalVars.network_isolated && !globalVars.network_isolation_authorised"
             },

@@ -1,0 +1,20 @@
+{
+ "steps": [
+  { "note": "m05 HaX support line: the Patricia-KO relay, the front-door reply, the flag 3 news and the Halloran status name only steps still open." },
+  { "set": { "briefing_played": true, "patricia_phone_available": true, "server_password_obtained": true } },
+  { "talk": "phone", "knot": "on_patricia_ko_relay", "picks": [] },
+  { "said": [ "He'll give you an office spare once you've got grounds to search one." ], "notSaid": [ "Ask him for the server-room password" ] },
+  { "set": { "owen_ko": true, "server_password_obtained": false } },
+  { "talk": "phone", "knot": "on_patricia_ko_relay", "picks": [] },
+  { "said": [ "I've printed you a contractor pass" ], "notSaid": [ "Owen will get a message" ] },
+  { "set": { "found_medical_bills": true } },
+  { "talk": "phone", "knot": "hax_log_reason_right", "picks": [] },
+  { "said": [ "Now get me proof it's leaving." ], "notSaid": [ "find me why" ] },
+  { "set": { "flag1_submitted": true, "flag2_submitted": true, "flag3_submitted": true, "privesc_guide_hint_given": true, "found_medical_bills": false, "torres_suspected": false, "door_log_reasoned": false } },
+  { "talk": "phone", "knot": "flag_news", "picks": [] },
+  { "said": [ "The sudo guide's in your kit." ], "notSaid": [ "Ask me for the sudo guide." ] },
+  { "set": { "halloran_accused": true, "halloran_ko": true, "torres_suspected": false, "found_halloran_alibi": false } },
+  { "talk": "phone", "knot": "report_progress", "picks": [] },
+  { "said": [ "Her desk in the lab may show where she was on the twenty-third." ], "notSaid": [ "Check it holds. Where was she" ] }
+ ]
+}

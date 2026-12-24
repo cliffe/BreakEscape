@@ -21,7 +21,8 @@ function el(cls) {
         classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c), has: (c) => classes.has(c) },
         addEventListener(t, fn) { (this.listeners[t] ||= []).push(fn); },
         click() { (this.listeners.click || []).forEach(fn => fn()); },
-        blur() { this.blurred = true; }
+        blur() { this.blurred = true; },
+        setAttribute() {}
     };
 }
 const docListeners = { keydown: [] };
@@ -54,7 +55,6 @@ globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} }
 let touchFirst = false;
 const mediaFor = (q) => ({ matches: q === '(pointer: coarse)' ? touchFirst : (q === '(any-pointer: fine)' ? !touchFirst : false) });
 globalThis.window = { innerWidth: 1280, gameState: { globalVariables: {} }, matchMedia: mediaFor };
-globalThis.confirm = () => true;
 
 // Run timers by hand so the 100 ms completion poll is deterministic
 const realSetInterval = globalThis.setInterval;
@@ -219,18 +219,12 @@ test('touch-first devices are not told to press Enter; others are', async () => 
     window.matchMedia = mediaFor;
 });
 
-test('Skip then Cancel blurs the Skip button and keeps the tutorial going', async () => {
-    const t = await begin();
-    globalThis.confirm = () => false;
-    overlayParts['.tutorial-skip'].click();
-    globalThis.confirm = () => true;
-    assert.ok(overlayParts['.tutorial-skip'].blurred === true, 'Skip blurred');
-    assert.ok(t.active === true, 'still active');
-});
-
-test('Skip Tutorial still ends it and removes the Enter handler', async () => {
+test('two presses on Skip end it and remove the Enter handler', async () => {
     const t = await begin();
     t.notifyPlayerMoved(); tick();
+    overlayParts['.tutorial-skip'].click();
+    assert.ok(t.active === true, 'the first press only arms');
+    t.skipArmedAt -= 1000;   // past the double-event guard
     overlayParts['.tutorial-skip'].click();
     assert.ok(t.active === false, 'skipped');
     assert.ok(t.completedCalled === true, 'onComplete called');

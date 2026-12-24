@@ -258,12 +258,12 @@ test('resultCopy.noFlagsLead overrides the "You didn\'t name any flags" lead; de
     };
     const s = open(awareSet());
     playNoFlags(s);
-    assert.match($(s, '.tri-weakest').textContent, /You didn't name any flags/);
+    assert.match($(s, '.tri-weakest').textContent, /You didn't tick any warning signs/);
 
     const s2 = open(awareSet({ resultCopy: { noFlagsLead: 'You ticked nothing, so there is no skill breakdown.' } }));
     playNoFlags(s2);
     assert.match($(s2, '.tri-weakest').textContent, /You ticked nothing/);
-    assert.doesNotMatch($(s2, '.tri-weakest').textContent, /name any flags/);
+    assert.doesNotMatch($(s2, '.tri-weakest').textContent, /name any flags|tick any warning signs/);
 });
 
 // ── labels.phishCaughtLabel (E17-M2) ─────────────────────────────────────────────

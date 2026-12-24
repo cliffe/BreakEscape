@@ -462,7 +462,7 @@ for (const sh of SHELLS) {
             .find((m) => m.targetKnot === 'ca19_restart');
         assert.ok(dm && dm.delayMs === 4500 && /kit_ca19_there/.test(dm.eventPattern), 'Darren asks after there is set');
         const darrenSlip = runInk(darrenJson, { kit_ep: 'ca19', kit_defend_done: true, kit_key_caught: false });
-        assert.ok(darrenSlip.text.includes('IT pulled a machine off the network today'));
+        assert.ok(darrenSlip.text.includes('IT have pulled a second machine off the network'));
     });
     test('ca19: the workstation observation has a slip variant for a slipped player', { skip }, () => {
         const text = JSON.stringify(scenario);

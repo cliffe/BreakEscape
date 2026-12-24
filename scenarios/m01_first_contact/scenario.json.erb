@@ -169,7 +169,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           { "text": "" },
           { "text": "The Architect remains at large...",         "style": "warning" },
           { "text": "" },
-          { "text": "MISSION PASSED",                            "style": "subtitle" },
+          { "text": "MISSION PASSED",                            "style": "subtitle", "condition": "!globalVars.player_launched_attack" },
           { "text": "NEXT: Mission 2, Ransomed Trust",           "style": "entry" }
         ]
       }<%= ending_i.zero? ? "," : "" %>
@@ -1020,7 +1020,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 2500,
-                "message": "That's the full picture, and Derek's already dealt with. Use the launch device to end Operation Shatter, then call me for debrief."
+                "message": "That's the full picture, and Derek's already dealt with. Report Operation Shatter to me, and use the launch device to end it."
               }
             },
             {
@@ -1165,7 +1165,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 10000,
-                "message": "All technical evidence secured. Derek's already dealt with. Call me when you're ready for debrief."
+                "message": "All technical evidence secured. Derek's already dealt with."
               }
             },
             {
@@ -1174,7 +1174,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 5500,
-                "message": "All technical evidence secured. Derek's already dealt with. Call me when you're ready for debrief."
+                "message": "All technical evidence secured. Derek's already dealt with."
               }
             },
             {
@@ -1183,7 +1183,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 6000,
-                "message": "All technical evidence secured. Derek's already dealt with. Call me when you're ready for debrief."
+                "message": "All technical evidence secured. Derek's already dealt with."
               }
             },
             {
@@ -1193,7 +1193,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 6000,
-                "message": "Derek's dealt with, and ENTROPY's full picture is in your hands. Use the launch device, then call me for debrief."
+                "message": "Derek's dealt with, and ENTROPY's full picture is in your hands. Use the launch device."
               }
             },
             {
@@ -1203,7 +1203,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 6000,
-                "message": "Derek's dealt with. You still need to access the ENTROPY encrypted archive in the server room: the full picture is in there. Finish that, then call me."
+                "message": "Derek's dealt with. You still need to access the ENTROPY encrypted archive in the server room: the full picture is in there."
               }
             },
             {
@@ -1298,7 +1298,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               }
             },
             {
-              "_comment": "Debrief prompt (B2), appended so saved-game indices hold: the abort call leaves the thread ending on a bare call line (answered, or called back after a miss). When that call closes, HaX texts the next step. m01_abort_call_done is set by after_abort, so a plain close of the text thread never fires it; the debrief gates stop it once the debrief is on offer. Waits for the archive (the report needs it; the call itself has already sent an unread player there), and stays quiet if the archive-read text after the abort has already asked for the report.",
+              "_comment": "Debrief prompt (B2), appended so saved-game indices hold: the abort call leaves the thread ending on a bare call line (answered, or called back after a miss). When that call closes, HaX texts the next step. m01_abort_call_done is set by after_abort, so a plain close of the text thread never fires it; the debrief gates stop it once the debrief is on offer. Waits for the archive (the report needs it; the call itself has already sent an unread player there), and stays quiet if the archive-read text after the abort, or the call's own report line, has already asked for the report: it only fires when the call was closed before that line.",
               "eventPattern": "conversation_closed:agent_0x99",
               "condition": "globalVars.entropy_reveal_read === true && globalVars.m01_report_asked_after_abort !== true && globalVars.m01_abort_call_done === true &&globalVars.start_debrief_cutscene !== true && globalVars.m01_debrief_offered !== true && globalVars.operation_shatter_reported !== true",
               "onceOnly": true,
@@ -1369,10 +1369,10 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "eventPattern": "global_variable_changed:entropy_reveal_read",
               "condition": "value === true && globalVars.player_launched_attack === true",
               "onceOnly": true, "delayMs": 2500,
-              "sendTimedMessage": { "message": "That's the full picture. The Architect is real, and Derek was one node. Call me for the debrief." } },
+              "sendTimedMessage": { "message": "That's the full picture. The Architect is real, and Derek was one node. Report Operation Shatter to me, then we'll debrief." } },
             { "_comment": "Same as the mapping above, for the abort outcome (conditions cannot use ||). Appended so saved-game indices hold.",
               "eventPattern": "global_variable_changed:entropy_reveal_read",
-              "condition": "value === true && globalVars.player_aborted_attack === true",
+              "condition": "value === true && globalVars.player_aborted_attack === true && globalVars.m01_abort_call_done === true",
               "onceOnly": true, "delayMs": 2500,
               "setGlobal": { "m01_report_asked_after_abort": true },
               "sendTimedMessage": { "message": "That's the full picture. The Architect is real, and Derek was one node. Report Operation Shatter to me, then we'll debrief." } },
@@ -1438,12 +1438,17 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             { "_comment": "A11: as A10, the code going in after zero.",
               "eventPattern": "global_variable_changed:launch_code_submitted", "condition": "value === true && globalVars.launch_timed_out === true && globalVars.derek_confronted === true", "onceOnly": true,
               "setGlobal": {"ready_for_debrief": true} },
-            { "_comment": "Arrest twin of the 'dealt with' text, archive read: backup has just taken him out in cuffs. Appended so saved-game indices hold.",
-              "eventPattern": "global_variable_changed:derek_confronted", "condition": "value === true && globalVars.entropy_reveal_read === true && globalVars.m01_derek_ko !== true && globalVars.launch_timed_out !== true && globalVars.final_choice === 'arrest'", "onceOnly": true,
-              "sendTimedMessage": {"delay": 4000, "message": "Derek's in custody, and ENTROPY's full picture is in your hands. Use the launch device, then call me for debrief."} },
+            { "_comment": "Arrest twin of the 'dealt with' text, archive read and code in: backup has just taken him out in cuffs. With no code yet, the device pickup text is the only one, as on the other routes. Appended so saved-game indices hold.",
+              "eventPattern": "global_variable_changed:derek_confronted", "condition": "value === true && globalVars.entropy_reveal_read === true && globalVars.m01_derek_ko !== true && globalVars.launch_timed_out !== true && globalVars.final_choice === 'arrest' && globalVars.launch_code_submitted === true", "onceOnly": true,
+              "sendTimedMessage": {"delay": 4000, "message": "Derek's in custody, and ENTROPY's full picture is in your hands. Use the launch device."} },
             { "_comment": "Arrest twin, archive not read yet.",
               "eventPattern": "global_variable_changed:derek_confronted", "condition": "value === true && !globalVars.entropy_reveal_read && globalVars.m01_derek_ko !== true && globalVars.launch_timed_out !== true && globalVars.final_choice === 'arrest'", "onceOnly": true,
-              "sendTimedMessage": {"delay": 4000, "message": "Derek's in custody. You still need to access the ENTROPY encrypted archive in the server room: the full picture is in there. Finish that, then call me."} }
+              "sendTimedMessage": {"delay": 4000, "message": "Derek's in custody. You still need to access the ENTROPY encrypted archive in the server room: the full picture is in there."} },
+            { "_comment": "Abort, archive read before HaX's after-abort call was taken: the waiting call asks for the report, so this text does not. Appended so saved-game indices hold.",
+              "eventPattern": "global_variable_changed:entropy_reveal_read",
+              "condition": "value === true && globalVars.player_aborted_attack === true && globalVars.m01_abort_call_done !== true",
+              "onceOnly": true, "delayMs": 2500,
+              "sendTimedMessage": { "message": "That's the full picture. The Architect is real, and Derek was one node." } }
           ]
         },
         {

@@ -204,11 +204,15 @@ Owen Gallagher: I thought it was remote work at first. It's too tidy for that. S
 // nobody, once.
 + {not torres_suspected and not office_card_obtained and not office_rule_heard} [Do you keep spare cards for the offices?]
     ~ office_rule_heard = true
-    Owen Gallagher: The offices are different. They need Patricia.
-    Owen Gallagher: Tell Patricia who you think it is, and why. If she buys it, she messages me and the card's yours.
+    {patricia_ko:
+        Owen Gallagher: The offices are different. They need Security's say-so. Get your own people a name that stands up, and if Security messages me, the card's yours.
+    - else:
+        Owen Gallagher: The offices are different. They need Patricia.
+        Owen Gallagher: Tell Patricia who you think it is, and why. If she buys it, she messages me and the card's yours.
+    }
     -> hub
 
-+ {torres_identified and not told_about_david} [It's David. He's the one.]
++ {torres_identified and not told_about_david and final_choice == ""} [It's David. He's the one.]
     -> owen_told
 
 + [That's everything for now. Catch you later.]
@@ -250,7 +254,7 @@ Owen Gallagher: Half of them work stupid hours. It's that kind of team.
     ~ owen_influence += 10
     #influence_increased
     {owen_named_torres:
-        Owen Gallagher: That's who I meant. David. He's in the hallway at night more than I am.
+        Owen Gallagher: And there's David, like I said. He's in the hallway at night more than I am.
     - else:
         Owen Gallagher: I saw someone from crypto in the server hallway the other night. Not doing anything. Just stood there, looking wrecked. Didn't get a proper look.
     }
@@ -317,12 +321,20 @@ Narrator: He keeps scrolling.
 + {server_badge_obtained and not owen_clone_decided} [Log it. I'd do the same in your job.]
     ~ owen_logged_clone = true
     ~ owen_clone_decided = true
-    Owen Gallagher: Right. It goes to Patricia tonight. She'll want a word.
+    {patricia_ko:
+        Owen Gallagher: Right. It goes to Security tonight. They'll want a word.
+    - else:
+        Owen Gallagher: Right. It goes to Patricia tonight. She'll want a word.
+    }
     -> hub
 + {server_badge_obtained and not owen_clone_decided} [Someone in this building is selling QDC's keys. I'm here to find them.]
     ~ owen_knows_cover = true
     ~ owen_clone_decided = true
-    Owen Gallagher: ...Then I didn't see that. If it's one of mine, I want to know before Patricia does.
+    {patricia_ko:
+        Owen Gallagher: ...Then I didn't see that. If it's one of mine, I want to know before Security does.
+    - else:
+        Owen Gallagher: ...Then I didn't see that. If it's one of mine, I want to know before Patricia does.
+    }
     Owen Gallagher: I'll keep it shut. People talk, though.
     -> hub
 + {not server_badge_obtained} [Leave it for now.]
@@ -346,6 +358,8 @@ Owen Gallagher: After-hours server access gets logged with IT. That's me.
     Owen Gallagher: Well?
 - patricia_authorised_office and not patricia_authorised_server:
     Owen Gallagher: Patricia signed off David's office, not the server room. Get her to put her name to that too, or give me a reason I can write in the log.
+- patricia_ko:
+    Owen Gallagher: Give me a reason I can write in the log. Or get Security to put their name to it.
 - else:
     Owen Gallagher: Give me a reason I can write in the log. Or get Patricia to put her name to it.
 }

@@ -6091,6 +6091,16 @@
     "ded_b_tomas"
    ]
   },
+  "test_delayed_barks": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "ana",
+    "ben",
+    "cat",
+    "debrief_officer"
+   ]
+  },
   "test_desk_seating": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6260,6 +6270,13 @@
    "defaultNpcs": [
     "agent_0x99",
     "director_netherton"
+   ]
+  },
+  "test_forced_scene_resume": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "debrief_officer"
    ]
   },
   "test_gate_tailgate": {

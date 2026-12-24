@@ -577,6 +577,46 @@ test('CLEAN_SYSTMP_ROOTS: only /tmp or /var/tmp; tmpdirs there takes own mktemp 
   for (const p of [claude, fresh, open]) assert.ok(existsSync(p), `${p} removed:\n${ap.stdout}`);
 });
 
+test('CLEAN_SYSTMP_PY_PREFIXES: Python mkdtemp folders only for listed prefixes, old, own and 700', (ctx) => {
+  const t = build();
+  const made = [];
+  const mkv = (name, mode, seconds) => {
+    const p = join('/var/tmp', name);
+    mkdirSync(p); writeFileSync(join(p, 'f'), 'x'); chmodSync(p, mode);
+    if (seconds) age(p, seconds);
+    made.push(p);
+    return p;
+  };
+  ctx.after(() => { rmSync(t.T, { recursive: true, force: true }); for (const p of made) rmSync(p, { recursive: true, force: true }); });
+  const sfx = () => Math.random().toString(36).slice(2, 9).padEnd(7, '0') + '_';   // 8 of [a-z0-9_]
+  const old = mkv(`dcpytest-state-${sfx()}`, 0o700, 5 * DAY);
+  const other = mkv(`dcpyother-${sfx()}`, 0o700, 5 * DAY);   // prefix not listed
+  const fresh = mkv(`dcpytest-${sfx()}`, 0o700, 0);
+  const open = mkv(`dcpytest-${sfx()}`, 0o755, 5 * DAY);
+  const env = { CLEAN_SYSTMP_ROOTS: '/var/tmp', CLEAN_SYSTMP_PY_PREFIXES: 'dcpytest- claude-' };
+
+  const none = run2(t, 'disk-clean.sh', ['--category', 'tmpdirs'], { CLEAN_SYSTMP_ROOTS: '/var/tmp' });
+  assert.ok(!none.stdout.includes(old), `matched without a prefix list:\n${none.stdout}`);
+
+  const dry = run2(t, 'disk-clean.sh', ['--category', 'tmpdirs'], env);
+  assert.equal(dry.status, 0, dry.stdout + dry.stderr);
+  assert.ok(dry.stdout.includes(old), dry.stdout);
+  for (const p of [other, fresh, open]) assert.ok(!dry.stdout.includes(p), `${p} listed:\n${dry.stdout}`);
+  for (const p of made) assert.ok(existsSync(p), `dry run removed ${p}`);
+
+  // CLEAN_SYSTMP_MKTEMP=0: the listed prefixes only, no mktemp-style names in the system root
+  const mk = mkv(`dcmktest-${Math.random().toString(36).slice(2, 7)}Z`, 0o700, 5 * DAY);
+  const withMk = run2(t, 'disk-clean.sh', ['--category', 'tmpdirs'], env);
+  assert.ok(withMk.stdout.includes(mk), `mktemp-style folder not matched by default:\n${withMk.stdout}`);
+  const only = run2(t, 'disk-clean.sh', ['--category', 'tmpdirs'], { ...env, CLEAN_SYSTMP_MKTEMP: '0' });
+  assert.ok(only.stdout.includes(old) && !only.stdout.includes(mk), only.stdout);
+
+  const ap = run2(t, 'disk-clean.sh', ['--apply', '--category', 'tmpdirs'], { ...env, CLEAN_SYSTMP_MKTEMP: '0' });
+  assert.equal(ap.status, 0, ap.stdout + ap.stderr);
+  assert.ok(!existsSync(old), ap.stdout);
+  for (const p of [other, fresh, open, mk]) assert.ok(existsSync(p), `${p} removed:\n${ap.stdout}`);
+});
+
 // A worktree of the fixture repo under ext/, idle for `hours`. `landed` gives it a
 // commit of its own that is in main; `detach` makes a detached checkout.
 function addWt(t, name, { hours = 5, landed = true, detach = false, dir = t.ext } = {}) {

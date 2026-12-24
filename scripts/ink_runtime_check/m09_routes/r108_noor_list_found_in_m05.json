@@ -1,0 +1,8 @@
+{
+"imports": { "m05_found_pipeline_list": true, "m05_recruiter_deal_accepted": true, "m05_recruiter_deal_confessed": true },
+"steps": [
+{ "note": "R108: Noor, ledger not read, but the list was found in m05 and she was warned late: HaX knows she is on it and says so." },
+{ "talk": "noor", "picks": ["How long have you worked for Sorensen", "That bonus wasn't for filing", "Not tonight. Not from here"] },
+{ "said": ["She's on the Recruiter's list, and a call from this desk tells them where she is"], "notSaid": ["tells Sorensen she knows"] }
+]
+}

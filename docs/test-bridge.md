@@ -514,6 +514,10 @@ that a fired timer starts counts only the rest of the jump (a mapping's `delayMs
 - **As in play:** a dormant `startOnGlobal` timer stays dormant, a cancelled one stays cancelled, a `holdWhileForced`
   timer does not run while a forced call plays, and a `waitUntilIdle` timer due while the player is busy is listed
   in `waiting` and fires once they are free.
+- **Stopped timers:** once the final debrief has begun (`__debrief_begun`) or the mission is over, the jump still
+  runs, so the debrief's own texts, calls and mail (sent after the stop began) arrive. Scenario timers, and texts,
+  calls and mail counting from before the stop, stand still, as in play. The reply then has `stopped: 'debrief'` or
+  `stopped: 'mission-over'` (with `leftMs: 0`) unless a conversation stopped the jump first.
 - **Refuses** (`{ ok: false, reason }`): `not-a-number`, `not-finite`, `negative`, `no-dispatcher` (the scenario has no `timers`, so there is no scenario clock to jump, even if a timed text is pending), `load-overlay`
   (Resume dialog or title screen up), `game-paused`.
 - **Returns** `{ ok, advancedMs, leftMs, stopped, fired, cancelled, texts, conversations, waiting,

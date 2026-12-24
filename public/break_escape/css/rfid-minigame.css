@@ -202,6 +202,21 @@
     font-family: 'VT323', monospace;
 }
 
+/* It is a button (click, Enter or Space scrolls on): undo the button look */
+.flipper-zero-frame button.flipper-more {
+    width: 100%;
+    box-sizing: border-box;
+    border: 0;
+    border-top: 2px solid #1a1a1a;
+    font-family: 'VT323', monospace;
+    cursor: pointer;
+}
+
+.flipper-zero-frame button.flipper-more:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: -2px;
+}
+
 .flipper-more[hidden] {
     display: none;
 }
@@ -369,6 +384,15 @@
     gap: 6px;
     margin-top: 15px;
     /* No scroller of its own: the body scrolls, so one scrollbar and one "More below" */
+}
+
+/* No keycards: tightened so the hint on getting one shows without scrolling on a phone */
+.flipper-card-list.flipper-card-list-empty {
+    margin-top: 0;
+    gap: 4px;
+}
+.flipper-card-list-empty .flipper-info-dim {
+    margin: 0;
 }
 
 /* Card Name */
@@ -930,19 +954,19 @@
     gap: 8px;
 }
 
-/* Touch screens: menu rows, Back and the footer buttons are 40px or more (phone sweep,
-   group 6). The menus and card lists keep 6 to 8px between rows, so the rows grow. */
+/* Touch screens: menu rows, Back, the footer buttons and "More below" are 44px or more. The menus and card lists keep 6 to 8px between rows, so the rows grow. */
 @media (pointer: coarse) {
     .flipper-menu-item,
     .flipper-button,
-    .flipper-button-back {
-        min-height: 40px;
+    .flipper-button-back,
+    .flipper-zero-frame button.flipper-more {
+        min-height: 44px;
         box-sizing: border-box;
     }
 }
 
 /* Touch screen on its side (about 375px high): the frame already shrinks to the window
-   and its screen scrolls, with header and footer fixed. With 40px footer buttons the
+   and its screen scrolls, with header and footer fixed. With 40 to 44px footer buttons the
    screen between them got about 60 to 100px, so the frame's own spacing gives way to it:
    about 45px more of the device's screen. Outline, bevel and steps are unchanged. */
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 640px) {

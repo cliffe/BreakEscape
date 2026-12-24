@@ -26,7 +26,7 @@ import { displayDashes } from '../../utils/display-dashes.js';
 import { deductionStrings, fillString, heldItemIds } from '../../systems/deduction-strings.js';
 import { readout as doomReadout } from '../../systems/doom-model.js';
 import { ICON_ART_PX } from './icon-art.js';
-import { renderIconBoard, closeIconLayers, newIconState, iconTestState, stopWatch, moodPipEl, witnessesEl, leadsEl } from './deduction-icon-view.js';
+import { renderIconBoard, settleTilePop, closeIconLayers, newIconState, iconTestState, stopWatch, moodPipEl, witnessesEl, leadsEl } from './deduction-icon-view.js';
 
 const ICON = '/break_escape/assets/icons/';
 export const DEDUCTION_VIEWS = ['board', 'retry', 'debrief'];
@@ -832,6 +832,7 @@ export class DeductionBoard {
         this._restoreFocus(key);
         this.body.scrollTop = scrollTop;
         if (this.view === 'board') settlePopover(this.body);
+        if (this.view === 'board' && this._icon) settleTilePop(this.body, this._icon);
         this._observeContent();
         this.updateMoreCue();
         // The one-time count tip is marked seen last, after the baseline is kept (the runtime's write may re-render)

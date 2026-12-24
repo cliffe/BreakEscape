@@ -37,6 +37,7 @@ VAR accused_prompt_said = false // m41: the accused greeting once; later hub pro
 // Synced from scenario globals
 VAR player_name = "Agent 0x00"
 VAR torres_identified = false // Synced scenario global: Torres named on motive and exfil; also set by HaX (m05_phone_agent_0x99) and Patricia's phone (m05_phone_patricia)
+VAR office_ok_said = false // local: she has already said Owen can have the spare for his office
 VAR patricia_authorised_office = false // Synced scenario global: Owen may hand over Torres' office spare; also set by HaX (m05_phone_agent_0x99) and Patricia's phone (m05_phone_patricia)
 VAR office_card_obtained = false
 VAR owen_ko = false
@@ -177,8 +178,6 @@ Patricia Morgan: All vetted. All trusted. One of them shouldn't be.
 #give_item:id_badge:visitor_badge
 Patricia Morgan: Here. Visitor badge. Keep it on show: people notice a stranger without one.
 
-Patricia Morgan: Dr Halloran's badge opens the server side. I can lean on her if you need me to.
-
 // Blind run B (finding 5): the log on the desk was easy to leave behind.
 Patricia Morgan: My log of what's been flagged is on the desk, by your hand. Start with Owen. He keeps the reader logs.
 Patricia Morgan: When you think you have a name, bring me the why and the proof. Both.
@@ -246,7 +245,7 @@ Patricia Morgan: When you think you have a name, bring me the why and the proof.
 + [I need your help with something.]
     -> request_authorization
 
-+ {not torres_identified} [I think I know who it is.]
++ {not torres_identified and final_choice == ""} [I think I know who it is.]
     -> share_findings
 
 + {email_mentioned and not found_stand_down_email and patricia_influence >= 7} [You were told to stop looking. Can I see that email?]
@@ -382,7 +381,7 @@ Patricia Morgan: What do you need?
     Patricia Morgan: Read them properly. Nobody's file is as tidy as it looks.
     -> hub
 
-+ {torres_suspected and not patricia_authorised_office and not office_card_obtained} [I need into David Torres' office.]
++ {torres_suspected and not patricia_authorised_office and not office_card_obtained and final_choice == ""} [I need into David Torres' office.]
     ~ patricia_authorised_office = true
     Patricia Morgan: Owen holds IT's spare for every office. I'll message him now. On my authority.
     Patricia Morgan: If this turns out to be nothing, it was a routine audit. Understood?
@@ -391,7 +390,7 @@ Patricia Morgan: What do you need?
 // Fixes round 3 (2026-10-17, blind B finding 2): before anyone is suspected,
 // asking for an office spare here offered nothing. It now says what she
 // needs and goes straight to the naming, which names nobody for the player.
-+ {not torres_suspected and not torres_identified and not patricia_authorised_office and not office_card_obtained} [I need a look inside someone's office.]
++ {not torres_suspected and not torres_identified and not patricia_authorised_office and not office_card_obtained and final_choice == ""} [I need a look inside someone's office.]
     Patricia Morgan: Whose, and why? Give me a name I can defend and I'll message Owen for the spare.
     -> share_findings_who
 
@@ -508,7 +507,6 @@ Patricia Morgan: Ruth. Why?
 {halloran_accused or torres_identified: -> hub}
 #speaker:patricia_morgan
 + {found_door_log} [Her spare is on the server hallway at night. It's in the badge log.]
-    Patricia Morgan: Ruth. Her spare, on the server hallway in the small hours.
     Patricia Morgan: And why would Ruth sell?
     -> halloran_motive
 + [Her own badge came in after seven on the nights the spare was used.]
@@ -683,6 +681,7 @@ Patricia Morgan: I sign that log off every Monday. I never once read the front d
 ~ torres_suspected = true
 {not patricia_authorised_office and not office_card_obtained:
     ~ patricia_authorised_office = true
+    ~ office_ok_said = true
     Patricia Morgan: It's enough to look in his office. I'll tell Owen you can have the spare.
 }
 -> hub
@@ -696,6 +695,7 @@ Patricia Morgan: I sign that log off every Monday. I never once read the front d
 ~ torres_suspected = true
 {not patricia_authorised_office and not office_card_obtained:
     ~ patricia_authorised_office = true
+    ~ office_ok_said = true
     Patricia Morgan: It's enough to look in his office. I'll tell Owen you can have the spare.
 }
 -> torres_why
@@ -791,7 +791,7 @@ Patricia Morgan: ...Damn.
     Patricia Morgan: Right. Your call from here. The data centre door just logged his print. He's at the upload terminal.
 }
 
-{not owen_ko and not office_card_obtained:
+{not owen_ko and not office_card_obtained and not office_ok_said:
     Patricia Morgan: I've told Owen you can have the spare for his office.
 }
 // PASS 4 fixes 6 and 12: outstanding flags, and urgency that matches the print.

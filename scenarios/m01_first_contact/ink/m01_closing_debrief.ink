@@ -21,6 +21,7 @@ VAR doc_maya_tip = false
 VAR talked_to_maya = false              // Interacted with Maya Chen
 VAR talked_to_kevin = false             // Got help from Kevin
 VAR maya_identity_protected = true      // Did player protect Maya's identity
+VAR revealed_informant = false          // Synced scenario global: Maya has said she sent the tip
 
 // Moral choice: Kevin's frame-up
 VAR kevin_choice = ""             // warn, evidence, ignore, wrongly_accused
@@ -137,7 +138,7 @@ Agent HaX: I see.
     -> launch_aftermath
 
 === launch_aftermath ===
-Agent HaX: The casualties are being assessed. Our teams are on the ground.
+Agent HaX: Some people have died. The full number is still being assessed. Our teams are on the ground.
 
 {launch_timed_out:
     Agent HaX: It went out on your watch, and you'll carry it.
@@ -167,7 +168,11 @@ Agent HaX: Are you still fit for the next operation?
 - else:
     Agent HaX: Agent. First, I need you to understand what you accomplished today.
 
-    Agent HaX: Those casualty projections: 42 to 85 people.
+    { found_casualty_projections:
+        Agent HaX: Those casualty projections: 42 to 85 people.
+    - else:
+        Agent HaX: Operation Shatter would have killed people.
+    }
 
     Agent HaX: They're going to live. Because of you.
 }
@@ -254,7 +259,7 @@ Agent HaX: We're missing the full target demographics database, but that's recov
 === evidence_partial_database ===
 Agent HaX: You found the target demographics database: 2.3 million people profiled for vulnerability.
 
-Agent HaX: We don't have Derek's projections file itself, but the database alone proves intent. They were targeting vulnerable populations deliberately.
+Agent HaX: We don't have Derek's casualty projections, but the database alone proves intent. They were targeting vulnerable populations deliberately.
 
 Agent HaX: Our forensics team is recovering the rest from their systems.
 
@@ -354,7 +359,11 @@ Agent HaX: Sometimes that's the right call. Fewer people involved means fewer po
 -> kevin_frame_discussion
 
 === worked_with_maya_kevin_removed ===
-Agent HaX: You used Maya as your primary source. Good call. She knew exactly what was happening at Viral Dynamics.
+{revealed_informant:
+    Agent HaX: You used Maya as your primary source. Good call. She knew exactly what was happening at Viral Dynamics.
+- else:
+    Agent HaX: You spoke to Maya, but you never got her story.
+}
 
 {maya_identity_protected:
     Agent HaX: Her identity stayed protected throughout. She can continue working without looking over her shoulder.
@@ -371,7 +380,11 @@ Agent HaX: You had the authority to make that call. I'm noting it as an operatio
 -> kevin_ko_discussion
 
 === kevin_removed_alone ===
-Agent HaX: You ran this operation without building rapport with either Kevin or Maya. Self-sufficient approach.
+{talked_to_kevin:
+    Agent HaX: You never brought Maya in.
+- else:
+    Agent HaX: You ran this operation without building rapport with either Kevin or Maya. Self-sufficient approach.
+}
 
 Agent HaX: Kevin Park was removed from the picture during the operation.
 
@@ -379,7 +392,14 @@ Agent HaX: Post-operation check on Kevin's files confirms: no ENTROPY connection
 
 Agent HaX: He was exactly what he appeared to be: an IT manager who'd been raising security concerns nobody would listen to.
 
-Agent HaX: You had the authority. The operation succeeded. I'm logging it as an operational casualty, not a failure of judgment.
+{
+- launch_timed_out:
+    Agent HaX: Shatter went out. I'm noting the loss.
+- player_launched_attack:
+    Agent HaX: You had the authority. I'm noting the loss.
+- else:
+    Agent HaX: You had the authority. The operation succeeded. I'm logging it as an operational casualty, not a failure of judgment.
+}
 
 -> kevin_ko_discussion
 
@@ -392,7 +412,14 @@ Agent HaX: Kevin was an IT manager flagging concerns. Maya was our own informant
 
 Agent HaX: We lost whatever intelligence Maya had still to share. That's a real cost. ENTROPY's internal connections, the names she hadn't written down yet, gone.
 
-Agent HaX: You had the authority to make those calls. The mission succeeded. But I'm noting it: two civilians removed, one of them our asset.
+{
+- launch_timed_out:
+    Agent HaX: Shatter went out. I'm noting the loss.
+- player_launched_attack:
+    Agent HaX: You had the authority. I'm noting the loss.
+- else:
+    Agent HaX: You had the authority to make those calls. The mission succeeded. But I'm noting it: two civilians removed, one of them our asset.
+}
 
 -> kevin_ko_discussion
 
@@ -430,13 +457,24 @@ Agent HaX: The parts she hadn't written down yet (names, contacts, methods), tha
 
 Agent HaX: Maya wasn't ENTROPY. She was our informant. She trusted SAFETYNET enough to reach out, and that cost her.
 
-Agent HaX: You had the authority. The operation succeeded. I'm noting the loss.
+{
+- launch_timed_out:
+    Agent HaX: Shatter went out. I'm noting the loss.
+- player_launched_attack:
+    Agent HaX: You had the authority. I'm noting the loss.
+- else:
+    Agent HaX: You had the authority. The operation succeeded. I'm noting the loss.
+}
 
 + [Understood. The mission came first.]
     {player_launched_attack:
         Agent HaX: Maya is gone, and her intelligence with her. Hold that.
     - else:
-        Agent HaX: And it did. Keep that in proportion: the people in those projections are alive.
+        { found_casualty_projections:
+            Agent HaX: And it did. Keep that in proportion: the people in those projections are alive.
+        - else:
+            Agent HaX: And it did. Keep that in proportion: the people Shatter would have killed are alive.
+        }
         Agent HaX: But we lost Maya's intelligence. That gap shows up in the next mission.
     }
     -> kevin_frame_discussion
@@ -596,19 +634,19 @@ Agent HaX: The anomaly report showed his workstation running a simultaneous sess
 Agent HaX: Any competent investigator will see that in the first hour. Kevin pointed all of this out to you directly.
 
 {kevin_evidence_shown:
-    Agent HaX: He showed you the inconsistencies. In real time. And you still called it in.
+    Agent HaX: And you still called it in.
     Agent HaX: That's your call to make. You had the authority. But I want you to sit with that.
 }
 
 Agent HaX: The damage is the process: the questioning, the suspension, being walked out in handcuffs. His kids.
 
-Agent HaX: He helped you. He gave you his lockpicks. His keycard. His trust.
+Agent HaX: He helped you. He trusted you.
 
 Agent HaX: And you built a case on evidence Derek manufactured specifically to destroy him.
 
 + [The evidence, even forged, was enough to justify reporting him.]
-    Agent HaX: It wasn't. You had the contingency files. You knew it was fabricated.
-    Agent HaX: You could have used that knowledge to protect him. You chose not to.
+    // Says nothing about the contingency file: it can be picked up after the report was made.
+    Agent HaX: It wasn't. He showed you the flags and you didn't check.
     Agent HaX: He'll survive this. I'm not sure you should feel good about it.
     -> security_audit_review
 + [I know. I made a mistake.]
@@ -632,7 +670,7 @@ Agent HaX: And you built a case on evidence Derek manufactured specifically to d
 {player_launched_attack:
     -> derek_discussion
 }
-{security_audit_completed:
+{security_audit_completed and not kevin_ko:
     -> audit_feedback
 }
 {m01_audit_offered and not kevin_ko:
@@ -644,7 +682,11 @@ Agent HaX: And you built a case on evidence Derek manufactured specifically to d
 Agent HaX: I noticed you gave Kevin a security assessment during your cover operation.
 
 {audit_correct_answers == 4:
-    Agent HaX: Your security analysis was strong. Four of the five, and the one you missed didn't cost you Kevin.
+    {kevin_choice == "wrongly_accused" or kevin_choice == "ignore":
+        Agent HaX: Four of the five. Solid work.
+    - else:
+        Agent HaX: Your security analysis was strong. Four of the five, and the one you missed didn't cost you Kevin.
+    }
     Agent HaX: That's good security consulting. Your cover held up.
 }
 {audit_correct_answers == 5:
@@ -751,7 +793,7 @@ Agent HaX: Walk me through your tactical reasoning.
     }
     -> fight_outcome
 + [He calculated those deaths so coldly. I reacted.]
-    Agent HaX: I saw the footage. The way he talked about those casualties like statistics...
+    Agent HaX: I saw the footage. Those numbers would get to anyone.
     Agent HaX: Understandable reaction.
     -> fight_outcome
 + [He reached for something. Threat assessment.]
@@ -824,7 +866,7 @@ Agent HaX: Don't expect him to cooperate. Fanatics rarely do.
 {player_launched_attack:
     Agent HaX: He'll spend decades in prison explaining why the people who died were acceptable losses for his ideology.
 - else:
-    Agent HaX: He'll have decades in prison to explain those projections.
+    Agent HaX: He'll have decades in prison to explain Operation Shatter.
 }
 
 + [Will the charges stick?]
@@ -876,7 +918,11 @@ Agent HaX: We'll need to find other ways to get inside intelligence.
 Agent HaX: Public disclosure. Full transparency.
 
 {found_casualty_projections:
-    Agent HaX: The casualty projections are on every news site. Derek's death calculations. The targeting lists.
+    {found_target_database:
+        Agent HaX: The casualty projections are on every news site. Derek's death calculations. The targeting lists.
+    - else:
+        Agent HaX: The casualty projections are on every news site. Derek's death calculations.
+    }
 - else:
     Agent HaX: Everything we recovered is on every news site. The world can read it.
 }
@@ -895,7 +941,11 @@ Agent HaX: The world now knows what ENTROPY was willing to do.
 === expose_outcome ===
 Agent HaX: Director Netherton is... not happy. We don't usually expose methods.
 
-Agent HaX: Maya's name was in the disclosure. That's on you.
+{talked_to_maya:
+    Agent HaX: Maya's name was in the disclosure. That's on you.
+- else:
+    Agent HaX: Our informant was named in the disclosure.
+}
 
 Agent HaX: But ENTROPY's tactics are now public knowledge. People know to verify. To question.
 
@@ -970,7 +1020,11 @@ Agent HaX: He surrendered. Voluntarily.
 
 === mission_end ===
 {player_launched_attack:
-    Agent HaX: The attack went through. The people in those casualty projections weren't statistics. We failed them.
+    { found_casualty_projections:
+        Agent HaX: The attack went through. The people in those casualty projections weren't statistics. We failed them.
+    - else:
+        Agent HaX: The attack went through. The people it killed weren't statistics. We failed them.
+    }
 
     Agent HaX: That stays with you. It should.
 - else:

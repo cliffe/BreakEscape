@@ -114,7 +114,7 @@ Priya S.: Ofgem will want their own account, and HSE may too. I'd like yours fir
     - esd_before_dial and early_esd_activation and not hydrogen_alarm:
         Priya S.: The ESD went in before anyone had read the dial. A precaution, and it happened to be right.
     - early_esd_activation and not hydrogen_alarm:
-        Priya S.: You shut Hall 1 down on a dial reading, before you knew why. That cost a morning's revenue.
+        Priya S.: You shut Hall 1 down on a dial reading, before you knew why. That had a real cost: half the site off the grid, and penalties under the grid contract.
         Priya S.: It was the right trade.
     - hydrogen_alarm:
         { esd_held_by_helen and hold_ended_by_alarm:
@@ -167,7 +167,7 @@ Priya S.: Ofgem will want their own account, and HSE may too. I'd like yours fir
 - evidence_before_esd == "save":
     Priya S.: You meant to save the registers first, and the ESD went in before anyone did. Its shutdown routine wrote over them. The hall came first.
 - evidence_before_esd == "press":
-    Priya S.: You pressed it without saving the registers. Its shutdown routine wrote over them. The historian kept the screen values, so forensics will cope.
+    Priya S.: You pressed it without saving the registers. Its shutdown routine wrote over them. The historian kept the screen values, but what they wrote into the controller is gone.
 }
 -> safety_case
 
@@ -178,7 +178,7 @@ Priya S.: Ofgem will want their own account, and HSE may too. I'd like yours fir
 
 === safety_case ===
 { not sis_tamper_confirmed:
-    Priya S.: Helen checked the SIS panel afterwards. The attackers had moved the thermal trip from fifty-five to eighty-five degrees, and the hydrogen alarm from one to three point eight per cent.
+    Priya S.: Nobody reported the attackers' SIS changes. Helen found them afterwards. The thermal trip went from fifty-five to eighty-five degrees, the hydrogen alarm from one to three point eight per cent.
 }
 Priya S.: Albion's safety case claimed the safety system trips whatever happens to SCADA, because it sat on its own network. Did that hold this morning?
 -> en002_question
@@ -200,7 +200,8 @@ Priya S.: Albion's safety case claimed the safety system trips whatever happens 
 { anomaly_detected and gauge_verdict == "" and not esd_before_dial:
     Priya S.: The ESD claim held: Helen's team tests it every year with SCADA and the network switched off.
 - else:
-    Priya S.: The ESD claim held: Helen's team tests it every year with SCADA and the network switched off. The dial claim held only in part: nothing compared it with the screen.
+    Priya S.: The ESD claim held: Helen's team tests it every year with SCADA and the network switched off.
+    Priya S.: The claim that an independent reading would catch false data held only in part: the dial was there, but nothing compared it with the screen.
 }
 { marcus_airgap_view_heard:
     Priya S.: Marcus would air-gap the safety system. Air gaps get bridged, usually by a laptop or a USB stick.
@@ -214,14 +215,14 @@ Priya S.: Albion's safety case claimed the safety system trips whatever happens 
 
 === isolation_review ===
 {
-- isolation_scope == "historian":
-    Priya S.: When you isolated them, you cut the historian's enterprise leg as well. Ops lost the dispatch feed for a day. That was the price of closing the second way in.
-- isolation_scope == "watch":
-    Priya S.: When you isolated them, you left the historian connected and watched it. You kept the dispatch feed. If it was their second way in, you'd have seen it late.
-- isolation_scope == "scada":
+- isolation_scope == "historian" and network_isolated:
+    Priya S.: On the network side, you cut the historian's enterprise leg as well. Ops lost the dispatch feed for a day. That was the price of closing the second way in.
+- isolation_scope == "watch" and network_isolated:
+    Priya S.: On the network side, you left the historian connected and watched it. You kept the dispatch feed. If it was their second way in, you'd have seen it late.
+- isolation_scope == "scada" and network_isolated:
     Priya S.: To stop them, you shut SCADA down. That stopped everything, and put someone in Hall 2 every hour with a gas monitor.
 - network_isolated:
-    Priya S.: When you isolated them, how far to cut was never decided. The historian stayed connected by default.
+    Priya S.: On the network side, how far to cut was never decided. The historian stayed connected by default.
 }
 { network_isolated:
     {
@@ -235,10 +236,24 @@ Priya S.: Albion's safety case claimed the safety system trips whatever happens 
 - else:
     Priya S.: The enterprise side was never cut off. Whatever was using the historian may still be there.
 }
-{ jump_server_isolated and not cable_pull_agreed:
+{
+- not jump_server_isolated:
+    -> cable_left_in
+- not cable_pull_agreed:
     -> cable_question
 }
 -> patch_review
+
+=== cable_left_in ===
+// The player can finish with the jump server cable still in: ask why, never score it
+Priya S.: The jump server cable's still in{ network_isolated:, even with CastleTech's side shut}. What was the thinking?
+* { network_isolated } [The firewall block covers it. Nothing can reach the jump server from the enterprise side.]
+    Priya S.: If the rule's right, and nobody changes it back. The attackers held an administrator's account last night. A cable that's out doesn't depend on anyone's login.
+* [Cutting them off mid-write could have left the safety controller half-configured.]
+    Priya S.: That's a real risk, so agree the timing with Marcus and Helen. It's no reason to leave their way in plugged in.
+* [No thinking. We missed it.]
+    Priya S.: Then write that down as it happened. And don't call this contained until that cable's out.
+- -> patch_review
 
 // Priya's arguable view (decision 4d), with one push-back for the player.
 === cable_question ===
@@ -255,16 +270,16 @@ Priya S.: I'd push you on one thing. You pulled the jump server cable before Mar
 // ===========================================
 
 === patch_review ===
-Priya S.: That SIS patch has been on the shelf since September 2024.{ not helen_patch_view_heard: Patching meant eight weeks without the automatic trip: manual rounds, gas monitors, no fast charging.}
+Priya S.: A patch for the safety controller has been on the shelf since September 2024.{ not helen_patch_view_heard: Patching meant eight weeks without the automatic trip: manual rounds, gas monitors, no fast charging.}
 Priya S.: Say you're Albion's risk owner, today. Patch, or defer with controls that really work?
 * [Patch. Eight weeks of manual rounds is a risk we can see and manage.]
     ~ patch_decision = "active_management"
     #set_global:patch_decision:active_management
-    Priya S.: Then those eight weeks are your risk now. Who walks the rounds at three in the morning, and who checks they did?
+    Priya S.: That closes the hole in the controller. The eight weeks are your risk, though. Who walks the rounds at three in the morning, and who checks they did?
 * [Defer, with the safety controller in its own zone and someone watching it.]
     ~ patch_decision = "deferral"
     #set_global:patch_decision:deferral
-    Priya S.: Defensible, if the controls are real. Who checks they still are in a year?
+    Priya S.: That keeps the automatic trip in service. The hole stays open, though. Who checks your controls are still real in a year?
 -
 // R4, the appetite beat: the old deferral only fitted the board's appetite on paper.
 Priya S.: On paper, Albion's deferral was within the board's risk appetite, the risk it had agreed to accept. It rested on monitoring that never covered the plant.
@@ -341,7 +356,7 @@ Priya S.: Did Trent Water need telling under NIS?
 // ===========================================
 
 === root_cause ===
-Priya S.: Forensics confirmed how they got in.{ network_architecture_reviewed: It's the route marked on your network diagram.} Tampered printer firmware gave them a foothold, then CastleTech's management account, then your domain.
+Priya S.: It's early days for forensics.{ network_architecture_reviewed: Their route is marked on your network diagram.} Likely path: tampered printer firmware for a foothold, then CastleTech's management account, then your domain.
 Priya S.: The last step was an old contractor's account, Ellison's: locked on the domain when he left, still alive on the jump server with its default password.
 -> closing_summary
 
@@ -351,7 +366,7 @@ Priya S.: The last step was an old contractor's account, Ellison's: locked on th
 // ===========================================
 
 === closing_summary ===
-Priya S.: Nothing that failed today was new: a commissioning link nobody closed, a dead account nobody removed, a patch nobody rescheduled. Each was written down, accepted and never looked at again.
+Priya S.: Nothing today was new: a commissioning link nobody closed, a dead account nobody removed, a patch nobody rescheduled. Link and patch were accepted, then forgotten. The account was simply missed.
 -> closing_questions
 
 === closing_questions ===

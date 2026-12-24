@@ -2,6 +2,9 @@
 <html lang="en-GB">
 <head>
   <title>Break escape</title>
+  <%# Without this a phone lays the mission list and game setup out at 980px, with tiny text. The game and the
+      character pages carry a tag of their own, which comes later in the document and wins. %>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <%= csrf_meta_tags %>
   <%= csp_meta_tag %>
 

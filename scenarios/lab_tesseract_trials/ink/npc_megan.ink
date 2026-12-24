@@ -46,7 +46,9 @@ Megan Oyelaran: Megan. First year. Our mam thinks I'm doing something sensible.
     -> trial_two
 + {megan_file_read and megan_choice == "" and not decision_made} [CryptoSecure isn't what it looks like. Walk away from this.]
     -> warn_her
-+ [Why do you want it so much?]
++ {megan_choice != "warned"} [Why do you want it so much?]
+    -> why
++ {megan_choice == "warned"} [Why did you want it so much?]
     -> why
 + [See you around.]
     #exit_conversation
@@ -62,7 +64,11 @@ Megan Oyelaran: Someone said the card's not a number, it's characters. And I tri
 
 === why ===
 Megan Oyelaran: My mam's care-home fees are two months behind. I'm on an overdraft I'm not telling you the size of.
-Megan Oyelaran: Nine grand a year sorts both. So yeah. I want it.
+{ megan_choice == "warned":
+    Megan Oyelaran: Nine grand a year would've sorted both. I'll find it somewhere else.
+- else:
+    Megan Oyelaran: Nine grand a year sorts both. So yeah. I want it.
+}
 ~ quiet = true
 -> hub
 

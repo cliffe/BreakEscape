@@ -44,7 +44,7 @@ export const DEFAULT_TEXT = Object.freeze({
     newBadge: 'New',
     right: 'Right.',
     wrong: 'Not this one. It goes in {bin}.',
-    caution: 'Playing safe is never wrong. The clear-cut answer is {bin}.',
+    caution: 'Asking was safe here. The clear-cut answer is {bin}.',
     teach: 'Suggested: {bin}.',
     teachFits: 'That works.',
     next: 'Next card',
@@ -53,11 +53,14 @@ export const DEFAULT_TEXT = Object.freeze({
     reloadNote: 'If you close or reload, the cards start again from the top.',
     // The summary's one-word verdict per card, in words as well as colour.
     summaryRight: 'Right',
-    summaryAcceptable: 'Safe choice — never marked wrong',
+    summaryAcceptable: 'Safe choice, not marked wrong. It could have gone straight into {bin}.',
     summaryWrong: 'Best answer: {bin}',
     summaryFits: 'That works',
     summarySuggest: 'Better: {bin}',
     scoreLine: 'You put {correct} of {total} in the right bin.',
+    // Added after scoreLine when some of the rest were cautious picks, so the count does not read as misses.
+    safeOne: '1 more was a safe choice.',
+    safeMany: '{n} more were safe choices.',
     doneLine: 'You sorted {total} cards.',
     // Unscored drill, when a pick did not match the author's answer: the summary line falls back to
     // this instead of a doneLine that claims every card matched (E15 F-E15-9). {fit}/{total} tokens.

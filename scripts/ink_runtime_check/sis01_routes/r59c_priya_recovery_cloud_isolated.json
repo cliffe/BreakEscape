@@ -1,13 +1,14 @@
 {
  "steps": [
   {
-   "note": "Debrief recovery: c_cloud_isolated"
+   "note": "Debrief recovery: isolated before the restore"
   },
   {
    "set": {
     "backup_restore_initiated": true,
     "backup_recovery_source": "cloud_vendor",
-    "network_isolated": true
+    "network_isolated": true,
+    "global_restore_started_on_network": "isolated"
    }
   },
   {

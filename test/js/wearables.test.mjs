@@ -557,3 +557,12 @@ test('apply-actions routes wear and take_off to window.wearables, wear after the
     assert.deepEqual(log, [['take_off', null], 'given', ['wear', 'vest', true, true]]);
     globalThis.window = saved;
 });
+
+test('unseenOnly: an initiallyHidden NPC counts only once revealed', () => {
+    const behavior = { initiallyHidden: true };
+    const { w } = rig({ npcs: [
+        { id: 'unrevealed', npcType: 'person', roomId: 'office', behavior },
+        { id: 'revealed', npcType: 'person', roomId: 'office', behavior, isVisible: true }
+    ] });
+    assert.deepEqual(W.watchersInRoom(W.wearableSpec(VEST), w).map(n => n.id), ['revealed']);
+});

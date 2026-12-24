@@ -262,8 +262,9 @@ test('end-of-round feedback (pre/post check): what made it safe sits under the i
     assert.match(g.trusted, /Invoice INV-2217/);
     assert.match(g.cost, /never wrong/);
     assert.equal(g.why, GENUINE_WHY_LINE);
-    // the item list still calls the report a right call: nothing here contradicts it
-    assert.match($(s, '.tri-item[data-message-id="r_po"]').textContent, /right call/);
+    // the item list says the report was fine to check, beside "It was real" (owner list point 7)
+    assert.match($(s, '.tri-item[data-message-id="r_po"]').textContent, /Report: fine to check/);
+    assert.doesNotMatch($(s, '.tri-item[data-message-id="r_po"]').textContent, /right call/);
 });
 
 test('end-of-round feedback with three or more real ones treated as phish folds the lines away', () => {

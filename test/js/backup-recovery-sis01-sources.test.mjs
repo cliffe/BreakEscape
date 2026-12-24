@@ -31,7 +31,8 @@ base = base.split("'../../utils/display-dashes.js'").join(`'${dashes}'`).split("
 let src = read('minigames/backup-recovery/backup-recovery-minigame.js');
 src = src.split("'../framework/base-minigame.js'").join(`'${dataUrl(base)}'`).split("'../../utils/display-dashes.js'").join(`'${dashes}'`)
     .split("'../../utils/global-condition.js'").join(`'${dataUrl(read('utils/global-condition.js').split("'./parse-literal.js'").join(`'${pathToFileURL(join(js, 'utils/parse-literal.js')).href}'`))}'`);
-const { BackupRecoveryMinigame } = await import(dataUrl(src));
+// scroll-cue.js has no imports of its own, so its file URL resolves from a data: module
+const { BackupRecoveryMinigame } = await import(dataUrl(src.split("'../../utils/scroll-cue.js'").join(`'${pathToFileURL(join(js, 'utils/scroll-cue.js')).href}'`)));
 
 function open(globals) {
     window.gameState = { globalVariables: { ...globals } };
@@ -71,6 +72,7 @@ for (const id of ['nas_snapshot', 'cloud_vendor', 'tape_library']) {
         mg.handleSelect(id);
         mg.handleConfirm();
         assert.match(mg.gameContainer.innerHTML, /network is not isolated/);
+        assert.equal(window.gameState.globalVariables.global_restore_started_on_network, 'open');
         assert.match(mg.gameContainer.innerHTML, /restore to fail/);
         assert.match(mg.gameContainer.innerHTML, /outcome-panel--danger/);
     });
@@ -79,6 +81,15 @@ for (const id of ['nas_snapshot', 'cloud_vendor', 'tape_library']) {
         mg.handleSelect(id);
         mg.handleConfirm();
         assert.doesNotMatch(mg.gameContainer.innerHTML, /not isolated/);
+        assert.equal(window.gameState.globalVariables.global_restore_started_on_network, 'isolated');
         assert.doesNotMatch(mg.gameContainer.innerHTML, /restore to fail/);
     });
 }
+
+test('the recorded start state survives isolating while the restore runs', () => {
+    const mg = open({ nas_integrity_checked: true, network_isolated: false });
+    mg.handleSelect('cloud_vendor');
+    mg.handleConfirm();
+    window.gameState.globalVariables.network_isolated = true;
+    assert.equal(window.gameState.globalVariables.global_restore_started_on_network, 'open');
+});
