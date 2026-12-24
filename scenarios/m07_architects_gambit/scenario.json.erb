@@ -212,8 +212,8 @@ scada_password = "CascadeWindow19"
           { "text": "" },
           { "text": "PACIFIC NORTHWEST REGIONAL GRID: SEQUENCE ABORTED", "style": "entry", "condition": "globalVars.grid_saved" },
           { "text": "CUSTOMERS AFFECTED: 0 of 8,400,000, 147 substations held", "style": "entry", "condition": "globalVars.grid_saved && !globalVars.countdown_expired && !globalVars.breakers_lost", "outcome": "contained" },
-          { "text": "CUSTOMERS AFFECTED: Twelve substations went dark, 135 of 147 substations held", "style": "warning", "condition": "globalVars.grid_saved && !globalVars.countdown_expired && globalVars.breakers_lost" },
-          { "text": "STEP ONE RAN: Seattle metro went dark, steps two to four never executed", "style": "warning", "condition": "globalVars.grid_saved && globalVars.countdown_expired" },
+          { "text": "CUSTOMERS AFFECTED: Twelve substations went dark, 135 of 147 substations held", "style": "warning", "condition": "globalVars.grid_saved && !globalVars.countdown_expired && globalVars.breakers_lost", "outcome": "active" },
+          { "text": "STEP ONE RAN: Seattle metro went dark, steps two to four never executed", "style": "warning", "condition": "globalVars.grid_saved && globalVars.countdown_expired", "outcome": "active" },
           { "text": "CASCADE SEQUENCE RAN TO COMPLETION, three states dark", "style": "warning", "condition": "!globalVars.grid_saved", "outcome": "active" },
           { "text": "" },
           <%# PASS 5 alignment r1 (M1): unconditional, because the credits roll only
