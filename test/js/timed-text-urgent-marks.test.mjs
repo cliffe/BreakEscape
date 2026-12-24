@@ -39,7 +39,7 @@ const URGENT = [
   ["m04_critical_failure","agent_0x99","Bank B's leaking hydrogen. Hall 2 is empty, thanks to Vance's alarm. N",1,1],
   ["m04_critical_failure","agent_0x99","They know you're on site. Relay's out of",2,2],
   ["m05_insider_trading","agent_0x99_handler","That's the vault reader. You've already ",1,1],
-  ["m05_insider_trading","agent_0x99_handler","He's coming for you. F to punch, keep pr",1,1],
+  ["m05_insider_trading","agent_0x99_handler","He's coming for you. Punch and Block are",1,1],
   ["m05_insider_trading","agent_0x99_handler","Can't take him? Leave the data centre, t",1,1],
   ["m05_insider_trading","agent_0x99_handler","Torres is still at that terminal, still ",1,1],
   ["m05_insider_trading","agent_0x99_handler","Leave QDC's staff alone. They've done no",1,1],
