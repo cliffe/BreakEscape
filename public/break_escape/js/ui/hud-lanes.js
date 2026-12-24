@@ -2505,6 +2505,7 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   for (const el of urgent) {
     if (!el.classList.contains('hud-lane-yield')) continue;
     el.classList.remove('hud-lane-yield');
+    el._ringWait = false;
     try { el._onLaneYield?.(false); } catch (e) { /* the bark closed meanwhile */ }
   }
   const texts = allTexts.filter(el => !urgent.includes(el));
@@ -2527,6 +2528,29 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   const speechH = speechContentOf(speechEl);
   m.notifyContent = sum([clueH, toastH, phoneSum(0)]);
   m.messageContent = sum([cap.h, speechH]);
+  const bossBox = boss ? { left: boss.left, top: boss.top, right: boss.left + boss.width, bottom: boss.top + boss.height } : null;
+  // A phone with nothing open: the cards start under a ringing call's banner, never over its Answer and
+  // Decline. Placed here for its box; with no panel its place does not depend on the lanes, so the call
+  // below gives the same answer. The boss bar's short layout keeps its own single lane.
+  let underRing = false;
+  if (m.compact && !panelOpen && !bossShort && doc.querySelector('#phone-ring-layer .incoming-call:not(.incoming-call-hold)')) {
+    const n0 = computeLanes(m).notify;
+    const spot = placeRingLayer(doc, win, { notify: n0 }, measure, timerBox, { panelOpen, bossBox });
+    // Over an open note the banner sits at the foot of the screen: the lane stays where it was
+    const ring = ['default', 'under', 'top-left'].includes(spot?.name) ? spot.box : null;
+    if (ring && ring.left < n0.left + n0.width && ring.right > n0.left) {
+      underRing = true;
+      m.notifyTopMin = Math.max(m.notifyTopMin || 0, ring.bottom);
+    }
+  }
+  // A text hidden under a ringing banner would, once the call is answered, come up behind the call's own panel
+  // and run out there unseen, so it waits until the call and any open panel are gone (callActive covers the gap before
+  // the panel opens). A countdown text shows over a panel, so it does not wait
+  const afterRing = !underRing && (panelOpen || !!win.phoneRinger?.callActive?.());
+  let ringHeld = 0;   // how many texts, oldest first, up to the newest one still held
+  texts.forEach((el, i) => {
+    if (el._ringWait && afterRing && !el.classList.contains('npc-bark--over-minigame')) ringHeld = i + 1;
+  });
   let lanes = computeLanes(m);
   // A lane too short for the card yields the card, never the toasts (review R3 M2): the card is dropped from every sum
   let clueShown = clueH;
@@ -2540,7 +2564,7 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   // block's answer is still the old one, and a hidden text's countdown would be paused
   const phoneStays = awayPhone || overMg;
   let budget = 0;   // the toast loop below reads it too
-  let sheetWait = false;   // the newest text waits for the sheet to close, not for a toast to go
+  let sheetWait = false;   // the newest text waits for the sheet (or a ringing call) to go, not for a toast
   const decide = () => {
     const free = Math.max(0, (m.vh - lanes.message.bottom) - lanes.notify.top);
     budget = Math.floor(free * laneBudgetShare(m));
@@ -2548,7 +2572,8 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     // step aside for a toast or speech, and only the newest text shows on its own (their countdowns wait)
     const yieldBudget = bossShort ? 1 : budget;
     // The fight column has room for one phone text: the older ones wait, countdowns paused
-    const older = fight && !phoneStays ? Math.max(0, textH.length - 1) : 0;
+    // Texts held after a ring are not drawn either, so nothing makes room for them
+    const older = Math.max(ringHeld, fight && !phoneStays ? textH.length - 1 : 0);
     const out = laneYields({ caption: cap.h, speech: speechH, toasts: toastH, phone: phoneStays ? [] : textH.slice(older), phoneExtra: phoneStays ? 0 : clearAllH }, yieldBudget);
     // A caption taller than the whole message lane steps aside too, alone or not: readable or not
     // shown, never a sliver (phone sweep F2). It comes back when the lane has room again.
@@ -2558,7 +2583,8 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     if (fight && !phoneStays && out.phoneHidden < textH.length && textH[textH.length - 1] > budget) out.phoneHidden = textH.length;
     // The same under the open sheet sideways: its line limit is one when none fits, and that one would show
     // cut (568x320 with a tall countdown, or a HUD zoom above 1). It waits, countdown paused, unread badge kept.
-    sheetWait = !!sheetFit.card && !phoneStays && textH.length > 0 && textH[textH.length - 1] > budget;
+    // Under a ringing call's banner too: it shows whole once the call is answered, declined or missed.
+    sheetWait = (!!sheetFit.card || underRing) && !phoneStays && textH.length > 0 && textH[textH.length - 1] > budget;
     if (sheetWait) out.phoneHidden = textH.length;
     return out;
   };
@@ -2577,10 +2603,12 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   if (captionEl && y.caption !== captionEl.classList.contains('hud-lane-yield')) captionEl.classList.toggle('hud-lane-yield', y.caption);
   // Hidden texts are the oldest y.phoneHidden (empty heights are not counted by laneYields)
   let toHide = y.phoneHidden;
-  texts.forEach((el) => {
+  texts.forEach((el, i) => {
     const hide = toHide > 0;
     if (hide) toHide--;
-    el._sheetWait = hide && sheetWait;   // no toast waits for it meanwhile (notifications.js textHasTurn)
+    el._ringWait = hide && (underRing || i < ringHeld);
+    // No toast waits for it meanwhile (notifications.js textHasTurn)
+    el._sheetWait = hide && (sheetWait || i < ringHeld);
     const was = el.classList.contains('hud-lane-yield');
     if (hide === was) return;
     el.classList.toggle('hud-lane-yield', hide);
@@ -2753,8 +2781,7 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     lanes.fight = { column: col, box: fightBox({ vw: m.vw, vh: m.vh, column: col }), speech: lanes.speech,
       mirror: { ...lanes.notify, left: m.vw - SIDE_GUTTER - col } };
   }
-  const ringSpot = placeRingLayer(doc, win, lanes, measure, timerBox, { panelOpen,
-    bossBox: boss ? { left: boss.left, top: boss.top, right: boss.left + boss.width, bottom: boss.top + boss.height } : null });
+  const ringSpot = placeRingLayer(doc, win, lanes, measure, timerBox, { panelOpen, bossBox });
   sizePill(doc, m, ringSpot, timerPlace?.name === 'strip' ? timerPlace.pillEdge : null);
   const block = placeNotifyBlock(doc, win, lanes, measure, prevBlock, ringSpot, timerBox, m.dockTop, clueFits ? clueShown : 0, dialog, bossHold);
   win.__hudLanes = { measured: m, lanes, boss, ringSpot, timerSpot: timerPlace, notifyAway: block.away, notifySpot: block.spot, toastSpot, pendingAnswers,
