@@ -2652,9 +2652,9 @@ def room_uni_foyer_night():
     r.item("uni_poster1", 14.0, 136.0)              # west wall
     r.item("fire_alarm_point1", 292.0, 132.0)       # east wall
     r.item("uni_timetable1", 292.0, 200.0)          # east wall: tomorrow's room bookings
-    # waiting seats against the east side, facing west into the foyer
-    r.item("chair-waiting-left-1", 236.0, 182.0)
-    r.item("chair-waiting-left-1", 236.0, 222.0)
+    # waiting seats with their backs to the east wall, facing west into the foyer
+    r.item("chair-waiting-left-1", 254.0, 182.0)
+    r.item("chair-waiting-left-1", 254.0, 222.0)
     r.item("fig_plant1", 262.0, 118.0)              # beside the display, clear of the seats
     r.item("bin8", 268.0, 248.0)
     r.on(display, "notes4", 0.17, 0.45, layer="conditional_table_items")
