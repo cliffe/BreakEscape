@@ -222,7 +222,7 @@
       "sentences": [
         {
           "id": "d_open",
-          "text": "Deliveries on time held steady last quarter, with the chilled range the strongest performer.",
+          "text": "Here is last quarter's delivery summary, covering on-time delivery, August and refunds.",
           "wrong": false
         },
         {
@@ -237,7 +237,7 @@
         },
         {
           "id": "d_close",
-          "text": "Refund requests were concentrated on chilled lines and are being investigated.",
+          "text": "Refund requests were concentrated on chilled lines.",
           "wrong": false
         }
       ],

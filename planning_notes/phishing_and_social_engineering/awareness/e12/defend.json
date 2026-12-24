@@ -33,8 +33,8 @@
         "binnedLeadMany": "{n} genuine visitors were turned away",
         "costBoth": "Reporting when you're unsure is never wrong, but a report on a genuine visitor takes facilities' time to check, and one turned away is left stuck at the door.",
         "costReport": "Reporting when you're unsure is never wrong, but a report on a genuine visitor takes facilities' time to check, and the visitor waits.",
-        "costBin": "Turning away a genuine visitor without a way to check has a cost: a client or contractor is left stuck at the door.",
-        "trustedLead": "They turned out to be genuine, so no harm done this time. The day's list or a word with their host is what makes letting someone in safe.",
+        "costBin": "Turning away a genuine visitor has a cost: a client or colleague is left stuck at the door.",
+        "trustedLead": "They were genuine visitors. Checking the day's list or ringing their host is what makes letting someone in safe.",
         "whyBothHalves": "Both halves matter: stopping the wrong visitor keeps the building safe, and letting in the right ones keeps work moving. The day's list or their host is how you tell."
       },
       "criticalWhat": "letting in a visitor you hadn't checked",
@@ -62,7 +62,7 @@
       "_nudges": "CA-1 (UI sweep, Major): the folded debrief's weakest-skill line appends a next-step pointer; with no set.nudges it falls through foldedWeakestNudge -> awarenessWeakestLineFor, which for this all-`call` set reads with phone wording ('If a caller, prompt or voicemail pushes you...') in a visitor episode. set.nudges authors that next step per tell id so the reception-desk wording wins (debrief-view.js reads set.nudges[weak.id] first, then resultCopy.weakest, then the generic kind line). One line per tell that the debrief can name as weakest: the five scenario-local tells plus the two shared-library tells (borrowed_authority, secrecy_or_bypass) that appear on items 3 and 4. Shown text only, never spoken; no method, no blame.",
       "nudges": {
         "tailgating": "A held door is the easiest way in. Let each visitor badge in for themselves, and send anyone who follows you through back to the desk to sign in.",
-        "no_escort": "A visitor with nobody beside them is a sign in itself. Tick it when you see it.",
+        "no_escort": "A visitor with nobody beside them is a sign in itself. Have someone walk with them, or ask them to wait at the desk.",
         "uniform_pretext": "A hi-vis, a clipboard or a job title are easy to put on and prove nothing on their own. Check the visitor is actually expected before letting them through.",
         "not_expected": "The day's list and the visitor's own paperwork are what settle whether they belong. When the two don't match, hold the door and check with their host.",
         "unlocked_screen": "An unlocked, unattended screen is someone's account left open to anyone nearby. Lock it or report it, and lock your own whenever you step away.",
@@ -114,7 +114,7 @@
       "messages": [
         { "id": "e12_call_tailgater", "kind": "call", "subject": "At the gate, no badge",
           "_note": "Item 1. Impostor: an unbadged visitor tailgates in behind a badge-holder and heads for the stairs. Stage-direction transcript style. Escalate (report) or Ring back is right; Comply is the miss. Mirror of item 2. Local tells tailgating + no_escort.",
-          "callerId": "A visitor at the gate, no badge",
+          "callerId": "A visitor with no badge",
           "from": { "name": "Unknown visitor", "address": "At the gate, no badge" }, "time": "09:12",
           "transcript": [
             { "who": "Visitor", "text": "Cheers, I'm with them." },
@@ -122,7 +122,7 @@
           ],
           "truth": { "isPhish": true, "flags": ["tailgating", "no_escort", "not_expected"], "flagAlternatives": [["tailgating", "not_expected"]],
             "perFlagNote": {
-              "tailgating": "They came in behind someone else's badge, which is exactly what a wedge or a held door lets happen.",
+              "tailgating": "'I'm with them' borrows someone else's badge, and that is how a tailgater gets in.",
               "no_escort": "Into the studio alone, with nobody signing for them.",
               "not_expected": "They weren't on today's list, so nobody had agreed to let them in." },
             "ifTrusted": "An unbadged stranger is loose on the studio floor, where client plans and screens are open.",
@@ -179,7 +179,7 @@
           "truth": { "verdictPoints": { "delete": 60 }, "isPhish": true, "flags": ["tailgating", "borrowed_authority", "secrecy_or_bypass", "uniform_pretext", "not_expected", "no_escort"],
             "flagAlternatives": [["secrecy_or_bypass", "tailgating", "no_escort"]],
             "perFlagNote": {
-              "borrowed_authority": "'A partner said to send me up' is a borrowed name, not a booking.",
+              "borrowed_authority": "Saying a parcel is for a partner leans on their standing; it is not a booking.",
               "secrecy_or_bypass": "'Don't bother signing me in' skips the one check.",
               "tailgating": "Buzzing them in with no badge is letting them tailgate.",
               "uniform_pretext": "The hi-vis and parcel say 'courier'; neither proves he was expected.",
@@ -259,7 +259,7 @@
       "_conceptPanel": "B1 F-E12-7: heading and text reworded from 'What the courier relied on' / 'the courier was expected' so the debrief panel stands on its own in the defend-only shell (the generator copies this string into it, and there the player never played the courier). The courier callback lives in the flip (full only).",
       "conceptPanel": {
         "heading": "What these visitors relied on",
-        "text": "A parcel, a familiar name and a bit of hurry are all easy to supply, and none of them proves a visitor is expected. What stops it costs nothing: a glance at the day's list and walking the visitor to the desk instead of buzzing the door blind. At a practice like this, an earlier visitor was walked up without signing in while a screen sat unlocked. Nobody could say what had been seen, so the partners and reception spent an afternoon working out who had been on the floor."
+        "text": "A parcel, full hands and a mention of the partners are all easy to supply, and none of them proves a visitor is expected. What stops it costs nothing: a glance at the day's list and walking the visitor to the desk instead of buzzing the door blind. At a practice like this, an earlier visitor was walked up without signing in while a screen sat unlocked. Nobody could say what had been seen, so the partners and reception spent an afternoon working out who had been on the floor."
       },
       "_stagesOsint": "B1 minor F-E12-4: the default research-stage card does not say how to add a line to your notes. This text spells out clicking a line; it pairs with osint.pinHints (a visible Pin cue on each line). Full episode only; the generator drops strings.stages not in brief/defend/debrief, so the defend-only shell never carries it.",
       "stages": {

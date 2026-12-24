@@ -921,7 +921,7 @@
                 "readable": true,
                 "important": true,
                 "withholdTextUntilGiven": true,
-                "text": "Key-safe code, read out by Siobhan on the desk line: 2-7-1-4. She asked for it to be changed once the card test is done."
+                "text": "Key-safe code, read out by Siobhan on the desk line: 5-1-0-1. She asked for it to be changed once the card test is done."
               }
             ],
             "call": [
@@ -2426,7 +2426,7 @@
             },
             "creds": {
               "username": "r.menon",
-              "password": "hunter"
+              "password": "letmein"
             },
             "captureProof": [
               {
@@ -2685,7 +2685,7 @@
             "sprite": "laptop1",
             "locked": true,
             "lockType": "password",
-            "requires": "hunter",
+            "requires": "letmein",
             "contents": [
               {
                 "type": "notes",
@@ -2874,7 +2874,7 @@
                 "name": "Card",
                 "takeable": true,
                 "readable": true,
-                "text": "AV laptop: hunter"
+                "text": "AV laptop: letmein"
               },
               {
                 "type": "notes",
@@ -3054,7 +3054,7 @@
             "storyPath": "scenarios/eh_lodge/ink/ded_l_barman.json",
             "creds": {
               "username": "k.mensah",
-              "password": "golden5"
+              "password": "saturn7"
             },
             "currentKnot": "start",
             "koImmune": true,
@@ -5171,7 +5171,7 @@
             },
             "creds": {
               "username": "s.doyle",
-              "password": "anchormeadow"
+              "password": "northview"
             },
             "captureProof": [
               {
@@ -5398,7 +5398,7 @@
             "routeKeepsText": true,
             "locked": true,
             "lockType": "password",
-            "requires": "anchormeadow",
+            "requires": "northview",
             "contents": [
               {
                 "type": "keycard",
@@ -5521,7 +5521,7 @@
                 "name": "Sticky note",
                 "takeable": true,
                 "readable": true,
-                "text": "PC: anchormeadow"
+                "text": "PC: northview"
               },
               {
                 "type": "notes",
@@ -5546,7 +5546,7 @@
             },
             "observations": "Siobhan's booking sheet for Members' Night.",
             "readable": true,
-            "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: hunter. Hall set up by 19:00."
+            "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: letmein. Hall set up by 19:00."
           },
           {
             "_comment": "S8 tea: Siobhan's only tea source used to be lodge_bar_kettle, three rooms away, so her tea parked no_source and she never left her PC. A kettle in her own room loads with her. B4b: on top of the oak filing cabinet (room art, x 258-285, y 132-186 px), elevation 34 so it draws over the cabinet; stand point on the floor strip east of the cabinet (about 307,155 px after the rescore moved useFrom dx 0.75 to 1.10, because her feet landed 11 px west of the stand point, partly behind the cabinet), 41 px clear of the forum PC.",
@@ -5588,7 +5588,7 @@
             "sprite": "notes_postit1",
             "observations": "A yellow sticky note by Siobhan's desk.",
             "readable": true,
-            "text": "S. Doyle. PC: anchormeadow"
+            "text": "S. Doyle. PC: northview"
           },
           {
             "type": "ops_log_terminal",
@@ -8120,7 +8120,7 @@
                   {
                     "id": "lodge_tid_a",
                     "text": "Twenty years of Oduya Books today! Cake in the shop.",
-                    "date": "28 June",
+                    "date": "5 June",
                     "fact": "lodge_oduya_date"
                   }
                 ]
@@ -8134,7 +8134,7 @@
                   {
                     "id": "lodge_tid_b",
                     "text": "Biscuit is three today!! Tuna for everyone.",
-                    "date": "18 March",
+                    "date": "1 March",
                     "fact": "lodge_hargreaves_date"
                   }
                 ]
@@ -9274,13 +9274,13 @@
           }
         },
         "lodge_oduya_date": {
-          "text": "Delphine Oduya posts a special date on Tidings: 28 June.",
+          "text": "Delphine Oduya posts a special date on Tidings: 5 June.",
           "label": "Oduya: a date on Tidings",
           "subject": "ded_l_oduya",
           "source": "lodge_tid_a"
         },
         "lodge_hargreaves_date": {
-          "text": "Mei Lin Hargreaves posts a special date on Tidings: 18 March.",
+          "text": "Mei Lin Hargreaves posts a special date on Tidings: 1 March.",
           "label": "Hargreaves: a date on Tidings",
           "subject": "ded_l_hargreaves",
           "source": "lodge_tid_b"
@@ -10998,43 +10998,56 @@
           "credits": {
             "ded_l_quayle": {
               "beaten": "Prof. Quayle was one of the circle. You said so to their face, and won the fight.",
-              "wronged": "Prof. Quayle was never in the circle. You hit them for nothing.",
+              "wronged": "You wrongly knocked out Prof. Quayle. She has turned down your membership.",
               "handed_cultist": "Prof. Quayle had your help, and used it for the rite.",
-              "helped_innocent": "Prof. Quayle got home safe, thanks to you.",
+              "helped_innocent": "Prof. Quayle got home safe, with her slides and a password that works.",
               "standing": "Prof. Quayle was still in the circle at the end.",
-              "untouched": "Prof. Quayle was left alone."
+              "untouched": "Prof. Quayle was left alone.",
+              "errand_open": "Prof. Quayle waited all evening for her slides, and went home without them."
             },
             "ded_l_menon": {
               "beaten": "Ravi Menon was one of the circle. You said so to their face, and won the fight.",
-              "wronged": "Ravi Menon was never in the circle. You hit them for nothing.",
+              "wronged": "You wrongly knocked out Ravi Menon. He won't answer your messages.",
               "handed_cultist": "Ravi Menon had your help, and used it for the rite.",
-              "helped_innocent": "Ravi Menon got home safe, thanks to you.",
+              "helped_innocent": "Ravi Menon got home safe, with the slides you fetched for him.",
               "standing": "Ravi Menon was still in the circle at the end.",
-              "untouched": "Ravi Menon was left alone."
+              "untouched": "Ravi Menon was left alone.",
+              "errand_open": "Ravi Menon went home without the slides he asked you for."
             },
             "ded_l_oduya": {
               "beaten": "Delphine Oduya was one of the circle. You said so to their face, and won the fight.",
-              "wronged": "Delphine Oduya was never in the circle. You hit them for nothing.",
+              "wronged": "You wrongly knocked out Delphine Oduya. She won't do business with you again.",
               "handed_cultist": "Delphine Oduya had your help, and used it for the rite.",
-              "helped_innocent": "Delphine Oduya got home safe, thanks to you.",
+              "helped_innocent": "Delphine Oduya got home safe, and she knows who posted the false notices.",
               "standing": "Delphine Oduya was still in the circle at the end.",
-              "untouched": "Delphine Oduya was left alone."
+              "untouched": "Delphine Oduya was left alone.",
+              "errand_open": "Delphine Oduya still has false sale notices going up in her name."
             },
             "ded_l_wrona": {
               "beaten": "Tomasz Wrona was one of the circle. You said so to their face, and won the fight.",
-              "wronged": "Tomasz Wrona was never in the circle. You hit them for nothing.",
+              "wronged": "You wrongly knocked out Tomasz Wrona. He won't sit at the bar with you again.",
               "handed_cultist": "Tomasz Wrona had your help, and used it for the rite.",
-              "helped_innocent": "Tomasz Wrona got home safe, thanks to you.",
+              "helped_innocent": "Tomasz Wrona got home safe, with the right tide for his next ship.",
               "standing": "Tomasz Wrona was still in the circle at the end.",
-              "untouched": "Tomasz Wrona was left alone."
+              "untouched": "Tomasz Wrona was left alone.",
+              "errand_open": "Tomasz Wrona went back to work still locked out of his tablet."
             },
             "ded_l_hargreaves": {
               "beaten": "Mei Lin Hargreaves was one of the circle. You said so to their face, and won the fight.",
-              "wronged": "Mei Lin Hargreaves was never in the circle. You hit them for nothing.",
+              "wronged": "You wrongly knocked out Mei Lin Hargreaves. She has asked you to keep away from her.",
               "handed_cultist": "Mei Lin Hargreaves had your help, and used it for the rite.",
-              "helped_innocent": "Mei Lin Hargreaves got home safe, thanks to you.",
+              "helped_innocent": "Mei Lin Hargreaves got home safe, with three years of photos back.",
               "standing": "Mei Lin Hargreaves was still in the circle at the end.",
-              "untouched": "Mei Lin Hargreaves was left alone."
+              "untouched": "Mei Lin Hargreaves was left alone.",
+              "errand_open": "Mei Lin Hargreaves went home without her three years of photos."
+            },
+            "ded_l_barman": {
+              "errand_done": "Kwame Mensah closed the till on time, and every penny tallied.",
+              "errand_open": "Kwame Mensah heard nothing about his till, and counted the takings by hand."
+            },
+            "ded_l_steward": {
+              "errand_done": "Gwen Pryce got the cloakroom door working, and every coat went home.",
+              "errand_open": "Gwen Pryce never got help with the hatch card mail, and the cloak hatch still sticks."
             }
           }
         },
@@ -17975,7 +17988,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "anchormeadow",
+        "password": "northview",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -17994,7 +18007,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "anchormeadow",
+        "password": "northview",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -18065,7 +18078,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "anchormeadow",
+        "password": "northview",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -18084,7 +18097,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "anchormeadow",
+        "password": "northview",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -19823,7 +19836,7 @@
                       "posts": [
                         {
                           "id": "lodge_tid_a",
-                          "date": "28 June",
+                          "date": "5 June",
                           "fact": "lodge_oduya_date",
                           "text": "Twenty years of Oduya Books today! Cake in the shop."
                         }
@@ -19837,7 +19850,7 @@
                       "posts": [
                         {
                           "id": "lodge_tid_b",
-                          "date": "18 March",
+                          "date": "1 March",
                           "fact": "lodge_hargreaves_date",
                           "text": "Biscuit is three today!! Tuna for everyone."
                         }
@@ -20954,7 +20967,7 @@
                 ]
               },
               "lodge_oduya_date": {
-                "text": "Delphine Oduya posts a special date on Tidings: 28 June.",
+                "text": "Delphine Oduya posts a special date on Tidings: 5 June.",
                 "label": "Oduya: a date on Tidings",
                 "source": "lodge_tid_a",
                 "subject": "ded_l_oduya"
@@ -20980,7 +20993,7 @@
                 "subject": "ded_l_quayle"
               },
               "lodge_hargreaves_date": {
-                "text": "Mei Lin Hargreaves posts a special date on Tidings: 18 March.",
+                "text": "Mei Lin Hargreaves posts a special date on Tidings: 1 March.",
                 "label": "Hargreaves: a date on Tidings",
                 "source": "lodge_tid_b",
                 "subject": "ded_l_hargreaves"
@@ -31391,7 +31404,7 @@
                   {
                     "id": "lodge_siobhan_note",
                     "name": "Sticky note",
-                    "text": "PC: anchormeadow",
+                    "text": "PC: northview",
                     "type": "notes",
                     "readable": true,
                     "takeable": true
@@ -31417,7 +31430,7 @@
               {
                 "id": "lodge_booking_sheet",
                 "name": "Booking sheet",
-                "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: hunter. Hall set up by 19:00.",
+                "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: letmein. Hall set up by 19:00.",
                 "type": "notes",
                 "position": {
                   "x": 3.1,
@@ -31455,7 +31468,7 @@
               {
                 "id": "lodge_siobhan_postit",
                 "name": "Sticky note",
-                "text": "S. Doyle. PC: anchormeadow",
+                "text": "S. Doyle. PC: northview",
                 "type": "notes",
                 "sprite": "notes_postit1",
                 "position": {
@@ -35380,7 +35393,7 @@
                       "posts": [
                         {
                           "id": "lodge_tid_a",
-                          "date": "28 June",
+                          "date": "5 June",
                           "fact": "lodge_oduya_date",
                           "text": "Twenty years of Oduya Books today! Cake in the shop."
                         }
@@ -35394,7 +35407,7 @@
                       "posts": [
                         {
                           "id": "lodge_tid_b",
-                          "date": "18 March",
+                          "date": "1 March",
                           "fact": "lodge_hargreaves_date",
                           "text": "Biscuit is three today!! Tuna for everyone."
                         }
@@ -36511,7 +36524,7 @@
                 ]
               },
               "lodge_oduya_date": {
-                "text": "Delphine Oduya posts a special date on Tidings: 28 June.",
+                "text": "Delphine Oduya posts a special date on Tidings: 5 June.",
                 "label": "Oduya: a date on Tidings",
                 "source": "lodge_tid_a",
                 "subject": "ded_l_oduya"
@@ -36537,7 +36550,7 @@
                 "subject": "ded_l_quayle"
               },
               "lodge_hargreaves_date": {
-                "text": "Mei Lin Hargreaves posts a special date on Tidings: 18 March.",
+                "text": "Mei Lin Hargreaves posts a special date on Tidings: 1 March.",
                 "label": "Hargreaves: a date on Tidings",
                 "source": "lodge_tid_b",
                 "subject": "ded_l_hargreaves"

@@ -1,0 +1,36 @@
+{
+  "scenario": "test_reload_two_safes",
+  "start_room": "rts_room",
+  "nodes": [
+    {
+      "id": "lock_safe_a",
+      "label": "Safe A<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_safe_b",
+      "label": "Safe B<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "rts_room",
+      "label": "Two safes",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "rts_room",
+      "to": "lock_safe_a",
+      "soft": false
+    },
+    {
+      "from": "rts_room",
+      "to": "lock_safe_b",
+      "soft": false
+    }
+  ]
+}

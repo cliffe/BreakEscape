@@ -4885,6 +4885,15 @@ The board's final call, an object's `confirm_action` or the ink `#verdict_close`
 
 A device can be the verdict: a seal lever, a network isolation map, a door locked on someone. It records an `act` verdict through a `confirm_action` that names the suspect and what it does, and says it cannot be undone. Give it `when: "anytime"` and `act` in `allowed`. If it also closes the case, add `verdict_close` after the `verdict` in `onConfirm` and say so in the confirm text. It may be the only way to close.
 
+### The ending's line per person
+
+A case with an accusation finale can name each person in the closing credits. Write the lines at `social.deduction.accusation.credits.<npc id>.<outcome>` and show them with a `{ "memberCredits": true }` item in the credits. The server picks one line per person from what the player did, and an outcome with no line prints nothing.
+
+- A suspect: `beaten`, `wronged`, `handed_cultist`, `helped_innocent`, `standing`, `untouched`, and optionally `errand_open` (an innocent whose personal quest was taken on and never handed in; without it they get `untouched`).
+- A quest giver who is not a suspect: `errand_done` and `errand_open`. Someone whose quest the player never took on gets no line.
+
+"Taken on" is the global `pq_<npc id>_taken`, set by the ask in the ink. For `wronged`, say how that person is with the player afterwards. The lines change no score. DL52 rejects an unknown person or outcome.
+
 ### The case data, key by key
 
 The rules above say what a case is. This is what it looks like in the scenario file. The example is fixture A trimmed to two suspects (Okafor is guilty, Venn is clear), four clues and one favour. It passes the validator with `--strict-social` and no errors. The only warnings are DL8's "one room decides every suspect", which a two-suspect case cannot avoid. The comments are for reading: JSON has none, so leave them out of the file.
