@@ -29,7 +29,7 @@ const neighbours = (room) => Object.values(room.connections || {}).flat().filter
 
 function roomHolding(scenario, itemId) {
     const holds = (o) => Array.isArray(o) ? o.some(holds)
-        : (o && typeof o === 'object') && (o.id === itemId || Object.values(o).some(holds));
+        : (o && typeof o === 'object') && (o.id === itemId || o.name === itemId || Object.values(o).some(holds));
     return Object.keys(scenario.rooms || {}).find(r => holds(scenario.rooms[r].objects || []));
 }
 
