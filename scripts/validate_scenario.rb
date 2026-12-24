@@ -3396,6 +3396,72 @@ def check_pin_locks(json_data)
 end
 
 # ─────────────────────────────────────────────────────────────
+# Locks opened by an item, a device or a person, with nothing named to open them
+# (crypto1's tablet, 2026-12-24). A key, card, fingerprint or Bluetooth lock is matched
+# against `requires`; blank, it matches nothing and refuses for ever. A BLE lock pairs with
+# whatever was tapped and never reads `requires`, so it is not checked. Opened another way
+# on purpose: a key lock the player can pick (the scenario has a lockpick and the lock is
+# not pickable: false), an rfid lock with an access list, puzzle_graph_pick_only, and a
+# doom threshold's room.
+# ─────────────────────────────────────────────────────────────
+CREDENTIAL_LOCK_NEEDS = {
+  'key' => "the key's opens_lock", 'rfid' => 'the card id', 'biometric' => 'whose fingerprint it takes',
+  'bluetooth' => "the device's address or name"
+}.freeze
+
+def check_blank_credential_locks(json_data)
+  issues = []
+  doom_openers = ValidateSocial::Doom.threshold_rooms(json_data)
+  lockpick = lambda do |node|
+    case node
+    when Array then node.any?(&lockpick)
+    when Hash then node['type'] == 'lockpick' || node.values.any?(&lockpick)
+    end
+  end
+  has_lockpick = lockpick.call(json_data)
+  walk = lambda do |node, path|
+    case node
+    when Array then node.each_with_index { |n, i| walk.call(n, "#{path}[#{i}]") }
+    when Hash
+      pickable = node['lockType'] == 'key' && has_lockpick && node['pickable'] != false
+      need = CREDENTIAL_LOCK_NEEDS[node['lockType']]
+      if need && node['locked'] == true && Array(node['requires']).all? { |r| r.to_s.strip.empty? } &&
+         !node['access'].is_a?(Hash) && node['puzzle_graph_pick_only'] != true && !pickable &&
+         !doom_openers.include?(path.sub(%r{\Arooms/}, ''))
+        where = "'#{path}'#{node['name'] ? " (#{node['name']})" : ''}"
+        issues << "⚠️ WARNING: #{where} is a locked #{node['lockType']} lock with no 'requires' (#{need}), so nothing the " \
+                  'player carries or finds matches it. Name what opens it, unless an event does.'
+      end
+      node.each { |k, v| walk.call(v, path.empty? ? k.to_s : "#{path}/#{k}") }
+    end
+  end
+  walk.call(json_data, '')
+  issues
+end
+
+# A locked object's own text ships with the room before it is unlocked; only its `contents`
+# are held back. `observations` is not checked: it is the outside look, shown on a locked object.
+def check_locked_object_text(json_data)
+  keys = BreakEscape::ServerEvidence::GATED_TEXT_KEYS - %w[observations observationVariants]
+  issues = []
+  walk = lambda do |node, path|
+    case node
+    when Array then node.each_with_index { |n, i| walk.call(n, "#{path}[#{i}]") }
+    when Hash
+      found = node['locked'] == true && node['lockType'] ? keys.reject { |k| [nil, '', [], {}, false].include?(node[k]) } : []
+      if found.any?
+        where = "'#{path}'#{node['name'] ? " (#{node['name']})" : ''}"
+        issues << "⚠️ WARNING: #{where} is locked but carries its own #{found.join('/')}, which reaches the browser before the " \
+                  "unlock. Put it in a note inside the object's contents, which the server holds back until then."
+      end
+      node.each { |k, v| walk.call(v, "#{path}/#{k}") }
+    end
+  end
+  (json_data['rooms'] || {}).each { |rid, room| walk.call(room['objects'], "rooms/#{rid}/objects") if room.is_a?(Hash) }
+  issues
+end
+
+# ─────────────────────────────────────────────────────────────
 # Combination padlocks and cryptexes the minigame can't open (unlock gaps build,
 # 2026-11-12). The server checks the answer against `requires`, which never reaches
 # the client. The padlock has three dials of 0-39 (minigames/combination); the
@@ -12874,6 +12940,8 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_key_own_lock_fit') { check_key_own_lock_fit(json_data) }
   run.call('check_pin_locks') { check_pin_locks(json_data) }
   run.call('check_combination_cryptex_locks') { check_combination_cryptex_locks(json_data) }
+  run.call('check_blank_credential_locks') { check_blank_credential_locks(json_data) }
+  run.call('check_locked_object_text') { check_locked_object_text(json_data) }
   run.call('check_dispenses_containers') { check_dispenses_containers(json_data) }
   run.call('check_lure_fields') { check_lure_fields(json_data) }
   run.call('check_typed_lock_ignored') { check_typed_lock_ignored(json_data) }
