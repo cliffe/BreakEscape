@@ -63,7 +63,7 @@ VAR maya_blames_player = false
             {player_launched_attack or launch_timed_out:
                 Maya Chen: Another alert just came through. #delivery: strained
             - else:
-                Maya Chen: You're still here. Did something go wrong?
+                Maya Chen: I keep checking my phone, and there's still nothing. Good.
             }
         }
     - derek_confronted:
@@ -176,7 +176,7 @@ Maya Chen: They're planning to kill people. On purpose. They call it "Operation 
 
 // She has already heard how it ended (launch_news or stopped_news).
 {maya_end_said:
-    Maya Chen: You know more about it than I do now. Go.
+    Maya Chen: You know more about it than I do now.
     -> hub
 }
 // After the device is used there is no countdown left to describe.

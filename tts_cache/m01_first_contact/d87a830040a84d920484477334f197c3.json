@@ -1,7 +1,7 @@
 {
-  "key": "faf580941cdc4cef5bb8ca61a22cb245",
+  "key": "d87a830040a84d920484477334f197c3",
   "npc": "maya_chen",
-  "text": "You know more about it than I do now. Go.",
+  "text": "I keep checking my phone, and there's still nothing. Good.",
   "voice": "Leda",
   "style": "Content analyst in her late twenties. Speak with a consistent Chinese-American (California) accent throughout — do not shift to any other accent. Soft, mid-to-high pitch; quiet, hesitant pace. Nervous and concerned.",
   "language": "en-US",
@@ -9,5 +9,5 @@
   "scenario": "m01_first_contact",
   "source": "generate",
   "generated": "2026-12-24",
-  "recorded_at": "2026-12-24T06:25:09Z"
+  "recorded_at": "2026-12-24T07:04:33Z"
 }

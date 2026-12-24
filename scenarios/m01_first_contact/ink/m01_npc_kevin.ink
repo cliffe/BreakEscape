@@ -56,11 +56,15 @@ VAR m01_audit_offered = false     // synced global: the hub has offered the quiz
 #set_variable:talked_to_kevin=true
 #complete_task:meet_kevin
 {not met_kevin:
-    // Met only now, he talks about Derek as a suspect, so "I heard about Derek" would contradict him.
+    // Met only once Derek is dealt with, he already knows (first_meeting, security_situation), so derek_news must not repeat it.
     ~ kevin_derek_said = derek_confronted
     Kevin Park: Oh hey! You found the IT room. I'm Kevin. IT manager, sole IT department, and professional worrier.
-    Kevin Park: You're the security auditor, right? Thank god you're here.
-    Kevin Park: I've been telling them we need a review for months.
+    {derek_confronted:
+        Kevin Park: You're the security auditor, right? I just heard about Derek. I've been worried about him for months.
+    - else:
+        Kevin Park: You're the security auditor, right? Thank god you're here.
+        Kevin Park: I've been telling them we need a review for months.
+    }
     -> first_meeting
 }
 {met_kevin:
@@ -70,7 +74,9 @@ VAR m01_audit_offered = false     // synced global: the hub has offered the quiz
     - m01_door_log_wiped and not m01_kevin_wipe_greeted:
     - kevin_choice == "wrongly_accused":
         Kevin Park: What do you need now? #delivery: flat, tired
-    - derek_confronted or player_launched_attack or launch_timed_out:
+    - player_launched_attack or launch_timed_out:
+        Kevin Park: I'm still getting the word round about those alerts. What do you need?
+    - derek_confronted:
         Kevin Park: Hi again. What do you need?
     - else:
         Kevin Park: Hey, what's up? Found anything interesting yet?
@@ -109,6 +115,21 @@ VAR m01_audit_offered = false     // synced global: the hub has offered the quiz
 // ================================================
 
 === security_situation ===
+{not derek_confronted: -> security_situation_open}
+
+Kevin Park: Derek's login kept opening the server room at 2 AM. I flagged it to management three times. Nothing happened.
+
++ [You were right about him.]
+    ~ warned_about_derek = true
+    ~ influence += 1
+    # influence_increased
+    Kevin Park: I'd rather have been wrong.
+    -> offer_tools
++ [I still need to check what he left behind.]
+    Kevin Park: Then you'll want to get into the servers.
+    -> offer_tools
+
+=== security_situation_open ===
 Kevin Park: Honestly? I'm worried.
 
 Kevin Park: Someone's been accessing the server room without authorisation. Late at night. Multiple times.
@@ -199,7 +220,9 @@ Kevin Park: I've set up a Kali Linux workstation in there for you. Use it for th
     #gesture:give
     Kevin Park: Here you go. The lockpicks work on most of the older locks around here.
     #give_item:notes
-    Kevin Park: Just... be careful, okay? Something's not right here.
+    {not derek_confronted:
+        Kevin Park: Just... be careful, okay? Something's not right here.
+    }
     -> hub
 + [Just the keycard for now]
     ~ given_keycard = true
@@ -430,7 +453,11 @@ Kevin Park: Password security here is... not great.
 
 Kevin Park: Company name plus numbers. Birthdays. Anniversary dates.
 
-Kevin Park: Derek uses his birthday or anniversary in everything. Makes his passwords easy to guess.
+{derek_confronted:
+    Kevin Park: Derek was one of the worst. His birthday or his anniversary, in everything.
+- else:
+    Kevin Park: Derek uses his birthday or anniversary in everything. Makes his passwords easy to guess.
+}
 
 -> hub
 
@@ -440,6 +467,8 @@ Kevin Park: Derek uses his birthday or anniversary in everything. Makes his pass
 
 === ask_about_derek ===
 ~ asked_about_derek = true
+
+{derek_confronted: -> derek_looking_back}
 
 Kevin Park: Derek's been here about 18 months. Senior Marketing Manager.
 
@@ -460,6 +489,18 @@ Kevin Park: Said it was for "client confidentiality" but... marketing doesn't ne
     ~ patricia_introduced = true
     -> hub
 
+=== derek_looking_back ===
+Kevin Park: He asked for his own network segment and a locked office. Client confidentiality, he said. I set it all up for him.
+
++ [You couldn't have known.]
+    ~ influence += 2
+    # influence_increased
+    Kevin Park: Maybe. I'm going through everything he ever asked me for, starting tonight.
+    -> hub
++ [Who else was he working with?]
+    Kevin Park: He met people from outside and called them "partners." I never got a name.
+    -> hub
+
 // ================================================
 // SECURITY AUDIT - MCQ Assessment
 // ================================================
@@ -477,7 +518,11 @@ Kevin Park: I mean, you're the professional. What's your assessment of our secur
 
 Player: I've been observing and testing. Let me give you some preliminary findings.
 
-Kevin Park: Please, go ahead. I need to know if I'm overreacting or if we really do have problems.
+{derek_confronted:
+    Kevin Park: Please, go ahead. I need to know what else I've missed.
+- else:
+    Kevin Park: Please, go ahead. I need to know if I'm overreacting or if we really do have problems.
+}
 
 -> audit_question_1
 
