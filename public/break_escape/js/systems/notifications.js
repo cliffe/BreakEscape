@@ -189,6 +189,7 @@ export function settleAfterPanelClose(now = Date.now()) {
 if (typeof window !== 'undefined') {
     window.modalDialogOpened = modalDialogOpened;
     window.modalDialogClosed = modalDialogClosed;
+    window.tutorialPromptOpened = tutorialPromptOpened;
     window.expectContainerAfterUnlock = expectContainerAfterUnlock;
     window.expectPanelWithin = expectPanelWithin;
     window.clearExpectedPanel = clearExpectedPanel;
@@ -234,7 +235,19 @@ function anyPanelOpen() {
     const panel = phoneListShowing()
         ? fullScreenPanelOpen({}, typeof document !== 'undefined' ? document : undefined)
         : fullScreenPanelOpen();
-    return panel || modalDialogOpen();
+    return panel || modalDialogOpen() || tutorialPromptHolds();
+}
+
+// The "quick tutorial?" prompt is a question the player has to answer, and it sits below the toasts:
+// one raised with it, or let go as the briefing before it closes, covered it (m10 release play).
+// While it is on screen this reads the page, as modalDialogOpen does, so a prompt removed by
+// anything else never holds toasts for good.
+function tutorialPromptHolds() {
+    try {
+        if (typeof window !== 'undefined' && window.getTutorialManager?.()?.isPromptAboutToShow?.() === true) return true;
+    } catch (e) { /* no tutorial */ }
+    return typeof document !== 'undefined' && typeof document.querySelector === 'function'
+        && !!document.querySelector('.tutorial-prompt-overlay');
 }
 
 function setModalHold(on) {
@@ -283,6 +296,19 @@ export function modalDialogClosed() {
     if (modalDialogOpen()) return;   // another is still up: keep holding
     setModalHold(false);
     if (modalPoll) { clearInterval(modalPoll); modalPoll = null; }
+}
+
+/**
+ * The tutorial prompt has just opened (tutorial-manager.js). The player did not open it, so an info or
+ * success toast on its first showing goes back to the hold whatever its age and shows again once the
+ * prompt is answered. A replay goes, as it does when any panel opens.
+ */
+export function tutorialPromptOpened(now = Date.now()) {
+    if (typeof document === 'undefined') return;
+    document.getElementById('notification-container')?.querySelectorAll('.notification').forEach((el) => {
+        if (el._toast && el._toast.seen !== true) el._toast.raisedAt = now;   // counts as just shown (toastAgeBase)
+    });
+    holdRecentNotifications(now);
 }
 
 /**
