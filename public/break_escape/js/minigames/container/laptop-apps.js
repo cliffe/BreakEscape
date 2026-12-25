@@ -27,13 +27,11 @@ function captureHolderId(app, w) {
     return hit ? hit.scenarioData.id : null;
 }
 
-/** The newest hash the keyring knows, or the target when it is known. */
+/** The one hash this app is for (its target, once held); else null and the cracker chooses or lists. */
 function crackerHashId(app, w) {
     const latest = Array.isArray(w.keyring?.latest) ? w.keyring.latest : [];
-    const hashes = latest.filter((e) => e && e.kind === 'hash' && e.id);
     const want = app?.laptopApp?.target;
-    const hit = want ? hashes.find((e) => e.id === want) : hashes[hashes.length - 1];
-    return hit ? hit.id : null;
+    return want && latest.some((e) => e && e.kind === 'hash' && e.id === want) ? want : null;
 }
 
 /** A foothold for the network view: the target, or the first one held. */
@@ -85,10 +83,11 @@ export const APP_KINDS = {
     },
     cracker: {
         returns: 'minigame',
-        empty: (app, w) => (crackerHashId(app, w) ? null : 'No password hashes to crack yet. Capture one first.'),
+        // no hash yet: the cracker opens on its list, which says so
+        empty: () => null,
         start: (app, ctx, w) => {
             const id = crackerHashId(app, w);
-            if (!id || typeof w.keyring?.openCracker !== 'function') return false;
+            if (typeof w.keyring?.openCracker !== 'function') return false;
             // openCracker answers a promise; the desktop's return net covers a refusal
             Promise.resolve(w.keyring.openCracker(id)).then((ok) => { if (!ok) ctx.settled?.(); }).catch(() => ctx.settled?.());
             return true;
