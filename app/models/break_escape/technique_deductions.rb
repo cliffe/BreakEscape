@@ -4,8 +4,13 @@ module BreakEscape
   # technique card the right answer gives. Nothing here runs for a scenario without the block.
   #
   # The block never reaches the browser (filtered_scenario_for_bootstrap). A question is listed
-  # only once every piece of its evidence is met (quest_evidence_met?, server records only), and
-  # the answer and the item are never listed. Separate from the case board.
+  # only once every piece of its evidence is met (quest_evidence_met?), and the answer and the item
+  # are never listed. Separate from the case board. Every evidence kind is read from server records
+  # and is hard, except `talked` (an ink-set global, best-effort) and the read half of `feed_fact`.
+  #
+  # A wrong pick costs nothing and is not recorded: with three to six options a player can always
+  # guess through. Accepted (LAPTOP_PLAN 28/29: a wrong pick shows the finding's kind). The card
+  # proves the evidence was read, not that the deduction was made.
   #
   # player_state key:
   #   techniqueDeductionsSolved  [deductionId]. Server-written only; Start over wipes it.

@@ -162,14 +162,63 @@ module BreakEscape
       assert_equal 'u', status_of('sam_pc.web.patched_one'), 'checked before the knack was earned'
     end
 
-    test 'a scenario that does not opt in sends no knack fields and settles nothing, but keeps the record' do
+    test 'a scenario that does not opt in sends no knack fields, settles nothing and stores no record' do
       knack_game(data: NOS.techniques_scenario)
       use(WEB)
       use(NOS::SPOOL)
       assert_equal %w[itemId name summary worksOn], card_row.keys.sort
       assert_nil check('lab_box', 'web')['knackChecked']
       assert_equal 'u', status_of('lab_box.web.lab_open')
-      assert_equal %w[print_srv sam_pc], ops_state['opsKnack']['factory_accounts'].sort
+      refute ops_state.key?('opsKnack')
+    end
+
+    def whole_get(params = { foothold: OFFICE })
+      get game_path('network'), params: params, as: :json
+      assert_response :success, response.body
+      response.body
+    end
+
+    test 'ask mode: no GET body or finding answer carries a family until the hint asks for it' do
+      knack_game(data: family_data.merge('techniqueHints' => 'ask'))
+      found = check('sam_pc', 'files')
+      confirmed = ops_confirm(OFFICE, 'sam_pc.files.gated')
+      [found, confirmed].each { |body| assert_not_includes body.to_json, '"family"' }
+      assert_not_includes whole_get, '"family"'
+      assert_not_includes whole_get(foothold: OFFICE, hint: 'no.such.finding'), '"family"'
+
+      rows = JSON.parse(whole_get(foothold: OFFICE, hint: 'sam_pc.files.gated'))['footholds']
+                 .first['hosts'].flat_map { |host| host['findings'].to_a }
+      assert_equal [['sam_pc.files.gated', { 'id' => 'leftover', 'name' => 'Left-behind accounts' }]],
+                   rows.select { |row| row.key?('family') }.map { |row| row.values_at('id', 'family') }
+      assert_not_includes whole_get, '"family"'
+    end
+
+    test 'ask mode: a wrong pick is told the finding family, for wrong_family and wrong_class' do
+      data = family_data.merge('techniqueHints' => 'ask')
+      sam = data['rooms']['desk_room']['objects'].find { |o| o['id'] == 'sam_pc' }['services']
+      sam.find { |s| s['name'] == 'web' }['weaknesses'].find { |w| w['id'] == 'old_build' }['family'] = 'shared'
+      knack_game(data: data)
+      check('sam_pc', 'files')
+      ops_confirm(OFFICE, 'sam_pc.files.gated')
+      body = ops_technique(OFFICE, 'sam_pc.files.gated', 'card_factory')
+      assert_equal 'wrong_family', body['reason']
+      about = BreakEscape::NetworkModel::FAMILY_ABOUTS['leftover']
+      assert_equal({ 'id' => 'leftover', 'name' => 'Left-behind accounts', 'about' => about }, body['family'])
+      assert_not_includes whole_get, '"family"'
+
+      ops_confirm(OFFICE, 'sam_pc.web.old_build')
+      body = ops_technique(OFFICE, 'sam_pc.web.old_build', 'card_factory')
+      assert_equal 'wrong_class', body['reason']
+      assert_equal 'shared', body['family']['id']
+    end
+
+    test 'outside ask mode a refusal carries no family' do
+      knack_game(data: family_data)
+      check('sam_pc', 'files')
+      ops_confirm(OFFICE, 'sam_pc.files.gated')
+      body = ops_technique(OFFICE, 'sam_pc.files.gated', 'card_factory')
+      assert_equal 'wrong_family', body['reason']
+      refute body.key?('family')
     end
 
     test 'knackMachines sets the threshold' do

@@ -12968,7 +12968,30 @@ def check_writable_cards(json_data)
     once ||= cards.keys.any? { |id| n['eventPattern'].to_s.include?(id) }
   end
   if once
-    issues << "⚠️  WARNING: a capture mapping on a writable card is onceOnly, so a second card is never looked at."
+    issues << "❌ ERROR: a capture mapping on a writable card is onceOnly, so a second card is never looked at."
+  end
+  issues.concat(writable_card_blank_issues(json_data, config, elsewhere, blank))
+  issues
+end
+
+# Blank adds are refused by the server, so a blank can only be had at the start or in a role kit.
+# A flawed page can spoil a card and the blank with it, so there must be another way to a card.
+def writable_card_blank_issues(json_data, config, elsewhere, blank)
+  issues = []
+  flawed = Array(config['pageVersions']).grep(Hash).any? { |v| !v['flaw'].to_s.empty? }
+  if flawed && config['giver'].nil? && config['printHost'].to_s.empty?
+    issues << "❌ ERROR: 'writableCards' has flawed pages but no 'giver' or 'printHost': a spoilt card could not be replaced."
+  end
+  return issues if blank.empty?
+
+  kits = Array(json_data['playerRoles']).grep(Hash).map { |r| r['items'] }
+  starts = ([json_data['startItemsInInventory']] + kits).flat_map { |list| Array(list) }
+  placed = 0
+  held = 0
+  each_hash_node(elsewhere) { |n| placed += 1 if n['id'] == blank && n['type'].is_a?(String) }
+  starts.grep(Hash).each { |item| held += 1 if item['id'] == blank && item['type'].is_a?(String) }
+  if placed > held
+    issues << "❌ ERROR: the blank item '#{blank}' is placed outside 'startItemsInInventory' and role kits, where it can never be picked up."
   end
   issues
 end
@@ -13024,6 +13047,7 @@ def check_technique_deductions(json_data)
   techniques = json_data['techniques'].is_a?(Hash) ? json_data['techniques'] : {}
   issues = []
   seen = {}
+  seen_cards = {}
   list.each_with_index do |entry, idx|
     at = "techniqueDeductions[#{idx}]"
     unless entry.is_a?(Hash)
@@ -13039,9 +13063,14 @@ def check_technique_deductions(json_data)
     evidence = Array(entry['evidence'])
     issues << "❌ ERROR: '#{at}' needs at least one piece of evidence." if evidence.empty?
     evidence.each { |e| issues.concat(technique_evidence_issues(json_data, at, e, known)) }
+    if !evidence.empty? && evidence.all? { |e| e.is_a?(Hash) && e['kind'] == 'talked' }
+      issues << "⚠️ WARNING: '#{at}' opens on talked evidence alone, which the browser can set (cheat policy)."
+    end
 
     options = Array(entry['options']).grep(Hash)
     ids = options.map { |o| o['id'].to_s }
+    labels = options.map { |o| o['label'].to_s.strip.downcase }
+    issues << "❌ ERROR: '#{at}' repeats an option label." unless labels.uniq.size == labels.size
     issues << "❌ ERROR: '#{at}' needs at least three options." if options.size < 3
     issues << "❌ ERROR: '#{at}' repeats an option id." unless ids.uniq.size == ids.size
     issues << "❌ ERROR: '#{at}/answer' (#{entry['answer']}) is not one of its option ids." unless ids.include?(entry['answer'])
@@ -13053,6 +13082,14 @@ def check_technique_deductions(json_data)
     end
     issues << "❌ ERROR: '#{at}/item' needs an 'id' and a 'name'." if item['id'].to_s.empty? || item['name'].to_s.empty?
     issues << "❌ ERROR: '#{at}/item' must not be droppable: once answered it is not given again." if item['droppable'] == true
+    card = item['id'].to_s
+    unless card.empty?
+      if known[card]
+        issues << "❌ ERROR: '#{at}/item' (#{card}) is also placed elsewhere; the question would be bypassed."
+      end
+      issues << "❌ ERROR: '#{at}/item' repeats the card id '#{card}' of another deduction." if seen_cards[card]
+      seen_cards[card] = true
+    end
     unless techniques.key?(item['technique_card'])
       issues << "❌ ERROR: '#{at}/item' names technique '#{item['technique_card']}', which 'techniques' does not declare."
     end
@@ -13094,6 +13131,10 @@ def technique_evidence_issues(json_data, at, evidence, known)
 
     ["❌ ERROR: '#{at}/evidence' uses log_read, but social.trackLogReads is not true, so the read is never recorded."]
   when 'talked'
+    if Array(json_data['importGlobals']).filter_map { |e| carry_over_import_name(e) }.include?(id)
+      return ["❌ ERROR: '#{at}/evidence' (talked) names imported global '#{id}': an import is a default, never a stored " \
+              "true, so it never counts. Use a global this mission's ink sets."]
+    end
     json_data['globalVariables'].is_a?(Hash) && json_data['globalVariables'].key?(id) ? [] : missing
   when 'feed_fact'
     fact = id.delete_prefix('se_intel_')
@@ -13101,9 +13142,49 @@ def technique_evidence_issues(json_data, at, evidence, known)
     !fact.empty? && JSON.generate(rest).include?(JSON.generate(fact)) ? [] : missing
   when 'capture'
     id.split(':', 2).all? { |part| known[part] } && !id.empty? ? [] : missing
+  when 'held'
+    return [] if technique_holdable_ids(json_data)[id]
+
+    ["❌ ERROR: '#{at}/evidence' (held) names '#{id}', which no player can hold (not takeable or not an item)."]
+  when 'unlocked'
+    locked = json_data.dig('rooms', id, 'locked') == true
+    each_hash_node(json_data) { |n| locked = true if n['id'] == id && n['locked'] == true }
+    locked ? [] : ["❌ ERROR: '#{at}/evidence' (unlocked) names '#{id}', which is not an object or room with locked: true."]
+  when 'signed_in'
+    return [] if BreakEscape::CredentialModel.sign_in_pc(json_data, id)
+
+    ["❌ ERROR: '#{at}/evidence' (signed_in) names '#{id}', which is not a sign-in PC (lockType 'login')."]
+  when 'cracked'
+    return [] if BreakEscape::CredentialModel.account_npc(json_data, id)
+
+    ["❌ ERROR: '#{at}/evidence' (cracked) names '#{id}', which is not an account holder."]
+  when 'helpdesk_reset'
+    npc = BreakEscape::CredentialModel.account_npc(json_data, id)
+    desks = json_data['helpdesks']
+    return [] if npc && desks.is_a?(Hash) && !desks.empty? && BreakEscape::HelpdeskModel.desk_serves_account?(npc)
+
+    ["❌ ERROR: '#{at}/evidence' (helpdesk_reset) names '#{id}', which is not an account a helpdesk can reset."]
   else
     known[id] ? [] : missing
   end
+end
+
+# The item ids that can reach the inventory: start and role kit items, anything an NPC holds, takeable
+# room objects and contents, declared grants, written cards and the other deductions' cards.
+def technique_holdable_ids(json_data)
+  ids = {}
+  add = ->(list) { Array(list).grep(Hash).each { |item| ids[item['id']] = true if item['id'].is_a?(String) } }
+  add.call(json_data['startItemsInInventory'])
+  Array(json_data['playerRoles']).grep(Hash).each { |role| add.call(role['items']) }
+  each_hash_node(json_data.reject { |key, _| key == 'techniqueDeductions' }) do |n|
+    add.call(n['itemsHeld'])
+    ids[n['id']] = true if n['takeable'] == true && n['type'].is_a?(String) && n['id'].is_a?(String)
+  end
+  add.call(BreakEscape::DeclaredGrants.for(json_data).map { |grant| grant['item'] })
+  cards = json_data.dig('writableCards', 'cards')
+  add.call(Array(cards).grep(Hash).map { |card| card['item'] })
+  add.call(Array(json_data['techniqueDeductions']).grep(Hash).map { |d| d['item'] })
+  ids
 end
 
 # The deduction cards as start items in the validator's own copy, so later checks know a card

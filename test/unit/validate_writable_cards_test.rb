@@ -39,7 +39,7 @@ class ValidateWritableCardsTest < ActiveSupport::TestCase
     end
   end
 
-  test 'needsTag, a wrong blank type and a bad giver are errors, a onceOnly card capture a warning' do
+  test 'needsTag, a wrong blank type and a bad giver are errors, a onceOnly card capture are errors' do
     issues = check_writable_cards(scenario do |d|
       d['writableCards']['cards'][0]['item']['needsTag'] = 'x'
       d['writableCards']['giver'] = { 'npcId' => 'nobody', 'requires' => 'no_such_global' }
@@ -48,7 +48,29 @@ class ValidateWritableCardsTest < ActiveSupport::TestCase
     end)
     text = issues.join("\n")
     ['needsTag', 'blank_card', 'giver/npcId', 'giver/requires', 'onceOnly'].each { |part| assert_includes text, part }
-    assert_equal 1, issues.count { |i| i.include?('WARNING') }
+    assert_empty issues.grep(/WARNING/)
+  end
+
+  test 'a blank placed outside the start items and role kits is an error' do
+    issues = check_writable_cards(scenario do |d|
+      d['rooms']['front_room']['objects'] ||= []
+      d['rooms']['front_room']['objects'] << d['startItemsInInventory'].find { |i| i['id'] == 'test_blank' }.dup
+    end).join("\n")
+    assert_includes issues, 'can never be picked up'
+
+    assert_empty check_writable_cards(scenario do |d|
+      blank = d['startItemsInInventory'].find { |i| i['id'] == 'test_blank' }.dup
+      d['startItemsInInventory'].reject! { |i| i['id'] == 'test_blank' }
+      d['playerRoles'] = [{ 'id' => 'r', 'items' => [blank] }]
+    end)
+  end
+
+  test 'flawed pages with neither a giver nor a printHost are an error' do
+    issues = check_writable_cards(scenario do |d|
+      d['writableCards'].delete('giver')
+      d['writableCards'].delete('printHost')
+    end).join("\n")
+    assert_includes issues, 'could not be replaced'
   end
 
   test 'the schema refuses unknown keys and a card with no item' do

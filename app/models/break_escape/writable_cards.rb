@@ -122,6 +122,7 @@ module BreakEscape
     def card_copy_refusal(card_id)
       return nil if card_spoilt?(card_id)
       return card_refusal(:unprocessable_entity, 'card_held', 'You already have that card.') if card_held?(card_id)
+      return card_refusal(:unprocessable_entity, 'card_used', 'That card has already been used.') if card_scanned?(card_id)
       return nil unless card_waiting?(card_id)
 
       card_refusal(:unprocessable_entity, 'card_out', 'That card is still out, waiting to be found.')

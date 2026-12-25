@@ -157,6 +157,17 @@ module BreakEscape
       refused('card_out')
     end
 
+    test 'a card already scanned is refused as used, not as still out' do
+      build
+      make
+      drop
+      scan
+      body = make
+      assert_response :unprocessable_entity
+      assert_equal 'card_used', body['reason']
+      assert_equal 'That card has already been used.', body['error']
+    end
+
     test 'a flawed card gives nothing and says why, and a good one counts once dropped' do
       build
       make('write', 'test_ada', 'rushed')
