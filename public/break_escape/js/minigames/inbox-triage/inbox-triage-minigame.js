@@ -959,7 +959,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
     _watchPaneCue(pane, box) {
         this._dropPaneCue();
         const footer = box.classList.contains('tri-actions-open') ? box : null;
-        this._paneCue = attachMoreBelowCue(pane, { anySize: true, footer });
+        this._paneCue = attachMoreBelowCue(pane, { anySize: true, footer, hiddenBelow: () => this._paneHidden(pane) });
         if (typeof ResizeObserver !== 'function') return;
         this._paneSizes = new ResizeObserver(() => this._paneCue?.update());
         for (const child of pane.children) if (child !== this._paneCue.cue) this._paneSizes.observe(child);
@@ -972,6 +972,30 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         this._paneCue = null;
     }
 
+    /**
+     * How far the reading pane's lowest text or control ends below what can be seen (the answer row's
+     * top, or the pane's inner foot). Padding, borders and card frames do not count. null: no layout.
+     */
+    _paneHidden(pane) {
+        const view = pane.getBoundingClientRect();
+        if (!view.height) return null;
+        const row = pane.querySelector('.tri-actions-open');
+        let low = null;
+        for (const node of pane.querySelectorAll('*')) {
+            if (row?.contains(node) || node.classList.contains('scroll-cue')) continue;
+            const whole = node.matches('a, button, input, select, textarea, img, svg, video, canvas');
+            if (!whole && ![...node.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+            if (node.checkVisibility && !node.checkVisibility()) continue; // inside a closed <details>
+            const r = node.getBoundingClientRect();
+            if (!r.width || !r.height) continue;
+            const cs = whole ? null : window.getComputedStyle(node);
+            const bottom = r.bottom - (parseFloat(cs?.paddingBottom) || 0) - (parseFloat(cs?.borderBottomWidth) || 0);
+            if (low === null || bottom > low) low = bottom;
+        }
+        if (low === null) return null;
+        return low - (row ? row.getBoundingClientRect().top : view.top + pane.clientTop + pane.clientHeight);
+    }
+
     /** Scroll just far enough to show the newest text of a thread, or its start if it is too tall. */
     _showNewestInThread(id) {
         const pane = this.reader?.readPane;
@@ -981,7 +1005,13 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         const newest = bubbles[bubbles.length - 1].getBoundingClientRect();
         const view = pane.getBoundingClientRect();
         const pinned = pane.querySelector('.tri-actions-open');
-        const foot = pinned ? pinned.getBoundingClientRect().top : view.bottom;
+        let foot = pinned?.getBoundingClientRect().top;
+        if (!pinned) {
+            // answered: the label sits inside the pane's border and padding, over its own height
+            const cs = window.getComputedStyle(pane);
+            foot = view.bottom - (parseFloat(cs.borderBottomWidth) || 0) - (parseFloat(cs.paddingBottom) || 0)
+                - (this._paneCue?.cue?.offsetHeight || 0);
+        }
         const by = Math.min(newest.bottom - foot, newest.top - view.top - 8);
         if (by > 0) pane.scrollTop += by;
     }
@@ -1312,7 +1342,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         s.el.remove?.();
         this.sheet = null;
         if (this.stageEl) this.stageEl.inert = false;
-        if (restoreFocus) s.returnFocus?.focus?.();
+        // preventScroll: focusing a button on the pinned row scrolled the pane to its foot (scroll-padding)
+        if (restoreFocus) s.returnFocus?.focus?.({ preventScroll: true });
     }
 
     _confirmSheet() {

@@ -142,3 +142,64 @@ test('a single message opens at the top', async () => {
     await pick('a');
     assert.equal(pane.scrollTop, 0);
 });
+
+// Layout for the content measure: the last bubble or card holds the lowest text, `low` px down the content
+async function withText(low, id, height = 24) {
+    content = low + 40; // padding and a card frame run on below the text
+    open();
+    const proto = window.Element.prototype;
+    const rect = proto.getBoundingClientRect;
+    proto.getBoundingClientRect = function () {
+        if (this.matches('.tri-sms-time')) return { top: low - 20 - pane.scrollTop, bottom: low - pane.scrollTop, left: 0, right: 300, width: 300, height: 20 };
+        return rect.call(this);
+    };
+    Object.defineProperty(window.HTMLElement.prototype, 'offsetHeight', { configurable: true,
+        get() { return this.classList.contains('scroll-cue') ? height : 0; } });
+    await pick(id);
+    return () => { proto.getBoundingClientRect = rect; delete window.HTMLElement.prototype.offsetHeight; };
+}
+
+test('padding and card frame below the text bring no label; hidden text does', async () => {
+    bubbleRects = [];
+    let restore = await withText(190, 'thread'); // ends above the answer row at 200
+    assert.equal(cues()[0].style.display, 'none');
+    restore();
+    restore = await withText(260, 'thread');
+    assert.ok(shown());
+    pane.scrollTop = 60; // the text now ends on the row: only frame is left below
+    assert.equal(cues()[0].style.visibility, 'hidden');
+    restore();
+});
+
+test('answered: no label once the last text is in view, whatever the label line adds', async () => {
+    bubbleRects = [];
+    const restore = await withText(500, 'thread');
+    scene._lockAnswer('thread', { verdict: 'trust', action: 'trust', chips: [] });
+    scene.reader.render();
+    // the card's own words have no box here, so the newest time is the lowest text
+    pane.scrollTop = 0; window.dispatchEvent(new window.Event('resize'));
+    assert.ok(shown());
+    pane.scrollTop = 200; // text ends at the pane's foot, 40 px of frame and the label line below
+    assert.equal(cues()[0].style.visibility, 'hidden');
+    restore();
+});
+
+test('a reopened answered thread puts the newest bubble above the label', async () => {
+    content = 1000; bubbleRects = []; const restore = await withText(900, 'a');
+    scene._lockAnswer('thread', { verdict: 'trust', action: 'trust', chips: [] });
+    bubbleRects = [[20, 80], [190, 300]];
+    pane.style.borderBottom = '2px solid';
+    pane.style.paddingBottom = '8px';
+    await pick('thread');
+    assert.equal(pane.scrollTop, 34, 'border 2, padding 8, label 24');
+    pane.style.cssText = '';
+    restore();
+});
+
+test('Back on the verdict sheet returns focus without scrolling the pane', () => {
+    open();
+    let asked;
+    scene.sheet = { el: document.createElement('div'), returnFocus: { focus: (o) => { asked = o; } } };
+    scene._closeSheet(true);
+    assert.deepEqual(asked, { preventScroll: true });
+});
