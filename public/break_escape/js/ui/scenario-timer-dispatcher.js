@@ -178,6 +178,9 @@ class ScenarioTimerDispatcher {
     // Timers whose give_item is still settling (or gave up for this page after its
     // retries): not fired yet, so a reload tries again, but update() leaves them alone.
     this._inFlight = new Set();
+    // Timers that ran a complete_task on this page. While the server has not confirmed that task they are saved as
+    // still running (_awaitingTaskSave), so a page closed during an outage fires them again. Memory only.
+    this._taskTimers = new Set();
     // Pending give_item retry timeouts, cleared in destroy()
     this._retryTimeouts = new Set();
     // `idleForMs` timers: when the player last became not busy (null while busy, or before the first update).
@@ -477,6 +480,8 @@ class ScenarioTimerDispatcher {
    * started startOnGlobal timer has been running.
    */
   exportState(now = Date.now()) {
+    const unsaved = this._awaitingTaskSave();
+    const done = (id) => this.isDone(id) && !unsaved.has(id);
     // A thaw no frame has seen yet (a save straight after "not yet"): take the frozen time off here, as update()
     // would, so it is never saved as elapsed. Only the shift: nothing starts or fires inside a save.
     if (Number.isFinite(this._frozenFrom) && !scenarioTimersMissionOver() && !scenarioTimersFrozen()) this._thaw(now);
@@ -491,7 +496,7 @@ class ScenarioTimerDispatcher {
     // Frozen (the final debrief has begun): the time left is saved as it stood when the freeze began
     else if (this._frozen(now)) now = Math.min(now, this._frozenFrom);
     for (const [id, startedAt] of over ? [] : this._timerStartTimes) {
-      if (typeof startedAt !== 'number' || this.isDone(id)) continue;
+      if (typeof startedAt !== 'number' || done(id)) continue;
       // A save from inside the VM view (a hidden tab) counts none of the stint
       const held = typeof this._vmHoldFrom === 'number' && this._isVmHoldTimer(this.timers.find(t => t.id === id));
       started[id] = Math.max(0, (held ? Math.min(now, this._vmHoldFrom) : now) - startedAt);
@@ -499,17 +504,33 @@ class ScenarioTimerDispatcher {
     // A bar saves its filled time instead (it only grows, as the server's kept maximum expects). The remaining hit
     // pause is not saved: the server keeps only these keys, and a reload loses at most one pause.
     for (const timer of over ? [] : this.timers) {
-      if (!this._isBar(timer) || this.isDone(timer.id) || this.getTimerStartTime(timer) === null) continue;
+      if (!this._isBar(timer) || done(timer.id) || this.getTimerStartTime(timer) === null) continue;
       started[timer.id] = Math.round(this._bars.filledMs(timer.id));
     }
     // Never lower than an earlier save: a pause moves startTime forward (shiftTimers)
     this._exportedMs = Math.max(this._exportedMs || 0, now - this.startTime, 0);
     return {
       elapsedMs: this._exportedMs,
-      fired: Array.from(this.firedTimers),
+      fired: Array.from(this.firedTimers).filter(id => !unsaved.has(id)),
       cancelled: Array.from(this._cancelledTimers),
       started
     };
+  }
+
+  /**
+   * Fired timers whose complete_task the server has not confirmed: its POST is still out, or failed and waits in the
+   * in-memory retry queue. Saved as fired, the task would be lost for good with a page closed now, because nothing
+   * else completes a plain custom task on reload. A refused or finished task no longer counts.
+   * @private
+   * @returns {Set<string>} timer ids
+   */
+  _awaitingTaskSave() {
+    const om = window.objectivesManager;
+    const pending = (a) => a?.type === 'complete_task' && a.taskId
+      && (om?.taskIndex?.[a.taskId]?.status === 'completing' || !!om?.retryQueue?.has(a.taskId));
+    return new Set(this.timers
+      .filter(t => this._taskTimers.has(t.id) && !this._cancelledTimers.has(t.id) && t.actions.some(pending))
+      .map(t => t.id));
   }
 
   /**
@@ -1086,6 +1107,7 @@ class ScenarioTimerDispatcher {
     let gives = [];
     if (Array.isArray(timer.actions) && timer.actions.length > 0) {
       gives = applyActions(timer.actions, { source: `timer:${timer.id}` }) || [];
+      if (timer.actions.some(a => a?.type === 'complete_task')) this._taskTimers.add(timer.id);
     }
 
     // A give_item reward is only done once the server has answered. Until then the
