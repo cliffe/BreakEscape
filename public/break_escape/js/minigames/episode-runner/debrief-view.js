@@ -44,10 +44,10 @@
 // treated as a phish safe, the cost of a false alarm and why both halves matter (buildGenuine).
 // Every string goes in with textContent. The wording never blames the learner.
 
+import { untickedSeparateSigns } from '../inbox-triage/triage-scoring.js';
 import { evaluateActionCondition, resolveCopyStrings } from '../../utils/global-condition.js';
 import { redFlagString, skillName, chipLabel, chipNoteText, messageScoreLine } from '../inbox-triage/triage-flags.js';
 import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow, rangGivenCount, notCaughtText, notCaughtSentence, checkedFirstWordingNow, plainTeamLineNow, scoreTriage, criticalWhat, leftOutOfCaught } from '../inbox-triage/triage-scoring.js';
-import { untickedSeparateSigns } from '../inbox-triage/triage-scoring.js';
 import { kindOf, isNonEmail, actionById, kindVerdictLine, defaultSubject, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride, itemNounOf, setNounOf } from '../inbox-triage/triage-kinds.js';
 
 /** What the debrief percentage measures. The stored mission score is completion, a different number. */
