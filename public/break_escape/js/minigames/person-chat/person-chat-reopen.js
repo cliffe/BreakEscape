@@ -920,21 +920,25 @@ export function tasksDoneSinceLeft(npcId, count = doneTaskCount()) {
  * reopen. Once a task has been done since, that line is stale: show what a fresh visit would
  * say instead, display only (as reopenHubDisplay does). Nothing is re-entered for real, so no
  * `~` write, item, trust or state tag runs twice; the story keeps its saved (refreshed) choices.
- * The greeting's state tags are dropped (the visit that put the story on these choices ran
- * them), except complete_task, which is idempotent and returned in `actionTags`.
+ * A knot is refused when it would change any story variable or carries a state tag: nothing
+ * would run it, so the greeting could claim what never happened (a global changed since can
+ * take a new branch). Two exceptions: complete_task, idempotent and returned in `actionTags`,
+ * and set_variable / set_global of the value the global already holds.
+ * The greeting is the last speaking step and its presentation tags (as reopenHubDisplay).
  * Call after refreshReopenedChoices, only when it returned no new lines to play.
  * Tries the knot that owns the choices, then the NPC's start knot (m01 Kevin rests on `hub`,
  * which prints nothing; `start` greets and diverts to `hub`). Returns null (keep the reminder)
  * when: no task done since or unknown, the NPC is restartOnRetalk:false, a resting choice
  * carries a state tag, the choices sit in a tunnel, or no dry run (globals synced, observer
- * detached, externals stubbed, story put back) says something, exits, runs past 60 steps,
- * reports an ink error, or lands on other choices than the ones the player has now.
+ * detached, externals stubbed, story put back) is one that says something, keeps to the above,
+ * and does not: exit, run past 60 steps,
+ * report an ink error, or land on other choices than the ones the player has now.
  * @param {Object} opts
  * @param {string} opts.npcId
  * @param {Object} opts.npc - the NPC record (restartOnRetalk)
  * @param {Object} opts.story - inkjs Story resting on the restored choices
  * @param {Object} [opts.engine] - InkEngine-like (withEffectfulExternalsStubbed)
- * @param {string} [opts.startKnot] - the knot a fresh visit enters (npc.currentKnot || 'start')
+ * @param {string} [opts.startKnot] - the knot a fresh visit enters (conversation.restartKnot() || 'start')
  * @param {number} [opts.count] - tasks done now (default: from window.objectivesManager)
  * @returns {{text: string, tags: string[], actionTags: string[], choices: Array, displayOnly: true}|null}
  */
@@ -957,12 +961,15 @@ export function freshVisitForStaleRest({ npcId, npc, story, engine, startKnot, c
             story.onError = () => { trouble = true; };
             try {
                 withObserverDetached(story, () => stubbed(engine, () => {
+                    const before = snapVars(story);
                     story.ChoosePathString(knot);
                     const { steps, overflow } = collectSteps(story);
+                    const after = snapVars(story);
+                    const wrote = Object.keys(after).some(nm => !sameVal(before[nm], after[nm]));
                     hideBlankDefaults(story);
                     const key = (story.currentChoices || []).map(c => `${c.text}\u0001${sourceOf(c)}`).join('\u0002');
-                    if (!trouble && !overflow && key === restKey && steps.some(st => st.text.trim()) &&
-                        !steps.some(st => st.tags.some(isExitTag))) found = steps;
+                    if (!trouble && !overflow && !wrote && key === restKey && steps.some(st => st.text.trim()) &&
+                        !steps.some(st => hasStateTag(st.tags.filter(t => !harmlessInGreeting(t))))) found = steps;
                 }));
             } catch (e) { /* this knot does not run: try the next */ }
             story.state.LoadJson(snapshot);
@@ -976,9 +983,25 @@ export function freshVisitForStaleRest({ npcId, npc, story, engine, startKnot, c
         try { story.state.LoadJson(snapshot); hideBlankDefaults(story); } catch (e) { console.warn('⚠️ Could not restore story after fresh-visit check:', e.message); }
     }
     if (!found) return null;
-    const result = displayResult(found, mapChoices(story), false);
-    result.actionTags = found.flatMap(st => st.tags).filter(t => COMPLETE_TASK_RE.test(String(t).trim()));
-    return result;
+    // One speaker is picked for the whole text, so only the last speaking step is shown
+    const last = found.filter(st => st.text.trim()).pop();
+    return {
+        text: last.text.trim(), tags: last.tags.filter(isPresentationTag), choices: mapChoices(story),
+        actionTags: found.flatMap(st => st.tags).filter(t => COMPLETE_TASK_RE.test(String(t).trim())),
+        canContinue: false, hasEnded: false, displayOnly: true
+    };
+}
+
+const SET_GLOBAL_RE = /^set_(?:variable|global)\s*:\s*([A-Za-z_][A-Za-z0-9_]*)\s*[:=](.*)$/i;
+
+/** A state tag a greeting may carry unrun: complete_task, or a set of what the global already holds. */
+function harmlessInGreeting(tag) {
+    const t = String(tag).trim();
+    if (COMPLETE_TASK_RE.test(t)) return true;
+    const set = SET_GLOBAL_RE.exec(t);
+    const globals = globalThis.window?.gameState?.globalVariables;
+    return !!set && !!globals && Object.prototype.hasOwnProperty.call(globals, set[1]) &&
+        String(globals[set[1]]) === set[2].trim();
 }
 
 /**

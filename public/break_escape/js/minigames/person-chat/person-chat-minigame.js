@@ -976,7 +976,7 @@ export class PersonChatMinigame extends MinigameScene {
                     if (!(refresh.result && !refresh.result.displayOnly)) {
                         const greeting = freshVisitForStaleRest({
                             npcId: this.npcId, npc: this.npc, story: this.inkEngine.story, engine: this.inkEngine,
-                            startKnot: this.npc?.currentKnot || 'start'
+                            startKnot: this.conversation.restartKnot?.() || 'start'
                         });
                         if (greeting) {
                             console.log(`🔄 ${this.npcId}: a task was done since this chat was left - its greeting, not the old line`);

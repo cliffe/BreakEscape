@@ -418,7 +418,7 @@ async function reopenChat(id, npc) {
     return c;
 }
 
-test('paid once (a, farm proof): a task done since: the greeting shows, trust and the badge are not paid again', async () => {
+test('paid once (a, farm proof): a task done since: a knot that pays is no greeting, trust and the badge are not paid again', async () => {
     setGlobals({});
     for (const taskSince of [false, true]) {
         setTasksDone(1);
@@ -430,7 +430,7 @@ test('paid once (a, farm proof): a task done since: the greeting shows, trust an
         assert.equal(second.mg.inkEngine.story.variablesState.trust, 30, `task since=${taskSince}: trust is not farmed`);
         assert.deepEqual(second.shown.tags, [], `task since=${taskSince}: the badge is not given twice`);
         assert.equal(second.mg.inkEngine.story.currentChoices.length, 3, 'still resting on the saved choices');
-        if (taskSince) assert.match(text(second.shown), /I will tell you one thing/, 'the greeting is shown');
+        assert.doesNotMatch(text(second.shown), /I will tell you one thing/, 'a knot that pays is no greeting');
         // and a second close and reopen after another task pays nothing either
         manager.saveNPCState(id, second.mg.inkEngine.story);
         reopen.noteChatLeft(id);
@@ -451,7 +451,7 @@ test('paid once (b): an item given in the chat, closed with X, a task done: the 
     const second = await reopenChat(id, npc);
     assert.equal(second.mg.inkEngine.story.variablesState.trust, 35);
     assert.deepEqual(second.shown.tags, [], 'neither the badge nor the key is given again');
-    assert.match(text(second.shown), /I will tell you one thing/);
+    assert.doesNotMatch(text(second.shown), /I will tell you one thing/, 'a knot that pays is no greeting');
 });
 
 test('paid once (c): trust changed elsewhere since the close, a task done: trust keeps the new value, nothing is added', async () => {
@@ -505,6 +505,95 @@ test('Maya guard (review 2, give proof): a re-set knot whose line gives an item 
     assert.deepEqual(third.shown.tags, ['give_item:pass'], 'talk 3: the pass is given again');
 });
 
+// ---- Engine review 3: the greeting never claims what would not happen ----
+const HUB = ['=== hub ===', '+ [Ask] K: Sure.', '  -> hub', '+ [Bye] K: See you. #exit_conversation', '  -> END'];
+
+/** Talk once, close with X at the hub's choices, a task done, reopen. */
+async function leftAtHubThenReopen(id, lines, { currentKnot = 'start', globals = {}, later = {} } = {}) {
+    setGlobals(globals);
+    setTasksDone(1);
+    const npc = { id, currentKnot, storyJSON: inkFrom([...lines, ...HUB]) };
+    manager.clearNPCState(id);
+    reopen.forgetShownText(id);
+    reopen.forgetNpcLine(id);
+    reopen.forgetChatLeft(id);
+    const first = await reopenChat(id, npc);
+    while (first.mg.inkEngine.story.canContinue) first.mg.conversation.continue();
+    manager.saveNPCState(id, first.mg.inkEngine.story);
+    reopen.noteChatLeft(id);
+    Object.assign(window.gameState.globalVariables, later);
+    setTasksDone(2);
+    const emitted = [];
+    window.eventDispatcher = { emit: (e) => emitted.push(e), on() {}, off() {} };
+    const completed = [];
+    window.objectivesManager.completeTask = async (t) => completed.push(t);
+    const second = chat(id, npc);
+    const said = [];
+    second.mg.ui.showDialogue = (t, speaker) => { second.shown.lines.push(t); said.push(speaker); };
+    second.mg.characters = { maya: { id: 'maya', displayName: 'Maya' }, [id]: { id, displayName: 'K' } };
+    await second.mg.startConversation();
+    delete window.eventDispatcher;
+    return { ...second, said, emitted, completed };
+}
+
+test('review 3 B: a greeting branch new since the close gives an item: refused, and its task is not completed', async () => {
+    const r = await leftAtHubThenReopen('b_reward', [
+        'VAR reward_ready = false', '-> start', '=== start ===',
+        '{ reward_ready:',
+        '  K: Here is your reward. #give_item:reward #complete_task:collect_reward',
+        '- else:',
+        '  K: Hi.',
+        '}',
+        '-> hub'
+    ], { globals: { reward_ready: false }, later: { reward_ready: true } });
+    assert.doesNotMatch(text(r.shown), /your reward/, text(r.shown));
+    assert.deepEqual(r.shown.tags, []);
+    assert.deepEqual(r.completed, [], 'complete_task did not run');
+    assert.ok(!r.emitted.includes('task_completed_by_npc'), r.emitted.join());
+});
+
+test('review 3: a greeting branch new since the close writes a variable: refused', async () => {
+    const r = await leftAtHubThenReopen('b_write', [
+        'VAR ready = false', 'VAR paid = 0', '-> start', '=== start ===',
+        '{ ready:',
+        '  ~ paid += 10',
+        '  K: I have paid you.',
+        '- else:',
+        '  K: Hi.',
+        '}',
+        '-> hub'
+    ], { globals: { ready: false }, later: { ready: true } });
+    assert.doesNotMatch(text(r.shown), /paid you/, text(r.shown));
+    assert.equal(r.mg.inkEngine.story.variablesState.paid, 0);
+});
+
+test('review 3: set_global in a greeting is allowed only when the global already holds that value', async () => {
+    const lines = ['-> start', '=== start ===', 'K: Hello again. #set_global:met_k:true', '-> hub'];
+    const held = await leftAtHubThenReopen('set_held', lines, { globals: { met_k: false }, later: { met_k: true } });
+    assert.match(text(held.shown), /Hello again/);
+    const not = await leftAtHubThenReopen('set_not', lines, { globals: { met_k: false }, later: { met_k: false } });
+    assert.doesNotMatch(text(not.shown), /Hello again/, text(not.shown));
+});
+
+test('review 3 C: a co-speaker line before the greeting is not shown under one speaker', async () => {
+    const r = await leftAtHubThenReopen('c_co', ['-> start', '=== start ===',
+        'The auditor is back. #speaker:npc:maya', 'Hi again. What do you need?', '-> hub']);
+    assert.equal(r.shown.lines.at(-1), 'Hi again. What do you need?');
+    assert.notEqual(r.said.at(-1), 'maya');
+});
+
+test('review 3 D: the fallback greeting is the start knot, not a mapping scene already played', async () => {
+    for (const [id, scene] of [
+        ['d_timer', ['~ briefed = true', 'K: The server room is on fire! #start_timer:fire']],
+        ['d_plain', ['K: The server room is on fire!']]
+    ]) {
+        const r = await leftAtHubThenReopen(id, ['VAR briefed = false', '-> start', '=== start ===', 'K: Hey.', '-> hub',
+            '=== briefing ===', ...scene, '-> hub'], { currentKnot: 'briefing' });
+        assert.doesNotMatch(text(r.shown), /on fire/, `${id}: ${text(r.shown)}`);
+        assert.match(text(r.shown), /Hey\./, `${id}: ${text(r.shown)}`);
+    }
+});
+
 // ---- The real m01 Kevin (compiled ink: loaded, never printed) ----
 const M01_KEVIN = JSON.parse(readFileSync(join(root, 'scenarios/m01_first_contact/ink/m01_npc_kevin.json'), 'utf8').replace(/^\uFEFF/, ''));
 
@@ -527,6 +616,11 @@ async function realKevinLeftAtHub(id, npc) {
     reopen.forgetChatLeft(id);
     const first = await reopenChat(id, npc);
     assert.match(text(first.shown), /I'm Kevin/, 'first meeting');
+    // the tag handler is stubbed here: hold the globals the first visit set, as the game would
+    for (const t of first.shown.tags) {
+        const set = /^set_(?:variable|global)\s*:\s*(\w+)\s*[:=](.*)$/i.exec(String(t).trim());
+        if (set) window.gameState.globalVariables[set[1]] = set[2].trim();
+    }
     pick(first.mg, /access to secure areas/);
     const said = pick(first.mg, /Just the keycard/);
     assert.match(said, /Let me know if you need anything else/);
