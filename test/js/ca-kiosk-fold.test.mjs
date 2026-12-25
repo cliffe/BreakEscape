@@ -1,0 +1,24 @@
+// Phone on its side (844x390): the kiosk Choices and the triage result keep buttons off the text
+// and mark content below the fold. Source checks; layout itself is proven in a browser.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const read = (p) => readFileSync(new URL(`../../public/break_escape/${p}`, import.meta.url), 'utf8');
+const runner = read('css/episode-runner.css');
+const triage = read('css/inbox-triage-minigame.css');
+
+test('Choices: Next is not pinned on a short screen', () => {
+    assert.match(runner, /@media \(max-height: 500px\) \{[\s\S]*?\.epr-sbx-root \.epr-sbx-card > \.epr-sbx-confirm \{ position: static;/);
+});
+
+test('result: buttons sit beside the text and the figures follow the feedback on a short screen', () => {
+    assert.match(triage, /@media \(max-height: 500px\) \{\s*\.tri-result \{ flex-direction: row; \}/);
+    assert.match(triage, /> \.tri-numbers,\s*\.tri-result > \.tri-result-body > \.tri-reported \{ order: 1; \}/);
+});
+
+test('both screens attach the More below cue, hidden on taller screens', () => {
+    assert.match(read('js/minigames/episode-runner/consequence-sandbox.js'), /attachMoreBelowCue\(this\.gameContainer\)/);
+    assert.match(read('js/minigames/inbox-triage/inbox-triage-minigame.js'), /attachMoreBelowCue\(body\)/);
+    for (const css of [runner, triage]) assert.match(css, /@media \(min-height: 501px\) \{[^}]*\.scroll-cue-below \{ display: none !important; \}/);
+});

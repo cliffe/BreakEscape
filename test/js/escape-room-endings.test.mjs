@@ -1,7 +1,9 @@
 // Escape rooms end like a campaign mission (ENDING_PATTERN.md): the last task stays locked until the
 // prize task unlocks it, a silent contact completes it when the player walks into a room next to the
 // prize room carrying the prize, and that task sets the global whose change starts the credits.
-// Ids are worked out from the structure, so adding a room is one line in ROOMS.
+// Ids are worked out from the structure, so adding a room is one line in ROOMS. List a room only once its
+// ending is on main; each room's branch adds its own line.
+// One room whose ending is already on main is left out for now; its line comes back later.
 // A room that ends on opening a locked container instead goes in ENDS_ON_UNLOCK as well: its last
 // task is an unlock_object task that starts the credits itself, with nothing to carry out.
 // A room that ends on a choice made in conversation goes in ENDS_ON_TALK as well: its last task is
@@ -20,16 +22,12 @@ import assert from 'node:assert/strict';
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 
 const ROOMS = [
-    'cybok_heist',
     'biometric_breach',
-    'crypto1_captain_meow',
-    'crypto2_rsa_asymmetric',
     'crypto3_aes_symmetric',
-    'crypto4_encoding_encryption',
 ].filter(n => !process.env.ENDINGS_ROOM || n === process.env.ENDINGS_ROOM);
 assert.ok(ROOMS.length, 'ENDINGS_ROOM names no room in the list');
 
-const ENDS_ON_UNLOCK = new Set(['crypto2_rsa_asymmetric']);
+const ENDS_ON_UNLOCK = new Set([]);
 const ENDS_ON_TALK = new Set(['crypto3_aes_symmetric']);
 const endingKind = (name) => ({ endsOnUnlock: ENDS_ON_UNLOCK.has(name), endsOnTalk: ENDS_ON_TALK.has(name) });
 

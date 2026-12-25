@@ -34,6 +34,7 @@ module BreakEscape
     include Wearables
     include PinDust
     include DispenserUse # coffee, water and fridge dispensers (lib/break_escape/dispensers.rb)
+    include SaveList # the resume screen's save list: Game.save_list_for, one query, no player_state
 
     # Associations
     belongs_to :player, polymorphic: true
@@ -67,11 +68,15 @@ module BreakEscape
     after_commit :fire_completion_callback, if: :completion_callback_due?
 
     # Returns true if the game has meaningful progress beyond the initial state
+    # (SaveList::STARTED_SQL is this rule in SQL: keep the two the same. Anything else in
+    # those keys counts as empty, so an odd row cannot raise.)
     def has_progress?
       return false unless player_state.is_a?(Hash)
-      unlocked = player_state['unlockedRooms'] || []
-      encountered = player_state['encounteredNPCs'] || []
-      unlocked.length > 1 || encountered.any? || player_state['objectivesState'].present?
+      unlocked = player_state['unlockedRooms']
+      met = player_state['encounteredNPCs']
+      anyone_met = (met.is_a?(Array) || met.is_a?(Hash)) && !met.empty? # a hash in old saves
+      (unlocked.is_a?(Array) && unlocked.length > 1) || anyone_met ||
+        player_state['objectivesState'].present?
     end
 
     # Check if mission is completed
@@ -6314,11 +6319,15 @@ module BreakEscape
 
     # A pin/password attempt matches the lock's secret. A blank or nil secret never
     # matches, so a lock opened only by a scripted unlock cannot be opened by an empty
-    # attempt (nil.to_s == "" would otherwise pass).
-    def self.secret_matches?(required, attempt)
+    # attempt (nil.to_s == "" would otherwise pass). loose: the lock opted in to ignoring
+    # capitals and spaces (CaptureModel.loose_password_lock?).
+    def self.secret_matches?(required, attempt, loose: false)
       return false if required.to_s.strip.empty?
+      return true if required.to_s == attempt.to_s
+      return false unless loose
 
-      required.to_s == attempt.to_s
+      want = CaptureModel.loose_password(required)
+      !want.nil? && want == CaptureModel.loose_password(attempt)
     end
 
     # Whether an answer opens a combination padlock or a cryptex (unlock gaps build,
@@ -6527,7 +6536,7 @@ module BreakEscape
             true
           when 'pin', 'password'
             # Server validates password/PIN attempts
-            is_valid = self.class.secret_matches?(room['requires'], attempt)
+            is_valid = self.class.secret_matches?(room['requires'], attempt, loose: CaptureModel.loose_password_lock?(room))
             Rails.logger.info "[BreakEscape] #{method} validation result: #{is_valid}"
             is_valid
           when 'combination', 'cryptex'
@@ -6673,7 +6682,7 @@ module BreakEscape
             # refuses while the lock is in force. An open one with a secret still compares.
             return true if !lock_in_force && object['requires'].to_s.strip.empty?
 
-            result = self.class.secret_matches?(object['requires'], attempt)
+            result = self.class.secret_matches?(object['requires'], attempt, loose: CaptureModel.loose_password_lock?(object))
             Rails.logger.info "[BreakEscape] Password validation result: #{result}"
             return result
           when 'combination', 'cryptex'

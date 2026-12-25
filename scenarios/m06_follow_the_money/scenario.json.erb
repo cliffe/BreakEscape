@@ -240,12 +240,16 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           { "text": "ENTROPY FINANCIAL NETWORK: PARTIALLY MAPPED",                 "style": "entry",   "condition": "!globalVars.financial_network_mapped" },
           { "text": "" },
           { "text": "── ASSETS ──",                                                "style": "section-header" },
-          { "text": "FROZEN: $12.8M moved into a SAFETYNET wallet. What was frozen never reaches the cells.", "style": "entry", "condition": "globalVars.assets_seized && !globalVars.sweep_1_lost" },
-          { "text": "FROZEN: $9.6M moved into a SAFETYNET wallet.", "style": "entry", "condition": "globalVars.assets_seized && globalVars.sweep_1_lost && !globalVars.sweep_2_lost" },
-          { "text": "FROZEN: $6.4M moved into a SAFETYNET wallet.", "style": "entry", "condition": "globalVars.assets_seized && globalVars.sweep_2_lost && !globalVars.sweep_3_lost" },
-          { "text": "FROZEN: $3.2M moved into a SAFETYNET wallet.", "style": "entry", "condition": "globalVars.assets_seized && globalVars.sweep_3_lost" },
-          { "text": "WATCHED: Fund left running. Every wallet it reached is tagged.", "style": "entry", "condition": "globalVars.monitoring_enabled && !globalVars.sweep_1_lost" },
-          { "text": "WATCHED: Fund left running. Every wallet it reached since is tagged.", "style": "entry", "condition": "globalVars.monitoring_enabled && globalVars.sweep_1_lost" },
+          <%# THREAT row (owner's decision, 24 Dec): the full freeze states contained, with
+              Satoshi held or left in his office. A partial freeze after a sweep states active:
+              part of the fund reached the cells (the SWEPT lines say how much). The watch lets
+              the payout reach the cells, so it states active. %>
+          { "text": "FROZEN: $12.8M moved into a SAFETYNET wallet. What was frozen never reaches the cells.", "style": "entry", "condition": "globalVars.assets_seized && !globalVars.sweep_1_lost", "outcome": "contained" },
+          { "text": "FROZEN: $9.6M moved into a SAFETYNET wallet.", "style": "entry", "condition": "globalVars.assets_seized && globalVars.sweep_1_lost && !globalVars.sweep_2_lost", "outcome": "active" },
+          { "text": "FROZEN: $6.4M moved into a SAFETYNET wallet.", "style": "entry", "condition": "globalVars.assets_seized && globalVars.sweep_2_lost && !globalVars.sweep_3_lost", "outcome": "active" },
+          { "text": "FROZEN: $3.2M moved into a SAFETYNET wallet.", "style": "entry", "condition": "globalVars.assets_seized && globalVars.sweep_3_lost", "outcome": "active" },
+          { "text": "WATCHED: Fund left running. Every wallet it reached is tagged.", "style": "entry", "condition": "globalVars.monitoring_enabled && !globalVars.sweep_1_lost", "outcome": "active" },
+          { "text": "WATCHED: Fund left running. Every wallet it reached since is tagged.", "style": "entry", "condition": "globalVars.monitoring_enabled && globalVars.sweep_1_lost", "outcome": "active" },
           { "text": "ONE TRANCHE LANDED UNDER TAGS. We can follow it.", "style": "entry", "condition": "globalVars.monitoring_enabled && globalVars.watch_tranche_1 && !globalVars.watch_tranche_2" },
           { "text": "TWO TRANCHES LANDED UNDER TAGS. We can follow every one.", "style": "entry", "condition": "globalVars.monitoring_enabled && globalVars.watch_tranche_2 && !globalVars.watch_tranche_3" },
           { "text": "THREE TRANCHES LANDED UNDER TAGS. We can follow every one.", "style": "entry", "condition": "globalVars.monitoring_enabled && globalVars.watch_tranche_3" },
@@ -1742,13 +1746,13 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "eventPattern": "npc_hostile_state_changed",
               "condition": "data.npcId === 'satoshi_minder' && data.isHostile === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "message": "He's coming, and he won't wait while you read this. F punches, keep pressing for harder. Hold Q to block, but you can't walk. Or use the buttons bottom right.", "urgent": true }
+              "sendTimedMessage": { "delay": 1000, "message": "Tap Punch and hold Block, bottom right, or press F and hold Q. He's coming, and he won't wait while you read this. You can't walk while you block.", "urgent": true }
             },
             {
               "eventPattern": "npc_hostile_state_changed",
               "condition": "data.npcId === 'satoshi_nakamoto' && data.isHostile === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "message": "He won't wait while you read this. F to punch, keep pressing for a harder one. Hold Q to block, or use the buttons bottom right. Face him squarely.", "urgent": true }
+              "sendTimedMessage": { "delay": 1000, "message": "He won't wait while you read this. Tap Punch and hold Block, bottom right, or press F and hold Q. Keep pressing Punch for a harder one. Face him squarely.", "urgent": true }
             },
             <%# Puzzle chains R2 (M-R2-1): a turned Irina checks one slot per visit, and
                 a visit is a trip back to the console. slot_checked_visit is synced
