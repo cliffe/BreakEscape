@@ -1587,3 +1587,129 @@
 @media (prefers-reduced-motion: reduce) {
     .laptop-home .desktop-icon { transition: none; }
 }
+
+/* ── The Notebook as a spiral notepad on the laptop's desktop (mini-games/notepad.png) ── */
+.pc-monitor .container-minigame.desktop-mode.pc-desktop.laptop-home > .desktop-background {
+    display: flex;
+    flex-direction: column;
+}
+
+.laptop-home .laptop-news { flex: 0 0 auto; position: relative; z-index: 2; }
+.laptop-home .laptop-desk { position: relative; z-index: 2; display: flex; flex: 1 0 auto; align-items: flex-start; }
+.pc-monitor .container-minigame.desktop-mode.pc-desktop.laptop-home .laptop-desk > .desktop-icons { flex: 1 1 0; width: auto; min-width: 0; }
+.laptop-home .desktop-icon[hidden] { display: none; }
+
+.laptop-home .laptop-pad {
+    position: relative;
+    box-sizing: border-box;
+    display: flex;
+    flex: 0 0 340px;
+    flex-direction: column;
+    gap: 4px;
+    margin: 24px 40px 48px 0;
+    padding: 0 0 0 8px;
+    min-height: 44px;
+    text-align: left;
+    color: #2b2418;
+    background: none;
+    border-style: solid;
+    border-width: 24px 24px 24px 60px;
+    border-image: url('../assets/mini-games/notepad.png') 12 12 12 30 fill / 24px 24px 24px 60px;
+    image-rendering: pixelated;
+    cursor: pointer;
+}
+
+.laptop-pad:focus-visible { outline: 2px solid #00ff00; outline-offset: 2px; }
+
+.laptop-pad-title { font: 16px/24px 'Press Start 2P', monospace; color: #7a2a20; }
+
+.laptop-pad-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    min-height: 36px;
+    font: 20px/22px 'VT323', monospace;
+}
+
+.laptop-pad-art { flex: 0 0 32px; width: 32px; height: 32px; object-fit: contain; image-rendering: pixelated; }
+.laptop-pad-name { min-width: 0; overflow-wrap: anywhere; }
+
+.laptop-pad-newtag {
+    flex: 0 0 auto;
+    padding: 0 4px;
+    font: 16px/16px 'GNF', monospace;
+    color: #0d1417;
+    background: #6fcf7a;
+    border: 2px solid #2e5b3a;
+}
+
+.laptop-pad-tape {
+    position: absolute;
+    width: 56px;
+    height: 20px;
+    background: rgba(230, 214, 160, 0.85);
+    border: 2px solid rgba(120, 100, 50, 0.55);
+}
+.laptop-pad-tape-top { top: -30px; right: 8px; }
+.laptop-pad-tape-bottom { bottom: -30px; right: -12px; }
+
+.laptop-pad-tag {
+    position: absolute;
+    left: 16px;
+    bottom: -40px;
+    padding: 0 8px;
+    font: 16px/22px 'GNF', monospace;
+    background: #eadfc4;
+    border: 2px solid #5b4a33;
+    box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.5);
+}
+
+.laptop-home .laptop-pad .laptop-pad-badge {
+    position: absolute;
+    top: -30px;
+    left: -54px;
+    min-width: 24px;
+    height: 24px;
+    box-sizing: border-box;
+    font: 16px/20px 'GNF', monospace;
+    text-align: center;
+    color: #fff;
+    background: #e25a4a;
+    border: 2px solid #fff;
+}
+
+@media (max-height: 450px) {
+    .laptop-home .laptop-pad {
+        flex-basis: 250px;
+        gap: 0;
+        margin: 16px 16px 36px 0;
+        border-width: 12px 12px 12px 30px;
+        border-image-width: 12px 12px 12px 30px;
+    }
+    .laptop-pad-title,
+    .laptop-pad-art { display: none; }
+    .laptop-pad-line { min-height: 22px; font-size: 18px; line-height: 20px; }
+    .laptop-pad-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .laptop-pad-tape-top { top: -16px; }
+    .laptop-pad-tape-bottom { bottom: -16px; }
+    .laptop-pad-tag { left: 6px; bottom: -34px; }
+    .laptop-home .laptop-pad .laptop-pad-badge { top: -16px; left: -28px; }
+}
+
+@media (max-width: 500px) {
+    .laptop-home .laptop-desk { flex-direction: column; align-items: stretch; }
+    .pc-monitor .container-minigame.desktop-mode.pc-desktop.laptop-home .laptop-desk > .desktop-icons { flex: 0 0 auto; }
+    .laptop-home .laptop-pad {
+        flex: 0 0 auto;
+        gap: 0;
+        margin: auto 20px 48px 32px;
+        border-width: 12px 12px 12px 30px;
+        border-image-width: 12px 12px 12px 30px;
+    }
+    .laptop-pad-line { min-height: 30px; }
+    .laptop-pad-tape-top { top: -16px; }
+    .laptop-pad-tape-bottom { bottom: -16px; }
+    .laptop-pad-tag { bottom: -38px; }
+    .laptop-home .laptop-pad .laptop-pad-badge { top: -16px; left: -28px; }
+}

@@ -37,6 +37,7 @@ function load(w = win()) {
         if (parsed && typeof parsed === 'object') {
             for (const k of ['counts', 'arrived', 'shown', 'at', 'news']) if (parsed[k] && typeof parsed[k] === 'object') state[k] = parsed[k];
             if (Number.isFinite(parsed.seq)) state.seq = parsed.seq;
+            if (Array.isArray(parsed.unread)) state.unread = parsed.unread;
             if (parsed.seen && typeof parsed.seen === 'object') state.seen = { ...state.seen, ...parsed.seen };
         }
     } catch (e) { /* a broken store starts clean */ }
@@ -53,6 +54,7 @@ function changed(w = win()) {
     try { w.refreshInventoryTray?.(); } catch (e) { /* no tray */ }
 }
 
+const TECHNIQUES = 'techniques';
 const validSource = (s) => typeof s === 'string' && s.length > 0 && s.length <= 64;
 
 export function raise(source, n = 1, w = win()) {
@@ -70,7 +72,9 @@ export function raise(source, n = 1, w = win()) {
 export function clear(source, w = win()) {
     if (!validSource(source)) return;
     const s = load(w);
-    if (!s.counts[source]) return;
+    const hadUnread = source === TECHNIQUES && !!s.unread?.length;
+    if (hadUnread) delete s.unread;
+    if (!s.counts[source]) { if (hadUnread) changed(w); return; }
     delete s.counts[source];
     changed(w);
 }
@@ -158,6 +162,11 @@ export function noteCaptures(w = win()) {
     return fresh;
 }
 
+/** The ids of technique cards not yet looked at (the Notebook, or its pad on the desktop). */
+export function unread(w = win()) {
+    return [...(load(w).unread || [])];
+}
+
 /** Technique cards newly held since the last look: raise 'techniques' by how many. */
 export function noteTechniques(w = win()) {
     const ids = heldItems(w).map((it) => it?.scenarioData).filter((d) => d?.type === TECHNIQUE_TYPE && d.id).map((d) => d.id);
@@ -165,9 +174,12 @@ export function noteTechniques(w = win()) {
     const before = Array.isArray(s.seen.techniques) ? new Set(s.seen.techniques) : null;
     s.seen.techniques = [...new Set([...(s.seen.techniques || []), ...ids])];
     if (!before) { save(w); return 0; }
-    const fresh = ids.filter((id) => !before.has(id)).length;
-    if (fresh) raise('techniques', fresh, w); else save(w);
-    return fresh;
+    const fresh = ids.filter((id) => !before.has(id));
+    if (fresh.length) {
+        s.unread = [...(s.unread || []), ...fresh];
+        raise(TECHNIQUES, fresh.length, w);
+    } else save(w);
+    return fresh.length;
 }
 
 /**
@@ -238,7 +250,7 @@ export function resetForTests() {
     clearTimeout(questionTimer); questionTimer = null;
 }
 
-export const laptopBadges = { raise, clear, count, hasArrived, shownApps, saveShownApps, addNews, newsFor, dropNews, arrivedAt, noteJoin, noteCaptures, noteTechniques, noteQuestions, ensureListening, laptopTrayRule };
+export const laptopBadges = { unread, raise, clear, count, hasArrived, shownApps, saveShownApps, addNews, newsFor, dropNews, arrivedAt, noteJoin, noteCaptures, noteTechniques, noteQuestions, ensureListening, laptopTrayRule };
 
 if (typeof window !== 'undefined') {
     window.laptopBadges = laptopBadges;

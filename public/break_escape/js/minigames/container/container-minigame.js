@@ -2612,6 +2612,8 @@ export class ContainerMinigame extends MinigameScene {
                 return;
             }
         }
+        // An icon the laptop's notepad stands in for hands its focus to the notepad
+        if (icon?.hidden) icon = grid.closest?.('.desktop-background')?.querySelector('.laptop-pad');
         if (!icon) return;
         icon._keyReturn = true;
         icon.focus?.({ preventScroll: true });

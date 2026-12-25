@@ -9,6 +9,8 @@
  * container minigame imports nothing new.
  */
 
+import { objectIconUrl, onIconError } from './container-item-image.js';
+
 const win = () => (typeof window !== 'undefined' ? window : {});
 const MAX_CARDS = 3;
 const NETWORK_ICON = '/break_escape/assets/icons/wifi.png';
@@ -184,15 +186,8 @@ function buildStrip(scene, list, icons) {
         body.appendChild(el('span', 'laptop-card-line', card.line));
         const button = el('button', 'laptop-card-open', 'Open it');
         button.setAttribute('aria-label', `Open ${card.app.name}`);
-        button.type = 'button';
         button.dataset.card = `${card.type}:${card.app.id}`;
-        button.addEventListener('click', () => scene.openLaptopApp(card.app));
-        button.addEventListener('keydown', (e) => {
-            if (e.key !== 'Enter' && e.key !== ' ') return;
-            e.preventDefault();
-            e.stopPropagation();
-            if (!e.repeat) scene.openLaptopAppByKey(card.app, e.key);
-        });
+        opensApp(button, scene, card.app);
         box.appendChild(body);
         box.appendChild(button);
         row.appendChild(box);
@@ -200,6 +195,77 @@ function buildStrip(scene, list, icons) {
     if (list.length > 1) strip.appendChild(buildPager(scene, row));
     else row.firstChild.dataset.current = 'true';
     return strip;
+}
+
+/** A button that opens an app, by click or by key. */
+function opensApp(button, scene, app) {
+    button.type = 'button';
+    button.addEventListener('click', () => scene.openLaptopApp(app));
+    button.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (!e.repeat) scene.openLaptopAppByKey(app, e.key);
+    });
+}
+
+const PAD_LINES = 4;
+
+/** The Notebook as a paper pad on the desktop: the techniques held, newest first. */
+function buildPad(scene, app, w) {
+    const pad = el('button', 'laptop-pad');
+    opensApp(pad, scene, app);
+    pad.appendChild(el('span', 'laptop-pad-tape laptop-pad-tape-top'));
+    pad.appendChild(el('span', 'laptop-pad-tape laptop-pad-tape-bottom'));
+    pad.appendChild(el('span', 'laptop-pad-title', 'Techniques'));
+    const held = [...(w.laptopNotebook?.heldTechniques?.(w) || [])].reverse();
+    const unread = new Set(w.laptopBadges?.unread?.(w) || []);
+    const shown = held.length > PAD_LINES ? held.slice(0, PAD_LINES - 1) : held;
+    const said = [];
+    let marked = 0;
+    for (const { card } of shown) {
+        const name = String(card.name || 'Technique').replace(/^Technique:\s*/i, '');
+        const isNew = unread.has(card.id);
+        const line = el('span', `laptop-pad-line${isNew ? ' laptop-pad-new' : ''}`);
+        const img = el('img', 'laptop-pad-art');
+        img.alt = '';
+        img.src = objectIconUrl(card);
+        onIconError(img, card);
+        line.appendChild(img);
+        line.appendChild(el('span', 'laptop-pad-name', name));
+        if (isNew) { line.appendChild(el('span', 'laptop-pad-newtag', 'NEW')); marked++; }
+        pad.appendChild(line);
+        said.push(isNew ? `${name} (new)` : name);
+    }
+    const more = held.length - shown.length;
+    if (more) pad.appendChild(el('span', 'laptop-pad-line laptop-pad-more', `and ${more} more`));
+    if (!held.length) pad.appendChild(el('span', 'laptop-pad-line laptop-pad-none', 'Nothing in here yet.'));
+    pad.appendChild(el('span', 'laptop-pad-tag', 'Notebook'));
+    // News that is not a line above (a question to work out) is still counted
+    const others = (w.laptopBadges?.count?.(app.laptopApp.badge) || 0) - marked;
+    if (others > 0) pad.appendChild(el('span', 'laptop-app-badge laptop-pad-badge', String(others)));
+    const parts = [said.join(', ') || 'Nothing in here yet'];
+    if (more) parts.push(`and ${more} more`);
+    if (others > 0) parts.push(`${others} new`);
+    pad.setAttribute('aria-label', `Notebook. Techniques: ${parts.join(', ')}`);
+    return pad;
+}
+
+/** The icons and, beside them, the pad that stands in for the Notebook's icon. */
+function placePad(scene, background, grid, shown, icons, w) {
+    let desk = grid.parentElement;
+    if (!desk.classList.contains('laptop-desk')) {
+        desk = el('div', 'laptop-desk');
+        background.insertBefore(desk, grid);
+        desk.appendChild(grid);
+    }
+    desk.querySelector('.laptop-pad')?.remove();
+    const app = shown.find((a) => a?.laptopApp?.kind === 'notebook');
+    if (!app) return desk;
+    const icon = icons.get(app);
+    if (icon) icon.hidden = true;
+    desk.appendChild(buildPad(scene, app, w));
+    return desk;
 }
 
 /** A narrow screen shows one card at a time (CSS): < and > step through them. */
@@ -236,15 +302,18 @@ export function decorate(scene, shown, w = win()) {
     root.classList.add('laptop-home');
     const active = document.activeElement;
     const focused = background.contains(active) ? active?.dataset?.card : null;
+    const onPad = background.contains(active) && !!active?.classList?.contains('laptop-pad');
     background.querySelector('.laptop-news')?.remove();
     root.querySelector('.laptop-bar')?.remove();
 
     const icons = iconsByApp(grid, shown);
     decorateIcons(icons, w);
+    const desk = placePad(scene, background, grid, shown, icons, w);
+    if (onPad) desk.querySelector('.laptop-pad')?.focus?.();
 
     const list = cards(shown.filter((it) => w.laptopApps?.isApp?.(it)), w);
     if (list.length) {
-        background.insertBefore(buildStrip(scene, list, icons), grid);
+        background.insertBefore(buildStrip(scene, list, icons), desk);
         if (focused) {
             Array.from(background.querySelectorAll('.laptop-card-open')).find((b) => b.dataset.card === focused)?.focus?.();
         }
