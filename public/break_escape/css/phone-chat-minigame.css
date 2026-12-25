@@ -1482,7 +1482,14 @@
        of 100vh - 125, which left room for buttons that are not under the phone here (Notepad is in
        the status header, Close sits beside the frame). 390 tall: shell 350, screen 330 (was 273 / 253),
        so the thread keeps the latest message above the replies. Call mode does the same, further down. */
-    .phone-messages-container:not(.phone-call-mode) { height: calc(100vh - 40px); }
+    /* A phone browser measures vh with its address bar hidden, so with the bar showing the foot of the
+       replies and the "more choices" cue were below the screen. dvh is the height you can see.
+       Under 325px seen, the 20px above and below give way first: a chat with the cue needs a 285px frame
+       (20 margin, 38 status, 46 header, 52 thread, 104 replies, 25 cue). */
+    .phone-messages-container:not(.phone-call-mode) {
+        height: calc(100vh - 40px);
+        height: max(100dvh - 40px, min(285px, 100dvh - 8px));
+    }
     .phone-header { padding-top: 4px; padding-bottom: 4px; }
     .conversation-header { flex-wrap: wrap; padding: 4px 10px; row-gap: 4px; gap: 8px; }
     /* The headshot shrinks to the native 32px; call mode keeps its large portrait */
@@ -1790,11 +1797,17 @@
        last line can be read while replies show. 286 = 98 of frame, margin and header, 76 of status and
        header rows, 25 of cue and 87 of replies. The terminal skin has a panel below it and keeps its size.
        The id is repeated so this outranks the cue and tell rules above. */
-    .phone-messages-container.phone-call-mode:not(.phone-terminal-theme) { height: calc(100vh - 40px); }
+    .phone-messages-container.phone-call-mode:not(.phone-terminal-theme) {
+        height: calc(100vh - 40px);
+        height: max(100dvh - 40px, min(285px, 100dvh - 8px));
+    }
     .phone-messages-container.phone-call-mode:not(.phone-terminal-theme) #conversation-view#conversation-view:has(.choices-container:not(:empty)) .messages-container {
         height: max(44px, calc(100vh - 286px));
+        height: max(44px, calc(100dvh - 286px));
         min-height: max(44px, calc(100vh - 286px));
+        min-height: max(44px, calc(100dvh - 286px));
         max-height: max(44px, calc(100vh - 286px));
+        max-height: max(44px, calc(100dvh - 286px));
     }
     /* Touch, with a third reply: the thread gives up to 24px to the replies so each is about 44px tall,
        but only when the last line still shows whole (--call-last-line-h, set where the replies are drawn).
@@ -1804,6 +1817,15 @@
             height: clamp(max(44px, 100vh - 310px), var(--call-last-line-h, 100vh), max(44px, 100vh - 286px));
             min-height: clamp(max(44px, 100vh - 310px), var(--call-last-line-h, 100vh), max(44px, 100vh - 286px));
             max-height: clamp(max(44px, 100vh - 310px), var(--call-last-line-h, 100vh), max(44px, 100vh - 286px));
+        }
+        /* In a @supports block, not a second line: a browser without dvh keeps a line that has var() in
+           it and then drops the height altogether */
+        @supports (height: 100dvh) {
+            .phone-messages-container.phone-call-mode:not(.phone-terminal-theme) #conversation-view#conversation-view:has(.choices-container:not(:empty)):has(.choice-button:nth-of-type(3)) .messages-container {
+                height: clamp(max(44px, 100dvh - 310px), var(--call-last-line-h, 100dvh), max(44px, 100dvh - 286px));
+                min-height: clamp(max(44px, 100dvh - 310px), var(--call-last-line-h, 100dvh), max(44px, 100dvh - 286px));
+                max-height: clamp(max(44px, 100dvh - 310px), var(--call-last-line-h, 100dvh), max(44px, 100dvh - 286px));
+            }
         }
     }
 }
@@ -2578,6 +2600,53 @@
             align-content: start;
             flex-basis: 0;
         }
+    }
+}
+/* Text chats with an influence bar on the shortest sideways screens (a phone showing its address bar,
+   about 308px seen): with the bar on a row of its own the message above the replies was cut to half a
+   line (28px). It sits beside the name instead, drawn as it is in calls, and the thread gets the row's
+   height (about 66px). Taller sideways screens keep the two rows. */
+@media (max-height: 340px) {
+    .phone-messages-container:not(.phone-call-mode) .conversation-view:has(.se-chat-header) .conversation-header { flex-wrap: nowrap; }
+    .phone-messages-container:not(.phone-call-mode) .conversation-view:has(.se-chat-header) .conversation-info { flex: 1 1 0; min-width: 0; }
+    .phone-messages-container:not(.phone-call-mode) .conversation-view .se-chat-header { flex: 0 0 auto; width: 130px; }
+    .phone-messages-container:not(.phone-call-mode) .conversation-view .se-chat-header .influence-bar {
+        flex-wrap: nowrap;
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: 1px;
+        padding: 1px 6px;
+        line-height: 1;
+    }
+    .phone-messages-container:not(.phone-call-mode) .conversation-view .se-chat-header .ib-infl-head { gap: 6px; min-width: 0; }
+    .phone-messages-container:not(.phone-call-mode) .conversation-view .se-chat-header .ib-infl-label,
+    .phone-messages-container:not(.phone-call-mode) .conversation-view .se-chat-header .ib-infl-number { font-size: 16px; line-height: 14px; font-weight: 400; }
+    .phone-messages-container:not(.phone-call-mode) .conversation-view .se-chat-header .ib-infl-track {
+        box-sizing: content-box;
+        height: 6px;
+        margin: 0;
+    }
+    .phone-messages-container:not(.phone-call-mode) .conversation-view .se-chat-header .ib-infl-mark {
+        top: 0;
+        width: 2px;
+        height: 100%;
+        margin-left: -1px;
+        opacity: 1;
+        background: var(--ui-text-dim, #a8b2c8);
+    }
+    .phone-messages-container:not(.phone-call-mode) .conversation-view .se-chat-header .ib-infl-mark.is-reached { background: var(--ui-text, #eef1f8); width: 4px; margin-left: -2px; }
+    .phone-messages-container:not(.phone-call-mode) .conversation-view .se-chat-header .ib-infl-mark::after,
+    .phone-messages-container:not(.phone-call-mode) .conversation-view .se-chat-header .ib-infl-mark-icon { display: none; }
+    /* A Call or "Call back" button in the row too: the headshot goes and the bar is shorter, so the name keeps about 80px */
+    .phone-messages-container:not(.phone-call-mode) .conversation-view:has(.se-chat-header) .conversation-header:has(> .call-button) .conversation-avatar,
+    .phone-messages-container:not(.phone-call-mode) .conversation-view:has(.se-chat-header) .conversation-header:has(> .call-button) .conversation-avatar-placeholder { display: none; }
+    .phone-messages-container:not(.phone-call-mode) .conversation-view .conversation-header:has(> .call-button) .se-chat-header { width: 100px; }
+    .phone-messages-container:not(.phone-call-mode) .conversation-view:has(.se-chat-header) .conversation-header:has(> .call-button) .npc-id-block { min-width: 0; max-width: 100%; }
+    .phone-messages-container:not(.phone-call-mode) .conversation-view:has(.se-chat-header) .conversation-header:has(> .call-button) .npc-name {
+        display: block;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 }
 /* Touch phones: a reply takes a 44px tap. 8px between rows, and an unseen area reaching 4px past each
