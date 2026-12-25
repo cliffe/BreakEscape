@@ -625,6 +625,9 @@ function cancelMount() {
         chair.body.enable = chairBodyWasEnabled;
         placeBody(chair, chair.x, chair.y);
         chair.body.setVelocity(0, 0);
+        // The full body comes back wherever the mount walk stopped, which can be inside the
+        // chair's footprint: let the two pass until they are apart, as standUp does.
+        if (chair.body.enable) ghostPair(player, chair, () => state?.chair === chair);
     }
     player.isMoving = false;
     playIdle(player);
@@ -684,7 +687,8 @@ function applyPose() {
 export function standUp(spot = null, opts = {}) {
     if (!state) return false;
     if (state.phase === 'mount') { cancelMount(); return true; }
-    const { step = true, jump = null } = opts;
+    const { step = true, jump = null, push = true } = opts;
+    rideByTap = false;
     const player = window.player;
     const { chair, seat, sprite, overlays, savedBody, approach, chairBodyWasEnabled, facing, place: placeIdx } = state;
     endBreath(state, sprite);
@@ -719,7 +723,7 @@ export function standUp(spot = null, opts = {}) {
             let ux, uy;
             if (dist >= 1) { ux = (spot.x - from.x) / dist; uy = (spot.y - from.y) / dist; }
             else { const a = forwardRad(facing); ux = Math.cos(a); uy = Math.sin(a); }
-            if (!isFixed(chair)) chair.body.setVelocity(-ux * CHAIR_PUSH, -uy * CHAIR_PUSH);   // a fixed chair stays
+            if (!isFixed(chair) && push) chair.body.setVelocity(-ux * CHAIR_PUSH, -uy * CHAIR_PUSH);   // a fixed chair stays
         }
     }
 
@@ -1036,6 +1040,20 @@ export function afterPlayerMovement() {
     if (state.seat.kind === 'swivel' && isFixed(state.chair)) {
         player.body.setVelocity(0, 0);   // nothing to roll
     } else if (state.seat.kind === 'swivel') {
+        // A ride steered by a tap (a held press dragged through a doorway) ends where the feet enter
+        // another room; a keyboard ride carries on (m01 touch item 2)
+        const here = roomAt(playerFeet(player));
+        if (rideByTap && here && state.roomId && here !== state.roomId) {
+            // The chair stays in the room it came from: back to the last spot it held there
+            const { chair, chairInRoom } = state;
+            standUp(null, { step: false, push: false });
+            if (chairInRoom) {
+                placeBody(chair, chairInRoom.x, chairInRoom.y);
+                window.updateSpriteDepth?.(chair, chair.elevation || 0);
+            }
+            return;
+        }
+        if (here) { state.roomId = here; state.chairInRoom = { x: state.chair.x, y: state.chair.y }; }
         player.body.velocity.x *= ROLL_SPEED;
         player.body.velocity.y *= ROLL_SPEED;
     }
@@ -1048,9 +1066,19 @@ export function afterPlayerMovement() {
  * the step off a chair ends (a jump plays out). Walking onto a seat isn't interrupted. Any move
  * drops a queued sit.
  */
-export function onMoveIntent(dir = null) {
+export function onMoveIntent(dir = null, { tap = false, roll = false, to = null } = {}) {
     pending = null;
     if (stepOff && !stepOff.proxy) endStep();
+    if (dir && (dir.x || dir.y)) rideByTap = false;
+    // A tap walk (player.js movePlayerToPoint; m01 touch item 2): touch has no Space, so a walk made while
+    // getting on a seat drops the sit, and one off a loose swivel chair stands the player up where the chair
+    // is, except a roll over open floor of this room (roll: the floor-tap walks in game.js)
+    if (tap && state?.phase === 'mount') { standUp(); return; }
+    if (tap && canRoll()) {
+        if (roll && !tapLeavesRoom(to)) { rideByTap = true; return; }
+        standUp(null, { step: false, push: false });
+        return;
+    }
     if (state && state.phase === 'seated' && (state.seat.kind === 'static' || isFixed(state.chair))) {
         // A move key on a sofa or armchair whose base is in the way (the driver stopped behind
         // it): stand just past the base, the key's way (BL1 item 1)
@@ -1142,6 +1170,22 @@ function staticKeySpot(dir) {
         lineClear: (x, y) => pathClear(scene, F, { x, y }, { ignore: own }),
         sameRoom: (x, y) => !floor || (x - 9 >= floor.x && x + 9 <= floor.x + floor.w && y - 5 >= floor.y && y + 5 <= floor.y + floor.h)
     });
+}
+
+// A ride on a loose swivel chair last steered by a tap on open floor (onMoveIntent); a move key clears it
+let rideByTap = false;
+// A body moved further than this from its seat in one frame was placed there, not rolled (a teleport)
+const TELEPORT_PX = 96;
+/** The room whose floor holds a feet point (interaction-walls.js roomIdAtFeet), or null. */
+function roomAt(p) {
+    if (!p) return null;
+    try { return window.interactionWalls?.roomIdAtFeet?.(p.x, p.y) || null; } catch (e) { return null; }
+}
+/** A tap walk to `to` that ends in another room than the feet are in now. Unknown rooms: no. */
+function tapLeavesRoom(to) {
+    const there = roomAt(to);
+    const here = roomAt(window.player ? playerFeet(window.player) : null) || window.currentPlayerRoom || null;
+    return !!(there && here && there !== here);
 }
 
 // A chair tapped from out of reach: sit once the walk there ends in reach.
@@ -1256,6 +1300,15 @@ export function place() {
     const player = window.player;
     const { chair, seat, sprite, overlays, footOffset } = state;
     if (!chair.active || !player?.body) { standUp(null, { step: false }); return; }
+    // The player was placed somewhere else (a teleport, world-play.js): the chair stays behind and he
+    // stands where he is. Without this a loose chair was dragged to him, a fixed one pulled him back.
+    {
+        const f = playerFeet(player);
+        if (Math.hypot(f.x - (chair.x + footOffset.x), f.y - (chair.y + footOffset.y)) > TELEPORT_PX) {
+            standUp(null, { step: false, push: false });
+            return;
+        }
+    }
 
     // The avatar changed under the sitter (a costume put on or taken off while seated): the pose
     // sprite was made from the old texture, so follow the player's.
@@ -3176,7 +3229,7 @@ export function advanceFetch(behavior, ns, stop) {
 
 export function installSeating(scene) {
     scene.events.on('postupdate', place);
-    scene.events.once('shutdown', () => { state = null; stepOff = null; ghosts = []; glides.clear(); });
+    scene.events.once('shutdown', () => { state = null; stepOff = null; ghosts = []; glides.clear(); pending = null; rideByTap = false; });
 }
 
 /**

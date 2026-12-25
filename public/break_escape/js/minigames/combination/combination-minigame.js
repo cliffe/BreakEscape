@@ -1,5 +1,5 @@
 import { MinigameScene } from '../framework/base-minigame.js';
-import { LOCK_SCOPE_REFUSAL_TEXT, lockScopeRefusal, lockScopeRefusalLine, unlockWithRouteRoomRetry } from '../../utils/lock-scope-refusal.js';
+import { LOCK_SCOPE_REFUSAL_TEXT, lockScopeRefusal, lockScopeRefusalLine, unlockWithRouteRoomRetry, unlockAnswerKind } from '../../utils/lock-scope-refusal.js';
 
 export class CombinationMinigame extends MinigameScene {
     // The X sits inside the frame (MinigameScene.closeInsideFrame)
@@ -314,7 +314,9 @@ export class CombinationMinigame extends MinigameScene {
     // The request never completed (R2 m4): not a wrong try. The dials stay as set, no
     // attempt is counted and UNLOCK can send the same numbers again.
     _handleNetworkError() {
-        this._setStatus(`Network error: ${this._combo()} was not checked. Press UNLOCK to try again.`, 'wrong');
+        this._setStatus(this.networkError === 'signed_out'
+            ? `Session expired: ${this._combo()} was not checked. Reload the page.`
+            : `Network error: ${this._combo()} was not checked. Press UNLOCK to try again.`, 'wrong');
         if (this.activeDial >= 2) this._enableUnlock();
     }
 
@@ -360,13 +362,15 @@ export class CombinationMinigame extends MinigameScene {
                 this.scopeRefusalLine = lockScopeRefusalLine(error);
                 return false;
             }
-            // A 5xx is a server fault, not a wrong answer (code review R3 n3): it takes the
-            // network path, so no attempt is counted and the entry stays sendable
-            if (error?.status && error.status < 500) {
+            // Only the server's wrong-code answer is a try. Anything else (no answer, a 5xx, a
+            // lost session, a 4xx that judged nothing) takes the network path: no attempt is
+            // counted and the entry stays sendable
+            const kind = unlockAnswerKind(error);
+            if (kind === 'wrong') {
                 return false;
             }
             console.error('Server validation error:', error);
-            this.networkError = true;
+            this.networkError = kind === 'signed_out' ? 'signed_out' : true;
             return false;
         }
     }

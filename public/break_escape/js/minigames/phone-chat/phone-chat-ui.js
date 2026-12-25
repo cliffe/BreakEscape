@@ -260,11 +260,17 @@ export default class PhoneChatUI {
         }
         if (typeof window !== 'undefined' && window.addEventListener) {
             if (this._cueOnResize) window.removeEventListener('resize', this._cueOnResize);
-            this._cueOnResize = () => this.updateChoicesScrollCue();
+            this._cueOnResize = () => {
+                this._syncCallLastLine();
+                this.updateChoicesScrollCue();
+            };
             window.addEventListener('resize', this._cueOnResize);
         }
         if (typeof document !== 'undefined') {
-            document.fonts?.ready?.then?.(() => this.updateChoicesScrollCue());
+            document.fonts?.ready?.then?.(() => {
+                this._syncCallLastLine();
+                this.updateChoicesScrollCue();
+            });
         }
 
         // Keep the last bubble above the choices as the panel fills in or changes
@@ -441,6 +447,7 @@ export default class PhoneChatUI {
         bar.classList.add('call-ended');
         this.syncPanelButtons();
         this.elements.choicesContainer && (this.elements.choicesContainer.innerHTML = '');
+        this._syncCallLastLine?.();
         // no replies left, so no "more choices" cue either
         this.elements.choicesMoreCue?.classList.remove('visible');
         return true;
@@ -569,8 +576,8 @@ export default class PhoneChatUI {
 
     /** One subtitle line of a call (replaces a bubble in call mode). */
     _addCallSubtitle(type, text, contact, scrollToBottom) {
-        const other = type === 'npc' ? otherSpeaker(text, contact, this._knownSpeakerNames(), this._knownSpeakerIds()) : null;
-        const sub = callSubtitle(type, text, contact, other);
+        const other = type === 'npc' ? this._shownOther(otherSpeaker(text, contact, this._knownSpeakerNames(), this._knownSpeakerIds())) : null;
+        const sub = callSubtitle(type, text, contact, other, contact ? this._shownName(contact) : null);
         if (!sub.text) return Promise.resolve();
         this._followCallSpeaker(type, other);
         const line = document.createElement('div');
@@ -578,6 +585,8 @@ export default class PhoneChatUI {
         if (sub.speaker) {
             const who = document.createElement('span');
             who.className = 'call-subtitle-speaker';
+            const namedId = type !== 'npc' ? null : (other ? other.shownNameOf : (contact?.shownName && contact.id));
+            if (namedId) who.dataset.contactId = namedId;
             who.textContent = `${displayDashes(sub.speaker)}:`;
             line.appendChild(who);
             line.appendChild(document.createTextNode(' '));
@@ -587,6 +596,7 @@ export default class PhoneChatUI {
         body.textContent = displayDashes(sub.text);
         line.appendChild(body);
         this.elements.messagesContainer.appendChild(line);
+        this._syncCallLastLine?.();
         if (scrollToBottom) this.scrollToBottom(false);
         return Promise.resolve();
     }
@@ -605,13 +615,17 @@ export default class PhoneChatUI {
                 const want = String(other.name || '').toLowerCase();
                 speakerNpc = Array.from(npcs.values()).find(n => String(n?.displayName || '').toLowerCase() === want) || null;
             }
-            if (speakerNpc) speakerNpc = portraitFor(speakerNpc);
+            // A third party still unnamed by the story keeps the placeholder, no face
+            if (speakerNpc) speakerNpc = this._nameHidden(speakerNpc) ? { id: speakerNpc.id } : portraitFor(speakerNpc);
         }
         // No `avatar` (an in-person NPC): derive a headshot from the sprite sheet or portrait
         const fallbacks = speakerNpc && !speakerNpc.avatar
             ? headshotCandidates({ spriteSheet: speakerNpc.spriteSheet || null, portrait: speakerNpc.portrait || null })
             : [];
-        this._applyCallHeaderState(callHeaderState(type, other, speakerNpc, fallbacks));
+        const state = callHeaderState(type, other, speakerNpc, fallbacks);
+        // Kept so a reveal mid-call can put the third party back over a redrawn header
+        if (state?.kind === 'other') this._onTheLineState = { ...state, shownNameOf: other.shownNameOf };
+        this._applyCallHeaderState(state);
     }
 
     _applyCallHeaderState(state) {
@@ -875,6 +889,7 @@ export default class PhoneChatUI {
         
         // Populate contacts
         this.populateContactList(phoneId);
+        this._seenOwed({ phoneId });
         
         this.focusIntoPhone();
         if (returnTo) this.focusContactRow(returnTo);
@@ -1001,6 +1016,10 @@ export default class PhoneChatUI {
             for (const npc of npcs) {
                 const row = rowFor(npc.id);
                 const fresh = this.createContactItem(npc);
+                // The story may have named a shownName contact since the row was drawn
+                if (npc.shownName) {
+                    for (const sel of ['.contact-name', '.contact-avatar']) row.querySelector(sel)?.replaceWith(fresh.querySelector(sel));
+                }
                 const meta = row.querySelector('.contact-meta');
                 const freshMeta = fresh.querySelector('.contact-meta');
                 if (meta && freshMeta) meta.replaceWith(freshMeta);
@@ -1126,12 +1145,34 @@ export default class PhoneChatUI {
         const maxLength = 40;
         const line = displayPhoneLine(message.type, message.text, npc);
         if (line.type === 'narrator') return null;
-        const previewText = line.type === 'player' ? `You: ${line.text}` : line.text;
+        let previewText = line.type === 'player' ? `You: ${line.text}` : line.text;
+        if (line.type === 'npc') {
+            // As the thread draws it: no "voice:" marker, and another character's line under the
+            // name the player may see (never a raw id, nor a shownName contact's name too early)
+            previewText = previewText.trim().replace(/^voice:\s*/i, '');
+            const other = this._shownOther(otherSpeaker(previewText, npc, this._knownSpeakerNames(), this._knownSpeakerIds()));
+            if (other) previewText = `${other.name}: ${other.text}`;
+        }
         return previewText.length > maxLength
             ? previewText.substring(0, maxLength) + '...'
             : previewText;
     }
     
+    /**
+     * Whether the row carries the "Call back" mark: a call to this contact is still owed, whatever its last
+     * line says (after an early hang-up that line is "Incoming call, 0:09"). A mark, not a button: the row
+     * opens the thread, whose header has the button.
+     */
+    _owesCallBack(npcId) {
+        if (this.params?.disableClose || this.params?.ringerCall) return false;
+        try { return window.phoneRinger?.owesCallBack?.(npcId) === true; } catch (e) { return false; }
+    }
+
+    /** This view offers Call back itself, so a "Missed call" toast over it goes (phone-ringer-dom seenOnPhone). */
+    _seenOwed(what) {
+        try { window.phoneRinger?.seenOnPhone?.(what); } catch (e) { /* cosmetic */ }
+    }
+
     /**
      * Create a contact list item
      * @param {Object} npc - NPC data
@@ -1148,6 +1189,7 @@ export default class PhoneChatUI {
         // A missed call counts as unread, like a text (plan 2.6)
         const unreadCount = this.unreadCountFor(npc.id);
         const lastIsMissedCall = !!lastMessage && lastMessage.type === 'call' && lastMessage.callEvent === 'missed';
+        const owesCallBack = this._owesCallBack(npc.id);
         
         const contactItem = document.createElement('div');
         contactItem.className = 'contact-item';
@@ -1171,17 +1213,13 @@ export default class PhoneChatUI {
         let lastMessageTime = '';
         
         if (lastMessage) {
-            const maxLength = 40;
-            const line = displayPhoneLine(lastMessage.type, lastMessage.text, npc);
-            const previewText = line.type === 'player' ? `You: ${line.text}` : line.text;
-            lastMessagePreview = previewText.length > maxLength
-                ? previewText.substring(0, maxLength) + '...'
-                : previewText;
+            lastMessagePreview = this.previewText(lastMessage, npc);
             lastMessageTime = this.formatTimestamp(lastMessage.timestamp);
         }
         
-        // Resolve avatar path to full URL if relative (portraitVariants may swap it)
-        const avatar = portraitFor(npc)?.avatar;
+        // Resolve avatar path to full URL if relative (portraitVariants may swap it). No face
+        // while a shownName contact is still unnamed, as on a withheld ring.
+        const avatar = this._nameHidden(npc) ? null : portraitFor(npc)?.avatar;
         let avatarSrc = avatar;
         if (avatar && !avatar.startsWith('/') && !avatar.startsWith('http')) {
             if (avatar.startsWith('assets/')) {
@@ -1197,13 +1235,14 @@ export default class PhoneChatUI {
                 ${avatar ? `<img src="${escHtml(avatarSrc)}" alt="">` : '<span aria-hidden="true">👤</span>'}
             </div>
             <div class="contact-info">
-                <div class="contact-name" id="${nameId}">${escHtml(npc.displayName || npc.id)}</div>
+                <div class="contact-name" id="${nameId}">${escHtml(this._shownName(npc))}</div>
                 ${npcDmFields(npc).handle ? `<div class="contact-handle" id="${nameId}-handle">${escHtml(npcDmFields(npc).handle)}</div>` : ''}
                 <div class="contact-last-message${lastIsMissedCall ? ' missed' : ''}">${escHtml(displayDashes(lastMessagePreview))}</div>
             </div>
             <div class="contact-meta">
                 ${unreadCount > 0 ? `<div class="unread-badge" id="${nameId}-unread">${unreadCount}<span class="contact-sr-only"> unread</span></div>` : ''}
                 <div class="contact-time" id="${nameId}-time">${escHtml(lastMessageTime)}</div>
+                ${owesCallBack ? `<div class="contact-callback" id="${nameId}-callback"><span aria-hidden="true">☎ </span>Call back<span class="contact-sr-only"> owed</span></div>` : ''}
             </div>
         `;
         // Name = the contact name alone (the row's ::before "// " is not part of it);
@@ -1215,6 +1254,7 @@ export default class PhoneChatUI {
         const described = [`${nameId}-preview`, `${nameId}-time`];
         if (contactItem.querySelector(`#${nameId}-handle`)) described.push(`${nameId}-handle`);
         if (unreadCount > 0) described.push(`${nameId}-unread`);
+        if (owesCallBack) described.push(`${nameId}-callback`);
         contactItem.setAttribute('aria-describedby', described.join(' '));
         
         return contactItem;
@@ -1245,6 +1285,7 @@ export default class PhoneChatUI {
 
         this.currentView = 'conversation';
         this.currentNPCId = npcId;
+        this._seenOwed({ npcId });
         // Only a thread opened by a keyboard press on its row returns focus to that row on Back;
         // a bark or ring that opens a thread does not
         if (!this._kbOpen) this._threadByKeyboard = false;
@@ -1257,16 +1298,17 @@ export default class PhoneChatUI {
         this.elements.contactListView.style.display = 'none';
         this.elements.conversationView.style.display = 'flex';
         this.elements.conversationView.setAttribute('role', 'region');
-        this.elements.conversationView.setAttribute('aria-label', `Conversation with ${npc.displayName || npc.id}`);
+        this.elements.conversationView.setAttribute('aria-label', `Conversation with ${this._shownName(npc)}`);
         this._placeHeldCallStrip();
         
         // Update header with avatar
-        this.updateHeader(npc.displayName || npc.id, npc.id);
+        this.updateHeader(this._shownName(npc), npc.id);
         this.refreshBackUnread();
         
         // Clear messages and choices
         this.elements.messagesContainer.innerHTML = '';
         this.elements.choicesContainer.innerHTML = '';
+        this._syncCallLastLine?.();
         this._homeStubMenu = false;
         this._addPrunedNotice(npc.id);
         this._bottomPin?.pin(false);
@@ -1282,6 +1324,46 @@ export default class PhoneChatUI {
         console.log(`💬 Showing conversation with ${npc.displayName || npcId}`);
     }
     
+    /**
+     * The name the player sees for a contact now: its `shownName` until the story names it
+     * (NPCManager.contactShownName), else displayName || id exactly as before.
+     */
+    _shownName(npc) {
+        if (!npc) return '';
+        const fn = this.npcManager?.contactShownName;
+        return npc.shownName && typeof fn === 'function' ? fn.call(this.npcManager, npc) : (npc.displayName || npc.id);
+    }
+
+    /** True while a shownName contact is still unnamed: no face is drawn for it. */
+    _nameHidden(npc) {
+        const fn = this.npcManager?.contactNameHidden;
+        return !!(npc && typeof fn === 'function' && fn.call(this.npcManager, npc));
+    }
+
+    /**
+     * The story just named a shownName contact: rewrite the speaker names already drawn for them,
+     * and, when the open thread is theirs, redraw its header and region label. A third party on a
+     * call keeps the header. Called by NPCManager when `shownName.until` turns true.
+     */
+    refreshContactName(npcId) {
+        if (this.currentView !== 'conversation') return;
+        const npc = this.npcManager?.getNPC?.(npcId);
+        if (!npc || !this.elements?.conversationView) return;
+        const name = this._shownName(npc);
+        for (const el of this.elements.messagesContainer?.querySelectorAll('[data-contact-id]') || []) {
+            if (el.dataset.contactId !== npcId) continue;
+            el.textContent = displayDashes(el.classList.contains('call-subtitle-speaker') ? `${name}:` : name);
+        }
+        const info = this.elements.conversationHeader?.querySelector('.conversation-info');
+        const onTheLine = info?.dataset.onTheLine ? this._onTheLineState : null;
+        if (onTheLine?.shownNameOf === npcId) onTheLine.name = name;
+        if (this.currentNPCId === npcId) {
+            this.elements.conversationView.setAttribute('aria-label', `Conversation with ${name}`);
+            this.updateHeader(name, npcId);
+        }
+        if (onTheLine) this._applyCallHeaderState(onTheLine);
+    }
+
     /**
      * One line at the top of a thread that has lost its oldest rows to the 150-row cap
      * (round-2 pick 13). Plain text, no call-mode subtitle view.
@@ -1300,13 +1382,16 @@ export default class PhoneChatUI {
      * @param {string} npcId - NPC identifier
      */
     updateHeader(npcName, npcId) {
-        // portraitVariants may swap the avatar (a knocked-out headshot, say)
-        const npc = portraitFor(this.npcManager.getNPC(npcId));
+        // portraitVariants may swap the avatar (a knocked-out headshot, say). No face while a
+        // shownName contact is still unnamed: the placeholder, as for a contact with no avatar.
+        const contact = this.npcManager.getNPC(npcId);
+        const npc = this._nameHidden(contact) ? null : portraitFor(contact);
         
         // Clear and rebuild header content
         const conversationInfo = this.elements.conversationHeader.querySelector('.conversation-info');
         if (conversationInfo) {
             conversationInfo.innerHTML = '';
+            delete conversationInfo.dataset.onTheLine;
             
             // Add avatar if available
             if (npc?.avatar) {
@@ -1506,10 +1591,11 @@ export default class PhoneChatUI {
             // Another character's line in this thread ("Name: …") gets their name over
             // the bubble, prefix dropped, instead of reading as the contact's own (F14)
             let bodyText = trimmedText;
-            const other = type === 'npc' ? otherSpeaker(trimmedText, contact, this._knownSpeakerNames(), this._knownSpeakerIds()) : null;
+            const other = type === 'npc' ? this._shownOther(otherSpeaker(trimmedText, contact, this._knownSpeakerNames(), this._knownSpeakerIds())) : null;
             if (other) {
                 const sender = document.createElement('div');
                 sender.className = 'message-sender';
+                if (other.shownNameOf) sender.dataset.contactId = other.shownNameOf;
                 sender.textContent = displayDashes(other.name);
                 messageBubble.appendChild(sender);
                 messageBubble.classList.add('other-speaker');
@@ -1544,6 +1630,23 @@ export default class PhoneChatUI {
         return Promise.resolve();
     }
 
+    /**
+     * An otherSpeaker() result as the player may see it: a speaker prefix written with a shownName
+     * contact's real name is labelled with the shown name until the story names them. The id is
+     * carried so the call header still finds them.
+     */
+    _shownOther(other) {
+        if (!other) return other;
+        let npc = other.id ? this.npcManager?.getNPC?.(other.id) : null;
+        if (!npc) {
+            const want = String(other.name || '').toLowerCase();
+            const same = Array.from(this.npcManager?.npcs?.values?.() || [])
+                .filter(n => String(n?.displayName || '').trim().toLowerCase() === want);
+            npc = same.find(n => n.shownName) || null;
+        }
+        return npc?.shownName ? { ...other, id: npc.id, shownNameOf: npc.id, name: this._shownName(npc) } : other;
+    }
+
     /** Display names of every registered character, for otherSpeaker(). */
     _knownSpeakerNames() {
         const npcs = this.npcManager?.npcs;
@@ -1556,7 +1659,8 @@ export default class PhoneChatUI {
         const npcs = this.npcManager?.npcs;
         const ids = new Map();
         if (!npcs || typeof npcs.values !== 'function') return ids;
-        for (const n of npcs.values()) if (n?.id) ids.set(n.id, n.displayName || n.id);
+        // The value is the name drawn over the line: a shownName contact's shown name while unnamed
+        for (const n of npcs.values()) if (n?.id) ids.set(n.id, this._shownName(n));
         return ids;
     }
 
@@ -1967,6 +2071,9 @@ export default class PhoneChatUI {
         // Notepad and Casebook (either look) go live now the choices are on screen
         this.syncPanelButtons();
 
+        // Sideways call: the CSS needs the last line's height
+        this._syncCallLastLine?.();
+
         // A thread just opened on its first unread message stays there while its replies fill in
         if (this._bottomPin?.settle) this._bottomPin.settle();
         else this.scrollToBottom();
@@ -1979,6 +2086,32 @@ export default class PhoneChatUI {
         console.log(`🔘 Added ${choices.length} choices`);
     }
     
+    /**
+     * --call-last-line-h on the conversation view: the height the call thread needs to show its last
+     * line whole (the line, a tell trailing it, the thread's padding and borders). Set while a call's replies are
+     * on screen, removed otherwise; the sideways-phone CSS reads it before giving the replies more room.
+     */
+    _syncCallLastLine() {
+        const view = this.elements?.conversationView;
+        const thread = this.elements?.messagesContainer;
+        if (!this.isCallMode || !view?.style?.setProperty || !thread) return;
+        const lines = thread.querySelectorAll('.call-subtitle');
+        const line = lines[lines.length - 1];
+        if (!line?.getBoundingClientRect().height || !this.elements.choicesContainer?.querySelector('.choice-button')) {
+            view.style.removeProperty('--call-last-line-h');
+            return;
+        }
+        let height = line.getBoundingClientRect().height;
+        const tail = thread.lastElementChild;
+        if (tail?.classList.contains('pretext-tell')) height += tail.getBoundingClientRect().height;
+        const style = getComputedStyle(thread);
+        for (const edge of [style.paddingTop, style.paddingBottom, style.borderTopWidth, style.borderBottomWidth]) {
+            height += parseFloat(edge) || 0;
+        }
+        // No scroll here: the thread's size observer re-pins it, and leaves a reader who scrolled up
+        view.style.setProperty('--call-last-line-h', `${Math.ceil(height)}px`);
+    }
+
     /**
      * Tab from the reply group goes to reply 1. The group is tabindex -1, so the minigame's focus trap
      * does not know where it sits and would start again at the panel's first control ("End call" in a
@@ -2034,6 +2167,7 @@ export default class PhoneChatUI {
         this._homeStubMenu = false;
         this.elements.choicesMoreCue?.classList.remove('visible');
         if (this.isCallMode) this.elements.conversationView?.classList.remove('call-has-choices');
+        this._syncCallLastLine?.();
         this.syncPanelButtons();
         this.syncSkipHint();
     }

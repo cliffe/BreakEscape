@@ -23,7 +23,7 @@ const copy = (rel) => put(rel, readFileSync(join(js, rel), 'utf8'));
 put('config.js', 'export const ASSETS_PATH = "/break_escape/assets";\n');
 put('utils/helpers.js', 'export function makeDraggable() {}\n');
 put('utils/display-dashes.js', 'export function displayDashes(s) { return s; }\n');
-for (const f of ['utils/escape-html.js', 'utils/lock-scope-refusal.js', 'utils/dispense-on-unlock.js',
+for (const f of ['utils/escape-html.js', 'utils/scroll-cue.js', 'utils/lock-scope-refusal.js', 'utils/dispense-on-unlock.js',
     'minigames/container/container-item-image.js', 'utils/computer-keywords.js', 'utils/pc-monitor.js',
     'utils/npc-headshot.js', 'utils/author-html.js', 'minigames/framework/base-minigame.js',
     'utils/remote-host-text.js', 'minigames/password/password-minigame.js', 'systems/mfa-client.js', 'systems/helpdesk-client.js',

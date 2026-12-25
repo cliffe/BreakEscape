@@ -1143,20 +1143,24 @@ export function measureMinigame(doc, win, cursor = null) {
  * What a toast block shown above a confirm or read-only popup must keep off (toastSpot's boxes), or
  * null with no such popup up. The buttons and X are hard (xs); the title and text are soft, so a
  * toast covers them only when the screen has no other room. The ending check stays above toasts.
+ * The tutorial prompt counts too when asked (`prompt`).
  */
-function measureDialog(doc) {
+function measureDialog(doc, { prompt = false } = {}) {
   const titles = [];
   const texts = [];
   const xs = [];
   let open = false;
-  for (const ov of doc.querySelectorAll('.game-confirm-overlay:not(.ending-check-overlay)')) {
-    if (!shownRect(ov)) continue;
+  const shownOf = sel => Array.from(doc.querySelectorAll(sel)).filter(ov => shownRect(ov));
+  let overlays = shownOf('.game-confirm-overlay:not(.ending-check-overlay)');
+  // A confirm or popup over the prompt decides alone: the prompt under it can't be read or tapped
+  if (!overlays.length && prompt) overlays = shownOf('.tutorial-prompt-overlay');
+  for (const ov of overlays) {
     open = true;
     const add = (sel, list) => {
       for (const el of ov.querySelectorAll(sel)) { const r = shownRect(el); if (r) list.push(boxOf(r)); }
     };
-    add('.game-display-title', titles);
-    add('.game-display-body, .game-confirm-message', texts);
+    add('.game-display-title, .tutorial-prompt-modal h2', titles);
+    add('.game-display-body, .game-confirm-message, .tutorial-prompt-modal p', texts);
     add('button, input, select, textarea, a[href]', xs);
   }
   return open ? { titles, texts, xs } : null;
@@ -2726,7 +2730,10 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     try { el._onLaneYield?.(hide); } catch (e) { /* the toast closed meanwhile */ }
   };
   // Under a confirm or read-only popup placeNotifyBlock alone holds and releases them
-  const dialog = toastsEl?.querySelector('.notification') ? measureDialog(doc) : null;
+  // The tutorial prompt counts only with warnings and errors alone up: it hides no other toast, so an
+  // ordinary or brief one keeps the lanes' own rules. Not under a panel or chat, which lies over it.
+  const prompt = !panelOpen && toastEls.length > 0 && toastEls.every(isLoud);
+  const dialog = toastsEl?.querySelector('.notification') ? measureDialog(doc, { prompt }) : null;
   // Over a panel or popup the block logic decides instead (placeNotifyBlock)
   const bossHold = bossShort && !panelOpen && !dialog;
   if (dialog || bossHold) { /* nothing steps aside here */ } else if (toastEls.some(priority)) {

@@ -51,6 +51,22 @@ export function installPhoneRinger(win = window) {
         return true;
     };
     const nm = () => win.npcManager;
+    // The name the player sees for a contact now (its shownName until the story names it), and
+    // whether its face is hidden with the name. Through npcManager, so contacts without the
+    // setting (and adapters without the method) read displayName || id exactly as before.
+    const shownName = (npc, id) => {
+        const m = nm();
+        return npc?.shownName && typeof m?.contactShownName === 'function' ? m.contactShownName(npc) : (npc?.displayName || id);
+    };
+    const faceHidden = (npc) => {
+        const m = nm();
+        return !!(npc && typeof m?.contactNameHidden === 'function' && m.contactNameHidden(npc));
+    };
+    // A withheld number shows no name, face or caption, unless the story has since named a shownName contact
+    const numberHidden = (view, npc) => {
+        const m = nm();
+        return !!view.withheld && !(npc && typeof m?.contactNamed === 'function' && m.contactNamed(npc));
+    };
     // Display popups a call set aside, and which descriptor owns each (a newer descriptor takes them over)
     let asidePopups = [];
     const popupOwner = new WeakMap();
@@ -104,6 +120,8 @@ export function installPhoneRinger(win = window) {
     let registeredPhone = null;
     const callerPhoneId = (npcId) => nm()?.getNPC?.(npcId)?.phoneId || 'player_phone';
     /** The open minigame when it is the registered phone and the caller's own phone (row 10), else null. */
+    /** Toasts offering to call a contact back: { npcId, seen, handle, staleIf }. */
+    const owedToasts = new Set();
     const hostPhone = (npcId) => {
         const m = openMinigame();
         if (!m || m !== registeredPhone || m._sceneType !== 'phone-chat') return null;
@@ -262,9 +280,9 @@ export function installPhoneRinger(win = window) {
         phone.showIncomingCall({
             npcId: view.npcId,
             name,
-            caption: view.withheld ? '' : ringCaption(view, npc),
-            avatar: (!view.withheld && npc?.avatar) ? avatarSrc(npc) : null,
-            withheld: !!view.withheld,
+            caption: numberHidden(view, npc) ? '' : ringCaption(view, npc),
+            avatar: (!numberHidden(view, npc) && !faceHidden(npc) && npc?.avatar) ? avatarSrc(npc) : null,
+            withheld: numberHidden(view, npc),
             forced: !!view.forced,
             connecting: !!view.connecting,
             menuHold: !!view.menuHold,
@@ -279,7 +297,7 @@ export function installPhoneRinger(win = window) {
     function showBanner(view) {
         const npc = nm()?.getNPC?.(view.npcId);
         if (view.inPhone) {
-            const phoneName = view.withheld ? 'No caller ID' : (npc?.displayName || view.npcId);
+            const phoneName = numberHidden(view, npc) ? 'No caller ID' : shownName(npc, view.npcId);
             if (showPhonePanel(view, npc, phoneName)) return;
         }
         hidePhonePanel();
@@ -292,11 +310,11 @@ export function installPhoneRinger(win = window) {
         // Sweep item 9: when the banner rings while a tutorial step panel is up, drop it clear of
         // SKIP TUTORIAL and the step counter (CSS moves the top-centre layer to the bottom).
         layer.classList.toggle('under-tutorial', tutorialStep() !== null);
-        const name = view.withheld ? 'No caller ID' : (npc?.displayName || view.npcId);
+        const name = numberHidden(view, npc) ? 'No caller ID' : shownName(npc, view.npcId);
         const box = el('div', 'incoming-call');
         box.dataset.npcId = view.npcId;
         const avatar = el('div', 'incoming-call-avatar');
-        if (!view.withheld && npc?.avatar) {
+        if (!numberHidden(view, npc) && !faceHidden(npc) && npc?.avatar) {
             const img = doc.createElement('img');
             img.alt = '';
             img.src = avatarSrc(npc);
@@ -307,7 +325,7 @@ export function installPhoneRinger(win = window) {
         box.appendChild(avatar);
         const body = el('div', 'incoming-call-body');
         body.appendChild(el('div', 'incoming-call-name', name));
-        const caption = view.withheld ? '' : ringCaption(view, npc);
+        const caption = numberHidden(view, npc) ? '' : ringCaption(view, npc);
         if (caption) body.appendChild(el('div', 'incoming-call-caption', caption));
         body.appendChild(el('div', 'incoming-call-status',
             view.overMinigame ? 'Incoming call · Answer puts them on hold until you close this' : 'Incoming call'));
@@ -341,7 +359,7 @@ export function installPhoneRinger(win = window) {
         const lost = takeLostFocus();
         clearLayer();
         const npc = nm()?.getNPC?.(view.npcId);
-        const name = view.withheld ? 'Caller' : (npc?.displayName || view.npcId);
+        const name = numberHidden(view, npc) ? 'Caller' : shownName(npc, view.npcId);
         // A held pill (an overlay is up over a ringing call) says the same as the waiting one and sits above
         // the overlay (phone-ring.css .ring-held); it takes no clicks and has no buttons.
         layer.classList.toggle('ring-held', !!view.held);
@@ -429,8 +447,8 @@ export function installPhoneRinger(win = window) {
         if (last !== undefined && t - last < HELD_TOAST_AGAIN_MS) return;
         heldRingToasted.set(npcId, t);
         try {
-            const shownName = (id) => nm()?.getNPC?.(id)?.displayName || id;
-            const name = shownName(npcId);
+            const nameOf = (id) => shownName(nm()?.getNPC?.(id), id);
+            const name = nameOf(npcId);
             // Stale once no call from a contact shown under this name is waiting in the queue (it rang, was
             // answered or went): a toast held behind a panel is then dropped, not replayed after the call
             // (notifications.js staleIf). Matched by name, not id: the hold keeps one toast for identical
@@ -438,11 +456,14 @@ export function installPhoneRinger(win = window) {
             // stays until neither is queued. Read lazily: `ringer` is set up below.
             const staleIf = () => {
                 const ids = new Set([npcId]);
-                for (const id of (nm()?.npcs?.keys?.() || [])) if (shownName(id) === name) ids.add(id);
+                for (const id of (nm()?.npcs?.keys?.() || [])) if (nameOf(id) === name) ids.add(id);
                 for (const id of ids) if (ringer.hasQueued(id)) return false;
                 return true;
             };
-            win.showNotification?.(`${name} is calling. It rings when the fight is over.`, 'info', 'Incoming', 4000, { staleIf });
+            const npc = nm()?.getNPC?.(npcId);
+            // A shownName contact: a toast held behind a panel shows the name as it is when drawn
+            const refresh = npc?.shownName ? { refresh: () => ({ message: `${nameOf(npcId)} is calling. It rings when the fight is over.` }) } : {};
+            win.showNotification?.(`${name} is calling. It rings when the fight is over.`, 'info', 'Incoming', 4000, { staleIf, ...refresh });
         } catch (e) { /* cosmetic */ }
     }
 
@@ -567,7 +588,7 @@ export function installPhoneRinger(win = window) {
                     // after a hit (resumeCall) keeps restoring its saved story as before.
                     startKnot: (!outgoing && info.resume && npc.storyState) ? null : offer.knot,
                     ...((!outgoing && info.resume && npc.storyState) ? { resume: true, ...(offer.resume ? { resumeKnot: offer.knot } : {}) } : {}),
-                    title: npc.displayName || 'Phone',
+                    title: shownName(npc, null) || 'Phone',
                     theme: npc.phoneTheme,
                     disableClose: !!offer.disableClose,
                     voiced: true,
@@ -749,9 +770,15 @@ export function installPhoneRinger(win = window) {
             try { win.soundManager?.play?.('phone_vibrate'); } catch (e) { /* ignore */ }
         },
         // opts (an action button, a staleIf) go to the notification; without them the call keeps its 3 args
-        toast(text, opts) {
-            if (opts) win.showNotification?.(text, 'info', 'Phone', 5000, opts);
-            else win.showNotification?.(text, 'info', 'Phone');
+        /** `owedBy`: the contact this toast offers to call back; it goes once their phone shows them (seenOnPhone). */
+        toast(text, opts, owedBy) {
+            if (!opts) { win.showNotification?.(text, 'info', 'Phone'); return; }
+            if (!owedBy) { win.showNotification?.(text, 'info', 'Phone', 5000, opts); return; }
+            const rec = { npcId: owedBy, seen: false, handle: null };
+            rec.staleIf = () => rec.seen || opts.staleIf?.() === true;
+            rec.handle = win.showNotification?.(text, 'info', 'Phone', 5000,
+                { ...opts, staleIf: rec.staleIf });
+            owedToasts.add(rec);
         },
         /**
          * The toast's "Call back" (MI2): dial the contact's pending callback from wherever the player is.
@@ -777,8 +804,8 @@ export function installPhoneRinger(win = window) {
             const go = () => {
                 fw().startMinigame('phone-chat', null, {
                     npcId,
-                    npcName: npc.displayName || npcId,
-                    avatar: npc.avatar,
+                    npcName: shownName(npc, npcId),
+                    avatar: faceHidden(npc) ? null : npc.avatar,
                     inkStoryPath: npc.storyPath,
                     startKnot: null,
                     phoneId: npc.phoneId,
@@ -798,7 +825,14 @@ export function installPhoneRinger(win = window) {
             return normaliseCall(npc.call).some((e) => e.button !== false && e.knot === knot
                 && (!e.when || !!nm()?.callConditionHolds?.(e.when)));
         },
-        displayName: (npcId) => nm()?.getNPC?.(npcId)?.displayName || null,
+        displayName: (npcId) => { const npc = nm()?.getNPC?.(npcId); return npc ? (shownName(npc, null) || null) : null; },
+        // null without a shownName setting (render keys unchanged); else hidden or named, so the
+        // banner and pill redraw when the story names the contact
+        nameKey: (npcId) => {
+            const npc = nm()?.getNPC?.(npcId);
+            if (!npc?.shownName || typeof nm()?.contactNameHidden !== 'function') return null;
+            return nm().contactNameHidden(npc) ? 'hidden' : 'named';
+        },
         // Re-check a queued or ringing offer's opt-in `ring.ringWhile`. Returns false (stale, drop)
         // only when npcManager can confidently say so (a globalVars-only condition that now fails);
         // otherwise true (keep ringing). Missing npcManager keeps the offer.
@@ -868,6 +902,13 @@ export function installPhoneRinger(win = window) {
             if (m && m._sceneType === 'phone-chat' && m.currentNPCId === npcId && !m._ending) {
                 try { m._refreshCallButton?.(npcId); } catch (e) { /* the thread is going */ }
             }
+            refreshOpenList();
+        },
+        owesCallBack: (npcId) => phoneRinger.owesCallBack(npcId),
+        /** The caller's own phone is open on its contact list or the caller's thread, so the missed call shows there. */
+        missedOnScreen(npcId) {
+            const phone = hostPhone(npcId);
+            return !!phone && (phone.ui?.currentView === 'contact-list' || phone.currentNPCId === npcId);
         },
         // The thread rows (A4, plan 2.6)
         onOutcome(kind, offer, extra) {
@@ -909,6 +950,30 @@ export function installPhoneRinger(win = window) {
         return cb;
     }
 
+    /**
+     * An open contact list redraws its "Call back" marks. Deferred to a microtask, one for any number of
+     * changes: building a row reads liveCallback, which can itself clear a stale callback and land here.
+     */
+    let listRefreshQueued = false;
+    function refreshOpenList() {
+        if (listRefreshQueued) return;
+        listRefreshQueued = true;
+        clock.defer(() => {
+            listRefreshQueued = false;
+            const m = openMinigame();
+            if (!m || m._sceneType !== 'phone-chat' || m._ending) return;
+            try { m.ui?.refreshContactList?.(); } catch (e) { /* the list redraws on its next open */ }
+        });
+    }
+
+    // A callbackWhen that stops holding clears its callback only when something asks (liveCallback): with the
+    // contact list open, ask on every variable change, so the mark goes at once. The clearing redraws the list.
+    win.eventDispatcher?.on?.('global_variable_changed:*', () => {
+        const m = openMinigame();
+        if (!m || m._sceneType !== 'phone-chat' || m._ending || m.ui?.currentView !== 'contact-list') return;
+        for (const id of nm()?.npcs?.keys?.() || []) liveCallback(id);
+    });
+
     /** Ask the HUD lanes to place again (they hide the ringing banner while a panel is open). */
     function relayoutLanes() {
         try { win.hudLanesRelayout?.(); } catch (e) { /* cosmetic */ }
@@ -933,6 +998,32 @@ export function installPhoneRinger(win = window) {
                 ringCondition: ring ? (ring.ringWhile ?? raw?.ringCondition ?? null) : (raw?.ringWhile ?? raw?.ringCondition ?? null),
             });
         },
+        /** Whether a call to this contact is still owed (missed, declined or ended early): the contact list marks its row. */
+        owesCallBack(npcId) {
+            if (ringer.isClosed()) return false;
+            const npc = nm()?.getNPC?.(npcId);
+            return !!npc && !npc.callId && !!liveCallback(npcId);
+        },
+        /**
+         * The phone now shows its contact list (`phoneId`) or one contact's thread (`npcId`). Call back is
+         * offered there, so the toast offering the same goes: on a phone in landscape it covers the row.
+         * One held behind the open phone is dropped too, not replayed after it closes.
+         */
+        seenOnPhone({ phoneId, npcId } = {}) {
+            for (const rec of [...owedToasts]) {
+                if (npcId ? rec.npcId !== npcId : callerPhoneId(rec.npcId) !== (phoneId || 'player_phone')) continue;
+                owedToasts.delete(rec);
+                rec.seen = true;
+                // One held behind a panel (the call's own screen) gave no handle, and is a new element once
+                // it shows: found by its staleIf, which the shown toast keeps
+                const shown = [...(doc.querySelectorAll?.('#notification-container .notification') || [])]
+                    .filter((el) => el._toast?.staleIf === rec.staleIf);
+                for (const target of new Set([rec.handle, ...shown])) {
+                    if (!target) continue;
+                    try { win.removeNotification?.(target); } catch (e) { /* cosmetic: it goes on its timer */ }
+                }
+            }
+        },
         /**
          * The header button's state for `npcId` in this phone (A5, plan 2.5): `{ label, ariaLabel }`
          * or null when the button is hidden. Only the caller's own phone shows it, never a pretext
@@ -950,7 +1041,7 @@ export function installPhoneRinger(win = window) {
             if (!entries.length && !callback) return null;
             const pick = pickButtonCall(entries, (w) => !!nm()?.callConditionHolds?.(w), callback);
             if (!pick) return null;
-            const name = npc.displayName || npc.id;
+            const name = shownName(npc, npc.id);
             if (pick.kind === 'callback') return { label: 'Call back', ariaLabel: `Call ${name} back`, kind: 'callback' };
             return { label: 'Call', ariaLabel: `Call ${name}`, kind: pick.kind };
         },

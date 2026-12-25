@@ -27,9 +27,27 @@ const ROOMS = [
 ].filter(n => !process.env.ENDINGS_ROOM || n === process.env.ENDINGS_ROOM);
 assert.ok(ROOMS.length, 'ENDINGS_ROOM names no room in the list');
 
+// Rooms whose ending shows an outcome before the credits: the doorway mapping sets an "out" global
+// instead of completing the last task, and a phone chat opens on that global. The outcome knot sets a
+// "read" global, and a timer on that completes the last task once the player is idle with no window
+// open (so the credits never come before the outcome or across the chat). A reload with "out" set and
+// "read" not opens the chat again on game_loaded, and a nudge timer on "out" reopens it once if the
+// player closed it on the first text. Every other room must use the direct completer.
+const STAGED = new Set(['biometric_breach']);
+
 const ENDS_ON_UNLOCK = new Set(['crypto2_rsa_asymmetric']);
 const ENDS_ON_TALK = new Set([]);
-const endingKind = (name) => ({ endsOnUnlock: ENDS_ON_UNLOCK.has(name), endsOnTalk: ENDS_ON_TALK.has(name) });
+const endingKind = (name) => ({ staged: STAGED.has(name), endsOnUnlock: ENDS_ON_UNLOCK.has(name), endsOnTalk: ENDS_ON_TALK.has(name) });
+
+// The text of one knot (from its === line to the next knot), or '' when it is missing.
+function knotText(ink, knot) {
+    const lines = ink.split('\n');
+    const start = lines.findIndex(l => new RegExp(`^===\\s*${knot}\\s*===`).test(l.trim()));
+    if (start < 0) return '';
+    const rest = lines.slice(start + 1);
+    const end = rest.findIndex(l => /^===/.test(l.trim()));
+    return [lines[start], ...(end < 0 ? rest : rest.slice(0, end))].join('\n');
+}
 
 // Render with the validator's renderer, as other JS tests do (no Rails, no database).
 function load(name) {
@@ -68,7 +86,7 @@ function endingTask(scenario, tasks) {
 }
 
 // Returns a list of failures, each naming ids only.
-export function checkEnding(scenario, { endsOnUnlock = false, endsOnTalk = false, readInk = readInkFile } = {}) {
+export function checkEnding(scenario, { staged = false, endsOnUnlock = false, endsOnTalk = false, readInk = readInkFile } = {}) {
     const fails = [];
     const aim = (scenario.objectives || []).find(a => a.missionConclusion);
     if (!aim) return ['no aim with missionConclusion'];
@@ -101,18 +119,77 @@ export function checkEnding(scenario, { endsOnUnlock = false, endsOnTalk = false
     if (!prizeRoom) return fails.concat(`${prize.targetItemIds[0]}: not found in any room`);
     if (prizeRoom === scenario.startRoom) fails.push(`${prizeRoom}: prize is in the start room`);
     const next = neighbours(scenario.rooms[prizeRoom]);
-    const mappings = [];
+    const allMaps = [];
     for (const room of Object.values(scenario.rooms)) {
-        for (const npc of room.npcs || []) {
-            for (const m of npc.eventMappings || []) if (m.completeTask === last.taskId) mappings.push({ npc, m });
+        for (const npc of room.npcs || []) for (const m of npc.eventMappings || []) allMaps.push({ npc, m });
+    }
+    const direct = allMaps.filter(({ m }) => m.completeTask === last.taskId);
+
+    // Staged rooms: the timer that completes the last task, the "read" global that starts it, the
+    // once-only outcome chat on the "out" global, its reload and nudge reopeners, and the knot setting "read".
+    let out = null;
+    if (staged) {
+        if (direct.length) fails.push(`${last.taskId}: completed straight from a mapping in a staged room`);
+        const timers = (scenario.timers || []).filter(t => (t.actions || []).some(a => a.type === 'complete_task' && a.taskId === last.taskId));
+        if (timers.length !== 1) return fails.concat(`${last.taskId}: needs exactly one timer that completes it`);
+        const [t] = timers;
+        const read = t.startOnGlobal;
+        if (!read) return fails.concat(`${t.id}: no startOnGlobal`);
+        if (globals[read] !== false) fails.push(`${read}: not declared false`);
+        if (t.waitUntilIdle !== true) fails.push(`${t.id}: not waitUntilIdle`);
+        if (t.waitForScreens !== true) fails.push(`${t.id}: not waitForScreens`);
+        if (t.showCountdown) fails.push(`${t.id}: shows a countdown`);
+        if (!String(t.condition || '').includes(`!globalVars.${recovered}`)) fails.push(`${t.id}: not gated on not ${recovered}`);
+        // The outcome chat opens once on a global change, not on the read global, gated on not read.
+        const chat = allMaps.find(({ m }) => /^global_variable_changed:/.test(m.eventPattern || '') && m.conversationMode === 'phone-chat'
+            && m.targetKnot && m.onceOnly === true && String(m.condition || '').includes('value === true'));
+        if (!chat) return fails.concat(`${read}: no once-only phone chat opens before it`);
+        out = chat.m.eventPattern.replace(/^global_variable_changed:/, '');
+        const knot = chat.m.targetKnot;
+        if (out === read) fails.push(`${t.id}: starts on ${out}, the global that opens the outcome, not on one the outcome sets`);
+        if (globals[out] !== false) fails.push(`${out}: not declared false`);
+        const gated = (m) => { const c = String(m.condition || ''); return c.includes(`!globalVars.${read}`) && c.includes(`!globalVars.${recovered}`); };
+        if (!gated(chat.m)) fails.push(`${chat.npc.id}: outcome chat not gated on not ${read} and not ${recovered}`);
+        // The knot sets the read global (in the knot's text, stitches included).
+        let ink = '';
+        try { ink = readInk(String(chat.npc.storyPath).replace(/\.json$/, '.ink')); } catch (e) { ink = ''; }
+        const body = knotText(ink, knot);
+        if (!body) fails.push(`${chat.npc.id}: no ${knot} knot in its ink`);
+        else if (!new RegExp(`~\\s*${read}\\s*=\\s*true`).test(body)) fails.push(`${chat.npc.id}: ${knot} does not set ${read}`);
+        if (!new RegExp(`^VAR\\s+${read}\\s*=\\s*false`, 'm').test(ink)) fails.push(`${chat.npc.id}: ink does not declare ${read}`);
+        // A reload in the window opens it again: a game_loaded chat to the same knot, not once-only.
+        const sameChat = (m) => m.conversationMode === 'phone-chat' && m.targetKnot === knot;
+        const reload = chat.npc.eventMappings.find(m => m.eventPattern === 'game_loaded' && sameChat(m));
+        if (!reload) fails.push(`${chat.npc.id}: no game_loaded chat to ${knot}`);
+        else {
+            if (reload.onceOnly || reload.once || reload.maxTriggers) fails.push(`${chat.npc.id}: game_loaded chat is limited`);
+            if (!String(reload.condition || '').includes(`globalVars.${out} === true`) || !gated(reload)) fails.push(`${chat.npc.id}: game_loaded chat not gated on ${out}, not ${read} and not ${recovered}`);
+        }
+        // A nudge timer on the out global sends an event that reopens the same knot, gated on not read.
+        const nudge = (scenario.timers || []).find(n => n.startOnGlobal === out && (n.actions || []).some(a => a.type === 'emit_event'));
+        if (!nudge) fails.push(`${out}: no nudge timer`);
+        else {
+            const ev = nudge.actions.find(a => a.type === 'emit_event').event_name;
+            if (!String(nudge.condition || '').includes(`!globalVars.${read}`)) fails.push(`${nudge.id}: not gated on not ${read}`);
+            if (nudge.waitForScreens !== true) fails.push(`${nudge.id}: not waitForScreens`);
+            const reopen = chat.npc.eventMappings.find(m => m.eventPattern === ev && sameChat(m));
+            if (!reopen) fails.push(`${nudge.id}: nothing reopens ${knot} on its event`);
+            else if (!gated(reopen)) fails.push(`${chat.npc.id}: nudge chat not gated on not ${read} and not ${recovered}`);
         }
     }
+    if (staged && fails.length) return fails;
+
+    // The silent contact acts next to the prize room, only while carrying it: completes the last task,
+    // or in a staged room sets the out global.
+    const acts = (m) => staged ? (m.setGlobal && m.setGlobal[out] === true) : m.completeTask === last.taskId;
+    const mappings = allMaps.filter(({ m }) => acts(m));
     if (!mappings.length) fails.push(`${last.taskId}: nothing completes it`);
     for (const { npc, m } of mappings) {
         const r = String(m.eventPattern || '').replace(/^room_entered:/, '');
         if (!String(m.eventPattern || '').startsWith('room_entered:') || !next.includes(r)) fails.push(`${npc.id}: completes ${last.taskId} outside a room next to ${prizeRoom}`);
         const cond = String(m.condition || '');
         if (!cond.includes(`globalVars.${taken} === true`) || !cond.includes(`!globalVars.${recovered}`)) fails.push(`${npc.id}: mapping for ${last.taskId} is not gated on ${taken} and not ${recovered}`);
+        if (staged && !cond.includes(`!globalVars.${out}`)) fails.push(`${npc.id}: mapping for ${out} is not gated on not ${out}`);
         if (npc.displayName) fails.push(`${npc.id}: silent contact has a display name`);
     }
     for (const r of next) {
@@ -188,6 +265,8 @@ test('the check fails when the ending is missing or broken (altered copies in me
     const aimOf = (s) => s.objectives.find(a => a.missionConclusion);
     const lastOf = (s) => endingTask(s, aimOf(s).tasks);
     const npcMaps = (s) => Object.values(s.rooms).flatMap(r => (r.npcs || []).flatMap(n => n.eventMappings || []));
+    // The doorway mappings only: they complete the last task, or in a staged room set the out global.
+    const completers = (s) => npcMaps(s).filter(m => m.completeTask === lastOf(s).taskId || (kind.staged && m.setGlobal && m.setGlobal[outOf(s)] === true));
 
     const cases = {
         'no objectives': (s) => { delete s.objectives; },
@@ -212,18 +291,60 @@ test('the check fails when the ending is missing or broken (altered copies in me
         },
     });
     else Object.assign(cases, {
-        'no completer': (s) => { for (const r of Object.values(s.rooms)) delete r.npcs; },
-        'ungated completer': (s) => { for (const m of npcMaps(s)) m.condition = 'true'; },
+        'no completer': (s) => {
+            const gone = new Set(completers(s));
+            for (const r of Object.values(s.rooms)) for (const n of r.npcs || []) if (n.eventMappings) n.eventMappings = n.eventMappings.filter(m => !gone.has(m));
+        },
+        'ungated completer': (s) => { for (const m of completers(s)) m.condition = 'true'; },
         'completer in the prize room': (s) => {
             const id = aimOf(s).tasks.find(t => t.onComplete && t.onComplete.unlockTask === lastOf(s).taskId).targetItemIds[0];
-            for (const m of npcMaps(s)) m.eventPattern = `room_entered:${roomHolding(s, id)}`;
+            for (const m of completers(s)) m.eventPattern = `room_entered:${roomHolding(s, id)}`;
+        },
+    });
+    const outTimer = (s) => (s.timers || []).find(t => (t.actions || []).some(a => a.type === 'complete_task' && a.taskId === lastOf(s).taskId));
+    const outChat = (s) => npcMaps(s).find(m => m.onceOnly && m.conversationMode === 'phone-chat' && /^global_variable_changed:/.test(m.eventPattern || ''));
+    const outOf = (s) => outChat(s).eventPattern.replace(/^global_variable_changed:/, '');
+    const readOf = (s) => outTimer(s).startOnGlobal;
+    const nudgeTimer = (s) => (s.timers || []).find(t => (t.actions || []).some(a => a.type === 'emit_event'));
+    if (kind.staged) Object.assign(cases, {
+        'timer removed': (s) => { s.timers = s.timers.filter(t => t !== outTimer(s)); },
+        'timer without waitUntilIdle': (s) => { delete outTimer(s).waitUntilIdle; },
+        'timer without waitForScreens': (s) => { delete outTimer(s).waitForScreens; },
+        'timer not gated on the finish': (s) => { outTimer(s).condition = 'true'; },
+        'timer starts on the out global, before the outcome is read': (s) => { outTimer(s).startOnGlobal = outOf(s); },
+        'no outcome chat': (s) => { for (const m of npcMaps(s)) if (m.conversationMode === 'phone-chat') delete m.conversationMode; },
+        'outcome chat not gated on read': (s) => { const m = outChat(s); m.condition = m.condition.replace(` && !globalVars.${readOf(s)}`, ''); },
+        'no reload chat': (s) => { for (const m of npcMaps(s)) if (m.eventPattern === 'game_loaded') m.eventPattern = 'never'; },
+        'reload chat once-only': (s) => { for (const m of npcMaps(s)) if (m.eventPattern === 'game_loaded') m.onceOnly = true; },
+        'reload chat not gated on read': (s) => {
+            const read = readOf(s);
+            for (const m of npcMaps(s)) if (m.eventPattern === 'game_loaded') m.condition = m.condition.replace(` && !globalVars.${read}`, '');
+        },
+        'no nudge timer': (s) => { s.timers = s.timers.filter(t => t !== nudgeTimer(s)); },
+        'nudge event reopens nothing': (s) => { nudgeTimer(s).actions.find(a => a.type === 'emit_event').event_name = 'nothing_listens'; },
+        'doorway mapping not gated on the out global': (s) => {
+            const out = outOf(s);
+            for (const m of npcMaps(s)) if (m.setGlobal && m.setGlobal[out]) m.condition = m.condition.replace(` && !globalVars.${out}`, '');
+        },
+        'doorway completes the task directly too': (s) => {
+            const out = outOf(s);
+            for (const m of npcMaps(s)) if (m.setGlobal && m.setGlobal[out]) m.completeTask = lastOf(s).taskId;
         },
     });
     for (const [label, alter] of Object.entries(cases)) {
         const s = clone();
         alter(s);
-        assert.ok(checkEnding(s, kind).length > 0, `altered copy passed: ${label}`);
+        assert.ok(checkEnding(s, kind).length > 0, `${name}: altered copy passed: ${label}`);
     }
+    // The outcome knot must set the read global: the same file with that line taken out fails.
+    if (kind.staged) {
+        const s = clone();
+        const read = readOf(s);
+        const noSet = (p) => readInkFile(p).replace(new RegExp(`~\\s*${read}\\s*=\\s*true`, 'g'), '');
+        assert.ok(checkEnding(s, { ...kind, readInk: noSet }).length > 0, `${name}: altered copy passed: outcome knot does not set the read global`);
+    }
+    // A staged room checked as a direct one fails, so the staged shape cannot slip into the others.
+    if (kind.staged) assert.ok(checkEnding(clone(), { ...kind, staged: false }).length > 0, `${name}: staged room passed the direct check`);
     assert.equal(checkEnding(base, kind).length, 0, 'the real file still passes after cloning');
     }
 });

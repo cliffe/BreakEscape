@@ -1,0 +1,13 @@
+{
+  "key": "b1d7557559721578ba48f20aac7fb2a5",
+  "npc": "eleanor_vance",
+  "text": "Is this a W-12 breach, or subrogation, where we pay Albion and then recover what we can from CastleTech? Or both?",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T05:39:34Z"
+}

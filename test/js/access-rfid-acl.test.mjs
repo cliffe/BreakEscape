@@ -348,7 +348,7 @@ test('no answer to the keycards is not a refusal, and opens no copier', async ()
     handleUnlock(door({ access: FINANCE }), 'door');
     await settle();
     assert.equal(rfidStarts.length, 0);
-    assert.equal(alerts.at(-1)[0], 'Failed to verify access');
+    assert.equal(alerts.at(-1)[0], "Couldn't reach the lock. Try again.");
 });
 
 test('a cancelled copy is still offered at the reader, so the copier can show it refused', async () => {
@@ -405,11 +405,14 @@ test('a refusal carries the door\'s lockedHint', async () => {
 });
 
 test('an unreachable server is not shown as a refusal', async () => {
-    reset({ items: [keycard({ card_id: 'VISITOR-07' })], answer: new Error('Failed to fetch') });
-    handleUnlock(door({ access: FINANCE }), 'door');
-    await settle();
-    assert.equal(alerts.at(-1)[0], 'Failed to verify access');
-    assert.ok(!events.some(([n]) => n === 'door_unlock_failed'));
+    for (const answer of [new Error('Failed to fetch'), Object.assign(new Error('API Error: 503'), { status: 503, body: {} })]) {
+        reset({ items: [keycard({ card_id: 'VISITOR-07' })], answer });
+        handleUnlock(door({ access: FINANCE }), 'door');
+        await settle();
+        assert.equal(alerts.at(-1)[0], "Couldn't reach the lock. Try again.");
+        assert.ok(!events.some(([n]) => n === 'door_unlock_failed'));
+        assert.ok(!globalThis.__sounds.includes('reject'), 'no reject buzz');
+    }
 });
 
 test('an rfid object with role-only access sends card_ids and takes the contents it gets back', async () => {

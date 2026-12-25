@@ -23,7 +23,7 @@ import npcConversationStateManager from '../../systems/npc-conversation-state.js
 import { ensureHearsayStances } from '../../systems/hearsay-stances.js';
 import TTSManager from '../../systems/tts-manager.js';
 import { deliveryFromTags, speakerHasVoice } from '../../systems/tts-delivery.js';
-import { rememberNpcLine, getRememberedNpcLine, rememberShownText, rememberPlayerChoice, markClosedByExit, isExitTag, drainReopenEcho, reopenContextLine, refreshHubAfterMidKnotReopen, refreshReopenedChoices, closedByExit, resumedStoryHadOnlyTheEnd, resumedStoryEndedEmpty, restoredStoryShouldRestart, pendingKnotOnReopen, seededContextLine, choiceEchoMatcher, spentBarkFor, storeRestLine, readRestLine } from './person-chat-reopen.js';
+import { rememberNpcLine, getRememberedNpcLine, rememberShownText, rememberPlayerChoice, markClosedByExit, isExitTag, drainReopenEcho, reopenContextLine, refreshHubAfterMidKnotReopen, refreshReopenedChoices, closedByExit, resumedStoryHadOnlyTheEnd, resumedStoryEndedEmpty, restoredStoryShouldRestart, pendingKnotOnReopen, seededContextLine, choiceEchoMatcher, spentBarkFor, storeRestLine, readRestLine, noteChatLeft, freshVisitForStaleRest, staleEndOnReopen } from './person-chat-reopen.js';
 import { safeEvaluateCondition } from '../../systems/npc-manager.js';
 import { startEventConversation } from './person-chat-event-start.js';
 import { personChatBackgroundFor, storyBackground } from './person-chat-background.js';
@@ -34,6 +34,12 @@ import { getDisplaySettings, textAdvanceMode } from '../../ui/display-settings.j
 
 /** The one end-of-conversation prompt, for every path that ends a chat (touch first, keyboard second). */
 export const END_PROMPT = 'Tap Close or press Space.';
+/** The end prompt on touch: a phone player is never told to press a key (same test as the title screen's hint). */
+export const END_PROMPT_TOUCH = 'Tap Close.';
+export function endPromptFor(win = globalThis.window) {
+    const is = (q) => !!win?.matchMedia?.(q)?.matches;
+    return is('(pointer: coarse)') || is('(hover: none)') ? END_PROMPT_TOUCH : END_PROMPT;
+}
 
 // Auto-advance timing: readingTimeMs()/advanceDelayMs() in dialogue-pacing.js; this is only the scheduleDialogueAdvance default
 const DIALOGUE_AUTO_ADVANCE_DELAY = 5000; // Default delay in milliseconds for new dialogue text (5 seconds)
@@ -127,6 +133,7 @@ export class PersonChatMinigame extends MinigameScene {
         this._reopenSavedJson = null; // A reopen resting on saved choices: the story as restored (refreshReopenedChoices)
         this._reopenResult = null; // What the refresh made of it: new lines to show, or a display-only line
         this._reopenRefreshed = false; // The refresh ran: showCurrentDialogue must not re-enter the knot
+        this._reopenResumed = false; // The reopen resumed the saved position (entered no knot): staleEndOnReopen
         // Settled snapshots (MI2 npcstate, PLAN section 2): only a state whose tags have all run
         // and whose lines are all on screen goes to the server
         this._tagsInFlight = 0; // processGameActionTags batches not yet finished (_trackTags)
@@ -258,6 +265,30 @@ export class PersonChatMinigame extends MinigameScene {
     }
     
     /**
+     * The story named a shownName phone contact (NPCManager, on its `until` global): a video call
+     * open on it shows the real name in the header now; speaker names follow at the next line.
+     * @param {string[]} ids - the contacts just named
+     */
+    refreshShownName(ids) {
+        if (!this.npc?.id || !Array.isArray(ids) || !ids.includes(this.npc.id)) return;
+        // A timed video call's title is the contact's name too
+        const h3 = this.headerElement?.querySelector?.('h3');
+        const hidden = this.npc.shownName?.name?.trim?.();
+        if (h3 && hidden && h3.textContent === displayDashes(`🎭 ${hidden}`)) {
+            this.title = this.npcManager?.contactShownName ? this.npcManager.contactShownName(this.npc) : this.npc.displayName;
+            h3.textContent = displayDashes(`🎭 ${this.title}`);
+            if (this.params?.title === hidden) this.params.title = this.title;
+        }
+        const p = this.headerElement?.querySelector?.('p');
+        const name = this.npcManager?.contactShownName ? this.npcManager.contactShownName(this.npc) : this.npc.displayName;
+        if (p) p.textContent = displayDashes(`Speaking with ${name}`);
+        const label = this.ui?.elements?.portraitLabel;
+        if (label && label.textContent === hidden) label.textContent = name;
+        const peer = this.ui?.elements?.root?.querySelector('.person-chat-vc-peer');
+        if (peer && peer.textContent === hidden) peer.textContent = name;
+    }
+
+    /**
      * Initialize the minigame UI and components
      */
     init() {
@@ -271,7 +302,8 @@ export class PersonChatMinigame extends MinigameScene {
         // The title and the NPC name are plain text (scenario data): set as text, never HTML
         this.headerElement.innerHTML = '<h3></h3><p></p>';
         this.headerElement.querySelector('h3').textContent = displayDashes(`🎭 ${this.title}`);
-        this.headerElement.querySelector('p').textContent = displayDashes(`Speaking with ${this.npc.displayName}`);
+        const shownNpc = this.npc?.shownName && this.npcManager?.contactShownName ? this.npcManager.contactShownName(this.npc) : this.npc.displayName;
+        this.headerElement.querySelector('p').textContent = displayDashes(`Speaking with ${shownNpc}`);
         
         // Create UI, passing both NPC and player data
         this.ui = new PersonChatUI(this.gameContainer, {
@@ -853,6 +885,7 @@ export class PersonChatMinigame extends MinigameScene {
                         console.log(`📍 ${this.npcId}: knot "${pendingKnot}" set since the last visit - entering it instead of resuming`);
                     } else {
                         console.log(`🔄 Continuing previous conversation with ${this.npcId}`);
+                        this._reopenResumed = true; // no knot entered on this open (staleEndOnReopen)
                         // Saved part-way through a knot (closed on its last line): read by the
                         // opt-in hub refresh in showCurrentDialogue (person-chat-reopen.js, D9)
                         this._resumedMidKnot = stateRestored === true && restoredStory.canContinue &&
@@ -962,6 +995,19 @@ export class PersonChatMinigame extends MinigameScene {
                     });
                     this._reopenResult = refresh.result;
                     this._reopenRefreshed = true;
+                    // Left at its choices, and a task done since: the old line above them is stale.
+                    // Show what a fresh visit would say, display only, above the same choices; nothing
+                    // is re-entered, so nothing pays out twice. Not when the refresh has new lines to play.
+                    if (!(refresh.result && !refresh.result.displayOnly)) {
+                        const greeting = freshVisitForStaleRest({
+                            npcId: this.npcId, npc: this.npc, story: this.inkEngine.story, engine: this.inkEngine,
+                            startKnot: this.conversation.restartKnot?.() || 'start'
+                        });
+                        if (greeting) {
+                            console.log(`🔄 ${this.npcId}: a task was done since this chat was left - its greeting, not the old line`);
+                            this._reopenResult = greeting;
+                        }
+                    }
                     console.log(`🔄 ${this.npcId}: reopen at saved choices - ${refresh.mode}${refresh.reason ? ` (${refresh.reason})` : ''}${refresh.genuineGlobals?.length ? `, wrote ${refresh.genuineGlobals.join(', ')}` : ''}`);
                 } catch (e) {
                     console.warn('⚠️ Reopen refresh failed; showing the saved choices as they are:', e.message);
@@ -1013,7 +1059,7 @@ export class PersonChatMinigame extends MinigameScene {
                     this._resumedMidKnot = false;
                     this.lastResult = result;
                     this.currentSpeaker = this.determineSpeaker(result);
-                    this._showDisplayOnly({ text: result.text, tags: result.tags, actionTags: [] }, result.choices);
+                    this._showDisplayOnly({ text: result.text, tags: result.tags }, result.choices);
                     return;
                 }
             } else if (this.isResumedConversation && !refreshedReopen) {
@@ -1026,6 +1072,8 @@ export class PersonChatMinigame extends MinigameScene {
             this.isResumedConversation = false;
             const resumedMidKnot = isReopen && this._resumedMidKnot === true;
             this._resumedMidKnot = false;
+            const reopenResumed = this._reopenResumed === true;
+            this._reopenResumed = false;
 
             // Opt-in (NPC "reopenRefreshesHub": true, lab D9): a reopen that resumed mid-knot
             // and reached the hub's choices saying nothing re-enters the hub once, so it
@@ -1099,6 +1147,17 @@ export class PersonChatMinigame extends MinigameScene {
                     // Graceful end - the npc-conversation-ended event will handle closing
                     console.log('👋 Graceful conversation end detected - waiting for event handler');
                     return;
+                }
+
+                // A reopen that entered a left-over knot and got a line already shown, then the end:
+                // skip it and restart, as the player's second tap would (person-chat-reopen.js).
+                // No loop: the restarted pass is not a reopen.
+                if (staleEndOnReopen({ isReopen, result, npcId: this.npcId, restartOnRetalk: this.npc?.restartOnRetalk,
+                    enteredKnot: reopenResumed ? null : this.npc?.lastEnteredKnot,
+                    nextKnot: this.conversation.restartKnot?.() ?? null }) && this.conversation.restartAfterEnd()) {
+                    console.log(`🔁 ${this.npcId}: reopen gave only a line already shown, then the end - restarting at knot: ${this.npc?.currentKnot}`);
+                    this._firstDisplayDone = false;
+                    return this.showCurrentDialogue();
                 }
 
                 // The opening continue() printed a line and ended (a one-line knot then `-> END` or
@@ -2859,7 +2918,7 @@ export class PersonChatMinigame extends MinigameScene {
             if (!this._pretext.finished) this._pretext.finish();
             return;
         }
-        this.ui.showDialogue(message, 'system');
+        this.ui.showDialogue(message === END_PROMPT ? endPromptFor() : message, 'system');
         // On a phone the button is the way out: it already closes on this line
         this.ui.setContinueLabel('Close');
         this.ui.setSkipAllVisible(false); // nothing left to skip
@@ -3049,6 +3108,7 @@ export class PersonChatMinigame extends MinigameScene {
         // isActive before cleanup, so the flag set in start() is the one that counts.
         if (window.eventDispatcher && !this._conversationClosedEmitted && this._started === true) {
             this._conversationClosedEmitted = true;
+            noteChatLeft(this.npcId); // tasks done at the close: a later one makes the old line stale
             // D3 back-out: closed before a choice, or ink's own exit with the task still open (ending-check.js)
             try { window.endingCheck?.noteChatClosed?.(this.npcId, { byExit: closedByExit(this.npcId) }); } catch (e) { /* stays frozen */ }
             const eventName = `conversation_closed:${this.npcId}`;

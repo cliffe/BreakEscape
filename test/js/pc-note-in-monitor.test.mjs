@@ -43,7 +43,7 @@ put('utils/display-dashes.js', 'export function displayDashes(s) { return s; }\n
 put('utils/conditional-text.js', 'export function resolveObjectField(o, f, d) { return (o && o[f] != null) ? o[f] : d; }\n');
 for (const rel of ['systems/forced-minigame-guard.js', 'systems/consumables.js', 'systems/inventory.js',
     // the container, the frame and both readers
-    'utils/escape-html.js', 'utils/more-below.js', 'utils/computer-keywords.js', 'utils/pc-monitor.js',
+    'utils/escape-html.js', 'utils/more-below.js', 'utils/scroll-cue.js', 'utils/computer-keywords.js', 'utils/pc-monitor.js',
     'utils/npc-headshot.js', 'utils/pc-taskbar.js', 'utils/author-html.js', 'utils/remote-host-text.js', 'utils/compromise-bolt.js',
     'utils/sync-before-fetch.js', 'utils/note-markdown.js', 'systems/notice-style.js', 'utils/test-state-text.js', 'utils/note-read-on-open.js',
     'utils/overlay-open.js', 'minigames/container/container-item-image.js', 'minigames/framework/base-minigame.js',
@@ -500,6 +500,29 @@ test('a note paged back to offers its own copy again, and the taskbar names it',
     assert.equal(window.pendingContainerReturn, null);
 });
 
+// The copy of the observations at the end of the text (short landscape shows it in place of the bar)
+const bodyObs = () => document.querySelector('.pc-file-body .pc-file-obs')?.textContent ?? null;
+
+test('paging in place rebuilds the observations at the end of the text, and drops them with none', async () => {
+    reset();
+    await open([NOTE({ takeable: false, observations: 'Smudged' }), NOTE({ id: 'n2', name: 'Other', text: 'Other text', takeable: false })]);
+    await click();
+    assert.equal(bodyObs(), 'Smudged', 'there on open');
+    document.querySelector('.notes-pager-next').click(); // unread: handed to a second note reader
+    await settle();
+    assert.equal(bodyObs(), null, 'none on a page with no observations');
+    await current().taskbarReady;
+    document.querySelector('.notes-pager-prev').click(); // in place: added back
+    await settle(20);
+    assert.equal(document.querySelector('.pc-file-status')?.textContent, 'Smudged');
+    assert.equal(bodyObs(), 'Smudged');
+    document.querySelector('.notes-pager-next').click(); // in place: removed
+    await settle(20);
+    assert.equal(current().getTestState().fileName, 'Other');
+    assert.equal(document.querySelector('.pc-file-status'), null);
+    assert.equal(bodyObs(), null);
+});
+
 test('an observation edited in the Notepad shows when the reader comes back', async () => {
     reset();
     await open([NOTE({ takeable: false, observations: 'Smudged' })]);
@@ -510,7 +533,33 @@ test('an observation edited in the Notepad shows when the reader comes back', as
     await close();
     assert.equal(currentId(), 'text-file');
     assert.equal(document.querySelector('.pc-file-status')?.textContent, 'Mine now');
+    assert.equal(bodyObs(), 'Mine now');
     assert.equal(window.gameState.notes.length, 1);
+});
+
+// The in-game screen's width follows the window's height and the post-it, so the icon-only
+// Notepad button goes by the file window's width, never the viewport's (PC_FILE_CSS reads
+// another copy of the stylesheet, to see this fail on an older one)
+test('short landscape: the icon-only Notepad button is a container rule on the file window', () => {
+    const css = readFileSync(process.env.PC_FILE_CSS
+        || new URL('../../public/break_escape/css/text-file-minigame.css', import.meta.url), 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, '');
+    // The text between the braces of every block whose prelude matches
+    const blocks = (src, prelude) => [...src.matchAll(prelude)].map((m) => {
+        let depth = 1, i = m.index + m[0].length;
+        const from = i;
+        for (; depth && i < src.length; i++) depth += src[i] === '{' ? 1 : src[i] === '}' ? -1 : 0;
+        return src.slice(from, i - 1);
+    });
+    const short = blocks(css, /@media \(orientation: landscape\) and \(max-height: 640px\)\s*\{/g).join('\n');
+    assert.match(short, /container:\s*pc-file-window\s*\/\s*inline-size/, 'the window is a size container there');
+    const narrow = blocks(short, /@container pc-file-window \(max-width: \d+px\)\s*\{/g).join('\n');
+    assert.match(narrow, /#minigame-notebook::before\s*\{\s*content:\s*none/, 'icon only by the container\'s width');
+    assert.match(narrow, /content:\s*'Notepad'/, 'the short words by the container\'s width too');
+    assert.match(narrow, /\.pc-pager-word/);
+    assert.doesNotMatch(css, /@media[^{]*landscape[^{]*max-width/, 'no viewport width in a short landscape rule');
+    assert.doesNotMatch(css, /max-width:\s*(700|940)px/, 'no viewport rule left');
+    assert.equal(css.match(/container(-type)?:[^;]*inline-size/g).length, 1, 'a container nowhere else');
 });
 
 // ---- leaving by the taskbar (review R1 M2) ----
@@ -555,12 +604,14 @@ for (const [label, edited, expected] of [
         await open([NOTE({ takeable: false, observations: 'Smudged' })]);
         await click();
         assert.equal(document.querySelector('.pc-file-status')?.textContent, 'Smudged');
+        assert.equal(bodyObs(), 'Smudged');
         await close();
         const note = window.gameState.notes[0];
         note.text = 'The cupboard is by the lift' + (edited ? `\n\nObservation: ${edited}` : '');
         await click();
         assert.equal(currentId(), 'text-file');
         assert.equal(document.querySelector('.pc-file-status')?.textContent, expected);
+        assert.equal(bodyObs(), expected);
         assert.equal(window.gameState.notes.length, 1);
     });
 }
