@@ -192,7 +192,8 @@ Hardwire: That's the hospital file. Anything else to check, do it now. Once you 
 
 // The goodbye ends the job, not the line before it: the credits open as soon
 // as job_done is set, so the player reads the line and taps first. A player
-// who closes the chat here gets back through the hub's record choice.
+// who closes the chat here finds the same line and reply on reopening it; if
+// that place is lost, the hub's record choice leads back here.
 === sign_off ===
 Hardwire: Good. You found every binding pin yourself on the last two.
 + [Thanks. Night, Hardwire.]
