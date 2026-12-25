@@ -79,17 +79,45 @@ const cards = (html) => [...html.matchAll(/cms-summary-label">(.*?)<\/span><span
 const card = (html, label) => (cards(html).find(([l]) => l === label) || [])[1] || '';
 
 const PENDING = 'Pending: claims team assessment';
-const POSITION = { A1: 'pay the full claim, £8.2M', A2: 'settle at about £6.1M', A3: 'decline the claim' };
+const POSITION = { A1: 'pay the claim', A2: 'settle at about £6.1M', A3: 'decline the claim' };
 const TRENT = { kept: 'kept in the initial scope', out: 'referred out, outside this determination' };
-// One mark from a final, one from a verdict when the final is empty, one with neither, one where the final wins.
-const MARKS = { w03_final: 'compliant', w07_final: '', w07_verdict: 'arguable', w09_final: '', w09_verdict: '', w12_final: 'breached', w12_verdict: 'compliant' };
+
+// Mark branches, used evenly: every warranty goes through all seven across seven rotations,
+// so no single round is a fixed set of marks.
+//   0-2: the final value (with a different verdict, so the final must win)
+//   3-5: the verdict, final unset
+//   6:   neither, so not assessed
+const VALUES = ['compliant', 'arguable', 'breached'];
+const WARRANTIES = [
+    { key: 'w03', label: 'W-03', name: 'W-03 Patch Management' },
+    { key: 'w07', label: 'W-07', name: 'W-07 IT/OT Segmentation' },
+    { key: 'w09', label: 'W-09', name: 'W-09 Access Control' },
+    { key: 'w12', label: 'W-12', name: 'W-12 MSP Security' }
+];
+const BRANCHES = 7;
+function branchGlobals(key, b) {
+    if (b < 3) return { [`${key}_final`]: VALUES[b], [`${key}_verdict`]: VALUES[(b + 1) % 3] };
+    if (b < 6) return { [`${key}_verdict`]: VALUES[b - 3] };
+    return {};
+}
+const branchMark = (b) => (b < 3 ? VALUES[b] : b < 6 ? VALUES[b - 3] : null);
+// Rotation r: warranty i takes branch (r + i) mod 7.
+function rotation(r) {
+    let globals = {};
+    const expect = WARRANTIES.map((w, i) => {
+        const b = (r + i) % BRANCHES;
+        globals = { ...globals, ...branchGlobals(w.key, b) };
+        return { ...w, branch: b, mark: branchMark(b) };
+    });
+    return { globals, expect };
+}
 
 test('the claims object is in sis03', () => {
     assert.ok(cmsData && Array.isArray(cmsData.sections), 'claims object found with sections');
 });
 
 test('before submitting, every text is the pre-decision text', () => {
-    freshWindow({ ...MARKS, coverage_decision_made: false, coverage_decision: 'A2', trent_water_in_scope: true });
+    freshWindow({ ...rotation(0).globals, coverage_decision_made: false, coverage_decision: 'A2', trent_water_in_scope: true });
     const m = screen();
     const claim = view(m, 'claim');
     assert.ok(header(claim).startsWith('Status: ') && !header(claim).includes('Submitted'), 'before: header is the computed status');
@@ -107,7 +135,7 @@ test('before submitting, every text is the pre-decision text', () => {
     assert.ok(lines(view(m, 'correspondence')).includes(PAUSED), 'before: correspondence paused line shown');
 });
 
-function checkSubmitted(m, code, trentKey, label) {
+function checkSubmitted(m, code, trentKey, label, expect) {
     const claim = view(m, 'claim');
     assert.ok(header(claim) === 'Status: Recommendation Submitted', `${label}: header says submitted`);
     assert.ok(status(claim) === 'Recommendation Submitted', `${label}: claim status says submitted`);
@@ -117,16 +145,20 @@ function checkSubmitted(m, code, trentKey, label) {
     const trent = lines(claim).filter(l => l.includes('£400K'));
     assert.ok(trent.length === 1 && trent[0] === `Trent Water's £400K: ${TRENT[trentKey]}.`, `${label}: Trent Water shown`);
     const w = view(m, 'warranty');
-    assert.ok(status(w) === 'Assessments Submitted', `${label}: warranty status says submitted`);
+    assert.ok(status(w) === 'Submitted', `${label}: warranty status says submitted`);
     assert.ok(relevance(w) === 'Your assessments of these four, sent with your recommendation.', `${label}: warranty relevance says submitted`);
-    assert.ok(card(w, 'W-03') === 'Assessed compliant', `${label}: W-03 card from final`);
-    assert.ok(card(w, 'W-07') === 'Assessed arguable', `${label}: W-07 card from verdict`);
     const wl = lines(w);
     assert.ok(wl.length === 4, `${label}: four warranty lines`);
-    assert.ok(wl[0] === 'W-03 Patch Management: assessed compliant.', `${label}: W-03 line from final`);
-    assert.ok(wl[1] === 'W-07 IT/OT Segmentation: assessed arguable.', `${label}: W-07 line from verdict`);
-    assert.ok(wl[2] === 'W-09 Access Control: not assessed.', `${label}: W-09 line not assessed`);
-    assert.ok(wl[3] === 'W-12 MSP Security: assessed breached.', `${label}: W-12 line final wins over verdict`);
+    expect.forEach((e, i) => {
+        const where = `${label}: ${e.label} branch ${e.branch}`;
+        const lineText = e.mark ? `${e.name}: assessed ${e.mark}.` : `${e.name}: not assessed.`;
+        assert.ok(wl[i] === lineText, `${where} line`);
+        // The engine draws only the first two summary cards (W-03, W-07)
+        if (i < 2) {
+            const cardText = e.mark ? `Assessed ${e.mark}` : 'Not assessed';
+            assert.ok(card(w, e.label) === cardText, `${where} card`);
+        }
+    });
     assert.ok(!wl.some(l => l.includes(PENDING)), `${label}: no pending warranty text left`);
     const wh = highlights(w);
     assert.ok(!wh.includes(CHECKLIST), `${label}: checklist highlight left out`);
@@ -149,23 +181,50 @@ test('a highlight list that resolves to nothing draws no list box', () => {
     assert.ok(relevance(html).length > 0, 'only highlight left out: relevance text still under its heading');
 });
 
-for (const code of ['A1', 'A2', 'A3']) {
-    for (const [trentKey, inScope] of [['kept', true], ['out', false]]) {
-        test(`after submitting ${code}, Trent Water ${trentKey}`, () => {
-            const live = { ...MARKS, coverage_decision_made: true, coverage_decision: code, trent_water_in_scope: inScope };
-            freshWindow(live);
-            checkSubmitted(screen(), code, trentKey, `${code}/${trentKey}`);
+const CODES = ['A1', 'A2', 'A3'];
+const SCOPES = [['kept', true], ['out', false]];
+
+let n = 0;
+for (const code of CODES) {
+    for (const [trentKey, inScope] of SCOPES) {
+        const r = n++ % BRANCHES;
+        test(`after submitting ${code}, Trent Water ${trentKey} (rotation ${r})`, () => {
+            const { globals, expect } = rotation(r);
+            freshWindow({ ...globals, coverage_decision_made: true, coverage_decision: code, trent_water_in_scope: inScope });
+            checkSubmitted(screen(), code, trentKey, `${code}/${trentKey}`, expect);
         });
     }
 }
 
+test('every warranty in every mark branch (seven rotations)', () => {
+    for (let r = 0; r < BRANCHES; r++) {
+        const { globals, expect } = rotation(r);
+        const code = CODES[r % 3];
+        const [trentKey, inScope] = SCOPES[r % 2];
+        freshWindow({ ...globals, coverage_decision_made: true, coverage_decision: code, trent_water_in_scope: inScope });
+        checkSubmitted(screen(), code, trentKey, `rotation ${r}`, expect);
+    }
+    // Each warranty met each branch exactly once
+    for (let i = 0; i < WARRANTIES.length; i++) {
+        const seen = new Set(Array.from({ length: BRANCHES }, (_, r) => rotation(r).expect[i].branch));
+        assert.ok(seen.size === BRANCHES, `warranty ${i}: all branches covered`);
+    }
+});
+
 test('straight away on the open screen, and after a reload from the globals only', () => {
-    freshWindow({ ...MARKS, coverage_decision_made: false });
+    const { globals, expect } = rotation(3);
+    freshWindow({ ...globals, coverage_decision_made: false });
     const m = screen();
     assert.ok(status(view(m, 'claim')) === 'Open - Pending Review', 'open: pending before submitting');
     Object.assign(window.gameState.globalVariables, { coverage_decision_made: true, coverage_decision: 'A3', trent_water_in_scope: false });
-    checkSubmitted(m, 'A3', 'out', 'same screen');
+    checkSubmitted(m, 'A3', 'out', 'same screen', expect);
     const saved = { ...window.gameState.globalVariables };
     freshWindow(saved);
-    checkSubmitted(screen(), 'A3', 'out', 'reload');
+    checkSubmitted(screen(), 'A3', 'out', 'reload', expect);
+});
+
+test('the header takes the submitted colour once submitted', () => {
+    freshWindow({ coverage_decision_made: true, coverage_decision: 'A2', trent_water_in_scope: true });
+    const html = view(screen(), 'claim');
+    assert.ok(/cms-header-right-submitted"/.test(html), 'submitted: header colour class');
 });

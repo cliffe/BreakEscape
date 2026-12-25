@@ -131,15 +131,20 @@ test('headerStatus replaces the computed text only when it resolves to text', ()
     reset();
     assert.deepEqual(headerOf(open({ sections })), ['in-progress', 'Status: In Progress'], 'absent: unchanged');
     reset();
-    assert.deepEqual(headerOf(open({ sections, headerStatus: 'Status: Closed' })), ['in-progress', 'Status: Closed'], 'a plain string');
+    assert.deepEqual(headerOf(open({ sections, headerStatus: 'Status: Closed' })), ['submitted', 'Status: Closed'], 'a plain string, submitted colour');
     const headerStatus = v('', ["globalVars.coverage_decision === 'deny'", 'Status: Declined'],
         ['globalVars.coverage_decision', 'Status: Determined']);
     reset();
-    assert.deepEqual(headerOf(open({ sections, headerStatus })), ['in-progress', 'Status: In Progress'], 'resolves empty: computed text');
+    assert.deepEqual(headerOf(open({ sections, headerStatus })), ['in-progress', 'Status: In Progress'], 'resolves empty: computed text and colour');
     reset({ coverage_decision: 'deny' });
-    assert.deepEqual(headerOf(open({ sections, headerStatus })), ['in-progress', 'Status: Declined']);
+    assert.deepEqual(headerOf(open({ sections, headerStatus })), ['submitted', 'Status: Declined']);
     reset({ coverage_decision: 'pay' });
-    assert.deepEqual(headerOf(open({ sections, headerStatus })), ['in-progress', 'Status: Determined']);
+    assert.deepEqual(headerOf(open({ sections, headerStatus })), ['submitted', 'Status: Determined']);
+    // All sections read: computed stays "ready"; a resolved headerStatus still takes the submitted colour
+    reset();
+    const one = [{ id: 'a', label: 'A' }];
+    assert.deepEqual(headerOf(open({ sections: one })), ['ready', 'Status: Ready for Determination']);
+    assert.deepEqual(headerOf(open({ sections: one, headerStatus: 'Status: Sent' })), ['submitted', 'Status: Sent']);
     reset();
     assert.deepEqual(headerOf(open({ sections, headerStatus: '   ' })), ['in-progress', 'Status: In Progress'], 'blank text: computed');
 });
@@ -161,6 +166,32 @@ test('a broken condition falls back to the default and does not break the screen
     const html2 = open({ sections: [{ id: 'a', label: 'A', status, content: [{ default: 'line', when: 'not a list' }] }] });
     assert.equal(statusOf(html2), 'Default', 'malformed entries are skipped, none holds, so the default shows');
     assert.deepEqual(listOf(html2, 'cms-content-list'), ['line'], 'a non-list when is ignored');
+});
+
+test('a misspelt variant object shows its string default or nothing, with one warning naming the keys only', () => {
+    const warn = console.warn; const warnings = []; console.warn = (...a) => { warnings.push(a.join(' ')); };
+    try {
+        reset({ decided: true });
+        const html = open({ sections: [{
+            id: 'a', label: 'A',
+            status: { defualt: 'secret status text', When: [] },
+            relevance: { default: 'kept default', When: [{ if: 'globalVars.decided', value: 'never' }] },
+            summary: [{ label: 'Row', value: { defualt: 'secret value text' } }, { label: 'Next', value: 'plain' }],
+            content: ['plain', { defualt: 'secret line text' }]
+        }] });
+        assert.doesNotMatch(html, /\[object Object\]/, 'no [object Object]');
+        assert.doesNotMatch(html, /secret/, 'a misspelt default is not shown');
+        assert.equal(statusOf(html), 'Review Pending', 'no usable text: the usual fallback');
+        assert.equal(relevanceOf(html), 'kept default', 'a correct default still shows');
+        assert.deepEqual(summaryOf(html), [['Next', 'plain']], 'the empty row is left out');
+        assert.deepEqual(listOf(html, 'cms-content-list'), ['plain'], 'the empty line is left out');
+        assert.ok(warnings.length >= 1, 'warned');
+        assert.ok(warnings.every(w => !/secret|never/.test(w)), 'warnings name keys only, never values');
+        assert.ok(warnings.some(w => /defualt/.test(w)) && warnings.some(w => /When/.test(w)), 'warnings name the unexpected keys');
+        const count = warnings.length;
+        open({ sections: [{ id: 'a', label: 'A', status: { defualt: 'x', When: [] } }] });
+        assert.equal(warnings.length, count, 'the same keys warn once');
+    } finally { console.warn = warn; }
 });
 
 test('hostile text is shown as text, resolved values included', () => {

@@ -298,13 +298,17 @@ export class ForensicDataPlatformMinigame extends MinigameScene {
         if (this._confirmed) this._showConfirmed();
     }
 
-    // Whether a tab's onView global already holds the value opening the tab writes
-    static onViewHolds(tab, globals = {}) {
+    // Whether a tab's onView global already holds the value opening the tab writes. When that
+    // value is also the global's declared starting value (say onView { key, value: false } on a
+    // global that starts false), the global cannot show the tab was opened, so this is false and
+    // the tab counts only once it is opened on this visit.
+    static onViewHolds(tab, globals = {}, defaults = window.gameScenario?.globalVariables || {}) {
         const onView = tab?.onView;
         if (!onView) return false;
         const key = typeof onView === 'string' ? onView : onView.key;
         if (!key) return false;
         const want = typeof onView === 'string' || onView.value === undefined ? true : onView.value;
+        if (defaults && Object.prototype.hasOwnProperty.call(defaults, key) && defaults[key] === want) return false;
         return globals[key] === want;
     }
 

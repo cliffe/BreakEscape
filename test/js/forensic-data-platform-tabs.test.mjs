@@ -193,6 +193,31 @@ test('an old save: not confirmed and no seen globals just opens the tabs again; 
     assert.equal(done.gameContainer.hint.className, 'fdp-confirm-success');
 });
 
+test('onViewHolds: a value equal to the declared start does not count as opened; sis03-shaped tabs unchanged', () => {
+    const falseTab = { id: 'f', onView: { key: 'f_mark', value: false } };
+    const holds = ForensicDataPlatformMinigame.onViewHolds;
+    assert.equal(holds(falseTab, { f_mark: false }, { f_mark: false }), false, 'start value false, onView false: not opened');
+    assert.equal(holds(falseTab, { f_mark: false }, {}), true, 'undeclared, written false: opened');
+    const plain = { id: 'p', onView: 'p_seen' };
+    assert.equal(holds(plain, { p_seen: false }, { p_seen: false }), false, 'declared false, still false: not opened');
+    assert.equal(holds(plain, { p_seen: true }, { p_seen: false }), true, 'declared false, now true: opened');
+    // On the screen: the false-valued tab is not counted at start, and counts once tapped
+    window.gameScenario = { globalVariables: { f_mark: false } };
+    try {
+        const tabs = [{ ...tab('a', 'a'), onView: 'seen_a' }, { ...tab('f', 'f'), onView: { key: 'f_mark', value: false } }];
+        window.gameState.globalVariables = { f_mark: false };
+        const fdp = new ForensicDataPlatformMinigame({}, { tabs, confirmedVar: 'chain_ok', confirmRequiresAllTabs: true });
+        fdp.gameContainer = fakeScreen(tabs);
+        fdp._setGlobalAndNotify = (n, v) => { window.gameState.globalVariables[n] = v; };
+        fdp.start();
+        assert.equal(fdp.gameContainer.btn.disabled, true, 'the false-valued tab is still to open');
+        fdp._onTabClick('f');
+        assert.equal(fdp.gameContainer.btn.disabled, false, 'opened on this visit: counts');
+    } finally {
+        delete window.gameScenario;
+    }
+});
+
 test('remainingHint: number words, custom templates', () => {
     assert.equal(ForensicDataPlatformMinigame.remainingHint(5), 'Five items not looked at yet.');
     assert.equal(ForensicDataPlatformMinigame.remainingHint(1), 'One item not looked at yet.');

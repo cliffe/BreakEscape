@@ -14,13 +14,15 @@
  * condition uses the utils/global-condition.js grammar (evaluateGlobalCondition), read
  * against the scenario's globalVariables overlaid by the live gameState.globalVariables.
  * A condition that is malformed or throws counts as not holding, so the default shows.
- * A non-string value or default counts as "".
+ * A non-string value or default counts as "". Any other object (a misspelt key, say)
+ * counts as a variant too: its string default or "", with one console.warn naming the
+ * unexpected keys.
  *   - A content line, highlight or summary row (label or value) whose variant resolves
  *     to "" is left out. Plain strings are never left out.
  *   - A status or relevance that resolves to "" shows the usual fallback text.
  *   - headerStatus: when it resolves to a non-empty text it replaces the computed
- *     "Status: ..." text (the colour class still follows review progress); absent or ""
- *     keeps the computed text.
+ *     "Status: ..." text and takes the "submitted" colour class; absent or "" keeps the
+ *     computed text and its review-progress colour.
  * Text is resolved on every render (open, tab change), so it is right after a reload.
  * The screen does not redraw by itself when a global changes while it is open: the new
  * text shows at the next render (a tab tap or reopening).
@@ -40,9 +42,25 @@ function currentGlobals() {
     };
 }
 
+// Any plain object in a text field is treated as a variant, so a misspelt one ("defualt",
+// "When") shows its default or nothing, never "[object Object]".
 function isVariant(value) {
-    return !!value && typeof value === 'object' && !Array.isArray(value)
-        && (Object.prototype.hasOwnProperty.call(value, 'default') || Array.isArray(value.when));
+    return !!value && typeof value === 'object' && !Array.isArray(value);
+}
+
+// Warns once per set of unexpected keys; names the keys only, never their values.
+const warnedVariantKeys = new Set();
+function warnUnknownVariantKeys(value) {
+    const unknown = Object.keys(value).filter((key) => key !== 'default' && key !== 'when');
+    if (unknown.length === 0) {
+        return;
+    }
+    const tag = unknown.join(', ');
+    if (warnedVariantKeys.has(tag)) {
+        return;
+    }
+    warnedVariantKeys.add(tag);
+    console.warn(`Claims screen: text variant has unexpected key(s): ${tag} (expected "default" and "when")`);
 }
 
 // A plain value is returned untouched (so plain-string screens behave as before); a
@@ -51,6 +69,7 @@ function resolveText(value, globals) {
     if (!isVariant(value)) {
         return value;
     }
+    warnUnknownVariantKeys(value);
 
     const entries = Array.isArray(value.when) ? value.when : [];
     for (const entry of entries) {
@@ -473,12 +492,13 @@ export class ClaimsManagementSystemMinigame extends MinigameScene {
         return { text: 'Status: In Progress', className: 'in-progress' };
     }
 
-    // The header text: minigameData.headerStatus when it resolves to non-empty text, else the computed one.
+    // The header text: minigameData.headerStatus when it resolves to non-empty text (shown in
+    // the "submitted" colour, not the review-progress one), else the computed one.
     resolveHeaderStatus(reviewedCount, totalCount, globals = currentGlobals()) {
         const computed = this.getHeaderStatus(reviewedCount, totalCount);
         const custom = resolveText(this.headerStatusSource, globals);
         if (typeof custom === 'string' && custom.trim().length > 0) {
-            return { ...computed, text: custom };
+            return { text: custom, className: 'submitted' };
         }
         return computed;
     }
