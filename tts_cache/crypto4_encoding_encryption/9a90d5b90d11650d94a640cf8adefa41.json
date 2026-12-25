@@ -1,0 +1,14 @@
+{
+  "key": "9a90d5b90d11650d94a640cf8adefa41",
+  "npc": "josh_common",
+  "text": "Fair enough.",
+  "delivery": "quietly",
+  "voice": "Puck",
+  "style": "Breezy young British man, 20, Bristol accent, consistent throughout. Deflecting.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:11:02Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "180e6059d0aeb445a70ac6775a94dc45",
+  "npc": "josh_common",
+  "text": "Deleting them now. I'll message Sam as well.",
+  "voice": "Puck",
+  "style": "Breezy young British man, 20, Bristol accent, consistent throughout. Deflecting.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:11:05Z"
+}

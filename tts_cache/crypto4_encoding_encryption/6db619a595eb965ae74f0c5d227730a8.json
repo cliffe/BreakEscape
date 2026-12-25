@@ -1,0 +1,13 @@
+{
+  "key": "6db619a595eb965ae74f0c5d227730a8",
+  "npc": "josh_lab",
+  "text": "So was Aisha. Loads of people use that PC.",
+  "voice": "Puck",
+  "style": "Breezy young British man, 20, Bristol accent, consistent throughout. In a hurry.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:12:09Z"
+}

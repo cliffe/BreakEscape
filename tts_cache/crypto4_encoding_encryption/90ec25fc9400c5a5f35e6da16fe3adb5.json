@@ -1,0 +1,13 @@
+{
+  "key": "90ec25fc9400c5a5f35e6da16fe3adb5",
+  "npc": "leah",
+  "text": "I'll message Dr Rashid again and put him right.",
+  "voice": "Leda",
+  "style": "Young British woman, 20, London accent, consistent throughout. Quick and dry, upset tonight but holding it together.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:08:03Z"
+}
