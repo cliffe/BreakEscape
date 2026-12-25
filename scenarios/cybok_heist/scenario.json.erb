@@ -1,5 +1,5 @@
 {
-    "scenario_brief": "It's 7pm, the night before the next CyBOK edition goes to the printers. Ransomware wiped the department file server this afternoon. The only clean copy of the LaTeX source is the Professor's backup drive, locked in the safe in the Professor's office, and the Professor is on a flight. The Head of School has signed off a physical security test for tonight: you, a student from the security society, get the drive out the way an intruder would. Rosa, the release editor, gets her source and a report on how you did it.",
+    "scenario_brief": "It's 7pm, the night before the next CyBOK edition goes to the printers. Ransomware encrypted the department file server this afternoon. The only clean copy of the LaTeX source is the Professor's backup drive, locked in the safe in the Professor's office, and the Professor is on a flight. The Head of School has signed off a physical security test for tonight: you, a student from the security society, get the drive out the way an intruder would. Rosa, the release editor, gets her source and a report on how you did it.",
     "endGoal": "Get the CyBOK source drive to Rosa in reception",
     "startRoom": "reception",
     "show_scenario_brief": "once",
@@ -47,7 +47,7 @@
                     "retryWrong": true,
                     "bins": [
                         { "id": "human_factors", "label": "Human Factors", "hint": "How people actually use security, and why they work round it." },
-                        { "id": "cryptography", "label": "Cryptography", "hint": "Hiding and protecting data with keys: what encryption is and isn't." },
+                        { "id": "cryptography", "label": "Cryptography", "hint": "Protecting data with secrets such as keys: what encryption is and isn't." },
                         { "id": "aaa", "label": "Authentication, Authorisation & Accountability", "hint": "Proving who someone is, and deciding what they may do." },
                         { "id": "rmg", "label": "Risk Management & Governance", "hint": "Deciding which risks matter and which controls to pay for." }
                     ],
@@ -57,7 +57,7 @@
                             "situation": "The Professor used Base64 to hide a password.",
                             "answer": "cryptography",
                             "acceptable": ["human_factors"],
-                            "reason": "Base64 uses no key, so anyone can turn it back. Cryptography is about protecting data with keys; an encoding has none, so it protects nothing.",
+                            "reason": "Base64 has no secret, so anyone can turn it back. Cryptography protects data with secrets an attacker doesn't have, such as keys. An encoding has none, so it protects nothing.",
                             "wrongReasons": {
                                 "aaa": "This area is about checking who someone is. The weak spot here was how the password was disguised, not the login check.",
                                 "rmg": "Nobody weighed up a risk or chose a control here. The finding is about what Base64 does to the text."
@@ -127,10 +127,10 @@
                         { "text": "You went through your findings with Rosa.", "condition": "globalVars.findings_done === true" }
                     ] },
                     { "section": "WHAT CHANGES", "lines": [
-                        { "text": "The admin office gets a better lock and a door alarm." },
+                        { "text": "Your report goes to the Head, who decides whether to replace the old office locks.", "condition": "globalVars.findings_done === true && !globalVars.rosa_ko" },
+                        { "text": "The old office locks stay until someone decides to replace them.", "condition": "!globalVars.findings_done || globalVars.rosa_ko === true" },
                         { "text": "The Professor's password goes in a password manager, not on a sticky note." },
                         { "text": "Rosa sends the source to the printers on time.", "condition": "!globalVars.rosa_ko" },
-                        { "text": "Rosa sent your report to the Head.", "condition": "globalVars.findings_done === true && !globalVars.rosa_ko" },
                         { "text": "Rosa was knocked out. The release went out late, and no report reached the Head.", "condition": "globalVars.rosa_ko === true && !globalVars.findings_done" },
                         { "text": "Rosa was knocked out. The release went out late.", "condition": "globalVars.rosa_ko === true && globalVars.findings_done === true" },
                         { "text": "Winston was knocked out. That goes in the report too.", "condition": "globalVars.porter_ko === true && !globalVars.rosa_ko" },
@@ -463,7 +463,7 @@
                     "lockType": "pin",
                     "requires": "0021",
                     "difficulty": "hard",
-                    "wrongPinHint": "The safe code note on the Professor's PC says what the number is. The CyBOK chart in the reading room, right of reception, lists the areas.",
+                    "wrongPinHint": "The safe code note on the Professor's PC says what the number is.",
                     "observations": "A secure safe with a digital PIN lock",
                     "contents": [
                         {
@@ -472,7 +472,7 @@
                             "name": "CyBOK LaTeX Source HDD",
                             "takeable": true,
                             "readable": true,
-                            "text": "A backup drive labelled 'CyBOK source'. It holds the LaTeX source of every knowledge area chapter: the only clean copy since the file server was wiped. Rosa needs it in reception tonight to send the edition to the printers.",
+                            "text": "A backup drive labelled 'CyBOK source'. It holds the LaTeX source of every knowledge area chapter: the only clean copy since ransomware locked the file server. Rosa needs it in reception tonight to send the edition to the printers.",
                             "observations": "The Professor's backup drive."
                         }
                     ]
@@ -506,7 +506,7 @@
                     "takeable": true,
                     "readable": true,
                     "position": { "x": 0.45, "y": 3.55 },
-                    "text": "FOUR CYBOK 1.1 AREAS IN BRIEF\n\nHuman Factors: how people actually use security, and why they work round it.\n\nCryptography: hiding and protecting data with keys, and what encryption is and isn't.\n\nAuthentication, Authorisation & Accountability: proving who someone is, and deciding what they may do.\n\nRisk Management & Governance: deciding which risks matter and which controls to pay for.",
+                    "text": "FOUR CYBOK 1.1 AREAS IN BRIEF\n\nHuman Factors: how people actually use security, and why they work round it.\n\nCryptography: protecting data with secrets such as keys, and what encryption is and isn't.\n\nAuthentication, Authorisation & Accountability: proving who someone is, and deciding what they may do.\n\nRisk Management & Governance: deciding which risks matter and which controls to pay for.",
                     "observations": "A printed sheet with a line each on four CyBOK areas"
                 },
                 {
