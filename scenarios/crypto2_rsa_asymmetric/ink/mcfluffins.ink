@@ -36,7 +36,7 @@ VAR c2_mayor_key_taken = false
 === start ===
 You're inside the town hall? First person in a week.
 It's McFluffins. I'm stuck out here in the square, and it's getting crowded with llamas.
-Start with Tim's desk, the one on the right. He writes everything down.
+Start with Tim's desk, the one on the right with the note on it. He writes everything down.
 If you get stuck, tell me. I'll help a bit at a time.
 -> hub
 
