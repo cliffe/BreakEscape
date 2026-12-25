@@ -34,3 +34,18 @@ test('kiosk launch button: beside the text on a short screen only', () => {
     assert.match(runner, /@media \(max-height: 500px\) \{\s*\.epr-panel:has\(> \.epr-launch:not\(\.epr-ring-again\)\) \{ display: grid;/);
     assert.match(runner, /> \.epr-launch:not\(\.epr-ring-again\) \{ grid-column: 2; grid-row: 1 \/ span 2;/);
 });
+
+test('walk panels and the kiosk first screen: text in its own box, buttons beside it', () => {
+    const js = read('js/minigames/episode-runner/episode-runner-minigame.js');
+    for (const name of ['_renderStepAway', '_renderSlipCard', '_renderDebriefHold', '_renderBeat', '_renderBriefCards', '_renderBrief']) {
+        const from = js.indexOf(`\n    ${name}(`);
+        assert.match(js.slice(from, js.indexOf('\n    }\n', from)), /this\._sideButtons\(panel\);/, name);
+    }
+    assert.match(js, /this\._panelCue = attachMoreBelowCue\(box\);/);
+    assert.match(runner, /@media \(min-height: 501px\) \{\s*\.epr-scrollbox > \.scroll-cue-below \{ display: none !important; \}/);
+});
+
+test('scrolling text boxes can be reached by keyboard', () => {
+    assert.match(read('js/minigames/inbox-triage/inbox-triage-minigame.js'), /'tri-brief-body'\);\s*p\.tabIndex = 0;/);
+    assert.match(read('js/minigames/episode-runner/episode-runner-minigame.js'), /'epr-scrollbox'\);\s*box\.tabIndex = 0;/);
+});

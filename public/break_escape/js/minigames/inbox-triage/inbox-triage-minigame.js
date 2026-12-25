@@ -775,6 +775,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         this._briefCue?.destroy();
         // The text has its own box so a short screen can scroll it beside Start (CSS; no box elsewhere).
         const p = el('div', 'tri-brief-body');
+        p.tabIndex = 0; // keys can scroll it
         const n = this.messages.length;
         const info = this._queueInfo();
         // A pre/post/training round keeps its assessment label; otherwise the queue's own label.

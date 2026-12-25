@@ -23,7 +23,7 @@ writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 for (const rel of [
     'minigames/episode-runner/episode-runner-minigame.js', 'minigames/pretext-prep/pretext-hint.js', 'minigames/episode-runner/episode-model.js', 'minigames/episode-runner/desk-mode.js',
     'minigames/helpers/step-stepper.js',
-    'minigames/episode-runner/step-strip.js', 'minigames/episode-runner/flip-view.js',
+    'utils/scroll-cue.js', 'minigames/episode-runner/step-strip.js', 'minigames/episode-runner/flip-view.js',
     'utils/global-condition.js', 'utils/parse-literal.js', 'minigames/episode-runner/debrief-view.js', 'minigames/episode-runner/role-swap.js', 'systems/episode-starter.js',
     'systems/awareness-measure.js', 'systems/global-writer.js', 'systems/triage-starter.js',
     'minigames/inbox-triage/triage-messages.js', 'minigames/inbox-triage/triage-kinds.js', 'minigames/inbox-triage/triage-callback.js', 'minigames/landing-page-builder/landing-page-render.js', 'minigames/landing-page-builder/landing-page-model.js',
@@ -1127,7 +1127,7 @@ test('slice 1 tag: per role, per position default, an own tag overrides and an e
     assert.ok(q('.epr-heading'), 'the heading still shows');
     openPost(listEpisode());
     assert.equal(q('.epr-beat-tag').textContent, 'Try it in the room', 'the post-defend default is practice');
-    assert.equal(q('.epr-panel').firstElementChild, q('.epr-beat-tag'), 'the tag sits above the heading');
+    assert.equal(q('.epr-scrollbox').firstElementChild, q('.epr-beat-tag'), 'the tag sits above the heading');
     openPost(listEpisode(), { stepAwayTag: '' });
     assert.equal(q('.epr-beat-tag'), null);
 });
