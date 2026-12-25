@@ -629,6 +629,9 @@ function cancelMount() {
         // chair's footprint: let the two pass until they are apart, as standUp does.
         if (chair.body.enable) ghostPair(player, chair, () => state?.chair === chair);
     }
+    // The full body comes back wherever the mount walk stopped, which can be inside the seat's
+    // footprint (a chair's or a sofa's): let the two pass until they are apart, as standUp does.
+    if (chair.body?.enable) ghostPair(player, chair, () => state?.chair === chair);
     player.isMoving = false;
     playIdle(player);
 }
