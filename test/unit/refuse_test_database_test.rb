@@ -20,7 +20,8 @@ class RefuseTestDatabaseTest < ActiveSupport::TestCase
   # A mission name that does not exist: even without the refusal nothing would be written.
   { "new-game.rb" => [ "no_such_mission" ], "ensure-mission-rows.rb" => [ "--apply", "no_such_mission" ] }.each do |script, args|
     test "#{script} stops under rails runner" do
-      env = { "RAILS_ENV" => "test", "RACK_ENV" => nil, "DATABASE_URL" => nil }
+      # ensure_mission_rows_test.rb sets the last one in this process, and the script would do nothing.
+      env = { "RAILS_ENV" => "test", "RACK_ENV" => nil, "DATABASE_URL" => nil, "ENSURE_MISSION_ROWS_NO_AUTORUN" => nil }
       out, status = Open3.capture2e(env, "bin/rails", "runner", "tools/playtest/#{script}", *args, chdir: ROOT.to_s)
       assert_not status.success?
       assert_match(/Not writing to break_escape_test/, out)
