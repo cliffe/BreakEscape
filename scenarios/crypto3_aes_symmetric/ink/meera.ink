@@ -1,6 +1,6 @@
 // Meera Chandra, director of Brindle Street Payroll. Person NPC in director_office.
 // Knots the scenario opens: start (first talk), resend (after report_leak), key_talk (after send_payrun).
-// Completes agree_send (resend or key_talk), decide_key (key_talk) and wrap_up (last line of the closing;
+// Completes agree_send (resend or key_talk), decide_key (key_talk) and wrap_up (just after the closing's last line;
 // the task sets pay_run_done, which rolls the credits). Sets warned_meera, resent_ecb and key_choice.
 // The closing names the same-pay line from the scenario's values; change it only with the refused file.
 
@@ -230,8 +230,8 @@ Meera Chandra: I'll ring the care home before lunch, so those three staff hear i
 }
 + [Happy Christmas, Meera.]
     ~ wrapped = true
-    #complete_task:wrap_up
     Meera Chandra: And you. Go home.
-    ~ hub_quiet = true
+    // Tags on their own step after the line, then DONE: the credits wait until the player taps past it.
+    #complete_task:wrap_up
     #exit_conversation
-    -> hub
+    -> DONE
