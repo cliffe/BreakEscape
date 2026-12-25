@@ -521,7 +521,7 @@ module BreakEscape
     def ops_held_techniques
       registry = NetworkModel.techniques(scenario_data)
       out = {}
-      opted = NetworkModel.knack_scenario?(scenario_data)
+      opted = ops_knack_scenario?
       ops_held_items.map { |data| data['id'] }.sort.each do |item_id|
         technique_id = ops_card_technique(item_id)
         next if technique_id.nil? || out.key?(technique_id)
@@ -706,6 +706,14 @@ module BreakEscape
 
     # --- EH1: the knack (LAPTOP_PLAN.md section 4, Mastery) -------------------------------------
 
+    # NetworkModel.knack_scenario? walks every weakness, so it is worked out once per scenario hash
+    # (once a request).
+    def ops_knack_scenario?
+      data = scenario_data
+      @ops_knack_memo = [data, NetworkModel.knack_scenario?(data)] unless @ops_knack_memo && @ops_knack_memo[0].equal?(data)
+      @ops_knack_memo[1]
+    end
+
     # The stored record, read defensively: { techniqueId => [hostId] } with string ids only. A game
     # saved before the record existed, or a malformed value, reads as {}.
     def ops_knack_record
@@ -752,7 +760,11 @@ module BreakEscape
     # and `knackAt` (the machines needed). Only the card's own data and hosts the player has confirmed a
     # weakness on, so no unscanned host and no unconfirmed finding shows.
     def ops_add_knack_fields!(row, technique_id, entry)
-      row['families'] = NetworkModel.technique_families(entry).filter_map { |fam| ops_family(fam) }
+      abouts = NetworkModel.family_abouts(scenario_data)
+      row['families'] = NetworkModel.technique_families(entry).filter_map do |fam|
+        family = ops_family(fam)
+        family && abouts[fam] ? family.merge('about' => abouts[fam]) : family
+      end
       machines = ops_knack_machines(technique_id)
       row['machines'] = machines.map { |rec| { 'hostId' => rec[:id], 'name' => rec[:object]['name'].to_s } }
       row['knack'] = machines.length >= NetworkModel.knack_machines(scenario_data)
@@ -765,7 +777,7 @@ module BreakEscape
     # player, so this saves a click and opens nothing. Writes the same finding_confirmed row a confirm
     # writes. Answers the finding ids it settled; the caller saves (the check saves whenever it added).
     def ops_knack_settle!(record, service, added)
-      return [] if added.empty? || !NetworkModel.knack_scenario?(scenario_data)
+      return [] if added.empty? || !ops_knack_scenario?
 
       registry = NetworkModel.techniques(scenario_data)
       knacks = ops_held_techniques.keys.select { |tid| ops_knack_earned?(tid) }.map { |tid| registry[tid] }

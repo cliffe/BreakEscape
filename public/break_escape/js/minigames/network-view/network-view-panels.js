@@ -37,7 +37,7 @@ import {
     classWord, severityWord, statusWord, findingSummary, falseReason, severityClass, findingNeeds, needLine,
     needMark, isFixed, FIXED_TEXT, checkTarget, findFinding, techniqueList, accessTag, isTechniqueSession,
     useTarget, parseCheckTarget, parseUseTarget, openWho, fittingTechniques, canTryOn, hintMode, masteryLines,
-    refusalLine, refusalText, workedHere, WORKED_HERE_TEXT
+    refusalLine, refusalText, workedHere, WORKED_HERE_TEXT, isWrongPick, kindLine
 } from './ops-model.js';
 import {
     SCAN_BAR_TEXT, REQUEST_FAILED_TEXT, SWEEPING_TEXT, SCANNING_TEXT, CHECKING_TEXT, CONFIRMING_TEXT, USING_TEXT, UNPLUGGING_TEXT,
@@ -283,6 +283,8 @@ export class PanelsRenderer {
         const id = findFinding(this.view, alias)?.finding.id;
         const fits = await this.ctx?.hintFits?.(id);
         ask.asking = false;
+        // The hint was asked for, so this finding's kind may be drawn, whatever has happened to the list
+        if (fits) this.ctx?.showKind?.(id);
         // Closed, or opened on another finding, while the answer was on its way
         if (this.ask !== ask) return;
         if (fits) { ask.fits = fits; ask.reason = ''; } else ask.reason = refusalText('no_answer');
@@ -691,7 +693,7 @@ export class PanelsRenderer {
         const glance = by && Object.prototype.hasOwnProperty.call(by, f.id)
             ? `<p class="network-finding-glance">${escapeHtml(glanceText(by[f.id]))}</p>` : '';
         const mode = hintMode(window.gameScenario);
-        if (mode === 'ask') return glance + this.askHtml(row, f);
+        if (mode === 'ask') return glance + this.kindHtml(f) + this.askHtml(row, f);
         const cards = mode === 'show' ? fittingTechniques(this.view, row, f) : [];
         if (!cards.length) return glance;
         const buttons = cards.map((t) => {
@@ -699,6 +701,12 @@ export class PanelsRenderer {
             return `<button type="button" class="minigame-button network-row-action network-known-use" data-known-use data-card="${escapeHtml(t.id)}"${busy ? ' disabled' : ''}>${busy ? text : escapeHtml(`Use ${t.name}`)}</button>${this.workedHtml(t.id, row.id)}`;
         }).join('');
         return `${glance}<div class="network-finding-known"><span class="network-known-text">${KNOWN_TECHNIQUE_TEXT}</span>${buttons}</div>`;
+    }
+
+    /** Ask mode: the finding's kind, only after a wrong pick on it or a hint asked for it. */
+    kindHtml(f) {
+        const line = this.scene?.kindShown?.has(f.id) ? kindLine(f) : '';
+        return line ? `<p class="network-finding-kind">${escapeHtml(line)}</p>` : '';
     }
 
     /**
@@ -730,6 +738,8 @@ export class PanelsRenderer {
         if (findFinding(this.view, use?.finding)?.finding.alias !== this.ask.alias) return false;
         if (answer && answer.success !== false) { this.ask = null; this.redraw(); return false; }
         this.ask.reason = refusalLine(answer, this.view, offer.target);
+        // The scene state this draw holds may be from before the pick was noted
+        if (isWrongPick(answer)) this.ctx?.showKind?.(use.finding);
         this.redraw();
         const el = this.findingElement(this.ask.alias);
         [...(el?.querySelectorAll?.('[data-ask="pick"]') || [])].find(b => b.dataset.card === use.card)?.focus?.();

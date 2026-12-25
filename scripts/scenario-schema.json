@@ -605,7 +605,19 @@
       "type": "object",
       "maxProperties": 16,
       "description": "EH1 knack: technique families this scenario adds to the built-in ones (NetworkModel::FAMILY_NAMES), key to the plain name the Notebook shows. Keys like other ids (at most 40 characters). Withheld from the bootstrap (NetworkAccess::WITHHELD_SCENARIO_KEYS).",
-      "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 40 }
+      "additionalProperties": {
+        "oneOf": [
+          { "type": "string", "minLength": 1, "maxLength": 40 },
+          {
+            "type": "object", "additionalProperties": false, "patternProperties": { "^_": {} },
+            "required": ["name"],
+            "properties": {
+              "name": { "type": "string", "minLength": 1, "maxLength": 40 },
+              "about": { "type": "string", "minLength": 1, "maxLength": 80, "description": "What a technique of this family is for, finishing \"It's for ...\" in the wrong-pick line." }
+            }
+          }
+        ]
+      }
     },
     "knackMachines": {
       "x-serverOnly": true,

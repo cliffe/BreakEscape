@@ -471,6 +471,36 @@ export function parseUseTarget(target) {
     return typeof card === 'string' && card && typeof finding === 'string' && finding ? { card, finding } : null;
 }
 
+/** A finding's own words as the end of "This one: ...", or ''. */
+function ownWords(finding) {
+    const words = findingSummary(finding).trim().replace(/[.\s]+$/, '');
+    return words.replace(/^(The|A|An|It|This) /, (m) => m.toLowerCase());
+}
+
+/**
+ * "X didn't fit. It's for A. This one: B." from the `about` of each of the card's families and the
+ * finding's own words, or '' when either is missing. Names no family.
+ */
+function whyLine(view, target) {
+    const use = parseUseTarget(target);
+    const card = use ? view?.techniques?.[use.card] : null;
+    const families = Array.isArray(card?.families) ? card.families : [];
+    const abouts = families.map(f => (typeof f?.about === 'string' ? f.about.trim().replace(/[.\s]+$/, '') : ''));
+    const words = use ? ownWords(findFinding(view, use.finding)?.finding) : '';
+    if (typeof card?.name !== 'string' || !card.name || !abouts.length || !abouts.every(Boolean) || !words) return '';
+    return `${card.name} didn't fit. It's for ${abouts.join(', or ')}. This one: ${words}.`;
+}
+
+/** The refusals that say a technique was the wrong one for a finding. */
+const WRONG_PICKS = ['wrong_class', 'wrong_family', 'wrong_product', 'wrong_version'];
+export const isWrongPick = (answer) => answer?.success === false && WRONG_PICKS.includes(answer.reason);
+
+/** "Kind: B" for a finding whose family the server has sent, or ''. */
+export function kindLine(finding) {
+    const name = finding?.family?.name;
+    return typeof name === 'string' && name ? `Kind: ${name}` : '';
+}
+
 /** "X works on: A. This one is: B." from the card's and the finding's family names, or ''. */
 function familyLine(view, target) {
     const use = parseUseTarget(target);
@@ -484,10 +514,13 @@ function familyLine(view, target) {
 
 /**
  * The words for a refusal body: `REFUSAL_TEXT` for its code, and for `need_unmet` the unmet
- * need by name when the server sent `need.label`. For `wrong_family`, given the view and the
- * `use` target, both kinds by name when the view holds them. No other part of a body is drawn.
+ * need by name when the server sent `need.label`. For `wrong_class` and `wrong_family`, given the view
+ * and the `use` target, why the card didn't fit (`whyLine`); failing that, for `wrong_family`, both
+ * kinds by name when the view holds them. No other part of a body is drawn.
  */
 export function refusalLine(body, view = null, target = null) {
+    const why = body && (body.reason === 'wrong_class' || body.reason === 'wrong_family') ? whyLine(view, target) : '';
+    if (why) return why;
     const kinds = body && body.reason === 'wrong_family' ? familyLine(view, target) : '';
     if (kinds) return kinds;
     const base = refusalText(body ? body.reason : 'no_answer');

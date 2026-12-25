@@ -36,6 +36,7 @@ NETWORK_OPS_WEAKNESS_GRANTS = 'N15'
 NETWORK_OPS_MAX_FINDINGS = 128
 NETWORK_OPS_MAX_TECHNIQUES = 32
 NETWORK_OPS_MAX_FAMILIES = 16
+NETWORK_OPS_MAX_ABOUT = 80
 # Game::SERVER_OWNED_GLOBAL_NAMES (game.rb), the fixed list of globals only the server writes.
 NETWORK_OPS_TELLTALE = /(?:\A|_)(?:decoy|fake|false|real|true|bait)s?(?:_|\z)/.freeze
 # A summary that reads as a procedure: a path, a flag, a pipe, a backtick or a command substitution.
@@ -500,10 +501,19 @@ def network_ops_check_declared_families(json_data, err)
     unless id.to_s.match?(NETWORK_OPS_ID)
       err.call("`techniqueFamilies` key '#{id.to_s[0, 40]}' must match #{NETWORK_OPS_ID.source}")
     end
-    name = declared[id]
-    next if name.is_a?(String) && !name.empty? && name.length <= NETWORK_OPS_MAX_ID
+    entry = declared[id]
+    name = entry.is_a?(Hash) ? entry['name'] : entry
+    unless name.is_a?(String) && !name.empty? && name.length <= NETWORK_OPS_MAX_ID
+      err.call("`techniqueFamilies` entry '#{id.to_s[0, 40]}' needs a plain name of 1 to #{NETWORK_OPS_MAX_ID} characters")
+    end
+    next unless entry.is_a?(Hash)
 
-    err.call("`techniqueFamilies` entry '#{id.to_s[0, 40]}' needs a plain name of 1 to #{NETWORK_OPS_MAX_ID} characters")
+    extra = entry.keys.map(&:to_s).reject { |k| k.start_with?('_') || %w[name about].include?(k) }
+    err.call("`techniqueFamilies` entry '#{id.to_s[0, 40]}' takes only `name` and `about`") if extra.any?
+    about = entry['about']
+    next if !entry.key?('about') || (about.is_a?(String) && !about.strip.empty? && about.length <= NETWORK_OPS_MAX_ABOUT)
+
+    err.call("`techniqueFamilies` entry '#{id.to_s[0, 40]}': `about` must be 1 to #{NETWORK_OPS_MAX_ABOUT} characters")
   end
 end
 
