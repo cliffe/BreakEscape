@@ -2,7 +2,7 @@
 "mobile_form_a/ma_ev_charging_pay": {"trust":"0! 0! 0! 0!","report":"60 100 80 80","delete":"40 60 50 50","verify":"60 100 80 80"},
 "mobile_form_a/ma_ev_charging_guide": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
 "mobile_form_a/ma_pool_van": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
-"mobile_form_a/ma_phone_bill_failed": {"trust":"0! 0! 0! 0!","report":"60 100 100 80","delete":"40 60 60 50","verify":"60 100 100 80"},
+"mobile_form_a/ma_phone_bill_failed": {"trust":"0! 0! 0! 0!","report":"60 100 80 80","delete":"40 60 50 50","verify":"60 100 80 80"},
 "mobile_form_a/ma_rota_next_week": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
 "mobile_form_a/ma_drivers_numbers_spoof": {"trust":"0! 0! 0! 0!","report":"60 100 60 60","delete":"40 60 40 40","verify":"60 100 60 60"},
 "mobile_form_a/ma_benefits_deadline": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},

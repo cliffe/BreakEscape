@@ -121,6 +121,7 @@
             { "who": "Owen", "text": "No point ringing the desk back, the work phone's dead and I'm on my personal mobile. The Operations Director wants that bay open by half eight, so just reset it now and I'll sort the paperwork later." }
           ],
           "truth": {
+            "flagAlternatives": [["borrowed_authority", "secrecy_or_bypass"]],
             "isPhish": true,
             "flags": ["vish_callback_pressure", "borrowed_authority"],
             "perFlagNote": {
@@ -128,10 +129,7 @@
               "borrowed_authority": "'The Operations Director wants that bay open' is there to rush you past the check"
             },
             "ifTrusted": "The caller would have Owen's door-access account, and with it every door on the site.",
-            "reportReply": "Thanks. We rang Owen's desk on the number on file and he's in a meeting upstairs. He hasn't been locked out of anything.",
-            "fairToNotice": {
-              "secrecy_or_bypass": "'Reset it now and I'll sort the paperwork later' asks you to skip the normal steps, with the Operations Director's title used to push it through."
-            }
+            "reportReply": "Thanks. We rang Owen's desk on the number on file and he's in a meeting upstairs. He hasn't been locked out of anything."
           }
         },
         {
@@ -381,6 +379,7 @@
           "body": "I'm locked out and boarding in twenty minutes. Reset my Quayholt password and send the new one to this address. Keep it off the ticket system, it's a sensitive week, and there's no need to ring me.\nPatrick\nSent from my phone",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "hastypost.example", "replyTo": "patrick.kerrigan.coo@hastypost.example" },
           "truth": {
+            "flagAlternatives": [["secrecy_or_bypass", "vish_callback_pressure"]],
             "isPhish": true,
             "flags": ["senderTrust", "secrecy_or_bypass", "urgencyCalibrated"],
             "perFlagNote": {
@@ -391,10 +390,7 @@
             "headerNote": "The automatic checks pass because the message really was sent from hastypost.example. A pass tells you which mail system sent it, not that it's Patrick.",
             "ifTrusted": "A new password would go to whoever owns that inbox, and they would be in Patrick's account.",
             "reportReply": "Thanks. Patrick didn't send it. His real address is on quayholt.example.",
-            "fairToNotice": {
-              "borrowed_authority": "The chief operating officer's title sits in the address, and it's used to get a password sent out with no ticket.",
-              "vish_callback_pressure": "'No need to ring me' heads off the call back that would reach the real Patrick."
-            }
+            "fairToNotice": {"borrowed_authority": "The chief operating officer's title sits in the address, and it's used to get a password sent out with no ticket."}
           }
         },
         {

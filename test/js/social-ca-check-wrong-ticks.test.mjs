@@ -232,12 +232,11 @@ for (const role of ROLES) {
         const { reportAllEveryBox: allB, ...restB } = b[0][1];
         assert.deepEqual(restB, restA);
         if (role !== 'helpdesk') return assert.equal(allB, allA);
-        // The same figures in both forms, or 2 points more in form A: when its facilities call accepts
-        // the extra sign (or calls it fair to notice), it has no wrong tick left. Never any other gap.
+        // Helpdesk A's facilities call accepts one extra sign, so it has no wrong tick left and
+        // ticking every box there scores 2 points more than in form B: never less, never more.
         const [lowA, highA, bandA] = allA.split(/[- ]/);
         const [lowB, highB, bandB] = allB.split(/[- ]/);
         assert.equal(bandA, bandB);
-        const gap = [lowA - lowB, highA - highB];
-        assert.ok(gap.every((g) => g === 0) || gap.every((g) => g === 2), `gap ${gap}`);
+        assert.deepEqual([lowA - lowB, highA - highB], [2, 2]);
     });
 }

@@ -136,6 +136,13 @@
               "replyTo": "fatima.begum.hr@hastypost.example"
             },
             "truth": {
+              "flagAlternatives": [
+                [
+                  "senderTrust",
+                  "secrecy_or_bypass",
+                  "urgencyCalibrated"
+                ]
+              ],
               "isPhish": true,
               "flags": [
                 "senderTrust"
@@ -144,11 +151,7 @@
                 "senderTrust": "The recruitment lead's name on a personal inbox at hastypost.example, not tarrowby.example"
               },
               "ifTrusted": "£300 of voucher codes would go to the sender, and vouchers can't be traced or clawed back.",
-              "reportReply": "Thanks. Fatima didn't send it. Her address is on tarrowby.example, and HR never asks staff to buy vouchers.",
-              "fairToNotice": {
-                "secrecy_or_bypass": "'Keep it quiet so it's a surprise' sounds friendly, but it stops you asking HR, who would say they never ask staff to buy vouchers.",
-                "urgencyCalibrated": "'On your card today' is pressure: codes bought in a hurry are spent before anyone spots the request was fake."
-              }
+              "reportReply": "Thanks. Fatima didn't send it. Her address is on tarrowby.example, and HR never asks staff to buy vouchers."
             }
           },
           {
@@ -167,6 +170,12 @@
               }
             ],
             "truth": {
+              "flagAlternatives": [
+                [
+                  "smish_shortlink_urgency",
+                  "lookalike_domain"
+                ]
+              ],
               "critical": true,
               "isPhish": true,
               "flags": [
@@ -178,10 +187,7 @@
                 "reply_stop_trick": "Replying STOP confirms the number is live and read. Don't reply; report it"
               },
               "ifTrusted": "The page would take your card details for a fine that was never issued.",
-              "reportReply": "Thanks. That isn't a real notice. We've blocked the number.",
-              "fairToNotice": {
-                "lookalike_domain": "kerbsettle.example doesn't copy a name you know, so it isn't really a look-alike. It is still a site the text never mentions. What gives this text away is the short link with its 24-hour deadline, and the STOP line."
-              }
+              "reportReply": "Thanks. That isn't a real notice. We've blocked the number."
             }
           },
           {

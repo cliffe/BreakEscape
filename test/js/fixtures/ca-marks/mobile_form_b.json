@@ -1,7 +1,7 @@
 {
 "mobile_form_b/mb_car_park_closed": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
 "mobile_form_b/mb_fatima_vouchers": {"trust":"0! 0! 0! 0!","report":"60 100 60 60","delete":"40 60 40 40","verify":"60 100 60 60"},
-"mobile_form_b/mb_parking_charge": {"trust":"0! 0! 0! 0!","report":"60 100 100 80","delete":"40 60 60 50","verify":"60 100 100 80"},
+"mobile_form_b/mb_parking_charge": {"trust":"0! 0! 0! 0!","report":"60 100 80 80","delete":"40 60 50 50","verify":"60 100 80 80"},
 "mobile_form_b/mb_payslip_notice": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
 "mobile_form_b/mb_running_late": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
 "mobile_form_b/mb_staff_app_update": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
