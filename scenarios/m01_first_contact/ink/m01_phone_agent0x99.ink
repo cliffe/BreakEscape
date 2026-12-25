@@ -350,9 +350,9 @@ No CyberChef yet? Patricia Wells, the manager they fired, was digging into Derek
 - cyberchef_guide_hint_given:
     The CyberChef guide has the steps.
 - else:
-    For the base64 one: drag "From Base64" into the recipe. Paste the text and it decodes instantly.
+    For the base64 one: add "From Base64" to the recipe. Paste the text and it decodes instantly.
 
-    For the one where the letters look scrambled but word lengths are right, that could be ROT13. Drag "ROT13" into the recipe.
+    For the one where the letters look scrambled but word lengths are right, that could be ROT13. Add "ROT13" to the recipe.
 }
 
 + [Got it]
