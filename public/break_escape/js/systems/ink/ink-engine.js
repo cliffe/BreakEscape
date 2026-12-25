@@ -246,16 +246,17 @@ export default class InkEngine {
    * even if fn throws, and any error a stub provoked is cleared so the story can still be
    * stepped for real once the caller has restored its saved state.
    * @param {Function} fn
+   * @param {Function} [onStubCall] - called each time the story calls a stubbed external
    * @returns {*} whatever fn returns
    */
-  withEffectfulExternalsStubbed(fn) {
+  withEffectfulExternalsStubbed(fn, onStubCall) {
         const externals = this.story && this.story._externals;
         const swapped = [];
         if (externals && typeof externals.forEach === 'function') {
             externals.forEach((def, name) => {
                 if (!def || PURE_EXTERNALS.includes(name)) return;
                 swapped.push([def, def.function]);
-                def.function = () => 0;
+                def.function = () => { onStubCall?.(); return 0; };
             });
         }
         try {

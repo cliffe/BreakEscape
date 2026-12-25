@@ -607,13 +607,11 @@ function sameDelta(nm, o, s, b, n) {
     return sameVal(n[nm], b[nm]);
 }
 
-/** Display-only result: text and presentation tags (plus complete_task when allowed), no state tags. */
-function displayResult(steps, choices, allowComplete) {
+/** Display-only result: text and presentation tags, no state tags. */
+function displayResult(steps, choices) {
     const lines = steps.map(st => st.text.trim()).filter(Boolean);
     const tags = [];
-    for (const st of steps) for (const t of st.tags) {
-        if (isPresentationTag(t) || (allowComplete && COMPLETE_TASK_RE.test(String(t).trim()))) tags.push(t);
-    }
+    for (const st of steps) tags.push(...st.tags.filter(isPresentationTag));
     return { text: lines.join('\n'), tags, choices, canContinue: false, hasEnded: false, displayOnly: true };
 }
 
@@ -632,7 +630,7 @@ export function hideBlankDefaults(story) {
 }
 
 const mapChoices = story => { hideBlankDefaults(story); return (story.currentChoices || []).map((c, i) => ({ text: c.text, index: i, tags: Array.isArray(c.tags) ? c.tags.slice() : [] })); };
-const stubbed = (engine, fn) => (typeof engine?.withEffectfulExternalsStubbed === 'function' ? engine.withEffectfulExternalsStubbed(fn) : fn());
+const stubbed = (engine, fn, onStubCall) => (typeof engine?.withEffectfulExternalsStubbed === 'function' ? engine.withEffectfulExternalsStubbed(fn, onStubCall) : fn());
 
 /** True once the chat closed on an exit_conversation reply: the next visit is a fresh one. */
 export const closedByExit = npcId => shownLines.get(npcId)?.exit === true;
@@ -755,7 +753,7 @@ function refreshCore({ npcId, story, engine, savedJson, isGlobal, isReadOnly }) 
     if (stepsSame && changedNames.length === 0 && choicesSame) {
         // Story stays at the synced state: nothing written
         if (echo) return { mode: 'unchanged', result: null, genuineGlobals: [] };
-        return { mode: 'unchanged', result: displayResult(N.steps, mapChoices(story), false), genuineGlobals: [] };
+        return { mode: 'unchanged', result: displayResult(N.steps, mapChoices(story)), genuineGlobals: [] };
     }
 
     // Splice N's end state in: counters stay at the synced values, so nothing the player already caused is counted twice
@@ -790,7 +788,7 @@ function refreshCore({ npcId, story, engine, savedJson, isGlobal, isReadOnly }) 
 
     if (stepsSame && changedNames.length === 0) {
         // refreshed: only the choices differ
-        return { mode: 'refreshed', result: echo ? null : displayResult(N.steps, mapChoices(story), false), genuineGlobals: [] };
+        return { mode: 'refreshed', result: echo ? null : displayResult(N.steps, mapChoices(story)), genuineGlobals: [] };
     }
 
     // changed: assign each genuine global once, with the observer back on (NCS writes gameState, broadcasts, requestSoon)
@@ -920,10 +918,11 @@ export function tasksDoneSinceLeft(npcId, count = doneTaskCount()) {
  * reopen. Once a task has been done since, that line is stale: show what a fresh visit would
  * say instead, display only (as reopenHubDisplay does). Nothing is re-entered for real, so no
  * `~` write, item, trust or state tag runs twice; the story keeps its saved (refreshed) choices.
- * A knot is refused when it would change any story variable or carries a state tag: nothing
- * would run it, so the greeting could claim what never happened (a global changed since can
- * take a new branch). Two exceptions: complete_task, idempotent and returned in `actionTags`,
- * and set_variable / set_global of the value the global already holds.
+ * A greeting never runs anything. A knot is refused when it would change any story variable,
+ * calls an effectful external, or carries a state tag: the greeting could claim what never
+ * happened (a global changed since can take a new branch). Two tags pass because they have
+ * already happened: complete_task of a completed task, and set_variable / set_global of the
+ * value the global already holds.
  * The greeting is the last speaking step and its presentation tags (as reopenHubDisplay).
  * Call after refreshReopenedChoices, only when it returned no new lines to play.
  * Tries the knot that owns the choices, then the NPC's start knot (m01 Kevin rests on `hub`,
@@ -940,7 +939,7 @@ export function tasksDoneSinceLeft(npcId, count = doneTaskCount()) {
  * @param {Object} [opts.engine] - InkEngine-like (withEffectfulExternalsStubbed)
  * @param {string} [opts.startKnot] - the knot a fresh visit enters (conversation.restartKnot() || 'start')
  * @param {number} [opts.count] - tasks done now (default: from window.objectivesManager)
- * @returns {{text: string, tags: string[], actionTags: string[], choices: Array, displayOnly: true}|null}
+ * @returns {{text: string, tags: string[], choices: Array, displayOnly: true}|null}
  */
 export function freshVisitForStaleRest({ npcId, npc, story, engine, startKnot, count = doneTaskCount() }) {
     if (!npcId || !story?.state || npc?.restartOnRetalk === false) return null;
@@ -958,6 +957,7 @@ export function freshVisitForStaleRest({ npcId, npc, story, engine, startKnot, c
     try {
         for (const knot of [...new Set([owner, startKnot].filter(Boolean))]) {
             let trouble = false;
+            let externalCalls = 0;
             story.onError = () => { trouble = true; };
             try {
                 withObserverDetached(story, () => stubbed(engine, () => {
@@ -968,9 +968,9 @@ export function freshVisitForStaleRest({ npcId, npc, story, engine, startKnot, c
                     const wrote = Object.keys(after).some(nm => !sameVal(before[nm], after[nm]));
                     hideBlankDefaults(story);
                     const key = (story.currentChoices || []).map(c => `${c.text}\u0001${sourceOf(c)}`).join('\u0002');
-                    if (!trouble && !overflow && !wrote && key === restKey && steps.some(st => st.text.trim()) &&
+                    if (!trouble && !overflow && !wrote && !externalCalls && key === restKey && steps.some(st => st.text.trim()) &&
                         !steps.some(st => hasStateTag(st.tags.filter(t => !harmlessInGreeting(t))))) found = steps;
-                }));
+                }, () => { externalCalls++; }));
             } catch (e) { /* this knot does not run: try the next */ }
             story.state.LoadJson(snapshot);
             hideBlankDefaults(story);
@@ -987,21 +987,45 @@ export function freshVisitForStaleRest({ npcId, npc, story, engine, startKnot, c
     const last = found.filter(st => st.text.trim()).pop();
     return {
         text: last.text.trim(), tags: last.tags.filter(isPresentationTag), choices: mapChoices(story),
-        actionTags: found.flatMap(st => st.tags).filter(t => COMPLETE_TASK_RE.test(String(t).trim())),
         canContinue: false, hasEnded: false, displayOnly: true
     };
 }
 
-const SET_GLOBAL_RE = /^set_(?:variable|global)\s*:\s*([A-Za-z_][A-Za-z0-9_]*)\s*[:=](.*)$/i;
+/** A tag's value as processGameActionTags (chat-helpers.js) types it. */
+function tagValue(text) {
+    if (text === 'true') return true;
+    if (text === 'false') return false;
+    return isNaN(text) ? text : Number(text);
+}
 
-/** A state tag a greeting may carry unrun: complete_task, or a set of what the global already holds. */
+/**
+ * [name, value] a set_global / set_variable tag would write, else null. Parsed as
+ * processGameActionTags does; chat-helpers.js exports no parser, and this module has no imports.
+ */
+function globalWrite(action, param) {
+    if (action === 'set_global') {
+        const [name, value] = param.split(':').map(p => p.trim());
+        return name && value !== undefined ? [name, tagValue(value)] : null;
+    }
+    if (action !== 'set_variable') return null;
+    const eq = param.indexOf('=');
+    const name = (eq === -1 ? param : param.substring(0, eq)).trim();
+    const value = eq === -1 ? 'true' : param.substring(eq + 1).trim();
+    return name ? [name, value === '' ? '' : tagValue(value)] : null;
+}
+
+/** A state tag that has already happened: a completed task, or a set of what the global holds. */
 function harmlessInGreeting(tag) {
     const t = String(tag).trim();
-    if (COMPLETE_TASK_RE.test(t)) return true;
-    const set = SET_GLOBAL_RE.exec(t);
+    const colon = t.indexOf(':');
+    if (colon === -1) return false;
+    const action = t.substring(0, colon).trim();
+    const param = t.substring(colon + 1).trim();
+    if (action === 'complete_task') return globalThis.window?.objectivesManager?.taskIndex?.[param]?.status === 'completed';
+    const write = globalWrite(action, param);
     const globals = globalThis.window?.gameState?.globalVariables;
-    return !!set && !!globals && Object.prototype.hasOwnProperty.call(globals, set[1]) &&
-        String(globals[set[1]]) === set[2].trim();
+    return !!write && !!globals && Object.prototype.hasOwnProperty.call(globals, write[0]) &&
+        Object.is(globals[write[0]], write[1]);
 }
 
 /**

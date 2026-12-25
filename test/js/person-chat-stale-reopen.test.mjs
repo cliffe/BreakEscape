@@ -36,6 +36,7 @@ const { PersonChatMinigame } = await imp('minigames/person-chat/person-chat-mini
 const reopen = await imp('minigames/person-chat/person-chat-reopen.js');
 const { default: InkEngine } = await imp('systems/ink/ink-engine.js');
 const { default: manager } = await imp('systems/npc-conversation-state.js');
+const { processGameActionTags } = await imp('minigames/helpers/chat-helpers.js');
 
 function inkFrom(lines) {
     const dir = mkdtempSync(join(tmpdir(), 'stale-reopen-'));
@@ -52,10 +53,12 @@ function setGlobals(values) {
 }
 
 let tasksDone = 0;
+const heldTasks = new Set(); // named tasks a chat's own tags completed: they stay completed
 function setTasksDone(n) {
     tasksDone = n;
     const taskIndex = {};
     for (let i = 0; i < 5; i++) taskIndex[`t${i}`] = { taskId: `t${i}`, status: i < n ? 'completed' : 'active' };
+    for (const id of heldTasks) taskIndex[id] = { taskId: id, status: 'completed' };
     window.objectivesManager = { taskIndex };
 }
 
@@ -398,6 +401,7 @@ async function farmLeftAtChoices(id, npc, { takeKey = false } = {}) {
     const story = first.mg.inkEngine.story;
     assert.equal(story.variablesState.trust, 30);
     assert.deepEqual(first.shown.tags, ['give_item:badge']);
+    reopen.rememberNpcLine(id, { text: 'I will tell you one thing.', speaker: id }); // as the real display does
     if (takeKey) {
         story.ChooseChoiceIndex(0);
         const r = first.mg.conversation.continue();
@@ -420,6 +424,7 @@ async function reopenChat(id, npc) {
 
 test('paid once (a, farm proof): a task done since: a knot that pays is no greeting, trust and the badge are not paid again', async () => {
     setGlobals({});
+    let reminder;
     for (const taskSince of [false, true]) {
         setTasksDone(1);
         const id = `vance_farm_${taskSince}`;
@@ -430,7 +435,9 @@ test('paid once (a, farm proof): a task done since: a knot that pays is no greet
         assert.equal(second.mg.inkEngine.story.variablesState.trust, 30, `task since=${taskSince}: trust is not farmed`);
         assert.deepEqual(second.shown.tags, [], `task since=${taskSince}: the badge is not given twice`);
         assert.equal(second.mg.inkEngine.story.currentChoices.length, 3, 'still resting on the saved choices');
-        assert.doesNotMatch(text(second.shown), /I will tell you one thing/, 'a knot that pays is no greeting');
+        if (!taskSince) reminder = text(second.shown);
+        assert.match(text(second.shown), /I will tell you one thing/);
+        assert.equal(text(second.shown), reminder, 'a knot that pays is no greeting: main\'s reminder');
         // and a second close and reopen after another task pays nothing either
         manager.saveNPCState(id, second.mg.inkEngine.story);
         reopen.noteChatLeft(id);
@@ -447,11 +454,15 @@ test('paid once (b): an item given in the chat, closed with X, a task done: the 
     const id = 'vance_item';
     const npc = { id, currentKnot: 'reveal', storyJSON: FARM };
     await farmLeftAtChoices(id, npc, { takeKey: true });
+    const untouched = await reopenChat(id, npc); // no task since: what main shows
+    manager.saveNPCState(id, untouched.mg.inkEngine.story);
+    reopen.noteChatLeft(id);
     setTasksDone(2);
     const second = await reopenChat(id, npc);
     assert.equal(second.mg.inkEngine.story.variablesState.trust, 35);
     assert.deepEqual(second.shown.tags, [], 'neither the badge nor the key is given again');
-    assert.doesNotMatch(text(second.shown), /I will tell you one thing/, 'a knot that pays is no greeting');
+    assert.equal(text(second.shown), 'Here.', 'a knot that pays is no greeting: the reminder');
+    assert.equal(text(untouched.shown), 'Here.');
 });
 
 test('paid once (c): trust changed elsewhere since the close, a task done: trust keeps the new value, nothing is added', async () => {
@@ -594,6 +605,60 @@ test('review 3 D: the fallback greeting is the start knot, not a mapping scene a
     }
 });
 
+// ---- Engine review 4: a greeting runs nothing ----
+/** The helper alone: one visit to the hub, `later` set, a task done since. */
+function helperAfterChange(id, lines, { globals = {}, later = {}, held = {}, bind = {} } = {}) {
+    setGlobals(globals);
+    setTasksDone(0);
+    const engine = new InkEngine(id);
+    engine.loadStory(inkFrom([...lines, ...HUB]));
+    for (const [name, fn] of Object.entries(bind)) engine.bindExternalFunction(name, fn);
+    const story = engine.story;
+    const sync = values => { for (const [k, v] of Object.entries(values)) story.variablesState[k] = v; };
+    sync(globals);
+    story.ChoosePathString('start');
+    while (story.canContinue) story.Continue();
+    Object.assign(window.gameState.globalVariables, later);
+    sync(later);
+    Object.assign(window.gameState.globalVariables, held); // game globals only, the story does not read them
+    reopen.forgetChatLeft(id);
+    reopen.noteChatLeft(id, 0);
+    return reopen.freshVisitForStaleRest({ npcId: id, npc: {}, story, engine, startKnot: 'start', count: 1 });
+}
+
+test('review 4 F: a new branch with complete_task for a task not yet done: refused', () => {
+    const lines = ['VAR cleaned = false', '-> start', '=== start ===',
+        '{ cleaned:', '  K: The server is clean. #complete_task:clean_server', '}', 'K: Anything else?', '-> hub'];
+    assert.equal(helperAfterChange('f_task', lines, { globals: { cleaned: false }, later: { cleaned: true } }), null);
+});
+
+test('review 4 F2: complete_task on a branch a stubbed external decided: refused', () => {
+    const r = helperAfterChange('f2_stub', ['EXTERNAL se_influence(x)', '-> start', '=== start ===',
+        '{ se_influence(0) == 0: K: Report logged. #complete_task:log_report }', 'K: Hi.', '-> hub'],
+    { bind: { se_influence: () => 5 } });
+    assert.equal(r, null);
+});
+
+test('review 4 R4-3: a greeting that calls an effectful external is refused, and the real one never runs', () => {
+    let calls = 0;
+    const r = helperAfterChange('i_stub', ['EXTERNAL se_influence(x)', 'VAR ok = false', '-> start', '=== start ===',
+        '{ ok:', '  ~ se_influence(5)', '  K: I have put in a good word for you.', '- else:', '  K: Hi.', '}', '-> hub'],
+    { globals: { ok: false }, later: { ok: true }, bind: { se_influence: () => { calls++; return 1; } } });
+    assert.equal(r, null);
+    assert.equal(calls, 0);
+});
+
+test('review 4 R4-2: set tags are compared as the handler would write them', () => {
+    const greets = (tag, held) => !!helperAfterChange('g_set', ['-> start', '=== start ===', `K: Hello. #${tag}`, '-> hub'], { held: { x: held } });
+    assert.equal(greets('set_global:x:5', 5), true);
+    assert.equal(greets('set_global:x:true', true), true);
+    assert.equal(greets('set_variable:x', true), true);
+    assert.equal(greets('set_global:x:5', '5'), false, 'the handler writes the number');
+    assert.equal(greets('set_global:x:', ''), false, 'the handler writes 0');
+    assert.equal(greets('set_global:x:a:b', 'a:b'), false, 'the handler writes a');
+    assert.equal(greets('set_global:x:null', null), false, 'the handler writes the string');
+});
+
 // ---- The real m01 Kevin (compiled ink: loaded, never printed) ----
 const M01_KEVIN = JSON.parse(readFileSync(join(root, 'scenarios/m01_first_contact/ink/m01_npc_kevin.json'), 'utf8').replace(/^\uFEFF/, ''));
 
@@ -614,13 +679,17 @@ async function realKevinLeftAtHub(id, npc) {
     reopen.forgetShownText(id);
     reopen.forgetNpcLine(id);
     reopen.forgetChatLeft(id);
+    heldTasks.clear();
+    setTasksDone(tasksDone);
     const first = await reopenChat(id, npc);
     assert.match(text(first.shown), /I'm Kevin/, 'first meeting');
-    // the tag handler is stubbed here: hold the globals the first visit set, as the game would
-    for (const t of first.shown.tags) {
-        const set = /^set_(?:variable|global)\s*:\s*(\w+)\s*[:=](.*)$/i.exec(String(t).trim());
-        if (set) window.gameState.globalVariables[set[1]] = set[2].trim();
-    }
+    // the harness does not run tags: put the first visit's set and task tags through the real handler
+    window.eventDispatcher = { emit: (e, d) => { if (e === 'task_completed_by_npc') heldTasks.add(d.taskId); }, on() {}, off() {} };
+    window.NPCGameBridge = {}; // the handler does nothing without it
+    await processGameActionTags(first.shown.tags.filter(t => /^\s*(set_global|set_variable|complete_task)\b/.test(t)), first.mg.ui);
+    delete window.NPCGameBridge;
+    delete window.eventDispatcher;
+    setTasksDone(tasksDone);
     pick(first.mg, /access to secure areas/);
     const said = pick(first.mg, /Just the keycard/);
     assert.match(said, /Let me know if you need anything else/);

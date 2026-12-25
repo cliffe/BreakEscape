@@ -1034,7 +1034,7 @@ export class PersonChatMinigame extends MinigameScene {
                     this._resumedMidKnot = false;
                     this.lastResult = result;
                     this.currentSpeaker = this.determineSpeaker(result);
-                    this._showDisplayOnly({ text: result.text, tags: result.tags, actionTags: result.actionTags || [] }, result.choices);
+                    this._showDisplayOnly({ text: result.text, tags: result.tags }, result.choices);
                     return;
                 }
             } else if (this.isResumedConversation && !refreshedReopen) {
