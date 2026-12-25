@@ -614,6 +614,21 @@ export class ObjectivesPanel {
     return was === 'ok' && now === 'failed';
   }
 
+  /**
+   * True once per task, when a task this page saw open is now shown lost (lostWhenGlobal) during play.
+   * Silent on a first draw (reload, resume), for a task locked or done, and until
+   * LOST_QUIET_MS after game_loaded: globals set by the load's own events are not news.
+   */
+  _lostNow(task, aim) {
+    this._lostState = this._lostState || {};
+    const was = this._lostState[task.taskId];
+    const optional = task.optional === true || aim.optional === true;
+    const now = taskLostPhrase(task, aim) ? 'lost' : (task.status === 'active' && optional) ? 'open' : 'other';
+    this._lostState[task.taskId] = now;
+    const loadedAt = window.gameLoadedAt;
+    return was === 'open' && now === 'lost' && !!loadedAt && Date.now() - loadedAt >= ObjectivesPanel.LOST_QUIET_MS;
+  }
+
   _watchTitleGlobals(names) {
     this._titleWatched = this._titleWatched || new Set();
     this._titleHandlers = this._titleHandlers || [];
@@ -647,6 +662,7 @@ export class ObjectivesPanel {
     
     let html = waitingHtml;
     const failedLate = [];
+    const lostNow = [];
     // Aims that appear after the first render (a "New Objective") are scrolled into
     // view below: a long list hid the new Debrief aim under the fold (lab playtest E9)
     const newAimIds = ObjectivesPanel.newAimIds(aims, this.aimStatus);
@@ -656,6 +672,9 @@ export class ObjectivesPanel {
       const skippedAim = ObjectivesPanel.aimClosedBySkip(aim);
       // A finished aim with a failed task (failedWhenGlobal): a cross, and it stays open so the row shows
       const failedAim = aimShownFailed(aim);
+      // A lost task (lostWhenGlobal) keeps a finished aim open, so its mark is seen; the aim keeps its tick
+      const lostIds = (aim.tasks || []).filter(t => taskLostPhrase(t, aim)).map(t => t.taskId);
+      const keptOpen = failedAim || lostIds.length > 0;
       const aimClass = skippedAim ? 'aim-skipped' : (failedAim ? 'aim-failed' : (isCompleted ? 'aim-completed' : 'aim-active'));
       const aimIcon = skippedAim ? '–' : (failedAim ? '✗' : (isCompleted ? '✓' : '◆'));
 
@@ -663,14 +682,14 @@ export class ObjectivesPanel {
       // also collapse when an aim transitions to completed mid-game.
       const wasCompleted = this.aimStatus[aim.aimId] === 'completed';
       if (!(aim.aimId in this.aimCollapsed)) {
-        this.aimCollapsed[aim.aimId] = isCompleted && !failedAim;
-      } else if (isCompleted && !wasCompleted && !failedAim) {
+        this.aimCollapsed[aim.aimId] = isCompleted && !keptOpen;
+      } else if (isCompleted && !wasCompleted && !keptOpen) {
         // Aim just became completed — animate collapse after a short delay
         // so the completion flash plays first, then it folds away.
         this.aimCollapsed[aim.aimId] = true;
         setTimeout(() => {
           const aimEl = this.content.querySelector(`[data-aim-id="${selectorValue(aim.aimId)}"]`);
-          if (!aimEl || !this.aimCollapsed[aim.aimId]) return;   // it failed, or was opened, meanwhile
+          if (!aimEl || !this.aimCollapsed[aim.aimId]) return;   // it failed, lost a task or was opened, meanwhile
           aimEl.classList.add('aim-collapsed');
           const toggle = aimEl.querySelector('.aim-toggle');
           if (toggle) toggle.classList.add('is-collapsed');
@@ -681,6 +700,14 @@ export class ObjectivesPanel {
       if (failedAim && !this._aimFailedSeen[aim.aimId]) {
         this._aimFailedSeen[aim.aimId] = true;
         this.aimCollapsed[aim.aimId] = false;
+      }
+      // A task lost after its finished aim folded opens it, once per task. One lost while the aim was
+      // still active is only noted, so a fold made by hand stays.
+      this._aimLostSeen = this._aimLostSeen || new Set();
+      for (const id of lostIds) {
+        if (this._aimLostSeen.has(id)) continue;
+        this._aimLostSeen.add(id);
+        if (isCompleted) this.aimCollapsed[aim.aimId] = false;
       }
       this.aimStatus[aim.aimId] = aim.status;
       const collapsed = this.aimCollapsed[aim.aimId];
@@ -702,7 +729,8 @@ export class ObjectivesPanel {
       // and ticks when the task does, so that task row is left out.
       const norm = (t) => String(t || '').trim().toLowerCase();
       const visible = aim.tasks.filter(t => t.status !== 'locked');
-      const echoTaskId = visible.length === 1 && norm(visible[0].title) === norm(aim.title) ? visible[0].taskId : null;
+      const echoTaskId = visible.length === 1 && !lostIds.includes(visible[0].taskId)
+        && norm(visible[0].title) === norm(aim.title) ? visible[0].taskId : null;
 
       aim.tasks.forEach(task => {
         const canFail = typeof task.failedWhenGlobal === 'string' && !!task.failedWhenGlobal;
@@ -711,7 +739,10 @@ export class ObjectivesPanel {
           if (this._failedLate(task)) failedLate.push(task);
         }
         // lostWhenGlobal: redraw when one of its globals changes, whatever the task's status now
-        if (task.lostWhenGlobal && typeof task.lostWhenGlobal === 'object') this._watchTitleGlobals(Object.keys(task.lostWhenGlobal));
+        if (task.lostWhenGlobal && typeof task.lostWhenGlobal === 'object') {
+          this._watchTitleGlobals(Object.keys(task.lostWhenGlobal));
+          if (this._lostNow(task, aim)) lostNow.push([task, taskLostPhrase(task, aim)]);
+        }
         if (task.status === 'locked') return; // Don't show locked tasks
         if (task.taskId === echoTaskId) return;
         
@@ -784,6 +815,7 @@ export class ObjectivesPanel {
     this.content.innerHTML = html;
     // Its tick, green toast and chime have already played, so the failure gets its own toast
     for (const task of failedLate) this.manager?.showTaskCompleteNotification?.(task);
+    for (const [task, phrase] of lostNow) this.manager?.showTaskLostNotification?.(task, phrase);
     // A new aim lengthens the list: if the player has not taken the panel over, it gets another
     // AUTO_COLLAPSE_MS of visible time to be read before it folds again (m08 part 2: three aims, a
     // third of the view). One that the timer folded opens again for it.
@@ -964,6 +996,8 @@ export class ObjectivesPanel {
 }
 
 ObjectivesPanel.PILL_FLASH_MS = 4000;
+/** How long after game_loaded a lost task stays unannounced (load-time events still setting globals). */
+ObjectivesPanel.LOST_QUIET_MS = 3000;
 /** Desktop: how long (ms of visible time) the list stays open at mission start before it folds, and the clock's step. */
 ObjectivesPanel.AUTO_COLLAPSE_MS = 25000;
 /** The fold clock steps this often, counting only the steps taken with the panel on screen. */

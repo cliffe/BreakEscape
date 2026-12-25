@@ -1,8 +1,9 @@
 // lostWhenGlobal: an optional task the story has put out of reach shows as lost ("Too late", or the
 // mission's own short phrase) while its global is truthy and the task is still active. The panel row
 // is struck through like a skipped task, the pill and its count treat it as not to do, and the ending
-// warning leaves it out. Display only: the status stays active (so the final summary counts it as not
-// done), nothing is posted, and a completed task shows its tick whether it was done before or after.
+// warning leaves it out. The status stays active (so the final summary counts it as not done), nothing
+// is posted, and a completed task shows its tick whether it was done before or after. A task lost during
+// play raises one toast, and a finished aim holding one stays open.
 // Run with: node test/js/objectives-lost-when-global.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -26,6 +27,8 @@ const panelSrc = shimAim(readFileSync(join(js, 'ui/objectives-panel.js'), 'utf8'
 const { ObjectivesPanel } = await import(dataUrl(panelSrc));
 const { taskLostPhrase, LOST_DEFAULT_PHRASE } = await import(pathToFileURL(join(js, 'utils/aim-closed-by-skip.js')).href);
 const E = await import(pathToFileURL(join(js, 'systems/ending-check.js')).href);
+const { ObjectivesManager } = await import(dataUrl(shimAim(readFileSync(join(js, 'systems/objectives-manager.js'), 'utf8'))
+    .split("'../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)));
 
 // One aim: a required task, an optional task that can be lost, and a second optional task with its own phrase
 const aims = (over = {}) => [{ aimId: 'a', title: 'Stop the leak', status: 'active', order: 0, tasks: [
@@ -234,4 +237,164 @@ test('the score is the same with and without the mark: nothing posted, statuses 
     assert.deepEqual(marked, plain, 'the same task and aim statuses, so the server counts the same score');
     assert.deepEqual(marked.state[0].tasks, [['main', 'active'], ['side', 'active']],
         'the lost task stays active, so the final summary shows it as not done');
+});
+
+// ---- The player is told: toast, and a finished aim that stays open ----
+
+const PLAYING = () => Date.now() - 60000;   // game_loaded long ago
+
+// A panel over a live list, its manager recording the lost toasts
+function live(globals = {}, list = aims(), loadedAt = PLAYING()) {
+    const s = setup(globals);
+    const said = [];
+    window.gameLoadedAt = loadedAt;
+    s.panel.manager = { getActiveAims: () => list, showTaskLostNotification: (t, p) => said.push([t.taskId, p]) };
+    const flip = (name) => {
+        window.gameState.globalVariables[name] = true;
+        (s.handlers[`global_variable_changed:${name}`] || []).forEach((f) => f());
+    };
+    s.panel.render(list);
+    return { ...s, list, said, flip, draw: () => s.panel.render(list) };
+}
+
+test('lost during play: said once, however often the panel redraws', () => {
+    const l = live();
+    l.flip('guard_gone');
+    l.draw();
+    l.flip('guard_gone');
+    assert.deepEqual(l.said, [['side', 'Too late']]);
+});
+
+test('no toast on a first draw: a reload or resume with the global saved', () => {
+    const l = live({ guard_gone: true, tape_burnt: true });
+    l.draw();
+    assert.deepEqual(l.said, []);
+});
+
+test('no toast for a global that arrives by event just after load, or before game_loaded', () => {
+    for (const at of [Date.now(), null]) {   // null: not emitted yet
+        const l = live({}, aims(), at);
+        l.flip('guard_gone');
+        window.gameLoadedAt = PLAYING();
+        l.draw();
+        assert.deepEqual(l.said, [], String(at));
+    }
+});
+
+test('no toast for a task completed, locked or required; none when a locked one unlocks already lost', () => {
+    for (const side of [{ status: 'completed' }, { status: 'locked' }, { optional: false }]) {
+        const l = live({}, aims({ side }));
+        l.flip('guard_gone');
+        assert.deepEqual(l.said, [], JSON.stringify(side));
+    }
+    const l = live({ guard_gone: true }, aims({ side: { status: 'locked' } }));
+    l.list[0].tasks[1].status = 'active';
+    l.draw();
+    assert.deepEqual(l.said, []);
+});
+
+const doneAim = () => {
+    const list = aims();
+    list[0].status = 'completed';
+    list[0].tasks[0].status = 'completed';
+    return list;
+};
+
+test('a finished aim holding a lost task is not folded on a first draw, and keeps its tick', () => {
+    const l = live({ guard_gone: true }, doneAim());
+    assert.equal(l.panel.aimCollapsed.a, false);
+    assert.match(l.panel.content.innerHTML, /class="objective-aim aim-completed" /);
+    assert.match(l.panel.content.innerHTML, /<span class="aim-icon">✓<\/span>/);
+});
+
+test('an aim that completes with a lost task is not folded', () => {
+    const l = live();
+    l.flip('guard_gone');
+    l.list[0].status = 'completed';
+    l.draw();
+    assert.equal(l.panel.aimCollapsed.a, false);
+});
+
+test('a folded finished aim opens once when a task in it is lost, then stays as the player leaves it', () => {
+    const l = live({}, doneAim());
+    assert.equal(l.panel.aimCollapsed.a, true);
+    l.flip('guard_gone');
+    assert.equal(l.panel.aimCollapsed.a, false);
+    l.panel.aimCollapsed.a = true;   // folded by hand
+    l.draw();
+    assert.equal(l.panel.aimCollapsed.a, true);
+    assert.match(l.panel.content.innerHTML, /aim-completed aim-collapsed/);
+});
+
+test('an active aim folded by hand stays folded through the loss and the completion', () => {
+    const l = live();
+    l.panel.aimCollapsed.a = true;
+    l.flip('guard_gone');
+    l.list[0].status = 'completed';
+    l.draw();
+    assert.equal(l.panel.aimCollapsed.a, true);
+});
+
+// A real manager over recorded alerts and chimes
+function toasts(foldToast = null) {
+    const alerts = [], chimes = [];
+    window.gameScenario = {};
+    window.gameState = { globalVariables: { guard_gone: true, tape_burnt: true } };
+    window.gameAlert = (...a) => { alerts.push(a); };
+    window.playUISound = (n) => chimes.push(n);
+    window.objectivesPanel = foldToast ? { foldToast } : null;
+    const m = new ObjectivesManager({ on() {}, off() {}, emit() {} });
+    const list = aims();
+    m.aimIndex.a = list[0];
+    list[0].tasks.forEach((t) => { t.aimId = 'a'; });
+    return { m, alerts, chimes, tasks: list[0].tasks, aim: list[0] };
+}
+
+test('desktop: one plain info toast, the phrase over the task title, no chime, once', async () => {
+    const t = toasts();
+    t.m.showTaskLostNotification(t.tasks[1], 'Too late');
+    await tick();
+    t.m.showTaskLostNotification(t.tasks[1], 'Too late');
+    await tick();
+    assert.equal(t.alerts.length, 1);
+    assert.deepEqual(t.alerts[0].slice(0, 3), ['Warn the night guard', 'info', 'Too late']);
+    assert.deepEqual(t.chimes, []);
+});
+
+test('two lost together make one toast naming both', async () => {
+    const t = toasts();
+    t.m.showTaskLostNotification(t.tasks[1], 'Too late');
+    t.m.showTaskLostNotification(t.tasks[2], 'Burnt');
+    await tick();
+    assert.equal(t.alerts.length, 1);
+    assert.equal(t.alerts[0][0], 'Too late: Warn the night guard\nBurnt: Save the backup tape');
+    assert.deepEqual(t.alerts[0].slice(1, 3), ['info', '2 updates']);
+    assert.deepEqual(t.chimes, []);
+});
+
+test('a lost task and a finished aim make one toast, in the order raised', async () => {
+    const t = toasts();
+    t.m.showTaskLostNotification(t.tasks[1], 'Too late');
+    t.m.showAimCompleteNotification(t.aim);
+    await tick();
+    assert.equal(t.alerts.length, 1);
+    assert.equal(t.alerts[0][0], 'Too late: Warn the night guard\n🏆 Stop the leak');
+});
+
+test('completed in the same run as the loss: nothing is said', async () => {
+    const t = toasts();
+    t.m.showTaskLostNotification(t.tasks[1], 'Too late');
+    t.tasks[1].status = 'completing';
+    await tick();
+    assert.deepEqual(t.alerts, []);
+});
+
+test('phone: the pill blinks and a brief line reads "Too late: <title>"', async () => {
+    const folds = [];
+    const t = toasts((title, text) => { folds.push([title, text]); return true; });
+    t.m.showTaskLostNotification(t.tasks[1], 'Too late');
+    await tick();
+    assert.deepEqual(folds, [['Too late', 'Warn the night guard']]);
+    assert.deepEqual(t.alerts, [['Too late: Warn the night guard', 'info', '', 5000, { brief: true, overEpisode: true }]]);
+    assert.deepEqual(t.chimes, []);
 });

@@ -37,9 +37,9 @@ export const LOST_DEFAULT_PHRASE = 'Too late';
  * `lostWhenGlobal: { "<global>": "<short phrase>" }` (scenario data, opt-in, optional tasks only):
  * while that global is truthy and the task is still active, the objectives panel shows it struck
  * through with the phrase (an empty phrase reads "Too late"), the pill counts it as not to do and the
- * ending warning leaves it out. Display only: no status change, nothing sent to the server, the
- * score is unchanged. A completed task (before or after) shows its tick instead. First truthy global
- * wins. ending-check.js keeps a copy of this rule (lostTaskPhrase) so it needs no new import.
+ * ending warning leaves it out. A finished aim holding one stays open, and one lost during play gets
+ * a plain toast. No status change, nothing sent to the server, the score is unchanged. A completed
+ * task (before or after) shows its tick instead. First truthy global wins. ending-check.js keeps a copy of this rule (lostTaskPhrase) so it needs no new import.
  */
 export function taskLostPhrase(task, aim = null) {
   if (!task || task.status !== 'active') return '';

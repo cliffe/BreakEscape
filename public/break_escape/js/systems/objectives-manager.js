@@ -8,7 +8,7 @@
  * @module objectives-manager
  */
 
-import { aimClosedBySkip, aimShownFailed, taskShownFailed } from '../utils/aim-closed-by-skip.js';
+import { aimClosedBySkip, aimShownFailed, taskShownFailed, taskLostPhrase } from '../utils/aim-closed-by-skip.js';
 import { isDesktopApp } from '../utils/desktop-app.js';
 
 /**
@@ -69,7 +69,7 @@ const CLOCK_HOLD_MAX_MS = 60000;
 // A batch of objective updates lists at most this many lines, then "+N more (see Objectives)".
 const TOAST_BATCH_MAX_LINES = 4;
 // Batch line order: completions (task, aim complete, aim closed), then new aims, then new tasks.
-const TOAST_BATCH_GROUP = { task: 0, aim: 0, newAim: 1, unlock: 2 };
+const TOAST_BATCH_GROUP = { task: 0, aim: 0, lost: 0, newAim: 1, unlock: 2 };
 
 /** A batch member's own staleIf; a throwing one keeps the member. */
 function toastMemberStale(member) {
@@ -3612,6 +3612,29 @@ export class ObjectivesManager {
       completes: !neutral, overEpisode: true, staleIf: null, show, alwaysQueue: true, meta,
     })) return;
     ObjectivesManager.prototype.showDesktopToast.call(this, show, true, meta);
+  }
+
+  /**
+   * A task became lost during play (lostWhenGlobal; the panel decides when and calls once). Plain
+   * info, no chime, tick or cross: the lost phrase as the title, the task's title as the text. It
+   * joins the run's batch like any objective toast, where its line names both.
+   */
+  showTaskLostNotification(task, phrase) {
+    this.flushUnlockToasts?.();   // keeps raise order, as the other objective toasts do
+    const line = `${phrase}: ${task.title}`;
+    // Done or being sent before the toast shows (the same event lost and completed it): say nothing
+    const staleIf = () => !taskLostPhrase(task, this.aimIndex?.[task.aimId]);
+    if (window.objectivesPanel?.foldToast?.(phrase, task.title)) {
+      window.gameAlert?.(line, 'info', '', 5000, { brief: true, overEpisode: true });
+      return;
+    }
+    const show = () => (staleIf() ? null : window.gameAlert?.(task.title, 'info', phrase, 5000, { overEpisode: true, staleIf }));
+    const meta = { text: line, title: phrase, kind: 'lost', id: task.taskId || null, staleIf };
+    if (ObjectivesManager.prototype._batchToast.call(this, {
+      kind: 'lost', id: meta.id, line, title: phrase, group: TOAST_BATCH_GROUP.lost,
+      completes: false, overEpisode: true, staleIf, show, alwaysQueue: false, meta,
+    })) return;
+    ObjectivesManager.prototype.showDesktopToast.call(this, show, false, meta);
   }
 
   /**
