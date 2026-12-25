@@ -39,6 +39,7 @@ body:not(.output-maximised) #IO { width: 36% !important; }
 .tooltip, .be-op-added .popover { display: none !important; }
 .popover { position: fixed !important; transform: none !important; top: auto !important; left: auto !important; right: 4px !important; bottom: 4px !important; width: 35%; max-width: none !important; max-height: 45%; margin: 0 !important; overflow-y: auto; }
 .popover .arrow { display: none !important; }
+.popover .popover-body::before { content: "Double-tap to add it"; display: block; margin-bottom: 4px; font-weight: bold; }
 }
 @media (pointer: coarse) and (max-width: 699px) and (min-width: 600px) {
 #save-to-file, #hide-icon { display: none !important; }
