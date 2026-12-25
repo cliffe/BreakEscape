@@ -3,6 +3,7 @@
     "startRoom": "payroll_floor",
     "disableAttacks": true,
     "creditsTheme": "cyber",
+    "lighting": { "enabled": true, "defaultMode": "on", "darkAmbient": "#5a6378" },
     "narrator": { "id": "narrator", "skipTextValidation": true, "voice": { "name": "Charon", "style": "calm, plain narrator", "language": "en-GB" } },
     "globalVariables": {
         "leak_reported": false,
@@ -107,10 +108,11 @@
                     "id": "callum",
                     "displayName": "Callum Hughes",
                     "npcType": "person",
-                    "position": { "x": 4.5, "y": 5 },
+                    "position": { "x": 1.4, "y": 4.4 },
                     "spriteSheet": "male_nerd_v2",
                     "spriteTalk": "assets/characters/male_nerd_talk.png",
                     "spriteVisemes": "assets/characters/male_nerd_visemes.png",
+                    "seated": { "chair": "chair-white-2-rotate6", "maxDistance": 48 },
                     "voice": { "name": "Puck", "style": "friendly, slightly nervous young man with a Yorkshire accent, consistent accent throughout", "language": "en-GB" },
                     "storyPath": "scenarios/crypto3_aes_symmetric/ink/callum.json",
                     "currentKnot": "start",
@@ -230,7 +232,6 @@
                     "id": "joan_pc",
                     "name": "Joan's PC",
                     "takeable": false,
-                    "position": { "x": 7.1, "y": 3.9, "elevation": 20 },
                     "locked": false,
                     "observations": "Joan's computer. She left it logged in.",
                     "contents": [
@@ -276,11 +277,20 @@
                     "readable": true,
                     "observations": "Joan's sheet of IVs, one per file, ticked and dated as she uses them.",
                     "text": "IV sheet: Joan Ellery\nOne IV per file. Tick and date it when used.\n\n[x] 18 Nov 2026, HMRC test\n93ff0d076b23b8dd3ee056b02fb72705\n\n[x] 25 Nov 2026, pay run\nc8c1b7e49e71555c797f4b75fe8a8746\n\n[x] 2 Dec 2026, bakery rerun\nbf7b21df4db3b2396bc395d7ed392de8\n\n[x] 9 Dec 2026, pension file\n7af8f96035205f6760dbc3eddfa49698\n\n[x] 16 Dec 2026, bakery rerun\n6ce4a249f375e0b2c180e924e38e0025\n\n[x] 23 Dec 2026, pay run, test gateway\n4a14ba268a8abeeb9928591097d41d45\n\n[ ] (unused)\nf0b3d7aac5fe79104ae838329f4c6249"
+                },
+                {
+                    "type": "m01_conf_clock1",
+                    "id": "payroll_clock",
+                    "name": "Office clock",
+                    "takeable": false,
+                    "position": { "x": 5.94, "y": 0.75 },
+                    "observations": "The office clock. The bank's cut-off is 2 pm."
                 }
             ]
         },
         "records_room": {
-            "type": "room_closet",
+            "type": "small_room_storage_1x1gu",
+            "lighting": { "mode": "motion", "darkAmbient": "#1c2234" },
             "connections": {
                 "south": "payroll_floor"
             },
@@ -291,7 +301,6 @@
                     "name": "Records cabinet",
                     "takeable": false,
                     "locked": false,
-                    "position": { "x": 4.5, "y": 2.5 },
                     "observations": "A filing cabinet. The lock has been broken for years.",
                     "contents": [
                         {
@@ -306,6 +315,14 @@
                             "text": "Payroll AES key: Joan Ellery\nKeep in the records cabinet. Do not copy.\n\nKey (hex):\n8dd95e61d7fe2507913bf514f205b330"
                         }
                     ]
+                },
+                {
+                    "type": "filing_cabinet_steel1",
+                    "id": "records_old_files",
+                    "name": "Old client files",
+                    "takeable": false,
+                    "position": { "x": 1.06, "y": 0.38 },
+                    "observations": "Old client files from closed accounts. Nothing here is about today's run."
                 }
             ]
         },
@@ -388,14 +405,14 @@
                     "id": "portal_pc",
                     "name": "Payment portal",
                     "takeable": false,
-                    "position": { "x": 8.2, "y": 5.1 },
+                    "position": "as-type:laptop",
                     "locked": true,
                     "lockType": "pin",
                     "requires": "040609",
                     "pinLength": 6,
                     "lockedHint": "Incident form: which lines share an encrypted block? Two digits each, smallest first.",
                     "wrongPinHint": "What would someone who copied the refused file see, with no key?",
-                    "observations": "The bank's payment portal. It opens on the incident form.",
+                    "observations": "The laptop logged in to the bank's payment portal. The bureau uses it for incident forms and pay runs.",
                     "contents": [
                         {
                             "type": "text_file",
@@ -426,6 +443,22 @@
                             ]
                         }
                     ]
+                },
+                {
+                    "type": "hq_desk_safe1",
+                    "id": "meera_safe",
+                    "name": "Meera's safe",
+                    "takeable": false,
+                    "position": { "x": 7.81, "y": 2.06 },
+                    "observations": "Meera's office safe. Only she has the code."
+                },
+                {
+                    "type": "shredder1",
+                    "id": "meera_shredder",
+                    "name": "Shredder",
+                    "takeable": false,
+                    "position": { "x": 3.13, "y": 4.69 },
+                    "observations": "Meera's shredder, plugged in under the desk."
                 }
             ]
         }
