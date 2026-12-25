@@ -35,12 +35,13 @@ const { PasswordMinigame } = await import(pathToFileURL(join(dir, 'minigames/pas
 
 let vv, seen;
 const frame = () => new Promise((r) => window.requestAnimationFrame(() => r()));
-function open({ touch = true, type = 'safe', height = 308 } = {}) {
+function open({ touch = true, points = 0, type = 'safe', height = 308 } = {}) {
     document.body.innerHTML = '<div id="mg"></div>';
     vv = new window.EventTarget();
     Object.assign(vv, { height, width: 866, scale: 1, offsetTop: 0 });
     window.visualViewport = vv;
     window.innerHeight = height;
+    Object.defineProperty(window.navigator, 'maxTouchPoints', { value: points, configurable: true });
     window.matchMedia = (q) => ({ matches: touch && q === '(any-pointer: coarse)', addEventListener() {}, removeEventListener() {} });
     window.MinigameFramework = { currentMinigame: null, endMinigame: () => {} };
     window.playUISound = () => {};
@@ -98,6 +99,29 @@ test('a browser that shrinks the page itself for the keyboard counts on a touch 
     window.innerHeight = 71;
     visible(71);
     assert.ok(row());
+});
+
+test('the same with no coarse pointer reported, when the browser counts touch points', () => {
+    open({ touch: false, points: 5 });
+    window.innerHeight = 71;
+    visible(71);
+    assert.ok(row());
+});
+
+test('without the focus in the field a short view changes nothing', () => {
+    const mg = open();
+    mg.passwordField.blur();
+    visible(71);
+    assert.equal(row(), null);
+});
+
+test('the keyboard closing while the page is zoomed still puts the layout back', () => {
+    open();
+    visible(71);
+    assert.ok(row());
+    vv.scale = 2;
+    visible(154);
+    assert.equal(row(), null);
 });
 
 test('a pinch-zoom is not a keyboard', () => {

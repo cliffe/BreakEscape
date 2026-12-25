@@ -1850,7 +1850,7 @@ export class PasswordMinigame extends MinigameScene {
         const field = this.passwordField;
         const screen = this.submitBtn?.closest?.('.hint-controls')?.parentElement;
         if (!field || !screen || typeof vv?.addEventListener !== 'function') return;
-        const touch = !!window.matchMedia?.('(any-pointer: coarse)')?.matches;
+        const touch = !!window.matchMedia?.('(any-pointer: coarse)')?.matches || window.navigator?.maxTouchPoints > 0;
         const show = () => window.requestAnimationFrame(() => {
             if (!field.isConnected || !screen.classList.contains('soft-keyboard-open')) return;
             const line = this.passwordMessageEl;
@@ -1858,9 +1858,9 @@ export class PasswordMinigame extends MinigameScene {
             field.scrollIntoView({ block: 'nearest', inline: 'nearest' });
         });
         const sync = () => {
-            if (vv.scale !== 1) return; // a pinch-zoom is not a keyboard
             const covered = window.innerHeight - vv.height > KEYBOARD_COVERS_AT_LEAST;
-            const short = vv.height < KEYBOARD_ROW_MAX_HEIGHT && (covered || touch);
+            // a pinch-zoom is not a keyboard
+            const short = vv.scale === 1 && vv.height < KEYBOARD_ROW_MAX_HEIGHT && (covered || touch);
             if (short && document.activeElement !== field) return;
             screen.classList.toggle('soft-keyboard-open', short);
             if (short) show();
