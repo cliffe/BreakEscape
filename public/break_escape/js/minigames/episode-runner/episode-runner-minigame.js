@@ -83,6 +83,7 @@ import { scoreTriage, storedHeadline, bandsFor } from '../inbox-triage/triage-sc
 import { buildTriageResult } from '../inbox-triage/triage-result.js';
 import { awarenessWeakestLineFor } from '../inbox-triage/triage-kinds.js';
 import { hintLine } from '../pretext-prep/pretext-hint.js';
+import { attachMoreBelowCue } from '../../utils/scroll-cue.js';
 import { renderStepStrip, applyBrand } from './step-strip.js';
 import { renderFlipView } from './flip-view.js';
 import { renderDebrief } from './debrief-view.js';
@@ -581,6 +582,8 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         try { this.view?.destroy?.(); } catch (e) { console.warn('[episode] view destroy failed:', e); }
         this.view = null;
         this._debriefShown = false;
+        this._panelCue?.destroy();
+        this._panelCue = null;
         this._unwatchReady();
         if (this.body) this.body.textContent = '';
     }
@@ -619,6 +622,22 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         if (isStr(text)) panel.appendChild(el('p', 'epr-text', text));
         this.body.appendChild(panel);
         return panel;
+    }
+
+    /**
+     * Phone on its side (CSS, 500px high or less): the panel's text scrolls in its own box, with the
+     * "More below" cue, and the buttons sit beside it. Elsewhere the box takes no part in the layout.
+     * Call it once the panel is filled.
+     */
+    _sideButtons(panel) {
+        const box = el('div', 'epr-scrollbox');
+        box.tabIndex = 0; // keys can scroll it
+        for (const child of [...panel.children]) {
+            if (!child.classList.contains('epr-button')) box.appendChild(child);
+        }
+        panel.insertBefore(box, panel.firstChild);
+        this._panelCue?.destroy();
+        this._panelCue = attachMoreBelowCue(box);
     }
 
     /** The facilitator's prompt for a stage, as an aside, in facilitated mode only. */
@@ -670,9 +689,10 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         this._beatTagAndTime(panel, beat, true);
         this._lookUpButton(panel, beat);
         // a required beat is the practice scene itself: Go only, no way round it to the debrief
-        if (beat?.required) return;
+        if (beat?.required) { this._sideButtons(panel); return; }
         const skip = s[`${beat ? beat.strings : 'stepAway'}Skip`];
         this._button(panel, isStr(skip) ? skip : STEP_AWAY_COPY.carryOn, () => this._carryOn(beat), 'epr-carry-on aw-button-secondary');
+        this._sideButtons(panel);
     }
 
     /**
@@ -753,6 +773,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         const goOwn = s[`${p}SlipGo`];
         const goLabel = isStr(goOwn) ? goOwn : (isStr(s[`${p}Go`]) ? s[`${p}Go`] : STEP_AWAY_COPY.lookUp);
         this._button(panel, goLabel, () => this._lookUp(beat), 'epr-look-up');
+        this._sideButtons(panel);
     }
 
     /**
@@ -814,6 +835,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         // normal waiting card. It stores the beat as carried on (which lifts the hold) and writes the done global.
         const own = s[`${p}Back`];
         this._button(panel, isStr(own) ? own : BEAT_COPY.back, () => this._carryOn(beat), 'epr-carry-on aw-button-secondary');
+        this._sideButtons(panel);
     }
 
     /**
@@ -898,6 +920,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         const own = s[`${p}${mode === 'waiting' ? 'Back' : 'Skip'}`];
         const fallback = mode === 'waiting' ? BEAT_COPY.back : BEAT_COPY.carryOn;
         this._button(panel, isStr(own) ? own : fallback, () => this._carryOn(beat), 'epr-carry-on aw-button-secondary');
+        this._sideButtons(panel);
     }
 
     /**
@@ -1157,6 +1180,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         if (index > 0) this._button(panel, BRIEF_COPY.back, () => go(index - 1), 'epr-back aw-button-secondary');
         if (index < last) this._button(panel, BRIEF_COPY.next, () => go(index + 1), 'epr-next');
         else this._button(panel, isStr(this.strings.briefDone) ? this.strings.briefDone : BRIEF_COPY.done, () => this._finishBrief(), 'epr-start epr-done');
+        this._sideButtons(panel);
     }
 
     /**
@@ -1192,6 +1216,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         const prompt = this._groupPrompt(panel, 'brief');
         if (prompt) panel.appendChild(prompt);
         this._button(panel, 'Start', () => this._complete('brief'), 'epr-start');
+        this._sideButtons(panel);
     }
 
     /** The panel copy for a stage that opens another tool. */
