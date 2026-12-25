@@ -193,6 +193,7 @@ Callum Hughes: What's it doing?
     ~ tamper_offered = true
     Callum Hughes: Try this. Change one of the first thirty-two characters of Joan's pay file to a different hex digit, then decrypt it again.
     Callum Hughes: Nought to nine or a to f. See if CyberChef complains.
+    Callum Hughes: Take AES Encrypt out of the recipe first, mind, or you'll only see hex.
 - else:
     Callum Hughes: Did you try changing a character in Joan's file?
 }
