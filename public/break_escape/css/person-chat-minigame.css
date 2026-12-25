@@ -603,8 +603,9 @@
     .person-chat-main-content {
         justify-content: flex-start;
         /* What the portrait may give the replies when they don't fit: the Skip lane's height, and up to
-           28px more on a portrait tall enough to spare it (30% of its height at most) */
-        --pc-portrait-give: max(var(--pc-lane-h), min(var(--pc-lane-h) + 28px, var(--pc-portrait-h, 64%) * 0.3));
+           28px more while that stays within 30% of its height. Never more than half, so a very short
+           box (a small phone on its side) keeps the face. */
+        --pc-portrait-give: min(var(--pc-portrait-h, 64%) * 0.5, max(var(--pc-lane-h), min(var(--pc-lane-h) + 28px, var(--pc-portrait-h, 64%) * 0.3)));
     }
 
     /* The portrait grows to fill the spare height, so the room background runs down to the

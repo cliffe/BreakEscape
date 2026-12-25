@@ -249,7 +249,8 @@ test('CSS: upright the lane is in flow under the caption, and the caption cap al
     const cap = bodyOf(phone, '.person-chat-caption-area');
     assert.match(cap, /bottom:\s*auto/, 'the base offset must not shift the in-flow caption');
     // The portrait gives its foot when the replies need it: 100% - (portrait - give) - lane
-    assert.match(bodyOf(phone, '.person-chat-main-content'), /--pc-portrait-give:\s*max\(var\(--pc-lane-h\), min\(var\(--pc-lane-h\) \+ 28px, var\(--pc-portrait-h, 64%\) \* 0\.3\)\)/);
+    assert.match(bodyOf(phone, '.person-chat-main-content'), /--pc-portrait-give:\s*min\(var\(--pc-portrait-h, 64%\) \* 0\.5, max\(var\(--pc-lane-h\), min\(var\(--pc-lane-h\) \+ 28px, var\(--pc-portrait-h, 64%\) \* 0\.3\)\)\)/,
+        'the lane, up to 28px more on a tall portrait, never over half of a short one');
     assert.match(cap, /max-height:\s*calc\(100% - var\(--pc-portrait-h, 64%\) \+ var\(--pc-portrait-give\) - var\(--pc-lane-h\)\)/);
     const section = bodyOf(phone, '.person-chat-portrait-section');
     assert.match(section, /min-height:\s*calc\(var\(--pc-portrait-h, 64%\) - var\(--pc-portrait-give\)\)/);
