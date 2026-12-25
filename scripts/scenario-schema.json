@@ -595,6 +595,18 @@
         "required": ["name", "network"]
       }
     },
+    "techniqueFamilies": {
+      "x-id-map": true, "x-serverOnly": true, "x-servedBy": ["GET /network"],
+      "type": "object",
+      "maxProperties": 16,
+      "description": "EH1 knack: technique families this scenario adds to the built-in ones (NetworkModel::FAMILY_NAMES), key to the plain name the Notebook shows. Keys like other ids (at most 40 characters). Withheld from the bootstrap (NetworkAccess::WITHHELD_SCENARIO_KEYS).",
+      "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 40 }
+    },
+    "knackMachines": {
+      "x-serverOnly": true,
+      "type": "integer", "minimum": 1, "maximum": 8,
+      "description": "EH1 knack: how many different machines a technique card must have worked on before its knack is earned. Default 2. Withheld from the bootstrap; GET /network sends it as each held card's knackAt."
+    },
     "techniques": {
       "x-id-map": true, "x-serverOnly": true, "x-servedBy": ["GET /network"],
       "type": "object",
@@ -612,6 +624,7 @@
               "class": { "type": "string", "enum": ["default_creds", "unpatched", "misconfig", "weak_auth", "cleartext"] },
               "product": { "type": "string", "minLength": 1, "maxLength": 40 },
               "versions": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "type": "string", "minLength": 1, "maxLength": 40 } },
+              "families": { "type": "array", "minItems": 1, "maxItems": 4, "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" }, "description": "EH1 knack: the technique families the card fits. A finding with a `family` needs a card that lists it; a finding with none is matched by class, product and version as before. Sent with a held card in GET /network as { id, name }." },
               "_comment": { "type": "string" }
             },
             "required": ["class"]
@@ -7494,6 +7507,7 @@
         "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$", "maxLength": 40, "description": "Unique across the weaknesses and decoys of its service; at most 40 characters. It rides inside the finding id, so avoid words such as decoy, fake or real (the validator warns)." },
         "class": { "type": "string", "enum": ["default_creds", "unpatched", "misconfig", "weak_auth", "cleartext"], "description": "What kind of weakness it is. Shown after a check." },
         "severity": { "type": "string", "enum": ["low", "medium", "high"], "description": "Shown after a check." },
+        "family": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$", "description": "EH1 knack: the technique family this finding belongs to, inside its class (two kinds of misconfiguration, say). A card fits it only when its worksOn.families lists the family. A built-in family (NetworkModel::FAMILY_NAMES) or one declared in the top-level techniqueFamilies (the validator checks). Never sent to the browser." },
         "summary": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Plain text, game design terms: what is wrong, never how to exploit it. With none the view shows a line per class from an engine table." },
         "needs": { "$ref": "#/definitions/opsNeeds" },
         "grants": { "$ref": "#/definitions/opsGrants" },
@@ -7512,6 +7526,7 @@
         "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$", "maxLength": 40, "description": "As a weakness id." },
         "class": { "type": "string", "enum": ["default_creds", "unpatched", "misconfig", "weak_auth", "cleartext"], "description": "As a weakness." },
         "severity": { "type": "string", "enum": ["low", "medium", "high"], "description": "As a weakness." },
+        "family": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$", "description": "As a weakness: a card fits this decoy only when it lists the family." },
         "summary": { "type": "string", "minLength": 1, "maxLength": 200, "description": "As a weakness." },
         "realism": { "type": "string", "pattern": "^[a-z][a-z0-9_]{2,47}$", "description": "Ops skin K3 (S6 unit 21): the id of a realism catalog entry whose advisory and output text the Terminal prints for this finding (a decoy gets the same form). Resolved server-side by the core's finding builder; never sent in the bootstrap. No cli property here: the text lives in the catalog." },
         "falseBecause": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Why it is not real; plain text, shown only after the player confirms the finding." },
