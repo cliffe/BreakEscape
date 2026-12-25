@@ -65,7 +65,7 @@
               "condition": "value === true",
               "onceOnly": true,
               "delayMs": 1500,
-              "bark": "Glad we said it the same day. Payroll got there before Friday."
+              "bark": "Glad we said it the same day. That gave Tomasz time to act."
             }
           ]
         }
@@ -295,7 +295,7 @@
               "condition": "value === true",
               "onceOnly": true,
               "delayMs": 1500,
-              "bark": "Glad we said it the same day. Payroll got there before Friday."
+              "bark": "Glad we said it the same day. That gave Tomasz time to act."
             },
             {
               "_kitKey": "chg_ep_not_reported_bark_ca11",

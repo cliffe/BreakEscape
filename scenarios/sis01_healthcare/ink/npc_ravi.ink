@@ -163,12 +163,17 @@ Ravi Anand: And there's a login on our remote link, the VPN, that I don't like. 
     #complete_task:brief_ravi
     Ravi Anand: SIEM and VPN, both done. That's enough for me.
     ~ gave_itsec_code = true
-    #give_item:notes
-    #set_global:itsec_authorised:true
-    #complete_task:ravi_signoff
+    // The note's wording is picked as it is handed over, so the flag is set before the give
     {network_isolated:
+        #set_global:itsec_signed_after_cut:true
+        #give_item:notes
+        #set_global:itsec_authorised:true
+        #complete_task:ravi_signoff
         Ravi Anand: Here's the change form. I'm signing it after the cut, and I'll tell anyone who asks. It's in your notes.
     - else:
+        #give_item:notes
+        #set_global:itsec_authorised:true
+        #complete_task:ravi_signoff
         Ravi Anand: Here's the change form, signed. It's in your notes.
     }
     // Minors pass: a player who only flags the VPN login never meets the phishing half. A lead, not the answer.
