@@ -1,0 +1,13 @@
+{
+  "key": "c7e483c567e423b606ee6ad284c6ba1b",
+  "npc": "reception_phone",
+  "text": "Rosa, it's me, I'm boarding. I'll be out of signal till Thursday. And please, don't let anyone touch my office.",
+  "voice": "Iapetus",
+  "style": "An older academic leaving a hurried voicemail at an airport gate. Speak with a consistent Scottish accent throughout — do not shift to any other accent. Use a low, slightly gravelly pitch.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "cybok_heist",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:33:32Z"
+}

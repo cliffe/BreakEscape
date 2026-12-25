@@ -1,0 +1,13 @@
+{
+  "key": "d359d7bdc9dc13aff251fb986f54ec7e",
+  "npc": "rosa_fenwick",
+  "text": "A real intruder could forge a letter like that. That goes in the report.",
+  "voice": "Kore",
+  "style": "A tired university release editor in her forties, brisk and plain-spoken under deadline pressure. Speak with a consistent British accent throughout. Use a mid-range pitch.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "cybok_heist",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:31:34Z"
+}
