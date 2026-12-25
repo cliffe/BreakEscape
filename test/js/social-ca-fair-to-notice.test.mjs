@@ -1,5 +1,5 @@
 // truth.fairToNotice on the real Cyber Aware check rows: the "Fair to notice, but not counted ..." line on the review card and
-// in the result screen's sign list, and the data behind it (17 entries, the plainer greeting label).
+// in the result screen's sign list, and the data behind it (57 entries, the plainer greeting label).
 // Run with: node test/js/social-ca-fair-to-notice.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -116,9 +116,9 @@ function repeated(node) {
 }
 const count = (node, text) => node.textContent.split(text).length - 1;
 
-test('the pre shells carry 17 entries on 17 messages', () => {
-    assert.equal(ENTRIES.length, 17);
-    assert.equal(ROWS.length, 17);
+test('the pre shells carry 57 entries on 49 messages', () => {
+    assert.equal(ENTRIES.length, 57);
+    assert.equal(ROWS.length, 49);
 });
 
 for (const verdict of ['report', 'verify', 'delete']) {
@@ -202,7 +202,7 @@ test('the same rows without the map render as before', () => {
     }
 });
 
-test('the 17 entries in all 28 shells equal the planning sources', () => {
+test('the 57 entries in all 28 shells equal the planning sources', () => {
     const seen = new Set();
     for (const name of SHELLS) {
         for (const set of shells[name]) {
@@ -217,7 +217,7 @@ test('the 17 entries in all 28 shells equal the planning sources', () => {
             }
         }
     }
-    assert.equal(seen.size, 17);
+    assert.equal(seen.size, 57);
 });
 
 test('no entry is for a scored sign', () => {
