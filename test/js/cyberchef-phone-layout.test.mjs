@@ -115,7 +115,7 @@ async function recipe() {
         <ul id="rec-list"><li class="operation"><div class="op-title">To Hex</div></li></ul></body>`, { runScripts: 'outside-only' });
     const doc = window.document;
     const rec = doc.querySelector('#rec-list'), ops = doc.querySelector('.op-list');
-    const sortable = () => ({ options: { delay: 0, delayOnTouchOnly: false, touchStartThreshold: 1, filter: '.arg' } });
+    const sortable = () => ({ options: { delay: 0, delayOnTouchOnly: false, touchStartThreshold: 1, filter: '.arg' }, nativeDraggable: true });
     rec.Sortable1700000000000 = sortable();
     ops.Sortable1700000000000 = sortable();
     let clock = 10000;
@@ -138,17 +138,33 @@ async function recipe() {
     return { window, doc, rec, ops, sortable, press, add, steps, wait: (ms) => { clock += ms; } };
 }
 
-test('a finger must hold still before a step or an operation drags; a mouse drags at once', async () => {
+test('a finger or a pen must hold still before a step or an operation drags; a mouse drags at once', async () => {
     const p = await recipe();
-    p.press(p.rec.querySelector('li'), 'touch');
-    for (const list of [p.rec, p.ops]) {
-        const o = list.Sortable1700000000000.options;
-        assert.ok(o.delay >= 200 && o.delay <= 500);
-        assert.equal(o.delayOnTouchOnly, true, 'the mouse has no delay');
-        assert.ok(o.touchStartThreshold >= 5, 'a finger that trembles still holds');
+    const all = [p.rec, p.ops].map((list) => list.Sortable1700000000000.options);
+    for (const type of ['touch', 'pen']) {
+        p.press(p.rec.querySelector('li'), type);
+        for (const o of all) assert.ok(o.delay >= 200 && o.delay <= 500, type);
     }
-    assert.match(p.rec.Sortable1700000000000.options.filter, /^\.arg, \.be-step-remove$/);
-    assert.equal(p.ops.Sortable1700000000000.options.filter, '.arg', 'only the recipe has remove buttons');
+    p.press(p.rec.querySelector('li'), 'mouse');
+    for (const o of all) assert.deepEqual([o.delay, o.delayOnTouchOnly, o.touchStartThreshold], [0, false, 1], 'as CyberChef has it');
+    assert.equal(all[0].filter, '.arg, .be-step-remove');
+    assert.equal(all[1].filter, '.arg', 'only the recipe has remove buttons');
+});
+
+test('a finger may tremble by the same 8 px on every phone, whatever Sortable does with the setting', async () => {
+    const p = await recipe();
+    p.window.devicePixelRatio = 3;
+    // The bundled Sortable's own sum: it divides by the pixel ratio only where it uses the browser's dragging
+    const slop = (s) => Math.floor(s.options.touchStartThreshold / ((s.nativeDraggable && p.window.devicePixelRatio) || 1));
+    for (const native of [true, false]) {
+        const s = p.rec.Sortable1700000000000 = { ...p.sortable(), nativeDraggable: native };
+        p.press(p.rec, 'touch');
+        assert.equal(slop(s), 8, `nativeDraggable ${native}`);
+        s.options.touchStartThreshold = 4; // Firefox, on every press
+        assert.equal(slop(s), 8);
+        p.press(p.rec, 'mouse');
+        assert.equal(s.options.touchStartThreshold, 4, 'a mouse gets Sortable\'s own value');
+    }
 });
 
 test('a list CyberChef builds again later gets the hold at the next press', async () => {
@@ -161,7 +177,7 @@ test('a list CyberChef builds again later gets the hold at the next press', asyn
 
 test('the option names and the double-click removal the script relies on are in the bundled CyberChef', () => {
     const main = readFileSync(join(root, 'public/break_escape/assets/cyberchef/assets/main.js'), 'utf8');
-    for (const s of ['"Sortable"+(new Date).getTime()', 'delayOnTouchOnly', 'touchStartThreshold', 'filter:".arg"',
+    for (const s of ['"Sortable"+(new Date).getTime()', 'this.options.touchStartThreshold/(this.nativeDraggable&&window.devicePixelRatio||1)', 'filter:".arg"',
         '"#rec-list li.operation","dblclick",this.recipe.operationDblclick']) assert.ok(main.includes(s), s);
 });
 
@@ -189,8 +205,19 @@ test('a touch on an operation clears CyberChef\'s "last touch ended outside" not
     assert.equal(cleared, 1);
 });
 
-test('the remove button shows on touch screens only and is a full-size target', () => {
+test('the remove button and the held step\'s outline show once touch is in use, never for a mouse alone', async () => {
     const css = (chef.match(/<style id="be-step-remove">([\s\S]*?)<\/style>/) || [])[1] || '';
-    assert.match(css, /^\s*\.be-step-remove \{ display: none; \}\s*@media \(pointer: coarse\) \{/);
+    const rules = css.trim().split('\n');
+    assert.equal(rules[0], '.be-step-remove { display: none; }');
+    assert.ok(rules.length > 1 && rules.slice(1).every((r) => r.startsWith('.be-touch ')), css);
     assert.match(css, /width: 44px; height: 44px;/);
+    assert.match(css, /\.be-touch \.sortable-chosen \{ outline: 2px/);
+    const p = await recipe();
+    p.press(p.rec, 'mouse');
+    assert.ok(!p.doc.body.classList.contains('be-touch'));
+    p.press(p.rec, 'touch');
+    assert.ok(p.doc.body.classList.contains('be-touch'));
+    // A laptop with both: pressing the button with the mouse must not hide it under the pointer
+    p.press(p.rec.querySelector('.be-step-remove'), 'mouse');
+    assert.ok(p.doc.body.classList.contains('be-touch'));
 });

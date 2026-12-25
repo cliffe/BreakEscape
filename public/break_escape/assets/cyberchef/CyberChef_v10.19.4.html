@@ -59,11 +59,10 @@ body:not(.output-maximised) .cm-status-bar { display: none !important; }
 }
 </style><style id="be-step-remove">
 .be-step-remove { display: none; }
-@media (pointer: coarse) {
-.be-step-remove { display: block; position: absolute; top: 2px; right: 2px; width: 44px; height: 44px; padding: 0; border: 2px solid currentColor; border-radius: 0; background: transparent; color: inherit; font: bold 24px/1 monospace; touch-action: manipulation; }
-#rec-list li.operation .recip-icons { right: 50px; }
-#rec-list li.operation .op-title { min-height: 24px; padding-right: 130px; }
-}
+.be-touch .be-step-remove { display: block; position: absolute; top: 2px; right: 2px; width: 44px; height: 44px; padding: 0; border: 2px solid currentColor; border-radius: 0; background: transparent; color: inherit; font: bold 24px/1 monospace; touch-action: manipulation; }
+.be-touch #rec-list li.operation .recip-icons { right: 50px; }
+.be-touch #rec-list li.operation .op-title { min-height: 24px; padding-right: 100px; }
+.be-touch .sortable-chosen { outline: 2px solid currentColor; outline-offset: -4px; }
 </style><script id="be-phone-popover">
 /* Touch: one tap on an operation adds it to the recipe (CyberChef itself wants a double-click or a drag). A quick
    second tap on the same operation counts as part of the first, so a double-tap still adds it once. The operation's
@@ -84,24 +83,37 @@ document.addEventListener("dblclick", function (e) { if (touch && !adding && op(
 </script><script id="be-step-touch">
 /* Touch: CyberChef starts dragging a step (or an operation) the moment a finger lands, so a swipe that began on a step
    dragged it out of the recipe and deleted it. Now a finger has to hold still first; a plain swipe scrolls. Each step
-   also gets a remove button, shown on touch screens only. A mouse drags as CyberChef has it. */
+   also gets a remove button, shown once touch is in use. A mouse drags as CyberChef has it. */
 (function () {
-var HOLD_MS = 300, SLOP_PX = 8, removedAt = 0;
+var HOLD_MS = 300, SLOP_PX = 8, removedAt = 0, finger = false;
+/* Sortable divides the slop by the pixel ratio only where it uses the browser's own dragging, and in Firefox it sets
+   the slop to 4 on every press: so the option is read through here, and a mouse still gets Sortable's own value. */
+function slop(o, native) {
+  var own = o.touchStartThreshold;
+  Object.defineProperty(o, "touchStartThreshold", {
+    configurable: true, enumerable: true,
+    get: function () { return finger ? SLOP_PX * (native ? window.devicePixelRatio || 1 : 1) : own; },
+    set: function (v) { own = v; }
+  });
+  o.beSlop = true;
+}
 function hold(list) {
   Object.keys(list).forEach(function (k) {
     var o = /^Sortable\d+$/.test(k) && list[k] && list[k].options;
     if (!o) return;
-    o.delay = HOLD_MS; o.delayOnTouchOnly = true;
-    o.touchStartThreshold = SLOP_PX * (window.devicePixelRatio || 1);
+    o.delay = finger ? HOLD_MS : 0;
+    if (!o.beSlop) slop(o, list[k].nativeDraggable);
     if (list.id === "rec-list") o.filter = ".arg, .be-step-remove";
   });
 }
 /* On every press, because CyberChef builds its lists again when the favourites change. */
 document.addEventListener("pointerdown", function (e) {
+  finger = e.pointerType === "touch" || e.pointerType === "pen";
+  if (finger) document.body.classList.add("be-touch");
   document.querySelectorAll("#rec-list, .op-list").forEach(hold);
   /* CyberChef remembers that the last touch ended outside the recipe and would delete the next operation dragged in. */
   var rec = document.getElementById("rec-list");
-  if (rec && e.pointerType !== "mouse" && e.target.closest(".op-list")) rec.dispatchEvent(new Event("dragover"));
+  if (rec && finger && e.target.closest(".op-list")) rec.dispatchEvent(new Event("dragover"));
 }, true);
 function addButtons(rec) {
   rec.querySelectorAll("li.operation").forEach(function (li) {
@@ -123,6 +135,7 @@ document.addEventListener("click", function (e) {
 }, true);
 document.addEventListener("DOMContentLoaded", function () {
   var rec = document.getElementById("rec-list");
+  if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) document.body.classList.add("be-touch");
   if (!rec) return;
   new MutationObserver(function () { addButtons(rec); }).observe(rec, { childList: true, subtree: true });
   addButtons(rec);
