@@ -2234,6 +2234,40 @@ def check_ink_files(json_data, base_dir, scenario_dir = nil)
   issues
 end
 
+# lostWhenGlobal (a "Too late" mark that also raises a toast and keeps the finished aim open; no
+# status or score change): an object of global name => short phrase, on an optional task only (a
+# required task marked lost would drop out of the pill while the mission still needs it), and every
+# named global declared, or the mark never shows.
+def lost_when_global_issues(aim, task, declared_globals)
+  path = "objectives/#{aim['aimId']}/tasks/#{task['taskId']}/lostWhenGlobal"
+  map = task['lostWhenGlobal']
+  unless map.is_a?(Hash) && !map.empty?
+    return ["❌ ERROR: #{path} must be an object of global name => short phrase (\"\" means \"Too late\")"]
+  end
+
+  issues = []
+  unless task['optional'] == true || aim['optional'] == true
+    issues << "❌ ERROR: #{path} is on a required task; only an optional task (or a task in an optional aim) can be marked lost"
+  end
+  map.each do |name, phrase|
+    issues << "❌ ERROR: #{path} '#{name}' is not in globalVariables, so the task is never marked lost" unless declared_globals.key?(name)
+    issues << "❌ ERROR: #{path} '#{name}' phrase must be a string (\"\" means \"Too late\")" unless phrase.is_a?(String)
+  end
+  issues
+end
+
+# An aim of optional tasks that can all be marked lost: a lost task stays open, so the aim stays open too.
+def lost_aim_issues(aim)
+  tasks = Array(aim['tasks'])
+  all_losable = !tasks.empty? && tasks.all? do |t|
+    t.is_a?(Hash) && t.key?('lostWhenGlobal') && (t['optional'] == true || aim['optional'] == true)
+  end
+  return [] unless all_losable
+
+  ["⚠️ WARNING: objectives/#{aim['aimId']}: every task is optional and can be marked lost (lostWhenGlobal). " \
+   'Once one is lost, the aim can never complete. Add a task that cannot be lost, or move these into another aim.']
+end
+
 # Check that objective task completion events are correctly wired.
 #
 # Three failure modes caught here, each stemming from a real bug in sis01_healthcare:
@@ -2261,12 +2295,14 @@ def check_objectives_wiring(json_data, base_dir)
   declared_globals = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
   json_data['objectives'].each do |aim|
     next unless aim.is_a?(Hash)
+    issues.concat(lost_aim_issues(aim))
     Array(aim['tasks']).each do |task|
       next unless task.is_a?(Hash)
       failed_when = task['failedWhenGlobal']
       if failed_when.is_a?(String) && !declared_globals.key?(failed_when)
         issues << "⚠️ WARNING: objectives/#{aim['aimId']}/tasks/#{task['taskId']}/failedWhenGlobal '#{failed_when}' is not in globalVariables, so the task never shows as failed"
       end
+      issues.concat(lost_when_global_issues(aim, task, declared_globals)) if task.key?('lostWhenGlobal')
       next unless task['titleWhenGlobal'].is_a?(Hash)
       task['titleWhenGlobal'].each_key do |name|
         next if declared_globals.key?(name)

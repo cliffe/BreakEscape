@@ -260,11 +260,17 @@ export default class PhoneChatUI {
         }
         if (typeof window !== 'undefined' && window.addEventListener) {
             if (this._cueOnResize) window.removeEventListener('resize', this._cueOnResize);
-            this._cueOnResize = () => this.updateChoicesScrollCue();
+            this._cueOnResize = () => {
+                this._syncCallLastLine();
+                this.updateChoicesScrollCue();
+            };
             window.addEventListener('resize', this._cueOnResize);
         }
         if (typeof document !== 'undefined') {
-            document.fonts?.ready?.then?.(() => this.updateChoicesScrollCue());
+            document.fonts?.ready?.then?.(() => {
+                this._syncCallLastLine();
+                this.updateChoicesScrollCue();
+            });
         }
 
         // Keep the last bubble above the choices as the panel fills in or changes
@@ -441,6 +447,7 @@ export default class PhoneChatUI {
         bar.classList.add('call-ended');
         this.syncPanelButtons();
         this.elements.choicesContainer && (this.elements.choicesContainer.innerHTML = '');
+        this._syncCallLastLine?.();
         // no replies left, so no "more choices" cue either
         this.elements.choicesMoreCue?.classList.remove('visible');
         return true;
@@ -589,6 +596,7 @@ export default class PhoneChatUI {
         body.textContent = displayDashes(sub.text);
         line.appendChild(body);
         this.elements.messagesContainer.appendChild(line);
+        this._syncCallLastLine?.();
         if (scrollToBottom) this.scrollToBottom(false);
         return Promise.resolve();
     }
@@ -1300,6 +1308,7 @@ export default class PhoneChatUI {
         // Clear messages and choices
         this.elements.messagesContainer.innerHTML = '';
         this.elements.choicesContainer.innerHTML = '';
+        this._syncCallLastLine?.();
         this._homeStubMenu = false;
         this._addPrunedNotice(npc.id);
         this._bottomPin?.pin(false);
@@ -2062,6 +2071,9 @@ export default class PhoneChatUI {
         // Notepad and Casebook (either look) go live now the choices are on screen
         this.syncPanelButtons();
 
+        // Sideways call: the CSS needs the last line's height
+        this._syncCallLastLine?.();
+
         // A thread just opened on its first unread message stays there while its replies fill in
         if (this._bottomPin?.settle) this._bottomPin.settle();
         else this.scrollToBottom();
@@ -2074,6 +2086,32 @@ export default class PhoneChatUI {
         console.log(`🔘 Added ${choices.length} choices`);
     }
     
+    /**
+     * --call-last-line-h on the conversation view: the height the call thread needs to show its last
+     * line whole (the line, a tell trailing it, the thread's padding and borders). Set while a call's replies are
+     * on screen, removed otherwise; the sideways-phone CSS reads it before giving the replies more room.
+     */
+    _syncCallLastLine() {
+        const view = this.elements?.conversationView;
+        const thread = this.elements?.messagesContainer;
+        if (!this.isCallMode || !view?.style?.setProperty || !thread) return;
+        const lines = thread.querySelectorAll('.call-subtitle');
+        const line = lines[lines.length - 1];
+        if (!line?.getBoundingClientRect().height || !this.elements.choicesContainer?.querySelector('.choice-button')) {
+            view.style.removeProperty('--call-last-line-h');
+            return;
+        }
+        let height = line.getBoundingClientRect().height;
+        const tail = thread.lastElementChild;
+        if (tail?.classList.contains('pretext-tell')) height += tail.getBoundingClientRect().height;
+        const style = getComputedStyle(thread);
+        for (const edge of [style.paddingTop, style.paddingBottom, style.borderTopWidth, style.borderBottomWidth]) {
+            height += parseFloat(edge) || 0;
+        }
+        // No scroll here: the thread's size observer re-pins it, and leaves a reader who scrolled up
+        view.style.setProperty('--call-last-line-h', `${Math.ceil(height)}px`);
+    }
+
     /**
      * Tab from the reply group goes to reply 1. The group is tabindex -1, so the minigame's focus trap
      * does not know where it sits and would start again at the panel's first control ("End call" in a
@@ -2129,6 +2167,7 @@ export default class PhoneChatUI {
         this._homeStubMenu = false;
         this.elements.choicesMoreCue?.classList.remove('visible');
         if (this.isCallMode) this.elements.conversationView?.classList.remove('call-has-choices');
+        this._syncCallLastLine?.();
         this.syncPanelButtons();
         this.syncSkipHint();
     }

@@ -1610,7 +1610,7 @@ end
       "unlockCondition": { "aimCompleted": "find_the_release" },
       "tasks": [
         <%# PX R4 M2: the console task sits here, ahead of the stair, so it stays on the tracker (optional) after "Find The Release" closes on the flags; it is skipped when the head start goes (mapping below). %>
-        { "taskId": "use_the_console", "title": "Use the release console on the head start: kill a share, or trace it", "type": "custom", "optional": true, "status": "active" },
+        { "taskId": "use_the_console", "title": "Use the release console on the head start: kill a share, or trace it", "type": "custom", "optional": true, "endingCheck": false, "status": "active" },
         { "taskId": "cross_the_gallery", "title": "Climb the gallery stair", "type": "enter_room", "targetRoom": "gallery", "status": "active" },
         { "taskId": "open_the_outer_lock", "title": "Get through the core's outer lock", "type": "custom", "status": "active" },
         { "taskId": "submit_flag_4", "title": "Get onto the core host and submit the flag at its terminal", "type": "submit_flags", "targetFlags": [<%= j.(target_flag.(4)) %>], "targetCount": 1, "currentCount": 0, "showProgress": true, "status": "active" },
@@ -3152,7 +3152,7 @@ not_tethered = '!globalVars.nightshade_tethered'
       "lockType": "rfid",
       "requires": "tg_story_lock_blast_tunnel",
       "npcUnlockRequires": { "task": "submit_flag_1" },
-      "lockedHint": "Not a badge door. HaX opens it from her end once their gate terminal is done and Arakawa's finished. Still shut after that? Call HaX back.",
+      "lockedHint": "No badge opens this one. HaX opens it from the other end, and will call you. Finish at the gate terminal and hear Arakawa out first. Missed the call? Ring HaX back.",
       "connections": { "west": "forward_post", "east": "security_office" },
       "npcs": [
         {

@@ -61,3 +61,15 @@ test('F12: held sideways, the footer gives its room to a five-line card', () => 
     const small = media('(pointer: coarse) and (max-height: 500px) and (max-width: 740px)');
     assert.match(rule(small, `${o} .bv-header > div[style]`), /display:\s*none !important/);
 });
+
+test('phones: MORE BELOW and the skip hint take at least a 40px tap', () => {
+    const block = media('(pointer: coarse) and (max-height: 500px), (pointer: coarse) and (max-width: 600px)');
+    const px = (body, prop) => Number(new RegExp(`(?:^|[;\\s])${prop}:\\s*(-?\\d+)px`).exec(body)?.[1]);
+    assert.ok(px(rule(block, `${o} .bv-skip-hint`), 'min-height') >= 40);
+    // the cue: its drawn height inside the border, plus what the ::before adds above and below
+    const cue = rule(css, '#bv-credits-overlay #bv-cr-more');
+    const area = rule(block, '#bv-credits-overlay #bv-cr-more::before');
+    const inner = px(cue, 'line-height') + 2 * px(cue, 'padding');
+    assert.ok(inner - px(area, 'top') - px(area, 'bottom') >= 40);
+    assert.match(area, /content:\s*'';\s*position:\s*absolute/);
+});

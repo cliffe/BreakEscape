@@ -625,6 +625,8 @@
    (and note-navigation) buttons sit beside it instead of over the text. */
 @media (orientation: landscape) and (max-height: 640px) {
     .minigame-container .notes-minigame-game-container { margin: 0 auto; height: 100%; align-items: center; }
+    /* a set of several notes starts at the top of the space: keep the first one off the screen edge */
+    .minigame-container.notes-steady .notes-minigame-game-container { padding-top: 8px; box-sizing: border-box; }
     .notes-minigame-notepad {
         min-width: 0;
         height: calc(100vh - 12px);

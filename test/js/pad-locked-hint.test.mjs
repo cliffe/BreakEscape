@@ -70,8 +70,8 @@ for (const [lockType, starter] of [['pin', 'pin'], ['password', 'password']]) {
 
 test('the pad refusal toasts do not repeat the hint the pad showed on open', () => {
     const m = readFileSync(join(js, 'systems/minigame-starters.js'), 'utf8');
-    assert.match(m, /window\.gameAlert\("Failed to enter correct PIN\.", 'error', 'PIN Rejected', 3000\)/);
-    assert.match(m, /window\.gameAlert\(rej\.message, 'error', rej\.title, 3000\)/);
+    assert.match(m, /window\.gameAlert\("Failed to enter correct PIN\.", 'error', 'PIN Rejected', 3000, refusalOptions\(lockable\)\)/);
+    assert.match(m, /window\.gameAlert\(rej\.message, 'error', rej\.title, 3000, refusalOptions\(lockable\)\)/);
     const pad = m.slice(m.indexOf("startMinigame('pin'"));
     assert.doesNotMatch(pad.slice(0, pad.indexOf('PASSWORD MINIGAME FAILED') + 900), /appendLockedHint/);
 });

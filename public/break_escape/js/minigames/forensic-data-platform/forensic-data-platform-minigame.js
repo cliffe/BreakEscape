@@ -108,6 +108,21 @@ const plain = (value) => escapeTitle(displayDashes(value));
  *   confirmHint      — hint shown while gate not met
  *   confirmReadyHint — hint shown when gate is met
  *   confirmSuccessText — text shown after confirming
+ *   confirmRequiresAllTabs — opt-in (default false). When true, confirm stays disabled
+ *                      until every tab has been opened (confirmGateTab is then ignored),
+ *                      the hint counts what is left ("Two items not looked at yet."), and
+ *                      tabs not yet opened are drawn with a dashed border, opened ones with
+ *                      a solid border and a tick. A tab counts as opened once its onView
+ *                      global holds its value, so give every tab an onView global (declared
+ *                      in the scenario's globalVariables) for the count to survive closing
+ *                      the screen and a reload; a tab without one is remembered only while
+ *                      the screen is open. A save that has already confirmed stays confirmed.
+ *   confirmRemainingHint    — with confirmRequiresAllTabs: hint while two or more tabs are
+ *                      unopened; {count} is the number in words, capitalised at the start
+ *                      (default "{count} items not looked at yet.")
+ *   confirmRemainingHintOne — the same with one tab left (default "One item not looked at yet.")
+ *
+ * Reopened after confirming, the screen shows the confirmed state (button and success text).
  */
 
 // ── Tab set registry ───────────────────────────────────────────────────────────
@@ -116,6 +131,9 @@ const plain = (value) => escapeTitle(displayDashes(value));
 // scenarios/sis03_cyber_insurance/scenario.json.erb, so the evidence on screen is
 // edited with the scenario's other documents.
 const TAB_SETS = {};
+
+// confirmRequiresAllTabs: the count of unopened tabs in the hint, in words
+const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 
 // ── Generic block renderers ────────────────────────────────────────────────────
 
@@ -268,6 +286,45 @@ export class ForensicDataPlatformMinigame extends MinigameScene {
         if (globals[confirmedVar] === true) {
             this._confirmed = true;
         }
+        // Tabs opened on an earlier visit (or before a reload), read back from their onView globals
+        if (this.params.confirmRequiresAllTabs) {
+            for (const t of this._tabs) {
+                if (ForensicDataPlatformMinigame.onViewHolds(t, globals)) this._tabsSeen.add(t.id);
+            }
+            this.gameContainer?.querySelectorAll?.('.fdp-tab').forEach(btn => {
+                if (this._tabsSeen.has(btn.dataset.tab)) btn.classList.add('fdp-tab-seen');
+            });
+        }
+        if (this._confirmed) this._showConfirmed();
+    }
+
+    // Whether a tab's onView global already holds the value opening the tab writes. When that
+    // value is also the global's declared starting value (say onView { key, value: false } on a
+    // global that starts false), the global cannot show the tab was opened, so this is false and
+    // the tab counts only once it is opened on this visit.
+    static onViewHolds(tab, globals = {}, defaults = window.gameScenario?.globalVariables || {}) {
+        const onView = tab?.onView;
+        if (!onView) return false;
+        const key = typeof onView === 'string' ? onView : onView.key;
+        if (!key) return false;
+        const want = typeof onView === 'string' || onView.value === undefined ? true : onView.value;
+        if (defaults && Object.prototype.hasOwnProperty.call(defaults, key) && defaults[key] === want) return false;
+        return globals[key] === want;
+    }
+
+    // The ids of tabs not yet opened (confirmRequiresAllTabs)
+    _unseenTabIds() {
+        return this._tabs.map(t => t.id).filter(id => !this._tabsSeen.has(id));
+    }
+
+    // "Two items not looked at yet." / "One item not looked at yet."
+    static remainingHint(count, params = {}) {
+        if (count === 1) return params.confirmRemainingHintOne || 'One item not looked at yet.';
+        const template = params.confirmRemainingHint || '{count} items not looked at yet.';
+        const word = NUMBER_WORDS[count] || String(count);
+        const atStart = template.trimStart().startsWith('{count}');
+        const shown = atStart ? word.charAt(0).toUpperCase() + word.slice(1) : word;
+        return template.split('{count}').join(shown);
     }
 
     // ── Layout ───────────────────────────────────────────────────────────────
@@ -280,8 +337,9 @@ export class ForensicDataPlatformMinigame extends MinigameScene {
             `<button class="fdp-tab" data-tab="${escapeTitle(t.id)}">${plain(t.label)}</button>`
         ).join('');
 
+        const wrapCls = this.params.confirmRequiresAllTabs ? 'fdp-wrap fdp-require-all' : 'fdp-wrap';
         this.gameContainer.innerHTML = `
-<div class="fdp-wrap">
+<div class="${wrapCls}">
   <div class="fdp-tab-bar" id="fdp-tab-bar">
     ${tabButtons}
   </div>
@@ -326,15 +384,22 @@ export class ForensicDataPlatformMinigame extends MinigameScene {
     }
 
     _updateConfirmButton() {
-        if (this._confirmed) return;
+        if (this._confirmed) { this._showConfirmed(); return; }
         const btn  = this.gameContainer.querySelector('#fdp-confirm-btn');
         const hint = this.gameContainer.querySelector('#fdp-confirm-hint');
         if (!btn || !hint) return;
 
-        const gateTab    = this.params.confirmGateTab   || this._tabs[this._tabs.length - 1]?.id;
         const confirmHint  = this.params.confirmHint      || 'Review all evidence before confirming.';
         const readyHint    = this.params.confirmReadyHint || 'All critical evidence reviewed. Confirm the causal chain.';
 
+        if (this.params.confirmRequiresAllTabs) {
+            const left = this._unseenTabIds().length;
+            btn.disabled     = left > 0;
+            hint.textContent = displayDashes(left > 0 ? ForensicDataPlatformMinigame.remainingHint(left, this.params) : readyHint);
+            return;
+        }
+
+        const gateTab    = this.params.confirmGateTab   || this._tabs[this._tabs.length - 1]?.id;
         if (this._tabsSeen.has(gateTab)) {
             btn.disabled     = false;
             hint.textContent = displayDashes(readyHint);
@@ -344,18 +409,24 @@ export class ForensicDataPlatformMinigame extends MinigameScene {
         }
     }
 
+    // The confirmed look: on confirming, and again whenever a confirmed screen is reopened
+    _showConfirmed() {
+        const successText  = this.params.confirmSuccessText || 'Causal chain confirmed and logged.';
+        const confirmLabel = this.params.confirmLabel       || 'CONFIRM CAUSAL CHAIN';
+        const btn  = this.gameContainer?.querySelector?.('#fdp-confirm-btn');
+        const hint = this.gameContainer?.querySelector?.('#fdp-confirm-hint');
+        if (btn)  { btn.disabled = true; btn.textContent = displayDashes(`${confirmLabel} — CONFIRMED`); }
+        if (hint) { hint.className = 'fdp-confirm-success'; hint.textContent = displayDashes(successText); }
+    }
+
     _onConfirm() {
         if (this._confirmed) return;
+        // A stale or scripted click cannot confirm past the all-tabs gate
+        if (this.params.confirmRequiresAllTabs && this._unseenTabIds().length > 0) return;
         this._confirmed = true;
 
         const confirmedVar = this.params.confirmedVar       || 'forensic_chain_verified';
-        const successText  = this.params.confirmSuccessText || 'Causal chain confirmed and logged.';
-        const confirmLabel = this.params.confirmLabel       || 'CONFIRM CAUSAL CHAIN';
-
-        const btn  = this.gameContainer.querySelector('#fdp-confirm-btn');
-        const hint = this.gameContainer.querySelector('#fdp-confirm-hint');
-        if (btn)  { btn.disabled = true; btn.textContent = displayDashes(`${confirmLabel} — CONFIRMED`); }
-        if (hint) { hint.className = 'fdp-confirm-success'; hint.textContent = displayDashes(successText); }
+        this._showConfirmed();
 
         this._setGlobalAndNotify(confirmedVar, true);
         this._executeCompletionActions();

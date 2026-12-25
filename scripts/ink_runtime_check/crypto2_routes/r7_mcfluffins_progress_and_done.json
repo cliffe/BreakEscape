@@ -1,0 +1,48 @@
+{
+ "ink": "mcfluffins",
+ "steps": [
+  {
+   "note": "step 1, then the briefcase opens while the thread is open",
+   "talk": "start",
+   "offers": [
+    "stuck on the briefcase"
+   ]
+  },
+  {
+   "set": {
+    "c2_m1_briefcase": true
+   },
+   "picks": [
+    "(Close.)"
+   ],
+   "offers": [
+    "stuck on the server room door"
+   ],
+   "lacks": [
+    "stuck on the briefcase"
+   ]
+  },
+  {
+   "note": "curse broken: no hints left",
+   "set": {
+    "c2_m2_servers": true,
+    "c2_m3_closet": true,
+    "c2_m4_office": true,
+    "c2_curse_broken": true
+   },
+   "picks": [
+    "(Close.)"
+   ],
+   "offers": [
+    "(Close.)"
+   ],
+   "lacks": [
+    "stuck on the briefcase",
+    "stuck on the server room door",
+    "read Julie",
+    "which signature is yours",
+    "stuck on your safe"
+   ]
+  }
+ ]
+}

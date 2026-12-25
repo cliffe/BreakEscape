@@ -15,7 +15,7 @@ const stub = (spec, body) => { src = src.replace(`from '${spec}'`, `from '${data
 stub('../utils/constants.js', 'export const TILE_SIZE = 32, GRID_UNIT_WIDTH_PX = 160, GRID_UNIT_HEIGHT_PX = 128, DOOR_INTERACTION_RANGE = 64;');
 // notifyServerUnlock is replaced per test through globalThis.__notify
 stub('./unlock-system.js', 'export const handleUnlock = (...a) => globalThis.__unlock?.(...a), notifyServerUnlock = (...a) => globalThis.__notify(...a), playerHoldsRfidCredentialFor = () => false;');
-stub('../utils/locked-hint.js', 'export const appendLockedHint = (b) => b, lockedHintDuration = (l, ms) => ms, doorRefusalTitle = (l, t) => t;');
+stub('../utils/locked-hint.js', 'export const appendLockedHint = (b) => b, lockedHintDuration = (l, ms) => ms, doorRefusalTitle = (l, t) => t, refusalOptions = () => ({});');
 stub('./interaction-repeat.js', 'export const isRepeatInteraction = () => false;');
 stub('./room-ready.js', 'export const waitForRoomReady = (...a) => globalThis.__ready ? globalThis.__ready(...a) : Promise.resolve({ ready: true });');
 globalThis.window = {};

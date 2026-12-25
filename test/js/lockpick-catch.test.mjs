@@ -93,10 +93,11 @@ test('nobody watching in the room: no event, pick goes ahead', () => {
     assert.equal(d.emitted.length, 0);
 });
 
-function keyModeParent(gate) {
+function keyModeParent(gate, highlightBindingOrder = true) {
     const feedback = [];
     return {
         feedback,
+        highlightBindingOrder,   // the real minigame always sets this
         params: { beforeSwitchToPickMode: gate },
         keyMode: true, keySelectionMode: true,
         lockConfig: { resetPinsToOriginalPositions() {} },
@@ -118,6 +119,13 @@ test('"Switch to Lockpicking" switches as before when nobody is watching, or wit
         assert.equal(parent.keyMode, false);
         assert.match(parent.feedback[0], /^Lockpicking: apply tension/);
     }
+});
+
+test('with no binding highlight ("feel" locks) the switch says how to find the pin instead', () => {
+    const parent = keyModeParent(undefined, false);
+    new ToolManager(parent).switchToPickMode();
+    assert.equal(parent.keyMode, false);
+    assert.match(parent.feedback[0], /The binding pin stays up/);
 });
 
 // m02 game 1417: one click reached the door twice, 2 ms apart. The first call

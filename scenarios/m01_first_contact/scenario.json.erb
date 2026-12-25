@@ -831,6 +831,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             },
             {
               "eventPattern": "phone_call_declined:agent_0x99",
+              "condition": "data.knot === 'first_ring' && globalVars.m01_tour_sent !== true",
               "onceOnly": true,
               "setGlobal": { "m01_tour_sent": true },
               "sendTimedMessage": {
@@ -840,6 +841,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             },
             {
               "eventPattern": "phone_call_missed:agent_0x99",
+              "condition": "data.knot === 'first_ring' && globalVars.m01_tour_sent !== true",
               "onceOnly": true,
               "setGlobal": { "m01_tour_sent": true },
               "sendTimedMessage": {
@@ -2980,7 +2982,9 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
     { "condition": "globalVars.derek_confronted && globalVars.entropy_reveal_read && !globalVars.ready_for_debrief", "aimId": "deactivate_the_launch" },
     { "condition": "!globalVars.derek_confronted && globalVars.operation_shatter_reported", "aimId": "disrupt_the_cell" },
     { "condition": "!globalVars.derek_confronted && globalVars.m01_derek_sending", "aimId": "disrupt_the_cell" },
-    { "condition": "!globalVars.derek_confronted && globalVars.entropy_reveal_read", "aimId": "return_intel" }
+    { "condition": "!globalVars.derek_confronted && globalVars.entropy_reveal_read", "aimId": "return_intel" },
+    { "condition": "!globalVars.derek_confronted && globalVars.ssh_flag_submitted", "aimId": "decrypt_entropy_intel" },
+    { "condition": "!globalVars.derek_confronted && globalVars.linux_flag_submitted || !globalVars.derek_confronted && globalVars.sudo_flag_submitted || !globalVars.derek_confronted && globalVars.ssh_flag_submitted", "aimId": "capture_technical_evidence" }
   ],
 
   "globalVariables": {

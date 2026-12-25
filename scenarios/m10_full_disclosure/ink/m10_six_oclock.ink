@@ -433,6 +433,11 @@ Narrator: Netherton turns to you with a tablet under his arm.
 { ending == "arrest" and tess_reaching and not fire_held:
     Director Magnus Netherton: He turned the key. I will put that first.
 }
+// PX m10 core: Hold fire while the purge was live (reach_hold). The purge timer cancels on the
+// ending, so purge_disarmed stays false only on that pick; a hold after HaX's cut says nothing here.
+{ ending == "arrest" and fire_held and not purge_disarmed:
+    Director Magnus Netherton: You held fire with his hand on a live purge key. That goes in my report, and it counts for you.
+}
 -> numbers_core ->
 { (media_story_ran and ending != "executed") or (kowalczyk_ko and not sleeper_caught and not wren_at_core) or quintero_ko or arakawa_ko or vector_ko or phantom_ko or fp_darren_ko or fp_sofia_ko or (m06_assets_seized and ending != "executed"):
     -> more_menu
