@@ -107,7 +107,7 @@ function play({ set, m }, ticks, verdict = 'report', message = m, others = []) {
     };
 }
 
-const LEAD = 'Fair to notice, but not counted as a sign here:';
+const LEAD = 'Fair to notice:';
 // Every sentence of every text leaf but the lead; one that comes up twice was printed twice.
 function repeated(node) {
     const leaves = [...node.querySelectorAll('*')].filter((n) => !n.children.length && n.textContent !== LEAD);
@@ -147,14 +147,11 @@ test('no line tells the learner they were right about a tick that takes marks', 
     for (const e of ENTRIES) assert.doesNotMatch(e.line, /^(yes|right|true|correct|well spotted|good)\b|was right\b/i, `${e.m.id}.${e.id}`);
 });
 
-test('the score line on the card says the tick is not counted here, never that it was not there', () => {
-    let n = 0;
+test('the score line on the card never names a fair tick: it costs nothing', () => {
     for (const e of ENTRIES) {
-        const text = play(e, [e.id]).card.querySelector('.tri-card-score').textContent;
-        assert.doesNotMatch(text, /wasn't there|weren't there/, `${e.m.id}.${e.id}`);
-        if (/You ticked|and ticked/.test(text)) { assert.match(text, /1( sign)? that isn't counted here/, text); n += 1; }
+        const text = play(e, [e.id]).card.querySelector('.tri-card-score')?.textContent ?? '';
+        assert.doesNotMatch(text, /wasn't there|weren't there|isn't counted here/, `${e.m.id}.${e.id}`);
     }
-    assert.ok(n >= 20, `${n} lines`);
 });
 
 test('both reasons ticked together on a message with two entries: each line once', () => {
@@ -168,14 +165,15 @@ test('both reasons ticked together on a message with two entries: each line once
     }
 });
 
-test('wrong-tick list: a fair tick on a phish is left out, one on a genuine message stays factual', () => {
+test('wrong-tick list: a fair tick is left out on a phish, and on a genuine message under choice bands', () => {
     for (const e of ENTRIES) {
         // A phish beside it: the result screen draws its skill rows and wrong ticks only when some
         // message in the round has a scored sign.
         const partner = e.set.messages.find((x) => x.id !== e.m.id && x.truth.isPhish && !x.truth.fairToNotice && x.kind !== 'choice');
         const { wrongTicks } = play(e, [e.id], 'report', e.m, [partner]);
         const label = F.chipLabel(e.set, e.id);
-        if (e.m.truth.isPhish) assert.deepEqual(wrongTicks.filter((t) => t.includes(label)), [], `${e.m.id}.${e.id}`);
+        // Under choiceBands a fair tick counts neither right nor wrong, on a genuine message too.
+        if (e.m.truth.isPhish || e.set.scoring?.choiceBands === true) assert.deepEqual(wrongTicks.filter((t) => t.includes(label)), [], `${e.m.id}.${e.id}`);
         else {
             const hit = wrongTicks.filter((t) => t.includes(label));
             assert.equal(hit.length, 1, `${e.m.id}.${e.id}`);

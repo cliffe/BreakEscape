@@ -7,6 +7,6 @@
 "executive_form_a/ea_slides_today": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
 "executive_form_a/ea_card_spoof": {"trust":"0! 0! 0! 0!","report":"60 100 60 60","delete":"40 60 40 40","verify":"60 100 60 60"},
 "executive_form_a/ea_site_visit": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
-"executive_form_a/ea_speaker_portal": {"trust":"0! 0! 0! 0!","report":"60 100 60 60","delete":"40 60 40 40","verify":"60 100 60 60"},
+"executive_form_a/ea_speaker_portal": {"trust":"0! 0! 0! 0!","report":"60 100 100 60","delete":"40 60 60 40","verify":"60 100 100 60"},
 "executive_form_a/ea_vm_receipts": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"}
 }

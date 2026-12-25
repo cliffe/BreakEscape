@@ -558,7 +558,11 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
         let vPts = verdictPoints(profile, isPhish, verdict, kind, override);
         if (bandsOn && rangCallersOwnFirst(msg, a, scoring)) vPts = Math.min(vPts, SAFE_VERDICT_POINTS);
         const band = bandsOn ? choiceBand(vPts) : null;
-        const ticked = [...new Set(a.flags || [])].filter((f) => f !== NONE_CHIP);
+        // Q3 (under the switch): a tick on a truth.fairToNotice reason is neither a right tick nor a
+        // wrong one, so it is left out before anything is counted (marks and every count shown).
+        const fair = bandsOn && isObj(truth.fairToNotice) ? truth.fairToNotice : null;
+        const ticked = [...new Set(a.flags || [])].filter((f) => f !== NONE_CHIP)
+            .filter((f) => !fair || !Object.prototype.hasOwnProperty.call(fair, f) || authoredFlags.includes(f));
         const tickedSet = new Set(ticked);
         // Score by units, not raw flags: an alternatives group counts once (05 "Either tick
         // counts"). Without truth.flagAlternatives every flag is its own unit and this is
