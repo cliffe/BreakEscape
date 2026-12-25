@@ -983,7 +983,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         let low = null;
         for (const node of pane.querySelectorAll('*')) {
             if (row?.contains(node) || node.classList.contains('scroll-cue')) continue;
-            const whole = node.matches('a, button, input, select, textarea, img, svg, video, canvas');
+            const whole = node.matches('a, button, input, select, textarea, img, svg, video, canvas, [role="img"], .tri-qr');
             if (!whole && ![...node.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
             if (node.checkVisibility && !node.checkVisibility()) continue; // inside a closed <details>
             const r = node.getBoundingClientRect();
