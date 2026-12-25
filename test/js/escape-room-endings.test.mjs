@@ -9,8 +9,10 @@
 // A room that ends on a choice made in conversation goes in ENDS_ON_TALK as well: its last task is
 // completed by the ink of a person standing in a room, and starts the credits the same way.
 // A room that ends on opening a locked container and then reading what was in it goes in
-// ENDS_ON_UNLOCK_WAIT: the prize task is the unlock_object task, and a timer on its global completes
-// the last task once the player is idle with no window open, so the credits never cover the prize.
+// ENDS_ON_UNLOCK_WAIT: the prize task is the unlock_object task. A first timer on its global sets a
+// "texted" global once the player is idle with no window open, a phone contact's last text goes out on
+// that global, and a second timer on it completes the last task, so the credits never cover the prize
+// and wait a fixed time after the last text was sent (the toasts after the prize can hide it a while).
 // Failure messages name ids only, never scenario text.
 // Run with: node test/js/escape-room-endings.test.mjs
 // One room only: ENDINGS_ROOM=<name> node test/js/escape-room-endings.test.mjs
@@ -227,11 +229,15 @@ function unlockEndingFails(scenario, last) {
     return fails;
 }
 
-// The prize task ticks on opening a locked container away from the start room. One timer on its
-// global completes the last task once the player is idle and every window has closed, with no
-// countdown and only while the credits have not started; no mapping completes it. The timer waits
-// out the container window (it opens up to 4 s after the unlock) and settles after the last window
-// closes. Only the last task's onComplete sets the end global.
+// The prize task ticks on opening a locked container away from the start room. A text timer on its
+// global sets one "texted" global once the player is idle and every window has closed: it waits out
+// the container window (it opens up to 4 s after the unlock) and settles after the last window closes.
+// A phone contact sends its last text once, on that global. One end timer, started on the texted
+// global, completes the last task at least LAST_TEXT_READ_MS later, idle with no window open (a phone
+// thread opened from the text holds it), with no countdown and only while the credits have not
+// started; no mapping completes it. Only the text timer sets the texted global, and only the last
+// task's onComplete sets the end global.
+const LAST_TEXT_READ_MS = 10000;
 function unlockWaitEndingFails(scenario, prize, last, taken, recovered, readInk = readInkFile) {
     const fails = unlockEndingFails(scenario, prize);
     if (['unlock_object', 'collect_items', 'enter_room'].includes(last.type)) fails.push(`${last.taskId}: a ${last.type} task, so something other than the wait ticks it`);
@@ -267,13 +273,56 @@ function unlockWaitEndingFails(scenario, prize, last, taken, recovered, readInk 
     const timers = (scenario.timers || []).filter(t => (t.actions || []).some(a => a.type === 'complete_task' && a.taskId === last.taskId));
     if (timers.length !== 1) return [...new Set(fails.concat(`${last.taskId}: needs exactly one timer that completes it`))];
     const [t] = timers;
-    if (t.startOnGlobal !== taken) fails.push(`${t.id}: does not start on ${taken}`);
-    if (t.waitUntilIdle !== true) fails.push(`${t.id}: not waitUntilIdle`);
-    if (t.waitForScreens !== true) fails.push(`${t.id}: not waitForScreens`);
-    if (t.showCountdown) fails.push(`${t.id}: shows a countdown`);
-    if (!(Number(t.delayMs) >= 4000)) fails.push(`${t.id}: delayMs under 4000, shorter than the container window`);
-    if (!(Number(t.settleMs) > 0)) fails.push(`${t.id}: no settleMs after the last window closes`);
-    if (t.condition !== `!globalVars.${recovered}`) fails.push(`${t.id}: condition is not exactly !globalVars.${recovered}`);
+    const waits = (x, minDelay, why) => {
+        if (x.waitUntilIdle !== true) fails.push(`${x.id}: not waitUntilIdle`);
+        if (x.waitForScreens !== true) fails.push(`${x.id}: not waitForScreens`);
+        if (x.showCountdown) fails.push(`${x.id}: shows a countdown`);
+        if (!(Number(x.delayMs) >= minDelay)) fails.push(`${x.id}: delayMs under ${minDelay}, ${why}`);
+        if (!(Number(x.settleMs) > 0)) fails.push(`${x.id}: no settleMs after the last window closes`);
+        if (x.condition !== `!globalVars.${recovered}`) fails.push(`${x.id}: condition is not exactly !globalVars.${recovered}`);
+    };
+    waits(t, LAST_TEXT_READ_MS, 'too short to read the last text');
+    // The text timer: starts on the prize's global, sets exactly one texted global and does nothing else.
+    const texters = (scenario.timers || []).filter(x => x !== t && x.startOnGlobal === taken && x.setGlobal
+        && Object.values(x.setGlobal).some(v => v === true));
+    if (texters.length !== 1) return [...new Set(fails.concat(`${taken}: needs exactly one timer that sets the texted global`))];
+    const [tx] = texters;
+    const textedVars = Object.keys(tx.setGlobal);
+    if (textedVars.length !== 1 || tx.setGlobal[textedVars[0]] !== true) fails.push(`${tx.id}: should set exactly one global true and nothing else`);
+    const texted = textedVars[0];
+    if ((tx.actions || []).length) fails.push(`${tx.id}: has actions as well as its global`);
+    if (texted === recovered || texted === taken) fails.push(`${tx.id}: sets ${texted}, not a global of its own`);
+    if ((scenario.globalVariables || {})[texted] !== false) fails.push(`${texted}: not declared false`);
+    waits(tx, 4000, 'shorter than the container window');
+    if (t.startOnGlobal !== texted) fails.push(`${t.id}: does not start on ${texted}`);
+    // Only the text timer sets the texted global (anything else could start the end timer early).
+    const textedSetters = [];
+    const walkTexted = (o, path) => {
+        if (!o || typeof o !== 'object') return;
+        if (!Array.isArray(o)) {
+            if (o !== tx && o.setGlobal && typeof o.setGlobal === 'object' && texted in o.setGlobal) textedSetters.push(path);
+            if (o.type === 'set_global' && o.key === texted) textedSetters.push(path);
+        }
+        for (const [k, v] of Object.entries(o)) walkTexted(v, `${path}.${k}`);
+    };
+    walkTexted(scenario, 'scenario');
+    for (const p of textedSetters) fails.push(`${p}: sets ${texted} as well as ${tx.id}`);
+    // A phone contact sends one text, once, on the texted global.
+    const texts = [];
+    for (const room of Object.values(scenario.rooms)) {
+        for (const npc of room.npcs || []) {
+            for (const m of npc.eventMappings || []) {
+                if (m.eventPattern === `global_variable_changed:${texted}` && m.sendTimedMessage) texts.push({ npc, m });
+            }
+        }
+    }
+    if (texts.length !== 1) fails.push(`${texted}: needs exactly one text sent on it`);
+    for (const { npc, m } of texts) {
+        if (npc.npcType !== 'phone') fails.push(`${npc.id}: sends the last text but is not a phone contact`);
+        if (m.onceOnly !== true) fails.push(`${npc.id}: last text not once-only`);
+        if (m.condition !== 'value === true') fails.push(`${npc.id}: last text condition is not value === true`);
+        if (!String(m.sendTimedMessage.message || '').trim()) fails.push(`${npc.id}: last text is empty`);
+    }
     return [...new Set(fails)];
 }
 
@@ -355,6 +404,9 @@ test('the check fails when the ending is missing or broken (altered copies in me
     else if (kind.endsOnUnlockWait) {
         const prizeOf = (s) => aimOf(s).tasks.find(t => t.onComplete && t.onComplete.unlockTask === lastOf(s).taskId);
         const waitTimer = (s) => (s.timers || []).find(t => (t.actions || []).some(a => a.type === 'complete_task' && a.taskId === lastOf(s).taskId));
+        const textTimer = (s) => (s.timers || []).find(t => t !== waitTimer(s) && t.startOnGlobal === Object.keys(prizeOf(s).onComplete.setGlobal)[0] && t.setGlobal);
+        const textedOf = (s) => Object.keys(textTimer(s).setGlobal)[0];
+        const textMaps = (s) => npcMaps(s).filter(m => m.eventPattern === `global_variable_changed:${textedOf(s)}` && m.sendTimedMessage);
         const addContact = (s, taskId) => {
             Object.values(s.rooms)[0].npcs = [...(Object.values(s.rooms)[0].npcs || []), { id: 'x', eventMappings: [{ completeTask: taskId }] }];
         };
@@ -398,6 +450,27 @@ test('the check fails when the ending is missing or broken (altered copies in me
                 const end = Object.keys(lastOf(s).onComplete.setGlobal)[0];
                 waitTimer(s).actions.push({ type: 'set_global', key: end, value: true });
             },
+            'end timer starts on the prize, not the text': (s) => { waitTimer(s).startOnGlobal = Object.keys(prizeOf(s).onComplete.setGlobal)[0]; },
+            'end timer too short to read the text': (s) => { waitTimer(s).delayMs = 9999; },
+            'text timer removed': (s) => { s.timers = s.timers.filter(t => t !== textTimer(s)); },
+            'two text timers': (s) => { s.timers.push({ ...textTimer(s), id: 'second_text' }); },
+            'text timer without waitForScreens': (s) => { delete textTimer(s).waitForScreens; },
+            'text timer without waitUntilIdle': (s) => { delete textTimer(s).waitUntilIdle; },
+            'text timer has no settle': (s) => { delete textTimer(s).settleMs; },
+            'text timer inside the container window': (s) => { textTimer(s).delayMs = 3999; },
+            'text timer not gated on the finish': (s) => { textTimer(s).condition = 'true'; },
+            'text timer shows a countdown': (s) => { textTimer(s).showCountdown = true; },
+            'text timer completes a task too': (s) => { textTimer(s).actions = [{ type: 'complete_task', taskId: 'other' }]; },
+            'text timer sets two globals': (s) => { textTimer(s).setGlobal.extra_global = true; },
+            'texted global undeclared': (s) => { delete s.globalVariables[textedOf(s)]; },
+            'texted global set by a contact too': (s) => {
+                Object.values(s.rooms)[0].npcs = [...(Object.values(s.rooms)[0].npcs || []), { id: 'x', eventMappings: [{ setGlobal: { [textedOf(s)]: true } }] }];
+            },
+            'texted global set by a timer action too': (s) => { waitTimer(s).actions.push({ type: 'set_global', key: textedOf(s), value: true }); },
+            'no text on the texted global': (s) => { for (const m of textMaps(s)) m.eventPattern = 'global_variable_changed:something_else'; },
+            'two texts on the texted global': (s) => { const [m] = textMaps(s); Object.values(s.rooms)[0].npcs[0].eventMappings.push({ ...m }); },
+            'last text not once-only': (s) => { for (const m of textMaps(s)) delete m.onceOnly; },
+            'last text ungated': (s) => { for (const m of textMaps(s)) delete m.condition; },
         });
     }
     else Object.assign(cases, {

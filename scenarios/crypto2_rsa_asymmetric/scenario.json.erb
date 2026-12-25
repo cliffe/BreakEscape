@@ -107,6 +107,7 @@
         "c2_m3_closet": false,
         "c2_m4_office": false,
         "c2_safe_opened": false,
+        "c2_mayor_texted": false,
         "c2_curse_broken": false,
         "c2_julie_read": false,
         "c2_sig_checked": false,
@@ -176,12 +177,22 @@
     ],
     "timers": [
         {
-            "id": "c2_t_ending",
+            "id": "c2_t_last_text",
             "startOnGlobal": "c2_safe_opened",
             "delayMs": 10000,
             "waitUntilIdle": true,
             "waitForScreens": true,
-            "settleMs": 8000,
+            "settleMs": 4000,
+            "condition": "!globalVars.c2_curse_broken",
+            "setGlobal": { "c2_mayor_texted": true }
+        },
+        {
+            "id": "c2_t_ending",
+            "startOnGlobal": "c2_mayor_texted",
+            "delayMs": 12000,
+            "waitUntilIdle": true,
+            "waitForScreens": true,
+            "settleMs": 5000,
             "condition": "!globalVars.c2_curse_broken",
             "actions": [
                 { "type": "complete_task", "taskId": "c2_town_restored" }
@@ -222,8 +233,8 @@
                 "sendTimedMessage": { "delay": 1000, "skipIfGlobal": "c2_m4_office", "message": "That's my signature, made for this order. Tim had a hundred of my notices and still couldn't fake it. Now try the key cabinet." } },
               { "eventPattern": "global_variable_changed:c2_m4_office", "condition": "value === true", "onceOnly": true,
                 "sendTimedMessage": { "delay": 1000, "message": "The whole choir's back on two legs, and they're singing about it. The counter-curse is in my safe." } },
-              { "eventPattern": "global_variable_changed:c2_safe_opened", "condition": "value === true", "onceOnly": true,
-                "sendTimedMessage": { "delay": 1000, "message": "The square's full of people again. Someone has already put the kettle on. Come out when you're ready." } }
+              { "eventPattern": "global_variable_changed:c2_mayor_texted", "condition": "value === true", "onceOnly": true,
+                "sendTimedMessage": { "delay": 500, "message": "The square's full of people again. Someone has already put the kettle on. Come out when you're ready." } }
             ]
           },
           {
