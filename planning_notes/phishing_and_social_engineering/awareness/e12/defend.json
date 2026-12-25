@@ -127,7 +127,7 @@
               "tailgating": "'I'm with them' borrows someone else's badge, and that is how a tailgater gets in.",
               "no_escort": "Into the studio alone, with nobody signing for them.",
               "not_expected": "They weren't on today's list, so nobody had agreed to let them in." },
-            "ifTrusted": "An unbadged stranger is loose on the studio floor, where client plans and screens are open.",
+            "ifTrusted": "A stranger with no badge on the studio floor, where client plans and screens are open.",
             "reportReply": "Thanks, we caught them in the studio; they weren't expected.", "reportReplyByVerdict": {"report": "Thanks, we caught them in the studio; they weren't expected.", "verify": "Thanks for checking: they weren't on the list, and we've sent someone to find them."} },
           "factorStrings": {
             "tailgating": { "redFlag": "Someone followed an authorised person through a secure door without badging in." },
@@ -249,7 +249,7 @@
       "flipLandedNoTells": "The door opened on a name and a parcel, with barely a push. That is how easily a busy desk gets walked past. Now it's your seat.",
       "allPhishRight": "Every risky visitor was caught, with every tell named.",
       "reportedPct": "Reported {pct}% of the risky visitors",
-      "teamLine": "By reporting or checking {n} of the risky visitors rather than letting them through, you kept the building safer for everyone in it.",
+      "teamLine": "You reported {n} of the risky visitors or checked them first, instead of letting them in. That helped keep everyone in the building safer.",
       "_noBlameLine": "B1 F-E12-7: reworded away from 'full-handed courier' so it stands on its own in the defend-only shell, where the player never played the courier. The courier-specific replay stays in the flip (full only).",
       "noBlameLine": "A busy desk that tries to help a visitor with their hands full is doing its job; a miss just shows which visitor to slow down for next time.",
       "_noBlameLineCritical": "B1 major F-E12-1: the engine default no-blame-after-critical line names 'messages'; reworded for visitors so no phishing wording shows in a visitor episode.",

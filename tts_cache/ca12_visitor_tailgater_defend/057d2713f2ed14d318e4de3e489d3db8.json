@@ -1,0 +1,13 @@
+{
+  "key": "057d2713f2ed14d318e4de3e489d3db8",
+  "npc": "lorna_easton",
+  "text": "A stranger with no badge on the studio floor, where client plans and screens are open.",
+  "voice": "Erinome",
+  "style": "Merrin & Sallow's reception and facilities lead, in her 40s, warm and reassuring. Speak with a consistent north-west England accent from Lancashire throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca12_visitor_tailgater_defend",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T03:26:10Z"
+}
