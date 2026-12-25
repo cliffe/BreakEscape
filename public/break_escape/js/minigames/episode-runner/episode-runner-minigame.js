@@ -1276,7 +1276,9 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         // E5-2). Research reopens as a child; closing it leaves the write stage where it was.
         // The guess launch panel gets the same way back (A1): a learner who has not pinned a fact the
         // list needs can go and find it, and the next open rebuilds the list from the current notes.
-        if ((stage === 'write' || stage === 'guess') && stagesFor(this.episode).includes('osint')) {
+        // Build has it too: the page builder asks for facts pinned in research, so a learner who
+        // skipped the pins has a way to go and make them.
+        if ((stage === 'write' || stage === 'guess' || stage === 'build') && stagesFor(this.episode).includes('osint')) {
             // It opens on the first site, where a fresh visit starts, not on the last page seen:
             // a learner coming back for something they missed needs every source in reach
             // (E1-E4 P4-10: index-based clicks landed on Friendface or Events after a return).
@@ -1641,6 +1643,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         this.view = this.deps.renderDebrief(this.body, {
             readOnly: reread,
             result,
+            checkedLetIns: Object.entries(deskModeOf(this.episode)?.items || {}).filter(([, it]) => it.letInChecks).map(([id]) => id),
             showScore,
             folded,
             bandHeadline,

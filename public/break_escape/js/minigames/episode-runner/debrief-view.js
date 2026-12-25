@@ -544,10 +544,10 @@ export function teamLine(count, teamSize, template = null, checkedFirst = false,
  * with a card above points at it rather than repeating its "why this one was fine" lines. Three or
  * more items fold into a <details>. Returns { node, trusted, flagged } or null.
  */
-function buildGenuine(set, answers, reviewedIds, profile, episodeTrims = false) {
+function buildGenuine(set, answers, reviewedIds, profile, episodeTrims = false, checkedLetIns = null) {
     const messages = Array.isArray(set?.messages) ? set.messages.filter(isObj) : [];
     const fb = genuineFeedback({
-        messages, answers, profile, scoring: set?.scoring,
+        messages, answers, profile, scoring: set?.scoring, checkedLetIns,
         titleOf: (m) => titleOf(m, m.id, episodeTrims === true ? set : null),
         actionLabel: (m, a) => verdictWordAndLine(a, m, false, set?.labels, set?.scoring).word,
         actionPast: (m, a) => actionById(kindOf(m) === 'call' || kindOf(m) === 'push' ? kindOf(m) : 'email', a.action, a.verdict, set?.labels).past
@@ -643,7 +643,7 @@ function conceptEntryShown(entry, globals) {
 export function renderDebrief(container, { result, set, strings: rawStrings = {}, variant = 'full', onFinish,
     reportRoute = null, ruleOfThumb = null, teamSize = null, drillRecap = [], sandboxRecap = [], sandboxTally = null, assistantRecap = [],
     concernRecap = null, showScore = true, readOnly = false, globals = null, folded = false, bandHeadline = null, weakestNudge = null, hostId = null,
-    episodeTrims = false } = {}) {
+    episodeTrims = false, checkedLetIns = null } = {}) {
     // CA R5 E2: any copy key may be a conditional array of { condition?, text }; resolve it against the live globals first.
     const strings = resolveCopyStrings(rawStrings, globals);
     const root = el('section', 'aw-debrief');
@@ -867,7 +867,7 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
     }
     // disc_visible: the real items, after the cards it may point at.
     const genuine = set?.genuineFeedback === false ? null
-        : buildGenuine(set, answers, new Set(reviewed.map((a) => a.id)), set?.scoringProfile === 'analyst' ? 'analyst' : 'awareness', episodeTrims === true);
+        : buildGenuine(set, answers, new Set(reviewed.map((a) => a.id)), set?.scoringProfile === 'analyst' ? 'analyst' : 'awareness', episodeTrims === true, checkedLetIns);
     // Not after a ring to the caller's own number: "Nothing to pick over here" would be untrue.
     if (!reviewed.length && answers.length && !rangGiven) {
         root.appendChild(el('p', 'aw-all-right', genuine?.flagged ? str(strings, 'allPhishRight') : str(strings, 'allRight')));
