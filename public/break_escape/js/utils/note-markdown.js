@@ -173,15 +173,68 @@ export function renderNoteMarkdown(text) {
 // a capital. No lookbehind: older iPhones can't read it.
 const CODED_RUN = /(^|[^A-Za-z0-9+/._@%#?~\\-])(?!\/)(?=[A-Za-z0-9+/]*(?:[a-z][A-Z]|\d[A-Za-z]|[A-Za-z]\d))([A-Za-z0-9+/]{32,}={0,2})(?=$|[\s)\]}"',;:!?&]|\.(?:$|\s))/g;
 
+// A coded text wrapped over several lines (a key, a long Base64 string) gets one button for the lot
+const CODED_LINE = /^[A-Za-z0-9+/]{32,}={0,2}$/;
+const CODED_TAIL = /^[A-Za-z0-9+/]+={0,2}$/;
+const KEY_BEGIN = /^-----BEGIN [A-Z0-9 ]+-----$/;
+const KEY_END = /^-----END [A-Z0-9 ]+-----$/;
+const SIGNS_MEET = /[a-z][A-Z]|\d[A-Za-z]|[A-Za-z]\d/;
+const HASH = /^(?:[0-9a-f]+|[0-9A-F]+)$/;
+const HASH_LENGTHS = [32, 40, 56, 64, 96, 128];
+const isHash = (line) => HASH.test(line) && HASH_LENGTHS.includes(line.length);
+const hasCodedRun = (line) => line.search(CODED_RUN) !== -1;
+
+// How many lines from `at` make one wrapped block, or 0. Beside a BEGIN or END line, every coded
+// line that follows on is in it. Without one, the lines must look wrapped: all the same length but
+// a shorter last one, "=" only at the very end, and not a list of hashes.
+function codedBlockLength(lines, at) {
+    const line = (i) => (lines[i] ?? '').trim();
+    const begun = KEY_BEGIN.test(line(at));
+    const first = begun ? at + 1 : at;
+    const isTail = (i) => CODED_TAIL.test(line(i)) && (KEY_END.test(line(i + 1)) || line(i).endsWith('=')
+        || (SIGNS_MEET.test(line(i)) && (begun || line(i).length % 4 === 0)));
+
+    let end = first;
+    while (CODED_LINE.test(line(end))) end++;
+    if (end === first) return 0;
+    const keyEnd = end + (!KEY_END.test(line(end)) && isTail(end) ? 1 : 0);
+    const ended = KEY_END.test(line(keyEnd));
+    if (begun || ended) return keyEnd + (ended ? 1 : 0) - at;
+
+    end = at + 1;
+    const wraps = (i) => !line(i - 1).endsWith('=');
+    while (wraps(end) && CODED_LINE.test(line(end)) && line(end).length === line(at).length) end++;
+    if (wraps(end) && line(end).length < line(at).length && isTail(end)) end++;
+    const block = lines.slice(at, end).map(l => l.trim());
+    return block.length > 1 && block.some(hasCodedRun) && !block.every(isHash) ? block.length : 0;
+}
+
+const withCopyButton = (coded) =>
+    `<span class="note-coded">${coded}</span> <button type="button" class="note-coded-copy" title="Copy the coded text">Copy</button>`;
+
 /**
  * Adds a Copy button after each coded string in a rendered note (renderNoteMarkdown output, so
  * every < and > is a tag; only the text between tags is searched). On a phone, selecting such a
  * string means dragging a finger over many wrapped lines; copying the whole note takes the words
- * around it too, and that does not decode.
+ * around it too, and that does not decode. Lines end at a newline, or at a <br> in the paper popup.
  */
 export function addCodedCopyButtons(html) {
-    return String(html ?? '').split(/(<[^>]*>)/).map((part, i) => (i % 2 ? part : part.replace(CODED_RUN, (m, before, run) =>
-        `${before}<span class="note-coded">${run}</span> <button type="button" class="note-coded-copy" title="Copy the coded text">Copy</button>`))).join('');
+    return String(html ?? '').split(/(<(?!br\s*\/?>)[^>]*>)/i).map((part, i) => {
+        if (i % 2) return part;
+        const pieces = part.split(/(\n|<br\s*\/?>)/i); // even: lines, odd: the breaks between them
+        const lines = pieces.filter((_, j) => j % 2 === 0);
+        let out = '';
+        for (let at = 0; at < lines.length;) {
+            const count = codedBlockLength(lines, at);
+            const last = at + Math.max(count, 1) - 1;
+            out += count
+                ? withCopyButton(pieces.slice(at * 2, last * 2 + 1).join(''))
+                : lines[at].replace(CODED_RUN, (m, before, run) => before + withCopyButton(run));
+            out += pieces[last * 2 + 1] ?? '';
+            at = last + 1;
+        }
+        return out;
+    }).join('');
 }
 
 // Puts text on the clipboard. The Clipboard API needs a secure page and may be refused, so the
@@ -214,7 +267,9 @@ async function putOnClipboard(text) {
 
 // A note's Copy button copies the coded string before it, and says on itself how that went
 export async function copyCodedText(button) {
-    const text = button.previousElementSibling?.textContent || '';
+    const coded = button.previousElementSibling?.cloneNode(true);
+    coded?.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
+    const text = coded?.textContent || '';
     if (!text) return;
     const ok = await putOnClipboard(text);
     button.textContent = ok ? 'Copied' : 'Not copied';
