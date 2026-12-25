@@ -1,13 +1,13 @@
 {
-  "key": "d193c378b1cd8e5b0e88588c7e4ddf73",
+  "key": "97a581af57997b686318e77d0fec6ee9",
   "npc": "priya_s",
-  "text": "Nothing today was new: a commissioning link nobody closed, a dead account nobody removed, a patch nobody rescheduled. The link and the patch were written down, then left alone. The account was simply missed.",
+  "text": "Nothing today was new: a commissioning link nobody closed, a dead account nobody removed, a patch nobody rescheduled. The link and patch were logged, then left. The account was missed.",
   "voice": "Leda",
   "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "sis02_energy",
   "source": "generate",
-  "generated": "2026-12-24",
-  "recorded_at": "2026-12-24T18:23:23Z"
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T05:26:54Z"
 }

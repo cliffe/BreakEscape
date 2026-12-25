@@ -385,7 +385,7 @@ Priya S.: The last step was an old contractor's account, Ellison's: locked on th
 // ===========================================
 
 === closing_summary ===
-Priya S.: Nothing today was new: a commissioning link nobody closed, a dead account nobody removed, a patch nobody rescheduled. The link and the patch were written down, then left alone. The account was simply missed.
+Priya S.: Nothing today was new: a commissioning link nobody closed, a dead account nobody removed, a patch nobody rescheduled. The link and patch were logged, then left. The account was missed.
 -> closing_questions
 
 === closing_questions ===
