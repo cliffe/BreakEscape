@@ -2070,7 +2070,8 @@ export class ContainerMinigame extends MinigameScene {
         // locked", m01 Derek's PC, PC polish 1). This desktop only shows unlocked, so such a PC
         // shows none; a PC with no lock keeps them.
         const lockType = this.containerItem?.scenarioData?.lockType;
-        const observations = (lockType === 'login' || lockType === 'password') ? '' : this.headerObservations();
+        // A laptop desktop has no status line, account or Start: its own strip and bar (laptop-home.js)
+        const observations = (this.laptopDesktop || lockType === 'login' || lockType === 'password') ? '' : this.headerObservations();
         this.gameContainer.innerHTML = `
             <div class="container-minigame desktop-mode pc-desktop">
                 ${notices ? `<div class="pc-desktop-topbar">${notices}
@@ -2084,7 +2085,7 @@ export class ContainerMinigame extends MinigameScene {
                 <div class="desktop-more" hidden aria-hidden="true"><span class="desktop-more-arrow"></span><span class="desktop-more-text">${DESKTOP_MORE_BELOW_TEXT}</span></div>
             </div>
         `;
-        this.mountTaskbar(this.gameContainer.querySelector('.pc-desktop'));
+        if (!this.laptopDesktop) this.mountTaskbar(this.gameContainer.querySelector('.pc-desktop'));
         this.mountCachedAccounts(this.gameContainer.querySelector('.pc-desktop')); // S5b
         this.decorateRemoteView(this.loginSession());
         this.watchDesktopScroll();
@@ -2559,6 +2560,8 @@ export class ContainerMinigame extends MinigameScene {
         // On the monitor a label is a backed box as wide as its text (R2 m3): an even width,
         // so centring it under the icon lands on a whole pixel
         fitIconLabels(desktopIcons);
+        // The laptop's "What's new" strip, state lines and network name (laptop-home.js)
+        if (this.laptopDesktop) window.laptopHome?.decorate?.(this, shown);
         if (this.pcMonitor) evenShareLabels(desktopIcons, '.desktop-icon-label');
         // After the labels are fitted, so a focus-visible icon opens its clipped label
         this.focusReturnedIcon(desktopIcons);
@@ -3390,6 +3393,7 @@ export class ContainerMinigame extends MinigameScene {
         const ids = shown.filter((it) => apps.isApp(it) && it.id).map((it) => it.id);
         const fresh = apps.noteShown(this.containerItem?.scenarioData?.id, ids);
         this._laptopFresh = new Set(fresh);
+        fresh.forEach((id) => window.laptopBadges?.addNews?.(`app:${id}`));
         // A quiet cue once for any app that has just appeared
         if (fresh.length) {
             try { window.soundManager?.play?.('ui_notification_1', { volume: 0.15 }); } catch (e) { /* no sound */ }
@@ -3406,7 +3410,7 @@ export class ContainerMinigame extends MinigameScene {
             if (window.MinigameFramework?.currentMinigame !== this) return;
             this.populateDesktopIcons();
         };
-        const events = ['inventory_changed', 'laptop_badges_changed',
+        const events = ['inventory_changed', 'laptop_badges_changed', 'network_foothold_dropped',
             ...(window.laptopApps?.watchedGlobals?.(this.contents) || []).map((g) => `global_variable_changed:${g}`)];
         events.forEach((ev) => d.on(ev, redraw));
         this._unwatchLaptop = () => events.forEach((ev) => d.off?.(ev, redraw));
@@ -3422,6 +3426,8 @@ export class ContainerMinigame extends MinigameScene {
         const apps = window.laptopApps;
         const row = apps?.kindOf?.(item);
         if (!row) return false;
+        // Its news card goes once it has been looked at, even when it has nothing to show yet
+        window.laptopHome?.opened?.(item);
         const empty = apps.emptyText(item);
         if (empty) {
             this.showMessage(empty, 'info');
@@ -3450,6 +3456,13 @@ export class ContainerMinigame extends MinigameScene {
         // Nothing opened: back at once. Opened: the check finds it open and stays armed.
         scheduleNetworkReturnCheck(opened ? NETWORK_RETURN_GRACE_MS : 0);
         return opened;
+    }
+
+    /** A news card's button pressed by key: as an icon opened by key. */
+    openLaptopAppByKey(item, key) {
+        swallowHeldKey(key);
+        this.openedByKey = true;
+        try { return this.openLaptopApp(item); } finally { this.openedByKey = false; }
     }
 
     addPostitToNotebook() {

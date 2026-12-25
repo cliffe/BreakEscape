@@ -16,7 +16,7 @@ const win = () => (typeof window !== 'undefined' ? window : {});
 const CAPTURES_KEY = 'se_captures';
 const TECHNIQUE_TYPE = 'technique_card';
 
-const blank = () => ({ counts: {}, arrived: {}, shown: {}, seen: { captures: null, techniques: null } });
+const blank = () => ({ counts: {}, arrived: {}, shown: {}, at: {}, news: {}, seq: 0, seen: { captures: null, techniques: null } });
 let state = null;
 let stateKey = null;
 let listeningOn = null;
@@ -35,7 +35,8 @@ function load(w = win()) {
         const raw = w.localStorage?.getItem(key);
         const parsed = raw ? JSON.parse(raw) : null;
         if (parsed && typeof parsed === 'object') {
-            for (const k of ['counts', 'arrived', 'shown']) if (parsed[k] && typeof parsed[k] === 'object') state[k] = parsed[k];
+            for (const k of ['counts', 'arrived', 'shown', 'at', 'news']) if (parsed[k] && typeof parsed[k] === 'object') state[k] = parsed[k];
+            if (Number.isFinite(parsed.seq)) state.seq = parsed.seq;
             if (parsed.seen && typeof parsed.seen === 'object') state.seen = { ...state.seen, ...parsed.seen };
         }
     } catch (e) { /* a broken store starts clean */ }
@@ -61,6 +62,7 @@ export function raise(source, n = 1, w = win()) {
     const s = load(w);
     s.counts[source] = (s.counts[source] || 0) + add;
     s.arrived[source] = true;
+    s.at[source] = ++s.seq;
     changed(w);
     return s.counts[source];
 }
@@ -79,6 +81,40 @@ export function count(source, w = win()) {
 
 export function hasArrived(source, w = win()) {
     return validSource(source) && load(w).arrived[source] === true;
+}
+
+/*
+ * News for the laptop's "What's new" strip (laptop-home.js) that is not a badge count:
+ * 'app:<id>' (an app that appeared) and 'join' (a network just joined). seq orders them with the
+ * badge counts (arrivedAt), newest highest.
+ */
+export function addNews(key, data = {}, w = win()) {
+    if (!validSource(key)) return;
+    const s = load(w);
+    s.news[key] = { ...data, seq: ++s.seq };
+    changed(w);
+}
+
+export function newsFor(key, w = win()) {
+    const s = load(w);
+    return Object.prototype.hasOwnProperty.call(s.news, key) ? s.news[key] : null;
+}
+
+export function dropNews(key, w = win()) {
+    if (!newsFor(key, w)) return;
+    delete load(w).news[key];
+    changed(w);
+}
+
+export function arrivedAt(source, w = win()) {
+    return validSource(source) ? (load(w).at[source] || 0) : 0;
+}
+
+/** network_joined: the network's name as the client holds it; a repeat join is not news. */
+export function noteJoin(data, w = win()) {
+    if (!data || data.already) return;
+    const name = w.networkLinks?.get?.(data.footholdId)?.network?.name;
+    if (typeof name === 'string' && name) addNews('join', { name }, w);
 }
 
 /** The app ids a laptop has shown (laptop-apps.js noteShown), or null when never looked at. */
@@ -127,6 +163,7 @@ export function ensureListening(w = win()) {
     listeningOn = d;
     d.on(`global_variable_changed:${CAPTURES_KEY}`, () => noteCaptures(w));
     d.on('inventory_changed', () => noteTechniques(w));
+    d.on('network_joined', (data) => noteJoin(data, w));
     // Seed what is there now (silent on a first look, counted after a reload)
     noteCaptures(w);
     noteTechniques(w);
@@ -155,7 +192,7 @@ export function resetForTests() {
     state = null; stateKey = null; listeningOn = null;
 }
 
-export const laptopBadges = { raise, clear, count, hasArrived, shownApps, saveShownApps, noteCaptures, noteTechniques, ensureListening, laptopTrayRule };
+export const laptopBadges = { raise, clear, count, hasArrived, shownApps, saveShownApps, addNews, newsFor, dropNews, arrivedAt, noteJoin, noteCaptures, noteTechniques, ensureListening, laptopTrayRule };
 
 if (typeof window !== 'undefined') {
     window.laptopBadges = laptopBadges;

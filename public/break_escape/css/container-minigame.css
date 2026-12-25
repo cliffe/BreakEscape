@@ -1349,3 +1349,184 @@
         animation: none;
     }
 }
+
+/* ── The laptop's home screen (EH1, laptop-home.js). Everything here is under .laptop-home, so
+   an ordinary PC is untouched. ─────────────────────────────────────────────────────────── */
+.pc-monitor .container-minigame.desktop-mode.pc-desktop.laptop-home .desktop-icons {
+    min-height: 0;
+    padding: 12px;
+    gap: 12px;
+}
+
+.laptop-home .desktop-icon {
+    position: relative;
+    box-sizing: border-box;
+    border: 2px solid transparent;
+    padding-bottom: 2px;
+}
+
+.laptop-home .desktop-icon.laptop-app-new { border-color: #6fcf7a; }
+
+.laptop-app-newtag {
+    position: absolute;
+    top: -2px;
+    left: -2px;
+    padding: 0 4px;
+    font: 16px/16px 'GNF', monospace;
+    color: #0d1417;
+    background: #6fcf7a;
+}
+
+.laptop-app-state {
+    max-width: 100%;
+    padding: 0 2px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font: 16px/18px 'GNF', monospace;
+    color: #a9bcc0;
+    background: #000;
+}
+
+.laptop-news {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 12px 0;
+    font: 16px/20px 'GNF', monospace;
+    color: #e9eef0;
+}
+
+.laptop-news-head { display: flex; gap: 12px; flex-wrap: wrap; }
+.laptop-news-title { color: #d2a94c; }
+.laptop-news-count { color: #a9bcc0; }
+
+.laptop-news-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.laptop-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    min-width: 0;
+    padding: 8px;
+    background: #1f3239;
+    border: 2px solid #4d6b70;
+}
+
+.laptop-card-lead { border-color: #6fcf7a; }
+
+.laptop-card-art {
+    flex: 0 0 48px;
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+    image-rendering: pixelated;
+}
+
+.laptop-card-text {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.laptop-card-kicker { color: #6fcf7a; }
+.laptop-card-count .laptop-card-kicker { color: #ff9a8c; }
+.laptop-card-join .laptop-card-kicker { color: #9fd2ff; }
+
+.laptop-card-name,
+.laptop-card-line {
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.laptop-card-name { -webkit-line-clamp: 1; }
+.laptop-card-line { color: #a9bcc0; }
+
+.laptop-card-open,
+.laptop-news-arrow {
+    box-sizing: border-box;
+    min-width: 44px;
+    min-height: 44px;
+    max-width: 100%;
+    padding: 4px 8px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font: 16px/20px 'GNF', monospace;
+    color: #e9eef0;
+    background: #0f1b20;
+    border: 2px solid #4d6b70;
+    cursor: pointer;
+}
+
+.laptop-card-open { align-self: flex-start; margin-top: auto; }
+.laptop-card-lead .laptop-card-open { color: #0d1417; background: #d2a94c; border-color: #f3d98a; }
+
+.laptop-card-open:focus-visible,
+.laptop-news-arrow:focus-visible {
+    outline: 2px solid #00ff00;
+    outline-offset: 2px;
+}
+
+.laptop-news-pager { display: none; }
+
+.laptop-bar {
+    display: flex;
+    flex: 0 0 auto;
+    justify-content: flex-end;
+    padding: 4px 8px;
+    background: #0f1b20;
+    border-top: 2px solid #4d6b70;
+}
+
+.laptop-net {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 2px 8px;
+    font: 16px/20px 'GNF', monospace;
+    color: #6fcf7a;
+    background: #102117;
+    border: 2px solid #2e5b3a;
+}
+
+.laptop-net span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.laptop-net img { width: 22px; height: 16px; image-rendering: pixelated; }
+
+/* A short screen (844x390): the cards in one row without headings or their lines, and narrow
+   icons without state lines, so every icon and card button is on screen */
+@media (max-height: 450px) {
+    .laptop-news { padding: 4px 8px 0; }
+    .laptop-news-head,
+    .laptop-card-line,
+    .laptop-app-state { display: none; }
+    .laptop-card { padding: 4px; }
+    .laptop-card-art { flex-basis: 32px; width: 32px; height: 32px; }
+    .laptop-card-text { gap: 2px; }
+    .pc-monitor .container-minigame.desktop-mode.pc-desktop.laptop-home .desktop-icons { padding: 8px; gap: 4px; }
+    .laptop-home .desktop-icon { width: 84px; }
+    .laptop-bar { padding: 2px 8px; }
+}
+
+/* A narrow screen (390x844): one card at a time */
+@media (max-width: 500px) {
+    .laptop-news { padding: 8px 8px 0; }
+    .laptop-news-cards { grid-template-columns: minmax(0, 1fr); }
+    .laptop-card:not([data-current="true"]) { display: none; }
+    .laptop-news-pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #a9bcc0; }
+    .pc-monitor .container-minigame.desktop-mode.pc-desktop.laptop-home .desktop-icons { padding: 8px; gap: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .laptop-home .desktop-icon { transition: none; }
+}

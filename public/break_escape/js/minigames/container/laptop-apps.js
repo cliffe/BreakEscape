@@ -3,7 +3,9 @@
  * opens as a desktop of apps. An app is an item in the laptop's contents with
  *   laptopApp: { kind, target?, showWhen?, badge?, emptyText? }
  * and APP_KINDS below says, per kind, how the app starts, how it comes back to the desktop and
- * what it says when it has nothing to show yet. A new app is one row.
+ * what it says when it has nothing to show yet. A new app is one row (plus, if it wants a state
+ * line on its icon, one in laptop-home.js STATE_LINES). The Notebook app, kind 'notebook' with
+ * badge 'techniques', is not built yet.
  *
  * returns: 'minigame' - the app is a minigame; the desktop arms its usual return
  *          (armNetworkReturn, player close only) and comes back when the app ends.
