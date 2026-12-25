@@ -233,7 +233,7 @@
                 "lookalike_domain": "Read the address: it ends in quayholt-team.example, not quayholt.example. The added '-team' makes a separate domain anyone can register"
               },
               "ifTrusted": "A list of who was reset, and the numbers they gave, tells an attacker who to impersonate next and how.",
-              "reportReply": "Thanks. That address isn't ours, and no review asked for that list. We've blocked quayholt-team.example."
+              "reportReply": "Thanks. That address isn't ours, and no review asked for that list. It would tell an attacker who to impersonate next, and which number to give. We've blocked quayholt-team.example."
             }
           },
           {
@@ -344,7 +344,10 @@
                 "borrowed_authority": "'The Finance Director said to ring you and get it done' is there to rush you past the check"
               },
               "ifTrusted": "The caller would have Pauline's payroll account, and with it the bank details of every member of staff.",
-              "reportReply": "Thanks. We rang Pauline on the number on file. She's at her desk and her login works."
+              "reportReply": "Thanks. We rang Pauline on the number on file. She's at her desk and her login works.",
+              "fairToNotice": {
+                "secrecy_or_bypass": "'No use ringing my desk' heads off the one check that would settle it, with the Finance Director's name used to push you on."
+              }
             }
           },
           {
@@ -402,6 +405,9 @@
               "flags": [],
               "whyFine": {
                 "default": "Information Security's real address, and a routine notice that asks you for nothing."
+              },
+              "fairToNotice": {
+                "addressedTo": "'Hi all' doesn't use your name. It went to the whole service desk, so a general greeting is what you'd expect."
               }
             }
           },

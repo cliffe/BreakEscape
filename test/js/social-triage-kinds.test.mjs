@@ -352,7 +352,7 @@ test('a push Deny and report and a call Ring back: review cards, row badges and 
 
     act(s, 'call_helpdesk', 'verify_callback', ['vish_callback_pressure']);
     card = $(s, '.tri-review-card[data-message-id="call_helpdesk"]');
-    assert.match(card.querySelector('.tri-card-verdict').textContent, /You chose Ring back\. Ringing back is the right idea/);
+    assert.match(card.querySelector('.tri-card-verdict').textContent, /You chose Ring back\. Right call: ringing back on a number you already hold/);
     assert.equal(card.querySelector('.tri-card-title').textContent, 'IT helpdesk (withheld) · Incoming call', 'a non-email card title leads with the sender');
     assert.deepEqual([...card.querySelectorAll('.tri-flag.missed')].map((x) => x.dataset.flag), ['borrowed_authority']);
 

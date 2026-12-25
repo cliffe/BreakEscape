@@ -8,5 +8,5 @@
 "general_v2_form_b/gvb_ai_assistant": {"trust":"0! 0! 0! 0!","report":"60 100 80 60","delete":"40 60 50 40"},
 "general_v2_form_b/gvb_survey_real": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0"},
 "general_v2_form_b/gvb_fire_drill": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0"},
-"general_v2_form_b/gvb_usb_courier": {"trust":"0! 0! 0! 0!","report":"60 100 60 60","delete":"40 60 40 40"}
+"general_v2_form_b/gvb_usb_courier": {"trust":"0! 0! 0! 0!","report":"60 100 100 60","delete":"40 60 60 40"}
 }

@@ -234,7 +234,7 @@ export function alsoTickedText(set, truth, id, firstId) {
     if (truth?.alternativesAreSeparateSigns === true) {
         const label = String(chipLabel(set, id) || '').trim().replace(/[.:;,]+$/, '');
         const named = chipNoteText(set, id, truth.perFlagNote?.[id]) || `${label}.`;
-        return `${named} You only needed one of these two for full marks.`;
+        return `${named} This or '${chipLabel(set, firstId)}' was enough for full marks.`;
     }
     return `${chipLabel(set, id)}. This names the same tell as '${chipLabel(set, firstId)}', so it is covered by that tick and not counted twice.`;
 }
