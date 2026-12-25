@@ -190,6 +190,8 @@ test('the replayed call card is re-skinned light inside .aw-flip-call as well', 
     for (const sel of ['.tri-kind', '.tri-kind-call', '.tri-kind-label', '.tri-call-meta', '.tri-call-claims', '.tri-call-claims-label', '.tri-line-who', '.tri-line-you .tri-line-who']) {
         assert.match(css, new RegExp(`\\.aw-flip-call ${sel.replace(/\./g, '\\.')}\\s*[,{]`), sel);
     }
+    // the card itself is pale with ink text, not the dark triage panel
+    assert.match(css, /\.aw-flip-call \.tri-kind-call\s*\{[^}]*background:\s*#eef2f1;[^}]*color:\s*var\(--aw-ink\)/);
     const h = host();
     renderFlipView(h, {
         message: sent(), strings: {}, onContinue() {},
