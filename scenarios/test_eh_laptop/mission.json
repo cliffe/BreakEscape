@@ -1,6 +1,6 @@
 {
   "display_name": "Test: Laptop desktop apps",
-  "description": "One office with a carried attack laptop that opens as a desktop of apps (EH1 laptop plan section 3): networks, Wi-Fi, catches, a page maker and people search from the start, a rogue access point console that appears after a global is set, a capture that raises a badge, and an ordinary PC for comparison.",
+  "description": "One office with a carried attack laptop that opens as a desktop of apps (EH1 laptop plan section 3): networks (Wi-Fi included), catches, a page maker and people search from the start, a rogue access point console that appears after a global is set, a capture that raises a badge, and an ordinary PC for comparison.",
   "difficulty_level": 1,
   "collection": "test_scenarios",
   "estimated_duration_minutes": 10,

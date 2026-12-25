@@ -63,8 +63,8 @@ export const APP_KINDS = {
     // One list of the networks joined and nearby (laptop-networks.js), then their machines
     networks: {
         returns: 'trip',
-        empty: (app, w) => (w.laptopNetworks?.isEmpty?.(w) ? w.laptopNetworks.EMPTY_TEXT : null),
-        start: (app, ctx, w) => !!w.laptopNetworks?.open?.(ctx.returnTo, w)
+        empty: (app, w) => (w.laptopNetworks?.isEmpty?.(w, w.laptopNetworks.panelConfig?.(app, w)) ? w.laptopNetworks.EMPTY_TEXT : null),
+        start: (app, ctx, w) => !!w.laptopNetworks?.open?.(ctx.returnTo, w, w.laptopNetworks.panelConfig?.(app, w))
     },
     'network-view': {
         returns: 'trip',

@@ -27,34 +27,69 @@ function el(tag, cls, text) {
     return node;
 }
 
+/**
+ * The app's `wifiPanel` config, else the carried laptop's: its `extraRows` (a phone hotspot,
+ * say) are listed here as they are on the Wi-Fi panel.
+ */
+export function panelConfig(app, w = win()) {
+    if (app?.wifiPanel?.extraRows) return app.wifiPanel;
+    const held = (w.inventory?.items || []).map((it) => it?.scenarioData)
+        .find((d) => d?.laptopDesktop && d.wifiPanel?.extraRows);
+    return held ? held.wifiPanel : null;
+}
+
+function extraRows(w, config) {
+    if (!config?.extraRows) return [];
+    try { return (w.wifiPanel?.rows?.(config.extraRows) || []).filter((r) => r.extra); } catch (e) { return []; }
+}
+
+function footholds(w) {
+    try { return w.networkLinks?.list?.() || []; } catch (e) { return []; }
+}
+
 /** Networks held now. `view` is false for one with no machines to look at (a venue's Wi-Fi). */
-export function joinedRows(w = win()) {
+export function joinedRows(w = win(), config = null) {
     const links = w.networkLinks;
-    let list = [];
-    try { list = links?.list?.() || []; } catch (e) { list = []; }
-    return list.filter((f) => f && f.id).map((f) => ({
+    const held = footholds(w).filter((f) => f && f.id).map((f) => ({
         footholdId: f.id,
         name: String(f.network?.name || f.name || 'Network'),
         wireless: f.via === 'wifi',
         view: !(links._noLinkItem?.(f) ?? f.wifiLinkItem === false)
     }));
+    const extra = extraRows(w, config).filter((r) => r.joined)
+        .map((r) => ({ extraId: r.extraId, name: String(r.label), wireless: true, view: false, extra: true }));
+    return held.concat(extra);
 }
 
-/** Access points in the player's room with no link held through them. */
-export function nearbyRows(w = win()) {
+/**
+ * Access points in the player's room with no link held through them, then the extras not
+ * joined. `known`: the player has joined at this one before and its network is still held
+ * (a second access point of one network shares its link).
+ */
+export function nearbyRows(w = win(), config = null) {
     let rows = [];
     try { rows = w.wifiPanel?.rows?.() || []; } catch (e) { rows = []; }
-    return rows.filter((r) => r.apId && !w.networkLinks?.heldAt?.(r.apId))
-        .map((r) => ({ apId: r.apId, name: String(r.label), secured: r.secured }));
+    const links = w.networkLinks;
+    const nets = new Set(footholds(w).map((f) => f?.network?.id).filter(Boolean));
+    const netOf = (apId) => w.wifiPanel?.inRange?.(w).find((s) => s.scenarioData.id === apId)?.scenarioData.network;
+    return rows.filter((r) => r.apId && !links?.heldAt?.(r.apId))
+        .map((r) => ({ apId: r.apId, name: String(r.label), secured: r.secured,
+            known: !!links?.wasGained?.(r.apId) && nets.has(netOf(r.apId)) }))
+        .concat(extraRows(w, config).filter((r) => !r.joined)
+            .map((r) => ({ extraId: r.extraId, name: String(r.label), extra: true })));
 }
 
-export function isEmpty(w = win()) {
-    return !joinedRows(w).length && !nearbyRows(w).length;
+export function isEmpty(w = win(), config = null) {
+    return !joinedRows(w, config).length && !nearbyRows(w, config).length;
 }
 
-export const joinedLine = (r) => `${r.wireless ? 'Wireless' : 'Wired, through your planted device'}. Joined.${r.view ? '' : ' No machines to look at.'}`;
+export function joinedLine(r) {
+    if (r.extra) return 'Wireless. Joined.';
+    return `${r.wireless ? 'Wireless' : 'Wired, through your planted device'}. Joined.${r.view ? '' : ' No machines to look at.'}`;
+}
 
 export function nearbyLine(r) {
+    if (r.known) return 'Wireless. Its network is already joined.';
     const lock = r.secured === true ? ' Needs a key.' : (r.secured === false ? ' Open, no key.' : '');
     return `Wireless. Not joined.${lock}`;
 }
@@ -72,24 +107,24 @@ function openMachines(footholdId, then, w) {
     w.networkLinks.open(footholdId, { returnTo: () => then() });
 }
 
-function showList(back, w) {
+function showList(back, w, config = null) {
     const mg = w.MinigameFramework;
     if (!mg?.startMinigame || mg.currentMinigame) return null;
     if (!mg.mainGameScene && w.game) mg.init(w.game);
-    return mg.startMinigame(SCENE_TYPE, null, { title: 'Networks', onBack: back, requiresKeyboardInput: true });
+    return mg.startMinigame(SCENE_TYPE, null, { title: 'Networks', onBack: back, wifiPanel: config, requiresKeyboardInput: true });
 }
 
 /**
  * Open the app. `back` returns to the laptop. With one joined network to look at and nothing
  * else nearby, its machines open straight away (their X still comes to the list).
  */
-export function open(back = null, w = win()) {
-    const joined = joinedRows(w);
-    if (joined.length === 1 && joined[0].view && !nearbyRows(w).length) {
-        openMachines(joined[0].footholdId, () => showList(back, w), w);
+export function open(back = null, w = win(), config = null) {
+    const joined = joinedRows(w, config);
+    if (joined.length === 1 && joined[0].view && !nearbyRows(w, config).length) {
+        openMachines(joined[0].footholdId, () => showList(back, w, config), w);
         return true;
     }
-    return !!showList(back, w);
+    return !!showList(back, w, config);
 }
 
 let dropWatch = null;
@@ -98,10 +133,10 @@ let dropWatch = null;
  * Join an access point as a click on it would, and follow it: joined, on to its machines (or
  * the list where it has none); the player's own close of the key prompt, back to the list.
  */
-export async function join(apId, back, w = win()) {
+export async function join(apId, back, w = win(), config = null) {
     dropWatch?.();
     const sprite = w.wifiPanel?.inRange?.(w).find((s) => s.scenarioData.id === apId);
-    const toList = () => showList(back, w);
+    const toList = () => showList(back, w, config);
     if (!sprite || !w.networkLinks?.interactWifiAp) return toList();
 
     const d = w.eventDispatcher;
@@ -176,8 +211,9 @@ export class LaptopNetworksMinigame extends MinigameScene {
     render() {
         const w = win();
         this.pane.textContent = '';
-        const joined = joinedRows(w);
-        const nearby = nearbyRows(w);
+        const config = this.params.wifiPanel || null;
+        const joined = joinedRows(w, config);
+        const nearby = nearbyRows(w, config);
         if (!joined.length && !nearby.length) {
             this.pane.appendChild(el('p', 'laptop-networks-empty', EMPTY_TEXT));
             return;
@@ -197,9 +233,12 @@ export class LaptopNetworksMinigame extends MinigameScene {
             this.pane.appendChild(list);
         };
         section('Joined', joined, (r) => this.row(r.name, joinedLine(r), 'joined',
-            r.view ? () => this.leaveFor((back) => openMachines(r.footholdId, () => showList(back, w), w)) : null));
+            r.view ? () => this.leaveFor((back) => openMachines(r.footholdId, () => showList(back, w, config), w)) : null));
         section('Nearby', nearby, (r) => this.row(r.name, nearbyLine(r), 'nearby',
-            () => this.leaveFor((back) => join(r.apId, back, w))));
+            r.extra
+                // A hotspot writes its one global and stays on the list, now under Joined
+                ? () => { w.wifiPanel?.pickExtra?.(r.extraId, config); this.render(); }
+                : () => this.leaveFor((back) => join(r.apId, back, w, config))));
         first?.focus?.();
     }
 
@@ -252,7 +291,7 @@ export class LaptopNetworksMinigame extends MinigameScene {
     }
 }
 
-export const laptopNetworks = { open, join, isEmpty, joinedRows, nearbyRows, EMPTY_TEXT };
+export const laptopNetworks = { open, join, isEmpty, panelConfig, joinedRows, nearbyRows, EMPTY_TEXT };
 
 if (typeof window !== 'undefined') window.laptopNetworks = laptopNetworks;
 
