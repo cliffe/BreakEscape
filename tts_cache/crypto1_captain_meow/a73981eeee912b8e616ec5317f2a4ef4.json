@@ -1,0 +1,13 @@
+{
+  "key": "a73981eeee912b8e616ec5317f2a4ef4",
+  "npc": "mrs_moo",
+  "text": "Thank goodness you're here. Captain Meow was asleep on my desk at six.",
+  "voice": "Sulafat",
+  "style": "Warm, quick and plain, with a Northern English accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto1_captain_meow",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:53:33Z"
+}

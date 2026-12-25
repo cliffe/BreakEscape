@@ -660,7 +660,11 @@
   "crypto1_captain_meow": {
    "fightDifficulty": "story",
    "hostile": {},
-   "defaultNpcs": []
+   "defaultNpcs": [
+    "bark_phone",
+    "mrs_moo",
+    "mrs_moo_phone"
+   ]
   },
   "crypto2_rsa_asymmetric": {
    "fightDifficulty": "story",

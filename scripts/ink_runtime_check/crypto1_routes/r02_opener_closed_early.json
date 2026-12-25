@@ -1,0 +1,77 @@
+{
+  "ink": "mrs_moo",
+  "steps": [
+    {
+      "note": "closed at the first choice: nothing ticks, the opener is offered again"
+    },
+    {
+      "talk": "start",
+      "picks": [
+        "Hold on. Give me a moment."
+      ],
+      "noTags": [
+        "complete_task:moo_talk"
+      ]
+    },
+    {
+      "talk": "hub",
+      "saidNow": [
+        "Shall I tell you what happened?"
+      ],
+      "offers": [
+        "What happened tonight?"
+      ],
+      "lacks": [
+        "Where would he keep the new code?"
+      ]
+    },
+    {
+      "picks": [
+        "What happened tonight?"
+      ],
+      "saidNow": [
+        "Thank goodness"
+      ]
+    },
+    {
+      "picks": [
+        "Where is she now?",
+        "Hold on. Give me a moment."
+      ],
+      "saidNow": [
+        "where to start"
+      ],
+      "noTags": [
+        "complete_task:moo_talk"
+      ]
+    },
+    {
+      "note": "closed at the second choice: she resumes there"
+    },
+    {
+      "talk": "hub",
+      "offers": [
+        "What happened tonight?"
+      ]
+    },
+    {
+      "picks": [
+        "What happened tonight?"
+      ],
+      "saidNow": [
+        "Where were we?"
+      ]
+    },
+    {
+      "picks": [
+        "Where do I start?"
+      ],
+      "tags": [
+        "complete_task:moo_talk"
+      ],
+      "lacks": [
+        "What happened tonight?"
+      ]
+    }
+  ]
+}

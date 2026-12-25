@@ -1,0 +1,13 @@
+{
+  "key": "e57f9ef13c41baacd770d73f5b9acb91",
+  "npc": "mrs_moo",
+  "text": "His office only opens to his thumb.",
+  "voice": "Sulafat",
+  "style": "Warm, quick and plain, with a Northern English accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto1_captain_meow",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:54:00Z"
+}
