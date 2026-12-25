@@ -259,3 +259,20 @@ test('closing the laptop stops its listeners', async () => {
     window.eventDispatcher.emit('inventory_changed', {});
     assert.equal(redraws, 0);
 });
+
+// ── Badges on the desktop (slice 3) ────────────────────────────────────────────
+
+test('an app with something new shows its count; opening it clears the count', async () => {
+    base();
+    const counts = { captures: 3 };
+    const cleared = [];
+    window.laptopBadges = { count: (s) => counts[s] || 0, clear: (s) => { cleared.push(s); delete counts[s]; } };
+    const LOG = { id: 'app_wifi2', type: 'notes', name: 'Wi-Fi', laptopApp: { kind: 'wifi-panel', badge: 'captures' } };
+    await open(laptop(), { contents: [LOG] });
+    const badge = document.querySelector('.desktop-icon .laptop-app-badge');
+    assert.equal(badge?.textContent, '3');
+    assert.match(document.querySelector('.desktop-icon').getAttribute('aria-label'), /3 new/);
+    document.querySelector('.desktop-icon').click();
+    assert.deepEqual(cleared, ['captures']);
+    delete window.laptopBadges;
+});

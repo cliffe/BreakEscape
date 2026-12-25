@@ -2545,6 +2545,15 @@ export class ContainerMinigame extends MinigameScene {
 
             icon.appendChild(iconImg);
             icon.appendChild(iconLabel);
+            // A laptop app with something new: its count in a bordered square (laptop-badges.js)
+            const badgeN = this.laptopDesktop && item.laptopApp?.badge ? (window.laptopBadges?.count?.(item.laptopApp.badge) || 0) : 0;
+            if (badgeN > 0) {
+                const badge = document.createElement('span');
+                badge.className = 'laptop-app-badge';
+                badge.textContent = String(badgeN);
+                icon.appendChild(badge);
+                icon.setAttribute('aria-label', `${iconLabel.textContent}, ${badgeN} new`);
+            }
             desktopIcons.appendChild(icon);
         });
         // On the monitor a label is a backed box as wide as its text (R2 m3): an even width,

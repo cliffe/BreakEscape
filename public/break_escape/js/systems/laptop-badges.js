@@ -1,0 +1,166 @@
+/**
+ * Laptop badges (EH1 laptop plan s3): a count on a laptop app's icon when something new has come
+ * in for it, cleared by opening the app, and the sum on the laptop's tray item while it is closed.
+ *
+ * A source is a short name an app names in laptopApp.badge ('captures', 'techniques', or any name
+ * a scenario or system uses). Other systems call window.laptopBadges.raise(source, n).
+ * Wired here: a new key in the se_captures global raises 'captures'; a technique card newly held
+ * raises 'techniques'. The first look at each seeds what is already there without a badge.
+ *
+ * Kept in localStorage (be_laptop_badges:<gameId>), so badges, arrivals and the apps already shown
+ * survive a reload. Display state only: nothing here is sent to the server or trusted by it.
+ * Emits laptop_badges_changed and refreshes the tray on every change.
+ */
+
+const win = () => (typeof window !== 'undefined' ? window : {});
+const CAPTURES_KEY = 'se_captures';
+const TECHNIQUE_TYPE = 'technique_card';
+
+const blank = () => ({ counts: {}, arrived: {}, shown: {}, seen: { captures: null, techniques: null } });
+let state = null;
+let stateKey = null;
+let listeningOn = null;
+
+function storageKey(w) {
+    const id = w.breakEscapeConfig?.gameId;
+    return `be_laptop_badges:${id == null ? 'local' : id}`;
+}
+
+function load(w = win()) {
+    const key = storageKey(w);
+    if (state && stateKey === key) return state;
+    stateKey = key;
+    state = blank();
+    try {
+        const raw = w.localStorage?.getItem(key);
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (parsed && typeof parsed === 'object') {
+            for (const k of ['counts', 'arrived', 'shown']) if (parsed[k] && typeof parsed[k] === 'object') state[k] = parsed[k];
+            if (parsed.seen && typeof parsed.seen === 'object') state.seen = { ...state.seen, ...parsed.seen };
+        }
+    } catch (e) { /* a broken store starts clean */ }
+    return state;
+}
+
+function save(w = win()) {
+    try { w.localStorage?.setItem(storageKey(w), JSON.stringify(state)); } catch (e) { /* storage full or off */ }
+}
+
+function changed(w = win()) {
+    save(w);
+    try { w.eventDispatcher?.emit?.('laptop_badges_changed', { counts: { ...state.counts } }); } catch (e) { /* a listener threw */ }
+    try { w.refreshInventoryTray?.(); } catch (e) { /* no tray */ }
+}
+
+const validSource = (s) => typeof s === 'string' && s.length > 0 && s.length <= 64;
+
+export function raise(source, n = 1, w = win()) {
+    if (!validSource(source)) return 0;
+    const add = Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
+    if (!add) return count(source, w);
+    const s = load(w);
+    s.counts[source] = (s.counts[source] || 0) + add;
+    s.arrived[source] = true;
+    changed(w);
+    return s.counts[source];
+}
+
+export function clear(source, w = win()) {
+    if (!validSource(source)) return;
+    const s = load(w);
+    if (!s.counts[source]) return;
+    delete s.counts[source];
+    changed(w);
+}
+
+export function count(source, w = win()) {
+    return validSource(source) ? (load(w).counts[source] || 0) : 0;
+}
+
+export function hasArrived(source, w = win()) {
+    return validSource(source) && load(w).arrived[source] === true;
+}
+
+/** The app ids a laptop has shown (laptop-apps.js noteShown), or null when never looked at. */
+export function shownApps(laptopId, w = win()) {
+    const list = load(w).shown[String(laptopId || '')];
+    return Array.isArray(list) ? list : null;
+}
+
+export function saveShownApps(laptopId, ids, w = win()) {
+    load(w).shown[String(laptopId || '')] = (ids || []).filter((x) => typeof x === 'string');
+    save(w);
+}
+
+// ---- wiring --------------------------------------------------------------------------------
+
+const heldItems = (w) => (Array.isArray(w.inventory?.items) ? w.inventory.items : []);
+
+/** New se_captures keys since the last look: raise 'captures' by how many. */
+export function noteCaptures(w = win()) {
+    const map = w.gameState?.globalVariables?.[CAPTURES_KEY];
+    const keys = map && typeof map === 'object' && !Array.isArray(map) ? Object.keys(map) : [];
+    const s = load(w);
+    const before = Array.isArray(s.seen.captures) ? new Set(s.seen.captures) : null;
+    s.seen.captures = keys;
+    if (!before) { save(w); return 0; }
+    const fresh = keys.filter((k) => !before.has(k)).length;
+    if (fresh) raise('captures', fresh, w); else save(w);
+    return fresh;
+}
+
+/** Technique cards newly held since the last look: raise 'techniques' by how many. */
+export function noteTechniques(w = win()) {
+    const ids = heldItems(w).map((it) => it?.scenarioData).filter((d) => d?.type === TECHNIQUE_TYPE && d.id).map((d) => d.id);
+    const s = load(w);
+    const before = Array.isArray(s.seen.techniques) ? new Set(s.seen.techniques) : null;
+    s.seen.techniques = [...new Set([...(s.seen.techniques || []), ...ids])];
+    if (!before) { save(w); return 0; }
+    const fresh = ids.filter((id) => !before.has(id)).length;
+    if (fresh) raise('techniques', fresh, w); else save(w);
+    return fresh;
+}
+
+export function ensureListening(w = win()) {
+    const d = w.eventDispatcher;
+    if (!d || typeof d.on !== 'function' || listeningOn === d) return false;
+    listeningOn = d;
+    d.on(`global_variable_changed:${CAPTURES_KEY}`, () => noteCaptures(w));
+    d.on('inventory_changed', () => noteTechniques(w));
+    // Seed what is there now (silent on a first look, counted after a reload)
+    noteCaptures(w);
+    noteTechniques(w);
+    return true;
+}
+
+/** The tray rule: a laptopDesktop item shows the sum of its apps' badges. */
+export function laptopTrayRule(item, list, w = win()) {
+    ensureListening(w);
+    const d = item?.scenarioData;
+    if (!d || d.laptopDesktop !== true) return null;
+    const s = load(w);
+    let sources;
+    if (Array.isArray(d.contents)) {
+        const apps = w.laptopApps;
+        sources = d.contents.filter((it) => it?.laptopApp?.badge && (!apps?.visible || apps.visible(it, w))).map((it) => it.laptopApp.badge);
+    } else {
+        sources = Object.keys(s.counts); // contents not on the held item: every badge counts
+    }
+    const total = [...new Set(sources)].reduce((sum, src) => sum + (s.counts[src] || 0), 0);
+    return total > 0 ? { badge: total } : null;
+}
+
+/** For tests: forget the loaded state and the listener. */
+export function resetForTests() {
+    state = null; stateKey = null; listeningOn = null;
+}
+
+export const laptopBadges = { raise, clear, count, hasArrived, shownApps, saveShownApps, noteCaptures, noteTechniques, ensureListening, laptopTrayRule };
+
+if (typeof window !== 'undefined') {
+    window.laptopBadges = laptopBadges;
+    // After the module graph has evaluated, so inventory.js has set window.registerTrayRule
+    queueMicrotask(() => {
+        try { window.registerTrayRule?.((item, list) => laptopTrayRule(item, list)); } catch (e) { /* no tray */ }
+    });
+}

@@ -129,6 +129,8 @@ import './rogue-ap/rogue-ap-minigame.js';
 import './wifi-panel/wifi-panel-minigame.js';
 // Laptop apps (EH1 laptop plan s3): window.laptopApps, read by the container desktop.
 import './container/laptop-apps.js';
+// Laptop badges: window.laptopBadges, its tray rule and the captures / technique card wiring.
+import '../systems/laptop-badges.js';
 import { SortDrillMinigame } from './sort-drill/sort-drill-minigame.js';
 import { ConcernFormMinigame } from './concern-form/concern-form-minigame.js';
 import { HelpdeskRequestMinigame } from './helpdesk-request/helpdesk-request-minigame.js';
