@@ -4,6 +4,7 @@
   "difficulty_level": 2,
   "secgen_scenario": null,
   "collection": "escape_room",
+  "scoring": "partial_then_complete",
   "cybok": [
     {
       "ka": "HF",

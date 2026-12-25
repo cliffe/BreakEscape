@@ -58,7 +58,7 @@ VAR said_bye = false
     ~ porter_lent_key = true
     #give_item:key:admin_office_key
     #set_global:porter_lent_key:true
-    Winston Achebe: Sign the log, and bring it back when you're done.
+    Winston Achebe: I'll put it in the log. Bring it back when you're done.
     -> hub
 - rosa_ko:
     Winston Achebe: Show me the letter, then.
@@ -67,7 +67,7 @@ VAR said_bye = false
     ~ porter_lent_key = true
     #give_item:key:admin_office_key
     #set_global:porter_lent_key:true
-    Winston Achebe: Sign the log, and bring it back when you're done.
+    Winston Achebe: I'll put it in the log. Bring it back when you're done.
     -> hub
 - else:
     Winston Achebe: Show me the letter, then.
@@ -75,7 +75,7 @@ VAR said_bye = false
     ~ porter_lent_key = true
     #give_item:key:admin_office_key
     #set_global:porter_lent_key:true
-    Winston Achebe: Right. Sign the log, and bring it back when you're done.
+    Winston Achebe: Right. I'll put it in the log. Bring it back when you're done.
     -> hub
 }
 

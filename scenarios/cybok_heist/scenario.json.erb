@@ -391,7 +391,7 @@
                     "name": "Professor's briefcase",
                     "locked": true,
                     "takeable": false,
-                    "observations": "A worn briefcase sitting in the corner, partially open",
+                    "observations": "A worn briefcase sitting in the corner, shut and locked",
                     "contents": [
                         {
                             "type": "key",
@@ -409,7 +409,7 @@
                     "name": "Key Log",
                     "takeable": false,
                     "readable": true,
-                    "text": "OFFICE KEY LOG (night porter)\n\nMon: admin office key out 18:10, back 18:40. W. Achebe\nTue: seminar room key out 08:05, back 08:20. W. Achebe\nWed: admin office key out 19:30, back 19:45. W. Achebe\n\nOffice keys stay with the porter. Sign here when you take one, and bring it back.",
+                    "text": "OFFICE KEY LOG (night porter)\n\nMon: admin office key out 18:10, back 18:40. W. Achebe\nTue: seminar room key out 08:05, back 08:20. W. Achebe\nWed: admin office key out 19:30, back 19:45. W. Achebe\n\nOffice keys stay with the porter, who writes each one in here. Bring it back when you're done.",
                     "observations": "The porter's log of office keys signed out"
                 }
             ]
@@ -458,7 +458,7 @@
                     "lockType": "pin",
                     "requires": "0021",
                     "difficulty": "hard",
-                    "wrongPinHint": "The Professor's file says what the number is. The CyBOK chart in the reading room lists the areas.",
+                    "wrongPinHint": "The safe code note on the Professor's PC says what the number is. The CyBOK chart in the reading room, right of reception, lists the areas.",
                     "observations": "A secure safe with a digital PIN lock",
                     "contents": [
                         {
@@ -485,13 +485,13 @@
                     "type": "uni_poster",
                     "id": "cybok_chart",
                     "name": "CyBOK Knowledge Area Chart",
-                    "sprite": "uni_poster1",
+                    "sprite": "whiteboard1",
                     "takeable": false,
                     "readable": true,
                     "readDisplay": "gameDisplay",
                     "wallMounted": true,
-                    "position": { "x": 4.75, "y": 0.95 },
-                    "text": "CYBOK 1.1 KNOWLEDGE AREAS\n\n# Introductory Concepts\nIntroduction to CyBOK\n\n# Human, Organisational & Regulatory Aspects\nRisk Management & Governance\nLaw & Regulation\nHuman Factors\nPrivacy & Online Rights\n\n# Attacks & Defences\nMalware & Attack Technologies\nAdversarial Behaviours\nSecurity Operations & Incident Management\nForensics\n\n# Systems Security\nCryptography\nOperating Systems & Virtualisation Security\nDistributed Systems Security\nFormal Methods for Security\nAuthentication, Authorisation & Accountability\n\n# Software and Platform Security\nSoftware Security\nWeb & Mobile Security\nSecure Software Lifecycle\n\n# Infrastructure Security\nApplied Cryptography\nNetwork Security\nHardware Security\nCyber Physical Systems\nPhysical Layer and Telecommunications Security",
+                    "position": { "x": 4.3, "y": 0.8 },
+                    "text": "CYBOK 1.1 KNOWLEDGE AREAS\n\nINTRODUCTORY CONCEPTS\nIntroduction to CyBOK\n\nHUMAN, ORGANISATIONAL & REGULATORY ASPECTS\nRisk Management & Governance\nLaw & Regulation\nHuman Factors\nPrivacy & Online Rights\n\nATTACKS & DEFENCES\nMalware & Attack Technologies\nAdversarial Behaviours\nSecurity Operations & Incident Management\nForensics\n\nSYSTEMS SECURITY\nCryptography\nOperating Systems & Virtualisation Security\nDistributed Systems Security\nFormal Methods for Security\nAuthentication, Authorisation & Accountability\n\nSOFTWARE AND PLATFORM SECURITY\nSoftware Security\nWeb & Mobile Security\nSecure Software Lifecycle\n\nINFRASTRUCTURE SECURITY\nApplied Cryptography\nNetwork Security\nHardware Security\nCyber Physical Systems\nPhysical Layer and Telecommunications Security",
                     "observations": "A wall chart of the CyBOK 1.1 knowledge areas, grouped under headings"
                 },
                 {
@@ -518,13 +518,13 @@
                     "type": "whiteboard",
                     "id": "release_whiteboard",
                     "name": "Release Checklist",
-                    "sprite": "whiteboard1",
+                    "sprite": "clipboard_chart1",
                     "takeable": false,
                     "readable": true,
                     "wallMounted": true,
-                    "position": { "x": 8.06, "y": 0.8 },
+                    "position": { "x": 8.5, "y": 0.95 },
                     "text": "CYBOK RELEASE: TONIGHT\n\n- Proof read: done\n- Index built: done\n- PDF to the printers by 9am: waiting on the source",
-                    "observations": "Rosa's release checklist on the whiteboard"
+                    "observations": "Rosa's release checklist on a clipboard"
                 }
             ]
         }
