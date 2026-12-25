@@ -906,3 +906,31 @@
         padding: 8px 0;
     }
 }
+
+/* Result on a phone on its side: the buttons sit beside the text, never over or under it; the
+   feedback reads before the figures; the "More below" cue (inbox-triage-minigame.js) marks the rest. */
+@media (max-height: 500px) {
+    .tri-result { flex-direction: row; }
+    .tri-result > .tri-result-body { min-width: 0; display: flex; flex-direction: column; }
+    .tri-result > .tri-result-body > * { flex-shrink: 0; }
+    .tri-result > .tri-result-body > .tri-numbers,
+    .tri-result > .tri-result-body > .tri-reported { order: 1; }
+    .tri-result > .tri-result-body > .tri-compare,
+    .tri-result > .tri-result-body > .tri-come-back,
+    .tri-result > .tri-result-body > .tri-not-kept,
+    .tri-result > .tri-result-body > .tri-save-note { order: 2; }
+    .tri-result > .tri-result-body > .scroll-cue-below { order: 3; }
+    .tri-result > .tri-result-bar {
+        flex-direction: column;
+        flex-wrap: nowrap;
+        justify-content: flex-end;
+        max-width: 160px;
+        border-top: 0;
+        border-left: 2px solid var(--ui-line, #4c5b80);
+    }
+    .tri-result > .tri-result-bar > button { margin-right: 0; }
+}
+/* Taller screens (laptop, phone upright) show no cue: the result is laid out as before. */
+@media (min-height: 501px) {
+    .tri-result > .tri-result-body > .scroll-cue-below { display: none !important; }
+}

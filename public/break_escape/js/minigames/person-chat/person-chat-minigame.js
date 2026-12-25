@@ -455,7 +455,7 @@ export class PersonChatMinigame extends MinigameScene {
      * Set up event listeners for UI interactions
      */
     setupEventListeners() {
-        guardChoiceTaps(this, this.ui.elements.choicesContainer, '.person-chat-choice-button');
+        guardChoiceTaps(this, this.ui.elements.choicesContainer, '.person-chat-choice-button', this.ui.elements.skipRow);
 
         // Choice button clicks
         this.addEventListener(this.ui.elements.choicesContainer, 'click', (e) => {
