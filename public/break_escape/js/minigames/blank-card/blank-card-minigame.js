@@ -21,7 +21,7 @@ export const TEXT = Object.freeze({
     loading: 'One moment...',
     working: 'Making the card...',
     noNames: 'You have no names to put on a card yet.',
-    noBlank: 'You have no blank card.',
+    noBlank: 'You have no blank cards left.',
     failed: 'That did not go through. Try again. If it keeps happening, reload the game.',
     done: 'The card for {name} is in your bag.',
     doneTitle: 'Card ready'
@@ -37,9 +37,31 @@ function el(tag, cls, text) {
     return node;
 }
 
+/**
+ * How many blanks are held. The tray draws one for them all, so the count comes from the save the
+ * page loaded with, and from the server's answer once a card has been made.
+ */
+export function blanksHeld(blankId, w = win()) {
+    if (Number.isInteger(w.blankCardsHeld)) return w.blankCardsHeld;
+    const saved = w.gameScenario?.playerInventory || w.gameScenario?.startItemsInInventory;
+    return list(saved).filter((i) => i.id === blankId).length;
+}
+
+/** Tray rule: a stack of blanks shows its count; a written card shows its member's initial. */
+export function blankCardTrayRule(item, w = win()) {
+    const data = item?.scenarioData;
+    if (data?.type === 'blank_card') {
+        const n = blanksHeld(data.id, w);
+        return n > 1 ? { badge: n } : null;
+    }
+    const name = typeof data?.writtenFor === 'string' ? data.writtenFor.trim() : '';
+    return name ? { mark: Array.from(name)[0].toUpperCase() } : null;
+}
+
 /** Put the server's answer on screen: the tray, and any old copy of the card still drawn. */
 export function applyMadeCard(body, w = win()) {
     const added = list(body?.added);
+    if (Number.isInteger(body?.blanksLeft)) w.blankCardsHeld = body.blanksLeft;
     for (const item of added) {
         w.showServerItem?.(item);
         for (const room of Object.values(w.rooms || {})) {
@@ -53,7 +75,7 @@ export function applyMadeCard(body, w = win()) {
         }
     }
     // The server holds each blank; the tray shows one for them all, so it goes with the last.
-    if (body?.blanksLeft !== 0) return;
+    if (body?.blanksLeft !== 0) { w.refreshInventoryTray?.(); return; }
     for (const id of Array.isArray(body.removed) ? body.removed : []) {
         const held = (w.inventory?.items || []).find((i) => i?.scenarioData?.id === id);
         if (held) w.removeFromInventory?.(held);
@@ -158,7 +180,7 @@ export class BlankCardMinigame extends SocialOverlayScene {
                 group.appendChild(button);
             }
         }
-        this._say(!members.length ? TEXT.noNames : this.blocked ? TEXT.noBlank : '');
+        this._say(!members.length ? TEXT.noNames : this.blocked ? this._noBlankText() : '');
         this._refresh();
     }
 
@@ -184,12 +206,17 @@ export class BlankCardMinigame extends SocialOverlayScene {
         this[kind] = id;
         const buttons = kind === 'member' ? this.memberButtons : this.versionButtons;
         for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.id === id));
-        this._say(this.blocked ? TEXT.noBlank : '');
+        this._say(this.blocked ? this._noBlankText() : '');
         this._refresh();
     }
 
     _refresh() {
         this.confirmButton.disabled = this._sending || this.blocked || !this.member || (this.needsVersion && !this.version);
+    }
+
+    _noBlankText() {
+        const more = this.listing?.noBlankLine;
+        return typeof more === 'string' && more ? `${TEXT.noBlank} ${more}` : TEXT.noBlank;
     }
 
     _say(text) {
@@ -220,4 +247,9 @@ export class BlankCardMinigame extends SocialOverlayScene {
         this.close();
         win().gameAlert?.(TEXT.done.replace('{name}', name), 'success', TEXT.doneTitle, 4000);
     }
+}
+
+if (typeof window !== 'undefined') {
+    // After the module graph has evaluated, so inventory.js has set window.registerTrayRule
+    queueMicrotask(() => window.registerTrayRule?.((item) => blankCardTrayRule(item)));
 }

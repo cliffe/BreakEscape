@@ -692,3 +692,13 @@ test('a doorway drop shows the scenario sentence only when the scenario opts in'
     assert.deepEqual(await run(undefined, 'dw_c'), ['Dropped Tide table'], 'no scenario: unchanged');
     delete window.gameScenario;
 });
+
+test('dropping a written card says it is out, and claims nothing about it working', async () => {
+    const scene = fakeScene(['icon_x']);
+    world(scene);
+    const alerts = [];
+    window.gameAlert = (...a) => alerts.push(a[0]);
+    dropInventoryItem(trayEl({ id: 'wc', type: 'qr_card', name: 'Raffle card: Ada', sprite: 'icon_x', droppable: true, writtenFor: 'Ada' }));
+    await window.rooms.lab.objects.wc._dropSync;
+    assert.deepEqual(alerts, ["Raffle card: Ada is out. You'll hear if somebody scans it."]);
+});

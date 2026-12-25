@@ -38,7 +38,7 @@ window.resumeKeyboardInput = () => {};
 
 const load = (rel) => import(pathToFileURL(join(dir, rel)).href);
 const { MinigameFramework: FW } = await load('minigames/framework/minigame-manager.js');
-const { BlankCardMinigame, applyMadeCard, TEXT } = await load('minigames/blank-card/blank-card-minigame.js');
+const { BlankCardMinigame, applyMadeCard, blankCardTrayRule, TEXT } = await load('minigames/blank-card/blank-card-minigame.js');
 const registry = await load('systems/minigame-registry.js');
 const { installCaptureClient } = await load('systems/capture-client.js');
 window.MinigameFramework = FW;
@@ -156,6 +156,19 @@ test('with no blank: print when a printer works, otherwise say so', async () => 
     click(page(none.scene, 'a'));
     assert.equal(none.scene.confirmButton.disabled, true);
     assert.equal(none.scene.statusEl.textContent, TEXT.noBlank);
+    const where = await open(listing({ blankHeld: 0, noBlankLine: 'The desk keeps <b>spares</b>.' }));
+    click(member(where.scene, 'm1'));
+    assert.equal(where.scene.statusEl.textContent, `${TEXT.noBlank} The desk keeps <b>spares</b>.`);
+});
+
+test('the tray counts a stack of blanks and marks a written card with its member initial', () => {
+    const blank = { scenarioData: { id: 'b', type: 'blank_card' } };
+    const w = { gameScenario: { playerInventory: [{ id: 'b' }, { id: 'b' }, { id: 'other' }] } };
+    assert.deepEqual(blankCardTrayRule(blank, w), { badge: 2 });
+    applyMadeCard({ added: [], removed: ['b'], blanksLeft: 1 }, w);
+    assert.equal(blankCardTrayRule(blank, w), null, 'one blank needs no count');
+    assert.deepEqual(blankCardTrayRule({ scenarioData: { id: 'c', type: 'qr_card', writtenFor: 'ada' } }, w), { mark: 'A' });
+    assert.equal(blankCardTrayRule({ scenarioData: { id: 'c', type: 'qr_card' } }, w), null);
 });
 
 test('a repeat capture is sent only for a scenario that asks, and a flawed card is a notice', () => {

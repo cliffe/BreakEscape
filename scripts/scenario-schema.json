@@ -806,6 +806,7 @@
       "required": ["blankItem", "cards", "pageVersions"],
       "properties": {
         "blankItem": { "type": "string", "minLength": 1, "description": "Id of the blank card item. One is used up by each written card." },
+        "noBlankLine": { "type": "string", "minLength": 1, "maxLength": 160, "description": "Said in the card window when no blank is left: where more come from. Omit if there is nowhere." },
         "printHost": { "type": "string", "description": "Network host id. Once a technique has worked on it, cards can be printed without a blank." },
         "giver": {
           "type": "object",

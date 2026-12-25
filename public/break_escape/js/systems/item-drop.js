@@ -651,7 +651,9 @@ export function dropInventoryItem(sprite) {
             });
         });
     }
-    w.gameAlert?.(`Dropped ${obj.name}`, 'info', '', 1500, { low: true });
+    // A written card (blank cards): say it is out, for any page, so the line gives nothing away
+    if (data?.writtenFor) w.gameAlert?.(`${obj.name} is out. You'll hear if somebody scans it.`, 'info', '', 4000, { low: true, plainText: true });
+    else w.gameAlert?.(`Dropped ${obj.name}`, 'info', '', 1500, { low: true });
     droppedToastShown = true;
     if (pendingNotice) w.gameAlert?.(pendingNotice, 'warning', '', 5000);
     if (chooseNotice) w.gameAlert?.('Choose where it goes: use Put in.', 'warning', '', 3000, { low: true, plainText: true });

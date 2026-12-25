@@ -85,8 +85,9 @@ module BreakEscape
       return card_refusal(:not_found, 'not_available', 'There is nothing to write on here.') unless writable_cards_config
 
       members = writable_card_entries.select { |c| card_member_known?(c) }.map { |c| card_member_row(c) }
+      more = writable_cards_config['noBlankLine']
       { status: :ok,
-        body: { success: true, blankHeld: held_blank_count, canPrint: can_print_cards?, canGive: can_give_cards?,
+        body: { success: true, noBlankLine: (more if more.is_a?(String)), blankHeld: held_blank_count, canPrint: can_print_cards?, canGive: can_give_cards?,
                 versions: writable_card_versions.map { |v| { id: v['id'], label: v['label'].to_s } },
                 members: members } }
     end
@@ -265,6 +266,7 @@ module BreakEscape
       removed = mode == 'write' ? use_up_blank! : []
       record_card_made!(card_id, page, mode)
       item = card['item'].deep_dup
+      item['writtenFor'] = card['name'].to_s # display only: the bag's mark and the line said on dropping it
       filter_requires_and_contents_recursive(item)
       add_inventory_item!(item, fact_source: true) # saves
 

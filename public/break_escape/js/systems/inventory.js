@@ -84,7 +84,7 @@ function refusalText(message) {
 
 export const TRAY_HIDDEN_CLASS = 'tray-hidden';
 const TRAY_BADGE_CLASS = 'tray-badge';
-const TRAY_FIELDS = ['hidden', 'holderId', 'badge'];
+const TRAY_FIELDS = ['hidden', 'holderId', 'badge', 'mark'];
 
 const trayRules = [];
 // Identifiers held at the previous refresh; null until a tray's first refresh,
@@ -136,6 +136,18 @@ function drawTrayBadge(slot, count) {
     badge.textContent = String(n);
 }
 
+// A short mark in the slot's corner (a written card's initial)
+function drawTrayMark(slot, text) {
+    let mark = slot.querySelector(':scope > .tray-mark');
+    if (!text) { mark?.remove(); return; }
+    if (!mark) {
+        mark = document.createElement('span');
+        mark.className = 'tray-mark';
+        slot.appendChild(mark);
+    }
+    mark.textContent = String(text);
+}
+
 function holderName(items, holderId) {
     const holder = items.find(it => it?.scenarioData?.id === holderId);
     return holder?.scenarioData?.name || holderId;
@@ -176,6 +188,7 @@ export function refreshInventoryTray() {
                 if (slot?.classList) {
                     slot.classList.toggle(TRAY_HIDDEN_CLASS, state.hidden === true);
                     drawTrayBadge(slot, state.badge);
+                    drawTrayMark(slot, state.mark);
                     // The worn frame and "(worn)" label of a worn wearable (wearables.js)
                     window.wearables?.decorateSlot?.(item);
                 }
