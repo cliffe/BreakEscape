@@ -1303,6 +1303,12 @@ export class ContainerMinigame extends MinigameScene {
         return mentionsComputer(`${containerName} ${containerType} ${containerImage}`);
     }
 
+    /** A laptop desktop whose app list is on the held item, so nothing is fetched for it. */
+    ownsAppList() {
+        const d = this.containerItem?.scenarioData;
+        return !!this.laptopDesktop && d?.locked !== true && Array.isArray(d?.contents);
+    }
+
     async loadContainerContents() {
         // Try multiple sources for gameId
         const gameId = window.gameId || window.breakEscapeConfig?.gameId;
@@ -1313,6 +1319,13 @@ export class ContainerMinigame extends MinigameScene {
         if (!gameId) {
             console.error('No gameId available for container loading. Checked window.gameId and window.breakEscapeConfig?.gameId');
             return [];
+        }
+
+        // The player's own laptop: its app list came with the item (interactions.js opens it the
+        // same way) and GET /container refuses a laptop with no authored `locked`
+        if (this.ownsAppList()) {
+            this._loadStatus = 200;
+            return [...this.containerItem.scenarioData.contents];
         }
 
         console.log(`Loading contents for container: ${containerId} (gameId: ${gameId})`);
@@ -1832,7 +1845,7 @@ export class ContainerMinigame extends MinigameScene {
             const loaded = await this.loadLoginDesktop();
             if (loaded === null || this.screenGone()) return;
             this.contents = loaded;
-        } else if (gameId && this.containerItem.scenarioData.locked === false) {
+        } else if (gameId && (this.containerItem.scenarioData.locked === false || this.ownsAppList())) {
             console.log('Reloading container contents from server to get latest state');
             const contents = await this.loadContainerContents();
             // Closed (or replaced) while the contents were on their way: build no UI, start no

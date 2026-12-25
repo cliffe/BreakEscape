@@ -360,3 +360,66 @@ test('the Notebook is added once, only where it is loaded', () => {
     const own = [{ id: 'mine', laptopApp: { kind: 'notebook' } }];
     assert.equal(apps.withNotebook(own, w), own);
 });
+
+// ── Coming back (the live laptop has no `locked` of its own) ──────────────────
+
+const NETS = { id: 'app_nets', type: 'notes', name: 'Networks', laptopApp: { kind: 'networks' } };
+const WIFIB = { ...WIFI, laptopApp: { kind: 'wifi-panel', badge: 'twins' } };
+const CAPB = { ...CAP, laptopApp: { kind: 'capture-log', badge: 'captures' } };
+
+for (const route of ['app_nets', 'app_wifi', 'app_cap', 'laptop_notebook']) {
+    test(`closing ${route} comes back to every app, in order, with its badges`, async () => {
+        base();
+        apps.resetShown();
+        const counts = { captures: 2, twins: 1, techniques: 3 };
+        window.laptopBadges = {
+            count: (s) => counts[s] || 0, clear: (s) => { delete counts[s]; },
+            hasArrived: () => true, shownApps: () => null, saveShownApps: () => {}
+        };
+        let back = null;
+        const panel = () => { window.MinigameFramework.currentMinigame = { closedByPlayer: false }; return true; };
+        window.laptopNetworks = { isEmpty: () => false, panelConfig: () => ({}), open: (returnTo) => { back = returnTo; return true; } };
+        window.laptopNotebook = { open: panel };
+        window.captureLog = { open: panel };
+        window.inventory = { items: [{ scenarioData: { id: 'cap1', type: 'capture_log', holds: { captures: true } } }] };
+        const item = { scenarioData: { id: 'my_laptop', type: 'laptop', name: 'Your laptop', laptopDesktop: true, contents: [NETS, WIFIB, CAPB] } };
+        const fetched = [];
+        window.fetch = globalThis.fetch = async (url) => { fetched.push(url); return { ok: false, status: 403, statusText: 'Forbidden', json: async () => ({}) }; };
+        const show = async (params) => {
+            document.getElementById('mg').replaceChildren();
+            const mg = new ContainerMinigame(document.getElementById('mg'), { title: 'Laptop', ...params });
+            window.MinigameFramework.currentMinigame = mg;
+            await mg.init();
+            mg.start();
+            await settle();
+            return mg;
+        };
+        const reopened = [];
+        window.startContainerMinigame = (containerItem, contents, isTakeable, desktopMode) => reopened.push({ containerItem, contents, isTakeable, desktopMode });
+        const icons = () => [...document.querySelectorAll('.desktop-icon')].map((el) => [
+            el.getAttribute('aria-label').split(',')[0],
+            el.querySelector('.laptop-app-badge')?.textContent || ''
+        ]);
+
+        await show({ containerItem: item, contents: item.scenarioData.contents, desktopMode: true });
+        const before = icons();
+        assert.equal(before.length, 4, 'three apps and the Notebook');
+        document.querySelector(`.desktop-icon[aria-label^="${{ app_nets: 'Networks', app_wifi: 'Wi-Fi', app_cap: 'Capture log', laptop_notebook: 'Notebook' }[route]}"]`).click();
+        if (route === 'app_nets') back({ reason: 'leave' });
+        else {
+            window.MinigameFramework.currentMinigame.closedByPlayer = true;
+            window.eventDispatcher.emit('minigame_failed', { success: false });
+            window.MinigameFramework.currentMinigame = null;
+            await settle();
+        }
+        assert.equal(reopened.length, 1, 'the laptop reopens');
+        await show(reopened[0]);
+        const opened_ = { app_wifi: 1, app_cap: 2, laptop_notebook: 3 }[route];
+        const want = before.map(([name, badge], i) => [name, i === opened_ ? '' : badge]);
+        assert.deepEqual(icons(), want);
+        assert.deepEqual(fetched, [], 'nothing fetched for the own app list');
+        delete window.laptopBadges;
+        delete window.laptopNetworks;
+        delete window.laptopNotebook;
+    });
+}
