@@ -39,7 +39,8 @@
  * Cyber Aware episodes (breakEscapeConfig.missionTitleStyle === 'ca') use the same warning for a
  * different job (X1). Their mission concludes when the defend round completes, and the debrief
  * comes after, so the success screen is held (a successScreenHolds entry) until the player has
- * read the debrief and chosen to end. When the debrief closes, confirmCaEpisodeEnd asks with the
+ * read the debrief and chosen to end. When the debrief is finished (its Finish; an X on the unfinished
+ * results only says they are still on the kiosk, episode-runner-minigame.js), confirmCaEpisodeEnd asks with the
  * CA copy ("Episode complete", "End the episode" / "Keep looking around"); "Keep looking around"
  * leaves a panel button "End the episode" (the held-ending mechanism, reason 'ca-episode'), and
  * ending (endCaEpisode) releases the hold and opens one conclusion screen (one button, "Return to
@@ -95,7 +96,7 @@ export const CA_UNCONCLUDED_HEADING = 'Debrief finished';
 const CA_SYNC_RACE_MS = 1500;
 /** A CA hold reason: the watcher never ends it and it never writes the confirmed list. */
 export function isCaReason(r) { return r === CA_REASON || r === CA_DONE; }
-const CA_CLOSED_GLOBAL = '__ca_debrief_closed';     // the debrief has closed and the question was put
+const CA_CLOSED_GLOBAL = '__ca_debrief_closed';     // the debrief was finished and the question was put (a save from before Dec 2026 may hold it after an X)
 const CA_RELEASED_GLOBAL = '__ca_episode_ended';     // the player chose to end the episode
 
 const win = () => (typeof window !== 'undefined' ? window : null);
@@ -1213,7 +1214,7 @@ function showCaConclusion(screen, deps = {}) {
 }
 
 /**
- * The debrief has closed (Finish, or the kiosk closed after it): ask the player to end the
+ * The debrief has been finished (Finish, or the finished panel closing after it): ask the player to end the
  * episode. Does nothing outside a CA episode, once it is ended, while it is already held (the
  * panel button is there) or while the question is up. Resolves true when the episode ended,
  * false otherwise.
@@ -1223,7 +1224,7 @@ export function confirmCaEpisodeEnd(deps = {}) {
     const reask = deps.reask === true && held?.reason === CA_REASON;
     if (!caEpisodeHeld(deps.config) || (held && !reask) || showing || typeof document === 'undefined') return Promise.resolve(false);
     const g = win()?.gameState?.globalVariables;
-    // m-B1: the debrief has closed from here on, so a reload while the question waits still gets the
+    // m-B1: the debrief is finished from here on, so a reload while the question waits still gets the
     // held "End the episode" button back (restoreCaEpisodeHold reads this).
     if (g) g[CA_CLOSED_GLOBAL] = true;
     // CA R5 E2b: never open over a conversation or another minigame (a finish card mid-chat, a closing
@@ -1352,7 +1353,11 @@ export function endAfterLines(globals = win()?.gameState?.globalVariables) {
         .map((e) => e.line);
 }
 
-/** On load: a CA player who had closed the debrief and not ended gets the panel button back. */
+/**
+ * On load: a CA player who had finished the debrief and not ended gets the panel button back. A save made
+ * before the end was offered only after Finish may hold the closed flag after an X on unfinished results;
+ * it is honoured the same way (the kiosk still opens the results with Finish, which asks again).
+ */
 export function restoreCaEpisodeHold(deps = {}) {
     // Ended before the server concluded, then reloaded: say again what the episode is waiting for (once).
     if (isCaEpisode(deps.config) && caEpisodeEnded() && !isCaConcluded() && !caPendingToasted) {
