@@ -247,6 +247,9 @@
     padding: 2px 6px;
     border: 2px solid #000;
     min-width: 20px;
+    /* its own width at the right edge, however wide the line under it is (Call back) */
+    width: fit-content;
+    margin-left: auto;
     text-align: center;
     font-weight: bold;
 }
@@ -963,6 +966,19 @@
 .contact-last-message.missed {
     color: #c0392b;
 }
+
+/* A call still owed: a mark at the row's right-hand edge, not a button (the row opens the thread) */
+.contact-callback {
+    margin: 2px 0 0 8px;
+    font-family: 'VT323', monospace;
+    font-size: 18px;
+    line-height: 1.1;
+    color: #000;
+    white-space: nowrap;
+}
+
+.phone-terminal-theme .contact-callback { color: #00ff41; }
+.phone-social-theme .contact-callback { color: var(--dm-accent); }
 
 /* The missed row's own "Call back" button (phone calls A6) */
 .message-call-row .call-row-callback {

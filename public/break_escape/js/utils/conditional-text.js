@@ -125,8 +125,23 @@ export function routeObjectFaded(data) {
     return !!(ids && typeof ids.has === 'function' && typeof data.id === 'string' && ids.has(data.id));
 }
 
+/** What a Cyber Aware kiosk says while the learner's results wait on it, whatever the episode's own text says. */
+export const KIOSK_RESULTS_TEXT = "Your results are still on the kiosk. Read them, then press Finish.";
+
+/**
+ * True for the episode's kiosk while its results wait for Finish (window.episodeResultsWaiting, episode-starter.js:
+ * saved state, so it holds after a reload). An episode's own text turns to "done" as soon as the last round is
+ * marked, before Finish, so this state wins over observationVariants. A kiosk for another episode is left alone.
+ */
+export function kioskResultsWaiting(data) {
+    if (data?.type !== 'kiosk' || typeof window === 'undefined' || window.episodeResultsWaiting?.() !== true) return false;
+    const id = data.minigameData?.episodeId;
+    return !id || id === window.gameScenario?.social?.awarenessEpisode?.id;
+}
+
 export function resolveObjectField(data, fieldName, fallbackValue = null, globalVars = null) {
     const vars = globalVars || window.gameState?.globalVariables || {};
+    if (fieldName === 'observations' && kioskResultsWaiting(data)) return KIOSK_RESULTS_TEXT;
     // Same default rule as the held line: an object with its own observationVariants keeps them
     if (fieldName === 'observations' && routeObjectFaded(data) && !(Array.isArray(data.observationVariants) && data.observationVariants.length)) {
         return (typeof window !== 'undefined' && window.deductionStrings?.routeFaded) || ROUTE_FADED_TEXT;

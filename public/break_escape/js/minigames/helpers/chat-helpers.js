@@ -518,7 +518,8 @@ export async function processGameActionTags(tags, ui, options = {}) {
                         const npcId = window.currentConversationNPCId;
                         if (npcId && window.npcManager) {
                             const npc = window.npcManager.getNPC(npcId);
-                            const displayName = npc?.displayName || npc?.name || npcId;
+                            // A shownName contact is named as the player knows them until the story names them
+                            const displayName = (npc?.shownName && window.npcManager.contactShownName?.(npc)) || npc?.displayName || npc?.name || npcId;
                             result.success = true;
                             result.message = `+ Influence: ${displayName}`;
                             showInfluencePopup(displayName, 'increased');
@@ -532,7 +533,8 @@ export async function processGameActionTags(tags, ui, options = {}) {
                         const npcId = window.currentConversationNPCId;
                         if (npcId && window.npcManager) {
                             const npc = window.npcManager.getNPC(npcId);
-                            const displayName = npc?.displayName || npc?.name || npcId;
+                            // A shownName contact is named as the player knows them until the story names them
+                            const displayName = (npc?.shownName && window.npcManager.contactShownName?.(npc)) || npc?.displayName || npc?.name || npcId;
                             result.success = true;
                             result.message = `- Influence: ${displayName}`;
                             showInfluencePopup(displayName, 'decreased');
