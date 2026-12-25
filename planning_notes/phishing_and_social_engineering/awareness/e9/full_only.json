@@ -23,30 +23,31 @@
       {
         "id": "team", "factIds": ["tarrowby_mather_team", "tarrowby_founded"], "word": "Pennington", "template": "{team}1994",
         "sourceLabel": "From your notes: his football team and the year the firm was founded",
-        "label": "Needs his football team and the year the firm was founded, and you are missing at least one of them. Close this window (X) without pressing ‘Switch the rig off’, which ends the guessing. Then go back to research to find what is missing",
+        "label": "Needs his football team and the year the firm was founded, and you are missing at least one of them. You can close this window (X) and go back to research for what is missing, but only until every guess has run",
         "note": "Not this one. A team name and a year are both public, so a guesser tries them early. A miss here does not make the pattern safe: it opens plenty of accounts."
       },
       {
         "id": "pet", "factId": "tarrowby_mather_pet", "word": "Bramble", "template": "{pet}!",
         "sourceLabel": "From your note: his dog's name",
-        "label": "Needs his dog's name. Close this window (X) without pressing ‘Switch the rig off’, which ends the guessing. Then go back to research to find it",
+        "label": "Needs his dog's name. You can close this window (X) and go back to research for it, but only until every guess has run",
         "note": "Not this one. A pet's name from a public photo caption is a classic early guess. A miss here proves nothing about the pattern."
       },
       {
         "id": "year", "factId": "tarrowby_founded", "word": "1994", "template": "Tarrowby{year}",
         "sourceLabel": "From your note: the year the firm was founded",
-        "label": "Needs the year the firm was founded. Close this window (X) without pressing ‘Switch the rig off’, which ends the guessing. Then go back to research to find it",
+        "label": "Needs the year the firm was founded. You can close this window (X) and go back to research for it, but only until every guess has run",
         "note": "Not this one. The firm's name plus a year is tried early because both are on the website. Plenty of real passwords follow it, so a miss here proves nothing."
       }
     ],
     "reuseStep": {
       "site": "RiverReach Angling", "domain": "riverreachangling.example",
       "factId": "tarrowby_mather_forum", "landsOn": "work",
-      "label": "Needs the site he reused it on. Close this window (X) without pressing ‘Switch the rig off’, which ends the guessing. Then go back to research to find it",
+      "label": "Needs the site he reused it on. You can close this window (X) and go back to research for it, but only until every guess has run",
       "sourceLabel": "From your note: the hobby forum he has used for years",
       "note": "One breach of a small site opened the work account. A guesser also tries the variants next: the same password with a number or symbol added, or made longer, opens the account just as fast. A variant of a reused password is still the reused password."
     },
     "strings": {
+      "reloadNote": "If you reload, or close this window before every guess has run, the guess list starts again from the top. Once they have all run, closing it switches the rig off.",
       "patternsIntro": "Each guess is built from facts you collected about this person. None of these is his password, so they miss. Anyone whose password is a word they share plus a number or symbol falls to guesses like these.",
       "passphraseIntro": "Three unrelated words are not on any list, and they are not built from a fact about the person. The rig has nothing to guess from, so this one never opens the account. At this rate it would need years, so the attacker gives up on it.",
       "trying": "still running: years to go, so the attacker gives up"
