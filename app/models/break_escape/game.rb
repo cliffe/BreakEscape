@@ -3773,7 +3773,8 @@ module BreakEscape
 
       # EH1 blank cards: the unplaced cards, their members and the page flaws stay on the server;
       # GET /writable_cards names only the members the player knows.
-      filtered.delete('writableCards')
+      # captureRecheck: the client sends a repeat capture again, so a second card can be looked at
+      filtered['captureRecheck'] = true if filtered.delete('writableCards')
 
       # Credential keyring (CREDENTIAL_KEYRING_PLAN.md section 6): the top-level `credentials`
       # registry is server-only. No answer sends it whole; the keyring reaches the client only

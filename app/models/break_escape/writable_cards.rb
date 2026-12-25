@@ -7,15 +7,20 @@ module BreakEscape
   # The block never reaches the browser (filtered_scenario_for_bootstrap). The browser learns a
   # member's id and label only once the player has met them or found their name.
   #
-  # player_state key:
-  #   writableCardsMade  { cardItemId => { 'version' => id, 'flaw' => line or nil } }, the page each
-  #                      card was last made with. Server-written only, never sent; Start over wipes it.
+  # A block may also name a `giver` ({ npcId, requires }), a person who hands cards out one at a
+  # time: `requires` is 'met' or a global that must also be true. The giver must always be met.
+  #
+  # player_state keys, both server-written, never sent, wiped by Start over:
+  #   writableCardsMade   { cardItemId => { 'version' => id, 'flaw' => line or nil, 'scanned' => true } },
+  #                       the page each card was last made with, and whether a capture has named it.
+  #   writableCardsGiven  [cardItemId], the cards the giver has handed over.
   module WritableCards
     extend ActiveSupport::Concern
 
     CARDS_MADE_KEY = 'writableCardsMade'.freeze
     CARD_MEMBER_ID_MAX = 64
-    CARD_MODES = %w[write print].freeze
+    CARDS_GIVEN_KEY = 'writableCardsGiven'.freeze
+    CARD_MODES = %w[write print give].freeze
 
     def writable_cards_config
       config = scenario_data.is_a?(Hash) ? scenario_data['writableCards'] : nil
@@ -43,6 +48,23 @@ module BreakEscape
       record.is_a?(Hash) ? record['flaw'].presence : nil
     end
 
+    def writable_blank_id
+      id = writable_cards_config && writable_cards_config['blankItem']
+      id.is_a?(String) && !id.empty? ? id : nil
+    end
+
+    # A capture for `target_id` has arrived: a card among its proofs that is lying dropped has now
+    # been looked at.
+    def mark_cards_scanned!(target_id, scenario:)
+      made = player_state[CARDS_MADE_KEY]
+      return unless made.is_a?(Hash) && target_id.is_a?(String)
+
+      CaptureModel.target_capture_proofs(scenario, target_id).each do |proof|
+        id = proof['dropped']
+        made[id]['scanned'] = true if made[id].is_a?(Hash) && Array(player_state['droppedItems']).include?(id)
+      end
+    end
+
     # The flaw line that is stopping a recorded capture, or nil: the target's proof is a dropped
     # card that was made with a flawed page and is lying dropped now.
     def capture_flaw_line(target_id, scenario:)
@@ -64,45 +86,86 @@ module BreakEscape
 
       members = writable_card_entries.select { |c| card_member_known?(c) }.map { |c| card_member_row(c) }
       { status: :ok,
-        body: { success: true, blankHeld: held_blank_count, canPrint: can_print_cards?,
+        body: { success: true, blankHeld: held_blank_count, canPrint: can_print_cards?, canGive: can_give_cards?,
                 versions: writable_card_versions.map { |v| { id: v['id'], label: v['label'].to_s } },
                 members: members } }
     end
 
-    # POST: make `member`'s card, from a held blank (write) or on the printer (print). The caller
-    # holds the game lock. A refusal changes nothing.
+    # POST: make `member`'s card, from a held blank (write), on the printer (print) or from the
+    # giver (give, always the good page). The caller holds the game lock. A refusal changes nothing.
     def make_writable_card!(mode:, member:, version: nil)
       return card_refusal(:not_found, 'not_available', 'There is nothing to write on here.') unless writable_cards_config
       return card_refusal(:unprocessable_entity, 'bad_mode', 'That cannot be done.') unless CARD_MODES.include?(mode)
+
+      return give_refusal if mode == 'give' && give_refusal
 
       card = card_for_member(member)
       # One answer for "no such member" and "not met yet", so a guess learns no name
       return card_refusal(:unprocessable_entity, 'unknown_member', 'You do not know anyone by that name.') unless card
 
-      page = card_page_version(version)
+      page = card_page_version(mode == 'give' ? nil : version)
       return card_refusal(:unprocessable_entity, 'bad_version', 'There is no such page.') unless page
 
-      card_id = card['item']['id']
-      return card_refusal(:unprocessable_entity, 'card_held', 'You already have that card.') if card_held?(card_id)
-      if card_waiting?(card_id)
-        return card_refusal(:unprocessable_entity, 'card_out', 'That card is still out, waiting to be found.')
-      end
+      refusal = card_copy_refusal(card['item']['id']) || card_means_refusal(mode)
+      return refusal if refusal
 
-      blank_id = writable_cards_config['blankItem'].to_s
-      if mode == 'write' && held_blank_count.zero?
-        return card_refusal(:unprocessable_entity, 'no_blank', 'You have no blank card.')
-      end
-      if mode == 'print' && !can_print_cards?
-        return card_refusal(:unprocessable_entity, 'cannot_print', 'You cannot print cards yet.')
-      end
-
-      give_written_card!(card, page, mode == 'write' ? blank_id : nil)
+      give_written_card!(card, page, mode)
     end
 
     private
 
     def card_refusal(status, reason, error)
       { status: status, body: { success: false, reason: reason, error: error } }
+    end
+
+    # A card that has been looked at and found flawed is finished with, wherever it now is.
+    def card_copy_refusal(card_id)
+      return nil if card_spoilt?(card_id)
+      return card_refusal(:unprocessable_entity, 'card_held', 'You already have that card.') if card_held?(card_id)
+      return nil unless card_waiting?(card_id)
+
+      card_refusal(:unprocessable_entity, 'card_out', 'That card is still out, waiting to be found.')
+    end
+
+    def card_means_refusal(mode)
+      if mode == 'write' && held_blank_count.zero?
+        card_refusal(:unprocessable_entity, 'no_blank', 'You have no blank card.')
+      elsif mode == 'print' && !can_print_cards?
+        card_refusal(:unprocessable_entity, 'cannot_print', 'You cannot print cards yet.')
+      end
+    end
+
+    def card_giver
+      giver = writable_cards_config && writable_cards_config['giver']
+      giver.is_a?(Hash) && giver['npcId'].is_a?(String) ? giver : nil
+    end
+
+    # Met, from the server's own record, and past the authored condition when there is one.
+    def giver_ready?
+      return false unless card_giver && Array(player_state['encounteredNPCs']).include?(card_giver['npcId'])
+
+      need = card_giver['requires']
+      return true if need.nil? || need == '' || need == 'met'
+
+      player_state['globalVariables'].is_a?(Hash) && player_state['globalVariables'][need] == true
+    end
+
+    def holds_given_card?
+      Array(player_state[CARDS_GIVEN_KEY]).any? { |id| card_held?(id) }
+    end
+
+    def can_give_cards?
+      giver_ready? && !holds_given_card?
+    end
+
+    def give_refusal
+      unless giver_ready?
+        return card_refusal(:unprocessable_entity, 'giver_not_ready', 'Nobody is handing you cards yet.')
+      end
+      return nil unless holds_given_card?
+
+      card_refusal(:unprocessable_entity, 'holds_given',
+                   'You still have a card you were given. Put that one to use before asking for another.')
     end
 
     def card_for_member(member)
@@ -123,16 +186,18 @@ module BreakEscape
       card_id = card['item']['id']
       state = card_state(card_id)
       row = { id: card['member'], name: card['name'].to_s, state: state }
-      flaw = card_scanned?(card_id) && card_flaw(card_id)
-      row[:flaw] = flaw if flaw
+      row[:flaw] = card_flaw(card_id) if card_spoilt?(card_id)
       row
     end
 
+    # flawed and spent: looked at, to no effect or to good effect. held: made and in the bag.
+    # waiting: out, not yet looked at. ready: none in play.
     def card_state(card_id)
+      return 'flawed' if card_spoilt?(card_id)
       return 'held' if card_held?(card_id)
-      return 'waiting' if card_waiting?(card_id)
+      return 'spent' if card_scanned?(card_id)
 
-      card_flaw(card_id) && card_scanned?(card_id) ? 'flawed' : 'ready'
+      card_waiting?(card_id) ? 'waiting' : 'ready'
     end
 
     # The page asked for; with none asked for, the good one. nil when it is not a listed version.
@@ -144,8 +209,8 @@ module BreakEscape
     end
 
     def held_blank_count
-      blank_id = writable_cards_config['blankItem']
-      return 0 unless blank_id.is_a?(String) && !blank_id.empty?
+      blank_id = writable_blank_id
+      return 0 unless blank_id
 
       Array(player_state['inventory']).count { |i| inventory_item_id(i) == blank_id }
     end
@@ -160,21 +225,20 @@ module BreakEscape
       Array(player_state['inventory']).any? { |i| inventory_item_id(i) == card_id }
     end
 
-    # A member's capture record names this card as its proof: the card has been looked at.
+    # A capture has named this copy of the card (mark_cards_scanned!).
     def card_scanned?(card_id)
-      record = player_state['seCaptures']
-      return false unless record.is_a?(Hash)
+      made = player_state[CARDS_MADE_KEY]
+      made.is_a?(Hash) && made[card_id].is_a?(Hash) && made[card_id]['scanned'] == true
+    end
 
-      record.keys.any? do |target_id|
-        CaptureModel.target_capture_proofs(scenario_data, target_id).any? { |p| p['dropped'] == card_id }
-      end
+    def card_spoilt?(card_id)
+      card_scanned?(card_id) && !card_flaw(card_id).nil?
     end
 
     # Out in the world (on a floor, or in an NPC's hand) and not yet looked at. A flawed card that
     # has been looked at is spent, so a new one may be made.
     def card_waiting?(card_id)
-      return false if card_held?(card_id)
-      return false if card_flaw(card_id) && card_scanned?(card_id)
+      return false if card_held?(card_id) || card_spoilt?(card_id)
 
       lying = (player_state['room_states'] || {}).values.any? do |rs|
         rs.is_a?(Hash) && Array(rs['objects_added']).any? { |o| o.is_a?(Hash) && o['id'] == card_id }
@@ -192,27 +256,35 @@ module BreakEscape
       Array(player_state['opsUsed']).any? { |f| f.is_a?(String) && f.start_with?("#{host}.") }
     end
 
-    def give_written_card!(card, page, blank_id)
+    def give_written_card!(card, page, mode)
       card_id = card['item']['id']
       # A capture the old card's drop already proved is kept before the drop is forgotten
       stamp_proven_captures!(scenario: scenario_data)
       forget_card_copies!(card_id)
-
-      removed = []
-      if blank_id
-        held = player_state['inventory']
-        index = held.index { |i| inventory_item_id(i) == blank_id }
-        record_collected_item!(held[index], create_state: true)
-        held.delete_at(index) # one blank only: two blanks may share an id
-        removed << blank_id
-      end
-
-      (player_state[CARDS_MADE_KEY] ||= {})[card_id] = { 'version' => page['id'], 'flaw' => page['flaw'].presence }
+      removed = mode == 'write' ? use_up_blank! : []
+      record_card_made!(card_id, page, mode)
       item = card['item'].deep_dup
       filter_requires_and_contents_recursive(item)
       add_inventory_item!(item, fact_source: true) # saves
 
-      { status: :ok, body: { success: true, added: [item_for_answer(item)], removed: removed } }
+      { status: :ok,
+        body: { success: true, added: [item_for_answer(item)], removed: removed, blanksLeft: held_blank_count } }
+    end
+
+    # One blank only: two blanks may share an id.
+    def use_up_blank!
+      held = player_state['inventory']
+      index = held.index { |i| inventory_item_id(i) == writable_blank_id }
+      record_collected_item!(held[index], create_state: true)
+      held.delete_at(index)
+      [writable_blank_id]
+    end
+
+    def record_card_made!(card_id, page, mode)
+      (player_state[CARDS_MADE_KEY] ||= {})[card_id] = { 'version' => page['id'], 'flaw' => page['flaw'].presence }
+      given = Array(player_state[CARDS_GIVEN_KEY]) - [card_id]
+      given << card_id if mode == 'give'
+      player_state[CARDS_GIVEN_KEY] = given if given.any? || player_state.key?(CARDS_GIVEN_KEY)
     end
 
     # The old copy of a card (spent, or used by its member) must not stay in the world beside the
@@ -225,6 +297,7 @@ module BreakEscape
       end
       player_state['npcCarry']&.reject! { |_npc, e| e.is_a?(Hash) && e['itemId'] == card_id }
       Array(player_state['droppedItems']).delete(card_id)
+      Array(player_state['inventory']).reject! { |i| inventory_item_id(i) == card_id }
     end
   end
 end

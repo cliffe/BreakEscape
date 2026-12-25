@@ -1,7 +1,7 @@
 {
   "scenario_id": "test_eh_blank_cards",
   "scenario_name": "Test: blank cards",
-  "scenario_brief": "Engine test for blank cards (EH1). You hold two blank cards. Tap one to write a member's name, then drop the card near them. Ada is in the front room; Bea is through the north door. Not a mission.",
+  "scenario_brief": "Engine test for blank cards (EH1). You hold two blank cards. Tap one, choose a name and a page, then drop the card. Ada has met you; Bea is through the north door. Not a mission.",
   "endGoal": "Engine test only.",
   "startRoom": "front_room",
   "startPosition": {
@@ -61,7 +61,6 @@
           "sprite": "qr_card",
           "takeable": true,
           "droppable": true,
-          "needsTag": "test_card",
           "observations": "A printed card with a code on it."
         }
       },
@@ -78,15 +77,18 @@
           "sprite": "qr_card",
           "takeable": true,
           "droppable": true,
-          "needsTag": "test_card",
           "observations": "A printed card with a code on it."
         }
       }
-    ]
+    ],
+    "giver": {
+      "npcId": "test_ada",
+      "requires": "test_cards_offered"
+    }
   },
   "startItemsInInventory": [
     {
-      "type": "notes",
+      "type": "blank_card",
       "id": "test_blank",
       "name": "Blank card",
       "sprite": "qr_card",
@@ -94,7 +96,7 @@
       "observations": "A blank card with room for a name."
     },
     {
-      "type": "notes",
+      "type": "blank_card",
       "id": "test_blank",
       "name": "Blank card",
       "sprite": "qr_card",
@@ -124,12 +126,6 @@
             "username": "a.test",
             "password": "Test-Ada-Card-77"
           },
-          "needsSpeed": 100,
-          "interests": {
-            "test_card": {
-              "weight": 3
-            }
-          },
           "usePayload": {
             "host": "test-account-help.example"
           },
@@ -140,9 +136,7 @@
           ],
           "eventMappings": [
             {
-              "eventPattern": "npc_used:ada_desk",
-              "condition": "data.tag === \"test_card\"",
-              "onceOnly": true,
+              "eventPattern": "item_dropped:blank_test_card_ada",
               "cooldown": 0,
               "addCapture": {
                 "targetId": "ada_login",
@@ -151,8 +145,7 @@
                 "note": "Entered on the page behind the dropped card."
               }
             }
-          ],
-          "needsHome": "ada_desk"
+          ]
         }
       ],
       "objects": [
@@ -181,19 +174,7 @@
             "x": 8,
             "y": 6
           },
-          "takeable": false,
-          "interactable": true,
-          "active": true,
-          "affordance": {
-            "accepts": [
-              "test_card"
-            ],
-            "useSeconds": 4,
-            "useFrom": {
-              "dx": 0,
-              "dy": 1.5
-            }
-          }
+          "takeable": false
         }
       ]
     },
@@ -218,12 +199,6 @@
             "username": "b.test",
             "password": "Test-Bea-Card-75"
           },
-          "needsSpeed": 100,
-          "interests": {
-            "test_card": {
-              "weight": 3
-            }
-          },
           "usePayload": {
             "host": "test-account-help.example"
           },
@@ -234,9 +209,7 @@
           ],
           "eventMappings": [
             {
-              "eventPattern": "npc_used:bea_desk",
-              "condition": "data.tag === \"test_card\"",
-              "onceOnly": true,
+              "eventPattern": "item_dropped:blank_test_card_bea",
               "cooldown": 0,
               "addCapture": {
                 "targetId": "bea_login",
@@ -245,8 +218,7 @@
                 "note": "Entered on the page behind the dropped card."
               }
             }
-          ],
-          "needsHome": "bea_desk"
+          ]
         }
       ],
       "objects": [
@@ -275,19 +247,7 @@
             "x": 8,
             "y": 6
           },
-          "takeable": false,
-          "interactable": true,
-          "active": true,
-          "affordance": {
-            "accepts": [
-              "test_card"
-            ],
-            "useSeconds": 4,
-            "useFrom": {
-              "dx": 0,
-              "dy": 1.5
-            }
-          }
+          "takeable": false
         }
       ]
     }
@@ -296,5 +256,8 @@
     "captures": {
       "revealSecret": true
     }
+  },
+  "globalVariables": {
+    "test_cards_offered": true
   }
 }

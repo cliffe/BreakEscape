@@ -125,7 +125,7 @@ module BreakEscape
       assert_equal({ 'version' => 'plain', 'flaw' => nil }, state.dig('writableCardsMade', ADA))
       assert_equal 'held', row['state']
       refused('card_held')
-      assert Game.find(@game.id).carriable_object_index.key?(ADA), 'an NPC can pick the dropped card up'
+      assert_not Game.find(@game.id).carriable_object_index.key?(ADA), 'no NPC can carry a card off'
     end
 
     test 'refusals: unknown, unmet and hostile members all read the same' do
@@ -233,6 +233,131 @@ module BreakEscape
       list
       assert_response :not_found
       refused('not_available', status: :not_found)
+    end
+
+    def add_blank(item = { id: 'test_blank', type: 'blank_card', name: 'Blank card' })
+      post path('inventory'), params: { action_type: 'add', item: item }, as: :json
+    end
+
+    test 'a blank cannot be added by the browser, and Start over gives both back' do
+      build
+      make
+      make('write', 'test_ada') # refused: held
+      drop
+      scan
+      post path('inventory'), params: { action_type: 'remove', item: { id: 'test_blank' } }, as: :json
+      post path('inventory'), params: { action_type: 'remove', item: { id: 'test_blank' } }, as: :json
+      assert_not_includes held, 'test_blank'
+
+      [{ id: 'test_blank', type: 'blank_card', name: 'Blank card' }, { type: 'blank_card', name: 'Blank card' },
+       { id: 'test_blank', type: 'notes' }].each do |item|
+        add_blank(item)
+        assert_response :unprocessable_entity, item.inspect
+        assert_not_includes held, 'test_blank'
+      end
+
+      game = Game.find(@game.id)
+      game.reset_player_state!
+      assert_equal %w[test_blank test_blank], held
+    end
+
+    test 'a forged add of each unplaced card is refused' do
+      build
+      BlankCardsScenario.data['writableCards']['cards'].each do |card|
+        post path('inventory'), params: { action_type: 'add', item: card['item'] }, as: :json
+        assert_response :unprocessable_entity, card['member']
+        assert_not_includes held, card['item']['id']
+      end
+    end
+
+    OFFERED = { 'globalVariables' => { 'test_cards_offered' => true } }.freeze
+
+    test 'the giver gives nothing until met and past the condition' do
+      build(OFFERED.merge('encounteredNPCs' => [], 'earnedFacts' => %w[test_bea_named]))
+      assert_equal false, list['canGive']
+      refused('giver_not_ready', 'give', 'test_bea')
+
+      build
+      refused('giver_not_ready', 'give')
+    end
+
+    test 'the giver gives one at a time and refuses while it is held' do
+      build(OFFERED.merge('earnedFacts' => %w[test_bea_named]))
+      assert_equal true, list['canGive']
+      body = make('give', 'test_ada', 'odd')
+      assert_response :success, response.body
+      assert_equal [], body['removed']
+      assert_equal 'plain', state.dig('writableCardsMade', ADA, 'version'), 'the giver gives the good page'
+      assert_equal [ADA], state['writableCardsGiven']
+      assert_equal false, list['canGive']
+      body = refused('holds_given', 'give', 'test_bea')
+      assert_match(/still have a card/, body['error'])
+    end
+
+    test 'the giver gives again after a drop, a removal or a plant, with no lockout' do
+      build(OFFERED.merge('earnedFacts' => %w[test_bea_named]))
+      make('give')
+      drop
+      make('give', 'test_bea')
+      assert_response :success, response.body
+
+      post path('inventory'), params: { action_type: 'remove', item: { id: BEA } }, as: :json
+      make('give', 'test_bea')
+      assert_response :success, 'a card that left the bag any way no longer counts'
+
+      post path('inventory'), params: { action_type: 'remove', item: { id: BEA }, used_on: 'ada_pc' }, as: :json
+      make('give', 'test_bea')
+      assert_response :success, response.body
+
+      game = Game.find(@game.id)
+      game.reset_player_state!
+      assert_nil state['writableCardsGiven']
+    end
+
+    test 'a second flawed card is not called flawed until it is looked at' do
+      build
+      make('write', 'test_ada', 'rushed')
+      drop
+      scan
+      make('write', 'test_ada', 'odd')
+      assert_response :success, response.body
+      assert_nil state.dig('writableCardsMade', ADA, 'scanned')
+      assert_equal 'held', row['state']
+      drop
+      assert_equal 'waiting', row['state']
+      body = scan
+      assert_equal true, state.dig('writableCardsMade', ADA, 'scanned')
+      assert_equal 'flawed', row['state']
+      assert_match(/address on the page/, body['capturesFlawed']['ada_login'])
+    end
+
+    test 'a flawed card picked back up does not block a new one' do
+      build
+      make('write', 'test_ada', 'rushed')
+      drop
+      scan
+      post path('inventory'), params: { action_type: 'add', item: { type: 'qr_card', id: ADA, name: 'Raffle card: Ada' } },
+                              as: :json
+      assert_response :success, response.body
+      assert_equal 'flawed', row['state']
+      make
+      assert_response :success, response.body
+      assert_equal 1, held.count(ADA)
+      assert_equal 'held', row['state']
+    end
+
+    test 'a good card looked at reads as spent' do
+      build
+      make
+      drop
+      scan
+      assert_equal 'spent', row['state']
+    end
+
+    test 'the page data asks for repeat captures without naming the block' do
+      build
+      get path('scenario'), as: :json
+      assert_equal true, response.parsed_body['captureRecheck']
     end
 
     test 'Start over forgets the cards and pages' do

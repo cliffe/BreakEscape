@@ -744,6 +744,16 @@
       "properties": {
         "blankItem": { "type": "string", "minLength": 1, "description": "Id of the blank card item. One is used up by each written card." },
         "printHost": { "type": "string", "description": "Network host id. Once a technique has worked on it, cards can be printed without a blank." },
+        "giver": {
+          "type": "object",
+          "description": "An NPC who hands cards out, one at a time: none while the player holds one they gave. They must have been met.",
+          "required": ["npcId"],
+          "properties": {
+            "npcId": { "type": "string", "minLength": 1 },
+            "requires": { "type": "string", "minLength": 1, "description": "'met', or a global that must also be true." }
+          },
+          "additionalProperties": false
+        },
         "cards": {
           "type": "array",
           "minItems": 1,
@@ -764,7 +774,7 @@
         "pageVersions": {
           "type": "array",
           "minItems": 1,
-          "maxItems": 6,
+          "maxItems": 3,
           "description": "The pages a card can carry. Exactly one has no flaw.",
           "items": {
             "type": "object",
