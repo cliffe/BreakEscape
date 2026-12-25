@@ -1,0 +1,13 @@
+{
+  "key": "633501c94b6e5aa5f6b7c51d527e1bcd",
+  "npc": "leah_foyer",
+  "text": "But I told Dr Rashid the page was sound, and he'd told the course team before I put him right. So for now anyone with a class list can still match the IDs.",
+  "voice": "Leda",
+  "style": "Young British woman, 20, London accent, consistent throughout. Quick and dry, relieved now.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:05:04Z"
+}

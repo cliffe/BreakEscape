@@ -1,5 +1,5 @@
-// Silent contact: it only holds the event mapping that finishes the exercise
-// when the player walks back into the closet with the recipe. It says nothing.
+// Silent contact: it only holds event mappings that complete tasks and set
+// globals in the background. It says nothing.
 -> start
 
 === start ===

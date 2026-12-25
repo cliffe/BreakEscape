@@ -78,7 +78,10 @@ for (const { id: ID, reason: REASON, label: LABEL, says: SAYS, padlockSays, name
     test(`${name}: the page still counts as two signs, and the results row name is true of either tick`, () => {
         const s = score(set, 'report', [REASON]);
         assert.equal(s.perMessage.find((p) => p.id === ID).units.length, 2);
-        assert.deepEqual(s.perFactor.padlock_myth, { caught: 1, missed: 0 });
+        // The skills list credits the sign the learner ticked, not the group's first one.
+        assert.deepEqual(s.perFactor[REASON], { caught: 1, missed: 0 });
+        assert.equal(s.perFactor.padlock_myth, undefined);
+        assert.ok(F.skillName(REASON, set));
         assert.equal(F.skillName('padlock_myth', set), 'Fake-page signs');
     });
 
@@ -87,7 +90,8 @@ for (const { id: ID, reason: REASON, label: LABEL, says: SAYS, padlockSays, name
             const line = F.alsoTickedText(set, page.truth, id, first);
             assert.ok(line.startsWith(F.chipLabel(set, id)), line);
             assert.ok(line.includes(says), line);
-            assert.ok(line.endsWith(`This or '${F.chipLabel(set, first)}' was enough for full marks.`), line);
+            assert.ok(line.endsWith(' Either one of these two was enough.'), line);
+            assert.ok(!line.includes('full marks'), line);
             assert.ok(!line.includes('same tell'), line);
         }
     });

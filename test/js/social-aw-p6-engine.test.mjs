@@ -92,17 +92,23 @@ test('P6-4 / P7-2: the Sharp cap is one rule; under awareness two skills never c
         truth: { isPhish: true, flags } });
     const reals = Array.from({ length: 9 }, (_, i) => ({ id: `r${i}`, from: { name: 'A', address: 'a@brightwell.example' }, subject: `s${i}`, body: 'x',
         truth: { isPhish: false, flags: [] } }));
-    const run = (flags) => {
+    // `deleted`: one real mail deleted instead of trusted, a wrong call that keeps the percent high.
+    const run = (flags, deleted = null) => {
         const msgs = [mk(flags), ...reals];
-        const answers = [{ id: 'ph', verdict: 'verify', flags: [] }, ...reals.map((m) => ({ id: m.id, verdict: 'trust', flags: [] }))];
+        const answers = [{ id: 'ph', verdict: 'verify', flags: [] }, ...reals.map((m) => ({ id: m.id, verdict: m.id === deleted ? 'delete' : 'trust', flags: [] }))];
         return scoring.scoreTriage({ messages: msgs, answers });
     };
     const two = run(['secrecy_or_bypass', 'borrowed_authority']);
     assert.equal(two.zeroSkills.length, 2);
     assert.ok(two.percent >= 85);
-    assert.match(two.headline, /^Getting there/);   // P7-2: two zero skills, one tell each
+    assert.match(two.headline, /^Every call right, but some signs/);   // P7-2: two zero skills, one tell each
+    assert.equal(two.bandKey, '85z');
     const three = run(['urgencyCalibrated', 'secrecy_or_bypass', 'borrowed_authority']);
-    assert.match(three.headline, /^Getting there/);
+    assert.match(three.headline, /^Every call right, but some signs/);
+    const short = run(['secrecy_or_bypass', 'borrowed_authority'], 'r0');
+    assert.ok(short.percent >= 85);
+    assert.match(short.headline, /^Getting there/);   // one wrong call: there is an answer to look at
+    assert.equal(short.bandKey, '60');
 });
 
 test('P6-7 / P5-6: shortTitle names a text or call by who it came from and drops trailing dots', async () => {

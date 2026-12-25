@@ -1,0 +1,13 @@
+{
+  "key": "0a1bd5282135295198c05ddfcc17ec2f",
+  "npc": "narrator",
+  "text": "Meera starts her script, and the care home batch uploads again.",
+  "voice": "Charon",
+  "style": "calm, plain narrator",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T03:29:55Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "8d2f39cbdfc74160fae80fde4128df40",
+  "npc": "narrator",
+  "text": "You hand Meera the printout to put back in the records cabinet.",
+  "voice": "Charon",
+  "style": "calm, plain narrator",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T03:30:49Z"
+}

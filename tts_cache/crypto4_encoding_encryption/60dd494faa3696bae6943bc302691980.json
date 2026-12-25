@@ -1,0 +1,13 @@
+{
+  "key": "60dd494faa3696bae6943bc302691980",
+  "npc": "sam_foyer",
+  "text": "See you.",
+  "voice": "Kore",
+  "style": "Earnest young British student, 21, Leicester accent, consistent throughout. Warm, a little shy.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:05:59Z"
+}

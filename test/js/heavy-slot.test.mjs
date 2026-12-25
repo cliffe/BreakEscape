@@ -274,8 +274,8 @@ test('two worktrees of one repository share the slots', opts, async () => {
 
 test("a separate clone uses the main checkout's folder, and HEAVY_SLOT_DIR still wins", opts, () => {
     const dir = realpathSync(freshDir());
-    // Without a hook's GIT_DIR, which would send these commands to the real repository.
-    const clean = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_(DIR|COMMON_DIR|WORK_TREE|INDEX_FILE)$/.test(k)));
+    // Without a hook's GIT_DIR, which would send these commands to the real repository. Nor the slot settings of a run already in the queue.
+    const clean = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(GIT_(DIR|COMMON_DIR|WORK_TREE|INDEX_FILE)$|HEAVY_SLOT_)/.test(k)));
     const git = (cwd, ...args) => assert.equal(spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...args], { cwd, env: clean }).status, 0, args.join(' '));
     const at = (name) => join(dir, name);
     const github = (name) => git(at(name), 'remote', 'set-url', 'origin', 'https://example.invalid/x.git');
