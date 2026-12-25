@@ -464,6 +464,15 @@ class NetworkModelTest < ActiveSupport::TestCase
     end
   end
 
+  test 'family_abouts: built-in, declared, and a renamed built-in without its own has none' do
+    assert_equal NM::FAMILY_NAMES.keys.sort, NM::FAMILY_ABOUTS.keys.sort
+    assert(NM::FAMILY_ABOUTS.values.all? { |about| about.length <= 80 })
+    declared = { 'techniqueFamilies' => { 'mine' => { 'name' => 'Mine', 'about' => 'my things' }, 'shared' => 'Renamed' } }
+    assert_equal 'Mine', NM.families(declared)['mine']
+    assert_equal 'my things', NM.family_abouts(declared)['mine']
+    refute NM.family_abouts(declared).key?('shared')
+  end
+
   test 'knack_scenario? is opted in by any of the four family or knack keys and nothing else' do
     plain = NetworkOpsScenario.techniques_scenario
     refute NM.knack_scenario?(plain)

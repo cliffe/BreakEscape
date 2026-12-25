@@ -485,6 +485,14 @@ module BreakEscape
       'service_mode' => 'Hidden service modes',
       'common_password' => 'Common passwords'
     }.freeze
+    # What a technique of each built-in family is for, finishing "It's for ...". Sent only on a held card.
+    FAMILY_ABOUTS = {
+      'shared' => 'accounts that several people sign in to',
+      'leftover' => 'accounts nobody closed when they stopped being needed',
+      'pairing' => 'devices that pair without asking anyone to agree',
+      'service_mode' => 'hidden modes left in for whoever services the machine',
+      'common_password' => 'passwords that lots of people choose'
+    }.freeze
     FAMILIES_PER_TECHNIQUE = 4
     # How many different machines a technique must have worked on for its knack, when the scenario's
     # top-level `knackMachines` does not say (an integer from 1 to KNACK_MACHINES_MAX).
@@ -513,16 +521,34 @@ module BreakEscape
     end
 
     # { familyId => name }: the built-in families, then the scenario's declared ones (a declared id
-    # with a non-empty string name; a declared id may rename a built-in one).
+    # with a non-empty string name; a declared id may rename a built-in one). A declared entry is the
+    # name, or { name, about }.
     def families(data)
       declared = data.is_a?(Hash) ? data['techniqueFamilies'] : nil
       out = FAMILY_NAMES.dup
       return out unless declared.is_a?(Hash)
 
-      declared.each do |id, name|
+      declared.each do |id, entry|
+        name = entry.is_a?(Hash) ? entry['name'] : entry
         next unless present_string?(id) && !id.start_with?('_') && present_string?(name)
 
         out[id] = name
+      end
+      out
+    end
+
+    # { familyId => about }: the built-in ones, then the scenario's. A declared entry replaces a built-in
+    # family whole, so a renamed family without its own `about` has none.
+    def family_abouts(data)
+      declared = data.is_a?(Hash) ? data['techniqueFamilies'] : nil
+      out = FAMILY_ABOUTS.dup
+      return out unless declared.is_a?(Hash)
+
+      declared.each do |id, entry|
+        next unless families(data).key?(id)
+
+        out.delete(id)
+        out[id] = entry['about'] if entry.is_a?(Hash) && present_string?(entry['about'])
       end
       out
     end

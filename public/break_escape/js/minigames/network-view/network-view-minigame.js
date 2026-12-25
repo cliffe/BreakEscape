@@ -88,7 +88,7 @@ import {
     pendingKey, refusalText, applyOpsAnswer, isOpsBlock, offersSweep, offersScan, rowServices,
     offersCheck, offersConfirm, rowFindings, findingSummary, falseReason, findingNeeds, isFixed,
     parseCheckTarget, findFinding, techniqueList, techniqueItemId, accessTag, isTechniqueSession,
-    parseUseTarget, refusalLine, sessionWho, unplugNoticeText
+    parseUseTarget, refusalLine, isWrongPick, hintMode, sessionWho, unplugNoticeText
 } from './ops-model.js';
 import {
     NO_FINDINGS_TEXT, CREDENTIAL_GRANT_TEXT, sessionGrantText, SKIN_LABELS, REQUEST_FAILED_TEXT
@@ -263,6 +263,7 @@ export class NetworkViewMinigame extends MinigameScene {
         return {
             perform: (offer, echo) => this.dispatch(offer, echo),
             hintFits: (findingId) => this.hintFits(findingId),
+            showKind: (findingId) => this.showKind(findingId),
             requestClose: () => { later(() => this.complete(false)); },
             requestSkin: (name) => {
                 if (!this.canSwitch(name)) return false;
@@ -630,6 +631,8 @@ export class NetworkViewMinigame extends MinigameScene {
     sceneState() {
         return {
             knackBy: this.knackBy,
+            // One set for the view's life, so a renderer's kept scene sees later additions
+            kindShown: (this.kindShown ??= new Set()),
             notice: this.notice,
             unplugNotice: this.unplugNotice,
             rowNotice: this.rowNotice,
@@ -688,7 +691,7 @@ export class NetworkViewMinigame extends MinigameScene {
 
     logEnded(offer, answer) {
         const log = this.opsLog(true);
-        if (log) recordResult(log, offer, answer, this.view);
+        if (log) recordResult(log, offer, answer, this.view, { askMode: hintMode(window.gameScenario) === 'ask' });
     }
 
     /** The Terminal draws the log lines the scene just wrote itself (a row's own moves). */
@@ -995,11 +998,21 @@ export class NetworkViewMinigame extends MinigameScene {
             if (action === 'use') this.showNotice(answer.grant === 'credential' ? CREDENTIAL_GRANT_TEXT : sessionGrantText(this.lastGrant?.host, this.lastGrant?.who), hostId);
             return;
         }
+        // A wrong pick opens that finding's kind (ask mode), however the pick was made
+        if (action === 'use' && isWrongPick(answer)) this.showKind(parseUseTarget(target)?.finding);
         this.showNotice(action === 'use' ? refusalLine(answer, this.view, target) : refusalText(answer ? answer.reason : 'no_answer'),
             action === 'scan' ? target : (hostId || null), key);
         this.rowNotice = !answer && ['sweep', 'scan'].includes(action) ? REQUEST_FAILED_TEXT : '';
         // A request with no reply is said on its row too (and a refusal redraws the Terminal's log)
         if (!this._reported && !this._ending) this.renderer.showResult(offer, answer, this.sceneState());
+    }
+
+    /** Remember a finding whose kind may be drawn; true when it is new. */
+    showKind(findingId) {
+        const id = findFinding(this.view, findingId)?.finding.id;
+        if (!id || (this.kindShown ??= new Set()).has(id)) return false;
+        this.kindShown.add(id);
+        return true;
     }
 
     /** The findings a knack check settled: the card each is put down to, and the ids still to be announced. */

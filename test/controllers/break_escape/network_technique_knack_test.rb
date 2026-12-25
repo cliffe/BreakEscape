@@ -207,7 +207,8 @@ module BreakEscape
       assert_equal 'wrong_family', ops_rows.find { |r| r['event'] == 'technique_refused' }['detail']['reason']
       use(WEB)
       use(NOS::SPOOL)
-      assert_equal [{ 'id' => 'shared', 'name' => 'Shared accounts' }, { 'id' => 'house_rule', 'name' => 'House rule' }],
+      about = BreakEscape::NetworkModel::FAMILY_ABOUTS['shared']
+      assert_equal [{ 'id' => 'shared', 'name' => 'Shared accounts', 'about' => about }, { 'id' => 'house_rule', 'name' => 'House rule' }],
                    card_row['families']
     end
 
@@ -306,7 +307,7 @@ module BreakEscape
       data['techniqueFamilies'] = { 'house_rule' => hostile }
       knack_game(data: data)
       row = card_row
-      assert_equal [{ 'id' => 'shared', 'name' => 'Shared accounts' }], row['families'], 'an undeclared id is left out'
+      assert_equal [{ 'id' => 'shared', 'name' => 'Shared accounts', 'about' => BreakEscape::NetworkModel::FAMILY_ABOUTS['shared'] }], row['families'], 'an undeclared id is left out'
       data['techniques']['factory_accounts']['worksOn']['families'] = %w[house_rule]
       knack_game(data: data)
       assert_equal [{ 'id' => 'house_rule', 'name' => hostile }], card_row['families'], 'sent as a JSON string, drawn with textContent'

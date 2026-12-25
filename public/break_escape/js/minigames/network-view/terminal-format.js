@@ -14,7 +14,7 @@
 import {
     isHostRow, isOpsBlock, offersSweep, rowServices, rowFindings, classWord, severityWord, statusWord,
     findingSummary, falseReason, findingNeeds, needLine, needMark, isFixed, FIXED_TEXT, accessTag, isTechniqueSession,
-    techniqueList, openWho, refusalLine, refusalText, unplugNoticeText, masteryLines
+    techniqueList, openWho, refusalLine, isWrongPick, kindLine, parseUseTarget, findFinding, refusalText, unplugNoticeText, masteryLines
 } from './ops-model.js';
 import {
     REQUEST_FAILED_TEXT, STALE_TEXT, OWN_HEADING, SWEEP_HINT_TEXT, SHARE_LOCKED_TEXT, SHARE_LOCKED_LABEL, HOST_LOCKED_LABEL,
@@ -179,7 +179,7 @@ function plainResult(offer, answer, view) {
 }
 
 /** What a finished move writes: the generator's lines, or the plain layout for an action with none. */
-export function recordResult(log, offer, answer, view) {
+export function recordResult(log, offer, answer, view, { askMode = false } = {}) {
     if (!alive(log)) return;
     const action = offer?.action;
     const gen = generatorFor(action);
@@ -192,6 +192,11 @@ export function recordResult(log, offer, answer, view) {
         return;
     }
     appendLines(log, lines);
+    // Ask mode: a wrong pick opens the finding's kind here too
+    if (action === 'use' && isWrongPick(answer) && askMode) {
+        const kind = kindLine(findFinding(view, parseUseTarget(offer.target)?.finding)?.finding);
+        if (kind) appendLine(log, note(kind));
+    }
     if (action === 'check' && Array.isArray(answer?.knackChecked)) {
         for (const id of answer.knackChecked) appendLine(log, note(glanceText(answer.knackBy?.[id])));
     }

@@ -63,6 +63,15 @@ class ValidateTechniqueFamiliesTest < ActiveSupport::TestCase
     [0, 9, '2'].each { |bad| assert_issue(data.merge('knackMachines' => bad), 'ERROR', 'whole number from 1 to 8') }
   end
 
+  test 'a family entry may carry a short about, and nothing else' do
+    ok = data.merge('techniqueFamilies' => { 'ok' => { 'name' => 'House rule', 'about' => 'a' * 80 } })
+    assert_equal [], check_network_ops(ok).grep(/techniqueFamilies/)
+    { { 'name' => 'x', 'about' => 'a' * 81 } => '1 to 80', { 'name' => 'x', 'about' => '' } => '1 to 80',
+      { 'name' => 'x', 'other' => 1 } => 'only `name` and `about`', { 'about' => 'y' } => 'plain name' }.each do |bad, message|
+      assert_issue(data.merge('techniqueFamilies' => { 'ok' => bad }), 'ERROR', message)
+    end
+  end
+
   test 'a family with no card to fit it warns, and only in a scenario that uses families' do
     s = data
     s['rooms']['desk_room']['objects'].find { |o| o['id'] == 'sam_pc' }['services']

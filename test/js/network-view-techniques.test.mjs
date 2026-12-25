@@ -872,3 +872,67 @@ hintsTest('"Already worked here" sits beside a card that lists this host', 'show
     await mount(at('elsewhere'));
     assert.equal(q('.network-ask-worked'), null);
 });
+
+const KIND = { id: 'left', name: 'Left-behind accounts' };
+const KINDED = () => ENTRY({ techniques: { factory_defaults: FAMILY_CARD } }, { findings: [mkFinding({ family: KIND })] });
+// Text, every attribute (aria labels and tooltips) and the Terminal's log
+const shown = () => document.body.innerHTML;
+
+hintsTest('ask: the kind is nowhere in the page before a wrong pick or a hint, and is there after a hint', 'ask', async () => {
+    await mount(KINDED());
+    assert.ok(!shown().includes(KIND.name), shown());
+    q('[data-finding="f1"] [data-action="select-finding"]')?.click();
+    await press('[data-finding="f1"] [data-ask="open"]');
+    assert.ok(!shown().includes(KIND.name), shown());
+    hintImpl = async () => [];
+    await press('[data-finding="f1"] [data-ask="hint"]');
+    assert.equal(q('[data-finding="f1"] .network-finding-kind').textContent, `Kind: ${KIND.name}`);
+});
+
+hintsTest('ask: a hint with no reply opens no kind', 'ask', async () => {
+    await mount(KINDED());
+    hintImpl = async () => null;
+    await press('[data-finding="f1"] [data-ask="open"]');
+    await press('[data-finding="f1"] [data-ask="hint"]');
+    assert.ok(!shown().includes(KIND.name));
+});
+
+hintsTest('ask: the kind is there after a wrong pick, and stays when the list closes; other refusals open nothing', 'ask', async () => {
+    await mount(KINDED());
+    await press('[data-finding="f1"] [data-ask="open"]');
+    techImpl = async () => ({ success: false, reason: 'need_unmet' });
+    await press('[data-finding="f1"] [data-ask="pick"]');
+    assert.ok(!shown().includes(KIND.name));
+    techImpl = async () => ({ success: false, reason: 'wrong_class' });
+    await press('[data-finding="f1"] [data-ask="pick"]');
+    await press('[data-finding="f1"] [data-ask="close"]');
+    assert.equal(q('[data-finding="f1"] .network-finding-kind').textContent, `Kind: ${KIND.name}`);
+});
+
+test('the Terminal names the kind after a wrong pick in ask mode only', async () => {
+    const F = await imp('minigames/network-view/terminal-format.js');
+    const view_ = { hosts: [{ id: 'h', findings: [{ id: 'x', alias: 'f1', family: KIND }] }] };
+    for (const askMode of [true, false]) {
+        const log = F.logFor(`jack_kind_${askMode}`, { create: true });
+        F.recordResult(log, { action: 'use', target: { card: 'c', finding: 'x' } }, { success: false, reason: 'wrong_class' }, view_, { askMode });
+        assert.equal(JSON.stringify(log).includes(`Kind: ${KIND.name}`), askMode);
+    }
+});
+
+test('a wrong pick says what the technique is for and what the machine shows, and names no kind', () => {
+    const card = (families) => ({ name: 'Missing updates', families });
+    const view_ = { techniques: {
+        one: card([{ id: 'a', name: 'Aye', about: 'machines missing a fix.' }]),
+        two: card([{ id: 'a', name: 'Aye', about: 'one thing' }, { id: 'b', name: 'Bee', about: '<b>another</b>' }]),
+        part: card([{ id: 'a', name: 'Aye', about: 'one thing' }, { id: 'b', name: 'Bee' }]) },
+        hosts: [{ id: 'h', findings: [{ id: 'x', alias: 'f1', summary: 'The admin page is as it left the factory.', family: KIND }] }] };
+    const say = (id, reason = 'wrong_class') => M.refusalLine({ reason }, view_, `${id}|x`);
+    const want = "Missing updates didn't fit. It's for machines missing a fix. This one: the admin page is as it left the factory.";
+    assert.equal(say('one'), want);
+    assert.equal(say('one', 'wrong_family'), want);
+    assert.equal(say('two'), "Missing updates didn't fit. It's for one thing, or <b>another</b>. This one: the admin page is as it left the factory.");
+    assert.equal(say('part'), M.REFUSAL_TEXT.wrong_class);
+    assert.equal(say('part', 'wrong_family'), 'Missing updates works on: Aye, Bee. This one is: Left-behind accounts.');
+    assert.equal(say('one', 'wrong_version'), M.REFUSAL_TEXT.wrong_version);
+});
+
