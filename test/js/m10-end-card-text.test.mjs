@@ -68,8 +68,8 @@ test('Seattle hit: its own card, after SAFETYNET and before IN MEMORY, on every 
 });
 
 test('Seattle safe: no card, and nothing else in the credits differs', () => {
-  for (const e of events) {
-    const safe = shown(e, false);
+  for (const e of events) for (const never of [false, undefined]) {
+    const safe = shown(e, never);
     assert.ok(!safe.some(i => i.text === 'SEATTLE' || i.text === seattle));
     assert.deepEqual(shown(e, true).filter(i => i.text !== 'SEATTLE' && i.text !== seattle), safe);
   }
