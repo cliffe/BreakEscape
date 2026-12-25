@@ -256,3 +256,19 @@ test('separate signs: a wrong call names the sign that was ticked, not the main 
     assert.match(rows[0], new RegExp(`Caught:.*${winr}`));
     assert.match(rows[1], new RegExp(`Also worth noticing:.*${padlock}`));
 });
+
+test('separate signs: a Trust with no sign question names both signs and says nothing about ticks', () => {
+    // Both signs sit in truth.flags, as in the general checks.
+    const set = checkSet([{ ...phishMail, truth: { isPhish: true, critical: true, flags: ['padlock_myth', 'lookalike_domain'], flagAlternatives: [['padlock_myth', 'lookalike_domain']],
+        alternativesAreSeparateSigns: true, perFlagNote: { padlock_myth: `${padlock}.`, lookalike_domain: `${winr}.` } } }]);
+    const s = open({ ...set, scoring: { choiceBands: true, falseClaimsCost: true } });
+    click($(s, '.tri-start'));
+    s._lockSheetless(set.messages[0], 'trust'); // the episodes' Trust: locked at once, no sheet
+    click($(s, '.tri-review .tri-next'));
+    const rows = [...signsOf(s, 'phish_mail').querySelectorAll('.tri-flag')].map((r) => r.textContent.replace(/\s+/g, ' '));
+    assert.equal(rows.length, 2);
+    assert.match(rows[0], new RegExp(padlock));
+    assert.match(rows[1], new RegExp(winr));
+    assert.equal(rows.filter((r) => /What gave them away/.test(r)).length, 1);
+    assert.doesNotMatch(rows.join(' '), /You only need one/);
+});
