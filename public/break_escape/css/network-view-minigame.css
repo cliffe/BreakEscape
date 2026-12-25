@@ -686,6 +686,20 @@
     margin-top: 4px;
 }
 
+/* "You know a technique for this", under the finding a held card fits */
+.network-finding-known {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.network-view .network-finding-known .network-known-use {
+    min-height: 44px;
+    white-space: normal;
+}
+
 .network-finding-needs {
     margin: 4px 0 0;
     padding: 0;

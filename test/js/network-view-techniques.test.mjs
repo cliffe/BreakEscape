@@ -190,9 +190,11 @@ test('the panel lists held cards with name, summary and works-on line, and nothi
     assert.equal(a.querySelector('.network-technique-works').textContent, 'Default login');
     assert.equal(q('[data-technique="old_firmware"] .network-technique-works').textContent, 'Unpatched · Brackley PrintPanel · versions 1.9, 2.0');
     assert.equal(q('[data-techniques]').querySelector('.network-technique-use [data-action="use"]').disabled, true, 'Use waits for a pair');
-    // fit is not in the DOM before Use: no finding or card element names the other
+    // only a confirmed finding names a card, and only the card that fits it; no item id is drawn
     const findingHtml = q('[data-finding="f1"]').outerHTML;
-    assert.ok(!findingHtml.includes('factory_defaults') && !findingHtml.includes('card_a_item'));
+    assert.ok(!findingHtml.includes('old_firmware') && !findingHtml.includes('card_a_item'));
+    const unconfirmed = q('[data-finding="f2"]').outerHTML;
+    assert.ok(!unconfirmed.includes('factory_defaults') && !unconfirmed.includes('old_firmware'));
     const st = view().getTestState();
     assert.deepEqual(st.techniques.map(t => t.id), ['factory_defaults', 'old_firmware']);
     assert.equal(st.techniques[0].itemId, 'card_a_item');
@@ -497,7 +499,7 @@ test('a refetch that drops the picked card or finding lets the pick go; a refetc
 test('data-action is only on the ops controls and the existing ones; the offer guard turns away an alias and an unheld card', async () => {
     setup(ENTRY());
     await open();
-    const allowed = new Set(['sweep', 'scan', 'check', 'confirm', 'select-finding', 'select-technique', 'use', 'open', 'sign-in', 'observe']);
+    const allowed = new Set(['sweep', 'scan', 'check', 'confirm', 'select-finding', 'select-technique', 'use', 'use-known', 'open', 'sign-in', 'observe']);
     for (const el of document.querySelectorAll('[data-action]')) assert.ok(allowed.has(el.dataset.action), el.dataset.action);
     const v = view();
     assert.deepEqual(await v.perform({ action: 'use', target: { card: 'factory_defaults', finding: 'f1' } }), { sent: false }, 'an alias is not an id');
@@ -708,4 +710,35 @@ test('phone width: the message after Use (a grant and a refusal) and after a sca
     log.length = 0;
     view().showNotice(null);
     assert.equal(log.length, 0, 'clearing a notice scrolls nothing');
+});
+
+test('a confirmed finding a held card fits offers it underneath: one press sends the use; nothing else does', async () => {
+    setup(ENTRY());
+    await open();
+    const known = q('[data-finding="f1"] .network-finding-known');
+    assert.equal(known.querySelector('.network-known-text').textContent, 'You know a technique for this');
+    assert.deepEqual([...known.querySelectorAll('button')].map(b => b.textContent), ['Use Factory defaults page']);
+    assert.equal(q('[data-finding="f2"] .network-finding-known'), null, 'an unconfirmed finding is not marked');
+    techImpl = async () => ({ success: true, grant: 'credential', keyringChanged: true });
+    known.querySelector('button').click();
+    await settle();
+    assert.deepEqual(techCalls().map(c => c[2]), [{ findingId: F1.id, itemId: 'card_a_item' }]);
+});
+
+test('no technique line for a card not held, a wrong product or version, a fixed finding or a host that is off', async () => {
+    const none = () => document.querySelectorAll('.network-finding-known').length;
+    setup(ENTRY({ techniques: { old_firmware: CARD_B } }));
+    await open();
+    assert.equal(none(), 0, 'the card for this class is not held');
+    for (const worksOn of [{ class: 'default_creds', product: 'Other' }, { class: 'default_creds', versions: ['9.9'] }]) {
+        setup(ENTRY({ techniques: { c: { ...CARD_A, worksOn } } }));
+        await open();
+        assert.equal(none(), 0, JSON.stringify(worksOn));
+    }
+    setup(ENTRY({}, { findings: [mkFinding({ fixed: true })] }));
+    await open();
+    assert.equal(none(), 0, 'fixed');
+    setup(ENTRY({}, { responding: false }));
+    await open();
+    assert.equal(none(), 0, 'host off');
 });

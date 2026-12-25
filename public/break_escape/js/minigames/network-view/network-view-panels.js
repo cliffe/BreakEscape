@@ -36,11 +36,11 @@ import {
     pendingKey, isOpsBlock, offersSweep, offersScan, rowServices, serviceLine, offersCheck, offersConfirm, rowFindings,
     classWord, severityWord, statusWord, findingSummary, falseReason, severityClass, findingNeeds, needLine,
     needMark, isFixed, FIXED_TEXT, checkTarget, findFinding, techniqueList, accessTag, isTechniqueSession,
-    useTarget, parseCheckTarget, parseUseTarget, openWho
+    useTarget, parseCheckTarget, parseUseTarget, openWho, fittingTechniques
 } from './ops-model.js';
 import {
     SCAN_BAR_TEXT, REQUEST_FAILED_TEXT, SWEEPING_TEXT, SCANNING_TEXT, CHECKING_TEXT, CONFIRMING_TEXT, USING_TEXT, UNPLUGGING_TEXT,
-    NEEDS_HEADING, TECHNIQUES_HEADING, PICK_HINT_TEXT, SWEEP_HINT_TEXT, SHARE_LOCKED_TEXT, STALE_TEXT,
+    NEEDS_HEADING, TECHNIQUES_HEADING, KNOWN_TECHNIQUE_TEXT, PICK_HINT_TEXT, SWEEP_HINT_TEXT, SHARE_LOCKED_TEXT, STALE_TEXT,
     OWN_HEADING, sessionKeptText, sessionGrantText, pickedText, COMPROMISED_TEXT, lockBadgeLabel
 } from './view-texts.js';
 import { CONTROLS, hostAction, resourceAction, downState, displayOrder } from './view-controls.js';
@@ -214,6 +214,11 @@ export class PanelsRenderer {
             else this.selectFinding(btn.closest('[data-finding]')?.dataset.finding);
             return;
         }
+        if (act === 'use-known') {
+            e.preventDefault?.();
+            this.dropCard(btn.dataset.card, btn.closest('[data-finding]')?.dataset.finding);
+            return;
+        }
         if (act === 'sweep') {
             const block = btn.closest('[data-network-id]');
             if (!block || !game.contains(block)) return;
@@ -377,7 +382,15 @@ export class PanelsRenderer {
     focusAfterOps(offer, answer) {
         const root = this.game;
         const hostId = this.hostOfOffer(offer);
-        if (offer?.action === 'use') { this.restoreFocus({ id: TECHNIQUES_FOCUS, action: 'use', sub: null }); return; }
+        if (offer?.action === 'use') {
+            // Pressed under a finding: stay there, so focus does not pull the list down to the Techniques panel
+            const alias = findFinding(this.view, parseUseTarget(offer.target)?.finding)?.finding.alias;
+            const known = [...(root?.querySelectorAll?.('.network-known-use') || [])]
+                .find(b => !b.disabled && b.closest('[data-finding]')?.dataset.finding === alias);
+            if (known) { known.focus?.(); return; }
+            this.restoreFocus({ id: TECHNIQUES_FOCUS, action: 'use', sub: null });
+            return;
+        }
         if (offer?.action === 'check' || offer?.action === 'confirm') {
             const service = offer.action === 'check' ? parseCheckTarget(offer.target)?.service
                 : (answer?.finding?.service ?? findFinding(this.view, offer.target)?.finding.service);
@@ -611,6 +624,7 @@ export class PanelsRenderer {
         if (needs.length) {
             body += `<ul class="network-finding-needs" aria-label="${NEEDS_HEADING}">${needs.map(n => `<li class="network-need network-need-${n.met ? 'met' : 'unmet'}" data-met="${n.met ? 'true' : 'false'}"><span class="network-need-mark" aria-hidden="true">${needMark(n)}</span> <span class="network-need-text">${escapeHtml(needLine(n))}</span></li>`).join('')}</ul>`;
         }
+        body += this.knownHtml(row, f);
         const reason = falseReason(f);
         if (reason) body += `<p class="network-finding-reason">${escapeHtml(reason)}</p>`;
         const picked = this.selectedFinding === f.id;
@@ -619,6 +633,23 @@ export class PanelsRenderer {
             ? `<button type="button" class="network-finding-alias network-finding-select" data-action="select-finding" aria-pressed="${picked ? 'true' : 'false'}">${escapeHtml(f.alias ?? '')}</button>`
             : `<span class="network-finding-alias">${escapeHtml(f.alias ?? '')}</span>`;
         return `<li class="network-finding network-finding-${status}${picked ? ' network-finding-selected' : ''}" data-finding="${escapeHtml(f.alias ?? '')}" data-status="${status}" data-selected="${picked ? 'true' : 'false'}"><span class="network-finding-head">${aliasHtml} <span class="network-finding-class">${escapeHtml(classWord(f.class))}</span> <span class="network-finding-severity ${severityClass(f.severity)}">${escapeHtml(severityWord(f.severity))}</span> <span class="network-finding-status">${escapeHtml(statusWord(status))}</span>${isFixed(f) ? ` <span class="network-finding-fixed">${FIXED_TEXT}</span>` : ''}</span><span class="network-finding-summary">${escapeHtml(findingSummary(f))}</span>${body}</li>`;
+    }
+
+    /** Under a confirmed finding a held card fits: the line and one button per card, so Use needs no scrolling. */
+    knownHtml(row, f) {
+        const cards = fittingTechniques(this.view, row, f);
+        if (!cards.length) return '';
+        const buttons = cards.map((t) => {
+            const { busy, text } = this.controlText('use', useTarget(t.id, f.id));
+            return `<button type="button" class="minigame-button network-row-action network-known-use" data-action="use-known" data-card="${escapeHtml(t.id)}"${busy ? ' disabled' : ''}>${busy ? text : escapeHtml(`Use ${t.name}`)}</button>`;
+        }).join('');
+        return `<div class="network-finding-known"><span class="network-known-text">${KNOWN_TECHNIQUE_TEXT}</span>${buttons}</div>`;
+    }
+
+    /** Scroll a finding's technique button into view, when it has one. */
+    scrollKnownIntoView(alias) {
+        const el = [...(this.game?.querySelectorAll?.('[data-finding]') || [])].find(x => x.dataset.finding === alias);
+        return this.scrollIntoViewSoft(el?.querySelector?.('.network-finding-known'));
     }
 
     /** The compromise bolt beside a row's icon: a placeholder the render fills with the canvas (paintBolts). */
@@ -765,6 +796,8 @@ export class PanelsRenderer {
         if (!answer && ['sweep', 'scan'].includes(action)) { this.showRowNotice(offer, REQUEST_FAILED_TEXT); return; }
         if (!answer || answer.success === false) return;
         if (this._hadFocus && ['sweep', 'scan', 'check', 'confirm', 'use'].includes(action)) this.focusAfterOps(offer, answer);
+        // A finding just confirmed: its technique button is brought on screen
+        if (action === 'confirm') this.scrollKnownIntoView(findFinding(this.view, offer.target)?.finding.alias);
     }
 
     /** A line under the control's row (a request that got no reply); the next draw of the list clears it. */

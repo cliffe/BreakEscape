@@ -375,6 +375,26 @@ export function techniqueList(view) {
     });
 }
 
+/**
+ * The held cards that fit a confirmed, unfixed finding of a responding host, as `{ id, name }`.
+ * The server's own match rule (network_model.rb technique_matches?) on what the view already
+ * carries: the card's `worksOn` and the service's product and version. A guide for the button
+ * only; the server decides every use.
+ */
+export function fittingTechniques(view, row, finding) {
+    if (!row || row.responding === false || finding?.status !== 'confirmed' || isFixed(finding)) return [];
+    const service = rowServices(row).find(s => s.name === finding.service);
+    if (!service) return [];
+    return techniqueList(view).filter((t) => {
+        const w = view.techniques[t.id].worksOn;
+        if (!w || typeof w !== 'object' || !w.class || w.class !== finding.class) return false;
+        if (Object.prototype.hasOwnProperty.call(w, 'product') && w.product !== service.product) return false;
+        if (Object.prototype.hasOwnProperty.call(w, 'versions')
+            && !(Array.isArray(w.versions) && w.versions.includes(service.version))) return false;
+        return true;
+    }).map(t => ({ id: t.id, name: t.name }));
+}
+
 /** One held card by technique id, or null. */
 export function findTechnique(view, techniqueId) {
     return techniqueList(view).find(t => t.id === techniqueId) || null;

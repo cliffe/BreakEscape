@@ -36,6 +36,7 @@ export const CHECKING_TEXT = 'Checking...';
 export const CONFIRM_TEXT = 'Confirm';
 export const CONFIRMING_TEXT = 'Confirming...';
 export const NO_FINDINGS_TEXT = 'Nothing was found on that service.';
+export const KNOWN_TECHNIQUE_TEXT = 'You know a technique for this';
 export const TECHNIQUES_HEADING = 'Techniques';
 export const USE_TEXT = 'Use';
 export const USING_TEXT = 'Using...';

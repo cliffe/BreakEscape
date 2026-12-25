@@ -274,6 +274,8 @@ for (const variant of ALL_VARIANTS) {
         const byKey = new Map();
         for (let i = 0; i < controls.length; i++) {
             const c = controls[i];
+            // The button under a finding is a shortcut to the `use` offer; network-view-techniques.test.mjs presses it
+            if (c.action === 'use-known') continue;
             const h = await open(variant, 'gui');
             const offer = findOffer(h, c.key);
             const want = offer ? expectedCall(offer, h) : null;
