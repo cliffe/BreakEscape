@@ -21,8 +21,9 @@
  * last read to the end goes to the end when it all fits, else the thread holds at its
  * first row with "▼ new" (a feedback card and the answer under it on a sideways phone).
  * A line typing out or being spoken is never held above its start. The player's reply,
- * and every line of a call or a voiced thread, still pin to the end. A row the player has
- * had in full view for READ_MS counts as read when a new row lands, so a long run moves on.
+ * and every line of a call or a voiced thread, still pin to the end. An answer's bubbles land
+ * about 1.4 s apart and never move the hold; only a row landing after QUIET_MS without one
+ * counts what is in full view as read, so a chat trickling in with no reply moves on.
  */
 
 /** Slack for sub-pixel rounding when deciding the thread is at the bottom. */
@@ -33,8 +34,8 @@ const HOLD_MARGIN = 6;
 const PAGE_OVERLAP = 24;
 /** How long a smooth scroll's own scroll events are not read as the player's. */
 const SMOOTH_SCROLL_MS = 800;
-/** A row in full view this long when the next one lands counts as read. */
-const READ_MS = 3000;
+/** No new row for this long: what is in full view counts as read when the next one lands. */
+const QUIET_MS = 10000;
 
 /** True when `el` is scrolled to (or within a few px of) its end. */
 export function isAtBottom(el) {
@@ -73,7 +74,7 @@ export function createBottomPin(container, opts = {}) {
     let touching = false;  // a finger is down: arrivals wait until it lifts
     let waited = false;    // something arrived while it was down
     let touchTop = 0;      // where the thread was when it went down
-    const arrived = new WeakMap();   // row -> when the thread first saw it
+    let lastArrival = 0;   // when a new row last landed
 
     const rowTop = (row) => row.offsetParent === container
         ? row.offsetTop : row.offsetTop - container.offsetTop;
@@ -115,11 +116,9 @@ export function createBottomPin(container, opts = {}) {
         pinned = isAtBottom(container);
         if (byPlayer) playerMoved();
     };
-    /** The player moved the thread: off the end it stays put; at the end all of it is read. */
-    const stamp = (row) => { for (; row; row = row.nextElementSibling) if (!arrived.has(row)) arrived.set(row, now()); };
-    /** Arrived READ_MS ago and fully in view now. */
-    const isRead = (row) => arrived.get(row) <= now() - READ_MS && rowTop(row) >= container.scrollTop - 1
+    const inFullView = (row) => rowTop(row) >= container.scrollTop - 1
         && rowTop(row) + (row.offsetHeight || 0) <= container.scrollTop + container.clientHeight + 1;
+    /** The player moved the thread: off the end it stays put; at the end all of it is read. */
     const playerMoved = () => {
         if (isAtBottom(container)) { away = false; runStart = null; }
         else away = true;
@@ -164,10 +163,13 @@ export function createBottomPin(container, opts = {}) {
                 runStart = !lastRow ? container.firstElementChild
                     : (lastRow.isConnected === false ? null : lastRow.nextElementSibling);
             }
-            stamp(lastRow?.nextElementSibling || (lastRow ? null : container.firstElementChild));
+            const firstNew = lastRow?.isConnected === false ? null : lastRow?.nextElementSibling;
             lastRow = last;
-            // Too tall now: the run starts after the leading rows already read
-            if (runStart && !fits(runStart)) while (runStart && runStart !== last && isRead(runStart)) runStart = runStart.nextElementSibling;
+            // Too tall now, after a quiet spell: the run starts after the leading rows already read
+            if (runStart && now() - lastArrival >= QUIET_MS && !fits(runStart)) {
+                while (runStart && runStart !== firstNew && runStart !== last && inFullView(runStart)) runStart = runStart.nextElementSibling;
+            }
+            lastArrival = now();
         }
         // Scrolled away by the player, or a finger down: only "▼ new" changes
         if (away || touching) {
@@ -291,7 +293,7 @@ export function createBottomPin(container, opts = {}) {
             readAll = false;
             runStart = row;
             lastRow = container.lastElementChild || null;
-            stamp(row);
+            lastArrival = now();
             applyHold();
             reportUnseen();
         },

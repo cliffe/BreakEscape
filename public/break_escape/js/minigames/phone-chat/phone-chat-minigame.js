@@ -2381,6 +2381,8 @@ export class PhoneChatMinigame extends MinigameScene {
             this.ui.addMessage('player', choiceText);
             this._supersedeForReplay();
             this.history.addMessage('player', choiceText, { choice: choiceIndex, ...this._callRowTags() });
+        } else {
+            this.ui.scrollToBottom?.(true, 'reply');   // no bubble, but still the player moving on
         }
 
         // Clear choices

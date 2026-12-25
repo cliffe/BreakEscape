@@ -547,7 +547,7 @@ test('M3: a chat that trickles in with no reply keeps moving, the new line in vi
     const c = chatThread(300);
     c.pin.pin(false);
     for (let i = 1; i <= 9; i++) {
-        c.at(i * 4000);
+        c.at(i * 12000);
         const line = c.add(50);
         c.pin.follow(false);
         assert.ok(inView(c, line), `line ${i} in view`);
@@ -561,21 +561,57 @@ test('M3: a held thread moves on once what it held on was read; a tall card or a
     const b = c.add(40);
     c.pin.follow(false);
     assert.equal(c.thread.scrollTop, a.offsetTop - 6, 'landing together: held at the first');
-    c.at(4000);
+    c.at(12000);
     c.add(20);
     c.pin.follow(false);
     assert.equal(c.thread.scrollTop, b.offsetTop - 6, 'the first was read: on to the second');
     const d = afterReply(60);
     const card = d.add(101);
     d.pin.follow(false);
-    d.at(10000);
+    d.at(12000);
     d.add(40);
     d.pin.follow(false);
     assert.equal(d.thread.scrollTop, card.offsetTop - 6, 'never in full view: still held');
-    d.at(10500);
+    d.at(12500);
     d.add(40);                           // a resize or a quick line does not move it either
     d.ro.fire();
     assert.equal(d.thread.scrollTop, card.offsetTop - 6);
+});
+
+test('G4: a five-bubble answer landing 1.4 s apart stays at its first bubble until the player moves', () => {
+    // Sarah's answer in biometric_breach at 844x390: the area is 246 px while typing, 117 once the replies are back
+    const c = afterReply(246);
+    const t0 = 20000;                    // the player took a while to reply
+    const heights = [91, 114, 91, 91, 114];
+    let first = null;
+    heights.forEach((h, i) => {
+        c.at(t0 + i * 1400);
+        const row = c.add(h);
+        first ||= row;
+        c.pin.follow(false);
+        if (i >= 2) assert.equal(c.thread.scrollTop, first.offsetTop - 6, `bubble ${i + 1}: still at the first`);
+    });
+    c.thread.clientHeight = 117;
+    c.pin.settle();
+    c.ro.fire();
+    assert.equal(c.thread.scrollTop, first.offsetTop - 6, 'the replies leave it there');
+    assert.equal(c.seen.at(-1), true, '"▼ new" shows');
+    c.at(t0 + 60000);                    // reading takes as long as it takes
+    c.ro.fire();
+    assert.equal(c.thread.scrollTop, first.offsetTop - 6);
+});
+
+test('G4: rows landing together after a quiet spell are never counted as read themselves', () => {
+    const c = chatThread(300);
+    c.pin.pin(false);
+    const old = c.add(50);
+    c.pin.follow(false);
+    c.at(12000);
+    const a = c.add(200);
+    c.add(200);
+    c.pin.follow(false);
+    assert.equal(c.thread.scrollTop, a.offsetTop - 6, 'past the read line, at the first new one');
+    assert.ok(old.isConnected);
 });
 
 test('a flick lifted before its scroll event is not undone, though a line arrived under the finger', () => {

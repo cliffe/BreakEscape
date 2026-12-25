@@ -47,6 +47,11 @@ check('addMessage: the player\'s bubble asks for the reply pin; a draw without s
     assert.match(body, /this\.scrollToBottom\(true, type === 'player' \? 'reply' : null\)/);
     assert.match(body, /if \(!scrollToBottom && !this\.isCallMode\) this\._bottomPin\?\.markRead\?\.\(\)/);
 });
+check('a "(Close.)" choice posts no bubble but still asks for the reply pin', () => {
+    const chat = readFileSync(join(js, 'minigames/phone-chat/phone-chat-minigame.js'), 'utf8');
+    const at = chat.indexOf('if (!silentChoice) {');
+    assert.match(chat.slice(at, chat.indexOf('// Clear choices', at)), /\} else \{\s*this\.ui\.scrollToBottom\?\.\(true, 'reply'\);/);
+});
 check('_typewriterMessage: every typing tick and the finish are live', () => {
     const body = lift('_typewriterMessage');
     assert.equal((body.match(/this\.scrollToBottom\(false, 'live'\)/g) || []).length, 2);
