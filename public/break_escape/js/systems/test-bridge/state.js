@@ -93,7 +93,7 @@ export function sessionOverlayShowing() {
 }
 
 /**
- * The overlay's own three buttons, as elements. Never the "Load session #N" links or
+ * The overlay's own three buttons, as elements. Never the other saves' links ("Session #N") or
  * Prev/Next under them: those lead to other games. With a long OTHER SESSIONS list the
  * centre of the canvas falls on that list, and the hit-test below then reported only
  * the links (bootstrap: 'the resume overlay has no "resume" button').
