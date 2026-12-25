@@ -655,7 +655,7 @@
    height. Copy, Add to Notepad, Prev, the count and Next share one 48px band under the title
    bar, and the observations move to the end of the text, whole, where they scroll with it.
    The DOM is unchanged, so Tab and screen-reader order stay as they are: the grid places it.
-   Below 940px wide the words are shortened too (the next blocks). */
+   A narrow file window shortens the words too (the next block). */
 @media (orientation: landscape) and (max-height: 640px) {
     .pc-monitor .pc-file-window {
         display: grid;
@@ -725,6 +725,9 @@
         grid-row: 2;
         grid-column: 3;
         min-width: 0;
+        /* Where the words don't fit (a browser without container queries), Next takes a
+           second line instead of being clipped */
+        flex-wrap: wrap;
         gap: 6px;
         padding: 2px 8px 4px 6px;
         background: none;
@@ -735,7 +738,9 @@
         padding: 4px 12px;
     }
     .pc-monitor .pc-file-pager .notes-pager-counter {
+        flex-basis: 0; /* it takes what the buttons leave: its text never wraps the row */
         min-width: 4.5em; /* "2 of 4" is never cut */
+        justify-content: safe center; /* a long container name is cut at its end only */
         padding: 4px;
     }
     /* A result line clears itself, so it may cover the end of a long name for that moment:
@@ -768,47 +773,29 @@
     }
 }
 
-/* A phone on its side: the screen is about 420px wide, so Prev and Next show their arrows and
-   Add to Notepad shows "Notepad"; the full words stay for screen readers. A wider short
-   window (a laptop) has room for the words. */
-@media (orientation: landscape) and (max-height: 640px) and (max-width: 940px) {
-    /* "Notepad" on screen; the button's aria-label keeps "Add to Notepad". The label is
-       drawn by ::before (::after is the tap strip), put after the icon by order */
-    .pc-monitor .pc-file-window .pc-file-toolbar #minigame-notebook {
-        font-size: 0;
-        gap: 0; /* the hidden text is still a flex item: one gap, on the label */
-    }
-    .pc-monitor .pc-file-window .pc-file-toolbar #minigame-notebook::before {
-        content: 'Notepad';
-        order: 1;
-        margin-left: 6px;
-        font-size: 16px;
-        line-height: 16px;
-    }
-    /* Arrows and "2 of 4" only on screen; the words stay for screen readers */
-    .pc-monitor .pc-file-pager .pc-pager-word,
-    .pc-monitor .pc-file-pager .notes-pager-where {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
-    }
-}
-
-/* A post-it can narrow the in-game screen on a phone of any width, so these go by the file
-   window's width (short landscape only: nowhere else is it a container). Under 380px "Notepad"
-   would push Next off, so the button is its icon (the aria-label keeps the name). */
+/* The in-game screen's width follows the window's height and the post-it, not the viewport's
+   width, so these go by the file window's width (short landscape only: nowhere else is it a
+   container).
+   The full words need about 620px: 434px of buttons, margins and gaps, then "2 of 4 in Filing
+   tray" on one line. Up to 640px Prev and Next show their arrows and Add to Notepad shows
+   "Notepad"; the full words stay for screen readers. Under 380px "Notepad" would push Next
+   off too, so the button is its icon (the aria-label keeps the name). */
 @media (orientation: landscape) and (max-height: 640px) {
-    @container pc-file-window (max-width: 380px) {
+    @container pc-file-window (max-width: 640px) {
+        /* "Notepad" on screen; the label is drawn by ::before (::after is the tap strip), put
+           after the icon by order */
         .pc-monitor .pc-file-window .pc-file-toolbar #minigame-notebook {
             font-size: 0;
-            gap: 0;
+            gap: 0; /* the hidden text is still a flex item: one gap, on the label */
         }
         .pc-monitor .pc-file-window .pc-file-toolbar #minigame-notebook::before {
-            content: none;
+            content: 'Notepad';
+            order: 1;
+            margin-left: 6px;
+            font-size: 16px;
+            line-height: 16px;
         }
+        /* Arrows and "2 of 4" only on screen */
         .pc-monitor .pc-file-pager .pc-pager-word,
         .pc-monitor .pc-file-pager .notes-pager-where {
             position: absolute;
@@ -817,6 +804,11 @@
             overflow: hidden;
             clip-path: inset(50%);
             white-space: nowrap;
+        }
+    }
+    @container pc-file-window (max-width: 380px) {
+        .pc-monitor .pc-file-window .pc-file-toolbar #minigame-notebook::before {
+            content: none;
         }
     }
     /* Narrower again: close up the spaces, and let Next take a second line before anything

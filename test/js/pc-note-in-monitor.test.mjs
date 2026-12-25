@@ -555,7 +555,10 @@ test('short landscape: the icon-only Notepad button is a container rule on the f
     assert.match(short, /container:\s*pc-file-window\s*\/\s*inline-size/, 'the window is a size container there');
     const narrow = blocks(short, /@container pc-file-window \(max-width: \d+px\)\s*\{/g).join('\n');
     assert.match(narrow, /#minigame-notebook::before\s*\{\s*content:\s*none/, 'icon only by the container\'s width');
-    assert.doesNotMatch(css, /max-width:\s*700px/, 'no viewport rule left');
+    assert.match(narrow, /content:\s*'Notepad'/, 'the short words by the container\'s width too');
+    assert.match(narrow, /\.pc-pager-word/);
+    assert.doesNotMatch(css, /@media[^{]*landscape[^{]*max-width/, 'no viewport width in a short landscape rule');
+    assert.doesNotMatch(css, /max-width:\s*(700|940)px/, 'no viewport rule left');
     assert.equal(css.match(/container(-type)?:[^;]*inline-size/g).length, 1, 'a container nowhere else');
 });
 
