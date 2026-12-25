@@ -99,7 +99,8 @@ test('terminal ringer call: Notepad and Casebook at the right end of the header,
     const header = document.getElementById('conversation-header');
     const panel = header.querySelector('#terminal-call-panel');
     assert.ok(panel, 'the button group is in the header');
-    assert.equal(header.lastElementChild, panel, 'at the right end');
+    assert.equal(panel.nextElementSibling?.id, 'phone-skip-slot', 'at the right end, only the Skip slot after it');
+    assert.equal(header.lastElementChild.id, 'phone-skip-slot', 'the slot is last, so the buttons never move it');
     assert.ok(header.classList.contains('terminal-call-header'));
     assert.deepEqual([...panel.querySelectorAll('button')].map(b => b.id), ['call-casebook-button', 'call-notes-button']);
     assert.equal(notesBtn().getAttribute('aria-label'), 'Notepad');

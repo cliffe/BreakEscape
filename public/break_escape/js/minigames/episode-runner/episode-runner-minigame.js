@@ -66,7 +66,7 @@
 //   - a facilitated run shows Look up on the pause after the defend stage instead;
 //   - closing the debrief by any route marks it seen (debriefSeen, once), which releases the
 //     success screen's step-away hold (systems/episode-starter.js) and lets the office mappings keyed on it
-//     run (the step-away quiet flag lowered, the step-away task skipped). In a Cyber Aware world an X on the unfinished
+//     run (the quiet flag lowered, the step-away task skipped). In a Cyber Aware world an X on the unfinished
 //     results still marks it: the success screen stays behind the CA end hold, which only End lifts, and
 //     End is offered only after Finish.
 //
