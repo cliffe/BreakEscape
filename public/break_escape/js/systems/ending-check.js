@@ -1498,6 +1498,11 @@ function openModal(open, done, copy = null, early = false, blocked = null, headi
             extra.forEach((li) => { li.hidden = !show; });
             more.setAttribute('aria-expanded', String(show));
             more.textContent = moreLabel(extra.length, show);
+            // On a short screen the new lines open below the fold: bring the first of them to the top.
+            if (show) {
+                const from = extra[0].getBoundingClientRect().top - content.getBoundingClientRect().top;
+                if (from > 0) content.scrollTop += from;
+            }
         });
         content.appendChild(more);
     }
