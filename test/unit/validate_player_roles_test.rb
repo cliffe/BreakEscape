@@ -84,4 +84,55 @@ class ValidatePlayerRolesTest < ActiveSupport::TestCase
     assert_includes scenario_server_owned_globals(scenario), 'player_role'
     assert_not_includes scenario_server_owned_globals(scenario.except('playerRoles')), 'player_role'
   end
+
+  # A task behind the store cupboard door, which only the examiner's lockpick opens.
+  def with_task(task = {})
+    scenario do |d|
+      d['objectives'] = [{ 'aimId' => 'a', 'tasks' => [{ 'taskId' => 'get_in', 'type' => 'enter_room',
+                                                         'targetRoom' => 'store_room' }.merge(task)] }]
+      yield d if block_given?
+    end
+  end
+
+  test 'a role that cannot open a required lock is an error naming the role' do
+    issues, lines = PlayerRoleReach.check(with_task, nil)
+    assert_equal 2, issues.length
+    assert_match(/❌ ERROR: role 'technician' cannot complete task 'get_in'.*'store_room'/, issues[0])
+    assert_match(/role 'con_artist'/, issues[1])
+    assert_match(/'examiner': reaches everything/, lines[0])
+    assert_match(/'technician': cannot open or reach: .*store_room/, lines[1])
+  end
+
+  test 'items in a locked container and item tasks are checked per role too' do
+    data = with_task('type' => 'collect_items', 'targetItems' => ['notes'], 'targetRoom' => nil)
+    assert_equal 2, PlayerRoleReach.check(data, nil)[0].length
+  end
+
+  test 'no error for an optional task, a tool every role can find or a scripted unlock' do
+    assert_empty PlayerRoleReach.check(with_task('optional' => true), nil)[0]
+    found = with_task do |d|
+      d['rooms']['front_room']['objects'] << { 'type' => 'lockpick', 'id' => 'spare_pick', 'takeable' => true }
+    end
+    assert_empty PlayerRoleReach.check(found, nil)[0]
+    scripted = with_task do |d|
+      d['rooms']['front_room']['npcs'][0]['eventMappings'] = [{ 'eventPattern' => 'x', 'unlockDoor' => 'store_room' }]
+    end
+    assert_empty PlayerRoleReach.check(scripted, nil)[0]
+  end
+
+  test 'a mission without the list gets no reach check' do
+    assert_equal [[], []], PlayerRoleReach.check(with_task.except('playerRoles'), nil)
+  end
+
+  test 'startGlobals names are server-owned and may not be another server-owned name' do
+    data = scenario do |d|
+      d['globalVariables']['has_badge'] = false
+      d['playerRoles'][2]['startGlobals'] = { 'has_badge' => true }
+    end
+    assert_includes scenario_server_owned_globals(data), 'has_badge'
+    assert_empty check_player_roles(data)
+    data['importGlobals'] = [{ 'from' => 'm01_x', 'as' => 'has_badge' }]
+    assert_includes scenario_server_owned_globals(data.except('playerRoles')), 'has_badge'
+    assert_match(/another purpose/, check_player_roles(data).join("\n"))
+  end
 end
