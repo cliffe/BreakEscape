@@ -259,7 +259,7 @@ Dr Adrian Tesseract: Seattle's gone. The rest go at six, or if you press it.
 // PX m10 core: set before HaX's first line, so a close on it still starts Seattle's count.
 ~ flag4_heard = true
 agent_0x99: I'm on his box. I can try to kill the release feed, but I can't see what he's wired behind his console.
-agent_0x99: Our vault's line is open from here, so whatever you decide reaches our copy too. His first city is Seattle, and it goes in eight minutes. Anything you do elsewhere comes out of that.
+agent_0x99: Our vault's line is open from here, so whatever you decide reaches our copy too. His first city is Seattle, and it goes in minutes. Anything you do elsewhere comes out of that.
 -> core_router
 
 // FA §4.1 step 1; SE §2.2; MC §6.2. The Publication, the offer every player
