@@ -55,6 +55,8 @@ const TALL_MEDIA = '@media (min-height: 680.02px)';
 const SHORT_MEDIA = '@media (min-height: 500.02px) and (max-height: 680px)';
 const LEGEND_MEDIA = '@media (min-height: 500.02px) and (max-height: 820px)';
 const MID_MEDIA = '@media (min-height: 680.02px) and (max-height: 820px)';
+// 320 wide: room for "ON CALL" beside Skip in the call bar (phone-skip-slot.test.mjs checks it)
+const NARROW_BAR_MEDIA = '@media screen and (max-width: 359px) and (max-height: 820px)';
 // The end-call button rules serve every call screen up to 820px tall, so they live in one shared block
 const shared = all.filter(r => r.media === SHARED_MEDIA);
 const L = sel => { const r = land.concat(shared).find(x => x.selector.split(', ').includes(V + ' ' + sel)); assert.ok(r, 'landscape or shared rule ' + sel); return r; };
@@ -161,13 +163,13 @@ check('landscape call: the tall frame gives its extra height to the thread while
         assert.ok(cmpSpec(spec(tall.selector), spec(r.selector)) > 0, r.selector);
     }
 });
-check('landscape call on touch: replies grow into free height up to 40px, and never add height or cut words', () => {
+check('landscape call on touch: replies grow into free height up to 44px, and never add height or cut words', () => {
     const at = css.indexOf(V + ' .choices-container:not(:empty)');
     assert.ok(at > 0, 'the rule is there');
     const body = css.slice(css.indexOf('{', at) + 1, css.indexOf('}', at));
     assert.match(body, /display:\s*grid/);
-    assert.match(body, /grid-auto-rows:\s*minmax\(min-content, 40px\)/, 'grows to 40px, never under its words');
-    assert.match(body, /align-content:\s*start/, 'no row stretches past 40px');
+    assert.match(body, /grid-auto-rows:\s*minmax\(min-content, 44px\)/, 'grows to 44px, never under its words');
+    assert.match(body, /align-content:\s*start/, 'no row stretches past 44px');
     assert.match(body, /flex-basis:\s*0/, 'the box asks for no height of its own, so the stack fits as before');
     assert.doesNotMatch(body, /(?:^|[\s;])(min-|max-)?height:/, 'no height set here');
     const coarse = css.lastIndexOf('@media', at), outer = css.lastIndexOf('@media', coarse - 1);
@@ -317,7 +319,7 @@ check('portrait and tall-desktop (over 820px) base call rules are unchanged', ()
     assert.match(B('.phone-call-mode .conversation-header'), /padding:\s*16px/);
     assert.match(B('.phone-call-mode .call-status-bar'), /padding:\s*8px 14px/);
     // call mode rules live only in the two exact blocks (shared end-button, taller than 500px) (nothing in the tablet block)
-    assert.ok(!all.some(r => /820px/.test(r.media) && r.media !== SHARED_MEDIA && r.media !== LEGEND_MEDIA && r.media !== MID_MEDIA && r.selector.includes('phone-call-mode')));
+    assert.ok(!all.some(r => /820px/.test(r.media) && r.media !== SHARED_MEDIA && r.media !== LEGEND_MEDIA && r.media !== MID_MEDIA && r.media !== NARROW_BAR_MEDIA && r.selector.includes('phone-call-mode')));
 });
 
 check('landscape call: the influence bar stacks (head over a full-width track) inside the 40px header row', () => {

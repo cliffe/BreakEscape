@@ -1,0 +1,13 @@
+{
+  "key": "cc9c8e9f1db1547077b1548079cca371",
+  "npc": "eleanor_vance",
+  "text": "Did that account make any difference?",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T05:34:56Z"
+}

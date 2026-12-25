@@ -2,14 +2,14 @@
 
 # biometric_breach — Scenario Graph Reference
 
-You are a security specialist tasked with investigating a high-security research facility after reports of unauthorized access. Your mission is to use biometric tools to identify the intruder, secure sensitive research data, and recover the stolen prototype before it leaves the facility.
+03:50. Project Sentinel's prototype has gone from the Director's safe, and the night guard thinks it is still in the building. The doors run on fingerprint readers. Your kit can lift prints and holds the staff enrolment cards. Find the prototype before it leaves.
 
 ## Scenario Statistics
 
 | Metric | Value |
 |---|---|
 | Story aims | 1 |
-| Total tasks | 5 (1 optional) |
+| Total tasks | 7 (1 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 9 |
 | AND-gate convergences | 0 |
@@ -79,8 +79,8 @@ flowchart TD
   closet("Storage Closet")
   door_server1["Server Room<br/>Key lock"]
   server1("Server Room")
-  lock_secure_cabinet_safe["Secure Cabinet Safe<br/>Key lock"]
-  lock_wall_safe["Wall Safe<br/>Biometric lock"]
+  lock_director_cabinet_safe["Secure Cabinet Safe<br/>Key lock"]
+  lock_closet_wall_safe["Wall Safe<br/>Biometric lock"]
   lock_secure_data_safe["Secure Data Safe<br/>Biometric lock"]
   lock_suspicious_case["Suspicious Case<br/>Biometric lock"]
   reception("Reception")
@@ -90,12 +90,12 @@ flowchart TD
   door_ceo --> ceo
   door_closet --> closet
   door_server1 --> server1
-  ceo --> lock_secure_cabinet_safe
-  closet --> lock_wall_safe
+  ceo --> lock_director_cabinet_safe
+  closet --> lock_closet_wall_safe
   server1 --> lock_secure_data_safe
   server1 --> lock_suspicious_case
 
-  class door_office1,door_office2,door_ceo,door_closet,door_server1,lock_secure_cabinet_safe,lock_wall_safe,lock_secure_data_safe,lock_suspicious_case lock
+  class door_office1,door_office2,door_ceo,door_closet,door_server1,lock_director_cabinet_safe,lock_closet_wall_safe,lock_secure_data_safe,lock_suspicious_case lock
   class office1,office2,ceo,closet,server1,reception room
   class node_start start
 ```
@@ -163,8 +163,8 @@ flowchart TD
   closet("Storage Closet")
   door_server1["Server Room<br/>Key lock"]
   server1("Server Room")
-  lock_secure_cabinet_safe["Secure Cabinet Safe<br/>Key lock"]
-  lock_wall_safe["Wall Safe<br/>Biometric lock"]
+  lock_director_cabinet_safe["Secure Cabinet Safe<br/>Key lock"]
+  lock_closet_wall_safe["Wall Safe<br/>Biometric lock"]
   lock_secure_data_safe["Secure Data Safe<br/>Biometric lock"]
   lock_suspicious_case["Suspicious Case<br/>Biometric lock"]
   aim_recover_prototype{{"Stop the breach"}}
@@ -175,14 +175,16 @@ flowchart TD
   door_ceo --> ceo
   door_closet --> closet
   door_server1 --> server1
-  ceo --> lock_secure_cabinet_safe
-  closet --> lock_wall_safe
+  ceo --> lock_director_cabinet_safe
+  closet --> lock_closet_wall_safe
   server1 --> lock_secure_data_safe
   server1 --> lock_suspicious_case
   door_office1 -.-> aim_recover_prototype
+  door_office2 -.-> aim_recover_prototype
+  lock_director_cabinet_safe -.-> aim_recover_prototype
   door_server1 -.-> aim_recover_prototype
 
-  class door_office1,door_office2,door_ceo,door_closet,door_server1,lock_secure_cabinet_safe,lock_wall_safe,lock_secure_data_safe,lock_suspicious_case lock
+  class door_office1,door_office2,door_ceo,door_closet,door_server1,lock_director_cabinet_safe,lock_closet_wall_safe,lock_secure_data_safe,lock_suspicious_case lock
   class office1,office2,ceo,closet,server1,reception room
   class aim_recover_prototype aim
   class node_start start
@@ -216,7 +218,7 @@ flowchart TD
   reception("Reception")
   office1["Main Office<br/>(locked)"]
   office2["Biometrics Lab<br/>(locked)"]
-  office3("Research Wing")
+  office3("Analysis Lab")
   ceo["Director's Office<br/>(locked)"]
   closet["Storage Closet<br/>(locked)"]
   server1["Server Room<br/>(locked)"]
@@ -261,46 +263,50 @@ flowchart TD
   reception("Reception")
   office1["Main Office<br/>(locked)"]
   office2["Biometrics Lab<br/>(locked)"]
-  office3("Research Wing")
+  office3("Analysis Lab")
   ceo["Director's Office<br/>(locked)"]
   closet["Storage Closet<br/>(locked)"]
   server1["Server Room<br/>(locked)"]
   rc_obj1_1{"Reception Phone"}
   rc_obj2_2{"Security Log"}
   rc_obj3_3{"Reception Computer"}
-  rc_obj4_4{"Biometric Security Notice"}
-  rc_obj5_5{"Facility Map"}
-  rc_npc__6("")
-  rc_obj7_7{"Lab Computer"}
-  rc_obj8_8{"Research Notes"}
-  rc_obj9_9{"Security Tablet"}
-  rc_obj10_10{"Biolab Key"}
-  rc_obj11_11{"Team Information"}
-  rc_obj12_12{"Security Guard Schedule"}
-  rc_obj13_13{"Biometrics Workstation"}
-  rc_obj14_14{"Access Log"}
-  rc_obj15_15{"Fingerprint Comparison Report"}
-  rc_obj16_16{"Fingerprint Analysis Station"}
-  rc_obj17_17{"Biometric Override Codes"}
-  rc_obj18_18{"Server Room Key"}
+  rc_obj4_4{"Desk Nameplate"}
+  rc_obj5_5{"Biometric Security Notice"}
+  rc_obj6_6{"Facility Map"}
+  rc_npc__7("")
+  rc_npc_sarah_mensah_8("Sarah Mensah")
+  rc_obj9_9{"Lab Computer"}
+  rc_obj10_10{"Research Notes"}
+  rc_obj11_11{"Security Tablet"}
+  rc_obj12_12{"Director's Office Key"}
+  rc_obj13_13{"Team Information"}
+  rc_obj14_14{"Security Guard Schedule"}
+  rc_obj15_15{"Biometrics Workstation"}
+  rc_obj16_16{"Access Log"}
+  rc_obj17_17{"Fingerprint Comparison Report"}
+  rc_obj18_18{"Fingerprint Analysis Station"}
   rc_obj19_19{"Maintenance Log"}
   rc_obj20_20{"Director's Computer"}
-  rc_obj21_21{"Director's Phone"}
-  rc_obj22_22[["Secure Cabinet Safe"]]
-  rc_obj23_23{"Empty Prototype Case"}
-  rc_obj24_24{"Project Investors"}
-  rc_obj25_25{"Director's Calendar"}
-  rc_obj26_26[["Wall Safe"]]
-  rc_obj27_27{"Escape Plan"}
-  rc_obj28_28{"Safe Key"}
-  rc_obj29_29{"Scribbled Note"}
-  rc_obj30_30{"Server Terminal"}
-  rc_obj31_31[["Secure Data Safe"]]
-  rc_obj32_32{"Project Sentinel Data"}
-  rc_obj33_33{"Security Camera Log"}
-  rc_obj34_34[["Suspicious Case"]]
-  rc_stolen_prototype_35{"Project Sentinel Prototype"}
-  rc_obj36_36{"Buyer Details"}
+  rc_obj21_21{"Director's Emergency Card"}
+  rc_obj22_22{"Director's Phone"}
+  rc_director_cabinet_safe_23[["Secure Cabinet Safe"]]
+  rc_obj24_24{"Server Room Key"}
+  rc_obj25_25{"Empty Prototype Case"}
+  rc_obj26_26{"Project Investors"}
+  rc_obj27_27{"Director's Calendar"}
+  rc_closet_wall_safe_28[["Wall Safe"]]
+  rc_obj29_29{"Escape Plan"}
+  rc_obj30_30{"Cabinet Key"}
+  rc_obj31_31{"Scribbled Note"}
+  rc_obj32_32{"Server Terminal"}
+  rc_obj33_33[["Secure Data Safe"]]
+  rc_obj34_34{"Sentinel Data Archive"}
+  rc_obj35_35{"Security Camera Log"}
+  rc_obj36_36{"Cooling Unit"}
+  rc_obj37_37[["Suspicious Case"]]
+  rc_copied_research_data_38{"Copied Research Data"}
+  rc_stolen_prototype_39{"Project Sentinel Prototype"}
+  rc_obj40_40{"Buyer Details"}
 
   reception --> office1
   office1 --> office2
@@ -313,42 +319,46 @@ flowchart TD
   reception --> rc_obj3_3
   reception --> rc_obj4_4
   reception --> rc_obj5_5
-  reception --> rc_npc__6
-  office1 --> rc_obj7_7
-  office1 --> rc_obj8_8
+  reception --> rc_obj6_6
+  reception --> rc_npc__7
+  reception --> rc_npc_sarah_mensah_8
   office1 --> rc_obj9_9
   office1 --> rc_obj10_10
   office1 --> rc_obj11_11
   office1 --> rc_obj12_12
-  office2 --> rc_obj13_13
-  office2 --> rc_obj14_14
+  office1 --> rc_obj13_13
+  office1 --> rc_obj14_14
   office2 --> rc_obj15_15
-  office3 --> rc_obj16_16
-  office3 --> rc_obj17_17
+  office2 --> rc_obj16_16
+  office2 --> rc_obj17_17
   office3 --> rc_obj18_18
   office3 --> rc_obj19_19
   ceo --> rc_obj20_20
   ceo --> rc_obj21_21
   ceo --> rc_obj22_22
-  rc_obj22_22 --> rc_obj23_23
-  rc_obj22_22 --> rc_obj24_24
-  ceo --> rc_obj25_25
-  closet --> rc_obj26_26
-  rc_obj26_26 --> rc_obj27_27
-  rc_obj26_26 --> rc_obj28_28
-  closet --> rc_obj29_29
-  server1 --> rc_obj30_30
-  server1 --> rc_obj31_31
-  rc_obj31_31 --> rc_obj32_32
-  rc_obj31_31 --> rc_obj33_33
-  server1 --> rc_obj34_34
-  rc_obj34_34 --> rc_stolen_prototype_35
-  rc_obj34_34 --> rc_obj36_36
+  ceo --> rc_director_cabinet_safe_23
+  rc_director_cabinet_safe_23 --> rc_obj24_24
+  rc_director_cabinet_safe_23 --> rc_obj25_25
+  rc_director_cabinet_safe_23 --> rc_obj26_26
+  ceo --> rc_obj27_27
+  closet --> rc_closet_wall_safe_28
+  rc_closet_wall_safe_28 --> rc_obj29_29
+  rc_closet_wall_safe_28 --> rc_obj30_30
+  closet --> rc_obj31_31
+  server1 --> rc_obj32_32
+  server1 --> rc_obj33_33
+  rc_obj33_33 --> rc_obj34_34
+  rc_obj33_33 --> rc_obj35_35
+  server1 --> rc_obj36_36
+  server1 --> rc_obj37_37
+  rc_obj37_37 --> rc_copied_research_data_38
+  rc_obj37_37 --> rc_stolen_prototype_39
+  rc_obj37_37 --> rc_obj40_40
 
   class reception,office3 room
   class office1,office2,ceo,closet,server1 lock
-  class rc_obj1_1,rc_obj2_2,rc_obj3_3,rc_obj4_4,rc_obj5_5,rc_obj7_7,rc_obj8_8,rc_obj9_9,rc_obj10_10,rc_obj11_11,rc_obj12_12,rc_obj13_13,rc_obj14_14,rc_obj15_15,rc_obj16_16,rc_obj17_17,rc_obj18_18,rc_obj19_19,rc_obj20_20,rc_obj21_21,rc_obj23_23,rc_obj24_24,rc_obj25_25,rc_obj27_27,rc_obj28_28,rc_obj29_29,rc_obj30_30,rc_obj32_32,rc_obj33_33,rc_stolen_prototype_35,rc_obj36_36 item
-  class rc_npc__6 npc
-  class rc_obj22_22,rc_obj26_26,rc_obj31_31,rc_obj34_34 container
+  class rc_obj1_1,rc_obj2_2,rc_obj3_3,rc_obj4_4,rc_obj5_5,rc_obj6_6,rc_obj9_9,rc_obj10_10,rc_obj11_11,rc_obj12_12,rc_obj13_13,rc_obj14_14,rc_obj15_15,rc_obj16_16,rc_obj17_17,rc_obj18_18,rc_obj19_19,rc_obj20_20,rc_obj21_21,rc_obj22_22,rc_obj24_24,rc_obj25_25,rc_obj26_26,rc_obj27_27,rc_obj29_29,rc_obj30_30,rc_obj31_31,rc_obj32_32,rc_obj34_34,rc_obj35_35,rc_obj36_36,rc_copied_research_data_38,rc_stolen_prototype_39,rc_obj40_40 item
+  class rc_npc__7,rc_npc_sarah_mensah_8 npc
+  class rc_director_cabinet_safe_23,rc_closet_wall_safe_28,rc_obj33_33,rc_obj37_37 container
   class node_start start
 ```

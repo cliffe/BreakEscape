@@ -43,7 +43,7 @@ put('utils/display-dashes.js', 'export function displayDashes(s) { return s; }\n
 put('utils/conditional-text.js', 'export function resolveObjectField(o, f, d) { return (o && o[f] != null) ? o[f] : d; }\n');
 for (const rel of ['systems/forced-minigame-guard.js', 'systems/consumables.js', 'systems/inventory.js',
     // the container, the frame and both readers
-    'utils/escape-html.js', 'utils/more-below.js', 'utils/computer-keywords.js', 'utils/pc-monitor.js',
+    'utils/escape-html.js', 'utils/more-below.js', 'utils/scroll-cue.js', 'utils/computer-keywords.js', 'utils/pc-monitor.js',
     'utils/npc-headshot.js', 'utils/pc-taskbar.js', 'utils/author-html.js', 'utils/remote-host-text.js', 'utils/compromise-bolt.js',
     'utils/sync-before-fetch.js', 'utils/note-markdown.js', 'systems/notice-style.js', 'utils/test-state-text.js', 'utils/note-read-on-open.js',
     'utils/overlay-open.js', 'minigames/container/container-item-image.js', 'minigames/framework/base-minigame.js',
