@@ -5950,6 +5950,7 @@
           "enum": ["active", "locked", "completed"]
         },
         "order": { "type": "integer" },
+        "scored": { "type": "boolean", "description": "Opt-in. false: a bonus aim. It is out of total_aims, its completion never adds to objectives_completed, and the score breakdown leaves it out of the aims done and total. Read from the server's scenario_data only. It does not touch the aim's tasks: give each its own \"scored\": false to take it out of total_tasks too. Use it for an aim that opens only on some routes (m07 reclose_the_feeders), so a player who never sees it is not marked down." },
         "optional": { "type": "boolean", "description": "A side aim: every task in it is treated as optional by the player-facing views. The objectives panel shows no required marker or '* required' key for it and dims its tasks; the ending warning lists its open tasks as optional; the score breakdown leaves them out of required_missing and the required totals. It does not change completion: the aim still completes by the optional-task rule (README 'Optional tasks')." },
         "unlockCondition": {
           "type": "object",

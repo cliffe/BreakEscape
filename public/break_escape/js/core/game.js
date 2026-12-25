@@ -2805,6 +2805,7 @@ export async function create() {
         pendingNpcTalk.clear();  // ...and a far tap on a person
         pendingPunchReach.clear();  // ...and a far tap on a boss
         pendingDoorUse.clear();  // ...and a far tap on a door
+        window.seating?.cancelPendingSit?.();   // ...and a far tap on a seat (an in-reach cup tap left it armed: m01 touch)
         window.doorWalkDropOnward?.();   // ...and the onward part of a tap past a shut door (door-walk-in.js)
         pendingCoverRepick = null;   // ...and the arrival re-pick when an NPC covered that object
         clearOverlapWalk();   // ...and a far tap on an overlap (overlap plan D2)
@@ -2849,6 +2850,18 @@ export async function create() {
 
         // A new action ends a walk waiting for someone to move (player.js), so it cannot set off later
         if (window.isWalkWaiting?.()) stopClickToMove();
+
+        // A tap on anything else while still getting on a seat drops the sit (m01 touch): a cup tapped
+        // just after a chair must not end sitting down. A tap on that same seat is left to trySit.
+        if (window.seating?.isMounting?.()) {
+            const seat = window.seating.currentSeat();
+            const under = findObjectsAtPosition(worldX, worldY).filter(o => o.interactable);
+            const slopAlpha = tapAlphaAt(this);
+            const onSeat = under.includes(seat)
+                && !under.some(o => o !== seat && opaqueAt(o, worldX, worldY, slopAlpha))
+                && !findNPCsAtPosition(worldX, worldY).some(n => opaqueNear(n, worldX, worldY, slopAlpha));
+            if (!onSeat) window.seating.standUp();   // while mounting this only cancels: no stand step
+        }
 
         // A tap goes to the thing under the pointer (tap-pick.js). An in-reach thing acts at once;
         // two or more in reach under or near the tap open the pick-one menu; out of reach, the
@@ -3225,14 +3238,15 @@ export async function create() {
             ? backWallFoot({ x: worldX, y: worldY }, playerFeet(window.player), window.rooms, window.pathfindingManager)
             : null;
         if (wallFoot) {
-            movePlayerToPoint(wallFoot.x, wallFoot.y, { onPersonBlocks: sayPersonInWay });
+            movePlayerToPoint(wallFoot.x, wallFoot.y, { onPersonBlocks: sayPersonInWay, roll: true });   // open floor: a swivel rider rolls
             startHoldWalk();
             return;
         }
         // A spot in the next room past a shut door that is not locked: a tap on that door, near or far,
         // and on through it to the spot (door-tap-through.js). No hold-to-walk for this tap.
         if (tapThroughShutDoor(worldX, worldY)) return;
-        movePlayerToPoint(worldX, worldY, { onPersonBlocks: sayPersonInWay, outsideProps: true });
+        // Open floor: a swivel rider rolls there in this room; every other tap walk stands him up (seating.js onMoveIntent)
+        movePlayerToPoint(worldX, worldY, { onPersonBlocks: sayPersonInWay, outsideProps: true, roll: true });
         startHoldWalk();
     });
 

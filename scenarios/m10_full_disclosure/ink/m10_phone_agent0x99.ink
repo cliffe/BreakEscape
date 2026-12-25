@@ -209,6 +209,9 @@ VAR fingerprint_guide_given = false  // declared here only, so the other m10 ink
     The ladder at the guard post. Up and round.
 - breach_open:
     Through the tunnel.
+// Release play 24 Dec: pair_back is the pair home from the tunnel; until breach_open, Netherton's breach call is still to come.
+- door_scene_done and flag1_submitted and pair_back:
+    Quintero's back. Netherton calls it next.
 - door_scene_done and flag1_submitted:
     Quintero's on her way back.
 - door_scene_done:

@@ -32,7 +32,8 @@
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
-    "exercise_control"
+    "exercise_control",
+    "night_guard"
    ]
   },
   "ca00_first_play": {
@@ -6044,6 +6045,11 @@
    ]
   },
   "test_container_read": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
+  "test_container_reopen": {
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
