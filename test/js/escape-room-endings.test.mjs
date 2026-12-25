@@ -39,7 +39,7 @@ assert.ok(ROOMS.length, 'ENDINGS_ROOM names no room in the list');
 const STAGED = new Set(['biometric_breach']);
 
 const ENDS_ON_UNLOCK = new Set(['crypto2_rsa_asymmetric']);
-const ENDS_ON_TALK = new Set(['crypto1_captain_meow', 'crypto4_encoding_encryption']);
+const ENDS_ON_TALK = new Set(['crypto1_captain_meow', 'crypto3_aes_symmetric', 'crypto4_encoding_encryption']);
 const endingKind = (name) => ({ staged: STAGED.has(name), endsOnUnlock: ENDS_ON_UNLOCK.has(name), endsOnTalk: ENDS_ON_TALK.has(name) });
 
 // The text of one knot (from its === line to the next knot), or '' when it is missing.

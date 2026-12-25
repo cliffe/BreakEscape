@@ -1,125 +1,68 @@
 {
   "scenario": "crypto3_aes_symmetric",
-  "start_room": "room_reception",
+  "start_room": "payroll_floor",
   "nodes": [
     {
-      "id": "door_room_reception",
-      "label": "Room Reception<br/>Key lock",
+      "id": "lock_send_tool",
+      "label": "Payroll send tool<br/>Password lock",
       "kind": "lock",
       "optional": false
     },
     {
-      "id": "room_reception",
-      "label": "Room Reception",
+      "id": "lock_portal_pc",
+      "label": "Payment portal<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_upload_check",
+      "label": "Upload check<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "payroll_floor",
+      "label": "Payroll Floor",
       "kind": "room",
       "optional": false
     },
     {
-      "id": "door_room_office",
-      "label": "Room Office<br/>Key lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "room_office",
-      "label": "Room Office",
+      "id": "records_room",
+      "label": "Records Room",
       "kind": "room",
       "optional": false
     },
     {
-      "id": "door_room_servers",
-      "label": "Room Servers<br/>Password lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "room_servers",
-      "label": "Room Servers",
+      "id": "director_office",
+      "label": "Director Office",
       "kind": "room",
-      "optional": false
-    },
-    {
-      "id": "door_room_closet",
-      "label": "Room Closet<br/>Password lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "room_closet",
-      "label": "Room Closet",
-      "kind": "room",
-      "optional": false
-    },
-    {
-      "id": "door_room_ceo",
-      "label": "Room Ceo<br/>Password lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "room_ceo",
-      "label": "Room Ceo",
-      "kind": "room",
-      "optional": false
-    },
-    {
-      "id": "lock_safe1",
-      "label": "Safe1<br/>Password lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "lock_image_safe",
-      "label": "Image Safe<br/>Password lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "lock_final_safe",
-      "label": "Final safe<br/>Password lock",
-      "kind": "lock",
       "optional": false
     }
   ],
   "edges": [
     {
-      "from": "door_room_reception",
-      "to": "room_reception",
+      "from": "payroll_floor",
+      "to": "lock_send_tool",
       "soft": false
     },
     {
-      "from": "door_room_office",
-      "to": "room_office",
+      "from": "director_office",
+      "to": "lock_portal_pc",
       "soft": false
     },
     {
-      "from": "door_room_servers",
-      "to": "room_servers",
+      "from": "lock_portal_pc",
+      "to": "lock_upload_check",
       "soft": false
     },
     {
-      "from": "door_room_closet",
-      "to": "room_closet",
+      "from": "payroll_floor",
+      "to": "records_room",
       "soft": false
     },
     {
-      "from": "door_room_ceo",
-      "to": "room_ceo",
-      "soft": false
-    },
-    {
-      "from": "room_reception",
-      "to": "lock_safe1",
-      "soft": false
-    },
-    {
-      "from": "room_office",
-      "to": "lock_image_safe",
-      "soft": false
-    },
-    {
-      "from": "room_ceo",
-      "to": "lock_final_safe",
+      "from": "payroll_floor",
+      "to": "director_office",
       "soft": false
     }
   ]

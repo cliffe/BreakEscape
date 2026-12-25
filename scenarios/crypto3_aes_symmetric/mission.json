@@ -1,14 +1,16 @@
 {
-  "display_name": "Dr. Knowitall's Time Machine - AES Encryption",
-  "description": "You've discovered the workshop of the brilliant scientist, Dr. Knowitall, who has built a time machine. Planning to sneak in and grab the blueprints while he's out, you trigger the workshop's self-destruct countdown upon entry. The blueprints are hidden behind AES encryption puzzles. Solve them quickly, or Dr. Knowitall's life's work will be lost forever!",
+  "display_name": "Brindle Street Payroll: AES Before the Cut-off",
+  "description": "Christmas Eve at a small payroll bureau. The bank has refused today's pay file because an old script encrypted it in ECB mode, and matching pay records showed without anyone needing the key. Find which lines leaked, open the payroll manager's run with her AES key and the right IV, and send it again in CBC with a fresh IV before the bank's cut-off. Then decide what happens to a key left on paper in an open cabinet.",
   "difficulty_level": 2,
   "secgen_scenario": null,
   "collection": "escape_room",
+  "lab_sheet_url": "https://cliffe.github.io/HacktivityLabSheets/labs/cyber_security_landscape/brindle-street-payroll-game/",
+  "scoring": "partial_then_complete",
   "cybok": [
     {
       "ka": "AC",
       "topic": "Algorithms, Schemes and Protocols",
-      "keywords": ["ADVANCED ENCRYPTION STANDARD (AES)", "ECB (ELECTRONIC CODE BOOK) BLOCK CIPHER MODE"]
+      "keywords": ["ADVANCED ENCRYPTION STANDARD (AES)", "ECB (ELECTRONIC CODE BOOK) BLOCK CIPHER MODE", "CBC (CIPHER BLOCK CHAINING) BLOCK CIPHER MODE", "INITIALISATION VECTOR (IV)"]
     },
     {
       "ka": "AC",

@@ -678,7 +678,11 @@
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
-    "exercise_control"
+    "bank_payments",
+    "callum",
+    "joan",
+    "meera",
+    "payroll_events"
    ]
   },
   "crypto4_encoding_encryption": {

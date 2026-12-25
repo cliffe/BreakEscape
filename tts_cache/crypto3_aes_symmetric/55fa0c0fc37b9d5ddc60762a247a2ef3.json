@@ -1,0 +1,13 @@
+{
+  "key": "55fa0c0fc37b9d5ddc60762a247a2ef3",
+  "npc": "callum",
+  "text": "Encrypt the decrypted run again with the same key and the one IV Joan never ticked.",
+  "voice": "Puck",
+  "style": "friendly, slightly nervous young man with a Yorkshire accent, consistent accent throughout",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T03:27:19Z"
+}
