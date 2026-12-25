@@ -519,6 +519,13 @@ export function passwordLockedMessage(seconds) {
     return `Too many wrong passwords. Locked for ${seconds} more second${seconds === 1 ? '' : 's'}.`;
 }
 
+// Less of the page than this in view means a phone on its side with its keyboard up: a phone on
+// its side with no keyboard shows 280px or more, and an upright one with its keyboard up 300 or more
+const KEYBOARD_ROW_MAX_HEIGHT = 240;
+// How much of the page has to be covered to count as a keyboard whatever pointers the browser reports
+// (an Android phone can say it has none that is coarse). No desktop window covers any of its page.
+const KEYBOARD_COVERS_AT_LEAST = 100;
+
 export class PasswordMinigame extends MinigameScene {
     // No Cancel: the X and Esc close it (UX slice 2a removed the password Cancel), see MinigameScene.keepsCancelButton
     static keepsCancelButton = false;
@@ -927,6 +934,7 @@ export class PasswordMinigame extends MinigameScene {
             revealInFrame(this.gameContainer?.querySelector?.('.postit-note'));
             revealInFrame(line);
         }
+        this._showKeyboardRow?.();
         if (closeAfterMs > 0) setTimeout(() => this.complete(false), closeAfterMs);
     }
 
@@ -1136,6 +1144,8 @@ export class PasswordMinigame extends MinigameScene {
 
         // The authored lockedHint: a line above the field, from open to close (textContent only)
         this.addLockedHintLine(this.gameContainer.querySelector('.password-input-container'));
+
+        this.bindKeyboardRow();
 
         // Make the post-it note draggable (rendered via HTML template above)
         if (this.gameData.showPostit && this.gameData.postitNote) {
@@ -1824,6 +1834,40 @@ export class PasswordMinigame extends MinigameScene {
         this.bindKeyboardReveal([this.usernameField, this.passwordField]);
         this.renderSignInForm();
         this.resumeSecondStep();
+    }
+
+    /**
+     * The plain password screen on a phone held sideways: the on-screen keyboard leaves about 70px,
+     * so Submit, under the field, was behind it. While the field has focus, a keyboard is up and less
+     * than KEYBOARD_ROW_MAX_HEIGHT of the page can be seen, `soft-keyboard-open` puts Submit on the field's
+     * own row and the message line above them (css/password-minigame.css). The browser keeps the
+     * focused field in view, so Submit is in view with it. An upright phone has room for both and
+     * does not change, nor does a short window with no touch screen. Losing focus alone does not put the
+     * layout back (a tap on Submit takes the focus first); the resize as the keyboard goes down does.
+     */
+    bindKeyboardRow() {
+        const vv = window.visualViewport;
+        const field = this.passwordField;
+        const screen = this.submitBtn?.closest?.('.hint-controls')?.parentElement;
+        if (!field || !screen || typeof vv?.addEventListener !== 'function') return;
+        const touch = !!window.matchMedia?.('(any-pointer: coarse)')?.matches;
+        const show = () => window.requestAnimationFrame(() => {
+            if (!field.isConnected || !screen.classList.contains('soft-keyboard-open')) return;
+            const line = this.passwordMessageEl;
+            if (line && !line.hidden) line.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            field.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        });
+        const sync = () => {
+            if (vv.scale !== 1) return; // a pinch-zoom is not a keyboard
+            const covered = window.innerHeight - vv.height > KEYBOARD_COVERS_AT_LEAST;
+            const short = vv.height < KEYBOARD_ROW_MAX_HEIGHT && (covered || touch);
+            if (short && document.activeElement !== field) return;
+            screen.classList.toggle('soft-keyboard-open', short);
+            if (short) show();
+        };
+        this.addEventListener(vv, 'resize', sync);
+        this.addEventListener(field, 'focus', sync);
+        this._showKeyboardRow = show;
     }
 
     /**
