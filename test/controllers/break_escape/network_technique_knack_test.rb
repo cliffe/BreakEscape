@@ -166,12 +166,14 @@ module BreakEscape
       assert_equal %w[factory_accounts], network_view(OFFICE)['techniques'].keys
     end
 
-    test 'a family the card does not list refuses as the wrong kind, and does not earn or settle' do
+    test 'a family the card does not list has its own reason, and does not earn or settle' do
       knack_game(data: family_data)
       check('sam_pc', 'files')
       ops_confirm(OFFICE, 'sam_pc.files.gated')
       body = ops_technique(OFFICE, 'sam_pc.files.gated', 'card_factory')
-      assert_equal 'wrong_class', body['reason']
+      assert_equal 'wrong_family', body['reason']
+      assert_equal({}, ops_state['opsKnack'] || {})
+      assert_equal 'wrong_family', ops_rows.find { |r| r['event'] == 'technique_refused' }['detail']['reason']
       use(WEB)
       use(NOS::SPOOL)
       assert_equal [{ 'id' => 'shared', 'name' => 'Shared accounts' }, { 'id' => 'house_rule', 'name' => 'House rule' }],
@@ -188,6 +190,39 @@ module BreakEscape
       assert_includes body['knackChecked'], 'sam_pc.files.step_up', 'no family: matched as before'
       refute_includes body['knackChecked'], 'sam_pc.files.gated'
       assert_equal 'u', status_of('sam_pc.files.gated')
+    end
+
+    test 'only settled rows carry their family, and unconfirmed rows keep the same keys' do
+      knack_game(data: family_data)
+      rows = check('sam_pc', 'files')['findings']
+      assert_equal 1, rows.map { |row| row.keys - %w[cli] }.uniq.length
+      rows.each { |row| refute row.key?('family') }
+      assert_equal({ 'id' => 'leftover', 'name' => 'Left-behind accounts' },
+                   ops_confirm(OFFICE, 'sam_pc.files.gated')['finding']['family'])
+      assert_equal({ 'id' => 'house_rule', 'name' => 'House rule' },
+                   ops_confirm(OFFICE, 'sam_pc.files.needy')['finding']['family'])
+      refute ops_confirm(OFFICE, 'sam_pc.files.step_up')['finding'].key?('family'), 'no family authored'
+    end
+
+    test 'a confirmed decoy carries its family' do
+      data = decoy_data
+      sam = data['rooms']['desk_room']['objects'].find { |o| o['id'] == 'sam_pc' }
+      sam['services'].find { |svc| svc['name'] == 'mail' }['decoys'].first['family'] = 'shared'
+      knack_game(data: data)
+      check('sam_pc', 'mail')
+      assert_equal 'shared', ops_confirm(OFFICE, 'sam_pc.mail.mail_banner')['finding']['family']['id']
+    end
+
+    test 'a card no longer held keeps its record and settles nothing' do
+      knack_game
+      use(WEB)
+      use(NOS::SPOOL)
+      game = Game.find(@game.id)
+      game.player_state['inventory'] = []
+      game.save!
+      assert_nil check('lab_box', 'web')['knackChecked']
+      assert_equal 'u', status_of('lab_box.web.lab_open')
+      assert_equal %w[print_srv sam_pc], ops_state['opsKnack']['factory_accounts'].sort
     end
 
     test 'the browser cannot write the record through a sync body or a global' do
