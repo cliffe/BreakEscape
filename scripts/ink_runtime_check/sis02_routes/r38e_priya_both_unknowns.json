@@ -1,0 +1,32 @@
+{
+ "steps": [
+  {
+   "note": "both left unknown: only the safety one is raised"
+  },
+  {
+   "set": {
+    "nis_notified": true,
+    "nis_briefed": true,
+    "nis_report_picked_unk_entry_stale": true,
+    "nis_report_picked_unk_safety_stale": true
+   }
+  },
+  {
+   "talk": "priya",
+   "knot": "notifications",
+   "picks": []
+  },
+  {
+   "said": [
+    "Ofgem can only act on what you tell them"
+   ],
+   "notSaid": [
+    "how they got in as unknown",
+    "in good time"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

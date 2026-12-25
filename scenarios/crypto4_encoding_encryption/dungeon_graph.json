@@ -1,97 +1,63 @@
 {
   "scenario": "crypto4_encoding_encryption",
-  "start_room": "room_reception",
+  "start_room": "room_common",
   "nodes": [
     {
-      "id": "door_room_office",
-      "label": "Room Office<br/>Password lock",
+      "id": "door_room_lab3",
+      "label": "Room Lab3<br/>Password lock",
       "kind": "lock",
       "optional": false
     },
     {
-      "id": "room_office",
-      "label": "Room Office",
+      "id": "room_lab3",
+      "label": "Room Lab3",
       "kind": "room",
       "optional": false
     },
     {
-      "id": "door_room_servers",
-      "label": "Room Servers<br/>Password lock",
+      "id": "lock_shared_pc",
+      "label": "Shared PC<br/>Password lock",
       "kind": "lock",
       "optional": false
     },
     {
-      "id": "room_servers",
-      "label": "Room Servers",
+      "id": "room_foyer",
+      "label": "Room Foyer",
       "kind": "room",
       "optional": false
     },
     {
-      "id": "door_room_closet",
-      "label": "Room Closet<br/>Password lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "room_closet",
-      "label": "Room Closet",
+      "id": "room_common",
+      "label": "Room Common",
       "kind": "room",
       "optional": false
     },
     {
-      "id": "door_room_ceo",
-      "label": "Room Ceo<br/>Password lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "room_ceo",
-      "label": "Room Ceo",
+      "id": "room_corridor",
+      "label": "Room Corridor",
       "kind": "room",
-      "optional": false
-    },
-    {
-      "id": "lock_final_recipe_vault",
-      "label": "Final Recipe Vault<br/>Password lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "lock_final_recipe_vault_2",
-      "label": "Second Recipe Vault<br/>Password lock",
-      "kind": "lock",
       "optional": false
     }
   ],
   "edges": [
     {
-      "from": "door_room_office",
-      "to": "room_office",
+      "from": "door_room_lab3",
+      "to": "room_lab3",
       "soft": false
     },
     {
-      "from": "door_room_servers",
-      "to": "room_servers",
+      "from": "room_lab3",
+      "to": "lock_shared_pc",
       "soft": false
     },
     {
-      "from": "door_room_closet",
-      "to": "room_closet",
+      "from": "room_foyer",
+      "to": "room_common",
       "soft": false
     },
     {
-      "from": "door_room_ceo",
-      "to": "room_ceo",
-      "soft": false
-    },
-    {
-      "from": "room_ceo",
-      "to": "lock_final_recipe_vault",
-      "soft": false
-    },
-    {
-      "from": "room_ceo",
-      "to": "lock_final_recipe_vault_2",
+      "from": "room_common",
+      "to": "room_corridor",
       "soft": false
     }
   ]

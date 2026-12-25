@@ -252,7 +252,7 @@
       vmSetId: <%= @game.player_state.is_a?(Hash) ? (@game.player_state['vm_set_id'] || 'null') : 'null' %>,
       playerSprite: '<%= @game.player_sprite_for(@player_preference) || 'male_hacker_hood_v2' %>',
       hasProgress: <%= @game.has_progress? ? 'true' : 'false' %>,
-      hasSiblings: <%= (@mission_sessions.length > 1) ? 'true' : 'false' %>,
+      hasSiblings: <%= @save_list.total > 1 ? 'true' : 'false' %>,
       // Plain string: none | live | released. A released set gets no panel, widget or activate URL.
       vmSetState: '<%= _vm_set_state %>',
       vmPanelUrl: '<%= BreakEscape::Mission.hacktivity_mode? && _vm_set_state != 'released' ? vm_panel_game_path(@game) : '' %>',
@@ -374,14 +374,25 @@
   <style nonce="<%= content_security_policy_nonce %>">
     #session-resume-overlay { gap: 30px; }
     @media (max-height: 600px) { #session-resume-overlay { gap: 16px; } }
+    /* A time is never split over two lines, and a page button with nowhere to go looks it */
+    #session-resume-overlay time { white-space: nowrap; }
+    #session-pagination button:disabled { opacity: 0.4; cursor: default; }
   </style>
   <div id="session-resume-overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; box-sizing:border-box; padding:16px 8px; overflow-y:auto; overscroll-behavior:contain; background:rgba(0,0,0,0.92); z-index:20000; justify-content:flex-start; align-items:center; flex-direction:column; font-family:'Press Start 2P', monospace;">
     <h1 style="color:#00ff00; font-size:28px; margin:auto 0 0; text-align:center; line-height:1.5;">RESUME SESSION?</h1>
     <p style="color:#cccccc; font-size:16px; font-family:'GNF', monospace; margin:0;">You have a saved session for this mission.</p>
-    <div id="session-main-row" style="display:flex; gap:20px; flex-wrap:wrap; justify-content:center;">
-      <button id="session-resume-btn" class="session-overlay-btn" style="padding:15px 40px; font-size:16px; font-family:'GNF', monospace; background:#4CAF50; color:#fff; border:2px solid #4CAF50;">Resume</button>
-      <button id="session-restart-btn" class="session-overlay-btn" style="padding:15px 40px; font-size:16px; font-family:'GNF', monospace; background:#555; color:#fff; border:2px solid #777;">Start over</button>
-      <button id="session-new-btn" class="session-overlay-btn" style="padding:15px 40px; font-size:16px; font-family:'GNF', monospace; background:#1a6fb0; color:#fff; border:2px solid #1a6fb0;">New Session</button>
+    <%# Resume is the main choice, on its own row with a line for the save that is open (Game::SaveList); Start over and New Session sit under it. Times are UTC here; ui/session-load-confirm.js rewrites them in the player's own time zone. %>
+    <div id="session-main-row" style="display:flex; flex-direction:column; align-items:center; gap:16px; width:100%; max-width:600px;">
+      <div id="session-resume-block" style="display:flex; flex-direction:column; align-items:center; gap:8px; width:100%;">
+        <button id="session-resume-btn" class="session-overlay-btn" style="min-width:240px; min-height:64px; padding:16px 48px; font-size:24px; font-family:'GNF', monospace; background:#4CAF50; color:#fff; border:2px solid #4CAF50;">Resume</button>
+        <% if (open_save = @save_list.current) %>
+        <p id="session-resume-line" style="color:#cccccc; font-size:16px; font-family:'GNF', monospace; margin:0; text-align:center;"><%= open_save.name %>: <%= open_save.detail %><% if open_save.time %> <time datetime="<%= open_save.datetime %>"><%= open_save.time_text %></time><% end %></p>
+        <% end %>
+      </div>
+      <div id="session-other-choices" style="display:flex; gap:16px; flex-wrap:wrap; justify-content:center;">
+        <button id="session-restart-btn" class="session-overlay-btn" style="min-height:48px; padding:8px 24px; font-size:16px; font-family:'GNF', monospace; background:#555; color:#fff; border:2px solid #777;">Start over</button>
+        <button id="session-new-btn" class="session-overlay-btn" style="min-height:48px; padding:8px 24px; font-size:16px; font-family:'GNF', monospace; background:#1a6fb0; color:#fff; border:2px solid #1a6fb0;">New Session</button>
+      </div>
     </div>
     <%# Confirm step for Start over (ui/session-restart-confirm.js): X (or Escape, or Enter) closes it. %>
     <div id="session-restart-confirm" role="dialog" aria-modal="true" aria-labelledby="session-restart-confirm-title" style="display:none; position:relative; flex-direction:column; align-items:center; gap:16px; max-width:520px; padding:28px 32px 24px; background:#1a1a1a; border:2px solid #ffaa00;">
@@ -392,30 +403,34 @@
         <button id="session-restart-confirm-btn" class="session-overlay-btn" style="padding:12px 28px; font-size:16px; font-family:'GNF', monospace; background:#8a2a2a; color:#fff; border:2px solid #b04040;">Start over</button>
       </div>
     </div>
-    <% other_sessions = @mission_sessions.each_with_index.reject { |sid, _i| sid == @game.id } %>
-    <% if other_sessions.any? %>
+    <% other_saves = @save_list.others %>
+    <% if other_saves.any? %>
     <%# Confirm step for the links below (ui/session-load-confirm.js): Go back, X, Escape or Enter closes it. %>
     <div id="session-load-confirm" role="dialog" aria-modal="true" aria-labelledby="session-load-confirm-title" aria-describedby="session-load-confirm-text" style="display:none; position:relative; flex-direction:column; align-items:center; gap:16px; max-width:520px; padding:28px 16px 24px; background:#1a1a1a; border:2px solid #1a6fb0;">
       <button id="session-load-close-btn" class="session-overlay-btn" aria-label="Close" style="position:absolute; top:6px; right:6px; width:40px; height:40px; padding:0; font-size:16px; font-family:'Press Start 2P', monospace; background:#555; color:#fff; border:2px solid #777;">X</button>
       <h2 id="session-load-confirm-title" style="color:#fff; font-size:16px; margin:0 40px; text-transform:uppercase; text-align:center; line-height:1.5; font-weight:normal;"></h2>
-      <p id="session-load-confirm-text" style="color:#cccccc; font-size:16px; font-family:'GNF', monospace; margin:0; text-align:center;">This opens a different saved game. The one you were playing stays saved.</p>
+      <p id="session-load-confirm-text" style="color:#cccccc; font-size:16px; font-family:'GNF', monospace; margin:0; text-align:center;">The one you were playing stays saved.</p>
       <div id="session-load-buttons" style="display:flex; gap:40px; width:100%; max-width:440px;">
         <button id="session-load-back-btn" class="session-overlay-btn" style="flex:1 1 0; min-width:0; min-height:48px; padding:8px; font-size:16px; font-family:'GNF', monospace; color:#fff; background:#555; border:2px solid #777;">Go back</button>
         <button id="session-load-confirm-btn" class="session-overlay-btn" style="flex:1 1 0; min-width:0; min-height:48px; padding:8px; font-size:16px; font-family:'GNF', monospace; color:#fff; background:#1a6fb0; border:2px solid #1a6fb0;"></button>
       </div>
     </div>
-    <div id="session-others" style="border-top:1px solid #333; padding-top:20px; width:100%; max-width:600px; text-align:center;">
-      <p style="color:#888; font-size:12px; font-family:'Press Start 2P', monospace; margin:0 0 14px;">OTHER SESSIONS</p>
-      <div id="session-list" style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center; min-height:44px;">
-        <% other_sessions.each do |session_id, i| %>
-          <a href="<%= game_page_path_for(session_id, skip_resume: 1) %>" class="session-overlay-btn session-list-item" style="padding:10px 24px; font-size:16px; font-family:'GNF', monospace; background:#2a2a2a; color:#aaa; border:2px solid #555; text-decoration:none; display:none;">Load session #<%= i + 1 %></a>
+    <%# Each other save: its number, a line saying what it is, and when it was last played. Started saves come first, last played first (Game::SaveList). One column on a phone, two where they fit. %>
+    <div id="session-others" style="border-top:2px solid #333; padding-top:16px; width:100%; max-width:600px; text-align:center;">
+      <p style="color:#888; font-size:16px; font-family:'Press Start 2P', monospace; margin:0 0 16px; line-height:1.5;">OTHER SESSIONS</p>
+      <div id="session-list" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(272px, 1fr)); gap:8px; min-height:48px;">
+        <% other_saves.each do |save| %>
+          <a href="<%= game_page_path_for(save.id, skip_resume: 1) %>" class="session-overlay-btn session-list-item" style="display:none; box-sizing:border-box; min-height:48px; padding:8px 16px; font-family:'GNF', monospace; font-size:16px; line-height:1.25; text-align:left; background:#2a2a2a; color:#aaa; border:2px solid #555; text-decoration:none;"><span class="session-list-name" style="display:block; color:#fff;"><%= save.name %></span><span class="session-list-detail" style="display:block;"><%= save.detail %><% if save.time %> <time datetime="<%= save.datetime %>"><%= save.time_text %></time><% end %></span></a>
         <% end %>
       </div>
-      <% if other_sessions.length > 6 %>
-      <div id="session-pagination" style="display:flex; align-items:center; justify-content:center; gap:16px; margin-top:14px;">
-        <button id="session-prev-btn" class="session-overlay-btn" style="padding:6px 18px; font-size:14px; font-family:'GNF', monospace; background:#2a2a2a; color:#aaa; border:2px solid #555;" disabled>&#9664; Prev</button>
-        <span id="session-page-indicator" style="color:#666; font-size:11px; font-family:'Press Start 2P', monospace;"></span>
-        <button id="session-next-btn" class="session-overlay-btn" style="padding:6px 18px; font-size:14px; font-family:'GNF', monospace; background:#2a2a2a; color:#aaa; border:2px solid #555;">Next &#9654;</button>
+      <% if @save_list.left_out.positive? %>
+      <p id="session-left-out" style="color:#aaa; font-size:16px; font-family:'GNF', monospace; margin:16px 0 0;"><%= @save_list.left_out %> not started, not shown.</p>
+      <% end %>
+      <% if other_saves.length > 6 %>
+      <div id="session-pagination" style="display:flex; align-items:center; justify-content:center; gap:16px; margin-top:16px;">
+        <button id="session-prev-btn" class="session-overlay-btn" style="min-height:48px; padding:8px 16px; font-size:16px; font-family:'GNF', monospace; background:#2a2a2a; color:#aaa; border:2px solid #555;" disabled>&#9664; Prev</button>
+        <span id="session-page-indicator" style="color:#888; font-size:16px; font-family:'Press Start 2P', monospace;"></span>
+        <button id="session-next-btn" class="session-overlay-btn" style="min-height:48px; padding:8px 16px; font-size:16px; font-family:'GNF', monospace; background:#2a2a2a; color:#aaa; border:2px solid #555;">Next &#9654;</button>
       </div>
       <% end %>
     </div>
@@ -470,7 +485,7 @@
         });
       }
 
-      // Paginate the "OTHER SESSIONS" list (5 per page)
+      // Paginate the "OTHER SESSIONS" list (6 per page)
       (function() {
         var items = Array.prototype.slice.call(document.querySelectorAll('.session-list-item'));
         if (!items.length) return;
@@ -483,7 +498,7 @@
 
         function showPage(page) {
           items.forEach(function(el, idx) {
-            el.style.display = (idx >= page * perPage && idx < (page + 1) * perPage) ? 'inline-block' : 'none';
+            el.style.display = (idx >= page * perPage && idx < (page + 1) * perPage) ? 'block' : 'none';
           });
           if (indicator) indicator.textContent = (page + 1) + ' / ' + totalPages;
           if (prevBtn) prevBtn.disabled = (page === 0);
@@ -512,7 +527,7 @@
           })
         : null;
 
-      // Load session #N: the link opens a confirm step, so a stray tap can't open another save.
+      // A save in the list opens a confirm step, so a stray tap can't open another save.
       var loadConfirm = window.BreakEscapeSessionLoadConfirm
         ? window.BreakEscapeSessionLoadConfirm.installLoadConfirm()
         : null;

@@ -1,6 +1,6 @@
 {
  "steps": [
-  {"note": "R72 PX lift P3: What now? before the archive is read points at Kevin until the player has met him, then at Derek's office, then at the server room once his cabinet is open, then at the archive once the server room is open."},
+  {"note": "R72 PX lift P3: What now? before the archive is read points at Kevin until the player has met him, then at Derek's office, then at the server room once his cabinet is open. Once the server room is open and no drop-site flag is in, it gives the task bar's step (Derek's office, his computer first; just the office once his computer's files are read). After a first flag it points at the archive."},
   {"talk": "phone", "knot": "support_hub", "picks": ["What now?"]},
   {"said": ["Derek's our lead suspect. We need proof before you go near him. Start with Kevin in IT."], "notSaid": ["encrypted archive"]},
   {"set": {"talked_to_kevin": true}},
@@ -11,6 +11,12 @@
   {"said": ["Derek's our lead suspect. We need proof before you go near him. The proof's in the server room."], "notSaid": ["Search his office"]},
   {"set": {"server_room_entered": true}},
   {"talk": "phone", "knot": "support_hub", "reload": true, "picks": ["What now?"]},
-  {"said": ["Read what's in that encrypted archive in the server room. That's what puts Derek away."], "notSaid": ["lead suspect", "Start with Kevin"]}
+  {"said": ["Search Derek's office first, starting with his computer. Then the Kali terminal in the server room."], "notSaid": ["lead suspect", "Start with Kevin", "encrypted archive"]},
+  {"set": {"contingency_file_read": true}},
+  {"talk": "phone", "knot": "support_hub", "reload": true, "picks": ["What now?"]},
+  {"said": ["Finish with Derek's office. Then the Kali terminal in the server room."], "notSaid": ["his computer", "encrypted archive"]},
+  {"set": {"linux_flag_submitted": true}},
+  {"talk": "phone", "knot": "support_hub", "reload": true, "picks": ["What now?"]},
+  {"said": ["Read what's in that encrypted archive in the server room. That's what puts Derek away."], "notSaid": ["lead suspect", "Start with Kevin", "Derek's office"]}
  ]
 }

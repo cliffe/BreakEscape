@@ -1,0 +1,12 @@
+{
+ "steps": [
+  {"note": "R137: Maya heard the launch was stopped while Derek was free. Once he is dealt with she must not say the alerts went out."},
+  {"talk": "maya", "picks": ["You seem nervous", "SAFETYNET sent me", "Tell me everything", "When does it launch", "I need to keep investigating"]},
+  {"set": {"player_aborted_attack": true, "ready_for_debrief": true}},
+  {"talk": "maya", "reload": true, "picks": ["Nothing went out", "I have to go"]},
+  {"said": ["Well? Did you stop it?"], "notSaid": ["So Derek's done"]},
+  {"set": {"derek_confronted": true}},
+  {"talk": "maya", "reload": true, "picks": ["I have to go"]},
+  {"said": ["So Derek's done. Thank you."], "notSaid": ["Too late to stop the alerts"]}
+ ]
+}

@@ -1,0 +1,13 @@
+{
+  "key": "f067dc76e14c4f3855d347a9a6332c6a",
+  "npc": "narrator",
+  "text": "Meera locks Joan's printout in her safe.",
+  "voice": "Charon",
+  "style": "calm, plain narrator",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T03:30:42Z"
+}

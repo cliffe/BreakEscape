@@ -161,6 +161,7 @@ let _musicPausedByCredits = false; // the credits PAUSE stopped the music, so RE
 let _autoCloseTimer   = null;  // the pending close after the track ended (autoClose)
 let _closeAfterCredits = false; // the track ended while the credits rolled: close once they finish
 const TAP_QUIET_MS    = 600;
+const EXIT_QUIET_MS   = 1500;  // a new ending: EXIT MISSION ignores taps this long
 const TAP_SLOP_PX     = 10;    // a press that moves further is a drag or scroll, not a tap
 
 // ── MusicController state ─────────────────────────────────────────────────
@@ -1756,7 +1757,7 @@ function _showReplay(on) {
 // because this module is loaded alone by the node tests.
 function _skipHintText(win = window) {
     try {
-        if (win?.matchMedia?.('(pointer: coarse)')?.matches || win?.matchMedia?.('(hover: none)')?.matches) return 'Tap to skip';
+        if (win?.matchMedia?.('(pointer: coarse)')?.matches || win?.matchMedia?.('(hover: none)')?.matches) return TAP_HINT;
     } catch (e) { /* fall through */ }
     return 'Click or press Esc to skip';
 }
@@ -1767,9 +1768,58 @@ function _setCreditsSkippable(on) {
     const hint = document.getElementById('bv-skip-hint');
     if (!hint || hint.hidden === !on) return;
     if (on) hint.textContent = _skipHintText();
+    else _endSkipHintNudge(hint);
     hint.hidden = !on;
     // The bar may wrap when the hint appears or goes
     _fitCreditsBand(document.getElementById('bv-credits-overlay'));
+}
+
+const TAP_HINT = 'Tap to skip';
+const HINT_NUDGE_MS = 1200;    // as long as bv-skip-hint-nudge in bond-visualiser.css
+let _hintNudgeTimer = null;
+
+/** "Tap to skip" stands out for a moment: where a finger has to tap, shown to one that tapped elsewhere. */
+function _nudgeSkipHint(hint) {
+    _endSkipHintNudge(hint);
+    void hint.offsetWidth;   // a tap during the last nudge starts it again
+    hint.classList.add('bv-skip-hint-nudge');
+    _hintNudgeTimer = setTimeout(() => _endSkipHintNudge(hint), HINT_NUDGE_MS);
+}
+function _endSkipHintNudge(hint) {
+    clearTimeout(_hintNudgeTimer);
+    _hintNudgeTimer = null;
+    hint.classList.remove('bv-skip-hint-nudge');
+}
+
+/** The hint, if the player can see "Tap to skip" now (not the mouse wording, not off the window). */
+function _tapHintInView() {
+    const hint = document.getElementById('bv-skip-hint');
+    if (!hint || hint.hidden || hint.textContent !== TAP_HINT) return null;
+    const r = hint.getBoundingClientRect();
+    const seen = r.width > 0 && r.height > 0 && r.top >= 0 && r.left >= 0 &&
+        r.bottom <= window.innerHeight + 1 && r.right <= window.innerWidth + 1;
+    return seen ? hint : null;
+}
+
+/**
+ * A finger's tap on the rolling credits. The credits show what the player's actions changed, so
+ * a stray tap must not lose them: only "Tap to skip" skips, and a tap elsewhere points to it.
+ * During the first card, before skipping starts by itself, a tap brings "Tap to skip" up.
+ * @returns {boolean} true when the tap is dealt with; false leaves it to skip as a click does
+ */
+function _touchTapHandled(e) {
+    const early = !_creditsSkippable;
+    if (early) {
+        if (!_creditsActive || _skipHintText() !== TAP_HINT) return true;
+        _setCreditsSkippable(true);
+        // A double tap's second tap must not skip: the hint may have come up under the finger
+        _skipQuietUntil = Date.now() + TAP_QUIET_MS;
+    }
+    const hint = _tapHintInView();
+    if (!hint) return early;
+    if (!early && hint.contains(e.target) && Date.now() >= _skipQuietUntil) return false;
+    _nudgeSkipHint(hint);
+    return true;
 }
 
 const _CONTROL_SEL = 'button, a, input, select, textarea, label, summary, [role="button"], [role="slider"], [contenteditable=""], [contenteditable="true"]';
@@ -1785,7 +1835,7 @@ function _somethingOnTop() {
 
 let _press = null;   // the pointer press that may become a skipping tap
 function _onCreditsPress(e) {
-    _press = { x: e.clientX, y: e.clientY, moved: false, target: e.target };
+    _press = { x: e.clientX, y: e.clientY, moved: false, target: e.target, touch: e.pointerType === 'touch' || e.pointerType === 'pen' };
 }
 function _onCreditsDrag(e) {
     if (!_press) return;
@@ -1796,10 +1846,12 @@ function _onCreditsDrag(e) {
 function _onCreditsClick(e) {
     const press = _press;
     _press = null;
-    if (!_creditsSkippable || !_creditsSkipNow) return;
-    if (e.button || Date.now() < _skipQuietUntil) return;
+    if (!_creditsSkipNow || (!_creditsSkippable && !press?.touch)) return;
+    if (e.button) return;
     if (e.target?.closest?.(_CONTROL_SEL)) return;        // a control keeps its own action
     if (press && (press.moved || Math.hypot(e.clientX - press.x, e.clientY - press.y) > TAP_SLOP_PX)) return;
+    if (press?.touch && _touchTapHandled(e)) return;
+    if (Date.now() < _skipQuietUntil) return;
     _creditsSkipNow();   // the click reached us, so nothing covers that point
 }
 // The controls bar's SKIP: the credits while they can be skipped, otherwise the track
@@ -2504,6 +2556,10 @@ function _open_overlay(opts = {}) {
 
     // Record whether we should auto-close when the track ends
     if (opts.autoClose !== undefined) _autoCloseOnEnd = !!opts.autoClose;
+
+    // EXIT MISSION appears where a closing chat had its own close button: a tap still meant
+    // for the chat must not leave the game.
+    if (opts.missionOver && !_missionOver) _controlsQuietUntil = Math.max(_controlsQuietUntil, Date.now() + EXIT_QUIET_MS);
 
     // missionOver — the mission has concluded: no way back into the game
     if (opts.missionOver) {

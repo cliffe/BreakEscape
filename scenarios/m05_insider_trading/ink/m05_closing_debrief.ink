@@ -560,10 +560,10 @@ Agent HaX: The phone logs show four minutes from a TalentStack number, once Torr
 
 Agent HaX: Somebody pays the Architect, too. Next, we follow the money.
 
-// The conclusion task completes HERE, at the end of the debrief, so the
-// bond_visualiser screen is raised after the player has heard it (m04 pattern).
-#complete_task:hear_debrief
 Agent HaX: That's everything.
 
+// The conclusion task completes HERE, on its own step after the last spoken
+// line: a tag above the line would raise the credits over it.
+#complete_task:hear_debrief
 #exit_conversation
 -> END

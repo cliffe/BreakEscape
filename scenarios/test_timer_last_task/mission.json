@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Timer completes the last task",
+  "description": "One night office. Reading the shift note starts a timer that completes the last task, and the credits follow. Used to check that a dropped connection and a reload do not lose the ending.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 1,
+  "test_type": "timer_last_task",
+  "test_objective": "Verify a timer's complete_task: after a dropped connection and a reload the task completes, the credits play once and the score counts once; a normal ending is unchanged"
+}

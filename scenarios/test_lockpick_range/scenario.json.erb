@@ -1,0 +1,106 @@
+{
+  "scenario_id": "test_lockpick_range",
+  "scenario_name": "Test: Lockpick Range",
+  "scenario_brief": "Test fixture for the lockpicking minigame. The start room has a pick set and three practice boxes: one tutorial, one hard and one 'feel' (no binding-order glow). North of it, a pickable door (easy), a room with a brass key, and a key door (medium). The 10b E5 bridges use the door and room ids here.",
+  "version": "1.0",
+  "disableAttacks": true,
+  "startRoom": "antechamber",
+  "rooms": {
+    "antechamber": {
+      "type": "room_reception",
+      "connections": { "north": "gate_1" },
+      "objects": [
+        {
+          "id": "antechamber_lockpick_0",
+          "type": "lockpick",
+          "name": "Lock Pick Set",
+          "takeable": true,
+          "observations": "A tension wrench and a hook pick."
+        },
+        {
+          "id": "range_box_tutorial",
+          "type": "briefcase",
+          "name": "Practice Box (Tutorial)",
+          "takeable": false,
+          "locked": true,
+          "lockType": "key",
+          "requires": "range_box_tutorial_lock",
+          "keyPins": [30, 45, 35],
+          "difficulty": "tutorial",
+          "observations": "Three pins. The next pin to lift glows yellow.",
+          "contents": [
+            { "id": "range_card_tutorial", "type": "notes", "name": "Card: Tutorial", "takeable": true, "readable": true, "text": "Tutorial box open." }
+          ]
+        },
+        {
+          "id": "range_box_hard",
+          "type": "briefcase",
+          "name": "Practice Box (Hard)",
+          "takeable": false,
+          "locked": true,
+          "lockType": "key",
+          "requires": "range_box_hard_lock",
+          "keyPins": [50, 30, 40, 25, 45],
+          "difficulty": "hard",
+          "observations": "Five pins. The next pin to lift glows yellow.",
+          "contents": [
+            { "id": "range_card_hard", "type": "notes", "name": "Card: Hard", "takeable": true, "readable": true, "text": "Hard box open." }
+          ]
+        },
+        {
+          "id": "range_box_feel",
+          "type": "briefcase",
+          "name": "Practice Box (Feel)",
+          "takeable": false,
+          "locked": true,
+          "lockType": "key",
+          "requires": "range_box_feel_lock",
+          "keyPins": [35, 55, 25, 40, 50],
+          "difficulty": "feel",
+          "observations": "Five pins, no yellow glow. With tension on, the binding pin stays up when you let go.",
+          "contents": [
+            { "id": "range_card_feel", "type": "notes", "name": "Card: Feel", "takeable": true, "readable": true, "text": "Feel box open." }
+          ]
+        }
+      ]
+    },
+    "gate_1": {
+      "type": "room_office",
+      "locked": true,
+      "lockType": "key",
+      "requires": "gate_1_lock",
+      "keyPins": [40, 25, 50, 30],
+      "difficulty": "easy",
+      "door_sign": "Gate 1",
+      "connections": { "south": "antechamber", "north": "key_room_a" },
+      "objects": []
+    },
+    "key_room_a": {
+      "type": "room_office",
+      "door_sign": "Key Room A",
+      "connections": { "south": "gate_1", "north": "keyed_door_1" },
+      "objects": [
+        {
+          "id": "key_room_a_key_1",
+          "type": "key",
+          "name": "Brass Key",
+          "takeable": true,
+          "opens_lock": "key_door_1",
+          "keyPins": [55, 35, 45, 30],
+          "observations": "A brass key with a paper tag: Keyed Door 1."
+        }
+      ]
+    },
+    "keyed_door_1": {
+      "type": "room_office",
+      "locked": true,
+      "lockType": "key",
+      "requires": "key_door_1",
+      "keyPins": [55, 35, 45, 30],
+      "difficulty": "medium",
+      "door_sign": "Keyed Door 1",
+      "connections": { "south": "key_room_a" },
+      "objects": []
+    }
+  }
+}

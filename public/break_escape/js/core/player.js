@@ -903,7 +903,8 @@ function standOutsideProps(x, y) {
 export function movePlayerToPoint(x, y, opts = null) {
     const replan = !!opts?.replan; // a stalled direct walk going through the grid once (R1 m4)
     if (!replan) { moveSerial++; lastMoveTarget = { x, y }; }
-    if (!replan) window.seating?.onMoveIntent(); // a static chair: hop off first
+    // A static chair: hop off first. A tap walk off a swivel chair too, unless it rolls over open floor (opts.roll)
+    if (!replan) window.seating?.onMoveIntent(null, { tap: true, roll: !!opts?.roll, to: { x, y } });
     // A stall replan routes round bodies (findWorldPath avoids NPCs), so its smoothing must not cut
     // back through them either, whether or not the tap asked for NPC-aware line of sight.
     playerLosOpts = (opts?.avoidNpcs || replan) ? { avoidNpcs: true } : null;

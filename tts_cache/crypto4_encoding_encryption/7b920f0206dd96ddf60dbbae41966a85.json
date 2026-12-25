@@ -1,0 +1,13 @@
+{
+  "key": "7b920f0206dd96ddf60dbbae41966a85",
+  "npc": "leah_foyer",
+  "text": "Hang on. You never got onto that shared PC in Lab 3.",
+  "voice": "Leda",
+  "style": "Young British woman, 20, London accent, consistent throughout. Quick and dry, relieved now.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:05:29Z"
+}

@@ -83,6 +83,11 @@ module BreakEscape
     ID_MAX = 160
     ROOM_TYPE_PATTERN = /\A[A-Za-z0-9_\-]+\z/.freeze
     MAPS_DIR = File.expand_path('../../public/break_escape/assets/rooms', __dir__)
+    # Room types whose map file is named differently from the type: the client loads these
+    # keys from these files (core/game.js tilemapTiledJSON). Without it the server looked for
+    # room_it.json, found nothing on a case-sensitive disk, and refused every IT-room cup and
+    # decor dispenser (m01 touch play, 24 Dec). dispensers_test keeps it in step with game.js.
+    MAP_FILE_FOR_TYPE = { 'room_it' => 'room_IT' }.freeze
 
     # The random source for a fridge's pick. Tests set a seeded Random or a stub with #rand.
     class << self
@@ -206,7 +211,7 @@ module BreakEscape
       type = room_type.to_s
       return nil unless type.match?(ROOM_TYPE_PATTERN)
 
-      path = File.join(MAPS_DIR, "#{type}.json")
+      path = File.join(MAPS_DIR, "#{MAP_FILE_FOR_TYPE.fetch(type, type)}.json")
       return nil unless File.file?(path)
 
       @map_cache ||= {}

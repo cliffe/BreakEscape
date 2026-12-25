@@ -510,7 +510,11 @@ Shut SCADA down and Hall 2 runs on local BMS only. Somebody walks it every hour 
     ~ nis_briefed = true
     #set_global:nis_briefed:true
     We're a designated OES, so it goes to the competent authority. Ofgem, jointly with DESNZ. The NCSC get told alongside.
-    Without undue delay, seventy-two hours at the outside, from when we became aware. For us, that's this morning.
+    { nis_deadline_missed:
+        Without undue delay, seventy-two hours at the outside, from when we became aware. We're past that, so every hour counts against us now.
+    - else:
+        Without undue delay, seventy-two hours at the outside, from when we became aware. For us, that's this morning.
+    }
     The form's on the clipboard by the workshop door. Read it, then message me.
 - else:
     Clipboard by the workshop door. Read it first, then message me.

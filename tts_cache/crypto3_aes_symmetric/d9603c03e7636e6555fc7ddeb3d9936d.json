@@ -1,0 +1,13 @@
+{
+  "key": "d9603c03e7636e6555fc7ddeb3d9936d",
+  "npc": "meera",
+  "text": "If you hadn't stopped me, I'd have sent it twice. Forty people get paid today.",
+  "voice": "Kore",
+  "style": "brisk director in her fifties with a Leicester accent, warm when calm, clipped when worried, consistent accent throughout",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T03:31:46Z"
+}

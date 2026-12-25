@@ -1,5 +1,6 @@
-// "Load session #N" on the resume overlay asks first: a stray tap must not open another save.
+// A save in the resume overlay's list asks first: a stray tap must not open another save.
 // Drives the page's own markup. Run with: node test/js/session-load-confirm.test.mjs
+process.env.TZ = 'Europe/London';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -7,22 +8,25 @@ import { JSDOM } from 'jsdom';
 
 const root = new URL('../../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, root), 'utf8');
-const { installLoadConfirm, LOAD_TAP_GUARD_MS } = await import(new URL('public/break_escape/js/ui/session-load-confirm.js', root));
+const { installLoadConfirm, LOAD_TAP_GUARD_MS, playedText, localiseSaveTimes, describeSave } = await import(new URL('public/break_escape/js/ui/session-load-confirm.js', root));
 const { installRestartConfirm, applyReleasedState } = await import(new URL('public/break_escape/js/ui/session-restart-confirm.js', root));
 
 const view = read('app/views/break_escape/games/show.html.erb');
 const start = view.indexOf('<div id="session-resume-overlay"');
 const markup = view.slice(start, view.indexOf('<%# Enter = Resume', start))
-  .replace(/<a href="<%=.*?%>"([^>]*)>Load session #<%=.*?%><\/a>/,
-    '<a href="/games/2?skip_resume=1"$1>Load session #1</a><a href="/games/9?skip_resume=1"$1>Load session #2</a>')
+  .replace(/<a href="<%=.*?%>"([^>]*)><span class="session-list-name"([^>]*)><%=.*?%><\/span><span class="session-list-detail"([^>]*)>.*?<\/span><\/a>/,
+    '<a href="/games/2?skip_resume=1"$1><span class="session-list-name"$2>Session #1</span><span class="session-list-detail"$3>4 of 13 tasks done, played <time datetime="2026-12-24T18:02:00Z">24 Dec, 18:02 UTC</time></span></a>' +
+    '<a href="/games/9?skip_resume=1"$1><span class="session-list-name"$2>Session #2</span><span class="session-list-detail"$3>Not started</span></a>')
   .replace(/<%[\s\S]*?%>/g, '');
+
+const NOW = new Date('2026-12-25T10:00:00Z');
 
 function setup() {
   const { window } = new JSDOM(`<body>${markup}</body>`, { url: 'http://x.test/games/5' });
   const doc = window.document;
   const went = [];
   let timer = null;
-  const load = installLoadConfirm({ doc, navigate: (u) => went.push(u), setTimer: (fn, ms) => { timer = { fn, ms }; return timer; }, clearTimer: () => { timer = null; } });
+  const load = installLoadConfirm({ doc, now: NOW, navigate: (u) => went.push(u), setTimer: (fn, ms) => { timer = { fn, ms }; return timer; }, clearTimer: () => { timer = null; } });
   const el = (id) => doc.getElementById(id);
   const click = (n, opts = {}) => {
     const e = new window.MouseEvent('click', { bubbles: true, cancelable: true, ...opts });
@@ -39,8 +43,57 @@ test('a tap on a link asks, and opens nothing', () => {
   assert.ok(s.shown('session-load-confirm'));
   assert.equal(s.shown('session-main-row'), false);
   assert.equal(s.shown('session-others'), false);
-  assert.equal(s.el('session-load-confirm-title').textContent, 'Load session #2?');
-  assert.equal(s.el('session-load-confirm-btn').textContent, 'Load session #2');
+  assert.equal(s.el('session-load-confirm-title').textContent, 'Open session #2?');
+  assert.equal(s.el('session-load-confirm-btn').textContent, 'Open session #2');
+  assert.equal(s.el('session-load-confirm-text').textContent, 'Not started. The one you were playing stays saved.');
+});
+
+test('the step says what the save is, in the player\'s own time', () => {
+  const s = setup();
+  s.click(s.links[0]);
+  assert.equal(s.el('session-load-confirm-title').textContent, 'Open session #1?');
+  assert.equal(s.el('session-load-confirm-text').textContent,
+    '4 of 13 tasks done, played yesterday, 18:02. The one you were playing stays saved.');
+});
+
+test('times: today, yesterday, a date, and a year once it is another year (local time)', () => {
+  const now = new Date('2026-12-24T22:30:00Z');
+  assert.equal(playedText(new Date('2026-12-24T18:02:00Z'), now), 'today, 18:02');
+  assert.equal(playedText(new Date('2026-12-23T00:05:00Z'), now), 'yesterday, 00:05');
+  assert.equal(playedText(new Date('2026-12-25T00:05:00Z'), now), 'today, 00:05'); // this device's clock is behind
+  assert.equal(playedText(new Date('2026-12-02T09:00:00Z'), now), '2 Dec, 09:00');
+  assert.equal(playedText(new Date('2025-12-24T18:02:00Z'), now), '24 Dec 2025, 18:02');
+  // Summer time: 17:02 UTC is 18:02 in London, and the day after a clock change is still "yesterday"
+  assert.equal(playedText(new Date('2026-06-20T17:02:00Z'), new Date('2026-06-20T20:00:00Z')), 'today, 18:02');
+  assert.equal(playedText(new Date('2026-03-28T12:00:00Z'), new Date('2026-03-29T12:00:00Z')), 'yesterday, 12:00');
+  assert.equal(playedText(new Date('2026-10-24T11:00:00Z'), new Date('2026-10-25T12:00:00Z')), 'yesterday, 12:00');
+});
+
+test('every time on the overlay is rewritten, the resume line\'s included; a bad value is left alone', () => {
+  const { window } = new JSDOM(`<div id="session-resume-overlay"><p id="session-resume-line">Session #5: 4 of 13 tasks done, played <time datetime="2026-12-24T21:40:00Z">24 Dec, 21:40 UTC</time></p>
+    <time datetime="nonsense">kept</time></div><time datetime="2026-12-24T21:40:00Z">outside</time>`);
+  localiseSaveTimes({ doc: window.document, now: new Date('2026-12-24T23:00:00Z') });
+  const times = window.document.querySelectorAll('time');
+  assert.equal(window.document.getElementById('session-resume-line').textContent, 'Session #5: 4 of 13 tasks done, played today, 21:40');
+  assert.equal(times[1].textContent, 'kept');
+  assert.equal(times[2].textContent, 'outside');
+});
+
+test('a link with no name span still gets a step (older markup)', () => {
+  const { window } = new JSDOM('<a>Load session #4</a>');
+  assert.deepEqual(describeSave(window.document.querySelector('a')),
+    { title: 'Open session #4?', button: 'Open session #4', text: 'The one you were playing stays saved.' });
+});
+
+test('the page writes each save as its number, a line saying what it is and a time element', () => {
+  assert.match(view, /<span class="session-list-name"[^>]*><%= save\.name %><\/span>/);
+  assert.match(view, /<span class="session-list-detail"[^>]*><%= save\.detail %><% if save\.time %> <time datetime="<%= save\.datetime %>"><%= save\.time_text %><\/time><% end %><\/span>/);
+  assert.match(view, /<p id="session-resume-line"[^>]*><%= open_save\.name %>: <%= open_save\.detail %>/);
+  // Resume on its own row, above Start over and New Session
+  const row = view.slice(view.indexOf('<div id="session-main-row"'), view.indexOf('<div id="session-other-choices"'));
+  assert.match(row, /id="session-resume-btn"/);
+  assert.doesNotMatch(row, /id="session-restart-btn"|id="session-new-btn"/);
+  assert.equal(markup.includes('<%'), false);
 });
 
 test('the tail of a double tap is dropped, a later tap opens the save that was picked', () => {

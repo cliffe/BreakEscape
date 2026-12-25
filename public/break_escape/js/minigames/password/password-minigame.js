@@ -1,10 +1,11 @@
 import { MinigameScene } from '../framework/base-minigame.js';
 import { ASSETS_PATH } from '../../config.js';
 import { makeDraggable } from '../../utils/helpers.js';
+import { scrollOnWhenTapped } from '../../utils/scroll-cue.js';
 import { displayDashes } from '../../utils/display-dashes.js';
 import { escapeHtml } from '../../utils/escape-html.js';
 import { escapeHtmlKeepWords } from '../../utils/escape-html.js';
-import { lockScopeRefusal, lockScopeRefusalLine, unlockWithRouteRoomRetry } from '../../utils/lock-scope-refusal.js';
+import { lockScopeRefusal, lockScopeRefusalLine, unlockWithRouteRoomRetry, unlockAnswerKind, SIGNED_OUT_LINE } from '../../utils/lock-scope-refusal.js';
 import { isComputerType, computerDevice } from '../../utils/computer-keywords.js';
 import { mountPcMonitor, cssZoomOf, pcPostitButtonHtml, addPostitInPlace, markPostitButtonAdded } from '../../utils/pc-monitor.js';
 import { headshotCandidates, headshotKeys, noteMissingHeadshot, npcRecordFor, headshotSourceFor, applyHeadshotBox, SILHOUETTE_URL,
@@ -518,6 +519,13 @@ export function passwordLockedMessage(seconds) {
     return `Too many wrong passwords. Locked for ${seconds} more second${seconds === 1 ? '' : 's'}.`;
 }
 
+// Less of the page than this in view means a phone on its side with its keyboard up: a phone on
+// its side with no keyboard shows 280px or more, and an upright one with its keyboard up 300 or more
+const KEYBOARD_ROW_MAX_HEIGHT = 240;
+// How much of the page has to be covered to count as a keyboard whatever pointers the browser reports
+// (an Android phone can say it has none that is coarse). No desktop window covers any of its page.
+const KEYBOARD_COVERS_AT_LEAST = 100;
+
 export class PasswordMinigame extends MinigameScene {
     // No Cancel: the X and Esc close it (UX slice 2a removed the password Cancel), see MinigameScene.keepsCancelButton
     static keepsCancelButton = false;
@@ -926,6 +934,7 @@ export class PasswordMinigame extends MinigameScene {
             revealInFrame(this.gameContainer?.querySelector?.('.postit-note'));
             revealInFrame(line);
         }
+        this._showKeyboardRow?.();
         if (closeAfterMs > 0) setTimeout(() => this.complete(false), closeAfterMs);
     }
 
@@ -1135,6 +1144,8 @@ export class PasswordMinigame extends MinigameScene {
 
         // The authored lockedHint: a line above the field, from open to close (textContent only)
         this.addLockedHintLine(this.gameContainer.querySelector('.password-input-container'));
+
+        this.bindKeyboardRow();
 
         // Make the post-it note draggable (rendered via HTML template above)
         if (this.gameData.showPostit && this.gameData.postitNote) {
@@ -1482,10 +1493,11 @@ export class PasswordMinigame extends MinigameScene {
                 this.showScreenMessage(lockScopeRefusalLine(error), { closeAfterMs: 2000 });
                 this.gameResult = { success: false, reason: 'cancelled', cancelled: true, refused: refusal,
                                     attempts: this.gameData.attempts };
-            } else if (error?.status === 422 || error?.message?.includes('422')) {
+            } else if (unlockAnswerKind(error) === 'wrong') {
                 this.passwordIncorrect({ caseMismatch: error?.body?.caseMismatch === true, serverAnswered: true });
             } else {
-                this.showScreenMessage('Network error. Please try again.');
+                // Not checked: no answer, a server fault, a lost session or a refusal of the request
+                this.showScreenMessage(unlockAnswerKind(error) === 'signed_out' ? SIGNED_OUT_LINE : 'Network error. Please try again.');
                 // Decrease attempts counter since this wasn't a real attempt
                 this.gameData.attempts--;
                 this._saveLock();
@@ -1644,6 +1656,7 @@ export class PasswordMinigame extends MinigameScene {
         // way). Mid-flow cleanup() calls (lockout, accepted, wrong password) leave the screen up
         // with a message, so the snap and pc-view stay; both releases are idempotent
         if (this._ending) {
+            this.stopSignInTaps?.();
             this.gameContainer?.__routeInfoOff?.(); // J3 R1 M2: end the live route-line watch (a mid-flow cleanup keeps the screen, and re-binds)
             this.stopFrameSnap?.();
             this.pcMonitor?.destroy?.();
@@ -1656,7 +1669,14 @@ export class PasswordMinigame extends MinigameScene {
 
     // ── Sign-in mode ─────────────────────────────────────────────────────────
 
+    /** Takes the "More below" tap listeners off the frame, which outlives the screen drawn in it. */
+    stopSignInTaps() {
+        this._stopSignInTaps?.forEach((stop) => stop());
+        this._stopSignInTaps = [];
+    }
+
     initSignIn() {
+        this.stopSignInTaps();
         const s = this.signIn;
         const st = this.signInState;
         this.headerElement.innerHTML = `<h3>${escapeHtml(displayDashes(`Sign in: ${s.pcName}`))}</h3>`;
@@ -1792,10 +1812,15 @@ export class PasswordMinigame extends MinigameScene {
         if (remote) {
             const row = this.gameContainer.querySelector('#signin-tiles');
             if (row) this.addEventListener(row, 'scroll', () => this.updateSignInTilesMore());
+            // A tap on the strip scrolls the tiles on; a swipe on it scrolls them (AFTER_RELEASE row 60)
+            const rowMore = this.gameContainer.querySelector('#signin-tiles-more');
+            if (row && rowMore) this._stopSignInTaps.push(scrollOnWhenTapped(row, rowMore, { root: this.gameContainer }));
             this.addEventListener(window, 'resize', () => this.fitSignInTiles());
         }
         const ways = this.gameContainer.querySelector('#signin-ways');
         if (ways) this.addEventListener(ways, 'scroll', () => this.updateSignInWaysMore());
+        const waysMore = this.gameContainer.querySelector('#signin-ways-more');
+        if (ways && waysMore) this._stopSignInTaps.push(scrollOnWhenTapped(ways, waysMore, { root: this.gameContainer }));
         this.addEventListener(window, 'resize', () => this.fitSignInWays());
         // The frame's own resize handler sets data-short; measure the usernames now and once it has run
         this.addEventListener(window, 'resize', () => this.fitSignInUsernames({ again: true }));
@@ -1809,6 +1834,47 @@ export class PasswordMinigame extends MinigameScene {
         this.bindKeyboardReveal([this.usernameField, this.passwordField]);
         this.renderSignInForm();
         this.resumeSecondStep();
+    }
+
+    /**
+     * The plain password screen on a phone held sideways: the on-screen keyboard leaves about 70px,
+     * so Submit, under the field, was behind it. While the field has focus, a keyboard is up and less
+     * than KEYBOARD_ROW_MAX_HEIGHT of the page can be seen, `soft-keyboard-open` puts Submit on the field's
+     * own row and the message line above them (css/password-minigame.css). The browser keeps the
+     * focused field in view, so Submit is in view with it. An upright phone has room for the usual
+     * layout above its keyboard, but the browser can leave the page where all of it is hidden, most of
+     * all after a wrong answer, so there the message, Submit and the field are only brought into view.
+     * Upright, nothing scrolls unless more than KEYBOARD_COVERS_AT_LEAST of the window is covered.
+     * Losing focus alone does not put the layout back (a tap on Submit takes the focus first); the
+     * resize as the keyboard goes down does.
+     */
+    bindKeyboardRow() {
+        const vv = window.visualViewport;
+        const field = this.passwordField;
+        const screen = this.submitBtn?.closest?.('.hint-controls')?.parentElement;
+        if (!field || !screen || typeof vv?.addEventListener !== 'function') return;
+        const touch = !!window.matchMedia?.('(any-pointer: coarse)')?.matches || window.navigator?.maxTouchPoints > 0;
+        const isCovered = () => vv.scale === 1 && window.innerHeight - vv.height > KEYBOARD_COVERS_AT_LEAST;
+        const show = () => window.requestAnimationFrame(() => {
+            if (!field.isConnected || !(isCovered() || screen.classList.contains('soft-keyboard-open'))) return;
+            const line = this.passwordMessageEl;
+            // the field last, so it wins when there is not room for all three
+            for (const el of [line?.hidden ? null : line, this.submitBtn, field]) {
+                el?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            }
+        });
+        const sync = () => {
+            const covered = isCovered();
+            // a pinch-zoom is not a keyboard
+            const short = vv.scale === 1 && vv.height < KEYBOARD_ROW_MAX_HEIGHT && (covered || touch);
+            const typing = document.activeElement === field;
+            if (short && !typing) return;
+            screen.classList.toggle('soft-keyboard-open', short);
+            if (typing && (short || covered)) show();
+        };
+        this.addEventListener(vv, 'resize', sync);
+        this.addEventListener(field, 'focus', sync);
+        this._showKeyboardRow = show;
     }
 
     /**

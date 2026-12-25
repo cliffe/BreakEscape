@@ -1,0 +1,13 @@
+{
+  "key": "6bd0cbf3f40a3b07611addee4e19c65f",
+  "npc": "mrs_moo",
+  "text": "Oh, look at you. You're frozen. Come here, Captain.",
+  "voice": "Sulafat",
+  "style": "Warm, quick and plain, with a Northern English accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto1_captain_meow",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:55:17Z"
+}

@@ -1,0 +1,14 @@
+{
+  "key": "aa95b4be3dd1beb7431e61228a80797f",
+  "npc": "leah",
+  "text": "Check the key and IV went in whole. Sam says if only the start comes out as junk, the IV's wrong.",
+  "delivery": "say IV as the letters I V",
+  "voice": "Leda",
+  "style": "Young British woman, 20, London accent, consistent throughout. Quick and dry, upset tonight but holding it together.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:09:07Z"
+}

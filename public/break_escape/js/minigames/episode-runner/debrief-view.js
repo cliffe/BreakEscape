@@ -44,6 +44,7 @@
 // treated as a phish safe, the cost of a false alarm and why both halves matter (buildGenuine).
 // Every string goes in with textContent. The wording never blames the learner.
 
+import { untickedSeparateSigns } from '../inbox-triage/triage-scoring.js';
 import { evaluateActionCondition, resolveCopyStrings } from '../../utils/global-condition.js';
 import { redFlagString, skillName, chipLabel, chipNoteText, messageScoreLine } from '../inbox-triage/triage-flags.js';
 import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow, rangGivenCount, notCaughtText, notCaughtSentence, checkedFirstWordingNow, plainTeamLineNow, scoreTriage, criticalWhat, leftOutOfCaught } from '../inbox-triage/triage-scoring.js';
@@ -326,6 +327,16 @@ function buildCard(answer, msg, set = null, routeName = null, showScore = true, 
             li.append(
                 el('span', 'aw-flag-text', trimmed || (typeof notes[id] === 'string' && notes[id] ? `${sentence} (${notes[id]})` : sentence)));
             ul.appendChild(li);
+            // A different sign the learner did not tick, as on the inbox card (truth.alsoNotice).
+            if (!neutralCredit) {
+                for (const other of untickedSeparateSigns(truth, unit.note, id, answer.flags)) {
+                    const row = el('li', 'aw-flag aw-flag-missed aw-flag-soft aw-flag-separate');
+                    row.dataset.flag = other;
+                    if (!gaveRow) row.append(el('span', 'aw-flag-word', 'Also worth noticing: '));
+                    row.append(el('span', 'aw-flag-text', (episodeTrims === true ? chipNoteText(set, other, notes[other]) : null) || `${redFlagString(other, msg, set)} (${notes[other]})`));
+                    ul.appendChild(row);
+                }
+            }
             // A second tick from the same either-tick group is covered by the first: say so.
             if (caught) {
                 for (const extra of unitAccepts(unit).filter((m) => m !== hit && picked.has(m))) {

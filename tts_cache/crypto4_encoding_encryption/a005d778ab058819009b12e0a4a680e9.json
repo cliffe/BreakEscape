@@ -1,0 +1,13 @@
+{
+  "key": "a005d778ab058819009b12e0a4a680e9",
+  "npc": "leah",
+  "text": "Wait, no. Try From Base64 on the second line. It comes out as junk.",
+  "voice": "Leda",
+  "style": "Young British woman, 20, London accent, consistent throughout. Quick and dry, upset tonight but holding it together.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:07:37Z"
+}

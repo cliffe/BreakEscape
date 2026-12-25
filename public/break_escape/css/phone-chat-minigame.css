@@ -247,6 +247,9 @@
     padding: 2px 6px;
     border: 2px solid #000;
     min-width: 20px;
+    /* its own width at the right edge, however wide the line under it is (Call back) */
+    width: fit-content;
+    margin-left: auto;
     text-align: center;
     font-weight: bold;
 }
@@ -811,16 +814,18 @@
     .phone-terminal-theme .phone-header { padding-right: 44px; }
 }
 
-/* Visible skip hint: a line is typing or a pause is running (hidden at choices). Pixel font, no radius. */
+/* "Your reply options follow": lines are playing before a reply set (hidden at choices). Pixel font.
+   Plain status text, no border: with one it read as a button. The black fill is the screen's own
+   colour, so no box shows; it keeps a line of chat behind the words from running into them. */
 .phone-terminal-theme .phone-skip-hint {
     position: absolute;
     right: 14px;
     bottom: 10px;
     z-index: 101;
-    padding: 2px 8px;
+    padding: 2px 0 2px 6px;
     background: #000;
-    border: 2px solid rgba(0, 255, 65, 0.6);
-    color: #00ff41;
+    border: 0;
+    color: rgba(0, 255, 65, 0.75);
     font-family: 'GNF', monospace;
     font-size: 16px;
     line-height: 1.2;
@@ -961,6 +966,19 @@
 .contact-last-message.missed {
     color: #c0392b;
 }
+
+/* A call still owed: a mark at the row's right-hand edge, not a button (the row opens the thread) */
+.contact-callback {
+    margin: 2px 0 0 8px;
+    font-family: 'VT323', monospace;
+    font-size: 18px;
+    line-height: 1.1;
+    color: #000;
+    white-space: nowrap;
+}
+
+.phone-terminal-theme .contact-callback { color: #00ff41; }
+.phone-social-theme .contact-callback { color: var(--dm-accent); }
 
 /* The missed row's own "Call back" button (phone calls A6) */
 .message-call-row .call-row-callback {
@@ -1464,7 +1482,14 @@
        of 100vh - 125, which left room for buttons that are not under the phone here (Notepad is in
        the status header, Close sits beside the frame). 390 tall: shell 350, screen 330 (was 273 / 253),
        so the thread keeps the latest message above the replies. Call mode does the same, further down. */
-    .phone-messages-container:not(.phone-call-mode) { height: calc(100vh - 40px); }
+    /* A phone browser measures vh with its address bar hidden, so with the bar showing the foot of the
+       replies and the "more choices" cue were below the screen. dvh is the height you can see.
+       Under 325px seen, the 20px above and below give way first: a chat with the cue needs a 285px frame
+       (20 margin, 38 status, 46 header, 52 thread, 104 replies, 25 cue). */
+    .phone-messages-container:not(.phone-call-mode) {
+        height: calc(100vh - 40px);
+        height: max(100dvh - 40px, min(285px, 100dvh - 8px));
+    }
     .phone-header { padding-top: 4px; padding-bottom: 4px; }
     .conversation-header { flex-wrap: wrap; padding: 4px 10px; row-gap: 4px; gap: 8px; }
     /* The headshot shrinks to the native 32px; call mode keeps its large portrait */
@@ -1523,12 +1548,9 @@
         padding-bottom: 0;
         border-top-width: 0;
     }
-    /* Terminal theme: the empty strip keeps room for the skip hint so it never covers the typing line.
-       The hint is 27.2px tall (19.2 line + 4 padding + 4 border); at bottom 8px its top is 35.2px up,
-       inside the 36px strip (at 10px it poked 1.2px above it). */
-    .phone-terminal-theme .conversation-view .choices-container:empty { min-height: 36px; }
-    .phone-terminal-theme .phone-skip-hint { bottom: 8px; }
-    .phone-terminal-theme .phone-skip-hint-cue { display: none; }
+    /* Terminal theme: no "Your reply options follow" pill here (it would cover the typing line, and the
+       thread needs the room). Skip is the header button. */
+    .phone-terminal-theme .phone-skip-hint { display: none; }
     /* Voiced call: the call header row sits at about 96px here and the hint covered the speaker's
        name and "(on the line)" (call-header proof r1b), so the hint goes to the bottom. A long call
        fills the thread down to the bottom edge, so while a hint shows the thread stops 36px short of
@@ -1775,11 +1797,36 @@
        last line can be read while replies show. 286 = 98 of frame, margin and header, 76 of status and
        header rows, 25 of cue and 87 of replies. The terminal skin has a panel below it and keeps its size.
        The id is repeated so this outranks the cue and tell rules above. */
-    .phone-messages-container.phone-call-mode:not(.phone-terminal-theme) { height: calc(100vh - 40px); }
+    .phone-messages-container.phone-call-mode:not(.phone-terminal-theme) {
+        height: calc(100vh - 40px);
+        height: max(100dvh - 40px, min(285px, 100dvh - 8px));
+    }
     .phone-messages-container.phone-call-mode:not(.phone-terminal-theme) #conversation-view#conversation-view:has(.choices-container:not(:empty)) .messages-container {
         height: max(44px, calc(100vh - 286px));
+        height: max(44px, calc(100dvh - 286px));
         min-height: max(44px, calc(100vh - 286px));
+        min-height: max(44px, calc(100dvh - 286px));
         max-height: max(44px, calc(100vh - 286px));
+        max-height: max(44px, calc(100dvh - 286px));
+    }
+    /* Touch, with a third reply: the thread gives up to 24px to the replies so each is about 44px tall,
+       but only when the last line still shows whole (--call-last-line-h, set where the replies are drawn).
+       Without that value, or with a longer line, the thread keeps the height above. */
+    @media (pointer: coarse) {
+        .phone-messages-container.phone-call-mode:not(.phone-terminal-theme) #conversation-view#conversation-view:has(.choices-container:not(:empty)):has(.choice-button:nth-of-type(3)) .messages-container {
+            height: clamp(max(44px, 100vh - 310px), var(--call-last-line-h, 100vh), max(44px, 100vh - 286px));
+            min-height: clamp(max(44px, 100vh - 310px), var(--call-last-line-h, 100vh), max(44px, 100vh - 286px));
+            max-height: clamp(max(44px, 100vh - 310px), var(--call-last-line-h, 100vh), max(44px, 100vh - 286px));
+        }
+        /* In a @supports block, not a second line: a browser without dvh keeps a line that has var() in
+           it and then drops the height altogether */
+        @supports (height: 100dvh) {
+            .phone-messages-container.phone-call-mode:not(.phone-terminal-theme) #conversation-view#conversation-view:has(.choices-container:not(:empty)):has(.choice-button:nth-of-type(3)) .messages-container {
+                height: clamp(max(44px, 100dvh - 310px), var(--call-last-line-h, 100dvh), max(44px, 100dvh - 286px));
+                min-height: clamp(max(44px, 100dvh - 310px), var(--call-last-line-h, 100dvh), max(44px, 100dvh - 286px));
+                max-height: clamp(max(44px, 100dvh - 310px), var(--call-last-line-h, 100dvh), max(44px, 100dvh - 286px));
+            }
+        }
     }
 }
 
@@ -2543,16 +2590,63 @@
         .phone-messages-container:not(.phone-call-mode) .conversation-view:not(:has(.se-chat-header)) .choices-container:not(:empty) { min-height: 104px; max-height: 104px; }
         /* Those 4px come from the thread's 56px floor when "more choices" shows, or 568x320 cuts the cue's foot */
         .phone-messages-container:not(.phone-call-mode) .conversation-view:not(:has(.se-chat-header)):has(.choices-more-cue.visible) .messages-container { min-height: 52px; }
-        /* Calls: the replies share out whatever height the stack above leaves free, up to 40px each. A row is
+        /* Calls: the replies share out whatever height the stack above leaves free, up to 44px each. A row is
            never made shorter than its words and never adds height, so the box scrolls (and the "more choices" cue
            shows) exactly when it did before. Basis 0: the box takes the free height, not a height of its own. */
         .phone-call-mode #conversation-view .choices-container:not(:empty) {
             display: grid;
             grid-template-columns: minmax(0, 1fr);
-            grid-auto-rows: minmax(min-content, 40px);
+            grid-auto-rows: minmax(min-content, 44px);
             align-content: start;
             flex-basis: 0;
         }
+    }
+}
+/* Text chats with an influence bar on the shortest sideways screens (a phone showing its address bar,
+   about 308px seen): with the bar on a row of its own the message above the replies was cut to half a
+   line (28px). It sits beside the name instead, drawn as it is in calls, and the thread gets the row's
+   height (about 66px). Taller sideways screens keep the two rows. */
+@media (max-height: 340px) {
+    .phone-messages-container:not(.phone-call-mode) .conversation-view:has(.se-chat-header) .conversation-header { flex-wrap: nowrap; }
+    .phone-messages-container:not(.phone-call-mode) .conversation-view:has(.se-chat-header) .conversation-info { flex: 1 1 0; min-width: 0; }
+    .phone-messages-container:not(.phone-call-mode) .conversation-view .se-chat-header { flex: 0 0 auto; width: 130px; }
+    .phone-messages-container:not(.phone-call-mode) .conversation-view .se-chat-header .influence-bar {
+        flex-wrap: nowrap;
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: 1px;
+        padding: 1px 6px;
+        line-height: 1;
+    }
+    .phone-messages-container:not(.phone-call-mode) .conversation-view .se-chat-header .ib-infl-head { gap: 6px; min-width: 0; }
+    .phone-messages-container:not(.phone-call-mode) .conversation-view .se-chat-header .ib-infl-label,
+    .phone-messages-container:not(.phone-call-mode) .conversation-view .se-chat-header .ib-infl-number { font-size: 16px; line-height: 14px; font-weight: 400; }
+    .phone-messages-container:not(.phone-call-mode) .conversation-view .se-chat-header .ib-infl-track {
+        box-sizing: content-box;
+        height: 6px;
+        margin: 0;
+    }
+    .phone-messages-container:not(.phone-call-mode) .conversation-view .se-chat-header .ib-infl-mark {
+        top: 0;
+        width: 2px;
+        height: 100%;
+        margin-left: -1px;
+        opacity: 1;
+        background: var(--ui-text-dim, #a8b2c8);
+    }
+    .phone-messages-container:not(.phone-call-mode) .conversation-view .se-chat-header .ib-infl-mark.is-reached { background: var(--ui-text, #eef1f8); width: 4px; margin-left: -2px; }
+    .phone-messages-container:not(.phone-call-mode) .conversation-view .se-chat-header .ib-infl-mark::after,
+    .phone-messages-container:not(.phone-call-mode) .conversation-view .se-chat-header .ib-infl-mark-icon { display: none; }
+    /* A Call or "Call back" button in the row too: the headshot goes and the bar is shorter, so the name keeps about 80px */
+    .phone-messages-container:not(.phone-call-mode) .conversation-view:has(.se-chat-header) .conversation-header:has(> .call-button) .conversation-avatar,
+    .phone-messages-container:not(.phone-call-mode) .conversation-view:has(.se-chat-header) .conversation-header:has(> .call-button) .conversation-avatar-placeholder { display: none; }
+    .phone-messages-container:not(.phone-call-mode) .conversation-view .conversation-header:has(> .call-button) .se-chat-header { width: 100px; }
+    .phone-messages-container:not(.phone-call-mode) .conversation-view:has(.se-chat-header) .conversation-header:has(> .call-button) .npc-id-block { min-width: 0; max-width: 100%; }
+    .phone-messages-container:not(.phone-call-mode) .conversation-view:has(.se-chat-header) .conversation-header:has(> .call-button) .npc-name {
+        display: block;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 }
 /* Touch phones: a reply takes a 44px tap. 8px between rows, and an unseen area reaching 4px past each
@@ -2569,3 +2663,103 @@
         .phone-messages-container.phone-terminal-theme:not(.phone-call-mode) #conversation-view .choice-button { min-height: 44px; flex-shrink: 0; }
     }
 }
+
+/* The Skip slot (calls: the status bar, between its label and the timer; terminal threads: the header
+   row's last item). It keeps its place and size for the whole conversation: the button while lines play,
+   an empty box that still takes taps otherwise, so a late tap meant for Skip never reaches a reply, the
+   Call button, a panel button or End call. Drawn 36px with negative block margins, so no row grows; the
+   slot's ::after gives at least a 44px tap area (6px out at the sides, 10px below; the 4px above is cut off where
+   the slot sits at the top of the conversation view, so 44px has to come from below) and owns every tap, the button's included. */
+.phone-skip-slot {
+    position: relative;
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    margin-block: -10px;
+}
+.phone-skip-slot::after { content: ''; position: absolute; inset: -4px -6px -10px; }
+.phone-skip-button {
+    box-sizing: border-box;
+    display: inline-grid;
+    align-items: center;
+    justify-items: center;
+    height: 36px;
+    padding: 0 8px;
+    background: rgba(0, 0, 0, 0.12);
+    border: 2px solid #000;
+    border-radius: 0;
+    color: inherit;
+    font-family: 'GNF', monospace;
+    font-size: 16px;
+    line-height: 1;
+    letter-spacing: 1px;
+    white-space: nowrap;
+    cursor: pointer;
+    -webkit-font-smoothing: none;
+}
+/* Both labels share one cell: the box is as wide as "Skip all" whichever shows, so it never resizes */
+.phone-skip-button > span { grid-area: 1 / 1; }
+.phone-skip-sizer { visibility: hidden; }
+.phone-skip-slot:hover .phone-skip-button { background: rgba(0, 0, 0, 0.25); }
+.phone-skip-button:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
+.phone-skip-slot--empty .phone-skip-button { visibility: hidden; }
+.phone-skip-slot--empty { cursor: default; }
+/* A tap on the thread while lines play: the button lights up twice, then settles (it skips nothing) */
+.phone-skip-button.phone-skip-nudge { animation: phone-skip-nudge 0.35s steps(2, jump-none) 2; }
+@keyframes phone-skip-nudge {
+    from { background: #fff; color: #000; }
+    to { background: rgba(0, 0, 0, 0.12); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .phone-skip-button.phone-skip-nudge { animation: none; background: #fff; color: #000; }
+}
+.phone-terminal-theme .phone-skip-button {
+    background: #000;
+    border-color: rgba(0, 255, 65, 0.6);
+    color: #00ff41;
+}
+.phone-terminal-theme .phone-skip-slot:hover .phone-skip-button { background: rgba(0, 255, 65, 0.15); border-color: #00ff41; }
+.phone-terminal-theme .phone-skip-button:focus-visible { outline: 2px solid #00ff41; outline-offset: 2px; }
+.phone-terminal-theme .phone-skip-button.phone-skip-nudge { animation-name: phone-skip-nudge-terminal; }
+@keyframes phone-skip-nudge-terminal {
+    from { background: #00ff41; color: #000; }
+    to { background: #000; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .phone-terminal-theme .phone-skip-button.phone-skip-nudge { animation: none; background: #00ff41; color: #000; }
+}
+/* Terminal header: the name gives way (it wraps) before the slot does */
+.conversation-header:has(> .phone-skip-slot) .conversation-info { min-width: 0; }
+.conversation-header:has(> .phone-skip-slot) .npc-name { overflow-wrap: anywhere; }
+/* Call status bar: the slot is drawn first, at the bar's left padding, so nothing that changes later (the
+   label's text, the timer's digits, the room kept for Notepad and Casebook) can move it. The label takes
+   what is left and ellipsises; the timer keeps the right end. */
+.phone-call-mode #conversation-view .call-status-bar { justify-content: flex-start; gap: 0; }
+.phone-call-mode .call-status-bar .phone-skip-slot { order: -1; margin-right: 6px; }
+.phone-call-mode .call-status-bar .phone-skip-button { padding: 0 6px; }
+.phone-call-mode .call-status-bar .call-status-label {
+    display: block;
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.phone-call-mode .call-status-bar .call-status-dot { display: inline-block; margin-right: 8px; }
+.phone-call-mode .call-status-bar .call-timer { padding-left: 6px; flex-shrink: 0; }
+/* 320 wide: "ON CALL" showed as "ON C..." beside Skip. Skip keeps its size and place; the room kept for the
+   buttons loses its 10px slack, the label its letter spacing, the gaps 2px each. With Casebook too that is
+   still 50px short, so there the dot goes and the timer leaves the bar (screen readers still read it). */
+@media screen and (max-width: 359px) and (max-height: 820px) {
+    .phone-call-mode #conversation-view.call-panel-buttons { --call-bar-room: 88px; }
+    .phone-call-mode #conversation-view.call-panel-casebook { --call-bar-room: 132px; }
+    .phone-call-mode .call-status-bar .phone-skip-slot { margin-right: 4px; }
+    .phone-call-mode .call-status-bar .call-status-label { letter-spacing: 0; }
+    .phone-call-mode .call-status-bar .call-timer { padding-left: 4px; }
+    .phone-call-mode #conversation-view.call-panel-casebook .call-status-dot { display: none; }
+    .phone-call-mode #conversation-view.call-panel-casebook .call-timer {
+        position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+    }
+}
+/* The reply group takes keyboard focus after a keyboard pick (not its first reply) */
+.conversation-view .choices-container:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }

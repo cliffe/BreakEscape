@@ -1,0 +1,13 @@
+{
+  "key": "8f56cee9d26febeb99408c1b7f489369",
+  "npc": "eleanor_vance",
+  "text": "Under Section 11 of the Insurance Act, we can't rely on this breach if Albion shows it couldn't have raised the risk of the loss as it happened.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T05:34:53Z"
+}

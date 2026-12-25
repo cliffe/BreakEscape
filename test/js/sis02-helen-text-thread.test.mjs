@@ -44,7 +44,15 @@ test('every Helen text sits on the twin, none on the person NPC', () => {
     assert.equal(person.phoneId, undefined);
     assert.ok(!(person.eventMappings || []).some(m => m.sendTimedMessage), 'person has no sendTimedMessage left');
     // Handler indices are saved state keys: the first 17 text mappings stay in place (Slice 3 appends 6 more), the pure-text ones as stubs
-    assert.equal(person.eventMappings.length, 42, 'Helen eventMappings keep their count and order');
+    // The Ofgem clock notice is appended last (index 42), so no saved index moves.
+    assert.equal(person.eventMappings.length, 43, 'Helen eventMappings keep their count and order');
+    const clock = person.eventMappings[42];
+    assert.equal(clock.eventPattern, 'global_variable_changed:incident_aware');
+    assert.equal(clock.onceOnly, true);
+    assert.match(clock.condition, /nis_notified !== true/);
+    assert.deepEqual(clock.actions.map(x => x.type), ['hint'], 'a message only: it sets nothing');
+    assert.match(clock.actions[0].message, /faster than real time.*Marcus/);
+    assert.ok(!('tone' in clock.actions[0]), 'normal tone: it waits for an open minigame or chat to close; a warning does not');
     assert.ok(!(person.timedMessages || []).length);
     const texts = byId('helen_marsh_phone').eventMappings.filter(m => m.sendTimedMessage);
     assert.equal(texts.length, 23);
@@ -52,6 +60,10 @@ test('every Helen text sits on the twin, none on the person NPC', () => {
         assert.ok(m.sendTimedMessage.message && m.sendTimedMessage.delay > 0);
         assert.equal(m.onceOnly, true);
     }
+    // Playtest 24 Dec: the historian may still be connected, so no text may say the attackers are out.
+    const safe = texts.filter(m => m.eventPattern === 'global_variable_changed:facility_safe_state');
+    assert.ok(safe.length >= 3);
+    for (const m of safe) assert.doesNotMatch(m.sendTimedMessage.message, /out of (the|our) network|they're out|them out/i);
     const events = new Set(texts.map(m => m.eventPattern));
     for (const e of ['global_variable_changed:anomaly_detected', 'global_variable_changed:historian_flatline_found',
         'global_variable_changed:jump_server_confirmed', 'global_variable_changed:esd_activated',

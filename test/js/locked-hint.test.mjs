@@ -56,7 +56,7 @@ test('both Wrong Key alerts in the key starter go through the hint helper', () =
             if (/gameAlert(\?\.)?\(/.test(line) && /withLockedHint\(|append(LockedHint|RfidReaderCue)\(|, hintToastMs\(/.test(line)) calls.push(`${f}: ${line.trim()}`);
         }
     }
-    const cut = calls.filter((c) => !/\{ whole: true \}\);$/.test(c));
+    const cut = calls.filter((c) => !/\{ whole: true(, \.\.\.refusalOptions\([^)]*\))? \}\);$/.test(c));
     if (calls.length < 19 || cut.length) throw new Error(`P54: ${calls.length} hint toasts, cut on a phone:\n${cut.join('\n')}`);
     console.log(`ok - ${calls.length} hint toasts show whole on a phone (P54)`);
 }

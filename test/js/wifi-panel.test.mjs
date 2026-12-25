@@ -22,7 +22,7 @@ const stub = (src) => 'data:text/javascript,' + encodeURIComponent(src);
 
 put('config.js', 'export const ASSETS_PATH = "/break_escape/assets";\n');
 put('utils/helpers.js', 'export function makeDraggable() {}\n');
-for (const f of ['utils/escape-html.js', 'utils/lock-scope-refusal.js', 'utils/dispense-on-unlock.js',
+for (const f of ['utils/escape-html.js', 'utils/scroll-cue.js', 'utils/lock-scope-refusal.js', 'utils/dispense-on-unlock.js',
     'minigames/container/container-item-image.js', 'utils/computer-keywords.js', 'utils/pc-monitor.js',
     'utils/npc-headshot.js', 'utils/display-dashes.js', 'minigames/framework/base-minigame.js',
     'utils/remote-host-text.js', 'minigames/password/password-minigame.js',

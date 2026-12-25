@@ -128,7 +128,7 @@ test('4: missed, declined and rung-off calls leave what they always did', () => 
     a.ringer.offer(offer());
     a.ringer.decline('ceo');
     assert.equal(a.ringer.callbackFor('ceo').knot, 'ring_call');
-    assert.deepEqual(toasts(a), []);
+    assert.deepEqual(toasts(a), ['Missed call from The CEO.'], 'never "Call ended early"');
     const b = setup();
     b.ringer.offer(offer());
     b.clock.run(RING_TIMEOUT_MS + 500);
