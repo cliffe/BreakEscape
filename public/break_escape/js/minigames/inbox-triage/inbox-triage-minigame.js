@@ -2109,7 +2109,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         for (const id of untickedSeparateSigns(rec.truth, u.note, u.shown || u.note, ans?.flags)) {
             const li = this._flagRow(rec, id, false, rec.truth.perFlagNote[id], gave ? 'gave' : true, gave);
             li.classList.add('tri-flag-separate');
-            li.lastChild.append(` Ticking this or '${chipLabel(this.set, u.shown || u.note)}' is enough.`);
+            li.lastChild.append(` You only need one of the two: this or '${chipLabel(this.set, u.shown || u.note)}'.`);
             ul.appendChild(li);
         }
     }

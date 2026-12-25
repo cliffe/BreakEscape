@@ -231,17 +231,17 @@ test('separate signs: neither ticked, both notes are shown', () => {
     const rows = twoSignRows('trust', []);
     assert.equal(rows.length, 2);
     assert.match(rows[0], new RegExp(`Missed:.*${padlock}`));
-    assert.match(rows[1], new RegExp(`Also worth noticing:.*${winr}.*Ticking this or 'Counts on the padlock' is enough\\.$`));
+    assert.match(rows[1], new RegExp(`Also worth noticing:.*${winr}.*You only need one of the two: this or 'Counts on the padlock'\\.$`));
     assert.doesNotMatch(rows[1], /Missed:/);
 });
 
 test('separate signs: one ticked on a right call, the other is still shown', () => {
     const main = twoSignRows('report', ['padlock_myth']);
     assert.equal(main.length, 1);
-    assert.match(main[0], new RegExp(`Also worth noticing:.*${winr}.*Ticking this or 'Counts on the padlock' is enough\\.$`));
+    assert.match(main[0], new RegExp(`Also worth noticing:.*${winr}.*You only need one of the two: this or 'Counts on the padlock'\\.$`));
     const other = twoSignRows('report', ['lookalike_domain']);
     assert.equal(other.length, 1);
-    assert.match(other[0], new RegExp(`Also worth noticing:.*${padlock}.*Ticking this or 'Asks me to press Windows\\+R' is enough\\.$`));
+    assert.match(other[0], new RegExp(`Also worth noticing:.*${padlock}.*You only need one of the two: this or 'Asks me to press Windows\\+R'\\.$`));
 });
 
 test('separate signs: both ticked, nothing extra; an ordinary either-tick group is unchanged', () => {
