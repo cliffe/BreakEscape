@@ -29,7 +29,7 @@ for (const rel of ['utils/escape-html.js', 'utils/more-below.js', 'utils/scroll-
     'utils/npc-headshot.js', 'utils/pc-taskbar.js', 'utils/author-html.js', 'utils/remote-host-text.js', 'utils/compromise-bolt.js', 'minigames/container/container-item-image.js',
     'minigames/framework/base-minigame.js', 'minigames/container/container-minigame.js', 'minigames/container/cached-accounts-panel.js', 'minigames/network-view/ops-model.js',
     'minigames/text-file/text-file-minigame.js', 'systems/pc-sessions.js', 'systems/mfa-client.js', 'systems/helpdesk-client.js', 'utils/sync-before-fetch.js',
-    'minigames/container/laptop-apps.js']) copy(rel);
+    'minigames/container/laptop-apps.js', 'minigames/container/laptop-home.js']) copy(rel);
 put('utils/conditional-text.js', 'export function resolveObjectField(o, f, d) { return (o && o[f] != null) ? o[f] : d; }\n');
 put('systems/inventory.js',
     'export async function addToInventory() { return { ok: true }; }\n' +
@@ -275,4 +275,25 @@ test('an app with something new shows its count; opening it clears the count', a
     document.querySelector('.desktop-icon').click();
     assert.deepEqual(cleared, ['captures']);
     delete window.laptopBadges;
+});
+
+// ── The home screen, through the real container desktop ────────────────────────
+
+test('a laptop gets the home screen (strip before the icons, state lines, no Start menu); a PC gets none of it', async () => {
+    await imp('minigames/container/laptop-home.js');
+    base();
+    apps.resetShown();
+    window.laptopBadges = { count: (s) => (s === 'captures' ? 2 : 0), clear: () => {} };
+    const LOG = { ...CAP, laptopApp: { kind: 'capture-log', badge: 'captures' } };
+    await open(laptop(), { contents: [NET, LOG] });
+    const strip = document.querySelector('.laptop-news');
+    assert.ok(strip, 'news: the strip is there');
+    assert.ok(strip.compareDocumentPosition(document.querySelector('.desktop-icons')) & window.Node.DOCUMENT_POSITION_FOLLOWING, 'strip first in Tab order');
+    assert.match(document.querySelector('.container-minigame').textContent, /Not joined/);
+    assert.equal(document.querySelector('.pc-taskbar'), null, 'no taskbar on a laptop');
+    base();
+    await open(plainPc(), { contents: [WIFI] });
+    assert.equal(document.querySelector('.laptop-news, .laptop-bar, .laptop-home'), null);
+    delete window.laptopBadges;
+    delete window.laptopHome;
 });
