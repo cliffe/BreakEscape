@@ -99,6 +99,64 @@ class AccessLeakScannerOpsAccessTest < ActiveSupport::TestCase
     { 'username' => 'sokafor', 'displayName' => 'Sam', 'via' => 'technique', 'remote' => true }.merge(extra)
   end
 
+  # EH1 knack: the fixture opted in, with factory_login in the 'shared' family.
+  def knack_data
+    d = data.merge('knackMachines' => 2)
+    sam = d['rooms']['desk_room']['objects'].find { |o| o['id'] == 'sam_pc' }
+    web = sam['services'].find { |svc| svc['name'] == 'web' }
+    web['weaknesses'].find { |w| w['id'] == 'factory_login' }['family'] = 'shared'
+    d
+  end
+
+  FAMILY = { 'id' => 'shared', 'name' => 'Shared accounts' }.freeze
+
+  def finding_row(status, extra = {})
+    { 'id' => S::FACTORY, 'alias' => 'f1', 'hostId' => 'sam_pc', 'service' => 'web', 'class' => 'default_creds',
+      'severity' => 'high', 'summary' => 's', 'status' => status }.merge(extra)
+  end
+
+  def confirm_answer(extra = { 'family' => FAMILY })
+    row({ 'success' => true, 'finding' => finding_row('confirmed', extra) }, path: CONFIRM, method: 'POST')
+  end
+
+  # Reports about factory_login only, after a sweep, a scan and a check have paid for its strings, so
+  # what is left is the finding-row rule's own say.
+  def family_reports(rows, scenario: knack_data)
+    paid = [row({ 'success' => true, 'network' => { 'id' => 'office_lan', 'swept' => true } }, path: "#{BASE}/network/scan", method: 'POST'),
+            row({ 'success' => true, 'host' => { 'id' => 'sam_pc' } }, path: "#{BASE}/network/scan", method: 'POST'),
+            row({ 'success' => true, 'hostId' => 'sam_pc', 'service' => 'web' }, path: CHECK, method: 'POST')]
+    owners(scan(paid + rows, scenario: scenario)).grep("ops:finding:#{S::FACTORY}")
+  end
+
+  test 'a family is accepted on a confirmed row of an opted-in scenario only' do
+    assert_empty family_reports([confirm_answer])
+    early = row({ 'findings' => [finding_row('unconfirmed', 'family' => FAMILY)] })
+    assert_includes family_reports([early]), "ops:finding:#{S::FACTORY}"
+    other = confirm_answer('family' => { 'id' => 'leftover', 'name' => 'Left-behind accounts' })
+    assert_includes family_reports([other]), "ops:finding:#{S::FACTORY}", 'not that finding\'s family'
+    assert_includes family_reports([confirm_answer], scenario: data), "ops:finding:#{S::FACTORY}", 'not opted in'
+  end
+
+  test 'knack fields on a held card need an opted-in scenario and confirmed machines' do
+    fields = { 'families' => [], 'machines' => [{ 'hostId' => 'sam_pc', 'name' => 'Sam desk' }], 'knack' => false, 'knackAt' => 2 }
+    card = view(techniques: { 'factory_accounts' => held_entry('card_factory', fields) })
+    owner = 'ops:technique:factory_accounts'
+    assert_includes owners(scan([inv_add('card_factory'), card], scenario: knack_data)), owner, 'no confirm on that host yet'
+    refute_includes owners(scan([inv_add('card_factory'), confirm_answer, card], scenario: knack_data)), owner
+    assert_includes owners(scan([inv_add('card_factory'), confirm_answer({}), card])), owner, 'not opted in'
+  end
+
+  test 'knackChecked confirms only findings of the service checked, in an opted-in scenario' do
+    check = lambda do |service|
+      row({ 'success' => true, 'hostId' => 'sam_pc', 'service' => service, 'knackChecked' => [S::FACTORY] },
+          path: CHECK, method: 'POST')
+    end
+    later = row({ 'findings' => [finding_row('confirmed', 'needs' => [])] })
+    assert_empty family_reports([check.call('web'), later])
+    assert_includes family_reports([check.call('mail'), later]), "ops:finding:#{S::FACTORY}"
+    assert_includes family_reports([check.call('web'), later], scenario: data), "ops:finding:#{S::FACTORY}"
+  end
+
   test 'the collector tags a held technique card strings card, a granted credential grant, and an uncarried registry id never' do
     strings = registered
     assert_equal [:card, 'factory_accounts'], strings[FACTORY_NAME].first.values_at(:tag, :step)
