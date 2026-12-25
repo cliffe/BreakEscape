@@ -230,6 +230,9 @@
               "flags": [],
               "whyFine": {
                 "default": "Comms' real Carrholme address, telling you who speaks for the organisation and where to send enquiries, with nothing to click or send back. Passing a reporter to Comms is exactly the right move."
+              },
+              "fairToNotice": {
+                "addressedTo": "'Hello all' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
               }
             }
           },
@@ -286,7 +289,10 @@
                 "pretextRelevant": "Who runs each team, who they answer to and when seniors are away is not background to hand an outsider. It's the same map an impersonator needs, and press enquiries go to Comms anyway."
               },
               "ifTrusted": "The team structure and a diary of when managers are away lets an attacker impersonate the right person at the right time. The 'journalist' framing is just a way to get you talking.",
-              "reportReply": "Thanks. Enquiries like that go to Comms, and we don't share who's away with outside contacts. We've reported it and blocked the address."
+              "reportReply": "Thanks. Enquiries like that go to Comms, and we don't share who's away with outside contacts. We've reported it and blocked the address.",
+              "fairToNotice": {
+                "secrecy_or_bypass": "'Off the record' does ask you to keep it quiet, away from Comms, who handle the press."
+              }
             }
           },
           {
@@ -375,7 +381,8 @@
               "ifTrusted": "Overriding the sensitivity check sends client data out unprotected, which may be a breach, and it trains you to switch off the one control that was working. Being asked to override the check for one file is the whole trick.",
               "reportReply": "Thanks. There's no Rhona Baxter on carrholme.example, and we don't override the sensitivity check to send a file out. We've reported it to the DPO and blocked the address.",
               "fairToNotice": {
-                "urgencyCalibrated": "The 'today' adds pressure. It gives you a reason to override the block now instead of stopping to ask IT."
+                "urgencyCalibrated": "The 'today' adds pressure. It gives you a reason to override the block now instead of stopping to ask IT.",
+                "senderAuth": "The checks passed, but replies would go to a different outside address, hastypost.example. What gives it away is the outside sender and the ask to skip the sensitivity flag."
               }
             }
           }

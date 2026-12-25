@@ -164,7 +164,10 @@
               },
               "headerNote": "All three checks passed because the sender owns hastypost.example. A pass tells you which domain sent it, not that it's Catherine.",
               "ifTrusted": "£4,200 would go to an account the sender controls.",
-              "reportReply": "Thanks. Catherine didn't send it, and her real address is on merrinsallow.example."
+              "reportReply": "Thanks. Catherine didn't send it, and her real address is on merrinsallow.example.",
+              "fairToNotice": {
+                "borrowed_authority": "The managing partner's name is used to get a deposit paid without a word to Yasmin. What shows it isn't her is the personal address."
+              }
             }
           },
           {
@@ -223,7 +226,10 @@
                 "secrecy_or_bypass": "'Keep it off the finance list' skips the people who would check the payment"
               },
               "ifTrusted": "The deposit would go to whatever account the text names, and the sender would have it.",
-              "reportReply": "Thanks. We rang Catherine on her own mobile: her phone was fine and she hadn't called. The voice sounded like hers, which is why the number and the request matter more."
+              "reportReply": "Thanks. We rang Catherine on her own mobile: her phone was fine and she hadn't called. The voice sounded like hers, which is why the number and the request matter more.",
+              "fairToNotice": {
+                "borrowed_authority": "Catherine's name is used to get a deposit sent while finance is kept out. What gives it away is the unknown number and being told not to ring back."
+              }
             }
           },
           {
@@ -258,7 +264,8 @@
               },
               "fairToNotice": {
                 "senderAuth": "Worth checking on an invoice, but not proof of a fake. A mailing service sent it for Larkspur, the other checks passed, and payment goes to the account on file."
-              }
+              },
+              "headerNote": "One check failed because an outside mailing service sent this for Larkspur. That can happen with real mail."
             }
           },
           {
@@ -285,6 +292,9 @@
                 "urgencyCalibrated": "It's a tight deadline, but for a normal job done the normal way. Hurry on its own isn't the tell; hurry to skip a check is.",
                 "senderTrust": "Catherine's real work address.",
                 "default": "Her real address, an ordinary request, the file where it always lives and the usual print order. Nothing is paid, kept quiet or skipped."
+              },
+              "fairToNotice": {
+                "urgencyCalibrated": "'By four' on short notice is a real rush. It's a normal job done the normal way, from Catherine's real address, with nothing paid or skipped."
               }
             }
           },
@@ -392,7 +402,8 @@
               "ifTrusted": "The page would ask for passport details and a sign-in, and the sender would keep both.",
               "reportReply": "Thanks. Nobody here is booked at that event, and the link went to a sign-in page that isn't theirs.",
               "fairToNotice": {
-                "senderTrust": "The sender is fennicksummit-speakers.example, but its own link text says fennicksummit.example. A mismatch like that deserves a check before you sign in, and what gives it away is where the link really goes."
+                "senderTrust": "The sender is fennicksummit-speakers.example, but its own link text says fennicksummit.example. A mismatch like that deserves a check before you sign in, and what gives it away is where the link really goes.",
+                "senderAuth": "Two of the checks show 'none', so nothing vouches for this mail there. What gives it away is where the link really goes."
               }
             }
           },

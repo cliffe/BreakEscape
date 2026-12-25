@@ -312,6 +312,9 @@
             "whyFine": {
               "urgencyCalibrated": "The dates are the normal month-end deadlines, and nothing asks you to skip a step to meet them.",
               "default": "Your finance manager's real address, a routine timetable, and nothing to pay or sign in to."
+            },
+            "fairToNotice": {
+              "addressedTo": "'Morning all' doesn't use your name. It went to the whole payments team, so a general greeting is what you'd expect."
             }
           }
         },
@@ -543,7 +546,11 @@
               "pretextRelevant": "Brightwell has never dealt with Merrow Logistics, so a cold invoice-share from them has no reason to reach payments"
             },
             "ifTrusted": "The link opens a sign-in page that collects your email password.",
-            "reportReply": "Thanks. We don't use Merrow, and the link went to a sign-in page we've now blocked."
+            "reportReply": "Thanks. We don't use Merrow, and the link went to a sign-in page we've now blocked.",
+            "fairToNotice": {
+              "senderAuth": "Two of the checks show 'none', so nothing vouches for this mail there. What gives it away is where the link really goes, from a supplier Brightwell has never used.",
+              "urgencyCalibrated": "'Expires in 48 hours' does push you to click soon. What gives it away is where the link really goes, from a supplier Brightwell has never used."
+            }
           }
         },
         {
@@ -661,6 +668,9 @@
             "whyFine": {
               "urgencyCalibrated": "Thursday is the normal payroll cut-off, and anything late simply rolls to next month.",
               "default": "Payroll's real address, a routine reminder, and no link or payment anywhere in it."
+            },
+            "fairToNotice": {
+              "addressedTo": "'Hi everyone' doesn't use your name. It went to the whole payments team, so a general greeting is what you'd expect."
             }
           }
         },
@@ -794,6 +804,9 @@
             "whyFine": {
               "linkCredible": "The link goes where it says, to a status page on Brightwell's own domain, and it doesn't ask you to sign in.",
               "default": "IT's real address, a planned outage, and 'you don't need to do anything'."
+            },
+            "fairToNotice": {
+              "addressedTo": "'Hi all' doesn't use your name. It went to the whole payments team, so a general greeting is what you'd expect."
             }
           }
         },
@@ -854,6 +867,9 @@
               "urgencyCalibrated": "There's a deadline, but it sends work into the normal approval queue rather than round it.",
               "secrecy_or_bypass": "Nothing here is secret, and it keeps Adaeze's team in the loop.",
               "default": "The chief executive's real address, a note to everyone, and the usual process kept."
+            },
+            "fairToNotice": {
+              "addressedTo": "'Hi all' doesn't use your name. It went to the whole payments team, so a general greeting is what you'd expect."
             }
           }
         },
@@ -893,7 +909,10 @@
               "pretextRelevant": "Brightwell banks with Calderbrook, not Fernhill, so a 'payment held' alert from Fernhill has no reason to reach this inbox"
             },
             "ifTrusted": "The link opens a sign-in page that collects banking passwords.",
-            "reportReply": "Thanks. Brightwell doesn't bank with Fernhill, and we've blocked the sign-in page."
+            "reportReply": "Thanks. Brightwell doesn't bank with Fernhill, and we've blocked the sign-in page.",
+            "fairToNotice": {
+              "senderAuth": "Two of the checks show 'none', so nothing vouches for this mail there. What gives it away is where the link really goes, from a bank Brightwell doesn't use."
+            }
           }
         },
         {

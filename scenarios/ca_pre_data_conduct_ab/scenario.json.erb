@@ -117,7 +117,10 @@
                 "pretextRelevant": "There is no good reason you would email a whole customer list, with care notes, to anyone. A genuine audit sees data in a controlled way, not pasted into a reply."
               },
               "ifTrusted": "Replying would send the personal data of every customer, including sensitive care notes, out of Carrholme to whoever owns that address. That is a data breach.",
-              "reportReply": "Thanks. No audit asked for that, and nobody sends a customer list by email. We've passed it to the DPO and blocked the address."
+              "reportReply": "Thanks. No audit asked for that, and nobody sends a customer list by email. We've passed it to the DPO and blocked the address.",
+              "fairToNotice": {
+                "urgencyCalibrated": "'Today if you can' does push you along. What gives it away is who is asking: an outside firm wanting the whole customer list by reply."
+              }
             }
           },
           {
@@ -227,6 +230,9 @@
               "flags": [],
               "whyFine": {
                 "default": "Comms' real Carrholme address, a routine note about what's approved to share, and nothing to click or send back. Knowing who speaks for the organisation, and what's fine to post, is exactly what this covers."
+              },
+              "fairToNotice": {
+                "addressedTo": "'Hello all' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
               }
             }
           },
@@ -347,7 +353,8 @@
               "ifTrusted": "Work data moved to a personal email leaves Carrholme's control for good, and it may be personal data you're now responsible for losing. Being asked to send it by personal email is also how an attacker gets you to skip the route that would have stopped it.",
               "reportReply": "Thanks. There's no Gavin Shaw on carrholme.example, and work files never go out through a personal email. We've reported it to the DPO and blocked the address.",
               "fairToNotice": {
-                "urgencyCalibrated": "'Out today' is real pressure. Paired with 'don't wait on a ticket', it gets the file out before anyone can stop it."
+                "urgencyCalibrated": "'Out today' is real pressure. Paired with 'don't wait on a ticket', it gets the file out before anyone can stop it.",
+                "senderAuth": "The checks passed, but replies would go to a different outside address, cobweb-mail.example. What gives it away is the outside sender and the push to use personal email."
               }
             }
           },

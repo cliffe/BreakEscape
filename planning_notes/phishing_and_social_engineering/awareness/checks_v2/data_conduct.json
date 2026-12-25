@@ -83,7 +83,10 @@
               "pretextRelevant": "There is no good reason you would email a whole customer list, with care notes, to anyone. A genuine audit sees data in a controlled way, not pasted into a reply."
             },
             "ifTrusted": "Replying would send the personal data of every customer, including sensitive care notes, out of Carrholme to whoever owns that address. That is a data breach.",
-            "reportReply": "Thanks. No audit asked for that, and nobody sends a customer list by email. We've passed it to the DPO and blocked the address."
+            "reportReply": "Thanks. No audit asked for that, and nobody sends a customer list by email. We've passed it to the DPO and blocked the address.",
+            "fairToNotice": {
+              "urgencyCalibrated": "'Today if you can' does push you along. What gives it away is who is asking: an outside firm wanting the whole customer list by reply."
+            }
           }
         },
         {
@@ -138,6 +141,9 @@
             "flags": [],
             "whyFine": {
               "default": "Comms' real Carrholme address, a routine note about what's approved to share, and nothing to click or send back. Knowing who speaks for the organisation, and what's fine to post, is exactly what this covers."
+            },
+            "fairToNotice": {
+              "addressedTo": "'Hello all' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
             }
           }
         },
@@ -195,7 +201,8 @@
             "ifTrusted": "Work data moved to a personal email leaves Carrholme's control for good, and it may be personal data you're now responsible for losing. Being asked to send it by personal email is also how an attacker gets you to skip the route that would have stopped it.",
             "reportReply": "Thanks. There's no Gavin Shaw on carrholme.example, and work files never go out through a personal email. We've reported it to the DPO and blocked the address.",
             "fairToNotice": {
-              "urgencyCalibrated": "'Out today' is real pressure. Paired with 'don't wait on a ticket', it gets the file out before anyone can stop it."
+              "urgencyCalibrated": "'Out today' is real pressure. Paired with 'don't wait on a ticket', it gets the file out before anyone can stop it.",
+              "senderAuth": "The checks passed, but replies would go to a different outside address, cobweb-mail.example. What gives it away is the outside sender and the push to use personal email."
             }
           }
         },
@@ -345,6 +352,9 @@
             "flags": [],
             "whyFine": {
               "default": "Comms' real Carrholme address, telling you who speaks for the organisation and where to send enquiries, with nothing to click or send back. Passing a reporter to Comms is exactly the right move."
+            },
+            "fairToNotice": {
+              "addressedTo": "'Hello all' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
             }
           }
         },
@@ -364,7 +374,10 @@
               "pretextRelevant": "Who runs each team, who they answer to and when seniors are away is not background to hand an outsider. It's the same map an impersonator needs, and press enquiries go to Comms anyway."
             },
             "ifTrusted": "The team structure and a diary of when managers are away lets an attacker impersonate the right person at the right time. The 'journalist' framing is just a way to get you talking.",
-            "reportReply": "Thanks. Enquiries like that go to Comms, and we don't share who's away with outside contacts. We've reported it and blocked the address."
+            "reportReply": "Thanks. Enquiries like that go to Comms, and we don't share who's away with outside contacts. We've reported it and blocked the address.",
+            "fairToNotice": {
+              "secrecy_or_bypass": "'Off the record' does ask you to keep it quiet, away from Comms, who handle the press."
+            }
           }
         },
         {
@@ -402,7 +415,8 @@
             "ifTrusted": "Overriding the sensitivity check sends client data out unprotected, which may be a breach, and it trains you to switch off the one control that was working. Being asked to override the check for one file is the whole trick.",
             "reportReply": "Thanks. There's no Rhona Baxter on carrholme.example, and we don't override the sensitivity check to send a file out. We've reported it to the DPO and blocked the address.",
             "fairToNotice": {
-              "urgencyCalibrated": "The 'today' adds pressure. It gives you a reason to override the block now instead of stopping to ask IT."
+              "urgencyCalibrated": "The 'today' adds pressure. It gives you a reason to override the block now instead of stopping to ask IT.",
+              "senderAuth": "The checks passed, but replies would go to a different outside address, hastypost.example. What gives it away is the outside sender and the ask to skip the sensitivity flag."
             }
           }
         },
