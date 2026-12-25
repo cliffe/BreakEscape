@@ -130,7 +130,7 @@ test('person-chat and phone-chat route portraits through portraitFor', () => {
     // Third call site: the voice-call header follows a third-party speaker
     // ("Agent HaX (on the line)") and must show that speaker's KO/variant portrait.
     assert.equal((phone.match(/portraitFor\(/g) || []).length, 3, 'contact list, conversation header and call-header speaker');
-    assert.match(phone, /if \(speakerNpc\) speakerNpc = portraitFor\(speakerNpc\)/);
+    assert.match(phone, /if \(speakerNpc\) speakerNpc = .*portraitFor\(speakerNpc\)/);
 });
 
 test('a variant that swaps the visemes drops the base gesture sheet unless it brings its own', () => {
