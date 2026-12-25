@@ -2,20 +2,20 @@
 
 # crypto3_aes_symmetric — Scenario Graph Reference
 
-You've discovered the workshop of the brilliant scientist, Dr. Knowitall, who has built a time machine. With him out, you plan to sneak in and grab the blueprints, but they're hidden behind a series of cryptographic puzzles. Entering the workshop triggers self-destruct countdown. You must solve the riddles quickly, or Dr. Knowitall's life's work will be lost forever!
+You've discovered the workshop of the brilliant scientist, Dr. Knowitall, who has built a time machine. With him out, you plan to sneak in and grab the blueprints, but they're hidden behind a series of cryptographic puzzles. Solve each one to reach the next room, and the blueprints are yours.
 
 ## Scenario Statistics
 
 | Metric | Value |
 |---|---|
-| Story aims | 0 |
-| Total tasks | 0 (0 optional) |
+| Story aims | 1 |
+| Total tasks | 6 (0 optional) |
 | VM flag challenges | 0 |
-| Physical locks | 7 |
+| Physical locks | 8 |
 | AND-gate convergences | 0 |
 | Rooms | 5 |
-| Puzzle graph nodes / edges | 12 / 8 |
-| Story graph nodes / edges | 0 / 0 |
+| Puzzle graph nodes / edges | 13 / 8 |
+| Story graph nodes / edges | 1 / 0 |
 
 ## Critical Path
 
@@ -80,7 +80,8 @@ flowchart TD
   door_room_ceo["Room Ceo<br/>Password lock"]
   room_ceo("Room Ceo")
   lock_safe1["Safe1<br/>Password lock"]
-  lock_final_safe["Final Safe<br/>Password lock"]
+  lock_image_safe["Image Safe<br/>Password lock"]
+  lock_final_safe["Final safe<br/>Password lock"]
 
   door_room_reception --> room_reception
   door_room_office --> room_office
@@ -88,10 +89,10 @@ flowchart TD
   door_room_closet --> room_closet
   door_room_ceo --> room_ceo
   room_reception --> lock_safe1
-  room_office --> lock_final_safe
+  room_office --> lock_image_safe
   room_ceo --> lock_final_safe
 
-  class door_room_reception,door_room_office,door_room_servers,door_room_closet,door_room_ceo,lock_safe1,lock_final_safe lock
+  class door_room_reception,door_room_office,door_room_servers,door_room_closet,door_room_ceo,lock_safe1,lock_image_safe,lock_final_safe lock
   class room_reception,room_office,room_servers,room_closet,room_ceo room
   class node_start start
 ```
@@ -118,8 +119,10 @@ flowchart TD
   classDef critical  fill:#2a1500,stroke:#ffaa00,color:#ffdd88
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
+  aim_recover_time_machine_plans{{"Recover the time machine plans"}}
 
 
+  class aim_recover_time_machine_plans aim
 ```
 
 ## Story + Puzzle (Integrated)
@@ -158,7 +161,9 @@ flowchart TD
   door_room_ceo["Room Ceo<br/>Password lock"]
   room_ceo("Room Ceo")
   lock_safe1["Safe1<br/>Password lock"]
-  lock_final_safe["Final Safe<br/>Password lock"]
+  lock_image_safe["Image Safe<br/>Password lock"]
+  lock_final_safe["Final safe<br/>Password lock"]
+  aim_recover_time_machine_plans{{"Recover the time machine plans"}}
 
   door_room_reception --> room_reception
   door_room_office --> room_office
@@ -166,11 +171,16 @@ flowchart TD
   door_room_closet --> room_closet
   door_room_ceo --> room_ceo
   room_reception --> lock_safe1
-  room_office --> lock_final_safe
+  room_office --> lock_image_safe
   room_ceo --> lock_final_safe
+  door_room_office -.-> aim_recover_time_machine_plans
+  door_room_servers -.-> aim_recover_time_machine_plans
+  door_room_closet -.-> aim_recover_time_machine_plans
+  door_room_ceo -.-> aim_recover_time_machine_plans
 
-  class door_room_reception,door_room_office,door_room_servers,door_room_closet,door_room_ceo,lock_safe1,lock_final_safe lock
+  class door_room_reception,door_room_office,door_room_servers,door_room_closet,door_room_ceo,lock_safe1,lock_image_safe,lock_final_safe lock
   class room_reception,room_office,room_servers,room_closet,room_ceo room
+  class aim_recover_time_machine_plans aim
   class node_start start
 ```
 
@@ -247,15 +257,16 @@ flowchart TD
   rc_obj1_1{"AES Encrypted Terminal"}
   rc_obj2_2{"Fun facts about me - ordering from favorite to least favorite"}
   rc_obj3_3[["Safe1"]]
-  rc_obj4_4{"Briefcase Key"}
-  rc_obj5_5{"Render the image and input the colour to open the safe in all lower caps"}
-  rc_obj6_6[["Final Safe"]]
-  rc_obj7_7{"CBC mode"}
-  rc_obj8_8{"ECB pc"}
-  rc_obj9_9{"Authentication Terminal"}
-  rc_obj10_10{"Blueprints"}
-  rc_obj11_11[["Final safe"]]
-  rc_obj12_12{"Briefcase Key"}
+  rc_obj4_4{"Workshop Door Key"}
+  rc_npc__5("")
+  rc_obj6_6{"Image Terminal"}
+  rc_obj7_7[["Image Safe"]]
+  rc_obj8_8{"CBC mode"}
+  rc_obj9_9{"ECB pc"}
+  rc_obj10_10{"Authentication Terminal"}
+  rc_obj11_11{"Blueprints"}
+  rc_obj12_12[["Final safe"]]
+  rc_time_machine_plans_13{"Time Machine Plans"}
 
   room_reception --> room_office
   room_office --> room_servers
@@ -265,17 +276,19 @@ flowchart TD
   room_reception --> rc_obj2_2
   room_reception --> rc_obj3_3
   rc_obj3_3 --> rc_obj4_4
-  room_office --> rc_obj5_5
+  room_reception --> rc_npc__5
   room_office --> rc_obj6_6
-  rc_obj6_6 --> rc_obj7_7
-  room_servers --> rc_obj8_8
-  room_closet --> rc_obj9_9
-  room_ceo --> rc_obj10_10
+  room_office --> rc_obj7_7
+  rc_obj7_7 --> rc_obj8_8
+  room_servers --> rc_obj9_9
+  room_closet --> rc_obj10_10
   room_ceo --> rc_obj11_11
-  rc_obj11_11 --> rc_obj12_12
+  room_ceo --> rc_obj12_12
+  rc_obj12_12 --> rc_time_machine_plans_13
 
   class room_reception,room_office,room_servers,room_closet,room_ceo lock
-  class rc_obj1_1,rc_obj2_2,rc_obj4_4,rc_obj5_5,rc_obj7_7,rc_obj8_8,rc_obj9_9,rc_obj10_10,rc_obj12_12 item
-  class rc_obj3_3,rc_obj6_6,rc_obj11_11 container
+  class rc_obj1_1,rc_obj2_2,rc_obj4_4,rc_obj6_6,rc_obj8_8,rc_obj9_9,rc_obj10_10,rc_obj11_11,rc_time_machine_plans_13 item
+  class rc_obj3_3,rc_obj7_7,rc_obj12_12 container
+  class rc_npc__5 npc
   class node_start start
 ```

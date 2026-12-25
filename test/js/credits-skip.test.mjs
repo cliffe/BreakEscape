@@ -357,6 +357,21 @@ test('a second open during skippable credits, a close, and a held start leave no
 });
 
 // From here the mission is over (missionOver never resets)
+// First use of missionOver in this file: the wait applies once, when the mission ends.
+test('an ending that opens under a finger: EXIT MISSION ignores a stray tap, then works', () => {
+  globalThis.__exited = 0;
+  BV.open({ missionOver: true });
+  tick(1300);   // the last tap on the chat lands here
+  tap($('bv-close-btn'));
+  assert.equal(globalThis.__exited, 0, 'a tap meant for the chat does not leave the game');
+  tap($('bv-close-btn'), { detail: 0 });
+  assert.equal(globalThis.__exited, 1, 'a keyboard press is never held back');
+  tick(250);
+  tap($('bv-close-btn'));
+  assert.equal(globalThis.__exited, 2, 'EXIT MISSION works once the wait has passed');
+  globalThis.__exited = 0;
+});
+
 test('missionOver ending: skip equals watched, Esc does not exit, end note in STATUS', () => {
   const opts = { credits: LINES, missionOver: true, headerText: 'MISSION COMPLETE', endNote: 'SCORE 90 / 100' };
   for (const skipWith of [() => tap(stage()), () => esc()]) {

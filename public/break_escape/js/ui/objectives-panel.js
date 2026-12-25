@@ -7,7 +7,7 @@
  * 
  * @module objectives-panel
  */
-import { aimClosedBySkip } from '../utils/aim-closed-by-skip.js';
+import { aimClosedBySkip, aimShownFailed, taskShownFailed } from '../utils/aim-closed-by-skip.js';
 import { displayDashes } from '../utils/display-dashes.js';
 import { openModalCount } from './modal-stack.js';
 import { isCompactViewport } from './hud-lanes.js';
@@ -55,6 +55,9 @@ export class ObjectivesPanel {
       if (e.key !== 'Escape' || !ObjectivesPanel.escFolds(this.container, this.isCollapsed, document.activeElement)) return;
       // A pop-up over the sheet (a read note, a confirm) takes the Esc first; modal-stack closes it
       if (openModalCount() > 0) return;
+      // So does the ending question (systems/ending-check.js, not on the modal stack): the panel's
+      // End button opens it over the open sheet, and Esc there means "Keep going", not "fold"
+      if (document.getElementById('ending-check-overlay')) return;
       // So does an open minigame (not on the modal stack; its Esc listener is on document, in
       // the bubble phase): focus can still sit on the toggle when E opens one (review S1)
       if (window.MinigameFramework?.currentMinigame) return;
@@ -65,7 +68,7 @@ export class ObjectivesPanel {
     window.addEventListener?.('keydown', this._escCue, true);
     this._onAims = (aims) => this.render(aims);
     // The beats that move the pill are in the scenario, which may load after the panel is built
-    this._onGameLoaded = () => { this._ensureBeatSub(); this.updatePill(); };
+    this._onGameLoaded = () => { this._ensureBeatSub(); if (this._beatFn) this._beatFn(); else this.updatePill(); };
     window.eventDispatcher?.on?.('game_loaded', this._onGameLoaded);
     this.manager.addListener(this._onAims);
 
@@ -137,8 +140,12 @@ export class ObjectivesPanel {
     this.footer.className = 'objectives-footer';
     this.footer.hidden = true;
     this.footer.addEventListener('click', (e) => {
-      // A postponed ending (systems/ending-check.js): "End the mission" finishes it
-      if (e.target.closest('.objectives-end-button')) window.endingCheck?.endHeld?.();
+      // A postponed ending (systems/ending-check.js): "End the mission" asks first, then finishes it
+      // (askEndHeld; a stand-in without it, in a test, ends at once)
+      if (!e.target.closest('.objectives-end-button')) return;
+      const check = window.endingCheck;
+      if (check?.askEndHeld) check.askEndHeld();
+      else check?.endHeld?.();
     });
 
     // Delegate aim header clicks to toggle individual aim collapse
@@ -146,7 +153,7 @@ export class ObjectivesPanel {
       const aimHeader = e.target.closest('.aim-header');
       if (!aimHeader) return;
       const aimEl = aimHeader.closest('.objective-aim');
-      if (!aimEl) return;
+      if (!aimEl?.dataset.aimId) return;   // the waiting-results row has nothing to fold
       const aimId = aimEl.dataset.aimId;
       this.aimCollapsed[aimId] = !this.aimCollapsed[aimId];
       aimEl.classList.toggle('aim-collapsed', this.aimCollapsed[aimId]);
@@ -296,6 +303,24 @@ export class ObjectivesPanel {
   /** The folded pill's line when every aim is done or still locked (it used to go blank: ca05, ca13). */
   static get NO_ACTIVE_TEXT() { return 'No active objectives'; }
 
+  /** The next step while a Cyber Aware learner's results wait on the kiosk (closed before Finish). */
+  static get RESULTS_WAITING_TEXT() { return 'Finish your results at the kiosk'; }
+
+  /**
+   * Whether the panel shows RESULTS_WAITING_TEXT as the next step: the results are waiting
+   * (systems/episode-starter.js), no ending is held, and no shown required task is open (that one is
+   * named instead). An open optional task does not hide it. Pure; tested.
+   */
+  static showResultsWaiting(aims, waiting, held) {
+    if (!waiting || held) return false;
+    return !(aims || []).some(a => a && a.status === 'active' && a.optional !== true
+      && (a.tasks || []).some(t => t.status === 'active' && t.optional !== true));
+  }
+
+  _resultsWaiting(aims) {
+    return ObjectivesPanel.showResultsWaiting(aims, !!window.episodeResultsWaiting?.(), !!window.endingCheck?.hasHeld?.());
+  }
+
   /** The phone layout (ui/hud-lanes.js isCompactViewport: under 900 px wide or 500 px tall). */
   static compactNow(win = (typeof window !== 'undefined' ? window : null)) {
     if (!win || !win.innerWidth) return false;
@@ -309,6 +334,7 @@ export class ObjectivesPanel {
   static pillSummary(aims, ctx = null) {
     // A focus rule with its own words has no tasks to count
     if (ctx?.focus?.title) return { title: ctx.focus.title, done: 0, total: 0 };
+    if (ctx?.resultsWaiting) return { title: ObjectivesPanel.RESULTS_WAITING_TEXT, done: 0, total: 0 };
     const aim = ObjectivesPanel.pillAim(aims, ctx);
     if (!aim) return null;
     const visible = (aim.tasks || []).filter(t => t.status !== 'locked');
@@ -352,6 +378,7 @@ export class ObjectivesPanel {
   /** Title of the first open task of the pill's aim, or ''. Pure; tested. */
   static nextTaskTitle(aims, ctx = null) {
     if (ctx?.focus?.title) return ctx.focus.title;
+    if (ctx?.resultsWaiting) return ObjectivesPanel.RESULTS_WAITING_TEXT;
     const aim = ObjectivesPanel.pillAim(aims, ctx);
     const open = (aim?.tasks || []).filter(x => x.status !== 'locked' && x.status !== 'completed' && x.status !== 'skipped');
     // A required task first; an optional one only when nothing required is open (review R2 m3)
@@ -383,7 +410,7 @@ export class ObjectivesPanel {
 
   /** What the pill's choice of aim depends on besides the aims (see pillAim). */
   _pillCtx(aims) {
-    return { ca: !!window.endingCheck?.isCa?.(), beatLive: !!window.episodeBeatLive?.(), focus: this._focus(aims) };
+    return { ca: !!window.endingCheck?.isCa?.(), beatLive: !!window.episodeBeatLive?.(), focus: this._focus(aims), resultsWaiting: this._resultsWaiting(aims) };
   }
 
   /**
@@ -418,6 +445,19 @@ export class ObjectivesPanel {
     if (header) header.title = full;
   }
 
+  /**
+   * Our own label marks its "the " so sideways phones can read "End mission" in the header row
+   * (objectives.css); a host's label is plain text, cut with an ellipsis there.
+   */
+  static fillEndLabel(btn, label) {
+    btn.textContent = '';
+    if (label !== ObjectivesPanel.END_LABEL) { btn.textContent = label; return; }
+    const the = document.createElement('span');
+    the.className = 'objectives-end-the';
+    the.textContent = 'the ';
+    btn.append('End ', the, 'mission');
+  }
+
   /** The pill and header words for a held ending: CA says "episode"; a finished CA episode offers the way out. */
   static heldWords(reason) {
     if (reason === 'ca-episode-done') return { pill: 'Finished: go back', header: 'the episode has ended', tip: 'The episode has ended' };
@@ -433,7 +473,11 @@ export class ObjectivesPanel {
   _ensureBeatSub() {
     if (this._beatSubbed || !window.gameScenario?.social?.awarenessEpisode || typeof window.onEpisodeBeatChange !== 'function') return;
     this._beatSubbed = true;
-    this._beatFn = this._beatFn || (() => this.updatePill());
+    this._beatFn = this._beatFn || (() => {
+      // The results' own row comes and goes with the episode's state: redraw the list only when it does
+      if (this._lastAims && this._resultsWaiting(this._lastAims) !== !!this._shownWaiting) this.render(this._lastAims);
+      else this.updatePill();
+    });
     this._beatOff = window.onEpisodeBeatChange(this._beatFn);
   }
 
@@ -514,6 +558,19 @@ export class ObjectivesPanel {
     return task.title;
   }
 
+  /**
+   * True once, when a task this page saw finish well is now shown failed (failedWhenGlobal landing
+   * late: sis01's cloud restore is reinfected 30 s after it completed). A task first drawn as done
+   * (a reload) never counts, so its failure is not announced again.
+   */
+  _failedLate(task) {
+    this._taskSeen = this._taskSeen || {};
+    const was = this._taskSeen[task.taskId];
+    const now = task.status !== 'completed' ? 'open' : taskShownFailed(task) ? 'failed' : (was === 'open' || was === 'ok') ? 'ok' : 'loaded';
+    this._taskSeen[task.taskId] = now;
+    return was === 'ok' && now === 'failed';
+  }
+
   _watchTitleGlobals(names) {
     this._titleWatched = this._titleWatched || new Set();
     this._titleHandlers = this._titleHandlers || [];
@@ -535,13 +592,18 @@ export class ObjectivesPanel {
   render(aims) {
     this._lastAims = aims;
     this.updatePill(aims);
+    this._shownWaiting = this._resultsWaiting(aims);
+    const waitingHtml = this._shownWaiting
+      ? `<div class="objective-aim aim-active objective-results-waiting"><div class="aim-header"><span class="aim-icon">◆</span><span class="aim-title">${ObjectivesPanel.RESULTS_WAITING_TEXT}</span></div></div>`
+      : '';
     if (!aims || aims.length === 0) {
-      this.content.innerHTML = '<div class="no-objectives">No active objectives</div>';
+      this.content.innerHTML = waitingHtml || '<div class="no-objectives">No active objectives</div>';
       this.updateMoreBelow();
       return;
     }
     
-    let html = '';
+    let html = waitingHtml;
+    const failedLate = [];
     // Aims that appear after the first render (a "New Objective") are scrolled into
     // view below: a long list hid the new Debrief aim under the fold (lab playtest E9)
     const newAimIds = ObjectivesPanel.newAimIds(aims, this.aimStatus);
@@ -549,25 +611,33 @@ export class ObjectivesPanel {
     aims.forEach(aim => {
       const isCompleted = aim.status === 'completed';
       const skippedAim = ObjectivesPanel.aimClosedBySkip(aim);
-      const aimClass = skippedAim ? 'aim-skipped' : (isCompleted ? 'aim-completed' : 'aim-active');
-      const aimIcon = skippedAim ? '–' : (isCompleted ? '✓' : '◆');
+      // A finished aim with a failed task (failedWhenGlobal): a cross, and it stays open so the row shows
+      const failedAim = aimShownFailed(aim);
+      const aimClass = skippedAim ? 'aim-skipped' : (failedAim ? 'aim-failed' : (isCompleted ? 'aim-completed' : 'aim-active'));
+      const aimIcon = skippedAim ? '–' : (failedAim ? '✗' : (isCompleted ? '✓' : '◆'));
 
       // Auto-collapse: on first encounter collapse if already completed;
       // also collapse when an aim transitions to completed mid-game.
       const wasCompleted = this.aimStatus[aim.aimId] === 'completed';
       if (!(aim.aimId in this.aimCollapsed)) {
-        this.aimCollapsed[aim.aimId] = isCompleted;
-      } else if (isCompleted && !wasCompleted) {
+        this.aimCollapsed[aim.aimId] = isCompleted && !failedAim;
+      } else if (isCompleted && !wasCompleted && !failedAim) {
         // Aim just became completed — animate collapse after a short delay
         // so the completion flash plays first, then it folds away.
         this.aimCollapsed[aim.aimId] = true;
         setTimeout(() => {
           const aimEl = this.content.querySelector(`[data-aim-id="${selectorValue(aim.aimId)}"]`);
-          if (!aimEl) return;
+          if (!aimEl || !this.aimCollapsed[aim.aimId]) return;   // it failed, or was opened, meanwhile
           aimEl.classList.add('aim-collapsed');
           const toggle = aimEl.querySelector('.aim-toggle');
           if (toggle) toggle.classList.add('is-collapsed');
         }, 800);
+      }
+      // The failure can land after the aim has folded away: open it once
+      this._aimFailedSeen = this._aimFailedSeen || {};
+      if (failedAim && !this._aimFailedSeen[aim.aimId]) {
+        this._aimFailedSeen[aim.aimId] = true;
+        this.aimCollapsed[aim.aimId] = false;
       }
       this.aimStatus[aim.aimId] = aim.status;
       const collapsed = this.aimCollapsed[aim.aimId];
@@ -592,6 +662,11 @@ export class ObjectivesPanel {
       const echoTaskId = visible.length === 1 && norm(visible[0].title) === norm(aim.title) ? visible[0].taskId : null;
 
       aim.tasks.forEach(task => {
+        const canFail = typeof task.failedWhenGlobal === 'string' && !!task.failedWhenGlobal;
+        if (canFail) {
+          this._watchTitleGlobals([task.failedWhenGlobal]);
+          if (this._failedLate(task)) failedLate.push(task);
+        }
         if (task.status === 'locked') return; // Don't show locked tasks
         if (task.taskId === echoTaskId) return;
         
@@ -606,8 +681,10 @@ export class ObjectivesPanel {
         const hasLine = typeof task.waitingLine === 'string' && task.waitingLine.trim() !== '';
         const waitingLine = hasLine && (task.status === 'completing'
           || (task.status === 'active' && this.manager?.isWaitingForListener?.(task.taskId))) ? task.waitingLine.trim() : '';
-        const taskClass = task.status === 'completed' ? 'task-completed' : (skipped ? 'task-skipped' : (waitingLine ? 'task-active task-waiting' : 'task-active'));
-        const taskIcon = task.status === 'completed' ? '✓' : (skipped ? '–' : (waitingLine ? '~' : '○'));
+        // Done, but it went wrong (failedWhenGlobal): a cross and no strike, never a tick
+        const failed = taskShownFailed(task);
+        const taskClass = failed ? 'task-failed' : task.status === 'completed' ? 'task-completed' : (skipped ? 'task-skipped' : (waitingLine ? 'task-active task-waiting' : 'task-active'));
+        const taskIcon = failed ? '✗' : task.status === 'completed' ? '✓' : (skipped ? '–' : (waitingLine ? '~' : '○'));
 
         let progressText = '';
         if (task.showProgress && (task.type === 'collect_items' || task.type === 'submit_flags') && task.status !== 'completed' && !skipped) {
@@ -645,8 +722,11 @@ export class ObjectivesPanel {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'objectives-end-button';
-        btn.title = ObjectivesPanel.heldWords(window.endingCheck?.heldReason?.() ?? (window.endingCheck?.isCa?.() ? 'ca-episode' : null)).tip;
-        btn.textContent = window.endingCheck?.heldLabel?.() || 'End the mission';
+        const label = window.endingCheck?.heldLabel?.() || ObjectivesPanel.END_LABEL;
+        const tip = ObjectivesPanel.heldWords(window.endingCheck?.heldReason?.() ?? (window.endingCheck?.isCa?.() ? 'ca-episode' : null)).tip;
+        // A label cut short (sideways phones) still has its full words in the title, then the tip
+        btn.title = `${label}. ${tip}`;
+        ObjectivesPanel.fillEndLabel(btn, label);
         wrap.appendChild(btn);
         this.footer.appendChild(wrap);
       }
@@ -654,6 +734,8 @@ export class ObjectivesPanel {
     }
     this.container?.classList?.toggle?.('has-end-footer', heldNow);
     this.content.innerHTML = html;
+    // Its tick, green toast and chime have already played, so the failure gets its own toast
+    for (const task of failedLate) this.manager?.showTaskCompleteNotification?.(task);
     // A new aim lengthens the list: if the player has not taken the panel over, it gets another
     // AUTO_COLLAPSE_MS of visible time to be read before it folds again (m08 part 2: three aims, a
     // third of the view). One that the timer folded opens again for it.
@@ -837,5 +919,7 @@ ObjectivesPanel.AUTO_COLLAPSE_MS = 25000;
 /** The fold clock steps this often, counting only the steps taken with the panel on screen. */
 ObjectivesPanel.AUTO_COLLAPSE_STEP_MS = 1000;
 ObjectivesPanel.HOVER_GRACE_STEPS = 2;   // 2 s after the pointer leaves
+/** The End button's own label (ending-check.js PANEL_BUTTON_LABEL); a host may send another. */
+ObjectivesPanel.END_LABEL = 'End the mission';
 
 export default ObjectivesPanel;

@@ -285,6 +285,8 @@ export function callLaunch(spec, npc, npcId, blanks, app = null) {
         requiresKeyboardInput: true
     };
     if (isStr(npc.displayName)) params.title = npc.displayName;
+    // A contact the story has not named yet is titled with the shown name
+    if (npc.shownName) params.title = globalThis.window?.npcManager?.contactShownName?.(npc) || params.title;
     // A phone contact marked `voiced: true` speaks its call lines through TTS (F17)
     if (scene === 'phone-chat' && npc.voiced === true) params.voiced = true;
     // Carry the device app frame into the judged phone chat (person-chat has none)

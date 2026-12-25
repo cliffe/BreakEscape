@@ -287,7 +287,8 @@ test('the bark popup filters its text before showing or voicing it', () => {
 test('the phone UI, the notepad copy and the text export all render lines through displayPhoneLine', () => {
     const ui = readFileSync(join(js, 'minigames/phone-chat/phone-chat-ui.js'), 'utf8');
     assert.match(ui, /\(\{ type, text \} = displayPhoneLine\(type, text\.trim\(\), contact\)\);/);
-    assert.match(ui, /const line = displayPhoneLine\(lastMessage\.type, lastMessage\.text, npc\);/);
+    assert.match(ui, /lastMessagePreview = this\.previewText\(lastMessage, npc\);/);
+    assert.match(ui, /const line = displayPhoneLine\(message\.type, message\.text, npc\);/);
     const mg = readFileSync(join(js, 'minigames/phone-chat/phone-chat-minigame.js'), 'utf8');
     assert.match(mg, /displayPhoneLine\(original\.type, original\.text, npc\)/);
     const hist = readFileSync(join(js, 'minigames/phone-chat/phone-chat-history.js'), 'utf8');
