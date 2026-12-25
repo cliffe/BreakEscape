@@ -1,14 +1,14 @@
 {
  "steps": [
   {
-   "note": "no gauge verdict: the dial point is made once, in the main debrief, not again in claims_more (slice 5 live note 2)"
+   "note": "no gauge verdict: the dial point is made once, in the main debrief, not again in claims_more (slice 5 live note 2); sis02six: no shutdown argument, since a hazard argument now drops the dial line"
   },
   {
    "set": {
     "anomaly_detected": true,
     "sis_tamper_confirmed": true,
     "esd_activated": true,
-    "shutdown_argument": "hazard",
+    "shutdown_argument": "",
     "gauge_verdict": ""
    }
   },

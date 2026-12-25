@@ -35,6 +35,7 @@ const quiet = (fn) => { const l = console.log; console.log = () => {}; try { ret
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
 let damaged = [];
+let carried = {}; // what the PlayerCombat keeps from one swing to the next
 let reach = true; // the cone check, for the punch and for the fresh hit after "Fight"
 // One punch landing on every listed NPC (cone stubbed to "hit"); sprites at x = distance from the player
 function punch(sprites) {
@@ -47,9 +48,11 @@ function punch(sprites) {
         nearestHostile: PlayerCombat.prototype.nearestHostile,
         stillInReach: PlayerCombat.prototype.stillInReach, classifyHits: PlayerCombat.prototype.classifyHits,
         applyDamage: (id, dmg) => { damaged.push(id); sys.damageNPC(id, dmg); },
-        hitboxGraphics: null
+        hitboxGraphics: null,
+        ...carried
     };
     quiet(() => PlayerCombat.prototype.checkForHits.call(fake));
+    carried = { lastFoeDownAt: fake.lastFoeDownAt };
 }
 // A stub deduction runtime: the gate from a set of suspects, startFight answering as told
 const held = new Set();
@@ -64,7 +67,7 @@ function stubRuntime(suspects, answer) {
     };
     return { asked, resolve: (v) => resolveFight(v) };
 }
-const reset = () => { held.clear(); heldNotices.length = 0; emitted.length = 0; delete window.deductionRuntime; };
+const reset = () => { carried = {}; held.clear(); heldNotices.length = 0; emitted.length = 0; delete window.deductionRuntime; };
 const named = (id) => emitted.filter((e) => e.type.includes(id)).map((e) => e.type);
 
 test('no case (no deduction runtime): a calm NPC turns hostile and is hurt at once, as before (m01 Derek)', () => {
@@ -119,6 +122,24 @@ test('"Fight" recorded: a fresh hit lands on that suspect only (hostile, npc_att
     assert.deepEqual(f.asked, ['ded_c']);
     assert.deepEqual(damaged, ['ded_c']);
     assert.equal(sys.isNPCHostile('ded_d'), false);
+});
+
+test('presses left over from a fight just won ask nothing; a punch thrown later does', () => {
+    reset();
+    for (const id of ['foe_ko', 'ded_ko']) npcs.set(id, { id });
+    sys.setNPCHostile('foe_ko', true);
+    const f = stubRuntime(new Set(['ded_ko']), { started: false, reason: 'not yet' });
+    for (let i = 0; i < 100 && !sys.isNPCKO('foe_ko'); i++) punch([['foe_ko', 8]]);
+    assert.equal(sys.isNPCKO('foe_ko'), true);
+    assert.ok(carried.lastFoeDownAt > 0);
+    punch([['ded_ko', 8]]);
+    assert.deepEqual(f.asked, []);
+    assert.deepEqual(damaged, []);
+    assert.equal(sys.isNPCHostile('ded_ko'), false);
+    assert.equal(named('ded_ko').length, 0);
+    carried.lastFoeDownAt -= 2500;
+    punch([['ded_ko', 8]]);
+    assert.deepEqual(f.asked, ['ded_ko']);
 });
 
 test('a refused or unanswered verdict: no fight', async () => {

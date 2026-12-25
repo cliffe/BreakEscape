@@ -36,6 +36,7 @@
 // Close and Esc are a NORMAL exit (SocialOverlayScene), so a close never logs minigame_failed.
 
 import { SocialOverlayScene } from '../framework/social-overlay.js';
+import { attachMoreBelowCue } from '../../utils/scroll-cue.js';
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isStr = (v) => typeof v === 'string' && v.length > 0;
@@ -122,6 +123,15 @@ export class AssistantChatMinigame extends SocialOverlayScene {
         if (isObj(this.config.paste)) this._buildPaste(this.config.paste);
         if (isObj(this.config.draft)) this._buildDraft(this.config.draft);
         this._buildExchanges(arr(this.config.exchanges));
+
+        // Phones: "MORE BELOW" while the draft's controls or a verdict lie under the fold.
+        this._moreBelow = attachMoreBelowCue(this.body);
+    }
+
+    cleanup() {
+        this._moreBelow?.destroy();
+        this._moreBelow = null;
+        super.cleanup();
     }
 
     /**

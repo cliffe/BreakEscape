@@ -1,0 +1,73 @@
+{
+  "scenario_id": "test_reload_two_safes",
+  "scenario_name": "Test: two safes across a reload",
+  "scenario_brief": "Throwaway engine test. Open safe A, take the memo, then reload the page. Safe A stays open. Safe B must still ask for its code, and open with it. Both codes are on the desk note.",
+  "endGoal": "Open both safes, with a reload in between.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "disableAttacks": true,
+  "creditsTheme": "cyber",
+  "startRoom": "rts_room",
+  "startPosition": { "x": 3, "y": 5 },
+  "player": {
+    "id": "player",
+    "displayName": "Visitor",
+    "spriteSheet": "female_hacker_hood_v2",
+    "spriteTalk": "assets/characters/female_hacker_hood_talk.png",
+    "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 12 }
+  },
+  "objectives": [
+    {
+      "aimId": "two_safes",
+      "title": "Open both safes",
+      "description": "Take the memo after safe A and reload before safe B.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        {
+          "taskId": "take_memo", "title": "Take the memo", "type": "collect_items",
+          "targetItems": ["notes1"], "targetCount": 1, "currentCount": 0, "status": "active"
+        }
+      ]
+    }
+  ],
+  "rooms": {
+    "rts_room": {
+      "type": "room_reception",
+      "door_sign": "Two safes",
+      "connections": {},
+      "objects": [
+        {
+          "type": "notes1", "name": "Staff memo",
+          "position": { "x": 5, "y": 5 }, "takeable": true, "readable": true,
+          "text": "Rota changes this week. Nothing else.",
+          "observations": "A memo about the rota."
+        },
+        {
+          "type": "safe", "name": "Safe A",
+          "position": { "x": 2, "y": 3 }, "takeable": false,
+          "locked": true, "lockType": "pin", "requires": "2468", "difficulty": "easy",
+          "observations": "A small safe marked A.",
+          "contents": [
+            { "type": "notes4", "name": "Receipt A", "takeable": true, "readable": true, "text": "Paid in full.", "observations": "A receipt." }
+          ]
+        },
+        {
+          "type": "safe", "name": "Safe B",
+          "position": { "x": 8, "y": 3 }, "takeable": false,
+          "locked": true, "lockType": "pin", "requires": "1357", "difficulty": "easy",
+          "observations": "A small safe marked B.",
+          "contents": [
+            { "type": "notes4", "name": "Receipt B", "takeable": true, "readable": true, "text": "Refunded.", "observations": "A receipt." }
+          ]
+        },
+        {
+          "type": "notes4", "name": "Desk note",
+          "position": { "x": 7, "y": 5 }, "takeable": false, "readable": true,
+          "text": "Safe A: 2468\nSafe B: 1357",
+          "observations": "A note stuck to the desk."
+        }
+      ]
+    }
+  }
+}
