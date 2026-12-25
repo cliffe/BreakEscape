@@ -3201,6 +3201,7 @@ These are the mistakes that most often leave a mission unfinishable or silently 
 ### Timers
 
 - **Timers need conditions.** `cancelOnGlobal` stops the timer and hides its HUD clock. On reload a timer whose start global is true resumes from its saved running time; one armed since the last save starts again at full (`ui/scenario-timer-dispatcher.js`). The count is real time, so it also runs while the tab is hidden. Put `!globalVars.done && ...` as a `condition` on every timer and on its expiry action, and guard the arming mapping so it cannot re-arm after the win.
+- **A timer that completes a task is saved as fired only once the server has confirmed the task.** If the connection drops, the session is lost or the player closes the page while the ending question is open, the timer fires again on the next load with **all** its actions. Beside `complete_task`, use only actions that are safe to repeat (`setGlobal`, a hint), never a text, doom, influence or a conversation start. Demo: `scenarios/test_timer_last_task`.
 - **Start finale clocks once the VM work is done.** Timers run on wall-clock time, VM time included.
 - **To show a toast from an event, use a timer with a `hint` action.** An event mapping has no toast action. Have the mapping set a global (`setGlobal`), start a timer on it (`startOnGlobal`, a short `delayMs`, no `showCountdown`) and give the timer a `hint` action. `lab_physical_pentest` does this for its pointers after each beat.
 
