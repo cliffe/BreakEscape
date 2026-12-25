@@ -1,253 +1,463 @@
-{
-    "scenario_brief": "Your beloved kitty sidekick, Captain Meow, has vanished without a trace! As a renowned adventurer and detective, you suspect foul play. The last clue? A cryptic paw print left on your desk and a strange voicemail message on your phone. Can you crack the codes, follow the trail, and rescue Captain Meow before it's too late?",
-    "endGoal": "Recover the stolen Project Sentinel prototype from the intruder's hidden exit route and secure all compromised data.",
+<%
+  # crypto1 (Captain Meow): this room's puzzle values only, made once when the game is created
+  # (Mission#generate_scenario_data stores the render in the game row; a reload never re-renders).
+  # Ruby standard library only. Array#sample uses the default generator, so the validator's seeded
+  # renders repeat. Only what the template prints below leaves this block, and the browser gets
+  # only the hashes: the word pool is in the CEO office's props (sent once that door opens), the
+  # pick is the laptop's `requires` and the PIN the server room's (both stripped from client data).
+  require 'digest'
+  # The keepsake words, one per slot; two props carry two each. Bark's password is one of them.
+  @c1_words = {
+    dog: 'Biscuit', yacht: 'Marigold', port: 'Falmouth', hill: 'Snowdon',
+    book: 'Bertie', first_name: 'Percival', city: 'Aberdeen', advert: 'Chomper'
+  }
+  @c1_pick = @c1_words.values.sample
+  @c1_bark_row = Digest::MD5.hexdigest(@c1_pick)
+  # Watch C's marker: the same word typed without its capital
+  @c1_case_marker = Digest::MD5.hexdigest(@c1_pick.downcase)
+  c1_alphabet = [*'a'..'z', *'0'..'9']
+  # The old login list. Mrs Moo's row is Bark's: same password, no salt. The rest hash random strings.
+  @c1_rows = %w[rkapoor tgoose pbark hpig dhen mmoo sowl kfox].to_h do |user|
+    [user, %w[pbark mmoo].include?(user) ? @c1_bark_row : Digest::MD5.hexdigest(Array.new(12) { c1_alphabet.sample }.join)]
+  end
+  @c1_pin = @random_pin
+%>{
+    "scenario_brief": "Captain Meow, your sidekick and the internet's most famous cat, went to Bark & Co. Pet Foods tonight and didn't come home. Last month Professor Bark asked to book her for his cat-food advert. You said no. Mrs Moo on reception has just rung you, worried: a courier is booked to collect a \"parcel\" from the server room at half eleven.",
+    "endGoal": "Find Captain Meow before the courier comes, show how Bark used Mrs Moo's email, and take Captain Meow home.",
+    "disableAttacks": true,
+    "creditsTheme": "cyber",
+    "lighting": { "enabled": true, "defaultMode": "on", "ambient": "#b8bfce" },
+
+    "globalVariables": {
+        "moo_briefed": false,
+        "ceo_open": false,
+        "bark_hash_matched": false,
+        "hash_echoed": false,
+        "hash_case_miss": false,
+        "laptop_open": false,
+        "server_open": false,
+        "carrier_found": false,
+        "cat_handed": false,
+        "email_explained": false,
+        "cat_home": false
+    },
+
+    "timers": [
+        { "id": "station_match_notice", "startOnGlobal": "bark_hash_matched", "delayMs": 100,
+          "actions": [ { "type": "hint", "tone": "warning", "immediate": true, "title": "Crypto Workstation",
+                         "message": "Match. That's pbark's row. Logged for the audit." } ] },
+        { "id": "cat_handed_over", "startOnGlobal": "cat_handed", "delayMs": 100,
+          "actions": [ { "type": "remove_item", "item": "captain_meow_carrier" } ] },
+        { "id": "station_case_notice", "startOnGlobal": "hash_case_miss", "delayMs": 100,
+          "condition": "!globalVars.bark_hash_matched",
+          "actions": [ { "type": "hint", "tone": "warning", "immediate": true, "title": "Crypto Workstation",
+                         "message": "No match. Capitals count: one changed letter gives a completely different hash. Type it exactly as written." } ] }
+    ],
+
+    "music": {
+        "events": [
+            {
+                "trigger": "global_variable_changed:cat_home",
+                "condition": "value === true",
+                "playlist": "victory",
+                "autoStop": true,
+                "fade": true,
+                "headerText": "CAPTAIN MEOW // HOME SAFE",
+                "closingCard": { "lines": [
+                    { "text": "Mrs Moo: \"The courier can collect an empty room. Thank you, love.\"" }
+                ] },
+                "credits": [
+                    { "text": "CAPTAIN MEOW IS HOME", "style": "title" },
+                    { "text": "Mrs Moo keeps her job and reports Bark. Raj has his proof.", "style": "subtitle" },
+                    { "section": "WHAT YOU DID", "lines": [
+                        { "text": "You lifted Professor Bark's print from his mug. His reader took a close match, as fingerprint readers do." },
+                        { "text": "You hashed words with MD5 until one matched Bark's row in Raj's old login list. That was the proof Raj needed." },
+                        { "text": "You spotted that Mrs Moo's hash matched Bark's, so they had the same password, and cleared her name." },
+                        { "text": "You got Captain Meow out before the courier came." }
+                    ] },
+                    { "section": "WORTH REMEMBERING", "lines": [
+                        { "text": "A hash is one way: the same text gives the same hash, and one changed character gives a new one." },
+                        { "text": "A leaked hash can be guessed offline, as fast as the computer can hash. Unsalted MD5 or SHA-256 falls the same way, and lookup tables already hold the hashes of common words." },
+                        { "text": "MD5 is also broken for collisions: don't use it for security." },
+                        { "text": "Store passwords with a unique salt and a slow hash such as Argon2id or bcrypt. Then the same password doesn't give the same hash." },
+                        { "text": "A fingerprint reader accepts a close match. A hash only matches the exact same input." }
+                    ] }
+                ]
+            }
+        ]
+    },
+
+    "objectives": [
+        {
+            "aimId": "rescue_captain_meow",
+            "title": "Rescue Captain Meow",
+            "status": "active",
+            "order": 0,
+            "missionConclusion": true,
+            "concludeRequires": {},
+            "conclusionScreen": { "type": "bond_visualiser", "deferToMusic": true },
+            "tasks": [
+                { "taskId": "moo_talk", "title": "Talk to Mrs Moo", "type": "custom", "status": "active",
+                  "onComplete": { "unlockTask": "get_into_office", "setGlobal": { "moo_briefed": true } } },
+                { "taskId": "get_into_office", "title": "Get into Professor Bark's office", "type": "unlock_room", "targetRoom": "ceo", "status": "locked",
+                  "onComplete": { "unlockTask": "open_laptop", "setGlobal": { "ceo_open": true } } },
+                { "taskId": "match_hash", "title": "Match Bark's password hash", "type": "manual", "status": "locked" },
+                { "taskId": "open_laptop", "title": "Get into Bark's laptop", "type": "unlock_object", "targetObject": "bark_laptop", "status": "locked",
+                  "onComplete": { "unlockTask": "enter_server_room", "setGlobal": { "laptop_open": true } } },
+                { "taskId": "enter_server_room", "title": "Get into the server room", "type": "unlock_room", "targetRoom": "server1", "status": "locked",
+                  "onComplete": { "unlockTask": "find_captain_meow", "setGlobal": { "server_open": true } } },
+                { "taskId": "find_captain_meow", "title": "Find Captain Meow", "type": "collect_items",
+                  "targetItemIds": ["captain_meow_carrier"], "targetCount": 1, "status": "locked",
+                  "onComplete": { "unlockTask": "take_cat_home", "setGlobal": { "carrier_found": true } } },
+                { "taskId": "explain_email", "title": "Ask Mrs Moo how Bark used her email", "type": "custom", "status": "locked",
+                  "onComplete": { "setGlobal": { "email_explained": true } } },
+                { "taskId": "take_cat_home", "title": "Take Captain Meow home", "type": "custom", "status": "locked",
+                  "onComplete": { "setGlobal": { "cat_home": true } } }
+            ]
+        }
+    ],
 
     "startRoom": "reception",
     "startItemsInInventory": [
         {
-            "type": "workstation",
-            "name": "Crypto Analysis Station",
+            "type": "phone",
+            "name": "Your Phone",
             "takeable": true,
-            "observations": "A powerful workstation for cryptographic analysis"
+            "phoneId": "player_phone",
+            "npcIds": ["mrs_moo_phone"],
+            "observations": "Your phone. Mrs Moo has your number."
+        },
+        {
+            "type": "workstation",
+            "name": "Crypto Workstation",
+            "takeable": true,
+            "observations": "On Bark & Co.'s network: checks run on it go into their audit log. A separate browser tab doesn't. Search for an operation, then tap it to add it (double-click with a mouse).",
+            "decodeWatch": [
+                { "contains": "<%= @c1_bark_row %>", "setVariable": "bark_hash_matched", "ignoreIfInInput": true },
+                { "contains": "<%= @c1_bark_row %>", "setVariable": "hash_echoed" },
+                { "contains": "<%= @c1_case_marker %>", "setVariable": "hash_case_miss" }
+            ]
+        },
+        {
+            "type": "fingerprint_kit",
+            "name": "Fingerprint Kit",
+            "takeable": true,
+            "observations": "A kit for dusting, lifting and matching fingerprints."
         }
     ],
    
     "rooms": {
       "reception": {
         "type": "room_reception",
+        "chatBackground": "assets/backgrounds/rooms/crypto1_captain_meow_reception_blended.png",
         "connections": {
           "north": "office1"
         },
+        "npcs": [
+          {
+            "id": "mrs_moo",
+            "displayName": "Mrs Moo",
+            "npcType": "person",
+            "position": { "x": 6, "y": 2.75 },
+            "spriteSheet": "female_blowse",
+            "spriteVisemes": "assets/characters/female_blowse_visemes.png",
+            "storyPath": "scenarios/crypto1_captain_meow/ink/mrs_moo.json",
+            "currentKnot": "start",
+            "voice": { "name": "Sulafat", "style": "Warm, quick and plain, with a Northern English accent.", "language": "en-GB" },
+            "eventMappings": [
+              {
+                "eventPattern": "room_entered:reception",
+                "condition": "!globalVars.moo_briefed",
+                "conversationMode": "person-chat",
+                "targetKnot": "start",
+                "onceOnly": true
+              }
+            ]
+          },
+          {
+            "id": "mrs_moo_phone",
+            "displayName": "Mrs Moo",
+            "npcType": "phone",
+            "phoneId": "player_phone",
+            "avatar": "assets/characters/female_blowse_headshot.png",
+            "storyPath": "scenarios/crypto1_captain_meow/ink/mrs_moo_phone.json",
+            "currentKnot": "start",
+            "voice": { "name": "Sulafat", "style": "Warm, quick and plain, with a Northern English accent.", "language": "en-GB" },
+            "eventMappings": [
+              {
+                "eventPattern": "global_variable_changed:bark_hash_matched",
+                "condition": "value === true && globalVars.moo_briefed === true",
+                "onceOnly": true,
+                "completeTask": "match_hash",
+                "sendTimedMessage": { "delay": 1000, "message": "Your match just showed on Raj's audit log. That's the proof he needed." }
+              },
+              {
+                "eventPattern": "objective_task_completed:moo_talk",
+                "onceOnly": true,
+                "unlockTask": "match_hash",
+                "sendTimedMessage": { "delay": 1000, "message": "I've put your Crypto Workstation on our Wi-Fi, so Raj's audit log sees anything you check on it." }
+              },
+              {
+                "eventPattern": "objective_task_completed:moo_talk",
+                "condition": "globalVars.bark_hash_matched === true",
+                "onceOnly": true,
+                "unlockTask": "match_hash",
+                "completeTask": "match_hash",
+                "sendTimedMessage": { "delay": 5000, "message": "Your match just showed on Raj's audit log. That's the proof he needed." }
+              },
+              {
+                "eventPattern": "game_loaded",
+                "condition": "globalVars.bark_hash_matched === true && globalVars.moo_briefed === true",
+                "completeTask": "match_hash",
+                "toast": false
+              },
+              {
+                "eventPattern": "game_loaded",
+                "condition": "globalVars.moo_briefed === true",
+                "unlockTask": "match_hash",
+                "toast": false
+              },
+              {
+                "eventPattern": "objective_task_completed:find_captain_meow",
+                "onceOnly": true,
+                "unlockTask": "explain_email"
+              },
+              {
+                "eventPattern": "game_loaded",
+                "condition": "globalVars.carrier_found === true",
+                "unlockTask": "explain_email",
+                "toast": false
+              },
+              {
+                "eventPattern": "global_variable_changed:hash_echoed",
+                "condition": "value === true && !globalVars.bark_hash_matched && globalVars.moo_briefed === true",
+                "onceOnly": true,
+                "sendTimedMessage": { "delay": 1000, "message": "That's his hash going in, not a guess. You can't undo a hash. Hash one of his words and compare." }
+              },
+              {
+                "eventPattern": "global_variable_changed:laptop_open",
+                "condition": "value === true",
+                "onceOnly": true,
+                "sendTimedMessage": { "delay": 6000, "message": "He's just sacked me by text, for wasting money on a courier. His courier!" }
+              },
+              {
+                "eventPattern": "global_variable_changed:laptop_open",
+                "condition": "value === true && !globalVars.bark_hash_matched",
+                "onceOnly": true,
+                "sendTimedMessage": { "delay": 10000, "message": "If you're into his laptop, Raj still needs his proof. Match Bark's row on your Crypto Workstation." }
+              }
+            ]
+          },
+          {
+            "id": "bark_phone",
+            "displayName": "Professor Bark",
+            "npcType": "phone",
+            "phoneId": "player_phone",
+            "avatar": "assets/characters/male_spy_v2_headshot.png",
+            "storyPath": "scenarios/crypto1_captain_meow/ink/bark_phone.json",
+            "currentKnot": "start",
+            "eventMappings": [
+              {
+                "eventPattern": "global_variable_changed:ceo_open",
+                "condition": "value === true",
+                "onceOnly": true,
+                "sendTimedMessage": { "delay": 2000, "message": "My reader says someone's in my office. You, I suppose. I did ask nicely to book her." }
+              },
+              {
+                "eventPattern": "global_variable_changed:laptop_open",
+                "condition": "value === true",
+                "onceOnly": true,
+                "sendTimedMessage": { "delay": 2000, "message": "You've been in my laptop. Keep your nose out." }
+              },
+              {
+                "eventPattern": "global_variable_changed:carrier_found",
+                "condition": "value === true",
+                "onceOnly": true,
+                "sendTimedMessage": { "delay": 2000, "message": "Keep the cat, then. The advert would have made her a star." }
+              }
+            ]
+          }
+        ],
         "objects": [
           {
-            "type": "phone",
-            "name": "Reception Phone",
-            "takeable": false,
-            "readable": true,
-            "voice": ".--. / .-. / --- / ..-. / ..-. / . / ... / --- / .-.",
-            "sender": "Anonymous Caller",
-            "timestamp": "Now",
-            "observations": "You hear a series of dots and dashes on the phone. The message is directing you towards finding the villain's identity. Maybe the first letter would be capitalised."
-          },
-          {
-            "type": "notes",
-            "name": "Hidden Clue Note",
-            "takeable": true,
-            "readable": true,
-            "text": "If you are reading this then I have been outsmarted and sadly captured...there are a series of clues I left behind for such circumstance, follow them to rescue me. I believe in you do not let me down :)",
-            "observations": "A cry for help?"
-          },
-          {
             "type": "pc",
-            "name": "Reception Computer",
+            "name": "Mrs Moo's computer",
             "takeable": false,
             "readable": true,
-            "text": "QmFyay4=",
-            "observations": "A locked computer with a mysterious message on the screen. It looks like a familiar encoding. There are pawprints on the desk."
+            "text": "Inbox. Pawcel Couriers, automatic reply: \"Thank you for your booking, ref PC-K741. Collection tonight at 23:30 from the server room, Bark & Co. Pet Foods. Site access as supplied in your booking.\"\n\nSent items: no booking. Someone deleted the copy.",
+            "observations": "Mrs Moo's computer. The courier firm's reply is open in her inbox. There are pawprints on the desk."
           }
         ]
       },
-      
+
       "office1": {
         "type": "room_office",
+        "door_sign": "Open-plan office",
         "connections": {
-          "north": ["office2", "office3"],
+          "north": ["ceo", "office3"],
           "south": "reception"
         },
-        "locked": true,
-        "lockType": "password",
-        "requires": "Professor Bark",
+        "lighting": { "mode": "motion" },
         "objects": [
-            {
-            "type": "pc",
-            "name": "Office Computer",
+          {
+            "type": "office-misc-cup2",
+            "id": "bark_mug",
+            "name": "Mug",
+            "position": { "x": 6.625, "y": 5.375, "elevation": 20 },
             "takeable": false,
             "hasFingerprint": true,
-            "fingerprintOwner": "Mrs Moo",
+            "fingerprintOwner": "Professor Bark",
             "fingerprintDifficulty": "easy",
-            "observations": "A computer with a cybersecurity alert on screen. There might be pawprints on the keyboard."
-          },
-          {
-            "type": "notes",
-            "name": "IT Memo",
-            "takeable": true,
-            "readable": true,
-            "text": "URGENT: Unusual activity detected from the CEO’s office. Security cameras captured a shadowy figure with a cat carrier.",
-            "observations": "A concerning observation on the surveillance cameras memo"
-          },
-          {
-            "type": "fingerprint_kit",
-            "name": "Fingerprint Kit",
-            "position": { "x": 7.0, "y": 5.0, "elevation": 30 },
-            "takeable": true,
-            "observations": "A kit used for collecting fingerprints from surfaces"
+            "observations": "A mug that says PROF. BARK, HANDS OFF. Left on a desk, half drunk."
           }
         ]
       },
-      
-      "office2": {
-         "type": "room_office",
-          "connections": {
-          "north": "ceo",
-          "south": "office1"
-        },
-        "locked": true,
-        "lockType": "biometric",
-        "requires": "Mrs Moo",
-        "biometricMatchThreshold": 0.5,
-        "objects": [
-          {
-            "type": "notes",
-            "name": "Shredded Note (Half)",
-            "takeable": true,
-            "readable": true,
-            "observations": "Deeper meaning into the image",
-            "text": "Professor Bark did not act alone, the hooveprint should be enough indication to who else is involved. To get the name, find the name hidden in the image using AES. The key is my favorite meal."
-          },
-          {
-            "type": "pc",
-            "name": "Image.jpeg",
-            "takeable": false,
-            "text": "",
-            "observations": "89504E470D0A1A0A0000000D49484452000000070000000608060000000F0E8476000000017352474200AECE1CE90000000467414D410000B18F0BFC61050000000970485973000012740000127401DE661F780000001B49444154185763646060F80FC458011394C60AE82DC92EC2CE0000AE7E012D8347D0010000000049454E44AE4260827365637265740000000000000000000000003164623237653536373663363036316665373962386563343432373263326239"
-          },
-          {
-            "type": "tablet",
-            "name": "Captain Meow's Tablet",
-            "position": { "x": 6.6, "y": 5.25, "elevation": 30 },
-            "takeable": false,
-            "locked": true,
-            "lockType": "bluetooth",
-            "mac": "00:AB:CD:EF:12:34",
-            "observations": "-Fav meal: Tuna Fish Sandwich With Chives And A Side Of CocaCola And A Cup Of Milk -Fav color: Black -Fav number: Eight -Fav country: Meowland -Fav activity: Napping"
-          },
-          {
-            "type": "bluetooth_scanner",
-            "name": "Bluetooth Scanner",
-            "position": { "x": 1.72, "y": 5.06, "elevation": 30 },
-            "takeable": true,
-            "observations": "A device for detecting nearby Bluetooth signals.",
-            "canScanBluetooth": true,
-            "mac": "00:AB:CD:EF:12:34"
-          }
-        ]
-      },
+
       "office3": {
         "type": "room_office",
+        "door_sign": "Raj's IT office",
         "connections": {
           "north": "server1",
           "south": "office1"
         },
-        "locked": true,
-        "lockType": "biometric",
-        "requires": "Mrs Moo",
-        "biometricMatchThreshold": 0.5,
         "objects": [
           {
+            "type": "notes",
+            "id": "raj_audit_memo",
+            "name": "Raj's audit memo",
+            "takeable": true,
+            "readable": true,
+            "text": "AUDIT. The old staff login list is still on the old PC; I printed it. Passwords stored as MD5, no salt. We must move to Argon2 with a salt, and the board won't pay until someone shows a row can be cracked. Do the check on a Crypto Workstation: they write to our audit log, and that's what the board will see. Prof B still uses names written on things in his own office as passwords: one word, spelled as it is there. Told him twice. Raj.",
+            "observations": "A memo from Raj in IT, headed AUDIT."
+          },
+          {
             "type": "pc",
-            "name": "IT Staff Computer",
+            "id": "raj_old_pc",
+            "name": "Old PC",
             "takeable": false,
-            "observations": "146 157 165 162 40 145 151 147 150 164 40 164 167 157 40 156 151 156 145"
+            "readable": true,
+            "text": "A sticky note on the screen, headed \"How to check a row\":\n\nType a guess in Input. Search MD5 in Operations, tap it to add it (double-click with a mouse). Compare the output with the row. Every hash is the same length, whatever you type. Same text, same hash, every time. Change one letter, even a capital, and the hash is completely different. There's no way back from a hash. A separate browser tab isn't logged.",
+            "observations": "Raj's old PC, with a sticky note on the screen: \"How to check a row\"."
           },
           {
             "type": "notes",
-            "name": "Dr Octopus data",
+            "id": "old_staff_logins",
+            "name": "Old staff logins (MD5)",
             "takeable": true,
             "readable": true,
-            "text": "We have noticed a security breached.",
-            "observations": "Suspicious activity logged, passcode encrypted for safety purposes."
+            "text": "Old staff logins, exported from the old system. Username, then the MD5 of the password.\n\n<%= json_text(@c1_rows.map { |user, row| "#{user}  #{row}" }.join("\n")) %>",
+            "observations": "A printout of the old staff login list."
           }
         ]
       },
       
       "ceo": {
         "type": "room_ceo",
+        "door_sign": "Professor Bark's office",
         "connections": {
-          "south": "office2"
+          "south": "office1"
         },
         "locked": true,
-        "lockType": "password",
-        "requires": "Mr Moo",
+        "lockType": "biometric",
+        "requires": "Professor Bark",
+        "requiresSample": true,
+        "lockedHint": "A fingerprint reader. It takes his print only.",
+        "lighting": { "mode": "motion", "lights": [ { "x": 5, "y": 3.5, "color": "#ffd9a0", "radius": 70, "intensity": 0.8 } ] },
         "objects": [
           {
             "type": "pc",
-            "name": "CEO Computer",
-            "takeable": false,
-            "observations": "To find me, locate the public IP address to locate me."
-          },
-          {
-            "type": "suitcase",
-            "name": "CEO Briefcase",
+            "id": "bark_laptop",
+            "sprite": "exec_laptop1",
+            "name": "Bark's laptop",
+            "position": { "x": 4.25, "y": 3.3125, "elevation": 33 },
             "takeable": false,
             "locked": true,
-            "lockType": "key",
-            "requires": "briefcase_key",
-            "keyPins": [45, 25, 55, 35],
-            "observations": "An expensive leather briefcase with a sturdy lock.",
+            "lockType": "password",
+            "requires": "<%= @c1_pick %>",
+            "maxAttempts": 3,
+            "lockoutSeconds": 300,
+            "lockedHint": "pbark. Password. 3 tries, then locked for 5 minutes.",
+            "observations": "Professor Bark's laptop, on his desk. The lock screen shows the user pbark.",
             "contents": [
               {
-                "type": "notes",
-                "name": "Incriminating Documents",
-                "takeable": true,
+                "type": "text_file",
+                "id": "courier_booking_page",
+                "name": "Courier booking page",
                 "readable": true,
-                "text": "192.168.1.34   10.0.0.56   172.16.254.12   203.0.113.78   192.168.0.45   192.168.2.100   172.31.128.99   10.10.10.10",
-                "observations": "A bunch of IP addresses, follow the public IP address to find me."
+                "text": "Pawcel Couriers. Signed in as M. Moo.\n\nServer room door code: <%= @c1_pin %>.\n\nBooking PC-K741, 23:30 tonight: one cat carrier, live animal, from the server room to the advert studio.",
+                "observations": "A courier booking page, left open and signed in as Mrs Moo."
               }
             ]
           },
           {
-            "type": "safe",
-            "name": "safe",
+            "type": "picture5",
+            "id": "keepsake_photo",
+            "name": "Framed photo",
+            "position": { "x": 0.46875, "y": 5.5625 },
             "takeable": false,
-            "locked": true,
-            "lockType": "password",
-            "requires": "203.0.113.78",
-            "contents": [
-              {
-                "type": "notes",
-                "name": "Flag",
-                "takeable": true,
-                "readable": true,
-                "text": "I knew you could do it! You found me! Here is your prize for rescuing me: \nflag{sampleflaghere}"              }
-            ]
+            "observations": "A spaniel in a red collar, ears flying. Written on the back: <%= @c1_words[:dog] %>, aged two."
+          },
+          {
+            "type": "picture9",
+            "id": "keepsake_yacht",
+            "name": "Sunset photo",
+            "position": { "x": 2.03125, "y": 1.25 },
+            "takeable": false,
+            "observations": "A small yacht at sunset. The name on the stern is <%= @c1_words[:yacht] %>, and under it her home port, <%= @c1_words[:port] %>."
+          },
+          {
+            "type": "picture11",
+            "id": "keepsake_scarf",
+            "name": "Mountain photo",
+            "position": { "x": 5.6875, "y": 0.46875 },
+            "takeable": false,
+            "observations": "Hills under a wide sky. Written in the corner: <%= @c1_words[:hill] %>, my first climb."
+          },
+          {
+            "type": "book1",
+            "id": "keepsake_book",
+            "name": "Book",
+            "position": { "x": 5.46875, "y": 3.125, "elevation": 28 },
+            "takeable": false,
+            "observations": "A worn book of dog poems. Inside the cover: To my <%= @c1_words[:book] %>, love from Mum."
+          },
+          {
+            "type": "hce_phd_frame1",
+            "id": "keepsake_certificate",
+            "name": "Framed certificate",
+            "position": { "x": 7.21875, "y": 0.875 },
+            "takeable": false,
+            "observations": "A doctorate in animal nutrition, awarded to <%= @c1_words[:first_name] %> Bark by the University of <%= @c1_words[:city] %>."
+          },
+          {
+            "type": "plaque1",
+            "id": "keepsake_trophy",
+            "name": "Award plaque",
+            "position": { "x": 3.21875, "y": 0.9375 },
+            "takeable": false,
+            "observations": "Pet Food Advert of the Year, won by <%= @c1_words[:advert] %> the Pup."
           }
         ]
       },
       "server1": {
         "type": "room_servers",
+        "door_sign": "Server room",
         "connections": {
           "south": "office3"
         },
         "locked": true,
         "lockType": "pin",
-        "requires": "4829",
+        "requires": "<%= @c1_pin %>",
+        "lockedHint": "Server room. Code changed tonight.",
+        "lighting": { "mode": "motion", "darkAmbient": "#0a0f1c", "ambient": "#a0b0c0", "emitters": { "server": { "radius": 56, "intensity": 0.7, "floorTint": 0.6 } } },
         "objects": [
           {
-            "type": "pc",
-            "name": "Server Terminal",
-            "position": { "x": 4.41, "y": 5.19, "elevation": 30 },
-            "takeable": false,
-            "observations": "Hash my name 'Captain Meow'"
-          },
-
-          {
-            "type": "safe",
-            "name": "Data safe",
-            "takeable": false,
-            "locked": true,
-            "lockType": "password",
-            "requires": "acffd84890456241cba3469e32fd46d3",
-            "observations": "A locked closet containing an important key. It requires a PIN to open.",
-            "contents": [
-              {
-                "type": "key",
-                "name": "Briefcase Key",
-                "takeable": true,
-                "opens_lock": "briefcase_key",
-                "keyPins": [45, 25, 55, 35],
-                "observations": "A small key labeled 'Personal - Do Not Copy.'"
-              }
-            ]
+            "type": "lodge_wicker_basket1",
+            "id": "captain_meow_carrier",
+            "name": "Captain Meow's carrier",
+            "position": { "x": 3.4375, "y": 5.5 },
+            "takeable": true,
+            "observations": "A wicker cat carrier between the racks. Captain Meow is inside, cold, cross and very much alive. She glares at you, then starts to purr."
           }
         ]
       }

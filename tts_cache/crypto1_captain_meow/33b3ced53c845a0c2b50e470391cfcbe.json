@@ -1,0 +1,13 @@
+{
+  "key": "33b3ced53c845a0c2b50e470391cfcbe",
+  "npc": "mrs_moo",
+  "text": "And Raj in IT is always moaning about Bark's passwords. Raj's office is past the open-plan.",
+  "voice": "Sulafat",
+  "style": "Warm, quick and plain, with a Northern English accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto1_captain_meow",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:54:08Z"
+}
