@@ -44,7 +44,7 @@ VAR tamper_done = false
 }
 ~ met = true
 Callum Hughes: Oh, hiya. You're the IT apprentice? I'm Callum, payroll. Meera's been pacing since the bank bounced the run. #delivery: friendly, a bit nervous
-Callum Hughes: Shout if you get stuck. I know a bit of CyberChef, and where Joan keeps everything.
+Callum Hughes: The file they refused is on Meera's PC, in her office through the door on the right. Shout if you get stuck.
 ~ hub_quiet = true
 -> hub
 
@@ -115,7 +115,8 @@ Callum Hughes: Which bit?
 ~ hint_leak = hint_leak + 1
 {
 - hint_leak == 1:
-    Callum Hughes: Forget keys for a minute. What could anyone who copied that refused file see, just by looking at it?
+    Callum Hughes: The refused file's on Meera's PC, in her office on the right.
+    Callum Hughes: Forget keys for a minute. What could anyone who copied it see, just by looking at it?
 - hint_leak == 2:
     Callum Hughes: Look for lines whose hex is exactly the same. Put the file in CyberChef, add Sort, and make the Output box full size with the button in its corner.
 - else:

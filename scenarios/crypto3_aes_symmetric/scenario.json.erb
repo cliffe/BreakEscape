@@ -64,7 +64,7 @@
             "concludeRequires": {},
             "conclusionScreen": { "type": "bond_visualiser", "deferToMusic": true },
             "tasks": [
-                { "taskId": "report_leak", "title": "Tell the bank which lines leaked", "type": "unlock_object", "targetObject": "portal_pc", "status": "active",
+                { "taskId": "report_leak", "title": "Read the refused file on Meera's PC and report the leaked lines", "type": "unlock_object", "targetObject": "portal_pc", "status": "active",
                   "onComplete": { "setGlobal": { "leak_reported": true } } },
                 { "taskId": "find_key", "title": "Find Joan's key", "type": "collect_items", "targetItemIds": ["key_printout"], "targetCount": 1, "status": "active",
                   "onComplete": { "setGlobal": { "key_found": true } } },
@@ -337,7 +337,7 @@
                     "id": "meera",
                     "displayName": "Meera Chandra",
                     "npcType": "person",
-                    "position": { "x": 6.3, "y": 3.4 },
+                    "position": { "x": 5.5, "y": 7.5 },
                     "spriteSheet": "priya_s",
                     "spriteVisemes": "assets/characters/priya_s_visemes.png",
                     "voice": { "name": "Kore", "style": "brisk director in her fifties with a Leicester accent, warm when calm, clipped when worried, consistent accent throughout", "language": "en-GB" },

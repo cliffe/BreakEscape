@@ -60,8 +60,8 @@ Meera Chandra: Tell the bank what leaked, get Joan's file open, get it sent. Abo
 + {leak_reported and not run_sent and not warned_meera and not resent_ecb} [About your script.]
     -> resend
 + {not leak_reported} [What did the bank say?]
-    Meera Chandra: Three lines in the care home batch leaked, and I have to name them on the incident form on the portal PC.
-    Meera Chandra: Their notice is on my PC. It'll be a glitch, I'm sure.
+    Meera Chandra: Three lines in the care home batch leaked. They want them named on the incident form, on the payment portal laptop on my desk.
+    Meera Chandra: Their notice is on my PC, with the file they bounced. It'll be a glitch, I'm sure.
     -> hub
 + {not payrun_opened and not run_sent} [Where's Joan's file?]
     Meera Chandra: On her PC, encrypted. She signed the run off yesterday and she's at the airport now. Callum knows where she keeps things.
@@ -86,7 +86,7 @@ Meera Chandra: Tell the bank what leaked, get Joan's file open, get it sent. Abo
 - not resend_heard:
     ~ resend_heard = true
     Meera Chandra: So the bank has its three lines. Just a glitch, then. #delivery: relieved, brisk
-    Meera Chandra: I'll fix the file and run my script again. Quicker than Joan's thing.
+    Meera Chandra: I'll fix the file and run my script again. Ten minutes, all done.
 - else:
     Meera Chandra: My script's ready to go again. Shall I run it?
 }
@@ -95,9 +95,9 @@ Meera Chandra: Tell the bank what leaked, get Joan's file open, get it sent. Abo
     Meera Chandra: The bank says my script encrypts each record on its own, so three people with the same record got the same block.
     Meera Chandra: Bad luck with today's file, surely.
     -> resend
-+ [Don't. Your script would make the same matching blocks again. I'll send it Joan's way.]
++ [Don't. I'll send it Joan's way.]
     -> resend_warned
-+ [Go on, try it.]
++ [Go on, run it again.]
     -> resend_ran
 + [Give me a minute.]
     Meera Chandra: Quick as you can, then.
@@ -109,7 +109,7 @@ Meera Chandra: Tell the bank what leaked, get Joan's file open, get it sent. Abo
 ~ warned_meera = true
 #complete_task:agree_send
 Meera Chandra: Fine. It's shelved. #delivery: grudging
-Meera Chandra: Joan's way, then. The portal PC is waiting for you.
+Meera Chandra: Joan's way, then. The portal laptop's waiting for you.
 ~ hub_quiet = true
 #exit_conversation
 -> hub
@@ -119,7 +119,7 @@ Meera Chandra: Joan's way, then. The portal PC is waiting for you.
 #complete_task:agree_send
 Meera Chandra: Right. Running it now.
 Narrator: Meera starts her script, and the care home batch uploads again.
-Meera Chandra: Done. If the bank bounces it again, Joan's file still has to go from the portal PC.
+Meera Chandra: Done. If the bank bounces it again, Joan's file still has to go from the portal laptop.
 ~ hub_quiet = true
 #exit_conversation
 -> hub
