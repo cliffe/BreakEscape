@@ -2,6 +2,7 @@
 // server's redirect is followed only when it is a local path, and a refusal that is not the
 // player's mistake offers the game. Run: node test/js/role-pick.test.mjs
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { initRolePick, messageFor, markSelected } from '../../public/break_escape/js/ui/role-pick.js';
 
 globalThis.document = { querySelector: () => ({ getAttribute: () => 'tok' }) };
@@ -21,12 +22,13 @@ function makeForm() {
     const message = { textContent: '' };
     const confirm = { disabled: false, hidden: false };
     const cont = { hidden: true };
+    const final = { hidden: false };
     const cards = [card(true), card(false)];
     cards[0].radio.value = 'examiner';
     cards[1].radio.value = 'technician';
     const listeners = {};
     return {
-        message, confirm, cont, cards, listeners,
+        message, confirm, cont, final, cards, listeners,
         dataset: { url: '/games/1/role' },
         addEventListener: (name, fn) => { listeners[name] = fn; },
         querySelectorAll: () => cards,
@@ -34,6 +36,7 @@ function makeForm() {
             if (sel === '#role-pick-message') return message;
             if (sel === '#role-pick-confirm') return confirm;
             if (sel === '#role-pick-continue') return cont;
+            if (sel === '#role-pick-final') return final;
             return cards.map(c => c.radio).find(r => r.checked) || null;
         }
     };
@@ -75,6 +78,7 @@ for (const reason of ['already_chosen', 'started']) {
     assert.equal(r.form.message.textContent, messageFor(reason));
     assert.equal(r.form.cont.hidden, false);
     assert.equal(r.form.confirm.hidden, true);
+    assert.equal(r.form.final.hidden, true);
 }
 
 r = await run({ status: 422, body: { success: false, reason: 'bad_role', error: '<b>x</b>' } });
@@ -94,5 +98,9 @@ form.cards[1].radio.checked = true;
 markSelected(form);
 assert.ok(!form.cards[0].classes.has('selected') && form.cards[1].classes.has('selected'));
 assert.equal(initRolePick(null), null);
+
+// The link's and line's display rules must not beat the hidden attribute.
+const css = readFileSync(new URL('../../public/break_escape/css/player_preferences.css', import.meta.url), 'utf8');
+assert.match(css, /\.role-pick-bar \[hidden\]\s*\{\s*display:\s*none;\s*\}/);
 
 console.log('role-pick: all passed');
