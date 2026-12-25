@@ -168,23 +168,6 @@ backup_plain = "SENT -- To: architect@entropy.onion  From: deep_state_drop. Pack
   "npcThoughts": false,
   <%# Blind m08 finding 5: the lockpick catch toast names who is watching and the way round it (a key). %>
   "catchHint": "He's watching the lockers. Wait until he leaves, or use a key.",
-  <%# m08 fixes v2 (8c): once Netherton has sent the player to have a lab-door row owned
-      (row_check_sent, set on his line in audit_case), the pill says so until a row is
-      owned, the mole is named, the audit is closed or he is down. Pill only (focusRule):
-      tasks, toasts and score are unchanged. One man down or hostile: the pill names the
-      other, as Netherton does. Both down: no rule, the naming task shows. %>
-  "objectivesFocus": [
-    { "condition": "globalVars.row_check_sent === true && globalVars.vector_audit_confirmed !== true && globalVars.nightshade_audit_confirmed !== true && globalVars.mole_identified !== true && globalVars.audit_closed !== true && globalVars.netherton_ko !== true && globalVars.netherton_hostile !== true && globalVars.vector_ko !== true && globalVars.vector_hostile !== true && globalVars.nightshade_ko !== true && globalVars.nightshade_hostile !== true",
-      "title": "Ask Vector or Nightshade about his row on the door audit, then go back to the Director" },
-    { "condition": "globalVars.row_check_sent === true && globalVars.vector_audit_confirmed !== true && globalVars.nightshade_audit_confirmed !== true && globalVars.mole_identified !== true && globalVars.audit_closed !== true && globalVars.netherton_ko !== true && globalVars.netherton_hostile !== true && globalVars.vector_ko !== true && globalVars.vector_hostile !== true && globalVars.nightshade_ko === true",
-      "title": "Ask Vector about his row on the door audit, then go back to the Director" },
-    { "condition": "globalVars.row_check_sent === true && globalVars.vector_audit_confirmed !== true && globalVars.nightshade_audit_confirmed !== true && globalVars.mole_identified !== true && globalVars.audit_closed !== true && globalVars.netherton_ko !== true && globalVars.netherton_hostile !== true && globalVars.vector_ko !== true && globalVars.vector_hostile !== true && globalVars.nightshade_hostile === true",
-      "title": "Ask Vector about his row on the door audit, then go back to the Director" },
-    { "condition": "globalVars.row_check_sent === true && globalVars.vector_audit_confirmed !== true && globalVars.nightshade_audit_confirmed !== true && globalVars.mole_identified !== true && globalVars.audit_closed !== true && globalVars.netherton_ko !== true && globalVars.netherton_hostile !== true && globalVars.nightshade_ko !== true && globalVars.nightshade_hostile !== true && globalVars.vector_ko === true",
-      "title": "Ask Nightshade about his row on the door audit, then go back to the Director" },
-    { "condition": "globalVars.row_check_sent === true && globalVars.vector_audit_confirmed !== true && globalVars.nightshade_audit_confirmed !== true && globalVars.mole_identified !== true && globalVars.audit_closed !== true && globalVars.netherton_ko !== true && globalVars.netherton_hostile !== true && globalVars.nightshade_ko !== true && globalVars.nightshade_hostile !== true && globalVars.vector_hostile === true",
-      "title": "Ask Nightshade about his row on the door audit, then go back to the Director" }
-  ],
   "startRoom": "main_lobby",
 
   "acknowledgedClues": [
@@ -471,7 +454,7 @@ CREDITS
             The Mole waits for this aim as well as the box. %>
         {
           "taskId": "name_the_mole",
-          "title": "Name the leak to the Director, from the door audit in the Security Archives",
+          "title": "Read the door audit in the Security Archives, then name the leak to the Director",
           "type": "custom",
           "status": "active"
         }
@@ -487,7 +470,7 @@ CREDITS
       "tasks": [
         {
           "taskId": "breach_server_room",
-          "title": "Get into the server room with a card its reader will take (HaX has a lead once you have seen all three suspects)",
+          "title": "Get a card the server-room reader will take (HaX has a lead once you have seen all three suspects)",
           "type": "custom",
           "status": "active"
         },
@@ -1678,13 +1661,7 @@ CREDITS
    maps << { eventPattern: "item_unlocked", condition: "data.method === 'lockpick' && data.itemId.includes('_locker') && globalVars.locker_warned === true && globalVars.locker_seen_picked !== true && globalVars.offduty_agent_ko !== true && globalVars.offduty_agent_hostile !== true && globalVars.mole_identified !== true", onceOnly: true, setGlobal: { locker_seen_picked: true } }
    # m08 fixes v2 (item 1): the tidy after a locker tip-off ties the opened locker to the
    # picking (the general tidy text above is silent for tipoff_source 'locker').
-   maps << { eventPattern: "global_variable_changed:nightshade_tidied", condition: "value === true && globalVars.mole_identified !== true && globalVars.tipoff_source === 'locker'", onceOnly: true, sendTimedMessage: { delay: 2500, message: "Someone's opened one of the break-room lockers. The mole heard you'd been seen picking them, and got there first.", waitUntilIdle: true } }
-   # m08 fixes v2 (8d): name_the_mole now ticks in Netherton's reading, after the minute.
-   # A right name whose minute is never answered still ticks: the Director knocked out or
-   # turned hostile, or the fate decided first. completeTask is idempotent.
-   %w[netherton_ko netherton_hostile fate_decided].each do |g|
-     maps << { eventPattern: "global_variable_changed:#{g}", condition: "value === true && globalVars.named_on_evidence === true", onceOnly: true, completeTask: "name_the_mole" }
-   end %>
+   maps << { eventPattern: "global_variable_changed:nightshade_tidied", condition: "value === true && globalVars.mole_identified !== true && globalVars.tipoff_source === 'locker'", onceOnly: true, sendTimedMessage: { delay: 2500, message: "Someone's opened one of the break-room lockers. The mole heard you'd been seen picking them, and got there first.", waitUntilIdle: true } } %>
             <%= maps.map(&:to_json).join(",\n            ") %>
           ],
           "itemsHeld": [
@@ -3659,7 +3636,6 @@ CREDITS
     "audit_closed": false,
     "vector_audit_confirmed": false,
     "nightshade_audit_confirmed": false,
-    "row_check_sent": false,
     "found_go_bag": false,
     "read_phantom_stub": false,
     "hax_ko": false,
