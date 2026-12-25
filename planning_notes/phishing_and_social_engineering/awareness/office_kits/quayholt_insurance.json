@@ -1187,6 +1187,14 @@
                   "work": 90
                 }
               }
+            },
+            {
+              "_kitKey": "chg_ca16_signin_choice_silent_bark",
+              "eventPattern": "global_variable_changed:kit_ca16_signin_choice",
+              "condition": "value === 'silent' && globalVars.kit_ca16_out === true && !globalVars.kit_ca16_done",
+              "onceOnly": true,
+              "delayMs": 2000,
+              "bark": "Not to worry. I've rung the service desk myself."
             }
           ]
         }
@@ -2160,6 +2168,14 @@
                   "work": 90
                 }
               }
+            },
+            {
+              "_kitKey": "chg_ca16_signin_choice_silent_bark",
+              "eventPattern": "global_variable_changed:kit_ca16_signin_choice",
+              "condition": "value === 'silent' && globalVars.kit_ca16_out === true && !globalVars.kit_ca16_done",
+              "onceOnly": true,
+              "delayMs": 2000,
+              "bark": "Not to worry. I've rung the service desk myself."
             }
           ]
         }

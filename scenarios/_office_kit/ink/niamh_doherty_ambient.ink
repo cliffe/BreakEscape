@@ -90,6 +90,7 @@ Niamh Doherty: Hiya, welcome in. Give us a shout if you need anything at all.
     -> ca16
 }
 Niamh Doherty: It won't take my password at all. Could I borrow your login for an hour?
+Niamh Doherty: If I don't hear back soon, I'll ring the desk myself.
 { kit_ca16_signin_choice == "":
     ~ kit_ca16_signin_choice = "asked"
 }
