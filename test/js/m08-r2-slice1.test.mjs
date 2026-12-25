@@ -44,7 +44,7 @@ test('four-minute texts say he acts, locker text is under 30 words', { skip }, (
     const locker = hax.eventMappings.find((m) => m.eventPattern === 'global_variable_changed:locker_seen_picked' && /four minutes/.test(m.sendTimedMessage?.message || ''));
     assert.match(server.sendTimedMessage.message, /before he acts on it/);
     // m08 fixes v2: the text names the picking; the warning gives no other wording
-    assert.equal(locker.sendTimedMessage.message, "He saw you picking the lockers. He'll talk, and the mole will hear about it. You've about four minutes.");
+    assert.equal(locker.sendTimedMessage.message, "He saw you picking the lockers. He'll talk, and then the mole starts clearing up. You've about four minutes.");
     assert.doesNotMatch(server.sendTimedMessage.message, /before he notices/);
     assert.doesNotMatch(locker.sendTimedMessage.message, /hears|notices/);
     assert.ok(words(locker.sendTimedMessage.message) < 30, locker.sendTimedMessage.message);

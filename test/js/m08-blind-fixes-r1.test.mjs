@@ -117,7 +117,7 @@ test('the two blind-fix HaX mappings sit just before the PX fix 1 tail, on flag4
 
 // ---- finding 5: the lockpick catch toast ----
 test('the scenario carries a catchHint naming the way round the watcher', { skip }, () => {
-    assert.equal(scenario.catchHint, "He's watching the lockers. Wait until he leaves, or use a key.");
+    assert.equal(scenario.catchHint, "He's watching the lockers. He'll report you if you pick one. Use a key instead.");
 });
 
 // ---- finding 8: the suite code goes into the Notepad on all three code lines ----

@@ -167,7 +167,7 @@ backup_plain = "SENT -- To: architect@entropy.onion  From: deep_state_drop. Pack
 
   "npcThoughts": false,
   <%# Blind m08 finding 5: the lockpick catch toast names who is watching and the way round it (a key). %>
-  "catchHint": "He's watching the lockers. Wait until he leaves, or use a key.",
+  "catchHint": "He's watching the lockers. He'll report you if you pick one. Use a key instead.",
   "startRoom": "main_lobby",
 
   "acknowledgedClues": [
@@ -1080,7 +1080,7 @@ CREDITS
               "eventPattern": "global_variable_changed:mole_identified",
               "condition": "value === true && globalVars.all_flags_submitted !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 5000, "message": "Send me the rest of the flags from that machine when you have them. I want the whole chain in front of him.", "skipIfGlobal": "all_flags_submitted", "waitUntilIdle": true }
+              "sendTimedMessage": { "delay": 5000, "message": "Send me the flags from that machine as you get them. I want the whole chain in front of him.", "skipIfGlobal": "all_flags_submitted", "waitUntilIdle": true }
             },
 <%# All four flags in AND the mole named: the case is made, and the
     confrontation opens on entering the interrogation room. PASS 4 (fix 8):
@@ -1354,7 +1354,7 @@ CREDITS
               "onceOnly": true,
               "_comment": "Locker-pick breach: same rule as the server-room breach (M8-1). A warning now, the tip-off after a window (a mapping at the end of this list). Was an instant tip-off. PX R2 m1: only when the server-room clock is not already running; the same-clock text is a mapping at the end of this list.",
               "setGlobal": { "locker_breach_logged": true },
-              "sendTimedMessage": { "delay": 2500, "message": "He saw you picking the lockers. He'll talk, and the mole will hear about it. You've about four minutes.", "urgent": true, "overMinigame": true }
+              "sendTimedMessage": { "delay": 2500, "message": "He saw you picking the lockers. He'll talk, and then the mole starts clearing up. You've about four minutes.", "urgent": true, "overMinigame": true }
             },
 <%# Puzzle chains C2 (N2): knocking the witness out skipped the catch for
     free (the gate ignores a KO'd watcher). A colleague out cold in the break

@@ -23,7 +23,7 @@
 { "talk": "phone", "picks": ["I can name the leak", "Nightshade.", "Nothing right now"] },
 { "expect": { "mole_identified": true, "named_by_hax": true, "named_on_evidence": false } },
 { "tasks": { "name_the_mole": "completed" } },
-{ "said": ["Send me the rest of the flags from that machine"] },
+{ "said": ["Send me the flags from that machine as you get them"] },
 { "ko": "agent_phantom" },
 { "said": ["the only other person here trying to catch the mole"] },
 { "enter": "server_room" },
