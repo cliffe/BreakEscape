@@ -1,0 +1,102 @@
+{
+ "globals": {},
+ "steps": [
+  {
+   "note": "First open: four hub choices, the exit last"
+  },
+  {
+   "talk": "sarah",
+   "picks": []
+  },
+  {
+   "choices": {
+    "has": [
+     "What happened tonight?",
+     "I'm stuck.",
+     "Who could have done this?"
+    ],
+    "last": "keep going",
+    "count": 4
+   }
+  },
+  {
+   "note": "What happened tonight? plays once, with the key signed out before the alarm"
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "What happened tonight?"
+   ]
+  },
+  {
+   "said": [
+    "At 03:26 the alarm",
+    "Two minutes before that, the cabinet key was signed out"
+   ],
+   "notSaid": [
+    "Two minutes later"
+   ]
+  },
+  {
+   "choices": {
+    "lacks": [
+     "What happened tonight?"
+    ],
+    "has": [
+     "Who could have done this?",
+     "I'm stuck."
+    ],
+    "count": 3
+   }
+  },
+  {
+   "note": "Who could have done this? plays once"
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "Who could have done this?"
+   ]
+  },
+  {
+   "said": [
+    "I'm not naming anyone"
+   ]
+  },
+  {
+   "choices": {
+    "lacks": [
+     "What happened tonight?",
+     "Who could have done this?"
+    ],
+    "has": [
+     "I'm stuck.",
+     "keep going"
+    ],
+    "count": 2
+   }
+  },
+  {
+   "note": "Both stay gone after the stuck ladder"
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "I'm stuck",
+    "Got it"
+   ]
+  },
+  {
+   "choices": {
+    "lacks": [
+     "What happened tonight?",
+     "Who could have done this?"
+    ],
+    "count": 2
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

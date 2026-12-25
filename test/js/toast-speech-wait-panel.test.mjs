@@ -73,13 +73,14 @@ function reset() {
 }
 
 // Raise, let it paint (deferred by RECENT_TOAST_MS), mark it as the lanes do, wait, open and close a panel
-async function throughPanel(msg, { mark, options = {}, before = 1000 } = {}) {
+async function throughPanel(msg, { mark, options = {}, before = 1000, duration = 5000, act } = {}) {
     reset();
-    T.showNotification(msg, 'info', 'Item added', 5000, options);
+    T.showNotification(msg, 'info', 'Item added', duration, options);
     await wait(T.RECENT_TOAST_MS + 100);
     const first = drawnOf(msg)[0];
     assert.ok(first, 'painted');
     if (mark) first._speechWaiting = true;
+    if (act) await act(first);
     await wait(before);
     MF.startMinigame('panel', null, {});
     await wait(300);
@@ -137,4 +138,51 @@ test('R2-2: a modal (dismissStale false) leaves a waiting toast in place, as it 
     T.holdRecentNotifications(Date.now(), { dismissStale: false });
     assert.equal(box.children.includes(first), true, 'still there, waiting');
     assert.notEqual(first._toast.pulled, true, 'neither pulled nor dismissed');
+});
+
+// sis02 play A: "Ofgem clock started" stepped aside for a finished task's line in its first frame
+// (hud-lanes.js calls _onLaneYield), and the workstation reopening 1.8 s later dismissed it as read.
+// paint is stamped at the call, so the ~100 ms the rig takes to look is not counted as time in view.
+const stepAside = (n) => { n._toast.shownAt = Date.now(); n._onLaneYield(true); };
+
+test('stepped aside in its first frame: a panel 1.8 s later replays it after the close, unseen', async () => {
+    const r = await throughPanel('Clock started', { act: stepAside, before: 1800 });
+    assert.equal(r.pulledOff, true, 'taken off while the panel is up');
+    assert.equal(r.all.length, 2, 'drawn again after the panel');
+    assert.equal(r.all[1]._toast.seen, false, 'never on screen: seen stays false');
+});
+
+test('stepped aside, no timeout (stays until closed): replayed too', async () => {
+    const r = await throughPanel('Clock, no timeout', { act: stepAside, duration: 0 });
+    assert.equal(r.all.length, 2, 'drawn again after the panel');
+});
+
+test('stepped aside after 0.4 s in view: read, so the panel dismisses it', async () => {
+    const r = await throughPanel('Read, then aside', { act: async (n) => {
+        n._toast.shownAt = Date.now();
+        await wait(T.RECENT_TOAST_MS + 100);
+        n._onLaneYield(true);
+    } });
+    assert.equal(r.pulledOff, true);
+    assert.equal(r.all.length, 1, 'not replayed');
+});
+
+test('stepped aside and back: its time in view decides, not its age', async () => {
+    const back = (n) => { stepAside(n); return wait(800).then(() => n._onLaneYield(false)); };
+    const glimpse = await throughPanel('Back for a moment', { act: back, before: 50 });
+    assert.equal(glimpse.all.length, 2, 'only just back: replayed');
+    const read = await throughPanel('Back for a second', { act: back, before: 1000 });
+    assert.equal(read.all.length, 1, 'read once back: dismissed');
+});
+
+test('stepped aside: a modal leaves it in place', async () => {
+    reset();
+    T.showNotification('Aside under a modal', 'info', 'Note', 5000);
+    await wait(T.RECENT_TOAST_MS + 100);
+    const first = drawnOf('Aside under a modal')[0];
+    stepAside(first);
+    await wait(500);
+    T.holdRecentNotifications(Date.now(), { dismissStale: false });
+    assert.equal(box.children.includes(first), true, 'still there');
+    assert.notEqual(first._toast.pulled, true);
 });

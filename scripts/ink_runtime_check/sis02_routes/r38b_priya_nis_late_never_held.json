@@ -1,0 +1,30 @@
+{
+ "steps": [
+  {
+   "note": "late without ever choosing to hold: only told it was late"
+  },
+  {
+   "set": {
+    "nis_notified": true,
+    "nis_deadline_missed": true,
+    "nis_briefed": true
+   }
+  },
+  {
+   "talk": "priya",
+   "knot": "notifications",
+   "picks": []
+  },
+  {
+   "said": [
+    "went in after your own clock ran out"
+   ],
+   "notSaid": [
+    "full picture"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

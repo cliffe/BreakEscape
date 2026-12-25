@@ -1,0 +1,30 @@
+{
+ "steps": [
+  {
+   "note": "held the notice, then sent it late: told about waiting"
+  },
+  {
+   "set": {
+    "nis_notified": true,
+    "nis_deadline_missed": true,
+    "nis_briefed": true,
+    "nis_initial_choice": "wait"
+   }
+  },
+  {
+   "talk": "priya",
+   "knot": "notifications",
+   "picks": []
+  },
+  {
+   "said": [
+    "went in after your own clock ran out",
+    "Waiting for the full picture"
+   ],
+   "notSaid": []
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

@@ -63,13 +63,13 @@
       "optional": false
     },
     {
-      "id": "lock_secure_cabinet_safe",
+      "id": "lock_director_cabinet_safe",
       "label": "Secure Cabinet Safe<br/>Key lock",
       "kind": "lock",
       "optional": false
     },
     {
-      "id": "lock_wall_safe",
+      "id": "lock_closet_wall_safe",
       "label": "Wall Safe<br/>Biometric lock",
       "kind": "lock",
       "optional": false
@@ -115,12 +115,12 @@
     },
     {
       "from": "ceo",
-      "to": "lock_secure_cabinet_safe",
+      "to": "lock_director_cabinet_safe",
       "soft": false
     },
     {
       "from": "closet",
-      "to": "lock_wall_safe",
+      "to": "lock_closet_wall_safe",
       "soft": false
     },
     {

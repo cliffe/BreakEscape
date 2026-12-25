@@ -4241,5 +4241,28 @@
         "room": "lodge_undercroft"
       }
     ]
+  },
+  "biometric_breach": {
+    "globals": {
+      "bb_s1": false,
+      "bb_s2": false,
+      "bb_s3": false,
+      "bb_s4": false,
+      "bb_s5a": false,
+      "bb_s5": false,
+      "bb_s6": false,
+      "bb_s7": false,
+      "prototype_in_hand": false,
+      "prototype_taken": false
+    },
+    "npcs": [
+      {
+        "id": "night_guard",
+        "npcType": "phone",
+        "storyPath": "scenarios/biometric_breach/ink/night_guard.json",
+        "currentKnot": "start",
+        "room": "reception"
+      }
+    ]
   }
 }
