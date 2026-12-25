@@ -74,8 +74,7 @@ test('every data-action the Panels renderer draws is a control or a local pick, 
     const literals = [...read('network-view-panels.js').matchAll(/data-action="([^"]+)"/g)].map(m => m[1]);
     assert.ok(literals.length > 0, 'the renderer draws controls');
     for (const lit of new Set(literals)) {
-        // 'use-known' sends a 'use' for one named card: the shortcut under a finding
-        assert.ok(controls.includes(lit) || LOCAL_ACTIONS.includes(lit) || lit === 'use-known', `data-action="${lit}" is in neither list`);
+        assert.ok(controls.includes(lit) || LOCAL_ACTIONS.includes(lit), `data-action="${lit}" is in neither list`);
     }
 });
 

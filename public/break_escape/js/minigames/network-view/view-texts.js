@@ -53,3 +53,13 @@ export const SHARE_LOCKED_TEXT = "Needs an account with access. It opens from th
 export const SCAN_BAR_TEXT = 'Scanning';
 export const REQUEST_FAILED_TEXT = 'No reply came back. Nothing finished.';
 export const SKIN_LABELS = Object.freeze({ gui: 'Panels', cli: 'Terminal' });
+
+export const TRY_TECHNIQUE_TEXT = 'Try a technique';
+export const HINT_BUTTON_TEXT = 'Need a hint?';
+export const HINT_MARK_TEXT = '\u2713 Fits';
+export const HINT_NONE_TEXT = 'None of the techniques you hold fits this one.';
+
+/** A finding the knack settled, naming the card when the server did. */
+export function glanceText(name) {
+    return name ? `Checked at a glance, because you know ${name}.` : 'Checked at a glance, because of a technique you know.';
+}

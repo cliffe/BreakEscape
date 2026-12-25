@@ -628,6 +628,7 @@ export class NetworkViewMinigame extends MinigameScene {
     /** What the scene knows that is neither the view nor an offer, for the renderer's drawing. */
     sceneState() {
         return {
+            knackBy: this.knackBy,
             notice: this.notice,
             unplugNotice: this.unplugNotice,
             rowNotice: this.rowNotice,
@@ -969,6 +970,7 @@ export class NetworkViewMinigame extends MinigameScene {
             this._opsEpoch++;
             this.view = applyOpsAnswer(this.view, offer, answer);
             if (action === 'use') this.noteGrant(hostId, answer);
+            if (action === 'check') this.noteKnack(answer);
             // A view that has closed is not drawn again (R1 m3)
             if (this._reported || this._ending) return;
             // Scroll stays, and focus stays with the control's row or the next control (R1 m4): the
@@ -985,6 +987,16 @@ export class NetworkViewMinigame extends MinigameScene {
         this.rowNotice = !answer && ['sweep', 'scan'].includes(action) ? REQUEST_FAILED_TEXT : '';
         // A request with no reply is said on its row too (and a refusal redraws the Terminal's log)
         if (!this._reported && !this._ending) this.renderer.showResult(offer, answer, this.sceneState());
+    }
+
+    /** The findings a knack check settled: the card each is put down to, and the ids still to be announced. */
+    noteKnack(answer) {
+        for (const id of Array.isArray(answer?.knackChecked) ? answer.knackChecked : []) {
+            if (typeof id !== 'string' || Object.prototype.hasOwnProperty.call(this.knackBy ??= {}, id)) continue;
+            this.knackBy[id] = typeof answer.knackBy?.[id] === 'string' ? answer.knackBy[id] : '';
+            const status = (Array.isArray(answer.findings) ? answer.findings : []).find(f => f?.id === id)?.status ?? null;
+            (this._knackToAnnounce ??= []).push({ findingId: id, status });
+        }
     }
 
     /** What a session grant leaves in the Techniques panel: the host, the account and the access level. */
@@ -1071,6 +1083,8 @@ export class NetworkViewMinigame extends MinigameScene {
         else if (action === 'check') {
             const t = parseCheckTarget(target);
             if (t) this._emit('network_service_checked', { hostId: t.hostId, service: t.service }, `${t.hostId}.${t.service}`);
+            // A finding the knack settled counts as confirmed by hand does (the same event and payload)
+            for (const data of (this._knackToAnnounce || []).splice(0)) this._emit('network_finding_confirmed', data, data.findingId);
         } else if (action === 'confirm') {
             this._emit('network_finding_confirmed', { findingId: target, status: answer.finding?.status ?? null }, target);
         } else if (action === 'use') {

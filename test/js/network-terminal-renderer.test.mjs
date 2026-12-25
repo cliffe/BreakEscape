@@ -192,9 +192,7 @@ test('hooks equal the Panels control for every fixture offer, and each title is 
     for (const name of fixtureNames()) {
         const unplug = name === 'planted_box';
         const h = await mountPanels(loadFixture(name), { unplug });
-        // 'use-known' is the Panels' shortcut under a finding; the Terminal reaches the same
-        // use through its technique commands.
-        const skip = new Set(['select-finding', 'select-technique', 'use', 'use-known']);
+        const skip = new Set(['select-finding', 'select-technique', 'use']);
         const panels = h.controls().filter(b => !skip.has(b.dataset.action))
             .map(b => attrKey(b)).sort();
         h.end();

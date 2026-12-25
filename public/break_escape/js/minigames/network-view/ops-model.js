@@ -18,6 +18,7 @@
  * of the privilege plan); `no_answer` is the client's own code for a request that got no reply.
  * A code the table does not know is drawn as UNKNOWN_REFUSAL_TEXT.
  */
+
 export const REFUSAL_TEXT = Object.freeze({
     bad_request: 'That request was not understood.',
     not_found: 'Nothing answers there.',
@@ -389,24 +390,49 @@ export function techniqueList(view) {
     });
 }
 
+/** The scenario's `techniqueHints` setting: 'ask', 'show', or '' for neither. */
+export function hintMode(scenario) {
+    const v = scenario?.techniqueHints;
+    return v === 'ask' || v === 'show' ? v : '';
+}
+
 /**
- * The held cards that fit a confirmed, unfixed finding of a responding host, as `{ id, name }`.
- * The server's own match rule (network_model.rb technique_matches?) on what the view already
- * carries: the card's `worksOn` and the service's product and version. A guide for the button
- * only; the server decides every use.
+ * The held cards that fit a finding, as `{ id, name }`: the server's `fits` list, sent only in a
+ * scenario with `techniqueHints` (a finding's family never reaches the browser).
  */
+export function fitsOf(view, finding) {
+    const ids = Array.isArray(finding?.fits) ? finding.fits : [];
+    return techniqueList(view).filter(t => ids.includes(t.id)).map(t => ({ id: t.id, name: t.name }));
+}
+
+/** A technique can be tried on an unconfirmed or confirmed, unfixed finding of a responding host. */
+export function canTryOn(view, row, finding) {
+    return !!row && row.responding !== false && !!finding && finding.status !== 'false' && !isFixed(finding)
+        && techniqueList(view).length > 0;
+}
+
+/** Show mode: the cards offered under a finding, which is a confirmed one they fit. */
 export function fittingTechniques(view, row, finding) {
-    if (!row || row.responding === false || finding?.status !== 'confirmed' || isFixed(finding)) return [];
-    const service = rowServices(row).find(s => s.name === finding.service);
-    if (!service) return [];
-    return techniqueList(view).filter((t) => {
-        const w = view.techniques[t.id].worksOn;
-        if (!w || typeof w !== 'object' || !w.class || w.class !== finding.class) return false;
-        if (Object.prototype.hasOwnProperty.call(w, 'product') && w.product !== service.product) return false;
-        if (Object.prototype.hasOwnProperty.call(w, 'versions')
-            && !(Array.isArray(w.versions) && w.versions.includes(service.version))) return false;
-        return true;
-    }).map(t => ({ id: t.id, name: t.name }));
+    return finding?.status === 'confirmed' && canTryOn(view, row, finding) ? fitsOf(view, finding) : [];
+}
+
+const KNACK_EARNED_TEXT = 'You have the knack: a check now settles what this fits.';
+
+/** A held card's mastery lines, from the fields the server sends for it (none otherwise). */
+export function masteryLines(view, id) {
+    const t = view?.techniques?.[id];
+    const names = (list) => (Array.isArray(list) ? list : []).map(x => x?.name).filter(n => typeof n === 'string' && n);
+    const out = [];
+    const families = names(t?.families);
+    if (families.length) out.push(`Families: ${families.join(', ')}`);
+    const machines = names(t?.machines);
+    if (machines.length) out.push(`Worked on: ${machines.join(', ')}`);
+    if (t?.knack === true) out.push(KNACK_EARNED_TEXT);
+    else if (Number.isInteger(t?.knackAt)) {
+        const n = Array.isArray(t.machines) ? t.machines.length : 0;
+        out.push(`${n} of ${t.knackAt} ${t.knackAt === 1 ? 'machine' : 'machines'}`);
+    }
+    return out;
 }
 
 /** One held card by technique id, or null. */

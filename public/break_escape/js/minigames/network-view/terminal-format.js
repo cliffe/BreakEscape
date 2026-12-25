@@ -14,11 +14,11 @@
 import {
     isHostRow, isOpsBlock, offersSweep, rowServices, rowFindings, classWord, severityWord, statusWord,
     findingSummary, falseReason, findingNeeds, needLine, needMark, isFixed, FIXED_TEXT, accessTag, isTechniqueSession,
-    techniqueList, openWho, refusalLine, refusalText, unplugNoticeText
+    techniqueList, openWho, refusalLine, refusalText, unplugNoticeText, masteryLines
 } from './ops-model.js';
 import {
     REQUEST_FAILED_TEXT, STALE_TEXT, OWN_HEADING, SWEEP_HINT_TEXT, SHARE_LOCKED_TEXT, SHARE_LOCKED_LABEL, HOST_LOCKED_LABEL,
-    COMPROMISED_TEXT, TECHNIQUES_HEADING, sessionKeptText, sessionGrantText
+    COMPROMISED_TEXT, TECHNIQUES_HEADING, sessionKeptText, sessionGrantText, glanceText
 } from './view-texts.js';
 import { hostAction, resourceAction, downState, displayOrder } from './view-controls.js';
 import { commandFor, helpFor, GRAMMAR_TEXT } from './terminal-grammar.js';
@@ -192,6 +192,9 @@ export function recordResult(log, offer, answer, view) {
         return;
     }
     appendLines(log, lines);
+    if (action === 'check' && Array.isArray(answer?.knackChecked)) {
+        for (const id of answer.knackChecked) appendLine(log, note(glanceText(answer.knackBy?.[id])));
+    }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -407,7 +410,10 @@ function techniqueLines(view, scene) {
     if (!cards.length) return [];
     const out = [[span(TECHNIQUES_HEADING, 'head')]];
     out.push(...tableLines(TECHNIQUE_HEAD, cards.map(t => [t.name, t.worksOn]), '  '));
-    for (const t of cards) out.push([span(`  ${t.name}: `, 'note'), ...(t.summary ? [span(t.summary)] : []), span(`Type: use ${t.id} on <finding>`)]);
+    for (const t of cards) {
+        out.push([span(`  ${t.name}: `, 'note'), ...(t.summary ? [span(t.summary)] : []), span(`Type: use ${t.id} on <finding>`)]);
+        out.push(...masteryLines(view, t.id).map(l => [span(`    ${l}`, 'note')]));
+    }
     const g = scene?.lastGrant;
     if (g) out.push(joinSpans([span(sessionGrantText(g.host, g.who), 'ok'), accessTag({ access: g.access }) ? span(accessTag({ access: g.access }), 'ok') : null]));
     return out;

@@ -73,12 +73,11 @@ test('the module imports only ops-model.js and view-texts.js and is pure', () =>
     assert.ok(!/\b(document|window|localStorage|fetch|innerHTML)\b/.test(src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')));
 });
 
-// 'use-known' is the Panels' shortcut under a finding to a 'use' pair, so it has no offer of its own
 for (const { name, view, jack, domKeys } of views) {
     test(`offers, ${name}: the order, targets and ids match the saved controls`, () => {
         const list = offers(view, { unplugJack: jack });
         const mine = list.map(o => keyOf(o, view)).filter(k => k !== 'use');
-        const dom = domKeys.filter(k => !/^(select-(finding|technique)|use-known)\b/.test(k) && k !== 'use');
+        const dom = domKeys.filter(k => !/^select-(finding|technique)\b/.test(k) && k !== 'use');
         assert.deepEqual(mine, dom);
         for (const o of list) {
             assert.ok(CONTROLS[o.action], o.action);
@@ -94,7 +93,7 @@ for (const { name, view, jack, domKeys } of views) {
 
     test(`offers, ${name}: one offer per control, no more`, () => {
         const list = offers(view, { unplugJack: jack });
-        const buttons = domKeys.filter(k => !/^(select-(finding|technique)|use-known)\b/.test(k) && k !== 'use');
+        const buttons = domKeys.filter(k => !/^select-(finding|technique)\b/.test(k) && k !== 'use');
         assert.equal(list.filter(o => o.action !== 'use').length, buttons.length);
         // every use pair: each held technique with each listed finding
         const cards = model.techniqueList(view);
