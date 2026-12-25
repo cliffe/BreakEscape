@@ -41,6 +41,7 @@ const EXPECTED = [
     '.attempts-counter',
     '.tri-brief-title',
     '.tri-brief-text',
+    '.tri-brief-ticks',
     '.tri-brief-kind',
     '.tri-brief-score',
     '.tri-brief-when',
