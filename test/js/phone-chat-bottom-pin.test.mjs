@@ -442,8 +442,9 @@ test('the player scrolling away is left there: a new line only updates "▼ new"
     c.pin.settle();
     assert.equal(c.thread.scrollTop, 100, 'not moved');
     assert.equal(c.seen.at(-1), true, '"▼ new" says there is more');
+    c.at(12000);
     c.thread.fire('wheel');
-    c.thread.scrollTop = c.end();        // reads down to the end
+    c.thread.scrollTop = c.end();        // the answer is over: reads down to the end
     assert.equal(c.seen.at(-1), false);
     const next = c.add(101);             // the next arrival is the new start
     c.pin.follow(false);
@@ -533,6 +534,7 @@ test('M2: leaving a hold by the scrollbar, then reaching the end, follows again'
     c.add(101);
     c.add(40);
     c.pin.follow(false);
+    c.at(12000);
     c.thread.scrollTop = c.thread.scrollTop + 20;   // a scrollbar drag: no wheel, no touch
     c.thread.scrollTop = c.end();
     assert.equal(c.seen.at(-1), false);
@@ -599,6 +601,57 @@ test('G4: a five-bubble answer landing 1.4 s apart stays at its first bubble unt
     c.at(t0 + 60000);                    // reading takes as long as it takes
     c.ro.fire();
     assert.equal(c.thread.scrollTop, first.offsetTop - 6);
+});
+
+test('G5: paging to the end while bubbles still land keeps the ones on screen; the later ones wait under "▼ new"', () => {
+    const c = afterReply(246);
+    const heights = [91, 114, 91, 91, 114];
+    const rows = [];
+    heights.forEach((h, i) => {
+        c.at(20000 + i * 1400);
+        rows.push(c.add(h));
+        c.pin.follow(false);
+        if (i === 2) {                   // held at the first by now: the tap reaches the end as it stands
+            c.pin.pageDown();
+            c.thread.scrollTop = c.end();
+            c.thread.fire('scroll');
+            assert.ok(inView(c, rows[1]) && inView(c, rows[2]), 'bubbles 2 and 3 on screen');
+        }
+        if (i > 2) assert.equal(c.thread.scrollTop, rows[1].offsetTop - 6, `bubble ${i + 1}: still at the second`);
+    });
+    assert.equal(c.seen.at(-1), true, '"▼ new" shows');
+    c.at(60000);                         // read to the end long after the last: all of it is read
+    c.thread.fire('wheel');
+    c.thread.scrollTop = c.end();
+    c.thread.fire('scroll');
+    c.at(60500);
+    const next = c.add(200);
+    c.pin.follow(false);
+    assert.ok(inView(c, next));
+});
+
+test('G5: a bubble a few px off the top after that tap still counts as on screen; a tall one read to its end does not', () => {
+    const c = afterReply(200);
+    const a = c.add(100);
+    c.add(100);                          // 6 + 200: the tap moves the thread by the last few px
+    c.pin.follow(false);
+    c.pin.pageDown();
+    c.thread.scrollTop = c.end();
+    c.thread.fire('scroll');
+    c.at(1400);
+    c.add(100);
+    c.pin.follow(false);
+    assert.equal(c.thread.scrollTop, a.offsetTop - 6);
+    const d = afterReply(100);
+    d.add(300);
+    d.pin.follow(false);
+    d.thread.fire('wheel');
+    d.thread.scrollTop = d.end();
+    d.thread.fire('scroll');
+    d.at(1400);
+    const next = d.add(60);
+    d.pin.follow(false);
+    assert.ok(inView(d, next), 'the tall one is not pulled back to its top');
 });
 
 test('G4: rows landing together after a quiet spell are never counted as read themselves', () => {

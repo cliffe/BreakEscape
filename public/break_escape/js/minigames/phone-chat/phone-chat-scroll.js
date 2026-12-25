@@ -22,7 +22,8 @@
  * first row with "▼ new" (a feedback card and the answer under it on a sideways phone).
  * A line typing out or being spoken is never held above its start. The player's reply,
  * and every line of a call or a voiced thread, still pin to the end. An answer's bubbles land
- * about 1.4 s apart and never move the hold; only a row landing after QUIET_MS without one
+ * about 1.4 s apart and never move the hold, and a player who pages to the end between two of
+ * them keeps the ones on screen; only a row landing after QUIET_MS without one
  * counts what is in full view as read, so a chat trickling in with no reply moves on.
  */
 
@@ -118,10 +119,17 @@ export function createBottomPin(container, opts = {}) {
     };
     const inFullView = (row) => rowTop(row) >= container.scrollTop - 1
         && rowTop(row) + (row.offsetHeight || 0) <= container.scrollTop + container.clientHeight + 1;
-    /** The player moved the thread: off the end it stays put; at the end all of it is read. */
+    /**
+     * The player moved the thread: off the end it stays put. At the end all of it is read,
+     * except mid-answer (a tap on "▼ new" with bubbles still landing): the rows on screen then
+     * start the run, give or take a line, so the next bubbles don't push them off.
+     */
     const playerMoved = () => {
-        if (isAtBottom(container)) { away = false; runStart = null; }
-        else away = true;
+        if (!isAtBottom(container)) { away = true; return; }
+        away = false;
+        if (now() - lastArrival >= QUIET_MS) runStart = null;
+        const top = container.scrollHeight - container.clientHeight - PAGE_OVERLAP;
+        while (runStart && rowTop(runStart) < top) runStart = runStart.nextElementSibling;
     };
 
     const toEnd = (smooth) => {
