@@ -147,11 +147,15 @@ test('the keyboard closing while the page is zoomed still puts the layout back',
     assert.equal(row(), null);
 });
 
-test('a pinch-zoom is not a keyboard', () => {
+test('a pinch-zoom is not a keyboard', async () => {
     open();
+    await frame();
+    seen.length = 0;
     vv.scale = 3;
     visible(100);
+    await frame();
     assert.equal(row(), null);
+    assert.deepEqual(seen, [], 'and nothing is scrolled under a zoomed player');
 });
 
 test('a tap on Submit takes the focus first and still finds Submit where it was', () => {

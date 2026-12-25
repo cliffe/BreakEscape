@@ -1844,8 +1844,9 @@ export class PasswordMinigame extends MinigameScene {
      * focused field in view, so Submit is in view with it. An upright phone has room for the usual
      * layout above its keyboard, but the browser can leave the page where all of it is hidden, most of
      * all after a wrong answer, so there the message, Submit and the field are only brought into view.
-     * A window with no touch screen does not change. Losing focus alone does not put the layout
-     * back (a tap on Submit takes the focus first); the resize as the keyboard goes down does.
+     * Upright, nothing scrolls unless more than KEYBOARD_COVERS_AT_LEAST of the window is covered.
+     * Losing focus alone does not put the layout back (a tap on Submit takes the focus first); the
+     * resize as the keyboard goes down does.
      */
     bindKeyboardRow() {
         const vv = window.visualViewport;
