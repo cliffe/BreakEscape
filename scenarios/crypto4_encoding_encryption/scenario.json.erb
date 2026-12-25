@@ -80,7 +80,7 @@
                     ] },
                     { "section": "AFTERWARDS", "people": [
                         { "name": "LEAH AND SAM", "clauses": [
-                            { "text": "Fine. Leah checked what each message was before she blamed anyone.", "condition": "globalVars.sam_hurt === 0" },
+                            { "text": "Fine. Leah found out what each message really was before she said anything to Sam.", "condition": "globalVars.sam_hurt === 0" },
                             { "text": "Fine, mostly. On the advice she got, Leah was hard on Sam. Checking what the message really was first would have spared Sam that.", "condition": "globalVars.sam_hurt === 1" },
                             { "text": "Fine, after an apology. On the advice she got, Leah was hard on Sam twice. Checking what each message really was first would have spared Sam both times." }
                         ] },
@@ -89,8 +89,8 @@
                             { "text": "Deleted both posts and said sorry to Leah and Sam himself. Leah told Dr Rashid too.", "condition": "globalVars.choice_apology" }
                         ] },
                         { "name": "THE CONFESSIONS PAGE", "clauses": [
-                            { "text": "Still makes poster IDs anyone with a class list can match. Telling Dr Rashid the IDs can be guessed would have got them changed.", "condition": "globalVars.id_flaw_missed" },
-                            { "text": "Dr Rashid knows the IDs can be guessed. They're being replaced." }
+                            { "text": "Still makes poster IDs anyone with a class list can match, for now. Telling Dr Rashid straight away that they can be matched would have got them changed that night.", "condition": "globalVars.id_flaw_missed" },
+                            { "text": "Dr Rashid knows the IDs can be matched. They're being replaced." }
                         ] }
                     ] },
                     { "section": "WORTH REMEMBERING", "lines": [
@@ -213,11 +213,11 @@
                     "textVariants": [
                         {
                             "condition": "globalVars.choice_apology && !globalVars.id_flaw_missed",
-                            "value": "CONFESSIONS: School of Computing\nSay it here. Nobody knows it's you.\n\n[Deleted by its author]\n[Deleted by its author] Leah, Sam: sorry. That was out of order.\n\nNotice from the course team: poster IDs are being changed. The page is read-only until then."
+                            "value": "CONFESSIONS: School of Computing\nSay it here. Nobody knows it's you.\n\n[Deleted by its author]\n[Deleted by its author] Sorry to the two people I posted about. That was out of order.\n\nNotice from the course team: poster IDs are being changed. The page is read-only until then."
                         },
                         {
                             "condition": "globalVars.choice_apology",
-                            "value": "CONFESSIONS: School of Computing\nSay it here. Nobody knows it's you.\n\n[Deleted by its author]\n[Deleted by its author] Leah, Sam: sorry. That was out of order.\n\nAbout: every poster gets an ID made from their uni username, so nobody can tell who you are. Example: username ataylor92 gets ID a681914b8f07."
+                            "value": "CONFESSIONS: School of Computing\nSay it here. Nobody knows it's you.\n\n[Deleted by its author]\n[Deleted by its author] Sorry to the two people I posted about. That was out of order.\n\nAbout: every poster gets an ID made from their uni username, so nobody can tell who you are. Example: username ataylor92 gets ID a681914b8f07."
                         },
                         {
                             "condition": "globalVars.choice_report && !globalVars.id_flaw_missed",

@@ -1,0 +1,18 @@
+{
+  "mission": "crypto4_encoding_encryption",
+  "globals": { "leah_line_read": true, "j1_right": true, "sam_header_read": true },
+  "locals": { "leah": { "met": true, "gave_shot": true } },
+  "steps": [
+    { "note": "Route 9: at J2 the player leaves to try the second line. The task stays open, and talking again asks the same question with all four choices." },
+    { "talk": "leah", "picks": ["let me try the second line"] },
+    { "said": ["leah: Go on."] },
+    { "expect": { "j2_right": false, "sam_hurt": 0 } },
+    { "tasks": { "judge_sam_message": false } },
+    { "talk": "leah", "picks": [] },
+    { "said": ["Try Sam's second line as well", "If our code was that easy"] },
+    { "choices": { "count": 4, "has": ["it's encrypted", "just Base64", "It's a hash", "let me try the second line"] } },
+    { "talk": "leah", "picks": ["it's encrypted"] },
+    { "expect": { "j2_right": true, "sam_hurt": 0 } },
+    { "taskCount": { "judge_sam_message": 1 } }
+  ]
+}

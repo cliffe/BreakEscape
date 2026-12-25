@@ -7,8 +7,8 @@
     { "talk": "leah", "picks": ["just Base64", "It's a hash", "it's encrypted"] },
     { "expect": { "sam_hurt": 1, "j2_right": true } },
     { "taskCount": { "judge_sam_message": 1 } },
-    { "saidCount": { "Try Sam's second line as well": 1, "Then Sam's app is no better": 1 } },
-    { "said": ["#give_item:notes:leah_key_note", "#unlock_task:read_sam_with_key", "Here, see for yourself"] },
+    { "saidCount": { "Try Sam's second line as well": 1, "Then Sam's app is a waste of time": 1, "comes out as junk": 1, "A hash never would": 1 } },
+    { "said": ["#give_item:notes:leah_key_note","#unlock_task:read_sam_with_key", "Here, see for yourself"] },
     { "inkVars": { "leah": { "lent_key": true } } }
   ]
 }

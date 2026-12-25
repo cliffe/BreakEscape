@@ -1,0 +1,13 @@
+{
+  "mission": "crypto4_encoding_encryption",
+  "globals": { "leah_line_read": true, "j1_right": true, "sam_header_read": true, "j2_right": true, "sam_line_read": true, "josh_left": true },
+  "locals": { "sam": { "seen_hello": true, "seen_read": true } },
+  "steps": [
+    { "note": "Route 11: Sam's hint layers for the shared PC notice, then for the poster ID." },
+    { "talk": "sam", "picks": ["I'm stuck", "I'm stuck", "I'm stuck"] },
+    { "said": ["Count the different characters", "That's hex", "add From Hex (on a touchscreen, double-tap it)"] },
+    { "set": { "pc_open": true } },
+    { "talk": "sam", "picks": ["I'm stuck", "I'm stuck", "I'm stuck"] },
+    { "said": ["turn the example ID back", "You can't undo it", "MD5 in CyberChef, in the laptop's own window"] }
+  ]
+}

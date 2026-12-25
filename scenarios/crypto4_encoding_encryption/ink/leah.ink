@@ -51,7 +51,8 @@ leah: Sam's sent me something since. It opens fine in my app, and I don't believ
 === give_shot ===
 ~ gave_shot = true
 #give_item:notes:chat_screenshot
-leah: Here's the chat. My line's the long one in the middle, Sam's is the two at the bottom.
+leah: Here's the chat. Start with my line, the long one in the middle. Sam's are the two at the bottom.
+~ hub_quiet = true
 -> hub
 
 === hub ===
@@ -125,7 +126,7 @@ leah: So who could have read that?
 === j1_wrong ===
 {not j1_missed:
     ~ j1_missed = true
-    leah: Then it was Sam. I'm asking Sam why.
+    leah: Then it was Sam. I'm telling Sam I know.
     ~ sam_hurt = sam_hurt + 1
 }
 leah: Hang on. You read it with no key at all, just on your laptop.
@@ -143,17 +144,26 @@ leah: If our code was that easy, can anyone read Sam's new one?
     leah: So you'd need the key. I've got it.
     -> hub
 + [Yes. It's just Base64, I can read it.]
-    -> j2_wrong
+    -> j2_wrong(1)
 + [No. It's a hash, nobody can read it.]
-    -> j2_wrong
+    -> j2_wrong(2)
++ [Hang on, let me try the second line.]
+    leah: Go on.
+    #exit_conversation
+    ~ hub_quiet = true
+    -> hub
 
-=== j2_wrong ===
+=== j2_wrong(pick) ===
 {not j2_missed:
     ~ j2_missed = true
-    leah: Then Sam's app is no better. We might as well go back to our old code.
+    leah: Then Sam's app is a waste of time. I'm telling Sam so.
     ~ sam_hurt = sam_hurt + 1
 }
-leah: Wait, no. It opens on my phone with the key. A hash never would, and a stranger can't.
+{pick == 1:
+    leah: Wait, no. Try From Base64 on the second line. It comes out as junk.
+- else:
+    leah: Wait, no. It opens on my phone with the key. A hash never would.
+}
 -> j2
 
 // Step K: Leah lends the key note.
@@ -167,9 +177,9 @@ leah: Here, see for yourself. Then I want that back.
 
 // Plan name "key_back"; renamed because a knot can't share a name with the global.
 === key_return ===
-leah: You've read it? Can I have that back, then?
+leah: Done? Can I have that back, then?
 ~ key_back = true
-leah: Fine. Maybe it wasn't Sam. #delivery: grudging, quietly
+leah: Fine. I'm starting to believe it. #delivery: grudging, quietly
 -> hub
 
 // J3: is the poster ID anonymous? Opens only on the hash match.
@@ -180,7 +190,7 @@ leah: The page says nobody can tell who posted. True?
     #complete_task:judge_poster_id
     leah: So anyone who posts on there can be traced.
     {id_flaw_missed:
-        leah: And I've already told Dr Rashid the page is sound. He's replied that the IDs stay.
+        leah: And I've just told Dr Rashid the page is sound. I'll put him right.
     - else:
         leah: Dr Rashid needs to hear that.
     }
@@ -217,13 +227,13 @@ leah: The page says nobody can tell who posted. True?
     - hint_line == 2:
         leah: Letters, digits, plus and slash, and an equals sign at the end. That's Base64. It only writes bytes as text, so there's no key.
     - else:
-        leah: Copy my line, paste it into CyberChef on your laptop, and add From Base64. On a phone, double-tap an operation to add it.
+        leah: Copy my line, paste it into CyberChef on your laptop, and add From Base64. On a touchscreen, double-tap an operation to add it.
     }
 - not sam_header_read:
     ~ hint_j2 = hint_j2 + 1
     {
     - hint_j2 == 1:
-        leah: Same as mine, both lines, one at a time. Do it in the laptop's own window, another tab won't count.
+        leah: Same as mine, both lines, one at a time. Use the laptop's own window, or it won't count.
     - hint_j2 == 2:
         leah: Base64 is only a wrapper. If what comes out isn't text, there's something else underneath.
     - else:
@@ -269,7 +279,7 @@ leah: The page says nobody can tell who posted. True?
 === waiting ===
 {
 - ready():
-    leah: Yes. Come on, I'm right behind you.
+    leah: Let's ask him. I'm right behind you.
 - not sam_line_read:
     leah: Not till you've read Sam's message.
 - not pc_open:

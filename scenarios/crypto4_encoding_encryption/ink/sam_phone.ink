@@ -67,6 +67,7 @@ VAR hint_md5 = 0
 + [Hi Sam. Leah's here with me.]
     Is she OK? She won't answer me.
     Someone put her message on Confessions, and she thinks it was me. It wasn't.
+    I'm around if you get stuck.
     -> hub
 + [Sam? What's going on with you and Leah?]
     She thinks I posted her message on Confessions. I didn't.
@@ -118,11 +119,11 @@ VAR hint_md5 = 0
     -> hub
 }
 ~ seen_second = true
-+ [I've seen it. I'm on the shared PC now.]
++ [Not yet. I'm on the shared PC in Lab 3.]
     Anything on there that says who?
     -> hub
-+ [Not yet. I'm in Lab 3.]
-    Have a look. Whoever it is, they're still at it.
++ [What does it say?]
+    Something about Year 2's code not being secret. Whoever it is, they're still at it.
     -> hub
 
 // On choice_made: Sam is in the foyer with Leah.
@@ -162,7 +163,7 @@ VAR hint_md5 = 0
     - hint_hex == 2:
         Only 0 to 9 and a to f, two per byte. That's hex. No key.
     - else:
-        Copy it into CyberChef and add From Hex. On a phone, double-tap it to add it. Then type the password it shows.
+        Copy it into CyberChef and add From Hex (on a touchscreen, double-tap it). Then type the password it shows.
     }
 - not poster_matched:
     ~ hint_md5 = hint_md5 + 1
@@ -173,7 +174,7 @@ VAR hint_md5 = 0
         An ID made from a name with no key is a hash. You can't undo it, but you can hash a guess and compare.
         The usual 32-character one is MD5. The page shows only the first 12.
     - else:
-        MD5 in CyberChef, on the laptop's own window. One username exactly as it is on the sheet, lower case, nothing after it.
+        MD5 in CyberChef, in the laptop's own window. One username exactly as it is on the sheet, lower case, nothing after it.
         On a phone, check it hasn't added a capital or a new line. Then compare the first 12 characters with the poster ID.
         If Output is cut off, tap its enlarge icon.
     }

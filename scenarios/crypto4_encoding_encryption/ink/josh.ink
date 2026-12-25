@@ -137,16 +137,16 @@ josh_common: Sorry, Leah. It wasn't fair on you, or on Sam.
 {quiet:
     ~ quiet = false
 - else:
-    leah: Dr Rashid, or does he take them down himself?
+    leah: Do we tell Dr Rashid, or does Josh take them down himself?
 }
-+ [Tell Dr Rashid.]
++ [Tell Dr Rashid. That's what he's there for.]
     ~ chose = true
     ~ choice_report = true
     #complete_task:settle_with_josh
     leah: I'm messaging him now.
     josh_common: Fair enough. #delivery: quietly
     -> choice_done
-+ [Josh takes both down and says sorry to you and Sam.]
++ [Josh takes them down now and says sorry to you and Sam.]
     ~ chose = true
     ~ choice_apology = true
     #complete_task:settle_with_josh

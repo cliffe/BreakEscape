@@ -46,7 +46,7 @@ VAR quiet = false
     leah_foyer: Still here. Neither of us is going anywhere.
 }
 + [Glad you two are OK.]
-    sam_foyer: So are we. Thanks for tonight.
+    sam_foyer: So are we.
     -> close_line
 + [Any time. That's what the drop-in's for.]
     sam_foyer: Lucky you were on, then.
@@ -59,21 +59,20 @@ leah_foyer: From now on it's Sam's app, the key swapped in person, and nothing p
 - sam_hurt == 0:
     sam_foyer: I'm just glad you know it wasn't me. #delivery: warm, relieved
 - sam_hurt == 1:
-    leah_foyer: I was hard on Sam tonight, on a wrong answer. Checking what the text really was first would have spared Sam that.
+    leah_foyer: We got it wrong and I had a go at Sam. If we'd checked what the text really was first, I wouldn't have.
     sam_foyer: It's done. You were upset. I get it. #delivery: kindly
 - else:
-    leah_foyer: I was hard on Sam twice tonight, both times on a wrong answer. Checking what the text really was first would have spared Sam that.
-    sam_foyer: Twice in one night. We're fine, though. #delivery: gently teasing
+    leah_foyer: We got it wrong twice and I had a go at Sam both times. If we'd checked what each text really was first, I wouldn't have.
+    sam_foyer: We're fine. Honestly. #delivery: warm
 }
 {choice_apology:
-    leah_foyer: Josh took both posts down and said sorry.
-    sam_foyer: To me too. Awkward, but he meant it. And coming to the drop-in was the right call.
+    sam_foyer: Coming to the drop-in was the right call, Leah.
 - else:
-    leah_foyer: Dr Rashid's had the posts taken down. Telling him was the right call.
+    leah_foyer: Telling Dr Rashid was the right call.
 }
 {id_flaw_missed:
-    leah_foyer: I told Dr Rashid the page was sound, so it keeps the same IDs. Anyone with a class list can still match them.
-    leah_foyer: If I'd told him they can be guessed, he'd have changed them. To random ones nobody can work out from a username.
+    leah_foyer: I told Dr Rashid the page was sound before I put him right, so for now anyone with a class list can still match the IDs.
+    leah_foyer: If I'd told him straight away, he'd have changed them tonight, to random ones nobody can work out from a username.
 - else:
     leah_foyer: And the page needs IDs nobody can work out from a username. Random ones, kept on the server.
 }

@@ -50,7 +50,7 @@ VAR asked_early = false
 // The page's IDs, by J3.
 === page_line ===
 {id_flaw_missed:
-    Leah tells me the page itself is sound, so its IDs stay as they are.
+    Leah first told me the page was sound, so the IDs stay for now. I'll look at her second message next week.
 - else:
     I gather the page's IDs can be traced. I've asked for them to be changed.
 }
@@ -62,8 +62,8 @@ VAR asked_early = false
 }
 ~ seen_reply = true
 + [Thanks for letting them sort it out.]
-    They've handled it well. Telling me was still the right thing.
+    They've handled it well. Leah was still right to tell me.
     -> page_line
 + [Will Josh be in trouble?]
-    Not if the posts are gone and he's said sorry. Telling me was still the right thing.
+    Not if the posts are gone and he's said sorry. Leah was still right to tell me.
     -> page_line

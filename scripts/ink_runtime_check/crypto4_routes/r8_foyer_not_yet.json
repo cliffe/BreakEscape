@@ -5,7 +5,6 @@
     { "note": "Route 8: the foyer with the shared PC never opened. Leah names it and the ending waits." },
     { "talk": "leah_foyer", "picks": ["I'll sort it"] },
     { "tasks": { "meet_in_foyer": false } },
-    { "said": ["You never got onto that shared PC"] },
-    { "notSaid": ["You found us", "Right. Home.", "#complete_task"] }
+    { "said": ["You never got onto that shared PC"], "notSaid":["You found us", "Right. Home.", "#complete_task"] }
   ]
 }

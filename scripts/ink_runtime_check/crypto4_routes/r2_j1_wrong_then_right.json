@@ -7,6 +7,6 @@
     { "talk": "leah", "picks": ["Only Sam", "Anyone in the year chat"] },
     { "expect": { "sam_hurt": 1, "j1_right": true } },
     { "taskCount": { "read_leah_line": 1, "tell_who_could_read": 1 } },
-    { "said": ["I'm asking Sam why", "with no key at all", "So it might not be Sam at all", "Now Sam's message"] }
+    { "said": ["I'm telling Sam I know", "with no key at all", "So it might not be Sam at all", "Now Sam's message"] }
   ]
 }

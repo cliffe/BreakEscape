@@ -7,7 +7,6 @@
     { "expect": { "choice_report": true, "choice_apology": false } },
     { "taskCount": { "settle_with_josh": 1 } },
     { "taskWhen": { "settle_with_josh": { "choice_report": true } } },
-    { "said": ["leah: Josh. Got a minute?", "josh_common: Fine. It was me.", "leah: Dr Rashid, or does he take them down himself?", "leah: I'm messaging him now.", "leah: Sam's meeting me in the foyer."] },
-    { "notSaid": ["still tell Dr Rashid"] }
+    { "said": ["leah: Josh. Got a minute?", "josh_common: Fine. It was me.", "leah: Do we tell Dr Rashid, or does Josh take them down himself?", "That's what he's there for", "leah: I'm messaging him now.", "leah: Sam's meeting me in the foyer."], "notSaid": ["still tell Dr Rashid", "taken down tonight"] }
   ]
 }

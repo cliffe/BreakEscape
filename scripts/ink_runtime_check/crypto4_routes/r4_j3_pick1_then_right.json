@@ -7,7 +7,6 @@
     { "talk": "leah", "picks": ["turn the ID back", "Anyone with the usernames"] },
     { "expect": { "id_flaw_missed": true, "j3_right": true } },
     { "taskCount": { "judge_poster_id": 1 } },
-    { "said": ["only whoever runs the page", "messaging Dr Rashid that the page is sound", "You couldn't turn the example back", "already told Dr Rashid the page is sound"] },
-    { "notSaid": ["Dr Rashid needs to hear that", "Then I'll tell Dr Rashid"] }
+    { "said": ["only whoever runs the page", "messaging Dr Rashid that the page is sound", "You couldn't turn the example back", "just told Dr Rashid the page is sound", "I'll put him right"], "notSaid": ["Dr Rashid needs to hear that", "Then I'll tell Dr Rashid"] }
   ]
 }
