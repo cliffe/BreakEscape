@@ -69,8 +69,14 @@
       "optional": false
     },
     {
+      "id": "lock_image_safe",
+      "label": "Image Safe<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "lock_final_safe",
-      "label": "Final Safe<br/>Password lock",
+      "label": "Final safe<br/>Password lock",
       "kind": "lock",
       "optional": false
     }
@@ -108,7 +114,7 @@
     },
     {
       "from": "room_office",
-      "to": "lock_final_safe",
+      "to": "lock_image_safe",
       "soft": false
     },
     {

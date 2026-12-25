@@ -638,7 +638,9 @@
           "costBoth": "Reporting when you're unsure is never wrong, but a report on a genuine visitor takes facilities' time to check, and one turned away is left stuck at the door.",
           "costReport": "Reporting when you're unsure is never wrong, but a report on a genuine visitor takes facilities' time to check, and the visitor waits.",
           "costBin": "Turning away a genuine visitor has a cost: a client or colleague is left stuck at the door.",
-          "trustedLead": "They were genuine visitors. Checking the day's list or ringing their host is what makes letting someone in safe.",
+          "trustedLead": "Genuine this time. Checking the day's list or ringing the host is what makes letting someone in safe.",
+          "trustedCheckedLead": "Right call: you called their host as you signed them in.",
+          "trustedUncheckedLead": "Genuine, but let in without checking. Next time, check the day's list, the staff list or with the host first, because an impostor can sound just the same.",
           "whyBothHalves": "Both halves matter: stopping the wrong visitor keeps the building safe, and letting in the right ones keeps work moving. The day's list or their host is how you tell."
         },
         "criticalWhat": "letting in a visitor you hadn't checked",
@@ -692,8 +694,8 @@
               "real": "That visitor was genuine, but reporting when you are unsure is never wrong."
             },
             "delete": {
-              "phish": "Turned away. Reporting as well lets facilities or security look out for this visitor.",
-              "real": "That one was genuine, so turning them away was not needed. Letting them through or checking first would both have been fine."
+              "phish": "Not let through. Reporting as well lets facilities or security look out for this visitor.",
+              "real": "That one was genuine, so keeping them out was not needed. Letting them through or checking first would both have been fine."
             },
             "verify": {
               "phish": "Right call: the day's list or a word with their host is how you check.",
@@ -703,11 +705,11 @@
           "callActions": {
             "comply": { "label": "Let them in", "hint": "Sign them in and let them through.", "past": "Let in" },
             "escalate": { "label": "Report", "hint": "Tell facilities or security.", "past": "Reported" },
-            "refuse": { "label": "Turn away", "hint": "Politely decline and don't let them through.", "past": "Turned away" },
+            "refuse": { "label": "Don't let through", "hint": "Politely decline and don't let them through.", "past": "Not let through" },
             "verify_callback": { "label": "Check first", "hint": "Check the day's list or call the host.", "past": "Checked" }
           },
           "queue": {
-            "call": { "real": "Genuine visitors", "reportLabel": "Reported rather than just turned away" }
+            "call": { "real": "Genuine visitors", "reportLabel": "Reported rather than just stopped" }
           }
         },
         "outcome": {
@@ -1086,7 +1088,8 @@
             "e12_call_expected_client": {
               "verdict": "ca12d_v2_verdict",
               "flags": "ca12d_v2_flags",
-              "done": "ca12d_v2_done"
+              "done": "ca12d_v2_done",
+              "letInChecks": true
             },
             "e12_call_fire_inspector": {
               "verdict": "ca12d_v3_verdict",
@@ -1115,8 +1118,8 @@
         { "condition": "globalVars.ca12_entered === true", "label": "Onto the studio floor", "value": "Through the studio door without a badge, past desks with signed-in screens.", "next": "Next you would look for a client list or a plan set left open." },
         { "condition": "globalVars.ca12_entered === true && globalVars.ca12_tailgated === true", "label": "How", "value": "Followed a member of staff through the door in the courier's hi-vis. Nobody asked, because you looked like you belonged." },
         { "condition": "globalVars.ca12_entered === true && globalVars.ca12_desk_pass === true", "label": "How", "value": "The front desk let you through on a name and a parcel, so the door only had to open once." },
-        { "condition": "globalVars.ca12_entered !== true && globalVars.ca12_door_missed !== true", "label": "Stopped at", "value": "The desk or the door asked who you were there for. Against an attacker, that check is the one that works." },
-        { "condition": "globalVars.ca12_door_missed === true", "label": "Door held open", "value": "The desk said yes and held the studio door for you. The floor was a few seconds away.", "next": "Next time you would walk straight through while the door was still open." }
+        { "condition": "globalVars.ca12_entered !== true && globalVars.ca12_door_missed !== true", "label": "Stopped at", "value": "You didn't get onto the studio floor. Against an attacker, asking who they're there for is the check that works." },
+        { "condition": "globalVars.ca12_door_missed === true", "label": "Door held open", "value": "The desk said yes and held the studio door for you. The floor was a few seconds away.", "next": "Next time, walk straight through while the door is still open." }
       ],
       "strings": {
         "brief": "You're on a training day at Merrin & Sallow Architects. First you play the attacker with Jo Fairweather of Northlight Security, who the practice has hired to test the building. You'll pull on a hi-vis jacket, pick up a parcel, and see how far a friendly courier gets. This is a booked test, signed off by the partners. The scope is the front desk and the studio door. If you're challenged, step back. That's a result too. The authorisation letter's in Jo's bag with the hi-vis. The aim is never to need it. Then you swap seats: you're on reception yourself, and the same kinds of visitor arrive. Only the reception seat is scored. Nothing you do leaves the game.",
@@ -1152,7 +1155,7 @@
           },
           {
             "global": "ca12_runner_go",
-            "line": "You never got past the lobby. The desk and the door both held this time."
+            "line": "You walked away from the desk before it agreed to let you in."
           }
         ],
         "flipNoSend": "You thought better of it and walked, so there's nothing to replay. The same kinds of visitor are about to reach your desk, and now the call is yours.",
@@ -1168,7 +1171,7 @@
         "mondayCard": "On Monday: when someone asks you to hold a secure door, or follows you through one, don't. Ask them to badge in for themselves, or walk them to reception to sign in.",
         "endCardHabit": "Check the day's list or call the host before you let any visitor through.",
         "endCardResearch": "Check how visitors are meant to sign in and be escorted at your workplace.",
-        "endCardNext": "Hi-vis on, right behind you. Your other episodes are full of attackers who never touch a keyboard. Watch the door.",
+        "endCardNext": "Someone in hi-vis behind you? Your other episodes are full of attackers who never touch a keyboard. Watch the door.",
         "defendOnly": "These visitors were played by people whose job is to look like they belong, and a busy desk can be caught by any of them. The ones worth a second look are shown below, with what gave each one away.",
         "conceptPanel": [
           {
@@ -1177,7 +1180,7 @@
           },
           {
             "heading": "What the studio visitor tried",
-            "text": "The visitor at the studio door used the same three things as the courier in the training: a real name from the practice, a reason to be there, and the confidence to wait. Nobody asked who she was there for, so she stood in the doorway with a clear view of the studio before going off to reception. Walking her to the desk straight away would have closed that window.",
+            "text": "The visitor in the studio used the same three things as the courier in the training: a real name from the practice, a reason to be there, and the confidence to wait. She said she was there for Yasmin, but nobody checked that, so she stood by the kiosk with a clear view of the studio until she left. Walking her to the desk straight away would have closed that window.",
             "condition": "globalVars.kit_ca12_out === true && globalVars.kit_ca12_visitor_there === true && globalVars.kit_ca12_door_choice === 'silent'"
           },
           {
@@ -1192,7 +1195,7 @@
           },
           {
             "heading": "Thandiwe's screen",
-            "text": "While Thandiwe was away, her screen stayed signed in with the Harbour job's client list open. Anyone passing could have read it or taken a photo. A quiet word when she came back would have got it locked.",
+            "text": "Thandiwe left her screen signed in when she went to the sofa, with the Harbour job's client list open. Anyone passing could have read it or taken a photo, however short the break. It takes one glance to spot. The habit: if you see a colleague's screen left open, tell them so they lock it.",
             "condition": "globalVars.kit_ca12_out === true && globalVars.kit_ca12_sat === true && globalVars.kit_ca12_screen_choice !== 'mention'"
           },
           {
@@ -1218,7 +1221,7 @@
         "stepAwaySlip": "Step away from the kiosk and watch the spare desk. Julian will call you over when there is something to see. Finish up at the kiosk afterwards.",
         "stepAwaySlipGo": "Go and see Julian",
         "stepAwaySaving": "Saving your result. The next step opens in a moment.",
-        "stepAwayWaiting": "Something may still be on its way in the studio. Wait, and the kiosk brings you back for the debrief, or press I'm done out there to go to the debrief now, which ends the scene.",
+        "stepAwayWaiting": "There's more to see in the studio, and it's worth watching. Close the kiosk to watch, and it brings you back for the debrief. Or press I'm done out there to go to the debrief now, which ends the scene.",
         "defendIntro": "Now you're the one on the Merrin & Sallow desk. Visitors arrive one at a time: some are expected, some are not, and one or two will try to talk their way past a check. Take each as it comes; there's no clock on you here."
       },
       "debrief": {
@@ -2495,7 +2498,7 @@
               "condition": "value === true && globalVars.kit_ca12_out === true && globalVars.kit_quiet === true",
               "onceOnly": true,
               "delayMs": 3000,
-              "bark": "Right, five minutes on the sofa. The plans can wait."
+              "bark": "Right, five minutes on the sofa. I'll leave my screen as it is."
             },
             {
               "_comment": "16 Dec window fix: after her sofa rest she stays away (held) until the player has looked at the open screen (screen_seen), the 50 s fallback sets sat, or done. Not held when the screen was already seen.",

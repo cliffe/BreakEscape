@@ -1,5 +1,5 @@
 {
-    "scenario_brief": "Your legendary cookie recipe has been stolen by the mischievous squirrels led by Sir Acorn! Tracking them to their secret treehouse, the door slams shut behind you. A sign reads: 'Solve our riddles or forever be known as the Cookie Monster!' Crack the cryptographic challenges and reclaim your recipe before time runs out!",
+    "scenario_brief": "Your legendary cookie recipe has been stolen by the mischievous squirrels led by Sir Acorn! Tracking them to their secret treehouse, the door slams shut behind you. A sign reads: 'Solve our riddles or forever be known as the Cookie Monster!' Crack the cryptographic challenges and reclaim your recipe!",
     "startRoom": "room_reception",
     "startItemsInInventory": [
         {
@@ -9,7 +9,64 @@
             "observations": "A powerful workstation for cryptographic analysis"
         }
     ],
-    
+
+    "globalVariables": {
+        "recipe_taken": false,
+        "recipe_recovered": false
+    },
+
+    "music": {
+        "events": [
+            {
+                "trigger": "global_variable_changed:recipe_recovered",
+                "condition": "value === true",
+                "playlist": "victory",
+                "autoStop": true,
+                "fade": true,
+                "headerText": "EXERCISE COMPLETE // COOKIE HEIST",
+                "credits": [
+                    { "text": "EXERCISE COMPLETE", "style": "title" },
+                    { "text": "The cookie recipe is back with its owner", "style": "subtitle" },
+                    { "section": "WHAT YOU DID", "lines": [
+                        { "text": "You got through two doors locked with encoded text, one Base64 and one hex." },
+                        { "text": "You got through two doors locked with classical ciphers, Caesar and Vigenère." },
+                        { "text": "You opened a vault whose password was encrypted with AES, then one that wanted an MD5 hash." },
+                        { "text": "You carried your recipe back out of Sir Acorn's office." }
+                    ] },
+                    { "section": "WORTH REMEMBERING", "lines": [
+                        { "text": "Base64 and hex are encodings: they change how data is written, not who can read it. Anyone can decode them, with no key." },
+                        { "text": "Caesar has only 25 useful shifts, so trying every one breaks it. Vigenère repeats a short key, and that repetition can be found and broken." },
+                        { "text": "AES is a modern symmetric cipher: the same secret key encrypts and decrypts. The IV does not need to be secret; the key does." },
+                        { "text": "A hash such as MD5 is one-way: the same input always gives the same hash, but you cannot work the input out from the hash, only guess inputs and compare. MD5 is broken (matching pairs of inputs can be made on purpose), so it should not be used for security." }
+                    ] }
+                ]
+            }
+        ]
+    },
+
+    "objectives": [
+        {
+            "aimId": "recover_recipe",
+            "title": "Get your cookie recipe back",
+            "status": "active",
+            "order": 0,
+            "missionConclusion": true,
+            "concludeRequires": {},
+            "conclusionScreen": { "type": "bond_visualiser", "deferToMusic": true },
+            "tasks": [
+                { "taskId": "enter_office", "title": "Get into the office", "type": "enter_room", "targetRoom": "room_office", "status": "active" },
+                { "taskId": "enter_servers", "title": "Get into the server room", "type": "enter_room", "targetRoom": "room_servers", "status": "active" },
+                { "taskId": "enter_closet", "title": "Get into the closet", "type": "enter_room", "targetRoom": "room_closet", "status": "active" },
+                { "taskId": "enter_ceo_office", "title": "Get into Sir Acorn's office", "type": "enter_room", "targetRoom": "room_ceo", "status": "active" },
+                { "taskId": "take_recipe", "title": "Recover your cookie recipe", "type": "collect_items",
+                  "targetItemIds": ["Recovered Cookie Recipe"], "targetCount": 1, "status": "active",
+                  "onComplete": { "setGlobal": { "recipe_taken": true }, "unlockTask": "leave_with_recipe" } },
+                { "taskId": "leave_with_recipe", "title": "Carry the recipe back out to the closet to finish", "type": "manual", "status": "locked",
+                  "onComplete": { "setGlobal": { "recipe_recovered": true } } }
+            ]
+        }
+    ],
+
     "rooms": {
         "room_reception": {
             "type": "room_reception",
@@ -21,7 +78,7 @@
                     "type": "pc",
                     "name": "Base64 Terminal",
                     "takeable": false,
-                    "observations": "Decrypt this message: 'Y3VwIG9mIGZsb3Vy'"
+                    "observations": "Decode this message to open the door: 'Y3VwIG9mIGZsb3Vy'"
                 },
                 {
                     "type": "notes",
@@ -29,6 +86,23 @@
                     "takeable": true,
                     "readable": true,
                     "text": "Cookies always start with the right ingredients! Step by step, you will gain an ingredient back from your recipe."
+                }
+            ],
+            "npcs": [
+                {
+                    "id": "exercise_control",
+                    "displayName": "",
+                    "npcType": "phone",
+                    "phoneId": "exercise_control_line",
+                    "storyPath": "scenarios/crypto4_encoding_encryption/ink/exercise_control.json",
+                    "currentKnot": "start",
+                    "eventMappings": [
+                        {
+                            "eventPattern": "room_entered:room_closet",
+                            "condition": "globalVars.recipe_taken === true && !globalVars.recipe_recovered",
+                            "completeTask": "leave_with_recipe"
+                        }
+                    ]
                 }
             ]
         },
@@ -47,14 +121,14 @@
                     "type": "pc",
                     "name": "Caesar Cipher Terminal",
                     "takeable": false,
-                    "observations": "Decrypt this message: 'zkgyvuut ul yamgx'"
+                    "observations": "Decrypt this message to open the door: 'zkgyvuut ul yamgx'"
                 },
                 {
                     "type": "notes",
                     "name": "Cipher Clue",
                     "takeable": true,
                     "readable": true,
-                    "text": "A squirrel’s trick is always shifting things around…"
+                    "text": "A squirrel’s trick is always shifting things around… every letter moves the same number of places along the alphabet. In CyberChef this is the ROT13 operation with its Amount changed (Caesar Box Cipher is a different cipher). Try amounts until the message makes sense, then type it into the door."
                 }
             ]
         },
@@ -74,14 +148,14 @@
                     "name": "Encoding Puzzle",
                     "position": { "x": 4.41, "y": 5.19, "elevation": 30 },
                     "takeable": false,
-                    "observations": "Convert this cipher to text: '68 61 6c 66 20 61 20 63 75 70 20 6f 66 20 6d 69 6c 6b'"
+                    "observations": "Decode this to text to open the door: '68 61 6c 66 20 61 20 63 75 70 20 6f 66 20 6d 69 6c 6b'"
                 },
                 {
                     "type": "notes",
                     "name": "Encoding Clue",
                     "takeable": true,
                     "readable": true,
-                    "text": "There are many ways to say the same thing… use the right format!"
+                    "text": "There are many ways to say the same thing… use the right format! Pairs made only of the digits 0-9 and the letters a-f are hexadecimal (hex)."
                 }
             ]
         },
@@ -100,14 +174,14 @@
                     "type": "pc",
                     "name": "Vigenère Cipher Terminal",
                     "takeable": false,
-                    "observations": "Decrypt this message: 'gqh dnlzw razk'"
+                    "observations": "Decrypt this message to open the door: 'gqh dnlzw razk'"
                 },
                 {
                     "type": "notes",
                     "name": "Cipher Hint",
                     "takeable": true,
                     "readable": true,
-                    "text": "Squirrels love nuts. Use their favorite to unlock the next ingredient."
+                    "text": "Squirrels love nuts. Use the word for what they love as the Vigenère key to unlock the next ingredient."
                 }
             ]
         },
@@ -125,23 +199,23 @@
                     "type": "pc",
                     "name": "AES Encryption Safe",
                     "takeable": false,
-                    "observations": "Decrypt this AES message for the safe next to the pc: 'e66ffb8accddb124cb14ec6551f33ccc' \nCount up to 20 for the key and IV."
+                    "observations": "Decrypt this AES message for the First Recipe Vault: '11140d65bc38bb3ff222cf5fc39e1f92'\nKey: count from 1 to 16, each number as two digits (1 is 01, 10 stays 10). IV: count down from 16 to 1 the same way. CyberChef's AES Decrypt defaults are right: Key and IV on Hex, CBC, input Hex, output Raw.\nAES is symmetric, so the same key locks and unlocks, and an AES-128 key is exactly 16 bytes (here 32 hex digits). In CBC mode the IV is always 16 bytes, whatever the key size. It isn't secret."
                 },
                 {
                     "type": "safe",
-                    "name": "Final Recipe Vault",
+                    "name": "First Recipe Vault",
                     "takeable": false,
                     "locked": true,
                     "lockType": "password",
                     "requires": "a bunch of love",
-                    "observations": "The final safe containing the stolen recipe!",
+                    "observations": "The first of two recipe safes. The squirrels left a clue inside.",
                     "contents": [
                         {
                             "type": "notes",
                             "name": "Clue to the next safe",
                             "takeable": true,
                             "readable": true,
-                            "text": "Use md5 hash to hash the name of the cookie made with these ingredients 'love cookies'"
+                            "text": "These ingredients make 'love cookies'. To open the Second Recipe Vault, put that cookie name through CyberChef's MD5 exactly as written here: all lower case, one space, no quotes. Type the hash it gives you."
                         }
                     ]
                 },
@@ -161,7 +235,7 @@
                             "name": "Recovered Cookie Recipe",
                             "takeable": true,
                             "readable": true,
-                            "observations": "Congratulations! You've cracked our cryptographic traps and saved your recipe! \n flag{sampleflaghere}"
+                            "text": "Your stolen cookie recipe, in your own handwriting. Every ingredient on it is one you won back on the way in."
                         }
                     ]
                 }

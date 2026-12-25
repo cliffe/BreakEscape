@@ -39,7 +39,7 @@ VAR hub_quiet = false
 - else:
     { kit_defend_done && not kit_quiet && (kit_ca11_done || not kit_ca11_out) && not kit_ca11_host_said:
         { kit_key_caught:
-            Tomasz Wiśniewski: You and Yusuf brought me that misdirected file the same day, so Payroll undid the bank change before Friday and the six people were told.
+            Tomasz Wiśniewski: You and Yusuf brought me that misdirected file the same day, so the six people were told.
             { kit_ca11_landed:
                 Tomasz Wiśniewski: You got through Payroll's phone check yourself with three columns off that sheet. Payroll rings back now, and "He's deleted it" never closes a case.
             - else:
