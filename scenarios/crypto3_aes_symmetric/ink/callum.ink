@@ -196,7 +196,7 @@ Callum Hughes: What's it doing?
 }
 + [I tried it. No error at all.]
     ~ tamper_done = true
-    Callum Hughes: And look at the top line. Garbled, and one character further on has changed.
+    Callum Hughes: And look at the top line. Garbled, and one character sixteen further on has changed too.
     Callum Hughes: It's still private, but nothing in it noticed. Someone could alter a figure and the decrypt alone would never tell you.
     -> hub
 + [I'll try it later.]

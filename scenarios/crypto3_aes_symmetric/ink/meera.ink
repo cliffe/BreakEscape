@@ -63,10 +63,10 @@ Meera Chandra: Tell the bank what leaked, get Joan's file open, get it sent. Abo
     Meera Chandra: Three lines in the care home batch leaked, and I have to name them on the incident form on the portal PC.
     Meera Chandra: Their notice is on my PC. It'll be a glitch, I'm sure.
     -> hub
-+ {not payrun_opened} [Where's Joan's file?]
++ {not payrun_opened and not run_sent} [Where's Joan's file?]
     Meera Chandra: On her PC, encrypted. She signed the run off yesterday and flew out this morning. Callum knows where she keeps things.
     -> hub
-+ {not asked_script} [How did you send it this morning?]
++ {not asked_script and not run_sent} [How did you send it this morning?]
     ~ asked_script = true
     Meera Chandra: My old send script. One upload per firm, quicker than Joan's way, and it's never failed before.
     -> hub
@@ -168,7 +168,7 @@ Meera Chandra: Done. Send Joan's file from the portal PC anyway. Belt and braces
     ~ key_choice = "left"
     #complete_task:decide_key
     Meera Chandra: Put it back, then. I'll text her to sort it when she lands.
-    Narrator: You put the printout back in the records cabinet.
+    Narrator: You hand Meera the printout to put back in the records cabinet.
     -> wrap
 + [Give me a minute.]
     Meera Chandra: It'll keep. Don't be long.
@@ -212,7 +212,6 @@ Meera Chandra: That's my list done. Once we wrap up, the job's over. Anything yo
 {
 - resent_ecb:
     Meera Chandra: Forty people get paid five days late because I ran that script twice. Twelve at the care home, fourteen at the bakery, fourteen at the bus depot.
-    Meera Chandra: Tuesday instead of Christmas Eve. The banks are shut till then.
 - warned_meera:
     Meera Chandra: If you hadn't stopped me, I'd have sent it twice. Forty people get paid today.
 - else:
@@ -225,7 +224,7 @@ Meera Chandra: I'll ring the care home before lunch, so those three staff hear i
 - key_choice == "safe":
     Meera Chandra: Joan's key stays in my safe. The old one in my script still works at the bank, so I'll have to face that.
 - else:
-    Meera Chandra: Joan can sort her key when she lands. Until then, anyone who opens that cabinet has it.
+    Meera Chandra: Joan sorts her key when she lands.
 }
 + [Happy Christmas, Meera.]
     ~ wrapped = true
