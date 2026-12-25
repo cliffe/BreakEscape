@@ -543,3 +543,25 @@ test('R2-1: a row whose last cell is empty keeps no trailing space', () => {
         assert.equal(text, text.replace(/\s+$/, ''), `trailing space in ${JSON.stringify(text)}`);
     }
 });
+
+test('a silent console is given what the player already knows, once, marked as earlier', async () => {
+    const F = await import('../../public/break_escape/js/minigames/network-view/terminal-format.js');
+    const view = { id: 'box', hosts: [{ id: 'h1', kind: 'host', host: 'print01', name: 'Printer', scanned: true, services: [
+        { name: 'web', label: 'Web', port: 80, product: 'PrintServ', version: '1.0' }], findings: [
+            { id: 'f1', service: 'web', alias: 'f1', class: 'default_login', severity: 'high', status: 'confirmed', summary: 'Shipped account.' },
+            { id: 'f2', service: 'web', alias: 'f2', class: 'default_login', severity: 'low', status: 'unconfirmed', summary: 'A guess.' }] }] };
+    const log = F.logFor('earlier_test', { create: true });
+    F.recordEarlier(log, view);
+    const text = () => log.lines.map(l => l.map(s => s.text).join('')).join('\n');
+    assert.equal(log.lines[1][0].text, F.EARLIER_TEXT);
+    assert.match(text(), /print01/);
+    assert.match(text(), /Shipped account\./);
+    assert.doesNotMatch(text(), /A guess\./);
+    const n = log.lines.length;
+    F.recordEarlier(log, view);
+    assert.equal(log.lines.length, n);
+    F.dropLog('earlier_test');
+    const bare = F.logFor('earlier_bare', { create: true });
+    F.recordEarlier(bare, { id: 'box', hosts: [] });
+    assert.equal(bare.lines.length, 1);
+});

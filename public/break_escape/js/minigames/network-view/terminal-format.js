@@ -14,11 +14,11 @@
 import {
     isHostRow, isOpsBlock, offersSweep, rowServices, rowFindings, classWord, severityWord, statusWord,
     findingSummary, falseReason, findingNeeds, needLine, needMark, isFixed, FIXED_TEXT, accessTag, isTechniqueSession,
-    techniqueList, openWho, refusalLine, refusalText, unplugNoticeText
+    techniqueList, openWho, refusalLine, refusalText, unplugNoticeText, masteryLines
 } from './ops-model.js';
 import {
     REQUEST_FAILED_TEXT, STALE_TEXT, OWN_HEADING, SWEEP_HINT_TEXT, SHARE_LOCKED_TEXT, SHARE_LOCKED_LABEL, HOST_LOCKED_LABEL,
-    COMPROMISED_TEXT, TECHNIQUES_HEADING, sessionKeptText, sessionGrantText
+    COMPROMISED_TEXT, TECHNIQUES_HEADING, sessionKeptText, sessionGrantText, glanceText
 } from './view-texts.js';
 import { hostAction, resourceAction, downState, displayOrder } from './view-controls.js';
 import { commandFor, helpFor, GRAMMAR_TEXT } from './terminal-grammar.js';
@@ -174,7 +174,7 @@ function plainResult(offer, answer, view) {
     }
     if (answer === undefined) return [];
     if (answer === null || !isObj(answer)) return [[span(REQUEST_FAILED_TEXT, 'bad')]];
-    if (answer.success === false) return [[span(refusalLine(answer), 'bad')]];
+    if (answer.success === false) return [[span(refusalLine(answer, view, offer?.target), 'bad')]];
     return [];
 }
 
@@ -192,6 +192,9 @@ export function recordResult(log, offer, answer, view) {
         return;
     }
     appendLines(log, lines);
+    if (action === 'check' && Array.isArray(answer?.knackChecked)) {
+        for (const id of answer.knackChecked) appendLine(log, note(glanceText(answer.knackBy?.[id])));
+    }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -265,13 +268,13 @@ function tableLines(head, rows, indent = '') {
 // Finding and service layouts
 // ---------------------------------------------------------------------------------------------
 
-/** One need as spans: its mark, its label and a yes or no of its own. */
+/** One need as spans: a met one is its mark, label and a yes of its own; an unmet one its mark and sentence. */
 function needSpans(need) {
+    if (!need.met) return [span(needMark(need), 'bad'), span(' '), span(needLine(need))];
     const tail = needLine(need).slice(String(need.label).length);
-    const word = need.met ? 'yes' : 'no';
     return [
-        span(needMark(need), need.met ? 'ok' : 'bad'), span(' '),
-        span(String(need.label)), span(tail.slice(0, tail.length - word.length)), span(word, need.met ? 'ok' : 'bad')
+        span(needMark(need), 'ok'), span(' '),
+        span(String(need.label)), span(tail.slice(0, -'yes'.length)), span('yes', 'ok')
     ];
 }
 
@@ -287,9 +290,9 @@ export function findingDetail(f, indent = '      ') {
 }
 
 /** The findings list of one service: a line per finding (alias, class, severity, status), then its detail. */
-export function findingList(row, serviceName, indent = '    ') {
+export function findingList(row, serviceName, indent = '    ', keep = () => true) {
     const out = [];
-    for (const f of rowFindings(row, serviceName)) {
+    for (const f of rowFindings(row, serviceName).filter(x => keep(x))) {
         const status = f.status === 'confirmed' || f.status === 'false' ? f.status : 'unconfirmed';
         out.push([span(indent), ...joinSpans([
             span(str(f.alias ?? ''), 'head'), span(classWord(f.class)), span(severityWord(f.severity)),
@@ -301,13 +304,13 @@ export function findingList(row, serviceName, indent = '    ') {
     return out;
 }
 
-/** The service table of a scanned host, with each service's findings under the table. */
-function serviceLines(row) {
+/** The service table of a scanned host, with each service's findings (those `keep` takes) under the table. */
+function serviceLines(row, keep = () => true) {
     const services = rowServices(row);
     if (!services.length) return [];
     const out = [[span(`  ${str(row.host || row.name || row.id)}`, 'head')]];
     out.push(...tableLines(SERVICE_HEAD, services.map(s => [s.label, str(s.port ?? ''), s.product, s.version]), '    '));
-    for (const s of services) out.push(...findingList(row, s.name));
+    for (const s of services) out.push(...findingList(row, s.name, '    ', keep));
     return out;
 }
 
@@ -407,7 +410,10 @@ function techniqueLines(view, scene) {
     if (!cards.length) return [];
     const out = [[span(TECHNIQUES_HEADING, 'head')]];
     out.push(...tableLines(TECHNIQUE_HEAD, cards.map(t => [t.name, t.worksOn]), '  '));
-    for (const t of cards) out.push([span(`  ${t.name}: `, 'note'), ...(t.summary ? [span(t.summary)] : []), span(`Type: use ${t.id} on <finding>`)]);
+    for (const t of cards) {
+        out.push([span(`  ${t.name}: `, 'note'), ...(t.summary ? [span(t.summary)] : []), span(`Type: use ${t.id} on <finding>`)]);
+        out.push(...masteryLines(view, t.id).map(l => [span(`    ${l}`, 'note')]));
+    }
     const g = scene?.lastGrant;
     if (g) out.push(joinSpans([span(sessionGrantText(g.host, g.who), 'ok'), accessTag({ access: g.access }) ? span(accessTag({ access: g.access }), 'ok') : null]));
     return out;
@@ -442,6 +448,20 @@ export function formatListing(view, scene = {}) {
     if (s.rowNotice) out.push(note(s.rowNotice));
     if (s.unplugNotice) out.push(note(s.unplugNotice));
     return out;
+}
+
+export const EARLIER_TEXT = 'Earlier output: what you had already found before this console.';
+
+/**
+ * A console that has said nothing yet gets what the player already knows: the scanned hosts and their confirmed
+ * findings, under a line marking it as earlier. Does nothing once the log holds anything but the opening line.
+ */
+export function recordEarlier(log, view) {
+    if (!alive(log) || log.lines.length !== 1) return;
+    const v = isObj(view) ? view : {};
+    const rows = [...plainRows(v.hosts), ...furtherBlocks(v).flatMap(b => plainRows(b.hosts))];
+    const lines = rows.flatMap(row => serviceLines(row, f => f.status === 'confirmed'));
+    if (lines.length) appendLines(log, [note(EARLIER_TEXT), ...lines]);
 }
 
 /** The Look layout: the resource's name, then its observations (or the notice the scene holds). */

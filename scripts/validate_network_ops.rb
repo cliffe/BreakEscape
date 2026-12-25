@@ -35,6 +35,7 @@ NETWORK_OPS_DISCOVERY = 'N13'
 NETWORK_OPS_WEAKNESS_GRANTS = 'N15'
 NETWORK_OPS_MAX_FINDINGS = 128
 NETWORK_OPS_MAX_TECHNIQUES = 32
+NETWORK_OPS_MAX_FAMILIES = 16
 # Game::SERVER_OWNED_GLOBAL_NAMES (game.rb), the fixed list of globals only the server writes.
 NETWORK_OPS_TELLTALE = /(?:\A|_)(?:decoy|fake|false|real|true|bait)s?(?:_|\z)/.freeze
 # A summary that reads as a procedure: a path, a flag, a pipe, a backtick or a command substitution.
@@ -57,9 +58,14 @@ def check_network_ops(json_data, built: NETWORK_OPS_BUILT, objects_dir: NETWORK_
   all_objects = ai.room_objects(json_data)
   not_built = ->(feature) { !built[feature] }
 
+  if json_data.key?('techniqueHints') && !%w[ask show].include?(json_data['techniqueHints'])
+    err.call('`techniqueHints` must be "ask" or "show" (or left out)')
+  end
+
   # A scenario with none of the feature's fields has nothing to check (OPS_CORE_PLAN.md section 10),
   # except the foothold-id length rule, which reads `logSources` scenarios whatever else they hold.
   has_fields = json_data.key?('hosts') || json_data.key?('techniques') || json_data.key?('logSources') ||
+               json_data.key?('techniqueFamilies') || json_data.key?('knackMachines') ||
                networks.each_value.any? { |net| net['discovery'] == 'scan' } ||
                all_objects.any? { |e| e[:object].key?('services') || e[:object].key?('technique_card') } ||
                network_ops_walk_items(json_data).any? { |item, _| item.key?('technique_card') }
@@ -360,6 +366,7 @@ def network_ops_check_techniques(json_data, err, warn)
   network_ops_check_registry(json_data, registry, services, cards, err)
   network_ops_check_card_items(registry, cards, err)
   network_ops_check_registry_use(registry, weaknesses, decoys, services, warn)
+  network_ops_check_families(json_data, registry, weaknesses, decoys, err, warn)
 
   credentials = json_data['credentials'].is_a?(Hash) ? json_data['credentials'] : {}
   granted = {}
@@ -432,6 +439,82 @@ def network_ops_check_registry(json_data, registry, services, cards, err)
                "#{works.key?('product') ? "the product '#{product.to_s[0, 40]}'" : 'any service'}")
     end
   end
+end
+
+# EH1 knack: technique families (a `family` on a weakness or decoy, `worksOn.families` on a card,
+# top-level `techniqueFamilies` and `knackMachines`). The "no card fits" warning is only for a
+# scenario that uses one of these, so other scenarios' output does not change.
+def network_ops_check_families(json_data, registry, weaknesses, decoys, err, warn)
+  nm = BreakEscape::NetworkModel
+  return unless nm.knack_scenario?(json_data)
+
+  network_ops_check_declared_families(json_data, err)
+  network_ops_check_knack_machines(json_data, err)
+  known = nm.families(json_data)
+  unknown = lambda do |where, fam|
+    next if fam.is_a?(String) && known.key?(fam)
+
+    err.call("#{where}: family '#{fam.to_s[0, 40]}' is not a built-in family (#{nm::FAMILY_NAMES.keys.join(', ')}) " \
+             'and is not declared in `techniqueFamilies`')
+  end
+
+  registry.each do |id, entry|
+    works = entry['worksOn']
+    next unless works.is_a?(Hash) && works.key?('families')
+
+    where = "technique card registry entry '#{id.to_s[0, 40]}': worksOn.families"
+    list = works['families']
+    unless list.is_a?(Array) && !list.empty? && list.length <= nm::FAMILIES_PER_TECHNIQUE
+      err.call("#{where} must be a list of 1 to #{nm::FAMILIES_PER_TECHNIQUE} family ids")
+      next
+    end
+    list.each { |fam| unknown.call(where, fam) }
+  end
+
+  { 'weakness' => weaknesses, 'decoy' => decoys }.each do |kind, list|
+    list.each do |rec|
+      entry = rec[:entry]
+      where = "host '#{rec[:host_id].to_s[0, 40]}' service '#{rec[:service_name].to_s[0, 40]}' #{kind} '#{rec[:id].to_s[0, 40]}'"
+      unknown.call(where, entry['family']) if entry.key?('family')
+      # A weakness with `grants` and no matching card is already an error.
+      next if kind == 'weakness' && entry['grants'].is_a?(Hash)
+      next unless entry.key?('family')
+      next if registry.values.any? { |tech| nm.technique_matches?(tech, rec[:service], entry) }
+
+      warn.call("#{where}: no technique card fits its family, class, product and version")
+    end
+  end
+end
+
+def network_ops_check_declared_families(json_data, err)
+  return unless json_data.key?('techniqueFamilies')
+
+  declared = json_data['techniqueFamilies']
+  unless declared.is_a?(Hash)
+    err.call('`techniqueFamilies` must be a map of family id to plain name')
+    return
+  end
+  ids = declared.keys.reject { |k| k.to_s.start_with?('_') }
+  err.call("#{ids.length} entries in `techniqueFamilies`; at most #{NETWORK_OPS_MAX_FAMILIES}") if ids.length > NETWORK_OPS_MAX_FAMILIES
+  ids.each do |id|
+    unless id.to_s.match?(NETWORK_OPS_ID)
+      err.call("`techniqueFamilies` key '#{id.to_s[0, 40]}' must match #{NETWORK_OPS_ID.source}")
+    end
+    name = declared[id]
+    next if name.is_a?(String) && !name.empty? && name.length <= NETWORK_OPS_MAX_ID
+
+    err.call("`techniqueFamilies` entry '#{id.to_s[0, 40]}' needs a plain name of 1 to #{NETWORK_OPS_MAX_ID} characters")
+  end
+end
+
+def network_ops_check_knack_machines(json_data, err)
+  return unless json_data.key?('knackMachines')
+
+  value = json_data['knackMachines']
+  max = BreakEscape::NetworkModel::KNACK_MACHINES_MAX
+  return if value.is_a?(Integer) && value.between?(1, max)
+
+  err.call("`knackMachines` must be a whole number from 1 to #{max}")
 end
 
 # A card item must have type technique_card and a key of the registry; an item of that type must

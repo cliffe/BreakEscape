@@ -44,7 +44,7 @@ module BreakEscape
       # Ops core S3: a technique card used on a finding, refused or granted (section 13).
       'technique_refused' => { label: 'TECHNIQUE', places: %w[host pc], results: %w[refused],
                                detail: { 'finding' => { alias: 'finding' }, 'technique' => { id: 'technique' },
-                                         'reason' => %w[not_responding not_confirmed false_positive no_grant fixed wrong_class wrong_product wrong_version need_unmet] },
+                                         'reason' => %w[not_responding not_confirmed false_positive no_grant fixed wrong_class wrong_family wrong_product wrong_version need_unmet] },
                                save_limit: { 'refused' => 10 } },
       'technique_used' => { label: 'TECHNIQUE', places: %w[host pc], results: %w[ok],
                             detail: { 'finding' => { alias: 'finding' }, 'technique' => { id: 'technique' },

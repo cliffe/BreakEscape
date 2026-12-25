@@ -88,7 +88,7 @@ module BreakEscape
     NOS = NetworkOpsScenario
     ALL_CARDS = NOS::TECH_CARDS.keys.freeze
     T0 = 1_763_550_000_000
-    GRANT_KEYS = %w[sessions signedInPcs opsUsed].freeze
+    GRANT_KEYS = %w[sessions signedInPcs opsUsed opsKnack].freeze
 
     # Counts Game#save! calls while switched on (the requests load their own Game), as network_scan_test does.
     module FreeSaveCounter
