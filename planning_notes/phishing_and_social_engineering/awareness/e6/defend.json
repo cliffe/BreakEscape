@@ -272,14 +272,17 @@
           "body": "Are you on shift? I'm stuck with a customer and need a favour sorted before 12. Text me on my personal number, 07700 900871, not my work one, and keep it between us for now.\nColin",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "mailgrove.example", "replyTo": "colin.mather.tby@mailgrove.example" },
           "truth": {
-            "flagAlternatives": [["senderTrust", "secrecy_or_bypass", "urgencyCalibrated"]],
             "isPhish": true,
             "flags": ["senderTrust"],
             "perFlagNote": {
               "senderTrust": "The warehouse manager's name on a personal inbox at mailgrove.example, not tarrowby.example"
             },
             "ifTrusted": "Once you text that number, the 'favour' follows: usually gift cards or a payment, from someone who isn't Colin.",
-            "reportReply": "Thanks. Colin didn't send it. His only address is on tarrowby.example."
+            "reportReply": "Thanks. Colin didn't send it. His only address is on tarrowby.example.",
+            "fairToNotice": {
+              "secrecy_or_bypass": "Yes: 'keep it between us' and 'not my work one' move the chat somewhere nobody can check it's really Colin.",
+              "urgencyCalibrated": "'Before 12' is real pressure, enough to get you texting before you think of ringing Colin's work number."
+            }
           }
         },
         {
@@ -326,7 +329,6 @@
           "body": "Telvoro: your last bill payment failed. Update your card within 24 hrs to avoid disconnection: {{link:pay}} Reply STOP to opt out",
           "links": [ { "id": "pay", "text": "shrtn.example/Tv8k2", "destination": "https://telvoro-billing.example/update" } ],
           "truth": {
-            "flagAlternatives": [["smish_shortlink_urgency", "lookalike_domain"]],
             "critical": true,
             "isPhish": true,
             "flags": ["smish_shortlink_urgency", "reply_stop_trick"],
@@ -469,14 +471,17 @@
           "body": "Are you free? I need six £50 shopping vouchers for the new drivers starting Monday. Could you buy them on your card today and text the codes to me on 07700 900790? I'll sort your expenses. Keep it quiet so it's a surprise.\nFatima",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "hastypost.example", "replyTo": "fatima.begum.hr@hastypost.example" },
           "truth": {
-            "flagAlternatives": [["senderTrust", "secrecy_or_bypass", "urgencyCalibrated"]],
             "isPhish": true,
             "flags": ["senderTrust"],
             "perFlagNote": {
               "senderTrust": "The recruitment lead's name on a personal inbox at hastypost.example, not tarrowby.example"
             },
             "ifTrusted": "£300 of voucher codes would go to the sender, and vouchers can't be traced or clawed back.",
-            "reportReply": "Thanks. Fatima didn't send it. Her address is on tarrowby.example, and HR never asks staff to buy vouchers."
+            "reportReply": "Thanks. Fatima didn't send it. Her address is on tarrowby.example, and HR never asks staff to buy vouchers.",
+            "fairToNotice": {
+              "secrecy_or_bypass": "'Keep it quiet so it's a surprise' sounds friendly, but it stops you asking HR, who would say they never ask staff to buy vouchers.",
+              "urgencyCalibrated": "'On your card today' pushes too: codes bought in a hurry are spent before anyone spots the request was fake."
+            }
           }
         },
         {
@@ -523,7 +528,6 @@
           "body": "Parking Charge Notice: £60 unpaid at Leeds Station car park. Pay within 24 hrs or it rises to £120: {{link:pay}} Reply STOP to opt out",
           "links": [ { "id": "pay", "text": "shrtn.example/Pc4n9", "destination": "https://kerbsettle.example/pay" } ],
           "truth": {
-            "flagAlternatives": [["smish_shortlink_urgency", "lookalike_domain"]],
             "critical": true,
             "isPhish": true,
             "flags": ["smish_shortlink_urgency", "reply_stop_trick"],

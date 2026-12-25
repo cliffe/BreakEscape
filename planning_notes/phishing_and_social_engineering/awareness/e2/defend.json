@@ -317,7 +317,6 @@
           "body": "Fatima,\nI'm at the depot without my laptop. Can you send me scans of the passports for the two drivers starting Monday? Send them to this address before 3; I need them for the agency. Keep it between us, HR will only slow it down.\nColin",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "mailgrove.example", "replyTo": "colin.mather.depot@mailgrove.example" },
           "truth": {
-            "flagAlternatives": [["urgencyCalibrated", "secrecy_or_bypass"]],
             "isPhish": true,
             "flags": ["senderTrust", "urgencyCalibrated"],
             "perFlagNote": {
@@ -325,7 +324,10 @@
               "urgencyCalibrated": "'Send them to this address before 3' and 'HR will only slow it down' rush you and steer you round the normal onboarding route"
             },
             "ifTrusted": "Two people's passport scans would go to a stranger, which is enough to open accounts in their names.",
-            "reportReply": "Thanks. Colin has his laptop and didn't send this. Passport copies only ever go through the onboarding system."
+            "reportReply": "Thanks. Colin has his laptop and didn't send this. Passport copies only ever go through the onboarding system.",
+            "fairToNotice": {
+              "secrecy_or_bypass": "Right: 'keep it between us, HR will only slow it down' cuts out the people who would check. That's how the scans reach a stranger."
+            }
           }
         },
         {
@@ -523,7 +525,6 @@
           "body": "Fatima,\nI'm working from home today and can't get onto the system. Please send me the new starters' bank details as a spreadsheet to this address before 5. Don't copy payroll in; I'll sort it with them myself.\nDeborah",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "hastypost.example", "replyTo": "deborah.haldane.hr@hastypost.example" },
           "truth": {
-            "flagAlternatives": [["urgencyCalibrated", "secrecy_or_bypass"]],
             "isPhish": true,
             "flags": ["senderTrust", "urgencyCalibrated"],
             "perFlagNote": {
@@ -531,7 +532,10 @@
               "urgencyCalibrated": "'Needed today', 'before 5' and 'don't copy payroll in' push you to act fast and skip the people who would normally check"
             },
             "ifTrusted": "New starters' bank details would go to a stranger, who could use them to divert their first pay.",
-            "reportReply": "Thanks. Deborah didn't send this. Bank details only ever go to payroll, through the onboarding system."
+            "reportReply": "Thanks. Deborah didn't send this. Bank details only ever go to payroll, through the onboarding system.",
+            "fairToNotice": {
+              "secrecy_or_bypass": "Yes: 'don't copy payroll in' keeps out the very people who would notice a stranger asking for bank details."
+            }
           }
         },
         {
