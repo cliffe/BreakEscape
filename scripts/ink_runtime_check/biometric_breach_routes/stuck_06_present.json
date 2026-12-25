@@ -4,7 +4,8 @@
   "bb_s2": true,
   "bb_s3": true,
   "bb_s4": true,
-  "bb_s5a": true
+  "bb_s5a": true,
+  "bb_s5_faint": true
  },
  "steps": [
   {

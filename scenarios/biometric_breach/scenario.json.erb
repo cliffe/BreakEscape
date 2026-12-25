@@ -10,9 +10,11 @@
         "bb_s4": false,
         "bb_s5": false,
         "bb_s5a": false,
+        "bb_s5_faint": false,
         "bb_s6": false,
         "bb_s7": false,
         "bb_out": false,
+        "bb_outcome_read": false,
         "empty_case_read": false,
         "prototype_in_hand": false,
         "prototype_recovered": false,
@@ -125,14 +127,24 @@
     ],
     "timers": [
         {
-            "id": "bb_outcome_read",
-            "startOnGlobal": "bb_out",
-            "delayMs": 4000,
+            "id": "bb_finish_after_outcome",
+            "startOnGlobal": "bb_outcome_read",
+            "delayMs": 1500,
             "waitUntilIdle": true,
             "waitForScreens": true,
             "idleForMs": 2500,
             "condition": "!globalVars.prototype_recovered",
             "actions": [{ "type": "complete_task", "taskId": "leave_server_room" }]
+        },
+        {
+            "id": "bb_outcome_nudge",
+            "startOnGlobal": "bb_out",
+            "delayMs": 30000,
+            "waitUntilIdle": true,
+            "waitForScreens": true,
+            "idleForMs": 2500,
+            "condition": "!globalVars.bb_outcome_read && !globalVars.prototype_recovered",
+            "actions": [{ "type": "emit_event", "event_name": "bb_outcome_nudge" }]
         }
     ],
     "startItemsInInventory": [
@@ -215,8 +227,7 @@
                             "setGlobal": { "bb_s4": true },
                             "sendTimedMessage": { "delay": 1500, "message": "A car's just pulled into the south lot. Plate MA70 KVZ. That's one off the staff parking list. The driver's still in it." }
                         },
-                        { "eventPattern": "fingerprint_collected:alex_morgan", "condition": "data.quality >= 0.8", "setGlobal": { "bb_s5a": true } },
-                        { "eventPattern": "item_unlocked", "condition": "data.itemId === 'closet_wall_safe'", "setGlobal": { "bb_s5": true } },
+                        { "eventPattern": "fingerprint_collected:alex_morgan", "condition": "data.quality >= 0.8", "setGlobal": { "bb_s5a": true } },                        { "eventPattern": "item_unlocked", "condition": "data.itemId === 'closet_wall_safe'", "setGlobal": { "bb_s5": true } },
                         { "eventPattern": "item_unlocked", "condition": "data.itemId === 'director_cabinet_safe'", "setGlobal": { "bb_s6": true } },
                         { "eventPattern": "room_entered:server1", "setGlobal": { "bb_s7": true } },
                         { "eventPattern": "item_picked_up:notes", "condition": "data.itemId === 'stolen_prototype'", "setGlobal": { "prototype_in_hand": true } },
@@ -234,12 +245,26 @@
                         },
                         {
                             "eventPattern": "global_variable_changed:bb_out",
-                            "condition": "value === true && !globalVars.prototype_recovered",
+                            "condition": "value === true && !globalVars.bb_outcome_read && !globalVars.prototype_recovered",
                             "onceOnly": true,
                             "delayMs": 1500,
                             "conversationMode": "phone-chat",
                             "targetKnot": "outcome"
-                        }
+                        },
+                        {
+                            "eventPattern": "game_loaded",
+                            "condition": "globalVars.bb_out === true && !globalVars.bb_outcome_read && !globalVars.prototype_recovered",
+                            "delayMs": 2000,
+                            "conversationMode": "phone-chat",
+                            "targetKnot": "outcome"
+                        },
+                        {
+                            "eventPattern": "bb_outcome_nudge",
+                            "condition": "globalVars.bb_out === true && !globalVars.bb_outcome_read && !globalVars.prototype_recovered",
+                            "conversationMode": "phone-chat",
+                            "targetKnot": "outcome"
+                        },
+                        { "eventPattern": "fingerprint_collected:alex_morgan", "condition": "data.roomId === 'closet' && data.quality < 0.8", "setGlobal": { "bb_s5_faint": true } }
                     ]
                 }
             ],
@@ -344,7 +369,7 @@
                     "takeable": true,
                     "opens_lock": "ceo_office_key",
                     "keyPins": [45, 25, 55, 35],
-                    "observations": "The spare key to the Director's Office door, on a plain ring. Its tag reads \"Director's Office door\"."
+                    "observations": "A spare key on a plain ring. Its tag reads \"Director's Office door\"."
                 },
                 {
                     "type": "notes",

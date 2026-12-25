@@ -14,7 +14,7 @@
  },
  "steps": [
   {
-   "note": "Stepping out of the server room opens the thread at outcome: three texts, one closing choice"
+   "note": "Stepping out of the server room opens the thread at outcome: the headline alone with one choice, so it is the bubble in view"
   },
   {
    "talk": "sarah",
@@ -24,11 +24,32 @@
   {
    "said": [
     "Police stopped that car",
-    "point to them",
-    "going after the buyer next"
+    "They've been arrested."
    ],
    "notSaid": [
+    "That'll hold up.",
+    "going after the buyer next",
     "Carry it all out of the server room."
+   ]
+  },
+  {
+   "choices": {
+    "has": [
+     "Will it hold up?"
+    ],
+    "count": 1
+   }
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "Will it hold up?"
+   ]
+  },
+  {
+   "said": [
+    "lift off the closet safe matches their print",
+    "The police are going after the buyer next"
    ]
   },
   {
@@ -42,6 +63,7 @@
   {
    "talk": "sarah",
    "picks": [
+    "Will it hold up?",
     "Glad it's over"
    ]
   },
@@ -51,7 +73,7 @@
    ]
   },
   {
-   "note": "Reopened from the hub: the outcome is not offered twice"
+   "note": "Reopened from the hub: the outcome is not offered twice (bb_outcome_read is set)"
   },
   {
    "talk": "sarah",

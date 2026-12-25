@@ -8,12 +8,14 @@ VAR bb_s2 = false
 VAR bb_s3 = false
 VAR bb_s4 = false
 VAR bb_s5a = false
+VAR bb_s5_faint = false
 VAR bb_s5 = false
 VAR bb_s6 = false
 VAR bb_s7 = false
 VAR prototype_in_hand = false
 VAR prototype_taken = false
 VAR bb_out = false
+VAR bb_outcome_read = false
 
 -> start
 
@@ -21,7 +23,7 @@ VAR bb_out = false
 -> hub
 
 === hub ===
-+ {bb_out && not outcome} [Any news from the gate?]
++ {bb_out && not bb_outcome_read} [Any news from the gate?]
     -> outcome
 + {not what_happened} [What happened tonight?]
     -> what_happened
@@ -42,12 +44,19 @@ The security consultant's a contractor. They carry their own server room key.
 And the prototype's tracker moved again at 03:41, just before you got here. I can't see where from the gate.
 -> hub
 
-// Opened by her bb_out mapping a moment after the player steps out of the server room. The
-// scenario's bb_outcome_read timer completes the last task once this thread has closed.
+// Opened by her bb_out mapping a moment after the player steps out of the server room, again
+// on load while bb_out is set and bb_outcome_read is not (a reload), and once more by the
+// bb_outcome_nudge timer if the thread was closed on the first text. The headline is alone
+// before a choice so it is the bubble in view on a short screen. Reaching `more` sets
+// bb_outcome_read, which starts the bb_finish_after_outcome timer: it completes the last task
+// once this thread has closed.
 === outcome ===
 Police stopped that car on the ring road. It was Alex Morgan, the consultant. They've been arrested.
-Their print's on the safe, and the camera login and the fingerprint report both point to them. The police say it'll hold up.
-They're going after the buyer next. And none of this lands on me now. Thank you.
++ [Will it hold up?] -> more
+= more
+~ bb_outcome_read = true
+Your lift off the closet safe matches their print, and you got the data back before it left. That'll hold up.
+The police are going after the buyer next. And none of this lands on me now. Thank you.
 + [Glad it's over.]
     #exit_conversation
     Go and get some sleep.
@@ -66,12 +75,14 @@ They cut my server room rounds to hourly. If this lands on me, I'm finished.
 - not bb_s2: -> hint_s2
 - not bb_s3: -> hint_s3
 - not bb_s4: -> hint_s4
+- not bb_s5 && not bb_s5a && bb_s5_faint: -> hint_s5_faint
 - not bb_s5 && not bb_s5a: -> hint_s5_lift
 - not bb_s5: -> hint_s5_present
 - not bb_s6: -> hint_s6
 - not bb_s7: -> hint_s7
 - not prototype_taken && prototype_in_hand: -> hint_s8_data
 - not prototype_taken: -> hint_s8
+- bb_out: -> hint_out
 - else: -> hint_done
 }
 
@@ -137,7 +148,17 @@ Readers keep grease from the last finger on the glass.
 + [Still stuck.] -> hint_s5_lift_c
 + [Got it.] -> hub
 = hint_s5_lift_c
-Dust the safe's sensor glass. If it says the lift is too faint, dust again for a cleaner one.
+Dust the safe's sensor glass. If the safe calls it a partial read, dust again for a cleaner one.
+-> hub
+
+// A lift off the closet safe's glass below what the safe takes (bb_s5_faint). The dusting
+// panel can call such a lift Good, so say plainly that it needs another go.
+=== hint_s5_faint ===
+That lift off the safe's glass isn't clean enough for it, even if your kit calls it Good.
++ [Still stuck.] -> hint_s5_faint_b
++ [Got it.] -> hub
+= hint_s5_faint_b
+Dust the glass again with a lighter touch, and lift once the ridges show clearly. Then try the safe.
 -> hub
 
 === hint_s5_present ===
@@ -198,4 +219,9 @@ Open the case again and take the Copied Research Data.
 
 === hint_done ===
 Carry it all out of the server room.
+-> hub
+
+// After stepping out, until the credits (and after a reload in that window).
+=== hint_out ===
+You're out. That's the job done.
 -> hub
