@@ -45,6 +45,7 @@ import { scoreTriage, weakestFactor, bandFor, verdictPoints, verdictPointsOverri
     genuineFeedback, genuineFeedbackText, dedupeSentences, missedPhishText, bandsFor, wrongTickEntries, caughtHow, rangGivenCount, notCaughtText, notCaughtSentence, checkedFirstWordingOf, plainTeamLineOf, verdictRow, leftOutOfCaught } from './triage-scoring.js';
 import { buildTriageMessages, resolveTruth } from './triage-messages.js';
 import { buildHeaderPanel } from './header-panel.js';
+import { untickedSeparateSigns } from './triage-scoring.js';
 import { buildTriageResult } from './triage-result.js';
 import { attachMoreBelowCue } from '../../utils/scroll-cue.js';
 import {
@@ -1784,6 +1785,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             for (const u of units) {
                 if (!u.caught) continue;
                 ul.appendChild(this._flagRow(rec, u.shown, true, notes[u.shown] || notes[u.note], false, false, u.credited === true));
+                this._addSeparateSignRows(ul, rec, u, ans);
                 // A second tick from the same either-tick group: say it is covered, not ignored.
                 for (const extra of Array.isArray(u.also) ? u.also : []) ul.appendChild(this._alsoTickedRow(extra, u.shown));
             }
@@ -1794,6 +1796,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 if (u.caught) continue;
                 ul.appendChild(this._flagRow(rec, u.note, false, notes[u.note], softMiss, softMiss === 'gave' && gaveHeadingShown));
                 if (softMiss === 'gave') gaveHeadingShown = true;
+                this._addSeparateSignRows(ul, rec, u, ans);
             }
             card.appendChild(ul);
         }
@@ -2094,6 +2097,23 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         li.append(icon('mark-tick'), el('span', 'tri-flag-word', 'Also ticked:'),
             el('span', 'tri-flag-text', `${chipLabel(this.set, id)}. This names the same tell as '${chipLabel(this.set, firstId)}', so it is covered by that tick and not counted twice.`));
         return li;
+    }
+
+    /**
+     * The group's other sign, when the two are different signs and it was not ticked: always "Also
+     * worth noticing:", since the one tick was enough. After a Trust with no sign question the row
+     * sits under the one "What gave them away:" heading with the rest, and says nothing about ticks,
+     * because the learner was never asked for any. A sign the verdict earned adds no row.
+     */
+    _addSeparateSignRows(ul, rec, u, ans) {
+        if (u.credited === true) return;
+        const gave = ans?.sheetless === true;
+        for (const id of untickedSeparateSigns(rec.truth, u.note, u.shown || u.note, ans?.flags)) {
+            const li = this._flagRow(rec, id, false, rec.truth.perFlagNote[id], gave ? 'gave' : true, gave);
+            li.classList.add('tri-flag-separate');
+            if (!gave) li.lastChild.append(` You only need one of the two: this or '${chipLabel(this.set, u.shown || u.note)}'.`);
+            ul.appendChild(li);
+        }
     }
 
     _flagRow(rec, id, caught, note, softMiss = false, headingShown = false, credited = false) {
@@ -2664,11 +2684,13 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 if (u.caught) {
                     const cn = notes[u.shown] || notes[u.note];
                     if (wrong && isStr(cn) && cn.trim()) ul.appendChild(this._flagRow(rec, u.shown, true, cn));
+                    this._addSeparateSignRows(ul, rec, u, ans);
                     continue;
                 }
                 if (!isStr(notes[u.note]) || !notes[u.note].trim()) continue;
                 ul.appendChild(this._flagRow(rec, u.note, false, notes[u.note], softMiss, softMiss === 'gave' && gaveHeadingShown));
                 if (softMiss === 'gave') gaveHeadingShown = true;
+                this._addSeparateSignRows(ul, rec, u, ans);
             }
         }
         for (const id of Array.isArray(per.falseClaims) ? per.falseClaims : []) {
