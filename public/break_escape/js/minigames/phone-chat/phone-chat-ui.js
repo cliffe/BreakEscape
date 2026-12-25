@@ -1976,7 +1976,7 @@ export default class PhoneChatUI {
         // Notepad and Casebook (either look) go live now the choices are on screen
         this.syncPanelButtons();
 
-        // Sideways call: the CSS needs the last line's height (scrolls a call's thread to its foot)
+        // Sideways call: the CSS needs the last line's height
         this._syncCallLastLine?.();
 
         // A thread just opened on its first unread message stays there while its replies fill in
@@ -1993,7 +1993,7 @@ export default class PhoneChatUI {
     
     /**
      * --call-last-line-h on the conversation view: the height the call thread needs to show its last
-     * line whole (the line, a tell trailing it, the thread's padding). Set while a call's replies are
+     * line whole (the line, a tell trailing it, the thread's padding and borders). Set while a call's replies are
      * on screen, removed otherwise; the sideways-phone CSS reads it before giving the replies more room.
      */
     _syncCallLastLine() {
@@ -2002,17 +2002,19 @@ export default class PhoneChatUI {
         if (!this.isCallMode || !view?.style?.setProperty || !thread) return;
         const lines = thread.querySelectorAll('.call-subtitle');
         const line = lines[lines.length - 1];
-        if (!line?.offsetHeight || !this.elements.choicesContainer?.querySelector('.choice-button')) {
+        if (!line?.getBoundingClientRect().height || !this.elements.choicesContainer?.querySelector('.choice-button')) {
             view.style.removeProperty('--call-last-line-h');
             return;
         }
-        let height = line.offsetHeight;
+        let height = line.getBoundingClientRect().height;
         const tail = thread.lastElementChild;
-        if (tail?.classList.contains('pretext-tell')) height += tail.offsetHeight;
+        if (tail?.classList.contains('pretext-tell')) height += tail.getBoundingClientRect().height;
         const style = getComputedStyle(thread);
-        height += (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
-        view.style.setProperty('--call-last-line-h', `${height}px`);
-        this.scrollToBottom(false);
+        for (const edge of [style.paddingTop, style.paddingBottom, style.borderTopWidth, style.borderBottomWidth]) {
+            height += parseFloat(edge) || 0;
+        }
+        // No scroll here: the thread's size observer re-pins it, and leaves a reader who scrolled up
+        view.style.setProperty('--call-last-line-h', `${Math.ceil(height)}px`);
     }
 
     /**
