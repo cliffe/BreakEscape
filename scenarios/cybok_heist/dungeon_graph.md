@@ -2,7 +2,7 @@
 
 # cybok_heist — Scenario Graph Reference
 
-It's 7pm, the night before the next CyBOK edition goes to the printers. Ransomware wiped the department file server this afternoon. The only clean copy of the LaTeX source is the Professor's backup drive, locked in the safe in the Professor's office, and the Professor is on a flight. The Head of School has signed off a physical security test for tonight: you, a student from the security society, get the drive out the way an intruder would. Rosa, the release editor, gets her source and a report on how you did it.
+It's 7pm, the night before the next CyBOK edition goes to the printers. Ransomware encrypted the department file server this afternoon. The only clean copy of the LaTeX source is the Professor's backup drive, locked in the safe in the Professor's office, and the Professor is on a flight. The Head of School has signed off a physical security test for tonight: you, a student from the security society, get the drive out the way an intruder would. Rosa, the release editor, gets her source and a report on how you did it.
 
 ## Scenario Statistics
 

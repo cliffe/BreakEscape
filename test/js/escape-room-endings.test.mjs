@@ -3,7 +3,6 @@
 // prize room carrying the prize, and that task sets the global whose change starts the credits.
 // Ids are worked out from the structure, so adding a room is one line in ROOMS. List a room only once its
 // ending is on main; each room's branch adds its own line.
-// One room whose ending is already on main is left out for now; its line comes back later.
 // A room that ends on opening a locked container instead goes in ENDS_ON_UNLOCK as well: its last
 // task is an unlock_object task that starts the credits itself, with nothing to carry out.
 // A room that ends on a choice made in conversation goes in ENDS_ON_TALK as well: its last task is
@@ -22,7 +21,6 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
