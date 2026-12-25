@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<%# EH1 "What do you bring?": one card per role from the game's own copy (Game#role_public_view).
+    Every role text goes through ERB escaping; the script reads only the chosen radio's value. %>
+<% ui_theme = @mission&.ui_theme %>
+<% art_path = lambda do |name|
+     next nil unless name
+     file = BreakEscape::Engine.root.join('public', 'break_escape', 'assets', 'objects', "#{name}.png")
+     File.file?(file) ? be_asset_path("/break_escape/assets/objects/#{name}.png") : nil
+   end %>
+<html lang="en-GB"<% if ui_theme %> data-ui-theme="<%= ui_theme %>"<% end %>>
+<head>
+  <title>What do you bring? - BreakEscape</title>
+  <%= csrf_meta_tags %>
+  <%= csp_meta_tag %>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="<%= be_asset_path('/break_escape/css/fonts.css') %>">
+  <link rel="stylesheet" href="<%= be_asset_path('/break_escape/css/player_preferences.css') %>">
+</head>
+<body class="configuration-page role-pick-page">
+  <main class="role-pick">
+    <h1 class="role-pick-title"><%= @can_choose ? 'What do you bring?' : 'Your role' %></h1>
+
+    <% if @can_choose %>
+      <form id="role-pick-form" class="role-pick-form" data-url="<%= choose_role_game_path(@game) %>">
+        <fieldset class="role-pick-cards" data-count="<%= @roles.size %>">
+          <legend class="role-pick-legend">Choose one role. It adds its tools to your kit for this game.</legend>
+          <% @roles.each_with_index do |role, i| %>
+            <% icon = art_path.call(role['icon']) || art_path.call(role['items'].first && role['items'].first['art']) %>
+            <label class="role-card<%= ' selected' if i.zero? %>">
+              <input type="radio" name="roleId" value="<%= role['id'] %>" class="role-card-radio"<%= ' checked' if i.zero? %>>
+              <span class="role-card-head">
+                <% if icon %><img class="role-card-icon" src="<%= icon %>" alt="" width="48" height="48"><% end %>
+                <span class="role-card-name"><%= role['name'] %></span>
+              </span>
+              <span class="role-card-summary"><%= role['summary'] %></span>
+              <span class="role-card-kit">
+                <% role['items'].each do |item| %>
+                  <% src = art_path.call(item['art']) %>
+                  <span class="role-kit-item"><% if src %><img src="<%= src %>" alt="" width="24" height="24"><% end %><%= item['name'] %></span>
+                <% end %>
+              </span>
+            </label>
+          <% end %>
+        </fieldset>
+        <div class="role-pick-bar">
+          <p id="role-pick-message" class="role-pick-message" role="alert" aria-live="assertive"></p>
+          <button type="submit" id="role-pick-confirm" class="btn btn-primary role-pick-confirm">Take this kit</button>
+          <a id="role-pick-continue" class="btn btn-secondary role-pick-continue" href="<%= @game_url %>" hidden>Go to the game</a>
+        </div>
+      </form>
+    <% else %>
+      <% if @chosen_role %>
+        <div class="role-card selected role-card-readonly">
+          <span class="role-card-head"><span class="role-card-name"><%= @chosen_role['name'] %></span></span>
+          <span class="role-card-summary"><%= @chosen_role['summary'] %></span>
+          <span class="role-card-kit">
+            <% @chosen_role['items'].each do |item| %>
+              <% src = art_path.call(item['art']) %>
+              <span class="role-kit-item"><% if src %><img src="<%= src %>" alt="" width="24" height="24"><% end %><%= item['name'] %></span>
+            <% end %>
+          </span>
+        </div>
+      <% elsif @choice_pending %>
+        <p class="role-pick-note">No role chosen yet. The player chooses before the game starts.</p>
+      <% else %>
+        <p class="role-pick-note">This game started before a role was chosen, so it keeps the shared kit.</p>
+      <% end %>
+      <% unless @choice_pending %>
+        <div class="role-pick-bar"><a class="btn btn-primary role-pick-confirm" href="<%= @game_url %>">Go to the game</a></div>
+      <% end %>
+    <% end %>
+  </main>
+
+  <% if @can_choose %>
+  <script type="module" nonce="<%= content_security_policy_nonce %>">
+    import { initRolePick } from '<%= be_asset_path('/break_escape/js/ui/role-pick.js') %>';
+    initRolePick(document.getElementById('role-pick-form'));
+  </script>
+  <% end %>
+</body>
+</html>

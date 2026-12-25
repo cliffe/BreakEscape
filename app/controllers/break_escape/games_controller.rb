@@ -42,7 +42,8 @@ module BreakEscape
                                         :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour, :deduction_quest, :deduction_quest_steps, :deduction_reach, # P10-S2; quest: personal quests S4; quest_steps: S6b read-only
                                         :deduction_finish, # P10-S3
                                         :deduction_accuse, :deduction_settle, :deduction_go_below, :deduction_report_in, :deduction_rite, # personal quests S5; rite: S6c read-only
-                                        :doom_add] # doom bar (doom_tick takes the narrow row, below)
+                                        :doom_add, # doom bar (doom_tick takes the narrow row, below)
+                                        :role_page, :choose_role] # EH1: choose a role
     # A host may also route the game page under its own address (Hacktivity: /hacktivities/:event_id/play/mission/:id,
     # inside a Game event's web app scope). The game must belong to that event: any other pair is a 404.
     # set_game runs that check (require_game_in_host_event) before it authorises.
@@ -124,7 +125,8 @@ module BreakEscape
                                           :login, :logout, :lock_session, :clone_card, :network_plant, :network_unplug, :network_implant, :network_join, :network_scan, :network_check, :network_confirm, :network_technique,
                                           :npc_frustration, :npc_workaround, :feed_post, :wear, :pin_dust, :se_landing_page, :se_phish_send, :se_lure_send, :dispense,
                                           :deduction_fact, :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour, :deduction_quest,
-                                          :deduction_finish, :deduction_accuse, :deduction_settle, :deduction_go_below, :deduction_report_in, :log_read]
+                                          :deduction_finish, :deduction_accuse, :deduction_settle, :deduction_go_below, :deduction_report_in, :log_read,
+                                          :choose_role]
 
     # GET /games/new?mission_id=:id
     # Show VM set selection page for VM-required missions
@@ -250,6 +252,11 @@ module BreakEscape
         flash[:alert] = 'Your selected character is not available for this mission. Please choose another.'
         redirect_to configuration_path(game_id: @game.id) and return
       end
+
+      # EH1: a mission with playerRoles asks "What do you bring?" once, after the character and
+      # before any play. Only a pick the server would take sends the player there (no loop).
+      # Anyone, not only the player: a viewer's page would sync, and that would cost the player the pick.
+      redirect_to role_page_game_path(@game) and return if @game.role_choice_needed?
 
       @shell_links = shell_links_for(@game)
 
@@ -2305,6 +2312,37 @@ module BreakEscape
       dispenser_id = nil unless dispenser_id.is_a?(String)
       result = @game.dispense!(dispenser_id)
       render json: result[:body], status: result[:status]
+    end
+
+    # GET /games/:id/role -- "What do you bring?" (EH1, ROLES_PLAN "Picking the role"). Shows the
+    # game's roles from its own copy of the mission. Writes nothing: loading it is no progress.
+    # With a role set (or the game started) it shows the role read-only and links to the game.
+    def role_page
+      authorize @game, :show? if defined?(Pundit)
+      return redirect_to(game_page_path_for(@game)) unless @game.player_roles?
+
+      @mission = @game.mission
+      @roles = @game.player_roles.map { |role| @game.role_public_view(role) }
+      @chosen_role = @game.player_role && @game.role_public_view(@game.player_role)
+      @choice_pending = @game.role_choice_needed?
+      @can_choose = @choice_pending && @game.player == current_player
+      @game_url = game_page_path_for(@game)
+      render :role, layout: false
+    end
+
+    # POST /games/:id/role { roleId } -- pick this game's role, once, before any progress. The
+    # browser sends only the id; the server owns the kit, the settings and player_role.
+    def choose_role
+      authorize @game, :show? if defined?(Pundit)
+      unless @game.player == current_player
+        return render json: { success: false, reason: 'not_your_game', error: 'Only the player can choose their role.' },
+                      status: :forbidden
+      end
+
+      result = @game.choose_player_role!(params[:roleId])
+      body = result[:body]
+      body = body.merge(redirect_url: game_page_path_for(@game)) if result[:status] == :ok
+      render json: body, status: result[:status]
     end
 
     # POST /games/:id/pin_dust { targetType, targetId, apply }

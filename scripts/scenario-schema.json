@@ -722,6 +722,26 @@
       ],
       "description": "The one-off narrator toast shown the first time a watcher catches a lockpick (systems/lockpick-catch.js). Absent: the generic line. false: no toast. A string: that text replaces the line (plain text, never HTML)."
     },
+    "playerRoles": {
+      "type": "array",
+      "description": "EH1: the roles the player picks from once per game, before play (\"What do you bring?\"). The pick adds the role's items to the shared start items and sets the global player_role to its id (server-owned: declare it as \"\" if ink reads it). Not to be confused with `roles`, the NPC work roles. A mission without this list is unchanged.",
+      "minItems": 1,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "summary", "items"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9_]{1,40}$" },
+          "name": { "type": "string", "minLength": 1, "maxLength": 40 },
+          "summary": { "type": "string", "minLength": 1, "maxLength": 160, "description": "The one plain line on the role's card." },
+          "icon": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,80}$", "description": "Object art name (assets/objects/<name>.png). Default: the first item's art." },
+          "items": { "type": "array", "minItems": 1, "maxItems": 6, "items": { "$ref": "#/definitions/item" } },
+          "startGlobals": { "x-id-map": true, "type": "object", "additionalProperties": { "type": ["boolean", "number", "string"], "maxLength": 200 }, "description": "Declared globals this role starts with. Every name listed by any role is server-owned: ink, events and the browser can read it but not write it." },
+          "_comment": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
     "startItemsInInventory": {
       "type": "array",
       "description": "Items that start in player inventory",

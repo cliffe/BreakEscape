@@ -23,6 +23,7 @@ require 'base64'
 require 'open3'
 require 'etc'
 require_relative 'validator_report'
+require_relative 'validate_player_roles' # PlayerRoleReach: playerRoles solvability, once per role
 require_relative 'server_owned_globals' # scenario_server_owned_globals, carry_over_import_name, doom and lure names
 require_relative 'validate_social'
 require_relative 'validate_npc_needs'
@@ -12827,6 +12828,73 @@ end
 
 # The body of a run. It never exits: every section prints, and ValidatorReport#finish decides
 # the exit code from the ❌ lines it counted.
+# EH1 playerRoles: what the schema cannot say (the schema has the shapes and size limits).
+# Unique role ids; a unique id on any role item that has one, against the shared start items too (a
+# game holds both); startGlobals names declared and never player_role, which the server writes.
+def check_player_roles(json_data)
+  return [] unless json_data.is_a?(Hash) && json_data.key?('playerRoles')
+
+  roles = json_data['playerRoles']
+  return ["❌ ERROR: 'playerRoles' must be a JSON array of roles."] unless roles.is_a?(Array)
+
+  issues = []
+  declared = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
+  shared_ids = Array(json_data['startItemsInInventory']).grep(Hash).filter_map { |i| i['id'] }
+  seen_roles = {}
+  seen_items = {}
+  # Names the server writes for some other reason: a role may not set them.
+  server_owned = scenario_server_owned_globals(json_data.reject { |k, _| k == 'playerRoles' }).to_set
+  roles.each_with_index do |role, idx|
+    at = "playerRoles[#{idx}]"
+    unless role.is_a?(Hash)
+      issues << "❌ ERROR: '#{at}' must be an object."
+      next
+    end
+    %w[id name summary].each do |key|
+      issues << "❌ ERROR: '#{at}' needs a non-empty '#{key}'." if role[key].to_s.strip.empty?
+    end
+    id = role['id'].to_s
+    issues << "❌ ERROR: '#{at}' repeats the role id '#{id}'." if !id.empty? && seen_roles[id]
+    seen_roles[id] = true
+    Array(role['items']).grep(Hash).each do |item|
+      unless item['type'].is_a?(String) && !item['type'].empty?
+        issues << "❌ ERROR: '#{at}' has an item with no 'type'."
+      end
+      item_id = item['id']
+      next unless item_id
+
+      if shared_ids.include?(item_id) || seen_items[item_id]
+        issues << "❌ ERROR: '#{at}' repeats the item id '#{item_id}' (shared start items or another role)."
+      end
+      seen_items[item_id] = true
+    end
+    start = role['startGlobals']
+    next unless start.is_a?(Hash)
+
+    start.each_key do |name|
+      if name == 'player_role'
+        issues << "❌ ERROR: '#{at}/startGlobals' sets player_role; the server writes it from the pick."
+      elsif server_owned.include?(name)
+        issues << "❌ ERROR: '#{at}/startGlobals' sets '#{name}', which the server writes for another purpose."
+      elsif !declared.key?(name)
+        issues << "❌ ERROR: '#{at}/startGlobals' sets '#{name}', which globalVariables does not declare (it would be ignored)."
+      end
+    end
+  end
+  issues
+end
+
+# Every role's items as start items in the validator's own copy, so each later check knows them
+# (any one role's kit may be in the game).
+def fold_in_player_role_items!(json_data)
+  return unless json_data.is_a?(Hash) && json_data['playerRoles'].is_a?(Array)
+
+  extra = json_data['playerRoles'].grep(Hash).flat_map { |r| Array(r['items']).grep(Hash) }
+  return if extra.empty?
+
+  json_data['startItemsInInventory'] = Array(json_data['startItemsInInventory']) + extra
+end
+
 def run_validation(report, erb_path, schema_path, repo_root, options)
   scenario_dir = File.dirname(erb_path)
 
@@ -12873,6 +12941,16 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   puts "✓ ERB rendered successfully"
   puts
 
+  player_role_issues = report.run_check('common', 'check_player_roles') { check_player_roles(json_data) }
+  # Per role, before the fold below: it needs to know which role brings which item.
+  role_reach = report.run_check('common', 'check_player_role_reach', fallback: nil) do
+    PlayerRoleReach.check(json_data, repo_root)
+  end
+  role_reach_issues, role_reach_lines = role_reach || [[], []]
+  player_role_issues += role_reach_issues
+  # Only for the "is this item known" checks: any one role's kit may be in the game.
+  report.run_check('common', 'fold_in_player_role_items', fallback: nil) { fold_in_player_role_items!(json_data) }
+
   # Carry-over: imported globals count as declared for every later check.
   own_globals = json_data.is_a?(Hash) ? (json_data['globalVariables'] || {}).dup : {}
   carry_imports = report.run_check('common', 'prepare_carry_over_globals', fallback: nil) { prepare_carry_over_globals(json_data) }
@@ -12910,6 +12988,10 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
     puts "✓ No unknown fields"
   end
   puts
+
+  print_issue_list(report, player_role_issues, error_header: 'Player role check failed with',
+                                               warning_header: 'Found %d player role warning(s):', ok_line: '✓ Player roles valid')
+  role_reach_lines.each { |line| puts line }
 
   puts "Checking desktop users (q94)..."
   desktop_user_issues = report.run_check('common', 'check_desktop_users') { check_desktop_users(json_data) }
