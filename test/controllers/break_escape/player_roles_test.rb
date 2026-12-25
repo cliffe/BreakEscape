@@ -58,6 +58,8 @@ module BreakEscape
     test 'the role page offers the three cards' do
       get role_page_game_url(new_game)
       assert_select 'input[name=roleId]', 3
+      assert_select '.role-pick-cards[data-count="3"]'
+      assert_select '#role-pick-message[role=alert]'
       assert_select '#role-pick-confirm'
     end
 
@@ -126,7 +128,16 @@ module BreakEscape
       'a submitted flag' => ->(g) { g.player_state['submitted_flags'] = ['x'] },
       'an objectives record' => ->(g) { g.player_state['objectivesState'] = { 'tasks' => { 'a' => {} } } },
       'a changed setting' => ->(g) { g.player_state['globalVariables']['seen'] = true },
-      'a changed inventory' => ->(g) { g.player_state['inventory'] << { 'type' => 'notes', 'id' => 'found' } }
+      'a changed inventory' => ->(g) { g.player_state['inventory'] << { 'type' => 'notes', 'id' => 'found' } },
+      'a note' => ->(g) { g.player_state['notes'] = [{ 'title' => 'x' }] },
+      'a triggered event' => ->(g) { g.player_state['triggeredEvents'] = { 'x' => true } },
+      'a shown brief' => ->(g) { g.player_state['scenarioBriefShown'] = true },
+      'a room change' => ->(g) { g.player_state['room_states'] = { 'front_room' => { 'x' => 1 } } },
+      'a handed item' => ->(g) { g.player_state['npc_given_items'] = { 'porter' => ['x'] } },
+      'lost health' => ->(g) { g.player_state['health'] = 80 },
+      'a print sample' => ->(g) { g.player_state['biometricSamples'] = [{ 'owner' => 'x' }] },
+      'phone state' => ->(g) { g.player_state['phoneState'] = { 'x' => 1 } },
+      'mail state' => ->(g) { g.player_state['mailState'] = { 'x' => 1 } }
     }.freeze
 
     PROGRESS.each do |label, change|
@@ -139,6 +150,41 @@ module BreakEscape
         get game_url(game)
         assert_response :success
       end
+    end
+
+    test 'an empty objectives skeleton is not progress' do
+      game = new_game
+      game.player_state['objectivesState'] = { 'aims' => {}, 'tasks' => {} }
+      game.save!
+      assert game.reload.role_choice_needed?
+    end
+
+    test "a role's starting settings are server-owned, for every role" do
+      data = PlayerRolesScenario.data
+      data['globalVariables'].merge!('has_badge' => false, 'seen' => false)
+      data['playerRoles'][2]['startGlobals'] = { 'has_badge' => true, 'undeclared' => true }
+      game = new_game(scenario: data)
+      assert_equal %w[player_role has_badge], game.server_role_global_names
+      put sync_state_game_url(game), params: { globalVariables: { 'has_badge' => true } }, as: :json
+      assert_nil game.reload.player_state.dig('globalVariables', 'has_badge')
+      assert game.role_choice_needed?
+      pick(game, 'con_artist')
+      assert_equal true, game.reload.player_state.dig('globalVariables', 'has_badge')
+      put sync_state_game_url(game), params: { globalVariables: { 'has_badge' => false, 'seen' => true } }, as: :json
+      assert_equal true, game.reload.player_state.dig('globalVariables', 'has_badge')
+      assert_equal true, game.player_state.dig('globalVariables', 'seen')
+    end
+
+    test "an admin opening another player's unpicked game gets the read-only page, and the pick stays" do
+      @player.update!(role: 'admin')
+      game = new_game(player: break_escape_demo_users(:other_user))
+      get game_url(game)
+      assert_redirected_to role_page_game_path(game)
+      get role_page_game_url(game)
+      assert_match 'No role chosen yet', response.body
+      assert_not_includes response.body, 'shared kit'
+      assert_select '.role-pick-confirm', 0
+      assert game.reload.role_choice_needed?
     end
 
     test 'an older saved game with no baseline is never changed' do

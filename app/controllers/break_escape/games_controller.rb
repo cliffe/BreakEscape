@@ -255,7 +255,8 @@ module BreakEscape
 
       # EH1: a mission with playerRoles asks "What do you bring?" once, after the character and
       # before any play. Only a pick the server would take sends the player there (no loop).
-      redirect_to role_page_game_path(@game) and return if @game.player == current_player && @game.role_choice_needed?
+      # Anyone, not only the player: a viewer's page would sync, and that would cost the player the pick.
+      redirect_to role_page_game_path(@game) and return if @game.role_choice_needed?
 
       @shell_links = shell_links_for(@game)
 
@@ -2322,7 +2323,8 @@ module BreakEscape
       @mission = @game.mission
       @roles = @game.player_roles.map { |role| @game.role_public_view(role) }
       @chosen_role = @game.player_role && @game.role_public_view(@game.player_role)
-      @can_choose = @game.player == current_player && @game.role_choice_needed?
+      @choice_pending = @game.role_choice_needed?
+      @can_choose = @choice_pending && @game.player == current_player
       @game_url = game_page_path_for(@game)
       render :role, layout: false
     end

@@ -1105,7 +1105,8 @@ body.role-pick-page {
   text-align: center;
 }
 
-.role-pick-message:empty { display: none; }
+/* Empty: out of the layout but still rendered, so screen readers hear the text arrive */
+.role-pick-message:empty { position: absolute; }
 
 .role-pick-confirm,
 .role-pick-continue {
@@ -1120,10 +1121,20 @@ body.role-pick-page {
   .role-pick { padding: 8px 12px 72px; }
   .role-pick-title { font-size: 20px; line-height: 24px; margin-bottom: 4px; }
   .role-pick-legend { margin-bottom: 4px; }
-  .role-pick-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .role-pick-cards { gap: 8px; }
   .role-card { padding: 8px 8px 32px; gap: 4px; }
   .role-card-icon { width: 32px; height: 32px; }
   .role-card-name { font-size: 16px; line-height: 24px; }
+}
+
+/* Landscape columns by the number of roles (1 to 6): up to four in a row, five and six in two */
+@media (max-height: 480px) and (min-width: 481px) {
+  .role-pick-cards[data-count="1"] { grid-template-columns: minmax(0, 480px); justify-content: center; }
+  .role-pick-cards[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .role-pick-cards[data-count="3"],
+  .role-pick-cards[data-count="5"],
+  .role-pick-cards[data-count="6"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .role-pick-cards[data-count="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
 /* Portrait phone (390x844): one column; the summary stays, the icon shrinks */

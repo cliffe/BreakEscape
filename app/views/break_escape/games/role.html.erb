@@ -23,7 +23,7 @@
 
     <% if @can_choose %>
       <form id="role-pick-form" class="role-pick-form" data-url="<%= choose_role_game_path(@game) %>">
-        <fieldset class="role-pick-cards">
+        <fieldset class="role-pick-cards" data-count="<%= @roles.size %>">
           <legend class="role-pick-legend">Choose one role. It adds its tools to your kit for this game.</legend>
           <% @roles.each_with_index do |role, i| %>
             <% icon = art_path.call(role['icon']) || art_path.call(role['items'].first && role['items'].first['art']) %>
@@ -61,10 +61,14 @@
             <% end %>
           </span>
         </div>
+      <% elsif @choice_pending %>
+        <p class="role-pick-note">No role chosen yet. The player chooses before the game starts.</p>
       <% else %>
         <p class="role-pick-note">This game started before a role was chosen, so it keeps the shared kit.</p>
       <% end %>
-      <div class="role-pick-bar"><a class="btn btn-primary role-pick-confirm" href="<%= @game_url %>">Go to the game</a></div>
+      <% unless @choice_pending %>
+        <div class="role-pick-bar"><a class="btn btn-primary role-pick-confirm" href="<%= @game_url %>">Go to the game</a></div>
+      <% end %>
     <% end %>
   </main>
 
