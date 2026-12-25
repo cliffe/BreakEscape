@@ -1,7 +1,7 @@
 {
-  "key": "571b15277c5ff933183cd2fc932674ac",
+  "key": "e3942af5997e587f860eba07a773f983",
   "npc": "meera",
-  "text": "Joan's way, then. The portal PC is waiting for you.",
+  "text": "Joan's way, then. The portal laptop's waiting for you.",
   "voice": "Kore",
   "style": "brisk director in her fifties with a Leicester accent, warm when calm, clipped when worried, consistent accent throughout",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "crypto3_aes_symmetric",
   "source": "generate",
   "generated": "2026-12-25",
-  "recorded_at": "2026-12-25T03:29:48Z"
+  "recorded_at": "2026-12-25T05:40:11Z"
 }

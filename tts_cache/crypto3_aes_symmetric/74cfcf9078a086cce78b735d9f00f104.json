@@ -1,7 +1,7 @@
 {
-  "key": "36fd854edbe362db33ddba52fa6d631b",
+  "key": "74cfcf9078a086cce78b735d9f00f104",
   "npc": "callum",
-  "text": "Shout if you get stuck. I know a bit of CyberChef, and where Joan keeps everything.",
+  "text": "Forget keys for a minute. What could anyone who copied it see, just by looking at it?",
   "voice": "Puck",
   "style": "friendly, slightly nervous young man with a Yorkshire accent, consistent accent throughout",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "crypto3_aes_symmetric",
   "source": "generate",
   "generated": "2026-12-25",
-  "recorded_at": "2026-12-25T03:25:30Z"
+  "recorded_at": "2026-12-25T05:39:55Z"
 }
