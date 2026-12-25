@@ -9,7 +9,8 @@
 export function getInfluenceMessage(type, amount, direction, npc) {
     const baseType = String(type).replace('_gained', '').replace('_lost', '');
     const big = amount >= 10;
-    const name = npc?.displayName;
+    // A shownName phone contact (on a video call) keeps the shown name until the story names them
+    const name = (npc?.shownName && globalThis.window?.npcManager?.contactShownName?.(npc)) || npc?.displayName;
 
     if (name) {
         if (direction === 'gained') {

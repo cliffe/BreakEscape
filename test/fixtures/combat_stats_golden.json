@@ -669,17 +669,23 @@
   "crypto3_aes_symmetric": {
    "fightDifficulty": "story",
    "hostile": {},
-   "defaultNpcs": []
+   "defaultNpcs": [
+    "exercise_control"
+   ]
   },
   "crypto4_encoding_encryption": {
    "fightDifficulty": "story",
    "hostile": {},
-   "defaultNpcs": []
+   "defaultNpcs": [
+    "exercise_control"
+   ]
   },
   "cybok_heist": {
    "fightDifficulty": "story",
    "hostile": {},
-   "defaultNpcs": []
+   "defaultNpcs": [
+    "exercise_control"
+   ]
   },
   "demo_access_tour": {
    "fightDifficulty": "story",
@@ -5544,6 +5550,14 @@
     "agent_vector"
    ]
   },
+  "test_caller_name": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "test_caller",
+    "test_relay"
+   ]
+  },
   "test_calm_after_leash": {
    "fightDifficulty": "standard",
    "hostile": {
@@ -6293,6 +6307,13 @@
    "hostile": {},
    "defaultNpcs": [
     "glimpse_watcher"
+   ]
+  },
+  "test_handed_notes": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "nadia"
    ]
   },
   "test_hangup_callback": {
@@ -9087,6 +9108,11 @@
    "defaultNpcs": [
     "tmg_checker"
    ]
+  },
+  "test_typed_lock_loose": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
   },
   "test_unlock_gaps": {
    "fightDifficulty": "story",

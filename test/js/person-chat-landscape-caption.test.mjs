@@ -2,8 +2,8 @@
 // box and scroll, so the speaker line and all five choices are reachable. It used to grow upward
 // off the screen. In landscape it is a left column (clear of the NPC and the X), shows the
 // "More below" cue, and clears the video-call status bar. The cue itself shows at any width whenever
-// the caption scrolls (overlaid on the band's foot, in flow on phones). Portrait scale logic stays
-// untouched.
+// the caption scrolls (in the Skip lane under the band and on phones, under the column on its
+// side). Portrait scale logic stays untouched.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -40,9 +40,15 @@ test('the query uses min-width 600.02px (fractional widths, older Safari) and is
     assert.doesNotMatch(css, /min-width:\s*601px/);
     assert.doesNotMatch(css, /\(width\s*[<>]/, 'no range-syntax queries');
 });
-test('base caption is capped to the chat box, scrolls and packs from the start edge (heights 521-700)', () => {
+test('base caption is capped to the chat box above the Skip lane, scrolls and packs from the start edge (heights 521-700)', () => {
     const b = B('.person-chat-caption-area');
-    assert.match(b, /max-height:\s*100%/);
+    // Skip lane: the band stands on the lane and is capped to the box less the lane
+    assert.match(b, /bottom:\s*var\(--pc-lane-h\)/);
+    assert.match(b, /max-height:\s*calc\(100% - var\(--pc-lane-h\)\)/);
+    assert.match(B('.person-chat-root'), /--pc-lane-h:\s*52px/);
+    // on its side the lane is beside the column, so the column keeps the whole box
+    assert.match(L('.person-chat-caption-area'), /bottom:\s*0/);
+    assert.match(L('.person-chat-caption-area'), /max-height:\s*100%/);
     assert.match(b, /overflow-y:\s*auto/);
     assert.match(b, /align-items:\s*flex-start/);
 });
@@ -52,7 +58,10 @@ test('scrollbar-gutter is stable in the base caption rule, with scroll padding f
     assert.match(L('.person-chat-caption-area'), /scrollbar-gutter:\s*stable;/);
     const ph = parse(mediaBlock('@media (max-width: 600px)').block);
     assert.match(bodyOf(ph, '.person-chat-caption-area'), /scrollbar-gutter:\s*stable;/);
-    assert.match(B('.person-chat-caption-area'), /scroll-padding-bottom:\s*36px/);
+    // Skip lane: "More below" lies in the lane, not over the band, so no extra padding for it,
+    // and the coarse-pointer 48px rule for the overlaid strip is gone
+    assert.match(B('.person-chat-caption-area'), /scroll-padding-bottom:\s*4px/);
+    assert.doesNotMatch(css, /scroll-padding-bottom:\s*(36|48)px/);
     assert.doesNotMatch(css, /@media \(max-height: 700px\)/);
 });
 test('landscape caption is a left column, 60% wide, clear of the NPC and the X', () => {
@@ -72,15 +81,18 @@ test('landscape dialogue text is the phone block size (24px, GNF crisp) on a 30p
     const phone = mediaBlock('@media (max-width: 600px)');
     assert.match(bodyOf(parse(phone.block), '.person-chat-dialogue-text'), /font-size:\s*24px/);
 });
-test('the More below cue: base rule lies over the foot at any width, takes its own taps; landscape narrows it; phone keeps it in flow', () => {
+test('the More below cue: base rule lies in the Skip lane short of the Skip box, takes its own taps; landscape keeps it in the column; phone in the lane too', () => {
     const b = B('.person-chat-more:not([hidden])');
     assert.match(b, /display:\s*flex/);
     assert.match(b, /position:\s*absolute/);
     assert.match(b, /bottom:\s*0/);
     assert.doesNotMatch(b, /pointer-events:\s*none/); // BL1: a tap on the strip used to pick the hidden choice
-    // stops short of the caption's 14px scrollbar gutter so the track stays visible
-    assert.match(b, /left:\s*14px/);
-    assert.match(b, /right:\s*14px/);
+    // Skip lane (R3 point 4): the lane's height, from the left edge to 8px short of the Skip box,
+    // whose right edge is the lane's own inline padding
+    assert.match(b, /left:\s*0/);
+    assert.match(b, /height:\s*var\(--pc-lane-h\)/);
+    assert.match(b, /right:\s*calc\(max\(34px, calc\(\(100% - 1200px\) \/ 2\)\) \+ var\(--pc-skip-box-w\) \+ 8px\)/);
+    assert.match(B('.person-chat-lane'), /padding:\s*4px max\(34px, calc\(\(100% - 1200px\) \/ 2\)\)/, 'the same inset as the strip uses');
     assert.match(b, /width:\s*auto/); // the plain .person-chat-more rule's width:100% would push it past the right edge
     const l = L('.person-chat-more:not([hidden])');
     assert.match(l, /left:\s*0/);
@@ -88,27 +100,24 @@ test('the More below cue: base rule lies over the foot at any width, takes its o
     assert.match(l, /width:\s*var\(--pc-caption-col\)/); // under the column, not over its scrollbar
     assert.doesNotMatch(l, /display:/);
     const phone = parse(mediaBlock('@media (max-width: 600px)').block);
-    assert.match(bodyOf(phone, '.person-chat-more:not([hidden])'), /position:\s*static/);
-    // the base rule's width:auto would otherwise shrink the in-flow strip to a box in the centred column
-    assert.match(bodyOf(phone, '.person-chat-more:not([hidden])'), /width:\s*100%/);
+    // upright: over the left part of the in-flow lane (absolute from the base rule), short of the Skip box
+    assert.doesNotMatch(bodyOf(phone, '.person-chat-more:not([hidden])'), /position:/);
+    assert.match(bodyOf(phone, '.person-chat-more:not([hidden])'), /left:\s*0/);
+    assert.match(bodyOf(phone, '.person-chat-more:not([hidden])'), /right:\s*calc\(16px \+ var\(--pc-skip-box-w\) \+ 8px\)/);
+    assert.match(bodyOf(phone, '.person-chat-lane'), /padding:\s*4px 16px/, 'the 16px the strip allows for');
     assert.match(bodyOf(phone, '.person-chat-caption-area'), /scroll-padding-bottom:\s*4px/);
     assert.match(B('.person-chat-caption-area'), /scroll-padding-top:\s*4px/);
-    // overlay scrollbars reserve no gutter: the strip insets go back to 0
-    const sup = mediaBlock('@supports not selector(::-webkit-scrollbar)');
-    assert.match(bodyOf(parse(sup.block), '.person-chat-more:not([hidden])'), /left:\s*0;\s*right:\s*0/);
-    // the landscape column width override is nested inside the @supports block, not after it
-    const inner = mediaBlock('@media (min-width: 600.02px) and (max-height: 520px) {', sup.start);
-    assert.ok(inner.start > sup.start && inner.start < sup.start + sup.block.length, 'nested in @supports');
-    const irules = parse(inner.block);
-    assert.match(bodyOf(irules, '.person-chat-more:not([hidden])'), /width:\s*var\(--pc-caption-col\)/);
+    // the strip no longer lies over the scrollbar gutter, so the overlay-scrollbar inset block is gone
+    assert.doesNotMatch(css, /@supports not selector\(::-webkit-scrollbar\)/);
     assert.match(ui, /updateScrollCue/);
 });
 test('desktop video call (heights 521-700) keeps the capped caption clear of the status bar and PiP', () => {
     const wide = parse(mediaBlock('@media (min-width: 600.02px) {').block);
-    assert.match(bodyOf(wide, '.video-call-mode .person-chat-caption-area'), /max-height:\s*calc\(100% - 180px\)/);
+    // Skip lane: the band stands on the lane, so its height comes off the cap too
+    assert.match(bodyOf(wide, '.video-call-mode .person-chat-caption-area'), /max-height:\s*calc\(100% - 180px - var\(--pc-lane-h\)\)/);
     const mid = parse(mediaBlock('@media (min-width: 600.02px) and (max-width: 768px)').block);
-    assert.match(bodyOf(mid, '.video-call-mode .person-chat-caption-area'), /max-height:\s*calc\(100% - 138px\)/);
-    assert.ok(css.indexOf('calc(100% - 180px)') < land.start, 'before the landscape block');
+    assert.match(bodyOf(mid, '.video-call-mode .person-chat-caption-area'), /max-height:\s*calc\(100% - 138px - var\(--pc-lane-h\)\)/);
+    assert.ok(css.indexOf('calc(100% - 180px') < land.start, 'before the landscape block');
 });
 test('video call: the band starts below the status bar and the PiP is dropped', () => {
     assert.match(L('.video-call-mode .person-chat-caption-area'), /max-height:\s*calc\(100% - 40px\)/);
@@ -126,15 +135,22 @@ test('no radius in the landscape block', () => {
     assert.doesNotMatch(land.block, /border-radius/);
 });
 
-test('landscape: the "More below" strip sits under the column, clear of Skip, and Skip stays in view', () => {
+test('landscape: the "More below" strip sits under the column, and Skip stays in view in the lane beside it', () => {
     const lifted = L('.person-chat-caption-area:has(+ .person-chat-more:not([hidden]))');
     const strip = L('.person-chat-more:not([hidden])');
     const h = strip.match(/height:\s*(\d+px)/)[1];
     assert.match(lifted, new RegExp(`bottom:\\s*${h}`), 'the column stops where the strip starts');
     assert.match(lifted, new RegExp(`max-height:\\s*calc\\(100% - ${h}\\)`));
-    const skip = L('.person-chat-controls-area:has(> .person-chat-skip-row:not([style*="display: none"]))');
-    assert.match(skip, /position:\s*sticky/);
-    assert.match(skip, /bottom:\s*-8px/);
+    // Skip lane: Skip no longer sits in the scrolling column (the sticky row is gone); it is in the
+    // lane at the bottom right, beside the column, capped in width and clear of the column by 16px
+    assert.doesNotMatch(css, /person-chat-skip-row:not/);
+    const lane = L('.person-chat-lane');
+    assert.match(lane, /left:\s*auto/);
+    assert.match(lane, /right:\s*16px/);
+    assert.match(lane, /bottom:\s*8px/);
+    assert.match(lane, /width:\s*min\(288px, calc\(100% - var\(--pc-caption-col\) - 32px\)\)/);
+    assert.match(lane, /background:\s*none/);
+    assert.match(L('.person-chat-skip-row'), /width:\s*100%/);
 });
 
 test('the influence bar is one line on a phone upright as well as on its side', () => {

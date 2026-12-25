@@ -25,14 +25,16 @@ import { isPhoneCallMode, callLabelFor, formatCallDuration, callSubtitle, callHe
 import InkEngine from '../../systems/ink/ink-engine.js';
 import { escapeHtml as escHtml } from '../../utils/escape-html.js';
 
-/** Touch screens say "Tap", others name the keys; Space and Enter both skip, as does a click. */
-export function skipHintText() {
-    try {
-        const w = globalThis.window;
-        if (w?.matchMedia?.('(pointer: coarse)')?.matches || w?.matchMedia?.('(hover: none)')?.matches) return 'Tap to skip';
-    } catch (e) { /* fall through */ }
-    return 'Space, Enter or click to skip';
-}
+/**
+ * The Skip button in its fixed slot (calls in the status bar, terminal threads at the right end of the
+ * header). "Skip all" when the next press skips every line left; otherwise "Skip". The slot is the only
+ * place a press skips: a tap on the thread no longer does (a late tap there could land on a reply).
+ */
+export const SKIP_LABEL = 'Skip';
+export const SKIP_ALL_LABEL = 'Skip all';
+const SKIP_ARIA = { [SKIP_LABEL]: 'Skip this line', [SKIP_ALL_LABEL]: 'Skip all lines' };
+/** How long a tap on the thread lights the Skip button (a pointer to where Skip went). */
+export const SKIP_NUDGE_MS = 700;
 
 /** Shown while a call that ended itself holds its last line open: a tap or key hangs up now. */
 export function hangUpHintText() {
@@ -41,15 +43,6 @@ export function hangUpHintText() {
         if (w?.matchMedia?.('(pointer: coarse)')?.matches || w?.matchMedia?.('(hover: none)')?.matches) return 'Tap to hang up';
     } catch (e) { /* fall through */ }
     return 'Click or press Enter to hang up';
-}
-
-/** Shown on a voiced call after the first counted skip press: what a second press does. */
-export function voiceSkipAgainText() {
-    try {
-        const w = globalThis.window;
-        if (w?.matchMedia?.('(pointer: coarse)')?.matches || w?.matchMedia?.('(hover: none)')?.matches) return 'Tap again to skip to the choices';
-    } catch (e) { /* fall through */ }
-    return 'Press again to skip to the choices';
 }
 
 /** Terminal typing speed: 28 ms a character, but a whole batch of lines types in about 12 s at most (never under 10 ms a character). */
@@ -194,30 +187,28 @@ export default class PhoneChatUI {
         if (this.isTerminalTheme) {
             this.container.querySelector('.phone-messages-container')
                 .classList.add('phone-terminal-theme');
-            this.container.querySelector('#messages-container')
-                ?.setAttribute('title', skipHintText());
-            // Visible skip hint, shown only while a line types or a pause runs (syncSkipHint)
+            // "Your reply options follow": shown only while lines play before a reply set (syncSkipHint).
+            // Skip itself is the header button now; this pill only says what the wait is for.
             const hint = document.createElement('div');
             hint.className = 'phone-skip-hint';
             hint.id = 'phone-skip-hint';
             hint.setAttribute('aria-hidden', 'true');
             hint.hidden = true;
-            hint.textContent = skipHintText();
-            // Second line: says what the wait is for, so the player knows the choices are coming
             const cue = document.createElement('div');
             cue.className = 'phone-skip-hint-cue';
             cue.textContent = 'Your reply options follow';
-            // aria-hidden with the pill: replies take focus when they arrive
             cue.hidden = true;
             hint.appendChild(cue);
             this.container.querySelector('.phone-screen')?.appendChild(hint);
+            const header = this.container.querySelector('#conversation-header');
             // A ringer call in the terminal look: Notepad and Casebook at the right end of the header
             // (no End call: the back arrow and the X stay as they are)
             if (this.params.ringerCall) {
-                const header = this.container.querySelector('#conversation-header');
                 header?.classList.add('terminal-call-header');
                 header?.insertAdjacentHTML('beforeend', TERMINAL_CALL_BUTTONS_HTML);
             }
+            // The Skip slot is the header row's last item, so nothing that appears later moves it
+            if (header) header.appendChild(this._buildSkipSlot());
         }
         if (this.isCallMode) this._renderCallChrome();
         if (this.isSocialTheme) {
@@ -258,6 +249,7 @@ export default class PhoneChatUI {
         
         // Show or hide the "more choices" cue as the player scrolls the list
         this.elements.choicesContainer?.addEventListener('scroll', () => this.updateChoicesScrollCue());
+        this._watchReplyGroupTab(this.elements.choicesContainer);
         // Re-check when the list or the window changes size (rotation, fonts loading, a taller
         // header): a cue decided once at render went stale (sis02: shown on four choices that fit)
         this._cueResizeObserver?.disconnect?.();
@@ -314,7 +306,74 @@ export default class PhoneChatUI {
         }
         const messages = view.querySelector('#messages-container');
         messages?.setAttribute('aria-live', 'polite');
-        messages?.setAttribute('title', `${skipHintText()} the line`);
+        // The Skip slot sits in the status bar between its label and the timer: the one strip that is the
+        // same at every height and never holds a reply. A sibling of the label, so relabelling it (ON CALL,
+        // CALLING, CALL ENDED) never removes it.
+        const bar = view.querySelector('#call-status-bar');
+        bar?.insertBefore(this._buildSkipSlot(), bar.querySelector('#call-timer'));
+    }
+
+    /**
+     * The Skip slot: a box that keeps its place and size for the whole conversation, holding the Skip
+     * button while lines play and nothing (but still taking taps) otherwise, so a late tap meant for Skip
+     * never rings the contact, opens a panel or hangs up. Both labels sit in one grid cell, so the box is
+     * as wide as "Skip all" whichever shows. Text goes in with textContent.
+     */
+    _buildSkipSlot() {
+        const slot = document.createElement('span');
+        slot.className = 'phone-skip-slot phone-skip-slot--empty';
+        slot.id = 'phone-skip-slot';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'phone-skip-button';
+        btn.id = 'phone-skip-button';
+        btn.title = 'Space or Enter';
+        const label = document.createElement('span');
+        label.className = 'phone-skip-label';
+        label.textContent = SKIP_LABEL;
+        const sizer = document.createElement('span');
+        sizer.className = 'phone-skip-sizer';
+        sizer.setAttribute('aria-hidden', 'true');
+        sizer.textContent = SKIP_ALL_LABEL;
+        btn.append(label, sizer);
+        btn.setAttribute('aria-label', SKIP_ARIA[SKIP_LABEL]);
+        slot.appendChild(btn);
+        // One handler for the whole slot: a press on the button skips, a press on the empty slot does
+        // nothing, and neither reaches anything behind it
+        slot.addEventListener('click', (e) => {
+            e.stopPropagation();
+            e.preventDefault();
+            if (!slot.classList.contains('phone-skip-slot--empty')) this.onSkipPress?.();
+        });
+        return slot;
+    }
+
+    /** Lines of a batch are playing (from the batch's start to its end): the Skip button shows throughout. */
+    setSkipBatch(on) {
+        this._skipBatchOn = !!on;
+        this.syncSkipHint();
+    }
+
+    /**
+     * A tap on the thread while lines play: light the Skip button for a moment so the player sees where
+     * Skip is. Skips nothing. Not for a link or control, the end of a text selection, or the scrollbar.
+     * Returns true when it lit the button.
+     */
+    nudgeSkipButton(e) {
+        const slot = this.container?.querySelector?.('#phone-skip-slot');
+        if (!slot || slot.classList.contains('phone-skip-slot--empty')) return false;
+        const t = e?.target;
+        if (t?.closest?.('a, button, [role="button"], input, textarea, select')) return false;
+        const sel = globalThis.window?.getSelection?.();
+        if (sel && !sel.isCollapsed && String(sel).length) return false;
+        const box = this.elements?.messagesContainer;
+        if (t && t === box && (e.offsetX > box.clientWidth || e.offsetY > box.clientHeight)) return false;
+        const btn = slot.querySelector('.phone-skip-button');
+        if (!btn) return false;
+        btn.classList.add('phone-skip-nudge');
+        clearTimeout(this._skipNudgeTimer);
+        this._skipNudgeTimer = setTimeout(() => btn.classList.remove('phone-skip-nudge'), SKIP_NUDGE_MS);
+        return true;
     }
 
     /**
@@ -472,7 +531,10 @@ export default class PhoneChatUI {
         text.textContent = state.label;
         btn.appendChild(text);
         btn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); onClick?.(); });
-        header.appendChild(btn);
+        // Before the Skip slot (the terminal look's last item), so the slot never moves
+        const slot = header.querySelector(':scope > .phone-skip-slot');
+        if (slot) header.insertBefore(btn, slot);
+        else header.appendChild(btn);
     }
 
     /**
@@ -499,10 +561,7 @@ export default class PhoneChatUI {
 
     /** The speaking indicator under the portrait: on while a call line plays. */
     setCallSpeaking(on) {
-        this._clipPlaying = !!on;   // a click or Space skips the clip, so the skip hint stays up
-        // A voiced call screen: the first clip arms its skip hint, so it is up from the first line
-        // (not only after a first press). Choices up means an outcome line: no hint there.
-        if (on && this.isCallMode && !this.isTerminalTheme && !this._choicesUp()) this._voiceHintArmed = true;
+        this._clipPlaying = !!on;   // Skip or Space stops the clip, so the Skip button shows while it plays
         this.syncSkipHint();
         if (!this.isCallMode) return;
         this.elements?.conversationView?.classList.toggle('call-speaking-now', !!on);
@@ -510,8 +569,8 @@ export default class PhoneChatUI {
 
     /** One subtitle line of a call (replaces a bubble in call mode). */
     _addCallSubtitle(type, text, contact, scrollToBottom) {
-        const other = type === 'npc' ? otherSpeaker(text, contact, this._knownSpeakerNames(), this._knownSpeakerIds()) : null;
-        const sub = callSubtitle(type, text, contact, other);
+        const other = type === 'npc' ? this._shownOther(otherSpeaker(text, contact, this._knownSpeakerNames(), this._knownSpeakerIds())) : null;
+        const sub = callSubtitle(type, text, contact, other, contact ? this._shownName(contact) : null);
         if (!sub.text) return Promise.resolve();
         this._followCallSpeaker(type, other);
         const line = document.createElement('div');
@@ -519,6 +578,8 @@ export default class PhoneChatUI {
         if (sub.speaker) {
             const who = document.createElement('span');
             who.className = 'call-subtitle-speaker';
+            const namedId = type !== 'npc' ? null : (other ? other.shownNameOf : (contact?.shownName && contact.id));
+            if (namedId) who.dataset.contactId = namedId;
             who.textContent = `${displayDashes(sub.speaker)}:`;
             line.appendChild(who);
             line.appendChild(document.createTextNode(' '));
@@ -546,13 +607,17 @@ export default class PhoneChatUI {
                 const want = String(other.name || '').toLowerCase();
                 speakerNpc = Array.from(npcs.values()).find(n => String(n?.displayName || '').toLowerCase() === want) || null;
             }
-            if (speakerNpc) speakerNpc = portraitFor(speakerNpc);
+            // A third party still unnamed by the story keeps the placeholder, no face
+            if (speakerNpc) speakerNpc = this._nameHidden(speakerNpc) ? { id: speakerNpc.id } : portraitFor(speakerNpc);
         }
         // No `avatar` (an in-person NPC): derive a headshot from the sprite sheet or portrait
         const fallbacks = speakerNpc && !speakerNpc.avatar
             ? headshotCandidates({ spriteSheet: speakerNpc.spriteSheet || null, portrait: speakerNpc.portrait || null })
             : [];
-        this._applyCallHeaderState(callHeaderState(type, other, speakerNpc, fallbacks));
+        const state = callHeaderState(type, other, speakerNpc, fallbacks);
+        // Kept so a reveal mid-call can put the third party back over a redrawn header
+        if (state?.kind === 'other') this._onTheLineState = { ...state, shownNameOf: other.shownNameOf };
+        this._applyCallHeaderState(state);
     }
 
     _applyCallHeaderState(state) {
@@ -816,6 +881,7 @@ export default class PhoneChatUI {
         
         // Populate contacts
         this.populateContactList(phoneId);
+        this._seenOwed({ phoneId });
         
         this.focusIntoPhone();
         if (returnTo) this.focusContactRow(returnTo);
@@ -942,6 +1008,10 @@ export default class PhoneChatUI {
             for (const npc of npcs) {
                 const row = rowFor(npc.id);
                 const fresh = this.createContactItem(npc);
+                // The story may have named a shownName contact since the row was drawn
+                if (npc.shownName) {
+                    for (const sel of ['.contact-name', '.contact-avatar']) row.querySelector(sel)?.replaceWith(fresh.querySelector(sel));
+                }
                 const meta = row.querySelector('.contact-meta');
                 const freshMeta = fresh.querySelector('.contact-meta');
                 if (meta && freshMeta) meta.replaceWith(freshMeta);
@@ -1067,12 +1137,34 @@ export default class PhoneChatUI {
         const maxLength = 40;
         const line = displayPhoneLine(message.type, message.text, npc);
         if (line.type === 'narrator') return null;
-        const previewText = line.type === 'player' ? `You: ${line.text}` : line.text;
+        let previewText = line.type === 'player' ? `You: ${line.text}` : line.text;
+        if (line.type === 'npc') {
+            // As the thread draws it: no "voice:" marker, and another character's line under the
+            // name the player may see (never a raw id, nor a shownName contact's name too early)
+            previewText = previewText.trim().replace(/^voice:\s*/i, '');
+            const other = this._shownOther(otherSpeaker(previewText, npc, this._knownSpeakerNames(), this._knownSpeakerIds()));
+            if (other) previewText = `${other.name}: ${other.text}`;
+        }
         return previewText.length > maxLength
             ? previewText.substring(0, maxLength) + '...'
             : previewText;
     }
     
+    /**
+     * Whether the row carries the "Call back" mark: a call to this contact is still owed, whatever its last
+     * line says (after an early hang-up that line is "Incoming call, 0:09"). A mark, not a button: the row
+     * opens the thread, whose header has the button.
+     */
+    _owesCallBack(npcId) {
+        if (this.params?.disableClose || this.params?.ringerCall) return false;
+        try { return window.phoneRinger?.owesCallBack?.(npcId) === true; } catch (e) { return false; }
+    }
+
+    /** This view offers Call back itself, so a "Missed call" toast over it goes (phone-ringer-dom seenOnPhone). */
+    _seenOwed(what) {
+        try { window.phoneRinger?.seenOnPhone?.(what); } catch (e) { /* cosmetic */ }
+    }
+
     /**
      * Create a contact list item
      * @param {Object} npc - NPC data
@@ -1089,6 +1181,7 @@ export default class PhoneChatUI {
         // A missed call counts as unread, like a text (plan 2.6)
         const unreadCount = this.unreadCountFor(npc.id);
         const lastIsMissedCall = !!lastMessage && lastMessage.type === 'call' && lastMessage.callEvent === 'missed';
+        const owesCallBack = this._owesCallBack(npc.id);
         
         const contactItem = document.createElement('div');
         contactItem.className = 'contact-item';
@@ -1112,17 +1205,13 @@ export default class PhoneChatUI {
         let lastMessageTime = '';
         
         if (lastMessage) {
-            const maxLength = 40;
-            const line = displayPhoneLine(lastMessage.type, lastMessage.text, npc);
-            const previewText = line.type === 'player' ? `You: ${line.text}` : line.text;
-            lastMessagePreview = previewText.length > maxLength
-                ? previewText.substring(0, maxLength) + '...'
-                : previewText;
+            lastMessagePreview = this.previewText(lastMessage, npc);
             lastMessageTime = this.formatTimestamp(lastMessage.timestamp);
         }
         
-        // Resolve avatar path to full URL if relative (portraitVariants may swap it)
-        const avatar = portraitFor(npc)?.avatar;
+        // Resolve avatar path to full URL if relative (portraitVariants may swap it). No face
+        // while a shownName contact is still unnamed, as on a withheld ring.
+        const avatar = this._nameHidden(npc) ? null : portraitFor(npc)?.avatar;
         let avatarSrc = avatar;
         if (avatar && !avatar.startsWith('/') && !avatar.startsWith('http')) {
             if (avatar.startsWith('assets/')) {
@@ -1138,13 +1227,14 @@ export default class PhoneChatUI {
                 ${avatar ? `<img src="${escHtml(avatarSrc)}" alt="">` : '<span aria-hidden="true">👤</span>'}
             </div>
             <div class="contact-info">
-                <div class="contact-name" id="${nameId}">${escHtml(npc.displayName || npc.id)}</div>
+                <div class="contact-name" id="${nameId}">${escHtml(this._shownName(npc))}</div>
                 ${npcDmFields(npc).handle ? `<div class="contact-handle" id="${nameId}-handle">${escHtml(npcDmFields(npc).handle)}</div>` : ''}
                 <div class="contact-last-message${lastIsMissedCall ? ' missed' : ''}">${escHtml(displayDashes(lastMessagePreview))}</div>
             </div>
             <div class="contact-meta">
                 ${unreadCount > 0 ? `<div class="unread-badge" id="${nameId}-unread">${unreadCount}<span class="contact-sr-only"> unread</span></div>` : ''}
                 <div class="contact-time" id="${nameId}-time">${escHtml(lastMessageTime)}</div>
+                ${owesCallBack ? `<div class="contact-callback" id="${nameId}-callback"><span aria-hidden="true">☎ </span>Call back<span class="contact-sr-only"> owed</span></div>` : ''}
             </div>
         `;
         // Name = the contact name alone (the row's ::before "// " is not part of it);
@@ -1156,6 +1246,7 @@ export default class PhoneChatUI {
         const described = [`${nameId}-preview`, `${nameId}-time`];
         if (contactItem.querySelector(`#${nameId}-handle`)) described.push(`${nameId}-handle`);
         if (unreadCount > 0) described.push(`${nameId}-unread`);
+        if (owesCallBack) described.push(`${nameId}-callback`);
         contactItem.setAttribute('aria-describedby', described.join(' '));
         
         return contactItem;
@@ -1186,6 +1277,7 @@ export default class PhoneChatUI {
 
         this.currentView = 'conversation';
         this.currentNPCId = npcId;
+        this._seenOwed({ npcId });
         // Only a thread opened by a keyboard press on its row returns focus to that row on Back;
         // a bark or ring that opens a thread does not
         if (!this._kbOpen) this._threadByKeyboard = false;
@@ -1198,11 +1290,11 @@ export default class PhoneChatUI {
         this.elements.contactListView.style.display = 'none';
         this.elements.conversationView.style.display = 'flex';
         this.elements.conversationView.setAttribute('role', 'region');
-        this.elements.conversationView.setAttribute('aria-label', `Conversation with ${npc.displayName || npc.id}`);
+        this.elements.conversationView.setAttribute('aria-label', `Conversation with ${this._shownName(npc)}`);
         this._placeHeldCallStrip();
         
         // Update header with avatar
-        this.updateHeader(npc.displayName || npc.id, npc.id);
+        this.updateHeader(this._shownName(npc), npc.id);
         this.refreshBackUnread();
         
         // Clear messages and choices
@@ -1224,6 +1316,46 @@ export default class PhoneChatUI {
     }
     
     /**
+     * The name the player sees for a contact now: its `shownName` until the story names it
+     * (NPCManager.contactShownName), else displayName || id exactly as before.
+     */
+    _shownName(npc) {
+        if (!npc) return '';
+        const fn = this.npcManager?.contactShownName;
+        return npc.shownName && typeof fn === 'function' ? fn.call(this.npcManager, npc) : (npc.displayName || npc.id);
+    }
+
+    /** True while a shownName contact is still unnamed: no face is drawn for it. */
+    _nameHidden(npc) {
+        const fn = this.npcManager?.contactNameHidden;
+        return !!(npc && typeof fn === 'function' && fn.call(this.npcManager, npc));
+    }
+
+    /**
+     * The story just named a shownName contact: rewrite the speaker names already drawn for them,
+     * and, when the open thread is theirs, redraw its header and region label. A third party on a
+     * call keeps the header. Called by NPCManager when `shownName.until` turns true.
+     */
+    refreshContactName(npcId) {
+        if (this.currentView !== 'conversation') return;
+        const npc = this.npcManager?.getNPC?.(npcId);
+        if (!npc || !this.elements?.conversationView) return;
+        const name = this._shownName(npc);
+        for (const el of this.elements.messagesContainer?.querySelectorAll('[data-contact-id]') || []) {
+            if (el.dataset.contactId !== npcId) continue;
+            el.textContent = displayDashes(el.classList.contains('call-subtitle-speaker') ? `${name}:` : name);
+        }
+        const info = this.elements.conversationHeader?.querySelector('.conversation-info');
+        const onTheLine = info?.dataset.onTheLine ? this._onTheLineState : null;
+        if (onTheLine?.shownNameOf === npcId) onTheLine.name = name;
+        if (this.currentNPCId === npcId) {
+            this.elements.conversationView.setAttribute('aria-label', `Conversation with ${name}`);
+            this.updateHeader(name, npcId);
+        }
+        if (onTheLine) this._applyCallHeaderState(onTheLine);
+    }
+
+    /**
      * One line at the top of a thread that has lost its oldest rows to the 150-row cap
      * (round-2 pick 13). Plain text, no call-mode subtitle view.
      */
@@ -1241,13 +1373,16 @@ export default class PhoneChatUI {
      * @param {string} npcId - NPC identifier
      */
     updateHeader(npcName, npcId) {
-        // portraitVariants may swap the avatar (a knocked-out headshot, say)
-        const npc = portraitFor(this.npcManager.getNPC(npcId));
+        // portraitVariants may swap the avatar (a knocked-out headshot, say). No face while a
+        // shownName contact is still unnamed: the placeholder, as for a contact with no avatar.
+        const contact = this.npcManager.getNPC(npcId);
+        const npc = this._nameHidden(contact) ? null : portraitFor(contact);
         
         // Clear and rebuild header content
         const conversationInfo = this.elements.conversationHeader.querySelector('.conversation-info');
         if (conversationInfo) {
             conversationInfo.innerHTML = '';
+            delete conversationInfo.dataset.onTheLine;
             
             // Add avatar if available
             if (npc?.avatar) {
@@ -1447,10 +1582,11 @@ export default class PhoneChatUI {
             // Another character's line in this thread ("Name: …") gets their name over
             // the bubble, prefix dropped, instead of reading as the contact's own (F14)
             let bodyText = trimmedText;
-            const other = type === 'npc' ? otherSpeaker(trimmedText, contact, this._knownSpeakerNames(), this._knownSpeakerIds()) : null;
+            const other = type === 'npc' ? this._shownOther(otherSpeaker(trimmedText, contact, this._knownSpeakerNames(), this._knownSpeakerIds())) : null;
             if (other) {
                 const sender = document.createElement('div');
                 sender.className = 'message-sender';
+                if (other.shownNameOf) sender.dataset.contactId = other.shownNameOf;
                 sender.textContent = displayDashes(other.name);
                 messageBubble.appendChild(sender);
                 messageBubble.classList.add('other-speaker');
@@ -1485,6 +1621,23 @@ export default class PhoneChatUI {
         return Promise.resolve();
     }
 
+    /**
+     * An otherSpeaker() result as the player may see it: a speaker prefix written with a shownName
+     * contact's real name is labelled with the shown name until the story names them. The id is
+     * carried so the call header still finds them.
+     */
+    _shownOther(other) {
+        if (!other) return other;
+        let npc = other.id ? this.npcManager?.getNPC?.(other.id) : null;
+        if (!npc) {
+            const want = String(other.name || '').toLowerCase();
+            const same = Array.from(this.npcManager?.npcs?.values?.() || [])
+                .filter(n => String(n?.displayName || '').trim().toLowerCase() === want);
+            npc = same.find(n => n.shownName) || null;
+        }
+        return npc?.shownName ? { ...other, id: npc.id, shownNameOf: npc.id, name: this._shownName(npc) } : other;
+    }
+
     /** Display names of every registered character, for otherSpeaker(). */
     _knownSpeakerNames() {
         const npcs = this.npcManager?.npcs;
@@ -1497,7 +1650,8 @@ export default class PhoneChatUI {
         const npcs = this.npcManager?.npcs;
         const ids = new Map();
         if (!npcs || typeof npcs.values !== 'function') return ids;
-        for (const n of npcs.values()) if (n?.id) ids.set(n.id, n.displayName || n.id);
+        // The value is the name drawn over the line: a shownName contact's shown name while unnamed
+        for (const n of npcs.values()) if (n?.id) ids.set(n.id, this._shownName(n));
         return ids;
     }
 
@@ -1518,56 +1672,51 @@ export default class PhoneChatUI {
         this.syncSkipHint();
     }
 
-    /** Show the skip hint while a line types or a pause runs; hidden otherwise (choices, idle). */
+    /** A reply set is on screen. */
     _choicesUp() {
         return !!this.elements?.choicesContainer?.querySelector?.('.choice-button');
     }
 
+    /**
+     * Sync the Skip slot and the terminal's "Your reply options follow" pill. The Skip button shows from a
+     * batch's start to its end and while a line types, a wait runs or a clip plays (an outcome line can play
+     * with the replies up). The slot empties, but stays, on the contact list, under an overlay panel or an
+     * incoming call's card, and while a call that ended itself holds (a press there hangs up instead).
+     */
     syncSkipHint() {
-        this._syncVoiceHint();
+        const playing = this.isTypewriting() || !!this._paceActive || !!this._clipPlaying;
+        const open = this.currentView === 'conversation' && !this._hangUpHint && !this._overlayOpen
+            && !this.incomingCallCoversThread();
+        this._syncSkipSlot(open && (playing || !!this._skipBatchOn));
         const hint = this.container?.querySelector?.('#phone-skip-hint');
         if (!hint) return;
-        const choicesUp = this._choicesUp();
-        hint.hidden = !(this.isTerminalTheme && this.currentView === 'conversation' && !choicesUp
-            && !this._hangUpHint && !this._overlayOpen && !this.incomingCallCoversThread()
-            && (this.isTypewriting() || this._paceActive || this._clipPlaying));
+        const cue = hint.querySelector('.phone-skip-hint-cue');
+        hint.hidden = !(this.isTerminalTheme && open && !this._choicesUp() && cue && !cue.hidden && playing);
+    }
+
+    /** Fill or empty the Skip slot and set its label from the skip state. */
+    _syncSkipSlot(show) {
+        const slot = this.container?.querySelector?.('#phone-skip-slot');
+        if (!slot) return;
+        slot.classList.toggle('phone-skip-slot--empty', !show);
+        const btn = slot.querySelector('.phone-skip-button');
+        if (!btn) return;
+        if (!show) btn.classList.remove('phone-skip-nudge');
+        // Next press skips everything: a voiced call's second press, or a terminal press in a wait
+        const all = !!this._voiceHintAgain || (this.isTerminalTheme && !!this._paceActive && !this.isTypewriting());
+        const text = all ? SKIP_ALL_LABEL : SKIP_LABEL;
+        const label = btn.querySelector('.phone-skip-label');
+        if (label && label.textContent !== text) label.textContent = text;
+        btn.setAttribute('aria-label', SKIP_ARIA[text]);
     }
 
     /**
-     * Voiced call, one press counted: a small hint on the call screen saying a second press skips to
-     * the choices. Off again when the batch ends or skip-all engages. The terminal look has its own
-     * skip hint, so it gets none. Text goes in with textContent.
+     * One skip press counted on a voiced call (on) or the batch over / skip-all engaged (off): the next
+     * press skips all the lines left, so the Skip button reads "Skip all" until then.
      */
     setVoiceSkipHint(on) {
-        if (this.isTerminalTheme) return;
         this._voiceHintAgain = !!on;
-        this._voiceHintArmed = !!on;   // off (batch over or skip-all): quiet until the next clip
-        this._syncVoiceHint();
-    }
-
-    /**
-     * The call-screen skip hint (voiced calls, not the terminal look). Armed by the first clip of a
-     * batch (setCallSpeaking), so it is up from the first line and stays through the gaps and later
-     * lines. Plain wording first; "press again" once a press has been counted. Hidden at choices, under
-     * an overlay panel, after skip-all or a batch reset. Text goes in with textContent.
-     */
-    _syncVoiceHint() {
-        if (this.isTerminalTheme || !this.isCallMode) return;
-        const host = this.container?.querySelector?.('.phone-screen') || this.container;
-        if (!host) return;
-        let hint = host.querySelector('.phone-voice-skip-hint:not(.phone-hangup-hint)');
-        // The hang-up hint replaces it while a self-closing call holds (a press then hangs up, not skips)
-        const show = !!this._voiceHintArmed && !this._hangUpHint && this.currentView === 'conversation' && !this._choicesUp()
-            && !this._overlayOpen && !this.incomingCallCoversThread();
-        if (!show) { if (hint) hint.hidden = true; return; }
-        if (!hint) {
-            hint = document.createElement('div');
-            hint.className = 'phone-voice-skip-hint';
-            hint.setAttribute('aria-hidden', 'true');
-            host.appendChild(hint);
-        }
-        hint.textContent = this._voiceHintAgain ? voiceSkipAgainText() : skipHintText();
-        hint.hidden = false;
+        this.syncSkipHint();
     }
 
     /**
@@ -1620,6 +1769,7 @@ export default class PhoneChatUI {
     setRepliesExpected(on) {
         const cue = this.container?.querySelector?.('.phone-skip-hint-cue');
         if (cue) cue.hidden = !on;
+        this.syncSkipHint();
     }
 
     /**
@@ -1901,7 +2051,14 @@ export default class PhoneChatUI {
         // Reset after the buttons are in: Chromium restores the old offset on the emptied box
         // once content comes back, so a reset before the append is undone (live, 844x390)
         box.scrollTop = 0;
-        if (refocus) box.querySelector('.choice-button')?.focus({ preventScroll: true });
+        // A labelled group, so a keyboard player lands on the set, not on a reply: a late Space or Enter
+        // meant for Skip picks nothing (number keys pick, Tab reaches reply 1)
+        box.setAttribute('role', 'group');
+        box.setAttribute('aria-label', `Replies, ${choices.length}`);
+        if (refocus) {
+            box.tabIndex = -1;
+            box.focus({ preventScroll: true });
+        }
         // Notepad and Casebook (either look) go live now the choices are on screen
         this.syncPanelButtons();
 
@@ -1917,6 +2074,27 @@ export default class PhoneChatUI {
         console.log(`🔘 Added ${choices.length} choices`);
     }
     
+    /**
+     * Tab from the reply group goes to reply 1. The group is tabindex -1, so the minigame's focus trap
+     * does not know where it sits and would start again at the panel's first control ("End call" in a
+     * call). The trap listens on document in the capture phase; this runs before it, on window, and
+     * only while the group itself has focus. Shift+Tab stays with the trap.
+     */
+    _watchReplyGroupTab(box) {
+        if (!box || typeof window === 'undefined') return;
+        const stop = () => window.removeEventListener('keydown', onKey, true);
+        const onKey = (e) => {
+            if (document.activeElement !== box) { stop(); return; }   // the box went without a blur
+            if (e.key !== 'Tab' || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || e.defaultPrevented) return;
+            const first = box.querySelector('.choice-button');
+            if (!first) return;
+            e.preventDefault();
+            first.focus();
+        };
+        box.addEventListener('focus', () => window.addEventListener('keydown', onKey, true));
+        box.addEventListener('blur', stop);
+    }
+
     /**
      * Show the "more choices" cue only while choices are hidden below the fold
      */
@@ -1937,8 +2115,8 @@ export default class PhoneChatUI {
      * Clear all choice buttons
      */
     clearChoices() {
-        // A reply picked from the keyboard leaves focus on a button that is about to go:
-        // remember it so the next reply set takes focus instead of dropping it to BODY
+        // A reply picked from the keyboard leaves focus on a button that is about to go (or on the
+        // reply group itself): remember it so the next reply set's group takes focus, not BODY
         const box = this.elements.choicesContainer;
         // (keyboard picks only: a mouse pick keeps today's behaviour, where Space/Enter skip the typewriter)
         const active = typeof document !== 'undefined' ? document.activeElement : null;

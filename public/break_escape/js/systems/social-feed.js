@@ -421,7 +421,7 @@ export function liveDeps(api, w) {
         toastsOn: () => osint().postToasts !== false,
         npcName(npcId) {
             const rec = w.npcManager?.getNPC?.(npcId) || w.npcManager?.npcs?.get?.(npcId);
-            const name = rec && (rec.displayName || rec.name);
+            const name = (rec?.shownName && w.npcManager?.contactShownName?.(rec)) || (rec && (rec.displayName || rec.name));
             return isStr(name) ? name : null;
         },
         profileName(siteId, personId) {

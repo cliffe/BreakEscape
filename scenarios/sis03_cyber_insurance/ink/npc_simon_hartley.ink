@@ -73,7 +73,8 @@ That's the OT forensic specialists, three weeks on site; external counsel and th
 
 These are well-documented, vendor-invoiced costs. I've verified each one against Albion's incident management records.
 
-So the amount isn't in doubt. Whether Meridian has to pay it is a separate question. Like the rest of the claim, that turns on the warranties and the war exclusion, and it's yours to answer.
+So the amount isn't in doubt. Whether Meridian has to pay it is a separate question.
+Like the rest of the claim, that turns on the warranties and the war exclusion, and it's yours to answer.
 
 * [Are any of these costs contested by Albion's property insurer?]
     No. Albion's property policy excludes cyber, so its property insurer isn't involved.

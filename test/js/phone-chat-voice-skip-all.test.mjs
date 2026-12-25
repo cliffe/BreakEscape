@@ -71,7 +71,7 @@ const phoneCloseLocked = noop, phoneEscapeAction = noop, FORCED_CALL_END_CLOSE_M
   attachPretext = async () => null, processGameActionTags = (tags) => globalThis.__tagLog.push(...tags), choiceAsksEnding = () => false,
   confirmEndingBeforeChoice = async () => true, partitionSlowTags = () => ({}),
   classifyPhoneLine = (t, raw) => ({ type: 'npc', text: raw }),
-  displayPhoneLine = (t, text) => ({ type: t, text }), phoneStepLines = (t) => String(t || '').split('|').filter(Boolean), choiceIndexFromKey = () => -1, isHomeStubMenu = () => false,
+  displayPhoneLine = (t, text) => ({ type: t, text }), phoneStepLines = (t) => String(t || '').split('|').filter(Boolean), choiceIndexFromKey = () => -1, guardChoiceTaps = () => null, isHomeStubMenu = () => false,
   whenSessionOverlayClosed = () => globalThis.__overlay || Promise.resolve(), isVoicedCall = (p) => !!p && p.voiced === true, threadSpeaks = () => false,
   phoneLineVoice = (line) => ({ speakerId: 'npc1', text: line.text }), outcomeLineVoice = noop, stepDeliveries = () => [], voicedCallKnots = () => new Set(), callUnfinished = () => false,
   callStartKnots = () => new Set(), callHomeKnot = () => 'start', deliveryFromTags = () => null, resolvePhoneApp = () => ({}),
@@ -116,6 +116,8 @@ function rig({ terminal = false, params = { voiced: true } } = {}) {
         typingIndicator: document.getElementById('typing-indicator'),
     };
     ui.scrollToBottom = () => {};
+    ui.container.prepend(ui._buildSkipSlot());
+    for (const k of ['contactList', 'conversationHeader', 'backButton']) ui.elements[k] = document.createElement('div');
     const mg = Object.create(PhoneChatMinigame.prototype);
     mg.ui = ui;
     mg.params = params;
@@ -137,6 +139,8 @@ function rig({ terminal = false, params = { voiced: true } } = {}) {
     ui.getCurrentView = () => 'conversation';
     ui.incomingCallShowing = () => false;
     ui.elements.messagesContainer.getClientRects = () => [{}];
+    mg.handleKeyPress = () => {};
+    mg.setupEventListeners();   // the real wiring of the Skip button and the thread
     if (terminal) {
         const origAdd = ui.addMessage;
         ui.addMessage = async function (type, text) { return origAdd.call(this, type, text, true); };
@@ -152,7 +156,9 @@ function rig({ terminal = false, params = { voiced: true } } = {}) {
 }
 const RESULT = { choices: [{ text: 'a' }], canContinue: false, hasEnded: false };
 const LINES = ['Line one.', 'Line two.', 'Line three.', 'Line four.'];
-const click = () => document.getElementById('messages-container').click();
+const click = () => document.getElementById('phone-skip-button').click();
+const slotEmpty = () => document.getElementById('phone-skip-slot').classList.contains('phone-skip-slot--empty');
+const label = () => document.querySelector('.phone-skip-label').textContent;
 const key = (mg, k = ' ') => mg._onSkipKey({ key: k, target: document.body, repeat: false, preventDefault() {}, stopPropagation() {} });
 
 // Run until the first clip is playing; returns the promise of the whole batch.
@@ -350,64 +356,75 @@ test('m1: a choice during a preloaded opening ends the opening, and its clips do
     assert.ok(hc.slice(0, 6000).includes('this._stopOpening()'), 'handleChoice stops the opening');
 });
 
-test('m2: clicks on a link, a selection end, or the scrollbar do not count; a click on a line does', async () => {
+test('m2: a click on the thread never counts; a line lights Skip, a link, selection end or scrollbar does not', async () => {
     const c = clock(); const r = rig({ terminal: false });
     try {
         const { done } = await start(r, c);
         const box = document.getElementById('messages-container');
+        const btn = document.getElementById('phone-skip-button');
+        const lit = () => btn.classList.contains('phone-skip-nudge');
+        const none = (what) => { assert.equal(r.mg._voiceSkipPresses || 0, 0, what); assert.equal(r.mg._callVoice.active, true, what); };
         const b = document.createElement('div'); b.className = 'message-bubble';
         b.innerHTML = '<span class="message-text">text <a href="#x">link</a></span>';
         box.appendChild(b);
         b.querySelector('a').click();
-        assert.equal(r.mg._voiceSkipPresses || 0, 0, 'link click ignored');
+        none('link click ignored'); assert.equal(lit(), false, 'link click does not light Skip');
         const range = document.createRange(); range.selectNodeContents(b.querySelector('.message-text'));
         const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
         b.click();
-        assert.equal(r.mg._voiceSkipPresses || 0, 0, 'click ending a selection ignored');
+        none('click ending a selection ignored'); assert.equal(lit(), false);
         sel.removeAllRanges();
         Object.defineProperty(box, 'clientWidth', { value: 300, configurable: true });
         const sb = new window.MouseEvent('click', { bubbles: true });
         Object.defineProperty(sb, 'offsetX', { value: 310 }); Object.defineProperty(sb, 'offsetY', { value: 5 });
         box.dispatchEvent(sb);
-        assert.equal(r.mg._voiceSkipPresses || 0, 0, 'scrollbar click ignored');
+        none('scrollbar click ignored'); assert.equal(lit(), false);
         b.click();
-        assert.equal(r.mg._voiceSkipPresses, 1, 'a click on a line counts');
+        none('a click on a line does not skip'); assert.equal(lit(), true, 'it lights Skip instead');
+        click();
+        assert.equal(r.mg._voiceSkipPresses, 1, 'the Skip button counts');
         await c.advance(1500);
         click(); await c.advance(50); await done;
     } finally { c.restore(); }
 });
 
-test('m3: first counted press shows the hint on the call screen; it goes on skip-all and at batch end', async () => {
+test('m3: Skip from the first clip, Skip all after one press, back to Skip on skip-all, empty at batch end', async () => {
     const c = clock(); const r = rig({ terminal: false });
     try {
         const { done } = await start(r, c);
-        const hint = () => document.querySelector('.phone-voice-skip-hint');
-        assert.ok(hint() && !hint().hidden, 'E4: the plain skip hint is up from the first clip');
-        assert.notEqual(hint().textContent, 'Press again to skip to the choices');
+        assert.equal(slotEmpty(), false, 'E4: Skip is up from the first clip');
+        assert.equal(label(), 'Skip');
         click();
-        assert.ok(hint() && !hint().hidden, 'hint shown after the first press');
-        assert.equal(hint().textContent, 'Press again to skip to the choices');
+        assert.equal(slotEmpty(), false, 'still up after the first press');
+        assert.equal(label(), 'Skip all');
         await c.advance(1500);
         click();
-        assert.equal(hint().hidden, true, 'hint gone once skip-all engages');
+        assert.equal(label(), 'Skip all', 'F7: keeps reading "Skip all" while the rest of the batch is skipped');
         await c.advance(50); await done;
+        assert.equal(slotEmpty(), true, 'empty once the batch is over');
         // and at the end of a batch with one press only
         r.ui.elements.choicesContainer.innerHTML = '';   // a pick clears the first batch's choices
         const done2 = r.mg._presentOutput(['A.', 'B.'], [], RESULT);
         await c.advance(1100); click();
-        assert.equal(hint().hidden, false);
-        r.mg._resetSkip();
-        assert.equal(hint().hidden, true, 'hint gone when the batch ends');
+        assert.equal(slotEmpty(), false);
+        assert.equal(label(), 'Skip all');
         r.mg._callVoice.skip(); r.mg.isConversationActive = false; r.mg._paceWake?.();
+        r.mg._resetSkip();
         await c.advance(10000); await done2.catch(() => {});
+        assert.equal(slotEmpty(), true, 'empty when the batch ends');
+        assert.equal(label(), 'Skip');
     } finally { c.restore(); }
 });
 
-test('m3: the touch wording says Tap', () => {
-    assert.equal(uiMod.voiceSkipAgainText(), 'Press again to skip to the choices');
-    window.matchMedia = (q) => ({ matches: q === '(pointer: coarse)' });
-    try { assert.equal(uiMod.voiceSkipAgainText(), 'Tap again to skip to the choices'); }
-    finally { delete window.matchMedia; }
+test('m3: the accessible name follows the label', () => {
+    const r = rig({ terminal: false });
+    const btn = document.getElementById('phone-skip-button');
+    r.ui.setSkipBatch(true);
+    assert.equal(btn.getAttribute('aria-label'), 'Skip this line');
+    r.ui.setVoiceSkipHint(true);
+    assert.equal(btn.getAttribute('aria-label'), 'Skip all lines');
+    r.ui.setVoiceSkipHint(false);
+    assert.equal(btn.getAttribute('aria-label'), 'Skip this line');
 });
 
 test('m4: skip-all engaged while the session overlay is up means no clip once it closes', async () => {
@@ -462,29 +479,33 @@ test('m8: choice clicks and keys on a choice are not skip presses', async () => 
 });
 
 const OPENING = [{ type: 'npc', text: 'Open one.' }, { type: 'npc', text: 'Open two.' }, { type: 'npc', text: 'Open three.' }];
-const hintEl = () => document.querySelector('.phone-voice-skip-hint');
 
 test('n3a: close then reopen mid-batch: count, hint and skip-all start fresh', async () => {
     const c = clock(); const r = rig({ terminal: false });
     try {
         const { done } = await start(r, c);
-        click();                                   // first counted press: hint up, count 1
+        click();                                   // first counted press: "Skip all", count 1
         assert.equal(r.mg._voiceSkipPresses, 1);
-        assert.equal(hintEl().hidden, false);
+        assert.equal(slotEmpty(), false);
+        assert.equal(label(), 'Skip all');
         // closeConversation with its collaborators stubbed (the real method runs _resetSkip first)
-        r.mg._flushPendingMessages = () => {}; r.mg._endSocialRun = () => {}; r.mg._emitConversationClosed = () => {};
+        r.mg._flushPendingMessages = () => { r.mg._typeoutRun++; }; r.mg._endSocialRun = () => {}; r.mg._emitConversationClosed = () => {};
         r.ui.showContactList = () => {}; r.ui.cancelOpening = () => {};
         r.mg.closeConversation();
         assert.equal(r.mg._voiceSkipPresses, 0, 'count cleared by close');
         assert.equal(r.mg._skipAll, false);
-        assert.equal(hintEl().hidden, true, 'hint cleared by close');
+        await c.advance(3000);   // the old batch's clip and wait end (the contact list, stubbed here, would empty it at once)
+        assert.equal(slotEmpty(), true, 'Skip cleared by close');
+        assert.equal(label(), 'Skip');
         // a stale press count must not make the next thread's first press a skip-all: reopen path
-        r.mg._voiceSkipPresses = 1; r.mg._skipAll = true; hintEl().hidden = false;
+        r.mg._voiceSkipPresses = 1; r.mg._skipAll = true; r.ui.setSkipBatch(true); r.ui.setVoiceSkipHint(true);
+        assert.equal(slotEmpty(), false);
         r.mg.gameState = { isActive: false };      // openConversation resets, then returns (phone closed)
         await r.mg.openConversation('npc1');
         assert.equal(r.mg._voiceSkipPresses, 0, 'count cleared by reopen');
         assert.equal(r.mg._skipAll, false, 'skip-all cleared by reopen');
-        assert.equal(hintEl().hidden, true, 'hint cleared by reopen');
+        assert.equal(slotEmpty(), true, 'Skip cleared by reopen');
+        assert.equal(label(), 'Skip');
         await c.advance(10000); await done.catch(() => {});
     } finally { c.restore(); }
 });
@@ -496,13 +517,15 @@ test('n1: the hint and press count from a preloaded opening clear when the openi
         const run = r.mg._speakPreloadedOpening(OPENING);
         await c.advance(10);
         click();                                   // first counted press during the opening
-        assert.equal(hintEl().hidden, false, 'hint shown during the opening');
+        assert.equal(slotEmpty(), false, 'Skip shown during the opening');
+        assert.equal(label(), 'Skip all');
         assert.equal(r.mg._voiceSkipPresses, 1);
         await c.advance(10);
         click();                                   // second press: skip-all, the rest of the opening goes silent
         assert.equal(r.mg._skipAll, true);
         await c.advance(10); await run;
-        assert.equal(hintEl().hidden, true, 'hint gone once the opening ends');
+        assert.equal(slotEmpty(), true, 'Skip gone once the opening ends');
+        assert.equal(label(), 'Skip');
         assert.equal(r.mg._voiceSkipPresses, 0, 'count zero once the opening ends');
         assert.equal(r.mg._skipAll, false, 'skip-all cleared once the opening ends');
     } finally { c.restore(); }
@@ -513,9 +536,11 @@ test('n1: the hint and press count from a preloaded opening clear when the openi
         const run = r2.mg._speakPreloadedOpening(OPENING);
         await c2.advance(10);
         click();
-        assert.equal(hintEl().hidden, false);
+        assert.equal(slotEmpty(), false);
+        assert.equal(label(), 'Skip all');
         await c2.advance(20000); await run;        // the remaining clips time out on their own
-        assert.equal(hintEl().hidden, true, 'hint gone after a natural end');
+        assert.equal(slotEmpty(), true, 'Skip gone after a natural end');
+        assert.equal(label(), 'Skip');
         assert.equal(r2.mg._voiceSkipPresses, 0);
     } finally { c2.restore(); }
 });
