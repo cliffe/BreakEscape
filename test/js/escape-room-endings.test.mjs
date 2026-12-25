@@ -13,6 +13,7 @@
 // One room only: ENDINGS_ROOM=<name> node test/js/escape-room-endings.test.mjs
 
 import { existsSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -20,6 +21,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const inkjs = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
+const Story = inkjs.Story || inkjs.default.Story;
 
 const ROOMS = [
     'biometric_breach',
@@ -370,6 +373,62 @@ test('lockpick_gauntlet: finishing the last task is what starts the credits', ()
         assert.ok(!ink.includes('set_global:job_done'), `${f}: a chat sets job_done ahead of the last task`);
     }
 });
+
+// The credits open as soon as the last task is done, without waiting for the chat, so Hardwire's last line has to
+// be read first: the task goes with the player's goodbye, and no line follows it.
+for (const f of ['hardwire', 'hardwire_phone']) {
+    const story = () => new Story(JSON.parse(readFileSync(join(root, `scenarios/lockpick_gauntlet/ink/${f}.json`), 'utf8').replace(/^\uFEFF/, '')));
+    // Reads on to the next choices; returns the lines and the tags.
+    const read = (s) => {
+        const lines = [], tags = [];
+        while (s.canContinue) { const t = s.Continue().trim(); if (t) lines.push(t); tags.push(...s.currentTags); }
+        return { lines, tags: tags.map(t => t.trim()) };
+    };
+    const done = (r) => r.tags.includes('complete_task:report_in');
+    const signOff = () => {
+        const s = story();
+        s.variablesState.record_secured = true;
+        s.ChoosePathString('wrap_up');
+        read(s);
+        s.ChooseChoiceIndex(0);
+        return { s, r: read(s) };
+    };
+
+    test(`lockpick_gauntlet ${f}: the last line waits for the player before the job is finished`, () => {
+        const { s, r } = signOff();
+        assert.equal(r.lines.length, 1, 'one last line');
+        assert.ok(!done(r), 'the last task is finished before the last line is read');
+        assert.equal(s.currentChoices.length, 1, 'no goodbye to tap');
+        s.ChooseChoiceIndex(0);
+        const end = read(s);
+        assert.ok(done(end), 'the goodbye does not finish the last task');
+        assert.ok(end.tags.includes('exit_conversation'), 'the goodbye does not close the chat');
+        assert.deepEqual(end.lines, [], 'a line follows the last task, under the credits');
+    });
+
+    test(`lockpick_gauntlet ${f}: a chat closed on the last line can still finish the job`, () => {
+        // Reopened from the saved place: the goodbye is still offered.
+        const saved = signOff().s.state.toJson();
+        const again = story();
+        again.state.LoadJson(saved);
+        assert.equal(again.currentChoices.length, 1, 'goodbye lost on reopening');
+        again.ChooseChoiceIndex(0);
+        assert.ok(done(read(again)), 'goodbye does nothing after reopening');
+        // Started afresh, with the saved place lost: the hub leads back to the ending.
+        const fresh = story();
+        fresh.variablesState.record_secured = true;
+        fresh.ChoosePathString('hub');
+        read(fresh);
+        const back = fresh.currentChoices.findIndex(c => String(c.sourcePath).startsWith('hub') && /hospital record/.test(c.text));
+        assert.ok(back >= 0, 'the hub has no way back to the ending');
+        fresh.ChooseChoiceIndex(back);
+        read(fresh);
+        fresh.ChooseChoiceIndex(0);
+        assert.ok(!done(read(fresh)));
+        fresh.ChooseChoiceIndex(0);
+        assert.ok(done(read(fresh)), 'the job cannot be finished from the hub');
+    });
+}
 
 // A made-up room, so the talk ending is checked even while no listed room uses it.
 test('talk ending: a small made-up room passes, and broken copies fail', () => {
