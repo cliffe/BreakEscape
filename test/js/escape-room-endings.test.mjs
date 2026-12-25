@@ -238,6 +238,33 @@ function unlockEndingFails(scenario, last) {
 // started; no mapping completes it. Only the text timer sets the texted global, and only the last
 // task's onComplete sets the end global.
 const LAST_TEXT_READ_MS = 10000;
+const LAST_TEXT_DELAY_MAX_MS = 2000;
+
+// Every place that sets a global apart from `own` (the one setGlobal map allowed to): setGlobal maps,
+// set_global actions, setVariable (a map on a note's read or pickup, a name on a decode watch) and ink.
+function globalSetters(scenario, name, own, readInk) {
+    const found = [];
+    const names = (v) => v === name || (v && typeof v === 'object' && name in v);
+    const walk = (o, path) => {
+        if (!o || typeof o !== 'object') return;
+        if (!Array.isArray(o)) {
+            if (o.setGlobal !== own && names(o.setGlobal)) found.push(path);
+            if (names(o.setVariable)) found.push(path);
+            if (o.type === 'set_global' && o.key === name) found.push(path);
+        }
+        for (const [k, v] of Object.entries(o)) walk(v, `${path}.${k}`);
+    };
+    walk(scenario, 'scenario');
+    for (const room of Object.values(scenario.rooms)) {
+        for (const npc of room.npcs || []) {
+            if (!npc.storyPath) continue;
+            const ink = readInk(npc.storyPath);
+            if (ink.includes(`set_global:${name}`) || new RegExp(`"VAR=":\\s*"${name}",\\s*"re":\\s*true`).test(ink)) found.push(`${npc.id}'s ink`);
+        }
+    }
+    return found;
+}
+
 function unlockWaitEndingFails(scenario, prize, last, taken, recovered, readInk = readInkFile) {
     const fails = unlockEndingFails(scenario, prize);
     if (['unlock_object', 'collect_items', 'enter_room'].includes(last.type)) fails.push(`${last.taskId}: a ${last.type} task, so something other than the wait ticks it`);
@@ -252,24 +279,7 @@ function unlockWaitEndingFails(scenario, prize, last, taken, recovered, readInk 
     }
     // The end global is set by the last task's onComplete and nothing else in the scenario or the ink.
     const ownSet = last.onComplete && last.onComplete.setGlobal;
-    const setters = [];
-    const walk = (o, path) => {
-        if (!o || typeof o !== 'object') return;
-        if (!Array.isArray(o)) {
-            if (o.setGlobal && o.setGlobal !== ownSet && typeof o.setGlobal === 'object' && recovered in o.setGlobal) setters.push(path);
-            if (o.type === 'set_global' && o.key === recovered) setters.push(path);
-        }
-        for (const [k, v] of Object.entries(o)) walk(v, `${path}.${k}`);
-    };
-    walk(scenario, 'scenario');
-    for (const p of setters) fails.push(`${p}: sets ${recovered} as well as ${last.taskId}`);
-    for (const room of Object.values(scenario.rooms)) {
-        for (const npc of room.npcs || []) {
-            if (!npc.storyPath) continue;
-            const ink = readInk(npc.storyPath);
-            if (ink.includes(`set_global:${recovered}`) || new RegExp(`"VAR=":\\s*"${recovered}",\\s*"re":\\s*true`).test(ink)) fails.push(`${npc.id}: its ink sets ${recovered}`);
-        }
-    }
+    for (const p of globalSetters(scenario, recovered, ownSet, readInk)) fails.push(`${p}: sets ${recovered} as well as ${last.taskId}`);
     const timers = (scenario.timers || []).filter(t => (t.actions || []).some(a => a.type === 'complete_task' && a.taskId === last.taskId));
     if (timers.length !== 1) return [...new Set(fails.concat(`${last.taskId}: needs exactly one timer that completes it`))];
     const [t] = timers;
@@ -296,17 +306,7 @@ function unlockWaitEndingFails(scenario, prize, last, taken, recovered, readInk 
     waits(tx, 4000, 'shorter than the container window');
     if (t.startOnGlobal !== texted) fails.push(`${t.id}: does not start on ${texted}`);
     // Only the text timer sets the texted global (anything else could start the end timer early).
-    const textedSetters = [];
-    const walkTexted = (o, path) => {
-        if (!o || typeof o !== 'object') return;
-        if (!Array.isArray(o)) {
-            if (o !== tx && o.setGlobal && typeof o.setGlobal === 'object' && texted in o.setGlobal) textedSetters.push(path);
-            if (o.type === 'set_global' && o.key === texted) textedSetters.push(path);
-        }
-        for (const [k, v] of Object.entries(o)) walkTexted(v, `${path}.${k}`);
-    };
-    walkTexted(scenario, 'scenario');
-    for (const p of textedSetters) fails.push(`${p}: sets ${texted} as well as ${tx.id}`);
+    for (const p of globalSetters(scenario, texted, tx.setGlobal, readInk)) fails.push(`${p}: sets ${texted} as well as ${tx.id}`);
     // A phone contact sends one text, once, on the texted global.
     const texts = [];
     for (const room of Object.values(scenario.rooms)) {
@@ -321,6 +321,7 @@ function unlockWaitEndingFails(scenario, prize, last, taken, recovered, readInk 
         if (npc.npcType !== 'phone') fails.push(`${npc.id}: sends the last text but is not a phone contact`);
         if (m.onceOnly !== true) fails.push(`${npc.id}: last text not once-only`);
         if (m.condition !== 'value === true') fails.push(`${npc.id}: last text condition is not value === true`);
+        if (!(Number(m.sendTimedMessage.delay || 0) <= LAST_TEXT_DELAY_MAX_MS)) fails.push(`${npc.id}: last text delayed over ${LAST_TEXT_DELAY_MAX_MS}, so the credits could cover it`);
         if (!String(m.sendTimedMessage.message || '').trim()) fails.push(`${npc.id}: last text is empty`);
     }
     return [...new Set(fails)];
@@ -467,6 +468,13 @@ test('the check fails when the ending is missing or broken (altered copies in me
                 Object.values(s.rooms)[0].npcs = [...(Object.values(s.rooms)[0].npcs || []), { id: 'x', eventMappings: [{ setGlobal: { [textedOf(s)]: true } }] }];
             },
             'texted global set by a timer action too': (s) => { waitTimer(s).actions.push({ type: 'set_global', key: textedOf(s), value: true }); },
+            'texted global set by reading a note': (s) => { Object.values(s.rooms)[0].objects.push({ type: 'notes', id: 'x', onRead: { setVariable: { [textedOf(s)]: true } } }); },
+            'texted global set by a decode watch': (s) => { Object.values(s.rooms)[0].objects.push({ type: 'notes', id: 'x', decodeWatch: { setVariable: textedOf(s) } }); },
+            'end global set by reading a note': (s) => {
+                const end = Object.keys(lastOf(s).onComplete.setGlobal)[0];
+                Object.values(s.rooms)[0].objects.push({ type: 'notes', id: 'x', onRead: { setVariable: { [end]: true } } });
+            },
+            'last text sent too late to read': (s) => { for (const m of textMaps(s)) m.sendTimedMessage.delay = 2001; },
             'no text on the texted global': (s) => { for (const m of textMaps(s)) m.eventPattern = 'global_variable_changed:something_else'; },
             'two texts on the texted global': (s) => { const [m] = textMaps(s); Object.values(s.rooms)[0].npcs[0].eventMappings.push({ ...m }); },
             'last text not once-only': (s) => { for (const m of textMaps(s)) delete m.onceOnly; },
@@ -526,12 +534,15 @@ test('the check fails when the ending is missing or broken (altered copies in me
         const noSet = (p) => readInkFile(p).replace(new RegExp(`~\\s*${read}\\s*=\\s*true`, 'g'), '');
         assert.ok(checkEnding(s, { ...kind, readInk: noSet }).length > 0, `${name}: altered copy passed: outcome knot does not set the read global`);
     }
-    // The end global must not be set from the ink: an ink tag that sets it fails.
+    // Neither the end global nor the texted one may be set from the ink: an ink tag that sets it fails.
     if (kind.endsOnUnlockWait) {
         const s = clone();
         const end = Object.keys(lastOf(s).onComplete.setGlobal)[0];
-        const withTag = (p) => readInkFile(p) + `"#","^set_global:${end}:true","/#"`;
-        assert.ok(checkEnding(s, { ...kind, readInk: withTag }).length > 0, `${name}: altered copy passed: ink sets the end global`);
+        const texted = (s.timers || []).find(t => (t.actions || []).some(x => x.type === 'complete_task' && x.taskId === lastOf(s).taskId)).startOnGlobal;
+        for (const g of [end, texted]) {
+            const withTag = (p) => readInkFile(p) + `"#","^set_global:${g}:true","/#"`;
+            assert.ok(checkEnding(s, { ...kind, readInk: withTag }).length > 0, `${name}: altered copy passed: ink sets ${g}`);
+        }
     }
     // A staged room checked as a direct one fails, so the staged shape cannot slip into the others.
     if (kind.staged) assert.ok(checkEnding(clone(), { ...kind, staged: false }).length > 0, `${name}: staged room passed the direct check`);
