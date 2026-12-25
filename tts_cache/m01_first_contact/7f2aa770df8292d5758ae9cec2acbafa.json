@@ -1,7 +1,7 @@
 {
-  "key": "d929857261671733bc9f761995e4e303",
+  "key": "7f2aa770df8292d5758ae9cec2acbafa",
   "npc": "kevin_park",
-  "text": "Months of logs, gone.",
+  "text": "Someone's wiped the server room door log. Months of it, gone.",
   "delivery": "shaken, angry",
   "voice": "Charon",
   "style": "Enthusiastic, nerdy tech professional. Speak with a consistent Australian accent throughout — do not shift to any other accent. Use a slightly higher-pitched, energetic voice. Slightly anxious and overworked.",
@@ -9,6 +9,6 @@
   "model": "gemini-3.8-flash-tts",
   "scenario": "m01_first_contact",
   "source": "generate",
-  "generated": "2026-12-22",
-  "recorded_at": "2026-12-22T11:17:39Z"
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T03:19:27Z"
 }

@@ -247,7 +247,7 @@ Kevin Park: I've set up a Kali Linux workstation in there for you. Use it for th
 {m01_door_log_wiped and not m01_kevin_wipe_greeted:
     ~ m01_kevin_wipe_greeted = true
     #set_variable:m01_kevin_wipe_greeted=true
-    Kevin Park: Months of logs, gone. #delivery: shaken, angry
+    Kevin Park: Someone's wiped the server room door log. Months of it, gone. #delivery: shaken, angry
     {not m01_kevin_wipe_said and not doc_it_incident_log:
         Kevin Park: My paper log on the desk is the only copy left.
     }
