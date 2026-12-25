@@ -2325,6 +2325,14 @@
 .phone-call-mode .messages-container > .call-subtitle { display: block; }
 .phone-call-mode .messages-container > .call-subtitle:has(~ .call-subtitle) { opacity: 0.65; }
 .phone-call-mode .messages-container > :first-child { margin-top: auto; }
+/* Contrast (4.5:1 at least): an earlier line and a tell with one line after it dim to 0.7, no further,
+   and the speaker label does not dim a second time inside a dimmed line. The id outranks the 0.65 and
+   0.5 rules, the media-query copies included. */
+.phone-call-mode #conversation-view .messages-container > .call-subtitle:has(~ .call-subtitle),
+.phone-call-mode #conversation-view .messages-container > .call-subtitle:nth-last-child(2),
+.phone-call-mode #conversation-view .messages-container > .pretext-tell:nth-last-child(2) { opacity: 0.7; }
+.phone-call-mode .call-subtitle:not(:last-child) .call-subtitle-speaker { opacity: 1; }
+.phone-social-theme.phone-call-mode .call-subtitle:last-child .call-subtitle-speaker { opacity: 0.7; }
 /* Influence calls: the tell that judges the player's last reply stays, at full strength, until the
    player's next line follows it. The two-newest-children rules above would dim it at the contact's
    first line and hide it at the second. */
