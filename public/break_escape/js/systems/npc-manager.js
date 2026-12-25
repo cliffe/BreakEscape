@@ -4,7 +4,7 @@
 import { isInLineOfSight, drawLOSCone, clearLOSCone, getNPCFacingDirection, losVisualSuppressed, losVisualOutOfRoom, losCatchSpent } from './npc-los.js';
 import { playerIsTalking, playerIsBusy, phoneThreadAtRest, screenOverPlayer } from './talk-busy.js';
 import { timedTextHold, loadOverlayUp, missionBriefUpcoming, TIMED_TEXT_SETTLE_MS } from './timed-text-hold.js';
-import { classifyPhoneLine, phoneStepLines } from '../minigames/phone-chat/phone-chat-speaker.js';
+import { classifyPhoneLine, phoneStepLines, contactShownName, contactNameHidden, contactShownNameGlobal } from '../minigames/phone-chat/phone-chat-speaker.js';
 import { parseLiteral } from '../utils/parse-literal.js';
 
 // The InkEngine class, once imported: with it and the story cached, a knot bark builds the
@@ -566,12 +566,77 @@ export default class NPCManager {
     } else if (!existingEntry) {
       startTimers();
     }
+    this._watchShownName(entry);
 
     return entry;
   }
 
   getNPC(id) {
     return this.npcs.get(id) || null;
+  }
+
+  /**
+   * The name the player sees for a contact now (its `shownName` until the story sets the
+   * global, else displayName || id). Read at draw time; displayName is never changed.
+   * The phone, ringer and bark UIs call this rather than importing the helper, so the
+   * tests that load those files with stubbed imports keep working unchanged.
+   * @param {Object|string} npcOrId
+   * @returns {string}
+   */
+  contactShownName(npcOrId) {
+    const npc = typeof npcOrId === 'string' ? (this.getNPC(npcOrId) || { id: npcOrId }) : npcOrId;
+    return contactShownName(npc, (typeof window !== 'undefined' && window.gameState?.globalVariables) || {});
+  }
+
+  /** True while the contact's real name (and face) is hidden by its `shownName` setting. */
+  contactNameHidden(npcOrId) {
+    const npc = typeof npcOrId === 'string' ? this.getNPC(npcOrId) : npcOrId;
+    return contactNameHidden(npc, (typeof window !== 'undefined' && window.gameState?.globalVariables) || {});
+  }
+
+  /**
+   * True once the story has named a contact that has a `shownName` setting. Such a contact's calls
+   * show the name from then on, `withheld` or not; without the setting a withheld call never does.
+   */
+  contactNamed(npcOrId) {
+    const npc = typeof npcOrId === 'string' ? this.getNPC(npcOrId) : npcOrId;
+    return !!contactShownNameGlobal(npc) && !this.contactNameHidden(npc);
+  }
+
+  /**
+   * A contact with `shownName` registered: once per `until` global, redraw what is open when
+   * the story sets it (the contact list, the open thread's header, the ringer). A reload
+   * needs nothing: the first draw reads the restored globals.
+   */
+  _watchShownName(entry) {
+    const name = contactShownNameGlobal(entry);
+    if (!name || entry.npcType !== 'phone' || !this.eventDispatcher?.on) return;
+    if (!this._shownNameWatched) this._shownNameWatched = new Set();
+    if (this._shownNameWatched.has(name)) return;
+    this._shownNameWatched.add(name);
+    this.eventDispatcher.on(`global_variable_changed:${name}`, (data) => {
+      if (!data?.value) return;
+      this._repaintShownNames(name);
+    });
+  }
+
+  _repaintShownNames(globalName) {
+    if (typeof window === 'undefined') return;
+    const ids = [];
+    for (const npc of this.npcs.values()) if (contactShownNameGlobal(npc) === globalName) ids.push(npc.id);
+    if (!ids.length) return;
+    scheduleContactListRefresh();
+    for (const el of globalThis.document?.querySelectorAll?.('[data-shown-name-of]') || []) {
+      if (ids.includes(el.dataset.shownNameOf)) el.textContent = this.contactShownName(el.dataset.shownNameOf);
+    }
+    try {
+      const open = window.MinigameFramework?.currentMinigame;
+      const ui = open && !open._ending ? open.ui : null;
+      // Every named id: the open thread may hold their speaker lines without being theirs
+      if (ui && ui.currentView === 'conversation') for (const id of ids) ui.refreshContactName?.(id);
+      if (open?.refreshShownName) open.refreshShownName(ids);
+    } catch (e) { /* the next draw reads the new name */ }
+    try { window.phoneRinger?.tick?.(); } catch (e) { /* the ringer redraws on its next tick */ }
   }
 
   /**
@@ -795,7 +860,8 @@ export default class NPCManager {
    */
   addCallRow(npcId, callEvent, opts = {}) {
     if (!this.npcs.has(npcId)) return null;
-    const withheld = opts.withheld === true;
+    // The row says what the player could see when the call was logged: a later naming leaves it as it was
+    const withheld = opts.withheld === true && !this.contactNamed(npcId);
     const mss = (sec) => {
       const n = Math.max(0, Math.min(359999, Math.floor(Number(sec) || 0)));
       return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
@@ -880,8 +946,13 @@ export default class NPCManager {
           // No toast once the phone is closed or suspended for the ending (A6 R2 n3)
           const phoneGone = !!(ringer?.isClosed?.() || ringer?.isSuspended?.());
           if (!opts.quiet && !phoneGone && typeof window !== 'undefined' && window.showNotification) {
-            const name = opts.withheld ? null : npc.displayName;
-            window.showNotification(name ? `New voicemail from ${name}` : 'New voicemail', 'info', 'Phone');
+            const text = () => {
+              const name = opts.withheld && !this.contactNamed(npc) ? null : (contactShownNameGlobal(npc) ? this.contactShownName(npc) : npc.displayName);
+              return name ? `New voicemail from ${name}` : 'New voicemail';
+            };
+            // A contact with shownName: the held toast works its name out again when shown
+            if (contactShownNameGlobal(npc)) window.showNotification(text(), 'info', 'Phone', 5000, { refresh: () => ({ message: text() }) });
+            else window.showNotification(text(), 'info', 'Phone');
           }
           return true;
         }
@@ -1741,13 +1812,18 @@ export default class NPCManager {
    * none of them is held.
    */
   _toastHeld(npcId, kind) {
-    const shownName = (id) => this.getNPC(id)?.displayName || id;
-    const name = shownName(npcId);
+    const shownName = (id) => {
+      const npc = this.getNPC(id);
+      return (npc?.shownName && this.contactShownName(npc)) || npc?.displayName || id;
+    };
     const what = kind === 'call' ? 'is calling'
       : kind === 'message' ? 'sent a message' : 'wants to talk to you';
-    const staleIf = () => !this._scriptedCallQueue.some(q => q.combatHeld && q.heldToastKind === kind && shownName(q.npcId) === name);
+    // Both names are read now, so a reveal while the toast waits does not unmatch them
+    const staleIf = () => !this._scriptedCallQueue.some(q => q.combatHeld && q.heldToastKind === kind && shownName(q.npcId) === shownName(npcId));
     const when = this._combatHold() ? 'the fight is over' : 'you are off the VM';
-    try { window.showNotification?.(`${name} ${what}. It opens when ${when}.`, 'info', 'Incoming', 4000, { staleIf }); } catch (e) { /* cosmetic */ }
+    const text = () => `${shownName(npcId)} ${what}. It opens when ${when}.`;
+    const opts = this.getNPC(npcId)?.shownName ? { staleIf, refresh: () => ({ message: text() }) } : { staleIf };
+    try { window.showNotification?.(text(), 'info', 'Incoming', 4000, opts); } catch (e) { /* cosmetic */ }
   }
 
   /**
@@ -4651,7 +4727,7 @@ export default class NPCManager {
             startKnot: (config.resume && npc.storyState) ? null : knotToUse,
             // falls back to this knot when the saved story is parked on a finished call's end
             ...((config.resume && npc.storyState) ? { resume: true, resumeKnot: knotToUse } : {}),
-            title: npc.displayName || 'Phone',
+            title: (npc.shownName && this.contactShownName(npc)) || npc.displayName || 'Phone',
             theme: npc.phoneTheme,
             disableClose: config.disableClose || false,
             voiced: config.voiced === true,
@@ -5642,7 +5718,7 @@ export default class NPCManager {
         }
         : {
           npcId: conversation.npcId,
-          title: npc.displayName || conversation.npcId,
+          title: (npc.shownName && this.contactShownName(npc)) || npc.displayName || conversation.npcId,
           background: conversation.background, // Optional background image path
           disableClose: conversation.disableClose === true,
           ...(isVideo ? {
