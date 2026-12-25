@@ -9,6 +9,7 @@
 // Synced globals, read only.
 VAR moo_briefed = false
 VAR bark_hash_matched = false
+VAR ceo_open = false
 VAR laptop_open = false
 VAR carrier_found = false
 VAR email_explained = false
@@ -19,6 +20,7 @@ VAR heard_part1 = false
 VAR heard_opener = false
 VAR asked_code = false
 VAR asked_pc = false
+VAR asked_match = false
 VAR asked_email_early = false
 VAR asked_q1 = false
 VAR q1_right = false
@@ -101,6 +103,19 @@ mrs_moo: Message me if you get stuck.
 + {(moo_briefed or heard_opener) and not asked_pc} [What's on your PC?]
     ~ asked_pc = true
     mrs_moo: Only the courier firm's automatic reply. Have a look.
+    -> hub_q
+// Face-to-face help with the match, from the day his office is open. A player whose laptop is already
+// open has the word, so they are only told where it goes.
++ {ceo_open and not bark_hash_matched} [How do I match his password?]
+    {
+    - laptop_open:
+        mrs_moo: You've been in his laptop, so put that same password through your analysis station. Raj wants it on record.
+    - not asked_match:
+        ~ asked_match = true
+        mrs_moo: Raj never stops moaning about it. Find his memo, then have a nosey at any writing on Bark's bits and bobs.
+    - else:
+        mrs_moo: Try each name on your analysis station, one by one, capitals and all, till its MD5 matches his row.
+    }
     -> hub_q
 + {laptop_open and not carrier_found and not asked_email_early} [How did he use your email?]
     ~ asked_email_early = true
