@@ -96,7 +96,7 @@ import {
 import { offers, hostAction, resourceAction, downState, shareLockable, LOCAL_ACTIONS } from './view-controls.js';
 import { PanelsRenderer } from './network-view-panels.js';
 import { TerminalRenderer } from './network-view-terminal.js';
-import { logFor, dropLog, recordSent, recordResult } from './terminal-format.js';
+import { logFor, dropLog, recordSent, recordResult, recordEarlier } from './terminal-format.js';
 import { commandFor } from './terminal-grammar.js';
 import { SKINS, chooseSkin, readPick, readUrlValue, rememberPress, pressed } from './skin-choice.js';
 
@@ -706,6 +706,7 @@ export class NetworkViewMinigame extends MinigameScene {
             // Panels' header lines (status, message, stale, hint, Unplug) are not the Terminal's
             if (this.headerElement) this.headerElement.textContent = '';
             if (this.headerStrip) this.headerStrip.hidden = true;
+            recordEarlier(this.opsLog(true), this.view);
             this.renderer = new TerminalRenderer();
             this.renderer.mount(this.gameContainer, this.rendererCtx({ defer: true }));
         } else {

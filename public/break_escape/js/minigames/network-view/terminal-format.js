@@ -287,9 +287,9 @@ export function findingDetail(f, indent = '      ') {
 }
 
 /** The findings list of one service: a line per finding (alias, class, severity, status), then its detail. */
-export function findingList(row, serviceName, indent = '    ') {
+export function findingList(row, serviceName, indent = '    ', keep = () => true) {
     const out = [];
-    for (const f of rowFindings(row, serviceName)) {
+    for (const f of rowFindings(row, serviceName).filter(x => keep(x))) {
         const status = f.status === 'confirmed' || f.status === 'false' ? f.status : 'unconfirmed';
         out.push([span(indent), ...joinSpans([
             span(str(f.alias ?? ''), 'head'), span(classWord(f.class)), span(severityWord(f.severity)),
@@ -301,13 +301,13 @@ export function findingList(row, serviceName, indent = '    ') {
     return out;
 }
 
-/** The service table of a scanned host, with each service's findings under the table. */
-function serviceLines(row) {
+/** The service table of a scanned host, with each service's findings (those `keep` takes) under the table. */
+function serviceLines(row, keep = () => true) {
     const services = rowServices(row);
     if (!services.length) return [];
     const out = [[span(`  ${str(row.host || row.name || row.id)}`, 'head')]];
     out.push(...tableLines(SERVICE_HEAD, services.map(s => [s.label, str(s.port ?? ''), s.product, s.version]), '    '));
-    for (const s of services) out.push(...findingList(row, s.name));
+    for (const s of services) out.push(...findingList(row, s.name, '    ', keep));
     return out;
 }
 
@@ -442,6 +442,20 @@ export function formatListing(view, scene = {}) {
     if (s.rowNotice) out.push(note(s.rowNotice));
     if (s.unplugNotice) out.push(note(s.unplugNotice));
     return out;
+}
+
+export const EARLIER_TEXT = 'Earlier output: what you had already found before this console.';
+
+/**
+ * A console that has said nothing yet gets what the player already knows: the scanned hosts and their confirmed
+ * findings, under a line marking it as earlier. Does nothing once the log holds anything but the opening line.
+ */
+export function recordEarlier(log, view) {
+    if (!alive(log) || log.lines.length !== 1) return;
+    const v = isObj(view) ? view : {};
+    const rows = [...plainRows(v.hosts), ...furtherBlocks(v).flatMap(b => plainRows(b.hosts))];
+    const lines = rows.flatMap(row => serviceLines(row, f => f.status === 'confirmed'));
+    if (lines.length) appendLines(log, [note(EARLIER_TEXT), ...lines]);
 }
 
 /** The Look layout: the resource's name, then its observations (or the notice the scene holds). */
