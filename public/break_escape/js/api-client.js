@@ -323,8 +323,11 @@ export class ApiClient {
 
   // What a foothold reaches: { footholds: [{ id, via, name, network, hosts }] }, every
   // held foothold, or only `footholdId` when given (404 when it is not held).
-  static async network(footholdId = null) {
-    return this.get(footholdId ? `/network?foothold=${encodeURIComponent(footholdId)}` : '/network');
+  // `hint` (a finding id) is the "Need a hint?" press of an "ask" scenario.
+  static async network(footholdId = null, { hint = null } = {}) {
+    const query = [['foothold', footholdId], ['hint', hint]].filter(([, v]) => v)
+      .map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
+    return this.get(query ? `/network?${query}` : '/network');
   }
 
   // End the session at a sign-in PC. Answers { success: true }.

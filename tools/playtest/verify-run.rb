@@ -105,7 +105,7 @@ end
 ps = g.player_state || {}
 
 ACCESS_KEYS = %w[sessions signedInPcs serverClones copiedItems loginFailures loginLockouts footholds
-                 gainedFootholds npcFrustration guestSessions sharedLogins feedRevealed opsDiscovered opsFindings opsUsed
+                 gainedFootholds npcFrustration guestSessions sharedLogins feedRevealed opsDiscovered opsFindings opsUsed opsKnack
                  crackedAccounts crackStarted crackRuns].freeze
 
 # A finding id as printed on the opsFindings and opsUsed lines and a session's `granted by`: author-chosen
@@ -211,6 +211,11 @@ def access_section(ps, game = nil)
       number = /\A[ucf]([0-9]{1,4})\z/.match(held)&.[](1)
       [number ? number.to_i : Float::INFINITY, id, number ? "f#{number.to_i} #{id}" : id]
     end.sort_by { |number, id, _| [number.to_f, id] }.map(&:last)],
+    # EH1 knack: the hosts each technique card has worked on, `<technique id> <host id> ...`; ids only.
+    ['opsKnack', hash.call(ps['opsKnack']).sort_by { |tid, _| tid.to_s }.filter_map do |tid, hosts|
+      ids = list.call(hosts).select { |id| id.is_a?(String) && id.match?(OPS_ID) }.uniq.sort
+      "#{tid} #{ids.join(' ')}" if tid.to_s.match?(OPS_ID) && !ids.empty?
+    end],
     # Slice 9.2 (ACCESS_MODEL_SLICE_9_2_PLAN.md 11): level, hand-overs and done workarounds per NPC;
     # sub-slice L adds the PCs a check recorded the NPC locked out at (only when there are any)
     ['npcFrustration', hash.call(ps['npcFrustration']).sort.map do |id, e|

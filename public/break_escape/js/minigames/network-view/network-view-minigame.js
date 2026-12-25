@@ -88,7 +88,7 @@ import {
     pendingKey, refusalText, applyOpsAnswer, isOpsBlock, offersSweep, offersScan, rowServices,
     offersCheck, offersConfirm, rowFindings, findingSummary, falseReason, findingNeeds, isFixed,
     parseCheckTarget, findFinding, techniqueList, techniqueItemId, accessTag, isTechniqueSession,
-    parseUseTarget, refusalLine, sessionWho, unplugNoticeText
+    parseUseTarget, refusalLine, isWrongPick, hintMode, sessionWho, unplugNoticeText
 } from './ops-model.js';
 import {
     NO_FINDINGS_TEXT, CREDENTIAL_GRANT_TEXT, sessionGrantText, SKIN_LABELS, REQUEST_FAILED_TEXT
@@ -96,7 +96,7 @@ import {
 import { offers, hostAction, resourceAction, downState, shareLockable, LOCAL_ACTIONS } from './view-controls.js';
 import { PanelsRenderer } from './network-view-panels.js';
 import { TerminalRenderer } from './network-view-terminal.js';
-import { logFor, dropLog, recordSent, recordResult } from './terminal-format.js';
+import { logFor, dropLog, recordSent, recordResult, recordEarlier } from './terminal-format.js';
 import { commandFor } from './terminal-grammar.js';
 import { SKINS, chooseSkin, readPick, readUrlValue, rememberPress, pressed } from './skin-choice.js';
 
@@ -262,6 +262,8 @@ export class NetworkViewMinigame extends MinigameScene {
         const later = (fn) => (defer ? Promise.resolve().then(fn) : fn());
         return {
             perform: (offer, echo) => this.dispatch(offer, echo),
+            hintFits: (findingId) => this.hintFits(findingId),
+            showKind: (findingId) => this.showKind(findingId),
             requestClose: () => { later(() => this.complete(false)); },
             requestSkin: (name) => {
                 if (!this.canSwitch(name)) return false;
@@ -628,6 +630,9 @@ export class NetworkViewMinigame extends MinigameScene {
     /** What the scene knows that is neither the view nor an offer, for the renderer's drawing. */
     sceneState() {
         return {
+            knackBy: this.knackBy,
+            // One set for the view's life, so a renderer's kept scene sees later additions
+            kindShown: (this.kindShown ??= new Set()),
             notice: this.notice,
             unplugNotice: this.unplugNotice,
             rowNotice: this.rowNotice,
@@ -686,7 +691,7 @@ export class NetworkViewMinigame extends MinigameScene {
 
     logEnded(offer, answer) {
         const log = this.opsLog(true);
-        if (log) recordResult(log, offer, answer, this.view);
+        if (log) recordResult(log, offer, answer, this.view, { askMode: hintMode(window.gameScenario) === 'ask' });
     }
 
     /** The Terminal draws the log lines the scene just wrote itself (a row's own moves). */
@@ -706,6 +711,7 @@ export class NetworkViewMinigame extends MinigameScene {
             // Panels' header lines (status, message, stale, hint, Unplug) are not the Terminal's
             if (this.headerElement) this.headerElement.textContent = '';
             if (this.headerStrip) this.headerStrip.hidden = true;
+            recordEarlier(this.opsLog(true), this.view);
             this.renderer = new TerminalRenderer();
             this.renderer.mount(this.gameContainer, this.rendererCtx({ defer: true }));
         } else {
@@ -911,6 +917,18 @@ export class NetworkViewMinigame extends MinigameScene {
 
     _api() { return window.ApiClient || window.APIClient || null; }
 
+    /** The held cards the server says fit a finding ("Need a hint?"), or null with no answer. */
+    async hintFits(findingId) {
+        try {
+            const body = await this._api().network(this.footholdId, { hint: findingId });
+            const entry = (body?.footholds || []).find(f => f?.id === this.footholdId);
+            const fits = entry && findFinding(entry, findingId)?.finding.fits;
+            return Array.isArray(fits) ? fits : null;
+        } catch {
+            return null;
+        }
+    }
+
     /** The request, to the route the action already has. A refusal body comes back as the answer; any other failure throws. */
     async _request(action, target) {
         if (action === 'unplug') return this.links().unplugFromView(target);
@@ -968,6 +986,7 @@ export class NetworkViewMinigame extends MinigameScene {
             this._opsEpoch++;
             this.view = applyOpsAnswer(this.view, offer, answer);
             if (action === 'use') this.noteGrant(hostId, answer);
+            if (action === 'check') this.noteKnack(answer);
             // A view that has closed is not drawn again (R1 m3)
             if (this._reported || this._ending) return;
             // Scroll stays, and focus stays with the control's row or the next control (R1 m4): the
@@ -979,11 +998,31 @@ export class NetworkViewMinigame extends MinigameScene {
             if (action === 'use') this.showNotice(answer.grant === 'credential' ? CREDENTIAL_GRANT_TEXT : sessionGrantText(this.lastGrant?.host, this.lastGrant?.who), hostId);
             return;
         }
-        this.showNotice(action === 'use' ? refusalLine(answer) : refusalText(answer ? answer.reason : 'no_answer'),
+        // A wrong pick opens that finding's kind (ask mode), however the pick was made
+        if (action === 'use' && isWrongPick(answer)) this.showKind(parseUseTarget(target)?.finding);
+        this.showNotice(action === 'use' ? refusalLine(answer, this.view, target) : refusalText(answer ? answer.reason : 'no_answer'),
             action === 'scan' ? target : (hostId || null), key);
         this.rowNotice = !answer && ['sweep', 'scan'].includes(action) ? REQUEST_FAILED_TEXT : '';
         // A request with no reply is said on its row too (and a refusal redraws the Terminal's log)
         if (!this._reported && !this._ending) this.renderer.showResult(offer, answer, this.sceneState());
+    }
+
+    /** Remember a finding whose kind may be drawn; true when it is new. */
+    showKind(findingId) {
+        const id = findFinding(this.view, findingId)?.finding.id;
+        if (!id || (this.kindShown ??= new Set()).has(id)) return false;
+        this.kindShown.add(id);
+        return true;
+    }
+
+    /** The findings a knack check settled: the card each is put down to, and the ids still to be announced. */
+    noteKnack(answer) {
+        for (const id of Array.isArray(answer?.knackChecked) ? answer.knackChecked : []) {
+            if (typeof id !== 'string' || Object.prototype.hasOwnProperty.call(this.knackBy ??= {}, id)) continue;
+            this.knackBy[id] = typeof answer.knackBy?.[id] === 'string' ? answer.knackBy[id] : '';
+            const status = (Array.isArray(answer.findings) ? answer.findings : []).find(f => f?.id === id)?.status ?? null;
+            (this._knackToAnnounce ??= []).push({ findingId: id, status });
+        }
     }
 
     /** What a session grant leaves in the Techniques panel: the host, the account and the access level. */
@@ -1070,6 +1109,8 @@ export class NetworkViewMinigame extends MinigameScene {
         else if (action === 'check') {
             const t = parseCheckTarget(target);
             if (t) this._emit('network_service_checked', { hostId: t.hostId, service: t.service }, `${t.hostId}.${t.service}`);
+            // A finding the knack settled counts as confirmed by hand does (the same event and payload)
+            for (const data of (this._knackToAnnounce || []).splice(0)) this._emit('network_finding_confirmed', data, data.findingId);
         } else if (action === 'confirm') {
             this._emit('network_finding_confirmed', { findingId: target, status: answer.finding?.status ?? null }, target);
         } else if (action === 'use') {

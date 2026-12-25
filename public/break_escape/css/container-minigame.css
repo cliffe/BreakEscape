@@ -1308,3 +1308,249 @@
         width: 128px;
     }
 }
+
+/* Laptop apps (EH1 laptop plan s3): a count of new things on an app's icon, a number in a
+   2px-bordered square, and a short arrival cue on an app that has just appeared. */
+.desktop-icon[data-laptop-app] {
+    position: relative;
+    min-height: 44px;
+}
+
+.desktop-icon .laptop-app-badge {
+    position: absolute;
+    top: 0;
+    right: 16px;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 4px;
+    box-sizing: border-box;
+    background: #5fcf69;
+    color: #000;
+    border: 2px solid #000;
+    border-radius: 0;
+    font-family: 'GNF', monospace;
+    font-size: 16px;
+    line-height: 20px;
+    text-align: center;
+    pointer-events: none;
+}
+
+.desktop-icon.laptop-app-new .desktop-icon-image {
+    outline: 2px solid #5fcf69;
+    animation: laptop-app-arrive 0.6s steps(2) 3;
+}
+
+@keyframes laptop-app-arrive {
+    50% { outline-color: transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .desktop-icon.laptop-app-new .desktop-icon-image {
+        animation: none;
+    }
+}
+
+/* ── The laptop's home screen (EH1, laptop-home.js). Everything here is under .laptop-home, so
+   an ordinary PC is untouched. ─────────────────────────────────────────────────────────── */
+.pc-monitor .container-minigame.desktop-mode.pc-desktop.laptop-home .desktop-icons {
+    min-height: 0;
+    padding: 12px;
+    gap: 12px;
+}
+
+.laptop-home .desktop-icon {
+    position: relative;
+    box-sizing: border-box;
+    border: 2px solid transparent;
+    padding-bottom: 2px;
+}
+
+.laptop-home .desktop-icon.laptop-app-new { border-color: #6fcf7a; }
+
+.laptop-app-newtag {
+    position: absolute;
+    top: -2px;
+    left: -2px;
+    padding: 0 4px;
+    font: 16px/16px 'GNF', monospace;
+    color: #0d1417;
+    background: #6fcf7a;
+}
+
+.laptop-app-state {
+    max-width: 100%;
+    padding: 0 2px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font: 16px/18px 'GNF', monospace;
+    color: #a9bcc0;
+    background: #000;
+}
+
+.laptop-news {
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+    padding: 12px;
+    font: 16px/20px 'GNF', monospace;
+    color: #e9eef0;
+    background: #0f1b20;
+    border-bottom: 2px solid #4d6b70;
+}
+
+.laptop-news-head {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    max-width: 144px;
+}
+
+.laptop-news-title { color: #d2a94c; }
+.laptop-news-count { color: #a9bcc0; }
+
+.laptop-news-cards {
+    display: flex;
+    flex: 1 1 auto;
+    gap: 12px;
+    min-width: 0;
+}
+
+.laptop-card {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 8px;
+    background: #1f3239;
+    border: 2px solid #4d6b70;
+    box-shadow: 3px 3px 0 #000;
+}
+
+.laptop-card-lead {
+    flex-grow: 1.4;
+    background: #241c2c;
+    border-color: #8a6ab0;
+}
+
+.laptop-card-art {
+    flex: 0 0 48px;
+    width: 48px;
+    height: 48px;
+    box-sizing: border-box;
+    object-fit: none;
+    background: #0d1a1e;
+    border: 2px solid #000;
+    image-rendering: pixelated;
+}
+
+.laptop-card-text {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.laptop-card-kicker { color: #6fcf7a; }
+.laptop-card-lead .laptop-card-kicker { color: #d8c4ff; }
+.laptop-card-count .laptop-card-kicker { color: #ff9a8c; }
+.laptop-card-join .laptop-card-kicker { color: #9fd2ff; }
+
+.laptop-card-name,
+.laptop-card-line {
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.laptop-card-name { -webkit-line-clamp: 1; }
+.laptop-card-line { color: #a9bcc0; }
+
+.laptop-card-open,
+.laptop-news-arrow {
+    box-sizing: border-box;
+    min-width: 44px;
+    min-height: 44px;
+    flex: 0 0 auto;
+    padding: 4px 8px;
+    white-space: nowrap;
+    font: 16px/20px 'GNF', monospace;
+    color: #e9eef0;
+    background: #1f3239;
+    border: 2px solid #4d6b70;
+    cursor: pointer;
+}
+
+/* Red badge with a white edge, as drawn: a shape and a number, not colour alone */
+.laptop-home .desktop-icon .laptop-app-badge { color: #fff; background: #e25a4a; border-color: #fff; }
+
+.laptop-card-open:focus-visible,
+.laptop-news-arrow:focus-visible {
+    outline: 2px solid #00ff00;
+    outline-offset: 2px;
+}
+
+.laptop-news-pager { display: none; }
+
+.laptop-bar {
+    display: flex;
+    flex: 0 0 auto;
+    justify-content: flex-end;
+    padding: 4px 8px;
+    background: #0f1b20;
+    border-top: 2px solid #4d6b70;
+}
+
+.laptop-net {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: 2px 8px;
+    font: 16px/20px 'GNF', monospace;
+    color: #6fcf7a;
+    background: #102117;
+    border: 2px solid #2e5b3a;
+}
+
+.laptop-net span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.laptop-net img { width: 22px; height: 16px; image-rendering: pixelated; }
+
+/* A short screen (844x390): the cards in one row without headings or their lines, and narrow
+   icons without state lines, so every icon and card button is on screen */
+@media (max-height: 450px) {
+    .laptop-news { gap: 8px; padding: 6px 8px; }
+    .laptop-news-head,
+    .laptop-card-line,
+    .laptop-app-state { display: none; }
+    .laptop-card { padding: 4px; gap: 4px; }
+    .laptop-card-art { flex-basis: 32px; width: 32px; height: 32px; }
+    .laptop-card-text { gap: 2px; }
+    .pc-monitor .container-minigame.desktop-mode.pc-desktop.laptop-home .desktop-icons { padding: 8px; gap: 4px; }
+    .laptop-home .desktop-icon { width: 84px; }
+    .laptop-bar { padding: 2px 8px; }
+}
+
+/* A narrow screen (390x844): one card at a time */
+@media (max-width: 500px) {
+    .laptop-news { flex-direction: column; gap: 8px; padding: 8px 10px; }
+    .laptop-news-head { flex-direction: row; justify-content: space-between; max-width: none; }
+    .laptop-news-cards { flex-direction: column; }
+    .laptop-card { flex: 0 0 auto; flex-wrap: wrap; }
+    .laptop-card-text { flex-basis: calc(100% - 64px); }
+    .laptop-card-open { flex: 1 1 100%; }
+    .laptop-card:not([data-current="true"]) { display: none; }
+    .laptop-news-pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #a9bcc0; }
+    .pc-monitor .container-minigame.desktop-mode.pc-desktop.laptop-home .desktop-icons { padding: 8px; gap: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .laptop-home .desktop-icon { transition: none; }
+}

@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 // Ops cracker scene (stage S7 unit 05): the pure model and the `ops-cracker` overlay.
 // Run with: bin/test-js test/js/ops-cracker.test.mjs
 import test from 'node:test';
@@ -192,6 +193,12 @@ test('a refusal body on an HTTP error is drawn through refusalText', async () =>
     await settle();
     assert.match(host.textContent, /You have not learned that yet\./);
     m.cleanup();
+});
+
+test('the Crack button takes the game button style and is 44px high', () => {
+    const src = fs.readFileSync(new URL('../../public/break_escape/js/minigames/ops-cracker/ops-cracker-minigame.js', import.meta.url), 'utf8');
+    assert.match(src, /el\('button', 'minigame-button ops-cracker-go', 'Crack'\)/);
+    assert.match(src, /\.ops-cracker-go \{ min-height: 44px;/);
 });
 
 test('wiring: registered in index.js', () => {

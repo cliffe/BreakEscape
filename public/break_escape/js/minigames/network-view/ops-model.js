@@ -18,6 +18,7 @@
  * of the privilege plan); `no_answer` is the client's own code for a request that got no reply.
  * A code the table does not know is drawn as UNKNOWN_REFUSAL_TEXT.
  */
+
 export const REFUSAL_TEXT = Object.freeze({
     bad_request: 'That request was not understood.',
     not_found: 'Nothing answers there.',
@@ -28,6 +29,7 @@ export const REFUSAL_TEXT = Object.freeze({
     no_grant: 'That finding gives nothing to use.',
     fixed: 'That weakness has been fixed.',
     wrong_class: 'That technique does not work on this kind of weakness.',
+    wrong_family: 'That technique works on a different kind of this weakness.',
     wrong_product: 'That technique does not work on this product.',
     wrong_version: 'That technique does not work on this version.',
     need_unmet: 'Something this needs is still missing.',
@@ -237,9 +239,23 @@ export function offersConfirm(row, finding) {
     return isHostRow(row) && row.responding !== false && finding?.status === 'unconfirmed';
 }
 
-/** A need's line text: "<label>: yes" or "<label>: no". */
+/**
+ * An unmet need as a sentence: "You need the printer manual first." A session need's label is the
+ * host's name; a label with its own article or a possessive takes no "the"; a capital that starts
+ * an acronym stays.
+ */
+function unmetSentence(need) {
+    const label = String(need?.label ?? '').trim();
+    if (!label) return 'You need something else first.';
+    if (need?.kind === 'session') return `You need a session on ${label} first.`;
+    if (/^\S+['\u2019]s\s/.test(label)) return `You need ${label} first.`;
+    const name = /^[A-Z](?![A-Z0-9])/.test(label) ? label[0].toLowerCase() + label.slice(1) : label;
+    return `You need ${/^(a|an|the)\s/.test(name) ? '' : 'the '}${name} first.`;
+}
+
+/** A need's line text: "<label>: yes" when met, else a sentence saying it is needed. */
 export function needLine(need) {
-    return `${String(need?.label ?? '')}: ${need?.met === true ? 'yes' : 'no'}`;
+    return need?.met === true ? `${String(need?.label ?? '')}: yes` : unmetSentence(need);
 }
 
 /** The needs of a confirmed finding, each `{ kind, label, met }`; none for any other status. */
@@ -367,12 +383,66 @@ export function techniqueList(view) {
         const t = map[id];
         return {
             id,
-            name: typeof t.name === 'string' && t.name ? t.name : id,
+            name: typeof t.name === 'string' && t.name ? t.name : id.replace(/[_-]+/g, ' '),
             summary: typeof t.summary === 'string' ? t.summary : '',
             worksOn: worksOnLine(t.worksOn),
             itemId: typeof t.itemId === 'string' ? t.itemId : ''
         };
     });
+}
+
+/** The scenario's `techniqueHints` setting: 'ask', 'show', or '' for neither. */
+export function hintMode(scenario) {
+    const v = scenario?.techniqueHints;
+    return v === 'ask' || v === 'show' ? v : '';
+}
+
+/**
+ * The held cards that fit a finding, as `{ id, name }`: the server's `fits` list, sent only in a
+ * scenario with `techniqueHints` (a finding's family never reaches the browser).
+ */
+export function fitsOf(view, finding) {
+    const ids = Array.isArray(finding?.fits) ? finding.fits : [];
+    return techniqueList(view).filter(t => ids.includes(t.id)).map(t => ({ id: t.id, name: t.name }));
+}
+
+/** A technique can be tried on an unconfirmed or confirmed, unfixed finding of a responding host. */
+export function canTryOn(view, row, finding) {
+    return !!row && row.responding !== false && !!finding && finding.status !== 'false' && !isFixed(finding)
+        && techniqueList(view).length > 0;
+}
+
+/** Show mode: the cards offered under a finding, which is a confirmed one they fit. */
+export function fittingTechniques(view, row, finding) {
+    return finding?.status === 'confirmed' && canTryOn(view, row, finding) ? fitsOf(view, finding) : [];
+}
+
+const KNACK_EARNED_TEXT = 'Knack: a check now settles what this fits.';
+export const WORKED_HERE_TEXT = 'Already worked here';
+
+/** A held card's mastery lines, from the fields the server sends for it (none otherwise). */
+export function masteryLines(view, id) {
+    const t = view?.techniques?.[id];
+    const names = (list) => (Array.isArray(list) ? list : []).map(x => x?.name).filter(n => typeof n === 'string' && n);
+    const out = [];
+    const families = names(t?.families);
+    if (families.length) out.push(`Families: ${families.join(', ')}`);
+    const machines = names(t?.machines);
+    const worked = machines.length ? `: ${machines.join(', ')}` : '';
+    if (t?.knack === true) {
+        if (worked) out.push(`Worked on${worked}`);
+        out.push(KNACK_EARNED_TEXT);
+    } else if (Number.isInteger(t?.knackAt)) {
+        const n = Array.isArray(t.machines) ? t.machines.length : 0;
+        out.push(`Worked on ${n} of ${t.knackAt} ${t.knackAt === 1 ? 'machine' : 'machines'}${worked}`);
+    } else if (worked) out.push(`Worked on${worked}`);
+    return out;
+}
+
+/** Whether the server lists `hostId` among the machines a held card has worked on. */
+export function workedHere(view, id, hostId) {
+    const machines = view?.techniques?.[id]?.machines;
+    return Array.isArray(machines) && machines.some(m => m?.hostId === hostId);
 }
 
 /** One held card by technique id, or null. */
@@ -401,11 +471,58 @@ export function parseUseTarget(target) {
     return typeof card === 'string' && card && typeof finding === 'string' && finding ? { card, finding } : null;
 }
 
+/** A finding's own words as the end of "This one: ...", or ''. */
+function ownWords(finding) {
+    const words = findingSummary(finding).trim().replace(/[.\s]+$/, '');
+    return words.replace(/^(The|A|An|It|This) /, (m) => m.toLowerCase());
+}
+
+/**
+ * "X didn't fit. It's for A. This one: B." from the `about` of each of the card's families and the
+ * finding's own words, or '' when either is missing. Names no family.
+ */
+function whyLine(view, target) {
+    const use = parseUseTarget(target);
+    const card = use ? view?.techniques?.[use.card] : null;
+    const families = Array.isArray(card?.families) ? card.families : [];
+    const abouts = families.map(f => (typeof f?.about === 'string' ? f.about.trim().replace(/[.\s]+$/, '') : ''));
+    const words = use ? ownWords(findFinding(view, use.finding)?.finding) : '';
+    if (typeof card?.name !== 'string' || !card.name || !abouts.length || !abouts.every(Boolean) || !words) return '';
+    return `${card.name} didn't fit. It's for ${abouts.join(', or ')}. This one: ${words}.`;
+}
+
+/** The refusals that say a technique was the wrong one for a finding. */
+const WRONG_PICKS = ['wrong_class', 'wrong_family', 'wrong_product', 'wrong_version'];
+export const isWrongPick = (answer) => answer?.success === false && WRONG_PICKS.includes(answer.reason);
+
+/** "Kind: B" for a finding whose family the server has sent, or ''. */
+export function kindLine(finding) {
+    const name = finding?.family?.name;
+    return typeof name === 'string' && name ? `Kind: ${name}` : '';
+}
+
+/** "X works on: A. This one is: B." from the card's and the finding's family names, or ''. */
+function familyLine(view, target) {
+    const use = parseUseTarget(target);
+    const card = use ? view?.techniques?.[use.card] : null;
+    const kind = use ? findFinding(view, use.finding)?.finding.family?.name : null;
+    const works = (Array.isArray(card?.families) ? card.families : [])
+        .map(f => f?.name).filter(n => typeof n === 'string' && n);
+    if (typeof card?.name !== 'string' || !card.name || !works.length || typeof kind !== 'string' || !kind) return '';
+    return `${card.name} works on: ${works.join(', ')}. This one is: ${kind}.`;
+}
+
 /**
  * The words for a refusal body: `REFUSAL_TEXT` for its code, and for `need_unmet` the unmet
- * need by name when the server sent `need.label`. No other part of a body is drawn.
+ * need by name when the server sent `need.label`. For `wrong_class` and `wrong_family`, given the view
+ * and the `use` target, why the card didn't fit (`whyLine`); failing that, for `wrong_family`, both
+ * kinds by name when the view holds them. No other part of a body is drawn.
  */
-export function refusalLine(body) {
+export function refusalLine(body, view = null, target = null) {
+    const why = body && (body.reason === 'wrong_class' || body.reason === 'wrong_family') ? whyLine(view, target) : '';
+    if (why) return why;
+    const kinds = body && body.reason === 'wrong_family' ? familyLine(view, target) : '';
+    if (kinds) return kinds;
     const base = refusalText(body ? body.reason : 'no_answer');
     const label = body && body.reason === 'need_unmet' && typeof body.need?.label === 'string' ? body.need.label : '';
     return label ? `${base} Missing: ${label}` : base;

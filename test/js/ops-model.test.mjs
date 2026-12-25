@@ -126,7 +126,12 @@ test('findings: sort by alias number, words, the summary as sent', () => {
 });
 
 test('findings: needs, Fixed, false reason and the offers', () => {
-    assert.equal(M.needLine({ label: 'A manual', met: false }), 'A manual: no');
+    assert.equal(M.needLine({ label: 'A manual', met: false }), 'You need a manual first.');
+    assert.equal(M.needLine({ kind: 'item', label: 'Printer manual', met: false }), 'You need the printer manual first.');
+    assert.equal(M.needLine({ kind: 'item', label: 'VPN key', met: false }), 'You need the VPN key first.');
+    assert.equal(M.needLine({ kind: 'item', label: "Sam's notebook", met: false }), "You need Sam's notebook first.");
+    assert.equal(M.needLine({ kind: 'session', label: 'print01', met: false }), 'You need a session on print01 first.');
+    assert.equal(M.needLine({ kind: 'global', label: '', met: false }), 'You need something else first.');
     assert.equal(M.needLine({ label: 'A manual', met: true }), 'A manual: yes');
     assert.deepEqual(M.findingNeeds({ status: 'unconfirmed', needs: [{ label: 'x', met: true }] }), []);
     assert.deepEqual(M.findingNeeds({ status: 'confirmed', needs: [{ kind: 'item', label: 'x', met: true }] }), [{ kind: 'item', label: 'x', met: true }]);

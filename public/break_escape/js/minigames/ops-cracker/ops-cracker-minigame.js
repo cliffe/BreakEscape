@@ -34,9 +34,11 @@ const STYLE = `
 .ops-cracker-progress > span { display: block; height: 100%; background: #6c8; }
 .ops-cracker-msg[data-tone="warn"] { color: #f0c070; }
 .ops-cracker-msg[data-tone="good"] { color: #8fe08f; }
-/* Touch screens: fact chips and the Crack button are 40px (phone sweep, groups 7 and 9) */
+/* The game's button, with the 2px border of the newer screens */
+.ops-cracker .ops-cracker-go { min-height: 44px; min-width: 44px; box-sizing: border-box; border-width: 2px; }
+/* Touch screens: fact chips are 40px (phone sweep, groups 7 and 9) */
 @media (pointer: coarse) {
-    .ops-cracker-chip, .ops-cracker-go { min-height: 40px; min-width: 40px; box-sizing: border-box; }
+    .ops-cracker-chip { min-height: 40px; min-width: 40px; box-sizing: border-box; }
 }
 `;
 
@@ -203,7 +205,7 @@ export class OpsCrackerMinigame extends SocialOverlayScene {
         root.appendChild(this.ui.won);
         this._wonKey = null;
 
-        const go = el('button', 'ops-cracker-go', 'Crack');
+        const go = el('button', 'minigame-button ops-cracker-go', 'Crack');
         go.type = 'button';
         go.addEventListener('click', () => this._crack(false));
         this.crackButton = go;

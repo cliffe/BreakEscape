@@ -15,6 +15,10 @@ module BreakEscape
   #                  column does not keep key order). Findings ride on host rows.
   #   opsUsed        [findingId] (S3): the findings a technique grant has been given for, once each.
   #                  The keyring's technique_card proof reads it. Server-owned, never synced.
+  #   opsKnack       { techniqueId => [hostId] } (EH1 knack): the different machines each technique card
+  #                  has worked on (a new grant), each host once, at most KNACK_HOSTS_MAX a technique.
+  #                  Server-written only, never in a sync body, never sent whole. A game saved before it
+  #                  existed reads as an empty record.
   #
   # Discovery changes the view and nothing else (5.2): sign-in, the desktop, shares and the
   # keyring never read opsDiscovered.
@@ -44,6 +48,9 @@ module BreakEscape
       'weak_auth' => 'The sign-in protection may be weak.',
       'cleartext' => 'Information may be sent without protection.'
     }.freeze
+
+    # The most hosts the knack record keeps for one technique (the hosts with services are at most 64).
+    KNACK_HOSTS_MAX = 64
 
     # --- the checks ---------------------------------------------------------------------------
 
@@ -166,10 +173,15 @@ module BreakEscape
       if first
         write_log_row!('service_checked', as: nil, where: ops_where(record), detail: { 'service' => service_name })
       end
+      knacked = ops_knack_settle!(record, service, added)
       save! if first || added.any?
 
       body = { success: true, hostId: host_id, service: service_name }
       body[:already] = true if !first && added.empty?
+      if knacked.any?
+        body[:knackChecked] = knacked.map(&:first)
+        body[:knackBy] = knacked.to_h
+      end
       body[:findings] = ops_service_findings(host_id, service)
       { status: :ok, body: body }
     end
@@ -271,6 +283,24 @@ module BreakEscape
       BreakEscape::AccessWork.globals_hold?(cond, globals || frustration_globals)
     end
 
+    # Whether a finding's row carries `fits`. "show": always. "ask": only for the one finding a GET
+    # /network asks about (`hint`), so no other answer says which card fits. Unset, or anything
+    # else: never.
+    def ops_fits_wanted?(finding_id)
+      mode = scenario_data['techniqueHints']
+      mode == 'show' || (mode == 'ask' && @ops_hint == finding_id)
+    end
+
+    # The held technique ids that fit a held finding, by the rule a use applies. A decoy is matched
+    # like a weakness, so the list says nothing about which it is. The browser can't work this out:
+    # a finding's family is not sent to it.
+    def ops_fitting_cards(found)
+      service = NetworkModel.hosts_on_all(scenario_data).find { |rec| rec[:id] == found[:host_id] }
+      service = service && service[:services].find { |svc| svc['name'] == found[:service_name] }
+      registry = NetworkModel.techniques(scenario_data)
+      ops_held_techniques.keys.select { |tid| NetworkModel.technique_matches?(registry[tid], service, found[:entry]) }
+    end
+
     # --- S2: the finding builder --------------------------------------------------------------
 
     # The findings the player holds on one service, built by the one builder, in finding id order.
@@ -297,13 +327,26 @@ module BreakEscape
               'summary' => ops_finding_summary(entry), 'status' => FINDING_STATUS[letter] }
       cli = ops_finding_cli(entry)
       row['cli'] = cli if cli
+      row['fits'] = ops_fitting_cards(found) if letter != 'f' && ops_fits_wanted?(found[:finding_id])
       if letter == 'c'
         row['needs'] = ops_needs_rows(entry['needs'], found[:host_id])
         row['fixed'] = true if ops_fixed?(entry)
       elsif letter == 'f'
         row['falseBecause'] = entry['falseBecause']
       end
+      # EH1 knack: settled rows only, so an unconfirmed weakness and decoy keep the same keys. Only a
+      # scenario that opts in has a `family` key on an entry.
+      family = letter == 'u' ? nil : ops_family(entry['family'])
+      row['family'] = family if family
       row
+    end
+
+    # { id, name } of a known family id, else nil.
+    def ops_family(id)
+      return nil unless id.is_a?(String)
+
+      name = NetworkModel.families(scenario_data)[id]
+      name && { 'id' => id, 'name' => name }
     end
 
     # A finding's `cli`, from the realism catalog entry its `realism` link names (5.3). Only a finding
@@ -460,13 +503,17 @@ module BreakEscape
     # GET /network gains a top-level `techniques` map for the cards the player holds, and nothing
     # else changes (a game holding no card answers exactly as before). NetworkOps is included after
     # NetworkAccess, so this wraps its builder.
-    def network_view(foothold_id = nil)
-      result = super
+    # `hint` is a finding id the player asked "Need a hint?" about (ops_fits_wanted?).
+    def network_view(foothold_id = nil, hint: nil)
+      @ops_hint = hint
+      result = super(foothold_id)
       if result[:status] == :ok && result[:body].is_a?(Hash)
         held = ops_held_techniques
         result[:body][:techniques] = held if held.any?
       end
       result
+    ensure
+      @ops_hint = nil
     end
 
     # { techniqueId => { name, summary?, worksOn, itemId } } for each registry entry whose card the
@@ -474,6 +521,7 @@ module BreakEscape
     def ops_held_techniques
       registry = NetworkModel.techniques(scenario_data)
       out = {}
+      opted = ops_knack_scenario?
       ops_held_items.map { |data| data['id'] }.sort.each do |item_id|
         technique_id = ops_card_technique(item_id)
         next if technique_id.nil? || out.key?(technique_id)
@@ -486,6 +534,7 @@ module BreakEscape
         row['summary'] = entry['summary'] if entry['summary'].is_a?(String) && !entry['summary'].empty?
         row['worksOn'] = works_on
         row['itemId'] = item_id
+        ops_add_knack_fields!(row, technique_id, entry) if opted
         out[technique_id] = row
       end
       out.sort.to_h
@@ -574,13 +623,16 @@ module BreakEscape
       { kind: 'credential', id: cred }
     end
 
-    # Why a card does not fit a finding's service: wrong_class, wrong_product, wrong_version, or nil.
+    # Why a card does not fit a finding's service: wrong_class, wrong_family, wrong_product,
+    # wrong_version, or nil.
     # technique_matches? decides; the code names the first part that differs.
     def ops_technique_mismatch(technique, service, entry)
       return nil if NetworkModel.technique_matches?(technique, service, entry)
 
       works = technique.is_a?(Hash) ? technique['worksOn'] : nil
       return 'wrong_class' unless works.is_a?(Hash) && service.is_a?(Hash) && works['class'] == entry['class']
+      # A family is a finer kind of weakness than the class, so it has its own code.
+      return 'wrong_family' if entry.key?('family') && !NetworkModel.technique_families(technique).include?(entry['family'])
       return 'wrong_product' if works.key?('product') && works['product'] != service['product']
 
       'wrong_version'
@@ -635,6 +687,7 @@ module BreakEscape
       end
       used = player_state['opsUsed'].is_a?(Array) ? player_state['opsUsed'] : []
       player_state['opsUsed'] = used + [finding_id] unless used.include?(finding_id)
+      ops_record_knack!(technique_id, record[:id])
       write_log_row!('technique_used', as: as, where: ops_where(record), detail: detail)
       save!
       { status: :ok, body: body }
@@ -649,6 +702,99 @@ module BreakEscape
       body = { success: false, reason: reason }
       body[:need] = need if need
       { status: status, body: body }
+    end
+
+    # --- EH1: the knack (LAPTOP_PLAN.md section 4, Mastery) -------------------------------------
+
+    # NetworkModel.knack_scenario? walks every weakness, so it is worked out once per scenario hash
+    # (once a request).
+    def ops_knack_scenario?
+      data = scenario_data
+      @ops_knack_memo = [data, NetworkModel.knack_scenario?(data)] unless @ops_knack_memo && @ops_knack_memo[0].equal?(data)
+      @ops_knack_memo[1]
+    end
+
+    # The stored record, read defensively: { techniqueId => [hostId] } with string ids only. A game
+    # saved before the record existed, or a malformed value, reads as {}.
+    def ops_knack_record
+      held = player_state.is_a?(Hash) ? player_state['opsKnack'] : nil
+      return {} unless held.is_a?(Hash)
+
+      held.each_with_object({}) do |(tid, hosts), out|
+        next unless tid.is_a?(String) && hosts.is_a?(Array)
+
+        out[tid] = hosts.select { |h| h.is_a?(String) }.uniq
+      end
+    end
+
+    # A new grant: the host joins the technique's list once. The technique id is a registry key (the
+    # route read it from the authored card), so the record has at most one key a registry entry.
+    def ops_record_knack!(technique_id, host_id)
+      record = ops_knack_record
+      list = record[technique_id] || []
+      return if list.include?(host_id) || list.length >= KNACK_HOSTS_MAX
+
+      player_state['opsKnack'] = record.merge(technique_id => list + [host_id])
+    end
+
+    # The machines a technique counts toward its knack, as host records in id order: hosts of this
+    # scenario the record names that also hold a confirmed weakness finding of the player's (a grant
+    # needs one, so a real entry always has it). Anything else in the record (a host of another
+    # scenario, an id never confirmed here) neither counts nor is shown.
+    def ops_knack_machines(technique_id)
+      hosts = ops_knack_record[technique_id]
+      return [] if hosts.nil? || hosts.empty?
+
+      confirmed = ops_findings.select { |_id, value| value.to_s.start_with?('c') }.keys
+      NetworkModel.hosts_on_all(scenario_data).uniq { |rec| rec[:id] }.select do |rec|
+        hosts.include?(rec[:id]) && confirmed.any? { |fid| fid.start_with?("#{rec[:id]}.") }
+      end.sort_by { |rec| rec[:id] }
+    end
+
+    def ops_knack_earned?(technique_id)
+      ops_knack_machines(technique_id).length >= NetworkModel.knack_machines(scenario_data)
+    end
+
+    # The Notebook fields of a held technique's row: `families` ({ id, name } per family the card lists,
+    # unknown ids left out), `machines` ({ hostId, name } per machine it has worked on), `knack` (earned)
+    # and `knackAt` (the machines needed). Only the card's own data and hosts the player has confirmed a
+    # weakness on, so no unscanned host and no unconfirmed finding shows.
+    def ops_add_knack_fields!(row, technique_id, entry)
+      abouts = NetworkModel.family_abouts(scenario_data)
+      row['families'] = NetworkModel.technique_families(entry).filter_map do |fam|
+        family = ops_family(fam)
+        family && abouts[fam] ? family.merge('about' => abouts[fam]) : family
+      end
+      machines = ops_knack_machines(technique_id)
+      row['machines'] = machines.map { |rec| { 'hostId' => rec[:id], 'name' => rec[:object]['name'].to_s } }
+      row['knack'] = machines.length >= NetworkModel.knack_machines(scenario_data)
+      row['knackAt'] = NetworkModel.knack_machines(scenario_data)
+      row
+    end
+
+    # The knack's one effect, in a scenario that opts in (NetworkModel.knack_scenario?): a finding a check has just added arrives already settled (confirmed, or
+    # false for a decoy) when a held technique with its knack fits it. Confirm is free and open to every
+    # player, so this saves a click and opens nothing. Writes the same finding_confirmed row a confirm
+    # writes. Answers the finding ids it settled; the caller saves (the check saves whenever it added).
+    def ops_knack_settle!(record, service, added)
+      return [] if added.empty? || !ops_knack_scenario?
+
+      registry = NetworkModel.techniques(scenario_data)
+      knacks = ops_held_techniques.keys.select { |tid| ops_knack_earned?(tid) }.map { |tid| registry[tid] }
+      return [] if knacks.empty?
+
+      NetworkModel.findings_of(record[:id], service).filter_map do |found|
+        next unless added.include?(found[:finding_id])
+        card = knacks.find { |tech| NetworkModel.technique_matches?(tech, service, found[:entry]) }
+        next unless card
+
+        _letter, number = ops_finding_value(found[:finding_id])
+        letter = found[:kind] == 'weakness' ? 'c' : 'f'
+        ops_set_finding!(found[:finding_id], letter, number)
+        write_log_row!('finding_confirmed', as: nil, where: ops_where(record),
+                                            detail: { 'finding' => "f#{number}", 'status' => FINDING_STATUS[letter] })
+        [found[:finding_id], card['name'].to_s]
+      end
     end
 
     # --- state --------------------------------------------------------------------------------

@@ -1,0 +1,42 @@
+# frozen_string_literal: true
+
+module BreakEscape
+  # EH1 blank cards: GET and POST /games/:id/writable_cards (rules in Game's WritableCards).
+  # The browser sends a mode, a member id and a page version id; the server owns the rest.
+  module WritableCardActions
+    extend ActiveSupport::Concern
+
+    # GET: the members the player may make a card for, and whether they can write or print.
+    def writable_cards
+      authorize @game, :show? if defined?(Pundit)
+      return render_card_not_owner unless @game.player == current_player
+
+      response.headers['Cache-Control'] = 'no-store'
+      result = @game.writable_cards_view
+      render json: result[:body], status: result[:status]
+    end
+
+    # POST { mode: 'write'|'print'|'give', member, version? }
+    def make_writable_card
+      authorize @game, :show? if defined?(Pundit)
+      return render_card_not_owner unless @game.player == current_player
+
+      result = with_game_lock do
+        @game.make_writable_card!(mode: params[:mode], member: params[:member], version: params[:version])
+      end
+      render json: result[:body], status: result[:status]
+    end
+
+    private
+
+    # POST inventory's answer to an add that names the blank card: the same as for an invented item.
+    def render_blank_card_refused(item)
+      render json: { success: false, message: "Item not found in scenario: #{echo_cut(item['type'])}" },
+             status: :unprocessable_entity
+    end
+
+    def render_card_not_owner
+      render json: { success: false, reason: 'not_your_game', error: 'Only the player can do that.' }, status: :forbidden
+    end
+  end
+end

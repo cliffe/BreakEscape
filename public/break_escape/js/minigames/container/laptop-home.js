@@ -1,0 +1,255 @@
+/**
+ * The laptop's home screen (EH1 laptop plan): over the app icons of a laptopDesktop desktop, a
+ * "What's new" strip (at most three cards, newest first, one button each); on each icon a short
+ * state line; the joined network named in a bar. A card says what arrived and where from, never
+ * what to do with it. A state line is left out when the browser does not know it.
+ *
+ * Names, network names and sources are scenario or player text: textContent only.
+ * Reached through window.laptopHome (loaded by minigames/index.js), like laptop-apps.js, so the
+ * container minigame imports nothing new.
+ */
+
+const win = () => (typeof window !== 'undefined' ? window : {});
+const MAX_CARDS = 3;
+const NETWORK_ICON = '/break_escape/assets/icons/wifi.png';
+const text = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+const globalsOf = (w) => w.gameState?.globalVariables || null;
+
+/** The newest foothold's network name, null when none is held, undefined when not known. */
+export function joinedNetwork(w = win()) {
+    let list;
+    try { list = w.networkLinks?.list?.(); } catch (e) { list = undefined; }
+    if (!Array.isArray(list)) return undefined;
+    if (!list.length) return null;
+    return text(list[list.length - 1]?.network?.name) || undefined;
+}
+
+/** The captures kept, newest last. */
+function captures(w) {
+    const map = globalsOf(w)?.se_captures;
+    if (!map || typeof map !== 'object' || Array.isArray(map)) return [];
+    return Object.values(map).filter((e) => e && typeof e === 'object').sort((a, b) => (a.at || 0) - (b.at || 0));
+}
+
+/** One short line per kind, or null. A kind with no row (cracker, Wi-Fi, ...) shows none. */
+export const STATE_LINES = {
+    'network-view': (app, w) => {
+        const name = joinedNetwork(w);
+        if (name === undefined) return null;
+        return name ? `On ${name}` : 'Not joined';
+    },
+    'capture-log': (app, w) => {
+        const fresh = w.laptopBadges?.count?.(app.laptopApp.badge) || 0;
+        if (fresh) return `${fresh} new`;
+        const kept = captures(w).length;
+        return kept ? `${kept} kept` : null;
+    },
+    'page-builder': (app, w) => {
+        const g = globalsOf(w);
+        const page = app.minigameData?.landingPageId;
+        if (!g || !page) return null;
+        if (g.se_landing_pages?.[page]) return 'Page made';
+        return g.se_landing_drafts?.[page] ? 'Draft saved' : 'Not used yet';
+    },
+    'osint-browser': (app, w) => {
+        const g = globalsOf(w) || {};
+        const facts = Object.keys(g).filter((k) => k.startsWith('se_intel_') && g[k] === true).length;
+        return facts ? `${facts} ${facts === 1 ? 'fact' : 'facts'}` : null;
+    }
+};
+
+export function stateLine(app, w = win()) {
+    const kind = app?.laptopApp?.kind;
+    if (typeof kind !== 'string' || !Object.prototype.hasOwnProperty.call(STATE_LINES, kind)) return null;
+    try { return STATE_LINES[kind](app, w); } catch (e) { return null; }
+}
+
+/** Where a source's newest thing came from, from what the browser holds. */
+function sourceLine(source, n, w) {
+    if (source === 'captures') {
+        const last = captures(w).pop();
+        const from = text(last?.note) || text(last?.roleLabel);
+        if (from) return from;
+    }
+    if (source === 'techniques') {
+        const cards = (w.inventory?.items || []).map((it) => it?.scenarioData).filter((d) => d?.type === 'technique_card');
+        const name = text(cards[cards.length - 1]?.name);
+        if (name) return name;
+    }
+    return `${n} new since you last looked.`;
+}
+
+/** The app a joined network is seen in: the network view, else the Wi-Fi panel. */
+const networkApp = (list) => list.find((a) => a.laptopApp.kind === 'network-view')
+    || list.find((a) => a.laptopApp.kind === 'wifi-panel');
+
+/** The strip's cards, newest first, one per app, at most three. */
+export function cards(appItems, w = win()) {
+    const badges = w.laptopBadges;
+    const list = (appItems || []).filter((a) => a?.laptopApp);
+    if (!badges) return [];
+    const byApp = new Map();
+    const add = (app, card) => {
+        const held = byApp.get(app.id);
+        if (!held || card.seq > held.seq) byApp.set(app.id, { app, name: String(app.name || ''), ...card });
+    };
+    const sourced = new Set();
+    for (const app of list) {
+        const fresh = badges.newsFor?.(`app:${app.id}`);
+        if (fresh) add(app, { type: 'app', seq: fresh.seq, kicker: 'NEW APP', line: 'Now on this laptop.' });
+        const source = app.laptopApp.badge;
+        const n = source && !sourced.has(source) ? (badges.count?.(source) || 0) : 0;
+        if (n > 0) {
+            sourced.add(source);
+            add(app, { type: 'count', seq: badges.arrivedAt?.(source) || 0, kicker: `${n} NEW`, line: sourceLine(source, n, w) });
+        }
+    }
+    const out = [...byApp.values()];
+    const join = badges.newsFor?.('join');
+    const app = join && networkApp(list);
+    // The network card stands beside the app's own card: it is a different thing that arrived
+    if (app) out.push({ app, type: 'join', seq: join.seq, kicker: 'JOINED', name: String(join.name || ''), line: 'This laptop is on it now.' });
+    return out.sort((a, b) => b.seq - a.seq).slice(0, MAX_CARDS);
+}
+
+/** An app was opened (icon or card button): its cards go. */
+export function opened(app, w = win()) {
+    if (!app?.laptopApp) return;
+    w.laptopBadges?.dropNews?.(`app:${app.id}`);
+    if (app.laptopApp.kind === 'network-view' || app.laptopApp.kind === 'wifi-panel') w.laptopBadges?.dropNews?.('join');
+    if (app.laptopApp.badge) w.laptopBadges?.clear?.(app.laptopApp.badge);
+}
+
+function el(tag, className, content) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (content != null) node.textContent = content;
+    return node;
+}
+
+function iconsByApp(grid, shown) {
+    const icons = Array.from(grid.children).filter((c) => c.classList.contains('desktop-icon'));
+    return new Map(shown.map((item, i) => [item, icons[i]]));
+}
+
+function decorateIcons(icons, w) {
+    for (const [item, icon] of icons) {
+        if (!icon || !item?.laptopApp) continue;
+        const label = [icon.getAttribute('aria-label')];
+        if (w.laptopBadges?.newsFor?.(`app:${item.id}`)) {
+            icon.classList.add('laptop-app-new');
+            icon.appendChild(el('span', 'laptop-app-newtag', 'NEW'));
+            label.push('new app');
+        }
+        const line = stateLine(item, w);
+        if (line) {
+            icon.appendChild(el('div', 'laptop-app-state', line));
+            label.push(line);
+        }
+        icon.setAttribute('aria-label', label.join(', '));
+    }
+}
+
+function buildStrip(scene, list, icons) {
+    const strip = el('div', 'laptop-news');
+    const head = el('div', 'laptop-news-head');
+    head.appendChild(el('span', 'laptop-news-title', "What's new"));
+    head.appendChild(el('span', 'laptop-news-count', `${list.length} since you last looked`));
+    strip.appendChild(head);
+    const row = el('div', 'laptop-news-cards');
+    strip.appendChild(row);
+    list.forEach((card, i) => {
+        const box = el('div', `laptop-card laptop-card-${card.type}${i === 0 ? ' laptop-card-lead' : ''}`);
+        const art = el('img', 'laptop-card-art');
+        art.alt = '';
+        art.src = card.type === 'join' ? NETWORK_ICON : (icons.get(card.app)?.querySelector('img')?.src || '');
+        box.appendChild(art);
+        const body = el('div', 'laptop-card-text');
+        body.appendChild(el('span', 'laptop-card-kicker', card.kicker));
+        body.appendChild(el('span', 'laptop-card-name', card.name));
+        body.appendChild(el('span', 'laptop-card-line', card.line));
+        const button = el('button', 'laptop-card-open', 'Open it');
+        button.setAttribute('aria-label', `Open ${card.app.name}`);
+        button.type = 'button';
+        button.dataset.card = `${card.type}:${card.app.id}`;
+        button.addEventListener('click', () => scene.openLaptopApp(card.app));
+        button.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            e.preventDefault();
+            e.stopPropagation();
+            if (!e.repeat) scene.openLaptopAppByKey(card.app, e.key);
+        });
+        box.appendChild(body);
+        box.appendChild(button);
+        row.appendChild(box);
+    });
+    if (list.length > 1) strip.appendChild(buildPager(scene, row));
+    else row.firstChild.dataset.current = 'true';
+    return strip;
+}
+
+/** A narrow screen shows one card at a time (CSS): < and > step through them. */
+function buildPager(scene, row) {
+    const pager = el('div', 'laptop-news-pager');
+    const place = el('span', 'laptop-news-place');
+    place.setAttribute('aria-live', 'polite');
+    const n = row.children.length;
+    const show = (index) => {
+        scene._laptopCard = (index + n) % n;
+        Array.from(row.children).forEach((c, i) => { c.dataset.current = String(i === scene._laptopCard); });
+        place.textContent = `${scene._laptopCard + 1} of ${n} new`;
+    };
+    const arrow = (label, name, step) => {
+        const b = el('button', 'laptop-news-arrow', label);
+        b.type = 'button';
+        b.setAttribute('aria-label', name);
+        b.addEventListener('click', () => show(scene._laptopCard + step));
+        return b;
+    };
+    pager.appendChild(arrow('<', 'Previous', -1));
+    pager.appendChild(place);
+    pager.appendChild(arrow('>', 'Next', 1));
+    show(Math.min(scene._laptopCard || 0, n - 1));
+    return pager;
+}
+
+/** After the desktop draws its icons (`shown`, in icon order). Safe to run again on a redraw. */
+export function decorate(scene, shown, w = win()) {
+    const root = scene?.gameContainer?.querySelector?.('.container-minigame.desktop-mode');
+    const background = root?.querySelector('.desktop-background');
+    const grid = background?.querySelector('.desktop-icons');
+    if (!grid) return;
+    root.classList.add('laptop-home');
+    const active = document.activeElement;
+    const focused = background.contains(active) ? active?.dataset?.card : null;
+    background.querySelector('.laptop-news')?.remove();
+    root.querySelector('.laptop-bar')?.remove();
+
+    const icons = iconsByApp(grid, shown);
+    decorateIcons(icons, w);
+
+    const list = cards(shown.filter((it) => w.laptopApps?.isApp?.(it)), w);
+    if (list.length) {
+        background.insertBefore(buildStrip(scene, list, icons), grid);
+        if (focused) {
+            Array.from(background.querySelectorAll('.laptop-card-open')).find((b) => b.dataset.card === focused)?.focus?.();
+        }
+    }
+
+    const network = joinedNetwork(w);
+    if (network) {
+        const bar = el('div', 'laptop-bar');
+        const chip = el('span', 'laptop-net');
+        const img = el('img');
+        img.alt = '';
+        img.src = NETWORK_ICON;
+        chip.appendChild(img);
+        chip.appendChild(el('span', '', network));
+        bar.appendChild(chip);
+        root.appendChild(bar);
+    }
+}
+
+export const laptopHome = { STATE_LINES, stateLine, joinedNetwork, cards, opened, decorate };
+
+if (typeof window !== 'undefined') window.laptopHome = laptopHome;

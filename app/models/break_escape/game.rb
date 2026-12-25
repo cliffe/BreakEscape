@@ -36,6 +36,8 @@ module BreakEscape
     include DispenserUse # coffee, water and fridge dispensers (lib/break_escape/dispensers.rb)
     include SaveList # the resume screen's save list: Game.save_list_for, one query, no player_state
     include PlayerRoles # EH1: a role picked once per game adds its kit (no-op without playerRoles)
+    include WritableCards # EH1: blank cards written with a member's name (no-op without writableCards)
+    include TechniqueDeductions # EH1: a technique worked out from evidence (no-op without techniqueDeductions)
 
     # Associations
     belongs_to :player, polymorphic: true
@@ -2127,6 +2129,8 @@ module BreakEscape
         end
       end
       declared_grants.each { |grant| visit.call(grant['item']) }
+      # EH1 blank cards: a written card is dropped and picked up like any other held item
+      writable_card_entries.each { |card| visit.call(card['item']) }
     end
 
     # Object-reference fields that name another object/key by id: a lock the door or
@@ -3768,6 +3772,12 @@ module BreakEscape
       # needs none of them, and another role's items never reach the browser.
       filtered.delete('playerRoles')
 
+      # EH1 blank cards: the unplaced cards, their members and the page flaws stay on the server;
+      # GET /writable_cards names only the members the player knows.
+      filtered.delete('techniqueDeductions') # EH1: answers and cards; GET /technique_deductions lists open ones
+      # captureRecheck: the client sends a repeat capture again, so a second card can be looked at
+      filtered['captureRecheck'] = true if filtered.delete('writableCards')
+
       # Credential keyring (CREDENTIAL_KEYRING_PLAN.md section 6): the top-level `credentials`
       # registry is server-only. No answer sends it whole; the keyring reaches the client only
       # through GET /keyring, one proven entry at a time.
@@ -4511,6 +4521,10 @@ module BreakEscape
       # Network ops S3 (OPS_CORE_PLAN.md 8): [findingId], the findings a technique card was used on
       # (a credential grant, once each). Server-written only, never in a sync body or any answer.
       'opsUsed' => [],
+      # EH1 knack (LAPTOP_PLAN.md section 4, Mastery): { techniqueId => [hostId] }, the different machines
+      # each technique card has worked on. Server-written only (NetworkOps#ops_record_knack!), never in a
+      # sync body or any answer whole; GET /network shows each held card's machines.
+      'opsKnack' => {},
       # Second step on any lock (S8c): { "object:<id>" | "door:<roomId>" => record } and
       # { "door:<roomId>" => npcId }. Server-written only, never in a sync body, the bootstrap or any answer.
       'lockSteps' => {}, 'npcStepGrants' => {},
