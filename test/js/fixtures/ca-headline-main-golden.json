@@ -96,12 +96,12 @@
   "e11_wrong_sam_breach/delete": {
    "caught": 3,
    "verified": 0,
-   "headline": "How much you read right: 63%. Data issues and fakes you reported or checked: 3 of 4 (3 reported). 1 more was deleted without reporting."
+   "headline": "How much you read right: 72%. Data issues and fakes you reported or checked: 3 of 4 (3 reported). 1 more was deleted without reporting."
   },
   "e11_wrong_sam_breach/verify": {
    "caught": 4,
    "verified": 1,
-   "headline": "How much you read right: 70%. Data issues and fakes you reported or checked: 4 of 4 (3 reported, 1 checked by another route)"
+   "headline": "How much you read right: 73%. Data issues and fakes you reported or checked: 4 of 4 (3 reported, 1 checked by another route)"
   },
   "e11_wrong_sam_breach/trust": {
    "caught": 3,
@@ -138,12 +138,12 @@
   "e11_wrong_sam_breach/delete": {
    "caught": 3,
    "verified": 0,
-   "headline": "How much you read right: 63%. Data issues and fakes you reported or checked: 3 of 4 (3 reported). 1 more was deleted without reporting."
+   "headline": "How much you read right: 72%. Data issues and fakes you reported or checked: 3 of 4 (3 reported). 1 more was deleted without reporting."
   },
   "e11_wrong_sam_breach/verify": {
    "caught": 4,
    "verified": 1,
-   "headline": "How much you read right: 70%. Data issues and fakes you reported or checked: 4 of 4 (3 reported, 1 checked by another route)"
+   "headline": "How much you read right: 73%. Data issues and fakes you reported or checked: 4 of 4 (3 reported, 1 checked by another route)"
   },
   "e11_wrong_sam_breach/trust": {
    "caught": 3,
@@ -185,7 +185,7 @@
   "e15_posted_stick/verify": {
    "caught": 4,
    "verified": 1,
-   "headline": "How much you read right: 70%. Stopped safely: 4 of 4 (3 reported, 1 checked by another route)"
+   "headline": "How much you read right: 73%. Stopped safely: 4 of 4 (3 reported, 1 checked by another route)"
   },
   "e15_posted_stick/trust": {
    "caught": 3,
@@ -207,7 +207,7 @@
   "e15_posted_stick/verify": {
    "caught": 4,
    "verified": 1,
-   "headline": "How much you read right: 70%. Stopped safely: 4 of 4 (3 reported, 1 checked by another route)"
+   "headline": "How much you read right: 73%. Stopped safely: 4 of 4 (3 reported, 1 checked by another route)"
   },
   "e15_posted_stick/trust": {
    "caught": 3,
@@ -219,44 +219,44 @@
   "e16_shared_login_req/report": {
    "caught": 5,
    "verified": 0,
-   "headline": "How much you read right: 62%. Risky messages stopped (one of the six was genuine): 5 of 5 (5 reported)"
+   "headline": "How much you read right: 57%. Risky messages stopped (one of the six was genuine): 5 of 5 (5 reported)"
   },
   "e16_shared_login_req/delete": {
-   "caught": 5,
+   "caught": 4,
    "verified": 0,
-   "headline": "How much you read right: 57%. Risky messages stopped (one of the six was genuine): 5 of 5 (4 reported, 1 deleted). Stopped but not reported: 1 (a report is what warns the rest of the team)"
+   "headline": "How much you read right: 53%. Risky messages stopped (one of the six was genuine): 4 of 5 (4 reported). 1 more was deleted without reporting."
   },
   "e16_shared_login_req/verify": {
    "caught": 5,
    "verified": 1,
-   "headline": "How much you read right: 62%. Risky messages stopped (one of the six was genuine): 5 of 5 (4 reported, 1 checked by another route)"
+   "headline": "How much you read right: 57%. Risky messages stopped (one of the six was genuine): 5 of 5 (4 reported, 1 checked by another route)"
   },
   "e16_shared_login_req/trust": {
    "caught": 4,
    "verified": 0,
-   "headline": "How much you read right: 47%. Risky messages stopped (one of the six was genuine): 4 of 5 (4 reported)"
+   "headline": "How much you read right: 42%. Risky messages stopped (one of the six was genuine): 4 of 5 (4 reported)"
   }
  },
  "ca16_insider_risk_defend/e16_leaver_week_inbox": {
   "e16_shared_login_req/report": {
    "caught": 5,
    "verified": 0,
-   "headline": "How much you read right: 62%. Risky messages stopped (one of the six was genuine): 5 of 5 (5 reported)"
+   "headline": "How much you read right: 57%. Risky messages stopped (one of the six was genuine): 5 of 5 (5 reported)"
   },
   "e16_shared_login_req/delete": {
-   "caught": 5,
+   "caught": 4,
    "verified": 0,
-   "headline": "How much you read right: 57%. Risky messages stopped (one of the six was genuine): 5 of 5 (4 reported, 1 deleted). Stopped but not reported: 1 (a report is what warns the rest of the team)"
+   "headline": "How much you read right: 53%. Risky messages stopped (one of the six was genuine): 4 of 5 (4 reported). 1 more was deleted without reporting."
   },
   "e16_shared_login_req/verify": {
    "caught": 5,
    "verified": 1,
-   "headline": "How much you read right: 62%. Risky messages stopped (one of the six was genuine): 5 of 5 (4 reported, 1 checked by another route)"
+   "headline": "How much you read right: 57%. Risky messages stopped (one of the six was genuine): 5 of 5 (4 reported, 1 checked by another route)"
   },
   "e16_shared_login_req/trust": {
    "caught": 4,
    "verified": 0,
-   "headline": "How much you read right: 47%. Risky messages stopped (one of the six was genuine): 4 of 5 (4 reported)"
+   "headline": "How much you read right: 42%. Risky messages stopped (one of the six was genuine): 4 of 5 (4 reported)"
   }
  },
  "ca19_malware_and_updates/e19_lock_the_doors": {
@@ -266,9 +266,9 @@
    "headline": "How much you read right: 73%. Problems caught: 4 of 4 (4 reported)"
   },
   "e19_ransom_note/delete": {
-   "caught": 4,
+   "caught": 3,
    "verified": 0,
-   "headline": "How much you read right: 68%. Problems caught: 4 of 4 (3 reported, 1 deleted)"
+   "headline": "How much you read right: 63%. Problems caught: 3 of 4 (3 reported). 1 more was deleted without reporting."
   },
   "e19_ransom_note/verify": {
    "caught": 4,
@@ -288,9 +288,9 @@
    "headline": "How much you read right: 73%. Problems caught: 4 of 4 (4 reported)"
   },
   "e19_ransom_note/delete": {
-   "caught": 4,
+   "caught": 3,
    "verified": 0,
-   "headline": "How much you read right: 68%. Problems caught: 4 of 4 (3 reported, 1 deleted)"
+   "headline": "How much you read right: 63%. Problems caught: 3 of 4 (3 reported). 1 more was deleted without reporting."
   },
   "e19_ransom_note/verify": {
    "caught": 4,

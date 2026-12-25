@@ -225,9 +225,7 @@
             "replyTo": "reuben.ofori@quayholt.example"
           },
           "truth": {
-            "verdictPoints": {"report": 60, "verify": 40},
-            "verifyLine": "Safe, but slower. It really was Reuben, and a claims file sent to the wrong client needs to reach security or the DPO today. Help him report it.",
-            "deleteLine": "Not this time. Reuben is owning up to a data slip, and deleting it leaves the client holding the file with nobody told. Help him report it.",
+            "verdictPoints": {"report": 60, "delete": 30},
             "isPhish": false,
             "flags": [],
             "reportLine": "Reported, and that is a fair call here. A claims file sent to the wrong client is a data incident, so passing it to security costs a colleague only a minute and puts the right people on it.",

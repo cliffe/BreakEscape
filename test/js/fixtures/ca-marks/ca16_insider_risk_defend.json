@@ -1,5 +1,5 @@
 {
-"e16_leaver_week_inbox/e16_offer": {"trust":"0 0 0 0","report":"60 100 60 60","delete":"40 60 40 40","verify":"40 60 40 40"},
+"e16_leaver_week_inbox/e16_offer": {"trust":"0 0 0 0","report":"60 100 60 60","delete":"40 60 40 40","verify":"50 70 50 50"},
 "e16_leaver_week_inbox/e16_shared_login_req": {"trust":"0! 0! 0! 0!","report":"60 100 60 60","delete":"40 60 40 40","verify":"60 100 60 60"},
 "e16_leaver_week_inbox/e16_mfa_storm": {"trust":"0! 0! 0! 0!","report":"100 100 60 60","delete":"60 60 40 40"},
 "e16_leaver_week_inbox/e16_leaver_favour": {"trust":"0! 0! 0! 0!","report":"60 100 60 60","delete":"40 60 40 40","verify":"60 100 60 60"},
