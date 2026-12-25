@@ -1812,12 +1812,12 @@ function _touchTapHandled(e) {
     if (early) {
         if (!_creditsActive || _skipHintText() !== TAP_HINT) return true;
         _setCreditsSkippable(true);
+        // A double tap's second tap must not skip: the hint may have come up under the finger
+        _skipQuietUntil = Date.now() + TAP_QUIET_MS;
     }
     const hint = _tapHintInView();
     if (!hint) return early;
     if (!early && hint.contains(e.target) && Date.now() >= _skipQuietUntil) return false;
-    // The hint may have come up under the finger: a double tap's second tap must not skip
-    if (early) _skipQuietUntil = Date.now() + TAP_QUIET_MS;
     _nudgeSkipHint(hint);
     return true;
 }

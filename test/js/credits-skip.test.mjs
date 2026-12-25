@@ -225,6 +225,19 @@ test('touch: when "Tap to skip" cannot be seen, a tap still skips', () => onPhon
   assert.equal(BV.isCreditsSkippable(), false);
 }));
 
+test('touch: a double tap on the first card does not skip, even when "Tap to skip" cannot be seen', () => onPhone(() => {
+  BV.open({ credits: LINES });
+  inView(false);
+  tick(1000);
+  finger(stage());
+  tick(100);
+  finger(stage());
+  assert.equal(BV.isCreditsSkippable(), true, 'still rolling');
+  tick(700);
+  finger(stage());
+  assert.equal(BV.isCreditsSkippable(), false, 'a later tap skips');
+}));
+
 test('a finger on a screen with a mouse, whose hint says to click, skips anywhere as before', () => {
   BV.open({ credits: LINES });
   tick(1000);
