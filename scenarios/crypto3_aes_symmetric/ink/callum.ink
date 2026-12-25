@@ -166,7 +166,7 @@ Callum Hughes: Which bit?
 
 === trouble ===
 Callum Hughes: What's it doing?
-+ {key_found and not leak_reported} [I tried Joan's key on the refused file and got junk.]
++ {key_found and not leak_reported} [I tried Joan's key on the refused file. It won't decrypt.]
     Callum Hughes: That file was made with the old script's key. It's built into the script and nobody's ever seen it.
     Callum Hughes: The bank never retired it when Joan set hers up. And the bank didn't need any key to spot the repeats.
     -> hub
@@ -179,7 +179,7 @@ Callum Hughes: What's it doing?
     Callum Hughes: Look at what the Input box says it's reading, too. If it already reads hex, don't turn the hex into anything else first.
     -> hub
 + {leak_reported and not run_sent} [The upload check keeps failing.]
-    Callum Hughes: Which IV did you use? Yesterday's gives you the file the bank's already seen, and an empty IV box counts as all zeros.
+    Callum Hughes: Which IV did you use? Yesterday's gives you the file the bank's already seen.
     Callum Hughes: Use the one row Joan never ticked.
     -> hub
 + [Never mind.]
