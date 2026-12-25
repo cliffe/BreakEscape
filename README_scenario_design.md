@@ -2821,6 +2821,8 @@ The credits music event and the `missionConclusion` aim task are the safety net 
 
 `mission.json` `"endingCheck": false` turns the warning off, for a mission under time pressure that is not meant for a perfect score (sis01 and sis02). It also marks the game as `timed` in `Game#score_breakdown`. The validator warns when a mission with optional tasks that concludes through a `missionConclusion` aim has neither `#ending_check` in its ink nor an `"endingCheck": true` eventMapping, and has not opted out.
 
+A task's `"lostWhenGlobal": { "<global>": "<short phrase>" }` (optional tasks only) marks it lost while that global is true and the task is still open: the objectives panel strikes the row through with the phrase (`""` reads "Too late"), the pill counts it as not to do and the ending warning leaves it out. Display only: the status stays active, nothing goes to the server, the score is unchanged and the final summary still counts it as not done; a completed task keeps its tick. The validator errors on a required task or an undeclared global. Demo: `scenarios/test_lost_task`.
+
 #### Score and `missionConclusion`
 
 By default, scores are computed as a raw formula: `(tasks_completed / total_tasks) × 70 + (aims_completed / total_aims) × 30`. The conclusion flag does **not** force the score to 100 %. A player who concludes the mission having skipped optional tasks will receive a proportional score.

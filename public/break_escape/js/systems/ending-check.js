@@ -133,6 +133,24 @@ export function listedTaskTitle(task) {
     return fallback;
 }
 
+/**
+ * The phrase of an optional task marked lost by its lostWhenGlobal while it is still active, else ''.
+ * The same rule as utils/aim-closed-by-skip.js taskLostPhrase (kept here so this module needs no new
+ * import; a test holds the two together). A lost task is left out of the warning, but its status stays
+ * active, so the final summary still counts it as not done.
+ */
+export function lostTaskPhrase(task, aim = null) {
+    if (!task || task.status !== 'active') return '';
+    if (task.optional !== true && aim?.optional !== true) return '';
+    const map = task.lostWhenGlobal;
+    if (!map || typeof map !== 'object' || Array.isArray(map)) return '';
+    const globals = win()?.gameState?.globalVariables || {};
+    for (const [name, phrase] of Object.entries(map)) {
+        if (globals[name]) return (typeof phrase === 'string' && phrase.trim()) ? phrase.trim() : 'Too late';
+    }
+    return '';
+}
+
 /** The fold toggle's label: "+19 more" closed, "Show fewer" open. */
 export function moreLabel(count, expanded) {
     return expanded ? 'Show fewer' : `+${count} more`;
@@ -144,7 +162,8 @@ export function moreLabel(count, expanded) {
  * shows count: the manager's getActiveAims (active or completed), the list the panel renders.
  * With the real manager this filters as before; reading the panel's own list keeps the two
  * from drifting apart.
- * A task with endingCheck: false never counts. A locked task or aim is hidden from the player,
+ * A task with endingCheck: false never counts, nor does one marked lost (lostWhenGlobal: the player can
+ * no longer do it, so asking about it is noise). A locked task or aim is hidden from the player,
  * so naming it would give the story away; an active one is already in the panel, so naming it
  * gives nothing away. Returns [{ taskId, title }].
  */
@@ -156,7 +175,8 @@ export function openOptionalObjectives(manager = win()?.objectivesManager) {
     for (const aim of aims || []) {
         if (!aim || (aim.status !== 'active' && aim.status !== 'completed')) continue;
         for (const task of aim.tasks || []) {
-            if (task && task.endingCheck !== false && (task.optional === true || aim.optional === true) && task.status === 'active') {
+            if (task && task.endingCheck !== false && (task.optional === true || aim.optional === true) && task.status === 'active'
+                && !lostTaskPhrase(task, aim)) {
                 open.push({ taskId: task.taskId, title: listedTaskTitle(task) });
             }
         }

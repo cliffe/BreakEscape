@@ -2252,6 +2252,27 @@ end
 #    item is missing readable: true or a non-empty text field.  interactions.js only enters
 #    the notes branch (which emits item_picked_up) when BOTH fields are present.  Without
 #    them the item is silently registered server-side but the task counter never increments.
+# lostWhenGlobal (a display-only "Too late" mark): an object of global name => short phrase, on an
+# optional task only (a required task marked lost would drop out of the pill while the mission still
+# needs it), and every named global declared, or the mark never shows.
+def lost_when_global_issues(aim, task, declared_globals)
+  path = "objectives/#{aim['aimId']}/tasks/#{task['taskId']}/lostWhenGlobal"
+  map = task['lostWhenGlobal']
+  unless map.is_a?(Hash) && !map.empty?
+    return ["❌ ERROR: #{path} must be an object of global name => short phrase (\"\" means \"Too late\")"]
+  end
+
+  issues = []
+  unless task['optional'] == true || aim['optional'] == true
+    issues << "❌ ERROR: #{path} is on a required task; only an optional task (or a task in an optional aim) can be marked lost"
+  end
+  map.each do |name, phrase|
+    issues << "❌ ERROR: #{path} '#{name}' is not in globalVariables, so the task is never marked lost" unless declared_globals.key?(name)
+    issues << "❌ ERROR: #{path} '#{name}' phrase must be a string (\"\" means \"Too late\")" unless phrase.is_a?(String)
+  end
+  issues
+end
+
 def check_objectives_wiring(json_data, base_dir)
   issues = []
   return issues unless json_data['objectives']&.any?
@@ -2267,6 +2288,7 @@ def check_objectives_wiring(json_data, base_dir)
       if failed_when.is_a?(String) && !declared_globals.key?(failed_when)
         issues << "⚠️ WARNING: objectives/#{aim['aimId']}/tasks/#{task['taskId']}/failedWhenGlobal '#{failed_when}' is not in globalVariables, so the task never shows as failed"
       end
+      issues.concat(lost_when_global_issues(aim, task, declared_globals)) if task.key?('lostWhenGlobal')
       next unless task['titleWhenGlobal'].is_a?(Hash)
       task['titleWhenGlobal'].each_key do |name|
         next if declared_globals.key?(name)

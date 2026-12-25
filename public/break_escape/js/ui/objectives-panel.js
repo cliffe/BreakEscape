@@ -7,7 +7,7 @@
  * 
  * @module objectives-panel
  */
-import { aimClosedBySkip, aimShownFailed, taskShownFailed } from '../utils/aim-closed-by-skip.js';
+import { aimClosedBySkip, aimShownFailed, taskShownFailed, taskLostPhrase } from '../utils/aim-closed-by-skip.js';
 import { displayDashes } from '../utils/display-dashes.js';
 import { openModalCount } from './modal-stack.js';
 import { isCompactViewport } from './hud-lanes.js';
@@ -338,7 +338,8 @@ export class ObjectivesPanel {
     const aim = ObjectivesPanel.pillAim(aims, ctx);
     if (!aim) return null;
     const visible = (aim.tasks || []).filter(t => t.status !== 'locked');
-    const done = visible.filter(t => t.status === 'completed' || t.status === 'skipped').length;
+    // A lost optional task (lostWhenGlobal) is not to do, like a skipped one
+    const done = visible.filter(t => t.status === 'completed' || t.status === 'skipped' || !!taskLostPhrase(t, aim)).length;
     return { title: aim.title || '', done, total: visible.length };
   }
 
@@ -375,8 +376,8 @@ export class ObjectivesPanel {
       if (named) return named;
     }
     const isOpen = ObjectivesPanel._isOpenTask;
-    const openTask = (a) => (a.tasks || []).some(isOpen);
-    const openRequired = (a) => a.optional !== true && (a.tasks || []).some(t => isOpen(t) && t.optional !== true);
+    const openTask = (a) => (a.tasks || []).some(t => isOpen(t, a));
+    const openRequired = (a) => a.optional !== true && (a.tasks || []).some(t => isOpen(t, a) && t.optional !== true);
     if (ctx && ctx.ca && ctx.beatLive) {
       for (let i = list.length - 1; i >= 0; i--) {
         const a = list[i];
@@ -387,9 +388,9 @@ export class ObjectivesPanel {
     return now.find(openRequired) || now.find(openTask) || now[0] || list.find(active) || null;
   }
 
-  /** A task the player can do now: not locked, settled or being sent. */
-  static _isOpenTask(t) {
-    return !['locked', 'completed', 'skipped', 'completing'].includes(t.status);
+  /** A task the player can do now: not locked, settled, being sent or lost (lostWhenGlobal). */
+  static _isOpenTask(t, aim = null) {
+    return !['locked', 'completed', 'skipped', 'completing'].includes(t.status) && !taskLostPhrase(t, aim);
   }
 
   /** Whether doing this aim's next task would end the mission with another active aim's required work undone. */
@@ -412,7 +413,7 @@ export class ObjectivesPanel {
     if (ctx?.focus?.title) return ctx.focus.title;
     if (ctx?.resultsWaiting) return ObjectivesPanel.RESULTS_WAITING_TEXT;
     const aim = ObjectivesPanel.pillAim(aims, ctx);
-    const open = (aim?.tasks || []).filter(ObjectivesPanel._isOpenTask);
+    const open = (aim?.tasks || []).filter(t => ObjectivesPanel._isOpenTask(t, aim));
     // A required task first; an optional one only when nothing required is open (review R2 m3)
     const t = open.find(x => x.optional !== true) || open[0];
     return t?.title || '';
@@ -699,23 +700,28 @@ export class ObjectivesPanel {
           this._watchTitleGlobals([task.failedWhenGlobal]);
           if (this._failedLate(task)) failedLate.push(task);
         }
+        // lostWhenGlobal: redraw when one of its globals changes, whatever the task's status now
+        if (task.lostWhenGlobal && typeof task.lostWhenGlobal === 'object') this._watchTitleGlobals(Object.keys(task.lostWhenGlobal));
         if (task.status === 'locked') return; // Don't show locked tasks
         if (task.taskId === echoTaskId) return;
         
         // Skipped: the story closed it off. Greyed and struck through with a
         // label, never a tick (it doesn't count as done; see skipTask)
-        const skipped = task.status === 'skipped';
+        // Lost (lostWhenGlobal): an open optional task the story has put out of reach. It looks skipped,
+        // with its phrase as the label, but its status stays active; a tick wins once it is completed.
+        const lostPhrase = taskLostPhrase(task, aim);
+        const skipped = task.status === 'skipped' || !!lostPhrase;
         // Waiting: a collect task found complete on load that waits for its listener (the manager's
         // _loadCompletions). A task with a scenario-supplied waitingLine shows ticked-pending with that
         // line under it; one without stays an ordinary open task (never engine text).
         // A 'completing' task (its POST in flight or retrying) keeps the waiting style: the manager drops
         // the _loadCompletions entry when it starts completing, so the row must not fall back to open.
         const hasLine = typeof task.waitingLine === 'string' && task.waitingLine.trim() !== '';
-        const waitingLine = hasLine && (task.status === 'completing'
+        const waitingLine = !lostPhrase && hasLine && (task.status === 'completing'
           || (task.status === 'active' && this.manager?.isWaitingForListener?.(task.taskId))) ? task.waitingLine.trim() : '';
         // Done, but it went wrong (failedWhenGlobal): a cross and no strike, never a tick
         const failed = taskShownFailed(task);
-        const taskClass = failed ? 'task-failed' : task.status === 'completed' ? 'task-completed' : (skipped ? 'task-skipped' : (waitingLine ? 'task-active task-waiting' : 'task-active'));
+        const taskClass = failed ? 'task-failed' : task.status === 'completed' ? 'task-completed' : (skipped ? (lostPhrase ? 'task-skipped task-lost' : 'task-skipped') : (waitingLine ? 'task-active task-waiting' : 'task-active'));
         const taskIcon = failed ? '✗' : task.status === 'completed' ? '✓' : (skipped ? '–' : (waitingLine ? '~' : '○'));
 
         let progressText = '';
@@ -723,7 +729,7 @@ export class ObjectivesPanel {
           progressText = ` <span class="task-progress">(${task.currentCount || 0}/${task.targetCount})</span>`;
         }
         // task.skippedLabel (scenario data, opt-in) replaces the default word, e.g. "lost"
-        const skippedWord = (typeof task.skippedLabel === 'string' && task.skippedLabel.trim()) ? task.skippedLabel.trim() : 'skipped';
+        const skippedWord = lostPhrase || ((typeof task.skippedLabel === 'string' && task.skippedLabel.trim()) ? task.skippedLabel.trim() : 'skipped');
         const skippedLabel = skipped ? `<span class="task-skipped-label">${this.escapeHtml(skippedWord)}</span>` : '';
         // Every task of an optional aim is shown as optional (dimmer), like optional tasks elsewhere.
         const optionalClass = (task.optional === true || aim.optional === true) ? ' task-optional' : '';
