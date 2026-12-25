@@ -342,6 +342,44 @@ test('31: a #491 holdToasts clock merges a batch holding a task with another ent
     assert.equal(m._doneToasts.replays[0].members?.length, 3, 'with all its members');
 }));
 
+// failedWhenGlobal: a restore that is reinfected 30 s after it was ticked
+const restore = (id = 'r') => task(id, 'Restore', { status: 'completed', failedWhenGlobal: 'reinfected', titleWhenGlobal: { reinfected: 'Restore failed' } });
+
+test('31b: a task ticked and then failed shows its failure once, after the tick, with no second chime', () => scene(async (m) => {
+    m.showTaskCompleteNotification(restore());
+    await tick();
+    mock.timers.tick(30000);
+    window.gameState.globalVariables.reinfected = true;
+    m.showTaskCompleteNotification(restore());
+    m.showTaskCompleteNotification(restore());
+    await tick();
+    mock.timers.tick(30000);
+    assert.deepEqual(shape(), [['Task Complete', '✓ Restore'], ['Task Failed', '✗ Restore failed']]);
+    assert.deepEqual(sounds, ['objective_complete']);
+}));
+
+test('31c: failed tasks merged by a holdToasts clock are not green and do not chime, plain or batched', async () => {
+    for (const batched of [false, true]) {
+        await scene(async (m) => {
+            const clock = { running: true };
+            window.scenarioTimerUI = { hasToastHoldingClock: () => clock.running };
+            window.gameState.globalVariables.reinfected = true;
+            m.showTaskCompleteNotification(restore('r1'));
+            if (batched) m.queueTaskUnlockToast(unlockTask('u', 'Unlocked'));
+            await tick();
+            m.showTaskCompleteNotification(restore('r2'));
+            await tick();
+            clock.running = false;
+            m.onToastClockEnd({});
+            mock.timers.tick(1000);
+            assert.equal(toasts.length, 1, shape().join(' | '));
+            assert.match(toasts[0].title, /^[23] updates$/);
+            assert.equal(toasts[0].type, 'info');
+            assert.deepEqual(sounds, []);
+        });
+    }
+});
+
 // 32
 test('32b: a batch waiting in the done queue is shown without a member that went stale (held through a call: objectives-batch-held-refresh)', () => scene(async (m) => {
     m.showTaskCompleteNotification(task('z', 'Zero'));
