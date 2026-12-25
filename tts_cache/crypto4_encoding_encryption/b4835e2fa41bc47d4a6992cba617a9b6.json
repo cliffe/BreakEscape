@@ -1,0 +1,13 @@
+{
+  "key": "b4835e2fa41bc47d4a6992cba617a9b6",
+  "npc": "leah",
+  "text": "Copy my line, paste it into CyberChef on your laptop, and add From Base64.",
+  "voice": "Leda",
+  "style": "Young British woman, 20, London accent, consistent throughout. Quick and dry, upset tonight but holding it together.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:08:37Z"
+}

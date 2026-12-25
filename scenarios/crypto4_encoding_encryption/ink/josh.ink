@@ -129,8 +129,8 @@ VAR lab_left = false
 // The last evidence pick set quiet; clear it so Leah's question in choice is heard.
 ~ quiet = false
 josh_common: Fine. It was me. Both posts. #delivery: deflating, quiet
-josh_common: It was sitting there in the year chat. I thought that page was anonymous.
-josh_common: Sorry, Leah. It wasn't fair on you, or on Sam.
+josh_common: It was sitting there in the year chat. I thought that page was anonymous. #delivery: quiet, embarrassed
+josh_common: Sorry, Leah. It wasn't fair on you, or on Sam. #delivery: quiet, meaning it
 -> choice
 
 === choice ===

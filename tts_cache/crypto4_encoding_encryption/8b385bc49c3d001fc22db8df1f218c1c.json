@@ -1,0 +1,13 @@
+{
+  "key": "8b385bc49c3d001fc22db8df1f218c1c",
+  "npc": "leah_foyer",
+  "text": "Night. And thanks.",
+  "voice": "Leda",
+  "style": "Young British woman, 20, London accent, consistent throughout. Quick and dry, relieved now.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:05:48Z"
+}
