@@ -54,6 +54,10 @@ def check_laptop_apps(json_data)
     where = node['id'].is_a?(String) ? "'#{node['id']}'" : path
     if node['laptopDesktop'] == true
       err.call("#{where}: a laptopDesktop laptop is carried and must not be droppable") if node['droppable'] == true
+      if node.key?('locked') && node['locked'] == false
+        err.call("#{where}: remove \"locked\": false from this laptopDesktop laptop. With it the game asks the " \
+                 'server for the contents, is refused (403) and the desktop does not open; leave locked out')
+      end
       apps = Array(node['contents']).select { |c| c.is_a?(Hash) && c.key?('laptopApp') }
       warn.call("#{where}: laptopDesktop laptop has no laptopApp items in its contents") if apps.empty?
     end

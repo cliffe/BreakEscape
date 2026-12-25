@@ -43,6 +43,13 @@ test('a laptop desktop is never droppable, and may hold the capture log', { skip
     assert.ok(out.every(s => s.startsWith('❌')));
 });
 
+test('locked: false on a laptop desktop is an error; no locked key or locked true is not', { skip }, () => {
+    const out = issues(scenario(laptop({ locked: false })));
+    assert.ok(has(out, 'remove "locked": false'), out.join('\n'));
+    assert.ok(!has(issues(scenario(laptop())), 'locked'));
+    assert.ok(!has(issues(scenario(laptop({ locked: true }))), 'locked'));
+});
+
 test('app errors: unknown kind, two or no showWhen conditions, a bad badge', { skip }, () => {
     const out = issues(scenario(laptop({ contents: [
         app({ kind: 'telnet' }),
