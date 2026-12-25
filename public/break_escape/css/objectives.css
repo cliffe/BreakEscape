@@ -250,6 +250,13 @@
   text-decoration: line-through;
 }
 
+/* Finished, but it went wrong (failedWhenGlobal): red with a cross, not struck through */
+.aim-failed .aim-header,
+.objective-task.task-failed,
+.objective-task.task-failed .task-icon {
+  color: #f87171;
+}
+
 /* Closed by a skip, nothing done: same grey and strike as a skipped task, a dash not a tick */
 .aim-skipped .aim-header {
   color: #888;

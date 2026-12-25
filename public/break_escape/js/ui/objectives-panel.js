@@ -7,7 +7,7 @@
  * 
  * @module objectives-panel
  */
-import { aimClosedBySkip } from '../utils/aim-closed-by-skip.js';
+import { aimClosedBySkip, aimShownFailed, taskShownFailed } from '../utils/aim-closed-by-skip.js';
 import { displayDashes } from '../utils/display-dashes.js';
 import { openModalCount } from './modal-stack.js';
 import { isCompactViewport } from './hud-lanes.js';
@@ -538,6 +538,19 @@ export class ObjectivesPanel {
     return task.title;
   }
 
+  /**
+   * True once, when a task this page saw finish well is now shown failed (failedWhenGlobal landing
+   * late: sis01's cloud restore is reinfected 30 s after it completed). A task first drawn as done
+   * (a reload) never counts, so its failure is not announced again.
+   */
+  _failedLate(task) {
+    this._taskSeen = this._taskSeen || {};
+    const was = this._taskSeen[task.taskId];
+    const now = task.status !== 'completed' ? 'open' : taskShownFailed(task) ? 'failed' : (was === 'open' || was === 'ok') ? 'ok' : 'loaded';
+    this._taskSeen[task.taskId] = now;
+    return was === 'ok' && now === 'failed';
+  }
+
   _watchTitleGlobals(names) {
     this._titleWatched = this._titleWatched || new Set();
     this._titleHandlers = this._titleHandlers || [];
@@ -570,6 +583,7 @@ export class ObjectivesPanel {
     }
     
     let html = waitingHtml;
+    const failedLate = [];
     // Aims that appear after the first render (a "New Objective") are scrolled into
     // view below: a long list hid the new Debrief aim under the fold (lab playtest E9)
     const newAimIds = ObjectivesPanel.newAimIds(aims, this.aimStatus);
@@ -577,25 +591,33 @@ export class ObjectivesPanel {
     aims.forEach(aim => {
       const isCompleted = aim.status === 'completed';
       const skippedAim = ObjectivesPanel.aimClosedBySkip(aim);
-      const aimClass = skippedAim ? 'aim-skipped' : (isCompleted ? 'aim-completed' : 'aim-active');
-      const aimIcon = skippedAim ? '–' : (isCompleted ? '✓' : '◆');
+      // A finished aim with a failed task (failedWhenGlobal): a cross, and it stays open so the row shows
+      const failedAim = aimShownFailed(aim);
+      const aimClass = skippedAim ? 'aim-skipped' : (failedAim ? 'aim-failed' : (isCompleted ? 'aim-completed' : 'aim-active'));
+      const aimIcon = skippedAim ? '–' : (failedAim ? '✗' : (isCompleted ? '✓' : '◆'));
 
       // Auto-collapse: on first encounter collapse if already completed;
       // also collapse when an aim transitions to completed mid-game.
       const wasCompleted = this.aimStatus[aim.aimId] === 'completed';
       if (!(aim.aimId in this.aimCollapsed)) {
-        this.aimCollapsed[aim.aimId] = isCompleted;
-      } else if (isCompleted && !wasCompleted) {
+        this.aimCollapsed[aim.aimId] = isCompleted && !failedAim;
+      } else if (isCompleted && !wasCompleted && !failedAim) {
         // Aim just became completed — animate collapse after a short delay
         // so the completion flash plays first, then it folds away.
         this.aimCollapsed[aim.aimId] = true;
         setTimeout(() => {
           const aimEl = this.content.querySelector(`[data-aim-id="${selectorValue(aim.aimId)}"]`);
-          if (!aimEl) return;
+          if (!aimEl || !this.aimCollapsed[aim.aimId]) return;   // it failed, or was opened, meanwhile
           aimEl.classList.add('aim-collapsed');
           const toggle = aimEl.querySelector('.aim-toggle');
           if (toggle) toggle.classList.add('is-collapsed');
         }, 800);
+      }
+      // The failure can land after the aim has folded away: open it once
+      this._aimFailedSeen = this._aimFailedSeen || {};
+      if (failedAim && !this._aimFailedSeen[aim.aimId]) {
+        this._aimFailedSeen[aim.aimId] = true;
+        this.aimCollapsed[aim.aimId] = false;
       }
       this.aimStatus[aim.aimId] = aim.status;
       const collapsed = this.aimCollapsed[aim.aimId];
@@ -620,6 +642,11 @@ export class ObjectivesPanel {
       const echoTaskId = visible.length === 1 && norm(visible[0].title) === norm(aim.title) ? visible[0].taskId : null;
 
       aim.tasks.forEach(task => {
+        const canFail = typeof task.failedWhenGlobal === 'string' && !!task.failedWhenGlobal;
+        if (canFail) {
+          this._watchTitleGlobals([task.failedWhenGlobal]);
+          if (this._failedLate(task)) failedLate.push(task);
+        }
         if (task.status === 'locked') return; // Don't show locked tasks
         if (task.taskId === echoTaskId) return;
         
@@ -634,8 +661,10 @@ export class ObjectivesPanel {
         const hasLine = typeof task.waitingLine === 'string' && task.waitingLine.trim() !== '';
         const waitingLine = hasLine && (task.status === 'completing'
           || (task.status === 'active' && this.manager?.isWaitingForListener?.(task.taskId))) ? task.waitingLine.trim() : '';
-        const taskClass = task.status === 'completed' ? 'task-completed' : (skipped ? 'task-skipped' : (waitingLine ? 'task-active task-waiting' : 'task-active'));
-        const taskIcon = task.status === 'completed' ? '✓' : (skipped ? '–' : (waitingLine ? '~' : '○'));
+        // Done, but it went wrong (failedWhenGlobal): a cross and no strike, never a tick
+        const failed = taskShownFailed(task);
+        const taskClass = failed ? 'task-failed' : task.status === 'completed' ? 'task-completed' : (skipped ? 'task-skipped' : (waitingLine ? 'task-active task-waiting' : 'task-active'));
+        const taskIcon = failed ? '✗' : task.status === 'completed' ? '✓' : (skipped ? '–' : (waitingLine ? '~' : '○'));
 
         let progressText = '';
         if (task.showProgress && (task.type === 'collect_items' || task.type === 'submit_flags') && task.status !== 'completed' && !skipped) {
@@ -682,6 +711,8 @@ export class ObjectivesPanel {
     }
     this.container?.classList?.toggle?.('has-end-footer', heldNow);
     this.content.innerHTML = html;
+    // Its tick, green toast and chime have already played, so the failure gets its own toast
+    for (const task of failedLate) this.manager?.showTaskCompleteNotification?.(task);
     // A new aim lengthens the list: if the player has not taken the panel over, it gets another
     // AUTO_COLLAPSE_MS of visible time to be read before it folds again (m08 part 2: three aims, a
     // third of the view). One that the timer folded opens again for it.
