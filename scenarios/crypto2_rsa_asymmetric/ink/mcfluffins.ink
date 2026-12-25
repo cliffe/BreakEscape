@@ -114,7 +114,7 @@ Julie locked that message with Tim's public key, so only his private key reads i
     -> hub
 
 === find_julie ===
-Check the computer on the middle desk.
+Open Julie's message on the computer on the middle desk.
 -> hub
 
 === read_julie ===

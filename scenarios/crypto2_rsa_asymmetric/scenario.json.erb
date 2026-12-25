@@ -243,7 +243,7 @@
                 "name": "Town key exchange (Diffie-Hellman)",
                 "takeable": false,
                 "readable": true,
-                "text": "Prime modulus p = <%= c2_dh[:p] %>\nBase g = <%= c2_dh[:g] %>\nYour public key = g to the power of your private number, MOD p.\nPhone calculator tip for a x b MOD p: work out a x b, divide by p, keep the whole number, times that by p, and take it away from a x b.\n\nMOD means the remainder after dividing. Example: 3^4 MOD 7. 3^4 = 3 x 3 x 3 x 3 = 81. 81 divided by 7 is 11, remainder 4. So 3^4 MOD 7 = 4.\n\nThese numbers are tiny so the sums can be done by hand. Real key exchange uses numbers thousands of bits long, or elliptic curves (X25519), and on its own it does not prove who is on the other end."
+                "text": "Prime modulus p = <%= c2_dh[:p] %>\nBase g = <%= c2_dh[:g] %>\nYour public key = g to the power of your private number, MOD p.\nPhone calculator tip, a x b MOD p: work out a x b, divide by p, keep only the whole number part, multiply it by p, subtract that from a x b.\n\nMOD means the remainder after dividing. Example: 3^4 MOD 7. 3^4 = 3 x 3 x 3 x 3 = 81. 81 divided by 7 is 11, remainder 4. So 3^4 MOD 7 = 4.\n\nThese numbers are tiny so the sums can be done by hand. Real key exchange uses numbers thousands of bits long, or elliptic curves (X25519), and on its own it does not prove who is on the other end."
               },
               {
                 "type": "text_file",
