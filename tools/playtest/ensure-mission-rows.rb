@@ -15,6 +15,7 @@
 # standalone runner, and Hacktivity's hacktivity_db only when run from the Hacktivity checkout.
 require 'json'
 require 'erb'
+require_relative 'lib/refuse_test_database'
 
 module EnsureMissionRows
   DEFAULT_NAMES = %w[demo_ops_recon demo_ops_terminal demo_ops_passwords demo_ops_second_step].freeze
@@ -125,6 +126,7 @@ unless ENV['ENSURE_MISSION_ROWS_NO_AUTORUN']
   apply = ARGV.delete('--apply') ? true : false
   bad = ARGV.select { |a| a.start_with?('-') }
   abort "unknown option #{bad.first}" unless bad.empty?
+  RefuseTestDatabase.check! if apply
   puts "Database: #{ActiveRecord::Base.connection_db_config.database}"
   result = EnsureMissionRows.run(names: ARGV.empty? ? EnsureMissionRows::DEFAULT_NAMES : ARGV, apply: apply)
   exit 1 unless result.errors.empty?
