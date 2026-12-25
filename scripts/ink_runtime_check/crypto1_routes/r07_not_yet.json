@@ -31,6 +31,10 @@
       "tags": [
         "ending_check",
         "complete_task:take_cat_home"
+      ],
+      "endsWithTags": [
+        "complete_task:take_cat_home",
+        "exit_conversation"
       ]
     }
   ]

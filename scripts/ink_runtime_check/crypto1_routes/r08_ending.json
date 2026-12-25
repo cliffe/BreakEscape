@@ -23,15 +23,15 @@
         "Pick a long password",
         "Time to take her home"
       ],
-      "firstTags": [
-        "complete_task:take_cat_home",
-        "exit_conversation"
-      ],
       "tags": [
         "ending_check"
       ],
       "saidNow": [
         "Night, Captain. Night, love."
+      ],
+      "endsWithTags": [
+        "complete_task:take_cat_home",
+        "exit_conversation"
       ]
     },
     {

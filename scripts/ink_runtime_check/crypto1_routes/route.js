@@ -9,10 +9,15 @@
 //       { "saidNow": ["..."] }                           checked against what the last talk/picks said
 //       { "firstTags": ["..."] }                         tags on the first line after the last talk/pick: all a
 //                                                        chat closed during the reply is sure to run
+//       { "endsWithTags": ["..."] }                      the reply ends the story for good on a step of its
+//                                                        own holding exactly these tags: no words, no choices,
+//                                                        and none of them on an earlier line. The player taps
+//                                                        past the last line first; an early close still runs it
 //   ] }
 // "set" runs before "talk", as the engine syncs globals when a chat opens. A talk to "hub" stands
 // for opening the chat again after a goodbye. Each step also fails if the story is left with no
-// choices (a dead end), since both files must always rest on a hub.
+// choices (a dead end), since both files must always rest on a hub,
+// unless the step says endsWithTags.
 // usage: node scripts/ink_runtime_check/crypto1_routes/route.js <route.json>
 const path = require('path'); const fs = require('fs');
 const REPO = path.resolve(__dirname, '../../..');
@@ -22,13 +27,14 @@ if (!['mrs_moo', 'mrs_moo_phone'].includes(route.ink)) { console.log('[FAIL: the
 const INK = path.join(REPO, 'scenarios/crypto1_captain_meow/ink', route.ink + '.json');
 const story = new inkjs.Story(fs.readFileSync(INK, 'utf8').replace(/^\uFEFF/, ''));
 story.onError = (m) => fail('ink: ' + m);
-const heard = []; const tags = []; let now = []; let first = []; let fails = 0;
+const heard = []; const tags = []; let now = []; let first = []; let lines = []; let fails = 0;
 function fail(m) { console.log(`   [FAIL: ${m}]`); fails++; }
 function play() {
-  first = null;
+  first = null; lines = [];
   while (story.canContinue) {
     const l = story.Continue().trim();
     if (first === null) first = (story.currentTags || []).map((t) => t.trim());
+    lines.push({ text: l, tags: (story.currentTags || []).map((t) => t.trim()) });
     for (const t of story.currentTags || []) { tags.push(t.trim()); console.log('   #' + t.trim()); }
     if (l) { console.log('   ' + l); heard.push(l); now.push(l); }
   }
@@ -52,7 +58,13 @@ for (const s of route.steps) {
     console.log('   > ' + choices()[i] + ((c.tags || []).length ? '  #' + c.tags.join(' #') : ''));
     story.ChooseChoiceIndex(i); play();
   }
-  if (!story.canContinue && story.currentChoices.length === 0) fail('dead end: no choices on screen');
+  if (s.endsWithTags) {
+    const last = lines[lines.length - 1] || { text: '', tags: [] };
+    if (story.currentChoices.length) fail('should end the story, but offers choices');
+    if (last.text) fail('the last step has words');
+    if ([...last.tags].sort().join() !== [...s.endsWithTags].sort().join()) fail(`last step's tags are #${last.tags.join(' #')}`);
+    for (const t of s.endsWithTags) if (lines.slice(0, -1).some((l) => l.tags.includes(t))) fail(`on a line with words: ${t}`);
+  } else if (!story.canContinue && story.currentChoices.length === 0) fail('dead end: no choices on screen');
   const all = heard.join('\n'); const recent = now.join('\n');
   for (const t of s.said || []) if (!all.includes(t)) fail(`not said: ${t}`);
   for (const t of s.notSaid || []) if (all.includes(t)) fail(`said: ${t}`);
