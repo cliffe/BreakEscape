@@ -263,10 +263,14 @@ Maya Chen: Derek's the operations lead. He built the target lists, wrote the fak
 {revealed_informant and not maya_end_said and (player_launched_attack or launch_timed_out): -> launch_news}
 {revealed_informant and not maya_end_said and ready_for_debrief: -> stopped_news}
 {revealed_informant and not maya_end_said and not maya_derek_said and derek_confronted: -> derek_news}
-// The clock ran out while Derek was loose, she heard about that, and he has been dealt with since.
+// She heard how the launch ended while Derek was loose, and he has been dealt with since.
 {revealed_informant and maya_end_said and not maya_derek_said and derek_confronted:
     ~ maya_derek_said = true
-    Maya Chen: So Derek's done. Too late to stop the alerts, but it's something. #delivery: strained
+    {player_launched_attack or launch_timed_out:
+        Maya Chen: So Derek's done. Too late to stop the alerts, but it's something. #delivery: strained
+    - else:
+        Maya Chen: So Derek's done. Thank you.
+    }
 }
 + {not discussed_operation} [Tell me about Operation Shatter]
     -> operation_details
@@ -289,8 +293,10 @@ Maya Chen: Derek's the operations lead. He built the target lists, wrote the fak
         Maya Chen: Take care. I'll be all right.
     - derek_confronted:
         Maya Chen: Finish it. I'll be all right.
-    - ready_for_debrief and not player_launched_attack and not launch_timed_out:
+    - revealed_informant and ready_for_debrief and not player_launched_attack and not launch_timed_out:
         Maya Chen: Be careful. He'll know by now that someone stopped it.
+    - ready_for_debrief:
+        Maya Chen: Be careful out there.
     - else:
         Maya Chen: Be careful. Derek's paranoid. If he suspects you're onto him, he won't just walk away.
     }

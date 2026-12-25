@@ -42,6 +42,7 @@ VAR launch_timed_out = false // Synced scenario global: the countdown reached ze
 VAR ready_for_debrief = false
 VAR m01_debrief_offered = false
 VAR m01_abort_call_done = false
+VAR abort_noted = false // Her thread has acknowledged the abort (when her call after it went unanswered)
 
 // Closing debrief variables
 VAR final_choice = ""
@@ -179,6 +180,11 @@ They'll be a while, so finish up in there.
 
 === support_hub ===
 #speaker:agent_0x99
+// Her call after the abort was missed or declined: her next words still show she knows. Once only.
+{player_aborted_attack and not player_launched_attack and not launch_timed_out and not m01_abort_call_done and not abort_noted:
+    ~ abort_noted = true
+    The abort went through. Good work.
+}
 
 // The debrief waits for the report: the player has to tell SAFETYNET what ENTROPY planned first.
 + {entropy_reveal_read and operation_shatter_reported and player_aborted_attack and not player_launched_attack} [Operation Shatter resolved, I'm ready for debrief #ending_check]
@@ -467,6 +473,9 @@ Ask away.
     -> support_hub
 
 === what_now ===
+{player_aborted_attack:
+    ~ abort_noted = true
+}
 {
 - launch_timed_out and not derek_confronted:
     Derek's still loose. Deal with him.
@@ -536,9 +545,10 @@ They worked out how many people it would kill, and signed it off anyway.
 
 === shatter_reported_after_device ===
 ~ operation_shatter_reported = true
+~ abort_noted = true
 #complete_task:inform_safetynet_operation_shatter
 #set_global:m01_reported_after_device:true
-{player_aborted_attack and not player_launched_attack:
+{player_aborted_attack and not player_launched_attack and not launch_timed_out:
     And you stopped it before a single alert went out. This goes straight to the top.
 - else:
     And those alerts went out. Everything you've just told me goes into the response.
