@@ -955,6 +955,7 @@ Eleanor Vance: One for the file. Why is there no percentage off for the W-07 bre
 {changed:
 - "w07":
     Eleanor Vance: You moved W-07 when we talked it through.
+    Eleanor Vance: A sound W-07 answer weighs two things. Could the gap have raised the risk of this loss, given the attacker's route? And what did we know at November's renewal?
 - "w03":
     Eleanor Vance: You moved W-03 when we talked it through.
 - "w09":
