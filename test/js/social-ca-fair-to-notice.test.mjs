@@ -1,4 +1,4 @@
-// truth.fairToNotice on the real Cyber Aware check rows: the "Fair to notice, but not counted ..." line on the review card and
+// truth.fairToNotice on the real Cyber Aware check rows: the "Fair to notice:" line on the review card and
 // in the result screen's sign list, and the data behind it (57 entries, the plainer greeting label).
 // Run with: node test/js/social-ca-fair-to-notice.test.mjs
 import test from 'node:test';
@@ -149,7 +149,10 @@ test('no line tells the learner they were right about a tick that takes marks', 
 
 test('the score line on the card never names a fair tick: it costs nothing', () => {
     for (const e of ENTRIES) {
-        const text = play(e, [e.id]).card.querySelector('.tri-card-score')?.textContent ?? '';
+        const line = (ticks) => play(e, ticks).card.querySelector('.tri-card-score')?.textContent;
+        const text = line([e.id]);
+        assert.ok(text, `score line on ${e.m.id}`);
+        assert.equal(text, line([]), `${e.m.id}.${e.id}: same score line as with no tick`);
         assert.doesNotMatch(text, /wasn't there|weren't there|isn't counted here|counts? as wrong here/, `${e.m.id}.${e.id}`);
     }
 });

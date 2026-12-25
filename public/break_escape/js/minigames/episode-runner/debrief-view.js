@@ -347,7 +347,8 @@ function buildCard(answer, msg, set = null, routeName = null, showScore = true, 
             // player's own reads neutrally ("Also worth noticing:"), not "Spotted:", which claimed
             // the player named a sign they never ticked. Display only; the mark is unchanged.
             const neutralCredit = !hit && answer.tellsCredited === true;
-            const id = hit && unit.members.includes(hit) ? hit : unit.note;
+            // Different signs in one group (alternativesAreSeparateSigns): name the one they ticked.
+            const id = hit && (unit.members.includes(hit) || truth.alternativesAreSeparateSigns === true) ? hit : unit.note;
             const li = el('li', `aw-flag ${caught ? 'aw-flag-caught' : 'aw-flag-missed'}${neutralCredit ? ' aw-flag-soft' : ''}`);
             li.dataset.flag = id;
             const sentence = redFlagString(id, msg, set);

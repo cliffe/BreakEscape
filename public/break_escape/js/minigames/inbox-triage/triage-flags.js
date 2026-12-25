@@ -225,6 +225,12 @@ export function chipNoteText(set, id, note) {
     return `${label}${/[!?]$/.test(label) ? '' : '.'} ${note}`;
 }
 
+/** How many signs share the either-tick group that `id` belongs to (0 when it is in none). */
+export function groupSize(truth, id) {
+    const group = (Array.isArray(truth?.flagAlternatives) ? truth.flagAlternatives : []).find((g) => Array.isArray(g) && g.includes(id));
+    return group ? group.length : 0;
+}
+
 /**
  * The text of an "Also ticked:" row: a second tick from an either-tick group (truth.flagAlternatives).
  * Normally the group is one tell under two names. `truth.alternativesAreSeparateSigns: true` marks a
@@ -234,7 +240,7 @@ export function alsoTickedText(set, truth, id, firstId) {
     if (truth?.alternativesAreSeparateSigns === true) {
         const label = String(chipLabel(set, id) || '').trim().replace(/[.:;,]+$/, '');
         const named = chipNoteText(set, id, truth.perFlagNote?.[id]) || `${label}.`;
-        return `${named} Either one of these two was enough.`;
+        return `${named} ${groupSize(truth, id) > 2 ? 'Any one of these signs was enough.' : 'Either one of these two was enough.'}`;
     }
     return `${chipLabel(set, id)}. This names the same tell as '${chipLabel(set, firstId)}', so it is covered by that tick and not counted twice.`;
 }

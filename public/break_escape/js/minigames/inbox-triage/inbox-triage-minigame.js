@@ -50,7 +50,7 @@ import { untickedSeparateSigns } from './triage-scoring.js';
 import { buildTriageResult } from './triage-result.js';
 import { attachMoreBelowCue } from '../../utils/scroll-cue.js';
 import {
-    FACTOR_ORDER, NONE_ID, chipIdsFor, chipLabel, chipNoteText, alsoTickedText, redFlagString, skillName, skillRows, skillCounts, messageScoreLine,
+    FACTOR_ORDER, NONE_ID, chipIdsFor, chipLabel, chipNoteText, alsoTickedText, groupSize, redFlagString, skillName, skillRows, skillCounts, messageScoreLine,
     fairToNoticeOf, fairTickCount
 } from './triage-flags.js';
 import {
@@ -2272,7 +2272,10 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         for (const id of untickedSeparateSigns(rec.truth, u.note, u.shown || u.note, ans?.flags)) {
             const li = this._flagRow(rec, id, false, rec.truth.perFlagNote[id], gave ? 'gave' : true, gave);
             li.classList.add('tri-flag-separate');
-            if (!gave) li.lastChild.append(` You only need one of the two: this or '${chipLabel(this.set, u.shown || u.note)}'.`);
+            if (!gave) {
+                li.lastChild.append(groupSize(rec.truth, id) > 2 ? ' You only need one of these signs.'
+                    : ` You only need one of the two: this or '${chipLabel(this.set, u.shown || u.note)}'.`);
+            }
             ul.appendChild(li);
         }
     }

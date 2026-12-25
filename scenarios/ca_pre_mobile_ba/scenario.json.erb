@@ -143,12 +143,15 @@
                   "urgencyCalibrated"
                 ]
               ],
+              "alternativesAreSeparateSigns": true,
               "isPhish": true,
               "flags": [
                 "senderTrust"
               ],
               "perFlagNote": {
-                "senderTrust": "The recruitment lead's name on a personal inbox at hastypost.example, not tarrowby.example"
+                "senderTrust": "The recruitment lead's name on a personal inbox at hastypost.example, not tarrowby.example",
+                "secrecy_or_bypass": "'Keep it quiet so it's a surprise' stops you asking HR, who would say they never ask staff to buy vouchers",
+                "urgencyCalibrated": "'On your card today' hurries you: codes bought in a rush are spent before anyone spots the fake"
               },
               "ifTrusted": "£300 of voucher codes would go to the sender, and vouchers can't be traced or clawed back.",
               "reportReply": "Thanks. Fatima didn't send it. Her address is on tarrowby.example, and HR never asks staff to buy vouchers."
@@ -176,6 +179,7 @@
                   "lookalike_domain"
                 ]
               ],
+              "alternativesAreSeparateSigns": true,
               "critical": true,
               "isPhish": true,
               "flags": [
@@ -184,7 +188,8 @@
               ],
               "perFlagNote": {
                 "smish_shortlink_urgency": "A shortened link, a 24-hour deadline and a fine that doubles. Real parking charges come by post with a reference you can look up yourself",
-                "reply_stop_trick": "Replying STOP confirms the number is live and read. Don't reply; report it"
+                "reply_stop_trick": "Replying STOP confirms the number is live and read. Don't reply; report it",
+                "lookalike_domain": "The short link leads to kerbsettle.example, a site the text never names"
               },
               "ifTrusted": "The page would take your card details for a fine that was never issued.",
               "reportReply": "Thanks. That isn't a real notice. We've blocked the number."

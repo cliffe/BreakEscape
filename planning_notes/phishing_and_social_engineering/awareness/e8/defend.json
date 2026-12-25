@@ -208,7 +208,7 @@
         },
         {
           "id": "e8_colleague_slip",
-          "_note": "Row 4. Genuine: a colleague owning up to sending personal data to the wrong client. Under the awareness profile it scores full whether Trusted (help him), Verified or Reported. Reporting is treated as fine here, because a misdirected claims file is a data incident, and a report on it adds no cost line in the debrief (genuineCopy.reportCostOnlyWhenMarkedDown); Trust is not marked wrong. Reuben Ofori is built Quayholt cast (the hb_vm_locked voicemail caller in E3).",
+          "_note": "Row 4. Genuine: a colleague owning up to sending personal data to the wrong client. Under the awareness profile Trusted (help him) or Reported scores full, Verified scores 80 and Deleted 0. Reporting is treated as fine here, because a misdirected claims file is a data incident, and a report on it adds no cost line in the debrief (genuineCopy.reportCostOnlyWhenMarkedDown); Trust is not marked wrong. Reuben Ofori is built Quayholt cast (the hb_vm_locked voicemail caller in E3).",
           "from": {
             "name": "Reuben Ofori",
             "address": "reuben.ofori@quayholt.example"

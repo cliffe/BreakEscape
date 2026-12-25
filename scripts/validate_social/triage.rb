@@ -825,6 +825,9 @@ module ValidateSocial
       issues.concat(kind_field_checks(m, k, mw))
       issues.concat(k == 'choice' ? choice_checks(m, mw, bands: bands) : truth_checks(m, universe, mw))
       issues.concat(truth_correct_checks(m, mw)) unless k == 'choice'
+      if !bands && k != 'choice' && m['truth'].is_a?(Hash) && m['truth'].key?('fairToNotice')
+        issues << err("#{mw}.truth.fairToNotice needs scoring.choiceBands: true on the set; without it the tick counts as a wrong one, and the line says it does not")
+      end
       issues
     end
 
@@ -1285,6 +1288,13 @@ module ValidateSocial
         flag = t['alternativesAreSeparateSigns']
         issues << err("#{mw}.truth.alternativesAreSeparateSigns must be true or false") unless [true, false].include?(flag)
         issues << err("#{mw}.truth.alternativesAreSeparateSigns needs flagAlternatives; without a group there is no Also ticked row to word") if flag == true && Mail.list(t['flagAlternatives']).empty?
+        if flag == true
+          notes = t['perFlagNote'].is_a?(Hash) ? t['perFlagNote'] : {}
+          grouped_flags(t).each do |f|
+            next if flag_list.include?(f) # phish_truth already asks for these
+            issues << err("#{mw}.truth.perFlagNote.#{f} is missing or empty; '#{f}' is a sign of its own here (alternativesAreSeparateSigns), so the feedback would name it with no explanation") if blank?(notes[f])
+          end
+        end
       end
 
       %w[headerNote ifTrusted ifDeleted reportReply falseAlarmCost].each do |f|
@@ -1335,7 +1345,12 @@ module ValidateSocial
       issues
     end
 
-    # truth.fairToNotice (display only): reason id -> one line shown after "Fair to notice, but not counted as a sign here:" when the
+    # Every id named in the item's either-tick groups (truth.flagAlternatives).
+    def self.grouped_flags(t)
+      Mail.list(t['flagAlternatives']).select { |g| g.is_a?(Array) }.flatten.uniq
+    end
+
+    # truth.fairToNotice (costs and earns nothing): reason id -> one line shown after "Fair to notice:" when the
     # learner ticks a reason that is true of the item but not one of its scored signs. Each id must be
     # a tick this item offers, and never a scored one (truth.flags or a flagAlternatives member), since
     # a scored tick is never a wrong tick and the line would never show.
@@ -1343,7 +1358,7 @@ module ValidateSocial
       fair = t['fairToNotice']
       return [err("#{mw}.truth.fairToNotice must be an object of reason id -> one line")] unless fair.is_a?(Hash)
 
-      scored = flag_list + Mail.list(t['flagAlternatives']).select { |g| g.is_a?(Array) }.flatten
+      scored = flag_list + grouped_flags(t)
       offered = fair_offered_ids(m, t, flag_list, universe)
       issues = []
       fair.each do |id, line|
@@ -1381,8 +1396,9 @@ module ValidateSocial
       flag_list.each do |f|
         issues << err("#{mw}.truth.perFlagNote.#{f} is missing or empty; the review card would list the flag with no explanation") if blank?(notes[f])
       end
+      shown = flag_list + (t['alternativesAreSeparateSigns'] == true ? grouped_flags(t) : [])
       notes.each_key do |f|
-        issues << warn_("#{mw}.truth.perFlagNote.#{f} has no matching truth.flags entry; the note is never shown") unless flag_list.include?(f)
+        issues << warn_("#{mw}.truth.perFlagNote.#{f} has no matching truth.flags entry; the note is never shown") unless shown.include?(f)
       end
       a = m['auth']
       if flag_list.include?('senderAuth') && a.is_a?(Hash) && %w[spf dkim dmarc].all? { |f| a[f] == 'pass' }

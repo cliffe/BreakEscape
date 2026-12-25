@@ -177,6 +177,7 @@
                   "lookalike_domain"
                 ]
               ],
+              "alternativesAreSeparateSigns": true,
               "critical": true,
               "isPhish": true,
               "flags": [
@@ -185,7 +186,8 @@
               ],
               "perFlagNote": {
                 "smish_shortlink_urgency": "A shortened link, a 24-hour deadline and a threat to cut you off. Your work phone's bill is paid by Tarrowby, so there's nothing of yours to fail",
-                "reply_stop_trick": "Replying STOP confirms the number is live and read. Don't reply; report it"
+                "reply_stop_trick": "Replying STOP confirms the number is live and read. Don't reply; report it",
+                "lookalike_domain": "The short link leads to telvoro-billing.example, made to look like Telvoro's own address"
               },
               "ifTrusted": "The page would take your card details for a bill you don't pay.",
               "reportReply": "Thanks. Tarrowby phones aren't on Telvoro. We've blocked the number."
@@ -332,12 +334,15 @@
                   "urgencyCalibrated"
                 ]
               ],
+              "alternativesAreSeparateSigns": true,
               "isPhish": true,
               "flags": [
                 "senderTrust"
               ],
               "perFlagNote": {
-                "senderTrust": "The warehouse manager's name on a personal inbox at mailgrove.example, not tarrowby.example"
+                "senderTrust": "The warehouse manager's name on a personal inbox at mailgrove.example, not tarrowby.example",
+                "secrecy_or_bypass": "'Keep it between us' and 'not my work one' move the chat somewhere nobody can check it's really Colin",
+                "urgencyCalibrated": "'Before 12' gets you texting before you think of ringing Colin's work number"
               },
               "ifTrusted": "Once you text that number, the 'favour' follows: usually gift cards or a payment, from someone who isn't Colin.",
               "reportReply": "Thanks. Colin didn't send it. His only address is on tarrowby.example."

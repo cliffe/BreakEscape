@@ -318,11 +318,13 @@
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "mailgrove.example", "replyTo": "colin.mather.depot@mailgrove.example" },
           "truth": {
             "flagAlternatives": [["urgencyCalibrated", "secrecy_or_bypass"]],
+            "alternativesAreSeparateSigns": true,
             "isPhish": true,
             "flags": ["senderTrust", "urgencyCalibrated"],
             "perFlagNote": {
               "senderTrust": "Colin's name on a personal inbox at mailgrove.example, not tarrowby.example",
-              "urgencyCalibrated": "'Before 3' and starters due on Monday rush you, so you send the scans before anyone can ask Colin"
+              "urgencyCalibrated": "'Before 3' and starters due on Monday rush you, so you send the scans before anyone can ask Colin",
+              "secrecy_or_bypass": "'Keep it between us, HR will only slow it down' cuts out the people who would check"
             },
             "ifTrusted": "Two people's passport scans would go to a stranger, which is enough to open accounts in their names.",
             "reportReply": "Thanks. Colin has his laptop and didn't send this. Passport copies only ever go through the onboarding system."
@@ -525,11 +527,13 @@
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "hastypost.example", "replyTo": "deborah.haldane.hr@hastypost.example" },
           "truth": {
             "flagAlternatives": [["urgencyCalibrated", "secrecy_or_bypass"]],
+            "alternativesAreSeparateSigns": true,
             "isPhish": true,
             "flags": ["senderTrust", "urgencyCalibrated"],
             "perFlagNote": {
               "senderTrust": "Deborah's name on a personal inbox at hastypost.example, not tarrowby.example",
-              "urgencyCalibrated": "'Needed today' and 'before 5' push you to send the details before you've had time to check"
+              "urgencyCalibrated": "'Needed today' and 'before 5' push you to send the details before you've had time to check",
+              "secrecy_or_bypass": "'Don't copy payroll in' keeps out the people who would notice a stranger asking for bank details"
             },
             "ifTrusted": "New starters' bank details would go to a stranger, who could use them to divert their first pay.",
             "reportReply": "Thanks. Deborah didn't send this. Bank details only ever go to payroll, through the onboarding system."

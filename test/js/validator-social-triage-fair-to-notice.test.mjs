@@ -28,15 +28,15 @@ const email = (id, truth) => ({
 const phish = (fair) => email('b', { isPhish: true, flags: ['senderTrust'], flagAlternatives: [['senderTrust', 'senderAuth']],
   perFlagNote: { senderTrust: 'n', senderAuth: 'n' }, fairToNotice: fair });
 const real = (fair) => email('a', { isPhish: false, flags: [], whyFine: { default: 'fine' }, fairToNotice: fair });
-const base = (messages) => ({
+const base = (messages, scoring = { choiceBands: true, falseClaimsCost: true }) => ({
   globalVariables: { triage_percent: 0, triage_reportRate: 0, triage_done: false, triage_pass: false },
   rooms: { r: { objects: [{ type: 'triage-workstation', id: 'ws', minigameData: { triageSetId: 's' } }] } },
   social: {
     mailClient: { accounts: [{ id: 'guest' }] },
-    triageSets: [{ id: 's', stage: 'mission', scoringProfile: 'analyst', outcome: { setGlobalPrefix: 'triage_', passPercent: 60 }, messages }]
+    triageSets: [{ id: 's', stage: 'mission', scoringProfile: 'awareness', scoring, outcome: { setGlobalPrefix: 'triage_', passPercent: 60 }, messages }]
   }
 });
-const fairIssues = (messages) => lintJson(base(messages)).filter((s) => s.includes('fairToNotice'));
+const fairIssues = (messages, ...scoring) => lintJson(base(messages, ...scoring)).filter((s) => s.includes('fairToNotice'));
 const oneError = (messages, re) => {
   const out = fairIssues(messages);
   assert.equal(out.length, 1, out.join('\n'));
@@ -64,4 +64,24 @@ test('a scored id is an error: truth.flags and a flagAlternatives member', { ski
 test('an id the message does not offer is an error', { skip }, () => {
   oneError([real({ reply_to_differs: 'x' }), phish({})], /not a tick this item offers/);
   oneError([real({ no_such_reason: 'x' }), phish({})], /not a tick this item offers/);
+});
+
+test('fairToNotice on a set without the choice bands is an error: the tick would still cost marks', { skip }, () => {
+  for (const scoring of [{ falseClaimsCost: true }, { choiceBands: false, falseClaimsCost: true }]) {
+    const out = fairIssues([real({ senderAuth: 'True, and harmless.' }), phish()], scoring);
+    assert.equal(out.length, 1, out.join('\n'));
+    assert.ok(out[0].startsWith('❌') && /needs scoring\.choiceBands/.test(out[0]), out[0]);
+  }
+});
+
+const noteIssues = (patch) => lintJson(base([real(), { ...phish(), truth: { ...phish().truth, ...patch } }])).filter((s) => s.includes('perFlagNote'));
+
+test('perFlagNote of a grouped sign: unused in an ordinary group, needed when the signs are separate', { skip }, () => {
+  const only = { senderTrust: 'n' };
+  assert.match(noteIssues({}).join('\n'), /perFlagNote\.senderAuth has no matching truth\.flags entry/);
+  assert.deepEqual(noteIssues({ alternativesAreSeparateSigns: true }), []);
+  assert.deepEqual(noteIssues({ perFlagNote: only }), []);
+  const out = noteIssues({ alternativesAreSeparateSigns: true, perFlagNote: only });
+  assert.equal(out.length, 1, out.join('\n'));
+  assert.ok(out[0].startsWith('❌') && /senderAuth is missing or empty/.test(out[0]), out[0]);
 });

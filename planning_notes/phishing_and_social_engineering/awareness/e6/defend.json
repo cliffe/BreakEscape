@@ -273,10 +273,13 @@
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "mailgrove.example", "replyTo": "colin.mather.tby@mailgrove.example" },
           "truth": {
             "flagAlternatives": [["senderTrust", "secrecy_or_bypass", "urgencyCalibrated"]],
+            "alternativesAreSeparateSigns": true,
             "isPhish": true,
             "flags": ["senderTrust"],
             "perFlagNote": {
-              "senderTrust": "The warehouse manager's name on a personal inbox at mailgrove.example, not tarrowby.example"
+              "senderTrust": "The warehouse manager's name on a personal inbox at mailgrove.example, not tarrowby.example",
+              "secrecy_or_bypass": "'Keep it between us' and 'not my work one' move the chat somewhere nobody can check it's really Colin",
+              "urgencyCalibrated": "'Before 12' gets you texting before you think of ringing Colin's work number"
             },
             "ifTrusted": "Once you text that number, the 'favour' follows: usually gift cards or a payment, from someone who isn't Colin.",
             "reportReply": "Thanks. Colin didn't send it. His only address is on tarrowby.example."
@@ -327,12 +330,14 @@
           "links": [ { "id": "pay", "text": "shrtn.example/Tv8k2", "destination": "https://telvoro-billing.example/update" } ],
           "truth": {
             "flagAlternatives": [["smish_shortlink_urgency", "lookalike_domain"]],
+            "alternativesAreSeparateSigns": true,
             "critical": true,
             "isPhish": true,
             "flags": ["smish_shortlink_urgency", "reply_stop_trick"],
             "perFlagNote": {
               "smish_shortlink_urgency": "A shortened link, a 24-hour deadline and a threat to cut you off. Your work phone's bill is paid by Tarrowby, so there's nothing of yours to fail",
-              "reply_stop_trick": "Replying STOP confirms the number is live and read. Don't reply; report it"
+              "reply_stop_trick": "Replying STOP confirms the number is live and read. Don't reply; report it",
+              "lookalike_domain": "The short link leads to telvoro-billing.example, made to look like Telvoro's own address"
             },
             "ifTrusted": "The page would take your card details for a bill you don't pay.",
             "reportReply": "Thanks. Tarrowby phones aren't on Telvoro. We've blocked the number."
@@ -473,10 +478,13 @@
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "hastypost.example", "replyTo": "fatima.begum.hr@hastypost.example" },
           "truth": {
             "flagAlternatives": [["senderTrust", "secrecy_or_bypass", "urgencyCalibrated"]],
+            "alternativesAreSeparateSigns": true,
             "isPhish": true,
             "flags": ["senderTrust"],
             "perFlagNote": {
-              "senderTrust": "The recruitment lead's name on a personal inbox at hastypost.example, not tarrowby.example"
+              "senderTrust": "The recruitment lead's name on a personal inbox at hastypost.example, not tarrowby.example",
+              "secrecy_or_bypass": "'Keep it quiet so it's a surprise' stops you asking HR, who would say they never ask staff to buy vouchers",
+              "urgencyCalibrated": "'On your card today' hurries you: codes bought in a rush are spent before anyone spots the fake"
             },
             "ifTrusted": "£300 of voucher codes would go to the sender, and vouchers can't be traced or clawed back.",
             "reportReply": "Thanks. Fatima didn't send it. Her address is on tarrowby.example, and HR never asks staff to buy vouchers."
@@ -527,12 +535,14 @@
           "links": [ { "id": "pay", "text": "shrtn.example/Pc4n9", "destination": "https://kerbsettle.example/pay" } ],
           "truth": {
             "flagAlternatives": [["smish_shortlink_urgency", "lookalike_domain"]],
+            "alternativesAreSeparateSigns": true,
             "critical": true,
             "isPhish": true,
             "flags": ["smish_shortlink_urgency", "reply_stop_trick"],
             "perFlagNote": {
               "smish_shortlink_urgency": "A shortened link, a 24-hour deadline and a fine that doubles. Real parking charges come by post with a reference you can look up yourself",
-              "reply_stop_trick": "Replying STOP confirms the number is live and read. Don't reply; report it"
+              "reply_stop_trick": "Replying STOP confirms the number is live and read. Don't reply; report it",
+              "lookalike_domain": "The short link leads to kerbsettle.example, a site the text never names"
             },
             "ifTrusted": "The page would take your card details for a fine that was never issued.",
             "reportReply": "Thanks. That isn't a real notice. We've blocked the number."
