@@ -57,7 +57,7 @@ test('F12: held sideways, the footer gives its room to a five-line card', () => 
 });
 
 test('phones: MORE BELOW and the skip hint take at least a 40px tap', () => {
-    const block = media('(max-height: 500px), (max-width: 600px)');
+    const block = media('(pointer: coarse) and (max-height: 500px), (pointer: coarse) and (max-width: 600px)');
     const px = (body, prop) => Number(new RegExp(`(?:^|[;\\s])${prop}:\\s*(-?\\d+)px`).exec(body)?.[1]);
     assert.ok(px(rule(block, `${o} .bv-skip-hint`), 'min-height') >= 40);
     // the cue: its drawn height inside the border, plus what the ::before adds above and below

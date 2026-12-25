@@ -715,8 +715,9 @@
 @media (pointer: coarse) and (max-width: 600px) {
   #bond-vis-overlay .bv-track-info { flex: 1 0 100%; white-space: normal; }
 }
-/* Phone tap sizes for the credits' two small targets (desktop is unchanged). */
-@media (max-height: 500px), (max-width: 600px) {
+/* Phone tap sizes for the credits' two small targets (a mouse is unchanged, even in a
+   small window). */
+@media (pointer: coarse) and (max-height: 500px), (pointer: coarse) and (max-width: 600px) {
   /* MORE BELOW stays 24px drawn and takes a 44px tap through an unseen ::before. Insets count
      from inside the 2px border: 8px above the cue (the 4px gap, then 4px of the card's plate
      edge, no words) and 12px below, which stops where the controls bar starts. */
