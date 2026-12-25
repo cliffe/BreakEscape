@@ -22,7 +22,7 @@ import { ART_SLOTS, SURFACE_SLOT, preloadArt, onArtLoaded, drawSlot, artRect, ha
 import { displayNameForOwner, bestLiftFromObject } from '../../systems/biometric-samples.js';
 import { displayDashes } from '../../utils/display-dashes.js';
 import { resolveObjectField } from '../../utils/conditional-text.js';
-import { attachMoreBelowCue } from '../../utils/scroll-cue.js';
+import { attachMoreBelowCue, scrollOnWhenTapped } from '../../utils/scroll-cue.js';
 
 // Load dusting-specific CSS
 if (!document.getElementById('dusting-css')) {
@@ -467,6 +467,10 @@ export class DustingMinigame extends MinigameScene {
         };
         this.addEventListener(this.panel, 'click', onClick);
         this.addEventListener(this.panel, 'scroll', () => this._updateMore());
+        // The short layouts' label: a tap scrolls the panel on and goes no further (AFTER_RELEASE row 60)
+        if (this.more && this.panel) {
+            this._stopMoreTaps = scrollOnWhenTapped(this.panel, this.more, { coverPx: () => this.more.offsetHeight || 0, reach: true });
+        }
         // On phone portrait the action footer row is the last child of the scrolling body (see _placeFoot), outside the panel.
         const body = this.root && this.root.querySelector && this.root.querySelector('.dusting-body');
         if (body) this.addEventListener(body, 'click', e => { if (e.target.closest('.dusting-body > .dusting-foot')) onClick(e); });

@@ -1,6 +1,7 @@
 import { MinigameScene } from '../framework/base-minigame.js';
 import { ASSETS_PATH } from '../../config.js';
 import { makeDraggable } from '../../utils/helpers.js';
+import { scrollOnWhenTapped } from '../../utils/scroll-cue.js';
 import { displayDashes } from '../../utils/display-dashes.js';
 import { escapeHtml } from '../../utils/escape-html.js';
 import { escapeHtmlKeepWords } from '../../utils/escape-html.js';
@@ -1792,10 +1793,15 @@ export class PasswordMinigame extends MinigameScene {
         if (remote) {
             const row = this.gameContainer.querySelector('#signin-tiles');
             if (row) this.addEventListener(row, 'scroll', () => this.updateSignInTilesMore());
+            // A tap on the strip scrolls the tiles on; a swipe on it scrolls them (AFTER_RELEASE row 60)
+            const rowMore = this.gameContainer.querySelector('#signin-tiles-more');
+            if (row && rowMore) scrollOnWhenTapped(row, rowMore, { root: this.gameContainer });
             this.addEventListener(window, 'resize', () => this.fitSignInTiles());
         }
         const ways = this.gameContainer.querySelector('#signin-ways');
         if (ways) this.addEventListener(ways, 'scroll', () => this.updateSignInWaysMore());
+        const waysMore = this.gameContainer.querySelector('#signin-ways-more');
+        if (ways && waysMore) scrollOnWhenTapped(ways, waysMore, { root: this.gameContainer });
         this.addEventListener(window, 'resize', () => this.fitSignInWays());
         // The frame's own resize handler sets data-short; measure the usernames now and once it has run
         this.addEventListener(window, 'resize', () => this.fitSignInUsernames({ again: true }));

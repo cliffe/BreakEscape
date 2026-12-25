@@ -14,6 +14,7 @@ import { RELAY_FOLDER_UNAVAILABLE_TEXT, sessionEndedMessage, notRespondingMessag
 import { createBoltCanvas } from '../../utils/compromise-bolt.js';
 import { syncBeforeFetch } from '../../utils/sync-before-fetch.js';
 import { MORE_BELOW_TEXT } from '../../utils/more-below.js';
+import { scrollOnWhenTapped } from '../../utils/scroll-cue.js';
 import { mountCachedAccountsPanel } from './cached-accounts-panel.js';
 import { mountPcTaskbar, pcTaskbarModel, credentialSessionLine, credentialLineHtml, refreshTokenLines, titleCredentialLabels, lockSupported, lockPcSession, rememberDesktop, rememberedDesktop, findPcData, RELAY_HEADER_TEXT, RELAY_NO_SHARES_TEXT, RELAY_DISCONNECTED_TEXT, relayAccountText } from '../../utils/pc-taskbar.js';
 
@@ -2249,6 +2250,9 @@ export class ContainerMinigame extends MinigameScene {
         if (!area || !more) return;
         this.desktopScrollArea = area;
         this.desktopMoreElement = more;
+        // A tap on the strip scrolls the icons on; a swipe on it scrolls them (AFTER_RELEASE row 60)
+        this._stopDesktopMoreTaps?.();
+        this._stopDesktopMoreTaps = scrollOnWhenTapped(area, more, { root: area.parentElement || area });
         this.addEventListener(area, 'scroll', () => this.updateDesktopScrollCue());
         if (typeof window !== 'undefined') this.addEventListener(window, 'resize', () => this.updateDesktopScrollCue());
         if (typeof document !== 'undefined') document.fonts?.ready?.then?.(() => this.updateDesktopScrollCue());
