@@ -60,11 +60,11 @@ test('no copy while the row is in view, or on any other layout', () => {
     sideways = true;
 });
 
-test('the copy sits level with the display, takes taps itself, and is hidden outside the sideways query', () => {
+test('the copy sits level with the display, takes no taps, and is hidden outside the sideways query', () => {
     assert.match(css, /\n\.pin-minigame-message-float \{ display: none; \}/);
     const b = block('(max-height: 500px) and (min-width: 601px)');
     assert.match(b, /\.pin-minigame-message-float:not\(\[hidden\]\) \{[^}]*position: absolute;[^}]*top: 0;/);
-    assert.doesNotMatch(b.slice(b.indexOf('.pin-minigame-message-float')), /pointer-events: none/);
+    assert.match(b, /\.pin-minigame-message-float:not\(\[hidden\]\) \{[^}]*pointer-events: none;/);
     assert.doesNotMatch(b, /radius/);
 });
 

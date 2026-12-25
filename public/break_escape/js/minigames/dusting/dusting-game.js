@@ -96,11 +96,12 @@ export const FINE_SWITCH_AFTER_STROKES = 6;
  * Coach line for heavy powder. Lift only unlocks at minCoverage, so "or lift now" is offered only once
  * it has; below that the line says what to do (Puff the heavy spots, keep brushing lightly) and when Lift unlocks.
  */
-export function foggyCoach(coverage, minCoverage, keyboard = false) {
+export function foggyCoach(coverage, minCoverage, keyboard = false, offerSteady = false) {
+    const tip = offerSteady ? ' Tick Steady hand for gentler powder.' : '';
     if (coverage >= minCoverage) {
-        return 'Powder is filling the furrows between ridges in places and the lines are blurring. Use Puff to clear it, or lift now.';
+        return `Powder is filling the furrows between ridges in places and the lines are blurring. Use Puff to clear it, or lift now.${tip}`;
     }
-    const base = `Powder is building up in places and starting to blur the lines. Use Puff to clear the heavy spots, then keep brushing lightly until Lift unlocks at ${Math.round(minCoverage * 100)}%.`;
+    const base = `Powder is building up in places and starting to blur the lines. Use Puff to clear the heavy spots, then keep brushing lightly until Lift unlocks at ${Math.round(minCoverage * 100)}%.${tip}`;
     // Keyboard brushing lays powder at every step, so wandering over one patch fogs it. Sweep in rows instead.
     return keyboard ? `${base} With the keyboard, sweep along rows across the whole print instead of staying in one place (Shift makes bigger steps).` : base;
 }
@@ -454,8 +455,28 @@ export class DustingMinigame extends MinigameScene {
         this.addEventListener(this.steadyBox, 'change', () => {
             this.steady = this.steadyBox.checked; writeStore(STORE_STEADY, this.steady);
             this.field.fogRate = this.steady ? 0.5 : 1;
-            this.announce(this.steady ? 'Steady hand on: powder fogs half as fast.' : 'Steady hand off.');
+            this._sayToggle(this.steady ? 'Steady hand on: powder fogs half as fast.' : 'Steady hand off.');
         });
+    }
+
+    /** Announces a toggle. Short landscape hides the status line on some steps, so the words also go on the feedback
+     *  line there, and stay until the next action or until that line has something else to say (_noteOr). */
+    _sayToggle(text) {
+        this.announce(text);
+        this._note = null;
+        if (!this.root?.classList?.contains('dusting-short') || !['dust', 'lift', 'compare'].includes(this.step)) return;
+        this._note = { text };
+        this._refreshDynamic();
+    }
+
+    /** The toggle's note in place of the feedback line's own words, while those words stay as they were under it. */
+    _noteOr(own) {
+        const note = this._note;
+        if (!note) return own;
+        if (note.under === undefined) note.under = own;
+        if (note.under === own && this.root?.classList?.contains('dusting-short')) return note.text;
+        this._note = null;
+        return own;
     }
 
     /** The panel's click, hover and focus routes (split out so a test can wire them on a JSDOM panel). */
@@ -647,6 +668,7 @@ export class DustingMinigame extends MinigameScene {
     // ------------------------------------------------------------------ steps and panel
 
     _setStep(step) {
+        this._note = null;
         this.step = step;
         this._layout();
         this.root.dataset.step = step;
@@ -1112,6 +1134,7 @@ export class DustingMinigame extends MinigameScene {
     // ------------------------------------------------------------------ actions
 
     _action(action, ds = {}, viaKey = false) {
+        this._note = null;
         switch (action) {
             case 'start': this._clearProgress(); this.resume = null; this._setStep('find'); break;
             case 'resume': this._resumeDusting(); break;
@@ -1574,6 +1597,7 @@ export class DustingMinigame extends MinigameScene {
 
     /** A brush stroke starts (pointer down, Space held, Enter brushing on): feeds the feather suggestion. */
     _countStroke() {
+        this._note = null;
         if (this.step !== 'dust' || this.puffMode) return;
         this.toolStrokes = (this.toolStrokes || 0) + 1;
         if (this.toolStrokes === FINE_SWITCH_AFTER_STROKES && this._suggestFeather()) this.announce(FEATHER_SUGGESTION);
@@ -1790,7 +1814,7 @@ export class DustingMinigame extends MinigameScene {
         const pctFloor = v => `${Math.floor(v * 100 + 1e-9)}%`;   // 45% never shows while Lift (needs 45%) is still locked
         const word = v => (v >= 0.85 ? 'good' : v >= 0.6 ? 'fair' : v >= 0.3 ? 'faint' : 'low');
         if (this.step === 'find') this._setFeedback((this._nearShown ? NEAR_TEXT : this.message) || '');
-        if (this.step === 'compare') this._setDyn('feedback', el => { el.textContent = this.message; });
+        if (this.step === 'compare') this._setDyn('feedback', el => { el.textContent = this._noteOr(this.message); });
         if (this.step === 'find' || this.step === 'compare') {
             this._setDyn('nudge', el => { el.textContent = this.nudged ? NUDGE_TEXT : ''; });
             return;
@@ -1824,7 +1848,7 @@ export class DustingMinigame extends MinigameScene {
             // shows its state on the feedback line too (R6 m1); the announcement is unchanged.
             const brushing = this.stickyBrush && this.root.classList.contains('dusting-short') ? 'Brushing on. ' : '';
             // the Enter key help: Keys line and instruction are hidden here, so it rides on the line's tooltip too
-            this._setFeedback(brushing + (this.message || this.advice || this._coach()), shortMode && this.stickyBrush ? 'Enter stops brushing' : '');
+            this._setFeedback(this._noteOr(brushing + (this.message || this.advice || this._coach())), shortMode && this.stickyBrush ? 'Enter stops brushing' : '');
             // a real ridge brushed in (coverage above 0) hides the instruction in short dust; a stray click does not
             if (!this.brushed && m.coverage > 0) this._setBrushed(true);
         } else if (this.step === 'lift') {
@@ -1834,7 +1858,7 @@ export class DustingMinigame extends MinigameScene {
             const q = this._currentQuality(tc);
             this._setDyn('estimate', el => { el.textContent = `Lift would score about ${Math.round(q * 100)}% (${ratingFor(q)}).`; });
             this._setDyn('feedback', el => {
-                el.textContent = tc < 0.6 ? 'Bubbles left under the tape leave holes in the lift.' : `Good. ${this.root?.classList?.contains('dusting-short') ? 'Mount' : 'Peel and mount'} when you are ready.`;
+                el.textContent = this._noteOr(tc < 0.6 ? 'Bubbles left under the tape leave holes in the lift.' : `Good. ${this.root?.classList?.contains('dusting-short') ? 'Mount' : 'Peel and mount'} when you are ready.`);
             });
         }
     }
@@ -1844,7 +1868,7 @@ export class DustingMinigame extends MinigameScene {
         const short = !!(this.root && this.root.classList.contains('dusting-short'));
         const why = wrongPowderReason(this.powder, this.surfaceId, short);
         if (why && m.coverage > 0.03) return short ? why : `${why} Change powder to see the difference.`;
-        if (m.foggy > 0.08) return foggyCoach(m.coverage, this.diff.minCoverage, !!(this.stickyBrush || this.spaceHeld));
+        if (m.foggy > 0.08) return foggyCoach(m.coverage, this.diff.minCoverage, !!(this.stickyBrush || this.spaceHeld), short && this.steady === false);
         if (m.coverage < 0.03) return '';   // nothing to coach yet; the "what to do" line says to brush
         if (this._suggestFeather()) return FEATHER_SUGGESTION;
         if (m.coverage < this.diff.minCoverage) return 'Ridges are coming up. Keep sweeping across the print.';
@@ -1858,6 +1882,7 @@ export class DustingMinigame extends MinigameScene {
      *  the current state (fog, over-brushing) beats stale advice, and _coach() already ranks and drops the tip. */
     advise(msg) {
         if (!msg) return;
+        this._note = null;
         this.advice = this.root && this.root.classList.contains('dusting-short') ? msg : '';
         if (this.advice) this._setFeedback(this.advice);
         this.announce(msg);

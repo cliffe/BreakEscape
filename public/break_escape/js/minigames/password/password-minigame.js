@@ -1645,6 +1645,7 @@ export class PasswordMinigame extends MinigameScene {
         // way). Mid-flow cleanup() calls (lockout, accepted, wrong password) leave the screen up
         // with a message, so the snap and pc-view stay; both releases are idempotent
         if (this._ending) {
+            this.stopSignInTaps?.();
             this.gameContainer?.__routeInfoOff?.(); // J3 R1 M2: end the live route-line watch (a mid-flow cleanup keeps the screen, and re-binds)
             this.stopFrameSnap?.();
             this.pcMonitor?.destroy?.();
@@ -1657,7 +1658,14 @@ export class PasswordMinigame extends MinigameScene {
 
     // ── Sign-in mode ─────────────────────────────────────────────────────────
 
+    /** Takes the "More below" tap listeners off the frame, which outlives the screen drawn in it. */
+    stopSignInTaps() {
+        this._stopSignInTaps?.forEach((stop) => stop());
+        this._stopSignInTaps = [];
+    }
+
     initSignIn() {
+        this.stopSignInTaps();
         const s = this.signIn;
         const st = this.signInState;
         this.headerElement.innerHTML = `<h3>${escapeHtml(displayDashes(`Sign in: ${s.pcName}`))}</h3>`;
@@ -1795,13 +1803,13 @@ export class PasswordMinigame extends MinigameScene {
             if (row) this.addEventListener(row, 'scroll', () => this.updateSignInTilesMore());
             // A tap on the strip scrolls the tiles on; a swipe on it scrolls them (AFTER_RELEASE row 60)
             const rowMore = this.gameContainer.querySelector('#signin-tiles-more');
-            if (row && rowMore) scrollOnWhenTapped(row, rowMore, { root: this.gameContainer });
+            if (row && rowMore) this._stopSignInTaps.push(scrollOnWhenTapped(row, rowMore, { root: this.gameContainer }));
             this.addEventListener(window, 'resize', () => this.fitSignInTiles());
         }
         const ways = this.gameContainer.querySelector('#signin-ways');
         if (ways) this.addEventListener(ways, 'scroll', () => this.updateSignInWaysMore());
         const waysMore = this.gameContainer.querySelector('#signin-ways-more');
-        if (ways && waysMore) scrollOnWhenTapped(ways, waysMore, { root: this.gameContainer });
+        if (ways && waysMore) this._stopSignInTaps.push(scrollOnWhenTapped(ways, waysMore, { root: this.gameContainer }));
         this.addEventListener(window, 'resize', () => this.fitSignInWays());
         // The frame's own resize handler sets data-short; measure the usernames now and once it has run
         this.addEventListener(window, 'resize', () => this.fitSignInUsernames({ again: true }));

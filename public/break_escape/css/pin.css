@@ -951,7 +951,8 @@
         color: #00ff41;
         background: #000;
         border: 2px solid #00ff41;
-        padding: 2px 8px;   /* takes a tap itself (nothing happens), so the cracker switch under it is never pressed by accident */
+        padding: 2px 8px;
+        pointer-events: none;   /* it never takes a tap: what lies under it works as it looks, and it clears itself */
     }
     .pin-minigame-message-float.wrong { color: #ff8a8a; border-color: #ff8a8a; }
 }

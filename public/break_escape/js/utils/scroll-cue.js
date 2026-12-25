@@ -127,6 +127,9 @@ const DRAG_SLOP_PX = 6;
 // Everything a press is made of: on the label these go no further, and for a follow-on press
 // none of them reaches what lies under it
 const PRESS_TYPES = ['pointerdown', 'mousedown', 'touchstart', 'pointerup', 'mouseup', 'touchend', 'click', 'dblclick'];
+const DOWN_TYPES = ['pointerdown', 'mousedown', 'touchstart'];
+const END_TYPES = ['pointerup', 'mouseup', 'touchend'];
+const WHEEL_LINE_PX = 16; // a wheel that counts in lines (deltaMode 1)
 
 /**
  * Make a tap on a "More below" label scroll `box` on by most of what can be seen, as the person
@@ -157,6 +160,9 @@ export function scrollOnWhenTapped(box, cue, { root = box, coverPx = () => 0, re
     let drag = null; // a finger that went down on a label outside the box
     let swallow = false; // the click that ends a swipe on the label is not a tap
     const seen = new WeakSet(); // a press heard at root and again on the label is handled once
+    // Where the press now under way began: true on the label, false elsewhere, null when none is known
+    // (a keyboard or script click). Only a press that began on the label has its end events taken.
+    let press = null;
     const outside = () => !(box === cue || box.contains?.(cue));
 
     if (cue.style) {
@@ -205,7 +211,11 @@ export function scrollOnWhenTapped(box, cue, { root = box, coverPx = () => 0, re
     };
     const onFollowOn = (e) => {
         const { x, y } = xy(e);
-        if (!isFollowOn(x, y, Date.now())) return;
+        const followOn = isFollowOn(x, y, Date.now());
+        // A drag begun elsewhere since the tap keeps its end events, wherever it is let go
+        if (guard && DOWN_TYPES.includes(e.type)) guard.elsewhere = !followOn;
+        if (guard?.elsewhere && END_TYPES.includes(e.type)) return;
+        if (!followOn) return;
         if (!guard?.panel?.contains?.(e.target)) return;
         if (e.target === cue || cue.contains?.(e.target)) return; // the label itself scrolls on
         if (e.type === 'click' || e.type === 'dblclick' || e.type === 'mousedown') e.preventDefault();
@@ -225,15 +235,52 @@ export function scrollOnWhenTapped(box, cue, { root = box, coverPx = () => 0, re
         guard = { win, panel: panelOf(), timer: win.setTimeout?.(disarm, DOUBLE_TAP_MS) };
     };
 
+    const onCueOrIn = (target) => target === cue || !!cue.contains?.(target);
     const onPress = (e) => {
+        // Nothing to do with a moving pointer unless a finger on the label is dragging the box
+        if (e.type === 'pointermove' && !drag) return;
         if (seen.has(e)) return;
+        // A move on the label is left to the label's own listener, which may preventDefault (the root's is passive)
+        if (e.type === 'pointermove' && e.currentTarget !== cue && onCueOrIn(e.target)) return;
         seen.add(e);
+        if (e.type === 'pointermove') {
+            if (drag.id !== undefined && e.pointerId !== undefined && e.pointerId !== drag.id) return;
+            const dy = e.clientY - drag.y;
+            if (!drag.moved && Math.abs(dy) <= DRAG_SLOP_PX) return;
+            drag.moved = true;
+            box.scrollTop = drag.top - dy;
+            if (e.currentTarget === cue) e.preventDefault();
+            return;
+        }
         const now = Date.now();
-        const onCue = shown() && (e.target === cue || !!cue.contains?.(e.target) || inReach(e));
+        const down = DOWN_TYPES.includes(e.type);
+        const end = END_TYPES.includes(e.type);
+        const here = () => onCueOrIn(e.target) || inReach(e);
+        // A press that began on the label is taken to its end, even if the label has gone meanwhile.
+        // A click with no press of its own (keyboard, script: detail 0) scrolls; an end event from a
+        // press that began elsewhere passes untouched.
+        let onCue;
+        if (end) onCue = press === true && here();
+        else if (e.type === 'click') onCue = here() && (press === true || ((press === null || e.detail === 0) && shown()));
+        else onCue = shown() && here();
+        if (e.type === 'pointerdown') press = onCue;
+        else if (down) press = press === null || onCue ? onCue : press; // touch and mouse events after a pointerdown
+        if (e.type === 'pointercancel') {
+            drag = null;
+            press = null;
+            return;
+        }
+        if (e.type === 'pointerup' && drag && (drag.id === undefined || e.pointerId === undefined || e.pointerId === drag.id)) {
+            if (drag.moved) swallow = true;
+            drag = null;
+        }
+        const began = press;
+        if (e.type === 'click') press = null;
+        else if (end && !onCue && press === true && e.type !== 'touchend') press = null; // let go off the label
         if (!onCue) {
             // Before the guard is armed (a test clock, a slow frame) root still drops a follow-on
             const { x, y } = xy(e);
-            if (PRESS_TYPES.includes(e.type) && isFollowOn(x, y, now)) {
+            if (PRESS_TYPES.includes(e.type) && !(end && began === false) && isFollowOn(x, y, now)) {
                 if (e.type === 'click' || e.type === 'dblclick') e.preventDefault();
                 e.stopImmediatePropagation();
             }
@@ -243,27 +290,17 @@ export function scrollOnWhenTapped(box, cue, { root = box, coverPx = () => 0, re
             if (!outside()) return; // inside the box the wheel scrolls it already
             e.preventDefault();
             e.stopImmediatePropagation();
-            box.scrollTop += e.deltaY || 0;
+            const unit = e.deltaMode === 1 ? WHEEL_LINE_PX : e.deltaMode === 2 ? box.clientHeight || 0 : 1;
+            box.scrollTop += (e.deltaY || 0) * unit;
             return;
         }
-        if (e.type === 'pointerdown') swallow = false; // a swipe that brought no click leaves nothing over
-        if (e.type === 'pointerdown' && e.pointerType && e.pointerType !== 'mouse' && outside()) {
-            drag = { id: e.pointerId, y: e.clientY, top: box.scrollTop, moved: false };
-            try { cue.setPointerCapture?.(e.pointerId); } catch (err) { /* synthetic pointer */ }
-        } else if (e.type === 'pointermove') {
-            if (!drag || (drag.id !== undefined && e.pointerId !== undefined && e.pointerId !== drag.id)) return;
-            const dy = e.clientY - drag.y;
-            if (!drag.moved && Math.abs(dy) <= DRAG_SLOP_PX) return;
-            drag.moved = true;
-            box.scrollTop = drag.top - dy;
-            e.preventDefault();
-            return;
-        } else if (e.type === 'pointerup' || e.type === 'pointercancel') {
-            if (drag?.moved) swallow = true;
-            drag = null;
-            if (e.type === 'pointercancel') return;
+        if (e.type === 'pointerdown') {
+            swallow = false; // a swipe that brought no click leaves nothing over
+            if (e.pointerType && e.pointerType !== 'mouse' && outside()) {
+                drag = { id: e.pointerId, y: e.clientY, top: box.scrollTop, moved: false };
+                try { cue.setPointerCapture?.(e.pointerId); } catch (err) { /* synthetic pointer */ }
+            }
         }
-        if (e.type === 'pointermove' || e.type === 'pointercancel') return;
         // No part of the press goes on: not to the list under the label, nor to the panel or the
         // game round it. Default actions stay (a finger on a sticky label still scrolls its box).
         if (e.type === 'mousedown' || e.type === 'click' || e.type === 'dblclick') e.preventDefault();
@@ -275,11 +312,21 @@ export function scrollOnWhenTapped(box, cue, { root = box, coverPx = () => 0, re
         scrollOn();
     };
     const types = [...PRESS_TYPES, 'pointermove', 'pointercancel', 'wheel'];
-    const opts = { capture: true, passive: false };
     const targets = root && root !== cue ? [root, cue] : [cue];
-    for (const el of targets) for (const t of types) el.addEventListener(t, onPress, opts);
+    // The label's own listeners may preventDefault. On the root they are passive wherever nothing does,
+    // and it takes no wheel (only the label's own wheel is acted on), so the panel's scrolling never waits.
+    const listen = (method) => {
+        for (const el of targets) {
+            for (const t of types) {
+                if (el !== cue && t === 'wheel') continue;
+                const passive = el !== cue && !['mousedown', 'click', 'dblclick'].includes(t);
+                el[method](t, onPress, { capture: true, passive });
+            }
+        }
+    };
+    listen('addEventListener');
     return () => {
-        for (const el of targets) for (const t of types) el.removeEventListener(t, onPress, opts);
+        listen('removeEventListener');
         disarm();
     };
 }
