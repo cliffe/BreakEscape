@@ -43,7 +43,7 @@ import { SocialOverlayScene } from '../framework/social-overlay.js';
 import { MailReader } from '../mail-client/mail-reader.js';
 import { scoreTriage, weakestFactor, bandFor, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, FULL_SIGN_POINTS, CRITICAL_PENALTY, criticalWhat,
     genuineFeedback, genuineFeedbackText, dedupeSentences, missedPhishText, bandsFor, wrongTickEntries, caughtHow, rangGivenCount, notCaughtText, notCaughtSentence, checkedFirstWordingOf, plainTeamLineOf, verdictRow, leftOutOfCaught,
-    choiceBandsOn, answerBand, answerVerdictPoints, rangCallersOwnFirst } from './triage-scoring.js';
+    choiceBandsOn, answerBand, answerVerdictPoints, rangCallersOwnFirst, savedHeadlineMatches } from './triage-scoring.js';
 import { buildTriageMessages, resolveTruth } from './triage-messages.js';
 import { buildHeaderPanel } from './header-panel.js';
 import { buildTriageResult } from './triage-result.js';
@@ -553,7 +553,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             const again = this._buildResult();
             const headline = this.stored.headline || bandFor(this.stored.percent, this.set.bands).headline;
             if (again.percent === this.stored.percent && Math.abs(again.reportRate - this.stored.reportRate) < 1e-6
-                && again.headline === headline) return;
+                && savedHeadlineMatches(headline, again.headline, again.bandKey, bandsFor(this.set.bands, this.profile))) return;
         } catch (e) { /* damaged entry: the fallback line */ }
         this.answers.clear();
         this._refreshTruth();
