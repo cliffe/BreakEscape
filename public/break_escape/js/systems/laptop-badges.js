@@ -75,12 +75,25 @@ export function clear(source, w = win()) {
     changed(w);
 }
 
+/*
+ * Captures the Catches app would still mark New. Its seen marks are saved with the game, so this
+ * holds after a reload even where this browser has no record of the badge.
+ */
+function unseenCaptures(w) {
+    const holder = heldItems(w).find((it) => it?.scenarioData?.laptopDesktop === true && it.scenarioData.holds?.captures === true);
+    if (!holder) return 0;
+    try { return w.captureLog?.unseen?.(holder) || 0; } catch (e) { return 0; }
+}
+
 export function count(source, w = win()) {
-    return validSource(source) ? (load(w).counts[source] || 0) : 0;
+    if (!validSource(source)) return 0;
+    const stored = load(w).counts[source] || 0;
+    return source === 'captures' ? Math.max(stored, unseenCaptures(w)) : stored;
 }
 
 export function hasArrived(source, w = win()) {
-    return validSource(source) && load(w).arrived[source] === true;
+    if (!validSource(source)) return false;
+    return load(w).arrived[source] === true || (source === 'captures' && unseenCaptures(w) > 0);
 }
 
 /*
@@ -213,9 +226,9 @@ export function laptopTrayRule(item, list, w = win()) {
         sources = d.contents.filter((it) => it?.laptopApp?.badge && (!apps?.visible || apps.visible(it, w))).map((it) => it.laptopApp.badge);
         if (w.laptopNotebook) sources.push('techniques'); // the Notebook, on every laptop unauthored
     } else {
-        sources = Object.keys(s.counts); // contents not on the held item: every badge counts
+        sources = [...Object.keys(s.counts), 'captures']; // contents not on the held item: every badge counts
     }
-    const total = [...new Set(sources)].reduce((sum, src) => sum + (s.counts[src] || 0), 0);
+    const total = [...new Set(sources)].reduce((sum, src) => sum + count(src, w), 0);
     return total > 0 ? { badge: total } : null;
 }
 
