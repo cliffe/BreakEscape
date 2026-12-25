@@ -1690,7 +1690,7 @@ module BreakEscape
       render json: {
         success: false,
         message: "Failed to save unlock: #{e.message}"
-      }, status: :unprocessable_entity
+      }, status: :internal_server_error
     end
 
     # POST /games/:id/inventory

@@ -229,6 +229,20 @@ module BreakEscape
       refute_includes response.body, '3-14-15'
     end
 
+    # A failed save checked nothing about the code: a 422 would read as a wrong code on the pad
+    test 'a save that fails on unlock answers 500, not 422' do
+      broken = Game.find(@game.id)
+      broken.define_singleton_method(:save!) { |*, **| raise ActiveRecord::RecordInvalid.new(self) }
+
+      Game.stub(:find, broken) do
+        unlock('locker', '12-30-5', 'combination')
+      end
+
+      assert_response :internal_server_error
+      assert_equal false, response.parsed_body['success']
+      refute_includes Game.find(@game.id).player_state['unlockedObjects'], 'locker'
+    end
+
     # ── answer comparison ────────────────────────────────────────────────
 
     test 'a combination compares its numbers, a cryptex ignores case and outer spaces' do
