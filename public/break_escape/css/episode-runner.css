@@ -326,6 +326,7 @@
         margin-top: 4px;
         padding: 0 4px;
         border-width: 8px;
+        border-image-width: 8px;
     }
     .epr-sbx-root { max-width: none; margin: 0 auto; padding: 4px; line-height: 24px; }
     .epr-sbx-bar { margin-bottom: 4px; padding-bottom: 4px; }
