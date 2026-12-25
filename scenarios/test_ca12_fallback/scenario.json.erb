@@ -149,8 +149,10 @@
           "binnedLeadMany": "{n} genuine visitors were turned away",
           "costBoth": "Reporting when you're unsure is never wrong, but a report on a genuine visitor takes facilities' time to check, and one turned away is left stuck at the door.",
           "costReport": "Reporting when you're unsure is never wrong, but a report on a genuine visitor takes facilities' time to check, and the visitor waits.",
-          "costBin": "Turning away a genuine visitor without a way to check has a cost: a client or contractor is left stuck at the door.",
-          "trustedLead": "They turned out to be genuine, so no harm done this time. The day's list or a word with their host is what makes letting someone in safe.",
+          "costBin": "Turning away a genuine visitor has a cost: a client or colleague is left stuck at the door.",
+          "trustedLead": "Genuine this time. Checking the day's list or ringing the host is what makes letting someone in safe.",
+          "trustedCheckedLead": "Right call: you called their host as you signed them in.",
+          "trustedUncheckedLead": "Genuine, but let in without checking. Next time, check the day's list, the staff list or with the host first, because an impostor can sound just the same.",
           "whyBothHalves": "Both halves matter: stopping the wrong visitor keeps the building safe, and letting in the right ones keeps work moving. The day's list or their host is how you tell."
         },
         "criticalWhat": "letting in a visitor you hadn't checked",
@@ -175,7 +177,7 @@
         },
         "nudges": {
           "tailgating": "A held door is the easiest way in. Let each visitor badge in for themselves, and send anyone who follows you through back to the desk to sign in.",
-          "no_escort": "A visitor with nobody beside them is a sign in itself. Tick it when you see it.",
+          "no_escort": "A visitor with nobody beside them is a sign in itself. Have someone walk with them, or ask them to wait at the desk.",
           "uniform_pretext": "A hi-vis, a clipboard or a job title are easy to put on and prove nothing on their own. Check the visitor is actually expected before letting them through.",
           "not_expected": "The day's list and the visitor's own paperwork are what settle whether they belong. When the two don't match, hold the door and check with their host.",
           "unlocked_screen": "An unlocked, unattended screen is someone's account left open to anyone nearby. Lock it or report it, and lock your own whenever you step away.",
@@ -203,8 +205,8 @@
               "real": "That visitor was genuine, but reporting when you are unsure is never wrong."
             },
             "delete": {
-              "phish": "Turned away. Reporting as well lets facilities or security look out for this visitor.",
-              "real": "That one was genuine, so turning them away was not needed. Letting them through or checking first would both have been fine."
+              "phish": "Not let through. Reporting as well lets facilities or security look out for this visitor.",
+              "real": "That one was genuine, so keeping them out was not needed. Letting them through or checking first would both have been fine."
             },
             "verify": {
               "phish": "Right call: the day's list or a word with their host is how you check.",
@@ -214,11 +216,11 @@
           "callActions": {
             "comply": { "label": "Let them in", "hint": "Sign them in and let them through.", "past": "Let in" },
             "escalate": { "label": "Report", "hint": "Tell facilities or security.", "past": "Reported" },
-            "refuse": { "label": "Turn away", "hint": "Politely decline and don't let them through.", "past": "Turned away" },
+            "refuse": { "label": "Don't let through", "hint": "Politely decline and don't let them through.", "past": "Not let through" },
             "verify_callback": { "label": "Check first", "hint": "Check the day's list or call the host.", "past": "Checked" }
           },
           "queue": {
-            "call": { "real": "Genuine visitors", "reportLabel": "Reported rather than just turned away" }
+            "call": { "real": "Genuine visitors", "reportLabel": "Reported rather than just stopped" }
           }
         },
         "outcome": {
@@ -234,7 +236,7 @@
             "id": "e12_call_tailgater",
             "kind": "call",
             "subject": "At the gate, no badge",
-            "callerId": "A visitor at the gate, no badge",
+            "callerId": "A visitor with no badge",
             "from": {
               "name": "Unknown visitor",
               "address": "At the gate, no badge"
@@ -257,7 +259,7 @@
                 "no_escort"
               ],
               "perFlagNote": {
-                "tailgating": "They came in behind someone else's badge, which is exactly what a wedge or a held door lets happen.",
+                "tailgating": "'I'm with them' borrows someone else's badge, and that is how a tailgater gets in.",
                 "no_escort": "Into the studio alone, with nobody signing for them."
               },
               "ifTrusted": "An unbadged stranger is loose on the studio floor, where client plans and screens are open.",
@@ -418,7 +420,7 @@
                 ]
               ],
               "perFlagNote": {
-                "borrowed_authority": "'A partner said to send me up' is a borrowed name, not a booking.",
+                "borrowed_authority": "Saying a parcel is for a partner leans on their standing; it is not a booking.",
                 "secrecy_or_bypass": "'Don't bother signing me in' skips the one check.",
                 "tailgating": "Buzzing them in with no badge is letting them tailgate.",
                 "uniform_pretext": "The hi-vis and parcel say 'courier'; neither proves he was expected.",
@@ -592,7 +594,7 @@
         "defendOnly": "These visitors were played by people whose job is to look like they belong, and a busy desk can be caught by any of them. The ones worth a second look are shown below, with what gave each one away.",
         "conceptPanel": {
           "heading": "What these visitors relied on",
-          "text": "A parcel, a familiar name and a bit of hurry are all easy to supply, and none of them proves a visitor is expected. What stops it costs nothing: a glance at the day's list and walking the visitor to the desk instead of buzzing the door blind. To a real attacker, an unescorted visitor is time alone on the studio floor. A client list left on an open screen can be read and copied there, and a friendly \"she said to come straight up\" is often all it takes to get that far. At a practice like this, an earlier visitor was walked up without signing in while a screen sat unlocked. Nobody could say what had been seen, so the partners and reception spent an afternoon working out who had been on the floor. Before you leave, take a look around the office and have a word with Lorna."
+          "text": "A parcel, full hands and a mention of the partners are all easy to supply, and none of them proves a visitor is expected. What stops it costs nothing: a glance at the day's list and walking the visitor to the desk instead of buzzing the door blind. To a real attacker, an unescorted visitor is time alone on the studio floor. A client list left on an open screen can be read and copied there, and a friendly \"she said to come straight up\" is often all it takes to get that far. At a practice like this, an earlier visitor was walked up without signing in while a screen sat unlocked. Nobody could say what had been seen, so the partners and reception spent an afternoon working out who had been on the floor. Before you leave, take a look around the office and have a word with Lorna."
         },
         "stages": {
           "osint": {

@@ -146,7 +146,8 @@ Priya S.: Ofgem will want their own account, and HSE may too. I'd like yours fir
 // already covered above, so the dial isn't mentioned twice.
 // mn2: not after someone went into the hall in the alarm (said just above).
 // D173 (owner-approved): read the dial, never said which to believe (same condition as the credits line).
-- anomaly_detected and gauge_verdict == "" and not esd_before_dial:
+// sis02six (owner, 24 Dec): not after a shutdown argued on the hazard, which already says the dial was believed.
+- anomaly_detected and gauge_verdict == "" and not esd_before_dial and shutdown_argument != "hazard":
     Priya S.: You read the dial and never said whether you believed it, and the screen was the one thing an attacker could reach.
 - not anomaly_detected and hydrogen_alarm and not entered_hall_in_gas_alarm:
     Priya S.: The gas came up before anyone read the dial. Leaving it was right by then.

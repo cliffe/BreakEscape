@@ -909,7 +909,7 @@
               "condition": "value === true && globalVars.kit_ca12_out === true && globalVars.kit_quiet === true",
               "onceOnly": true,
               "delayMs": 3000,
-              "bark": "Right, five minutes on the sofa. The plans can wait."
+              "bark": "Right, five minutes on the sofa. I'll leave my screen as it is."
             },
             {
               "_kitKey": "npc_used_kit_sofa_holds_ca12_away",

@@ -1,0 +1,7 @@
+{
+  "display_name": "Test: two safes across a reload",
+  "description": "Open safe A, take the memo, then reload. Safe B must still ask for its own code, and open with it. Nothing to solve. Not a mission.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}

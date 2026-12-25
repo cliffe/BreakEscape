@@ -233,12 +233,17 @@ David Osei: Ward 7 never moved to the new VLAN. Nobody went back and checked the
     David Osei: Good. Then I'll sign.
 }
 ~ gave_clinical_code = true
-#give_item:notes
-#set_global:clinical_eng_authorised:true
-#complete_task:david_safety_case
+// The note's wording is picked as it is handed over, so the flag is set before the give
 {network_isolated:
+    #set_global:clinical_signed_after_cut:true
+    #give_item:notes
+    #set_global:clinical_eng_authorised:true
+    #complete_task:david_safety_case
     David Osei: Here's my clinical sign-off, for your notes. It should have come before the cut, and my report will say so.
 - else:
+    #give_item:notes
+    #set_global:clinical_eng_authorised:true
+    #complete_task:david_safety_case
     David Osei: Here's my clinical sign-off. It's in your notes. Take it to the network map with Ravi's, and confirm both there.
 }
 -> hub

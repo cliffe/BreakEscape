@@ -157,6 +157,8 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
     "patient_bed4_state": "resting_unmonitored",
     "patient_bed2_state": "stable",
     "patient_bed4_deceased": false,
+    "bed4_alert_shown": false,
+    "bed4_board_line_shown": false,
     "patient_bed2_deceased": false,
     "bed4_escalated": false,
     "bed4_monitor_viewed": false,
@@ -205,6 +207,8 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
     "recovery_eta_hours": 0,
     "backup_restore_initiated": false,
     "backup_reinfected": false,
+    "itsec_signed_after_cut": false,
+    "clinical_signed_after_cut": false,
 
     "drug_library_compromised": false,
     "drug_library_verified": false,
@@ -463,6 +467,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           "taskId": "initiate_backup",
           "title": "Choose a restore source at the backup console (Major Incident Room)",
           "titleWhenGlobal": { "backup_reinfected": "Restore failed: reinfected (outage +5 days)" },
+          "failedWhenGlobal": "backup_reinfected",
           "type": "manual",
           "status": "active"
 <%# status: active — Helen eventMapping on backup_restore_initiated calls completeTask directly (no #unlock_task exists). %>
@@ -526,6 +531,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
       "aimId": "ncsc_debrief",
       "title": "NCSC Debrief",
       "missionConclusion": true,
+      "conclusionScreen": { "type": "bond_visualiser", "deferToMusic": true },
       "concludeRequires": { "evidence": [ { "roomUnlocked": "it_security_office" } ] },
 <%# Mission conclusion (sis02 pattern). No VM or flag work. The server holds the ending for one
     record every honest route leaves: it_security_office unlocked with ravi_rfid_card (server trust
@@ -662,7 +668,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           { "text": "VPN anomaly: Not identified — initial access vector unknown",                      "style": "entry", "condition": "!globalVars.vpn_anomaly_identified" },
 
           { "text": "── GOVERNANCE ──", "style": "section-header" },
-          { "text": "CLAIM-HC-001: Judged not supported — its own conditions were never met",            "style": "entry", "condition": "globalVars.safety_claim_hc001_assessed && globalVars.hc001_verdict === 'invalid'" },
+          { "text": "CLAIM-HC-001: Judged not supported — its conditions haven't held for eighteen months",            "style": "entry", "condition": "globalVars.safety_claim_hc001_assessed && globalVars.hc001_verdict === 'invalid'" },
           { "text": "CLAIM-HC-001: You judged it to hold; it never did — its conditions (no exception rules, no dual-homed PCs) were already false", "style": "entry", "condition": "globalVars.safety_claim_hc001_assessed && globalVars.hc001_verdict === 'holds'" },
           { "text": "CLAIM-HC-001: You judged it to hold until the attack; it never did — the exceptions were older than the attack", "style": "entry", "condition": "globalVars.safety_claim_hc001_assessed && globalVars.hc001_verdict === 'held_until_attack'" },
           { "text": "CLAIM-HC-001: Reviewed with Clinical Engineering before isolation; the verdict on whether it held was left open",                "style": "entry", "condition": "globalVars.safety_claim_hc001_assessed && globalVars.hc001_verdict !== 'invalid' && globalVars.hc001_verdict !== 'holds' && globalVars.hc001_verdict !== 'held_until_attack'" },
@@ -677,12 +683,12 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           { "text": "Pump console: advised keeping pumps off it until the library was verified; safest for patients, but every pump was checked by hand",       "style": "entry", "condition": "globalVars.pump_console_advice === 'hold'" },
           { "text": "Pump console: advised giving it back once the restore was clean; quickest back to normal, if the restore really was clean",                 "style": "entry", "condition": "globalVars.pump_console_advice === 'console_back'" },
           { "text": "Pump console: advised bringing it back to monitor only, library pushes off; nurses could see the pumps, and nothing could be pushed to them",      "style": "entry", "condition": "globalVars.pump_console_advice === 'view_only'" },
-          { "text": "Patients (Article 34): told now, before forensics; people at high risk heard while they could still protect themselves",                                "style": "entry", "condition": "globalVars.patient_disclosure === 'now'" },
-          { "text": "Patients (Article 34): told only after forensics; Article 34 says without undue delay, and forensics can take weeks",                                "style": "entry", "condition": "globalVars.patient_disclosure === 'wait'" },
-          { "text": "Patients (Article 34): told only if the records leak; the duty turns on high risk to people, not on a leak",                            "style": "entry", "condition": "globalVars.patient_disclosure === 'only_if_leaked'" },
+          { "text": "Patients (Article 34): you advised telling them now, before forensics, while people at high risk can still protect themselves",                                "style": "entry", "condition": "globalVars.patient_disclosure === 'now'" },
+          { "text": "Patients (Article 34): you advised waiting for forensics; Article 34 says without undue delay, and forensics can take weeks",                                "style": "entry", "condition": "globalVars.patient_disclosure === 'wait'" },
+          { "text": "Patients (Article 34): you advised telling them only if the records leak; the duty turns on high risk to people, not on a leak",                            "style": "entry", "condition": "globalVars.patient_disclosure === 'only_if_leaked'" },
           { "text": "Ransom: advised not to pay; paying funds the next attack, and the decryptor may not work",                                                      "style": "entry", "condition": "globalVars.ransom_advice === 'dont_pay'" },
           { "text": "Ransom: advised keeping payment open as a fallback; payment funds crime, and the decryptor may never arrive",                                             "style": "entry", "condition": "globalVars.ransom_advice === 'pay'" },
-          { "text": "Ransom: left to the Board, with the costs of each option; the Board owns a risk this size, and it decided with the costs laid out",                        "style": "entry", "condition": "globalVars.ransom_advice === 'board'" },
+          { "text": "Ransom: left to the Board, with the costs of each option; the Board owns a risk this size, and it will decide with the costs laid out",                        "style": "entry", "condition": "globalVars.ransom_advice === 'board'" },
 
           { "text": "── RECOVERY ──", "style": "section-header" },
           { "text": "Backup restoration: Vendor cloud copy — clean, about 18 hours on paper",          "style": "entry", "condition": "globalVars.backup_restore_initiated && !globalVars.backup_reinfected && globalVars.backup_recovery_source === 'cloud_vendor'" },
@@ -960,7 +966,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
               "onceOnly": true
 <%# Reading pass (C40): bark and barkDelay removed so fewer voices fire at once on the cut; David's
     isolation_cost tells the pump console loss. The mapping stays so no index moves. %>
-<%# Bark timing (clip lengths measured, at least 0.3 s between voices that can fire together). network_isolated, both paths: Helen 8.0, David 16.1 (his variant for the path); Ravi 0.5 on the bypass path only; each allows about 0.2 s for a voice to start after its bark shows. drug_library_compromised: nurse 0, David 4.3, Sarah 10.3 (longest variant 5.6 s), Helen 16.3. ico_deadline_missed: Sarah 2, Hartley 7.3. patient_bed4_deceased: nurse 0.8, Sarah 2.8, Helen 6.6. patient_bed4_state: nurse 0, Mr Ahmed 4.3. %>
+<%# Bark timing (clip lengths measured, at least 0.3 s between voices that can fire together). network_isolated, both paths: Helen 8.0, David 16.1 (his variant for the path); Ravi 0.5 on the bypass path only; each allows about 0.2 s for a voice to start after its bark shows. drug_library_compromised: nurse 0, David 4.3, Sarah 10.3 (longest variant 5.6 s), Helen 16.3. ico_deadline_missed: Sarah 2, Hartley 7.3. patient_bed4_deceased: nurse 0.8, Sarah 2.8 (5.1 s), Helen 8.5. patient_bed4_state: nurse 0, Mr Ahmed 4.3. %>
             },
             {
               "eventPattern": "global_variable_changed:drug_library_compromised",
@@ -1014,8 +1020,10 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
               "eventPattern": "global_variable_changed:patient_bed4_deceased",
               "condition": "value === true",
               "onceOnly": true,
-              "bark": "Mr Ahmed's arrested. Come and find me when you can.",
-              "barkDelay": 2800
+              "bark": "Mr Ahmed in Bed 4 has had a cardiac arrest. The crash team couldn't get him back.",
+              "barkDelay": 2800,
+              "setGlobal": { "bed4_alert_shown": true },
+              "applyOnShow": true
 <%# Mr Ahmed dies (Bed 4 timer). Sarah: crash call, patient safety incident, his family.
     The Trust's Major Incident was already declared at 22:38 on Monday; nobody re-declares it.
     (The old post_escalation mapping was removed: Sarah escalates inside her own conversation.) %>
@@ -1355,8 +1363,10 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
               "eventPattern": "global_variable_changed:patient_bed4_deceased",
               "condition": "value === true",
               "onceOnly": true,
-              "targetKnot": "state_deceased"
-<%# Timer fires patient_bed4_deceased=true and patient_bed4_state="deceased" together (see timers).
+              "targetKnot": "state_deceased",
+              "setVisible": false
+<%# His figure and bed go; the drawn curtain (bed4_curtain, below) stands in their place.
+    Timer fires patient_bed4_deceased=true and patient_bed4_state="deceased" together (see timers).
     Deterioration timers in scenario.timers handle the escalation chain — no setGlobal needed here. %>
             }
           ]
@@ -1799,6 +1809,10 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
     the map; scenario objects below are matched to map instances by type name.
     Beds 2 and 4 are rendered via bed2_patient/bed4_patient NPC staticSprites (NPCs with interaction).
     Remaining beds (1, 3, 5, 6) and all curtain-dividers are purely decorative map tiles. %>
+        { "type": "ward_bed4_curtain", "id": "ward_bed4_curtain", "name": "Drawn Curtain",
+          "sprite": "curtain-drawn-bed2", "position": { "x": 1.3125, "y": 6.21875 },
+          "revealOnGlobal": "patient_bed4_deceased", "takeable": false,
+          "observations": "The curtain is drawn round Bed 4. The crash team couldn't get Mr Ahmed back. Nobody was sitting with him when his heart stopped, and outreach hadn't come yet." },
 
         {
           "type": "vitals-monitor",
@@ -1935,6 +1949,9 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
               "important": true,
               "readable": true,
               "text": "NORTHGATE GENERAL HOSPITAL NHS TRUST\nIT NETWORK CHANGE AUTHORISATION\n\nAuthorises: cutting the enterprise-to-clinical network link to contain the ransomware.\n\nSigned: R. Anand, IT Security Manager\nDate: Tue 4 Nov 2025, morning\n\nClinical Engineering must also sign.",
+              "textVariants": [
+                { "condition": "globalVars.itsec_signed_after_cut", "value": "NORTHGATE GENERAL HOSPITAL NHS TRUST\nIT NETWORK CHANGE AUTHORISATION\n\nRecords: the enterprise-to-clinical network link was cut to contain the ransomware, before this form was signed.\n\nSigned after the cut: R. Anand, IT Security Manager\nDate: Tue 4 Nov 2025, morning\n\nClinical Engineering must also sign." }
+              ],
               "observations": "Ravi's signed change form. Clinical Engineering signs the other one.",
               "puzzle_graph_unlocks": "network_map_screen",
               "puzzle_graph_and_with": "Clinical Safety Sign-Off — Network Isolation",
@@ -2385,7 +2402,10 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
               "takeable": true,
               "important": true,
               "readable": true,
-              "text": "NORTHGATE GENERAL HOSPITAL NHS TRUST\nCLINICAL SAFETY SIGN-OFF — NETWORK ISOLATION\n\nAuthorises: cutting the network link. The clinical risk of proceeding is accepted.\n\nSigned: D. Osei, Clinical Safety Officer\nDate: Tue 4 Nov 2025, morning\n\nIT Security must also sign.",
+              "text": "NORTHGATE GENERAL HOSPITAL NHS TRUST\nCLINICAL SAFETY SIGN-OFF — NETWORK ISOLATION\n\nAuthorises: cutting the network link. The clinical risk of proceeding is accepted.\n\nSigned: D. Osei, Clinical Engineering Manager and Clinical Safety Officer\nDate: Tue 4 Nov 2025, morning\n\nIT Security must also sign.",
+              "textVariants": [
+                { "condition": "globalVars.clinical_signed_after_cut", "value": "NORTHGATE GENERAL HOSPITAL NHS TRUST\nCLINICAL SAFETY SIGN-OFF — NETWORK ISOLATION\n\nRecords: the network link was cut before this form was signed. The clinical risk is accepted after the fact.\n\nSigned after the cut: D. Osei, Clinical Engineering Manager and Clinical Safety Officer\nDate: Tue 4 Nov 2025, morning\n\nIT Security must also sign." }
+              ],
               "observations": "David's signed clinical sign-off. IT Security signs the other one.",
               "puzzle_graph_role": "item",
               "puzzle_graph_and_with": "IT Network Change Authorisation Form",
@@ -2513,7 +2533,9 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
               "condition": "value === true",
               "onceOnly": true,
               "bark": "Mr Ahmed? I'll have to tell the Board.",
-              "barkDelay": 6600
+              "barkDelay": 8500,
+              "setGlobal": { "bed4_board_line_shown": true },
+              "applyOnShow": true
             },
             {
               "eventPattern": "global_variable_changed:patient_bed2_deceased",

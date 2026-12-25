@@ -4,12 +4,102 @@
     "startRoom": "reception",
     "startItemsInInventory": [
     ],
+    "globalVariables": {
+        "cybok_hdd_taken": false,
+        "cybok_hdd_recovered": false
+    },
+    "music": {
+        "events": [
+            {
+                "trigger": "global_variable_changed:cybok_hdd_recovered",
+                "condition": "value === true",
+                "playlist": "victory",
+                "autoStop": true,
+                "fade": true,
+                "headerText": "EXERCISE COMPLETE // CYBOK HEIST",
+                "credits": [
+                    { "text": "EXERCISE COMPLETE", "style": "title" },
+                    { "text": "The CyBOK source drive is out of the Professor's office", "style": "subtitle" },
+                    { "section": "WHAT YOU DID", "lines": [
+                        { "text": "You picked the lock on the admin office door." },
+                        { "text": "You got into the Professor's office." },
+                        { "text": "You opened the wall safe and walked out with the drive." }
+                    ] },
+                    { "section": "WORTH REMEMBERING", "lines": [
+                        { "text": "A pin tumbler lock can be picked: it slows an intruder, it does not stop one." },
+                        { "text": "Base64 is an encoding, not encryption. Anyone can turn it back." },
+                        { "text": "A password on a note by the screen protects nothing." }
+                    ] }
+                ]
+            }
+        ]
+    },
+    "objectives": [
+        {
+            "aimId": "recover_cybok_source",
+            "title": "Recover the CyBOK source backup",
+            "status": "active",
+            "order": 0,
+            "missionConclusion": true,
+            "concludeRequires": {},
+            "conclusionScreen": { "type": "bond_visualiser", "deferToMusic": true },
+            "tasks": [
+                {
+                    "taskId": "enter_admin_office",
+                    "title": "Get past the admin office lock",
+                    "type": "enter_room",
+                    "targetRoom": "admin_office",
+                    "status": "active"
+                },
+                {
+                    "taskId": "enter_professors_office",
+                    "title": "Get into the Professor's office",
+                    "type": "enter_room",
+                    "targetRoom": "professors_office",
+                    "status": "active"
+                },
+                {
+                    "taskId": "take_cybok_hdd",
+                    "title": "Recover the CyBOK source drive",
+                    "type": "collect_items",
+                    "targetItemIds": ["cybok_source_hdd"],
+                    "targetCount": 1,
+                    "status": "active",
+                    "onComplete": { "setGlobal": { "cybok_hdd_taken": true }, "unlockTask": "leave_with_cybok_hdd" }
+                },
+                {
+                    "taskId": "leave_with_cybok_hdd",
+                    "title": "Carry it back to the admin office to finish",
+                    "type": "manual",
+                    "status": "locked",
+                    "onComplete": { "setGlobal": { "cybok_hdd_recovered": true } }
+                }
+            ]
+        }
+    ],
     "rooms": {
         "reception": {
             "type": "room_reception",
             "connections": {
                 "north": "admin_office"
             },
+            "npcs": [
+                {
+                    "id": "exercise_control",
+                    "displayName": "",
+                    "npcType": "phone",
+                    "phoneId": "exercise_control_line",
+                    "storyPath": "scenarios/cybok_heist/ink/exercise_control.json",
+                    "currentKnot": "start",
+                    "eventMappings": [
+                        {
+                            "eventPattern": "room_entered:admin_office",
+                            "condition": "globalVars.cybok_hdd_taken === true && !globalVars.cybok_hdd_recovered",
+                            "completeTask": "leave_with_cybok_hdd"
+                        }
+                    ]
+                }
+            ],
             "objects": [
                 {
                     "type": "phone",
@@ -80,7 +170,7 @@
                             "name": "CyBOK Reference",
                             "takeable": true,
                             "readable": true,
-                            "text": "CYBOK 21 KNOWLEDGE AREAS:\n\n# Introductory Concepts\nIntroduction to CyBOK\n\n# Human, Organisational & Regulatory Aspects\nRisk Management & Governance\nLaw & Regulation\nHuman Factors\nPrivacy & Online Rights\n\n# Attacks & Defences\nMalware & Attack Technologies\nAdversarial Behaviours\nSecurity Operations & Incident Management\nForensics\n\n# Systems Security\nCryptography\nOperating Systems & Virtualisation Security\nDistributed Systems Security\nFormal Methods for Security\nAuthentication, Authorisation & Accountability\n\n# Software and Platform Security\nSoftware Security\nWeb & Mobile Security\nSecure Software Lifecycle\n\n# Infrastructure Security\nApplied Cryptography\nNetwork Security\nHardware Security\nCyber Physical Systems\nPhysical Layer and Telecommunications Security",
+                            "text": "CYBOK 1.1 KNOWLEDGE AREAS:\n\n# Introductory Concepts\nIntroduction to CyBOK\n\n# Human, Organisational & Regulatory Aspects\nRisk Management & Governance\nLaw & Regulation\nHuman Factors\nPrivacy & Online Rights\n\n# Attacks & Defences\nMalware & Attack Technologies\nAdversarial Behaviours\nSecurity Operations & Incident Management\nForensics\n\n# Systems Security\nCryptography\nOperating Systems & Virtualisation Security\nDistributed Systems Security\nFormal Methods for Security\nAuthentication, Authorisation & Accountability\n\n# Software and Platform Security\nSoftware Security\nWeb & Mobile Security\nSecure Software Lifecycle\n\n# Infrastructure Security\nApplied Cryptography\nNetwork Security\nHardware Security\nCyber Physical Systems\nPhysical Layer and Telecommunications Security",
                             "observations": "A reference card with CyBOK categories and knowledge areas listed"
                         },
                         {
@@ -125,7 +215,7 @@
                             "name": "Safe Code Hint - DECODED",
                             "takeable": false,
                             "readable": true,
-                            "text": "SAFE CODE DECODED:\n\nI've written down a hint for the safe code down after forgetting it twice.\n\nThe code represents: How many Knowledge Areas does CyBOK 1.1 have?\n\nCount them carefully, and enter that number as the 4 digit safe PIN.\n"
+                            "text": "SAFE CODE DECODED:\n\nSafe PIN, 4 digits: the number of Knowledge Areas in CyBOK 1.1, with zeros in front to fill it. The introduction is not one.\n\nWritten down after I forgot it twice.\n"
                         }
                     ]
                 },
@@ -134,7 +224,7 @@
                     "name": "Using Cyber Chef to Decode Base64",
                     "takeable": true,
                     "readable": true,
-                    "text": "CYBER CHEF TIPS:\n\nTo decode Base64 strings, use Cyber Chef's 'From Base64' operation.\n\nExample:\nInput: Y3lib2syMDI0\nOperation: From Base64\nOutput: cybok2024\n\nCyber Chef is a powerful tool for all your encoding and decoding needs!\n\nA good clue that a string is Base64 is if it ends with '=' or '=='.\n\nHappy decoding!",
+                    "text": "CYBER CHEF TIPS:\n\nTo decode Base64 strings, use Cyber Chef's 'From Base64' operation.\n\nExample:\nInput: Y3lib2syMDI0\nOperation: From Base64\nOutput: cybok2024\n\nCyber Chef is a powerful tool for all your encoding and decoding needs!\n\nA good clue that a string is Base64 is if it ends with '=' or '==', though only some lengths need this padding.\n\nBase64 only changes how text looks: it keeps nothing secret, and anyone can turn it back.\n\nHappy decoding!",
                     "observations": "A quick reference guide for using Cyber Chef to decode Base64"
                 },
                 {
@@ -149,18 +239,19 @@
                     "contents": [
                         {
                             "type": "office-misc-hdd4",
+                            "id": "cybok_source_hdd",
                             "name": "CyBOK LaTeX Source HDD",
                             "takeable": true,
                             "readable": true,
-                            "observations": "The legendary CyBOK LaTeX source HDD - your ticket to freedom!"
+                            "observations": "The Professor's backup drive of the CyBOK LaTeX source. It is the only offline copy, and the next release depends on it."
                         },
                         {
                             "type": "notes",
                             "name": "CyBOK LaTeX Source Notes",
                             "takeable": true,
                             "readable": true,
-                            "text": "🎉 SUCCESS! 🎉\n\nYou have successfully recovered the CyBOK 1.1 LaTeX source files!\n\n✅ 21 Knowledge Area chapters\n✅ 1029+ pages of security goodness\n✅ Comprehensive CyBOK framework documentation\n\n🚩 flag{cybok_heist_success}\n\nMission accomplished! Now get out before anyone notices!",
-                    "observations": "The legendary CyBOK LaTeX source HDD - your ticket to freedom!"
+                            "text": "CYBOK 1.1 LATEX SOURCE BACKUP\n\nThis drive holds the LaTeX source of every CyBOK 1.1 Knowledge Area chapter: over 1,000 pages.\n\nIt is the only offline copy. Without it, the next release would have to be rebuilt from the published PDFs.",
+                    "observations": "A label on what the backup drive holds"
                         }
                     ]
                 }

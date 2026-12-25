@@ -1,6 +1,6 @@
 {
   "display_name": "Biometric Breach",
-  "description": "Investigate a security breach at a high-security research facility. Use biometric forensics tools to identify the intruder, track their movements through the facility, and recover stolen research data before it leaves the building.",
+  "description": "Investigate a security breach at a high-security research facility. Use biometric forensics tools to identify the intruder, track their movements through the facility, and recover the stolen prototype before it leaves the building.",
   "difficulty_level": 3,
   "secgen_scenario": null,
   "collection": "escape_room",
