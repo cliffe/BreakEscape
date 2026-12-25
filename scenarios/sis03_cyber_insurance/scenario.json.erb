@@ -1075,7 +1075,7 @@ cabinet_pin = 5857 # @random_pin
                   "Current claimed quantum: 8.2M GBP (provisional).",
                   "Containment logged: manual ESD, jump server disconnect, site isolation.",
                   { "default": "", "when": [
-                    { "if": "globalVars.coverage_decision_made && globalVars.coverage_decision === 'A1'", "value": "Position submitted: pay the full claim, £8.2M." },
+                    { "if": "globalVars.coverage_decision_made && globalVars.coverage_decision === 'A1'", "value": "Position submitted: pay the claim." },
                     { "if": "globalVars.coverage_decision_made && globalVars.coverage_decision === 'A2'", "value": "Position submitted: settle at about £6.1M." },
                     { "if": "globalVars.coverage_decision_made && globalVars.coverage_decision === 'A3'", "value": "Position submitted: decline the claim." }
                   ] },
@@ -1159,7 +1159,7 @@ cabinet_pin = 5857 # @random_pin
                 "id": "warranty",
                 "label": "Warranty Status",
                 "heading": "Warranty Snapshot",
-                "status": { "default": "Pending Investigation", "when": [ { "if": "globalVars.coverage_decision_made", "value": "Assessments Submitted" } ] },
+                "status": { "default": "Pending Investigation", "when": [ { "if": "globalVars.coverage_decision_made", "value": "Submitted" } ] },
                 "relevance": { "default": "Nobody has assessed these four yet.", "when": [ { "if": "globalVars.coverage_decision_made", "value": "Your assessments of these four, sent with your recommendation." } ] },
                 "summary": [
                   { "label": "W-03", "value": { "default": "Pending: claims team assessment", "when": [
