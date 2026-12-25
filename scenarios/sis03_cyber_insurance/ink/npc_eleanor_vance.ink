@@ -559,7 +559,8 @@ Eleanor Vance: Your mark for W-03, with that reasoning?
     - else:
         Eleanor Vance: W-09, the c.ellison account. Your checklist has no mark for it.
 }
-Eleanor Vance: Under Section 11 of the Insurance Act, we can't rely on this breach if Albion shows it couldn't have raised the risk of the loss as it happened. Did that account make any difference?
+Eleanor Vance: Under Section 11 of the Insurance Act, we can't rely on this breach if Albion shows it couldn't have raised the risk of the loss as it happened.
+Eleanor Vance: Did that account make any difference?
 
 + [Yes, it was how they got onto the jump server]
     Eleanor Vance: The 01:47 session shows that. Albion will say they were already inside, on ALB-SRV-02, before it was used.
