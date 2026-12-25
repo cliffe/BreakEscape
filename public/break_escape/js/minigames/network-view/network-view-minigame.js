@@ -692,7 +692,7 @@ export class NetworkViewMinigame extends MinigameScene {
 
     logEnded(offer, answer) {
         const log = this.opsLog(true);
-        if (log) recordResult(log, offer, answer, this.view, { askMode: hintMode(window.gameScenario) === 'ask' });
+        if (log) recordResult(log, offer, answer, this.view, { askMode: !!hintMode(this.view) });
     }
 
     /** The Terminal draws the log lines the scene just wrote itself (a row's own moves). */

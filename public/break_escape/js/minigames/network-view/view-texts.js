@@ -36,7 +36,6 @@ export const CHECKING_TEXT = 'Checking...';
 export const CONFIRM_TEXT = 'Confirm';
 export const CONFIRMING_TEXT = 'Confirming...';
 export const NO_FINDINGS_TEXT = 'Nothing was found on that service.';
-export const KNOWN_TECHNIQUE_TEXT = 'You know a technique for this';
 export const TECHNIQUES_HEADING = 'Techniques';
 export const USE_TEXT = 'Use';
 export const USING_TEXT = 'Using...';
@@ -58,6 +57,8 @@ export const TRY_TECHNIQUE_TEXT = 'Try a technique';
 export const HINT_BUTTON_TEXT = 'Need a hint?';
 export const HINT_MARK_TEXT = '\u2713 Fits';
 export const HINT_NONE_TEXT = 'None of the techniques you hold fits this one.';
+export const FITS_THIS_TEXT = 'Fits this';
+export const HINT_MISSING_TEXT = 'There\u2019s a technique for this that you don\u2019t have yet.';
 
 /** A finding the knack settled, naming the card when the server did. */
 export function glanceText(name) {

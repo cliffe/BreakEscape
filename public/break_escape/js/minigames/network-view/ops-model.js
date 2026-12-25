@@ -391,9 +391,12 @@ export function techniqueList(view) {
     });
 }
 
-/** The scenario's `techniqueHints` setting: 'ask', 'show', or '' for neither. */
-export function hintMode(scenario) {
-    const v = scenario?.techniqueHints;
+/**
+ * The view's `techniqueHints`: 'ask', 'show', or '' for neither. The server says which, from the
+ * scenario's setting and the player's own switch, so it can change during a game.
+ */
+export function hintMode(view) {
+    const v = view?.techniqueHints;
     return v === 'ask' || v === 'show' ? v : '';
 }
 
@@ -411,11 +414,6 @@ export function fitsOf(view, finding) {
 export function canTryOn(view, row, finding) {
     return !!row && row.responding !== false && !!finding && finding.status !== 'false' && !isFixed(finding)
         && techniqueList(view).length > 0;
-}
-
-/** Show mode: the cards offered under a finding, which is a confirmed one they fit. */
-export function fittingTechniques(view, row, finding) {
-    return finding?.status === 'confirmed' && canTryOn(view, row, finding) ? fitsOf(view, finding) : [];
 }
 
 const KNACK_EARNED_TEXT = 'Knack: a check now settles what this fits.';

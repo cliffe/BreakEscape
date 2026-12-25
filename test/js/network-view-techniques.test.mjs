@@ -54,6 +54,7 @@ const SWEPT_PRINTER = { ...PRINTER, scanned: true,
 const PC = { id: 'desk_pc', kind: 'pc', name: 'Desk PC', host: 'LAB-01', sprite: 'pc_desktop', headless: false, remoteSignIn: true };
 
 const heldCopies = new Set();
+let serverHints = '';
 let calls, answer, events, scanImpl, checkImpl, confirmImpl, techImpl, jacks, opened, noted, keyringCalls, hintImpl, hintFamily;
 const view = () => window.MinigameFramework.currentMinigame;
 const q = (sel) => document.querySelector(sel);
@@ -94,7 +95,8 @@ function setup(entry = {}, { unplug = false } = {}) {
     const { techniques, ...entryFields } = entry;
     window.MinigameFramework?.endMinigame?.(false, null);
     calls = []; events = []; scanImpl = null; checkImpl = null; confirmImpl = null; techImpl = null; opened = []; noted = []; keyringCalls = 0; hintImpl = null; hintFamily = null;
-    answer = { footholds: [{ ...foothold, hosts: [], networks: [], ...entryFields }], ...(techniques ? { techniques } : {}) };
+    // `techniqueHints` is the server's, beside `footholds` (hintsTest sets the mode)
+    answer = { footholds: [{ ...foothold, hosts: [], networks: [], ...entryFields }], ...(techniques ? { techniques } : {}), ...(serverHints ? { techniqueHints: serverHints } : {}) };
     assert.equal('techniques' in answer.footholds[0], false, 'the fixture is the server body shape: no techniques on the entry');
     document.body.innerHTML = '';
     window.eventDispatcher = { emit: (n, d) => events.push([n, d]) };
@@ -724,8 +726,8 @@ test('phone width: the message after Use (a grant and a refusal) and after a sca
 // ---------------------------------------------------------------------------------------------
 
 const hintsTest = (name, mode, fn) => test(name, async () => {
-    window.gameScenario = mode ? { techniqueHints: mode } : {};
-    try { await fn(); } finally { window.gameScenario = {}; }
+    serverHints = mode;
+    try { await fn(); } finally { serverHints = ''; }
 });
 const mount = async (entry) => { setup(entry); await open(); };
 const F = (over = {}) => mkFinding({ fits: ['factory_defaults'], ...over });
@@ -741,21 +743,76 @@ hintsTest('unset: nothing is added under a finding, even when the server lists w
     assert.equal(q('.network-technique-mastery, .network-finding-glance'), null);
 });
 
-hintsTest('show: a confirmed finding offers only the card in its fits; one press sends the use', 'show', async () => {
+const picks = () => [...askBox().querySelectorAll('[data-ask="pick"]')].map(b => b.dataset.card);
+const openList = () => press('[data-finding="f1"] [data-ask="open"]');
+
+hintsTest('show: the same closed list; opened, the fitting card is first and marked by icon and words, the rest can be tried', 'show', async () => {
+    await mount(HINTED([mkFinding({ status: 'unconfirmed' })]));
+    await openList();
+    const plain = picks();
+    const last = plain[plain.length - 1];
+    await mount(HINTED([mkFinding({ status: 'unconfirmed', fits: [last] })]));
+    assert.equal(askBox().textContent, 'Try a technique');
+    await openList();
+    assert.deepEqual(picks(), [last, ...plain.filter(c => c !== last)]);
+    const marks = askBox().querySelectorAll('.network-ask-fit');
+    assert.equal(marks.length, 1);
+    const li = pickBtn(last).parentNode;
+    assert.ok(li.classList.contains('network-ask-fits'));
+    assert.equal(li.querySelector('.network-ask-fit').textContent.trim(), 'Fits this');
+    assert.match(li.querySelector('.network-ask-fit img').getAttribute('src'), /mark-tick\.png$/);
+    assert.equal(askBox().querySelector('[data-ask="hint"], .network-ask-missing, .network-ask-none'), null);
+    assert.equal(hintCalls().length, 0);
+    await press(`[data-finding="f1"] [data-ask="pick"][data-card="${plain[0]}"]`);
+    assert.equal(techCalls().length, 1);
+});
+
+hintsTest('show: a confirmed finding takes the fitting card from the list', 'show', async () => {
     await mount(HINTED([F()]));
-    const known = q('[data-finding="f1"] .network-finding-known');
-    assert.equal(known.querySelector('.network-known-text').textContent, 'You know a technique for this');
-    assert.deepEqual([...known.querySelectorAll('button')].map(b => b.textContent), ['Use Factory defaults page']);
+    await openList();
     techImpl = async () => ({ success: true, grant: 'credential', keyringChanged: true });
-    await press('[data-finding="f1"] [data-known-use]');
+    await press('[data-finding="f1"] [data-ask="pick"][data-card="factory_defaults"]');
     assert.deepEqual(techCalls().map(c => c[2]), [{ findingId: F1.id, itemId: 'card_a_item' }]);
 });
 
-hintsTest('show: no line when nothing fits, the finding is unconfirmed or fixed, or the host is off', 'show', async () => {
-    for (const entry of [HINTED([F({ fits: [] })]), HINTED([F({ status: 'unconfirmed' })]), HINTED([F({ fixed: true })]), HINTED([F()], { responding: false })]) {
+hintsTest('show: the missing line, with no card named and nothing marked', 'show', async () => {
+    await mount(HINTED([mkFinding({ fits: [], missing: true })]));
+    await openList();
+    assert.equal(askBox().querySelector('.network-ask-missing').textContent, 'There\u2019s a technique for this that you don\u2019t have yet.');
+    assert.equal(askBox().querySelector('.network-ask-fit, .network-ask-fits, .network-ask-none, [data-ask="hint"]'), null);
+});
+
+hintsTest('show: a machine not yet scanned has no findings, so nothing is marked', 'show', async () => {
+    await mount(ENTRY({}, { scanned: false, findings: [] }));
+    assert.equal(q('.network-ask-fit, .network-ask-fits, .network-ask-missing, [data-ask]'), null);
+});
+
+hintsTest('show: nothing to try on a fixed finding or a switched-off host', 'show', async () => {
+    for (const entry of [HINTED([F({ fixed: true })]), HINTED([F()], { responding: false })]) {
         await mount(entry);
-        assert.equal(q('.network-finding-known'), null);
+        assert.equal(q('[data-ask]'), null);
     }
+});
+
+hintsTest('the mode is the server\u2019s, not the scenario file\u2019s; a change on refetch redraws and keeps the list open', 'ask', async () => {
+    window.gameScenario = { techniqueHints: 'show' };
+    try {
+        await mount(HINTED([mkFinding()]));
+        await openList();
+        assert.ok(q('[data-finding="f1"] [data-ask="hint"]'));
+        answer.techniqueHints = 'show';
+        answer.footholds[0].hosts.find(h => h.findings?.length).findings[0].fits = ['factory_defaults'];
+        await view().refetch({ sync: false });
+        await settle();
+        assert.equal(askBox().querySelector('.network-ask-fit').textContent.trim(), 'Fits this');
+        assert.equal(q('[data-finding="f1"] [data-ask="hint"]'), null);
+        answer.techniqueHints = 'ask';
+        delete answer.footholds[0].hosts.find(h => h.findings?.length).findings[0].fits;
+        await view().refetch({ sync: false });
+        await settle();
+        assert.equal(askBox().querySelector('.network-ask-fit'), null);
+        assert.ok(q('[data-finding="f1"] [data-ask="hint"]'));
+    } finally { window.gameScenario = {}; }
 });
 
 const hintCalls = () => calls.filter(c => c[0] === 'hint');
@@ -868,8 +925,10 @@ hintsTest('ask: the wrong_family line is shown as text in the list and in the Te
 hintsTest('"Already worked here" sits beside a card that lists this host', 'show', async () => {
     const at = (hostId) => ENTRY({ techniques: { factory_defaults: { ...CARD_A, machines: [{ hostId, name: 'Desk' }] } } }, { findings: [F()] });
     await mount(at('print01'));
+    await openList();
     assert.equal(q('[data-finding="f1"] .network-ask-worked').textContent, 'Already worked here');
     await mount(at('elsewhere'));
+    await openList();
     assert.equal(q('.network-ask-worked'), null);
 });
 
