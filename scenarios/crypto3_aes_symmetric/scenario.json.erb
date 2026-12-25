@@ -1,6 +1,61 @@
 {
-    "scenario_brief": "You've discovered the workshop of the brilliant scientist, Dr. Knowitall, who has built a time machine. With him out, you plan to sneak in and grab the blueprints, but they're hidden behind a series of cryptographic puzzles. Entering the workshop triggers self-destruct countdown. You must solve the riddles quickly, or Dr. Knowitall's life's work will be lost forever!",
+    "scenario_brief": "You've discovered the workshop of the brilliant scientist, Dr. Knowitall, who has built a time machine. With him out, you plan to sneak in and grab the blueprints, but they're hidden behind a series of cryptographic puzzles. Solve each one to reach the next room, and the blueprints are yours.",
     "startRoom": "room_reception",
+    "globalVariables": {
+        "plans_taken": false,
+        "plans_recovered": false
+    },
+    "music": {
+        "events": [
+            {
+                "trigger": "global_variable_changed:plans_recovered",
+                "condition": "value === true",
+                "playlist": "victory",
+                "autoStop": true,
+                "fade": true,
+                "headerText": "EXERCISE COMPLETE // AES",
+                "credits": [
+                    { "text": "EXERCISE COMPLETE", "style": "title" },
+                    { "text": "Dr. Knowitall's time machine plans recovered", "style": "subtitle" },
+                    { "section": "WHAT YOU DID", "lines": [
+                        { "text": "You opened a safe whose password was an AES-CBC message, keyed from the scientist's own notes." },
+                        { "text": "You opened a safe that asked about a picture stored as hex, then a door that wanted that picture encrypted with AES in CBC mode." },
+                        { "text": "You opened a door that wanted a formula encrypted with the same key in ECB mode." },
+                        { "text": "You opened his office with a number from his notes, then the last safe with a checksum." }
+                    ] },
+                    { "section": "WORTH REMEMBERING", "lines": [
+                        { "text": "AES is symmetric: one secret key both encrypts and decrypts, so whoever holds the key can read everything." },
+                        { "text": "A key built from facts about someone can be guessed. Real AES keys are random bytes of the full length." },
+                        { "text": "CBC XORs each plaintext block with the previous ciphertext block (the IV for the first) before encrypting it. The IV need not be secret, but it should be new and unpredictable for every message." },
+                        { "text": "ECB encrypts each block on its own, so equal blocks give equal output and patterns show through. Avoid it." },
+                        { "text": "Hex is an encoding, not encryption: anyone can decode it without a key." }
+                    ] }
+                ]
+            }
+        ]
+    },
+    "objectives": [
+        {
+            "aimId": "recover_time_machine_plans",
+            "title": "Recover the time machine plans",
+            "status": "active",
+            "order": 0,
+            "missionConclusion": true,
+            "concludeRequires": {},
+            "conclusionScreen": { "type": "bond_visualiser", "deferToMusic": true },
+            "tasks": [
+                { "taskId": "reach_workshop", "title": "Get into the workshop", "type": "enter_room", "targetRoom": "room_office", "status": "active" },
+                { "taskId": "reach_server_room", "title": "Get into the server room", "type": "enter_room", "targetRoom": "room_servers", "status": "active" },
+                { "taskId": "reach_closet", "title": "Get into the closet", "type": "enter_room", "targetRoom": "room_closet", "status": "active" },
+                { "taskId": "reach_office", "title": "Get into Dr. Knowitall's office", "type": "enter_room", "targetRoom": "room_ceo", "status": "active" },
+                { "taskId": "take_plans", "title": "Take the time machine plans", "type": "collect_items",
+                  "targetItemIds": ["time_machine_plans", "Time Machine Plans"], "targetCount": 1, "status": "active",
+                  "onComplete": { "setGlobal": { "plans_taken": true }, "unlockTask": "leave_with_plans" } },
+                { "taskId": "leave_with_plans", "title": "Carry the plans back into the closet to finish", "type": "manual", "status": "locked",
+                  "onComplete": { "setGlobal": { "plans_recovered": true } } }
+            ]
+        }
+    ],
     "startItemsInInventory": [
         {
             "type": "workstation",
@@ -19,19 +74,36 @@
             "lockType": "key",
             "requires": "briefcase_key",
             "keyPins": [35, 55, 45, 25],
+            "npcs": [
+                {
+                    "id": "exercise_control",
+                    "displayName": "",
+                    "npcType": "phone",
+                    "phoneId": "exercise_control_line",
+                    "storyPath": "scenarios/crypto3_aes_symmetric/ink/exercise_control.json",
+                    "currentKnot": "start",
+                    "eventMappings": [
+                        {
+                            "eventPattern": "room_entered:room_closet",
+                            "condition": "globalVars.plans_taken === true && !globalVars.plans_recovered",
+                            "completeTask": "leave_with_plans"
+                        }
+                    ]
+                }
+            ],
             "objects": [
                 {
                     "type": "pc",
                     "name": "AES Encrypted Terminal",
                     "takeable": false,
-                    "observations": "A terminal displaying an encrypted message: '19e1363e815f0d10014f7804539cab9f'. \n Hex the answers to proceed, the key is my favorite scientist + a space and the IV is my favorite theory."
+                    "observations": "A terminal displaying an encrypted message, in hex: 'd42da80d1c288c74b57f72309995d71a'. \n The key is my favorite scientist + a space, and the IV is my favorite theory, both from my fun facts note. In CyberChef, add AES Decrypt to the recipe (double tap it or drag it in), switch both the Key box and the IV box from Hex to UTF8, keep the mode on CBC, the input on Hex and the output on Raw. \n AES is symmetric, so the same key locks and unlocks, and an AES-128 key is 16 bytes: here, 16 characters. In CBC mode the IV is always 16 bytes, whatever the key size. The IV can be sent openly with the message, but in CBC it should be new and unpredictable each time (this lab reuses one to keep it short)."
                 },
                 {
                     "type": "notes",
                     "name": "Fun facts about me - ordering from favorite to least favorite",
                     "takeable": true,
                     "readable": true,
-                    "text": "Favorite scientists: \n-Albert Einstein \n-Frank Tipler \n-Igor Novikov \n-Stephen Hawking \n \nFavorite theories: \n-Relativity Theory \n-Gödel’s Rotating Universe \n-Tipler’s Rotating Cylinder \n-Darwin's Theory of Evolution \nFavorite movie: \n-Back to the future \nPhone number: \n-07123456789"                
+                    "text": "Favorite scientists: \n-Albert Einstein \n-Frank Tipler \n-Igor Novikov \n-Stephen Hawking \n \nFavorite theories: \n-Spacetime Theory\n-Gödel’s Rotating Universe \n-Tipler’s Rotating Cylinder \n-Darwin's Theory of Evolution \nFavorite movie: \n-Back to the future \nPhone number: \n-07123456789"                
                 },
                 {
                     "type": "safe",
@@ -44,11 +116,11 @@
                     "contents": [
                         {
                             "type": "key",
-                            "name": "Briefcase Key",
+                            "name": "Workshop Door Key",
                             "takeable": true,
                             "opens_lock": "briefcase_key",
                             "keyPins": [35, 55, 45, 25],
-                            "observations": "A key labeled 'Briefcase Key'."
+                            "observations": "A key labelled 'Workshop Door'. It opens the door from reception into the workshop."
                         }
                     ]
                 }
@@ -67,14 +139,13 @@
             "objects": [
                 {
                     "type": "pc",
-                    "name": "Render the image and input the colour to open the safe in all lower caps",
+                    "name": "Image Terminal",
                     "takeable": false,
-                    "text": "Render the image and input the colour to open the safe in all lower caps",
-                    "observations": "89504e470d0a1a0a0000000d4948445200000002000000250806000000681f38aa000000017352474200aece1ce90000000467414d410000b18f0bfc6105000000097048597300000ec300000ec301c76fa8640000001b494441542853637cf1f2ed7f20606062808251061090c360600000d66d0704a06be47e0000000049454e44ae426082"                
+                    "observations": "This picture is only encoded as hex, not encrypted. In CyberChef, use Render Image with its Input format set to Hex, then type the circle's colour, in lower case, to open the safe. \n89504e470d0a1a0a0000000d49484452000000800000008008020000004c5cf69c0000010a4944415478daeddcb911c0400c0331f5dff4b905677a882d814835aa9224499224499224499224a9bff73b5b358c0e63d0e830c64d8f61c4f418464c8f61c4f4d10c6f64d66790bdfe7183b72aeb33c85eff8ec15b9ef51964afbfd80080f5530dded1accf0080f51900b03e0300d66700c0fa0c00589f0100000000583fd40000000000ac1f6a607a000004000000000000000000000000000000006090b13e00000000388c885e1f000000001844af0f8041fcfa0018c4af0f8041fcfa0018c4af0f8041fcfa570d6a5dd607900de0753183f8f5b71bd499accf207bfd450c753eeb33c85e7f20432567fa50069bb731d8b98dc1b60d18366cc0b0952449922449922449922469401f8a9d20c6cc87e1ef0000000049454e44ae426082"                
                 },
                 {
                     "type": "safe",
-                    "name": "Final Safe",
+                    "name": "Image Safe",
                     "takeable": false,
                     "locked": true,
                     "lockType": "password",
@@ -86,7 +157,7 @@
                             "name": "CBC mode",
                             "takeable": true,
                             "readable": true,
-                            "text": "Since you've made it this far, encrypt the image you rendered with the same key and IV and the first six digits will lead you to the next cryptic puzzle.",
+                            "text": "In CBC mode each block of plaintext is mixed with the encrypted block before it, and the IV starts the chain, so equal blocks of plaintext don't look equal afterwards.\nNow encrypt the image you rendered with the same key and IV (put its hex in with AES Encrypt's Input set to Hex). The first six characters of the hex output are the password for the workshop's other door.",
                             "observations": "Thank you for doing my dirty work for me :)"
                         }
                     ]
@@ -102,14 +173,14 @@
             },
             "locked": true,
             "lockType": "password",
-            "requires": "6f8118",
+            "requires": "1e2ae7",
             "objects": [
                 {
                     "type": "pc",
                     "name": "ECB pc",
                     "position": { "x": 4.41, "y": 5.19, "elevation": 30 },
                     "takeable": false,
-                    "observations": "Encrypt this formula using the same key and IV but using ECB 'E = mc2'"
+                    "observations": "Encrypt this formula with the same key, as plain text again (Key box on UTF8), this time in ECB mode: 'E = mc2'. The first six characters of the hex output are the password for this room's other door. ECB takes no IV: each block is encrypted on its own, so equal blocks look the same and patterns show through. That is why ECB is a weak choice."
                 }
             ]
         },
@@ -121,14 +192,14 @@
             },
             "locked": true,
             "lockType": "password",
-            "requires": "7a7afe",
+            "requires": "8dc771",
             "objects": [
                 {
                     "type": "pc",
                     "name": "Authentication Terminal",
                     "takeable": false,
                     "text":"shift 10",
-                    "observations": "Since I was TEN, I learnt to always shift my words, I deeply encourage you to do so too \n Dswo sc bovkdsfo, kxn cy sc iyeb ocmkzo. Dy pebdrob knfkxmo sx sx dro byywc. wi zryxo xewlob gsvv qesno iye."
+                    "observations": "Since I was TEN, I learnt to always shift my words, I deeply encourage you to do so too \n Dswo sc bovkdsfo, kxn cy sc iyeb ocmkzo. Dy pebdrob knfkxmo sx dro byywc, wi zryxo xewlob gsvv qesno iye."
                 }
             ]
         },
@@ -146,7 +217,8 @@
                     "name": "Blueprints",
                     "takeable": true,
                     "readable": true,
-                    "observations": "Shift the phrase 'Its about time...literally' forward by 3 places. Convert letters to their alphabetic positions (A=1, B=2, ... Z=26) and sum them to find the checksum."
+                    "observations": "Dr. Knowitall's time machine blueprints, with a note on the cover.",
+                    "text": "Shift each letter of the phrase 'Its about time...literally' forward by 3 places in the alphabet (X becomes A, Y becomes B, Z becomes C). Skip the spaces and dots; capital and small letters count the same. Turn each shifted letter into its position in the alphabet (A=1, B=2, ... Z=26) and add them all up. The total, typed as a whole number, is the checksum that opens the safe."
                 },
                 {
                     "type": "safe",
@@ -154,14 +226,17 @@
                     "takeable": false,
                     "locked": true,
                     "lockType": "password",
-                    "requires": "289",
-                    "observations": "A locked safe requiring a decrypted password.",
+                    "requires": "305",
+                    "observations": "A locked safe requiring a checksum.",
                     "contents": [
                         {
                             "type": "notes",
-                            "name": "Briefcase Key",
+                            "id": "time_machine_plans",
+                            "name": "Time Machine Plans",
                             "takeable": true,
-                            "observations": "Congratulations! You've recovered my time machine blueprints and stopped the self-destruct sequence.\n You outsmarted me and for that I believe you deserve these blueprints more than me! \n flag{timemachineflag123}."
+                            "readable": true,
+                            "observations": "Dr. Knowitall's full plans for his time machine.",
+                            "text": "Dr. Knowitall's full plans for the time machine: the frame drawings, the parts list and the power settings.\nHis note on the last page: \"Never leave these lying around.\"\nCarry them back out the way you came."
                         }
                     ]
                 }
