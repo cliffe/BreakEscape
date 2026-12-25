@@ -408,7 +408,10 @@ test('text thread: a tap (on a control too) or Enter/Space/Escape/back closes on
 test('text thread: a tap on an incoming call card is left to the card', async () => {
     const c = clock();
     const { state } = await takeExitChoice(c, TEXT);
-    for (const fn of [...state.clicks]) fn({ target: { closest: (s) => s === '.phone-incoming-call' ? {} : null }, stopPropagation() {} });
+    const on = (cls) => ({ target: { closest: (s) => s.split(',').map((x) => x.trim()).includes(cls) ? {} : null }, stopPropagation() {} });
+    for (const fn of [...state.clicks]) fn(on('.phone-incoming-call'));
+    assert.deepEqual(state.completed, []);
+    for (const fn of [...state.clicks]) fn(on('.phone-skip-slot'));   // a late tap meant for Skip
     assert.deepEqual(state.completed, []);
     c.tick(10000);   // let the hold end, so no listener is left for later tests
 });
