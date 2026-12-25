@@ -1,0 +1,30 @@
+{
+ "mission": "crypto3_aes_symmetric",
+ "globals": {
+  "leak_reported": true,
+  "warned_meera": true,
+  "key_found": true,
+  "run_sent": true
+ },
+ "steps": [
+  { "note": "run sent before the send tool: Callum still points at it" },
+  { "talk": "callum", "picks": ["I'm stuck."] },
+  { "said": ["still wants its batch reference"], "choices": { "has": ["I'm stuck.", "Something's not working."], "lacks": ["What's left to do?"] } },
+  { "talk": "callum", "picks": ["Something's not working."] },
+  { "choices": { "lacks": ["The upload check keeps failing."] } },
+  { "talk": "callum", "picks": ["Never mind."] },
+  { "note": "key chosen, Meera will not wrap up yet" },
+  { "talk": "meera", "picks": ["Shred it."] },
+  { "said": ["Not quite done."], "notSaid": ["That's my list done."], "expect": { "key_choice": "retired", "pay_run_done": false } },
+  { "talk": "meera", "picks": [] },
+  { "choices": { "has": ["I'm ready to wrap up.", "I'll get on with it."] } },
+  { "talk": "meera", "picks": ["I'm ready to wrap up."] },
+  { "said": ["Not quite done."], "expect": { "pay_run_done": false }, "tasks": { "wrap_up": false } },
+  { "note": "send tool opened: wrap and closing work" },
+  { "set": { "payrun_opened": true } },
+  { "talk": "callum", "picks": ["What's left to do?"] },
+  { "said": ["Just Meera."], "choices": { "lacks": ["I'm stuck.", "Something's not working."] } },
+  { "talk": "meera", "picks": ["I'm ready to wrap up.", "No, I'm done.", "So what changes now?", "Happy Christmas"] },
+  { "said": ["That's my list done."], "expect": { "pay_run_done": true }, "tasks": { "wrap_up": true } }
+ ]
+}

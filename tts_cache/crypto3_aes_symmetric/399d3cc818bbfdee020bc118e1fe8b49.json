@@ -1,0 +1,13 @@
+{
+  "key": "399d3cc818bbfdee020bc118e1fe8b49",
+  "npc": "narrator",
+  "text": "Meera feeds Joan's printout through the shredder.",
+  "voice": "Charon",
+  "style": "calm, plain narrator",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T03:30:34Z"
+}

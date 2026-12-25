@@ -1,0 +1,13 @@
+{
+  "key": "e9fd922cc20b3eb7932109ef5a4cf6e9",
+  "npc": "meera",
+  "text": "So it could be copied already, and a copy opens all our files. Waiting for Joan won't change that, and the cabinet's still open.",
+  "voice": "Kore",
+  "style": "brisk director in her fifties with a Leicester accent, warm when calm, clipped when worried, consistent accent throughout",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T06:21:58Z"
+}

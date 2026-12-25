@@ -1,0 +1,14 @@
+{
+  "key": "e9172caf0b3647f3d1527d1a3c773339",
+  "npc": "josh_lab",
+  "text": "There's another post up. That page is a bit much tonight.",
+  "delivery": "light, not looking up",
+  "voice": "Puck",
+  "style": "Breezy young British man, 20, Bristol accent, consistent throughout. In a hurry.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:11:43Z"
+}

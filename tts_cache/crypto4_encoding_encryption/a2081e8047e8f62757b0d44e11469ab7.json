@@ -1,0 +1,14 @@
+{
+  "key": "a2081e8047e8f62757b0d44e11469ab7",
+  "npc": "josh_lab",
+  "text": "It was sitting there in the year chat. I thought that page was anonymous.",
+  "delivery": "quiet, embarrassed",
+  "voice": "Puck",
+  "style": "Breezy young British man, 20, Bristol accent, consistent throughout. In a hurry.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:12:20Z"
+}

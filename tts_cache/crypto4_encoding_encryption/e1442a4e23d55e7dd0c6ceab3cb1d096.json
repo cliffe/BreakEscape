@@ -1,0 +1,13 @@
+{
+  "key": "e1442a4e23d55e7dd0c6ceab3cb1d096",
+  "npc": "leah",
+  "text": "Dr Rashid needs to hear that.",
+  "voice": "Leda",
+  "style": "Young British woman, 20, London accent, consistent throughout. Quick and dry, upset tonight but holding it together.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:08:06Z"
+}

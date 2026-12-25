@@ -1,0 +1,14 @@
+{
+  "key": "6be1434dfca7068c6ca965febb5da3a9",
+  "npc": "meera",
+  "text": "The bank's been on. They asked how long Joan's key sat in that cabinet, and I had to say months.",
+  "delivery": "uneasy",
+  "voice": "Kore",
+  "style": "brisk director in her fifties with a Leicester accent, warm when calm, clipped when worried, consistent accent throughout",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T06:21:48Z"
+}

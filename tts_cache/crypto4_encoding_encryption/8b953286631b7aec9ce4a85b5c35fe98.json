@@ -1,0 +1,13 @@
+{
+  "key": "8b953286631b7aec9ce4a85b5c35fe98",
+  "npc": "leah_foyer",
+  "text": "Still here. Neither of us is going anywhere.",
+  "voice": "Leda",
+  "style": "Young British woman, 20, London accent, consistent throughout. Quick and dry, relieved now.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:04:18Z"
+}

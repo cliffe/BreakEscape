@@ -1,0 +1,14 @@
+{
+  "key": "bd6763dc3622bbcde2fc01eab66ff53c",
+  "npc": "sam_foyer",
+  "text": "It's done. You were upset. I get it.",
+  "delivery": "kindly",
+  "voice": "Kore",
+  "style": "Earnest young British student, 21, Leicester accent, consistent throughout. Warm, a little shy.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:04:44Z"
+}

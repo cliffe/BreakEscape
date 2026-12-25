@@ -1,0 +1,13 @@
+{
+  "key": "3f5ecedc2d9cd5a816c7c23ffd16bf39",
+  "npc": "meera",
+  "text": "Quick as you can, then.",
+  "voice": "Kore",
+  "style": "brisk director in her fifties with a Leicester accent, warm when calm, clipped when worried, consistent accent throughout",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T03:29:40Z"
+}
