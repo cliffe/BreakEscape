@@ -541,13 +541,14 @@ export class NPCGameBridge {
 
         // Open container minigame in NPC mode
         if (window.startContainerMinigame) {
+            const ownerName = (npc.shownName && window.npcManager?.contactShownName?.(npc)) || npc.displayName;
             // Create a pseudo-container item for the minigame
             // The minigame expects a containerItem with scenarioData
             const containerItem = {
                 scenarioData: {
-                    name: `${npc.displayName}'s Items`,
+                    name: `${ownerName}'s Items`,
                     type: 'npc_inventory',
-                    observations: `Equipment and items held by ${npc.displayName}`
+                    observations: `Equipment and items held by ${ownerName}`
                 },
                 name: 'NPC Inventory',
                 texture: { key: 'generic' },
@@ -566,7 +567,7 @@ export class NPCGameBridge {
                 window.startContainerMinigame(containerItem, itemsToShow, false, null, {
                     mode: 'npc',
                     npcId: npcId,
-                    npcDisplayName: npc.displayName,
+                    npcDisplayName: ownerName,
                     npcAvatar: npc.avatar
                 });
             } finally {

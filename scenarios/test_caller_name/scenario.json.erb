@@ -1,0 +1,88 @@
+{
+  "scenario_brief": "Test: a phone contact shown under another name until the story names them.",
+  "endGoal": "Answer the call and ask who it is.",
+  "startRoom": "test_room",
+  "player": { "id": "player", "displayName": "Tester" },
+
+  "globalVariables": {
+    "test_caller_named": false
+  },
+
+  "objectives": [
+    {
+      "aimId": "name_caller",
+      "title": "Find out who is calling",
+      "description": "Answer the call and ask who it is.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "ask_name", "title": "Ask the caller's name", "type": "custom", "status": "active" }
+      ]
+    }
+  ],
+
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your Phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": ["test_caller", "test_relay"],
+      "observations": "Your own phone."
+    }
+  ],
+
+  "rooms": {
+    "test_room": {
+      "type": "room_office",
+      "door_sign": "Test Room",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "test_caller",
+          "displayName": "Victor Hale",
+          "npcType": "phone",
+          "phoneId": "player_phone",
+          "avatar": "assets/npc/avatars/npc_neutral.png",
+          "shownName": { "name": "Unknown number", "until": "test_caller_named" },
+          "callLabel": "Mobile",
+          "voice": { "name": "Charon", "style": "calm and direct", "language": "en-GB" },
+          "storyPath": "scenarios/test_caller_name/ink/test_caller.json",
+          "currentKnot": "hub",
+          "timedMessages": [
+            { "delay": 2000, "message": "Are you free to talk?", "type": "text", "targetKnot": "hub" },
+            { "delay": 3000, "waitForEvent": "global_variable_changed:test_caller_named", "message": "That's my number. Victor.", "type": "text", "targetKnot": "hub" }
+          ],
+          "eventMappings": [
+            {
+              "eventPattern": "game_loaded",
+              "delayMs": 8000,
+              "onceOnly": true,
+              "conversationMode": "phone-chat",
+              "targetKnot": "first_call",
+              "ring": { "onMissed": "voicemail", "voicemailKnot": "first_voicemail", "onHangUp": "none" }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "delayMs": 45000,
+              "onceOnly": true,
+              "conversationMode": "phone-chat",
+              "targetKnot": "second_call",
+              "ring": { "withheld": true, "onMissed": "voicemail", "voicemailKnot": "second_voicemail" }
+            }
+          ]
+        },
+        {
+          "id": "test_relay",
+          "displayName": "Front Desk",
+          "npcType": "phone",
+          "phoneId": "player_phone",
+          "avatar": "assets/npc/avatars/npc_helper.png",
+          "storyPath": "scenarios/test_caller_name/ink/test_relay.json",
+          "currentKnot": "hub"
+        }
+      ],
+      "objects": []
+    }
+  }
+}
