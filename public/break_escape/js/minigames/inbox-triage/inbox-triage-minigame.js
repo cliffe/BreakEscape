@@ -49,7 +49,7 @@ import { buildHeaderPanel } from './header-panel.js';
 import { buildTriageResult } from './triage-result.js';
 import { attachMoreBelowCue } from '../../utils/scroll-cue.js';
 import {
-    FACTOR_ORDER, NONE_ID, chipIdsFor, chipLabel, chipNoteText, alsoTickedText, redFlagString, skillName, messageScoreLine,
+    FACTOR_ORDER, NONE_ID, chipIdsFor, chipLabel, chipNoteText, alsoTickedText, redFlagString, skillName, skillRows, skillCounts, messageScoreLine,
     fairToNoticeOf, fairTickCount
 } from './triage-flags.js';
 import {
@@ -2525,15 +2525,13 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                     }
                     const ul = el('ul', 'tri-skills');
                     ul.setAttribute('aria-label', 'Skill breakdown');
-                    for (const id of order) {
-                        const c = result.perFactor[id];
-                        if (!c) continue;
-                        const names = c.missed > 0 ? (missedBy[id] || []) : [];
+                    for (const c of skillRows(result.perFactor, this.set, order)) {
+                        const names = c.missed > 0 ? [...new Set(c.ids.flatMap((id) => missedBy[id] || []))] : [];
                         const where = names.length
                             ? `: missed on ${names.map((t) => `‘${t}’`).join(names.length === 2 ? ' and ' : ', ')}`
                             : '';
-                        const li = el('li', 'tri-skill', `${skillName(id, this.set)}: caught ${c.caught} of ${c.caught + c.missed}${where}`);
-                        li.dataset.factor = id;
+                        const li = el('li', 'tri-skill', `${c.name}: caught ${c.caught} of ${c.caught + c.missed}${where}`);
+                        li.dataset.factor = c.ids[0];
                         ul.appendChild(li);
                     }
                     p.appendChild(ul);
@@ -2561,7 +2559,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                         }
                         p.appendChild(wl);
                     }
-                    const weak = weakestFactor(result.perFactor);
+                    const weak = weakestFactor(skillCounts(result.perFactor, this.set));
                     if (weak) {
                         const nudges = isObj(this.set.nudges) ? this.set.nudges : {};
                         p.appendChild(el('p', 'tri-weakest',
