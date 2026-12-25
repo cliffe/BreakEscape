@@ -23,6 +23,7 @@
 import { SocialOverlayScene } from '../framework/social-overlay.js';
 import { resolvePhoneApp } from '../phone-chat/phone-app.js';
 import { MORE_BELOW_TEXT } from '../../utils/more-below.js';
+import { scrollOnWhenTapped } from '../../utils/scroll-cue.js';
 import {
     blankSlot, blanksPayload, briefCopy, callGate, callWords, callBeginLabel, callLaunch, cardFacts, cardLines, heldIdsFor,
     factLabel, heldOnBoard, hintLine, kindText, optionsForFact, textParts
@@ -159,6 +160,8 @@ export class PretextPrepMinigame extends SocialOverlayScene {
         root.appendChild(more);
         this._scrollEl = scroll;
         this._moreEl = more;
+        // A tap on the strip scrolls the brief on; a swipe on it scrolls it (AFTER_RELEASE row 60)
+        scrollOnWhenTapped(scroll, more, { root });
         this.addEventListener(scroll, 'scroll', () => this.updateMoreCue());
 
         const bar = h('div', { class: 'pretext-bar' });

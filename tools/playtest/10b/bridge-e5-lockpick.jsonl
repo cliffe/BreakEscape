@@ -1,5 +1,5 @@
 {"cmd": "bootstrap", "tutorial": "decline", "resume": "new", "autoBrief": true}
-{"cmd": "note", "message": "E5 lockpick_gauntlet, pick lock: door antechamber->gate_1 with the lockpick kit given at game creation (--give antechamber_lockpick_0). The pick itself is completed through the bridge's one documented lockpick exception: PASS (assisted), never a plain PASS."}
+{"cmd": "note", "message": "E5 test_lockpick_range, pick lock: door antechamber->gate_1 with the lockpick kit given at game creation (--give antechamber_lockpick_0). The pick itself is completed through the bridge's one documented lockpick exception: PASS (assisted), never a plain PASS."}
 {"cmd": "eval", "fn": "() => { const d = window.eventDispatcher; window.__cap = []; const o = d.emit.bind(d); d.emit = (e, x) => { try { window.__cap.push({ e, x: JSON.parse(JSON.stringify(x === undefined ? null : x)) }); } catch (_) { window.__cap.push({ e }); } return o(e, x); }; return window.inventory.items.some(i => i.scenarioData && /lock_?pick/i.test(i.scenarioData.type || '')) && !window.MinigameFramework.currentMinigame; }"}
 {"cmd": "moveToNear", "id": "door:antechamber->gate_1"}
 {"cmd": "interact", "id": "door:antechamber->gate_1"}

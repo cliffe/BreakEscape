@@ -9924,6 +9924,10 @@ module BreakEscape
     # scored: false                the task is out of total_tasks and tasks_completed.
     # conclusionCredit: false      once completed, its aim never adds to objectives_completed.
     # endingCheck: false           client only (the ending warning); nothing to do here.
+    #
+    # And one aim key, opt-in and read from scenario_data only (m07 feeders bonus):
+    # scored: false (on the aim)   the aim is out of total_aims and objectives_completed (and out of the
+    #                              breakdown's aims). Its tasks need their own scored: false to leave the task counts.
     def task_global_key_refusal(task, skipping:)
       unless skipping
         required = task['requireServerGlobal']
@@ -9948,6 +9952,10 @@ module BreakEscape
 
     def task_unscored?(task)
       task.is_a?(Hash) && task['scored'] == false
+    end
+
+    def aim_unscored?(aim)
+      aim.is_a?(Hash) && aim['scored'] == false
     end
 
     # The ids a completed task closes through skipsOnComplete: only tasks the scenario defines, only
@@ -10011,7 +10019,10 @@ module BreakEscape
           'status' => 'completed',
           'completedAt' => Time.current.iso8601
         }
-        self.objectives_completed = (self.objectives_completed || 0) + 1 unless aim_withholds_conclusion_credit?(aim)
+        # scored: false on the aim: it is out of total_aims, so its completion adds nothing either
+        unless aim_withholds_conclusion_credit?(aim) || aim_unscored?(aim)
+          self.objectives_completed = (self.objectives_completed || 0) + 1
+        end
         check_mission_conclusion(aim)  # returns true (concluded), false (gate blocked), nil (not a conclusion aim)
       end
     end
@@ -10658,7 +10669,7 @@ module BreakEscape
       objectives = scenario_data['objectives'] || []
 
       self.total_tasks = objectives.sum { |aim| (aim['tasks'] || []).count { |task| !task_unscored?(task) } }
-      self.total_aims = objectives.size
+      self.total_aims = objectives.count { |aim| !aim_unscored?(aim) }
 
       Rails.logger.info "Game #{id}: Set total_tasks=#{total_tasks}, total_aims=#{total_aims}"
     end

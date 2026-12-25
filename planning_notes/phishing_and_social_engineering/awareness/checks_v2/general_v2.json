@@ -469,7 +469,7 @@
               "lookalike_domain": "itrollout-support.example doesn't copy a real address, so it isn't a look-alike. It's simply an outside address rather than Quayholt's, which is the sign to catch here."
             },
             "headerNote": "The automatic checks pass because the message really was sent from itrollout-support.example, a domain the sender owns. A pass shows which mail system sent it, not that the sender is Quayholt IT. You could also see, if you open the header, that the reply-to is a different outside address again (hastypost.example), so a reply wouldn't reach anyone at Quayholt.",
-            "ifTrusted": "Plugging in an unexpected USB and running a file on it can install malware before you've done anything else. Real IT doesn't post you a USB to run yourself; a parcel or a message you weren't expecting is one to check, not to act on.",
+            "ifTrusted": "Plugging in an unexpected USB and running a file on it can install malware straight away. Real IT doesn't post you a USB to run yourself; a parcel or a message you weren't expecting is one to check, not to act on.",
             "reportReply": "Thanks. There's no Dale Ferris on quayholt.example, and we don't post USBs for you to run. If a stick turns up, don't plug it in; hand it to the service desk."
           }
         },

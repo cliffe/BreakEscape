@@ -5957,6 +5957,7 @@
           "enum": ["active", "locked", "completed"]
         },
         "order": { "type": "integer" },
+        "scored": { "type": "boolean", "description": "Opt-in. false: a bonus aim. It is out of total_aims, its completion never adds to objectives_completed, and the score breakdown leaves it out of the aims done and total. Read from the server's scenario_data only. It does not touch the aim's tasks: give each its own \"scored\": false to take it out of total_tasks too. Use it for an aim that opens only on some routes (m07 reclose_the_feeders), so a player who never sees it is not marked down." },
         "optional": { "type": "boolean", "description": "A side aim: every task in it is treated as optional by the player-facing views. The objectives panel shows no required marker or '* required' key for it and dims its tasks; the ending warning lists its open tasks as optional; the score breakdown leaves them out of required_missing and the required totals. It does not change completion: the aim still completes by the optional-task rule (README 'Optional tasks')." },
         "unlockCondition": {
           "type": "object",
@@ -6083,6 +6084,7 @@
         "completionNeutral": { "type": "boolean", "description": "true shows this task's completion toast as information, with no tick, green or chime: for a task that any answer completes (ca16 answer_craig)" },
         "toastDuringCall": { "type": "boolean", "description": "true shows this task's Task Complete toast over an open phone call or thread instead of holding it until the chat closes (objectives-manager.js showTaskCompleteNotification). Use sparingly." },
         "titleWhenGlobal": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Opt-in, any task. Maps a global variable name to a replacement title: while that global is truthy the objectives panel row reads the new title (first match wins), and redraws when the global changes. Presentational only; the task keeps its status, and its toasts keep the usual title unless failedWhenGlobal shows it failed. sis01 uses it so a reinfected restore reads \"Restore failed\"." },
+        "lostWhenGlobal": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Opt-in, optional tasks only. Maps a global variable name to a short phrase: while that global is truthy and the task is still active, the objectives panel shows the row struck through with the phrase (an empty phrase reads \"Too late\"), the pill counts it as not to do, and the ending warning leaves it out. First match wins. A task lost during play also raises one plain toast, and a completed aim holding one stays open. No status change, nothing sent to the server, the score is unchanged, and the final summary still counts it as not done. A completed task shows its tick instead. The validator errors on a required task or an undeclared global." },
         "failedWhenGlobal": { "type": "string", "description": "Opt-in, any task. Names a global: once this task is completed and while that global is truthy, the objectives panel shows a cross instead of a tick on the task and its finished aim, and their toasts lose the tick, trophy and chime. If the global turns truthy after the task was ticked, a Task Failed toast follows. Display only: the task and aim stay completed, so unlocks and the score are unchanged. Pair it with titleWhenGlobal to say what went wrong (sis01's reinfected restore)." },
         "waitingLine": { "type": "string", "description": "Opt-in, collect_items tasks. While the task is found complete on load and waits for an NPC to hear its completion (the server's waitFor), the objectives panel shows it ticked-pending with this line under it, e.g. \"Go and tell the locksmith.\" Scenario text so it can be voiced and translated; with no line the task shows as an ordinary open task." },
         "skippedLabel": { "type": "string", "description": "The word the objectives panel shows beside this task when it is skipped (default \"skipped\"), e.g. \"lost\"." },
@@ -6255,7 +6257,7 @@
         },
         "difficulty": {
           "type": "string",
-          "enum": ["easy", "medium", "hard", "tutorial"]
+          "enum": ["easy", "medium", "hard", "tutorial", "feel"]
         },
         "door_sign": { "type": "string" },
         "needsPrivateTo": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "NPC needs system, room leash: only these NPCs' needs may use objects in this room or walk through it (someone's office). Other NPCs go round or wait. Scripts and route patrols ignore it." },
@@ -7779,7 +7781,7 @@
         "card_id": { "type": "string" },
         "difficulty": {
           "type": "string",
-          "enum": ["easy", "medium", "hard", "tutorial"]
+          "enum": ["easy", "medium", "hard", "tutorial", "feel"]
         },
         "passwordHint": { "type": "string" },
         "showHint": { "type": "boolean" },

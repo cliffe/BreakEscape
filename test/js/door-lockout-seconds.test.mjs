@@ -47,7 +47,7 @@ const { handleUnlock } = await import(dataUrl(unlockSrc));
 const doorsSrc = stubAll(read('systems/doors.js'), {
     '../utils/constants.js': dataUrl('export const TILE_SIZE = 32, GRID_UNIT_WIDTH_PX = 160, GRID_UNIT_HEIGHT_PX = 128, DOOR_INTERACTION_RANGE = 64;'),
     './unlock-system.js': dataUrl(unlockSrc),
-    '../utils/locked-hint.js': dataUrl('export const appendLockedHint = (b) => b, lockedHintDuration = (l, ms) => ms, doorRefusalTitle = (l, t) => t;'),
+    '../utils/locked-hint.js': dataUrl('export const appendLockedHint = (b) => b, lockedHintDuration = (l, ms) => ms, doorRefusalTitle = (l, t) => t, refusalOptions = () => ({});'),
     './interaction-repeat.js': dataUrl('export const isRepeatInteraction = () => false;'),
     './room-ready.js': dataUrl('export const waitForRoomReady = () => Promise.resolve();')
 });

@@ -1,0 +1,34 @@
+{
+ "steps": [
+  {
+   "note": "R132: three of five in the audit and Kevin never told: HaX says Kevin bought the cover."
+  },
+  {
+   "set": {
+    "player_aborted_attack": true,
+    "talked_to_kevin": true,
+    "security_audit_completed": true,
+    "audit_correct_answers": 3,
+    "audit_wrong_answers": 2,
+    "derek_confronted": true,
+    "final_choice": "arrest"
+   }
+  },
+  {
+   "talk": "debrief",
+   "picks": [
+    "That's what matters",
+    "bigger picture",
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "said": [
+    "Fair enough",
+    "Kevin bought your cover"
+   ]
+  }
+ ]
+}

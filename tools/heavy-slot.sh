@@ -17,6 +17,8 @@
 #                                                        stdin closing while it waits gives up (exit 75)
 #   tools/heavy-slot.sh --status                         list both pools, who holds each slot and for how long,
 #                                                        who waits, and how many waiters have given up
+#   tools/heavy-slot.sh --git-dir                        print the git directory whose folder holds the locks
+#                                                        (test/support/test_database_sets.rb uses this)
 #
 # Pools have their own lock files and never block each other: "tests" (the default, 2 slots) and "browser"
 # (6 slots; a waiter goes ahead anyway after 15 minutes, or see "Memory wait" below). Exits with the command's own status. Usage errors exit 2.
@@ -24,7 +26,9 @@
 # How it works: a slot is a kernel lock (flock) on one file per slot in the repository's shared git directory,
 # which every worktree and every sandboxed session on this machine sees, and which no tmp sweep empties. This
 # process holds the lock and the command does not inherit it, so when this process ends for any reason, kill
-# -9 included, the slot is free at once. Nothing has to be cleaned up afterwards.
+# -9 included, the slot is free at once. Nothing has to be cleaned up afterwards. A separate clone uses the
+# folder of the checkout on this machine that it was cloned from, so its runs count with everyone else's; a clone
+# with no such checkout keeps its own. HEAVY_SLOT_DIR overrides both.
 #
 # Order: first come, first served within each pool. A waiter puts a ticket file beside the slots, named by its
 # arrival time and flocked by the waiter for as long as it waits. Only the first live ticket (the head) tries the
@@ -82,7 +86,7 @@
 #                         checks stdin this often)
 #   HEAVY_SLOT_STALE      seconds without a touch before a waiter's ticket is skipped (default 15)
 #   HEAVY_SLOT_REPEAT     seconds between "still waiting" lines (default 180)
-#   HEAVY_SLOT_DIR        folder for the lock files (tests use it)
+#   HEAVY_SLOT_DIR        folder for the lock files, in place of the main checkout's (tests use it)
 #   HEAVY_SLOT_MEM_NEED   whole GB that must be available before a tests run starts, over --mem-need and the
 #                         figure by command ("off" or 0 for no memory check: no floor, pressure or gap)
 #   HEAVY_SLOT_BROWSER_MEM_NEED   the same for the browser pool (default NEED_BROWSER)
@@ -111,8 +115,40 @@ set -uo pipefail
 
 usage() {
   echo "usage: tools/heavy-slot.sh [--pool NAME] [--label NAME] [--out FILE] [--while-pid PID] [--mem-need GB] command [args...]" >&2
-  echo "       tools/heavy-slot.sh [--pool NAME] [--label NAME] [--while-pid PID] [--mem-need GB] --hold | [--pool NAME] --status" >&2
+  echo "       tools/heavy-slot.sh [--pool NAME] [--label NAME] [--while-pid PID] [--mem-need GB] --hold | [--pool NAME] --status | --git-dir" >&2
   exit 2
+}
+
+# The git directory the clone with git directory $1 was made from, when that is a checkout on this machine that
+# can be written to: one it borrows objects from (git clone --shared or --reference), else its origin if that is
+# a local path. Nothing when there is none. A GIT_DIR from a hook must not answer for the origin's folder.
+clone_source() (
+  unset GIT_DIR GIT_COMMON_DIR GIT_WORK_TREE
+  try() { if [ "${1##*/}" = .git ] && [ "$1" != "$own" ] && [ -w "$1" ]; then echo "$1"; exit 0; fi; }
+  own="$1"
+  if [ -r "$own/objects/info/alternates" ]; then
+    while IFS= read -r from; do
+      [ -z "$from" ] || try "$(cd "$own/objects" 2>/dev/null && cd "$from/.." 2>/dev/null && pwd -P)"
+    done < "$own/objects/info/alternates"
+  fi
+  from="$(git --git-dir="$own" config --get remote.origin.url 2>/dev/null)"
+  from="${from#file://}"
+  case "$from" in
+    /* | ./* | ../*) try "$(cd "$own/.." 2>/dev/null && cd "$from" 2>/dev/null && cd "$(git rev-parse --git-common-dir 2>/dev/null)" 2>/dev/null && pwd -P)" ;;
+  esac
+)
+
+# The main checkout's git directory, from anywhere in it, a worktree or a clone. Fails outside a repository.
+main_git_dir() {
+  local dir from
+  dir="$(git rev-parse --git-common-dir 2>/dev/null)" && dir="$(cd "$dir" 2>/dev/null && pwd -P)" && [ -n "$dir" ] || return 1
+  # A clone of a clone leads back to the main checkout in a few steps; the limit ends a loop.
+  for _ in 1 2 3 4 5 6 7 8; do
+    from="$(clone_source "$dir")"
+    [ -n "$from" ] || break
+    dir="$from"
+  done
+  echo "$dir"
 }
 
 LABEL="" OUT="" WHILE_PID="" STATUS=0 HOLD=0 POOL="" MEM_NEED_ARG=""
@@ -125,6 +161,7 @@ while [ $# -gt 0 ]; do
     --pool) [ $# -ge 2 ] || usage; POOL="$2"; shift 2 ;;
     --hold) HOLD=1; shift ;;
     --status) STATUS=1; shift ;;
+    --git-dir) [ $# -eq 1 ] || usage; main_git_dir; exit ;;
     --) shift; break ;;
     -*) usage ;;
     *) break ;;
@@ -348,9 +385,7 @@ if [ "$STATUS" = 0 ]; then
 fi
 
 DIR="${HEAVY_SLOT_DIR:-}"
-if [ -z "$DIR" ]; then
-  common="$(git rev-parse --git-common-dir 2>/dev/null)" && DIR="$(cd "$common" 2>/dev/null && pwd)/be-heavy-slots"
-fi
+if [ -z "$DIR" ] && common="$(main_git_dir)"; then DIR="$common/be-heavy-slots"; fi
 if ! command -v flock >/dev/null || [ -z "$DIR" ] || ! mkdir -p "$DIR" 2>/dev/null || [ ! -w "$DIR" ]; then
   none="no queue here (needs flock and a writable git directory)"
   if [ "$STATUS" = 1 ]; then say "$none"; exit 0; fi

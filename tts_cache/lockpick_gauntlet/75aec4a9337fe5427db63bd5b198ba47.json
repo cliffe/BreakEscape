@@ -1,0 +1,13 @@
+{
+  "key": "75aec4a9337fe5427db63bd5b198ba47",
+  "npc": "hardwire",
+  "text": "If a pin goes red you've pushed it too far. Let off the tension and start again.",
+  "voice": "Algenib",
+  "style": "Calm Glaswegian instructor, short sentences",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "lockpick_gauntlet",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:43:13Z"
+}

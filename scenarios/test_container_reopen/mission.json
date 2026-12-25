@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: container reopen",
+  "description": "Test of taking one item from an unlocked container, closing it and reopening it: a key lock, a biometric lock and a high-threshold biometric lock, each holding a note with its own picture.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 5,
+  "test_type": "container_reopen",
+  "test_objective": "Prove a partly emptied locked container reopens with what is left, before and after a reload"
+}

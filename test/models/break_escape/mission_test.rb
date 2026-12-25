@@ -98,6 +98,7 @@ module BreakEscape
     test "scoring_mode reads the real mission.json files" do
       assert_equal 'partial_then_complete', Mission.new(name: 'lab_tesseract_trials', display_name: 'L').scoring_mode
       assert_equal 'partial_then_complete', Mission.new(name: 'lab_social_engineering', display_name: 'L').scoring_mode
+      assert_equal 'partial_then_complete', Mission.new(name: 'lockpick_gauntlet', display_name: 'P').scoring_mode
       assert_equal 'completion', Mission.new(name: 'ca01_invoice_fraud', display_name: 'A').scoring_mode
       assert_equal 'tasks', Mission.new(name: 'm01_first_contact', display_name: 'M1').scoring_mode
     end

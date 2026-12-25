@@ -43,6 +43,7 @@
       "pairedWith": "data_conduct_form_b",
       "scoringProfile": "awareness",
       "scoring": { "choiceBands": true, "falseClaimsCost": true },
+      "resultCopy": { "criticalLead": "let a risk through" },
       "verifyVerdict": true,
       "feedbackMode": "end",
       "headerPanel": "collapsed",
@@ -260,6 +261,7 @@
       "pairedWith": "data_conduct_form_a",
       "scoringProfile": "awareness",
       "scoring": { "choiceBands": true, "falseClaimsCost": true },
+      "resultCopy": { "criticalLead": "let a risk through" },
       "verifyVerdict": true,
       "feedbackMode": "end",
       "headerPanel": "collapsed",
@@ -346,7 +348,8 @@
             "kindLine": "Even if that was really Deborah, an approval under your account counts as your decision.",
             "missLabel": "approving something for a caller under your login",
             "ifTrusted": "Whatever you approve is recorded as your decision, and you can't see what you're really signing off. Approving under your account for someone who's 'locked out' is how an attacker, or a rushed colleague, slips something past the checks.",
-            "reportReply": "Thanks. Whether or not that was really Deborah, nothing gets approved under your account for someone else. Ring her back on the number on file, or send her to the service desk to fix her login."
+            "reportReply": "Thanks. Whether or not that was really Deborah, nothing gets approved under your account for someone else. Ring her back on the number on file, or send her to the service desk to fix her login.",
+            "verifyLine": "Right call: ringing back on a number you already hold tells you who is calling. Even if it is Deborah, don't approve it under your login: send her to the service desk."
           }
         },
         {
