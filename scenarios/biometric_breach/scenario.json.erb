@@ -2,6 +2,82 @@
     "scenario_brief": "You are a security specialist tasked with investigating a high-security research facility after reports of unauthorized access. Your mission is to use biometric tools to identify the intruder, secure sensitive research data, and recover the stolen prototype before it leaves the facility.",
     "endGoal": "Recover the stolen Project Sentinel prototype from the intruder's hidden exit route and secure all compromised data.",
     "startRoom": "reception",
+    "globalVariables": {
+        "prototype_recovered": false,
+        "prototype_taken": false
+    },
+    "music": {
+        "events": [
+            {
+                "trigger": "global_variable_changed:prototype_recovered",
+                "condition": "value === true",
+                "playlist": "victory",
+                "autoStop": true,
+                "fade": true,
+                "headerText": "EXERCISE COMPLETE // AUDIO INTEL",
+                "credits": [
+                    { "text": "EXERCISE COMPLETE", "style": "title" },
+                    { "text": "Stolen prototype recovered", "style": "subtitle" },
+                    { "section": "WHAT YOU DID", "lines": [
+                        { "text": "You used the receptionist's fingerprint to get past the first reader." },
+                        { "text": "You made your way to the server room." },
+                        { "text": "You opened the suitcase with the intruder's own print." },
+                        { "text": "You took back the stolen prototype." }
+                    ] },
+                    { "section": "WORTH REMEMBERING", "lines": [
+                        { "text": "People leave fingerprints on the things they touch, and those prints can be copied." },
+                        { "text": "A fingerprint reader checks the print, not who is holding it." }
+                    ] }
+                ]
+            }
+        ]
+    },
+    "objectives": [
+        {
+            "aimId": "recover_prototype",
+            "title": "Stop the breach",
+            "status": "active",
+            "order": 0,
+            "missionConclusion": true,
+            "concludeRequires": {},
+            "conclusionScreen": {
+                "type": "bond_visualiser",
+                "deferToMusic": true
+            },
+            "tasks": [
+                {
+                    "taskId": "pass_fingerprint_reader",
+                    "title": "Get past the fingerprint reader",
+                    "type": "enter_room",
+                    "targetRoom": "office1",
+                    "status": "active"
+                },
+                {
+                    "taskId": "reach_server_room",
+                    "title": "Get into the server room",
+                    "type": "enter_room",
+                    "targetRoom": "server1",
+                    "status": "active"
+                },
+                {
+                    "taskId": "take_prototype",
+                    "title": "Recover the stolen prototype",
+                    "type": "collect_items",
+                    "targetItemIds": ["stolen_prototype"],
+                    "targetCount": 1,
+                    "status": "active",
+                    "onComplete": { "setGlobal": { "prototype_taken": true }, "unlockTask": "leave_server_room" }
+                },
+                {
+                    "taskId": "leave_server_room",
+                    "title": "Carry it back to the office next to the server room to finish",
+                    "type": "manual",
+                    "status": "locked",
+                    "onComplete": { "setGlobal": { "prototype_recovered": true } }
+                }
+            ]
+        }
+    ],
     "startItemsInInventory": [
         {
             "type": "fingerprint_kit",
@@ -28,6 +104,23 @@
             "connections": {
                 "north": "office1"
             },
+            "npcs": [
+                {
+                    "id": "exercise_control",
+                    "displayName": "",
+                    "npcType": "phone",
+                    "phoneId": "exercise_control_line",
+                    "storyPath": "scenarios/biometric_breach/ink/exercise_control.json",
+                    "currentKnot": "start",
+                    "eventMappings": [
+                        {
+                            "eventPattern": "room_entered:office3",
+                            "condition": "globalVars.prototype_taken === true && !globalVars.prototype_recovered",
+                            "completeTask": "leave_server_room"
+                        }
+                    ]
+                }
+            ],
             "objects": [
                 {
                     "type": "phone",
@@ -397,6 +490,7 @@
                     "observations": "A suspicious case hidden behind server racks with a fingerprint scanner",
                     "contents": [
                         {
+                            "id": "stolen_prototype",
                             "type": "notes",
                             "name": "Project Sentinel Prototype",
                             "takeable": true,

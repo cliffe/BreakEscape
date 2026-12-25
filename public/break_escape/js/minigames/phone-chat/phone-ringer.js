@@ -1738,6 +1738,21 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         return open === undefined ? true : !!open;
     }
 
+    /**
+     * True while phone texts should wait for a call that rings, so a text about a call never lands before
+     * the player has picked it up or let it go. Counts the next call in the queue too when nothing blocks
+     * it (two calls in a row, a call restored by a reload), but not one waiting behind a conversation, a
+     * fight or a tutorial step, nor one on hold. Ends after RING_TIMEOUT_MS of ringing, so a call that
+     * rings until answered cannot keep a text back for good. Read-only; callActive() covers the call itself.
+     */
+    function ringHoldsTexts() {
+        if (closed || suspended) return false;
+        if (active) return active.state === 'ringing' && active.ringMs < RING_TIMEOUT_MS;
+        const head = queue[0];
+        return !!head && !head.tutHolding && head.ringMs < RING_TIMEOUT_MS && !ringStale(head)
+            && call('tutorialPromptOpen') !== true && !call('ringBlocked', head.npcId);
+    }
+
     /** The two engine VARs for the caller's ink (2.11). */
     function callVariablesFor(npcId, channel) {
         if (channel === 'phone-chat' && connecting && connecting.npcId === npcId
@@ -1887,6 +1902,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         onPopupClosed: nudge,
         onGameLoaded: nudge,
         callActive,
+        ringHoldsTexts,
         ringBlocked,
         openBlocked,
         callVariablesFor,

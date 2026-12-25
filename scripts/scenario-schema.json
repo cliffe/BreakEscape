@@ -4673,7 +4673,8 @@
                     "properties": {
                       "verdict": {"type": "string", "minLength": 1},
                       "flags": {"type": "string", "minLength": 1},
-                      "done": {"type": "string", "minLength": 1}
+                      "done": {"type": "string", "minLength": 1},
+                      "letInChecks": {"type": "boolean", "description": "This item's 'trust' reply includes a check (for example, ringing the host), so the results give it genuineCopy.trustedCheckedLead. Wording only; no mark changes."}
                     },
                     "patternProperties": {"^_": {}},
                     "additionalProperties": false
@@ -5375,6 +5376,8 @@
             "costBin": {"type": "string", "description": "The cost line when only a delete/refuse happened"},
             "whyBothHalves": {"type": "string", "description": "The 'both halves matter' closing line (default mentions catching a phish)"},
             "trustedLead": {"type": "string", "description": "Opening words of the line on real items the learner trusted (default 'Right call.'). Set it where trusting without a check should not read as praise."},
+            "trustedCheckedLead": {"type": "string", "description": "In place of trustedLead for real items let in with a check (deskMode item letInChecks). Used only when trustedUncheckedLead is set too."},
+            "trustedUncheckedLead": {"type": "string", "description": "In place of trustedLead for real items let in without a check; not praise. Used only when trustedCheckedLead is set too."},
             "reportCostOnlyWhenMarkedDown": {"type": "boolean", "description": "Opt-in: a report on a real item that scored full marks adds no report cost to the cost line. Default false."}
           },
           "patternProperties": {"^_": {}},
@@ -6072,7 +6075,8 @@
         "completionText": { "type": "string", "description": "The line the Task Complete toast shows instead of repeating the title (ca16)" },
         "completionNeutral": { "type": "boolean", "description": "true shows this task's completion toast as information, with no tick, green or chime: for a task that any answer completes (ca16 answer_craig)" },
         "toastDuringCall": { "type": "boolean", "description": "true shows this task's Task Complete toast over an open phone call or thread instead of holding it until the chat closes (objectives-manager.js showTaskCompleteNotification). Use sparingly." },
-        "titleWhenGlobal": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Opt-in, any task. Maps a global variable name to a replacement title: while that global is truthy the objectives panel row reads the new title (first match wins), and redraws when the global changes. Presentational only; the task keeps its status and toasts. sis01 uses it so a ticked restore task reads \"Restore failed\"." },
+        "titleWhenGlobal": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Opt-in, any task. Maps a global variable name to a replacement title: while that global is truthy the objectives panel row reads the new title (first match wins), and redraws when the global changes. Presentational only; the task keeps its status, and its toasts keep the usual title unless failedWhenGlobal shows it failed. sis01 uses it so a reinfected restore reads \"Restore failed\"." },
+        "failedWhenGlobal": { "type": "string", "description": "Opt-in, any task. Names a global: once this task is completed and while that global is truthy, the objectives panel shows a cross instead of a tick on the task and its finished aim, and their toasts lose the tick, trophy and chime. If the global turns truthy after the task was ticked, a Task Failed toast follows. Display only: the task and aim stay completed, so unlocks and the score are unchanged. Pair it with titleWhenGlobal to say what went wrong (sis01's reinfected restore)." },
         "waitingLine": { "type": "string", "description": "Opt-in, collect_items tasks. While the task is found complete on load and waits for an NPC to hear its completion (the server's waitFor), the objectives panel shows it ticked-pending with this line under it, e.g. \"Go and tell the locksmith.\" Scenario text so it can be voiced and translated; with no line the task shows as an ordinary open task." },
         "skippedLabel": { "type": "string", "description": "The word the objectives panel shows beside this task when it is skipped (default \"skipped\"), e.g. \"lost\"." },
         "requireServerGlobal": { "type": "string", "description": "Opt-in. The task completes only while this server-written global is true (complete_task! refuses otherwise; a forged client write never counts). A locked task carrying it may be completed. The global must be one a server list writes (a deduction onClose set_global, DL33)." },
@@ -6199,6 +6203,7 @@
         "acceptsUIDOnly": { "type": "boolean", "description": "Access model 4.1: an rfid lock with access also opens to a UID-only (DESFire) copy. Default false." },
         "maxAttempts": { "type": "integer", "minimum": 1, "description": "Password locks: wrong guesses allowed before the pad locks out (client-side). Not secret: it survives the bootstrap filter." },
         "lockoutSeconds": { "type": "integer", "minimum": 1, "description": "Password locks only, opt-in: after maxAttempts wrong guesses the door pad stays shut for this many seconds, and the count survives closing and reopening the window (client-side; a page reload resets it). Not secret: it survives the bootstrap filter." },
+        "ignoreCaseAndSpaces": { "type": "boolean", "description": "Password locks only, opt-in: a typed answer that differs from the password only in capitals or spaces also opens the lock. The server decides. Default false: the answer must match exactly." },
         "passwordHint": { "type": "string", "description": "Password locks: the hint line the door pad shows when showHint is true. doors.js reads it from the door or the connected room. Not secret: it survives the bootstrap filter, so it must not contain the answer." },
         "showHint": { "type": "boolean", "description": "Password locks: show the Show Hint button and passwordHint on the door pad. Without it passwordHint is never displayed." },
         "postitNote": { "type": "string", "description": "Password locks: text of a post-it note shown beside the door pad when showPostit is true." },
@@ -7768,6 +7773,7 @@
         "showKeyboard": { "type": "boolean" },
         "maxAttempts": { "type": "integer" },
         "lockoutSeconds": { "type": "integer", "minimum": 1, "description": "Password locks only, opt-in: after maxAttempts wrong guesses the lock stays shut for this many seconds, and the count survives closing and reopening the window (client-side; a page reload resets it)." },
+        "ignoreCaseAndSpaces": { "type": "boolean", "description": "Password locks only, opt-in: a typed answer that differs from the password only in capitals or spaces also opens the lock. The server decides. Default false: the answer must match exactly." },
         "postitNote": { "type": "string", "description": "A sticky note shown on the lock screen. On a sign-in PC a writesDown habit on the owner (slice 9.1) can supply one, served by GET /login_accounts; an authored note wins." },
         "showPostit": { "type": "boolean" },
         "hasFingerprint": { "type": "boolean" },

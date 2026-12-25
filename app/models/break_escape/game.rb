@@ -4426,10 +4426,13 @@ module BreakEscape
       if player_state['unlockedObjects'].present? && room['objects'].present?
         unlocked_ids = player_state['unlockedObjects']
         room['objects'].each_with_index do |obj, index|
-          client_generated_id = "#{room_id}_#{obj['type']}_#{index}"
+          # An object with an id (every object in a game made since stamp_scenario_object_ids!) is
+          # never matched by its place: this list has lost the items already taken, so the place of
+          # an unsolved lock can spell the stamped id of a solved one of the same type.
+          place_id = "#{room_id}_#{obj['type']}_#{index}" if obj['id'].blank?
           if unlocked_ids.include?(obj['id']) ||
              unlocked_ids.include?(obj['name']) ||
-             unlocked_ids.include?(client_generated_id)
+             (place_id && unlocked_ids.include?(place_id))
             obj['locked'] = false
           end
         end
@@ -6311,11 +6314,15 @@ module BreakEscape
 
     # A pin/password attempt matches the lock's secret. A blank or nil secret never
     # matches, so a lock opened only by a scripted unlock cannot be opened by an empty
-    # attempt (nil.to_s == "" would otherwise pass).
-    def self.secret_matches?(required, attempt)
+    # attempt (nil.to_s == "" would otherwise pass). loose: the lock opted in to ignoring
+    # capitals and spaces (CaptureModel.loose_password_lock?).
+    def self.secret_matches?(required, attempt, loose: false)
       return false if required.to_s.strip.empty?
+      return true if required.to_s == attempt.to_s
+      return false unless loose
 
-      required.to_s == attempt.to_s
+      want = CaptureModel.loose_password(required)
+      !want.nil? && want == CaptureModel.loose_password(attempt)
     end
 
     # Whether an answer opens a combination padlock or a cryptex (unlock gaps build,
@@ -6524,7 +6531,7 @@ module BreakEscape
             true
           when 'pin', 'password'
             # Server validates password/PIN attempts
-            is_valid = self.class.secret_matches?(room['requires'], attempt)
+            is_valid = self.class.secret_matches?(room['requires'], attempt, loose: CaptureModel.loose_password_lock?(room))
             Rails.logger.info "[BreakEscape] #{method} validation result: #{is_valid}"
             is_valid
           when 'combination', 'cryptex'
@@ -6670,7 +6677,7 @@ module BreakEscape
             # refuses while the lock is in force. An open one with a secret still compares.
             return true if !lock_in_force && object['requires'].to_s.strip.empty?
 
-            result = self.class.secret_matches?(object['requires'], attempt)
+            result = self.class.secret_matches?(object['requires'], attempt, loose: CaptureModel.loose_password_lock?(object))
             Rails.logger.info "[BreakEscape] Password validation result: #{result}"
             return result
           when 'combination', 'cryptex'

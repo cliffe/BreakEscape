@@ -61,7 +61,7 @@ test('deskMode covers all six messages with the matching globals', () => {
   assert.equal(desk.startGlobal, 'ca12d_desk_started');
   assert.deepEqual(Object.keys(desk.items).sort(), Object.values(MSG).sort());
   for (const n of VISITORS) {
-    assert.deepEqual(desk.items[MSG[n]], { verdict: `ca12d_v${n}_verdict`, flags: `ca12d_v${n}_flags`, done: `ca12d_v${n}_done` });
+    assert.deepEqual(desk.items[MSG[n]], { verdict: `ca12d_v${n}_verdict`, flags: `ca12d_v${n}_flags`, done: `ca12d_v${n}_done`, ...(n === 2 ? { letInChecks: true } : {}) });
     assert.ok(set.messages.some((m) => m.id === MSG[n]), MSG[n]);
   }
 });

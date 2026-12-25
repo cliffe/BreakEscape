@@ -470,3 +470,25 @@ test('Score scrolls the choice panel (not the window) so the result sits above t
         proto.getBoundingClientRect = real; window.scrollTo = realScrollTo;
     }
 });
+
+test('the default pretext note names only the choices each profile has; a page note wins', () => {
+    const tail = ' this person is already expecting, or it will not ring true.';
+    const expected = {
+        student: 'Pick the service, the reason, the address and the wording',
+        awareness: 'Pick the service and the address',
+        mission: 'Pick the address and the wording'
+    };
+    const noteText = (profile, strings) => {
+        setGlobals();
+        social.landingPages[0].profile = profile;
+        if (strings) social.landingPages[0].strings = strings;
+        return open().container.querySelector('.lpb-pretext').textContent;
+    };
+    for (const [profile, pick] of Object.entries(expected)) {
+        const text = noteText(profile);
+        assert.ok(text.includes('The page has to match the story the email told. ' + pick + tail), `${profile}: ${text}`);
+        const own = noteText(profile, { pretextNote: 'Our own note.' });
+        assert.ok(own.includes('Our own note.'), profile);
+        assert.ok(!own.includes('ring true'), profile);
+    }
+});

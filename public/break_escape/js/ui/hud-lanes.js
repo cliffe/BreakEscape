@@ -2613,11 +2613,12 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   m.notifyContent = sum([clueH, toastH, phoneSum(0)]);
   m.messageContent = sum([cap.h, speechH]);
   const bossBox = boss ? { left: boss.left, top: boss.top, right: boss.left + boss.width, bottom: boss.top + boss.height } : null;
-  // A phone with nothing open: the cards start under a ringing call's banner, never over its Answer and
-  // Decline. Placed here for its box; with no panel its place does not depend on the lanes, so the call
-  // below gives the same answer. The boss bar's short layout keeps its own single lane.
+  // With nothing open, on any size of screen, the cards start under a ringing call's banner, never over its
+  // Answer and Decline (on a wide one a countdown pushes the banner down beside them: m07 at 1400x1000).
+  // Placed here for its box; with no panel its place does not depend on the lanes, so the call below gives
+  // the same answer. The boss bar's short layout keeps its own single lane.
   let underRing = false;
-  if (m.compact && !panelOpen && !bossShort && doc.querySelector('#phone-ring-layer .incoming-call:not(.incoming-call-hold)')) {
+  if (!panelOpen && !bossShort && doc.querySelector('#phone-ring-layer .incoming-call:not(.incoming-call-hold)')) {
     const n0 = computeLanes(m).notify;
     const spot = placeRingLayer(doc, win, { notify: n0 }, measure, timerBox, { panelOpen, bossBox });
     // Over an open note the banner sits at the foot of the screen: the lane stays where it was
