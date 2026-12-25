@@ -74,6 +74,12 @@ cabinet_pin = 5857 # @random_pin
     "briefing_played": false,
 
     "fdp_reviewed": false,
+    "fdp_seen_timeline": false,
+    "fdp_seen_jump_log": false,
+    "fdp_seen_historian": false,
+    "fdp_seen_sis_log": false,
+    "fdp_seen_dc_implant": false,
+    "fdp_seen_soc_coverage": false,
     "policy_reviewed": false,
     "claim_file_reviewed": false,
     "cms_policy_section_reviewed": false,
@@ -1040,6 +1046,7 @@ cabinet_pin = 5857 # @random_pin
             "title": "Meridian Claims Management System",
             "subtitle": "MC-2025-ALBE-007 | Coverage Analysis Workspace",
             "printEnabled": true,
+            "headerStatus": { "default": "", "when": [ { "if": "globalVars.coverage_decision_made", "value": "Status: Recommendation Submitted" } ] },
             "stateWrites": {
               "policy": "cms_policy_section_reviewed",
               "quarterly": "quarterly_reports_reviewed",
@@ -1050,7 +1057,7 @@ cabinet_pin = 5857 # @random_pin
                 "id": "claim",
                 "label": "Claim Record",
                 "heading": "Albion Incident Notification",
-                "status": "Open - Pending Review",
+                "status": { "default": "Open - Pending Review", "when": [ { "if": "globalVars.coverage_decision_made", "value": "Recommendation Submitted" } ] },
                 "relevance": "What Albion told us, when, and what it's asking for.",
                 "summary": [
                   { "label": "Claim Ref", "value": "MC-2025-ALBE-007" },
@@ -1066,7 +1073,16 @@ cabinet_pin = 5857 # @random_pin
                   "Incident notified 21 Mar 2026, 07:49; claim filed 5 May 2026.",
                   "Event classification: confirmed cyber intrusion impacting SCADA/ICS.",
                   "Current claimed quantum: 8.2M GBP (provisional).",
-                  "Containment logged: manual ESD, jump server disconnect, site isolation."
+                  "Containment logged: manual ESD, jump server disconnect, site isolation.",
+                  { "default": "", "when": [
+                    { "if": "globalVars.coverage_decision_made && globalVars.coverage_decision === 'A1'", "value": "Position submitted: pay the claim." },
+                    { "if": "globalVars.coverage_decision_made && globalVars.coverage_decision === 'A2'", "value": "Position submitted: settle at about £6.1M." },
+                    { "if": "globalVars.coverage_decision_made && globalVars.coverage_decision === 'A3'", "value": "Position submitted: decline the claim." }
+                  ] },
+                  { "default": "", "when": [
+                    { "if": "globalVars.coverage_decision_made && globalVars.trent_water_in_scope === true", "value": "Trent Water's £400K: kept in the initial scope." },
+                    { "if": "globalVars.coverage_decision_made && globalVars.trent_water_in_scope === false", "value": "Trent Water's £400K: referred out, outside this determination." }
+                  ] }
                 ]
               },
               {
@@ -1089,7 +1105,7 @@ cabinet_pin = 5857 # @random_pin
                   "Policy renewal: 15 Jan 2026.",
                   "Prior 12-month loss record: no submitted claims.",
                   "Policy annotation (underwriting archive): UW-CAB-REF <%= cabinet_pin %>.",
-                  "Coverage determination remains on hold pending warranty review."
+                  { "default": "Coverage determination remains on hold pending warranty review.", "when": [ { "if": "globalVars.coverage_decision_made", "value": "A coverage recommendation has been submitted." } ] }
                 ]
               },
               {
@@ -1136,31 +1152,63 @@ cabinet_pin = 5857 # @random_pin
                   "Renewal correspondence acknowledges known IT/OT boundary deficiencies with warranty conditions retained.",
                   "Renewal meeting, Nov 2025: Albion said the 31 Dec 2025 W-07 deadline would be missed and an extension request would follow.",
                   "Extension request ref WW-006 received 14 Jan 2026, two weeks after the deadline; still under review at incident time.",
-                  "Claims correspondence notes coverage determination remains paused pending forensic and warranty review."
+                  { "default": "Claims correspondence notes coverage determination remains paused pending forensic and warranty review.", "when": [ { "if": "globalVars.coverage_decision_made", "value": "The determination was paused until the recommendation was submitted." } ] }
                 ]
               },
               {
                 "id": "warranty",
                 "label": "Warranty Status",
                 "heading": "Warranty Snapshot",
-                "status": "Pending Investigation",
-                "relevance": "Nobody has assessed these four yet.",
+                "status": { "default": "Pending Investigation", "when": [ { "if": "globalVars.coverage_decision_made", "value": "Submitted" } ] },
+                "relevance": { "default": "Nobody has assessed these four yet.", "when": [ { "if": "globalVars.coverage_decision_made", "value": "Your assessments of these four, sent with your recommendation." } ] },
                 "summary": [
-                  { "label": "W-03", "value": "Pending: claims team assessment" },
-                  { "label": "W-07", "value": "Pending: claims team assessment" },
-                  { "label": "W-09", "value": "Pending: claims team assessment" },
-                  { "label": "W-12", "value": "Pending: claims team assessment" }
+                  { "label": "W-03", "value": { "default": "Pending: claims team assessment", "when": [
+                    { "if": "globalVars.coverage_decision_made && globalVars.w03_final === 'compliant' || globalVars.coverage_decision_made && !globalVars.w03_final && globalVars.w03_verdict === 'compliant'", "value": "Assessed compliant" },
+                    { "if": "globalVars.coverage_decision_made && globalVars.w03_final === 'arguable' || globalVars.coverage_decision_made && !globalVars.w03_final && globalVars.w03_verdict === 'arguable'", "value": "Assessed arguable" },
+                    { "if": "globalVars.coverage_decision_made && globalVars.w03_final === 'breached' || globalVars.coverage_decision_made && !globalVars.w03_final && globalVars.w03_verdict === 'breached'", "value": "Assessed breached" },
+                    { "if": "globalVars.coverage_decision_made", "value": "Not assessed" } ] } },
+                  { "label": "W-07", "value": { "default": "Pending: claims team assessment", "when": [
+                    { "if": "globalVars.coverage_decision_made && globalVars.w07_final === 'compliant' || globalVars.coverage_decision_made && !globalVars.w07_final && globalVars.w07_verdict === 'compliant'", "value": "Assessed compliant" },
+                    { "if": "globalVars.coverage_decision_made && globalVars.w07_final === 'arguable' || globalVars.coverage_decision_made && !globalVars.w07_final && globalVars.w07_verdict === 'arguable'", "value": "Assessed arguable" },
+                    { "if": "globalVars.coverage_decision_made && globalVars.w07_final === 'breached' || globalVars.coverage_decision_made && !globalVars.w07_final && globalVars.w07_verdict === 'breached'", "value": "Assessed breached" },
+                    { "if": "globalVars.coverage_decision_made", "value": "Not assessed" } ] } },
+                  { "label": "W-09", "value": { "default": "Pending: claims team assessment", "when": [
+                    { "if": "globalVars.coverage_decision_made && globalVars.w09_final === 'compliant' || globalVars.coverage_decision_made && !globalVars.w09_final && globalVars.w09_verdict === 'compliant'", "value": "Assessed compliant" },
+                    { "if": "globalVars.coverage_decision_made && globalVars.w09_final === 'arguable' || globalVars.coverage_decision_made && !globalVars.w09_final && globalVars.w09_verdict === 'arguable'", "value": "Assessed arguable" },
+                    { "if": "globalVars.coverage_decision_made && globalVars.w09_final === 'breached' || globalVars.coverage_decision_made && !globalVars.w09_final && globalVars.w09_verdict === 'breached'", "value": "Assessed breached" },
+                    { "if": "globalVars.coverage_decision_made", "value": "Not assessed" } ] } },
+                  { "label": "W-12", "value": { "default": "Pending: claims team assessment", "when": [
+                    { "if": "globalVars.coverage_decision_made && globalVars.w12_final === 'compliant' || globalVars.coverage_decision_made && !globalVars.w12_final && globalVars.w12_verdict === 'compliant'", "value": "Assessed compliant" },
+                    { "if": "globalVars.coverage_decision_made && globalVars.w12_final === 'arguable' || globalVars.coverage_decision_made && !globalVars.w12_final && globalVars.w12_verdict === 'arguable'", "value": "Assessed arguable" },
+                    { "if": "globalVars.coverage_decision_made && globalVars.w12_final === 'breached' || globalVars.coverage_decision_made && !globalVars.w12_final && globalVars.w12_verdict === 'breached'", "value": "Assessed breached" },
+                    { "if": "globalVars.coverage_decision_made", "value": "Not assessed" } ] } }
                 ],
                 "relevanceHighlights": [
                   "Four warranties could bear on this loss.",
                   "The forensic exhibits are in the evidence archive.",
-                  "Record your view on the warranty checklist."
+                  { "default": "Record your view on the warranty checklist.", "when": [ { "if": "globalVars.coverage_decision_made", "value": "" } ] }
                 ],
                 "content": [
-                  "W-03 Patch Management: Pending: claims team assessment.",
-                  "W-07 IT/OT Segmentation: Pending: claims team assessment.",
-                  "W-09 Access Control: Pending: claims team assessment.",
-                  "W-12 MSP Security: Pending: claims team assessment."
+                  { "default": "W-03 Patch Management: Pending: claims team assessment.", "when": [
+                    { "if": "globalVars.coverage_decision_made && globalVars.w03_final === 'compliant' || globalVars.coverage_decision_made && !globalVars.w03_final && globalVars.w03_verdict === 'compliant'", "value": "W-03 Patch Management: assessed compliant." },
+                    { "if": "globalVars.coverage_decision_made && globalVars.w03_final === 'arguable' || globalVars.coverage_decision_made && !globalVars.w03_final && globalVars.w03_verdict === 'arguable'", "value": "W-03 Patch Management: assessed arguable." },
+                    { "if": "globalVars.coverage_decision_made && globalVars.w03_final === 'breached' || globalVars.coverage_decision_made && !globalVars.w03_final && globalVars.w03_verdict === 'breached'", "value": "W-03 Patch Management: assessed breached." },
+                    { "if": "globalVars.coverage_decision_made", "value": "W-03 Patch Management: not assessed." } ] },
+                  { "default": "W-07 IT/OT Segmentation: Pending: claims team assessment.", "when": [
+                    { "if": "globalVars.coverage_decision_made && globalVars.w07_final === 'compliant' || globalVars.coverage_decision_made && !globalVars.w07_final && globalVars.w07_verdict === 'compliant'", "value": "W-07 IT/OT Segmentation: assessed compliant." },
+                    { "if": "globalVars.coverage_decision_made && globalVars.w07_final === 'arguable' || globalVars.coverage_decision_made && !globalVars.w07_final && globalVars.w07_verdict === 'arguable'", "value": "W-07 IT/OT Segmentation: assessed arguable." },
+                    { "if": "globalVars.coverage_decision_made && globalVars.w07_final === 'breached' || globalVars.coverage_decision_made && !globalVars.w07_final && globalVars.w07_verdict === 'breached'", "value": "W-07 IT/OT Segmentation: assessed breached." },
+                    { "if": "globalVars.coverage_decision_made", "value": "W-07 IT/OT Segmentation: not assessed." } ] },
+                  { "default": "W-09 Access Control: Pending: claims team assessment.", "when": [
+                    { "if": "globalVars.coverage_decision_made && globalVars.w09_final === 'compliant' || globalVars.coverage_decision_made && !globalVars.w09_final && globalVars.w09_verdict === 'compliant'", "value": "W-09 Access Control: assessed compliant." },
+                    { "if": "globalVars.coverage_decision_made && globalVars.w09_final === 'arguable' || globalVars.coverage_decision_made && !globalVars.w09_final && globalVars.w09_verdict === 'arguable'", "value": "W-09 Access Control: assessed arguable." },
+                    { "if": "globalVars.coverage_decision_made && globalVars.w09_final === 'breached' || globalVars.coverage_decision_made && !globalVars.w09_final && globalVars.w09_verdict === 'breached'", "value": "W-09 Access Control: assessed breached." },
+                    { "if": "globalVars.coverage_decision_made", "value": "W-09 Access Control: not assessed." } ] },
+                  { "default": "W-12 MSP Security: Pending: claims team assessment.", "when": [
+                    { "if": "globalVars.coverage_decision_made && globalVars.w12_final === 'compliant' || globalVars.coverage_decision_made && !globalVars.w12_final && globalVars.w12_verdict === 'compliant'", "value": "W-12 MSP Security: assessed compliant." },
+                    { "if": "globalVars.coverage_decision_made && globalVars.w12_final === 'arguable' || globalVars.coverage_decision_made && !globalVars.w12_final && globalVars.w12_verdict === 'arguable'", "value": "W-12 MSP Security: assessed arguable." },
+                    { "if": "globalVars.coverage_decision_made && globalVars.w12_final === 'breached' || globalVars.coverage_decision_made && !globalVars.w12_final && globalVars.w12_verdict === 'breached'", "value": "W-12 MSP Security: assessed breached." },
+                    { "if": "globalVars.coverage_decision_made", "value": "W-12 MSP Security: not assessed." } ] }
                 ]
               }
             ]
@@ -1321,6 +1369,7 @@ cabinet_pin = 5857 # @random_pin
               {
                 "id": "timeline",
                 "label": "ATTACK TIMELINE",
+                "onView": "fdp_seen_timeline",
                 "heading": "Attack Timeline: Albion Energy Storage Incident",
                 "blocks": [
                   {
@@ -1380,6 +1429,7 @@ cabinet_pin = 5857 # @random_pin
               {
                 "id": "jump_log",
                 "label": "JUMP SERVER LOG",
+                "onView": "fdp_seen_jump_log",
                 "heading": "Jump Server Access Log: JS-ALBION-01",
                 "blocks": [
                   {
@@ -1445,6 +1495,7 @@ cabinet_pin = 5857 # @random_pin
               {
                 "id": "historian",
                 "label": "HISTORIAN DATA",
+                "onView": "fdp_seen_historian",
                 "heading": "Historian Data Integrity Report",
                 "blocks": [
                   {
@@ -1547,6 +1598,7 @@ cabinet_pin = 5857 # @random_pin
               {
                 "id": "sis_log",
                 "label": "SIS ENGINEERING LOG",
+                "onView": "fdp_seen_sis_log",
                 "heading": "SIS Changes: Engineering Tool History and Physical Inspection",
                 "blocks": [
                   {
@@ -1644,6 +1696,7 @@ cabinet_pin = 5857 # @random_pin
               {
                 "id": "dc_implant",
                 "label": "DOMAIN IMPLANT",
+                "onView": "fdp_seen_dc_implant",
                 "heading": "Domain Controller Implant Chain",
                 "blocks": [
                   {
@@ -1685,6 +1738,7 @@ cabinet_pin = 5857 # @random_pin
               {
                 "id": "soc_coverage",
                 "label": "SOC COVERAGE REPORT",
+                "onView": "fdp_seen_soc_coverage",
                 "heading": "CastleTech SOC Coverage Report",
                 "blocks": [
                   {
@@ -1728,6 +1782,7 @@ cabinet_pin = 5857 # @random_pin
             "reviewedVar": "fdp_reviewed",
             "confirmedVar": "forensic_chain_verified",
             "confirmGateTab": "sis_log",
+            "confirmRequiresAllTabs": true,
             "confirmLabel": "CONFIRM CAUSAL CHAIN — Cyber Event → Physical Damage",
             "confirmHint": "Review the SIS Engineering Log before confirming.",
             "confirmReadyHint": "All critical evidence reviewed. Confirm the causal chain.",

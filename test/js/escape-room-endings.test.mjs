@@ -23,6 +23,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 
 const ROOMS = [
     'biometric_breach',
+    'crypto2_rsa_asymmetric',
     'crypto3_aes_symmetric',
 ].filter(n => !process.env.ENDINGS_ROOM || n === process.env.ENDINGS_ROOM);
 assert.ok(ROOMS.length, 'ENDINGS_ROOM names no room in the list');
@@ -35,7 +36,7 @@ assert.ok(ROOMS.length, 'ENDINGS_ROOM names no room in the list');
 // player closed it on the first text. Every other room must use the direct completer.
 const STAGED = new Set(['biometric_breach']);
 
-const ENDS_ON_UNLOCK = new Set([]);
+const ENDS_ON_UNLOCK = new Set(['crypto2_rsa_asymmetric']);
 const ENDS_ON_TALK = new Set(['crypto3_aes_symmetric']);
 const endingKind = (name) => ({ staged: STAGED.has(name), endsOnUnlock: ENDS_ON_UNLOCK.has(name), endsOnTalk: ENDS_ON_TALK.has(name) });
 
@@ -346,6 +347,26 @@ test('the check fails when the ending is missing or broken (altered copies in me
     // A staged room checked as a direct one fails, so the staged shape cannot slip into the others.
     if (kind.staged) assert.ok(checkEnding(clone(), { ...kind, staged: false }).length > 0, `${name}: staged room passed the direct check`);
     assert.equal(checkEnding(base, kind).length, 0, 'the real file still passes after cloning');
+    }
+});
+
+// Pinfold Locks ends by phone, not by walking out with a prize. The last task itself starts the credits:
+// when the phone chat set the global, the job was scored about a second before that task ticked.
+test('lockpick_gauntlet: finishing the last task is what starts the credits', () => {
+    const scenario = load('lockpick_gauntlet');
+    const aim = (scenario.objectives || []).find(a => a.missionConclusion);
+    assert.ok(aim, 'no aim with missionConclusion');
+    const setters = (scenario.objectives || []).flatMap(a => a.tasks || [])
+        .filter(t => t.onComplete && t.onComplete.setGlobal && t.onComplete.setGlobal.job_done === true).map(t => t.taskId);
+    assert.deepEqual(setters, ['report_in']);
+    assert.ok((aim.tasks || []).some(t => t.taskId === 'report_in' && !t.optional), 'report_in: not a required task of the concluding aim');
+    assert.equal((scenario.globalVariables || {}).job_done, false, 'job_done: not declared false');
+    const credits = ((scenario.music && scenario.music.events) || []).filter(e => Array.isArray(e.credits) && e.credits.length);
+    assert.ok(credits.length > 0, 'no music event with credits');
+    assert.ok(credits.every(e => e.trigger === 'global_variable_changed:job_done'), 'credits start on something other than job_done');
+    for (const f of ['hardwire', 'hardwire_phone', 'hardwire_hints', 'grace']) {
+        const ink = readFileSync(join(root, `scenarios/lockpick_gauntlet/ink/${f}.json`), 'utf8');
+        assert.ok(!ink.includes('set_global:job_done'), `${f}: a chat sets job_done ahead of the last task`);
     }
 });
 

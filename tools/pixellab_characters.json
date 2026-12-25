@@ -811,6 +811,16 @@
       "use": "e2fa9375-68c4-408d-aaa3-8972cb7c1f37"
     }
   },
+  "hardwire": {
+    "character_id": "02de4753-3d1e-42f9-8b68-1c9fc20f4ad2",
+    "name": "Chinese man aged 45, solid athletic build, very sh...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-25",
+    "sit_from": "628a4664-1d8b-4acc-91e3-55a41b991b8c"
+  },
   "harjit_singh": {
     "character_id": "29def7b5-5aac-4f8b-96ff-b65337435667",
     "name": "Make portrait for Harjit Singh\nA Sikh Punjabi-Brit...",

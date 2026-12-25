@@ -1,0 +1,13 @@
+{
+  "key": "56c917d60eecd8eabe76c617670b9902",
+  "npc": "hardwire",
+  "text": "Key cabinet's on the wall. That one's all yours, no yellow.",
+  "voice": "Algenib",
+  "style": "Calm Glaswegian instructor, short sentences",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "lockpick_gauntlet",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:42:47Z"
+}
