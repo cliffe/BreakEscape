@@ -34,6 +34,7 @@ module BreakEscape
     include Wearables
     include PinDust
     include DispenserUse # coffee, water and fridge dispensers (lib/break_escape/dispensers.rb)
+    include SaveList # the resume screen's save list: Game.save_list_for, one query, no player_state
 
     # Associations
     belongs_to :player, polymorphic: true
@@ -67,11 +68,15 @@ module BreakEscape
     after_commit :fire_completion_callback, if: :completion_callback_due?
 
     # Returns true if the game has meaningful progress beyond the initial state
+    # (SaveList::STARTED_SQL is this rule in SQL: keep the two the same. Anything else in
+    # those keys counts as empty, so an odd row cannot raise.)
     def has_progress?
       return false unless player_state.is_a?(Hash)
-      unlocked = player_state['unlockedRooms'] || []
-      encountered = player_state['encounteredNPCs'] || []
-      unlocked.length > 1 || encountered.any? || player_state['objectivesState'].present?
+      unlocked = player_state['unlockedRooms']
+      met = player_state['encounteredNPCs']
+      anyone_met = (met.is_a?(Array) || met.is_a?(Hash)) && !met.empty? # a hash in old saves
+      (unlocked.is_a?(Array) && unlocked.length > 1) || anyone_met ||
+        player_state['objectivesState'].present?
     end
 
     # Check if mission is completed
