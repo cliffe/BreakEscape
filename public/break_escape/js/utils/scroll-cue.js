@@ -246,6 +246,7 @@ export function scrollOnWhenTapped(box, cue, { root = box, coverPx = () => 0, re
             box.scrollTop += e.deltaY || 0;
             return;
         }
+        if (e.type === 'pointerdown') swallow = false; // a swipe that brought no click leaves nothing over
         if (e.type === 'pointerdown' && e.pointerType && e.pointerType !== 'mouse' && outside()) {
             drag = { id: e.pointerId, y: e.clientY, top: box.scrollTop, moved: false };
             try { cue.setPointerCapture?.(e.pointerId); } catch (err) { /* synthetic pointer */ }
