@@ -1335,7 +1335,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
      */
     _nudgeLine() {
         return isStr(this.set?.sheetNudge) ? this.set.sheetNudge
-            : 'Next time, tick what made you decide, or choose ‘Nothing looks wrong’.';
+            : 'Next time, tick what made you decide.';
     }
 
     /** batch-13 item 6: the no-ticks prompt is on unless the set says `confirmPrompt: false`. */

@@ -380,7 +380,7 @@ export function shortTitle(msg) {
  */
 export const CHOICE_BAND_LINES = Object.freeze({
     pushOwnDeny: 'Safe. That one was yours, so denying it only means signing in again.',
-    genuineDelete: 'Not this time. That one was real, and the work it needed waits.',
+    genuineDelete: 'Not this time. That one was real, and deleting it can lose something you need.',
     genuineReportSafe: 'Reported, which is safe, though it costs a colleague a little time to check. For next time, here is why this one was fine.',
     genuineReportRight: 'Right call: reported. This one was real, and it still needed reporting.',
     deleteStillIn: "Deleting it doesn't stop this",

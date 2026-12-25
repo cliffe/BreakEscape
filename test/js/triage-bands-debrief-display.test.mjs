@@ -94,7 +94,7 @@ test('item 4: a genuine Report the item scores at 60 reads Right under the switc
 
 test('item 4: a genuine Delete reads "Not this time" under the switch; the old line without it', () => {
     const a = [{ id: 'r1', verdict: 'delete', flags: [] }];
-    assert.equal(show([real('r1')], a, ON).line('r1'), 'You chose Delete. Not this time. That one was real, and the work it needed waits.');
+    assert.equal(show([real('r1')], a, ON).line('r1'), 'You chose Delete. Not this time. That one was real, and deleting it can lose something you need.');
     assert.equal(show([real('r1')], a).line('r1'), 'You chose Delete. This one was real. Deleting real mail can lose it, and the work it needed waits.');
 });
 

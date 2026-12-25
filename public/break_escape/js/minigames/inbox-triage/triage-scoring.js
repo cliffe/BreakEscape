@@ -124,7 +124,10 @@ export const CRITICAL_WHAT = Object.freeze({
     push: "approving a sign-in you didn't start",
     call: 'doing what an impostor asked on a call',
     email: 'trusting a phish email',
-    voicemail: 'acting on a spoofed voicemail'
+    voicemail: 'acting on a spoofed voicemail',
+    sms: 'trusting a fake text',
+    page: 'trusting a fake page',
+    qr: 'trusting a fake QR code'
 });
 
 /** Verdict points (out of 60) by profile, truth and verdict. Verify scores like Report. */
