@@ -1,0 +1,14 @@
+{
+  "key": "b94f3a4a83337ef9d6e048fb064f83c3",
+  "npc": "josh_lab",
+  "text": "Fair enough.",
+  "delivery": "quietly",
+  "voice": "Puck",
+  "style": "Breezy young British man, 20, Bristol accent, consistent throughout. In a hurry.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:12:26Z"
+}

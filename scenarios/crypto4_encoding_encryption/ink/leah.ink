@@ -246,13 +246,12 @@ leah: The page says nobody can tell who posted. True?
     ~ hint_k = hint_k + 1
     {
     - hint_k == 1:
-        leah: From Base64 takes the outer layer off Sam's second line.
-        leah: What comes out is raw bytes, not hex, so check what AES Decrypt thinks it's being given.
+        leah: From Base64 turns Sam's second line into raw bytes, not hex. Check what AES Decrypt expects.
     - hint_k == 2:
-        leah: Second line only. From Base64 first, then AES Decrypt with my key and IV, and set its Input to Raw.
+        leah: Second line only. From Base64 first, then AES Decrypt with my key and IV, and set its Input to Raw. #delivery: say IV as the letters I V
         leah: Leave the rest alone.
     - else:
-        leah: Check the key and IV went in whole. Sam says if only the start comes out as junk, the IV's wrong.
+        leah: Check the key and IV went in whole. Sam says if only the start comes out as junk, the IV's wrong. #delivery: say IV as the letters I V
         ~ hint_k = 1
     }
 - not josh_left:

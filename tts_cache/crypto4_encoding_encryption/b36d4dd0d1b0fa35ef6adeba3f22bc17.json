@@ -1,0 +1,13 @@
+{
+  "key": "b36d4dd0d1b0fa35ef6adeba3f22bc17",
+  "npc": "leah",
+  "text": "From Base64 turns Sam's second line into raw bytes, not hex. Check what AES Decrypt expects.",
+  "voice": "Leda",
+  "style": "Young British woman, 20, London accent, consistent throughout. Quick and dry, upset tonight but holding it together.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:08:55Z"
+}

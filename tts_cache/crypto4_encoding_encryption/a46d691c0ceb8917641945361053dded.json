@@ -1,0 +1,14 @@
+{
+  "key": "a46d691c0ceb8917641945361053dded",
+  "npc": "sam_foyer",
+  "text": "I'm just glad you know it wasn't me.",
+  "delivery": "warm, relieved",
+  "voice": "Kore",
+  "style": "Earnest young British student, 21, Leicester accent, consistent throughout. Warm, a little shy.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:04:36Z"
+}

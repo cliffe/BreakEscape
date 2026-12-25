@@ -1,7 +1,7 @@
 // Leah's closing talk in the foyer (NPC id: leah_foyer). Sam speaks in it by
 // prefix (sam_foyer). Opened at start by the room_entered mapping; reopening
 // after an early close returns to the hub, which still reaches the end.
-// Its last line completes meet_in_foyer, on every route. Nothing else does.
+// The step after its last line completes meet_in_foyer, on every route. Nothing else does.
 // If a required step is still open, Leah names it and the ending waits.
 
 // Scenario globals
@@ -59,10 +59,10 @@ leah_foyer: From now on it's Sam's app, the key swapped in person, and nothing p
 - sam_hurt == 0:
     sam_foyer: I'm just glad you know it wasn't me. #delivery: warm, relieved
 - sam_hurt == 1:
-    leah_foyer: We got it wrong and I had a go at Sam. If we'd checked what the text really was first, I wouldn't have.
+    leah_foyer: We got it wrong and I had a go at you, Sam. If we'd checked what the text really was first, I wouldn't have.
     sam_foyer: It's done. You were upset. I get it. #delivery: kindly
 - else:
-    leah_foyer: We got it wrong twice and I had a go at Sam both times. If we'd checked what each text really was first, I wouldn't have.
+    leah_foyer: We got it wrong twice and I had a go at you both times, Sam. If we'd checked what each text really was first, I wouldn't have.
     sam_foyer: We're fine. Honestly. #delivery: warm
 }
 {choice_apology:
@@ -72,10 +72,10 @@ leah_foyer: From now on it's Sam's app, the key swapped in person, and nothing p
 }
 {
 - id_flaw_missed and choice_apology:
-    leah_foyer: But I told Dr Rashid the page was sound first, and he'd passed that on before I put him right. So for now anyone with a class list can still match the IDs.
+    leah_foyer: But I told Dr Rashid the page was sound, and he'd told the course team before I put him right. So for now anyone with a class list can still match the IDs.
     leah_foyer: If I'd told him straight away, he'd have changed them tonight, to random ones nobody can work out from a username.
 - id_flaw_missed:
-    leah_foyer: But I told him the page was sound first, and he'd passed that on before I put him right. So for now anyone with a class list can still match the IDs.
+    leah_foyer: But I told him the page was sound, and he'd told the course team before I put him right. So for now anyone with a class list can still match the IDs.
     leah_foyer: If I'd told him straight away, he'd have changed them tonight, to random ones nobody can work out from a username.
 - else:
     leah_foyer: And the page needs IDs nobody can work out from a username. Random ones, kept on the server.
@@ -85,14 +85,15 @@ leah_foyer: From now on it's Sam's app, the key swapped in person, and nothing p
 ~ quiet = true
 -> hub
 
-// Every route ends here: the completion tag sits on the talk's last line.
+// Every route ends here. The tags are a step of their own, below the last line, so
+// the credits wait until the player has read it. Keep -> DONE: with no text or choices
+// in the step, the engine also runs it when the chat is closed early on the last line.
 === close_line ===
+leah_foyer: Right. Home. Thank you, really. #delivery: warm, tired
 ~ ended = true
 #complete_task:meet_in_foyer
-leah_foyer: Right. Home. Thank you, really. #delivery: warm, tired
 #exit_conversation
-~ quiet = true
--> after
+-> DONE
 
 // A required step is still open: name it, and hold the ending.
 === not_yet ===
