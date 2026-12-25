@@ -16,7 +16,7 @@ const put = (rel, text) => { mkdirSync(dirname(join(dir, rel)), { recursive: tru
 const copy = (rel) => put(rel, readFileSync(join(js, rel), 'utf8'));
 ['systems/lighting.js', 'systems/npc-sprite-style.js', 'systems/room-hearing.js', 'systems/workstation-state.js', 'systems/npc-los.js',
     'utils/constants.js', 'utils/conditional-text.js', 'utils/parse-literal.js', 'utils/desktop-app.js',
-    'ui/display-settings.js', 'ui/game-menu.js', 'ui/modal-stack.js'].forEach(copy);
+    'ui/display-settings.js', 'ui/game-menu.js', 'ui/technique-hints-setting.js', 'ui/modal-stack.js'].forEach(copy);
 put('music/music-controller.js', 'export default { getState() { return {}; } };\n');
 put('ui/info-label.js', 'export function setHudLabel() {}\nexport function clearHudLabel() {}\n');
 put('systems/player-combat.js', 'export function attacksDisabled() { return false; }\n');

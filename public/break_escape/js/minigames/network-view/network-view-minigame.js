@@ -315,6 +315,14 @@ export class NetworkViewMinigame extends MinigameScene {
         this.addEventListener(game, 'load', () => this.updateScrollCue(), true);
         // The renderer draws again by itself when a pick changes: look at the scroll cue each time
         this.addEventListener(game, 'network-view-drawn', () => this.afterDraw());
+        // The menu's "Show techniques that fit" switch changed what the server sends: ask again now.
+        // The epoch bump drops a refetch already out, which may hold the old answer
+        if (typeof window !== 'undefined') {
+            this.addEventListener(window, 'be:technique-hints-changed', () => {
+                this._opsEpoch++;
+                this.refetchAfterOps();
+            });
+        }
         // Back to a visible tab: ask now rather than at the next tick (R2 n4)
         if (typeof document !== 'undefined') {
             this.addEventListener(document, 'visibilitychange', () => {

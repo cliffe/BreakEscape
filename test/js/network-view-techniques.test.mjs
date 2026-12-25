@@ -815,6 +815,22 @@ hintsTest('the mode is the server\u2019s, not the scenario file\u2019s; a change
     } finally { window.gameScenario = {}; }
 });
 
+hintsTest('the settings switch makes an open view ask again at once, keeping the list open', 'ask', async () => {
+    await mount(HINTED([mkFinding()]));
+    await openList();
+    answer.techniqueHints = 'show';
+    answer.footholds[0].hosts.find(h => h.findings?.length).findings[0].fits = ['factory_defaults'];
+    const before = calls.length;
+    window.dispatchEvent(new window.CustomEvent('be:technique-hints-changed'));
+    await settle();
+    assert.equal(calls.length, before + 1);
+    assert.equal(askBox().querySelector('.network-ask-fit').textContent.trim(), 'Fits this');
+    window.MinigameFramework.endMinigame(false, null);
+    window.dispatchEvent(new window.CustomEvent('be:technique-hints-changed'));
+    await settle();
+    assert.equal(calls.length, before + 1, 'a closed view asks nothing');
+});
+
 const hintCalls = () => calls.filter(c => c[0] === 'hint');
 
 hintsTest('ask: the page holds no mark, and nothing is asked, before the hint press', 'ask', async () => {

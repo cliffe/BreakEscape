@@ -18,6 +18,7 @@ import { isAppWindow, appHomeUrl, safeShellUrl } from '../utils/desktop-app.js';
 import {
     UI_THEMES, SIZE_STEPS, HEALTH_STYLES, ATMOSPHERE_LEVELS, TEXT_ADVANCE_MODES, ROOM_LIGHTING_MODES, DEFAULTS, textAdvanceMode, roomLightingMode, getDisplaySettings, updateDisplaySettings, missionTheme,
 } from './display-settings.js';
+import { mountTechniqueHintsSetting } from './technique-hints-setting.js';
 
 const PAGES = [
     { id: 'audio', label: 'Audio' },
@@ -203,6 +204,7 @@ export class GameMenu {
         const page = this.overlay.querySelector('.game-menu-page[data-page="display"]');
         page.innerHTML = `
             <h3>Display</h3>
+            <div class="game-menu-technique-hints"></div>
             <label class="game-menu-field">
                 <span>Interface theme</span>
                 <select data-setting="theme">${optionList(themeOptions, s.theme || '')}</select>
@@ -240,6 +242,7 @@ export class GameMenu {
             <button type="button" class="game-menu-reset">Reset to defaults</button>
         `;
         this._renderAtmosphereRows(page, s);
+        mountTechniqueHintsSetting(page.querySelector('.game-menu-technique-hints'));   // only with `techniqueHints`
         // The game lowers the level itself when it runs slowly (be:atmosphere-changed): keep the note live while this page is open
         if (this._onAtmosphereChanged) window.removeEventListener('be:atmosphere-changed', this._onAtmosphereChanged);
         this._onAtmosphereChanged = () => {
