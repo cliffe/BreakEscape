@@ -23,7 +23,7 @@ test('room_entered:server_room sits before the four office-delta rows at the tai
   // R1 M1 appended the PIN-text delivery latch; R4 n5 appended the server-hall plant-door offer after it.
   // m07 lift then appended four HaX rows after that.
   // The release fixes (23 Dec) appended one more: the text for Hollis knocked out once a badge is held.
-  const last = maps[maps.length - 76];
+  const last = maps[maps.length - 78];
   assert.equal(last.eventPattern, 'room_entered:server_room');
   assert.equal(last.onceOnly, true);
   assert.deepEqual(last.setGlobal, { ko_servers_passed: true });

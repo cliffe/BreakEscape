@@ -70,14 +70,14 @@ test('Server Hall: trace_the_intrusion opens on flag 1, not on entry, and flag 1
   // m07 R3 minors appended four rows after that: the in_server_room set and clear, the m8 sheet-reader RFID text and the m3 staff-free red-screen text.
   // R1 M1 appended the PIN-text delivery latch; R4 n5 appended the server-hall plant-door offer after it.
   // m07 lift then appended four HaX rows after that. The release fixes (23 Dec) appended one more.
-  // The vault-exit clear is now twenty-sixth from last.
-  const vaultExit = maps[maps.length - 26];
+  // The vault-exit clear is now twenty-eighth from last.
+  const vaultExit = maps[maps.length - 28];
   assert.equal(vaultExit.eventPattern, 'room_entered');
   assert.equal(vaultExit.setGlobal.in_cable_vault, false);
-  const nudge = maps[maps.length - 25];
+  const nudge = maps[maps.length - 27];
   assert.equal(nudge.eventPattern, 'global_variable_changed:flag2_submitted');
   assert.equal(nudge.sendTimedMessage.message, "If you're moving them, now's the time.");
-  const last = maps[maps.length - 24];
+  const last = maps[maps.length - 26];
   assert.equal(last.eventPattern, 'conversation_closed:elena_rodriguez');
   assert.equal(last.sendTimedMessage, undefined);
   assert.deepEqual(last.setGlobal, { verdict_sent: true, verdict_from_elena: true });
@@ -141,9 +141,9 @@ test('Debrief: Mercer walked because the player let him', () => {
   assert.match(out, /because you let him walk out of that room/);
 });
 
-test('m07 t7: flag 1 before the server hall opens the trace aim only on reaching the hall (twin row seventeenth from last on HaX)', { skip }, () => {
+test('m07 t7: flag 1 before the server hall opens the trace aim only on reaching the hall (twin row nineteenth from last on HaX)', { skip }, () => {
   const maps = hax().eventMappings;
-  const twin = maps[maps.length - 17];
+  const twin = maps[maps.length - 19];
   assert.equal(twin.eventPattern, 'global_variable_changed:server_hall_reached');
   assert.equal(twin.onceOnly, true);
   assert.deepEqual(twin.setGlobal, { trace_aim_open: true });
