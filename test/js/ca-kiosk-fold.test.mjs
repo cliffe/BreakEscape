@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { JSDOM } from 'jsdom';
 
 const read = (p) => readFileSync(new URL(`../../public/break_escape/${p}`, import.meta.url), 'utf8');
 const runner = read('css/episode-runner.css');
@@ -48,4 +49,23 @@ test('walk panels and the kiosk first screen: text in its own box, buttons besid
 test('scrolling text boxes can be reached by keyboard', () => {
     assert.match(read('js/minigames/inbox-triage/inbox-triage-minigame.js'), /'tri-brief-body'\);\s*p\.tabIndex = 0;/);
     assert.match(read('js/minigames/episode-runner/episode-runner-minigame.js'), /'epr-scrollbox'\);\s*box\.tabIndex = 0;/);
+});
+
+test('inbox brief on a tall screen: the cue shows only when the brief overflows', async () => {
+    const js = read('js/minigames/inbox-triage/inbox-triage-minigame.js');
+    assert.match(js, /this\._briefPanelCue = attachMoreBelowCue\(panel, \{ anySize: true \}\);/);
+    assert.match(triage, /@media \(max-height: 500px\) \{[^@]*\.tri-brief > \.scroll-cue-below \{ display: none !important; \}/);
+
+    const { attachMoreBelowCue } = await import(`data:text/javascript,${encodeURIComponent(read('js/utils/scroll-cue.js'))}`);
+    // A laptop (no phone media query matches) with a 600px panel holding this much brief.
+    const cueFor = (contentHeight) => {
+        const { window } = new JSDOM('<section></section>');
+        window.matchMedia = () => ({ matches: false });
+        const panel = window.document.querySelector('section');
+        Object.defineProperties(panel, { scrollHeight: { value: contentHeight }, clientHeight: { value: 600 } });
+        return attachMoreBelowCue(panel, { anySize: true }).cue;
+    };
+    assert.equal(cueFor(900).style.display, 'block', 'overflowing');
+    assert.equal(cueFor(900).style.visibility, 'visible');
+    assert.equal(cueFor(600).style.display, 'none', 'fitting');
 });

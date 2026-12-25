@@ -937,6 +937,7 @@
     .tri-brief:not([hidden]) { display: flex; overflow: hidden; }
     .tri-brief > .tri-brief-body { display: block; flex: 1; min-width: 0; min-height: 0; overflow-y: auto; }
     .tri-brief > .tri-start { flex: 0 0 auto; align-self: center; margin: 0 0 0 8px; }
+    .tri-brief > .scroll-cue-below { display: none !important; }   /* the text box has its own */
 }
 @media (min-height: 501px) {
     .tri-brief-body > .scroll-cue-below { display: none !important; }
