@@ -129,7 +129,7 @@ const DOUBLE_TAP_PX = 48;
 const UNSEEN_CHOICES_MS = 250;  // Nobody reads a reply this fast: the press was for what stood there before
 const UNSEEN_CHOICES_TOUCH_MS = 500;   // A finger already on its way down takes longer to stop
 const HABIT_GAP_MS = 900;       // Taps on the lines to hurry them on, one after another
-const HABIT_CAP_MS = 1500;      // ...are ignored no longer than this after the replies appear
+const HABIT_CAP_MS = 1500;      // ...and runs of quick taps, are ignored no longer than this after the replies appear
 // What a press can land on that is not the lines. The phone's Skip slot is a span whose tap area
 // reaches past its button; the two "more below" cues are divs that scroll when tapped
 const NOT_LINES = 'button, a[href], input, select, textarea, [role="button"], .phone-skip-slot, .choices-more-cue, .thread-more-cue';
@@ -169,11 +169,14 @@ export class ChoiceTapGuard {
         const before = this.last;
         const near = !!before && Math.hypot(x - before.x, y - before.y) <= DOUBLE_TAP_PX;
         const sameGesture = near && at - before.at < DOUBLE_TAP_MS;
-        // A third and fourth quick tap belong to the gesture too
-        const carriesOn = sameGesture && (before.at < this.shownAt || before.outside || before.carriesOn);
+        // A third and fourth quick tap belong to the gesture too, but not for ever: a player who keeps
+        // tapping a reply gets it HABIT_CAP_MS after the replies appeared (or after the press over them)
+        const starts = sameGesture && (before.at < this.shownAt || before.outside);
+        const from = starts ? Math.max(before.at, this.shownAt) : before?.from;
+        const carriesOn = starts || (sameGesture && before.carriesOn && at < from + HABIT_CAP_MS);
         const habit = near && !control && (before.habit || (before.lines && before.at < this.shownAt))
             && at - before.at < HABIT_GAP_MS && at < this.shownAt + HABIT_CAP_MS;
-        this.last = { x, y, at, outside, carriesOn, touch, lines, habit };
+        this.last = { x, y, at, outside, carriesOn, from, touch, lines, habit };
     }
 
     /** Was the last press made for something other than the replies now showing? */

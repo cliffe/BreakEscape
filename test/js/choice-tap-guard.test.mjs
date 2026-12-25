@@ -34,6 +34,27 @@ test('mashing: every tap of the run is dropped, the first tap after a pause pick
     assert.equal(after([[990], [1300], [1600], [2200]]).isStray(), false);
 });
 
+test('mashing never locks the replies: quick taps are dropped for 1500 ms after they appear, then one picks', () => {
+    for (const gap of [250, 400, 490]) {
+        const run = [[990]];
+        while (run.at(-1)[0] + gap < 2500) run.push([run.at(-1)[0] + gap]);
+        assert.equal(after(run).isStray(), true, `${gap} ms apart, inside the cap`);
+        assert.equal(after([...run, [run.at(-1)[0] + gap]]).isStray(), false, `${gap} ms apart, past the cap`);
+    }
+});
+
+test('a run that starts on something over the chat is timed from that press, however old the replies are', () => {
+    const g = new ChoiceTapGuard();
+    g.choicesNow(['1. Yes'], 1000);
+    g.press(X, Y, 9000, true);
+    for (const at of [9300, 9600, 9900, 10200, 10490]) {
+        g.press(X, Y, at);
+        assert.equal(g.isStray(), true, `${at}`);
+    }
+    g.press(X, Y, 10700);
+    assert.equal(g.isStray(), false);
+});
+
 test('a tap elsewhere soon after Skip picks once the replies have been up a moment', () => {
     assert.equal(after([[990], [1300, X + 200, Y]]).isStray(), false);
 });
