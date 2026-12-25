@@ -153,9 +153,28 @@ export const DEFAULT_STRINGS = Object.freeze({
   attachAnywayLabel: 'Attach anyway',
   padlockNote: 'A padlock means the connection is private to whoever owns the address. Fake sites can show one too.',
   pretextEmpty: 'You haven’t found out what {firstName} would expect to see yet.',
-  pretextNote: 'The page has to match the story the email told. Pick the service, the reason and the wording this ' +
-    'person is already expecting, or it will not ring true.'
+  pretextNote: buildPretextNote(['brand', 'purpose', 'domain', 'wording'])
 });
+
+/**
+ * The default "why the page must match" note. It names only choices the player has: `rows` is the
+ * list of build rows drawn. Logo, form fields and padlock are not part of the story, so never named.
+ */
+function buildPretextNote(rows) {
+  const names = [['brand', 'the service'], ['purpose', 'the reason'], ['domain', 'the address'], ['wording', 'the wording']]
+    .filter(([row]) => rows.includes(row)).map(([, name]) => name);
+  const first = 'The page has to match the story the email told.';
+  if (!names.length) return first;
+  const last = names.pop();
+  const list = names.length ? names.join(', ') + ' and ' + last : last;
+  return first + ' Pick ' + list + ' this person is already expecting, or it will not ring true.';
+}
+
+/** The page's own pretextNote when it has one, else the default built from the rows shown. */
+export function pretextNote(pageDef, rows) {
+  const over = pageDef && isObj(pageDef.strings) ? pageDef.strings.pretextNote : undefined;
+  return (typeof over === 'string' && over.length) ? over : buildPretextNote(rows);
+}
 
 /** One string: pageDef.strings[key] when it is a non-empty string, else the default. */
 export function pageString(pageDef, key) {

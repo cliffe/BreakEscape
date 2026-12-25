@@ -101,7 +101,7 @@ const reload = async (tag) => {
 };
 const dismissUi = async () => { /* the success screen waits for holds and idle (success-screen.js) and opens once per load: wait up to 8 s for it, close it as a player would */ for (let t = 0; t < 16; t++) { const up = await L.page.evaluate(() => { const el = document.getElementById('scenario-success-screen'); if (el) { (document.getElementById('success-screen-close') || {}).click?.(); window.closeSuccessScreen?.(); return true; } return false; }).catch(() => false); if (up) { await sleep(800); break; } await sleep(500); } for (let i = 0; i < 4; i++) { const st = await L.page.evaluate(() => window.__test.getState?.() ?? null).catch(() => null); if (!st?.blockingUi) break; const hit = await L.page.evaluate(() => { const b = document.querySelector('#success-screen-close, #session-resume-btn'); if (b) { b.click(); return b.id; } return null; }).catch(() => null); if (!hit) await L.page.evaluate(() => window.__test.dismissBlockingUi(null)).catch(() => {}); await sleep(800); } };
 const WAIT = { F: "Your place at the kiosk is saved. Go back when you're ready, and we'll talk after.", T: "There's a little left at the kiosk. Finish that first, then come and find me." }[part];
-const OUTCOME = /Payroll undid the bank change|Yusuf asked whether|Yusuf's message asking|Nobody did, so a bank change|You flagged Payroll|isn't the end of it|never closes a case|doesn't close it/;
+const OUTCOME = /brought me that misdirected file|Yusuf asked whether|Yusuf's message asking|Nobody did, so a bank change|You flagged Payroll|isn't the end of it|never closes a case|doesn't close it/;
 const LESSON = /bring it to me the same day/;
 const heard = (t) => t.lines.map(l => l.text || '').join(' | ');
 const tomasz = async (tag) => { await dismissUi(); const t = await cTalk('tomasz_wisniewski'); await shot(`tomasz_${tag}`); const h = heard(t); const st = await L.page.evaluate(() => { const s = window.__test.getState?.() ?? {}; return { blockingUi: s.blockingUi ?? null, mg: s.activeMinigame ?? null, dlg: !!s.dialogue }; }).catch(() => null); return { interact: t.interact, st, h, waits: h.includes(WAIT), outcome: OUTCOME.test(h), lesson: LESSON.test(h), lines: t.lines.slice(0, 8) }; };
@@ -155,7 +155,7 @@ if (part === 'F') {
   await debrief();
   const g2 = await G(); step('F8-after-debrief', { quiet: g2.kit_quiet, host_said: g2.kit_ca11_host_said, st: String(g2.episode_e11_misdirected_data_state).slice(0, 200) });
   const s1 = await tomasz('3_signoff');
-  step('F9-tomasz-signoff-after-debrief', { pass: !s1.waits && /Payroll undid the bank change/.test(s1.h), ...s1 });
+  step('F9-tomasz-signoff-after-debrief', { pass: !s1.waits && /brought me that misdirected file/.test(s1.h), ...s1 });
   const s2 = await tomasz('4_retalk');
   step('F10-retalk-lesson-no-repeat', { pass: !s2.waits && !OUTCOME.test(s2.h) && s2.lesson, ...s2 });
   await reload('final');
@@ -184,7 +184,7 @@ if (part === 'T') {
   await debrief();
   const g2 = await G(); step('T5-after-debrief', { quiet: g2.kit_quiet });
   const s1 = await tomasz('2_signoff');
-  step('T6-tomasz-signoff', { pass: !s1.waits && /Payroll undid the bank change/.test(s1.h) && /"He's deleted it" doesn't close it/.test(s1.h), ...s1 });
+  step('T6-tomasz-signoff', { pass: !s1.waits && /brought me that misdirected file/.test(s1.h) && /"He's deleted it" doesn't close it/.test(s1.h), ...s1 });
 }
 res.errs = L.errs; res.posts = L.posts.map((p) => p.url);
 L.save(`${part}_result.json`, res);

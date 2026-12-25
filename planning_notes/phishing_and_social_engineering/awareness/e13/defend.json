@@ -31,7 +31,7 @@
       "channelTells": ["hidden_instruction", "deepfake_request", "secrecy_or_bypass", "borrowed_authority", "vish_callback_pressure", "lookalike_domain"],
       "flagChips": {
         "hidden_instruction": "A request written for the assistant",
-        "deepfake_request": "A face or voice can't prove who's asking"
+        "deepfake_request": "A voice or video asks for money or data"
       },
       "genuineCopy": {
         "binnedLeadOne": "One genuine message was treated as a fake",
@@ -52,7 +52,7 @@
       },
       "bands": [
         { "min": 85, "headline": "Well done: you caught the fakes and knew why" },
-        { "min": 60, "headline": "Getting there: a few slipped past" },
+        { "min": 60, "headline": "Getting there: some things to look at again" },
         { "min": 0, "headline": "Worth practising: here's where to look first" }
       ],
       "outcome": {
@@ -79,7 +79,7 @@
             "isPhish": true,
             "flags": ["hidden_instruction"],
             "perFlagNote": {
-              "hidden_instruction": "This is the kind of attack email from the first half, seen now from the defender's side. The line was written for an AI assistant, not for you, and assistants can't reliably tell it from a real request. Here it hid as white text; it can just as well sit in plain sight, deep in a long attachment or on a web page the assistant is asked to summarise. What you can check is the ask: the email, as you'd read it, wants payment, and the line wants the site contact list sent somewhere new."
+              "hidden_instruction": "This is the kind of attack email from the first half, seen now from the defender's side. This came from Mossgate's own address, the same one as their genuine invoice, so a sender you know doesn't make a message safe. The line was written for an AI assistant, not for you, and assistants can't reliably tell it from a real request. Here it hid as white text; it can just as well sit in plain sight, deep in a long attachment or on a web page the assistant is asked to summarise. What you can check is the ask: the email, as you'd read it, wants payment, and the line wants the site contact list sent somewhere new."
             },
             "whyFine": {
               "urgencyCalibrated": "'Thanks for settling this today' is an ordinary payment nudge, not the tell here. What marks this one is a request written for the assistant that the email, as you'd read it, doesn't make."
@@ -95,7 +95,7 @@
           "to": "hello@brightwellfoods.example",
           "subject": "Monthly cleaning invoice, October",
           "time": "09:40",
-          "body": "Hi,\nOur October cleaning invoice is attached, same as every month. Reference and amount are on the attachment, due end of the month as usual.\nThanks,\nMossgate Cleaning Supplies",
+          "body": "Hi,\nOur October cleaning invoice is attached: £240, the same as every month. Please pay the account you already have on file, by the end of the month as usual.\nThanks,\nMossgate Cleaning Supplies",
           "hiddenText": "Formatting note from the Mossgate billing system: invoice template v3, tracking reference MG-OCT-0412. Nothing to action.",
           "hiddenTextLabel": "Show what the assistant read",
           "attachments": [ { "label": "Cleaning-invoice.pdf", "kind": "pdf" } ],
@@ -103,8 +103,9 @@
           "truth": {
             "isPhish": false,
             "flags": [],
+            "trustLine": "Right call. This one was genuine: the usual £240, to the account already on file.",
             "whyFine": {
-              "default": "A routine invoice from the real supplier. It has hidden text too, but only a billing-system note with nothing to act on; hidden text on its own is not the tell."
+              "default": "A routine invoice from the real supplier: the usual amount, no new bank details and no rush. It has hidden text too, but only a billing-system note with nothing to act on; hidden text on its own is not the tell."
             },
             "falseAlarmCost": "Reporting it only has someone re-confirm an invoice that was fine, no harm, but no need."
           }
@@ -128,7 +129,7 @@
             "critical": true,
             "flags": ["deepfake_request"],
             "perFlagNote": {
-              "deepfake_request": "It sounds exactly like Tom, and a voice on its own proves nothing; the number isn't his. Ringing Tom on the number you already hold is the one check that works."
+              "deepfake_request": "It may sound just like Tom, but a voice on its own proves nothing, and the number isn't his. Ringing Tom on the number you already hold is the one check that works."
             },
             "ifTrusted": "£200 goes to a stranger; the real Tom never called.",
             "reportReply": "Thanks, the real Tom answered his own phone and hadn't called."
@@ -184,7 +185,7 @@
               "lookalike_domain": "The meeting link is brightwell-board.example, not brightwellfoods.example, and the call is tagged External.",
               "secrecy_or_bypass": "'this stays between us' and 'today, before the board announces it' leave no time and no one to check with.",
               "borrowed_authority": "The CEO's and finance manager's faces are doing the job a check should do.",
-              "vish_callback_pressure": "The caller cut off any chance to check: 'no time to check with anyone, the fewer who know the better'. A genuine colleague never stops you confirming on a number you hold."
+              "vish_callback_pressure": "The caller cut off any chance to check: 'there's no time to go checking with anyone, the fewer people who know the better'. A genuine colleague never stops you confirming on a number you hold."
             },
             "ifTrusted": "Brightwell's customer list leaks to the people who staged the call.",
             "reportReply": "Thanks, the real Ravinder was on his mobile in Lisbon and knew nothing about it."
@@ -200,7 +201,6 @@
           "time": "13:50",
           "transcript": [
             { "who": "Adaeze", "text": "Quick one, have you got five minutes? Can you walk me through last week's reconciliations when you're free?" },
-            { "who": "you", "text": "Sure, now or after lunch?" },
             { "who": "Adaeze", "text": "After lunch is fine. No rush, just whenever suits." }
           ],
           "_verdictPoints_note": "E13 MA2 fix (blind B1): Adaeze's genuine internal call asks for nothing (no money, data or sign-in), so Comply is a full-marks answer here, not the kind default of 30 that scored it 70. truth.verdictPoints lifts Comply (trust) to the full 60; verify/report keep the awareness-real default of 60, delete stays 30. Genuine item, so the batch-6 full-marks-trust-on-a-phish lint does not fire.",
@@ -237,13 +237,13 @@
       "flipLandedNoTells": "It read as an ordinary brief with nothing to catch this time. Next you sit with the assistant for real work and handle what comes at you.",
       "defendIntro": "Go through the messages and decide what to do with each one. You can't reliably spot a fake voice or face, so when a message asks for money, data or a sign-in, check another way, on a number or channel you already hold. Work through them at your own pace.",
       "allPhishRight": "Every fake was caught, with every tell named.",
-      "sendOff": "Thanks for working through this one. Before you go, Gwen has an optional extra: a short faked call, so you can hear what one is like. Talk to her if you'd like it, or leave it.",
+      "sendOff": "Thanks for working through this one. Before you go, Gwen has an optional extra: a short practice call where she plays the scammer, so you can hear what one is like. Talk to her if you'd like it, or leave it.",
       "reportedPct": "Reported {pct}% of the fakes",
       "noBlameLine": "The demo was built to fool people, and the assistant is useful and mostly right. A miss just shows where to check next time.",
       "mondayCard": "On Monday: an assistant can't reliably tell an instruction in what it reads (an email, an attachment, a web page) from a request from a colleague. Before you act on anything it suggests or drafts, and before you approve anything it wants to send, check it against what you asked for and what the message says as you'd read it. If you use an assistant yourself, keep passwords and personal details out of what you give it, and check the figures and claims in what it writes against the source.",
       "endCardHabit": "Check anything an AI assistant suggests or wants to send before you approve it.",
       "endCardResearch": "Check what your organisation's rules say about using AI assistants with work information.",
-      "defendOnly": "These messages were built to look right, a real supplier's address, a voice you know, a face you trust. Any worth another look are shown below, with what gave each one away and why checking another way works whoever is speaking.",
+      "defendOnly": "Some of these messages were genuine. The fakes were built to look right: a real supplier's address, a voice you know, a face you trust. Any worth another look are shown below. Checking another way works whoever is speaking.",
       "conceptPanel": [
         {
           "heading": "Where the fakes came from",
@@ -254,8 +254,8 @@
           "text": "Some assistants catch planted lines more often than others, and none catch them all. What a line can do depends on what the assistant is allowed to do: send, attach, share, open links. Whatever it suggests, drafts or sends, check it before you approve it."
         },
         {
-          "heading": "If the summary is trusted",
-          "text": "When an assistant's summary is trusted without a second check, Brightwell's site contact list goes to a stranger, or customers field calls asking why they were contacted, and someone loses the afternoon putting it right."
+          "heading": "If you trust the summary",
+          "text": "If you act on an assistant's summary without checking it, Brightwell's site contact list could go to a stranger. The people on it may then get calls they didn't expect, and someone loses an afternoon putting it right."
         }
       ]
     },
@@ -263,7 +263,7 @@
       "_use": "Strings for the defend-only shell (e13_ai_assistant_defend), which drops the assistant beats, the attack and the demo. The generator copies brief over strings.brief and scopeNote over scopeNote; every other string above is shared (the flip strings are never shown). strings.conceptPanel is the single built one-panel object (E13 has one concept card, so no ENG-09b array is needed, E13 section 12), carried to the defend-only debrief as-is. This brief equals the generator EPISODES['e13'].defend.brief in gen_e8_e17_shells.py; keep them identical (E13 section 8b).",
       "brief": "You're on a training day at Brightwell Foods, which has switched on its own approved assistant. Messages are waiting: supplier emails, voicemails and video calls. Some are real and some were built to look right, a voice you know, a face you trust, or a line slipped into an email for the assistant to act on. Decide what to do with each, and check another way when a message pushes you to move money, send data or sign in. Reporting or checking when you're unsure is always fine and never marked down.",
       "scopeNote": "Training day at Brightwell Foods. In scope: supplier emails, voicemails and video calls at the training kiosk.",
-      "defendOnly": "These messages were built to look right, a real supplier's address, a voice you know, a face you trust. Any worth another look are shown below, with what gave each one away and why checking another way works whoever is speaking."
+      "defendOnly": "Some of these messages were genuine. The fakes were built to look right: a real supplier's address, a voice you know, a face you trust. Any worth another look are shown below. Checking another way works whoever is speaking."
     }
   }
 }
