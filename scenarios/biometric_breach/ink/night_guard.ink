@@ -40,7 +40,7 @@ VAR bb_outcome_read = false
 === what_happened ===
 At 03:26 the alarm on the prototype's case went off in the Director's cabinet.
 Two minutes before that, the cabinet key was signed out, and it hasn't come back. I can't even open the cabinet to look.
-That server room safe? The log says an admin account changed who it lets in, at 02:16.
+There's a safe in the server room too. The log says an admin account changed who it lets in, at 02:16.
 The security consultant's a contractor. They carry their own server room key.
 And the prototype's tracker moved again at 03:41, just before you got here. I can't see where from the gate.
 -> hub
@@ -73,7 +73,7 @@ And the prototype's tracker moved again at 03:41, just before you got here. I ca
 + [Will it hold up?] -> more
 = more
 ~ bb_outcome_read = true
-Your lift off the closet safe is Morgan's print, and you got the prototype and the data back before they left. That'll hold up.
+The print you lifted off the closet safe is Morgan's, and you got the prototype and data back before Morgan left. It'll hold up.
 The police are going after the buyer next. And none of this lands on me now. Thank you.
 + [Glad it's over.]
     #exit_conversation
@@ -81,8 +81,8 @@ The police are going after the buyer next. And none of this lands on me now. Tha
     -> hub
 
 === who_did_it ===
-I'm not naming anyone. The logs and the prints will tell you, not me.
-They cut my server room rounds to hourly. If this lands on me, I'm finished.
+I'm not naming anyone. Go by the logs and the prints.
+My server room rounds got cut to hourly. If this lands on me, I'm finished.
 -> hub
 
 // The first stage not done, in plan order. bb_s5a only picks the wording at stage 5,
@@ -123,7 +123,7 @@ Dust the reception keyboard, lift the print and hold it to the Main Office door 
 -> hub
 
 === hint_s2 ===
-Check who the lab door takes. The Team Information sheet says.
+The Team Information sheet says who the lab door takes. Check that.
 + [Still stuck.] -> hint_s2_b
 + [Got it.] -> hub
 = hint_s2_b
@@ -139,7 +139,7 @@ There's a spare key for the Director's Office in the Main Office.
 + [Still stuck.] -> hint_s3_b
 + [Got it.] -> hub
 = hint_s3_b
-It's on a plain ring, tagged for her office door.
+It's on a plain ring with an office door tag.
 + [Still stuck.] -> hint_s3_c
 + [Got it.] -> hub
 = hint_s3_c
@@ -159,7 +159,7 @@ The two worn digits that aren't on the card go in the gaps. There are two ways r
 -> hub
 
 === hint_s5_lift ===
-Read the note in the closet. That safe only takes one person's print.
+Read the note in the closet. The safe in there only takes one person's print.
 + [Still stuck.] -> hint_s5_lift_b
 + [Got it.] -> hub
 = hint_s5_lift_b
@@ -177,7 +177,7 @@ That lift off the safe's glass isn't clean enough to open it, even if your kit c
 + [Still stuck.] -> hint_s5_faint_b
 + [Got it.] -> hub
 = hint_s5_faint_b
-Dust the glass again, gently, and lift as soon as the ridges are sharp. A Good rating isn't always enough for that safe.
+Dust the glass again, gently, and lift as soon as the ridges are sharp.
 -> hub
 
 === hint_s5_present ===
@@ -185,11 +185,11 @@ That's a clean lift. Take it back to the safe.
 + [Still stuck.] -> hint_s5_present_b
 + [Got it.] -> hub
 = hint_s5_present_b
-Use the safe. If your kit opens instead, choose Use normally.
+If your kit opens when you use the safe, choose Use normally.
 + [Still stuck.] -> hint_s5_present_c
 + [Got it.] -> hub
 = hint_s5_present_c
-Then present the print you lifted from the sensor glass.
+Then pick the print you lifted off the sensor glass.
 -> hub
 
 === hint_s6 ===
@@ -197,7 +197,7 @@ Somebody locked the Director's cabinet key away.
 + [Still stuck.] -> hint_s6_b
 + [Got it.] -> hub
 = hint_s6_b
-It was in the wall safe you opened.
+It was locked in the wall safe you opened.
 + [Still stuck.] -> hint_s6_c
 + [Got it.] -> hub
 = hint_s6_c
@@ -217,7 +217,7 @@ Take the Server Room Key from the cabinet and use it on the server room door, pa
 -> hub
 
 === hint_s8 ===
-The prototype's empty case had a tracker on it. Have you read it?
+There's a tracker on the prototype's empty case. Have you checked where it last pinged?
 + [Still stuck.] -> hint_s8_b
 + [Got it.] -> hub
 = hint_s8_b
