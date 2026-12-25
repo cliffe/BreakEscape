@@ -2727,6 +2727,24 @@ test('m01 touch: a tap walk made while getting on a seat drops the sit; a move k
         assert.equal(seating.isSeated(), false, 'the tap elsewhere drops the sit');
     } finally { rig.restore(); }
 });
+test('m01 touch review 2: a tap that cancels a mount lets the player and the chair pass until apart, as standing up does', async () => {
+    const rig = await standRig({ castor: { x: 87, y: 260 }, facing: 'east', approach: { x: 87, y: 232 }, statics: [] });
+    const pair = { object1: rig.player, object2: rig.chair, active: true };
+    const worlds = [rig.player.scene?.physics?.world, window.game?.physics?.world].filter(Boolean);
+    const saved = worlds.map(w => [w, w.colliders]);
+    if (!worlds.length) { window.game = window.game || {}; window.game.physics = { world: {} }; worlds.push(window.game.physics.world); saved.push([worlds[0], undefined]); }
+    for (const w of worlds) w.colliders = { getActive: () => [pair] };
+    try {
+        seating.trySit(rig.chair);
+        assert.equal(seating.isMounting(), true);
+        seating.onMoveIntent(null, { tap: true, to: { x: 40, y: 300 } });
+        assert.equal(seating.isSeated(), false, 'the tap elsewhere drops the sit');
+        assert.equal(pair.active, false, 'the player-chair collider is off, so a body restored inside the chair is not pinned');
+    } finally {
+        for (const [w, c] of saved) w.colliders = c;
+        rig.restore();
+    }
+});
 test('m01 touch: a ride steered by a tap ends where the feet enter another room; a keyboard ride carries on', async () => {
     const back = twoRooms();
     const rig = await standRig({ castor: { x: 87, y: 260 }, facing: 'east', approach: { x: 87, y: 232 }, statics: [] });
