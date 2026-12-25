@@ -401,6 +401,16 @@ test('m04 names Voltage exactly once however it ends, and THREAT agrees', { skip
     }
 });
 
+// The credits header prints OPERTN in every ending, wins included. Without a creditsOverlay it
+// falls back to the mission's title, so a player who won m04 read "CRITICAL FAILURE".
+test('m04 credits header names the site, never "Critical Failure"', { skip: skipRuby }, () => {
+    const rb = `require 'json'; require ARGV[0]; f = File.join(ARGV[1], 'scenarios', ARGV[2], 'scenario.json.erb');
+puts JSON.generate(JSON.parse(BreakEscape::ScenarioBinding.render(File.read(f), {})).slice('creditsOverlay'))`;
+    const r = rubySync(['-e', rb, join(root, 'lib/break_escape/scenario_binding'), root, 'm04_critical_failure'], { encoding: 'utf8' });
+    assert.ok(r.status === 0, 'ruby render of m04: ' + (r.stderr || '').slice(0, 200));
+    assert.equal(T.scenarioCreditsOverlay(JSON.parse(r.stdout), 'Critical Failure').operation, 'ALBION');
+});
+
 test('m01 casualty line: "Attack launched" when the player pressed launch, "not stopped in time" when the clock ran out', { skip: skipRuby }, () => {
     const entries = endingEntries('m01_first_contact');
     const textFor = (globals) => replayEndingEntry(entries, globals, (c, d) => evalIn(globals, d)(c))
