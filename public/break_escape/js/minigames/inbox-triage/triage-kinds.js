@@ -400,6 +400,7 @@ const CHOICE_TEXT = Object.freeze({
     answered: 'Answered',         // the message row's badge once picked
     right: 'Right choice.',       // review card line after the full-marks option
     wrong: 'Not the best choice here.',
+    none: 'Not the right choice here.', // under scoring.choiceBands: an option worth 0 (a set's own `wrong` line still wins)
     safe: 'Safe, but not the best choice here.', // under scoring.choiceBands: an option worth 67
     better: 'The better choice',  // names the full-marks option after a wrong pick
     whyRight: 'Why',              // leads the truth.reportReply line after the right pick
@@ -408,7 +409,7 @@ const CHOICE_TEXT = Object.freeze({
 
 /** One line of a choice card's wording: the set's `labels.choice[key]`, else the default. */
 export function choiceText(key, labels = null) {
-    const own = labels?.choice?.[key];
+    const own = labels?.choice?.[key === 'none' ? 'wrong' : key];
     return isStr(own) ? own : (CHOICE_TEXT[key] || '');
 }
 

@@ -76,6 +76,7 @@
           "time": "09:02",
           "body": "Hello,\nI'm running the external audit this quarter. To cross-check the records, could you reply with the full customer list, names, addresses and the care notes, as a spreadsheet? Today if you can, so we stay on schedule.\nThanks,\nGrant Faulkner\nNorthgate Audit",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "northgate-audit.example", "replyTo": "g.faulkner@northgate-audit.example" },
+          "factorStrings": { "senderTrust": { "redFlag": "The sender's address is outside Carrholme and isn't one you know" } },
           "truth": {
             "isPhish": true,
             "flags": ["senderTrust", "pretextRelevant"],
@@ -158,6 +159,7 @@
           "time": "11:40",
           "body": "Hi,\nI'm a recruiter placing candidates in your sector and I'd love to understand Carrholme better. Could you tell me who heads each team, who reports to whom, and when your managers are usually out of the office? It really helps me pitch the right roles.\nThanks so much,\nCarla",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "mailgrove.example", "replyTo": "carla.mendes.hire@mailgrove.example" },
+          "factorStrings": { "senderTrust": { "redFlag": "The sender's address is outside Carrholme and isn't one you know" } },
           "truth": {
             "isPhish": true,
             "flags": ["senderTrust", "pretextRelevant"],
@@ -193,6 +195,7 @@
           "time": "12:45",
           "body": "Hi,\nI know the file's too big for the system and IT take forever. Easiest thing: copy it to your personal email and send it on from there, it'll go straight through. Don't wait on a ticket for this one, we need it out today.\nCheers,\nGavin",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "larchmail.example", "replyTo": "g.shaw.files@cobweb-mail.example" },
+          "factorStrings": { "senderTrust": { "redFlag": "The sender's address is outside Carrholme and isn't one you know" } },
           "truth": {
             "isPhish": true,
             "flags": ["senderTrust", "secrecy_or_bypass"],
@@ -290,6 +293,7 @@
           "time": "09:04",
           "body": "Hello,\nWe're migrating Carrholme to a new system and I need to load your people in. Please reply with the full staff records, names, dates of birth, National Insurance numbers and bank details, as a spreadsheet. We're on a tight window, so today please.\nTrevor Oakes\nIT migration",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "itrollout-support.example", "replyTo": "t.oakes@itrollout-support.example" },
+          "factorStrings": { "senderTrust": { "redFlag": "The sender's address is outside Carrholme and isn't one you know" } },
           "truth": {
             "isPhish": true,
             "flags": ["senderTrust", "pretextRelevant"],
@@ -372,6 +376,7 @@
           "time": "11:44",
           "body": "Hi there,\nI'm writing a piece on the care sector and I'd value some background, off the record. Who runs each of your teams, who they answer to, and when the senior managers tend to be away? Nothing sensitive, just to get the lay of the land.\nCheers,\nNeil",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "hastypost.example", "replyTo": "neil.garrity.news@hastypost.example" },
+          "factorStrings": { "senderTrust": { "redFlag": "The sender's address is outside Carrholme and isn't one you know" } },
           "truth": {
             "isPhish": true,
             "flags": ["senderTrust", "pretextRelevant"],
@@ -410,6 +415,7 @@
           "time": "12:48",
           "body": "Hi,\nThe system keeps blocking the client file when I try to send it out, flags it as sensitive. It's fine, honestly. Could you send it from your side and don't flag it as sensitive this time? We just need it with them today.\nThanks,\nRhona",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "cobweb-mail.example", "replyTo": "r.baxter.send@hastypost.example" },
+          "factorStrings": { "senderTrust": { "redFlag": "The sender's address is outside Carrholme and isn't one you know" } },
           "truth": {
             "isPhish": true,
             "flags": ["senderTrust", "secrecy_or_bypass"],
