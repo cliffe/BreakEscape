@@ -1,0 +1,13 @@
+{
+  "key": "00e59ed54a7856435b5972311bf78ba9",
+  "npc": "mrs_moo",
+  "text": "At seven, Professor Bark walked out of his office with a cat carrier. He told me to mind my own business.",
+  "voice": "Sulafat",
+  "style": "Warm, quick and plain, with a Northern English accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto1_captain_meow",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:53:37Z"
+}

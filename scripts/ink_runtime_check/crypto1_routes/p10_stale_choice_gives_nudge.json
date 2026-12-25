@@ -1,0 +1,41 @@
+{
+  "ink": "mrs_moo_phone",
+  "steps": [
+    {
+      "note": "office hints 1 and 2, then the door opens while the thread is open"
+    },
+    {
+      "set": {
+        "moo_briefed": true
+      },
+      "talk": "start",
+      "picks": [
+        "I'm stuck. Any pointers?",
+        "Can you tell me a bit more?"
+      ]
+    },
+    {
+      "set": {
+        "ceo_open": true
+      },
+      "picks": [
+        "Just tell me what to do."
+      ],
+      "saidNow": [
+        "Read his memo"
+      ],
+      "notSaid": [
+        "capital first"
+      ]
+    },
+    {
+      "talk": "hub",
+      "offers": [
+        "Can you tell me a bit more?"
+      ],
+      "lacks": [
+        "Just tell me what to do."
+      ]
+    }
+  ]
+}
