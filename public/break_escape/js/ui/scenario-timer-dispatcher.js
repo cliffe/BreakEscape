@@ -178,9 +178,9 @@ class ScenarioTimerDispatcher {
     // Timers whose give_item is still settling (or gave up for this page after its
     // retries): not fired yet, so a reload tries again, but update() leaves them alone.
     this._inFlight = new Set();
-    // Timers that ran a complete_task on this page. While the server has not confirmed that task they are saved as
-    // still running (_awaitingTaskSave), so a page closed during an outage fires them again. Memory only.
-    this._taskTimers = new Set();
+    // Timers that ran a complete_task on this page -> the ids of those tasks. Until the server has confirmed the task
+    // the timer is saved as still running (_awaitingTaskSave), so the next load fires it again. Memory only.
+    this._taskTimers = new Map();
     // Pending give_item retry timeouts, cleared in destroy()
     this._retryTimeouts = new Set();
     // `idleForMs` timers: when the player last became not busy (null while busy, or before the first update).
@@ -251,7 +251,10 @@ class ScenarioTimerDispatcher {
         this._cancelTimer(timer, 'cancelOnGlobal already set at init');
         continue;
       }
-      if (timer.setGlobal && typeof timer.setGlobal === 'object') {
+      // A complete_task timer sets its globals before its task is confirmed, so they do not show it is done: with
+      // timer state in the save, `fired` alone says so.
+      const holdsTask = !!saved && Array.isArray(timer.actions) && timer.actions.some(a => a?.type === 'complete_task');
+      if (!holdsTask && timer.setGlobal && typeof timer.setGlobal === 'object') {
         const keys = Object.keys(timer.setGlobal);
         if (keys.length > 0 && keys.every(k => globalsNow[k] === timer.setGlobal[k])) {
           this.firedTimers.add(timer.id);
@@ -518,19 +521,43 @@ class ScenarioTimerDispatcher {
   }
 
   /**
-   * Fired timers whose complete_task the server has not confirmed: its POST is still out, or failed and waits in the
-   * in-memory retry queue. Saved as fired, the task would be lost for good with a page closed now, because nothing
-   * else completes a plain custom task on reload. A refused or finished task no longer counts.
+   * Fired timers whose complete_task is not settled yet: its POST is out or waiting for a retry, the ending question
+   * is up, the ending is held ("Keep going"), or the server refused it (a lost session asks for a reload). Saved as
+   * fired, the task would be lost for good with a page closed now: nothing else completes a plain custom task on
+   * reload, and the server never takes a fired timer back. So the next load fires the timer again, with all its
+   * actions; a task the server still refuses is refused again.
    * @private
    * @returns {Set<string>} timer ids
    */
   _awaitingTaskSave() {
+    const tasks = window.objectivesManager?.taskIndex;
+    const open = (id) => !!tasks?.[id] && tasks[id].status !== 'completed' && tasks[id].status !== 'skipped';
+    const out = new Set();
+    for (const [timerId, taskIds] of this._taskTimers) {
+      if (!this._cancelledTimers.has(timerId) && taskIds.some(open)) out.add(timerId);
+    }
+    return out;
+  }
+
+  /**
+   * Run a timer's actions, noting the tasks its complete_task actions really started (one whose condition failed is
+   * not noted). A task whose ending the player already holds is left to the hold: after a reload the panel button is
+   * back, and firing the timer again must not ask the question a second time.
+   * @private
+   */
+  _runActions(timer) {
     const om = window.objectivesManager;
-    const pending = (a) => a?.type === 'complete_task' && a.taskId
-      && (om?.taskIndex?.[a.taskId]?.status === 'completing' || !!om?.retryQueue?.has(a.taskId));
-    return new Set(this.timers
-      .filter(t => this._taskTimers.has(t.id) && !this._cancelledTimers.has(t.id) && t.actions.some(pending))
-      .map(t => t.id));
+    const record = window.endingCheck?.hasHeld?.() ? window.gameState?.globalVariables?.__ending_held : null;
+    const isHeld = (a) => a?.type === 'complete_task' && !!a.taskId && record?.taskId === a.taskId;
+    const gives = applyActions(timer.actions.filter(a => !isHeld(a)), { source: `timer:${timer.id}` }) || [];
+    // completeTask marks the task before its first await, so this is settled by now
+    const begun = (a) => {
+      const task = a?.type === 'complete_task' ? om?.taskIndex?.[a.taskId] : null;
+      return !!task && (isHeld(a) || task.status === 'completing' || !!task._endingChecking);
+    };
+    const taskIds = timer.actions.filter(begun).map(a => a.taskId);
+    if (taskIds.length > 0) this._taskTimers.set(timer.id, taskIds);
+    return gives;
   }
 
   /**
@@ -1106,8 +1133,7 @@ class ScenarioTimerDispatcher {
     // Execute additional actions if present (tint_objects, show_end_screen, etc.)
     let gives = [];
     if (Array.isArray(timer.actions) && timer.actions.length > 0) {
-      gives = applyActions(timer.actions, { source: `timer:${timer.id}` }) || [];
-      if (timer.actions.some(a => a?.type === 'complete_task')) this._taskTimers.add(timer.id);
+      gives = this._runActions(timer);
     }
 
     // A give_item reward is only done once the server has answered. Until then the

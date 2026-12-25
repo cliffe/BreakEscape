@@ -92,17 +92,41 @@ test('a reload from the unconfirmed save completes the task again; from a confir
     assert.equal(om.posts, 0);
 });
 
-test('a task refused for good, a cancelled timer, a failed condition and other timers save as before', () => {
+test('a refused task is tried again by the next load; a skipped or missing one is not', () => {
     let om = objectives(); let t = timer(); let d = start(t);
     fire(d, t);
-    om.taskIndex.last.status = 'active'; // refused, not queued
+    om.taskIndex.last.status = 'active'; // refused (a lost session, say), not queued
+    assert.deepEqual(d.exportState(T0 + 2000).fired, []);
+    om.taskIndex.last.status = 'skipped';
     assert.deepEqual(d.exportState(T0 + 2000).fired, ['ending']);
+    om = objectives(); d = start(t); fire(d, t);
+    delete om.taskIndex.last;
+    assert.deepEqual(d.exportState(T0 + 2000).fired, ['ending']);
+});
 
-    om = objectives(); d = start(t); fire(d, t); d._cancelTimer(t, 'test');
+test('a timer that also sets globals still fires on reload while its task is open', () => {
+    let om = objectives(); const t = timer({ setGlobal: { said: true } }); let d = start(t);
+    fire(d, t);
+    om.taskIndex.last.status = 'active';
+    const lost = d.exportState(T0 + 2000);
+    om = objectives(); window.gameState.globalVariables = { opened: true, said: true };
+    d = new ScenarioTimerDispatcher({ timers: [t] }, { saved: lost });
+    assert.equal(d.isDone('ending'), false);
+    d.update(Date.now() + 5000);
+    assert.equal(om.posts, 1);
+});
+
+test('a cancelled timer, a failed condition and other timers save as before', () => {
+    let t = timer(); let om = objectives(); let d = start(t); fire(d, t); d._cancelTimer(t, 'test');
     assert.deepEqual(d.exportState(T0 + 2000).fired, ['ending']);
 
     om = objectives(); om.taskIndex.last.status = 'completing'; // completing by another route
     t = timer({ condition: '!globalVars.opened' }); d = start(t); fire(d, t);
+    assert.equal(om.posts, 0);
+    assert.deepEqual(d.exportState(T0 + 2000).fired, ['ending']);
+
+    om = objectives(); // the action's own condition fails: the task was never started
+    t = timer({ actions: [{ ...DONE, condition: '!globalVars.opened' }] }); d = start(t); fire(d, t);
     assert.equal(om.posts, 0);
     assert.deepEqual(d.exportState(T0 + 2000).fired, ['ending']);
 
