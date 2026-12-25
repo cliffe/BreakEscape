@@ -4,6 +4,8 @@ import { attachMoreBelowCue } from '../../utils/scroll-cue.js';
 
 // The line for a check that got no answer about the code
 const PIN_NETWORK_LINE = 'Network error. Press ENTER to try again.';
+// A phone held sideways: the layout in pin.css that pins the display in the keypad's column (keep the two queries the same)
+export const PIN_SIDEWAYS_QUERY = '(max-height: 500px) and (min-width: 601px)';
 // Attempts allowed per opening of the pad when the scenario doesn't set
 // maxAttempts and the player has no PIN cracker. With a cracker there is no
 // limit: the point is to read its lights and close in on the code.
@@ -219,6 +221,14 @@ export class PinMinigame extends MinigameScene {
         this.displayElement.textContent = '____';
         
         displayContainer.appendChild(this.displayElement);
+        // A phone held sideways pins the display beside a left column that scrolls, so the message row (in that column) can be
+        // off the top when a wrong code comes back. A copy of the line is then drawn level with the pinned display, over the
+        // left column (pin.css), never over the display or a key. Not read aloud: the message row is the live region.
+        this.messageFloatElement = document.createElement('div');
+        this.messageFloatElement.className = 'pin-minigame-message-float';
+        this.messageFloatElement.setAttribute('aria-hidden', 'true');
+        this.messageFloatElement.hidden = true;
+        displayContainer.appendChild(this.messageFloatElement);
         interfaceContainer.appendChild(displayContainer);
 
         // The keypad's own message line, under the display: a wrong code says so here rather
@@ -243,6 +253,7 @@ export class PinMinigame extends MinigameScene {
         messageSlot.appendChild(messageSizer);
         messageSlot.appendChild(this.messageLineElement);
         interfaceContainer.appendChild(messageSlot);
+        this.messageSlotElement = messageSlot;
         
         // The Dust action (fingerprint kit): sits between the message line and the keys it greys
         if (this.dustable) {
@@ -404,6 +415,9 @@ export class PinMinigame extends MinigameScene {
         this.gameContainer.appendChild(interfaceContainer);
         // A pad taller than a phone's plate (the PIN cracker's switch and key) says there is more
         this._moreBelow = attachMoreBelowCue(this.gameContainer);
+        // The copy of the message follows the scroll: it goes once the message row is back in view
+        this.addEventListener(this.gameContainer, 'scroll', () => this.syncMessageFloat(), { passive: true });
+        if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') this.addEventListener(window, 'resize', () => this.syncMessageFloat());
         
         // Add keyboard support
         this.setupKeyboardSupport();
@@ -995,11 +1009,37 @@ export class PinMinigame extends MinigameScene {
         if (line) {
             this.fillMessage(line, text || '', hint);
             line.className = `pin-minigame-message${kind ? ` ${kind}` : ''}`;
+            this._shownMessage = { text: text || '', hint, kind };
+            this.syncMessageFloat();
         } else if (text) {
             this.showFailure(text, closeAfterMs > 0, closeAfterMs || 2000, { plainText: true });
             return;
         }
         if (closeAfterMs > 0) setTimeout(() => this.complete(false), closeAfterMs);
+    }
+
+    /**
+     * Sideways phone only (PIN_SIDEWAYS_QUERY): while a message is up and its row is not wholly inside the plate's scrolled view,
+     * a copy shows level with the pinned display, as wide as the message row and over the left column; otherwise it is hidden.
+     */
+    syncMessageFloat() {
+        const float = this.messageFloatElement, slot = this.messageSlotElement, scroller = this.gameContainer;
+        if (!float) return;
+        const msg = this._shownMessage;
+        const sideways = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(PIN_SIDEWAYS_QUERY).matches;
+        let show = false;
+        if (msg && msg.text && sideways && slot?.getBoundingClientRect && scroller?.getBoundingClientRect && float.parentNode?.getBoundingClientRect) {
+            const s = slot.getBoundingClientRect(), c = scroller.getBoundingClientRect();
+            show = s.top < c.top || s.bottom > c.bottom;
+            if (show) {
+                const d = float.parentNode.getBoundingClientRect();
+                float.style.left = `${Math.round(s.left - d.left)}px`;
+                float.style.width = `${Math.round(s.width)}px`;
+                if (this._floatShown !== msg) { this.fillMessage(float, msg.text, msg.hint); this._floatShown = msg; }
+                float.className = `pin-minigame-message-float${msg.kind ? ` ${msg.kind}` : ''}`;
+            }
+        }
+        float.hidden = !show;
     }
 
     /**

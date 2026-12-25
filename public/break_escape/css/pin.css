@@ -925,6 +925,33 @@
     .pin-minigame-interface > .pin-minigame-keypad { top: calc(40px + 62px); }
 }
 @media (max-height: 500px) and (min-width: 601px) and (max-width: 699px) {
-    .pin-minigame-interface > .pin-minigame-display-container { grid-row: 1 / -1; top: 0; width: 236px; }
-    .pin-minigame-interface > .pin-minigame-keypad { top: 62px; }
+    /* top 40px, the plate's top padding: scrolled, the display stops where it starts, clear of the close X (top 0 slid it
+       under the X, which is fixed at the window's top right) */
+    .pin-minigame-interface > .pin-minigame-display-container { grid-row: 1 / -1; top: 40px; width: 236px; }
+    .pin-minigame-interface > .pin-minigame-keypad { top: calc(40px + 62px); }
+}
+
+/* The copy of the message line (syncMessageFloat in pin-minigame.js): shown only on a sideways phone while the message row
+   is scrolled out of view, level with the pinned display's top and over the left column (left and width set from the row),
+   so a wrong code is seen when it comes back. It never reaches the display or the keys: it is in the other column. */
+.pin-minigame-message-float { display: none; }
+@media (max-height: 500px) and (min-width: 601px) {
+    .pin-minigame-message-float:not([hidden]) {
+        display: block;
+        position: absolute;
+        top: 0;
+        z-index: 3;
+        box-sizing: border-box;
+        min-height: 32px;
+        font-family: 'VT323', monospace;
+        font-size: 24px;
+        line-height: 24px;
+        text-align: center;
+        white-space: pre-line;
+        color: #00ff41;
+        background: #000;
+        border: 2px solid #00ff41;
+        padding: 2px 8px;   /* takes a tap itself (nothing happens), so the cracker switch under it is never pressed by accident */
+    }
+    .pin-minigame-message-float.wrong { color: #ff8a8a; border-color: #ff8a8a; }
 }
