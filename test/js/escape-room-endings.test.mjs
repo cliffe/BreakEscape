@@ -24,6 +24,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const ROOMS = [
     'biometric_breach',
     'crypto1_captain_meow',
+    'crypto3_aes_symmetric',
 ].filter(n => !process.env.ENDINGS_ROOM || n === process.env.ENDINGS_ROOM);
 assert.ok(ROOMS.length, 'ENDINGS_ROOM names no room in the list');
 

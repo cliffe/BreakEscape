@@ -673,12 +673,16 @@
   "crypto3_aes_symmetric": {
    "fightDifficulty": "story",
    "hostile": {},
-   "defaultNpcs": []
+   "defaultNpcs": [
+    "exercise_control"
+   ]
   },
   "crypto4_encoding_encryption": {
    "fightDifficulty": "story",
    "hostile": {},
-   "defaultNpcs": []
+   "defaultNpcs": [
+    "exercise_control"
+   ]
   },
   "cybok_heist": {
    "fightDifficulty": "story",
