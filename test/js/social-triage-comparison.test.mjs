@@ -102,6 +102,7 @@ test('the comparison: 52% to 81%, report rate 40% to 90% (05 "Score 52% to 81%; 
     const worse = comparisonFor(checkSet(), 'post', preDone, { percent: 40, reportRate: 0.4 });
     assert.match(comparisonText(worse).lines[0], /\(12 points lower\)/);
     assert.match(comparisonText(worse).lines[1], /\(no change\)/);
+    assert.match(comparisonText({ ...worse, change: { percent: -1, reportRate: 1 } }).lines.join(' '), /\(1 point lower\).*\(1 point higher\)/);
     // a missing pre number reads as 0 rather than NaN
     assert.deepEqual(comparisonFor(checkSet(), 'post', { triage_pre_done: true }, { percent: 10 }).pre, { percent: 0, reportRate: 0 });
 });
@@ -203,7 +204,7 @@ test('the read-only reopen of a done post round shows the comparison from the st
         storedResult: { percent: 81, reportRate: 0.9, pass: true, readOnly: true }
     });
     assert.equal(s.getTestState().triage.step, 'result');
-    assert.match($(s, '.tri-compare').textContent, /52% before, 81% now \(\+29 points\)/);
+    assert.match($(s, '.tri-compare').textContent, /52% before, 81% now \(29 points higher\)/);
     assert.match($(s, '.tri-compare').textContent, /40% before, 90% now \(\+50 points\)/);
 });
 

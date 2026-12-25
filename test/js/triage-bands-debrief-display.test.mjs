@@ -74,6 +74,8 @@ test('item 4: a Safe choice reads "Safe, but not the best choice here." and leav
     const off = show([ladder()], [{ id: 'c_ladder', verdict: 'trust', action: 'app', flags: [] }]);
     assert.equal(off.line('c_ladder'), 'You chose The authenticator app. Not the best choice here.');
     assert.equal(off.after('c_ladder'), 'What could go wrong: A text code can be relayed.');
+    const zero = show([ladder()], [{ id: 'c_ladder', verdict: 'delete', action: 'sms', flags: [] }], ON);
+    assert.equal(zero.line('c_ladder'), 'You chose A text code. Not the right choice here.');
 });
 
 test('item 4: a genuine Report at Safe says it was safe, and what scored more; labels.reportScoredLess still wins', () => {
