@@ -11645,7 +11645,7 @@ def check_credentials(json_data)
     walk = lambda do |node|
       case node
       when Hash
-        log_with_captures = true if node['type'] == 'capture_log' && node['holds'].is_a?(Hash) && node['holds']['captures'] == true
+        log_with_captures = true if (node['type'] == 'capture_log' || node['laptopDesktop'] == true) && node['holds'].is_a?(Hash) && node['holds']['captures'] == true
         node.each_value { |v| walk.call(v) }
       when Array
         node.each { |v| walk.call(v) }

@@ -2,8 +2,8 @@
 
 # Laptop apps (EH1 laptop plan s3, public/break_escape/js/minigames/container/laptop-apps.js).
 # One entry point, check_laptop_apps, called by scripts/validate_scenario.rb. A laptopDesktop
-# laptop is carried: never droppable, and never itself a capture log holder (its tray badge is the
-# sum of its apps' badges, and a holder's badge would clash). Each laptopApp names a known kind,
+# laptop is carried: never droppable. It may itself hold the capture log (holds); its tray badge
+# stays the sum of its apps' badges. Each laptopApp names a known kind,
 # sits inside a laptopDesktop laptop, and has at most one showWhen condition.
 
 LAPTOP_APP_KINDS = %w[network-view wifi-panel capture-log cracker rogue-ap page-builder osint-browser].freeze
@@ -54,7 +54,6 @@ def check_laptop_apps(json_data)
     where = node['id'].is_a?(String) ? "'#{node['id']}'" : path
     if node['laptopDesktop'] == true
       err.call("#{where}: a laptopDesktop laptop is carried and must not be droppable") if node['droppable'] == true
-      err.call("#{where}: a laptopDesktop laptop must not be a capture log holder (holds); give the capture log its own item") if node['holds'].is_a?(Hash)
       apps = Array(node['contents']).select { |c| c.is_a?(Hash) && c.key?('laptopApp') }
       warn.call("#{where}: laptopDesktop laptop has no laptopApp items in its contents") if apps.empty?
     end

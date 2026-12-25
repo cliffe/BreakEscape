@@ -17,9 +17,9 @@
 const win = () => (typeof window !== 'undefined' ? window : {});
 const heldItems = (w) => (Array.isArray(w.inventory?.items) ? w.inventory.items : []);
 
-/** The capture log holder the app shows: its target, or the first one held. */
+/** The capture log the app shows (the laptop itself, or a log item): its target, or the first held. */
 function captureHolderId(app, w) {
-    const holders = heldItems(w).filter((it) => it?.scenarioData?.type === 'capture_log' && it.scenarioData.id);
+    const holders = heldItems(w).filter((it) => it?.scenarioData?.holds && it.scenarioData.id);
     const want = app?.laptopApp?.target;
     const hit = want ? holders.find((it) => it.scenarioData.id === want) : holders[0];
     return hit ? hit.scenarioData.id : null;

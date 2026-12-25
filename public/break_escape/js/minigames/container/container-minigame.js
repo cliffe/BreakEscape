@@ -3392,7 +3392,7 @@ export class ContainerMinigame extends MinigameScene {
         this._laptopFresh = new Set(fresh);
         // A quiet cue once for any app that has just appeared
         if (fresh.length) {
-            try { window.playUISound?.('notification'); } catch (e) { /* no sound */ }
+            try { window.soundManager?.play?.('ui_notification_1', { volume: 0.15 }); } catch (e) { /* no sound */ }
         }
         return shown;
     }

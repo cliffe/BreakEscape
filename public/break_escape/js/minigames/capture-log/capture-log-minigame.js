@@ -124,7 +124,8 @@ export function captureLogTrayRule(item, list) {
     ensureListening();
     const holderId = filedIn(item, list);
     if (holderId) return { hidden: true, holderId };
-    if (isHolder(item)) {
+    // A laptop desktop that files captures badges through its own apps (laptop-badges.js)
+    if (isHolder(item) && item?.scenarioData?.laptopDesktop !== true) {
         const sections = buildSections({ holder: item, items: list, globals: globals(), sessionsSource: sessionsSource(),
             keyring: keyringAnswer(), social: social() });
         return { badge: newKeys(sections, readSeen(globals())).length };
@@ -142,7 +143,7 @@ function onCapturesChanged() {
     if (openScene) { openScene.redraw(); openScene.loadSecrets(); }
     // A new capture changes the server's captures map (its tag and account join): ask again.
     // Only a held capture log lists captures, so no ask is made for a game without one.
-    if (openScene || items().some((it) => it?.scenarioData?.type === HOLDER_TYPE)) askWithRetry();
+    if (openScene || items().some((it) => it?.scenarioData?.type === HOLDER_TYPE || it?.scenarioData?.holds?.captures === true)) askWithRetry();
 }
 
 export const CAPTURE_ASK_RETRY_MS = 2000;

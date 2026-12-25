@@ -111,7 +111,7 @@ test('empty states: a kind with nothing to show says what to do; the scenario ca
     assert.match(apps.emptyText({ laptopApp: { kind: 'rogue-ap' } }, w), /rogue access point/);
     assert.equal(apps.emptyText({ laptopApp: { kind: 'capture-log', emptyText: 'Nothing captured yet.' } }, w), 'Nothing captured yet.');
     assert.equal(apps.emptyText({ laptopApp: { kind: 'wifi-panel' } }, w), null, 'Wi-Fi always opens');
-    w.inventory.items.push({ scenarioData: { id: 'cap1', type: 'capture_log' } });
+    w.inventory.items.push({ scenarioData: { id: 'cap1', type: 'capture_log', holds: { captures: true } } });
     w.keyring.latest.push({ kind: 'hash', id: 'h1' });
     w.networkLinks.list = () => [{ id: 'jack1' }];
     w.rooms = { r: { objects: { a: { scenarioData: { id: 'twin', wifiTwin: true } } } } };
@@ -122,7 +122,7 @@ test('empty states: a kind with nothing to show says what to do; the scenario ca
 test('starts: each kind calls its own opener with the right target', async () => {
     const calls = [];
     const w = {
-        inventory: { items: [{ scenarioData: { id: 'cap1', type: 'capture_log' } }] },
+        inventory: { items: [{ scenarioData: { id: 'cap1', type: 'capture_log', holds: { captures: true } } }] },
         keyring: { latest: [{ kind: 'hash', id: 'h1' }, { kind: 'hash', id: 'h2' }], openCracker: async (id) => { calls.push(['crack', id]); return true; } },
         networkLinks: { list: () => [{ id: 'jack1' }], open: (id, o) => calls.push(['net', id, typeof o.returnTo]) },
         captureLog: { open: (id) => { calls.push(['cap', id]); return true; } },
@@ -225,7 +225,7 @@ test('an app appears live while the laptop is open, marked new with one cue; the
     base();
     apps.resetShown();
     let cues = 0;
-    window.playUISound = (t) => { if (t === 'notification') cues++; };
+    window.soundManager = { play: (k, o) => { if (k === 'ui_notification_1' && o.volume < 0.5) cues++; } };
     window.gameState = { globalVariables: {} };
     const ROGUE = { id: 'app_ap', type: 'notes', name: 'Rogue AP', laptopApp: { kind: 'wifi-panel', showWhen: { global: 'ap_ready' } } };
     await open(laptop(), { contents: [WIFI, ROGUE] });

@@ -1,5 +1,5 @@
 // scripts/validate_laptop_apps.rb check_laptop_apps (EH1 laptop plan s3): a laptopDesktop laptop is
-// never droppable nor a capture log holder; each laptopApp has a known kind (the same list as
+// never droppable (it may hold the capture log); each laptopApp has a known kind (the same list as
 // laptop-apps.js), one showWhen condition, a short badge, and sits in a laptopDesktop laptop.
 // Run with: node test/js/validator-laptop-apps.test.mjs
 import test from 'node:test';
@@ -36,10 +36,10 @@ test('a clean laptop has no issues', { skip }, () => {
     assert.deepEqual(issues(scenario(laptop())), []);
 });
 
-test('a laptop desktop is never droppable nor a capture log holder', { skip }, () => {
+test('a laptop desktop is never droppable, and may hold the capture log', { skip }, () => {
     const out = issues(scenario(laptop({ droppable: true, holds: { captures: true } })));
     assert.ok(has(out, 'must not be droppable'), out.join('\n'));
-    assert.ok(has(out, 'must not be a capture log holder'), out.join('\n'));
+    assert.ok(!has(out, 'capture log holder'), out.join('\n'));
     assert.ok(out.every(s => s.startsWith('❌')));
 });
 
