@@ -23,6 +23,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 
 const ROOMS = [
     'biometric_breach',
+    'crypto2_rsa_asymmetric',
 ].filter(n => !process.env.ENDINGS_ROOM || n === process.env.ENDINGS_ROOM);
 assert.ok(ROOMS.length, 'ENDINGS_ROOM names no room in the list');
 
@@ -34,7 +35,7 @@ assert.ok(ROOMS.length, 'ENDINGS_ROOM names no room in the list');
 // player closed it on the first text. Every other room must use the direct completer.
 const STAGED = new Set(['biometric_breach']);
 
-const ENDS_ON_UNLOCK = new Set([]);
+const ENDS_ON_UNLOCK = new Set(['crypto2_rsa_asymmetric']);
 const ENDS_ON_TALK = new Set([]);
 const endingKind = (name) => ({ staged: STAGED.has(name), endsOnUnlock: ENDS_ON_UNLOCK.has(name), endsOnTalk: ENDS_ON_TALK.has(name) });
 

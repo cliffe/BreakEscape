@@ -20,6 +20,21 @@
 "chat_minigame_demo":
   "npc:handler:0": a
 
+"crypto2_rsa_asymmetric":
+  "map:mcfluffins:0": a
+  "map:mcfluffins:1": a
+  "map:mcfluffins:2": a
+  "map:mcfluffins:3": a
+  "map:mcfluffins:4": a
+  "map:mcfluffins:5": a
+  "map:mcfluffins:6": a
+  "map:mcfluffins:7": a
+  "map:mcfluffins:8": a
+  "map:mcfluffins:9": a
+  "map:tim:0": a
+  "map:tim:1": a
+  "map:tim:2": a
+
 "demo_access_tour":
   "map:ama_phone:1": a
   "map:ama_phone:11": a
