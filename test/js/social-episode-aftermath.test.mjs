@@ -199,3 +199,14 @@ test('the replayed call card is re-skinned light inside .aw-flip-call as well', 
     });
     assert.ok(h.querySelector('.aw-flip-call .tri-kind-call .tri-line'), 'call card drawn inside .aw-flip-call');
 });
+
+test('dimmed call transcript lines and the ring-back source line keep a readable contrast', () => {
+    const read = (f) => readFileSync(join(here, '../../public/break_escape/css', f), 'utf8');
+    const phone = read('phone-chat-minigame.css');
+    assert.match(phone, /\.pretext-tell:nth-last-child\(2\)\s*\{\s*opacity:\s*0\.7;/);
+    assert.match(phone, /\.call-subtitle:not\(:last-child\) \.call-subtitle-speaker\s*\{\s*opacity:\s*1;/);
+    assert.match(phone, /\.phone-social-theme\.phone-call-mode \.call-subtitle:last-child \.call-subtitle-speaker\s*\{\s*opacity:\s*0\.7;/);
+    const triage = read('inbox-triage-minigame.css');
+    assert.match(triage, /\.tri-callback-source\s*\{[^}]*color:\s*inherit;/);
+    assert.match(triage, /\[data-ui-theme="circuit"\] \.tri-callback-source\s*\{\s*color:\s*#fff;/);
+});
