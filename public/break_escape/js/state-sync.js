@@ -30,9 +30,8 @@ const HIDDEN_CLOCK_STALE_MS = 5 * 1000;
  * True while a started scenario timer is counting. A fired one waiting for its task to be saved is exported as started
  * too (scenario-timer-dispatcher.js _awaitingTaskSave), but it is done counting and needs no fast saves.
  */
-function timerIsRunning() {
-  const dispatcher = window.scenarioTimerDispatcher;
-  return Object.keys(dispatcher?.exportState?.()?.started || {}).some(id => !dispatcher.isDone?.(id));
+function timerIsRunning(started = window.scenarioTimerDispatcher?.exportState?.()?.started) {
+  return Object.keys(started || {}).some(id => !window.scenarioTimerDispatcher?.isDone?.(id));
 }
 
 // Fired on a successful sync so the phish re-post queues (systems/se-landing-page-client.js) can
@@ -918,7 +917,7 @@ export class StateSync {
 
     const clockStateChanged = clockKey !== null && clockKey !== base.clockKey;
     const somethingElse = Object.keys(body).length > 0 || ack.timedMessagesKey !== undefined || ack.timedHeldKey !== undefined;
-    const timerRunning = !window.scenarioTimersStopped?.() && Object.keys(full.scenarioClock?.timers?.started || {}).length > 0;
+    const timerRunning = !window.scenarioTimersStopped?.() && timerIsRunning(full.scenarioClock?.timers?.started);
     const clockInterval = timerRunning ? RUNNING_TIMER_CLOCK_INTERVAL_MS
       : window.scenarioTimerDispatcher?.isCounting?.() ? COUNTDOWN_CLOCK_INTERVAL_MS : CLOCK_ONLY_INTERVAL_MS;
     const clockDue = full.scenarioClock &&
