@@ -154,6 +154,8 @@ function tabSetup(watches, globals = {}) {
 
 test('coming back from the separate tab reminds the player once, not on the way out', () => {
     const { alerts, listeners, show } = tabSetup([{ contains: 'X', setVariable: 'tab_decode' }]);
+    mod.openCryptoWorkstation();
+    mod.closeLaptop();
     mod.openCryptoWorkstationInNewTab();
     mod.openCryptoWorkstationInNewTab();
     assert.equal(listeners.size, 1, 'two presses, one reminder');
@@ -174,3 +176,37 @@ test('no reminder when nothing is watched, or every watched decode is done (also
     mod.openCryptoWorkstationInNewTab();
     assert.equal(done.listeners.size, 0);
 });
+
+test('at most one reminder per laptop visit; a new visit can remind again', () => {
+    const { alerts, listeners, show } = tabSetup([{ contains: 'X', setVariable: 'tab_decode' }]);
+    const trip = () => { mod.openCryptoWorkstationInNewTab(); show('hidden'); show('visible'); };
+    mod.openCryptoWorkstation();
+    trip();
+    trip();
+    assert.equal(alerts.length, 1);
+    assert.equal(listeners.size, 0);
+    mod.closeLaptop();
+    mod.openCryptoWorkstation();
+    trip();
+    mod.closeLaptop();
+    assert.equal(alerts.length, 2);
+});
+
+test('no reminder for an ordinary tab switch, a blocked new tab, or a decode finished meanwhile', () => {
+    const watch = [{ contains: 'X', setVariable: 'tab_decode' }];
+    const plain = tabSetup(watch);
+    mod.openCryptoWorkstation();
+    show2(plain);
+    globalThis.window.open = () => null;
+    mod.openCryptoWorkstationInNewTab();
+    show2(plain);
+    assert.equal(plain.alerts.length, 0);
+    globalThis.window.open = () => ({});
+    mod.openCryptoWorkstationInNewTab();
+    globalThis.window.gameState.globalVariables.tab_decode = true;
+    show2(plain);
+    assert.equal(plain.alerts.length, 0);
+    assert.equal(plain.listeners.size, 0);
+    mod.closeLaptop();
+});
+function show2({ show }) { show('hidden'); show('visible'); }

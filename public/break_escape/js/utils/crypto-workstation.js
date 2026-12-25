@@ -99,6 +99,7 @@ export function openCryptoWorkstation() {
     window.hudLanesRelayout?.();
     
     startDecodeWatch();
+    remindedThisVisit = false;
 
     // Disable game input while laptop is open
     if (window.game && window.game.input) {
@@ -143,23 +144,27 @@ export function openCryptoWorkstationInNewTab() {
     } catch (e) {
         // Cross-origin or not loaded: fall back to the base URL.
     }
-    window.open(url, '_blank');
-    remindOnReturnFromTab();
+    const tab = window.open(url, '_blank');
+    if (tab) remindOnReturnFromTab(); // null: the browser blocked it, so the player went nowhere
 }
 
 // The game reads only the popup's own CyberChef, so a decode done in the other tab
 // changes nothing here. Say so once, as the player comes back (a toast shown on the
-// way out would be gone by then), and only while a watched decode is still to do.
+// way out would be gone by then), only while a watched decode is still to do, and at
+// most once each time the laptop is opened. Only this button arms it: switching tabs
+// for anything else never does.
 let returnReminder = null;
+let remindedThisVisit = false;
 const decodeStillToDo = () => decodeWatchesFromInventory().some((w) => !firedWatches.has(w.setVariable)
     && window.gameState?.globalVariables?.[w.setVariable] !== true);
 function remindOnReturnFromTab() {
-    if (returnReminder || !decodeStillToDo()) return;
+    if (returnReminder || remindedThisVisit || !decodeStillToDo()) return;
     returnReminder = () => {
         if (document.visibilityState !== 'visible') return;
         document.removeEventListener('visibilitychange', returnReminder);
         returnReminder = null;
         if (!decodeStillToDo()) return;
+        remindedThisVisit = true;
         window.gameAlert?.("Only the laptop's own window counts here. Work in the other tab stays in that tab.", 'info', 'CyberChef', 8000);
     };
     document.addEventListener('visibilitychange', returnReminder);
