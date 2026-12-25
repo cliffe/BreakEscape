@@ -159,5 +159,5 @@ test('the scene imports the Terminal side and nothing new outside the folder', (
     const found = importsOf(read('network-view-minigame.js'));
     const wanted = ['./skin-choice.js', './network-view-terminal.js', './terminal-format.js', './terminal-grammar.js'];
     for (const w of wanted) assert.ok(found.includes(w), `the scene imports ${w}`);
-    for (const f of found) assert.ok(f.startsWith('./') || ['../framework/base-minigame.js', '../../utils/escape-html.js', '../../utils/more-below.js'].includes(f), f);
+    for (const f of found) assert.ok(f.startsWith('./') || ['../framework/base-minigame.js', '../../utils/escape-html.js', '../../utils/more-below.js', '../../utils/scroll-cue.js'].includes(f), f);
 });
