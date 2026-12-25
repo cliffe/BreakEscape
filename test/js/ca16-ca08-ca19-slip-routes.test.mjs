@@ -314,14 +314,14 @@ for (const sh of SHELLS) {
     });
     test('ca16: the visit plays three lines once on a slip, sets "asked" first, then the practice question', { skip }, () => {
         const slip = runInk(niamhJson, { ...base, kit_key_caught: false });
-        assert.equal(said(slip.text, 'Niamh Doherty').length, 4, 'three consequence lines, then the sign-in question');
+        assert.equal(said(slip.text, 'Niamh Doherty').length, 5, 'three consequence lines, then the sign-in question and her ring-the-desk line');
         assert.ok(slip.text.indexOf("Reuben's email asking to borrow a login") < slip.text.indexOf('borrow your login'));
         assert.ok(slip.text.includes("Now I can't get into my own account, and I've a client call at four."));
         assert.ok(!slip.text.includes('Flagging that request'), 'the consequence lines do not give the answer away');
         assert.equal(slip.s.variablesState.kit_ca16_signin_choice, 'asked');
         assert.ok(slip.s.currentChoices.length >= 3);
         const again = runInk(niamhJson, { ...base, kit_key_caught: false, kit_ca16_signin_choice: 'asked' });
-        assert.equal(said(again.text, 'Niamh Doherty').length, 1, 'no replay once the question has been put');
+        assert.equal(said(again.text, 'Niamh Doherty').length, 2, 'no replay once the question has been put: only the question and her ring-the-desk line');
         const clean = runInk(niamhJson, { ...base, kit_key_caught: true });
         assert.equal(said(clean.text, 'Niamh Doherty').length, 1, 'a clean run goes straight to the question');
         const direct = runInk(niamhJson, { kit_key_caught: false }, 'ca16_visit');
@@ -369,7 +369,8 @@ for (const sh of SHELLS) {
             // item 13 appends a "done while only heard" clone after the slip twins; set it aside
             // and the clockAfterClose reload mappings after those
             const ms = n.eventMappings.filter((m) => !(/_heard === true/.test(m.condition || '') && /=== ''/.test(m.condition || '')))
-                .filter((m) => !(m.eventPattern === 'game_loaded' && !m.bark && ['kit_ca16_signin_talked', 'kit_ca16_done'].some((k) => k in (m.setGlobal || {}))));
+                .filter((m) => !(m.eventPattern === 'game_loaded' && !m.bark && ['kit_ca16_signin_talked', 'kit_ca16_done'].some((k) => k in (m.setGlobal || {}))))
+                .filter((m) => !(m.bark && /value === 'silent'/.test(m.condition || '')));   // Niamh's give-up bark (lastKeys) is the very last
             const lastTwo = ms.slice(-2);
             assert.deepEqual(lastTwo.map((m) => m.bark), [slipB[0].bark, slipB[1].bark], 'slip twins are appended last');
             assert.equal(evalC(clean[0].condition, { kit_ca16_out: true, kit_ca16_signin_choice: '', kit_key_caught: true }), true);
@@ -380,7 +381,7 @@ for (const sh of SHELLS) {
     });
     test('ca16: a click first cannot skip the scene (start routes to the visit only while the choice is empty)', { skip }, () => {
         const early = runInk(niamhJson, { ...base, kit_key_caught: false }, 'start');
-        assert.equal(said(early.text, 'Niamh Doherty').length, 4);
+        assert.equal(said(early.text, 'Niamh Doherty').length, 5);
         const quiet = runInk(niamhJson, { kit_key_caught: false });
         assert.equal(said(quiet.text, 'Niamh Doherty').length, 1, 'outside the request she stays on her default line');
     });
