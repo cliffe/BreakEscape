@@ -4,6 +4,7 @@
   "difficulty_level": 2,
   "secgen_scenario": null,
   "collection": "escape_room",
+  "lab_sheet_url": "https://cliffe.github.io/HacktivityLabSheets/labs/cyber_security_landscape/curse-of-beckett-game/",
   "scoring": "partial_then_complete",
   "cybok": [
     {
