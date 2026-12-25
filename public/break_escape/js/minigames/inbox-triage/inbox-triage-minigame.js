@@ -42,10 +42,10 @@
 import { SocialOverlayScene } from '../framework/social-overlay.js';
 import { MailReader } from '../mail-client/mail-reader.js';
 import { scoreTriage, weakestFactor, bandFor, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, CRITICAL_PENALTY, criticalWhat,
-    genuineFeedback, genuineFeedbackText, dedupeSentences, missedPhishText, bandsFor, wrongTickEntries, caughtHow, rangGivenCount, notCaughtText, notCaughtSentence, checkedFirstWordingOf, plainTeamLineOf, verdictRow, leftOutOfCaught, untickedSeparateSigns
-} from './triage-scoring.js';
+    genuineFeedback, genuineFeedbackText, dedupeSentences, missedPhishText, bandsFor, wrongTickEntries, caughtHow, rangGivenCount, notCaughtText, notCaughtSentence, checkedFirstWordingOf, plainTeamLineOf, verdictRow, leftOutOfCaught } from './triage-scoring.js';
 import { buildTriageMessages, resolveTruth } from './triage-messages.js';
 import { buildHeaderPanel } from './header-panel.js';
+import { untickedSeparateSigns } from './triage-scoring.js';
 import { buildTriageResult } from './triage-result.js';
 import { attachMoreBelowCue } from '../../utils/scroll-cue.js';
 import {
@@ -1785,9 +1785,9 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             for (const u of units) {
                 if (!u.caught) continue;
                 ul.appendChild(this._flagRow(rec, u.shown, true, notes[u.shown] || notes[u.note], false, false, u.credited === true));
+                this._addSeparateSignRows(ul, rec, u, ans);
                 // A second tick from the same either-tick group: say it is covered, not ignored.
                 for (const extra of Array.isArray(u.also) ? u.also : []) ul.appendChild(this._alsoTickedRow(extra, u.shown));
-                this._addSeparateSignRows(ul, rec, u, ans);
             }
             // m-11: under 'gave' the heading "What gave them away:" is printed once, on the first
             // such row; the rows after it carry the text alone.
