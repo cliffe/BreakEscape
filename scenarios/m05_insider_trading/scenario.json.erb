@@ -228,9 +228,9 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           { "text": "MISSION COMPLETE: AT A COST",                        "style": "title", "condition": "globalVars.final_choice === 'combat_lethal' || globalVars.halloran_accused" },
           { "text": "INSIDER TRADING",                                     "style": "subtitle" },
           { "text": "" },
-          { "text": "OPERATION SCHRÖDINGER: STOPPED",                       "style": "entry" },
+          { "text": "OPERATION SCHRÖDINGER: STOPPED",                       "style": "entry", "outcome": "contained" },
           { "text": "CIVILIAN LIVES SAVED: 30-45 (estimated, first rollout wave)", "style": "entry" },
-          { "text": "ROTATION WINDOW LOST: the East of England re-keyed a month early", "style": "warning", "condition": "globalVars.halloran_accused" },
+          { "text": "ROTATION WINDOW LOST: the East of England re-keyed a month early", "style": "warning", "condition": "globalVars.halloran_accused", "outcome": "active" },
           { "text": "SHARE PUSHED EARLY: most of it left, but the rotation windows never went", "style": "warning", "_comment": "m05 lift C12: Torres started the upload before his window (escalation_fired, set on the first server-room entry). The Halloran route already shows ROTATION WINDOW LOST, so the two never show together. No fallback to update.", "condition": "globalVars.escalation_fired && !globalVars.halloran_accused" },
           { "text": "" },
           { "text": "── THE CASE ──",                                      "style": "section-header" },
@@ -1631,7 +1631,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "eventPattern": "npc_hostile_state_changed",
               "condition": "data.npcId === 'david_torres' && data.isHostile === true && !data.restored && globalVars.final_choice === ''",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "message": "He's coming for you. F to punch, keep pressing for a harder one. Hold Q to block, or use the buttons bottom right. Face him squarely.", "urgent": true }
+              "sendTimedMessage": { "delay": 1000, "message": "He's coming for you. Tap Punch and hold Block, bottom right, or press F and hold Q. Keep pressing Punch for a harder one. Face him squarely.", "urgent": true }
             },
             <%# Engine regression 2026-10-16 (E4, and the Restart ruling): torres_hostile
                 was set only by the onceOnly text above, so a second fight after a
@@ -1686,7 +1686,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "onceOnly": false,
               "cooldown": 0,
               "setGlobal": { "torres_hostile": true },
-              "sendTimedMessage": { "delay": 3000, "message": "Torres is still at that terminal, still angry. F to punch, hold Q to block, or use the buttons bottom right. Or get clear and message me for Security.", "urgent": true }
+              "sendTimedMessage": { "delay": 3000, "message": "Torres is still at that terminal. Tap Punch and hold Block, bottom right, or press F and hold Q. Or get clear and message me for Security.", "urgent": true }
             },
             {
               "_comment": "PASS 2 review B1 safety net. post_ko_choice is disableClose, but if it is ever lost (a reload mid-choice), npc_ko won't re-fire and a KO'd NPC can't be talked to (interactions.js:1690). Re-entering the data centre with Torres down and no fate set offers the same two choices by phone.",
