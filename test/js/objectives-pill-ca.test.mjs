@@ -100,7 +100,7 @@ test('held texts: CA end says episode, a finished CA episode offers the return, 
     panel.render(aims);
     let btn = panel.container.querySelector('.objectives-end-button');
     assert.equal(btn.textContent, 'End the episode');
-    assert.equal(btn.title, 'You can keep looking around first');
+    assert.equal(btn.title, 'End the episode. You can keep looking around first', 'the full label, then the tip');
 
     state.held = 'ca-episode-done'; state.label = 'Return to episodes';
     panel.updatePill(aims); panel.render(aims);
@@ -108,7 +108,7 @@ test('held texts: CA end says episode, a finished CA episode offers the return, 
     assert.match(headerTitle(panel), /\(the episode has ended\)$/);
     btn = panel.container.querySelector('.objectives-end-button');
     assert.equal(btn.textContent, 'Return to episodes');
-    assert.equal(btn.title, 'The episode has ended');
+    assert.equal(btn.title, 'Return to episodes. The episode has ended');
 
     state.ca = false; state.held = 'credits'; state.label = 'End the mission';
     panel.updatePill(aims); panel.render(aims);
@@ -116,7 +116,9 @@ test('held texts: CA end says episode, a finished CA episode offers the return, 
     assert.match(headerTitle(panel), /\(the mission can be ended\)$/);
     btn = panel.container.querySelector('.objectives-end-button');
     assert.equal(btn.textContent, 'End the mission');
-    assert.equal(btn.title, 'Some optional objectives are still open');
+    assert.equal(btn.title, 'End the mission. Some optional objectives are still open');
+    // Our own label marks "the " so sideways phones show "End mission"; a host's label has no markup
+    assert.equal(btn.querySelector('.objectives-end-the')?.textContent, 'the ');
     panel.destroy();
 });
 
@@ -136,7 +138,7 @@ test('a stub endingCheck with no heldReason still gets the CA wording for a CA g
     const { panel } = panelFor(aims, { held: 'ca-episode', label: 'End the episode' });
     window.endingCheck = { isCa: () => true, hasHeld: () => true, heldLabel: () => 'End the episode' };
     panel.render(aims);
-    assert.equal(panel.container.querySelector('.objectives-end-button').title, 'You can keep looking around first');
+    assert.equal(panel.container.querySelector('.objectives-end-button').title, 'End the episode. You can keep looking around first');
     panel.destroy();
 });
 

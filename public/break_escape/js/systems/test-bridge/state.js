@@ -99,7 +99,7 @@ export function sessionOverlayShowing() {
  * the links (bootstrap: 'the resume overlay has no "resume" button').
  */
 export function sessionOverlayButtons() {
-    return ['session-resume-btn', 'session-restart-btn', 'session-new-btn', 'session-restart-close-btn', 'session-restart-confirm-btn']
+    return ['session-resume-btn', 'session-restart-btn', 'session-new-btn', 'session-restart-close-btn', 'session-restart-confirm-btn', 'session-load-close-btn']
         .map(id => document.getElementById(id))
         .filter(el => el && el.getBoundingClientRect().width > 0);
 }

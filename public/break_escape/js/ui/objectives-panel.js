@@ -55,6 +55,9 @@ export class ObjectivesPanel {
       if (e.key !== 'Escape' || !ObjectivesPanel.escFolds(this.container, this.isCollapsed, document.activeElement)) return;
       // A pop-up over the sheet (a read note, a confirm) takes the Esc first; modal-stack closes it
       if (openModalCount() > 0) return;
+      // So does the ending question (systems/ending-check.js, not on the modal stack): the panel's
+      // End button opens it over the open sheet, and Esc there means "Keep going", not "fold"
+      if (document.getElementById('ending-check-overlay')) return;
       // So does an open minigame (not on the modal stack; its Esc listener is on document, in
       // the bubble phase): focus can still sit on the toggle when E opens one (review S1)
       if (window.MinigameFramework?.currentMinigame) return;
@@ -137,8 +140,12 @@ export class ObjectivesPanel {
     this.footer.className = 'objectives-footer';
     this.footer.hidden = true;
     this.footer.addEventListener('click', (e) => {
-      // A postponed ending (systems/ending-check.js): "End the mission" finishes it
-      if (e.target.closest('.objectives-end-button')) window.endingCheck?.endHeld?.();
+      // A postponed ending (systems/ending-check.js): "End the mission" asks first, then finishes it
+      // (askEndHeld; a stand-in without it, in a test, ends at once)
+      if (!e.target.closest('.objectives-end-button')) return;
+      const check = window.endingCheck;
+      if (check?.askEndHeld) check.askEndHeld();
+      else check?.endHeld?.();
     });
 
     // Delegate aim header clicks to toggle individual aim collapse
@@ -438,6 +445,19 @@ export class ObjectivesPanel {
     if (header) header.title = full;
   }
 
+  /**
+   * Our own label marks its "the " so sideways phones can read "End mission" in the header row
+   * (objectives.css); a host's label is plain text, cut with an ellipsis there.
+   */
+  static fillEndLabel(btn, label) {
+    btn.textContent = '';
+    if (label !== ObjectivesPanel.END_LABEL) { btn.textContent = label; return; }
+    const the = document.createElement('span');
+    the.className = 'objectives-end-the';
+    the.textContent = 'the ';
+    btn.append('End ', the, 'mission');
+  }
+
   /** The pill and header words for a held ending: CA says "episode"; a finished CA episode offers the way out. */
   static heldWords(reason) {
     if (reason === 'ca-episode-done') return { pill: 'Finished: go back', header: 'the episode has ended', tip: 'The episode has ended' };
@@ -702,8 +722,11 @@ export class ObjectivesPanel {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'objectives-end-button';
-        btn.title = ObjectivesPanel.heldWords(window.endingCheck?.heldReason?.() ?? (window.endingCheck?.isCa?.() ? 'ca-episode' : null)).tip;
-        btn.textContent = window.endingCheck?.heldLabel?.() || 'End the mission';
+        const label = window.endingCheck?.heldLabel?.() || ObjectivesPanel.END_LABEL;
+        const tip = ObjectivesPanel.heldWords(window.endingCheck?.heldReason?.() ?? (window.endingCheck?.isCa?.() ? 'ca-episode' : null)).tip;
+        // A label cut short (sideways phones) still has its full words in the title, then the tip
+        btn.title = `${label}. ${tip}`;
+        ObjectivesPanel.fillEndLabel(btn, label);
         wrap.appendChild(btn);
         this.footer.appendChild(wrap);
       }
@@ -896,5 +919,7 @@ ObjectivesPanel.AUTO_COLLAPSE_MS = 25000;
 /** The fold clock steps this often, counting only the steps taken with the panel on screen. */
 ObjectivesPanel.AUTO_COLLAPSE_STEP_MS = 1000;
 ObjectivesPanel.HOVER_GRACE_STEPS = 2;   // 2 s after the pointer leaves
+/** The End button's own label (ending-check.js PANEL_BUTTON_LABEL); a host may send another. */
+ObjectivesPanel.END_LABEL = 'End the mission';
 
 export default ObjectivesPanel;

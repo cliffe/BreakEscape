@@ -676,6 +676,89 @@
   }
 }
 
+/* Phones held sideways, sheet open, an ending held: the sheet is at most 195px tall at 390px, and
+   a footer row under the list left it about a line and a half. The End button moves into the
+   header row, just after the title, so the list keeps its room. The DOM order stays (footer after
+   the list): the sheet becomes a grid, the header a subgrid across it, and the footer takes the
+   header row's second column. Columns: title | button | gap | X.
+   - Only where subgrid works (Chrome/WebView 117+, Safari 16+): without it the header's columns
+     are its own, the footer would start at the panel's left edge and paint over the title, so
+     older browsers keep the footer row under the list.
+   - The button has a 128px floor (our own "End mission" in full) and the title gives way first,
+     cut with an ellipsis: at a 320px sheet in a 28px theme frame both still read. A longer host
+     label is cut with an ellipsis at 260px; its title attribute has the full words.
+   - The gap is at least 16px: the X's 44px touch area reaches 7px past its box, so the End
+     button's area stays 9px clear of it. A tap on End asks first (ending-check.js
+     askEndHeldEnding), so a slip costs one "Keep going".
+   - The header's height is the same with or without the button (the button is shorter); its
+     touch target is the header row. */
+@supports (grid-template-columns: subgrid) {
+@media (max-height: 500px) and (orientation: landscape) {
+  .objectives-panel.objectives-sheet.has-end-footer {
+    --obj-footer-h: 0px;   /* the fade and arrow sit at the bottom edge */
+    display: grid;
+    grid-template-columns: minmax(28px, max-content) minmax(auto, max-content) minmax(16px, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .objectives-panel.objectives-sheet.has-end-footer .objectives-header {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: center;
+  }
+  /* The title gives way first: the clipboard stays, the word is cut with an ellipsis */
+  .objectives-panel.objectives-sheet.has-end-footer .objectives-title {
+    grid-column: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .objectives-panel.objectives-sheet.has-end-footer .objectives-controls { grid-column: 4; }
+  .objectives-panel.objectives-sheet.has-end-footer .objectives-content {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .objectives-panel.objectives-sheet.has-end-footer .objectives-footer:not([hidden]) {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: stretch;
+    position: relative;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-width: 128px;   /* "End mission" in full: the title gives way before the button does */
+    max-width: 260px;   /* a long label from the host is cut, not let to push the gap */
+    padding: 0 0 2px 8px;   /* centred over the header, above its 2px line */
+    border-top: none;
+  }
+  .objectives-panel.objectives-sheet.has-end-footer .objectives-end-held {
+    margin-top: 0;
+    min-width: 0;
+    max-width: 100%;
+  }
+  /* One line, cut with an ellipsis; its title attribute keeps the full words */
+  .objectives-panel.objectives-sheet.has-end-footer .objectives-end-button {
+    display: block;
+    max-width: 100%;
+    padding: 4px 8px;
+    font-size: 16px;
+    line-height: 18px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* Our own label reads "End mission" here (objectives-panel.js marks the word) */
+  .objectives-panel.objectives-sheet.has-end-footer .objectives-end-the { display: none; }
+  /* The touch target is the footer's box: the full height of the header row */
+  .objectives-panel.objectives-sheet.has-end-footer .objectives-end-button::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 0 8px;
+  }
+}
+}
+
 /* Touch screens (phone sweep F3): the open panel's X and each aim header take a 44 px high tap,
    from invisible pseudo-elements, so nothing moves and desktop is unchanged. The folded pill keeps
    its whole-pill target (its inset: 0 rule is more specific). The aim header's area reaches 8 px
