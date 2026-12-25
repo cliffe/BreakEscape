@@ -960,7 +960,7 @@ CREDITS
               "condition": "value === true",
               "onceOnly": true,
               "setGlobal": { "found_leaked_creds": true },
-              "sendTimedMessage": { "delay": 1500, "message": "You're in, and so were the credentials, never rotated. Log in properly. If anything's sealed, the Director's held the key nine days: the full Portland intercept, in his safe.", "waitUntilIdle": true }
+              "sendTimedMessage": { "delay": 1500, "message": "You're in, and so were the credentials, never rotated. Log in properly. If anything's sealed, the key is on site, not on the server. Ask me if you get stuck.", "waitUntilIdle": true }
             },
             {
               "_comment": "Flag 3 -- proper login, home-directory flag. The mailbox ties the account to the Portland intercept (an account, not yet a person: PASS 5 Option B). Also opens the privilege-escalation guide.",
@@ -1063,7 +1063,7 @@ CREDITS
               "eventPattern": "global_variable_changed:mole_identified",
               "condition": "value === true && globalVars.all_flags_submitted !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 5000, "message": "Put the rest of the box through the relay. I want the whole chain in front of him.", "skipIfGlobal": "all_flags_submitted", "waitUntilIdle": true }
+              "sendTimedMessage": { "delay": 5000, "message": "Send me the rest of the flags from that machine when you have them. I want the whole chain in front of him.", "skipIfGlobal": "all_flags_submitted", "waitUntilIdle": true }
             },
 <%# All four flags in AND the mole named: the case is made, and the
     confrontation opens on entering the interrogation room. PASS 4 (fix 8):
@@ -1645,7 +1645,7 @@ CREDITS
    end
    # PX regrade N6: HaX says where he went. She has just been asked out of the break room.
    # ns_locker_over: met, or the phase ended, so a text held behind a chat never sends the player to an empty room.
-   maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'locker' && globalVars.ns_in_break_room !== true && globalVars.mole_identified !== true && globalVars.hax_ko !== true && globalVars.hax_hostile !== true", onceOnly: true, sendTimedMessage: { delay: 3000, message: "Nightshade just asked me for the break room to himself. He's at his locker.", skipIfGlobal: "ns_locker_over" } }
+   maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'locker' && globalVars.ns_in_break_room !== true && globalVars.mole_identified !== true && globalVars.hax_ko !== true && globalVars.hax_hostile !== true", onceOnly: true, sendTimedMessage: { delay: 3000, message: "Watch Nightshade. He just asked me for the break room to himself.", skipIfGlobal: "ns_locker_over" } }
    # All four flags in, nobody named, and the door audit already read: the three
    # "Door audit next" texts above are silent, and these say only what is left.
    [["globalVars.netherton_ko !== true && globalVars.netherton_hostile !== true", "Give the Director the person."],
