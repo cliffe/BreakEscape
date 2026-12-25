@@ -12,6 +12,7 @@ import { isBagType, mentionsComputer, computerDevice } from '../../utils/compute
 import { mountPcMonitor, bindPcWindowCloses, cssZoomOf, postitNotebookEntry, pcPostitButtonHtml, addPostitInPlace } from '../../utils/pc-monitor.js';
 import { RELAY_FOLDER_UNAVAILABLE_TEXT, sessionEndedMessage, notRespondingMessage, unreachableMessage, tokenExpiredMessage, remoteViewLine } from '../../utils/remote-host-text.js';
 import { createBoltCanvas } from '../../utils/compromise-bolt.js';
+import { handedNoteWording } from '../../utils/note-read-on-open.js';
 import { syncBeforeFetch } from '../../utils/sync-before-fetch.js';
 import { MORE_BELOW_TEXT } from '../../utils/more-below.js';
 import { mountCachedAccountsPanel } from './cached-accounts-panel.js';
@@ -3470,9 +3471,11 @@ export class ContainerMinigame extends MinigameScene {
             // this it vanished (take-toast review m4). Content rule: this route skips onRead/onPickup
             // setVariable and item_picked_up, so a container note that must set a variable needs
             // text plus readable:true to take the viewer route (take-toast R3 m3).
-            const noteText = /^notes\d*$/.test(item.type) ? (item.text || item.observations || '') : '';
+            // Its variants are resolved as for any handed-over note.
+            const wording = /^notes\d*$/.test(item.type) ? handedNoteWording(item) : { text: '', observations: '' };
+            const noteText = wording.text || wording.observations;
             if (noteText && window.addNote) {
-                const body = item.observations && item.text ? `${item.text}\n\nObservation: ${item.observations}` : noteText;
+                const body = wording.observations && wording.text ? `${wording.text}\n\nObservation: ${wording.observations}` : noteText;
                 const added = window.addNote(item.name || 'Note', body, !!item.important, item.noticeStyle);
                 if (added && item.noObservations === true) added.noObservations = true;
                 // addNote returns the existing note (marked read) for a duplicate: no reader

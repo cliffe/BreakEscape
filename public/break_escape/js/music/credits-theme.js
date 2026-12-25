@@ -209,7 +209,8 @@ function overrideTone(text, threatTone) {
  * result is unsynced; an explicit `outcome` ("contained" or "active") on the ending or on
  * any credit line that shows (active wins over contained); then, as the fallback for a
  * scenario that sets none, a header, status or title line that says FAILED, FAILURE or
- * COMPROMISED (see sniffsFailed) reads ACTIVE. Anything else is CONTAINED. Null means the
+ * COMPROMISED (see sniffsFailed) reads ACTIVE. Anything else reads ASSESSED, in cyan: nothing
+ * said how it ended, so the row claims neither a win nor a loss. Null means the
  * row stays audio-driven (no credits yet).
  * @param {object} o
  * @param {string|null} [o.threatText] - a credits entry's own value
@@ -235,7 +236,7 @@ export function creditsThreat({ threatText, threatTone, outcome, headerText, sta
     }
     const titles = lines.filter(l => l.style === 'title').map(l => l.text || '');
     const failed = [headerText, statusText, ...titles].some(sniffsFailed);
-    return failed ? { text: 'ACTIVE', tone: 'bad' } : { text: 'CONTAINED', tone: 'good' };
+    return failed ? { text: 'ACTIVE', tone: 'bad' } : { text: 'ASSESSED', tone: 'custom' };
 }
 
 /** What the header shows: the ending's text, else the theme's heading, else the default. */
