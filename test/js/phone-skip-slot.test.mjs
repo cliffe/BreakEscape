@@ -375,3 +375,19 @@ test('CSS: in the call bar the slot is drawn first, so the label, timer and pane
     for (const re of [/flex: 1 1 0/, /min-width: 0/, /text-overflow: ellipsis/, /white-space: nowrap/]) assert.match(lbl, re);
     assert.match(decl('.phone-call-mode .call-status-bar .call-timer'), /flex-shrink: 0/);
 });
+
+test('CSS: at 320 wide "ON CALL" gets room without touching Skip; with Casebook the timer leaves the bar but stays readable', () => {
+    const at = phoneCss.indexOf('@media screen and (max-width: 359px) and (max-height: 820px) {');
+    assert.ok(at > phoneCss.indexOf('.call-panel-casebook { --call-bar-room: 140px; }'), 'after the room it overrides');
+    const block = phoneCss.slice(at, phoneCss.indexOf('\n}\n', at));
+    assert.doesNotMatch(block, /phone-skip-button|phone-skip-slot::after|order:/, 'Skip keeps its size, tap area and place');
+    // The room still holds the buttons: 36px each, 8px apart, 6px from the edge
+    const room = (cls) => Number(block.match(new RegExp(`\\.${cls} \\{ --call-bar-room: (\\d+)px; \\}`))[1]);
+    assert.ok(room('call-panel-buttons') >= 2 * 36 + 8 + 6);
+    assert.ok(room('call-panel-casebook') >= 3 * 36 + 2 * 8 + 6);
+    assert.match(block, /call-panel-casebook \.call-status-dot \{ display: none; \}/);
+    const timer = block.match(/call-panel-casebook \.call-timer \{([^}]*)\}/)[1];
+    assert.match(timer, /clip: rect\(0 0 0 0\)/);
+    assert.doesNotMatch(timer, /display: none|visibility: hidden/);
+    assert.doesNotMatch(block, /font-size/, 'no smaller text');
+});

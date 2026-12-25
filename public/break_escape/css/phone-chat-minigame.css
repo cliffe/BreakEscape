@@ -811,16 +811,18 @@
     .phone-terminal-theme .phone-header { padding-right: 44px; }
 }
 
-/* "Your reply options follow": lines are playing before a reply set (hidden at choices). Pixel font, no radius. */
+/* "Your reply options follow": lines are playing before a reply set (hidden at choices). Pixel font.
+   Plain status text, no border: with one it read as a button. The black fill is the screen's own
+   colour, so no box shows; it keeps a line of chat behind the words from running into them. */
 .phone-terminal-theme .phone-skip-hint {
     position: absolute;
     right: 14px;
     bottom: 10px;
     z-index: 101;
-    padding: 2px 8px;
+    padding: 2px 0 2px 6px;
     background: #000;
-    border: 2px solid rgba(0, 255, 65, 0.6);
-    color: #00ff41;
+    border: 0;
+    color: rgba(0, 255, 65, 0.75);
     font-family: 'GNF', monospace;
     font-size: 16px;
     line-height: 1.2;
@@ -1778,6 +1780,16 @@
         min-height: max(44px, calc(100vh - 286px));
         max-height: max(44px, calc(100vh - 286px));
     }
+    /* Touch, with a third reply: the thread gives up to 24px to the replies so each is about 44px tall,
+       but only when the last line still shows whole (--call-last-line-h, set where the replies are drawn).
+       Without that value, or with a longer line, the thread keeps the height above. */
+    @media (pointer: coarse) {
+        .phone-messages-container.phone-call-mode:not(.phone-terminal-theme) #conversation-view#conversation-view:has(.choices-container:not(:empty)):has(.choice-button:nth-of-type(3)) .messages-container {
+            height: clamp(max(44px, 100vh - 310px), var(--call-last-line-h, 100vh), max(44px, 100vh - 286px));
+            min-height: clamp(max(44px, 100vh - 310px), var(--call-last-line-h, 100vh), max(44px, 100vh - 286px));
+            max-height: clamp(max(44px, 100vh - 310px), var(--call-last-line-h, 100vh), max(44px, 100vh - 286px));
+        }
+    }
 }
 
 /* Render-only tell. Not part of the contact's saved history. */
@@ -2540,13 +2552,13 @@
         .phone-messages-container:not(.phone-call-mode) .conversation-view:not(:has(.se-chat-header)) .choices-container:not(:empty) { min-height: 104px; max-height: 104px; }
         /* Those 4px come from the thread's 56px floor when "more choices" shows, or 568x320 cuts the cue's foot */
         .phone-messages-container:not(.phone-call-mode) .conversation-view:not(:has(.se-chat-header)):has(.choices-more-cue.visible) .messages-container { min-height: 52px; }
-        /* Calls: the replies share out whatever height the stack above leaves free, up to 40px each. A row is
+        /* Calls: the replies share out whatever height the stack above leaves free, up to 44px each. A row is
            never made shorter than its words and never adds height, so the box scrolls (and the "more choices" cue
            shows) exactly when it did before. Basis 0: the box takes the free height, not a height of its own. */
         .phone-call-mode #conversation-view .choices-container:not(:empty) {
             display: grid;
             grid-template-columns: minmax(0, 1fr);
-            grid-auto-rows: minmax(min-content, 40px);
+            grid-auto-rows: minmax(min-content, 44px);
             align-content: start;
             flex-basis: 0;
         }
@@ -2650,5 +2662,19 @@
 }
 .phone-call-mode .call-status-bar .call-status-dot { display: inline-block; margin-right: 8px; }
 .phone-call-mode .call-status-bar .call-timer { padding-left: 6px; flex-shrink: 0; }
+/* 320 wide: "ON CALL" showed as "ON C..." beside Skip. Skip keeps its size and place; the room kept for the
+   buttons loses its 10px slack, the label its letter spacing, the gaps 2px each. With Casebook too that is
+   still 50px short, so there the dot goes and the timer leaves the bar (screen readers still read it). */
+@media screen and (max-width: 359px) and (max-height: 820px) {
+    .phone-call-mode #conversation-view.call-panel-buttons { --call-bar-room: 88px; }
+    .phone-call-mode #conversation-view.call-panel-casebook { --call-bar-room: 132px; }
+    .phone-call-mode .call-status-bar .phone-skip-slot { margin-right: 4px; }
+    .phone-call-mode .call-status-bar .call-status-label { letter-spacing: 0; }
+    .phone-call-mode .call-status-bar .call-timer { padding-left: 4px; }
+    .phone-call-mode #conversation-view.call-panel-casebook .call-status-dot { display: none; }
+    .phone-call-mode #conversation-view.call-panel-casebook .call-timer {
+        position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+    }
+}
 /* The reply group takes keyboard focus after a keyboard pick (not its first reply) */
 .conversation-view .choices-container:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
