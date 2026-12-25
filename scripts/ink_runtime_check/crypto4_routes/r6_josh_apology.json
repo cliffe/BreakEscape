@@ -1,0 +1,12 @@
+{
+  "mission": "crypto4_encoding_encryption",
+  "globals": { "j1_right": true, "j2_right": true, "sam_line_read": true, "j3_right": true, "pc_open": true, "poster_matched": true, "second_post_up": true, "id_flaw_missed": false },
+  "steps": [
+    { "note": "Route 6: Josh folds, the player lets him take the posts down and apologise. Leah still tells Dr Rashid about the IDs." },
+    { "talk": "josh", "picks": ["poster ID is a hash", "in Lab 3 when it went up", "Josh takes them down now"] },
+    { "expect": { "choice_report": false, "choice_apology": true } },
+    { "taskCount": { "settle_with_josh": 1 } },
+    { "taskWhen": { "settle_with_josh": { "choice_apology": true } } },
+    { "said": ["josh_common: Deleting them now.", "leah: I'll still tell Dr Rashid about those IDs.", "leah: Sam's meeting me in the foyer, through the door at the bottom of this room."] }
+  ]
+}

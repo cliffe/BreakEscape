@@ -1,0 +1,18 @@
+{
+  "mission": "crypto4_encoding_encryption",
+  "globals": { "leah_line_read": true, "j1_right": true, "sam_header_read": true, "j2_right": true },
+  "locals": { "leah": { "met": true, "gave_shot": true, "lent_key": true } },
+  "steps": [
+    { "note": "Route 12: after the key, the first ask for help is a nudge only; the plain instruction comes on the second ask." },
+    { "talk": "leah", "picks": ["I'm stuck"] },
+    { "said": ["outer layer off Sam's second line", "raw bytes, not hex", "thinks it's being given"], "notSaid": ["Input to Raw", "From Base64 first"] },
+    { "saidCount": { "You still haven't read": 0 } },
+    { "talk": "leah", "picks": ["I'm stuck"] },
+    { "said": ["Second line only", "From Base64 first, then AES Decrypt", "set its Input to Raw"], "notSaid": ["outer layer off"] },
+    { "talk": "leah", "picks": ["I'm stuck"] },
+    { "said": ["went in whole", "the IV's wrong"], "notSaid": ["Second line only"] },
+    { "talk": "leah", "picks": ["I'm stuck"] },
+    { "said": ["Second line only"] },
+    { "expect": { "sam_line_read": false } }
+  ]
+}

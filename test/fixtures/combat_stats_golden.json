@@ -681,7 +681,14 @@
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
-    "exercise_control"
+    "exercise_control",
+    "josh_common",
+    "josh_lab",
+    "leah",
+    "leah_foyer",
+    "rashid",
+    "sam",
+    "sam_foyer"
    ]
   },
   "cybok_heist": {

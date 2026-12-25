@@ -1,0 +1,10 @@
+{
+  "mission": "crypto4_encoding_encryption",
+  "globals": { "j1_right": true, "j2_right": true, "sam_line_read": true, "josh_left": true, "pc_open": false, "poster_matched": true, "j3_right": true, "choice_made": true, "choice_report": true },
+  "steps": [
+    { "note": "Route 8: the foyer with the shared PC never opened. Leah names it and the ending waits." },
+    { "talk": "leah_foyer", "picks": ["I'll sort it"] },
+    { "tasks": { "meet_in_foyer": false } },
+    { "said": ["You never got onto that shared PC"], "notSaid":["You found us", "Right. Home.", "#complete_task"] }
+  ]
+}
