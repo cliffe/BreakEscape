@@ -163,13 +163,13 @@ check('landscape call: the tall frame gives its extra height to the thread while
         assert.ok(cmpSpec(spec(tall.selector), spec(r.selector)) > 0, r.selector);
     }
 });
-check('landscape call on touch: replies grow into free height up to 40px, and never add height or cut words', () => {
+check('landscape call on touch: replies grow into free height up to 44px, and never add height or cut words', () => {
     const at = css.indexOf(V + ' .choices-container:not(:empty)');
     assert.ok(at > 0, 'the rule is there');
     const body = css.slice(css.indexOf('{', at) + 1, css.indexOf('}', at));
     assert.match(body, /display:\s*grid/);
-    assert.match(body, /grid-auto-rows:\s*minmax\(min-content, 40px\)/, 'grows to 40px, never under its words');
-    assert.match(body, /align-content:\s*start/, 'no row stretches past 40px');
+    assert.match(body, /grid-auto-rows:\s*minmax\(min-content, 44px\)/, 'grows to 44px, never under its words');
+    assert.match(body, /align-content:\s*start/, 'no row stretches past 44px');
     assert.match(body, /flex-basis:\s*0/, 'the box asks for no height of its own, so the stack fits as before');
     assert.doesNotMatch(body, /(?:^|[\s;])(min-|max-)?height:/, 'no height set here');
     const coarse = css.lastIndexOf('@media', at), outer = css.lastIndexOf('@media', coarse - 1);
