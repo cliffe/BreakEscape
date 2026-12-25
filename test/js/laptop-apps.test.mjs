@@ -89,8 +89,8 @@ const icon = (kind) => document.querySelector(`.desktop-icon[data-laptop-app="${
 
 // ── The table ────────────────────────────────────────────────────────────────
 
-test('the table: seven kinds, each with returns, empty and start; unknown kinds are not apps', () => {
-    assert.deepEqual(apps.KIND_NAMES.sort(), ['capture-log', 'cracker', 'network-view', 'osint-browser', 'page-builder', 'rogue-ap', 'wifi-panel']);
+test('the table: nine kinds, each with returns, empty and start; unknown kinds are not apps', () => {
+    assert.deepEqual(apps.KIND_NAMES.sort(), ['blank-card', 'capture-log', 'cracker', 'network-view', 'notebook', 'osint-browser', 'page-builder', 'rogue-ap', 'wifi-panel']);
     for (const row of Object.values(apps.APP_KINDS)) {
         assert.ok(['minigame', 'trip'].includes(row.returns));
         assert.equal(typeof row.empty, 'function');
@@ -296,4 +296,23 @@ test('a laptop gets the home screen (strip before the icons, state lines, no Sta
     assert.equal(document.querySelector('.laptop-news, .laptop-bar, .laptop-home'), null);
     delete window.laptopBadges;
     delete window.laptopHome;
+});
+
+test('blank-card opens the card window in print mode, with its own picture', () => {
+    const app = { id: 'app_card', laptopApp: { kind: 'blank-card' } };
+    const calls = [];
+    assert.equal(apps.start(app, {}, { startBlankCard: (...a) => calls.push(a) }), true);
+    assert.deepEqual(calls, [[{}, { mode: 'print' }]]);
+    assert.equal(apps.start(app, {}, {}), false);
+    assert.equal(apps.iconFor(app), '/break_escape/assets/icons/card-copier.png');
+    assert.equal(apps.iconFor({ laptopApp: { kind: 'notebook' } }), null);
+});
+
+test('the Notebook is added once, only where it is loaded', () => {
+    const list = [{ id: 'a' }];
+    assert.equal(apps.withNotebook(list, {}), list);
+    const w = { laptopNotebook: {} };
+    assert.deepEqual(apps.withNotebook(list, w).map((i) => i.id), ['a', 'laptop_notebook']);
+    const own = [{ id: 'mine', laptopApp: { kind: 'notebook' } }];
+    assert.equal(apps.withNotebook(own, w), own);
 });

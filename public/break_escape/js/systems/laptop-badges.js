@@ -157,16 +157,47 @@ export function noteTechniques(w = win()) {
     return fresh;
 }
 
+/**
+ * Questions to work out (the Notebook): ask again, and raise 'techniques' once for each not seen
+ * before. Only while a laptop desktop is held, and only where the Notebook is loaded.
+ */
+export async function noteQuestions(w = win()) {
+    const ask = w.laptopNotebook?.openQuestions;
+    if (!ask || !heldItems(w).some((it) => it?.scenarioData?.laptopDesktop === true)) return 0;
+    const open = await ask(w);
+    if (!Array.isArray(open)) return 0;
+    const s = load(w);
+    const before = new Set(Array.isArray(s.seen.questions) ? s.seen.questions : []);
+    const fresh = open.map((q) => q.id).filter((id) => !before.has(id));
+    if (!fresh.length) return 0;
+    s.seen.questions = [...before, ...fresh];
+    raise('techniques', fresh.length, w);
+    // After the raise, so its seq is the newer one (laptop-home.js sourceLine)
+    addNews('question', {}, w);
+    return fresh.length;
+}
+
+// Evidence reaches the server a moment after the game shows it (the inventory save)
+const QUESTION_DELAY_MS = 1500;
+let questionTimer = null;
+function askSoon(w) {
+    if (questionTimer || !w.laptopNotebook) return;
+    questionTimer = setTimeout(() => { questionTimer = null; noteQuestions(w).catch(() => {}); }, QUESTION_DELAY_MS);
+}
+
 export function ensureListening(w = win()) {
     const d = w.eventDispatcher;
     if (!d || typeof d.on !== 'function' || listeningOn === d) return false;
     listeningOn = d;
     d.on(`global_variable_changed:${CAPTURES_KEY}`, () => noteCaptures(w));
     d.on('inventory_changed', () => noteTechniques(w));
+    // What a question waits on: something picked up, read, or looked at in another screen
+    for (const ev of ['inventory_changed', 'note_added', 'minigame_completed', 'minigame_failed']) d.on(ev, () => askSoon(w));
     d.on('network_joined', (data) => noteJoin(data, w));
     // Seed what is there now (silent on a first look, counted after a reload)
     noteCaptures(w);
     noteTechniques(w);
+    askSoon(w);
     return true;
 }
 
@@ -180,6 +211,7 @@ export function laptopTrayRule(item, list, w = win()) {
     if (Array.isArray(d.contents)) {
         const apps = w.laptopApps;
         sources = d.contents.filter((it) => it?.laptopApp?.badge && (!apps?.visible || apps.visible(it, w))).map((it) => it.laptopApp.badge);
+        if (w.laptopNotebook) sources.push('techniques'); // the Notebook, on every laptop unauthored
     } else {
         sources = Object.keys(s.counts); // contents not on the held item: every badge counts
     }
@@ -190,9 +222,10 @@ export function laptopTrayRule(item, list, w = win()) {
 /** For tests: forget the loaded state and the listener. */
 export function resetForTests() {
     state = null; stateKey = null; listeningOn = null;
+    clearTimeout(questionTimer); questionTimer = null;
 }
 
-export const laptopBadges = { raise, clear, count, hasArrived, shownApps, saveShownApps, addNews, newsFor, dropNews, arrivedAt, noteJoin, noteCaptures, noteTechniques, ensureListening, laptopTrayRule };
+export const laptopBadges = { raise, clear, count, hasArrived, shownApps, saveShownApps, addNews, newsFor, dropNews, arrivedAt, noteJoin, noteCaptures, noteTechniques, noteQuestions, ensureListening, laptopTrayRule };
 
 if (typeof window !== 'undefined') {
     window.laptopBadges = laptopBadges;

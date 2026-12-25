@@ -2454,7 +2454,7 @@ export class ContainerMinigame extends MinigameScene {
             
             const iconImg = document.createElement('img');
             iconImg.className = 'desktop-icon-image';
-            iconImg.src = item.iconImage || (item.type === 'folder' ? SHARE_ICON : objectIconUrl(item, inventoryImageKey));
+            iconImg.src = item.iconImage || (this.laptopDesktop && window.laptopApps?.iconFor?.(item)) || (item.type === 'folder' ? SHARE_ICON : objectIconUrl(item, inventoryImageKey));
             iconImg.alt = ''; // the icon's aria-label carries the name once
             onIconError(iconImg, item, inventoryImageKey);
             
@@ -3398,7 +3398,8 @@ export class ContainerMinigame extends MinigameScene {
         if (fresh.length) {
             try { window.soundManager?.play?.('ui_notification_1', { volume: 0.15 }); } catch (e) { /* no sound */ }
         }
-        return shown;
+        // The Notebook joins after the "new app" look: every laptop has it, so it is never news
+        return apps.withNotebook ? apps.withNotebook(shown) : shown;
     }
 
     /** While the laptop is open: a held item, a badge or a watched global redraws its apps. */

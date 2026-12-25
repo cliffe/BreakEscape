@@ -33,6 +33,12 @@ function captures(w) {
 
 /** One short line per kind, or null. A kind with no row (cracker, Wi-Fi, ...) shows none. */
 export const STATE_LINES = {
+    notebook: (app, w) => {
+        const fresh = w.laptopBadges?.count?.('techniques') || 0;
+        if (fresh) return `${fresh} new`;
+        const held = w.laptopNotebook?.heldTechniques?.(w)?.length || 0;
+        return held ? `${held} ${held === 1 ? 'technique' : 'techniques'}` : null;
+    },
     'network-view': (app, w) => {
         const name = joinedNetwork(w);
         if (name === undefined) return null;
@@ -72,6 +78,9 @@ function sourceLine(source, n, w) {
         if (from) return from;
     }
     if (source === 'techniques') {
+        // The newest thing was a question, not a card: the card's name would mislead
+        const asked = w.laptopBadges?.newsFor?.('question');
+        if (asked && asked.seq > (w.laptopBadges?.arrivedAt?.(source) || 0)) return 'A new question.';
         const cards = (w.inventory?.items || []).map((it) => it?.scenarioData).filter((d) => d?.type === 'technique_card');
         const name = text(cards[cards.length - 1]?.name);
         if (name) return name;

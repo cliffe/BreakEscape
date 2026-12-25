@@ -1,0 +1,45 @@
+/* The laptop's Notebook app (minigames/container/laptop-notebook.js): the game's notepad art as a
+   9-slice at 2x, taped in, dark ink on paper. The page scrolls; the console bar and X stay put. */
+.notebook-frame.console-body { display: flex; flex-direction: column; min-height: 0; padding: 26px 16px; }
+.nb-page { position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;
+    border-style: solid; border-width: 24px 24px 24px 60px;
+    border-image: url('../assets/mini-games/notepad.png') 12 12 12 30 fill / 24px 24px 24px 60px;
+    border-image-repeat: stretch round; image-rendering: pixelated; color: #241c10; text-align: left; }
+.nb-tape { position: absolute; width: 56px; height: 20px; z-index: 1; background: rgba(230, 214, 160, 0.85);
+    border: 2px solid rgba(120, 100, 50, 0.55); }
+.nb-tape-top { top: -30px; right: 8px; }
+.nb-tape-bottom { bottom: -30px; right: -12px; }
+.nb-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 8px; text-shadow: none; }
+.nb-columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.nb-columns.nb-two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.nb-heading { margin: 0 0 8px; font-size: 24px; color: #7a2a20; }
+.nb-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.nb-tech { display: flex; align-items: flex-start; gap: 10px; padding: 8px; background: #fbf6e8; border: 2px solid #c9bc93; }
+.nb-tech-art { width: 48px; height: 48px; flex: 0 0 auto; object-fit: contain; image-rendering: pixelated; }
+.nb-tech-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.nb-tech-name { font-size: 20px; }
+.nb-tech-line { font-size: 16px; }
+.nb-tech-progress { font-size: 16px; color: #5a4a28; border-top: 2px dotted #c9bc93; padding-top: 4px; }
+.nb-new { display: inline-block; margin-left: 8px; padding: 0 6px; font-size: 16px; background: #7a2a20; color: #fff; }
+.nb-question { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.nb-prompt { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
+.nb-option { display: flex; align-items: center; gap: 10px; min-height: 44px; width: 100%; padding: 6px 10px;
+    text-align: left; font: inherit; font-size: 16px; cursor: pointer; overflow-wrap: anywhere;
+    background: #fbf6e8; color: #241c10; border: 2px solid #6b5a3a; border-radius: 0; }
+.nb-option:hover, .nb-option:focus-visible { background: #f0e4bf; outline: 2px solid #7a2a20; }
+.nb-option:disabled { opacity: 0.6; cursor: default; }
+.nb-option-no { flex: 0 0 auto; min-width: 24px; text-align: center; border: 2px solid #6b5a3a; }
+.nb-wrong { display: flex; gap: 8px; margin: 0; padding: 6px 8px; font-size: 16px; color: #8a1c14; border: 2px solid #8a1c14; }
+.nb-said, .nb-empty { margin: 0 0 8px; font-size: 16px; line-height: 24px; }
+
+@media (max-width: 599px), (max-height: 500px) {
+    .notebook-frame.console-body { padding: 14px 8px; }
+    .nb-page { border-width: 12px 12px 12px 30px; border-image-width: 12px 12px 12px 30px; }
+    .nb-tape-top { top: -16px; }
+    .nb-tape-bottom { bottom: -16px; }
+}
+@media (max-width: 599px) {
+    .nb-columns.nb-two { grid-template-columns: minmax(0, 1fr); }
+    /* One column: the question, which wants an answer, comes first */
+    .nb-work { order: -1; }
+}

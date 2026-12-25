@@ -4,8 +4,8 @@
  *   laptopApp: { kind, target?, showWhen?, badge?, emptyText? }
  * and APP_KINDS below says, per kind, how the app starts, how it comes back to the desktop and
  * what it says when it has nothing to show yet. A new app is one row (plus, if it wants a state
- * line on its icon, one in laptop-home.js STATE_LINES). The Notebook app, kind 'notebook' with
- * badge 'techniques', is not built yet.
+ * line on its icon, one in laptop-home.js STATE_LINES). The Notebook (laptop-notebook.js, kind
+ * 'notebook', badge 'techniques') is on every laptop desktop without being authored.
  *
  * returns: 'minigame' - the app is a minigame; the desktop arms its usual return
  *          (armNetworkReturn, player close only) and comes back when the app ends.
@@ -119,8 +119,45 @@ export const APP_KINDS = {
             w.startOsintBrowserMinigame(asSprite(app));
             return true;
         }
+    },
+    'blank-card': {
+        returns: 'minigame',
+        icon: '/break_escape/assets/icons/card-copier.png', // when the app item names none
+        empty: () => null,
+        start: (app, ctx, w) => {
+            if (typeof w.startBlankCard !== 'function') return false;
+            w.startBlankCard({}, { mode: 'print' });
+            return true;
+        }
+    },
+    notebook: {
+        returns: 'minigame',
+        empty: () => null,
+        start: (app, ctx, w) => !!w.laptopNotebook?.open?.()
     }
 };
+
+/** The Notebook every laptop desktop carries; it is shown, never held or saved. */
+export const NOTEBOOK_APP = Object.freeze({
+    id: 'laptop_notebook',
+    type: 'notes',
+    name: 'Notebook',
+    takeable: false,
+    iconImage: '/break_escape/assets/icons/deduction/book.png',
+    laptopApp: Object.freeze({ kind: 'notebook', badge: 'techniques' })
+});
+
+/** The contents with the Notebook added, when it is loaded and the scenario authored none. */
+export function withNotebook(contents, w = win()) {
+    const list = Array.isArray(contents) ? contents : [];
+    if (!w.laptopNotebook || list.some((it) => it?.laptopApp?.kind === 'notebook')) return list;
+    return [...list, NOTEBOOK_APP];
+}
+
+/** The kind's own picture, for an app item that names no iconImage; null otherwise. */
+export function iconFor(app) {
+    return kindOf(app)?.icon || null;
+}
 
 export const KIND_NAMES = Object.keys(APP_KINDS);
 
@@ -230,6 +267,6 @@ export function noteShown(laptopId, appIds, w = win()) {
 
 export function resetShown() { shownByLaptop.clear(); }
 
-export const laptopApps = { APP_KINDS, KIND_NAMES, isLaptopDesktop, kindOf, isApp, emptyText, start, visible, watchedGlobals, noteShown, resetShown };
+export const laptopApps = { APP_KINDS, KIND_NAMES, isLaptopDesktop, kindOf, isApp, emptyText, start, visible, watchedGlobals, noteShown, resetShown, withNotebook, iconFor };
 
 if (typeof window !== 'undefined') window.laptopApps = laptopApps;
