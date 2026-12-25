@@ -242,7 +242,8 @@ module BreakEscape
         end
         planted || (CaptureModel.present_string?(on) && Array(player_state['gainedFootholds']).include?(on))
       when 'dropped'
-        Array(player_state['droppedItems']).include?(proof['dropped'])
+        # EH1 blank cards: a card made with a flawed page gives nothing when it is looked at
+        Array(player_state['droppedItems']).include?(proof['dropped']) && !card_flaw(proof['dropped'])
       when 'session'
         Array(player_state['signedInPcs']).include?(proof['session'])
       else

@@ -5,6 +5,8 @@ module BreakEscape
     # S8b unit 13 (helpdesk): the request route lives in the concern. Included before the
     # set_format_header re-prepend below so that callback stays first.
     include BreakEscape::HelpdeskActions
+    include BreakEscape::WritableCardActions # EH1 blank cards
+    include BreakEscape::TechniqueDeductionActions # EH1: a technique worked out from evidence
 
     helper PlayerPreferencesHelper
     helper CompanionHelper
@@ -42,7 +44,10 @@ module BreakEscape
                                         :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour, :deduction_quest, :deduction_quest_steps, :deduction_reach, # P10-S2; quest: personal quests S4; quest_steps: S6b read-only
                                         :deduction_finish, # P10-S3
                                         :deduction_accuse, :deduction_settle, :deduction_go_below, :deduction_report_in, :deduction_rite, # personal quests S5; rite: S6c read-only
-                                        :doom_add] # doom bar (doom_tick takes the narrow row, below)
+                                        :doom_add, # doom bar (doom_tick takes the narrow row, below)
+                                        :role_page, :choose_role, # EH1: choose a role
+                                        :writable_cards, :make_writable_card, # EH1: blank cards
+                                        :technique_deductions, :answer_technique_deduction] # EH1: worked out
     # A host may also route the game page under its own address (Hacktivity: /hacktivities/:event_id/play/mission/:id,
     # inside a Game event's web app scope). The game must belong to that event: any other pair is a 404.
     # set_game runs that check (require_game_in_host_event) before it authorises.
@@ -124,7 +129,8 @@ module BreakEscape
                                           :login, :logout, :lock_session, :clone_card, :network_plant, :network_unplug, :network_implant, :network_join, :network_scan, :network_check, :network_confirm, :network_technique,
                                           :npc_frustration, :npc_workaround, :feed_post, :wear, :pin_dust, :se_landing_page, :se_phish_send, :se_lure_send, :dispense,
                                           :deduction_fact, :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour, :deduction_quest,
-                                          :deduction_finish, :deduction_accuse, :deduction_settle, :deduction_go_below, :deduction_report_in, :log_read]
+                                          :deduction_finish, :deduction_accuse, :deduction_settle, :deduction_go_below, :deduction_report_in, :log_read,
+                                          :choose_role]
 
     # GET /games/new?mission_id=:id
     # Show VM set selection page for VM-required missions
@@ -250,6 +256,11 @@ module BreakEscape
         flash[:alert] = 'Your selected character is not available for this mission. Please choose another.'
         redirect_to configuration_path(game_id: @game.id) and return
       end
+
+      # EH1: a mission with playerRoles asks "What do you bring?" once, after the character and
+      # before any play. Only a pick the server would take sends the player there (no loop).
+      # Anyone, not only the player: a viewer's page would sync, and that would cost the player the pick.
+      redirect_to role_page_game_path(@game) and return if @game.role_choice_needed?
 
       @shell_links = shell_links_for(@game)
 
@@ -1218,6 +1229,7 @@ module BreakEscape
       incoming.first(BreakEscape::CaptureProofs::MAX_CAPTURES_PER_SYNC).each do |entry|
         target_id = entry.is_a?(Hash) ? entry['targetId'] : nil
         result = @game.record_capture!(entry, scenario: scenario)
+        @game.mark_cards_scanned!(target_id, scenario: scenario) unless result[:result] == :refused
         case result[:result]
         when :recorded, :already
           stored = result[:entry]
@@ -1243,6 +1255,10 @@ module BreakEscape
       # stores; a capture recorded here is served the instant its route-written evidence is there).
       # Non-stale only: a stale request records but does not stamp. The answers rebuild below from
       # the stamped record.
+      @capture_flawed = @capture_answers.keys.filter_map do |target_id|
+        line = @game.capture_flaw_line(target_id, scenario: scenario)
+        [target_id, line] if line
+      end.to_h
       return if stale
 
       @game.stamp_proven_captures!(scenario: scenario)
@@ -1279,6 +1295,7 @@ module BreakEscape
 
       body[:captures] = @capture_answers if @capture_answers.present?
       body[:capturesRefused] = @capture_refused if @capture_refused.present?
+      body[:capturesFlawed] = @capture_flawed if @capture_flawed.present?
     end
 
     # POST /games/:id/update_room
@@ -1724,6 +1741,8 @@ module BreakEscape
           # here only for an add that names an id or a name: identity matches a bare type
           # against any item of that type. The item the add resolves to is checked below.
           client_item = item.to_unsafe_h
+          # A blank card enters only by the server's start fill, never through this endpoint
+          return render_blank_card_refused(item) if @game.writable_blank_id && client_item['id'] == @game.writable_blank_id
           # The Notepad: the client's hash only says "add it". The server stores its own fixed
           # copy, at most one per game; a repeat is a quiet success.
           if client_item['type'] == BreakEscape::DeclaredGrants::NOTEPAD_TYPE
@@ -1765,6 +1784,10 @@ module BreakEscape
           if lock_step_take_refused?(@collectible_item) || lock_step_take_error_hidden?(validation_error) ||
              take_error_in_unreached_room?(validation_error)
             validation_error = "Item not found in scenario: #{echo_cut(item['type'])}"
+          end
+          # The same for a claim that names the blank by type and name only
+          if @game.writable_blank_id && @collectible_item.is_a?(Hash) && @collectible_item['id'] == @game.writable_blank_id
+            return render_blank_card_refused(item)
           end
           if validation_error
             Rails.logger.warn "[BreakEscape] inventory validation failed: #{log_safe(validation_error, 160)}"
@@ -2305,6 +2328,37 @@ module BreakEscape
       dispenser_id = nil unless dispenser_id.is_a?(String)
       result = @game.dispense!(dispenser_id)
       render json: result[:body], status: result[:status]
+    end
+
+    # GET /games/:id/role -- "What do you bring?" (EH1, ROLES_PLAN "Picking the role"). Shows the
+    # game's roles from its own copy of the mission. Writes nothing: loading it is no progress.
+    # With a role set (or the game started) it shows the role read-only and links to the game.
+    def role_page
+      authorize @game, :show? if defined?(Pundit)
+      return redirect_to(game_page_path_for(@game)) unless @game.player_roles?
+
+      @mission = @game.mission
+      @roles = @game.player_roles.map { |role| @game.role_public_view(role) }
+      @chosen_role = @game.player_role && @game.role_public_view(@game.player_role)
+      @choice_pending = @game.role_choice_needed?
+      @can_choose = @choice_pending && @game.player == current_player
+      @game_url = game_page_path_for(@game)
+      render :role, layout: false
+    end
+
+    # POST /games/:id/role { roleId } -- pick this game's role, once, before any progress. The
+    # browser sends only the id; the server owns the kit, the settings and player_role.
+    def choose_role
+      authorize @game, :show? if defined?(Pundit)
+      unless @game.player == current_player
+        return render json: { success: false, reason: 'not_your_game', error: 'Only the player can choose their role.' },
+                      status: :forbidden
+      end
+
+      result = @game.choose_player_role!(params[:roleId])
+      body = result[:body]
+      body = body.merge(redirect_url: game_page_path_for(@game)) if result[:status] == :ok
+      render json: body, status: result[:status]
     end
 
     # POST /games/:id/pin_dust { targetType, targetId, apply }

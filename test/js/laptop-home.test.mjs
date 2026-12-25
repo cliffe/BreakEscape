@@ -1,0 +1,159 @@
+// EH1 laptop plan: the laptop's home screen (laptop-home.js with laptop-badges.js): the order of
+// the "What's new" cards, the cap of three, clearing, no strip without news, state lines only for
+// what is known, the pager, and hostile names kept as text.
+// Run with: node test/js/laptop-home.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+import { JSDOM } from 'jsdom';
+
+const dom = new JSDOM('<!doctype html><body></body>');
+globalThis.document = dom.window.document;
+const here = dirname(fileURLToPath(import.meta.url));
+const js = join(here, '../../public/break_escape/js');
+const badges = await import(pathToFileURL(join(js, 'systems/laptop-badges.js')));
+const home = await import(pathToFileURL(join(js, 'minigames/container/laptop-home.js')));
+
+const HOSTILE = '<img src=x onerror="window.pwned=1">';
+const app = (id, kind, extra = {}) => ({ id, name: id, laptopApp: { kind, ...extra.laptopApp }, ...(extra.data || {}) });
+const NET = app('Networks', 'network-view');
+const CATCH = app('Catches', 'capture-log', { laptopApp: { badge: 'captures' } });
+const PAGES = app('Pages', 'page-builder', { data: { minigameData: { landingPageId: 'p1' } } });
+const PEOPLE = app('People', 'osint-browser');
+const ALL = [NET, CATCH, PAGES, PEOPLE];
+
+function fakeWindow() {
+    badges.resetForTests();
+    const store = new Map();
+    let footholds = [];
+    const w = {
+        breakEscapeConfig: { gameId: 3 },
+        localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) },
+        gameState: { globalVariables: {} },
+        inventory: { items: [] },
+        networkLinks: { list: () => footholds, get: (id) => footholds.find((f) => f.id === id) || null },
+        join(name) { footholds = [...footholds, { id: `f${footholds.length}`, network: { id: 'n', name } }]; return footholds.at(-1).id; },
+        laptopApps: { isApp: (a) => !!a.laptopApp }
+    };
+    w.laptopBadges = Object.fromEntries(Object.entries(badges.laptopBadges).map(([k, fn]) => [k, (...a) => {
+        // the real functions, bound to this window (the last parameter)
+        const arity = { raise: 2, addNews: 2, noteJoin: 1 }[k] ?? 1;
+        while (a.length < arity) a.push(undefined);
+        return fn(...a, w);
+    }]));
+    return w;
+}
+
+const kickers = (list) => list.map((c) => `${c.kicker} ${c.name}`);
+
+test('cards: newest first, at most three, and clearing one shows the next', () => {
+    const w = fakeWindow();
+    assert.deepEqual(home.cards(ALL, w), []);
+    badges.addNews('app:Pages', {}, w);
+    w.gameState.globalVariables.se_captures = { a: { at: 1, note: 'From the desk note.' } };
+    badges.raise('captures', 2, w);
+    badges.noteJoin({ footholdId: w.join('Guest') }, w);
+    badges.addNews('app:People', {}, w);
+    let list = home.cards(ALL, w);
+    assert.deepEqual(kickers(list), ['NEW APP People', 'JOINED Guest', '2 NEW Catches']);
+    assert.equal(list[2].line, 'From the desk note.');
+    home.opened(PEOPLE, w);
+    assert.deepEqual(kickers(home.cards(ALL, w)), ['JOINED Guest', '2 NEW Catches', 'NEW APP Pages']);
+    home.opened(NET, w);
+    home.opened(CATCH, w);
+    home.opened(PAGES, w);
+    assert.deepEqual(home.cards(ALL, w), []);
+});
+
+test('a repeat join is not news; no card without an app to open', () => {
+    const w = fakeWindow();
+    badges.noteJoin({ footholdId: w.join('Guest'), already: true }, w);
+    assert.equal(badges.newsFor('join', w), null);
+    badges.noteJoin({ footholdId: 'f0' }, w);
+    assert.equal(home.cards([CATCH], w).length, 0);
+    badges.raise('unclaimed', 1, w);
+    badges.addNews('app:Gone', {}, w);
+    assert.equal(home.cards([CATCH], w).length, 0);
+});
+
+test('state lines say only what the browser knows', () => {
+    const w = fakeWindow();
+    assert.equal(home.stateLine(NET, w), 'Not joined');
+    w.join('Lodge Guest');
+    assert.equal(home.stateLine(NET, w), 'On Lodge Guest');
+    assert.equal(home.stateLine(CATCH, w), null);
+    w.gameState.globalVariables.se_captures = { a: {}, b: {}, c: {} };
+    assert.equal(home.stateLine(CATCH, w), '3 kept');
+    badges.raise('captures', 2, w);
+    assert.equal(home.stateLine(CATCH, w), '2 new');
+    assert.equal(home.stateLine(PAGES, w), 'Not used yet');
+    w.gameState.globalVariables.se_landing_pages = { p1: {} };
+    assert.equal(home.stateLine(PAGES, w), 'Page made');
+    assert.equal(home.stateLine(PEOPLE, w), null);
+    w.gameState.globalVariables.se_intel_dana_town = true;
+    assert.equal(home.stateLine(PEOPLE, w), '1 fact');
+    delete w.networkLinks;
+    delete w.gameState;
+    assert.equal(home.stateLine(NET, w), null);
+    assert.equal(home.stateLine(PAGES, w), null);
+    assert.equal(home.stateLine(app('x', 'cracker'), w), null);
+});
+
+function desktop(shown) {
+    document.body.innerHTML = '<div id="g"><div class="container-minigame desktop-mode"><div class="desktop-background"><div class="desktop-icons"></div></div></div></div>';
+    const grid = document.querySelector('.desktop-icons');
+    for (const item of shown) {
+        const icon = document.createElement('div');
+        icon.className = 'desktop-icon';
+        icon.setAttribute('aria-label', item.name);
+        icon.appendChild(document.createElement('img'));
+        grid.appendChild(icon);
+    }
+    const opens = [];
+    return { gameContainer: document.getElementById('g'), opens, openLaptopApp: (a) => opens.push(a.id), openLaptopAppByKey: (a, k) => opens.push(`${a.id}:${k}`) };
+}
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+
+test('no news: no strip, and no bar until a network is joined', () => {
+    const w = fakeWindow();
+    home.decorate(desktop(ALL), ALL, w);
+    assert.equal($('.laptop-news'), null);
+    assert.equal($('.laptop-bar'), null);
+    assert.ok($('.container-minigame').classList.contains('laptop-home'));
+});
+
+test('strip before the icons, one button each, pager, key and click, redraw safe', () => {
+    const w = fakeWindow();
+    badges.addNews('app:Pages', {}, w);
+    badges.raise('captures', 1, w);
+    const scene = desktop(ALL);
+    home.decorate(scene, ALL, w);
+    home.decorate(scene, ALL, w);
+    assert.equal($$('.laptop-news').length, 1);
+    assert.equal($('.desktop-background').firstElementChild.className, 'laptop-news');
+    assert.deepEqual($$('.laptop-card').map((c) => c.querySelectorAll('button').length), [1, 1]);
+    assert.equal($('.laptop-news-place').textContent, '1 of 2 new');
+    $$('.laptop-news-arrow')[1].click();
+    assert.equal($('.laptop-news-place').textContent, '2 of 2 new');
+    assert.deepEqual($$('.laptop-card').map((c) => c.dataset.current), ['false', 'true']);
+    const [first, second] = $$('.laptop-card-open');
+    first.click();
+    second.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    assert.deepEqual(scene.opens, ['Catches', 'Pages:Enter']);
+});
+
+test('hostile names stay text, in cards, state lines and the bar', () => {
+    const w = fakeWindow();
+    const bad = { ...NET, name: HOSTILE };
+    badges.noteJoin({ footholdId: w.join(HOSTILE) }, w);
+    badges.addNews('app:Networks', {}, w);
+    home.decorate(desktop([bad]), [bad], w);
+    assert.equal($$('img[onerror]').length, 0);
+    assert.equal($('.laptop-net span').textContent, HOSTILE);
+    assert.equal($('.laptop-app-state').textContent, `On ${HOSTILE}`);
+    assert.ok($$('.laptop-card-name').some((n) => n.textContent === HOSTILE));
+    assert.equal($('.laptop-card-open').textContent, 'Open it');
+    assert.equal($('.laptop-card-open').getAttribute('aria-label'), `Open ${HOSTILE}`);
+});

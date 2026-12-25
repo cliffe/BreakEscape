@@ -944,3 +944,216 @@ body.shell-picker {
 .player-preferences-modal-content .form-control {
   font-size: max(16px, calc(16px / var(--hud-zoom, 1)));
 }
+
+/* EH1 "What do you bring?" (games/role.html.erb). Three cards in a row on wide and landscape
+   screens, stacked on a portrait phone; the confirm bar is pinned to the bottom so the main action
+   is visible without scrolling at 1280x720, 844x390 and 390x844. 2px borders, no radius. */
+body.role-pick-page {
+  padding: 0;
+  min-height: 100vh;
+}
+
+.role-pick {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 16px 16px 112px;
+  box-sizing: border-box;
+}
+
+.role-pick-title {
+  margin: 0 0 8px;
+  font-size: 24px;
+  line-height: 32px;
+}
+
+.role-pick-cards {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.role-pick-legend,
+.role-pick-note {
+  font-family: 'GNF', monospace;
+  font-size: 16px;
+  line-height: 24px;
+  color: #cfcfcf;
+  margin-bottom: 12px;
+  padding: 0;
+}
+
+.role-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 44px;
+  padding: 12px 12px 36px;
+  border: 2px solid #555;
+  background: #1a1a1a;
+  color: #e8e8e8;
+  cursor: pointer;
+  font-family: 'GNF', monospace;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.role-card-readonly { cursor: default; max-width: 480px; }
+
+.role-card:hover { border-color: #00ff00; }
+
+.role-card.selected {
+  border-color: #00ff00;
+  background: #003300;
+  box-shadow: 0 0 0 2px #00ff00; /* hard ring, no blur */
+}
+
+/* Not colour alone: a SELECTED tag and a filled square mark the chosen card */
+.role-card.selected::after {
+  content: '\25A0  SELECTED';
+  position: absolute;
+  left: 12px;
+  bottom: 6px;
+  font-size: 16px;
+  line-height: 24px;
+  color: #00ff00;
+}
+
+.role-card-readonly.selected::after { content: '\25A0  YOUR ROLE'; }
+
+/* The radio stays in the page for the keyboard and screen readers; the card shows the state */
+.role-card-radio {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
+
+.role-card:focus-within {
+  outline: 2px solid #ffc107;
+  outline-offset: 2px;
+}
+
+.role-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.role-card-icon {
+  width: 48px;
+  height: 48px;
+  image-rendering: pixelated;
+  flex: none;
+}
+
+.role-card-name {
+  font-size: 20px;
+  line-height: 28px;
+  color: #00ff00;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.role-card-summary { overflow-wrap: anywhere; }
+
+.role-card-kit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: #ffc107;
+}
+
+.role-kit-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.role-kit-item img {
+  width: 24px;
+  height: 24px;
+  image-rendering: pixelated;
+}
+
+.role-pick-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 16px;
+  padding: 8px 16px;
+  background: #1a1a1a;
+  border-top: 2px solid #00ff00;
+}
+
+.role-pick-message {
+  margin: 0;
+  font-family: 'GNF', monospace;
+  font-size: 16px;
+  line-height: 24px;
+  color: #ffc107;
+  text-align: center;
+}
+
+/* Empty: out of the layout but still rendered, so screen readers hear the text arrive */
+.role-pick-message:empty { position: absolute; }
+
+.role-pick-confirm,
+.role-pick-continue {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.role-pick-confirm[disabled] { opacity: 0.6; cursor: wait; }
+
+/* Landscape phone (844x390): tighter cards so all three and the bar fit the short screen */
+@media (max-height: 480px) {
+  .role-pick { padding: 8px 12px 72px; }
+  .role-pick-title { font-size: 20px; line-height: 24px; margin-bottom: 4px; }
+  .role-pick-legend { margin-bottom: 4px; }
+  .role-pick-cards { gap: 8px; }
+  .role-card { padding: 8px 8px 32px; gap: 4px; }
+  .role-card-icon { width: 32px; height: 32px; }
+  .role-card-name { font-size: 16px; line-height: 24px; }
+}
+
+/* Landscape columns by the number of roles (1 to 6): up to four in a row, five and six in two */
+@media (max-height: 480px) and (min-width: 481px) {
+  .role-pick-cards[data-count="1"] { grid-template-columns: minmax(0, 480px); justify-content: center; }
+  .role-pick-cards[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .role-pick-cards[data-count="3"],
+  .role-pick-cards[data-count="5"],
+  .role-pick-cards[data-count="6"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .role-pick-cards[data-count="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* Portrait phone (390x844): one column; the summary stays, the icon shrinks */
+@media (max-width: 480px) {
+  .role-pick-cards { grid-template-columns: 1fr; gap: 8px; }
+  .role-card { padding: 8px 8px 32px; gap: 4px; }
+  .role-card-icon { width: 32px; height: 32px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .role-card { transition: none; }
+}
+
+/* In the game's character modal: the role, read-only */
+.pp-role-readonly {
+  font-family: 'GNF', monospace;
+  font-size: 16px;
+  line-height: 24px;
+  color: #e8e8e8;
+}
+
+.pp-role-readonly strong { color: #00ff00; font-weight: normal; text-transform: uppercase; }

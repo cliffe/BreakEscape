@@ -1,0 +1,299 @@
+// EH1 laptop plan s3: a held laptop with `laptopDesktop: true` opens as a desktop of apps.
+// The table in laptop-apps.js (kinds, empty states, starts) and the real container-minigame.js
+// desktop against jsdom: no Take Container on a laptop, an app icon opens its screen, the app's X
+// comes back to the desktop, an app with nothing yet says so and the desktop stays, and an
+// ordinary PC is unchanged.
+// Run with: node test/js/laptop-apps.test.mjs
+import './helpers/phaser-alive-fs.mjs';
+import test from 'node:test';
+import { reapAfterTests } from './helpers/leftover-timers.mjs';
+reapAfterTests();
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { JSDOM } from 'jsdom';
+
+for (const k of ['log', 'info', 'debug', 'warn', 'error']) console[k] = () => {};
+
+const here = dirname(fileURLToPath(import.meta.url));
+const js = join(here, '../../public/break_escape/js');
+const dir = mkdtempSync(join(tmpdir(), 'laptop-apps-'));
+writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
+const put = (rel, text) => { mkdirSync(dirname(join(dir, rel)), { recursive: true }); writeFileSync(join(dir, rel), text); };
+const copy = (rel) => put(rel, readFileSync(join(js, rel), 'utf8'));
+put('utils/helpers.js', 'export function makeDraggable() {}\n');
+put('utils/display-dashes.js', 'export function displayDashes(s) { return s; }\n');
+for (const rel of ['utils/escape-html.js', 'utils/more-below.js', 'utils/scroll-cue.js', 'utils/computer-keywords.js', 'utils/pc-monitor.js',
+    'utils/npc-headshot.js', 'utils/pc-taskbar.js', 'utils/author-html.js', 'utils/remote-host-text.js', 'utils/compromise-bolt.js', 'minigames/container/container-item-image.js',
+    'minigames/framework/base-minigame.js', 'minigames/container/container-minigame.js', 'minigames/container/cached-accounts-panel.js', 'minigames/network-view/ops-model.js',
+    'minigames/text-file/text-file-minigame.js', 'systems/pc-sessions.js', 'systems/mfa-client.js', 'systems/helpdesk-client.js', 'utils/sync-before-fetch.js',
+    'minigames/container/laptop-apps.js', 'minigames/container/laptop-home.js']) copy(rel);
+put('utils/conditional-text.js', 'export function resolveObjectField(o, f, d) { return (o && o[f] != null) ? o[f] : d; }\n');
+put('systems/inventory.js',
+    'export async function addToInventory() { return { ok: true }; }\n' +
+    'export function removeFromInventory() {}\n' +
+    'export function inventoryImageKey(d) { return d?.type; }\n');
+
+const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
+globalThis.window = dom.window;
+globalThis.document = dom.window.document;
+const imp = (rel) => import(pathToFileURL(join(dir, rel)));
+const { ContainerMinigame } = await imp('minigames/container/container-minigame.js');
+const apps = await imp('minigames/container/laptop-apps.js');
+
+const settle = async (n = 6) => { for (let i = 0; i < n; i++) await new Promise(r => setTimeout(r, 0)); };
+
+function dispatcher() {
+    const on = new Map();
+    return {
+        on(ev, fn) { if (!on.has(ev)) on.set(ev, []); on.get(ev).push(fn); },
+        off(ev, fn) { on.set(ev, (on.get(ev) || []).filter(f => f !== fn)); },
+        emit(ev, data) { for (const fn of [...(on.get(ev) || [])]) fn(data); }
+    };
+}
+
+let starts, opened;
+function base() {
+    document.body.innerHTML = '<div id="mg"></div>';
+    starts = []; opened = [];
+    globalThis.Image = window.Image = class { set src(u) { this._src = u; setTimeout(() => this.onerror?.(), 0); } get src() { return this._src; } };
+    window.inventory = { items: [] };
+    window.breakEscapeConfig = { gameId: 7 };
+    window.eventDispatcher = dispatcher();
+    window.gameAlert = () => {};
+    window.playUISound = () => {};
+    window.startContainerMinigame = (...a) => starts.push(a);
+    window.networkLinks = { list: () => [], open: (id, o) => { opened.push(['network', id]); window._returnTo = o.returnTo; }, get: () => null, landed: () => {} };
+    window.wifiPanel = { open: (cfg, o) => { opened.push(['wifi', o.objectId]); window.MinigameFramework.currentMinigame = { closedByPlayer: false }; return true; } };
+    window.MinigameFramework = { currentMinigame: null, endMinigame: () => { window.MinigameFramework.currentMinigame = null; } };
+}
+
+const WIFI = { id: 'app_wifi', type: 'notes', name: 'Wi-Fi', laptopApp: { kind: 'wifi-panel' } };
+const NET = { id: 'app_net', type: 'notes', name: 'Network', laptopApp: { kind: 'network-view' } };
+const CAP = { id: 'app_cap', type: 'notes', name: 'Capture log', laptopApp: { kind: 'capture-log', emptyText: 'Nothing captured yet.' } };
+const laptop = (extra = {}) => ({ scenarioData: { id: 'my_laptop', type: 'laptop', name: 'Your laptop', locked: false, laptopDesktop: true, ...extra } });
+const plainPc = () => ({ scenarioData: { id: 'kevin_pc', type: 'pc', name: "Kevin's Workstation", locked: false } });
+
+async function open(containerItem, { contents = [WIFI, NET, CAP], isTakeable = true } = {}) {
+    window.fetch = globalThis.fetch = async () => ({ ok: true, status: 200, statusText: '200', json: async () => ({ contents: contents.map(c => ({ ...c })) }) });
+    const mg = new ContainerMinigame(document.getElementById('mg'), { title: 'Laptop', containerItem, contents: null, isTakeable, desktopMode: true });
+    window.MinigameFramework.currentMinigame = mg;
+    await mg.init();
+    mg.start();
+    await settle();
+    return mg;
+}
+const icon = (kind) => document.querySelector(`.desktop-icon[data-laptop-app="${kind}"]`);
+
+// ── The table ────────────────────────────────────────────────────────────────
+
+test('the table: seven kinds, each with returns, empty and start; unknown kinds are not apps', () => {
+    assert.deepEqual(apps.KIND_NAMES.sort(), ['capture-log', 'cracker', 'network-view', 'osint-browser', 'page-builder', 'rogue-ap', 'wifi-panel']);
+    for (const row of Object.values(apps.APP_KINDS)) {
+        assert.ok(['minigame', 'trip'].includes(row.returns));
+        assert.equal(typeof row.empty, 'function');
+        assert.equal(typeof row.start, 'function');
+    }
+    assert.equal(apps.APP_KINDS['network-view'].returns, 'trip');
+    assert.equal(apps.isApp({ laptopApp: { kind: 'nope' } }), false);
+    assert.equal(apps.isApp({ laptopApp: { kind: 'toString' } }), false, 'no prototype keys');
+    assert.equal(apps.isApp({ type: 'notes' }), false);
+    assert.equal(apps.isLaptopDesktop({ scenarioData: { laptopDesktop: true } }), true);
+    assert.equal(apps.isLaptopDesktop({ laptopDesktop: 'yes' }), false);
+});
+
+test('empty states: a kind with nothing to show says what to do; the scenario can word it', () => {
+    const w = { inventory: { items: [] }, keyring: { latest: [] }, networkLinks: { list: () => [] }, rooms: {} };
+    assert.match(apps.emptyText({ laptopApp: { kind: 'network-view' } }, w), /network jack/);
+    assert.match(apps.emptyText({ laptopApp: { kind: 'cracker' } }, w), /hashes/);
+    assert.match(apps.emptyText({ laptopApp: { kind: 'rogue-ap' } }, w), /rogue access point/);
+    assert.equal(apps.emptyText({ laptopApp: { kind: 'capture-log', emptyText: 'Nothing captured yet.' } }, w), 'Nothing captured yet.');
+    assert.equal(apps.emptyText({ laptopApp: { kind: 'wifi-panel' } }, w), null, 'Wi-Fi always opens');
+    w.inventory.items.push({ scenarioData: { id: 'cap1', type: 'capture_log', holds: { captures: true } } });
+    w.keyring.latest.push({ kind: 'hash', id: 'h1' });
+    w.networkLinks.list = () => [{ id: 'jack1' }];
+    w.rooms = { r: { objects: { a: { scenarioData: { id: 'twin', wifiTwin: true } } } } };
+    for (const kind of ['network-view', 'cracker', 'rogue-ap', 'capture-log']) assert.equal(apps.emptyText({ laptopApp: { kind } }, w), null, kind);
+    assert.match(apps.emptyText({ laptopApp: { kind: 'capture-log', target: 'other' } }, w), /./, 'a missing target is empty');
+});
+
+test('starts: each kind calls its own opener with the right target', async () => {
+    const calls = [];
+    const w = {
+        inventory: { items: [{ scenarioData: { id: 'cap1', type: 'capture_log', holds: { captures: true } } }] },
+        keyring: { latest: [{ kind: 'hash', id: 'h1' }, { kind: 'hash', id: 'h2' }], openCracker: async (id) => { calls.push(['crack', id]); return true; } },
+        networkLinks: { list: () => [{ id: 'jack1' }], open: (id, o) => calls.push(['net', id, typeof o.returnTo]) },
+        captureLog: { open: (id) => { calls.push(['cap', id]); return true; } },
+        rooms: { r: { objects: { a: { scenarioData: { id: 'twin', wifiTwin: true } } } } },
+        openWifiTwin: (s) => { calls.push(['ap', s.scenarioData.id]); return true; },
+        startLandingPageBuilder: (s) => calls.push(['page', s.scenarioData.minigameData.landingPageId]),
+        startOsintBrowserMinigame: (s) => calls.push(['osint', s.scenarioData.id]),
+        wifiPanel: { open: (cfg, o) => { calls.push(['wifi', o.objectId]); return {}; } }
+    };
+    const ret = () => {};
+    assert.equal(apps.start({ laptopApp: { kind: 'network-view' } }, { returnTo: ret }, w), true);
+    assert.equal(apps.start({ laptopApp: { kind: 'capture-log' } }, {}, w), true);
+    assert.equal(apps.start({ laptopApp: { kind: 'cracker' } }, {}, w), true);
+    assert.equal(apps.start({ laptopApp: { kind: 'cracker', target: 'h1' } }, {}, w), true);
+    assert.equal(apps.start({ laptopApp: { kind: 'rogue-ap' } }, {}, w), true);
+    assert.equal(apps.start({ id: 'pb', laptopApp: { kind: 'page-builder' }, minigameData: { landingPageId: 'lp1' } }, {}, w), true);
+    assert.equal(apps.start({ id: 'os', laptopApp: { kind: 'osint-browser' } }, {}, w), true);
+    assert.equal(apps.start({ id: 'wf', laptopApp: { kind: 'wifi-panel' } }, {}, w), true);
+    await new Promise(r => setTimeout(r, 0));
+    assert.deepEqual(calls, [['net', 'jack1', 'function'], ['cap', 'cap1'], ['crack', 'h2'], ['crack', 'h1'], ['ap', 'twin'], ['page', 'lp1'], ['osint', 'os'], ['wifi', 'wf']]);
+    assert.equal(apps.start({ laptopApp: { kind: 'nope' } }, {}, w), false);
+    assert.equal(apps.start({ laptopApp: { kind: 'osint-browser' } }, {}, { startOsintBrowserMinigame: () => { throw new Error('x'); } }), false, 'a throwing opener answers false');
+});
+
+// ── The desktop ──────────────────────────────────────────────────────────────
+
+test('a laptop desktop has no Take Container even when held and takeable; a plain PC keeps it', async () => {
+    base();
+    const mg = await open(laptop());
+    assert.equal(mg.isTakeable, false);
+    assert.equal(document.getElementById('take-container-btn'), null);
+    assert.ok(icon('wifi-panel') && icon('network-view') && icon('capture-log'), 'one icon per app');
+    base();
+    const pc = await open(plainPc(), { contents: [WIFI] });
+    assert.equal(pc.isTakeable, true, 'an ordinary PC is unchanged');
+    assert.equal(document.querySelector('[data-laptop-app]'), null, 'laptopApp on a plain PC does nothing');
+});
+
+test('an app opens its screen and its X comes back to the laptop desktop', async () => {
+    base();
+    const item = laptop();
+    await open(item);
+    icon('wifi-panel').click();
+    assert.deepEqual(opened, [['wifi', 'app_wifi']]);
+    // The app's own X: it is still current while it emits, closed by the player
+    window.MinigameFramework.currentMinigame.closedByPlayer = true;
+    window.eventDispatcher.emit('minigame_failed', { success: false });
+    window.MinigameFramework.currentMinigame = null;
+    await settle();
+    assert.equal(starts.length, 1, 'the desktop reopens');
+    assert.equal(starts[0][0], item);
+    assert.equal(starts[0][2], false, 'reopened without Take Container');
+});
+
+test('a trip app (network view) is handed a way back and nothing is armed', async () => {
+    base();
+    window.networkLinks.list = () => [{ id: 'jack1' }];
+    const item = laptop();
+    await open(item);
+    icon('network-view').click();
+    assert.deepEqual(opened, [['network', 'jack1']]);
+    assert.equal(window.pendingContainerReturn, null);
+    window._returnTo({ reason: 'leave' });
+    assert.equal(starts.length, 1);
+    assert.equal(starts[0][0], item);
+});
+
+test('an app with nothing yet says so and the desktop stays open', async () => {
+    base();
+    const mg = await open(laptop());
+    icon('capture-log').click();
+    assert.equal(window.MinigameFramework.currentMinigame, mg, 'still open');
+    assert.match(document.querySelector('.container-message')?.textContent || '', /Nothing captured yet\./);
+    icon('network-view').click();
+    assert.equal(opened.length, 0);
+    assert.match(document.body.textContent, /network jack/);
+});
+
+// ── Apps that appear when gained (slice 2) ────────────────────────────────────
+
+test('showWhen: a global, a held item, an item type, an arrival; an unknown condition hides', () => {
+    const w = { gameState: { globalVariables: { joined: true, stage: 2 } }, inventory: { items: [{ scenarioData: { id: 'dongle', type: 'wifi_adapter' } }] },
+        laptopBadges: { hasArrived: (s) => s === 'captures' } };
+    const app = (showWhen) => ({ laptopApp: { kind: 'wifi-panel', showWhen } });
+    assert.equal(apps.visible(app(undefined), w), true);
+    assert.equal(apps.visible(app({ global: 'joined' }), w), true);
+    assert.equal(apps.visible(app({ global: 'missing' }), w), false);
+    assert.equal(apps.visible(app({ global: 'stage', value: 2 }), w), true);
+    assert.equal(apps.visible(app({ global: 'stage', value: 3 }), w), false);
+    assert.equal(apps.visible(app({ item: 'dongle' }), w), true);
+    assert.equal(apps.visible(app({ item: 'other' }), w), false);
+    assert.equal(apps.visible(app({ itemType: 'wifi_adapter' }), w), true);
+    assert.equal(apps.visible(app({ arrived: 'captures' }), w), true);
+    assert.equal(apps.visible(app({ arrived: 'techniques' }), w), false);
+    assert.equal(apps.visible(app({ weather: 'rain' }), w), false);
+    assert.deepEqual(apps.watchedGlobals([app({ global: 'a' }), app({ global: 'a' }), app({ item: 'x' }), { type: 'notes' }]), ['a']);
+});
+
+test('an app appears live while the laptop is open, marked new with one cue; the first look is silent', async () => {
+    base();
+    apps.resetShown();
+    let cues = 0;
+    window.soundManager = { play: (k, o) => { if (k === 'ui_notification_1' && o.volume < 0.5) cues++; } };
+    window.gameState = { globalVariables: {} };
+    const ROGUE = { id: 'app_ap', type: 'notes', name: 'Rogue AP', laptopApp: { kind: 'wifi-panel', showWhen: { global: 'ap_ready' } } };
+    await open(laptop(), { contents: [WIFI, ROGUE] });
+    assert.equal(document.querySelectorAll('.desktop-icon').length, 1, 'hidden until gained');
+    assert.equal(document.querySelector('.laptop-app-new'), null, 'first look: nothing is new');
+    assert.equal(cues, 0);
+    window.gameState.globalVariables.ap_ready = true;
+    window.eventDispatcher.emit('global_variable_changed:ap_ready', { name: 'ap_ready', value: true });
+    assert.equal(document.querySelectorAll('.desktop-icon').length, 2);
+    assert.equal(document.querySelectorAll('.laptop-app-new').length, 1);
+    assert.equal(cues, 1);
+    window.eventDispatcher.emit('inventory_changed', {});
+    assert.equal(cues, 1, 'a redraw does not cue again');
+});
+
+test('a laptop with no apps showing says so plainly', async () => {
+    base();
+    apps.resetShown();
+    window.gameState = { globalVariables: {} };
+    await open(laptop(), { contents: [{ id: 'a', type: 'notes', name: 'A', laptopApp: { kind: 'wifi-panel', showWhen: { global: 'never' } } }] });
+    assert.equal(document.querySelector('.empty-desktop')?.textContent, 'No apps yet.');
+});
+
+test('closing the laptop stops its listeners', async () => {
+    base();
+    const mg = await open(laptop());
+    const before = mg.populateDesktopIcons;
+    let redraws = 0;
+    mg.populateDesktopIcons = function () { redraws++; return before.call(this); };
+    mg.cleanup();
+    window.eventDispatcher.emit('inventory_changed', {});
+    assert.equal(redraws, 0);
+});
+
+// ── Badges on the desktop (slice 3) ────────────────────────────────────────────
+
+test('an app with something new shows its count; opening it clears the count', async () => {
+    base();
+    const counts = { captures: 3 };
+    const cleared = [];
+    window.laptopBadges = { count: (s) => counts[s] || 0, clear: (s) => { cleared.push(s); delete counts[s]; } };
+    const LOG = { id: 'app_wifi2', type: 'notes', name: 'Wi-Fi', laptopApp: { kind: 'wifi-panel', badge: 'captures' } };
+    await open(laptop(), { contents: [LOG] });
+    const badge = document.querySelector('.desktop-icon .laptop-app-badge');
+    assert.equal(badge?.textContent, '3');
+    assert.match(document.querySelector('.desktop-icon').getAttribute('aria-label'), /3 new/);
+    document.querySelector('.desktop-icon').click();
+    assert.deepEqual(cleared, ['captures']);
+    delete window.laptopBadges;
+});
+
+// ── The home screen, through the real container desktop ────────────────────────
+
+test('a laptop gets the home screen (strip before the icons, state lines, no Start menu); a PC gets none of it', async () => {
+    await imp('minigames/container/laptop-home.js');
+    base();
+    apps.resetShown();
+    window.laptopBadges = { count: (s) => (s === 'captures' ? 2 : 0), clear: () => {} };
+    const LOG = { ...CAP, laptopApp: { kind: 'capture-log', badge: 'captures' } };
+    await open(laptop(), { contents: [NET, LOG] });
+    const strip = document.querySelector('.laptop-news');
+    assert.ok(strip, 'news: the strip is there');
+    assert.ok(strip.compareDocumentPosition(document.querySelector('.desktop-icons')) & window.Node.DOCUMENT_POSITION_FOLLOWING, 'strip first in Tab order');
+    assert.match(document.querySelector('.container-minigame').textContent, /Not joined/);
+    assert.equal(document.querySelector('.pc-taskbar'), null, 'no taskbar on a laptop');
+    base();
+    await open(plainPc(), { contents: [WIFI] });
+    assert.equal(document.querySelector('.laptop-news, .laptop-bar, .laptop-home'), null);
+    delete window.laptopBadges;
+    delete window.laptopHome;
+});

@@ -1,0 +1,235 @@
+/**
+ * Laptop apps (EH1 laptop plan s3): a held laptop whose scenario data has `laptopDesktop: true`
+ * opens as a desktop of apps. An app is an item in the laptop's contents with
+ *   laptopApp: { kind, target?, showWhen?, badge?, emptyText? }
+ * and APP_KINDS below says, per kind, how the app starts, how it comes back to the desktop and
+ * what it says when it has nothing to show yet. A new app is one row (plus, if it wants a state
+ * line on its icon, one in laptop-home.js STATE_LINES). The Notebook app, kind 'notebook' with
+ * badge 'techniques', is not built yet.
+ *
+ * returns: 'minigame' - the app is a minigame; the desktop arms its usual return
+ *          (armNetworkReturn, player close only) and comes back when the app ends.
+ *          'trip'     - the app keeps its own way back (the network view's returnTo); the desktop
+ *          hands it a function that reopens the desktop and arms nothing.
+ *
+ * Reached through window.laptopApps (loaded by minigames/index.js), never imported by
+ * container-minigame.js: its test harnesses copy a fixed file list.
+ */
+
+const win = () => (typeof window !== 'undefined' ? window : {});
+const heldItems = (w) => (Array.isArray(w.inventory?.items) ? w.inventory.items : []);
+
+/** The capture log the app shows (the laptop itself, or a log item): its target, or the first held. */
+function captureHolderId(app, w) {
+    const holders = heldItems(w).filter((it) => it?.scenarioData?.holds && it.scenarioData.id);
+    const want = app?.laptopApp?.target;
+    const hit = want ? holders.find((it) => it.scenarioData.id === want) : holders[0];
+    return hit ? hit.scenarioData.id : null;
+}
+
+/** The newest hash the keyring knows, or the target when it is known. */
+function crackerHashId(app, w) {
+    const latest = Array.isArray(w.keyring?.latest) ? w.keyring.latest : [];
+    const hashes = latest.filter((e) => e && e.kind === 'hash' && e.id);
+    const want = app?.laptopApp?.target;
+    const hit = want ? hashes.find((e) => e.id === want) : hashes[hashes.length - 1];
+    return hit ? hit.id : null;
+}
+
+/** A foothold for the network view: the target, or the first one held. */
+function footholdId(app, w) {
+    let list = [];
+    try { list = w.networkLinks?.list?.() || []; } catch (e) { list = []; }
+    const want = app?.laptopApp?.target;
+    const hit = want ? list.find((f) => f && f.id === want) : list[0];
+    return hit ? hit.id : null;
+}
+
+/** A Wi-Fi twin sprite in any loaded room (planted overlays land in room objects too). */
+function wifiTwinSprite(app, w) {
+    const want = app?.laptopApp?.target;
+    for (const room of Object.values(w.rooms || {})) {
+        for (const obj of Object.values(room?.objects || {})) {
+            const d = obj?.scenarioData;
+            if (d?.wifiTwin === true && (!want || d.id === want)) return obj;
+        }
+    }
+    return null;
+}
+
+const asSprite = (app) => ({ scenarioData: app, name: app?.type, objectId: `laptop_app_${app?.id || 'x'}` });
+
+export const APP_KINDS = {
+    'network-view': {
+        returns: 'trip',
+        empty: (app, w) => (footholdId(app, w) ? null : 'No network link yet. Plant a device on a network jack and it shows here.'),
+        start: (app, ctx, w) => {
+            const id = footholdId(app, w);
+            if (!id || typeof w.networkLinks?.open !== 'function') return false;
+            w.networkLinks.open(id, { returnTo: ctx.returnTo });
+            return true;
+        }
+    },
+    'wifi-panel': {
+        returns: 'minigame',
+        empty: () => null,
+        start: (app, ctx, w) => !!w.wifiPanel?.open?.(app.wifiPanel || {}, { objectId: app.id || null })
+    },
+    'capture-log': {
+        returns: 'minigame',
+        empty: (app, w) => (captureHolderId(app, w) ? null : 'No capture log yet. Pick up a capture device and its log shows here.'),
+        start: (app, ctx, w) => {
+            const id = captureHolderId(app, w);
+            return !!(id && w.captureLog?.open?.(id));
+        }
+    },
+    cracker: {
+        returns: 'minigame',
+        empty: (app, w) => (crackerHashId(app, w) ? null : 'No password hashes to crack yet. Capture one first.'),
+        start: (app, ctx, w) => {
+            const id = crackerHashId(app, w);
+            if (!id || typeof w.keyring?.openCracker !== 'function') return false;
+            // openCracker answers a promise; the desktop's return net covers a refusal
+            Promise.resolve(w.keyring.openCracker(id)).then((ok) => { if (!ok) ctx.settled?.(); }).catch(() => ctx.settled?.());
+            return true;
+        }
+    },
+    'rogue-ap': {
+        returns: 'minigame',
+        empty: (app, w) => (wifiTwinSprite(app, w) ? null : 'No rogue access point set up yet. Plant one first.'),
+        start: (app, ctx, w) => {
+            const sprite = wifiTwinSprite(app, w);
+            return !!(sprite && typeof w.openWifiTwin === 'function' && (w.openWifiTwin(sprite) ?? true));
+        }
+    },
+    'page-builder': {
+        returns: 'minigame',
+        empty: () => null,
+        start: (app, ctx, w) => {
+            if (typeof w.startLandingPageBuilder !== 'function') return false;
+            w.startLandingPageBuilder(asSprite(app));
+            return true;
+        }
+    },
+    'osint-browser': {
+        returns: 'minigame',
+        empty: () => null,
+        start: (app, ctx, w) => {
+            if (typeof w.startOsintBrowserMinigame !== 'function') return false;
+            w.startOsintBrowserMinigame(asSprite(app));
+            return true;
+        }
+    }
+};
+
+export const KIND_NAMES = Object.keys(APP_KINDS);
+
+/** The laptop's own scenario data opts it in (a sprite or plain data). */
+export function isLaptopDesktop(itemOrSprite) {
+    const d = itemOrSprite?.scenarioData || itemOrSprite;
+    return !!d && d.laptopDesktop === true;
+}
+
+/** The row for an app item, or null when it is not an app or its kind is unknown. */
+export function kindOf(app) {
+    const kind = app?.laptopApp?.kind;
+    return (typeof kind === 'string' && Object.prototype.hasOwnProperty.call(APP_KINDS, kind)) ? APP_KINDS[kind] : null;
+}
+
+export function isApp(app) {
+    return !!kindOf(app);
+}
+
+/** What the app says when it has nothing yet, or null when it can open. */
+export function emptyText(app, w = win()) {
+    const row = kindOf(app);
+    if (!row) return null;
+    let text = null;
+    try { text = row.empty(app, w); } catch (e) { text = null; }
+    if (!text) return null;
+    const own = app.laptopApp.emptyText;
+    return typeof own === 'string' && own.trim() ? own : text;
+}
+
+/**
+ * Start the app. ctx: { returnTo } for 'trip' rows, { settled } for rows whose opener answers late.
+ * Answers whether it asked something to open.
+ */
+export function start(app, ctx = {}, w = win()) {
+    const row = kindOf(app);
+    if (!row) return false;
+    try {
+        return !!row.start(app, ctx, w);
+    } catch (e) {
+        console.warn('[laptop-apps] could not open', app?.laptopApp?.kind, e);
+        return false;
+    }
+}
+
+/**
+ * Whether an item on the laptop shows now. Only apps carry a condition (showWhen):
+ *   { global, value? }  the global is set (truthy, or equal to value)
+ *   { item }            an item with this id is held
+ *   { itemType }        an item of this type is held
+ *   { arrived }         something came in for this badge source (laptop-badges.js)
+ */
+export function visible(app, w = win()) {
+    const when = app?.laptopApp?.showWhen;
+    if (!when || typeof when !== 'object') return true;
+    if (typeof when.global === 'string') {
+        const v = w.gameState?.globalVariables?.[when.global];
+        return Object.prototype.hasOwnProperty.call(when, 'value') ? Object.is(v, when.value) : !!v;
+    }
+    if (typeof when.item === 'string') return heldItems(w).some((it) => it?.scenarioData?.id === when.item);
+    if (typeof when.itemType === 'string') return heldItems(w).some((it) => it?.scenarioData?.type === when.itemType);
+    if (typeof when.arrived === 'string') {
+        try { return !!w.laptopBadges?.hasArrived?.(when.arrived); } catch (e) { return false; }
+    }
+    return false; // a condition this build does not know: hidden rather than shown early
+}
+
+/** The globals the laptop's apps wait on, so the desktop can listen for each while it is open. */
+export function watchedGlobals(contents) {
+    const names = new Set();
+    for (const it of contents || []) {
+        const g = it?.laptopApp?.showWhen?.global;
+        if (typeof g === 'string' && g) names.add(g);
+    }
+    return [...names];
+}
+
+/*
+ * Which apps each laptop has shown, so an app that appears later is marked new. The first
+ * desktop of a laptop seeds the set without a cue; laptop-badges.js may persist it.
+ */
+const shownByLaptop = new Map();
+
+/** Answers the ids of apps that are new since the last look (empty on the first look). */
+export function noteShown(laptopId, appIds, w = win()) {
+    const key = String(laptopId || '');
+    let seen = shownByLaptop.get(key);
+    let fresh = [];
+    if (!seen) {
+        const stored = w.laptopBadges?.shownApps?.(key);
+        seen = new Set(Array.isArray(stored) ? stored : []);
+        if (!Array.isArray(stored)) {
+            appIds.forEach((id) => seen.add(id));
+            shownByLaptop.set(key, seen);
+            try { w.laptopBadges?.saveShownApps?.(key, [...seen]); } catch (e) { /* no store */ }
+            return [];
+        }
+        shownByLaptop.set(key, seen);
+    }
+    fresh = appIds.filter((id) => !seen.has(id));
+    fresh.forEach((id) => seen.add(id));
+    if (fresh.length) {
+        try { w.laptopBadges?.saveShownApps?.(key, [...seen]); } catch (e) { /* no store */ }
+    }
+    return fresh;
+}
+
+export function resetShown() { shownByLaptop.clear(); }
+
+export const laptopApps = { APP_KINDS, KIND_NAMES, isLaptopDesktop, kindOf, isApp, emptyText, start, visible, watchedGlobals, noteShown, resetShown };
+
+if (typeof window !== 'undefined') window.laptopApps = laptopApps;

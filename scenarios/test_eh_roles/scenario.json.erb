@@ -1,0 +1,94 @@
+{
+  "scenario_id": "test_eh_roles",
+  "scenario_name": "Test: player roles",
+  "scenario_brief": "Engine test for choosing a role (EH1 playerRoles). Pick a role before play: your kit changes with it. The porter says which role you hold. The examiner's lockpick opens the store cupboard door. Not a mission.",
+  "endGoal": "Engine test only.",
+  "startRoom": "front_room",
+  "startPosition": { "x": 5, "y": 6 },
+  "show_scenario_brief": "never",
+  "disableAttacks": true,
+
+  "globalVariables": {
+    "player_role": ""
+  },
+
+  "playerRoles": [
+    {
+      "id": "examiner",
+      "name": "Forensic examiner",
+      "summary": "You read what people leave behind.",
+      "items": [
+        { "type": "lockpick", "id": "role_pick", "name": "Lockpick", "takeable": true, "puzzle_graph_unlocks": "store_room",
+          "observations": "A tension wrench and a short pick." },
+        { "type": "fingerprint_kit", "id": "role_prints", "name": "Fingerprint kit", "takeable": true,
+          "observations": "Powder, a brush and lifting tape." }
+      ]
+    },
+    {
+      "id": "technician",
+      "name": "Technician",
+      "summary": "You get machines to tell you things.",
+      "items": [
+        { "type": "usb", "id": "role_logger_one", "name": "Hardware keylogger", "sprite": "keylogger_flat", "takeable": true,
+          "observations": "An inline keylogger." },
+        { "type": "usb", "id": "role_logger_two", "name": "Spare keylogger", "sprite": "keylogger_flat", "takeable": true,
+          "observations": "A second inline keylogger." },
+        { "type": "pc", "id": "role_dropbox", "name": "Network drop box", "sprite": "network_dropbox", "takeable": true, "rogueDevice": true,
+          "observations": "A small box with a network socket and its own radio." }
+      ]
+    },
+    {
+      "id": "con_artist",
+      "name": "Con artist",
+      "summary": "You get people to let you in.",
+      "items": [
+        { "type": "rfid_cloner", "id": "role_copier", "name": "Card copier", "sprite": "rfid_cloner", "takeable": true, "saved_cards": [],
+          "observations": "A handheld card copier." },
+        { "type": "qr_card", "id": "role_card", "name": "Blank card", "sprite": "qr_card", "takeable": true,
+          "observations": "A printed card with a code on it." }
+      ]
+    }
+  ],
+
+  "startItemsInInventory": [
+    { "type": "phone", "id": "test_phone", "name": "Your phone", "takeable": true, "phoneId": "player_phone", "npcIds": [],
+      "observations": "Your phone." }
+  ],
+
+  "rooms": {
+    "front_room": {
+      "type": "room_office",
+      "door_sign": "Front room",
+      "connections": { "north": "store_room" },
+      "npcs": [
+        {
+          "id": "porter",
+          "displayName": "Sam Porter",
+          "npcType": "person",
+          "position": { "x": 7, "y": 4 },
+          "spriteSheet": "ruth_adeyemi",
+          "spriteVisemes": "assets/characters/ruth_adeyemi_visemes.png",
+          "storyPath": "scenarios/test_eh_roles/ink/porter.ink.json",
+          "currentKnot": "start",
+          "_comment": "Reads the server-owned player_role global"
+        }
+      ],
+      "objects": []
+    },
+    "store_room": {
+      "type": "room_it",
+      "door_sign": "Store cupboard",
+      "locked": true,
+      "lockType": "key",
+      "requires": "store_lock",
+      "keyPins": [35, 50, 40, 60],
+      "difficulty": "easy",
+      "connections": { "south": "front_room" },
+      "npcs": [],
+      "objects": [
+        { "type": "notes", "id": "store_note", "name": "Shelf note", "takeable": true, "readable": true,
+          "text": "You got the store cupboard open.", "observations": "A note on a shelf." }
+      ]
+    }
+  }
+}

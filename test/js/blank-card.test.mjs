@@ -1,0 +1,190 @@
+// EH1 blank cards: the card window, its starter registration and the capture client's repeat and
+// flawed-card handling. Run with: bin/test-js test/js/blank-card.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { JSDOM } from 'jsdom';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const js = join(here, '../../public/break_escape/js');
+
+const dir = mkdtempSync(join(tmpdir(), 'blank-card-'));
+writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
+for (const rel of [
+    'minigames/blank-card/blank-card-minigame.js',
+    'systems/minigame-registry.js', 'systems/exercise-station-starter.js', 'systems/global-writer.js',
+    'systems/capture-client.js', 'systems/captures.js',
+    'minigames/framework/minigame-manager.js', 'minigames/framework/base-minigame.js',
+    'minigames/framework/social-overlay.js', 'utils/display-dashes.js', 'utils/escape-html.js', 'utils/author-html.js', 'ui/modal-stack.js'
+]) {
+    mkdirSync(dirname(join(dir, rel)), { recursive: true });
+    writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));
+}
+
+const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
+globalThis.window = dom.window;
+globalThis.document = dom.window.document;
+globalThis.CustomEvent = dom.window.CustomEvent;
+globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window);
+console.log = () => {};
+console.warn = () => {};
+console.error = () => {};
+window.eventDispatcher = { emit() {} };
+window.pauseKeyboardInput = () => {};
+window.resumeKeyboardInput = () => {};
+
+const load = (rel) => import(pathToFileURL(join(dir, rel)).href);
+const { MinigameFramework: FW } = await load('minigames/framework/minigame-manager.js');
+const { BlankCardMinigame, applyMadeCard, TEXT } = await load('minigames/blank-card/blank-card-minigame.js');
+const registry = await load('systems/minigame-registry.js');
+const { installCaptureClient } = await load('systems/capture-client.js');
+window.MinigameFramework = FW;
+FW.init({ input: { mouse: { enabled: true }, keyboard: { enabled: true } } });
+FW.registerScene('blank-card', BlankCardMinigame);
+
+const VERSIONS = [{ id: 'a', label: 'Page A' }, { id: 'b', label: 'Page B' }, { id: 'c', label: 'Page C' }, { id: 'd', label: 'Page D' }];
+const listing = (patch = {}) => ({
+    success: true, blankHeld: 2, canPrint: false, canGive: false, versions: VERSIONS.slice(0, 3),
+    members: [
+        { id: 'm1', name: '<b>Ada</b>', state: 'ready' },
+        { id: 'm2', name: 'Bea', state: 'held' },
+        { id: 'm3', name: 'Cy', state: 'waiting' },
+        { id: 'm4', name: 'Di', state: 'spent' },
+        { id: 'm5', name: 'Ed', state: 'flawed', flaw: 'The address was wrong.' }
+    ],
+    ...patch
+});
+
+async function open(data, { mode, post } = {}) {
+    document.body.innerHTML = '<div id="mg"></div>';
+    const sent = [];
+    const api = {
+        get: async () => data,
+        post: async (path, body) => { sent.push([path, body]); return post(body); }
+    };
+    const scene = new BlankCardMinigame(document.getElementById('mg'), { mode, deps: { api } });
+    scene.init();
+    scene.start();
+    await scene.ready;
+    return { scene, sent, c: document.getElementById('mg') };
+}
+const click = (node) => node.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+const member = (scene, id) => scene.memberButtons.find((b) => b.dataset.id === id);
+const page = (scene, id) => scene.versionButtons.find((b) => b.dataset.id === id);
+
+test('the registry opens the window for a held blank', () => {
+    assert.equal(registry.hasMinigameStarter('blank_card'), true);
+    let got = null;
+    window.startBlankCard = (obj, options) => { got = obj.scenarioData.type; };
+    registry.startRegisteredMinigame('blank_card', {}, {});
+    assert.equal(got, 'blank_card');
+});
+
+test('states are words, names are text, and only ready and flawed can be picked', async () => {
+    const { scene, c } = await open(listing());
+    assert.equal(c.querySelector('b'), null);
+    assert.equal(member(scene, 'm1').textContent, '<b>Ada</b>');
+    assert.equal(member(scene, 'm2').textContent, 'Beamade');
+    assert.equal(member(scene, 'm3').textContent, 'Cyout');
+    assert.equal(member(scene, 'm4').textContent, 'Dispent');
+    assert.equal(member(scene, 'm5').textContent, 'EdflawedThe address was wrong.');
+    assert.deepEqual(scene.memberButtons.map((b) => b.disabled), [false, true, true, true, false]);
+});
+
+test('nothing is preselected and confirm needs a name and a page', async () => {
+    const { scene } = await open(listing({ versions: VERSIONS }));
+    assert.equal(scene.versionButtons.length, 3);
+    assert.equal([...scene.memberButtons, ...scene.versionButtons].filter((b) => b.getAttribute('aria-pressed') === 'true').length, 0);
+    assert.equal(scene.confirmButton.disabled, true);
+    click(member(scene, 'm1'));
+    assert.equal(scene.confirmButton.disabled, true);
+    click(page(scene, 'b'));
+    assert.equal(scene.confirmButton.disabled, false);
+});
+
+test('writing sends one request, shows the card and takes the last blank off the tray', async () => {
+    const calls = [];
+    const blank = { scenarioData: { id: 'blank1' } };
+    window.inventory = { items: [blank] };
+    window.showServerItem = (item) => calls.push(['add', item.id]);
+    window.removeFromInventory = (item) => calls.push(['remove', item.scenarioData.id]);
+    window.gameAlert = (msg) => calls.push(['alert', msg]);
+    const { scene, sent } = await open(listing({ versions: [VERSIONS[0]] }), {
+        post: () => ({ success: true, added: [{ id: 'card1' }], removed: ['blank1'], blanksLeft: 0 })
+    });
+    click(member(scene, 'm1'));
+    click(scene.confirmButton);
+    click(scene.confirmButton);
+    await new Promise((r) => setTimeout(r, 0));
+    assert.deepEqual(sent, [['/writable_cards', { mode: 'write', member: 'm1' }]]);
+    assert.deepEqual(calls, [['add', 'card1'], ['remove', 'blank1'], ['alert', TEXT.done.replace('{name}', '<b>Ada</b>')]]);
+});
+
+test('the tray keeps the blank while the server still holds one, and an old copy is hidden', () => {
+    const old = { scenarioData: { id: 'card1' }, active: true, setVisible(v) { this.visible = v; } };
+    let removed = 0;
+    applyMadeCard({ added: [{ id: 'card1' }], removed: ['blank1'], blanksLeft: 1 }, {
+        rooms: { r: { objects: { x: old } } },
+        inventory: { items: [{ scenarioData: { id: 'blank1' } }] },
+        removeFromInventory: () => removed++
+    });
+    assert.equal(removed, 0);
+    assert.equal(old.active, false);
+    assert.equal(old.visible, false);
+});
+
+test('a refusal shows the server reason and confirm works again', async () => {
+    const { scene } = await open(listing({ versions: [] }), {
+        mode: 'give',
+        post: () => { const e = new Error('x'); e.body = { error: 'You still have a card you were given.' }; throw e; }
+    });
+    click(member(scene, 'm1'));
+    await scene.make();
+    assert.equal(scene.statusEl.textContent, 'You still have a card you were given.');
+    assert.equal(scene.confirmButton.disabled, false);
+});
+
+test('with no blank: print when a printer works, otherwise say so', async () => {
+    const printing = await open(listing({ blankHeld: 0, canPrint: true }));
+    assert.equal(printing.scene.mode, 'print');
+    assert.equal(printing.scene.confirmButton.textContent, TEXT.confirm.print);
+    const none = await open(listing({ blankHeld: 0 }));
+    click(member(none.scene, 'm1'));
+    click(page(none.scene, 'a'));
+    assert.equal(none.scene.confirmButton.disabled, true);
+    assert.equal(none.scene.statusEl.textContent, TEXT.noBlank);
+});
+
+test('a repeat capture is sent only for a scenario that asks, and a flawed card is a notice', () => {
+    let part;
+    let syncs = 0;
+    const alerts = [];
+    window.gameState = { globalVariables: {} };
+    window.gameAlert = (...args) => alerts.push(args);
+    const client = installCaptureClient({ sync: () => syncs++, registerPart: (n, p) => { part = p; } });
+    const input = { targetId: 't1', kind: 'credential', address: 'a.test' };
+
+    window.gameScenario = {};
+    assert.equal(client.submitCapture(input), true);
+    part.onAnswer({ captures: { t1: { ...input, at: 1 } } });
+    assert.equal(client.submitCapture(input), false);
+    assert.equal(part.build(), undefined);
+
+    window.gameScenario = { captureRecheck: true };
+    assert.equal(client.submitCapture(input), false);
+    assert.equal(part.build().length, 1);
+    assert.equal(syncs, 2);
+    const kept = JSON.stringify(window.gameState.globalVariables);
+    part.onAnswer({ capturesRefused: { t1: 'no_card' } });
+    assert.equal(JSON.stringify(window.gameState.globalVariables), kept);
+
+    client.submitCapture(input);
+    part.onAnswer({ capturesFlawed: { t1: 'The address was wrong.' } });
+    assert.equal(alerts.length, 1);
+    assert.match(alerts[0][0], /card was at fault.*make another/);
+    assert.equal(alerts[0][1], 'info');
+    assert.equal(part.build(), undefined);
+});
