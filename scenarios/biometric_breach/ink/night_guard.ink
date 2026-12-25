@@ -13,6 +13,7 @@ VAR bb_s6 = false
 VAR bb_s7 = false
 VAR prototype_in_hand = false
 VAR prototype_taken = false
+VAR bb_out = false
 
 -> start
 
@@ -20,6 +21,8 @@ VAR prototype_taken = false
 -> hub
 
 === hub ===
++ {bb_out && not outcome} [Any news from the gate?]
+    -> outcome
 + {not what_happened} [What happened tonight?]
     -> what_happened
 + [I'm stuck.]
@@ -38,6 +41,17 @@ That server room safe? The log says an admin account changed who it lets in, at 
 The security consultant's a contractor. They carry their own server room key.
 And the prototype's tracker moved again at 03:41, just before you got here. I can't see where from the gate.
 -> hub
+
+// Opened by her bb_out mapping a moment after the player steps out of the server room. The
+// scenario's bb_outcome_read timer completes the last task once this thread has closed.
+=== outcome ===
+Police stopped that car on the ring road. It was Alex Morgan, the consultant. They've been arrested.
+Their print's on the safe, and the camera login and the fingerprint report both point to them. The police say it'll hold up.
+They're going after the buyer next. And none of this lands on me now. Thank you.
++ [Glad it's over.]
+    #exit_conversation
+    Go and get some sleep.
+    -> hub
 
 === who_did_it ===
 I'm not naming anyone. The logs and the prints will tell you, not me.

@@ -3,8 +3,8 @@
 // Pattern of scripts/ink_runtime_check/ca00_routes/route.js.
 // usage: node scripts/ink_runtime_check/biometric_breach_routes/route.js scripts/ink_runtime_check/biometric_breach_routes/<name>.json
 //
-// The thread's globals are the ten stage flags her event mappings set, all false at the start (the
-// scenario's globalVariables declare the same ten). They are seeded here, so this driver never renders
+// The thread's globals are the stage flags her event mappings set, all false at the start (the
+// scenario's globalVariables declare the same eleven; bb_out is set by exercise_control's doorway mapping). They are seeded here, so this driver never renders
 // the mission file; a route's "globals" or "set" steps stand in for the mappings.
 //
 // Route file: { "globals": {...}, "steps": [ step, ... ] } where a step is one of
@@ -24,7 +24,7 @@ const DIR = path.join(REPO, MISSION, 'ink');
 const FILES = { sarah: 'night_guard' };
 
 const G = {};
-for (const k of ['bb_s1', 'bb_s2', 'bb_s3', 'bb_s4', 'bb_s5a', 'bb_s5', 'bb_s6', 'bb_s7', 'prototype_in_hand', 'prototype_taken']) G[k] = false;
+for (const k of ['bb_s1', 'bb_s2', 'bb_s3', 'bb_s4', 'bb_s5a', 'bb_s5', 'bb_s6', 'bb_s7', 'prototype_in_hand', 'prototype_taken', 'bb_out']) G[k] = false;
 const route = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 Object.assign(G, route.globals || {});
 const stories = {};

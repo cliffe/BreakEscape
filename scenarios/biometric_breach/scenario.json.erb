@@ -12,6 +12,7 @@
         "bb_s5a": false,
         "bb_s6": false,
         "bb_s7": false,
+        "bb_out": false,
         "empty_case_read": false,
         "prototype_in_hand": false,
         "prototype_recovered": false,
@@ -122,6 +123,18 @@
             ]
         }
     ],
+    "timers": [
+        {
+            "id": "bb_outcome_read",
+            "startOnGlobal": "bb_out",
+            "delayMs": 4000,
+            "waitUntilIdle": true,
+            "waitForScreens": true,
+            "idleForMs": 2500,
+            "condition": "!globalVars.prototype_recovered",
+            "actions": [{ "type": "complete_task", "taskId": "leave_server_room" }]
+        }
+    ],
     "startItemsInInventory": [
         {
             "type": "fingerprint_kit",
@@ -162,8 +175,8 @@
                     "eventMappings": [
                         {
                             "eventPattern": "room_entered:office3",
-                            "condition": "globalVars.prototype_taken === true && !globalVars.prototype_recovered",
-                            "completeTask": "leave_server_room"
+                            "condition": "globalVars.prototype_taken === true && !globalVars.prototype_recovered && !globalVars.bb_out",
+                            "setGlobal": { "bb_out": true }
                         },
                         {
                             "eventPattern": "global_variable_changed:empty_case_read",
@@ -218,6 +231,14 @@
                             "condition": "value === true",
                             "onceOnly": true,
                             "sendTimedMessage": { "delay": 0, "message": "That driver just tried the dock door. I'd bolted it, and they've driven off. Carry it all out of the server room." }
+                        },
+                        {
+                            "eventPattern": "global_variable_changed:bb_out",
+                            "condition": "value === true && !globalVars.prototype_recovered",
+                            "onceOnly": true,
+                            "delayMs": 1500,
+                            "conversationMode": "phone-chat",
+                            "targetKnot": "outcome"
                         }
                     ]
                 }

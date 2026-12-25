@@ -1,0 +1,75 @@
+{
+ "globals": {
+  "bb_s1": true,
+  "bb_s2": true,
+  "bb_s3": true,
+  "bb_s4": true,
+  "bb_s5a": true,
+  "bb_s5": true,
+  "bb_s6": true,
+  "bb_s7": true,
+  "prototype_in_hand": true,
+  "prototype_taken": true,
+  "bb_out": true
+ },
+ "steps": [
+  {
+   "note": "Stepping out of the server room opens the thread at outcome: three texts, one closing choice"
+  },
+  {
+   "talk": "sarah",
+   "knot": "outcome",
+   "picks": []
+  },
+  {
+   "said": [
+    "Police stopped that car",
+    "point to them",
+    "going after the buyer next"
+   ],
+   "notSaid": [
+    "Carry it all out of the server room."
+   ]
+  },
+  {
+   "choices": {
+    "has": [
+     "Glad it's over"
+    ],
+    "count": 1
+   }
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "Glad it's over"
+   ]
+  },
+  {
+   "said": [
+    "Go and get some sleep."
+   ]
+  },
+  {
+   "note": "Reopened from the hub: the outcome is not offered twice"
+  },
+  {
+   "talk": "sarah",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "choices": {
+    "lacks": [
+     "Any news from the gate?"
+    ],
+    "has": [
+     "I'm stuck."
+    ]
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

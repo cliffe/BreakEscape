@@ -19,6 +19,12 @@ const ROOMS = [
     'biometric_breach',
 ];
 
+// Rooms whose ending shows an outcome before the credits: the doorway mapping sets an "out" global
+// instead of completing the last task; a phone chat opens on that global, and a timer on it completes
+// the last task once the player is idle with no window open (so the credits never cut across the chat,
+// and a reload or walking on still finishes). Every other room must use the direct completer.
+const STAGED = new Set(['biometric_breach']);
+
 // Render with the validator's renderer, as other JS tests do (no Rails, no database).
 function load(name) {
     const out = execFileSync('ruby', ['-e', 'require "./scripts/validate_scenario.rb"; puts render_erb_to_json(ARGV[0]).to_json',
@@ -42,7 +48,7 @@ function endingTask(scenario, tasks) {
 }
 
 // Returns a list of failures, each naming ids only.
-export function checkEnding(scenario) {
+export function checkEnding(scenario, staged = false) {
     const fails = [];
     const aim = (scenario.objectives || []).find(a => a.missionConclusion);
     if (!aim) return ['no aim with missionConclusion'];
@@ -72,18 +78,44 @@ export function checkEnding(scenario) {
     if (!prizeRoom) return fails.concat(`${prize.targetItemIds[0]}: not found in any room`);
     if (prizeRoom === scenario.startRoom) fails.push(`${prizeRoom}: prize is in the start room`);
     const next = neighbours(scenario.rooms[prizeRoom]);
-    const mappings = [];
+    const allMaps = [];
     for (const room of Object.values(scenario.rooms)) {
-        for (const npc of room.npcs || []) {
-            for (const m of npc.eventMappings || []) if (m.completeTask === last.taskId) mappings.push({ npc, m });
-        }
+        for (const npc of room.npcs || []) for (const m of npc.eventMappings || []) allMaps.push({ npc, m });
     }
+    const direct = allMaps.filter(({ m }) => m.completeTask === last.taskId);
+
+    // Staged rooms: the timer that completes the last task, and the global that starts it.
+    let out = null;
+    if (staged) {
+        if (direct.length) fails.push(`${last.taskId}: completed straight from a mapping in a staged room`);
+        const timers = (scenario.timers || []).filter(t => (t.actions || []).some(a => a.type === 'complete_task' && a.taskId === last.taskId));
+        if (timers.length !== 1) return fails.concat(`${last.taskId}: needs exactly one timer that completes it`);
+        const [t] = timers;
+        out = t.startOnGlobal;
+        if (!out) fails.push(`${t.id}: no startOnGlobal`);
+        else if (globals[out] !== false) fails.push(`${out}: not declared false`);
+        if (t.waitUntilIdle !== true) fails.push(`${t.id}: not waitUntilIdle`);
+        if (t.waitForScreens !== true) fails.push(`${t.id}: not waitForScreens`);
+        if (t.showCountdown) fails.push(`${t.id}: shows a countdown`);
+        if (!String(t.condition || '').includes(`!globalVars.${recovered}`)) fails.push(`${t.id}: not gated on not ${recovered}`);
+        // The outcome chat opens on the out global, once.
+        const chat = allMaps.find(({ m }) => m.eventPattern === `global_variable_changed:${out}` && m.conversationMode === 'phone-chat'
+            && m.targetKnot && m.onceOnly === true && String(m.condition || '').includes('value === true'));
+        if (!chat) fails.push(`${out}: no once-only phone chat opens on it`);
+    }
+    if (staged && fails.length) return fails;
+
+    // The silent contact acts next to the prize room, only while carrying it: completes the last task,
+    // or in a staged room sets the out global.
+    const acts = (m) => staged ? (m.setGlobal && m.setGlobal[out] === true) : m.completeTask === last.taskId;
+    const mappings = allMaps.filter(({ m }) => acts(m));
     if (!mappings.length) fails.push(`${last.taskId}: nothing completes it`);
     for (const { npc, m } of mappings) {
         const r = String(m.eventPattern || '').replace(/^room_entered:/, '');
         if (!String(m.eventPattern || '').startsWith('room_entered:') || !next.includes(r)) fails.push(`${npc.id}: completes ${last.taskId} outside a room next to ${prizeRoom}`);
         const cond = String(m.condition || '');
         if (!cond.includes(`globalVars.${taken} === true`) || !cond.includes(`!globalVars.${recovered}`)) fails.push(`${npc.id}: mapping for ${last.taskId} is not gated on ${taken} and not ${recovered}`);
+        if (staged && !cond.includes(`!globalVars.${out}`)) fails.push(`${npc.id}: mapping for ${out} is not gated on not ${out}`);
         if (npc.displayName) fails.push(`${npc.id}: silent contact has a display name`);
     }
     for (const r of next) {
@@ -105,13 +137,14 @@ const loaded = Object.fromEntries(ROOMS.map(n => [n, load(n)]));
 
 for (const name of ROOMS) {
     test(`${name}: ending follows the escape-room pattern`, () => {
-        const fails = checkEnding(loaded[name]);
+        const fails = checkEnding(loaded[name], STAGED.has(name));
         assert.ok(fails.length === 0, `${name}: ${fails.join('; ')}`);
     });
 }
 
 test('the check fails when the ending is missing or broken (altered copies in memory)', () => {
-    for (const base of Object.values(loaded)) {
+    for (const [name, base] of Object.entries(loaded)) {
+    const staged = STAGED.has(name);
     const clone = () => JSON.parse(JSON.stringify(base));
     const aimOf = (s) => s.objectives.find(a => a.missionConclusion);
     const lastOf = (s) => endingTask(s, aimOf(s).tasks);
@@ -129,11 +162,28 @@ test('the check fails when the ending is missing or broken (altered copies in me
         },
         'flag in a task title': (s) => { aimOf(s).tasks[0].title += ' flag{x}'; },
     };
+    const outTimer = (s) => (s.timers || []).find(t => (t.actions || []).some(a => a.type === 'complete_task' && a.taskId === lastOf(s).taskId));
+    if (staged) Object.assign(cases, {
+        'timer removed': (s) => { s.timers = s.timers.filter(t => t !== outTimer(s)); },
+        'timer without waitUntilIdle': (s) => { delete outTimer(s).waitUntilIdle; },
+        'timer without waitForScreens': (s) => { delete outTimer(s).waitForScreens; },
+        'timer not gated on the finish': (s) => { outTimer(s).condition = 'true'; },
+        'no outcome chat': (s) => { for (const m of npcMaps(s)) if (m.conversationMode === 'phone-chat') delete m.conversationMode; },
+        'doorway mapping not gated on the out global': (s) => {
+            const out = outTimer(s).startOnGlobal;
+            for (const m of npcMaps(s)) if (m.setGlobal && m.setGlobal[out]) m.condition = m.condition.replace(` && !globalVars.${out}`, '');
+        },
+        'doorway completes the task directly too': (s) => {
+            for (const m of npcMaps(s)) if (m.setGlobal && m.setGlobal[outTimer(s).startOnGlobal]) m.completeTask = lastOf(s).taskId;
+        },
+    });
     for (const [label, alter] of Object.entries(cases)) {
         const s = clone();
         alter(s);
-        assert.ok(checkEnding(s).length > 0, `altered copy passed: ${label}`);
+        assert.ok(checkEnding(s, staged).length > 0, `${name}: altered copy passed: ${label}`);
     }
-    assert.equal(checkEnding(base).length, 0, 'the real file still passes after cloning');
+    // A staged room checked as a direct one fails, so the staged shape cannot slip into the others.
+    if (staged) assert.ok(checkEnding(clone(), false).length > 0, `${name}: staged room passed the direct check`);
+    assert.equal(checkEnding(base, staged).length, 0, 'the real file still passes after cloning');
     }
 });
