@@ -106,6 +106,8 @@ module BreakEscape
     test 'a browser cannot add the card itself' do
       post path('inventory'), params: { action_type: 'add', item: { type: 'technique_card', id: CARD, name: 'x',
                                                                     technique_card: 'shared_accounts' } }, as: :json
+      assert_response :unprocessable_entity
+      assert_match(/Item not found/, response.parsed_body['message'])
       assert_not_includes held, CARD
     end
 
@@ -125,6 +127,7 @@ module BreakEscape
       assert_equal false, body['known']
       assert_equal [CARD], body['added'].map { |i| i['id'] }
       assert_equal 1, held.count(CARD)
+      assert_equal 'shared_accounts', Game.find(@game.id).send(:ops_card_technique, CARD), 'usable as a technique'
       assert_equal true, list['deductions'].first['solved']
 
       %w[shared late].each do |pick|
@@ -163,7 +166,8 @@ module BreakEscape
     test 'Start over forgets the evidence, the answer and the card' do
       open_up
       answer
-      Game.find(@game.id).reset_player_state!
+      post path('reset'), as: :json
+      assert_response :success, response.body
       assert_nil state['techniqueDeductionsSolved']
       assert_not_includes held, CARD
       assert_equal [], list['deductions']
@@ -180,6 +184,17 @@ module BreakEscape
 
   # Two posts at once: the game lock gives one card. Needs real commits, so no test transaction.
   class TechniqueDeductionRaceTest < ActionDispatch::IntegrationTest
+    # Holds each request inside the answer long enough that, without the lock, both pass the solved check.
+    module SlowOpen
+      private
+
+      def technique_deduction_open?(entry)
+        sleep 0.3 if Thread.current[:slow_deduction]
+        super
+      end
+    end
+    Game.prepend(SlowOpen)
+
     include Engine.routes.url_helpers
     include DeductionRequests
 
@@ -194,6 +209,7 @@ module BreakEscape
       results = Array.new(2) do
         session = open_session
         Thread.new(session) do |s|
+          Thread.current[:slow_deduction] = true
           ActiveRecord::Base.connection_pool.with_connection do
             s.post path('technique_deduction'), params: { id: 'one_login', pick: 'shared' }, as: :json
             [s.response.status, s.response.parsed_body]

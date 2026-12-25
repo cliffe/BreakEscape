@@ -48,10 +48,52 @@ class ValidateTechniqueDeductionsTest < ActiveSupport::TestCase
     assert_match(/does not declare/, issues { |_, d| d['item']['technique_card'] = 'nope' })
     assert_match(/droppable/, issues { |_, d| d['item']['droppable'] = true })
     assert_match(/unknown kind/, issues { |_, d| d['evidence'][0]['kind'] = 'guessed' })
-    assert_match(/does not declare/, issues { |_, d| d['evidence'][0]['id'] = 'nope' })
+    assert_match(/no player can hold/, issues { |_, d| d['evidence'][0]['id'] = 'nope' })
     assert_match(/does not declare/, issues { |_, d| d['evidence'][1]['id'] = 'nope' })
     assert_match(/trackLogReads/, issues { |s, _| s['social'] = {} })
     assert_match(/at least one piece/, issues { |_, d| d['evidence'] = [] })
     assert_match(/repeats the id/, issues { |s, d| s['techniqueDeductions'] << d.deep_dup })
+  end
+
+  def evidence(kind, id)
+    issues { |_, d| d['evidence'] = [{ 'kind' => kind, 'id' => id }] }
+  end
+
+  test 'evidence that could never be met is refused, kind by kind' do
+    assert_match(/no player can hold/, evidence('held', 'front_room'))
+    assert_match(/no player can hold/, evidence('held', 'signin_terminal'))
+    assert_match(/locked: true/, evidence('unlocked', 'staff_rota'))
+    assert_match(/not a sign-in PC/, evidence('signed_in', 'signin_terminal'))
+    assert_match(/not an account holder/, evidence('cracked', 's1'))
+    assert_match(/helpdesk can reset/, evidence('helpdesk_reset', 'front_room'))
+    assert_match(/imported global/, issues do |s, d|
+      s['importGlobals'] = [{ 'from' => 'm06_follow_the_money', 'var' => 'assets_seized' }]
+      d['evidence'] = [{ 'kind' => 'talked', 'id' => 'm06_assets_seized' }]
+    end)
+  end
+
+  test 'evidence that can be met passes' do
+    data = scenario do |s, d|
+      s['rooms']['front_room']['locked'] = true
+      s['rooms']['front_room']['objects'] << { 'type' => 'pc', 'id' => 'desk_pc', 'lockType' => 'login' }
+      s['rooms']['front_room']['npcs'] = [{ 'id' => 'ann', 'creds' => { 'username' => 'ann' } }]
+      s['helpdesks'] = { 'desk' => {} }
+      d['evidence'] = [%w[held staff_rota], %w[unlocked front_room], %w[signed_in desk_pc], %w[cracked ann],
+                       %w[helpdesk_reset ann]].map { |kind, id| { 'kind' => kind, 'id' => id } }
+    end
+    assert_empty check_technique_deductions(data)
+  end
+
+  test 'a talked-only question warns, and a second home, a shared card or a repeated label are errors' do
+    text = issues do |s, d|
+      s['globalVariables'] = { 'told' => false }
+      d['evidence'] = [{ 'kind' => 'talked', 'id' => 'told' }]
+    end
+    assert_match(/WARNING.*talked evidence alone/, text)
+    assert_match(/question would be bypassed/, issues { |s, d| s['rooms']['front_room']['objects'] << d['item'].dup })
+    assert_match(/card id 'card_shared_accounts' of another/, issues do |s, d|
+      s['techniqueDeductions'] << d.deep_dup.merge('id' => 'two')
+    end)
+    assert_match(/repeats an option label/, issues { |_, d| d['options'][1]['label'] = d['options'][0]['label'].upcase })
   end
 end
