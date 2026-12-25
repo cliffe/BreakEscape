@@ -209,7 +209,7 @@ function toReach(vars = SEATED_LIVE) {
 const SECOND_KEY = /^Narrator: His hand goes under the console to a second key\./;
 const HAX_PURGE = /^agent_0x99: I'm on the purge controls\./;
 const TEN = /^Dr Adrian Tesseract: You have ten seconds\.$/;
-const LIVE_HOLD = 'Hold fire. (Give HaX time to cut the purge.)';
+const LIVE_HOLD = 'Hold fire. Give HaX time to cut the purge.';
 
 test('reach: second key, then HaX, then tess_reaching, then "You have ten seconds."', () => {
     const s = toReach();
@@ -245,7 +245,7 @@ test('reach: after HaX\'s cut the line is hers, and the hold label is plain', ()
 test('reach endings: hold live is arrest with HaX\'s cut; fire live is lethal', () => {
     let s = toReach();
     drain(s);
-    take(s, /^Hold fire\. \(Give HaX/);
+    take(s, /^Hold fire\. Give HaX/);
     let out = drain(s);
     assert.equal(s.variablesState.ending, 'arrest');
     assert.equal(s.variablesState.fire_held, true);
@@ -282,7 +282,7 @@ test('reach: the live label picked just after the cut lands still gives the afte
     const s = toReach();
     drain(s);
     s.variablesState.purge_disarmed = true; // the timer fires while the menu is up
-    take(s, /^Hold fire\. \(Give HaX/);
+    take(s, /^Hold fire\. Give HaX/);
     const out = drain(s).lines;
     assert.equal(s.variablesState.ending, 'arrest');
     assert.ok(!out.some((l) => /I've cut the purge\./.test(l)), 'no second "cut" line');

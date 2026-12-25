@@ -1557,7 +1557,7 @@ Director Magnus Netherton: Send ours to the vendors, and two operations go dark.
     -> ending_lethal
 // PX m10 core: the label says why to hold while the purge is live. Both labels run the same test
 // on the pick, so a disarm that lands while the menu is up still gives the right ending.
-+ { not purge_disarmed } [Hold fire. (Give HaX time to cut the purge.)]
++ { not purge_disarmed } [Hold fire. Give HaX time to cut the purge.]
     -> reach_hold_pick
 + { purge_disarmed } [Hold fire.]
     -> reach_hold_pick
