@@ -30,11 +30,9 @@ VAR porter_ko_said = false
 -> back
 
 === opening ===
-Rosa Fenwick: You're the student from the security society? Good.
-Rosa Fenwick: The drive's in the Professor's safe, through the admin office behind me.
+Rosa Fenwick: You're the student from the security society? Good. The drive's in the Professor's safe, through the admin office behind me.
 Rosa Fenwick: Bring it back here, then tell me how you got in.
-Rosa Fenwick: The letter on my desk is from the Head. Take it with you, in case anyone stops you.
-Rosa Fenwick: And your gear bag's over by the chairs.
+Rosa Fenwick: Take the Head's letter from my desk in case anyone stops you. Your gear bag's over by the chairs.
 -> hub
 
 // Newest topics first. Each stage's hint is offered only while the player is at that
@@ -90,7 +88,7 @@ Rosa Fenwick: And your gear bag's over by the chairs.
 {
 - porter_read_letter:
     Rosa Fenwick: Winston says he caught you at a lock and you showed him the letter.
-    Rosa Fenwick: A real intruder wouldn't have had one. That goes in the report.
+    Rosa Fenwick: A real intruder could forge a letter like that. That goes in the report.
 - else:
     Rosa Fenwick: Winston says he caught you with a lock pick. I've squared it with him.
     Rosa Fenwick: A real intruder would have been stopped there, so that goes in the report.
@@ -110,9 +108,9 @@ Rosa Fenwick: And your gear bag's over by the chairs.
     Rosa Fenwick: It's an old pin tumbler lock. You can pick it, or get hold of the key.
 - h_door1 == 2:
     { porter_ko:
-        Rosa Fenwick: There's a pick set in your gear bag, over by the chairs. And Winston had the key on him when he went down.
+        Rosa Fenwick: There's a pick set in your gear bag. And Winston had the key on him when he went down.
     - else:
-        Rosa Fenwick: There's a pick set in your gear bag, over by the chairs. Or show Winston the Head's letter, and he can sign the key out to you.
+        Rosa Fenwick: There's a pick set in your gear bag. Or show Winston the Head's letter, and he can sign the key out to you.
     }
 - else:
     Rosa Fenwick: Tap the tension wrench first and keep the tension on. Then press and hold each pin, one at a time, until it sets.
@@ -130,7 +128,7 @@ Rosa Fenwick: And your gear bag's over by the chairs.
 - h_door2 == 2:
     Rosa Fenwick: The Professor keeps a spare key in that briefcase in the admin office.
 - else:
-    Rosa Fenwick: Pick the briefcase open and the key's inside. The pick set's in your gear bag, over by the chairs.
+    Rosa Fenwick: The key's in the briefcase. Pick it open if you haven't already.
     Rosa Fenwick: Or pick the Professor's door itself. It works the same way.
 }
 -> hub
@@ -141,12 +139,12 @@ Rosa Fenwick: And your gear bag's over by the chairs.
 }
 {
 - h_pc == 1:
-    Rosa Fenwick: Look at how the note ends. A string that ends in = signs is often encoded text.
+    Rosa Fenwick: Look at how the note ends. Text that ends in equals signs is often encoded.
 - h_pc == 2:
     Rosa Fenwick: It's Base64. The CyberChef laptop from your gear bag turns it back.
     Rosa Fenwick: There's a how-to in the reading room, through the door on the right side of reception.
 - else:
-    Rosa Fenwick: Type the whole note, = signs included, into CyberChef's From Base64.
+    Rosa Fenwick: Type the whole note, equals signs included, into CyberChef's From Base64.
     Rosa Fenwick: Then type what comes out into the Professor's PC.
 }
 -> hub
@@ -160,7 +158,9 @@ Rosa Fenwick: And your gear bag's over by the chairs.
     Rosa Fenwick: The safe code note on the Professor's PC says what the number is.
 - h_safe == 2:
     Rosa Fenwick: It's a count of the CyBOK knowledge areas. The chart in the reading room lists them.
-    Rosa Fenwick: That's the door on the right side of reception.
+    { h_pc < 2:
+        Rosa Fenwick: That's the door on the right side of reception.
+    }
 - else:
     Rosa Fenwick: Count the areas under the group headings, and leave out the Introduction.
     Rosa Fenwick: Then put zeros in front to make four digits.
