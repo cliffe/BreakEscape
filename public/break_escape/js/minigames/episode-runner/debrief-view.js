@@ -193,10 +193,8 @@ function verdictWordAndLine(answer, msg, phish, labels = null, scoring = null) {
     // as full praise above a half-credit score. The item's own truth.verifyLine (if any) is written
     // to the score — "half of the answer", "the right call was Report" — so it wins here, as the
     // in-game review card already uses it (inbox-triage verdictLine).
-    // n2: here verifyLine is read for phish only; the triage card (inbox-triage-minigame.js) uses it
-    // for any Verify verdict, genuine items included. No current item carries a verifyLine on a
-    // genuine message, so the two never disagree in play; if one is ever authored, align them.
-    const phishVerifyLine = phish && answer.verdict === 'verify' && isObj(msg?.truth) && isStr(msg.truth.verifyLine) ? msg.truth.verifyLine : null;
+    // n2: it wins on the email path for genuine items too, as on the triage card.
+    const ownVerifyLine = answer.verdict === 'verify' && isObj(msg?.truth) && isStr(msg.truth.verifyLine) ? msg.truth.verifyLine : null;
     // F-E10-2: name the verdict with the set's relabelled label (not the engine word "Delete"),
     // and let the set override the feedback line per verdict so it does not leak "Deleting".
     const word = actionById('email', answer.action, answer.verdict, labels).label || String(answer.verdict ?? '');
@@ -219,7 +217,7 @@ function verdictWordAndLine(answer, msg, phish, labels = null, scoring = null) {
     }
     return { word,
         line: isStr(ownLine) ? ownLine : kindLine ? `${kindLine} Here is what to look for next time.`
-            : (phishVerifyLine || reportLine || bandLine || fb || LINES[phish ? 'phish' : 'real'][answer.verdict] || '') };
+            : (ownVerifyLine || reportLine || bandLine || fb || LINES[phish ? 'phish' : 'real'][answer.verdict] || '') };
 }
 
 /**
