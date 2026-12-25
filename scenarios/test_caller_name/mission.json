@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: caller name",
+  "description": "A phone contact with a shownName, revealed by a story global.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 3,
+  "test_type": "phone_caller_name",
+  "test_objective": "The contact reads Unknown number until the player asks who it is, then Victor Hale everywhere."
+}
