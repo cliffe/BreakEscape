@@ -58,6 +58,10 @@ def check_network_ops(json_data, built: NETWORK_OPS_BUILT, objects_dir: NETWORK_
   all_objects = ai.room_objects(json_data)
   not_built = ->(feature) { !built[feature] }
 
+  if json_data.key?('techniqueHints') && !%w[ask show].include?(json_data['techniqueHints'])
+    err.call('`techniqueHints` must be "ask" or "show" (or left out)')
+  end
+
   # A scenario with none of the feature's fields has nothing to check (OPS_CORE_PLAN.md section 10),
   # except the foothold-id length rule, which reads `logSources` scenarios whatever else they hold.
   has_fields = json_data.key?('hosts') || json_data.key?('techniques') || json_data.key?('logSources') ||

@@ -84,6 +84,15 @@ module BreakEscape
       data
     end
 
+    test 'techniqueHints lists the held cards that fit a finding, by family too' do
+      %w[ask show].each do |mode|
+        knack_game(data: family_data.merge('techniqueHints' => mode))
+        rows = check('sam_pc', 'files')['findings'].to_h { |row| [row['id'], row['fits']] }
+        assert_equal [], rows['sam_pc.files.gated'], 'a family the card does not list'
+        assert_equal %w[factory_accounts], rows['sam_pc.files.needy']
+      end
+    end
+
     test 'twice on one machine counts once, through a second foothold too' do
       knack_game(second: true)
       use(WEB)
@@ -112,6 +121,8 @@ module BreakEscape
       before = confirmed_rows.length
       body = check('lab_box', 'web')
       assert_equal %w[lab_box.web.lab_open], body['knackChecked']
+      assert_equal({ 'lab_box.web.lab_open' => card_row['name'] }, body['knackBy'])
+      assert body['findings'].none? { |finding| finding.key?('fits') }, 'no setting, no fits'
       assert_equal 'c', status_of('lab_box.web.lab_open')
       assert_operator confirmed_rows.length, :>, before
       again = check('lab_box', 'web')

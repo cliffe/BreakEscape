@@ -70,4 +70,14 @@ class ValidateTechniqueFamiliesTest < ActiveSupport::TestCase
     assert_issue(s, 'WARNING', "weakness 'quiet_leak': no technique card fits")
     assert_equal [], family_issues(data)
   end
+
+  test 'techniqueHints takes only ask and show' do
+    %w[ask show].each do |value|
+      assert_empty check_network_ops(data.merge('techniqueHints' => value)).grep(/techniqueHints/)
+    end
+    ['always', '', nil, true].each do |value|
+      assert_equal 1, check_network_ops(data.merge('techniqueHints' => value)).grep(/techniqueHints/).length, value.inspect
+    end
+    assert_equal 1, check_network_ops({ 'techniqueHints' => 'on' }).grep(/techniqueHints/).length
+  end
 end

@@ -2834,7 +2834,7 @@ class AccessLeakScanner
   OPS_TECHNIQUE_REFUSAL_KEYS = %w[success reason need].freeze
   OPS_NEED_ROW_KEYS = %w[kind label met].freeze
   OPS_NEED_KINDS = %w[credential item itemType session global].freeze
-  OPS_FINDING_ROW_KEYS = (OPS_UNCONFIRMED_KEYS + %w[needs fixed falseBecause]).freeze
+  OPS_FINDING_ROW_KEYS = (OPS_UNCONFIRMED_KEYS + %w[needs fixed falseBecause fits]).freeze
   # A session answer (login_session_answer): no `technique` (the finding id) and no foothold's name.
   OPS_SESSION_KEYS = %w[npcId username displayName via portrait avatar access remote footholdId host].freeze
   # The entry of the held-card map in GET /network (ops_held_techniques).

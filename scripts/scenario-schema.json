@@ -144,6 +144,11 @@
       "type": "boolean",
       "description": "When false the map's decor cups cannot be picked up and the decor kettle, coffee machine and the like are plain scenery (no pour). The server enforces the same switch: a decor cup add is refused, and so is a scripted give_item of a decor cup (`decor: true` with a cup type). Default true. For a mystery whose props must not look like leads."
     },
+    "techniqueHints": {
+      "type": "string",
+      "enum": ["ask", "show"],
+      "description": "How the network view (Panels) offers held techniques under a finding. ask: each unfixed finding has a Try a technique button that lists the held cards, none marked until the player presses Need a hint?. show: the cards that fit a confirmed finding are offered under it. Left out: neither."
+    },
     "disableAttacks": {
       "type": "boolean",
       "description": "When true the player cannot attack: no punching, no interact/attack mode toggle, and no combat tutorial step. For non-combat scenarios such as the SIS serious games."

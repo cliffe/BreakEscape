@@ -178,7 +178,10 @@ module BreakEscape
 
       body = { success: true, hostId: host_id, service: service_name }
       body[:already] = true if !first && added.empty?
-      body[:knackChecked] = knacked if knacked.any?
+      if knacked.any?
+        body[:knackChecked] = knacked.map(&:first)
+        body[:knackBy] = knacked.to_h
+      end
       body[:findings] = ops_service_findings(host_id, service)
       { status: :ok, body: body }
     end
@@ -280,6 +283,21 @@ module BreakEscape
       BreakEscape::AccessWork.globals_hold?(cond, globals || frustration_globals)
     end
 
+    # The `techniqueHints` setting ("ask" or "show"); unset, or anything else, adds nothing.
+    def ops_technique_hints?
+      %w[ask show].include?(scenario_data['techniqueHints'])
+    end
+
+    # The held technique ids that fit a held finding, by the rule a use applies. A decoy is matched
+    # like a weakness, so the list says nothing about which it is. The browser can't work this out:
+    # a finding's family is not sent to it.
+    def ops_fitting_cards(found)
+      service = NetworkModel.hosts_on_all(scenario_data).find { |rec| rec[:id] == found[:host_id] }
+      service = service && service[:services].find { |svc| svc['name'] == found[:service_name] }
+      registry = NetworkModel.techniques(scenario_data)
+      ops_held_techniques.keys.select { |tid| NetworkModel.technique_matches?(registry[tid], service, found[:entry]) }
+    end
+
     # --- S2: the finding builder --------------------------------------------------------------
 
     # The findings the player holds on one service, built by the one builder, in finding id order.
@@ -306,6 +324,7 @@ module BreakEscape
               'summary' => ops_finding_summary(entry), 'status' => FINDING_STATUS[letter] }
       cli = ops_finding_cli(entry)
       row['cli'] = cli if cli
+      row['fits'] = ops_fitting_cards(found) if ops_technique_hints? && letter != 'f'
       if letter == 'c'
         row['needs'] = ops_needs_rows(entry['needs'], found[:host_id])
         row['fixed'] = true if ops_fixed?(entry)
@@ -739,14 +758,15 @@ module BreakEscape
 
       NetworkModel.findings_of(record[:id], service).filter_map do |found|
         next unless added.include?(found[:finding_id])
-        next unless knacks.any? { |tech| NetworkModel.technique_matches?(tech, service, found[:entry]) }
+        card = knacks.find { |tech| NetworkModel.technique_matches?(tech, service, found[:entry]) }
+        next unless card
 
         _letter, number = ops_finding_value(found[:finding_id])
         letter = found[:kind] == 'weakness' ? 'c' : 'f'
         ops_set_finding!(found[:finding_id], letter, number)
         write_log_row!('finding_confirmed', as: nil, where: ops_where(record),
                                             detail: { 'finding' => "f#{number}", 'status' => FINDING_STATUS[letter] })
-        found[:finding_id]
+        [found[:finding_id], card['name'].to_s]
       end
     end
 
