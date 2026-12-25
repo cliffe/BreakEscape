@@ -89,8 +89,8 @@ const icon = (kind) => document.querySelector(`.desktop-icon[data-laptop-app="${
 
 // ── The table ────────────────────────────────────────────────────────────────
 
-test('the table: nine kinds, each with returns, empty and start; unknown kinds are not apps', () => {
-    assert.deepEqual(apps.KIND_NAMES.sort(), ['blank-card', 'capture-log', 'cracker', 'network-view', 'notebook', 'osint-browser', 'page-builder', 'rogue-ap', 'wifi-panel']);
+test('the table: ten kinds, each with returns, empty and start; unknown kinds are not apps', () => {
+    assert.deepEqual(apps.KIND_NAMES.sort(), ['blank-card', 'capture-log', 'cracker', 'network-view', 'networks', 'notebook', 'osint-browser', 'page-builder', 'rogue-ap', 'wifi-panel']);
     for (const row of Object.values(apps.APP_KINDS)) {
         assert.ok(['minigame', 'trip'].includes(row.returns));
         assert.equal(typeof row.empty, 'function');

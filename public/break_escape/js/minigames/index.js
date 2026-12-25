@@ -132,6 +132,8 @@ import './wifi-panel/wifi-panel-minigame.js';
 import './container/laptop-apps.js';
 import './container/laptop-home.js';
 import './container/laptop-notebook.js';
+// The laptop's Networks app: window.laptopNetworks and its list scene.
+import './container/laptop-networks.js';
 // Laptop badges: window.laptopBadges, its tray rule and the captures / technique card wiring.
 import '../systems/laptop-badges.js';
 import { SortDrillMinigame } from './sort-drill/sort-drill-minigame.js';

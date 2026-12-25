@@ -61,6 +61,7 @@ module BreakEscape
       assert_select '.role-pick-cards[data-count="3"]'
       assert_select '#role-pick-message[role=alert]'
       assert_select '#role-pick-confirm'
+      assert_select '#role-pick-final', 'You keep this kit for the whole game, even if you start over.'
     end
 
     test 'a pick adds the kit to the shared items and sets player_role' do
@@ -76,6 +77,7 @@ module BreakEscape
       assert_select '.pp-role-readonly', /Technician/
       get role_page_game_url(game)
       assert_select 'form#role-pick-form', 0
+      assert_select '.role-pick-fixed', /can't be changed/
       assert_match 'Technician', response.body
     end
 

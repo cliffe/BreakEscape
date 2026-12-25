@@ -6,7 +6,7 @@
 # stays the sum of its apps' badges. Each laptopApp names a known kind,
 # sits inside a laptopDesktop laptop, and has at most one showWhen condition.
 
-LAPTOP_APP_KINDS = %w[network-view wifi-panel capture-log cracker rogue-ap page-builder osint-browser].freeze
+LAPTOP_APP_KINDS = %w[networks network-view wifi-panel capture-log cracker rogue-ap page-builder osint-browser].freeze
 LAPTOP_SHOW_WHEN_KEYS = %w[global item itemType arrived].freeze
 
 def laptop_apps_walk(node, path, inside_laptop, &block)

@@ -956,7 +956,7 @@ body.role-pick-page {
 .role-pick {
   max-width: 1100px;
   margin: 0 auto;
-  padding: 16px 16px 112px;
+  padding: 16px 16px 136px;
   box-sizing: border-box;
 }
 
@@ -1108,17 +1108,43 @@ body.role-pick-page {
 /* Empty: out of the layout but still rendered, so screen readers hear the text arrive */
 .role-pick-message:empty { position: absolute; }
 
+.role-pick-final {
+  flex-basis: 100%;
+  margin: 0;
+  font-family: 'GNF', monospace;
+  font-size: 16px;
+  line-height: 24px;
+  color: #cfcfcf;
+  text-align: center;
+}
+
+.role-pick-fixed { margin-top: 12px; }
+
+/* The button and the link are one height, with the text in the middle of both */
 .role-pick-confirm,
 .role-pick-continue {
-  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 52px;
   min-width: 44px;
+  margin: 0;
+  padding: 0 24px;
+  line-height: 24px;
 }
+
+/* The display rules above would otherwise show a hidden link or line */
+.role-pick-bar [hidden] { display: none; }
 
 .role-pick-confirm[disabled] { opacity: 0.6; cursor: wait; }
 
 /* Landscape phone (844x390): tighter cards so all three and the bar fit the short screen */
 @media (max-height: 480px) {
-  .role-pick { padding: 8px 12px 72px; }
+  .role-pick { padding: 8px 12px 100px; }
+  .role-pick-bar { gap: 4px 16px; padding: 4px 12px; }
+  .role-pick-confirm,
+  .role-pick-continue { height: 44px; }
   .role-pick-title { font-size: 20px; line-height: 24px; margin-bottom: 4px; }
   .role-pick-legend { margin-bottom: 4px; }
   .role-pick-cards { gap: 8px; }

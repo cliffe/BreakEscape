@@ -36,6 +36,9 @@ export function initRolePick(form, { fetchImpl = globalThis.fetch?.bind(globalTh
         if (offerGame && cont) {
             cont.hidden = false;
             if (confirm) confirm.hidden = true;
+            // Nothing left to choose, so the "you keep this kit" line goes too.
+            const final = form.querySelector('#role-pick-final');
+            if (final) final.hidden = true;
         }
     };
 

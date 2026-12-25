@@ -15,7 +15,7 @@ module BreakEscape
       File.read(File.expand_path('../../../scenarios/test_eh_laptop/scenario.json.erb', __dir__))
     ).freeze
 
-    APPS = %w[app_networks app_wifi app_catches app_pages app_people app_rogue].freeze
+    APPS = %w[app_networks app_catches app_pages app_people app_rogue].freeze
 
     setup do
       @game = create_access_game(
