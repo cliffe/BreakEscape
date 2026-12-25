@@ -1269,6 +1269,21 @@ module ValidateSocial
         end
       end
 
+      # alsoNotice: signs of an either-tick group that the feedback names even when unticked.
+      if t.key?('alsoNotice')
+        also = t['alsoNotice']
+        grouped = Mail.list(t['flagAlternatives']).select { |g| g.is_a?(Array) }.flatten
+        if !also.is_a?(Array) || also.empty?
+          issues << err("#{mw}.truth.alsoNotice must be a list of flag ids")
+        else
+          also.each do |f|
+            issues << err("#{mw}.truth.alsoNotice: '#{f}' is in no flagAlternatives group, so it is never shown this way") unless grouped.include?(f)
+            note = t['perFlagNote'].is_a?(Hash) ? t['perFlagNote'][f] : nil
+            issues << err("#{mw}.truth.alsoNotice: '#{f}' has no perFlagNote, so there is nothing to show") if blank?(note)
+          end
+        end
+      end
+
       %w[headerNote ifTrusted ifDeleted reportReply falseAlarmCost].each do |f|
         issues << err("#{mw}.truth.#{f} is empty; the review card would show a blank line") if t.key?(f) && blank?(t[f])
       end

@@ -3696,6 +3696,7 @@
             "isPhish": {"type": "boolean"},
             "flags": {"type": "array", "items": {"type": "string"}},
             "flagAlternatives": {"type": "array", "items": {"type": "array", "items": {"type": "string"}}},
+            "alsoNotice": {"type": "array", "items": {"type": "string"}, "description": "Signs in a flagAlternatives group whose perFlagNote teaches something the group's other sign does not. When the learner leaves one unticked, the feedback and the debrief still show it as 'Also worth noticing:'. Wording only: marks do not change."},
             "critical": {"type": "boolean", "description": "Awareness scoring: true makes Trust on this phish a critical miss whatever its kind; false makes it never one. Unset: Trust on a phish push, call or email is critical."},
             "perFlagNote": {"type": "object", "additionalProperties": {"type": "string"}},
             "whyFine": {"type": "object", "additionalProperties": {"type": "string"}},

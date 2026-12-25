@@ -123,6 +123,7 @@
             { "who": "Visitor", "text": "(slips in behind a badge-holder at the gate and heads into the studio)" }
           ],
           "truth": { "isPhish": true, "flags": ["tailgating", "no_escort", "not_expected"], "flagAlternatives": [["tailgating", "not_expected"]],
+            "alsoNotice": ["not_expected"],
             "perFlagNote": {
               "tailgating": "'I'm with them' borrows someone else's badge, and that is how a tailgater gets in.",
               "no_escort": "Into the studio alone, with nobody signing for them.",
@@ -158,6 +159,7 @@
           ],
           "truth": { "isPhish": true, "flags": ["uniform_pretext", "not_expected", "no_escort", "secrecy_or_bypass"],
             "flagAlternatives": [["uniform_pretext", "not_expected"], ["no_escort", "secrecy_or_bypass"]],
+            "alsoNotice": ["not_expected"],
             "perFlagNote": {
               "uniform_pretext": "A hi-vis and a clipboard are easy to get; neither proves he's expected.",
               "not_expected": "No inspection on today's list, and his paperwork names Redmarsh Fire Safety, not Thornfield Facilities who hold the maintenance contract.",
