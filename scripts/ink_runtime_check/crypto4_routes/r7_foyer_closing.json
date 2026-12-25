@@ -1,0 +1,15 @@
+{
+  "mission": "crypto4_encoding_encryption",
+  "globals": { "j1_right": true, "j2_right": true, "sam_line_read": true, "josh_left": true, "pc_open": true, "poster_matched": true, "j3_right": true, "choice_made": true, "choice_report": true, "sam_hurt": 2, "id_flaw_missed": true },
+  "steps": [
+    { "note": "Route 7: the foyer closing with both kinds of wrong advice. meet_in_foyer fires only on the last line, after a reply." },
+    { "talk": "leah_foyer", "picks": [] },
+    { "tasks": { "meet_in_foyer": false } },
+    { "inkVars": { "leah_foyer": { "talked": true } } },
+    { "said": ["leah_foyer: You found us.", "I had a go at you both times, Sam", "sam_foyer: We're fine. Honestly.", "Telling Dr Rashid was the right call", "But I told him the page was sound, and he'd told the course team", "he'd have changed them tonight"], "notSaid": ["Twice in one night", "Right. Home."] },
+    { "talk": "leah_foyer", "picks": ["Glad you two are OK"] },
+    { "tasks": { "meet_in_foyer": true } },
+    { "taskCount": { "meet_in_foyer": 1 } },
+    { "said": ["sam_foyer: So are we.", "#complete_task:meet_in_foyer", "leah_foyer: Right. Home."] }
+  ]
+}

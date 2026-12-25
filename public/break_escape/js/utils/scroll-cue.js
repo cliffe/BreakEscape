@@ -350,6 +350,8 @@ export const MORE_BELOW_SHOWN_CLASS = 'scroll-cue-below-shown';
 // opts.footer: a positioned row inside the box that sticks to its foot (a sticky confirm row). The
 // cue then sits on that row's top edge at the right, a tab over the last strip of content, instead
 // of a sticky line of its own that would land on top of the row. It takes no line in the box.
+// opts.hiddenBelow: () => px of real content below the visible foot (negative when it ends above it),
+// for a box whose padding and frames should not count. null leaves the box's own sizes to decide.
 // opts.footerInset: the cue's right offset inside the footer (a CSS length), to line up with its padding.
 export function attachMoreBelowCue(scroller, opts = {}) {
     const doc = opts.document || scroller?.ownerDocument || globalThis.document;
@@ -392,11 +394,13 @@ export function attachMoreBelowCue(scroller, opts = {}) {
         // Nor is the box's bottom padding: a text that runs over by less than that is all in view. Taken
         // off at its size now, so CSS dropping it while the cue shows never changes the answer (no flip-flop)
         const hidden = scroller.scrollHeight - padOf() - own - scroller.clientHeight;
-        const show = phone && hidden > END_SLACK_PX;
+        const real = opts.hiddenBelow?.() ?? null;
+        // With a measure, the label has its line when the content would not fit from the top
+        const show = phone && (real === null ? hidden : real + scroller.scrollTop) > END_SLACK_PX;
         cue.style.display = show ? 'block' : 'none';
         if (on !== show) scroller.classList?.toggle(MORE_BELOW_SHOWN_CLASS, show);
         const left = scroller.scrollHeight - padOf() - scroller.clientHeight - scroller.scrollTop;
-        cue.style.visibility = left > END_SLACK_PX ? 'visible' : 'hidden';
+        cue.style.visibility = (real === null ? left : real) > END_SLACK_PX ? 'visible' : 'hidden';
     }
 
     scroller.addEventListener('scroll', update);

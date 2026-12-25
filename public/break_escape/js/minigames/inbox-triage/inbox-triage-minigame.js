@@ -46,6 +46,7 @@ import { scoreTriage, weakestFactor, bandFor, verdictPoints, verdictPointsOverri
     choiceBandsOn, answerBand, answerVerdictPoints, rangCallersOwnFirst, savedHeadlineMatches } from './triage-scoring.js';
 import { buildTriageMessages, resolveTruth } from './triage-messages.js';
 import { buildHeaderPanel } from './header-panel.js';
+import { untickedSeparateSigns } from './triage-scoring.js';
 import { buildTriageResult } from './triage-result.js';
 import { attachMoreBelowCue } from '../../utils/scroll-cue.js';
 import {
@@ -428,7 +429,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             paneRenderer: (rec, h) => (isNonEmail(rec) ? renderKindSurface(rec, h, this.labels) : null),
             // Runs before every pane redraw, including Back to list and a dropped selection, so a
             // voicemail never plays on after its card has gone. The same card redrawn keeps playing.
-            beforePane: (rec) => leaveKindSurface(rec),
+            beforePane: (rec) => { this._dropPaneCue(); leaveKindSurface(rec); },
             // The kind tag, unless the row's subject already opens with it ("Voicemail (0:24)"
             // read "Voicemail Voicemail (0:24)", P3 N-16).
             rowTag: (rec) => {
@@ -590,6 +591,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         this._briefCue = null;
         this._briefPanelCue?.destroy();
         this._briefPanelCue = null;
+        this._dropPaneCue?.(); // optional: a test calls cleanup on a bare object
         clearKindTimers();
         this._cancelHintTimer();
         this._stopCallbacks();
@@ -961,10 +963,104 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         rec.read = true;
         this.openedAt.set(rec.id, Date.now());
         this._startHintTimer(rec);
+        // A text thread opens at its newest message, once the reader has drawn it and reset the scroll.
+        queueMicrotask(() => this._showNewestInThread(rec.id));
         // The workstation resume (triage-starter.js) keeps the open message, so a reload lands on it.
         if (typeof this.params?.onOpenMessage === 'function') {
             try { this.params.onOpenMessage(rec.id); } catch (e) { /* best-effort */ }
         }
+    }
+
+    /**
+     * "More below" on the reading pane, the box that scrolls at every size. Unanswered, it sits on
+     * top of the pinned answer row. The size watch catches content that grows with no new node (a
+     * hint or hidden line shown).
+     */
+    _watchPaneCue(pane, box) {
+        this._dropPaneCue();
+        const footer = box.classList.contains('tri-actions-open') ? box : null;
+        this._paneCue = attachMoreBelowCue(pane, { anySize: true, footer, hiddenBelow: () => this._paneHidden(pane) });
+        if (typeof ResizeObserver !== 'function') return;
+        this._paneSizes = new ResizeObserver(() => this._paneCue?.update());
+        for (const child of pane.children) if (child !== this._paneCue.cue) this._paneSizes.observe(child);
+    }
+
+    _dropPaneCue() {
+        this._paneSizes?.disconnect();
+        this._paneSizes = null;
+        this._paneCue?.destroy();
+        this._paneCue = null;
+    }
+
+    /**
+     * How far the reading pane's lowest text or control ends below what can be seen (the answer row's
+     * top, or the pane's inner foot). Padding, borders, card frames and the blank a line box leaves
+     * under its letters do not count. null: no layout.
+     */
+    _paneHidden(pane) {
+        const view = pane.getBoundingClientRect();
+        if (!view.height) return null;
+        const row = pane.querySelector('.tri-actions-open');
+        const foot = row ? row.getBoundingClientRect().top : view.top + pane.clientTop + pane.clientHeight;
+        const pen = document.createElement('canvas').getContext?.('2d');
+        let low = null;
+        for (const node of pane.querySelectorAll('*')) {
+            if (row?.contains(node) || node.classList.contains('scroll-cue')) continue;
+            const whole = node.matches('a, button, input, select, textarea, img, svg, video, canvas, [role="img"], .tri-qr');
+            if (!whole && ![...node.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+            if (node.checkVisibility && !node.checkVisibility()) continue; // inside a closed <details>
+            const r = node.getBoundingClientRect();
+            if (!r.width || !r.height) continue;
+            const cs = whole ? null : window.getComputedStyle(node);
+            let bottom = r.bottom - (parseFloat(cs?.paddingBottom) || 0) - (parseFloat(cs?.borderBottomWidth) || 0);
+            const ink = whole ? null : this._lettersBottom(node, cs, pen);
+            if (ink !== null) {
+                bottom = Math.min(bottom, ink);
+                // any letter under the foot shows the label: add back the cue's 2 px of end slack
+                if (bottom - foot > 0.5) bottom += 2;
+            }
+            if (low === null || bottom > low) low = bottom;
+        }
+        return low === null ? null : low - foot;
+    }
+
+    /** Where the lowest letter of an element's own text is drawn, descenders included. null: can't tell. */
+    _lettersBottom(node, cs, pen) {
+        if (!pen) return null;
+        pen.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+        const range = document.createRange();
+        let low = null;
+        for (const child of node.childNodes) {
+            if (child.nodeType !== 3 || !child.textContent.trim()) continue;
+            range.selectNodeContents(child);
+            const box = range.getBoundingClientRect?.(); // the font's ascent to descent, last line
+            const text = cs.textTransform === 'uppercase' ? child.textContent.toUpperCase() : child.textContent;
+            const m = pen.measureText(text);
+            const ink = box?.height ? box.bottom - m.fontBoundingBoxDescent + m.actualBoundingBoxDescent : NaN;
+            if (Number.isNaN(ink)) return null;
+            if (low === null || ink > low) low = ink;
+        }
+        return low;
+    }
+
+    /** Scroll just far enough to show the newest text of a thread, or its start if it is too tall. */
+    _showNewestInThread(id) {
+        const pane = this.reader?.readPane;
+        if (!pane || this.reader.selectedId !== id) return;
+        const bubbles = pane.querySelectorAll('.tri-sms-thread .tri-sms-bubble');
+        if (bubbles.length < 2) return; // a single message opens at the top
+        const newest = bubbles[bubbles.length - 1].getBoundingClientRect();
+        const view = pane.getBoundingClientRect();
+        const pinned = pane.querySelector('.tri-actions-open');
+        let foot = pinned?.getBoundingClientRect().top;
+        if (!pinned) {
+            // answered: the label sits inside the pane's border and padding, over its own height
+            const cs = window.getComputedStyle(pane);
+            foot = view.bottom - (parseFloat(cs.borderBottomWidth) || 0) - (parseFloat(cs.paddingBottom) || 0)
+                - (this._paneCue?.cue?.offsetHeight || 0);
+        }
+        const by = Math.min(newest.bottom - foot, newest.top - view.top - 8);
+        if (by > 0) pane.scrollTop += by;
     }
 
     _headerPanel(rec) {
@@ -1099,6 +1195,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         }
         pane.appendChild(box);
         this._watchPin(box.classList.contains('tri-actions-open') ? box : null);
+        this._watchPaneCue(pane, box);
     }
 
     /** The button under a sorted message: on to the next unsorted one, or the result. */
@@ -1292,7 +1389,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         s.el.remove?.();
         this.sheet = null;
         if (this.stageEl) this.stageEl.inert = false;
-        if (restoreFocus) s.returnFocus?.focus?.();
+        // preventScroll: focusing a button on the pinned row scrolled the pane to its foot (scroll-padding)
+        if (restoreFocus) s.returnFocus?.focus?.({ preventScroll: true });
     }
 
     _confirmSheet() {
@@ -1794,6 +1892,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             for (const u of units) {
                 if (!u.caught) continue;
                 ul.appendChild(this._flagRow(rec, u.shown, true, notes[u.shown] || notes[u.note], false, false, u.credited === true));
+                this._addSeparateSignRows(ul, rec, u, ans);
                 // A second tick from the same either-tick group: say it is covered, not ignored.
                 for (const extra of Array.isArray(u.also) ? u.also : []) ul.appendChild(this._alsoTickedRow(rec, extra, u.shown));
             }
@@ -1804,6 +1903,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 if (u.caught) continue;
                 ul.appendChild(this._flagRow(rec, u.note, false, notes[u.note], softMiss, softMiss === 'gave' && gaveHeadingShown));
                 if (softMiss === 'gave') gaveHeadingShown = true;
+                this._addSeparateSignRows(ul, rec, u, ans);
             }
             card.appendChild(ul);
         }
@@ -2147,6 +2247,23 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         li.append(icon('mark-tick'), el('span', 'tri-flag-word', 'Also ticked:'),
             el('span', 'tri-flag-text', alsoTickedText(this.set, rec.truth, id, firstId)));
         return li;
+    }
+
+    /**
+     * The group's other sign, when the two are different signs and it was not ticked: always "Also
+     * worth noticing:", since the one tick was enough. After a Trust with no sign question the row
+     * sits under the one "What gave them away:" heading with the rest, and says nothing about ticks,
+     * because the learner was never asked for any. A sign the verdict earned adds no row.
+     */
+    _addSeparateSignRows(ul, rec, u, ans) {
+        if (u.credited === true) return;
+        const gave = ans?.sheetless === true;
+        for (const id of untickedSeparateSigns(rec.truth, u.note, u.shown || u.note, ans?.flags)) {
+            const li = this._flagRow(rec, id, false, rec.truth.perFlagNote[id], gave ? 'gave' : true, gave);
+            li.classList.add('tri-flag-separate');
+            if (!gave) li.lastChild.append(` You only need one of the two: this or '${chipLabel(this.set, u.shown || u.note)}'.`);
+            ul.appendChild(li);
+        }
     }
 
     _flagRow(rec, id, caught, note, softMiss = false, headingShown = false, credited = false) {
@@ -2728,11 +2845,13 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 if (u.caught) {
                     const cn = notes[u.shown] || notes[u.note];
                     if (wrong && isStr(cn) && cn.trim()) ul.appendChild(this._flagRow(rec, u.shown, true, cn));
+                    this._addSeparateSignRows(ul, rec, u, ans);
                     continue;
                 }
                 if (!isStr(notes[u.note]) || !notes[u.note].trim()) continue;
                 ul.appendChild(this._flagRow(rec, u.note, false, notes[u.note], softMiss, softMiss === 'gave' && gaveHeadingShown));
                 if (softMiss === 'gave') gaveHeadingShown = true;
+                this._addSeparateSignRows(ul, rec, u, ans);
             }
         }
         for (const id of (Array.isArray(per.falseClaims) ? per.falseClaims : [])) {

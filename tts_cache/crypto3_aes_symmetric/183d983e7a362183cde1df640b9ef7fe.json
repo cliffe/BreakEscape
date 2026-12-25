@@ -1,0 +1,13 @@
+{
+  "key": "183d983e7a362183cde1df640b9ef7fe",
+  "npc": "meera",
+  "text": "Anyone could have copied it, and a copy opens all our files. A safe can't undo that, and the old key in my script still works at the bank.",
+  "voice": "Kore",
+  "style": "brisk director in her fifties with a Leicester accent, warm when calm, clipped when worried, consistent accent throughout",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T06:23:40Z"
+}

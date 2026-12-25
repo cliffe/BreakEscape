@@ -1,0 +1,13 @@
+{
+  "key": "a882646ba60bbd843d2d0ab323d0d5b0",
+  "npc": "meera",
+  "text": "That's on me.",
+  "voice": "Kore",
+  "style": "brisk director in her fifties with a Leicester accent, warm when calm, clipped when worried, consistent accent throughout",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T03:32:23Z"
+}

@@ -1,0 +1,17 @@
+{ "mission": "crypto3_aes_symmetric", "steps": [
+  { "talk": "callum", "picks": ["I'm stuck.", "The leaked lines."] },
+  { "said": ["Forget keys"] },
+  { "talk": "callum", "picks": ["I'm stuck.", "The leaked lines."] },
+  { "said": ["add Sort"] },
+  { "talk": "callum", "picks": ["I'm stuck.", "The leaked lines."] },
+  { "said": ["smallest first"] },
+  { "set": { "leak_reported": true, "key_found": true, "payrun_opened": true } },
+  { "note": "one step open: straight to it" },
+  { "talk": "callum", "picks": ["I'm stuck."] },
+  { "said": ["hasn't seen before"] },
+  { "talk": "callum", "picks": ["Something's not working.", "The upload check keeps failing."] },
+  { "said": ["never ticked"] },
+  { "set": { "run_sent": true } },
+  { "talk": "callum", "picks": ["Is there anything else worth seeing?", "I tried it."] },
+  { "choices": { "lacks": ["I'm stuck.", "Is there anything else worth seeing?"] } }
+] }

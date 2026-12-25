@@ -1,0 +1,13 @@
+{
+  "key": "dfe674a0da2775d81d359a6c0ba47bc2",
+  "npc": "leah",
+  "text": "Not till we know what's on that shared PC.",
+  "voice": "Leda",
+  "style": "Young British woman, 20, London accent, consistent throughout. Quick and dry, upset tonight but holding it together.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:09:36Z"
+}

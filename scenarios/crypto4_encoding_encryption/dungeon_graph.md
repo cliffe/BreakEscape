@@ -2,19 +2,19 @@
 
 # crypto4_encoding_encryption — Scenario Graph Reference
 
-Your legendary cookie recipe has been stolen by the mischievous squirrels led by Sir Acorn! Tracking them to their secret treehouse, the door slams shut behind you. A sign reads: 'Solve our riddles or forever be known as the Cookie Monster!' Crack the cryptographic challenges and reclaim your recipe!
+Thursday evening, the Digital Help drop-in in the School of Computing common room. You're the third-year on duty. Leah Costa, a second-year, has just walked in: something she wrote to her friend in their own secret code is up on the course's anonymous Confessions page.
 
 ## Scenario Statistics
 
 | Metric | Value |
 |---|---|
 | Story aims | 1 |
-| Total tasks | 6 (0 optional) |
+| Total tasks | 10 (0 optional) |
 | VM flag challenges | 0 |
-| Physical locks | 6 |
+| Physical locks | 2 |
 | AND-gate convergences | 0 |
 | Rooms | 4 |
-| Puzzle graph nodes / edges | 10 / 6 |
+| Puzzle graph nodes / edges | 6 / 4 |
 | Story graph nodes / edges | 1 / 0 |
 
 ## Critical Path
@@ -67,29 +67,22 @@ flowchart TD
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
   node_start(("▶"))
-  node_start --> room_reception
+  node_start --> room_common
 
-  door_room_office["Room Office<br/>Password lock"]
-  room_office("Room Office")
-  door_room_servers["Room Servers<br/>Password lock"]
-  room_servers("Room Servers")
-  door_room_closet["Room Closet<br/>Password lock"]
-  room_closet("Room Closet")
-  door_room_ceo["Room Ceo<br/>Password lock"]
-  room_ceo("Room Ceo")
-  lock_first_recipe_vault["First Recipe Vault<br/>Password lock"]
-  lock_final_recipe_vault_2["Second Recipe Vault<br/>Password lock"]
-  room_reception("Room Reception")
+  door_room_lab3["Room Lab3<br/>Password lock"]
+  room_lab3("Room Lab3")
+  lock_shared_pc["Shared PC<br/>Password lock"]
+  room_foyer("Room Foyer")
+  room_common("Room Common")
+  room_corridor("Room Corridor")
 
-  door_room_office --> room_office
-  door_room_servers --> room_servers
-  door_room_closet --> room_closet
-  door_room_ceo --> room_ceo
-  room_ceo --> lock_first_recipe_vault
-  room_ceo --> lock_final_recipe_vault_2
+  door_room_lab3 --> room_lab3
+  room_lab3 --> lock_shared_pc
+  room_foyer --> room_common
+  room_common --> room_corridor
 
-  class door_room_office,door_room_servers,door_room_closet,door_room_ceo,lock_first_recipe_vault,lock_final_recipe_vault_2 lock
-  class room_office,room_servers,room_closet,room_ceo,room_reception room
+  class door_room_lab3,lock_shared_pc lock
+  class room_lab3,room_foyer,room_common,room_corridor room
   class node_start start
 ```
 
@@ -115,7 +108,7 @@ flowchart TD
   classDef critical  fill:#2a1500,stroke:#ffaa00,color:#ffdd88
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
-  aim_recover_recipe{{"Get your cookie recipe back"}}
+  aim_recover_recipe{{"Find out who posted Leah's message"}}
 
 
   class aim_recover_recipe aim
@@ -144,34 +137,25 @@ flowchart TD
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
   node_start(("▶"))
-  node_start --> room_reception
+  node_start --> room_common
 
-  door_room_office["Room Office<br/>Password lock"]
-  room_office("Room Office")
-  door_room_servers["Room Servers<br/>Password lock"]
-  room_servers("Room Servers")
-  door_room_closet["Room Closet<br/>Password lock"]
-  room_closet("Room Closet")
-  door_room_ceo["Room Ceo<br/>Password lock"]
-  room_ceo("Room Ceo")
-  lock_first_recipe_vault["First Recipe Vault<br/>Password lock"]
-  lock_final_recipe_vault_2["Second Recipe Vault<br/>Password lock"]
-  aim_recover_recipe{{"Get your cookie recipe back"}}
-  room_reception("Room Reception")
+  door_room_lab3["Room Lab3<br/>Password lock"]
+  room_lab3("Room Lab3")
+  lock_shared_pc["Shared PC<br/>Password lock"]
+  room_foyer("Room Foyer")
+  room_common("Room Common")
+  room_corridor("Room Corridor")
+  aim_recover_recipe{{"Find out who posted Leah's message"}}
 
-  door_room_office --> room_office
-  door_room_servers --> room_servers
-  door_room_closet --> room_closet
-  door_room_ceo --> room_ceo
-  room_ceo --> lock_first_recipe_vault
-  room_ceo --> lock_final_recipe_vault_2
-  door_room_office -.-> aim_recover_recipe
-  door_room_servers -.-> aim_recover_recipe
-  door_room_closet -.-> aim_recover_recipe
-  door_room_ceo -.-> aim_recover_recipe
+  door_room_lab3 --> room_lab3
+  room_lab3 --> lock_shared_pc
+  room_foyer --> room_common
+  room_common --> room_corridor
+  door_room_lab3 -.-> aim_recover_recipe
+  lock_shared_pc -.-> aim_recover_recipe
 
-  class door_room_office,door_room_servers,door_room_closet,door_room_ceo,lock_first_recipe_vault,lock_final_recipe_vault_2 lock
-  class room_office,room_servers,room_closet,room_ceo,room_reception room
+  class door_room_lab3,lock_shared_pc lock
+  class room_lab3,room_foyer,room_common,room_corridor room
   class aim_recover_recipe aim
   class node_start start
 ```
@@ -199,21 +183,19 @@ flowchart TD
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
   node_start(("▶"))
-  node_start --> room_reception
+  node_start --> room_common
 
-  room_reception("Room Reception")
-  room_office["Room Office<br/>(locked)"]
-  room_servers["Room Servers<br/>(locked)"]
-  room_closet["Room Closet<br/>(locked)"]
-  room_ceo["Room Ceo<br/>(locked)"]
+  room_foyer("Room Foyer")
+  room_common("Room Common")
+  room_corridor("Room Corridor")
+  room_lab3["Room Lab3<br/>(locked)"]
 
-  room_reception --> room_office
-  room_office --> room_servers
-  room_servers --> room_closet
-  room_closet --> room_ceo
+  room_foyer --> room_common
+  room_common --> room_corridor
+  room_corridor --> room_lab3
 
-  class room_reception room
-  class room_office,room_servers,room_closet,room_ceo lock
+  class room_foyer,room_common,room_corridor room
+  class room_lab3 lock
   class node_start start
 ```
 
@@ -240,51 +222,57 @@ flowchart TD
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
   node_start(("▶"))
-  node_start --> room_reception
+  node_start --> room_common
 
-  room_reception("Room Reception")
-  room_office["Room Office<br/>(locked)"]
-  room_servers["Room Servers<br/>(locked)"]
-  room_closet["Room Closet<br/>(locked)"]
-  room_ceo["Room Ceo<br/>(locked)"]
-  rc_obj1_1{"Base64 Terminal"}
-  rc_obj2_2{"Recipe Note"}
-  rc_npc__3("")
-  rc_obj4_4{"Caesar Cipher Terminal"}
-  rc_obj5_5{"Cipher Clue"}
-  rc_obj6_6{"Encoding Puzzle"}
-  rc_obj7_7{"Encoding Clue"}
-  rc_obj8_8{"Vigenère Cipher Terminal"}
-  rc_obj9_9{"Cipher Hint"}
-  rc_obj10_10{"AES Encryption Safe"}
-  rc_obj11_11[["First Recipe Vault"]]
-  rc_obj12_12{"Clue to the next safe"}
-  rc_final_recipe_vault_2_13[["Second Recipe Vault"]]
-  rc_obj14_14{"Recovered Cookie Recipe"}
+  room_foyer("Room Foyer")
+  room_common("Room Common")
+  room_corridor("Room Corridor")
+  room_lab3["Room Lab3<br/>(locked)"]
+  rc_npc_leah_costa_1("Leah Costa")
+  rc_npc_sam_mehta_2("Sam Mehta")
+  rc_confessions_screen_3{"Confessions screen"}
+  rc_drop_in_table_4{"Drop-in table"}
+  rc_common_sofa_5{"Sofa"}
+  rc_npc_leah_costa_6("Leah Costa")
+  rc_chat_screenshot_7{"Year 2 chat screenshot"}
+  rc_leah_key_note_8{"Leah's key for Sam's app"}
+  rc_npc_josh_kendall_9("Josh Kendall")
+  rc_npc_sam_mehta_10("Sam Mehta")
+  rc_npc_dr_omar_rashid_11("Dr Omar Rashid")
+  rc_npc__12("")
+  rc_shared_pc_13[["Shared PC"]]
+  rc_post_live_page_14{"Confessions: your post is live"}
+  rc_josh_draft_15{"draft.txt"}
+  rc_tech_notice_16{"Technician's notice"}
+  rc_signin_sheet_17{"Lab 3 sign-in"}
+  rc_npc_josh_kendall_18("Josh Kendall")
 
-  room_reception --> room_office
-  room_office --> room_servers
-  room_servers --> room_closet
-  room_closet --> room_ceo
-  room_reception --> rc_obj1_1
-  room_reception --> rc_obj2_2
-  room_reception --> rc_npc__3
-  room_office --> rc_obj4_4
-  room_office --> rc_obj5_5
-  room_servers --> rc_obj6_6
-  room_servers --> rc_obj7_7
-  room_closet --> rc_obj8_8
-  room_closet --> rc_obj9_9
-  room_ceo --> rc_obj10_10
-  room_ceo --> rc_obj11_11
-  rc_obj11_11 --> rc_obj12_12
-  room_ceo --> rc_final_recipe_vault_2_13
-  rc_final_recipe_vault_2_13 --> rc_obj14_14
+  room_foyer --> room_common
+  room_common --> room_corridor
+  room_corridor --> room_lab3
+  room_foyer --> rc_npc_leah_costa_1
+  room_foyer --> rc_npc_sam_mehta_2
+  room_common --> rc_confessions_screen_3
+  room_common --> rc_drop_in_table_4
+  room_common --> rc_common_sofa_5
+  room_common --> rc_npc_leah_costa_6
+  rc_npc_leah_costa_6 --> rc_chat_screenshot_7
+  rc_npc_leah_costa_6 --> rc_leah_key_note_8
+  room_common --> rc_npc_josh_kendall_9
+  room_common --> rc_npc_sam_mehta_10
+  room_common --> rc_npc_dr_omar_rashid_11
+  room_common --> rc_npc__12
+  room_lab3 --> rc_shared_pc_13
+  rc_shared_pc_13 --> rc_post_live_page_14
+  rc_shared_pc_13 --> rc_josh_draft_15
+  room_lab3 --> rc_tech_notice_16
+  room_lab3 --> rc_signin_sheet_17
+  room_lab3 --> rc_npc_josh_kendall_18
 
-  class room_reception room
-  class room_office,room_servers,room_closet,room_ceo lock
-  class rc_obj1_1,rc_obj2_2,rc_obj4_4,rc_obj5_5,rc_obj6_6,rc_obj7_7,rc_obj8_8,rc_obj9_9,rc_obj10_10,rc_obj12_12,rc_obj14_14 item
-  class rc_npc__3 npc
-  class rc_obj11_11,rc_final_recipe_vault_2_13 container
+  class room_foyer,room_common,room_corridor room
+  class room_lab3 lock
+  class rc_npc_leah_costa_1,rc_npc_sam_mehta_2,rc_npc_leah_costa_6,rc_npc_josh_kendall_9,rc_npc_sam_mehta_10,rc_npc_dr_omar_rashid_11,rc_npc__12,rc_npc_josh_kendall_18 npc
+  class rc_confessions_screen_3,rc_drop_in_table_4,rc_common_sofa_5,rc_chat_screenshot_7,rc_leah_key_note_8,rc_post_live_page_14,rc_josh_draft_15,rc_tech_notice_16,rc_signin_sheet_17 item
+  class rc_shared_pc_13 container
   class node_start start
 ```

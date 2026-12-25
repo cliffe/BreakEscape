@@ -187,6 +187,26 @@
   padding: 2px 0;
   flex-shrink: 0;
 }
+/* On a touch screen of any size only this text skips, so it is full gold with a 44px tap: a real
+   height, so it can't lie over a button when the bar wraps it onto its own line. */
+@media (pointer: coarse), (hover: none) {
+  #bond-vis-overlay .bv-skip-hint {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 8px;
+    color: var(--bv-gold);
+  }
+}
+/* A finger tapped somewhere else: the text stands out for 1.2 s. Nothing changes size. */
+#bond-vis-overlay .bv-skip-hint.bv-skip-hint-nudge {
+  color: #000;
+  background: var(--bv-gold);
+  animation: bv-skip-hint-nudge 0.4s step-end 3;
+}
+@media (prefers-reduced-motion: reduce) {
+  #bond-vis-overlay .bv-skip-hint.bv-skip-hint-nudge { animation: none; }
+}
 #bond-vis-overlay .bv-skip-hint[hidden] { display: none; }
 
 /* Close button — top-right of header */
@@ -485,6 +505,10 @@
 /* ── Keyframe animations ────────────────────────────────────────────────── */
 
 @keyframes bv-blink  { 50% { opacity: 0; } }
+@keyframes bv-skip-hint-nudge {
+  0%   { color: #000; background: var(--bv-gold); }
+  60%  { color: var(--bv-gold); background: #000; }
+}
 @keyframes bv-ticker {
   from { transform: translateX(100vw); }
   to   { transform: translateX(-100%); }
@@ -717,8 +741,7 @@
 @media (pointer: coarse) and (max-width: 600px) {
   #bond-vis-overlay .bv-track-info { flex: 1 0 100%; white-space: normal; }
 }
-/* Phone tap sizes for the credits' two small targets (a mouse is unchanged, even in a
-   small window). */
+/* Phone tap size for MORE BELOW (a mouse is unchanged, even in a small window). */
 @media (pointer: coarse) and (max-height: 500px), (pointer: coarse) and (max-width: 600px) {
   /* MORE BELOW stays 24px drawn and takes a 44px tap through an unseen ::before. Insets count
      from inside the 2px border: 8px above the cue (the 4px gap, then 4px of the card's plate
@@ -730,14 +753,6 @@
     bottom: -14px;
     left: -2px;
     right: -2px;
-  }
-  /* "Tap to skip": full gold, and a real 44px height so it can't lie over a button when the
-     bar wraps it onto its own line. */
-  #bond-vis-overlay .bv-skip-hint {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    color: var(--bv-gold);
   }
 }
 

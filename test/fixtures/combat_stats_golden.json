@@ -674,14 +674,25 @@
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
-    "exercise_control"
+    "bank_payments",
+    "callum",
+    "joan",
+    "meera",
+    "payroll_events"
    ]
   },
   "crypto4_encoding_encryption": {
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
-    "exercise_control"
+    "exercise_control",
+    "josh_common",
+    "josh_lab",
+    "leah",
+    "leah_foyer",
+    "rashid",
+    "sam",
+    "sam_foyer"
    ]
   },
   "cybok_heist": {
