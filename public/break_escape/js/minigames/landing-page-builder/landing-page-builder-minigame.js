@@ -36,7 +36,7 @@ import { recordLandingPageBuild } from '../../systems/se-landing-page-client.js'
 import { createConceptCard } from '../osint-browser/concept-card.js';
 import { renderLandingPage, logoMissing, logoSrc } from './landing-page-render.js';
 import {
-    scorePage, guardDomain, applyScore, setBuilt, buildRecord, linkInfoFor, pageString, fieldLabel, FIELD_LABELS, CHOICE_KEYS, TELL_IDS
+    scorePage, guardDomain, applyScore, setBuilt, buildRecord, linkInfoFor, pageString, pretextNote, fieldLabel, FIELD_LABELS, CHOICE_KEYS, TELL_IDS
 } from './landing-page-model.js';
 import { buildSuspectPage } from './landing-page-inspect.js';
 import { captureList, capturesReveal, earnedFootholds } from '../../systems/captures.js';
@@ -666,7 +666,7 @@ export class LandingPageBuilderMinigame extends SocialOverlayScene {
             }
         }
         const noteTitle = this._isFakeCheck() ? this._checkString('pretextNoteTitle') : 'Why the page must match the story';
-        const noteText = this._isFakeCheck() ? this._checkString('pretextNote') : pageString(this.pageDef, 'pretextNote');
+        const noteText = this._isFakeCheck() ? this._checkString('pretextNote') : pretextNote(this.pageDef, this._editableRows());
         card.appendChild(this._builtInNote('why-match', noteTitle, noteText));
         return card;
     }

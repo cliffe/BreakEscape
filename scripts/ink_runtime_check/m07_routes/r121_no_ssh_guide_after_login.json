@@ -1,0 +1,9 @@
+{ "steps": [
+ { "note": "R121 (game 40, F): flag 2 handed in after the login and root. HaX's text carries no SSH-guide offer and the guide menu has no SSH guide. Fails on the old ink and rows: the offer came and the menu listed it." },
+ { "set": { "team_assigned": true, "team_assignment": "fracture", "server_hall_reached": true, "inside_reached": true, "scada_password_found": true, "flag1_submitted": true, "flag3_submitted": true, "flag4_submitted": true, "grid_saved": true } },
+ { "set": { "flag2_submitted": true } },
+ { "expect": { "ssh_guide_offered": false } },
+ { "set": { "ssh_guide_offered": true, "privesc_guide_offered": true } },
+ { "talk": "phone", "knot": "field_guides", "picks": [] },
+ { "notSaid": ["The SSH guide.", "The privilege escalation guide."] }
+]}

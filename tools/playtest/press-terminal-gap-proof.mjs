@@ -73,7 +73,7 @@ while (Date.now() - t0 < 40000) {
     if (s.choices > 0) { firstChoicesAt = at; break; }
     for (const m of skipAt) if (at >= m && !skipsDone.includes(m)) {
         skipsDone.push(m);
-        if (skipKind === 'click') await page.evaluate(() => document.querySelector('#messages-container').click());
+        if (skipKind === 'click') await page.evaluate(() => document.querySelector('#phone-skip-button').click());
         else await page.keyboard.press(skipKind === 'enter' ? 'Enter' : 'Space');
         skipLog.push({ at, kind: skipKind, before: s });
         await page.screenshot({ path: `${outDir}/${label}-skip${skipsDone.length}.png` });

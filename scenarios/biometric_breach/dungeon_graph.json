@@ -4,61 +4,61 @@
   "nodes": [
     {
       "id": "door_office1",
-      "label": "Office1<br/>Biometric lock",
+      "label": "Main Office<br/>Biometric lock",
       "kind": "lock",
       "optional": false
     },
     {
       "id": "office1",
-      "label": "Office1",
+      "label": "Main Office",
       "kind": "room",
       "optional": false
     },
     {
       "id": "door_office2",
-      "label": "Office2<br/>Biometric lock",
+      "label": "Biometrics Lab<br/>Biometric lock",
       "kind": "lock",
       "optional": false
     },
     {
       "id": "office2",
-      "label": "Office2",
+      "label": "Biometrics Lab",
       "kind": "room",
       "optional": false
     },
     {
       "id": "door_ceo",
-      "label": "Ceo<br/>Key lock",
+      "label": "Director's Office<br/>Key lock",
       "kind": "lock",
       "optional": false
     },
     {
       "id": "ceo",
-      "label": "Ceo",
+      "label": "Director's Office",
       "kind": "room",
       "optional": false
     },
     {
       "id": "door_closet",
-      "label": "Closet<br/>PIN lock",
+      "label": "Storage Closet<br/>PIN lock",
       "kind": "lock",
       "optional": false
     },
     {
       "id": "closet",
-      "label": "Closet",
+      "label": "Storage Closet",
       "kind": "room",
       "optional": false
     },
     {
       "id": "door_server1",
-      "label": "Server1<br/>Key lock",
+      "label": "Server Room<br/>Key lock",
       "kind": "lock",
       "optional": false
     },
     {
       "id": "server1",
-      "label": "Server1",
+      "label": "Server Room",
       "kind": "room",
       "optional": false
     },
@@ -69,8 +69,8 @@
       "optional": false
     },
     {
-      "id": "lock_hidden_safe",
-      "label": "Hidden Safe<br/>Biometric lock",
+      "id": "lock_wall_safe",
+      "label": "Wall Safe<br/>Biometric lock",
       "kind": "lock",
       "optional": false
     },
@@ -120,7 +120,7 @@
     },
     {
       "from": "closet",
-      "to": "lock_hidden_safe",
+      "to": "lock_wall_safe",
       "soft": false
     },
     {
