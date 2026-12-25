@@ -372,6 +372,14 @@
     .aw-debrief > .aw-band { margin-bottom: 8px; }
     .aw-debrief > .aw-heading { margin-bottom: 4px; }
 }
+/* Short landscape: a stage's launch button ("Make the choices", "Start" and the like) sits beside
+   the heading and text, so it is in view without a swipe (568x320). */
+@media (max-height: 500px) {
+    .epr-panel:has(> .epr-launch:not(.epr-ring-again)) { display: grid; grid-template-columns: minmax(0, 1fr) max-content; column-gap: 12px; align-content: start; padding: 8px 12px; }
+    .epr-panel:has(> .epr-launch:not(.epr-ring-again)) > * { grid-column: 1; }
+    .epr-panel > .epr-launch:not(.epr-ring-again) { grid-column: 2; grid-row: 1 / span 2; align-self: start; margin-top: 0; }
+    .epr-panel > .epr-launch ~ .epr-back-research { grid-column: 2; grid-row: 3 / span 2; align-self: start; justify-self: stretch; }
+}
 /* Short landscape: the kiosk's first screen (the brief and its Start) is taller than the scroll area
    (393px of panel in 282px at 844x390), so Start sat below the fold. Pin the brief's buttons to the
    bottom of the scroll area. Behind each button a solid band in the screen colour with a 2px top line

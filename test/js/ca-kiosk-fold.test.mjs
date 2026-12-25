@@ -22,3 +22,15 @@ test('both screens attach the More below cue, hidden on taller screens', () => {
     assert.match(read('js/minigames/inbox-triage/inbox-triage-minigame.js'), /attachMoreBelowCue\(body\)/);
     for (const css of [runner, triage]) assert.match(css, /@media \(min-height: 501px\) \{[^}]*\.scroll-cue-below \{ display: none !important; \}/);
 });
+
+test('inbox brief: Start sits beside the scrolling text on a short screen only', () => {
+    assert.match(triage, /\.tri-brief-body \{ display: contents; \}\s*@media \(max-height: 500px\) \{\s*\.tri-brief:not\(\[hidden\]\) \{ display: flex; overflow: hidden; \}/);
+    assert.match(triage, /@media \(min-height: 501px\) \{\s*\.tri-brief-body > \.scroll-cue-below \{ display: none !important; \}/);
+    const js = read('js/minigames/inbox-triage/inbox-triage-minigame.js');
+    assert.match(js, /panel\.append\(p, start\);\s*this\._briefCue = attachMoreBelowCue\(p\);/);
+});
+
+test('kiosk launch button: beside the text on a short screen only', () => {
+    assert.match(runner, /@media \(max-height: 500px\) \{\s*\.epr-panel:has\(> \.epr-launch:not\(\.epr-ring-again\)\) \{ display: grid;/);
+    assert.match(runner, /> \.epr-launch:not\(\.epr-ring-again\) \{ grid-column: 2; grid-row: 1 \/ span 2;/);
+});
