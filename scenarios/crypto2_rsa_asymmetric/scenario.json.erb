@@ -81,11 +81,6 @@
     "scenario_brief": "You are locked in Beckett Town Hall. Tim and Julie, the council's two clerks, have cursed the town: while the hall stays locked, the villagers outside turn into llamas, and so will you. Mayor McFluffins is stuck outside and can only text. Tim and Julie locked everything with keys they were careless with. Get to the Mayor's safe and read the counter-curse.",
     "startRoom": "room_start",
     "lighting": { "enabled": true, "defaultMode": "on", "ambient": "#c6c4c8" },
-    "narrator": {
-        "id": "narrator",
-        "skipTextValidation": true,
-        "voice": { "name": "Charon", "style": "A calm, dry British narrator.", "language": "en-GB" }
-    },
     "startItemsInInventory": [
         {
             "type": "phone",
@@ -99,7 +94,7 @@
             "type": "workstation",
             "name": "Crypto Analysis Station",
             "takeable": true,
-            "observations": "A powerful workstation for cryptographic analysis",
+            "observations": "Runs CyberChef, for decoding, decrypting and checking signatures.",
             "decodeWatch": [
                 { "contains": "closet door code is now", "setVariable": "c2_julie_read" },
                 { "contains": "Verified OK", "setVariable": "c2_sig_checked" }
@@ -123,7 +118,7 @@
                 "playlist": "victory",
                 "autoStop": true,
                 "fade": true,
-                "headerText": "EXERCISE COMPLETE // BECKETT",
+                "headerText": "CURSE BROKEN // BECKETT",
                 "closingCard": {
                     "lines": [
                         { "text": "By order of Mayor McFluffins: the town hall is open." },
@@ -137,7 +132,7 @@
                         { "text": "You made the shared key Tim and Julie never sent, from his private number and her public key." },
                         { "text": "You locked the Mayor's staff number with the door's public key. Anyone can do that: that's what it's for." },
                         { "text": "You read Julie's message with Tim's private key, because he left it on two notes." },
-                        { "text": "You picked the Mayor's real signature out of the ones Tim copied, using only public things." },
+                        { "text": "You picked out the one signature made for this order, using only public things." },
                         { "text": "You split the door's n into its two primes, rebuilt the private key, and opened the safe." }
                     ] },
                     { "section": "WORTH REMEMBERING", "lines": [
@@ -181,10 +176,6 @@
         "connections": {
           "north": "room_office"
         },
-        "locked": true,
-        "lockType": "key",
-        "requires": "briefcase_key",
-        "keyPins": [40, 60, 30, 50],
         "npcs": [
           {
             "id": "mcfluffins",
@@ -206,7 +197,7 @@
               { "eventPattern": "global_variable_changed:c2_julie_read", "condition": "value === true && !globalVars.c2_m3_closet", "onceOnly": true,
                 "sendTimedMessage": { "delay": 1000, "skipIfGlobal": "c2_m3_closet", "message": "Julie only needed Tim's public key. Tim wrote his private key down, in two parts. Now try her code on the closet door." } },
               { "eventPattern": "global_variable_changed:c2_m3_closet", "condition": "value === true", "onceOnly": true,
-                "sendTimedMessage": { "delay": 1000, "message": "Mrs Kowalski just let go of the postbox. She'd been chewing it since Tuesday." } },
+                "sendTimedMessage": { "delay": 1000, "message": "Tim's been bragging to me about his copied signatures. Mrs Kowalski just let go of the postbox. She'd been chewing it since Tuesday." } },
               { "eventPattern": "global_variable_changed:c2_m3_closet", "condition": "value === true", "onceOnly": true,
                 "sendTimedMessage": { "delay": 9000, "message": "Only one of those signatures was made for this order. Tim copied the others off my old notices." } },
               { "eventPattern": "global_variable_changed:c2_sig_checked", "condition": "value === true && !globalVars.c2_m4_office", "onceOnly": true,
@@ -317,6 +308,7 @@
       },
       "room_office": {
         "type": "room_office",
+        "door_sign": "Office",
         "connections": {
           "south": "room_start",
           "north": "room_servers"
@@ -352,6 +344,7 @@
       },
       "room_servers": {
         "type": "room_servers",
+        "door_sign": "Server room",
         "connections": {
           "south": "room_office",
           "north": "room_closet"
@@ -370,6 +363,7 @@
                 "type": "notes",
                 "id": "c2_keypad_card",
                 "name": "Keypad fitter's card",
+                "position": { "x": 0.4375, "y": 7.5 },
                 "takeable": true,
                 "readable": true,
                 "text": "Anyone can lock a number with a public key; only the door's private key unlocks it. But with no padding the same number always locks the same way, so anyone with the plate can lock every staff number in turn and see which one you typed. Real RSA adds random padding to stop that. Stopping a replay needs something else: a fresh challenge from the door each time.",
@@ -432,6 +426,7 @@
       },
       "room_closet": {
         "type": "room_closet",
+        "door_sign": "Closet",
         "connections": {
           "south": "room_servers",
           "north": "room_ceo"
@@ -456,13 +451,13 @@
           {
             "type": "notes",
             "id": "c2_order_notice",
-            "name": "Framed notice: Order 14",
+            "name": "Framed notice: the key cabinet",
             "sprite": "lw_framed_notice1",
             "position": { "x": 2.1875, "y": 0.6875 },
             "takeable": false,
             "readable": true,
             "readDisplay": "gameDisplay",
-            "text": "Order 14. Signed by the Mayor.\nSignature: RSA, PKCS#1 v1.5, SHA-256 (SHA-1 is no longer trusted for signatures).\nThe key cabinet holding the key to the Mayor's office takes the first four characters of the signature that checks out, in lower case.",
+            "text": "Order 14. Signed by the Mayor.\nSignature: RSA, PKCS#1 v1.5, SHA-256 (SHA-1 is no longer trusted for signatures).\nThe key cabinet holding the key to the Mayor's office takes the first four characters of the signature that checks out, in lower case.\nThe exact words that were signed are on the sheet beside this notice.",
             "observations": "A framed notice. The order's exact words are on the sheet beside it."
           },
           {
@@ -539,10 +534,10 @@
             "locked": true,
             "lockType": "password",
             "requires": "<%= c2_cabinet_code %>",
-            "observations": "A tall grey key cabinet with a keypad on its door.",
+            "observations": "A tall grey key cabinet. Its code panel takes letters and numbers.",
             "minigameData": {
               "requiresGlobal": "c2_sig_checked",
-              "lockedMessage": "Check the signatures in your station first, not in a new tab. The code is the first four characters of the one that passes, in lower case."
+              "lockedMessage": "Check the signatures in your station first, not in a new tab."
             },
             "contents": [
               {
@@ -560,6 +555,7 @@
       },
       "room_ceo": {
         "type": "room_ceo",
+        "door_sign": "Mayor's office",
         "connections": {
           "south": "room_closet"
         },
@@ -573,7 +569,10 @@
             "id": "c2_safe_terminal",
             "name": "Safe terminal",
             "takeable": false,
-            "observations": "Safe code.\nThe server room door's public key (the same plate): n = <%= c2_plate[:n] %>, e = <%= c2_plate[:e] %>\nOne value locked with that key: <%= c2_safe_locked %>\nThe code is d, the private number for that key, then the number you get by unlocking the value. Type them one after the other, with no spaces.\n\nThe plate's public key was safe on a door only if nobody could split n into its two primes. At this size you just did. Real keys are 2048 bits or more: hundreds of digits."
+            "readable": true,
+            "readDisplay": "gameDisplay",
+            "text": "Safe code.\nThe server room door's public key (the same plate): n = <%= c2_plate[:n] %>, e = <%= c2_plate[:e] %>\nOne value locked with that key: <%= c2_safe_locked %>\nThe code is d, the private number for that key, then the number you get by unlocking the value. Type them one after the other, with no spaces.\n\nThe plate's public key was safe on a door only if nobody could split n into its two primes. At this size anyone can. Real keys are 2048 bits or more: hundreds of digits.",
+            "observations": "The terminal beside the safe shows how its code is made."
           },
           {
             "type": "notes",

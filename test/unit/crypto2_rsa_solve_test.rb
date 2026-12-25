@@ -205,7 +205,7 @@ class Crypto2RsaSolveTest < Minitest::Test
   end
 
   def self.safe_values(scn)
-    term = by_id(scn, 'c2_safe_terminal')['observations']
+    term = by_id(scn, 'c2_safe_terminal')['text']
     [num(term, /n = (\d+)/), num(term, /e = (\d+)/), num(term, /locked with that key: (\d+)/)]
   end
 

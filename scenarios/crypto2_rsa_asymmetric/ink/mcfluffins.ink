@@ -172,7 +172,7 @@ Then follow the Worked Example: phi, then d, then unlock the value. The code is 
 
 === last_5 ===
 Multiply (p minus 1) by (q minus 1). That's phi.
-Try d = 1, 2, 3 upwards until d times e leaves remainder 1 when divided by phi.
+For d, divide phi plus one by e. Not exact? Try twice phi plus one, then three times phi plus one, and so on.
 Write d as a sum of powers of 2: 1, 2, 4, 8 and so on.
 Square the locked value again and again, remainder by n each time, up to the biggest power in your sum.
 Multiply together the results for the powers in your sum, remainder by n each time.

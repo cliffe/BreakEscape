@@ -7,16 +7,11 @@ VAR c2_m4_office = false
 VAR c2_curse_broken = false
 VAR tim_asked_why = false
 VAR tim_asked_slips = false
-VAR tim_asked_hooves = false
 
 === start ===
 -> hub
 
 === hub ===
-+ {c2_curse_broken and not tim_asked_hooves} [How are the hooves, Tim?]
-    ~ tim_asked_hooves = true
-    Narrator: Tim sends a photo of a llama glaring at the camera.
-    -> hub
 + {c2_m3_closet and not c2_m4_office and not tim_asked_slips} [Which of these signatures is real?]
     ~ tim_asked_slips = true
     Work it out yourself. I've got all evening.

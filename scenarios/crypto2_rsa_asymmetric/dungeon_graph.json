@@ -3,62 +3,50 @@
   "start_room": "room_start",
   "nodes": [
     {
-      "id": "door_room_start",
-      "label": "Room Start<br/>Key lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "room_start",
-      "label": "Room Start",
-      "kind": "room",
-      "optional": false
-    },
-    {
       "id": "door_room_office",
-      "label": "Room Office<br/>Key lock",
+      "label": "Office<br/>Key lock",
       "kind": "lock",
       "optional": false
     },
     {
       "id": "room_office",
-      "label": "Room Office",
+      "label": "Office",
       "kind": "room",
       "optional": false
     },
     {
       "id": "door_room_servers",
-      "label": "Room Servers<br/>PIN lock",
+      "label": "Server room<br/>PIN lock",
       "kind": "lock",
       "optional": false
     },
     {
       "id": "room_servers",
-      "label": "Room Servers",
+      "label": "Server room",
       "kind": "room",
       "optional": false
     },
     {
       "id": "door_room_closet",
-      "label": "Room Closet<br/>PIN lock",
+      "label": "Closet<br/>PIN lock",
       "kind": "lock",
       "optional": false
     },
     {
       "id": "room_closet",
-      "label": "Room Closet",
+      "label": "Closet",
       "kind": "room",
       "optional": false
     },
     {
       "id": "door_room_ceo",
-      "label": "Room Ceo<br/>Key lock",
+      "label": "Mayor's office<br/>Key lock",
       "kind": "lock",
       "optional": false
     },
     {
       "id": "room_ceo",
-      "label": "Room Ceo",
+      "label": "Mayor's office",
       "kind": "room",
       "optional": false
     },
@@ -79,14 +67,15 @@
       "label": "Mayor's safe<br/>PIN lock",
       "kind": "lock",
       "optional": false
+    },
+    {
+      "id": "room_start",
+      "label": "Room Start",
+      "kind": "room",
+      "optional": false
     }
   ],
   "edges": [
-    {
-      "from": "door_room_start",
-      "to": "room_start",
-      "soft": false
-    },
     {
       "from": "door_room_office",
       "to": "room_office",
