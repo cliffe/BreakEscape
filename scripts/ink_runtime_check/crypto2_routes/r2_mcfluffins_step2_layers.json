@@ -1,0 +1,77 @@
+{
+ "ink": "mcfluffins",
+ "steps": [
+  {
+   "note": "step 2: only this step is offered",
+   "set": {
+    "c2_m1_briefcase": true
+   },
+   "talk": "start",
+   "said": [],
+   "offers": [
+    "stuck on the server room door",
+    "(Close.)"
+   ],
+   "lacks": [
+    "stuck on the briefcase",
+    "read Julie",
+    "which signature is yours",
+    "stuck on your safe"
+   ]
+  },
+  {
+   "note": "nudge only, then back to the hub",
+   "picks": [
+    "stuck on the server room door",
+    "Thanks, that"
+   ],
+   "said": [
+    "my staff number, locked with the door"
+   ],
+   "notSaid": [
+    "e and n are on the plate"
+   ],
+   "offers": [
+    "stuck on the server room door"
+   ]
+  },
+  {
+   "note": "all three layers, each only when asked",
+   "picks": [
+    "stuck on the server room door",
+    "Still stuck"
+   ],
+   "said": [
+    "e and n are on the plate"
+   ],
+   "notSaid": [
+    "Type the last remainder into the server room keypad"
+   ],
+   "offers": [
+    "Just tell me what to do",
+    "Thanks, that"
+   ]
+  },
+  {
+   "picks": [
+    "Just tell me what to do"
+   ],
+   "said": [
+    "Type the last remainder into the server room keypad"
+   ],
+   "offers": [
+    "stuck on the server room door",
+    "(Close.)"
+   ]
+  },
+  {
+   "note": "closing returns to the same hub",
+   "picks": [
+    "(Close.)"
+   ],
+   "offers": [
+    "stuck on the server room door"
+   ]
+  }
+ ]
+}

@@ -211,10 +211,10 @@ scada_password = "CascadeWindow19"
           { "text": "THE ARCHITECT'S GAMBIT", "style": "subtitle" },
           { "text": "" },
           { "text": "PACIFIC NORTHWEST REGIONAL GRID: SEQUENCE ABORTED", "style": "entry", "condition": "globalVars.grid_saved" },
-          { "text": "CUSTOMERS AFFECTED: 0 of 8,400,000, 147 substations held", "style": "entry", "condition": "globalVars.grid_saved && !globalVars.countdown_expired && !globalVars.breakers_lost" },
-          { "text": "CUSTOMERS AFFECTED: Twelve substations went dark, 135 of 147 substations held", "style": "warning", "condition": "globalVars.grid_saved && !globalVars.countdown_expired && globalVars.breakers_lost" },
-          { "text": "STEP ONE RAN: Seattle metro went dark, steps two to four never executed", "style": "warning", "condition": "globalVars.grid_saved && globalVars.countdown_expired" },
-          { "text": "CASCADE SEQUENCE RAN TO COMPLETION, three states dark", "style": "warning", "condition": "!globalVars.grid_saved" },
+          { "text": "CUSTOMERS AFFECTED: 0 of 8,400,000, 147 substations held", "style": "entry", "condition": "globalVars.grid_saved && !globalVars.countdown_expired && !globalVars.breakers_lost", "outcome": "contained" },
+          { "text": "CUSTOMERS AFFECTED: Twelve substations went dark, 135 of 147 substations held", "style": "warning", "condition": "globalVars.grid_saved && !globalVars.countdown_expired && globalVars.breakers_lost", "outcome": "active" },
+          { "text": "STEP ONE RAN: Seattle metro went dark, steps two to four never executed", "style": "warning", "condition": "globalVars.grid_saved && globalVars.countdown_expired", "outcome": "active" },
+          { "text": "CASCADE SEQUENCE RAN TO COMPLETION, three states dark", "style": "warning", "condition": "!globalVars.grid_saved", "outcome": "active" },
           { "text": "" },
           <%# PASS 5 alignment r1 (M1): unconditional, because the credits roll only
               after the debrief, which needs all four flags. %>
@@ -245,15 +245,15 @@ scada_password = "CascadeWindow19"
           { "text": "" },
           { "text": "── INSIDE THE FACILITY ──", "style": "section-header" },
           { "text": "ON SITE: Searched room by room", "style": "entry", "condition": "globalVars.found_tomb_gamma && globalVars.found_mole_evidence" },
-          { "text": "ON SITE: Part of the site searched, the rest left as it was", "style": "entry", "condition": "globalVars.found_tomb_gamma && !globalVars.found_mole_evidence" },
-          { "text": "ON SITE: Part of the site searched, the rest left as it was", "style": "entry", "condition": "!globalVars.found_tomb_gamma && globalVars.found_mole_evidence" },
-          { "text": "ON SITE: Went for the grid, the rest of the site left as it was", "style": "warning", "condition": "!globalVars.found_tomb_gamma && !globalVars.found_mole_evidence" },
+          <%# Game 40 (B): these rows read only the two vault printouts, so they say no more than that. %>
+          { "text": "ON SITE: The cable vault searched, one of its two printouts left unread", "style": "entry", "condition": "globalVars.found_tomb_gamma && !globalVars.found_mole_evidence" },
+          { "text": "ON SITE: The cable vault searched, one of its two printouts left unread", "style": "entry", "condition": "!globalVars.found_tomb_gamma && globalVars.found_mole_evidence" },
           { "text": "DR. JAMES MERCER (BLACKOUT): Detained, signed casualty projection in evidence", "style": "entry", "condition": "globalVars.mercer_fate === 'arrested' && globalVars.casualty_projection_found" },
           { "text": "DR. JAMES MERCER (BLACKOUT): Detained in the control room", "style": "entry", "condition": "globalVars.mercer_fate === 'arrested' && !globalVars.casualty_projection_found" },
           { "text": "DR. JAMES MERCER (BLACKOUT): Neutralised at the console, questioning deferred", "style": "warning", "condition": "globalVars.mercer_ko" },
-          { "text": "DR. JAMES MERCER (BLACKOUT): Left before the cordon closed, no trace", "style": "warning", "condition": "globalVars.mercer_fate === 'escaped' && !globalVars.mercer_ko" },
-          { "text": "DR. JAMES MERCER (BLACKOUT): Came at the agent, then gone before the police reached the room", "style": "warning", "condition": "globalVars.mercer_fate === 'ko' && !globalVars.mercer_ko" },
-          { "text": "DR. JAMES MERCER (BLACKOUT): Left at the console, gone before the police reached the room", "style": "warning", "condition": "!globalVars.mercer_fate && !globalVars.mercer_ko" },
+          { "text": "DR. JAMES MERCER (BLACKOUT): Left before the cordon closed, no trace", "style": "warning", "condition": "globalVars.mercer_fate === 'escaped' && !globalVars.mercer_ko", "outcome": "active" },
+          { "text": "DR. JAMES MERCER (BLACKOUT): Came at the agent, then gone before the police reached the room", "style": "warning", "condition": "globalVars.mercer_fate === 'ko' && !globalVars.mercer_ko", "outcome": "active" },
+          { "text": "DR. JAMES MERCER (BLACKOUT): Left at the console, gone before the police reached the room", "style": "warning", "condition": "!globalVars.mercer_fate && !globalVars.mercer_ko", "outcome": "active" },
           { "text": "MERCER ON RECORD: Named the dead he had already costed", "style": "entry", "condition": "globalVars.mercer_stance === 'condemned' && globalVars.mercer_fate === 'arrested' && !globalVars.mercer_ko" },
           { "text": "MERCER, CONFRONTED: Told what he was", "style": "entry", "condition": "globalVars.mercer_stance === 'condemned' && globalVars.mercer_fate !== 'arrested'" },
           { "text": "MERCER ON RECORD: Argued his arithmetic to the end", "style": "entry", "condition": "globalVars.mercer_stance === 'reasoned' && globalVars.mercer_fate === 'arrested' && !globalVars.mercer_ko" },
@@ -274,7 +274,7 @@ scada_password = "CascadeWindow19"
           { "text": "RAY HOLLIS: Identified, not stopped, still on the checkpoint desk, still on their payroll", "style": "warning", "condition": "globalVars.hollis_resolved === 'evaded' && !globalVars.hollis_cloned && !globalVars.hollis_ko && globalVars.renewal_signoff_read" },
           { "text": "RAY HOLLIS: Went for you, left standing, still on their payroll", "style": "warning", "condition": "globalVars.hollis_resolved === 'ko' && !globalVars.hollis_ko" },
           { "text": "RAY HOLLIS: Left at his post, still on their payroll", "style": "warning", "condition": "!globalVars.hollis_ko && globalVars.hollis_resolved !== 'talked' && globalVars.hollis_resolved !== 'evaded' && globalVars.hollis_resolved !== 'ko'" },
-          { "text": "THOMAS PARK: Talked, the transfer switch was left intact", "style": "entry", "condition": "globalVars.park_resolved === 'talked' && !globalVars.backup_cut" },
+          { "text": "THOMAS PARK: Talked round, the transfer switch was left intact", "style": "entry", "condition": "globalVars.park_resolved === 'talked' && !globalVars.backup_cut" },
           { "text": "THOMAS PARK: Neutralised in the vault", "style": "warning", "condition": "globalVars.park_ko && !globalVars.backup_cut" },
           { "text": "THOMAS PARK: Evaded and left the vault before the grid was held", "style": "warning", "condition": "globalVars.park_resolved === 'evaded' && !globalVars.park_ko && !globalVars.backup_cut" },
           { "text": "THOMAS PARK: Fought off, not stopped, and left the vault before the grid was held", "style": "warning", "condition": "globalVars.park_resolved === 'ko' && !globalVars.park_ko && !globalVars.backup_cut" },
@@ -289,10 +289,10 @@ scada_password = "CascadeWindow19"
           { "text": "OPERATIONS STAFF: Struck, left the building", "style": "warning", "condition": "globalVars.ops_staff_upset && !globalVars.adaeze_ko && !globalVars.gwen_ko" },
           { "text": "" },
           { "text": "── RECOVERED ──", "style": "section-header" },
-          { "text": "SITE PAPERS: Bagged and logged for the evidence team", "style": "entry", "condition": "globalVars.found_tomb_gamma || globalVars.found_mole_evidence" },
+          { "text": "SITE PAPERS: Bagged and logged for the evidence team", "style": "entry" },
           { "text": "TOMB GAMMA: Dossier recovered, the Architect's workshop, no coordinates on file", "style": "entry", "condition": "globalVars.found_tomb_gamma" },
           { "text": "MOLE INTERCEPT: Evidence recovered, SAFETYNET tasking read before it was sent", "style": "entry", "condition": "globalVars.found_mole_evidence" },
-          { "text": "NOTHING FURTHER RECOVERED: The site's other papers went to the evidence team unread", "style": "warning", "condition": "!globalVars.found_tomb_gamma && !globalVars.found_mole_evidence" },
+          { "text": "CABLE VAULT: Both printouts left unread, bagged with the rest", "style": "warning", "condition": "!globalVars.found_tomb_gamma && !globalVars.found_mole_evidence" },
           { "text": "" },
           { "text": "── ON THE RECORD ──", "style": "section-header" },
           { "text": "AGENT 0x00: Defended the call, the triage was sound on what was known", "style": "entry", "condition": "globalVars.debrief_stance === 'defended'" },
@@ -410,6 +410,13 @@ scada_password = "CascadeWindow19"
     mission_complete and grid_saved are set from shut_down_the_cascade's
     onComplete.setGlobal -- the terminal, never a KO-able conversation.
 %>
+  <%# Game 40 (E): once the player has asked to be brought in, the pill stops telling them to call
+      HaX (the list row does the same through take_the_debrief's titleWhenGlobal). Pill only: tasks
+      and score are unchanged. Off once the debrief has started. %>
+  "objectivesFocus": [
+    { "condition": "globalVars.grid_saved && globalVars.debrief_requested && !globalVars.debrief_played && globalVars.flag1_submitted && globalVars.flag2_submitted && globalVars.flag3_submitted && globalVars.flag4_submitted",
+      "title": "Finish what's left. HaX will bring you in." }
+  ],
   "objectives": [
     {
       "aimId": "commit_the_team",
@@ -650,7 +657,7 @@ scada_password = "CascadeWindow19"
       "tasks": [
         {
           "taskId": "shut_down_the_cascade",
-          "title": "Abort the scheduled sequence at the cascade control system",
+          "title": "Open the Sequence Abort Confirmation file at the cascade console",
           "type": "unlock_object",
           "targetObject": "crisis_control_system",
           "status": "active",
@@ -668,6 +675,7 @@ scada_password = "CascadeWindow19"
         {
           "taskId": "take_the_debrief",
           "title": "Call HaX when you're ready to be brought in",
+          "titleWhenGlobal": { "debrief_requested": "Finish what's left. HaX will bring you in." },
           "type": "custom",
           "status": "active"
         }
@@ -680,6 +688,7 @@ scada_password = "CascadeWindow19"
       "description": "Mercer is opening breakers from the SCADA room. The reclose panel is on the pedestal by the right-hand wall.",
       "status": "locked",
       "order": 6,
+      "scored": false,
       "unlockCondition": { "globalVariable": "mercer_sabotage_started" },
       "tasks": [
         {
@@ -688,7 +697,8 @@ scada_password = "CascadeWindow19"
           "titleWhenGlobal": { "backup_cut": "Reclose the feeders Mercer opened (they power the relay)" },
           "type": "custom",
           "status": "active",
-          "optional": true
+          "optional": true,
+          "scored": false
         }
       ]
     }
@@ -1074,14 +1084,14 @@ scada_password = "CascadeWindow19"
             {
               "_comment": "Flag 2 -- the listener carries the operator password and the control room door password. Redundant with Elena. PASS 5 alignment r1 (regression m-8): when Elena already gave the door, the capture corroborates her. Two rows, disjoint on scada_password_found; this one is first so the second row's setGlobal can't make it fire as well.",
               "eventPattern": "global_variable_changed:flag2_submitted",
-              "condition": "value === true && globalVars.scada_password_found === true",
+              "condition": "value === true && globalVars.scada_password_found === true && !globalVars.flag3_submitted",
               "onceOnly": true,
               "setGlobal": { "ssh_guide_offered": true },
               "sendTimedMessage": { "delay": 1500, "message": "Their listener gives out the operator's password in clear: it's Elena's door code, so she told the truth. The capture in your inventory has the username and password. SSH guide?" }
             },
             {
               "eventPattern": "global_variable_changed:flag2_submitted",
-              "condition": "value === true && !globalVars.scada_password_found",
+              "condition": "value === true && !globalVars.scada_password_found && !globalVars.flag3_submitted",
               "onceOnly": true,
               "setGlobal": { "scada_password_found": true, "ssh_guide_offered": true },
               "sendTimedMessage": { "delay": 1500, "message": "Their listener gives out the operator's password in clear, and it opens the control room door too. The capture in your inventory has the username and password. SSH guide?" }
@@ -1419,7 +1429,7 @@ scada_password = "CascadeWindow19"
             {
               "_comment": "RFID guide. PASS 2 playtest D7: was door_unlock_attempt, which fires only on a failed attempt and so arrived after a badge-holder's door was already open. Now on entering the ops floor (the reader is on its east wall), skipped if the player already has a badge.",
               "eventPattern": "room_entered:operations_floor",
-              "condition": "!globalVars.badge_obtained && !globalVars.renewal_signoff_read",
+              "condition": "!globalVars.badge_obtained && !globalVars.renewal_signoff_read && !globalVars.server_hall_reached",
               "onceOnly": true,
               "setGlobal": { "rfid_guide_offered": true },
               "sendTimedMessage": { "delay": 9500, "message": "Server hall door, far side of this floor, wants a server-zone badge. Hollis has one. His badge station prints them; PIN's the audit date, on a sheet here. RFID guide?", "skipIfGlobal": "renewal_signoff_read" }
@@ -1914,7 +1924,7 @@ scada_password = "CascadeWindow19"
             {
               "_comment": "M3: entering the control room is the other release for the plant-door offer.",
               "eventPattern": "room_entered:scada_control",
-              "condition": "!globalVars.maintenance_key_found && !globalVars.lockpicking_guide_offered",
+              "condition": "!globalVars.maintenance_key_found && !globalVars.lockpicking_guide_offered && !globalVars.generator_hall_reached",
               "onceOnly": true,
               "setGlobal": { "lockpicking_guide_offered": true },
               "sendTimedMessage": { "delay": 2500, "message": "Plant door, south side of this hall, is a keyed lock. There's a key on the ops floor, but your picks will open it. Want the lockpicking guide?" }
@@ -1983,7 +1993,7 @@ scada_password = "CascadeWindow19"
             {
               "_comment": "m15: sheet already read, so do not repeat the PIN. Twin of the ops-floor RFID row, appended last. PX t13: also marks the reader text sent, so a later renewal_signoff_read re-emit cannot send it twice.",
               "eventPattern": "room_entered:operations_floor",
-              "condition": "!globalVars.badge_obtained && globalVars.renewal_signoff_read === true && !globalVars.rfid_guide_offered",
+              "condition": "!globalVars.badge_obtained && globalVars.renewal_signoff_read === true && !globalVars.rfid_guide_offered && !globalVars.server_hall_reached",
               "onceOnly": true,
               "setGlobal": { "rfid_guide_offered": true, "rfid_pin_text_sent": true },
               "sendTimedMessage": { "delay": 9500, "skipIfGlobal": "badge_obtained", "message": "Server hall door, far side of this floor, wants a server-zone badge. Hollis has one, or his badge station prints them. RFID guide?" }
@@ -2091,7 +2101,7 @@ scada_password = "CascadeWindow19"
             {
               "_comment": "R4 n5: second release for the plant-door offer, for a player who goes south before the control room. Appended last. Shares the lockpicking_guide_offered latch with the control-room row, so whichever fires first wins and the other never sends.",
               "eventPattern": "room_entered:server_room",
-              "condition": "!globalVars.maintenance_key_found && !globalVars.lockpicking_guide_offered",
+              "condition": "!globalVars.maintenance_key_found && !globalVars.lockpicking_guide_offered && !globalVars.generator_hall_reached",
               "onceOnly": true,
               "setGlobal": { "lockpicking_guide_offered": true },
               "sendTimedMessage": { "delay": 9000, "message": "Plant door, south side of this hall, is a keyed lock. There's a key on the ops floor, but your picks will open it. Want the lockpicking guide?" }
@@ -2227,6 +2237,20 @@ scada_password = "CascadeWindow19"
               "condition": "!!globalVars.badge_obtained",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2000, "message": "Hollis is down." }
+            },
+            {
+              "_comment": "Game 40 (F): flag 2 handed in after the operator login (flag 3). The SSH guide can't help any more, so no offer and no ssh_guide_offered. Same split as the two flag-2 rows above, same order. Appended LAST (mapping indexes).",
+              "eventPattern": "global_variable_changed:flag2_submitted",
+              "condition": "value === true && globalVars.scada_password_found === true && globalVars.flag3_submitted === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 1500, "message": "Their listener gives out the operator's password in clear: it's Elena's door code, so she told the truth." }
+            },
+            {
+              "eventPattern": "global_variable_changed:flag2_submitted",
+              "condition": "value === true && !globalVars.scada_password_found && globalVars.flag3_submitted === true",
+              "onceOnly": true,
+              "setGlobal": { "scada_password_found": true },
+              "sendTimedMessage": { "delay": 1500, "message": "Their listener gives out the operator's password in clear, and it opens the control room door too." }
             }
           ],
           "itemsHeld": [

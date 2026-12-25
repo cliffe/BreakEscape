@@ -8,7 +8,7 @@
  * @module objectives-manager
  */
 
-import { aimClosedBySkip } from '../utils/aim-closed-by-skip.js';
+import { aimClosedBySkip, aimShownFailed, taskShownFailed, taskLostPhrase } from '../utils/aim-closed-by-skip.js';
 import { isDesktopApp } from '../utils/desktop-app.js';
 
 /**
@@ -39,7 +39,19 @@ function aimToastIsClosedWithGap(aim) {
     const hasRequired = aim.tasks.some(t => !t.optional);
     return aim.tasks.some(t => t.status === 'skipped' && (!hasRequired || !t.optional));
   })();
-  return !!(aimClosedBySkip(aim) || (window.gameScenario?.closedToastOnSkip === true && skippedGap));
+  return !!(aimClosedBySkip(aim) || aimShownFailed(aim) || (window.gameScenario?.closedToastOnSkip === true && skippedGap));
+}
+
+/** True for a queued or batched task toast that reports work done, not one that went wrong (failedWhenGlobal). */
+function taskToastDone(entry) {
+  return entry?.kind === 'task' && entry.title !== 'Task Failed';
+}
+
+/** The failure's own words for a task shown failed (its titleWhenGlobal entry for that global), else ''. */
+function taskFailedTitle(task) {
+  if (!taskShownFailed(task)) return '';
+  const title = task.titleWhenGlobal?.[task.failedWhenGlobal];
+  return (typeof title === 'string' && title) ? title : task.title;
 }
 
 // How long a task-complete toast holds the line before the next one shows (its 5 s plus a beat).
@@ -57,7 +69,7 @@ const CLOCK_HOLD_MAX_MS = 60000;
 // A batch of objective updates lists at most this many lines, then "+N more (see Objectives)".
 const TOAST_BATCH_MAX_LINES = 4;
 // Batch line order: completions (task, aim complete, aim closed), then new aims, then new tasks.
-const TOAST_BATCH_GROUP = { task: 0, aim: 0, newAim: 1, unlock: 2 };
+const TOAST_BATCH_GROUP = { task: 0, aim: 0, lost: 0, newAim: 1, unlock: 2 };
 
 /** A batch member's own staleIf; a throwing one keeps the member. */
 function toastMemberStale(member) {
@@ -211,6 +223,8 @@ export class ObjectivesManager {
     this._loadCompletions.clear();
     this._gameLoadedSeen = false;
     this._claimedToasts?.clear();
+    this._lostSaid?.clear();
+    this._pendingLostLines = [];
     if (!objectivesData || !objectivesData.length) {
       console.log('📋 No objectives defined in scenario');
       return;
@@ -2001,7 +2015,8 @@ export class ObjectivesManager {
           if (opts.quiet) {
             console.info(`📋 ${taskId}: refused on a quiet re-post: ${response.error}`);
           } else if (window.gameAlert) {
-            window.gameAlert(response.error || 'Not yet…', 'warning', 'Objective Blocked');
+            // The server's error text is for the console only: the player sees a plain line.
+            window.gameAlert("That objective isn't finished yet.", 'warning', 'Objective Blocked');
           }
         }
         return;
@@ -3018,7 +3033,8 @@ export class ObjectivesManager {
     const id = meta?.id;
     if (!meta?.kind || !id) return true;
     if (!this._claimedToasts) this._claimedToasts = new Set();
-    const key = `${meta.kind}:${id}`;
+    // A task that goes wrong after its tick (failedWhenGlobal) gets one toast more, for the failure
+    const key = meta.kind === 'task' && meta.title === 'Task Failed' ? `task-failed:${id}` : `${meta.kind}:${id}`;
     if (this._claimedToasts.has(key)) {
       console.debug('[objectives] dropped duplicate toast', meta.kind, id);
       return false;
@@ -3150,7 +3166,7 @@ export class ObjectivesManager {
       const count = run.length;
       const last = run[count - 1];
       // a run of unlocks only is info, no chime
-      const hasTask = run.some((e) => e.kind === 'task' || e.members?.some((m) => m.kind === 'task'));
+      const hasTask = run.some((e) => taskToastDone(e) || e.members?.some(taskToastDone));
       if (run.some((e) => e.members?.length)) {
         // A batch in the run: the merged entry keeps every member, so _doneToastKept and the cut
         // replay still see them, and its body lists the members still fresh when it shows.
@@ -3474,7 +3490,7 @@ export class ObjectivesManager {
 
   /** A plain queue entry as a batch member, for a #491 clock merge that includes a batch. */
   _entryAsToastMember(e) {
-    const completes = e.kind === 'task' || (e.kind === 'aim' && e.title === 'Objective Complete!');
+    const completes = taskToastDone(e) || (e.kind === 'aim' && e.title === 'Objective Complete!');
     // a closed aim's own toast is its bare title under "Objective Closed"; as a line it needs the prefix
     const closed = e.kind === 'aim' && e.title === 'Objective Closed';
     return {
@@ -3567,11 +3583,13 @@ export class ObjectivesManager {
     this.flushUnlockToasts?.();   // optional: callers may invoke these with a bare `this`
     // A task can carry its own completion line (completionText) so the toast says what was done,
     // not the instruction again (ca16 R5: "Task Complete" repeated the long instruction).
-    const doneText = (typeof task.completionText === 'string' && task.completionText) ? task.completionText : task.title;
+    // A task that went wrong (failedWhenGlobal) names the failure: no tick, green or chime.
+    const doneText = taskFailedTitle(task) || ((typeof task.completionText === 'string' && task.completionText) ? task.completionText : task.title);
     // "completionNeutral": true for a task any answer completes (ca16 answer_craig): a tick, the
     // green toast and the chime would read as approval of a poor answer.
-    const neutral = task.completionNeutral === true;
-    const line = neutral ? doneText : `✓ ${doneText}`;
+    const failed = taskShownFailed(task);
+    const neutral = failed || task.completionNeutral === true;
+    const line = failed ? `✗ ${doneText}` : (neutral ? doneText : `✓ ${doneText}`);
     const type = neutral ? 'info' : 'success';
     const chime = () => { if (!neutral && window.playUISound) window.playUISound('objective_complete'); };
     // "toastDuringCall": true shows this tick over an open call or thread, with the line that earned it
@@ -3579,7 +3597,7 @@ export class ObjectivesManager {
     const callOption = duringCall ? { toastDuringCall: true } : {};
     // A phone: the pill blinks and the task's full text shows as a short line in the notify lane,
     // wrapping as it needs, with no title over it (review R1 M2)
-    if (window.objectivesPanel?.foldToast?.('Done', doneText)) {
+    if (window.objectivesPanel?.foldToast?.(failed ? 'Failed' : 'Done', doneText)) {
       chime();
       window.gameAlert?.(line, type, '', 5000, { brief: true, overEpisode: true, ...callOption });
       return;
@@ -3588,14 +3606,54 @@ export class ObjectivesManager {
       chime();
       // overEpisode: an episode kiosk stays open for the whole episode, so a hold until it closes put
       // a Write-half tick about ten minutes late (ca07 blind run, 07-p3)
-      return window.gameAlert?.(line, type, 'Task Complete', 5000, { overEpisode: true, ...callOption });
+      return window.gameAlert?.(line, type, failed ? 'Task Failed' : 'Task Complete', 5000, { overEpisode: true, ...callOption });
     };
-    const meta = { text: line, title: 'Task Complete', kind: 'task', id: task.taskId || null, ...(duringCall ? { duringCall: true } : {}) };
+    const meta = { text: line, title: failed ? 'Task Failed' : 'Task Complete', kind: 'task', id: task.taskId || null, ...(duringCall ? { duringCall: true } : {}) };
     if (!duringCall && ObjectivesManager.prototype._batchToast.call(this, {
-      kind: 'task', id: meta.id, line, title: 'Task Complete', group: TOAST_BATCH_GROUP.task,
+      kind: 'task', id: meta.id, line, title: meta.title, group: TOAST_BATCH_GROUP.task,
       completes: !neutral, overEpisode: true, staleIf: null, show, alwaysQueue: true, meta,
     })) return;
     ObjectivesManager.prototype.showDesktopToast.call(this, show, true, meta);
+  }
+
+  /**
+   * A task became lost during play (lostWhenGlobal; the panel decides when and calls once). Plain
+   * info, no chime, tick or cross: the lost phrase as the title, the task's title as the text. It
+   * joins the run's batch like any objective toast, where its line names both. Said once per task
+   * per page. A phone's brief line waits a microtask, so a task the same event loses and completes
+   * says nothing; the next objective toast flushes it first (flushUnlockToasts), keeping raise order.
+   */
+  showTaskLostNotification(task, phrase) {
+    if (this._lostSaid?.has(task.taskId)) return;
+    // Pending unlocks go first. Not with a lost line waiting: that would flush it before its check.
+    if (!this._pendingLostLines?.length) this.flushUnlockToasts?.();
+    const line = `${phrase}: ${task.title}`;
+    // Done or being sent before the toast shows (the same event lost and completed it): say nothing
+    const staleIf = () => !taskLostPhrase(task, this.aimIndex?.[task.aimId]);
+    if (window.objectivesPanel?.foldToast?.(phrase, task.title)) {
+      (this._pendingLostLines ||= []).push({ id: task.taskId, line, staleIf });
+      queueMicrotask(() => ObjectivesManager.prototype._flushLostLines.call(this));
+      return;
+    }
+    (this._lostSaid ||= new Set()).add(task.taskId);
+    const show = () => (staleIf() ? null : window.gameAlert?.(task.title, 'info', phrase, 5000, { overEpisode: true, staleIf }));
+    const meta = { text: line, title: phrase, kind: 'lost', id: task.taskId || null, staleIf };
+    if (ObjectivesManager.prototype._batchToast.call(this, {
+      kind: 'lost', id: meta.id, line, title: phrase, group: TOAST_BATCH_GROUP.lost,
+      completes: false, overEpisode: true, staleIf, show, alwaysQueue: false, meta,
+    })) return;
+    ObjectivesManager.prototype.showDesktopToast.call(this, show, false, meta);
+  }
+
+  /** The phone's waiting "Too late" lines, less any task done or being sent meanwhile. */
+  _flushLostLines() {
+    const lines = this._pendingLostLines || [];
+    this._pendingLostLines = [];
+    for (const { id, line, staleIf } of lines) {
+      if (staleIf() || this._lostSaid?.has(id)) continue;
+      (this._lostSaid ||= new Set()).add(id);
+      window.gameAlert?.(line, 'info', '', 5000, { brief: true, overEpisode: true });
+    }
   }
 
   /**
@@ -3701,6 +3759,7 @@ export class ObjectivesManager {
   }
 
   flushUnlockToasts() {
+    if (this._pendingLostLines?.length) this._flushLostLines();
     if (this._toastQueue?.length) { this.flushToastQueue(); return; }
     this._unlockToastQueued = false;
     const tasks = this._pendingUnlockToasts || [];
@@ -3871,6 +3930,8 @@ export class ObjectivesManager {
   reset() {
     this._loadCompletions.clear();
     this._claimedToasts?.clear();
+    this._lostSaid?.clear();
+    this._pendingLostLines = [];
     if (this._doneToasts?.timer) clearTimeout(this._doneToasts.timer);
     this._doneToasts = null;
     this._conclusionHandled = false;

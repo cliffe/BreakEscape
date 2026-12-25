@@ -70,9 +70,14 @@
               "condition": "!globalVars.player_launched_attack"
             },
             {
+              "text": "ESTIMATED CASUALTIES: 42 to 85. Attack launched",
+              "style": "entry",
+              "condition": "globalVars.player_launched_attack && !globalVars.launch_timed_out"
+            },
+            {
               "text": "ESTIMATED CASUALTIES: 42 to 85. Attack not stopped in time",
               "style": "entry",
-              "condition": "globalVars.player_launched_attack"
+              "condition": "globalVars.player_launched_attack && globalVars.launch_timed_out"
             },
             {
               "text": ""
@@ -269,9 +274,14 @@
               "condition": "!globalVars.player_launched_attack"
             },
             {
+              "text": "ESTIMATED CASUALTIES: 42 to 85. Attack launched",
+              "style": "entry",
+              "condition": "globalVars.player_launched_attack && !globalVars.launch_timed_out"
+            },
+            {
               "text": "ESTIMATED CASUALTIES: 42 to 85. Attack not stopped in time",
               "style": "entry",
-              "condition": "globalVars.player_launched_attack"
+              "condition": "globalVars.player_launched_attack && globalVars.launch_timed_out"
             },
             {
               "text": ""
@@ -1537,6 +1547,14 @@
       {
         "aimId": "return_intel",
         "condition": "!globalVars.derek_confronted && globalVars.entropy_reveal_read"
+      },
+      {
+        "aimId": "decrypt_entropy_intel",
+        "condition": "!globalVars.derek_confronted && globalVars.ssh_flag_submitted"
+      },
+      {
+        "aimId": "capture_technical_evidence",
+        "condition": "!globalVars.derek_confronted && globalVars.linux_flag_submitted || !globalVars.derek_confronted && globalVars.sudo_flag_submitted || !globalVars.derek_confronted && globalVars.ssh_flag_submitted"
       }
     ],
     "closedToastOnSkip": true,

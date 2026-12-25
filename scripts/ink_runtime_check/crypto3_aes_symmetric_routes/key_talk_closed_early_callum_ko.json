@@ -1,0 +1,9 @@
+{ "mission": "crypto3_aes_symmetric", "globals": { "leak_reported": true, "warned_meera": true, "key_found": true, "payrun_opened": true, "run_sent": true, "callum_ko": true }, "steps": [
+  { "talk": "meera", "knot": "key_talk", "picks": ["Give me a minute."] },
+  { "tasks": { "decide_key": false } },
+  { "talk": "meera", "picks": [] },
+  { "choices": { "has": ["About Joan's key."] } },
+  { "talk": "meera", "picks": ["About Joan's key.", "Shred it.", "No, I'm done.", "So what changes now?", "Happy Christmas"] },
+  { "expect": { "key_choice": "retired", "key_decided": true, "pay_run_done": true }, "tasks": { "decide_key": true, "wrap_up": true } },
+  { "said": ["The bank spelt it out", "Line three"], "notSaid": ["Callum puts his head round the door"] }
+] }

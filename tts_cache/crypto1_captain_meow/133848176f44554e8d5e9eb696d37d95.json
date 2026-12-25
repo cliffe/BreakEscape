@@ -1,0 +1,13 @@
+{
+  "key": "133848176f44554e8d5e9eb696d37d95",
+  "npc": "mrs_moo",
+  "text": "Take your time. She's warming up on my lap.",
+  "voice": "Sulafat",
+  "style": "Warm, quick and plain, with a Northern English accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto1_captain_meow",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:55:42Z"
+}

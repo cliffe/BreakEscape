@@ -142,6 +142,11 @@ test('an older text that had stepped aside stays paused while a countdown text h
   over._removing = true;
   Array.from(r.toasts.children).forEach(t => t.remove());
   applyLanes(r.doc, r.win);
+  // Never seen, it waits under the lock still open (bl1 sideways texts) and comes back when it closes
+  assert.deepEqual(older.yields, [true], 'not let go behind the open lock');
+  r.win.MinigameFramework.currentMinigame = null;
+  r.doc.querySelector('.minigame-container').remove();
+  applyLanes(r.doc, r.win);
   assert.deepEqual(older.yields, [true, false], 'it comes back once there is room');
 });
 

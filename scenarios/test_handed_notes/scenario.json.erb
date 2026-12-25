@@ -1,0 +1,123 @@
+{
+  "scenario_id": "test_handed_notes",
+  "scenario_name": "Test: handed-over note wording",
+  "scenario_brief": "TEST: handed-over notes.\n\nAsk Nadia for the rota, take the red card from the safe, then ask Nadia for another copy and take the blue card. Nothing to win.",
+  "endGoal": "Engine test. No win condition.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "disableAttacks": true,
+  "startRoom": "office",
+
+  "lighting": { "enabled": true, "defaultMode": "on" },
+
+  "player": {
+    "id": "player",
+    "displayName": "Pentester",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+
+  "globalVariables": { "rota_changed": false },
+
+  "objectives": [
+    {
+      "aimId": "rota",
+      "title": "Get the rota",
+      "description": "One Notepad page, however often it is handed over.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "get_rota", "title": "Get the rota from Nadia", "type": "collect_items", "targetItemIds": ["rota_first_copy"], "targetCount": 1, "currentCount": 0, "status": "active" }
+      ]
+    }
+  ],
+
+  "startItemsInInventory": [],
+
+  "rooms": {
+    "office": {
+      "type": "room_office",
+      "door_sign": "Test Office",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "nadia",
+          "displayName": "Nadia Rahman",
+          "npcType": "person",
+          "position": { "x": 5, "y": 4 },
+          "spriteSheet": "female_office_worker_v2", "spriteTalk": "assets/characters/female_office_worker_talk.png",
+          "storyPath": "scenarios/test_handed_notes/ink/nadia.json",
+          "currentKnot": "start",
+          "itemsHeld": [
+            {
+              "type": "notes",
+              "id": "rota_first_copy",
+              "name": "Shift rota",
+              "takeable": true,
+              "readable": true,
+              "observations": "This week's rota.",
+              "text": "SHIFT ROTA (test)\n\nEveryone is on the EARLY shift.",
+              "textVariants": [
+                { "condition": "globalVars.rota_changed", "value": "SHIFT ROTA (test)\n\nEveryone is on the LATE shift." }
+              ]
+            },
+            {
+              "type": "notes",
+              "id": "rota_second_copy",
+              "name": "Shift rota",
+              "takeable": true,
+              "readable": true,
+              "observations": "This week's rota.",
+              "text": "SHIFT ROTA (test)\n\nEveryone is on the EARLY shift.",
+              "textVariants": [
+                { "condition": "globalVars.rota_changed", "value": "SHIFT ROTA (test)\n\nEveryone is on the LATE shift." }
+              ]
+            }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes", "id": "sign_handed_notes", "name": "Sign: handed-over notes", "position": { "x": 5, "y": 1 },
+          "takeable": false, "readable": true, "readDisplay": "gameDisplay", "addToNotes": false,
+          "observations": "What this room proves.",
+          "text": "HANDED-OVER NOTES\n\n1. Ask Nadia for the rota: EARLY shift.\n2. Take the red card from the safe: EARLY.\n3. Ask Nadia for another copy. The Notepad still has one rota page.\n4. Take the blue card: LATE.\n5. Reload: the same three pages."
+        },
+        {
+          "type": "safe",
+          "id": "card_safe",
+          "name": "Card safe",
+          "position": { "x": 3, "y": 4 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "An unlocked safe for the shift cards.",
+          "contents": [
+            {
+              "type": "notes",
+              "id": "red_card",
+              "name": "Red card",
+              "takeable": true,
+              "observations": "A card about the shift.",
+              "text": "RED CARD (test)\n\nCover the EARLY shift.",
+              "textVariants": [
+                { "condition": "globalVars.rota_changed", "value": "RED CARD (test)\n\nCover the LATE shift." }
+              ]
+            },
+            {
+              "type": "notes",
+              "id": "blue_card",
+              "name": "Blue card",
+              "takeable": true,
+              "observations": "Another card about the shift.",
+              "text": "BLUE CARD (test)\n\nCover the EARLY shift.",
+              "textVariants": [
+                { "condition": "globalVars.rota_changed", "value": "BLUE CARD (test)\n\nCover the LATE shift." }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

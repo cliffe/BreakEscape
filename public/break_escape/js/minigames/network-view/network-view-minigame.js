@@ -83,6 +83,7 @@
 import { MinigameScene } from '../framework/base-minigame.js';
 import { escapeHtml } from '../../utils/escape-html.js';
 import { MORE_BELOW_TEXT } from '../../utils/more-below.js';
+import { scrollOnWhenTapped } from '../../utils/scroll-cue.js';
 import {
     pendingKey, refusalText, applyOpsAnswer, isOpsBlock, offersSweep, offersScan, rowServices,
     offersCheck, offersConfirm, rowFindings, findingSummary, falseReason, findingNeeds, isFixed,
@@ -365,6 +366,8 @@ export class NetworkViewMinigame extends MinigameScene {
         this.headerStrip = header;
         this.headerElement = headerBody;
         this.moreElement = more;
+        // A tap on the strip scrolls the list on; a swipe on it scrolls the list (AFTER_RELEASE row 60)
+        scrollOnWhenTapped(game, more, { root: win });
         this.addEventListener(game, 'scroll', () => this.updateScrollCue());
         if (typeof window !== 'undefined') this.addEventListener(window, 'resize', () => this.updateScrollCue());
     }

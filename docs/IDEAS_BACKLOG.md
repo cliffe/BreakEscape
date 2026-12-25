@@ -23,6 +23,7 @@ Each entry: a short title, where it came from, the idea in two or three sentence
 
 ## Engine and UI
 
+- **Tap an objective to follow it** (MI2 and BE0, 24 Dec 2026; S/M, design call). The folded objectives pill names the main next step, and an optional task only when nothing required is open. A player who wants to do a side job first could tap it in the list, so the pill names that one until it is done or they tap it again. Needs a saved choice, a clear mark on the followed row, and a rule for when the story moves on.
 - **Mission Brief note: "Click edit to add your observations..." on touch** (m09 phone play, 23 Dec; S). On a touch screen the placeholder should say "Tap", or a word that suits both.
 - **m09: Jesse Tran knocked out behind the server closet rack can't be seen** (m09 release play, 23 Dec; S, seen once). Check where the body falls and whether the rack should cover it.
 - **A briefing cut short by a reload doesn't reopen (S, design call).** Timed opening conversations mark themselves played when they start (`_deliverTimedConversation` in npc-manager.js), so a player who reloads part way through m02's briefing never hears the rest. That is deliberate, and the Mission Brief covers the facts. Option: mark it played at the end, or offer "Carry on with the briefing" from the handler.

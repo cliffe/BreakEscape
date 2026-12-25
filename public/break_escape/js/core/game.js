@@ -197,6 +197,9 @@ export function preload() {
     this.load.tilemapTiledJSON('room_uni_special', 'rooms/room_uni_special.json'); // Special Collections: bookcases, reading table on a rug, archive safe slot (2x2 GU)
     this.load.tilemapTiledJSON('room_uni_seminar', 'rooms/room_uni_seminar.json'); // Seminar room: whiteboard between blinds, long table, flip chart (2x2 GU)
     this.load.tilemapTiledJSON('room_uni_staff', 'rooms/room_uni_staff.json'); // Open-plan staff office: three desk pods, kitchenette, pigeonholes, photocopier (4x2 GU)
+    this.load.tilemapTiledJSON('room_uni_foyer_night', 'rooms/room_uni_foyer_night.json'); // Foyer in the evening, fair taken down: crest, display, waiting seats (2x2 GU; crypto4)
+    this.load.tilemapTiledJSON('room_uni_common_dropin', 'rooms/room_uni_common_dropin.json'); // Common room round a drop-in table, wall screen and sofa (2x2 GU; crypto4)
+    this.load.tilemapTiledJSON('room_uni_lab3', 'rooms/room_uni_lab3.json'); // Lab 3: two PC benches, shared PC by the S door with notice and sign-in sheet (2x2 GU; crypto4)
     // Awareness training rooms, one per company (copies of room_uni_seminar, hand-maintained with room_edit.py)
     this.load.tilemapTiledJSON('room_aw_brightwell', 'rooms/room_aw_brightwell.json'); // Brightwell Foods finance training room (2x2 GU)
     this.load.tilemapTiledJSON('room_aw_tarrowby', 'rooms/room_aw_tarrowby.json'); // Tarrowby Logistics depot training room (2x2 GU)
@@ -1873,6 +1876,8 @@ export function preload() {
     this.load.image('lodge_notice_board1', 'objects/lodge_notice_board1.png');
     this.load.image('lodge_tide_board1', 'objects/lodge_tide_board1.png');
     this.load.image('lodge_raffle_drum1', 'objects/lodge_raffle_drum1.png');
+    this.load.image('key_cabinet2', 'objects/key_cabinet2.png');
+    this.load.image('snapped_steel_tip', 'objects/snapped_steel_tip.png');
     // Load white chair rotation images
     this.load.image('chair-white-1-rotate1', 'objects/chair-white-1-rotate1.png');
     this.load.image('chair-white-1-rotate2', 'objects/chair-white-1-rotate2.png');
@@ -2803,6 +2808,7 @@ export async function create() {
         pendingNpcTalk.clear();  // ...and a far tap on a person
         pendingPunchReach.clear();  // ...and a far tap on a boss
         pendingDoorUse.clear();  // ...and a far tap on a door
+        window.seating?.cancelPendingSit?.();   // ...and a far tap on a seat (an in-reach cup tap left it armed: m01 touch)
         window.doorWalkDropOnward?.();   // ...and the onward part of a tap past a shut door (door-walk-in.js)
         pendingCoverRepick = null;   // ...and the arrival re-pick when an NPC covered that object
         clearOverlapWalk();   // ...and a far tap on an overlap (overlap plan D2)
@@ -2847,6 +2853,18 @@ export async function create() {
 
         // A new action ends a walk waiting for someone to move (player.js), so it cannot set off later
         if (window.isWalkWaiting?.()) stopClickToMove();
+
+        // A tap on anything else while still getting on a seat drops the sit (m01 touch): a cup tapped
+        // just after a chair must not end sitting down. A tap on that same seat is left to trySit.
+        if (window.seating?.isMounting?.()) {
+            const seat = window.seating.currentSeat();
+            const under = findObjectsAtPosition(worldX, worldY).filter(o => o.interactable);
+            const slopAlpha = tapAlphaAt(this);
+            const onSeat = under.includes(seat)
+                && !under.some(o => o !== seat && opaqueAt(o, worldX, worldY, slopAlpha))
+                && !findNPCsAtPosition(worldX, worldY).some(n => opaqueNear(n, worldX, worldY, slopAlpha));
+            if (!onSeat) window.seating.standUp();   // while mounting this only cancels: no stand step
+        }
 
         // A tap goes to the thing under the pointer (tap-pick.js). An in-reach thing acts at once;
         // two or more in reach under or near the tap open the pick-one menu; out of reach, the
@@ -3223,14 +3241,15 @@ export async function create() {
             ? backWallFoot({ x: worldX, y: worldY }, playerFeet(window.player), window.rooms, window.pathfindingManager)
             : null;
         if (wallFoot) {
-            movePlayerToPoint(wallFoot.x, wallFoot.y, { onPersonBlocks: sayPersonInWay });
+            movePlayerToPoint(wallFoot.x, wallFoot.y, { onPersonBlocks: sayPersonInWay, roll: true });   // open floor: a swivel rider rolls
             startHoldWalk();
             return;
         }
         // A spot in the next room past a shut door that is not locked: a tap on that door, near or far,
         // and on through it to the spot (door-tap-through.js). No hold-to-walk for this tap.
         if (tapThroughShutDoor(worldX, worldY)) return;
-        movePlayerToPoint(worldX, worldY, { onPersonBlocks: sayPersonInWay, outsideProps: true });
+        // Open floor: a swivel rider rolls there in this room; every other tap walk stands him up (seating.js onMoveIntent)
+        movePlayerToPoint(worldX, worldY, { onPersonBlocks: sayPersonInWay, outsideProps: true, roll: true });
         startHoldWalk();
     });
 

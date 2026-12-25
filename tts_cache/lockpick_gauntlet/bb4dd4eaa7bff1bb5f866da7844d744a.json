@@ -1,0 +1,13 @@
+{
+  "key": "bb4dd4eaa7bff1bb5f866da7844d744a",
+  "npc": "hardwire",
+  "text": "Owner's office, north of the counter. Key cabinets are cheap locks.",
+  "voice": "Algenib",
+  "style": "Calm Glaswegian instructor, short sentences",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "lockpick_gauntlet",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:42:37Z"
+}

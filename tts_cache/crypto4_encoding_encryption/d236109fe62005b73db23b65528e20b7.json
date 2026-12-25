@@ -1,0 +1,14 @@
+{
+  "key": "d236109fe62005b73db23b65528e20b7",
+  "npc": "leah",
+  "text": "You're on Digital Help tonight? Look at the screen.",
+  "delivery": "tight, trying to stay calm",
+  "voice": "Leda",
+  "style": "Young British woman, 20, London accent, consistent throughout. Quick and dry, upset tonight but holding it together.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:06:02Z"
+}

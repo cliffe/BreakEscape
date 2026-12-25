@@ -1,0 +1,13 @@
+{
+  "key": "4347d1a1d9f20500b553f4bb9b85441c",
+  "npc": "meera",
+  "text": "Thanks. I'll be here.",
+  "voice": "Kore",
+  "style": "brisk director in her fifties with a Leicester accent, warm when calm, clipped when worried, consistent accent throughout",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T03:29:17Z"
+}

@@ -506,6 +506,24 @@ export function unitAccepts(unit) {
     return [...unit.members, ...(unit.alternates || [])];
 }
 
+/**
+ * The other signs of an either-tick group that the learner did not tick, for a message whose group
+ * holds different signs (truth.alternativesAreSeparateSigns): either one earns the mark, but each
+ * has its own lesson, so the feedback gives both. Only signs with a note of their own; empty for an
+ * ordinary group, which is one sign under two names. `noteId` is the unit's main sign and `shownId`
+ * the one already on the card. truth.alsoNotice names single signs instead, for a message where only
+ * some of the group say something the shown note does not. Display only.
+ */
+export function untickedSeparateSigns(truth, noteId, shownId, ticked) {
+    const all = truth?.alternativesAreSeparateSigns === true;
+    const named = Array.isArray(truth?.alsoNotice) ? truth.alsoNotice : [];
+    if (!all && !named.length) return [];
+    const unit = flagUnits(truth.flags, truth.flagAlternatives).find((u) => u.note === noteId);
+    const picked = new Set(Array.isArray(ticked) ? ticked : []);
+    return unit ? unitAccepts(unit).filter((id) => (all || named.includes(id)) && id !== shownId && !picked.has(id)
+        && typeof truth.perFlagNote?.[id] === 'string' && truth.perFlagNote[id].trim()) : [];
+}
+
 export function scoreTriage({ messages, answers, profile = 'awareness', bands, passPercent, scoring = null, caughtVerdicts = null } = {}) {
     if (!PROFILES.includes(profile)) throw new RangeError(`triage-scoring: unknown scoringProfile "${profile}"`);
     if (!Array.isArray(messages)) throw new TypeError('triage-scoring: messages must be an array');
@@ -598,7 +616,8 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
                 // own. Display only, so the review card and debrief can read "Also worth noticing:"
                 // rather than claim the player named a sign they never ticked (CA 6B #2).
                 if (!hit && tellsCredited) return { note: u.note, caught: true, shown: u.note, credited: true };
-                const shown = hit && u.members.includes(hit) ? hit : u.note;
+                // Two different signs in one group: the one ticked is the one shown, not the main sign.
+                const shown = hit && (u.members.includes(hit) || msg.truth?.alternativesAreSeparateSigns === true) ? hit : u.note;
                 // A second tick from the same either-tick group is covered by the first, not scored
                 // again; carried so the review can acknowledge it ("also ticked").
                 const also = hit ? unitAccepts(u).filter((m) => m !== hit && tickedSet.has(m)) : [];

@@ -506,7 +506,11 @@ test('r7 (b): short mode hides the Lift estimate on the dust step only, visually
 
 test('r7 (c): the dust step tightens the options rows, tools margin and powder line so the feedback line clears the strip at 667x375', () => {
     assert.match(rule('.dusting-short[data-step="dust"] .dusting-options'), /row-gap: 0/);
-    assert.match(rule('.dusting-short[data-step="dust"] .dusting-options label'), /min-height: 24px/);
+    // AFTER_RELEASE row 17: 40 px tick rows for a thumb. They share one row (the short label drops "(gentler powder)", which a
+    // screen reader still hears), so the options take 40 px where two 24 px rows took 48.
+    assert.match(rule('.dusting-short[data-step="dust"] .dusting-options label'), /min-height: 40px/);
+    assert.match(src, /Steady hand<span class="dusting-lx"> \(gentler powder\)<\/span><span class="dusting-ls">, gentler powder<\/span>/);
+    assert.match(rule('.dusting-root:not(.dusting-short) .dusting-ls'), /display: none/, 'desktop shows the full label once');
     assert.match(rule('.dusting-short[data-step="dust"] .dusting-tools'), /margin-bottom: 2px/);
     assert.match(rule('.dusting-short[data-step="dust"] .dusting-panel > .dusting-powder-line'), /margin-bottom: 0/);
     assert.doesNotMatch(css, /\.dusting-short[^{]*\{[^}]*font-size: (1[0-5]|[0-9])px/);

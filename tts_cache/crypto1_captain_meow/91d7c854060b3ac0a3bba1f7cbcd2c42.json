@@ -1,0 +1,13 @@
+{
+  "key": "91d7c854060b3ac0a3bba1f7cbcd2c42",
+  "npc": "mrs_moo",
+  "text": "Then my old one would have stopped working. It hasn't.",
+  "voice": "Sulafat",
+  "style": "Warm, quick and plain, with a Northern English accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto1_captain_meow",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:55:31Z"
+}

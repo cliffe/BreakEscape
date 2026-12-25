@@ -35,8 +35,8 @@ const { handleUnlock } = await import(dataUrl(stubbed('systems/unlock-system.js'
     './minigame-starters.js': dataUrl(`
         export function startLockpickingMinigame() {} export function startKeySelectionMinigame() {}
         export function startPinMinigame() {} export function startPasswordMinigame() {}
-        export function startRansomwareDisplayMinigame() {} export function startBackupRecoveryMinigame() {}
-        export function startInfusionPumpMinigame() {}`),
+        export function startRansomwareDisplayMinigame() {} export function startBackupRecoveryMinigame(l, t, done) { globalThis.__cb.panel = done; }
+        export function startInfusionPumpMinigame(l, t, done) { globalThis.__cb.panel = done; }`),
     './ui-sounds.js': dataUrl('export function playUISound(n) { (globalThis.__sounds = globalThis.__sounds || []).push(n); }'),
     '../utils/locked-hint.js': dataUrl(readFileSync(join(js, 'utils/locked-hint.js'), 'utf8')),
     '../utils/remote-host-text.js': dataUrl(readFileSync(join(js, 'utils/remote-host-text.js'), 'utf8')),
@@ -124,6 +124,103 @@ test('biometric: a refusal with a scope reason (PC off) says why, not "the print
     assert.ok(!opened(o));
 });
 
+test('a request that got no answer is never titled or worded as a refusal: card, 5xx', async () => {
+    for (const err of [networkError(), Object.assign(new Error('boom'), { status: 503 })]) {
+        reset();
+        window.inventory = { items: [keycard] };
+        const o = object({ lockType: 'rfid', requires: 'card_a' });
+        handleUnlock(o, 'object');
+        release(err);
+        await tick();
+        assert.equal(failureAlerts().length, 1, JSON.stringify(alerts));
+        assert.doesNotMatch(failureAlerts()[0].slice(0, 3).join(' '), /denied/i);
+        assert.match(failureAlerts()[0][0], /Try again/);
+        assert.ok(!opened(o));
+        // the same lock can be asked again at once, and a yes opens it
+        handleUnlock(o, 'object');
+        release({ success: true });
+        await tick();
+        assert.ok(opened(o), 'the retry opens it');
+    }
+});
+
+test('a dropped request says so on the pump, backup and BLE panels, which used to say nothing', async () => {
+    for (const lockType of ['infusion_pump', 'backup_recovery', 'ble']) {
+        for (const err of [networkError(), Object.assign(new Error('boom'), { status: 503 })]) {
+            reset();
+            window.inventory = { items: [scanner, { scenarioData: { type: 'ble_scanner', name: 'BLE' } }] };
+            window.startBleScannerMinigame = (l, { onComplete }) => { globalThis.__cb.panel = onComplete; };
+            const o = object({ lockType, requires: 'x' });
+            handleUnlock(o, 'object');
+            assert.ok(globalThis.__cb.panel, `${lockType} opens its panel`);
+            globalThis.__cb.panel(true);
+            release(err);
+            await tick();
+            assert.equal(failureAlerts().length, 1, `${lockType}: ${JSON.stringify(alerts)}`);
+            assert.match(failureAlerts()[0][0], /Couldn't reach the lock\. Try again\./);
+            assert.ok(!opened(o), `${lockType} stays locked`);
+            handleUnlock(o, 'object');
+            globalThis.__cb.panel(true);
+            release({ success: true });
+            await tick();
+            assert.ok(opened(o), `${lockType}: the retry opens it`);
+        }
+    }
+});
+
+test('BLE: a paired device whose lock never opened asks the server again, with no scanner', async () => {
+    reset();
+    window.inventory = { items: [{ scenarioData: { type: 'ble_scanner', name: 'BLE' } }] };
+    let scans = 0;
+    // As the real scanner: it pairs, saves the device, and completes only while it is unpaired
+    window.startBleScannerMinigame = (l, { onComplete }) => {
+        scans++;
+        if (window.gameState.bleDevices?.some(d => d.paired)) return;
+        window.gameState.bleDevices = [{ mac: l.scenarioData.mac, paired: true }];
+        onComplete(true);
+    };
+    const o = object({ lockType: 'ble', requires: 'x', mac: 'CC:DD' });
+    handleUnlock(o, 'object');
+    release(networkError());
+    await tick();
+    assert.match(failureAlerts()[0][0], /Try again/);
+    handleUnlock(o, 'object');
+    handleUnlock(o, 'object');
+    assert.equal(unlockCalls.length, 2, 'a second tap while it waits asks once');
+    release(refusal422());
+    await tick();
+    assert.equal(failureAlerts().length, 2, 'a real refusal is said too');
+    assert.doesNotMatch(failureAlerts()[1][0], /reach/);
+    assert.ok(!opened(o));
+    handleUnlock(o, 'object');
+    release({ success: true });
+    await tick();
+    assert.ok(opened(o));
+    assert.equal(scans, 1);
+    // another device's pairing opens nothing
+    const other = object({ lockType: 'ble', requires: 'x', mac: 'EE:FF' });
+    handleUnlock(other, 'object');
+    assert.equal(scans, 2);
+    assert.equal(unlockCalls.length, 3);
+});
+
+test('a door an NPC agreed to open: no answer is not "Access denied", a real refusal still is', async () => {
+    const door = () => ({ doorProperties: { locked: true, lockType: 'npc', connectedRoom: 'lab', secondStep: { type: 'x' }, npcStepOpener: 'sam' } });
+    for (const [err, line] of [
+        [networkError(), /Couldn't reach the lock/],
+        [Object.assign(new Error('boom'), { status: 502 }), /Couldn't reach the lock/],
+        [refusal422(), /^Access denied$/]
+    ]) {
+        reset();
+        handleUnlock(door(), 'door');
+        await tick();
+        release(err);
+        await tick();
+        assert.equal(failureAlerts().length, 1, JSON.stringify(alerts));
+        assert.match(failureAlerts()[0][0], line);
+    }
+});
+
 test('biometric: a network error keeps the reader wording', async () => {
     reset();
     const o = object({ lockType: 'biometric', requires: 'priya' });
@@ -200,14 +297,14 @@ test('bluetooth: a 422 shows a refusal line, no success toast, stays locked', as
     assert.ok(!opened(o));
 });
 
-test('bluetooth: a network error says it could not verify, no success toast', async () => {
+test('bluetooth: a network error says the lock could not be reached, no success toast', async () => {
     reset([scanner]);
     const o = object({ lockType: 'bluetooth', requires: 'AA:BB' });
     handleUnlock(o, 'object');
     release(networkError());
     await tick();
     assert.deepEqual(successTexts(), []);
-    assert.ok(alerts.some(a => /verify access/.test(a[0])), JSON.stringify(alerts));
+    assert.ok(alerts.some(a => /Couldn't reach the lock/.test(a[0])), JSON.stringify(alerts));
     assert.ok(!opened(o));
 });
 
@@ -249,14 +346,14 @@ test('rfid card: a 422 shows a refusal line, no granted toast or release sound, 
     assert.ok(!opened(o));
 });
 
-test('rfid card: a network error says it could not verify, nothing opens', async () => {
+test('rfid card: a network error says the lock could not be reached, nothing opens', async () => {
     reset([keycard]);
     const o = object({ lockType: 'rfid', requires: 'card_a' });
     handleUnlock(o, 'object');
     release(networkError());
     await tick();
     assert.deepEqual(successTexts(), []);
-    assert.ok(alerts.some(a => /verify access/.test(a[0])), JSON.stringify(alerts));
+    assert.ok(alerts.some(a => /Couldn't reach the lock/.test(a[0])), JSON.stringify(alerts));
     assert.ok(!opened(o));
 });
 
@@ -375,12 +472,12 @@ test('m2: a gated rfid 422 at the copier goes through the refusal path', async (
     assert.ok(globalThis.__sounds.includes('reject'));
 });
 
-test('m3: rfid network error: only "Failed to verify access", no buzz, no door_unlock_failed', async () => {
+test('m3: rfid network error: only "Couldn\'t reach the lock", no buzz, no door_unlock_failed', async () => {
     reset([keycard]);
     handleUnlock(lockedDoor('rfid'), 'door');
     release(networkError());
     await tick();
-    assert.ok(alerts.some(a => /verify access/.test(a[0])), JSON.stringify(alerts));
+    assert.ok(alerts.some(a => /Couldn't reach the lock/.test(a[0])), JSON.stringify(alerts));
     assert.ok(!globalThis.__sounds.includes('reject'));
     assert.deepEqual(failedEvents(), []);
 });
@@ -390,7 +487,7 @@ test('m3: bluetooth network error emits no door_unlock_failed', async () => {
     handleUnlock(lockedDoor('bluetooth'), 'door');
     release(networkError());
     await tick();
-    assert.ok(alerts.some(a => /verify access/.test(a[0])), JSON.stringify(alerts));
+    assert.ok(alerts.some(a => /Couldn't reach the lock/.test(a[0])), JSON.stringify(alerts));
     assert.deepEqual(failedEvents(), []);
 });
 
@@ -488,12 +585,12 @@ test('N-b: gated rfid offline stays silent', async () => {
     assert.ok(!globalThis.__sounds.includes('reject'));
     assert.deepEqual(failedEvents(), []);
 });
-test('N-b: gated rfid network error says "Failed to verify access", no buzz, no event', async () => {
+test('N-b: gated rfid network error says "Couldn\'t reach the lock", no buzz, no event', async () => {
     reset([keycard]);
     handleUnlock(gatedRfid(), 'object');
     release(networkError());
     await tick();
-    assert.ok(alerts.some(a => /Failed to verify access/.test(a[0])), JSON.stringify(alerts));
+    assert.ok(alerts.some(a => /Couldn't reach the lock/.test(a[0])), JSON.stringify(alerts));
     assert.ok(!globalThis.__sounds.includes('reject'));
     assert.deepEqual(failedEvents(), []);
 });

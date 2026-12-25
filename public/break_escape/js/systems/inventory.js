@@ -9,7 +9,7 @@ import { CSRF_TOKEN } from '../config.js';
 import { setHudLabel, clearHudLabel } from '../ui/info-label.js';
 import { inventoryBlockedByForcedMinigame } from './forced-minigame-guard.js';
 import { markObjectConsumed } from './consumables.js';
-import { deferredReadAction, markPendingRead } from '../utils/note-read-on-open.js';
+import { deferredReadAction, handedNoteWording, markPendingRead } from '../utils/note-read-on-open.js';
 import { foundNotePictureKey } from './found-note-sprite.js';
 
 // The img is only as big as its sprite (the phone is 22x44 px), but the slot is 64px: a click
@@ -67,6 +67,20 @@ export function inventoryHoverLabel(scenarioData) {
 // refreshInventoryTray() walks the array and decorates the slots that exist:
 // a hidden class and a badge, from the rules registered with registerTrayRule.
 // ---------------------------------------------------------------------------
+
+// What the player is told when the server refuses a pick-up, whatever its reason,
+// save the two refusals the player can understand or act on (below).
+export const PICKUP_REFUSED_TEXT = "You can't take that.";
+// The server's NetworkAccess::DEVICE_IN_USE, shown as it is
+export const DEVICE_IN_USE_TEXT = 'That device is already in use';
+// For the server's "Not signed in: <pc id>": a desktop whose session lapsed while open
+export const SIGN_IN_AGAIN_TEXT = 'Sign in again to take files.';
+
+function refusalText(message) {
+    if (message === DEVICE_IN_USE_TEXT) return DEVICE_IN_USE_TEXT;
+    if (typeof message === 'string' && message.startsWith('Not signed in')) return SIGN_IN_AGAIN_TEXT;
+    return PICKUP_REFUSED_TEXT;
+}
 
 export const TRAY_HIDDEN_CLASS = 'tray-hidden';
 const TRAY_BADGE_CLASS = 'tray-badge';
@@ -1012,12 +1026,9 @@ function createInventorySprite(itemData) {
  * read/unread state alone.
  */
 export function restoreNoteFromSave(item) {
-    // The same variant resolution the world read uses, from the current globals (nothing extra is saved per note)
-    // (window.resolveObjectField is set by utils/conditional-text.js, loaded with rooms.js; no import here, so the
-    // many test harnesses that copy this file need no new copy-list entry)
-    const resolve = window.resolveObjectField || ((d, f) => d?.[f] ?? null);
-    const itemText = resolve(item, 'text', null);
-    const itemObs = resolve(item, 'observations', null);
+    // The wording a hand-over uses, from the current globals (nothing extra is saved per note): variants resolved,
+    // never the searched-object default line, which the note did not have when it was taken
+    const { text: itemText, observations: itemObs } = handedNoteWording(item);
     const text = itemText || itemObs || '';
     if (!text || !window.addNote) return false;
     // A note marked addToNotes:false was never put in the Notepad when it was read, so a
@@ -1064,12 +1075,13 @@ export function announceNoteAdded(name) {
  * NPCGameBridge._receiveNote; window.addNote de-duplicates by title and text.
  */
 function receiveRewardNote(item, { kept = false } = {}) {
-    const text = item.text || item.observations || '';
+    const wording = handedNoteWording(item);
+    const text = wording.text || wording.observations;
     // readOnOpen: the onRead waits until the player first opens the note in the notes minigame
     let deferred = false;
     // A kept note (addToNotes:false) is a tray item: it is not added to the Notepad or announced as a note
     if (text && window.addNote && !kept) {
-        const body = item.observations && item.text ? `${item.text}\n\nObservation: ${item.observations}` : text;
+        const body = wording.observations && wording.text ? `${wording.text}\n\nObservation: ${wording.observations}` : text;
         const added = window.addNote(item.name || 'Note', body, !!item.important, item.noticeStyle);
         if (added && item.noObservations === true) added.noObservations = true;
         const deferredVars = deferredReadAction(item);
@@ -1390,8 +1402,11 @@ export async function addToInventory(sprite) {
                     // Server rejected - show error to player
                     console.warn('Server rejected inventory add:', result.message);
                     // _quietRefusal: the caller retries once and reports itself (NPCGameBridge.giveItem, server trust S8)
+                    // The player sees plain words only (m01 touch play: "Item not found in scenario:
+                    // office-misc-cup" was shown raw). Every refusal reads the same, so a hidden
+                    // item cannot be told from an invented one; the server's reason is in the warn above.
                     if (window.gameAlert && !sprite._quietRefusal) {
-                        window.gameAlert(result.message || 'Cannot collect this item', 'error', 'Invalid Action', 3000);
+                        window.gameAlert(refusalText(result.message), 'error', '', 3000);
                     }
                     return { ok: false, reason: 'rejected', message: result.message };
                 }

@@ -42,6 +42,7 @@ VAR launch_timed_out = false // Synced scenario global: the countdown reached ze
 VAR ready_for_debrief = false
 VAR m01_debrief_offered = false
 VAR m01_abort_call_done = false
+VAR abort_noted = false // Her thread has acknowledged the abort (when her call after it went unanswered)
 
 // Closing debrief variables
 VAR final_choice = ""
@@ -179,6 +180,11 @@ They'll be a while, so finish up in there.
 
 === support_hub ===
 #speaker:agent_0x99
+// Her call after the abort was missed or declined: her next words still show she knows. Once only.
+{player_aborted_attack and not player_launched_attack and not launch_timed_out and not m01_abort_call_done and not abort_noted:
+    ~ abort_noted = true
+    The abort went through. Good work.
+}
 
 // The debrief waits for the report: the player has to tell SAFETYNET what ENTROPY planned first.
 + {entropy_reveal_read and operation_shatter_reported and player_aborted_attack and not player_launched_attack} [Operation Shatter resolved, I'm ready for debrief #ending_check]
@@ -336,13 +342,17 @@ Command: sudo -u otherusername bash gives you a shell as that user.
 
 You've found encoded notes. Decode them in CyberChef, or with the command-line tools on the Kali desktop.
 
+// Only reached once there is something to decode (whiteboard_cipher_seen gates the hub choice).
+// Nudge, not a location: the tool is among Patricia's things. She is named, as the player may not have met her yet.
+No CyberChef yet? Patricia Wells, the manager they fired, was digging into Derek before she went. See what she left behind.
+
 {
 - cyberchef_guide_hint_given:
     The CyberChef guide has the steps.
 - else:
-    For the base64 one: drag "From Base64" into the recipe. Paste the text and it decodes instantly.
+    For the base64 one: add "From Base64" to the recipe. Paste the text and it decodes instantly.
 
-    For the one where the letters look scrambled but word lengths are right, that could be ROT13. Drag "ROT13" into the recipe.
+    For the one where the letters look scrambled but word lengths are right, that could be ROT13. Add "ROT13" to the recipe.
 }
 
 + [Got it]
@@ -463,6 +473,9 @@ Ask away.
     -> support_hub
 
 === what_now ===
+{player_aborted_attack:
+    ~ abort_noted = true
+}
 {
 - launch_timed_out and not derek_confronted:
     Derek's still loose. Deal with him.
@@ -490,6 +503,16 @@ Ask away.
     Report what the archive showed first, here in this thread. Then go after Derek.
 - entropy_reveal_read:
     You've got the proof. Confront Derek.
+// Server room open, no drop-site flag yet: the task bar is still on Derek's office (it opens on
+// "Unlock Derek's computer"), so she points there too. How to get in stays behind cabinet_help.
+// His computer's files read means he's past the computer: she no longer names it.
+- server_room_entered and not ssh_flag_submitted and not linux_flag_submitted and not sudo_flag_submitted:
+    {
+    - contingency_file_read or framing_evidence_seen:
+        Finish with Derek's office. Then the Kali terminal in the server room.
+    - else:
+        Search Derek's office first, starting with his computer. Then the Kali terminal in the server room.
+    }
 - server_room_entered:
     Read what's in that encrypted archive in the server room. That's what puts Derek away.
 - else:
@@ -532,9 +555,10 @@ They worked out how many people it would kill, and signed it off anyway.
 
 === shatter_reported_after_device ===
 ~ operation_shatter_reported = true
+~ abort_noted = true
 #complete_task:inform_safetynet_operation_shatter
 #set_global:m01_reported_after_device:true
-{player_aborted_attack and not player_launched_attack:
+{player_aborted_attack and not player_launched_attack and not launch_timed_out:
     And you stopped it before a single alert went out. This goes straight to the top.
 - else:
     And those alerts went out. Everything you've just told me goes into the response.
