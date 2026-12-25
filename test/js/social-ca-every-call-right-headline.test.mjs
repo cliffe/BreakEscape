@@ -29,7 +29,7 @@ globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window);
 ['log', 'info', 'warn', 'debug'].forEach((k) => { console[k] = () => {}; });
 window.MinigameFramework = { currentMinigame: null, endMinigame() {} };
 window.gameState = { globalVariables: {} };
-const { scoreTriage, bandsFor } = await imp('minigames/inbox-triage/triage-scoring.js');
+const { scoreTriage, bandsFor, savedHeadlineMatches } = await imp('minigames/inbox-triage/triage-scoring.js');
 const ST = await imp('systems/episode-starter.js');
 const TS = await imp('systems/triage-starter.js');
 const M = await imp('minigames/episode-runner/episode-model.js');
@@ -176,9 +176,19 @@ for (const { name, set, stage } of [
     });
 
     test(`${name}: an unanswered message keeps the old words`, () => {
-        for (let i = 0; i < round.answers.length; i++) {
-            assert.notEqual(score(set, round.answers.filter((_, k) => k !== i)).headline, NEW);
+        // Leave one item out, and one kind of sign (or two) unticked, so the round still reaches 85 capped.
+        const full = allRight(set);
+        const tells = [...new Set(full.flatMap((a) => a.flags))];
+        let seen = 0;
+        for (let i = 0; i < full.length; i++) {
+            for (const x of tells) for (const y of tells) {
+                const r = score(set, full.filter((_, k) => k !== i).map((a) => ({ ...a, flags: a.flags.filter((f) => f !== x && f !== y) })));
+                assert.notEqual(r.headline, NEW);
+                if (r.percent >= 85 && r.zeroSkills.length >= 2) { seen += 1; assert.equal(r.headline, OLD); }
+            }
         }
+        // The refresher is short enough that one missing answer always drops it under 85.
+        if (stage === 'pre') assert.ok(seen > 0, 'at least one such round stays at 85 or over');
     });
 }
 
@@ -196,6 +206,16 @@ test('annual refresher: the end card and the folded card show the saved words, n
         if (card.percent !== null) assert.equal(card.percent, r.percent, 'the percent is the saved one, not the key');
         assert.equal(foldedHeadline({ percent: r.percent }, set, globals, prefix), words);
     }
+});
+
+test('an old save keeps its choices only when this round is the every-call-right one', () => {
+    const bands = bandsFor(check.bands, check.scoringProfile);
+    assert.equal(savedHeadlineMatches(OLD, NEW, '85z', bands), true);
+    assert.equal(savedHeadlineMatches(NEW, NEW, '85z', bands), true);
+    for (const [words, key] of [['Well done', '85'], ['Something else', '0'], [NEW, '85']]) {
+        assert.equal(savedHeadlineMatches(OLD, words, key, bands), false, `${key} ${words}`);
+    }
+    assert.equal(savedHeadlineMatches('Something else', NEW, '85z', bands), false);
 });
 
 test('every shipped Cyber Aware set: the new words show only when every call was right, and authored headlines are untouched', () => {
