@@ -2636,6 +2636,18 @@
     .phone-messages-container:not(.phone-call-mode) .conversation-view .se-chat-header .ib-infl-mark.is-reached { background: var(--ui-text, #eef1f8); width: 4px; margin-left: -2px; }
     .phone-messages-container:not(.phone-call-mode) .conversation-view .se-chat-header .ib-infl-mark::after,
     .phone-messages-container:not(.phone-call-mode) .conversation-view .se-chat-header .ib-infl-mark-icon { display: none; }
+    /* A Call or "Call back" button in the row too: the headshot goes and the bar is shorter, so the name keeps about 80px */
+    .phone-messages-container:not(.phone-call-mode) .conversation-view:has(.se-chat-header) .conversation-header:has(> .call-button) .conversation-avatar,
+    .phone-messages-container:not(.phone-call-mode) .conversation-view:has(.se-chat-header) .conversation-header:has(> .call-button) .conversation-avatar-placeholder { display: none; }
+    .phone-messages-container:not(.phone-call-mode) .conversation-view .conversation-header:has(> .call-button) .se-chat-header { width: 100px; }
+    .phone-messages-container:not(.phone-call-mode) .conversation-view:has(.se-chat-header) .conversation-header:has(> .call-button) .npc-id-block { min-width: 0; max-width: 100%; }
+    .phone-messages-container:not(.phone-call-mode) .conversation-view:has(.se-chat-header) .conversation-header:has(> .call-button) .npc-name {
+        display: block;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
 }
 /* Touch phones: a reply takes a 44px tap. 8px between rows, and an unseen area reaching 4px past each
    row (the inset counts from inside the 2px border), so neighbours meet and never overlap: 36px rows
