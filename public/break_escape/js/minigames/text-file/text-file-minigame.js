@@ -243,8 +243,11 @@ export class TextFileMinigame extends MinigameScene {
      */
     setupMonitorInterface() {
         const name = escapeHtml(displayDashes(this.textFileData.fileName));
-        const observations = this.textFileData.observations
-            ? `<div class="share-folder-status pc-file-status pixel-scroll">${escapeHtml(displayDashes(this.textFileData.observations))}</div>` : '';
+        const obsText = this.textFileData.observations ? escapeHtml(displayDashes(this.textFileData.observations)) : '';
+        const observations = obsText ? `<div class="share-folder-status pc-file-status pixel-scroll">${obsText}</div>` : '';
+        // A phone on its side shows the observations at the end of the text instead, whole:
+        // CSS shows one of the two (css/text-file-minigame.css)
+        const bodyObs = obsText ? `<div class="pc-file-obs">${obsText}</div>` : '';
         this.gameContainer.innerHTML = `
             <div class="share-folder-layout pc-share pc-file">
             <div class="container-minigame share-folder">
@@ -256,10 +259,10 @@ export class TextFileMinigame extends MinigameScene {
                     </div>
                     <div class="pc-file-toolbar">
                         <button type="button" class="pc-os-btn" id="copy-btn">Copy</button>
-                        <button type="button" class="pc-os-btn" id="minigame-notebook"><img src="/break_escape/assets/icons/notes.png" alt="" class="icon-small"> Add to Notepad</button>
+                        <button type="button" class="pc-os-btn" id="minigame-notebook" aria-label="Add to Notepad"><img src="/break_escape/assets/icons/notes.png" alt="" class="icon-small"> Add to Notepad</button>
                         <span class="pc-file-message" aria-live="polite"></span>
                     </div>
-                    <div class="pc-file-body pixel-scroll" id="file-content">${this.formatFileContent()}</div>${observations}
+                    <div class="pc-file-body pixel-scroll" id="file-content">${this.formatFileContent()}${bodyObs}</div>${observations}
                 </div>
             </div>
             </div>
@@ -437,7 +440,16 @@ export class TextFileMinigame extends MinigameScene {
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = `${buttonClass} ${cls}`;
-            btn.textContent = text;
+            // In the monitor the word is its own span: a phone on its side shows the arrow only,
+            // the word stays for screen readers (css/text-file-minigame.css)
+            const word = this.pcMonitor ? /^(<\s)(.+)$|^(.+)(\s>)$/.exec(text) : null;
+            if (word) {
+                const span = document.createElement('span');
+                span.className = 'pc-pager-word';
+                span.textContent = word[2] || word[3];
+                if (word[1]) btn.append(word[1], span);
+                else btn.append(span, word[4]);
+            } else btn.textContent = text;
             // detail 0 is a key press (Enter, Space) on the focused button: focus follows it
             btn.addEventListener('click', (e) => this.pageContainer(dir, e.detail === 0));
             return btn;
@@ -583,7 +595,15 @@ export class TextFileMinigame extends MinigameScene {
     setObservations(obs) {
         if (this.pcMonitor) {
             let bar = this.gameContainer.querySelector('.pc-file-status');
-            if (!obs) { bar?.remove(); return; }
+            let inBody = this.fileContent?.querySelector('.pc-file-obs');
+            if (!obs) { bar?.remove(); inBody?.remove(); return; }
+            // The copy at the end of the text (a phone on its side); paging rebuilt the text
+            if (!inBody && this.fileContent) {
+                inBody = document.createElement('div');
+                inBody.className = 'pc-file-obs';
+                this.fileContent.appendChild(inBody);
+            }
+            if (inBody) inBody.textContent = displayDashes(obs);
             if (!bar) {
                 bar = document.createElement('div');
                 bar.className = 'share-folder-status pc-file-status pixel-scroll';

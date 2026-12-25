@@ -918,6 +918,7 @@ export function openBookLaunch(episode, social, npc, npcId, blanks, { resume = f
     };
     if (!resume) params.startKnot = isStr(spec?.startKnot) ? spec.startKnot : (isStr(npc.currentKnot) ? npc.currentKnot : 'start');
     if (isStr(npc.displayName)) params.title = npc.displayName;
+    if (npc.shownName) params.title = globalThis.window?.npcManager?.contactShownName?.(npc) || params.title;
     if (scene === 'phone-chat' && npc.voiced === true) params.voiced = true;
     return { scene, params };
 }

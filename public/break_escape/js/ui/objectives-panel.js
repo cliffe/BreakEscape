@@ -68,7 +68,7 @@ export class ObjectivesPanel {
     window.addEventListener?.('keydown', this._escCue, true);
     this._onAims = (aims) => this.render(aims);
     // The beats that move the pill are in the scenario, which may load after the panel is built
-    this._onGameLoaded = () => { this._ensureBeatSub(); this.updatePill(); };
+    this._onGameLoaded = () => { this._ensureBeatSub(); if (this._beatFn) this._beatFn(); else this.updatePill(); };
     window.eventDispatcher?.on?.('game_loaded', this._onGameLoaded);
     this.manager.addListener(this._onAims);
 
@@ -153,7 +153,7 @@ export class ObjectivesPanel {
       const aimHeader = e.target.closest('.aim-header');
       if (!aimHeader) return;
       const aimEl = aimHeader.closest('.objective-aim');
-      if (!aimEl) return;
+      if (!aimEl?.dataset.aimId) return;   // the waiting-results row has nothing to fold
       const aimId = aimEl.dataset.aimId;
       this.aimCollapsed[aimId] = !this.aimCollapsed[aimId];
       aimEl.classList.toggle('aim-collapsed', this.aimCollapsed[aimId]);
@@ -303,6 +303,24 @@ export class ObjectivesPanel {
   /** The folded pill's line when every aim is done or still locked (it used to go blank: ca05, ca13). */
   static get NO_ACTIVE_TEXT() { return 'No active objectives'; }
 
+  /** The next step while a Cyber Aware learner's results wait on the kiosk (closed before Finish). */
+  static get RESULTS_WAITING_TEXT() { return 'Finish your results at the kiosk'; }
+
+  /**
+   * Whether the panel shows RESULTS_WAITING_TEXT as the next step: the results are waiting
+   * (systems/episode-starter.js), no ending is held, and no shown required task is open (that one is
+   * named instead). An open optional task does not hide it. Pure; tested.
+   */
+  static showResultsWaiting(aims, waiting, held) {
+    if (!waiting || held) return false;
+    return !(aims || []).some(a => a && a.status === 'active' && a.optional !== true
+      && (a.tasks || []).some(t => t.status === 'active' && t.optional !== true));
+  }
+
+  _resultsWaiting(aims) {
+    return ObjectivesPanel.showResultsWaiting(aims, !!window.episodeResultsWaiting?.(), !!window.endingCheck?.hasHeld?.());
+  }
+
   /** The phone layout (ui/hud-lanes.js isCompactViewport: under 900 px wide or 500 px tall). */
   static compactNow(win = (typeof window !== 'undefined' ? window : null)) {
     if (!win || !win.innerWidth) return false;
@@ -316,6 +334,7 @@ export class ObjectivesPanel {
   static pillSummary(aims, ctx = null) {
     // A focus rule with its own words has no tasks to count
     if (ctx?.focus?.title) return { title: ctx.focus.title, done: 0, total: 0 };
+    if (ctx?.resultsWaiting) return { title: ObjectivesPanel.RESULTS_WAITING_TEXT, done: 0, total: 0 };
     const aim = ObjectivesPanel.pillAim(aims, ctx);
     if (!aim) return null;
     const visible = (aim.tasks || []).filter(t => t.status !== 'locked');
@@ -359,6 +378,7 @@ export class ObjectivesPanel {
   /** Title of the first open task of the pill's aim, or ''. Pure; tested. */
   static nextTaskTitle(aims, ctx = null) {
     if (ctx?.focus?.title) return ctx.focus.title;
+    if (ctx?.resultsWaiting) return ObjectivesPanel.RESULTS_WAITING_TEXT;
     const aim = ObjectivesPanel.pillAim(aims, ctx);
     const open = (aim?.tasks || []).filter(x => x.status !== 'locked' && x.status !== 'completed' && x.status !== 'skipped');
     // A required task first; an optional one only when nothing required is open (review R2 m3)
@@ -390,7 +410,7 @@ export class ObjectivesPanel {
 
   /** What the pill's choice of aim depends on besides the aims (see pillAim). */
   _pillCtx(aims) {
-    return { ca: !!window.endingCheck?.isCa?.(), beatLive: !!window.episodeBeatLive?.(), focus: this._focus(aims) };
+    return { ca: !!window.endingCheck?.isCa?.(), beatLive: !!window.episodeBeatLive?.(), focus: this._focus(aims), resultsWaiting: this._resultsWaiting(aims) };
   }
 
   /**
@@ -453,7 +473,11 @@ export class ObjectivesPanel {
   _ensureBeatSub() {
     if (this._beatSubbed || !window.gameScenario?.social?.awarenessEpisode || typeof window.onEpisodeBeatChange !== 'function') return;
     this._beatSubbed = true;
-    this._beatFn = this._beatFn || (() => this.updatePill());
+    this._beatFn = this._beatFn || (() => {
+      // The results' own row comes and goes with the episode's state: redraw the list only when it does
+      if (this._lastAims && this._resultsWaiting(this._lastAims) !== !!this._shownWaiting) this.render(this._lastAims);
+      else this.updatePill();
+    });
     this._beatOff = window.onEpisodeBeatChange(this._beatFn);
   }
 
@@ -568,13 +592,17 @@ export class ObjectivesPanel {
   render(aims) {
     this._lastAims = aims;
     this.updatePill(aims);
+    this._shownWaiting = this._resultsWaiting(aims);
+    const waitingHtml = this._shownWaiting
+      ? `<div class="objective-aim aim-active objective-results-waiting"><div class="aim-header"><span class="aim-icon">◆</span><span class="aim-title">${ObjectivesPanel.RESULTS_WAITING_TEXT}</span></div></div>`
+      : '';
     if (!aims || aims.length === 0) {
-      this.content.innerHTML = '<div class="no-objectives">No active objectives</div>';
+      this.content.innerHTML = waitingHtml || '<div class="no-objectives">No active objectives</div>';
       this.updateMoreBelow();
       return;
     }
     
-    let html = '';
+    let html = waitingHtml;
     const failedLate = [];
     // Aims that appear after the first render (a "New Objective") are scrolled into
     // view below: a long list hid the new Debrief aim under the fold (lab playtest E9)
