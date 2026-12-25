@@ -4511,6 +4511,10 @@ module BreakEscape
       # Network ops S3 (OPS_CORE_PLAN.md 8): [findingId], the findings a technique card was used on
       # (a credential grant, once each). Server-written only, never in a sync body or any answer.
       'opsUsed' => [],
+      # EH1 knack (LAPTOP_PLAN.md section 4, Mastery): { techniqueId => [hostId] }, the different machines
+      # each technique card has worked on. Server-written only (NetworkOps#ops_record_knack!), never in a
+      # sync body or any answer whole; GET /network shows each held card's machines.
+      'opsKnack' => {},
       # Second step on any lock (S8c): { "object:<id>" | "door:<roomId>" => record } and
       # { "door:<roomId>" => npcId }. Server-written only, never in a sync body, the bootstrap or any answer.
       'lockSteps' => {}, 'npcStepGrants' => {},

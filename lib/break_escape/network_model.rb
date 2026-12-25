@@ -459,15 +459,68 @@ module BreakEscape
     # (with its `worksOn`), `service` the service hash, `weakness` the weakness hash. The class must
     # be equal; the product must equal the service's product when `worksOn` gives one; the service's
     # version must be in the `versions` list when it gives one. No version comparison.
+    #
+    # EH1 knack: a weakness (or decoy) may name one `family`; then the entry's `worksOn.families` must
+    # list it. A weakness with no `family` key matches as before, whatever families a card lists. A
+    # `family` key that is not a non-empty string matches no card (fail closed).
     def technique_matches?(technique, service, weakness)
       works = technique.is_a?(Hash) ? technique['worksOn'] : nil
       return false unless works.is_a?(Hash) && service.is_a?(Hash) && weakness.is_a?(Hash)
       return false unless present_string?(works['class']) && works['class'] == weakness['class']
+      return false if weakness.key?('family') && !technique_families(technique).include?(weakness['family'])
       return false if works.key?('product') && works['product'] != service['product']
       return false if works.key?('versions') &&
                       !(works['versions'].is_a?(Array) && works['versions'].include?(service['version']))
 
       true
+    end
+
+    # EH1 knack: technique families. A family groups weaknesses of one class that need different cards
+    # (two kinds of misconfiguration, say). These are known to every scenario; a scenario declares more
+    # in the top-level `techniqueFamilies` map { familyId => plain name } (withheld from the bootstrap).
+    FAMILY_NAMES = {
+      'shared' => 'Shared accounts',
+      'leftover' => 'Left-behind accounts',
+      'pairing' => 'Pairing without a check',
+      'service_mode' => 'Hidden service modes',
+      'common_password' => 'Common passwords'
+    }.freeze
+    FAMILIES_PER_TECHNIQUE = 4
+    # How many different machines a technique must have worked on for its knack, when the scenario's
+    # top-level `knackMachines` does not say (an integer from 1 to KNACK_MACHINES_MAX).
+    KNACK_MACHINES_DEFAULT = 2
+    KNACK_MACHINES_MAX = 8
+
+    # The family ids a registry entry lists in `worksOn.families`: strings only, at most
+    # FAMILIES_PER_TECHNIQUE, in authored order, no repeats. [] when it lists none.
+    def technique_families(technique)
+      works = technique.is_a?(Hash) ? technique['worksOn'] : nil
+      list = works.is_a?(Hash) ? works['families'] : nil
+      return [] unless list.is_a?(Array)
+
+      list.select { |fam| present_string?(fam) }.uniq.first(FAMILIES_PER_TECHNIQUE)
+    end
+
+    # { familyId => name }: the built-in families, then the scenario's declared ones (a declared id
+    # with a non-empty string name; a declared id may rename a built-in one).
+    def families(data)
+      declared = data.is_a?(Hash) ? data['techniqueFamilies'] : nil
+      out = FAMILY_NAMES.dup
+      return out unless declared.is_a?(Hash)
+
+      declared.each do |id, name|
+        next unless present_string?(id) && !id.start_with?('_') && present_string?(name)
+
+        out[id] = name
+      end
+      out
+    end
+
+    # The scenario's knack threshold: `knackMachines` when it is an integer from 1 to
+    # KNACK_MACHINES_MAX, else the default.
+    def knack_machines(data)
+      value = data.is_a?(Hash) ? data['knackMachines'] : nil
+      value.is_a?(Integer) && value.between?(1, KNACK_MACHINES_MAX) ? value : KNACK_MACHINES_DEFAULT
     end
 
     # Every item carrying `technique_card`, where an item can be: [{ item:, home:, path: }], home one
