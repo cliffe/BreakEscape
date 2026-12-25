@@ -413,7 +413,12 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
 
     const choiceIds = new Set(messages.filter((m) => m && m.kind === 'choice').map((m) => m.id));
     const perMessage = [];
+    // Two tallies per sign. `perFactor` (returned) is what the learner reads: a caught group counts
+    // under the sign or signs they ticked. `byMainSign` counts every group under its first member and
+    // only feeds the headline cap below, so the band never depends on which accepted sign was ticked.
     const perFactor = {};
+    const byMainSign = {};
+    const count = (tally, id, key) => { (tally[id] = tally[id] || { caught: 0, missed: 0 })[key] += 1; };
     const falseByFactor = {};
     const unanswered = [];
     const deleteNotCaught = isObj(scoring) && scoring.deleteCountsAsCaught === false;
@@ -498,10 +503,17 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
             critical,
         });
 
+        const credited = new Set(); // one tick that answers two clues on a message counts once
         for (const u of units) {
-            const f = u.note;
-            perFactor[f] = perFactor[f] || { caught: 0, missed: 0 };
-            perFactor[f][unitCaught(u) ? 'caught' : 'missed'] += 1;
+            const key = unitCaught(u) ? 'caught' : 'missed';
+            count(byMainSign, u.note, key);
+            // Missed, or caught by the verdict with nothing ticked: the main sign.
+            const named = unitAccepts(u).filter((m) => tickedSet.has(m));
+            for (const id of named.length ? named : [u.note]) {
+                if (credited.has(id)) continue;
+                if (key === 'caught') credited.add(id);
+                count(perFactor, id, key);
+            }
         }
         for (const f of falseClaims) falseByFactor[f] = (falseByFactor[f] || 0) + 1;
 
@@ -550,8 +562,8 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
     const useBands = bandsFor(bands, profile);
     let band = bandFor(percent, useBands);
     let bandKey = null;
-    const zeros = zeroSkills(perFactor);
-    const zeroMisses = zeros.reduce((n, id) => n + perFactor[id].missed, 0);
+    const zeros = zeroSkills(byMainSign);
+    const zeroMisses = zeros.reduce((n, id) => n + byMainSign[id].missed, 0);
     // P5-3 (E5-E7): a phish trusted of a kind that is not critical (a look-alike page, a
     // voicemail) still means a phish was not caught, so the top band ("you caught the phish")
     // is out of reach too.
