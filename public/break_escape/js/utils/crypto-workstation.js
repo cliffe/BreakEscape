@@ -144,4 +144,23 @@ export function openCryptoWorkstationInNewTab() {
         // Cross-origin or not loaded: fall back to the base URL.
     }
     window.open(url, '_blank');
+    remindOnReturnFromTab();
+}
+
+// The game reads only the popup's own CyberChef, so a decode done in the other tab
+// changes nothing here. Say so once, as the player comes back (a toast shown on the
+// way out would be gone by then), and only while a watched decode is still to do.
+let returnReminder = null;
+const decodeStillToDo = () => decodeWatchesFromInventory().some((w) => !firedWatches.has(w.setVariable)
+    && window.gameState?.globalVariables?.[w.setVariable] !== true);
+function remindOnReturnFromTab() {
+    if (returnReminder || !decodeStillToDo()) return;
+    returnReminder = () => {
+        if (document.visibilityState !== 'visible') return;
+        document.removeEventListener('visibilitychange', returnReminder);
+        returnReminder = null;
+        if (!decodeStillToDo()) return;
+        window.gameAlert?.("Only the laptop's own window counts here. Work in the other tab stays in that tab.", 'info', 'CyberChef', 8000);
+    };
+    document.addEventListener('visibilitychange', returnReminder);
 }
