@@ -234,8 +234,9 @@ export function appendTellBubbles(container, lines, rows = null) {
             container.appendChild(node);
         }
     }
-    // Show the newest tell: a short thread (landscape call mode) keeps the latest line in view
-    if (list.length > have) container.scrollTop = container.scrollHeight;
+    // Show the newest tell: a short thread (landscape call mode) keeps the latest line in view.
+    // A phone chat that judges its own arrivals (phone-chat-scroll.js follow) places it itself.
+    if (list.length > have && container.dataset?.pinFollow === undefined) container.scrollTop = container.scrollHeight;
     return stamped;
 }
 

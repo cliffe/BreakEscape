@@ -94,6 +94,9 @@ export const CA_PENDING_LEAD = 'The episode ends once this is done';
 export const CA_PENDING_LAST = 'The episode ends once the last task is done.';
 export const CA_UNCONCLUDED_HEADING = 'Debrief finished';
 const CA_SYNC_RACE_MS = 1500;
+// The end screen opens under the finger that pressed "End the episode": its two buttons ignore presses this long
+// (the visualiser's EXIT MISSION waits the same time), so a double tap or double Enter cannot skip the recap.
+export const CA_END_QUIET_MS = 1500;
 /** A CA hold reason: the watcher never ends it and it never writes the confirmed list. */
 export function isCaReason(r) { return r === CA_REASON || r === CA_DONE; }
 const CA_CLOSED_GLOBAL = '__ca_debrief_closed';     // the debrief was finished and the question was put (a save from before Dec 2026 may hold it after an X)
@@ -1226,7 +1229,7 @@ function showCaConclusion(screen, deps = {}) {
         // X or Esc: the episode has ended; the panel keeps the way out. A reload replays this screen.
         if (!navigating) holdEnding(() => leaveCaEpisode(deps), { reason: CA_DONE });
     }, {
-        heading, body, recap, end: returnLabelFor(screen), endId: CA_RETURN_ID, single: true,
+        heading, body, recap, end: returnLabelFor(screen), endId: CA_RETURN_ID, single: true, quietMs: CA_END_QUIET_MS,
         onPrimary: () => { leaveCaEpisode(deps); },
         blockClose: () => navigating
     });
@@ -1552,6 +1555,8 @@ function openModal(open, done, copy = null, early = false, blocked = null, headi
     const previousFocus = doc.activeElement;
     let finished = false;
     let keyHandler = null;
+    const quietUntil = copy?.quietMs ? Date.now() + copy.quietMs : 0;
+    const quiet = () => Date.now() < quietUntil;
     const finish = (endNow) => {
         if (finished) return;
         if (copy?.blockClose?.()) return;   // leaving: X and Esc do nothing
@@ -1579,9 +1584,9 @@ function openModal(open, done, copy = null, early = false, blocked = null, headi
     // Required work open: no way to end from here, only "Keep going" (and the X)
     const endBtn = blocked ? null
         : copy?.single
-            ? button(copy.endId || 'ending-check-end', copy.end || END_LABEL, true, true, () => copy.onPrimary?.())
+            ? button(copy.endId || 'ending-check-end', copy.end || END_LABEL, true, true, () => { if (!quiet()) copy.onPrimary?.(); })
             : button('ending-check-end', copy?.end || (early ? EARLY_END_LABEL : END_LABEL), false, true);
-    closeBtn.addEventListener('click', () => finish(false));
+    closeBtn.addEventListener('click', () => { if (!quiet()) finish(false); });   // Esc is never held back
     dialog.appendChild(row);
     doc.body.appendChild(overlay);
     // Part of the toast hold with gameDisplay and gameConfirm (notifications.js).
@@ -1606,6 +1611,9 @@ function openModal(open, done, copy = null, early = false, blocked = null, headi
             try { order[next].focus(); } catch (err) { /* jsdom without focus */ }
         } else if ((key === 'Enter' || key === ' ') && !(e.target && overlay.contains(e.target))) {
             // Focus has drifted outside the dialog: do not let Enter or Space press the page behind.
+            e.preventDefault();
+        } else if ((key === 'Enter' || key === ' ') && e.repeat && copy?.single) {
+            // Enter held down since the question before: it must not press this screen's buttons, however long.
             e.preventDefault();
         }
         e.stopPropagation();

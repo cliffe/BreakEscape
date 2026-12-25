@@ -135,6 +135,7 @@
     "rooms": {
         "room_foyer": {
             "type": "room_uni_foyer_night",
+            "chatBackground": "assets/backgrounds/rooms/crypto4_room_foyer_blended.png",
             "connections": {
                 "north": "room_common"
             },
@@ -194,6 +195,10 @@
 
         "room_common": {
             "type": "room_uni_common_dropin",
+            "chatBackground": [
+                { "x": [0, 0.55], "image": "assets/backgrounds/rooms/crypto4_room_common_left_blended.png" },
+                { "x": [0.55, 1], "image": "assets/backgrounds/rooms/crypto4_room_common_blended.png" }
+            ],
             "lighting": { "mode": "on", "emitters": { "office-misc-lamp": { "intensity": 0.6 }, "laptop": { "intensity": 0.4 } } },
             "connections": {
                 "south": "room_foyer",
@@ -445,6 +450,7 @@
 
         "room_lab3": {
             "type": "room_uni_lab3",
+            "chatBackground": "assets/backgrounds/rooms/crypto4_room_lab3.png",
             "lighting": { "mode": "on", "emitters": { "pc": { "intensity": 0.4 }, "projector_screen": { "offsetY": 8 } } },
             "connections": {
                 "south": "room_corridor"

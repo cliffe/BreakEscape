@@ -25,7 +25,7 @@ window.MinigameFramework = { currentMinigame: null, endMinigame() {} };
 window.gameState = { globalVariables: {} };
 
 const load = (rel) => import(pathToFileURL(join(dir, rel)).href);
-const { messageScoreLine } = await load('minigames/inbox-triage/triage-flags.js');
+const { messageScoreLine, fairTickCount } = await load('minigames/inbox-triage/triage-flags.js');
 const { scoreTriage, verdictRow } = await load('minigames/inbox-triage/triage-scoring.js');
 const { InboxTriageMinigame } = await load('minigames/inbox-triage/inbox-triage-minigame.js');
 
@@ -35,7 +35,7 @@ const phish = { id: 'p', truth: { isPhish: true, flags: ['lookalike_domain', 'pa
 const real = { id: 'r', truth: { isPhish: false, flags: [] } };
 const line = (msg, verdict, flags, { review = false, scoring = COSTS } = {}) => {
     const per = scoreTriage({ messages: [msg], answers: [{ id: msg.id, verdict, flags }], profile: 'awareness', scoring }).perMessage[0];
-    const detail = { per, kind: 'email', profile: 'awareness', scoring,
+    const detail = { per, kind: 'email', profile: 'awareness', scoring, fairTicks: fairTickCount(msg.truth, per),
         ...(review ? { explainDelete: true, row: verdictRow(msg.truth, 'email', 'awareness', scoring) } : {}) };
     return messageScoreLine(null, per.score, detail);
 };
@@ -53,6 +53,27 @@ test('a wrong tick on a scam and on a real message', () => {
         "Score for this message: 80 of 100. The right choice earns 60. You ticked 1 sign that wasn't there, so your signs scored 20 of 40.");
     assert.equal(line(real, 'trust', [WRONG, 'lookalike_domain']),
         "Score for this message: 60 of 100. The right choice earns 60. You ticked 2 signs that weren't there, so your signs scored 0 of 40.");
+});
+
+test('a fair-to-notice tick costs the same but reads "counts as wrong here", apart from one that was not there', () => {
+    const fair = (msg, ...ids) => ({ ...msg, truth: { ...msg.truth, fairToNotice: Object.fromEntries(ids.map((id) => [id, 'It is there.'])) } });
+    const OTHER = 'reply_to_differs';
+    const says = (msg, verdict, flags, opts, was, now) => {
+        const before = line(msg, verdict, flags, opts);
+        const after = line(fair(msg, WRONG, 'senderTrust'), verdict, flags, opts);
+        assert.ok(before.includes(was), before);
+        assert.equal(after, before.replace(was, now));
+    };
+    const both = ['lookalike_domain', 'padlock_myth'];
+    says(phish, 'report', [...both, WRONG], {}, "ticked 1 that wasn't there", "ticked 1 that counts as wrong here");
+    says(phish, 'report', [...both, WRONG, 'senderTrust'], {}, "ticked 2 that weren't there", "ticked 2 that count as wrong here");
+    says(phish, 'report', [...both, WRONG, OTHER], {}, "ticked 2 that weren't there", "ticked 1 that counts as wrong here and 1 that wasn't there");
+    says(real, 'trust', [WRONG], {}, "1 sign that wasn't there", "1 sign that counts as wrong here");
+    says(real, 'trust', [WRONG, 'senderTrust', OTHER], {}, "3 signs that weren't there", "2 signs that count as wrong here and 1 that wasn't there");
+    says(real, 'trust', [OTHER], {}, "1 sign that wasn't there", "1 sign that wasn't there");
+    says(real, 'delete', [WRONG], {}, "1 sign that wasn't there", "1 sign that counts as wrong here");
+    says(real, 'delete', [WRONG], { review: true }, "1 sign that wasn't there", "1 sign that counts as wrong here");
+    says(phish, 'delete', ['lookalike_domain', WRONG], { review: true }, "1 sign that wasn't there", "1 sign that counts as wrong here");
 });
 
 test('a wrong choice with a wrong tick says both parts; without one it stays plain', () => {

@@ -729,3 +729,16 @@ test('A1 runner: an episode without an osint stage shows no Back to research on 
     assert.equal(epState().stage, 'guess');
     assert.equal(cur().container.querySelector('.epr-back-research'), null);
 });
+
+test('the shipped guess lists say what closing does before and after a full run', () => {
+    // X part-way leaves the stage open; X after a full run completes it, so no line may offer a way back then.
+    const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+    for (const [dir, after] of [['ca09_passwords', /closing it switches the rig off/], ['ca18_credential_attacks_at_scale', /closing this window finishes the stage/]]) {
+        const ep = JSON.parse(readFileSync(join(root, 'scenarios', dir, 'scenario.json.erb'), 'utf8')).social.awarenessEpisode;
+        assert.match(ep.guess.strings.reloadNote, after, dir);
+        const labels = [...(ep.guess.patternSlots || []), ep.guess.reuseStep].filter(Boolean).map((s) => s.label);
+        for (const label of labels.filter((l) => /close this window/i.test(l || ''))) {
+            assert.match(label, /only until every guess has run/, `${dir}: ${label}`);
+        }
+    }
+});

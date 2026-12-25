@@ -47,7 +47,7 @@ function noop() {}
 `;
 const src = readFileSync(join(chat, 'phone-chat-minigame.js'), 'utf8').replace(/^import [\s\S]*?;\s*$/gm, '');
 const mod = await import(dataUrl(header + src));
-const { PhoneChatMinigame, exitLineReadMs, exitHoldMs, EXIT_READ_MAX_MS, lastSpokenIndex } = mod;
+const { PhoneChatMinigame, exitLineReadMs, exitHoldMs, EXIT_READ_MAX_MS, EXIT_UNSEEN_MAX_MS, lastSpokenIndex } = mod;
 
 const VERDICT = "That doesn't match our records. I'm not resetting anything, and I'm noting this call.";
 
@@ -414,6 +414,33 @@ test('text thread: a tap on an incoming call card is left to the card', async ()
     for (const fn of [...state.clicks]) fn(on('.phone-skip-slot'));   // a late tap meant for Skip
     assert.deepEqual(state.completed, []);
     c.tick(10000);   // let the hold end, so no listener is left for later tests
+});
+
+test('text thread: lines still below the fold: "▼ new" is left to itself, and the read time starts at the end', async () => {
+    const on = (cls) => ({ target: { closest: (q) => q.split(',').map((x) => x.trim()).includes(cls) ? {} : null }, stopPropagation() {} });
+    const c = clock();
+    const { i, state } = setupExitChoice(c, TEXT);
+    let unseen = true;
+    i.ui.hasUnseenLines = () => unseen;
+    await i.handleChoice(0);
+    for (const fn of [...state.clicks]) fn(on('.thread-more-cue'));
+    assert.deepEqual(state.completed, [], 'the tap pages down, it does not close');
+    c.tick(EXIT_READ_MAX_MS + 2000);
+    assert.deepEqual(state.completed, [], 'not closed on lines nobody has seen');
+    unseen = false;                      // the player reaches the last line
+    c.tick(VERDICT.length * 50 - 100);
+    assert.deepEqual(state.completed, [], 'time to read it');
+    c.tick(500);
+    assert.deepEqual(state.completed, [true]);
+
+    const idle = clock();                // nobody ever pages down
+    const left = setupExitChoice(idle, TEXT);
+    left.i.ui.hasUnseenLines = () => true;
+    await left.i.handleChoice(0);
+    idle.tick(EXIT_UNSEEN_MAX_MS - 500);
+    assert.deepEqual(left.state.completed, []);
+    idle.tick(1000);
+    assert.deepEqual(left.state.completed, [true], 'an upper limit');
 });
 
 test('text thread: a silent exit closes at once, and so does any exit in a fight', async () => {

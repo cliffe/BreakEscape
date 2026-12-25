@@ -9127,6 +9127,11 @@
     "agent_0x99"
    ]
   },
+  "test_timer_last_task": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_timer_system": {
    "fightDifficulty": "story",
    "hostile": {},

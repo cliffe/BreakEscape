@@ -219,6 +219,9 @@
               "flags": [],
               "whyFine": {
                 "default": "IT's real address, a routine notice explaining a change, and nothing to click or send. It even reminds you that nobody genuine asks you to approve a prompt or read a code."
+              },
+              "fairToNotice": {
+                "addressedTo": "'Hello all' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
               }
             }
           },
@@ -290,7 +293,8 @@
                 "default": "IT's real address, a routine heads-up about updates, and nothing to send back. Applying updates promptly is one of the simplest things that keeps a laptop safe."
               },
               "fairToNotice": {
-                "senderAuth": "One automatic check failed, which is a reason to look closer but not proof of a fake. The others passed, and nothing is asked of you."
+                "senderAuth": "One automatic check failed, which is a reason to look closer but not proof of a fake. The others passed, and nothing is asked of you.",
+                "addressedTo": "'Hi everyone' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
               }
             }
           },
@@ -372,6 +376,9 @@
               "flags": [],
               "whyFine": {
                 "default": "IT's real address, and an offer of the approved way to do something you might otherwise work around. Asking first is the quicker yes, and there's nothing here to click or send."
+              },
+              "fairToNotice": {
+                "addressedTo": "'Hello all' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
               }
             }
           },
@@ -408,6 +415,9 @@
               "whyFine": {
                 "linkCredible": "The link goes where it says, to Quayholt's own intranet, and you could reach the guide from the intranet home instead.",
                 "default": "HR's real address, a routine ask to acknowledge a policy, a link to Quayholt's own intranet, and a month to do it. Acknowledging a policy you've read is a normal part of the job."
+              },
+              "fairToNotice": {
+                "addressedTo": "'Hi all' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
               }
             }
           },
@@ -441,7 +451,10 @@
               },
               "headerNote": "The automatic checks pass because the message really was sent from larchmail.example, a domain the sender owns. A pass tells you which mail system sent it, not that the sender is who the name suggests. You could also see, if you open the header, that the reply-to is a different outside address again (hastypost.example), so a reply would go there, not to anyone at Quayholt.",
               "ifTrusted": "A free converter site can keep a copy of every file you put through it, so the client files would leave Quayholt. The 'shortcut' is also how an attacker gets you to skip the approved route. The approved way is to ask IT.",
-              "reportReply": "Thanks. There's no Wesley Tan on quayholt.example, and client files should never go through a random converter. We've blocked the address."
+              "reportReply": "Thanks. There's no Wesley Tan on quayholt.example, and client files should never go through a random converter. We've blocked the address.",
+              "fairToNotice": {
+                "senderAuth": "The checks passed, but replies would go to a different outside address, hastypost.example. What gives it away is the outside sender and the push to skip IT."
+              }
             }
           },
           {
@@ -469,6 +482,9 @@
               "flags": [],
               "whyFine": {
                 "default": "Facilities' real address, a heads-up about booked contractors, and nothing to click or send. It's also a good reminder: badged and escorted at reception is how real visitors come in, so sending a stranger to reception is the right thing, not rude."
+              },
+              "fairToNotice": {
+                "addressedTo": "'Morning all' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
               }
             }
           }

@@ -342,7 +342,7 @@ export function kindVerdictLine(kind, isPhish, verdict, rungGiven = false, bands
             trust: 'Not this time. The caller was not who they said.',
             report: 'Right call: escalated. Security can warn everyone else this caller might try.',
             delete: 'Safe, but nobody was warned. Escalating tells security this caller is working through the office.',
-            verify: 'Ringing back is the right idea, as long as it\'s on a number you already hold, not one the caller gives you.'
+            verify: 'Right call: ringing back on a number you already hold settles it. Never use one the caller gives you.'
         } : {
             // Comply on a genuine caller is not full marks: the check is the lesson (P3 N16).
             trust: 'This caller was genuine, but you did what they asked without checking. An impostor sounds just the same, so ring back on the number you hold first.',
@@ -380,7 +380,7 @@ export function shortTitle(msg) {
  */
 export const CHOICE_BAND_LINES = Object.freeze({
     pushOwnDeny: 'Safe. That one was yours, so denying it only means signing in again.',
-    genuineDelete: 'Not this time. That one was real, and the work it needed waits.',
+    genuineDelete: 'Not this time. That one was real, and deleting it can lose something you need.',
     genuineReportSafe: 'Reported, which is safe, though it costs a colleague a little time to check. For next time, here is why this one was fine.',
     genuineReportRight: 'Right call: reported. This one was real, and it still needed reporting.',
     deleteStillIn: "Deleting it doesn't stop this",
@@ -400,6 +400,7 @@ const CHOICE_TEXT = Object.freeze({
     answered: 'Answered',         // the message row's badge once picked
     right: 'Right choice.',       // review card line after the full-marks option
     wrong: 'Not the best choice here.',
+    none: 'Not the right choice here.', // under scoring.choiceBands: an option worth 0 (a set's own `wrong` line still wins)
     safe: 'Safe, but not the best choice here.', // under scoring.choiceBands: an option worth 67
     better: 'The better choice',  // names the full-marks option after a wrong pick
     whyRight: 'Why',              // leads the truth.reportReply line after the right pick
@@ -408,7 +409,7 @@ const CHOICE_TEXT = Object.freeze({
 
 /** One line of a choice card's wording: the set's `labels.choice[key]`, else the default. */
 export function choiceText(key, labels = null) {
-    const own = labels?.choice?.[key];
+    const own = labels?.choice?.[key === 'none' ? 'wrong' : key];
     return isStr(own) ? own : (CHOICE_TEXT[key] || '');
 }
 

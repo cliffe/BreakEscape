@@ -257,9 +257,9 @@
             "isPhish": false,
             "flags": [],
             "whyFine": {
-              "unexpected_qr": "The code goes to facilities.tarrowby.example, Tarrowby's own domain, and the sign asks for no card and no password.",
-              "lookalike_domain": "facilities.tarrowby.example is a page on the real domain.",
-              "default": "A fixed sign from Facilities with a named contact, a guide rather than a payment, and Tarrowby's real domain behind the code."
+              "unexpected_qr": "The sign asks for no card and no password.",
+              "lookalike_domain": "The code goes to facilities.tarrowby.example, a page on Tarrowby's own domain.",
+              "default": "A fixed sign from Facilities with a named contact, and a guide rather than a payment."
             }
           }
         },
@@ -280,7 +280,7 @@
             "ifTrusted": "Once you text that number, the 'favour' follows: usually gift cards or a payment, from someone who isn't Colin.",
             "reportReply": "Thanks. Colin didn't send it. His only address is on tarrowby.example.",
             "fairToNotice": {
-              "secrecy_or_bypass": "Yes: 'keep it between us' and 'not my work one' move the chat somewhere nobody can check it's really Colin.",
+              "secrecy_or_bypass": "'Keep it between us' and 'not my work one' move the chat somewhere nobody can check it's really Colin.",
               "urgencyCalibrated": "'Before 12' is real pressure, enough to get you texting before you think of ringing Colin's work number."
             }
           }
@@ -337,7 +337,10 @@
               "reply_stop_trick": "Replying STOP confirms the number is live and read. Don't reply; report it"
             },
             "ifTrusted": "The page would take your card details for a bill you don't pay.",
-            "reportReply": "Thanks. Tarrowby phones aren't on Telvoro. We've blocked the number."
+            "reportReply": "Thanks. Tarrowby phones aren't on Telvoro. We've blocked the number.",
+            "fairToNotice": {
+              "lookalike_domain": "The short link does lead to a look-alike address, telvoro-billing.example. What gives it away in the message itself is that link with its 24-hour threat, and the STOP line."
+            }
           }
         },
         {
@@ -384,6 +387,9 @@
             "whyFine": {
               "urgencyCalibrated": "There's a date, but it's three weeks off and the process is the usual one.",
               "default": "Shauna's real address, a note to everyone, and the normal route through the staff app."
+            },
+            "fairToNotice": {
+              "addressedTo": "'Hi all' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
             }
           }
         }
@@ -480,7 +486,7 @@
             "reportReply": "Thanks. Fatima didn't send it. Her address is on tarrowby.example, and HR never asks staff to buy vouchers.",
             "fairToNotice": {
               "secrecy_or_bypass": "'Keep it quiet so it's a surprise' sounds friendly, but it stops you asking HR, who would say they never ask staff to buy vouchers.",
-              "urgencyCalibrated": "'On your card today' pushes too: codes bought in a hurry are spent before anyone spots the request was fake."
+              "urgencyCalibrated": "'On your card today' is pressure: codes bought in a hurry are spent before anyone spots the request was fake."
             }
           }
         },
@@ -536,7 +542,10 @@
               "reply_stop_trick": "Replying STOP confirms the number is live and read. Don't reply; report it"
             },
             "ifTrusted": "The page would take your card details for a fine that was never issued.",
-            "reportReply": "Thanks. That isn't a real notice. We've blocked the number."
+            "reportReply": "Thanks. That isn't a real notice. We've blocked the number.",
+            "fairToNotice": {
+              "lookalike_domain": "The short link leads to kerbsettle.example, a site the text never mentions, so doubting it is fair. What gives this text away is the short link with its 24-hour deadline, and the STOP line."
+            }
           }
         },
         {
@@ -583,6 +592,9 @@
             "whyFine": {
               "urgencyCalibrated": "There's a time, but it's a planned update and 'you don't need to do anything'.",
               "default": "IT's real address, a planned change, no link and no code, and it tells you to use the app the way you always do."
+            },
+            "fairToNotice": {
+              "addressedTo": "'Hi all' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
             }
           }
         }

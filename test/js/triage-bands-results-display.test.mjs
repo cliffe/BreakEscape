@@ -144,11 +144,11 @@ test('item 2: a fair-to-notice tick shows "Fair to notice:" once on the card and
     const row = cards[fairMsg.id].querySelector(`.tri-false-flag[data-flag="${fairId}"]`);
     assert.ok(row, 'the card shows the fair line');
     assert.equal(cards[fairMsg.id].querySelectorAll(`.tri-false-flag[data-flag="${fairId}"]`).length, 1);
-    assert.match(row.textContent, /^Fair to notice:/);
+    assert.match(row.textContent, /^Fair to notice, but it counts as a wrong tick here:/);
     assert.ok(row.textContent.includes(fairMsg.truth.fairToNotice[fairId]));
     const item = q(`.tri-item[data-message-id="${fairMsg.id}"] .tri-false-flag[data-flag="${fairId}"]`);
     assert.ok(item, "the result list shows it too");
-    assert.match(item.textContent, /^Fair to notice:/);
+    assert.match(item.textContent, /^Fair to notice, but it counts as a wrong tick here:/);
 });
 
 // ── item 3: one count line for real messages reported at Safe ───────────────────────────────────

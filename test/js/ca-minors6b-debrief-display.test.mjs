@@ -203,3 +203,16 @@ test('#6: the weakest-sign line quotes each name in Cyber Aware; the analyst lin
     assert.match(run('awareness'), /: ‘Look-alike domains’ and ‘Pressure’ \(spotted 0 of 1 each\)/);
     assert.match(run('analyst'), /: Look-alike domains and Pressure \(spotted 0 of 1 each\)/);
 });
+
+// T6-5, T6-10: on the choice bands the line uses the tick-box words; an authored name still wins.
+test('the weakest-sign line uses the tick-box words on the choice bands', async () => {
+    const { skillName } = await import('../../public/break_escape/js/minigames/inbox-triage/triage-flags.js');
+    const on = { scoringProfile: 'awareness', scoring: { choiceBands: true } };
+    assert.equal(skillName('addressedTo', on), "It doesn't use my name");
+    assert.equal(skillName('vish_callback_pressure', on), 'Caller discourages you from calling back the official number');
+    assert.equal(skillName('addressedTo', { ...on, flagChips: { addressedTo: 'No name on it.' } }), 'No name on it');
+    assert.equal(skillName('addressedTo', { ...on, skillNames: { addressedTo: 'Own name' } }), 'Own name');
+    assert.equal(skillName('addressedTo', { ...on, scoringProfile: 'analyst' }), 'Greeting');
+    assert.equal(skillName('addressedTo', { scoringProfile: 'awareness' }), 'Greeting');
+    assert.equal(skillName('local_tell', on), 'local_tell');
+});

@@ -113,13 +113,13 @@ test('teamLine: the default (off) is unchanged; the flag gives the corrected wor
 
 test('teamLine: the checks say what the learner did instead of acting; one and none read properly', () => {
     const line = (n, size = 40, template = null, split = null) => teamLine(n, size, template, true, split, true);
-    assert.equal(line(4), 'You reported or checked 4 phish this round instead of acting on them.');
-    assert.equal(line(2, null), 'You reported or checked 2 phish this round instead of acting on them.');
-    assert.equal(line(1), 'You reported or checked one phish this round instead of acting on it.');
+    assert.equal(line(4), 'Of the phish this round, you reported or checked 4.');
+    assert.equal(line(2, null), 'Of the phish this round, you reported or checked 2.');
+    assert.equal(line(1), 'Of the phish this round, you reported or checked one.');
     assert.equal(line(0), '');
     // A ring to the caller's own number is not a check, with or without a full split
-    assert.equal(line(3, 40, null, { rungGiven: 1 }), 'You reported or checked 2 phish this round instead of acting on them.');
-    assert.equal(line(2, 40, null, { reported: 1, checked: 1, rungGiven: 1 }), 'You reported or checked one phish this round instead of acting on it.');
+    assert.equal(line(3, 40, null, { rungGiven: 1 }), 'Of the phish this round, you reported or checked 2.');
+    assert.equal(line(2, 40, null, { reported: 1, checked: 1, rungGiven: 1 }), 'Of the phish this round, you reported or checked one.');
     assert.match(line(1, 40, null, { rungGiven: 1 }), /that ring was not a separate check/);
     assert.equal(line(2, 40, 'Thanks: {n}.'), 'Thanks: 2.');
 });

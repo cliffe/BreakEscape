@@ -74,6 +74,8 @@ test('item 4: a Safe choice reads "Safe, but not the best choice here." and leav
     const off = show([ladder()], [{ id: 'c_ladder', verdict: 'trust', action: 'app', flags: [] }]);
     assert.equal(off.line('c_ladder'), 'You chose The authenticator app. Not the best choice here.');
     assert.equal(off.after('c_ladder'), 'What could go wrong: A text code can be relayed.');
+    const zero = show([ladder()], [{ id: 'c_ladder', verdict: 'delete', action: 'sms', flags: [] }], ON);
+    assert.equal(zero.line('c_ladder'), 'You chose A text code. Not the right choice here.');
 });
 
 test('item 4: a genuine Report at Safe says it was safe, and what scored more; labels.reportScoredLess still wins', () => {
@@ -94,7 +96,7 @@ test('item 4: a genuine Report the item scores at 60 reads Right under the switc
 
 test('item 4: a genuine Delete reads "Not this time" under the switch; the old line without it', () => {
     const a = [{ id: 'r1', verdict: 'delete', flags: [] }];
-    assert.equal(show([real('r1')], a, ON).line('r1'), 'You chose Delete. Not this time. That one was real, and the work it needed waits.');
+    assert.equal(show([real('r1')], a, ON).line('r1'), 'You chose Delete. Not this time. That one was real, and deleting it can lose something you need.');
     assert.equal(show([real('r1')], a).line('r1'), 'You chose Delete. This one was real. Deleting real mail can lose it, and the work it needed waits.');
 });
 
@@ -115,4 +117,14 @@ test('M7: under the switch a Ring back to the caller\'s own number is not a righ
     const answer = [{ id: 'call_imp', verdict: 'verify', action: 'verify_callback', flags: [], rang: ['given'] }];
     assert.ok(show([impostor()], answer, ON).box.querySelector('.aw-no-blame'));
     assert.equal(show([impostor()], answer).box.querySelector('.aw-no-blame'), null, 'off: as before');
+});
+
+test('the debrief score line says a fair tick counts as wrong here, and a plain wrong tick was not there', () => {
+    const fair = { ...plainPhish(), truth: { isPhish: true, flags: ['senderTrust'], fairToNotice: { urgencyCalibrated: 'There is pressure here.' }, ifTrusted: 'They get your password.' } };
+    const line = (flags) => show([fair], [{ id: 'e_plain', verdict: 'report', flags }], ON).card('e_plain').querySelector('.aw-card-score').textContent;
+    const one = line(['senderTrust', 'urgencyCalibrated']);
+    assert.match(one, /ticked 1 that counts as wrong here/, one);
+    const wrong = line(['senderTrust', 'secrecy_or_bypass']);
+    assert.doesNotMatch(wrong, /wrong here/, wrong);
+    assert.match(wrong, /ticked 1 that wasn[’']t there/, wrong);
 });
