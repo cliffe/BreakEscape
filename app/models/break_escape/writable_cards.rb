@@ -121,15 +121,18 @@ module BreakEscape
 
     def card_member_row(card)
       card_id = card['item']['id']
-      state = if card_held?(card_id) then 'held'
-              elsif card_waiting?(card_id) then 'waiting'
-              elsif card_flaw(card_id) && card_scanned?(card_id) then 'flawed'
-              else 'ready'
-              end
+      state = card_state(card_id)
       row = { id: card['member'], name: card['name'].to_s, state: state }
       flaw = card_scanned?(card_id) && card_flaw(card_id)
       row[:flaw] = flaw if flaw
       row
+    end
+
+    def card_state(card_id)
+      return 'held' if card_held?(card_id)
+      return 'waiting' if card_waiting?(card_id)
+
+      card_flaw(card_id) && card_scanned?(card_id) ? 'flawed' : 'ready'
     end
 
     # The page asked for; with none asked for, the good one. nil when it is not a listed version.
