@@ -21,7 +21,8 @@
  * last read to the end goes to the end when it all fits, else the thread holds at its
  * first row with "▼ new" (a feedback card and the answer under it on a sideways phone).
  * A line typing out or being spoken is never held above its start. The player's reply,
- * and every line of a call, still pin to the end.
+ * and every line of a call or a voiced thread, still pin to the end. A row the player has
+ * had in full view for READ_MS counts as read when a new row lands, so a long run moves on.
  */
 
 /** Slack for sub-pixel rounding when deciding the thread is at the bottom. */
@@ -32,6 +33,8 @@ const HOLD_MARGIN = 6;
 const PAGE_OVERLAP = 24;
 /** How long a smooth scroll's own scroll events are not read as the player's. */
 const SMOOTH_SCROLL_MS = 800;
+/** A row in full view this long when the next one lands counts as read. */
+const READ_MS = 3000;
 
 /** True when `el` is scrolled to (or within a few px of) its end. */
 export function isAtBottom(el) {
@@ -67,6 +70,10 @@ export function createBottomPin(container, opts = {}) {
     let readAll = false;   // rows drawn since markRead() are history, already read
     let userInput = false; // a wheel or touch since the thread last moved itself
     let away = false;      // the player moved off where the thread put them
+    let touching = false;  // a finger is down: arrivals wait until it lifts
+    let waited = false;    // something arrived while it was down
+    let touchTop = 0;      // where the thread was when it went down
+    const arrived = new WeakMap();   // row -> when the thread first saw it
 
     const rowTop = (row) => row.offsetParent === container
         ? row.offsetTop : row.offsetTop - container.offsetTop;
@@ -101,6 +108,10 @@ export function createBottomPin(container, opts = {}) {
         if (byPlayer) playerMoved();
     };
     /** The player moved the thread: off the end it stays put; at the end all of it is read. */
+    const stamp = (row) => { for (; row; row = row.nextElementSibling) if (!arrived.has(row)) arrived.set(row, now()); };
+    /** Arrived READ_MS ago and fully in view now. */
+    const isRead = (row) => arrived.get(row) <= now() - READ_MS && rowTop(row) >= container.scrollTop - 1
+        && rowTop(row) + (row.offsetHeight || 0) <= container.scrollTop + container.clientHeight + 1;
     const playerMoved = () => {
         if (isAtBottom(container)) { away = false; runStart = null; }
         else away = true;
@@ -121,7 +132,7 @@ export function createBottomPin(container, opts = {}) {
     };
     const holdAt = (row) => {
         // A smooth scroll still under way would read as the player moving: stop it first
-        if (now() < ignoreScrollUntil) container.scrollTo?.({ top: container.scrollTop, behavior: 'instant' });
+        if (now() < ignoreScrollUntil) container.scrollTo?.({ top: container.scrollTop, behavior: 'auto' });
         ignoreScrollUntil = 0;
         pinned = false;
         userInput = false;
@@ -145,11 +156,15 @@ export function createBottomPin(container, opts = {}) {
                 runStart = !lastRow ? container.firstElementChild
                     : (lastRow.isConnected === false ? null : lastRow.nextElementSibling);
             }
+            stamp(lastRow?.nextElementSibling || (lastRow ? null : container.firstElementChild));
             lastRow = last;
+            // Too tall now: the run starts after the leading rows already read
+            if (runStart && !fits(runStart)) while (runStart && runStart !== last && isRead(runStart)) runStart = runStart.nextElementSibling;
         }
-        // Scrolled away by the player: only "▼ new" changes
-        if (away) {
-            if (runStart && !unseen) unseen = true;
+        // Scrolled away by the player, or a finger down: only "▼ new" changes
+        if (away || touching) {
+            if (touching) waited = true;
+            if (away && runStart && !unseen) unseen = true;
             reportUnseen();
             return;
         }
@@ -177,16 +192,27 @@ export function createBottomPin(container, opts = {}) {
             return;
         }
         reportUnseen();
-        if (userInput) playerMoved();
+        if (userInput || away) playerMoved();
         if (isAtBottom(container)) { pinned = true; return; }
         if (now() >= ignoreScrollUntil) pinned = false;
     };
     // The wheel or a touch is always the player, even mid smooth scroll
     const onUserScroll = () => { ignoreScrollUntil = 0; userInput = true; releaseHold(true); };
+    // A touch may be a tap: only a scroll that moves the thread ends a hold (onScroll)
+    const onTouch = () => { ignoreScrollUntil = 0; userInput = true; touching = true; waited = false; touchTop = container.scrollTop; };
+    const onTouchEnd = () => {
+        touching = false;
+        // A quick flick can lift before its scroll event: count the move first, so it isn't undone
+        if (Math.abs(container.scrollTop - touchTop) > AT_BOTTOM_SLACK) onScroll();
+        if (waited && following) decide(false);
+        waited = false;
+    };
 
     container?.addEventListener?.('scroll', onScroll, { passive: true });
     container?.addEventListener?.('wheel', onUserScroll, { passive: true });
-    container?.addEventListener?.('touchstart', onUserScroll, { passive: true });
+    container?.addEventListener?.('touchstart', onTouch, { passive: true });
+    container?.addEventListener?.('touchend', onTouchEnd, { passive: true });
+    container?.addEventListener?.('touchcancel', onTouchEnd, { passive: true });
 
     const resizeObserver = RO ? new RO(toBottom) : null;
     if (resizeObserver && container) {
@@ -239,6 +265,7 @@ export function createBottomPin(container, opts = {}) {
             readAll = false;
             runStart = row;
             lastRow = container.lastElementChild || null;
+            stamp(row);
             applyHold();
             reportUnseen();
         },
@@ -277,7 +304,9 @@ export function createBottomPin(container, opts = {}) {
             mutationObserver?.disconnect();
             container?.removeEventListener?.('scroll', onScroll);
             container?.removeEventListener?.('wheel', onUserScroll);
-            container?.removeEventListener?.('touchstart', onUserScroll);
+            container?.removeEventListener?.('touchstart', onTouch);
+            container?.removeEventListener?.('touchend', onTouchEnd);
+            container?.removeEventListener?.('touchcancel', onTouchEnd);
         }
     };
 }

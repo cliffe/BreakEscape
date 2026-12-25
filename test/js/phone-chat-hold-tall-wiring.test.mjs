@@ -36,7 +36,11 @@ check('scrollToBottom: in a chat the reply pins and follows, a line follows, a t
     assert.deepEqual(run({}, true, 'reply'), ['pin', true, { follow: true }]);
     assert.deepEqual(run({}), ['follow', true, { live: false }]);
     assert.deepEqual(run({}, false, 'live'), ['follow', false, { live: true }]);
-    assert.deepEqual(run({ params: { voiced: true } }), ['follow', true, { live: true }], 'a voiced thread follows its newest line');
+});
+check('scrollToBottom: a voiced thread pins every line to the end, as a call does', () => {
+    assert.deepEqual(run({ params: { voiced: true } }), ['pin', true, undefined]);
+    assert.deepEqual(run({ params: { voiced: true } }, false, 'live'), ['pin', false, undefined]);
+    assert.deepEqual(run({ params: { voiced: true } }, true, 'reply'), ['pin', true, undefined]);
 });
 check('addMessage: the player\'s bubble asks for the reply pin; a draw without scroll marks history read', () => {
     const body = lift('addMessage');

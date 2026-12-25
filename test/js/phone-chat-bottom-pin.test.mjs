@@ -316,7 +316,7 @@ function chatThread(height = 60) {
         firstElementChild: { get: () => rows[0] || null }
     });
     const add = (h) => {
-        const r = { nodeType: 1, isConnected: true, h, get nextElementSibling() { return rows[rows.indexOf(r) + 1] || null; } };
+        const r = { nodeType: 1, isConnected: true, h, get offsetHeight() { return r.h; }, get nextElementSibling() { return rows[rows.indexOf(r) + 1] || null; } };
         rows.push(r);
         layout();
         return r;
@@ -435,6 +435,7 @@ test('the player scrolling away is left there: a new line only updates "▼ new"
     c.pin.follow(false);
     c.thread.fire('touchstart');         // the player drags the thread up
     c.thread.scrollTop = 100;
+    c.thread.fire('touchend');
     c.add(40);
     c.pin.follow(false);
     c.ro.fire();
@@ -448,11 +449,14 @@ test('the player scrolling away is left there: a new line only updates "▼ new"
     c.pin.follow(false);
     assert.equal(c.thread.scrollTop, next.offsetTop - 6);
     assert.ok(next.offsetTop > card.offsetTop);
-    // A tap that does not scroll leaves the thread to follow
+    // A tap that does not scroll leaves the thread to follow once the finger lifts
     const d = afterReply(60);
+    const before = d.thread.scrollTop;
     d.thread.fire('touchstart');
     d.add(20);
     d.pin.follow(false);
+    assert.equal(d.thread.scrollTop, before, 'not moved under the finger');
+    d.thread.fire('touchend');
     assert.equal(d.thread.scrollTop, d.end());
 });
 
@@ -504,4 +508,90 @@ test('a hold that lands during a smooth scroll stops that scroll first, so its e
     c.thread.scrollTop = c.thread.scrollTop + 2;   // a late event of its own
     c.ro.fire();
     assert.equal(c.thread.scrollTop, first.offsetTop - 6, 'still held');
+});
+
+// R1 fixes (bl1 hold_tall)
+const inView = (c, r) => c.thread.scrollTop <= r.offsetTop && r.offsetTop + r.h <= c.thread.scrollTop + c.thread.clientHeight;
+
+test('M1: a tap on a held card does not end the hold; a line arriving under the finger shows once it lifts', () => {
+    const c = afterReply(60);
+    const card = c.add(101);
+    c.ro.fire();
+    c.thread.fire('touchstart');         // the player taps the card, no scroll
+    const line = c.add(20);              // a typed or spoken line starts
+    c.pin.follow(false, { live: true });
+    assert.equal(c.thread.scrollTop, card.offsetTop - 6, 'not moved while the finger is down');
+    c.thread.fire('touchend');
+    assert.ok(inView(c, line), 'the line is in view');
+    const two = c.add(20);
+    c.pin.follow(false, { live: true });
+    assert.ok(inView(c, two), 'and the next one');
+});
+
+test('M2: leaving a hold by the scrollbar, then reaching the end, follows again', () => {
+    const c = afterReply(60);
+    c.add(101);
+    c.add(40);
+    c.pin.follow(false);
+    c.thread.scrollTop = c.thread.scrollTop + 20;   // a scrollbar drag: no wheel, no touch
+    c.thread.scrollTop = c.end();
+    assert.equal(c.seen.at(-1), false);
+    const line = c.add(20);
+    c.pin.follow(false);
+    assert.equal(c.thread.scrollTop, c.end());
+    assert.ok(inView(c, line));
+    assert.equal(c.seen.at(-1), false, 'no "▼ new" at the end');
+});
+
+test('M3: a chat that trickles in with no reply keeps moving, the new line in view', () => {
+    const c = chatThread(300);
+    c.pin.pin(false);
+    for (let i = 1; i <= 9; i++) {
+        c.at(i * 4000);
+        const line = c.add(50);
+        c.pin.follow(false);
+        assert.ok(inView(c, line), `line ${i} in view`);
+    }
+    assert.ok(!c.seen.includes(true), 'no "▼ new"');
+});
+
+test('M3: a held thread moves on once what it held on was read; a tall card or a fresh one never counts as read', () => {
+    const c = afterReply(60);
+    const a = c.add(40);
+    const b = c.add(40);
+    c.pin.follow(false);
+    assert.equal(c.thread.scrollTop, a.offsetTop - 6, 'landing together: held at the first');
+    c.at(4000);
+    c.add(20);
+    c.pin.follow(false);
+    assert.equal(c.thread.scrollTop, b.offsetTop - 6, 'the first was read: on to the second');
+    const d = afterReply(60);
+    const card = d.add(101);
+    d.pin.follow(false);
+    d.at(10000);
+    d.add(40);
+    d.pin.follow(false);
+    assert.equal(d.thread.scrollTop, card.offsetTop - 6, 'never in full view: still held');
+    d.at(10500);
+    d.add(40);                           // a resize or a quick line does not move it either
+    d.ro.fire();
+    assert.equal(d.thread.scrollTop, card.offsetTop - 6);
+});
+
+test('a flick lifted before its scroll event is not undone, though a line arrived under the finger', () => {
+    for (const heldFirst of [true, false]) {
+        const c = afterReply(60);
+        if (heldFirst) { c.add(101); c.pin.follow(false); }
+        c.thread.fire('touchstart');
+        c.add(20);
+        c.pin.follow(false);
+        const top = c.thread.scrollTop - 40;
+        c.thread._top = top;             // the browser moved it; the event comes later
+        c.thread.fire('touchend');
+        assert.equal(c.thread.scrollTop, top, heldFirst ? 'from a hold' : 'from the end');
+        c.thread.fire('scroll');
+        c.add(20);
+        c.pin.follow(false);
+        assert.equal(c.thread.scrollTop, top, 'a later line leaves it too');
+    }
 });

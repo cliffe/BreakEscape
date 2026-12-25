@@ -2205,11 +2205,11 @@ export default class PhoneChatUI {
         const container = this.elements?.messagesContainer;
         if (!container) return;
         if (this._bottomPin) {
-            // A call follows the voice to its last line, as before. A chat holds a tall
-            // arrival at its start (follow); a voiced line is never held above.
-            if (this.isCallMode || !this._bottomPin.follow) this._bottomPin.pin(smooth);
+            // A call or a voiced thread follows the voice to its last line, as before. A chat
+            // holds a tall arrival at its start (follow); a typing line is never held above.
+            if (this.isCallMode || this.params?.voiced === true || !this._bottomPin.follow) this._bottomPin.pin(smooth);
             else if (how === 'reply') this._bottomPin.pin(smooth, { follow: true });
-            else this._bottomPin.follow(smooth, { live: how === 'live' || this.params?.voiced === true });
+            else this._bottomPin.follow(smooth, { live: how === 'live' });
             return;
         }
         container.scrollTo({
