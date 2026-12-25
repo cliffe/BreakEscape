@@ -278,7 +278,7 @@ export class CryptexMinigame extends MinigameScene {
     // is counted and the word is not marked as tried, so Submit can send it again.
     _handleNetworkError() {
         this._setStatus(this.networkError === 'signed_out'
-            ? `Signed out: ${this._word()} was not checked. Sign in and try again.`
+            ? `Session expired: ${this._word()} was not checked. Reload the page.`
             : `Network error: ${this._word()} was not checked. Press Submit to try again.`, 'wrong');
         const submitBtn = this.gameContainer.querySelector('#cryptex-submit-btn');
         if (submitBtn) {

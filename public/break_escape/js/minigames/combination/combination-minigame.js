@@ -315,7 +315,7 @@ export class CombinationMinigame extends MinigameScene {
     // attempt is counted and UNLOCK can send the same numbers again.
     _handleNetworkError() {
         this._setStatus(this.networkError === 'signed_out'
-            ? `Signed out: ${this._combo()} was not checked. Sign in and try again.`
+            ? `Session expired: ${this._combo()} was not checked. Reload the page.`
             : `Network error: ${this._combo()} was not checked. Press UNLOCK to try again.`, 'wrong');
         if (this.activeDial >= 2) this._enableUnlock();
     }

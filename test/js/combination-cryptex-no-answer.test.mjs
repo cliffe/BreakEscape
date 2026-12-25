@@ -396,6 +396,9 @@ for (const [name, pad] of Object.entries(PADS)) {
             assert.ok(!m.isLocked, label);
             assert.equal(pad.entry(m), entry, `${label}: the entry is kept`);
             assert.doesNotMatch(pad.status(m), /did not open|Maximum attempts|incorrect|wrong/i, label);
+            assert.match(pad.status(m), /401|419|CSRF/.test(label)
+                ? /^Session expired: .+ was not checked\. Reload the page\.$/
+                : /^Network error: .+ was not checked\./, label);
 
             await Promise.all([pad.send(m), pad.send(m)]);   // a double press on the retry
             t.mock.timers.tick(10000);

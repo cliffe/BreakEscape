@@ -243,6 +243,11 @@ for (const [name, p] of Object.entries(PADS)) {
             assert.ok(log.pad(), 'the pad stays up');
             assert.equal(p.tries(log.pad()), 0);
             assert.doesNotMatch(screenText(log), WRONG);
+            // An expired page can't send again until it is reloaded, so the line says so
+            if (/401|419|CSRF/.test(label)) {
+                assert.match(screenText(log), /Session expired\. Reload the page\./);
+                assert.doesNotMatch(screenText(log), /sign in|try again/i);
+            } else assert.match(screenText(log), NETWORK);
             assert.deepEqual(log.failed(), []);
             assert.equal(log.sounds.filter((n) => n === 'reject').length, 0);
             await p.again(log);
