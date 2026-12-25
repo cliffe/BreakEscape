@@ -15,6 +15,10 @@ module BreakEscape
   #                  column does not keep key order). Findings ride on host rows.
   #   opsUsed        [findingId] (S3): the findings a technique grant has been given for, once each.
   #                  The keyring's technique_card proof reads it. Server-owned, never synced.
+  #   opsKnack       { techniqueId => [hostId] } (EH1 knack): the different machines each technique card
+  #                  has worked on (a new grant), each host once, at most KNACK_HOSTS_MAX a technique.
+  #                  Server-written only, never in a sync body, never sent whole. A game saved before it
+  #                  existed reads as an empty record.
   #
   # Discovery changes the view and nothing else (5.2): sign-in, the desktop, shares and the
   # keyring never read opsDiscovered.
@@ -44,6 +48,9 @@ module BreakEscape
       'weak_auth' => 'The sign-in protection may be weak.',
       'cleartext' => 'Information may be sent without protection.'
     }.freeze
+
+    # The most hosts the knack record keeps for one technique (the hosts with services are at most 64).
+    KNACK_HOSTS_MAX = 64
 
     # --- the checks ---------------------------------------------------------------------------
 
@@ -166,10 +173,12 @@ module BreakEscape
       if first
         write_log_row!('service_checked', as: nil, where: ops_where(record), detail: { 'service' => service_name })
       end
+      knacked = ops_knack_settle!(record, service, added)
       save! if first || added.any?
 
       body = { success: true, hostId: host_id, service: service_name }
       body[:already] = true if !first && added.empty?
+      body[:knackChecked] = knacked if knacked.any?
       body[:findings] = ops_service_findings(host_id, service)
       { status: :ok, body: body }
     end
@@ -486,6 +495,7 @@ module BreakEscape
         row['summary'] = entry['summary'] if entry['summary'].is_a?(String) && !entry['summary'].empty?
         row['worksOn'] = works_on
         row['itemId'] = item_id
+        ops_add_knack_fields!(row, technique_id, entry)
         out[technique_id] = row
       end
       out.sort.to_h
@@ -635,6 +645,7 @@ module BreakEscape
       end
       used = player_state['opsUsed'].is_a?(Array) ? player_state['opsUsed'] : []
       player_state['opsUsed'] = used + [finding_id] unless used.include?(finding_id)
+      ops_record_knack!(technique_id, record[:id])
       write_log_row!('technique_used', as: as, where: ops_where(record), detail: detail)
       save!
       { status: :ok, body: body }
@@ -649,6 +660,89 @@ module BreakEscape
       body = { success: false, reason: reason }
       body[:need] = need if need
       { status: status, body: body }
+    end
+
+    # --- EH1: the knack (LAPTOP_PLAN.md section 4, Mastery) -------------------------------------
+
+    # The stored record, read defensively: { techniqueId => [hostId] } with string ids only. A game
+    # saved before the record existed, or a malformed value, reads as {}.
+    def ops_knack_record
+      held = player_state.is_a?(Hash) ? player_state['opsKnack'] : nil
+      return {} unless held.is_a?(Hash)
+
+      held.each_with_object({}) do |(tid, hosts), out|
+        next unless tid.is_a?(String) && hosts.is_a?(Array)
+
+        out[tid] = hosts.select { |h| h.is_a?(String) }.uniq
+      end
+    end
+
+    # A new grant: the host joins the technique's list once. The technique id is a registry key (the
+    # route read it from the authored card), so the record has at most one key a registry entry.
+    def ops_record_knack!(technique_id, host_id)
+      record = ops_knack_record
+      list = record[technique_id] || []
+      return if list.include?(host_id) || list.length >= KNACK_HOSTS_MAX
+
+      player_state['opsKnack'] = record.merge(technique_id => list + [host_id])
+    end
+
+    # The machines a technique counts toward its knack, as host records in id order: hosts of this
+    # scenario the record names that also hold a confirmed weakness finding of the player's (a grant
+    # needs one, so a real entry always has it). Anything else in the record (a host of another
+    # scenario, an id never confirmed here) neither counts nor is shown.
+    def ops_knack_machines(technique_id)
+      hosts = ops_knack_record[technique_id]
+      return [] if hosts.nil? || hosts.empty?
+
+      confirmed = ops_findings.select { |_id, value| value.to_s.start_with?('c') }.keys
+      NetworkModel.hosts_on_all(scenario_data).uniq { |rec| rec[:id] }.select do |rec|
+        hosts.include?(rec[:id]) && confirmed.any? { |fid| fid.start_with?("#{rec[:id]}.") }
+      end.sort_by { |rec| rec[:id] }
+    end
+
+    def ops_knack_earned?(technique_id)
+      ops_knack_machines(technique_id).length >= NetworkModel.knack_machines(scenario_data)
+    end
+
+    # The Notebook fields of a held technique's row: `families` ({ id, name } per family the card lists,
+    # unknown ids left out), `machines` ({ hostId, name } per machine it has worked on), `knack` (earned)
+    # and `knackAt` (the machines needed). Only the card's own data and hosts the player has confirmed a
+    # weakness on, so no unscanned host and no unconfirmed finding shows.
+    def ops_add_knack_fields!(row, technique_id, entry)
+      names = NetworkModel.families(scenario_data)
+      row['families'] = NetworkModel.technique_families(entry).filter_map do |fam|
+        { 'id' => fam, 'name' => names[fam] } if names.key?(fam)
+      end
+      machines = ops_knack_machines(technique_id)
+      row['machines'] = machines.map { |rec| { 'hostId' => rec[:id], 'name' => rec[:object]['name'].to_s } }
+      row['knack'] = machines.length >= NetworkModel.knack_machines(scenario_data)
+      row['knackAt'] = NetworkModel.knack_machines(scenario_data)
+      row
+    end
+
+    # The knack's one effect: a finding a check has just added arrives already settled (confirmed, or
+    # false for a decoy) when a held technique with its knack fits it. Confirm is free and open to every
+    # player, so this saves a click and opens nothing. Writes the same finding_confirmed row a confirm
+    # writes. Answers the finding ids it settled; the caller saves (the check saves whenever it added).
+    def ops_knack_settle!(record, service, added)
+      return [] if added.empty?
+
+      registry = NetworkModel.techniques(scenario_data)
+      knacks = ops_held_techniques.keys.select { |tid| ops_knack_earned?(tid) }.map { |tid| registry[tid] }
+      return [] if knacks.empty?
+
+      NetworkModel.findings_of(record[:id], service).filter_map do |found|
+        next unless added.include?(found[:finding_id])
+        next unless knacks.any? { |tech| NetworkModel.technique_matches?(tech, service, found[:entry]) }
+
+        _letter, number = ops_finding_value(found[:finding_id])
+        letter = found[:kind] == 'weakness' ? 'c' : 'f'
+        ops_set_finding!(found[:finding_id], letter, number)
+        write_log_row!('finding_confirmed', as: nil, where: ops_where(record),
+                                            detail: { 'finding' => "f#{number}", 'status' => FINDING_STATUS[letter] })
+        found[:finding_id]
+      end
     end
 
     # --- state --------------------------------------------------------------------------------

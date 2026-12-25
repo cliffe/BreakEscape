@@ -2629,6 +2629,8 @@ class AccessLeakScanner
       @ops_earned << "scan:#{body['host']['id']}" if body['host'].is_a?(Hash) && body['host']['id'].is_a?(String)
     elsif ctx[:ops_check] && body['success'] == true
       @ops_earned << "check:#{body['hostId']}.#{body['service']}" if body['hostId'].is_a?(String) && body['service'].is_a?(String)
+      # EH1 knack: a finding the knack settled on the check arrives confirmed, as a confirm would answer it.
+      Array(body['knackChecked']).each { |fid| @ops_earned << "confirm:#{fid}" if fid.is_a?(String) }
     elsif ctx[:ops_confirm] && body['success'] == true
       @ops_earned << "confirm:#{body['finding']['id']}" if body['finding'].is_a?(Hash) && body['finding']['id'].is_a?(String)
     elsif ctx[:network_view]
@@ -2836,7 +2838,8 @@ class AccessLeakScanner
   # A session answer (login_session_answer): no `technique` (the finding id) and no foothold's name.
   OPS_SESSION_KEYS = %w[npcId username displayName via portrait avatar access remote footholdId host].freeze
   # The entry of the held-card map in GET /network (ops_held_techniques).
-  OPS_HELD_TECHNIQUE_KEYS = %w[name summary worksOn itemId].freeze
+  # EH1 knack: families, machines, knack and knackAt (NetworkOps#ops_add_knack_fields!).
+  OPS_HELD_TECHNIQUE_KEYS = %w[name summary worksOn itemId families machines knack knackAt].freeze
   OPS_SESSION_FREE_ROUTES = %i[ops_scan ops_check ops_confirm].freeze
 
   # The item id a successful, tagged POST /inventory `add` row names (the recorder's `inv` tag), or nil.
