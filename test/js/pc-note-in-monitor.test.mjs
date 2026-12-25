@@ -500,6 +500,29 @@ test('a note paged back to offers its own copy again, and the taskbar names it',
     assert.equal(window.pendingContainerReturn, null);
 });
 
+// The copy of the observations at the end of the text (short landscape shows it in place of the bar)
+const bodyObs = () => document.querySelector('.pc-file-body .pc-file-obs')?.textContent ?? null;
+
+test('paging in place rebuilds the observations at the end of the text, and drops them with none', async () => {
+    reset();
+    await open([NOTE({ takeable: false, observations: 'Smudged' }), NOTE({ id: 'n2', name: 'Other', text: 'Other text', takeable: false })]);
+    await click();
+    assert.equal(bodyObs(), 'Smudged', 'there on open');
+    document.querySelector('.notes-pager-next').click(); // unread: handed to a second note reader
+    await settle();
+    assert.equal(bodyObs(), null, 'none on a page with no observations');
+    await current().taskbarReady;
+    document.querySelector('.notes-pager-prev').click(); // in place: added back
+    await settle(20);
+    assert.equal(document.querySelector('.pc-file-status')?.textContent, 'Smudged');
+    assert.equal(bodyObs(), 'Smudged');
+    document.querySelector('.notes-pager-next').click(); // in place: removed
+    await settle(20);
+    assert.equal(current().getTestState().fileName, 'Other');
+    assert.equal(document.querySelector('.pc-file-status'), null);
+    assert.equal(bodyObs(), null);
+});
+
 test('an observation edited in the Notepad shows when the reader comes back', async () => {
     reset();
     await open([NOTE({ takeable: false, observations: 'Smudged' })]);
@@ -510,6 +533,7 @@ test('an observation edited in the Notepad shows when the reader comes back', as
     await close();
     assert.equal(currentId(), 'text-file');
     assert.equal(document.querySelector('.pc-file-status')?.textContent, 'Mine now');
+    assert.equal(bodyObs(), 'Mine now');
     assert.equal(window.gameState.notes.length, 1);
 });
 
@@ -555,12 +579,14 @@ for (const [label, edited, expected] of [
         await open([NOTE({ takeable: false, observations: 'Smudged' })]);
         await click();
         assert.equal(document.querySelector('.pc-file-status')?.textContent, 'Smudged');
+        assert.equal(bodyObs(), 'Smudged');
         await close();
         const note = window.gameState.notes[0];
         note.text = 'The cupboard is by the lift' + (edited ? `\n\nObservation: ${edited}` : '');
         await click();
         assert.equal(currentId(), 'text-file');
         assert.equal(document.querySelector('.pc-file-status')?.textContent, expected);
+        assert.equal(bodyObs(), expected);
         assert.equal(window.gameState.notes.length, 1);
     });
 }

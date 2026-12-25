@@ -655,14 +655,14 @@
    height. Copy, Add to Notepad, Prev, the count and Next share one 48px band under the title
    bar, and the observations move to the end of the text, whole, where they scroll with it.
    The DOM is unchanged, so Tab and screen-reader order stay as they are: the grid places it.
-   The screen is about 420px wide here, so Prev and Next show their arrows and Add to Notepad
-   shows "Notepad"; the full words stay for screen readers. */
+   Below 940px wide the words are shortened too (the next blocks). */
 @media (orientation: landscape) and (max-height: 640px) {
     .pc-monitor .pc-file-window {
         display: grid;
         grid-template-columns: auto auto minmax(0, 1fr);
         grid-template-rows: auto auto minmax(0, 1fr);
-        column-gap: 6px;
+        /* No column-gap: a hidden Add button would leave it behind */
+        column-gap: 0;
     }
     .pc-monitor .pc-file-window > .share-folder-titlebar {
         grid-row: 1;
@@ -693,7 +693,7 @@
     }
     .pc-monitor .pc-file-window .pc-file-toolbar #minigame-notebook {
         grid-column: 2;
-        margin: 2px 0 4px;
+        margin: 2px 0 4px 6px;
     }
     /* The result line after Copy or a page move: on the title bar, left of the X */
     .pc-monitor .pc-file-window .pc-file-message {
@@ -718,7 +718,7 @@
         grid-column: 3;
         min-width: 0;
         gap: 6px;
-        padding: 2px 8px 4px 0;
+        padding: 2px 8px 4px 6px;
         background: none;
         border-bottom: 0;
     }
@@ -727,7 +727,21 @@
         padding: 4px 12px;
     }
     .pc-monitor .pc-file-pager .notes-pager-counter {
+        min-width: 4.5em; /* "2 of 4" is never cut */
         padding: 4px;
+    }
+    /* While a result line is on the title bar, the name keeps to its own side */
+    .pc-monitor .pc-file-window:has(.pc-file-message:not(:empty)) .share-folder-path {
+        max-width: 38%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .pc-monitor .pc-file-window:has(.pc-file-message:not(:empty)) .pc-file-message {
+        max-width: calc(62% - 88px);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
     .pc-monitor .pc-file-window .pc-file-body {
         grid-row: 3;
@@ -750,14 +764,22 @@
         white-space: normal;
         overflow-wrap: anywhere;
     }
+}
+
+/* A phone on its side: the screen is about 420px wide, so Prev and Next show their arrows and
+   Add to Notepad shows "Notepad"; the full words stay for screen readers. A wider short
+   window (a laptop) has room for the words. */
+@media (orientation: landscape) and (max-height: 640px) and (max-width: 940px) {
     /* "Notepad" on screen; the button's aria-label keeps "Add to Notepad". The label is
        drawn by ::before (::after is the tap strip), put after the icon by order */
     .pc-monitor .pc-file-window .pc-file-toolbar #minigame-notebook {
         font-size: 0;
+        gap: 0; /* the hidden text is still a flex item: one gap, on the label */
     }
     .pc-monitor .pc-file-window .pc-file-toolbar #minigame-notebook::before {
         content: 'Notepad';
         order: 1;
+        margin-left: 6px;
         font-size: 16px;
         line-height: 16px;
     }
@@ -770,5 +792,14 @@
         overflow: hidden;
         clip-path: inset(50%);
         white-space: nowrap;
+    }
+}
+
+/* A small phone on its side (667x375): a post-it narrows the screen until "Notepad" pushes
+   Next off it, so the button is its icon (the aria-label keeps the name). The frame is not
+   data-narrow here: that is a window under 560px wide. */
+@media (orientation: landscape) and (max-height: 640px) and (max-width: 700px) {
+    .pc-monitor .pc-file-window .pc-file-toolbar #minigame-notebook::before {
+        content: none;
     }
 }
