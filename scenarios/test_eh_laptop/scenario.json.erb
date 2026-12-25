@@ -16,6 +16,40 @@
     "displayName": "Pentester",
     "spriteSheet": "female_hacker_hood_v2"
   },
+  "knackMachines": 2,
+  "techniques": {
+    "urgency": {
+      "name": "Urgency",
+      "summary": "People in a hurry check less.",
+      "worksOn": { "class": "talk" }
+    },
+    "shared_accounts": {
+      "name": "Shared accounts",
+      "summary": "An account used by several people is rarely locked down.",
+      "worksOn": { "class": "weak_auth" }
+    }
+  },
+  "techniqueDeductions": [
+    {
+      "id": "one_login",
+      "prompt": "What does the shift note show?",
+      "evidence": [ { "kind": "held", "id": "shift_note" } ],
+      "options": [
+        { "id": "late", "label": "Someone works late" },
+        { "id": "shared", "label": "Two people use one account" },
+        { "id": "weak", "label": "The password is too short" }
+      ],
+      "answer": "shared",
+      "item": {
+        "type": "technique_card",
+        "id": "card_shared_accounts",
+        "name": "Technique: Shared accounts",
+        "technique_card": "shared_accounts",
+        "takeable": true,
+        "observations": "An account used by several people is rarely locked down."
+      }
+    }
+  ],
   "networks": {
     "office_lan": {
       "name": "Office network",
@@ -386,6 +420,14 @@
   },
   "startItemsInInventory": [
     {
+      "type": "technique_card",
+      "id": "card_urgency",
+      "name": "Technique: Urgency",
+      "technique_card": "urgency",
+      "takeable": true,
+      "observations": "People in a hurry check less."
+    },
+    {
       "type": "laptop",
       "id": "eh_laptop",
       "name": "Attack laptop",
@@ -544,6 +586,28 @@
           "addToNotes": false,
           "observations": "Sign: rogue AP.",
           "text": "Switch on the access point on the right. A Rogue AP app appears on the laptop."
+        },
+        {
+          "type": "notes",
+          "id": "shift_note",
+          "name": "Shift note",
+          "position": { "x": 3, "y": 4 },
+          "takeable": true,
+          "readable": true,
+          "observations": "A note about the shifts.",
+          "text": "Ned has the mornings, Dana the afternoons. Both sign in as frontdesk."
+        },
+        {
+          "type": "notes",
+          "id": "sign_notebook",
+          "name": "Sign: notebook",
+          "position": { "x": 1, "y": 4 },
+          "takeable": false,
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "observations": "Sign: notebook.",
+          "text": "Pick up the shift note. The laptop gets a badge: a question is waiting in Notebook."
         },
         {
           "type": "notes",

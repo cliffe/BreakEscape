@@ -636,9 +636,9 @@
           "summary": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Plain text, game design terms: what the technique is, never how to carry it out." },
           "worksOn": {
             "type": "object", "additionalProperties": false, "patternProperties": { "^_": {} },
-            "description": "Which findings the card can be used on: the class, and optionally a product (equal to a service's product) and an explicit list of exact versions. No version comparison.",
+            "description": "Which findings the card can be used on: the class, and optionally a product (equal to a service's product) and an explicit list of exact versions. No version comparison. Class talk is a technique for talking to people: it fits no finding, and the Notebook says so.",
             "properties": {
-              "class": { "type": "string", "enum": ["default_creds", "unpatched", "misconfig", "weak_auth", "cleartext"] },
+              "class": { "type": "string", "enum": ["default_creds", "unpatched", "misconfig", "weak_auth", "cleartext", "talk"] },
               "product": { "type": "string", "minLength": 1, "maxLength": 40 },
               "versions": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "type": "string", "minLength": 1, "maxLength": 40 } },
               "families": { "type": "array", "minItems": 1, "maxItems": 4, "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" }, "description": "EH1 knack: the technique families the card fits. A finding with a `family` needs a card that lists it; a finding with none is matched by class, product and version as before. Sent with a held card in GET /network as { id, name }." },

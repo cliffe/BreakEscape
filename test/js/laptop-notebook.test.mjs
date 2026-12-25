@@ -45,7 +45,7 @@ let game = 0;
 async function open({ items = [], techniques = {}, deductions = [], post } = {}) {
     nb.resetForTests(); badges.resetForTests();
     window.breakEscapeConfig = { gameId: ++game };
-    window.localStorage = undefined;
+    Object.defineProperty(window, "localStorage", { value: undefined, configurable: true });
     window.inventory = { items: [...items] };
     window.applyInventoryDelta = ({ added }) => added.forEach((d) => window.inventory.items.push({ scenarioData: d }));
     window.sounds = [];

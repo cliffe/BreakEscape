@@ -17,7 +17,7 @@
 .nb-tech { display: flex; align-items: flex-start; gap: 10px; padding: 8px; background: #fbf6e8; border: 2px solid #c9bc93; }
 .nb-tech-art { width: 48px; height: 48px; flex: 0 0 auto; object-fit: contain; image-rendering: pixelated; }
 .nb-tech-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
-.nb-tech-name { font-size: 20px; }
+.nb-tech-name { font-size: 24px; }
 .nb-tech-line { font-size: 16px; }
 .nb-tech-progress { font-size: 16px; color: #5a4a28; border-top: 2px dotted #c9bc93; padding-top: 4px; }
 .nb-new { display: inline-block; margin-left: 8px; padding: 0 6px; font-size: 16px; background: #7a2a20; color: #fff; }
