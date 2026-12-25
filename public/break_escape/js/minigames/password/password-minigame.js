@@ -5,7 +5,7 @@ import { scrollOnWhenTapped } from '../../utils/scroll-cue.js';
 import { displayDashes } from '../../utils/display-dashes.js';
 import { escapeHtml } from '../../utils/escape-html.js';
 import { escapeHtmlKeepWords } from '../../utils/escape-html.js';
-import { lockScopeRefusal, lockScopeRefusalLine, unlockWithRouteRoomRetry } from '../../utils/lock-scope-refusal.js';
+import { lockScopeRefusal, lockScopeRefusalLine, unlockWithRouteRoomRetry, unlockAnswerKind, SIGNED_OUT_LINE } from '../../utils/lock-scope-refusal.js';
 import { isComputerType, computerDevice } from '../../utils/computer-keywords.js';
 import { mountPcMonitor, cssZoomOf, pcPostitButtonHtml, addPostitInPlace, markPostitButtonAdded } from '../../utils/pc-monitor.js';
 import { headshotCandidates, headshotKeys, noteMissingHeadshot, npcRecordFor, headshotSourceFor, applyHeadshotBox, SILHOUETTE_URL,
@@ -1483,10 +1483,11 @@ export class PasswordMinigame extends MinigameScene {
                 this.showScreenMessage(lockScopeRefusalLine(error), { closeAfterMs: 2000 });
                 this.gameResult = { success: false, reason: 'cancelled', cancelled: true, refused: refusal,
                                     attempts: this.gameData.attempts };
-            } else if (error?.status === 422 || error?.message?.includes('422')) {
+            } else if (unlockAnswerKind(error) === 'wrong') {
                 this.passwordIncorrect({ caseMismatch: error?.body?.caseMismatch === true, serverAnswered: true });
             } else {
-                this.showScreenMessage('Network error. Please try again.');
+                // Not checked: no answer, a server fault, a lost session or a refusal of the request
+                this.showScreenMessage(unlockAnswerKind(error) === 'signed_out' ? SIGNED_OUT_LINE : 'Network error. Please try again.');
                 // Decrease attempts counter since this wasn't a real attempt
                 this.gameData.attempts--;
                 this._saveLock();
