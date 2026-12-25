@@ -1522,7 +1522,13 @@
 .laptop-bar {
     display: flex;
     flex: 0 0 auto;
+    align-items: center;
     justify-content: flex-end;
+    gap: 12px;
+    min-height: 52px;
+    box-sizing: border-box;
+    font: 16px/20px 'GNF', monospace;
+    color: #a9bcc0;
     padding: 4px 8px;
     background: #0f1b20;
     border-top: 2px solid #4d6b70;
@@ -1541,6 +1547,11 @@
     background: #102117;
     border: 2px solid #2e5b3a;
 }
+
+button.laptop-net { margin: 0; cursor: pointer; }
+button.laptop-net:focus-visible { outline: 2px solid #00ff00; outline-offset: 2px; }
+.laptop-net-off { color: #a9bcc0; background: #1f3239; border-color: #4d6b70; }
+.laptop-bar-hint { flex: 1 1 auto; min-width: 0; }
 
 .laptop-net span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .laptop-net img { width: 22px; height: 16px; image-rendering: pixelated; }
@@ -1563,11 +1574,16 @@
     }
     .laptop-home .desktop-icon .desktop-icon-image { width: 48px; height: 48px; }
     .laptop-home .desktop-icon .laptop-app-badge { right: calc(50% - 32px); }
-    .laptop-bar { padding: 2px 8px; }
+    .laptop-bar { padding: 2px 8px; min-height: 48px; }
+    .laptop-bar-hint { display: none; }
+    .laptop-bar { justify-content: flex-start; }
 }
 
 /* A narrow screen (390x844): one card at a time */
 @media (max-width: 500px) {
+    .laptop-bar-hint,
+    .laptop-clock { display: none; }
+    .laptop-bar { justify-content: flex-end; }
     .laptop-news { flex-direction: column; gap: 8px; padding: 8px 10px; }
     .laptop-news-head { flex-direction: row; justify-content: space-between; max-width: none; }
     .laptop-news-cards { flex-direction: column; }

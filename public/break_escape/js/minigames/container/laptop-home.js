@@ -1,7 +1,7 @@
 /**
  * The laptop's home screen (EH1 laptop plan): over the app icons of a laptopDesktop desktop, a
  * "What's new" strip (at most three cards, newest first, one button each); on each icon a short
- * state line; the joined network named in a bar. A card says what arrived and where from, never
+ * state line; the Notebook as a paper pad; a bar with the joined network. A card says what arrived and where from, never
  * what to do with it. A state line is left out when the browser does not know it.
  *
  * Names, network names and sources are scenario or player text: textContent only.
@@ -304,6 +304,7 @@ export function decorate(scene, shown, w = win()) {
     const focused = background.contains(active) ? active?.dataset?.card : null;
     const onPad = background.contains(active) && !!active?.classList?.contains('laptop-pad');
     background.querySelector('.laptop-news')?.remove();
+    const onChip = !!active?.classList?.contains('laptop-net') && root.contains(active);
     root.querySelector('.laptop-bar')?.remove();
 
     const icons = iconsByApp(grid, shown);
@@ -319,18 +320,39 @@ export function decorate(scene, shown, w = win()) {
         }
     }
 
+    const bar = buildBar(scene, shown.filter((it) => w.laptopApps?.isApp?.(it)), w);
+    root.appendChild(bar);
+    if (onChip) bar.querySelector('button.laptop-net')?.focus?.();
+}
+
+/** The bottom bar: how to open things, the network joined (opens Networks), the game's clock. */
+function buildBar(scene, apps, w) {
+    const bar = el('div', 'laptop-bar');
+    bar.appendChild(el('span', 'laptop-bar-hint', 'Tap an app or the notebook to open it.'));
     const network = joinedNetwork(w);
-    if (network) {
-        const bar = el('div', 'laptop-bar');
-        const chip = el('span', 'laptop-net');
+    if (network !== undefined) {
+        const app = networkApp(apps);
+        const chip = el(app ? 'button' : 'span', `laptop-net${network ? '' : ' laptop-net-off'}`);
+        if (app) opensApp(chip, scene, app);
         const img = el('img');
         img.alt = '';
         img.src = NETWORK_ICON;
         chip.appendChild(img);
-        chip.appendChild(el('span', '', network));
+        chip.appendChild(el('span', '', network || 'Not joined'));
         bar.appendChild(chip);
-        root.appendChild(bar);
     }
+    // Only a clock the game already keeps (scenario.gameClock): never a made-up time
+    const clock = w.gameClock;
+    if (clock?.configured) {
+        const time = el('span', 'laptop-clock', clock.formatClock());
+        bar.appendChild(time);
+        const tick = setInterval(() => {
+            if (!time.isConnected) { clearInterval(tick); return; }
+            time.textContent = clock.formatClock();
+        }, 5000);
+        tick.unref?.();
+    }
+    return bar;
 }
 
 export const laptopHome = { STATE_LINES, stateLine, joinedNetwork, cards, opened, decorate };
