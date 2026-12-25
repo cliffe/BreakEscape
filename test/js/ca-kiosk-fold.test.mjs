@@ -73,7 +73,7 @@ test('inbox brief on a tall screen: the cue shows only when the brief overflows'
 test('a near-miss tap on a focusable scrolling box scrolls it; a tap on a button does not', async () => {
     const { scrollOnWhenTapped } = await import(`data:text/javascript,${encodeURIComponent(read('js/utils/scroll-cue.js'))}`);
     // A finger 10px above the label, landing on the element picked by `on`.
-    const tap = (on) => {
+    const tap = (on, types = ['click']) => {
         const { window } = new JSDOM(`<section tabindex="-1"><div id="box" tabindex="0"><p>text</p>
             <div style="display: contents" tabindex="0"><p id="wrapped">text</p></div><button>Start</button>
             <div tabindex="0" id="other">field</div><span id="cue"></span></div></section>`);
@@ -85,9 +85,13 @@ test('a near-miss tap on a focusable scrolling box scrolls it; a tap on a button
         let scrolled = 0;
         box.scrollBy = () => { scrolled += 1; };
         scrollOnWhenTapped(box, cue, { reach: true });
-        const e = new window.MouseEvent('click', { bubbles: true, cancelable: true, clientX: 140, clientY: 166 });
-        Object.defineProperty(e, 'pointerType', { value: 'touch' });
-        doc.querySelector(on).dispatchEvent(e);
+        const fire = (type, detail) => {
+            const e = new window.MouseEvent(type, { bubbles: true, cancelable: true, detail, clientX: 140, clientY: 166 });
+            Object.defineProperty(e, 'pointerType', { value: 'touch' });
+            doc.querySelector(on).dispatchEvent(e);
+        };
+        // A finger's whole press, so the click is judged by where the press began (detail 1)
+        for (const type of types) fire(type, type === 'click' && types.length > 1 ? 1 : 0);
         return scrolled;
     };
     assert.equal(tap('#box > p'), 1, 'text of the focusable box');
@@ -95,4 +99,7 @@ test('a near-miss tap on a focusable scrolling box scrolls it; a tap on a button
     assert.equal(tap('#wrapped'), 1, 'text in a focusable wrapper with no box');
     assert.equal(tap('button'), 0, 'a real button');
     assert.equal(tap('#other'), 0, 'another focusable thing');
+    const press = ['pointerdown', 'pointerup', 'click'];
+    for (const on of ['#box > p', '#box', '#wrapped']) assert.equal(tap(on, press), 1, `full press on ${on}`);
+    for (const on of ['button', '#other']) assert.equal(tap(on, press), 0, `full press on ${on}`);
 });

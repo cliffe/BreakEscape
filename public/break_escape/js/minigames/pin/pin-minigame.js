@@ -4,6 +4,10 @@ import { attachMoreBelowCue } from '../../utils/scroll-cue.js';
 
 // The line for a check that got no answer about the code
 const PIN_NETWORK_LINE = 'Network error. Press ENTER to try again.';
+// A phone held sideways: the layout in pin.css that pins the display in the keypad's column (keep the two queries the same)
+// How long the copy of the message stays before a scroll clears it (a scroll already under way does not)
+export const PIN_FLOAT_HOLD_MS = 1500;
+export const PIN_SIDEWAYS_QUERY = '(max-height: 500px) and (min-width: 601px)';
 // Attempts allowed per opening of the pad when the scenario doesn't set
 // maxAttempts and the player has no PIN cracker. With a cracker there is no
 // limit: the point is to read its lights and close in on the code.
@@ -219,6 +223,14 @@ export class PinMinigame extends MinigameScene {
         this.displayElement.textContent = '____';
         
         displayContainer.appendChild(this.displayElement);
+        // A phone held sideways pins the display beside a left column that scrolls, so the message row (in that column) can be
+        // off the top when a wrong code comes back. A copy of the line is then drawn level with the pinned display, over the
+        // left column (pin.css), never over the display or a key. Not read aloud: the message row is the live region.
+        this.messageFloatElement = document.createElement('div');
+        this.messageFloatElement.className = 'pin-minigame-message-float';
+        this.messageFloatElement.setAttribute('aria-hidden', 'true');
+        this.messageFloatElement.hidden = true;
+        displayContainer.appendChild(this.messageFloatElement);
         interfaceContainer.appendChild(displayContainer);
 
         // The keypad's own message line, under the display: a wrong code says so here rather
@@ -243,6 +255,7 @@ export class PinMinigame extends MinigameScene {
         messageSlot.appendChild(messageSizer);
         messageSlot.appendChild(this.messageLineElement);
         interfaceContainer.appendChild(messageSlot);
+        this.messageSlotElement = messageSlot;
         
         // The Dust action (fingerprint kit): sits between the message line and the keys it greys
         if (this.dustable) {
@@ -404,6 +417,9 @@ export class PinMinigame extends MinigameScene {
         this.gameContainer.appendChild(interfaceContainer);
         // A pad taller than a phone's plate (the PIN cracker's switch and key) says there is more
         this._moreBelow = attachMoreBelowCue(this.gameContainer);
+        // The copy of the message follows the scroll: it goes once the message row is back in view
+        this.addEventListener(this.gameContainer, 'scroll', () => this.syncMessageFloat({ scrolled: true }), { passive: true });
+        if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') this.addEventListener(window, 'resize', () => this.syncMessageFloat());
         
         // Add keyboard support
         this.setupKeyboardSupport();
@@ -486,6 +502,7 @@ export class PinMinigame extends MinigameScene {
         // The next code clears the last wrong-code line
         if (this.currentInput.length === 0 && this.messageLineElement?.textContent) this.showPinMessage('');
         this.clearShortEntryMessage();
+        this.dismissMessageFloat();
         this.currentInput += number;
         this.updateDisplay();
         
@@ -496,6 +513,7 @@ export class PinMinigame extends MinigameScene {
     }
     
     handleBackspace() {
+        this.dismissMessageFloat();
         if (this.isLocked || this.checkPending || this.currentInput.length === 0) {
             return;
         }
@@ -534,6 +552,7 @@ export class PinMinigame extends MinigameScene {
 
     /** auto: the timed submit at full length. DEL can beat it, so it never shows the short-entry line. */
     async handleEnter({ auto = false } = {}) {
+        if (!auto) this.dismissMessageFloat();
         // One check at a time: the auto-submit at full length and a manual Enter (or a
         // fast double Enter) used to start two checks for the same code and burn two
         // attempts (m02 playtest F3). Input is frozen until the server answers.
@@ -995,11 +1014,49 @@ export class PinMinigame extends MinigameScene {
         if (line) {
             this.fillMessage(line, text || '', hint);
             line.className = `pin-minigame-message${kind ? ` ${kind}` : ''}`;
+            this._shownMessage = { text: text || '', hint, kind };
+            this.syncMessageFloat();
         } else if (text) {
             this.showFailure(text, closeAfterMs > 0, closeAfterMs || 2000, { plainText: true });
             return;
         }
         if (closeAfterMs > 0) setTimeout(() => this.complete(false), closeAfterMs);
+    }
+
+    /**
+     * Sideways phone only (PIN_SIDEWAYS_QUERY): while a message is up and its row is not wholly inside the plate's scrolled view,
+     * a copy shows level with the pinned display, as wide as the message row and over the left column; otherwise it is hidden.
+     * It takes no taps (pin.css). Once up, it is done with for that message when the row comes back into view, on a key,
+     * or on a scroll after PIN_FLOAT_HOLD_MS.
+     */
+    syncMessageFloat({ scrolled = false } = {}) {
+        const float = this.messageFloatElement, slot = this.messageSlotElement, scroller = this.gameContainer;
+        if (!float) return;
+        const msg = this._shownMessage;
+        const sideways = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(PIN_SIDEWAYS_QUERY).matches;
+        let show = false;
+        const up = !!msg && this._floatUp?.msg === msg;
+        if (up && scrolled && Date.now() - this._floatUp.at >= PIN_FLOAT_HOLD_MS) this._floatDone = msg;
+        if (msg && msg.text && msg !== this._floatDone && sideways && slot?.getBoundingClientRect && scroller?.getBoundingClientRect && float.parentNode?.getBoundingClientRect) {
+            const s = slot.getBoundingClientRect(), c = scroller.getBoundingClientRect();
+            show = s.top < c.top || s.bottom > c.bottom;
+            if (!show && up) this._floatDone = msg;
+            if (show) {
+                if (!up) this._floatUp = { msg, at: Date.now() };
+                const d = float.parentNode.getBoundingClientRect();
+                float.style.left = `${Math.round(s.left - d.left)}px`;
+                float.style.width = `${Math.round(s.width)}px`;
+                if (this._floatShown !== msg) { this.fillMessage(float, msg.text, msg.hint); this._floatShown = msg; }
+                float.className = `pin-minigame-message-float${msg.kind ? ` ${msg.kind}` : ''}`;
+            }
+        }
+        float.hidden = !show;
+    }
+
+    /** A key press: the player has moved on from the copy. */
+    dismissMessageFloat() {
+        this._floatDone = this._shownMessage;
+        this.syncMessageFloat();
     }
 
     /**

@@ -47,7 +47,7 @@ writeFileSync(join(pwRoot, 'package.json'), '{"type":"module"}');
 writeFileSync(join(pwRoot, 'config.js'), 'export const ASSETS_PATH = "";\n');
 writeFileSync(join(pwRoot, 'utils', 'helpers.js'), 'export function makeDraggable() {}\n');
 writeFileSync(join(pwRoot, 'utils', 'display-dashes.js'), 'export function displayDashes(s) { return s; }\n');
-for (const f of ['escape-html', 'lock-scope-refusal', 'computer-keywords', 'pc-monitor', 'npc-headshot', 'remote-host-text']) {
+for (const f of ['escape-html', 'scroll-cue', 'lock-scope-refusal', 'computer-keywords', 'pc-monitor', 'npc-headshot', 'remote-host-text']) {
     writeFileSync(join(pwRoot, 'utils', `${f}.js`), readFileSync(join(js, `utils/${f}.js`), 'utf8'));
 }
 writeFileSync(join(pwRoot, 'minigames', 'framework', 'base-minigame.js'), 'export class MinigameScene { constructor() {} }\n');

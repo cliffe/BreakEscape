@@ -9,6 +9,7 @@
 
 import { MinigameScene } from '../framework/base-minigame.js';
 import { MORE_BELOW_TEXT } from '../../utils/more-below.js';
+import { scrollOnWhenTapped } from '../../utils/scroll-cue.js';
 import { resolveObjectField } from '../../utils/conditional-text.js';
 import {
     chooseLayout, rowsOf, entriesByPort, portState, portLabel, vlanClass, findJack,
@@ -89,6 +90,8 @@ export class PatchPanelMinigame extends MinigameScene {
         this.more.appendChild(el('span', 'patch-panel-more-arrow'));
         this.more.appendChild(el('span', null, MORE_BELOW_TEXT));
         this.frame.appendChild(this.more);
+        // A tap on the strip scrolls the ports on; a swipe on it scrolls them (AFTER_RELEASE row 60)
+        scrollOnWhenTapped(this.scroll, this.more, { root: this.frame });
 
         this.legend = el('div', 'patch-panel-legend');
         for (const item of LEGEND) {
