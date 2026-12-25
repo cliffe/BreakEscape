@@ -59,6 +59,9 @@ export const RETURN_HOLD_MIN_MS = 3000;
  */
 export const EXIT_READ_MS_PER_CHAR = 50;
 export const EXIT_READ_MAX_MS = 6000;
+/** A text thread closing itself waits this long at most while its last lines are still below the fold. */
+export const EXIT_UNSEEN_MAX_MS = 30000;
+const EXIT_UNSEEN_POLL_MS = 250;
 export function exitLineReadMs(chars) {
     const n = Math.max(0, Number(chars) || 0);
     return Math.min(EXIT_READ_MAX_MS, Math.max(CALL_LAST_LINE_HOLD_MS, n * EXIT_READ_MS_PER_CHAR));
@@ -3156,6 +3159,7 @@ export class PhoneChatMinigame extends MinigameScene {
     /**
      * #exit_conversation on a text thread: hold the read floor (at most EXIT_READ_MAX_MS), then close.
      * Any tap, Enter, Space, back or Esc closes at once. No hint: the call hint sits over the thread.
+     * While lines are still below the fold ("▼ new") the read time starts again, up to EXIT_UNSEEN_MAX_MS.
      */
     _holdTextExit() {
         if (this._callEndedPending) return;
@@ -3165,7 +3169,18 @@ export class PhoneChatMinigame extends MinigameScene {
         this._textExitHold = true;   // counts as a reply in flight: waiting texts and calls stay waiting
         this._exitReadFloor = true;
         const finish = this._armCallCloseNow({ click: true, hint: false, anyTap: true });
-        this._callHoldTimer = setTimeout(finish, this._selfCloseHoldMs(CALL_LAST_LINE_HOLD_MS));
+        const readMs = this._selfCloseHoldMs(CALL_LAST_LINE_HOLD_MS);
+        const latest = this._nowMs() + EXIT_UNSEEN_MAX_MS;
+        const unseen = () => !!this.ui?.hasUnseenLines?.() && !window.playerInCombat?.();
+        const wait = (ms, reading) => {
+            this._callHoldTimer = setTimeout(() => {
+                if (unseen() && this._nowMs() < latest) wait(EXIT_UNSEEN_POLL_MS, false);
+                else if (reading || unseen()) finish();
+                else wait(readMs, true);   // the player has just reached the last line
+            }, ms);
+        };
+        if (unseen()) wait(EXIT_UNSEEN_POLL_MS, false);
+        else wait(readMs, true);
     }
 
     /** A story line has typed out: it needs reading until now + exitLineReadMs (the latest line wins). */
@@ -3422,7 +3437,7 @@ export class PhoneChatMinigame extends MinigameScene {
      * `_callCloseNow` while the call waits for its last clip or sits in the hold. With `click`, a click
      * (tap) on the phone panel and Enter/Space/Escape do the same, and the "hang up" hint shows
      * (unless `hint` is false). `anyTap` (text threads): every tap closes, controls included, except
-     * on an incoming call's card. Returns the closure, which is safe to call twice.
+     * on an incoming call's card or "▼ new". Returns the closure, which is safe to call twice.
      */
     _armCallCloseNow({ click = false, hint = true, anyTap = false } = {}) {
         this._clearCallHold();
@@ -3435,7 +3450,7 @@ export class PhoneChatMinigame extends MinigameScene {
         const target = this.container;
         if (click) {
             // (the empty Skip slot of a terminal thread counts as well: a late tap meant for Skip does nothing)
-            const onCallCard = (e) => anyTap && !!e?.target?.closest?.('.phone-incoming-call, .phone-skip-slot');
+            const onCallCard = (e) => anyTap && !!e?.target?.closest?.('.phone-incoming-call, .phone-skip-slot, .thread-more-cue');
             const onClick = (e) => {
                 // Notepad, Casebook, fields: on a call the control acts
                 if (anyTap ? onCallCard(e) : !this._isHangUpClickTarget(e)) return;

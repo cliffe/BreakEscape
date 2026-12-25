@@ -642,3 +642,19 @@ test('only the thread\'s bottom margin is hidden: no "▼ new", until a line rea
     c.pin.follow(false);
     assert.equal(c.seen.at(-1), true);
 });
+
+test('a touch whose element is removed before it lifts still ends: the lines that waited are shown', () => {
+    const c = afterReply(60);
+    const on = {};
+    const cursor = { addEventListener(t, fn) { on[t] = fn; } };
+    c.thread.fire('touchstart', { target: cursor, touches: [1] });
+    const line = c.add(20);
+    c.pin.follow(false);
+    on.touchend({ touches: [] });        // the thread itself never hears it
+    assert.ok(inView(c, line));
+    const top = c.thread.scrollTop;
+    c.thread.fire('touchend', { touches: [] });   // heard twice when the element is still there
+    const next = c.add(20);
+    c.pin.follow(false);
+    assert.ok(c.thread.scrollTop > top && inView(c, next), 'not taken for the player moving');
+});

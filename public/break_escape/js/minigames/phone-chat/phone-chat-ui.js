@@ -2195,6 +2195,11 @@ export default class PhoneChatUI {
         if (el) el.style.display = 'none';
     }
     
+    /** Lines the player hasn't reached are below the fold: "▼ new" is showing. */
+    hasUnseenLines() {
+        return !!this.elements?.threadMoreCue?.classList?.contains('visible');
+    }
+
     /**
      * Scroll messages container to bottom
      * @param {boolean} smooth - Whether to use smooth scrolling

@@ -216,9 +216,15 @@ export function createBottomPin(container, opts = {}) {
         touching = true;
         waited = false;
         touchTop = container.scrollTop;
+        // The end of a touch goes to the element it began on, even once that has been removed
+        // (a finished line's cursor, a redrawn thread), and then never reaches the container
+        if (e?.target && e.target !== container) {
+            e.target.addEventListener?.('touchend', onTouchEnd, { passive: true, once: true });
+            e.target.addEventListener?.('touchcancel', onTouchEnd, { passive: true, once: true });
+        }
     };
     const onTouchEnd = (e) => {
-        if (e?.touches?.length) return;       // another finger is still down
+        if (!touching || e?.touches?.length) return;   // already ended, or another finger is still down
         touching = false;
         // A quick flick can lift before its scroll event: count the move first, so it isn't undone
         if (Math.abs(container.scrollTop - touchTop) > AT_BOTTOM_SLACK) onScroll();
