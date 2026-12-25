@@ -10165,7 +10165,7 @@ end
 # its own (a copy of the room's is harmless); access and acceptsUIDOnly are errors.
 DOOR_ENTRY_LOCK_FIELDS = %w[locked lockType keyPins key_pins difficulty lockedHint biometricMatchThreshold
                             maxAttempts lockoutSeconds passwordHint showHint postitNote showPostit showKeyboard pinLength dustable dustHint
-                            combatOpen].freeze
+                            combatOpen ignoreCaseAndSpaces].freeze
 # ─────────────────────────────────────────────────────────────
 # Gated-door credit (GATED_DOOR_SERVER_CHECK_PLAN.md §12). The server owns the credit for
 # passing a split gated door: at promotion it sets the gate's creditOnPass globals and completes
@@ -11971,6 +11971,19 @@ def check_access_model(json_data, repo_root = nil, scenario_dir = nil)
 
     warn.call("'#{path}' has 'lockoutSeconds' but its lock is not a password lock (lockType " \
               "#{lock['lockType'].inspect}); only a password pad reads it.")
+  end
+
+  # ignoreCaseAndSpaces only does anything on a password lock, and only when it is a real true
+  lockout_nodes.each do |lock, path|
+    next unless lock.key?('ignoreCaseAndSpaces')
+
+    unless [true, false].include?(lock['ignoreCaseAndSpaces'])
+      err.call("'#{path}' has 'ignoreCaseAndSpaces' that is not true or false; anything but true is ignored.")
+    end
+    next if lock['lockType'] == 'password'
+
+    warn.call("'#{path}' has 'ignoreCaseAndSpaces' but its lock is not a password lock (lockType " \
+              "#{lock['lockType'].inspect}); only a password lock reads it.")
   end
 
   # combatOpen (the lock panel still opens in a fight): the server and the client act only on a real true
