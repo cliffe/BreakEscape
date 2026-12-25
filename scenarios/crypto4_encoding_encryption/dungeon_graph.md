@@ -244,7 +244,7 @@ flowchart TD
   rc_post_live_page_14{"Confessions: your post is live"}
   rc_josh_draft_15{"draft.txt"}
   rc_tech_notice_16{"Technician's notice"}
-  rc_signin_sheet_17{"Shared PC sign-in"}
+  rc_signin_sheet_17{"Lab 3 sign-in"}
   rc_npc_josh_kendall_18("Josh Kendall")
 
   room_foyer --> room_common

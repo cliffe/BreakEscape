@@ -7,6 +7,6 @@
     { "expect": { "choice_report": false, "choice_apology": true } },
     { "taskCount": { "settle_with_josh": 1 } },
     { "taskWhen": { "settle_with_josh": { "choice_apology": true } } },
-    { "said": ["josh_common: Deleting them now.", "leah: I'll still tell Dr Rashid about those IDs.", "leah: Sam's meeting me in the foyer."] }
+    { "said": ["josh_common: Deleting them now.", "leah: I'll still tell Dr Rashid about those IDs.", "leah: Sam's meeting me in the foyer, through the door at the bottom of this room."] }
   ]
 }
