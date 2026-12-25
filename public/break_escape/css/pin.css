@@ -890,3 +890,41 @@
     .pin-minigame-interface.pin-minigame-hinted { row-gap: 6px; }
     .pin-minigame-hinted .pin-minigame-attempts-log { height: 40px; max-height: 40px; }
 }
+
+/* A phone held sideways (844x390, 667x375; AFTER_RELEASE row 98): scrolled to the foot of a long
+   left column (attempts log, PIN cracker switch and its key) the display went off the top while
+   the keypad stayed, so keys were tapped blind. A grid item can only stick inside its own grid
+   area, so the display moves into the keypad's column and area and sticks at the top of it, the
+   keys held just under it. Its box is a fixed 62px (a 54px display, 8px of plate below) with the
+   plate's colour behind, so the hint scrolling up the column never shows through, and the keys'
+   top offset is the display's plus that height: the display never covers the first key row.
+   Phone heights only: a desktop window keeps the layouts above. */
+@media (max-height: 500px) and (min-width: 601px) {
+    .pin-minigame-interface > .pin-minigame-display-container {
+        grid-column: 2;
+        align-self: start;
+        position: sticky;
+        z-index: 2;
+        height: 62px;
+        box-sizing: border-box;
+        padding-bottom: 8px;
+        margin: 0;
+        background: #55616e;
+        align-items: flex-start;
+    }
+    .pin-minigame-interface .pin-minigame-display {
+        line-height: 32px;
+        box-sizing: border-box;
+        height: 54px;
+        max-width: 100%;
+    }
+    .pin-minigame-interface > .pin-minigame-keypad { margin-top: 62px; }
+}
+@media (max-height: 500px) and (min-width: 700px) {
+    .pin-minigame-interface > .pin-minigame-display-container { grid-row: 3 / span 5; top: 40px; }
+    .pin-minigame-interface > .pin-minigame-keypad { top: calc(40px + 62px); }
+}
+@media (max-height: 500px) and (min-width: 601px) and (max-width: 699px) {
+    .pin-minigame-interface > .pin-minigame-display-container { grid-row: 1 / -1; top: 0; width: 236px; }
+    .pin-minigame-interface > .pin-minigame-keypad { top: 62px; }
+}
