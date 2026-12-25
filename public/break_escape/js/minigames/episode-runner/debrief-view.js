@@ -45,7 +45,7 @@
 // Every string goes in with textContent. The wording never blames the learner.
 
 import { evaluateActionCondition, resolveCopyStrings } from '../../utils/global-condition.js';
-import { redFlagString, skillName, chipLabel, chipNoteText, alsoTickedText, messageScoreLine } from '../inbox-triage/triage-flags.js';
+import { redFlagString, skillName, chipLabel, chipNoteText, alsoTickedText, messageScoreLine, fairTickCount } from '../inbox-triage/triage-flags.js';
 import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow, notCaughtText, notCaughtSentence, checkedFirstWordingNow, scoreTriage, criticalWhat, leftOutOfCaught, rangGivenCount, plainTeamLineNow, insteadOfActingLineNow, choiceBandsOn, answerBand, answerVerdictPoints, rangCallersOwnFirst } from '../inbox-triage/triage-scoring.js';
 import { kindOf, isNonEmail, actionById, kindVerdictLine, defaultSubject, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride, itemNounOf, setNounOf, CHOICE_BAND_LINES } from '../inbox-triage/triage-kinds.js';
 
@@ -442,7 +442,7 @@ function scoreDetail(answer, msg, set) {
     const profile = set?.scoringProfile === 'analyst' ? 'analyst' : 'awareness';
     try {
         const per = scoreTriage({ messages: [msg], answers: [answer], profile, scoring: set?.scoring || null }).perMessage[0];
-        return { per, kind: kindOf(msg), profile, scoring: set?.scoring };
+        return { per, kind: kindOf(msg), profile, scoring: set?.scoring, fairTicks: fairTickCount(msg.truth, per) };
     } catch (e) {
         return null;
     }

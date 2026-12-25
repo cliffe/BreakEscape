@@ -326,7 +326,7 @@
             "ifTrusted": "Two people's passport scans would go to a stranger, which is enough to open accounts in their names.",
             "reportReply": "Thanks. Colin has his laptop and didn't send this. Passport copies only ever go through the onboarding system.",
             "fairToNotice": {
-              "secrecy_or_bypass": "Right: 'keep it between us, HR will only slow it down' cuts out the people who would check. That's how the scans reach a stranger."
+              "secrecy_or_bypass": "'Keep it between us, HR will only slow it down' cuts out the people who would check. That's how the scans reach a stranger."
             }
           }
         },
@@ -534,7 +534,7 @@
             "ifTrusted": "New starters' bank details would go to a stranger, who could use them to divert their first pay.",
             "reportReply": "Thanks. Deborah didn't send this. Bank details only ever go to payroll, through the onboarding system.",
             "fairToNotice": {
-              "secrecy_or_bypass": "Yes: 'don't copy payroll in' keeps out the very people who would notice a stranger asking for bank details."
+              "secrecy_or_bypass": "'Don't copy payroll in' keeps out the very people who would notice a stranger asking for bank details."
             }
           }
         },
@@ -629,7 +629,7 @@
               "default": "The onboarding system's usual automatic notice. It names the real company, carries no link on purpose, and sends you to the intranet you already use. It asks for nothing."
             },
             "fairToNotice": {
-              "senderAuth": "One check failed, so looking closer was right. It doesn't prove a fake: the others passed, and the email has no link to click."
+              "senderAuth": "One check failed, which is a reason to look closer. It doesn't prove a fake: the others passed, and the email has no link to click."
             }
           }
         },

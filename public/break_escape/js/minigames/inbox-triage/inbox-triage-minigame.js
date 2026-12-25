@@ -48,7 +48,8 @@ import { buildTriageMessages, resolveTruth } from './triage-messages.js';
 import { buildHeaderPanel } from './header-panel.js';
 import { buildTriageResult } from './triage-result.js';
 import {
-    FACTOR_ORDER, NONE_ID, chipIdsFor, chipLabel, chipNoteText, alsoTickedText, redFlagString, skillName, messageScoreLine
+    FACTOR_ORDER, NONE_ID, chipIdsFor, chipLabel, chipNoteText, alsoTickedText, redFlagString, skillName, messageScoreLine,
+    fairToNoticeOf, fairTickCount
 } from './triage-flags.js';
 import {
     awarenessWeakestLineFor, feedbackScrollTop, revealScrollTop, kindOf, itemNounOf, setNounOf, isNonEmail, actionsFor, actionById, kindVerdictLine, renderKindSurface, clearKindTimers, leaveKindSurface, kindLabel, kindLabelFor, verdictAction, emailHiddenReveal,
@@ -99,13 +100,9 @@ function icon(name) {
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isStr = (v) => typeof v === 'string' && v.length > 0;
-// truth.fairToNotice (display only): the line for a reason the learner ticked that is true of the
-// message but is not one of its scored signs. Null when the message has no non-blank line for it.
-const fairToNoticeOf = (truth, id) => {
-    const map = isObj(truth) && isObj(truth.fairToNotice) ? truth.fairToNotice : null;
-    return map && isStr(map[id]) && map[id].trim() ? map[id] : null;
-};
-const FAIR_TO_NOTICE_LEAD = 'Fair to notice:';
+// The tick is true of the message but costs marks like any other tick that is not a sign, so the lead
+// says so beside the credit (the score line says "isn't counted here" for the same tick).
+const FAIR_TO_NOTICE_LEAD = 'Fair to notice, but not counted as a sign here:';
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 export class InboxTriageMinigame extends SocialOverlayScene {
@@ -1813,7 +1810,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 // as one run-on sentence.
                 const sign = this.awarenessSkin || this.profile === 'awareness' ? 'warning signs' : 'tells';
                 // truth.fairToNotice: a true observation that is not one of the scored signs reads
-                // "Fair to notice:" with its own line, which takes the place of any whyFine entry
+                // FAIR_TO_NOTICE_LEAD with its own line, which takes the place of any whyFine entry
                 // for the same reason (that entry is then not repeated in the list below).
                 const fair = fairToNoticeOf(truth, id);
                 if (fair) li.classList.add('tri-fair-notice');
@@ -1905,7 +1902,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
     /** The card's score figure (shown only with showResult). Redrawn after a ring under the switch. */
     _cardScore(rec, per) {
         return el('p', 'tri-card-score', messageScoreLine(this.labels, per.score,
-            { per, kind: kindOf(rec), profile: this.profile, scoring: this.set?.scoring, explainDelete: true,
+            { per, kind: kindOf(rec), profile: this.profile, scoring: this.set?.scoring, explainDelete: true, fairTicks: fairTickCount(rec.truth, per),
                 row: this.profile === 'awareness' ? verdictRow(rec.truth, kindOf(rec), this.profile, this.set?.scoring) : null }, itemNounOf(rec)));
     }
 

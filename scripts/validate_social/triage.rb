@@ -1335,7 +1335,7 @@ module ValidateSocial
       issues
     end
 
-    # truth.fairToNotice (display only): reason id -> one line shown as "Fair to notice:" when the
+    # truth.fairToNotice (display only): reason id -> one line shown after "Fair to notice, but not counted as a sign here:" when the
     # learner ticks a reason that is true of the item but not one of its scored signs. Each id must be
     # a tick this item offers, and never a scored one (truth.flags or a flagAlternatives member), since
     # a scored tick is never a wrong tick and the line would never show.
