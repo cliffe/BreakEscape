@@ -1239,6 +1239,21 @@ module ValidateSocial
       end
       issues << err("#{mw}.truth.flags lists the same id twice") if flag_list.uniq.length != flag_list.length
 
+      # alsoNotice: signs of an either-tick group that the feedback names even when unticked.
+      if t.key?('alsoNotice')
+        also = t['alsoNotice']
+        grouped = Mail.list(t['flagAlternatives']).select { |g| g.is_a?(Array) }.flatten
+        if !also.is_a?(Array) || also.empty?
+          issues << err("#{mw}.truth.alsoNotice must be a list of flag ids")
+        else
+          also.each do |f|
+            issues << err("#{mw}.truth.alsoNotice: '#{f}' is in no flagAlternatives group, so it is never shown this way") unless grouped.include?(f)
+            note = t['perFlagNote'].is_a?(Hash) ? t['perFlagNote'][f] : nil
+            issues << err("#{mw}.truth.alsoNotice: '#{f}' has no perFlagNote, so there is nothing to show") if blank?(note)
+          end
+        end
+      end
+
       # flagAlternatives: groups of flags that name one tell two ways (05 "Either tick counts").
       # Each group is scored as one unit: credited if any member is ticked, reported missed once
       # under its first authored member's note. At least one member must be an authored flag; a
