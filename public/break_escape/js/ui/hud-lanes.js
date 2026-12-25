@@ -2731,7 +2731,10 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   // A confirm or read-only popup lies over the texts too (npc-barks.css puts them under its overlay): a text not
   // seen yet waits there the same way, and is not counted as seen. It shows once the popup goes (the overlay is
   // removed from the body, or set aside for a call, and either queues a pass).
-  const popupOver = !overMg && texts.length > 0 && !!measureDialog(doc);
+  // The end-of-episode question lies over the texts the same way; measureDialog leaves it out because toasts
+  // stay above it, so it is asked for here.
+  const popupOver = !overMg && texts.length > 0
+    && (!!measureDialog(doc) || !!shownRect(doc.querySelector('.ending-check-overlay')));
   const panelHeld = texts.map(el => (covered || popupOver) && typeof el._seenAt !== 'number'
     && !el.classList.contains('npc-bark--over-minigame'));
   // An ordinary toast: a timed info or success line with nothing to press and no answer to a tap. It alone

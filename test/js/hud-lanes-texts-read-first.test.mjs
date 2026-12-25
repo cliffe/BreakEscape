@@ -269,6 +269,25 @@ test('a text under a confirm popup is not counted as seen: it waits, and shows o
   assert.ok(!r2.hidden(text2), 'shows when the popup is set aside');
 });
 
+test('a text under the end-of-episode question waits too, while a toast shows over the question as before', () => {
+  const r = rig();
+  const ov = r.add('div', 'game-confirm-overlay ending-check-overlay', [0, 0, 844, 390]);
+  r.add('button', '', [600, 300, 700, 340], ov);
+  const text = r.bark(60);
+  r.run();
+  assert.equal(text._seenAt, undefined, 'not seen under the question');
+  assert.ok(r.hidden(text), 'waits under the question');
+  assert.deepEqual(text.yields, [true], 'countdown paused');
+  const t = r.toast(60, 'info');
+  r.run();
+  assert.ok(!r.hidden(t), 'the toast is not held by the question');
+  t.remove();
+  ov.remove();
+  r.run();
+  assert.ok(!r.hidden(text), 'shows once the question is answered');
+  assert.equal(typeof text._seenAt, 'number');
+});
+
 test('a text seen before a confirm popup opens is left as it was (no change)', () => {
   const r = rig();
   const text = r.bark(60);
