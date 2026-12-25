@@ -1541,6 +1541,10 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             onContinue: () => this._flipContinue()
         });
         this._prependPrompt('flip');
+        // Phone on its side: what happened sits under the pinned Continue row, so say there is more
+        const footer = this.body.querySelector('.aw-continue-row');
+        this._panelCue?.destroy();
+        this._panelCue = footer ? attachMoreBelowCue(this.body, { anySize: true, footer, footerInset: '16px' }) : null;
     }
 
     /**

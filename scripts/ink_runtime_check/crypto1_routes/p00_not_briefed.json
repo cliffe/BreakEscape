@@ -1,0 +1,49 @@
+{
+  "ink": "mrs_moo_phone",
+  "steps": [
+    {
+      "set": {},
+      "talk": "start",
+      "offers": [
+        "I'm stuck. Any pointers?"
+      ],
+      "lacks": [
+        "a bit more",
+        "what to do",
+        "last tip again"
+      ]
+    },
+    {
+      "picks": [
+        "I'm stuck. Any pointers?"
+      ],
+      "saidNow": [
+        "Come and see me at reception first"
+      ],
+      "offers": [
+        "Say that last tip again?"
+      ],
+      "lacks": [
+        "I'm stuck. Any pointers?",
+        "Can you tell me a bit more?",
+        "Just tell me what to do."
+      ]
+    },
+    {
+      "picks": [
+        "Say that last tip again?"
+      ],
+      "saidNow": [
+        "Come and see me at reception first"
+      ]
+    },
+    {
+      "picks": [
+        "(Close.)"
+      ],
+      "tags": [
+        "exit_conversation"
+      ]
+    }
+  ]
+}

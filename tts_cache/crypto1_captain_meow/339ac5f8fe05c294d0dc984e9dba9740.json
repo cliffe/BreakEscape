@@ -1,0 +1,13 @@
+{
+  "key": "339ac5f8fe05c294d0dc984e9dba9740",
+  "npc": "mrs_moo",
+  "text": "Same password, same hash. Raj is always saying we need a salt.",
+  "voice": "Sulafat",
+  "style": "Warm, quick and plain, with a Northern English accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto1_captain_meow",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:55:46Z"
+}

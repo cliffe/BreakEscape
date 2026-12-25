@@ -75,6 +75,7 @@ function stripFragmentForFallback(s) {
     if (m.truth) {
       m.truth.flags = (m.truth.flags || []).filter((f) => f !== 'not_expected');
       delete m.truth.flagAlternatives;
+      delete m.truth.alsoNotice;
       if (m.truth.perFlagNote) delete m.truth.perFlagNote.not_expected;
     }
     if (m.factorStrings) delete m.factorStrings.not_expected;

@@ -115,6 +115,8 @@ const CUE = ':has(.choices-more-cue.visible)', SE = ':has(.se-chat-header)', SPE
 const threadCue = px(LH(CUE, '.messages-container').body, 'height');
 const SEH = ':has(.se-chat-header)';
 const threadSE = px(LH(SE, '.messages-container').body, 'height');
+// the newest tell, until the player's next line follows it
+const LIVE_TELL = '.pretext-tell:not(:has(~ .pretext-tell)):not(:has(~ .call-subtitle.player))';
 const TELL = ':has(.messages-container > .pretext-tell:last-child)';
 const threadSECue = px(LH(SE + CUE + TELL, '.messages-container').body, 'height');
 const seCueMin = px(LH(SE + CUE + TELL, '.choices-container').body, 'min-height');
@@ -224,13 +226,12 @@ check('landscape call: tells are hidden by a plain rule and :has() rules are spl
     assert.ok(!land.some(x => x.selector.includes(V) && /:last-child|:nth-last-child/.test(x.selector) && /display:\s*none/.test(x.body)), 'no :last-child hiding');
     assert.match(L('.messages-container > .call-subtitle.narrator').body, /opacity:\s*0\.75/);
 });
-check('landscape call: only the newest trailing tell shows in influence calls; older tells stay hidden', () => {
-    const tell = land.find(x => x.selector.includes(SEH) && x.selector.includes('.pretext-tell:last-child'));
+check('landscape call: only the newest tell shows in influence calls; older tells stay hidden', () => {
+    const tell = land.find(x => x.selector === V + SEH + ' .messages-container > ' + LIVE_TELL);
     assert.ok(tell && /display:\s*block/.test(tell.body));
     const hide = bySel(T + ':not(.call-subtitle)');
     assert.ok(cmpSpec(spec(tell.selector), spec(hide.selector)) > 0, 'beats the tell hiding rule');
     assert.ok(cmpSpec(spec(tell.selector), spec(baseHide.selector)) > 0);
-    // only the last child: an older tell never matches :last-child
     assert.ok(!/nth-last-child|:nth-child/.test(tell.selector));
     assert.doesNotMatch(tell.body, /border-radius|blur\(|gradient/);
     // an empty thread (CALLING, NO ANSWER, CALL ENDED) collapses
@@ -434,7 +435,7 @@ check('desktop-height call: only while replies show; the speaking phase keeps th
     assert.match(baseCall('.phone-call-mode .messages-container').body, /max-height:\s*190px/);
 });
 const Dm = (media, sel) => { const r = all.filter(x => x.media === media).find(x => x.selector.split(', ').includes(sel)); assert.ok(r, media + ' rule ' + sel); return r; };
-check('desktop-height call: the thread shows the latest subtitle plus the tell directly before it (the real order: You, tell, Dev), and beats the base hide rule', () => {
+check('desktop-height call: the thread shows the latest subtitle plus the newest tell (the real order: You, tell, Dev), and beats the base hide rule', () => {
     const base = '.phone-call-mode .messages-container > :not(:nth-last-child(-n + 2))';
     const hideOthers = D(CH + ' .messages-container > :not(.call-subtitle)');
     assert.match(hideOthers.body, /display:\s*none/);
@@ -446,13 +447,9 @@ check('desktop-height call: the thread shows the latest subtitle plus the tell d
     assert.doesNotMatch(older.body, /display:\s*none/, 'earlier call lines stay visible');
     assert.ok(cmpSpec(spec(older.selector), spec(latest.selector)) > 0, 'older-subtitle dim beats the latest-subtitle show');
     // appendTellBubbles adds the tell when the reply is scored, before the contact answers: it sits BEFORE the contact's line
-    const before = CH + ':has(.se-chat-header) .messages-container > .pretext-tell:has(+ .call-subtitle:last-child)';
-    const trailing = CH + ':has(.se-chat-header) .messages-container > .pretext-tell:last-child';
-    const tell = D(before + ', ' + trailing);
-    assert.ok(tell.selector.split(', ').includes(before), 'a tell followed by the last subtitle shows');
-    assert.ok(tell.selector.split(', ').includes(trailing), 'a trailing tell still shows');
+    const tell = D(CH + ':has(.se-chat-header) .messages-container > ' + LIVE_TELL);
     assert.match(tell.body, /display:\s*block/);
-    for (const sel of tell.selector.split(', ')) { beats(sel, hideOthers.selector); beats(sel, base); }
+    beats(tell.selector, hideOthers.selector); beats(tell.selector, base);
 });
 check('desktop-height call: influence calls use the compact header (64px portrait row) in both phases', () => {
     const h = D(V + ':has(.se-chat-header) .conversation-header');
@@ -562,7 +559,7 @@ check('the shared end-button block is its own "screen and" block, with the reaso
 const doc = html => new JSDOM(html).window.document;
 check('jsdom: in the real thread order (Dev, You, tell, Dev) the tell before Dev\'s latest line shows and You is hidden', () => {
     const d = doc('<div class="phone-call-mode"><div id="conversation-view" class="call-has-choices"><div class="se-chat-header"></div><div class="messages-container"><div class="call-subtitle" id="dev1"></div><div class="call-subtitle" id="you"></div><div class="pretext-tell" id="tell"></div><div class="call-subtitle" id="dev2"></div></div></div></div>');
-    const tellSel = (D(CH + ':has(.se-chat-header) .messages-container > .pretext-tell:has(+ .call-subtitle:last-child), ' + CH + ':has(.se-chat-header) .messages-container > .pretext-tell:last-child')).selector;
+    const tellSel = D(CH + ':has(.se-chat-header) .messages-container > ' + LIVE_TELL).selector;
     const hideSel = D(CH + ' .messages-container > .call-subtitle:has(~ .call-subtitle)').selector;
     assert.ok(d.getElementById('tell').matches(tellSel), 'the tell before Dev\'s latest line is shown');
     assert.ok(d.getElementById('you').matches(hideSel), 'You is dimmed (still shown)');
@@ -571,6 +568,74 @@ check('jsdom: in the real thread order (Dev, You, tell, Dev) the tell before Dev
     assert.ok(!d.getElementById('you').matches(tellSel), 'the tell rule does not match a subtitle');
     const d2 = doc('<div class="phone-call-mode"><div id="conversation-view" class="call-has-choices"><div class="se-chat-header"></div><div class="messages-container"><div class="call-subtitle" id="dev"></div><div class="pretext-tell" id="tell"></div></div></div></div>');
     assert.ok(d2.getElementById('tell').matches(tellSel), 'a trailing tell shows');
+});
+check('jsdom: on every screen the feedback card stays from the reply it judges until the player speaks again', () => {
+    const anyScreen = all.find(r => r.media === null || r.media === '' ? r.selector === V + SEH + ' .messages-container > ' + LIVE_TELL : false);
+    assert.ok(anyScreen, 'one rule outside any media query keeps the card in both phases');
+    assert.match(anyScreen.body, /display:\s*block/);
+    assert.match(anyScreen.body, /opacity:\s*1/);
+    for (const rule of all.filter(r => /messages-container > /.test(r.selector) && !/pretext-tell/.test(r.selector) && /display:\s*none|opacity:/.test(r.body))) {
+        for (const sel of rule.selector.split(', ')) beats(anyScreen.selector, sel);
+    }
+    const short = land.find(r => r.selector === anyScreen.selector);
+    assert.ok(short, 'the short-screen block shows the same card');
+    const thread = (choices, ...rows) => {
+        const row = { you: '<div class="call-subtitle player"></div>', npc: '<div class="call-subtitle npc"></div>', narr: '<div class="call-subtitle narrator"></div>' };
+        const d = doc(`<div class="phone-call-mode"><div id="conversation-view" class="${choices ? 'call-has-choices' : ''}"><div class="se-chat-header"></div><div class="messages-container">${rows.map(r => row[r] || `<div class="message-bubble system pretext-tell" id="${r}"></div>`).join('')}</div></div></div>`);
+        const sels = [anyScreen.selector, short.selector].concat(choices ? [D(CH + SEH + ' .messages-container > ' + LIVE_TELL).selector] : []);
+        const shown = sels.map(s => [...d.querySelectorAll(s)].map(n => n.id).join());
+        assert.equal(new Set(shown).size, 1, 'every block agrees: ' + shown.join(' | '));
+        return shown[0];
+    };
+    for (const choices of [false, true]) {
+        assert.equal(thread(choices, 'npc', 'you', 't1'), 't1', 'as it appears');
+        assert.equal(thread(choices, 'npc', 'you', 't1', 'npc'), 't1', 'the contact answers');
+        assert.equal(thread(choices, 'npc', 'you', 't1', 'npc', 'narr', 'npc'), 't1', 'the contact answers in several lines');
+        assert.equal(thread(choices, 'you', 't1', 'npc', 'you'), '', 'the player speaks again');
+        assert.equal(thread(choices, 'you', 't1', 'npc', 'you', 'npc'), '', 'a reply with no card does not bring the old one back');
+        assert.equal(thread(choices, 'you', 't1', 'npc', 'you', 't2', 'npc'), 't2', 'only the newest card');
+        assert.equal(thread(choices, 'you', 't1', 't2', 'npc'), 't2', 'never two at once');
+    }
+});
+check('once a card has been shown, height the replies do not need goes to the thread, and the replies lose nothing', () => {
+    const card = r => /:has\(\.pretext-tell\)/.test(r.selector);
+    const find = (media, end) => { const r = all.find(x => x.media === media && card(x) && x.selector.endsWith(end)); assert.ok(r, media + ' ' + end); return r; };
+    const THREAD = ' .messages-container', BOX = ' .choices-container';
+    // Taller than 500px: the thread grows from the cap it had
+    for (const [media, capMedia] of [[TALL_MEDIA, TALL_MEDIA], [MID_MEDIA, MID_MEDIA]]) {
+        const cap = px(all.find(r => r.media === capMedia && r.selector === CH + THREAD).body, 'max-height');
+        assert.equal(px(find(media, THREAD).body, 'min-height'), cap, 'never less than its old cap: ' + media);
+    }
+    assert.match(find(TALL_MEDIA, THREAD).body, /flex:\s*1 0 131px/);
+    assert.match(find(TALL_MEDIA, THREAD).body, /max-height:\s*none/);
+    assert.match(find(TALL_MEDIA, BOX).body, /flex:\s*0 1 auto/);
+    assert.match(find(SHORT_MEDIA, THREAD).body, /flex:\s*1 1 112px;\s*max-height:\s*none/);
+    assert.match(find(SHORT_MEDIA, BOX).body, /flex:\s*0 1000 auto/, 'the replies still give way first');
+    // Up to 500px: the heights already there become the floor, on touch with a third reply too
+    const shortRules = all.filter(r => /^@media \(max-height: 500px\)$/.test(r.media) && card(r));
+    const thread = shortRules.find(r => r.selector.endsWith(THREAD)), box = shortRules.find(r => /\.choices-container:not\(:empty\)$/.test(r.selector));
+    assert.ok(thread && box, 'the short-screen pair');
+    assert.match(thread.body, /flex-grow:\s*1/);
+    assert.match(thread.body, /max-height:\s*none/);
+    assert.doesNotMatch(thread.body, /(^|[\s;])(min-)?height:/, 'the floors are left alone');
+    assert.match(box.body, /flex:\s*0 1 auto/);
+    // They win over every other rule for the same box, wherever it sits (nested @media and @supports too)
+    const heads = [...css.matchAll(/([^{};]+)\{([^{}]*)\}/g)].map(m => ({ selector: m[1].trim().replace(/\s+/g, ' '), body: m[2], at: m.index }));
+    const wins = (rule, prop) => {
+        const mine = heads.find(h => h.selector === rule.selector);
+        const mySpec = spec(rule.selector);
+        for (const h of heads.filter(x => x !== mine && x.selector.split(' ').pop().split(':')[0] === rule.selector.split(' ').pop().split(':')[0] && prop.test(x.body) && /phone-call-mode/.test(x.selector) && !/:not\(\.phone-call-mode\)/.test(x.selector))) {
+            const s2 = spec(h.selector), d = mySpec.map((v, i) => v - s2[i]).find(v => v !== 0) || 0;
+            assert.ok(d > 0 || (d === 0 && mine.at > h.at), rule.selector + ' loses to ' + h.selector);
+        }
+    };
+    wins(thread, /(^|[\s;])max-height:/);
+    wins(box, /(^|[\s;])flex(-basis)?:/);
+    // Nothing here sizes a reply button, and only a call that has shown a card changes
+    for (const r of all.filter(card)) assert.doesNotMatch(r.selector, /choice-button/);
+    // The card is as tall as its words: the thread heights above allow 46px for two lines
+    const words = all.find(r => r.media === '' && r.selector === '.phone-call-mode .pretext-tell .message-text');
+    assert.ok(words && /margin:\s*0/.test(words.body), 'no blank line above and below the words');
 });
 check('cascade: the short-screen header and portrait rules come after the compact header block, so they win at 800x600', () => {
     const idx = (media, sel) => all.findIndex(r => r.media === media && r.selector.split(', ').includes(sel));

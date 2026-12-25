@@ -529,13 +529,16 @@ export function unitAccepts(unit) {
  * holds different signs (truth.alternativesAreSeparateSigns): either one earns the mark, but each
  * has its own lesson, so the feedback gives both. Only signs with a note of their own; empty for an
  * ordinary group, which is one sign under two names. `noteId` is the unit's main sign and `shownId`
- * the one already on the card. Display only.
+ * the one already on the card. truth.alsoNotice names single signs instead, for a message where only
+ * some of the group say something the shown note does not. Display only.
  */
 export function untickedSeparateSigns(truth, noteId, shownId, ticked) {
-    if (truth?.alternativesAreSeparateSigns !== true) return [];
+    const all = truth?.alternativesAreSeparateSigns === true;
+    const named = Array.isArray(truth?.alsoNotice) ? truth.alsoNotice : [];
+    if (!all && !named.length) return [];
     const unit = flagUnits(truth.flags, truth.flagAlternatives).find((u) => u.note === noteId);
     const picked = new Set(Array.isArray(ticked) ? ticked : []);
-    return unit ? unitAccepts(unit).filter((id) => id !== shownId && !picked.has(id)
+    return unit ? unitAccepts(unit).filter((id) => (all || named.includes(id)) && id !== shownId && !picked.has(id)
         && typeof truth.perFlagNote?.[id] === 'string' && truth.perFlagNote[id].trim()) : [];
 }
 

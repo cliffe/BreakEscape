@@ -503,6 +503,15 @@ test('05 "Either tick counts": truth.flagAlternatives shape and membership', { s
   expectIn(mut({ flags: ['senderTrust', 'lookalike_domain'], flagAlternatives: [['senderTrust', 'qr_nonsense']] }),
     /flagAlternatives\[0\]: 'qr_nonsense' is neither in truth\.flags nor a tick this set offers/);
 
+  // alsoNotice names signs of a group that have a note of their own.
+  const pair = { flagAlternatives: [['senderTrust', 'lookalike_domain']] };
+  assert.deepEqual(mut({ ...pair, alsoNotice: ['lookalike_domain'] }), []);
+  expectIn(mut({ ...pair, alsoNotice: [] }), /alsoNotice must be a list of flag ids/);
+  expectIn(mut({ ...pair, alsoNotice: 'lookalike_domain' }), /alsoNotice must be a list of flag ids/);
+  expectIn(mut({ alsoNotice: ['lookalike_domain'] }), /alsoNotice: 'lookalike_domain' is in no flagAlternatives group/);
+  expectIn(mut({ ...pair, perFlagNote: { senderTrust: 'n' }, alsoNotice: ['lookalike_domain'] }),
+    /alsoNotice: 'lookalike_domain' has no perFlagNote/);
+
   // A flag may sit in only one group.
   const two = withTell();
   two.social.triageSets[0].messages[1].truth = {
