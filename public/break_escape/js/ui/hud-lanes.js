@@ -2813,9 +2813,10 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     try { el._onLaneYield?.(hide); } catch (e) { /* the bark closed meanwhile */ }
   });
   // A text counts as seen on the first pass that leaves it on screen with no panel or popup over it
+  // and has a height: one not laid out yet has not been read, and marking it would put it before an older one
   if (!covered && !popupOver) {
     const now = Date.now();
-    texts.forEach((el, i) => { if (!y.hide[i] && typeof el._seenAt !== 'number') el._seenAt = now; });
+    texts.forEach((el, i) => { if (!y.hide[i] && textH[i] > 0 && typeof el._seenAt !== 'number') el._seenAt = now; });
   }
   // The container itself no longer steps aside as a whole
   if (phoneEl?.classList.contains('hud-lane-yield')) phoneEl.classList.remove('hud-lane-yield');

@@ -279,3 +279,27 @@ test('a text seen before a confirm popup opens is left as it was (no change)', (
   assert.ok(!r.hidden(text));
   assert.deepEqual(text.yields, []);
 });
+
+test('a text with no height yet is not counted as seen, so two waiting texts still come back oldest first', () => {
+  const r = rig();
+  const t = r.toast(110, 'info');
+  r.run();
+  const arrive = (h) => {
+    const el = r.bark(0);   // in the page, not laid out yet
+    applyLanes(r.doc, r.win);
+    assert.equal(el._seenAt, undefined, 'nothing to read yet');
+    el.dataset.h = String(h);
+    r.run();
+    return el;
+  };
+  const older = arrive(130);
+  const newer = arrive(130);
+  assert.ok(r.hidden(older) && r.hidden(newer), 'set-up: both wait for the toast');
+  t.remove();
+  r.run();
+  assert.ok(!r.hidden(older), 'the older shows first');
+  assert.ok(r.hidden(newer), 'the newer waits its turn');
+  older.remove();
+  r.run();
+  assert.ok(!r.hidden(newer));
+});
