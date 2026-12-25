@@ -107,7 +107,7 @@ test('the table: ten kinds, each with returns, empty and start; unknown kinds ar
 test('empty states: a kind with nothing to show says what to do; the scenario can word it', () => {
     const w = { inventory: { items: [] }, keyring: { latest: [] }, networkLinks: { list: () => [] }, rooms: {} };
     assert.match(apps.emptyText({ laptopApp: { kind: 'network-view' } }, w), /network jack/);
-    assert.match(apps.emptyText({ laptopApp: { kind: 'cracker' } }, w), /hashes/);
+    assert.equal(apps.emptyText({ laptopApp: { kind: 'cracker' } }, w), null, 'the cracker opens on its list, which says it is empty');
     assert.match(apps.emptyText({ laptopApp: { kind: 'rogue-ap' } }, w), /rogue access point/);
     assert.equal(apps.emptyText({ laptopApp: { kind: 'capture-log', emptyText: 'Nothing captured yet.' } }, w), 'Nothing captured yet.');
     assert.equal(apps.emptyText({ laptopApp: { kind: 'wifi-panel' } }, w), null, 'Wi-Fi always opens');
@@ -142,9 +142,53 @@ test('starts: each kind calls its own opener with the right target', async () =>
     assert.equal(apps.start({ id: 'os', laptopApp: { kind: 'osint-browser' } }, {}, w), true);
     assert.equal(apps.start({ id: 'wf', laptopApp: { kind: 'wifi-panel' } }, {}, w), true);
     await new Promise(r => setTimeout(r, 0));
-    assert.deepEqual(calls, [['net', 'jack1', 'function'], ['cap', 'cap1'], ['crack', 'h2'], ['crack', 'h1'], ['ap', 'twin'], ['page', 'lp1'], ['osint', 'os'], ['wifi', 'wf']]);
+    assert.deepEqual(calls, [['net', 'jack1', 'function'], ['cap', 'cap1'], ['crack', null], ['crack', 'h1'], ['ap', 'twin'], ['page', 'lp1'], ['osint', 'os'], ['wifi', 'wf']]);
     assert.equal(apps.start({ laptopApp: { kind: 'nope' } }, {}, w), false);
     assert.equal(apps.start({ laptopApp: { kind: 'osint-browser' } }, {}, { startOsintBrowserMinigame: () => { throw new Error('x'); } }), false, 'a throwing opener answers false');
+});
+
+test('rogue-ap: a hidden access point opens from the laptop with its room not loaded', async () => {
+    const opened = []; const fetched = []; const said = [];
+    const TWIN = { id: 'twin', wifiTwin: true, apScan: [] };
+    let gone = false;
+    const world = (deviceData, roomObj) => ({
+        rooms: {},
+        breakEscapeConfig: { gameId: 7 },
+        plantHiding: {
+            hidden: new Map([['kit', { item: 'kit', room: 'reception' }]]),
+            hideables: new Map([['kit', { device: 'twin', deviceData }]]),
+            _roomDevices: new Map(),
+            _retired: () => gone,
+            noteHiddenWith: () => {}
+        },
+        openWifiTwin: (s) => opened.push(s.scenarioData.id),
+        gameAlert: (t) => said.push(t),
+        fetch: async (url) => { fetched.push(url); return { ok: !!roomObj, json: async () => ({ room: { objects: [roomObj] } }) }; }
+    });
+    const app = { laptopApp: { kind: 'rogue-ap' } };
+
+    const known = world(TWIN);
+    assert.equal(apps.emptyText(app, known), null);
+    assert.equal(apps.start(app, {}, known), true);
+    assert.deepEqual([opened, fetched], [['twin'], []]);
+
+    const unknown = world({}, { ...TWIN, hiddenWith: 'kit' });
+    assert.equal(apps.emptyText(app, unknown), null);
+    apps.start(app, {}, unknown);
+    await settle();
+    assert.deepEqual(fetched, ['/break_escape/games/7/room/reception']);
+    assert.deepEqual(opened, ['twin', 'twin']);
+
+    let settledCount = 0;
+    apps.start(app, { settled: () => settledCount++ }, world({}, null));
+    await settle();
+    assert.deepEqual([settledCount, said], [1, [apps.TWIN_NO_ANSWER_TEXT]]);
+
+    gone = true;
+    assert.match(apps.emptyText(app, world(TWIN)), /rogue access point/, 'a retired device is not offered');
+    gone = false;
+    assert.match(apps.emptyText(app, world({ id: 'mic', type: 'notes' })), /rogue access point/, 'another kind of hidden device');
+    assert.match(apps.emptyText({ laptopApp: { kind: 'rogue-ap', target: 'other' } }, world(TWIN)), /rogue access point/);
 });
 
 // ── The desktop ──────────────────────────────────────────────────────────────

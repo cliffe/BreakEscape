@@ -27,13 +27,11 @@ function captureHolderId(app, w) {
     return hit ? hit.scenarioData.id : null;
 }
 
-/** The newest hash the keyring knows, or the target when it is known. */
+/** The one hash this app is for (its target, once held); else null and the cracker chooses or lists. */
 function crackerHashId(app, w) {
     const latest = Array.isArray(w.keyring?.latest) ? w.keyring.latest : [];
-    const hashes = latest.filter((e) => e && e.kind === 'hash' && e.id);
     const want = app?.laptopApp?.target;
-    const hit = want ? hashes.find((e) => e.id === want) : hashes[hashes.length - 1];
-    return hit ? hit.id : null;
+    return want && latest.some((e) => e && e.kind === 'hash' && e.id === want) ? want : null;
 }
 
 /** A foothold for the network view: the target, or the first one held. */
@@ -57,7 +55,42 @@ function wifiTwinSprite(app, w) {
     return null;
 }
 
+/**
+ * The access point tucked in a plant whose room isn't loaded, from plantHiding's maps: { device, room,
+ * data }. `data` is null when its console fields haven't reached the browser yet (the bootstrap omits
+ * them for a device authored in the hideable's own room).
+ */
+function hiddenTwin(app, w) {
+    const ph = w.plantHiding;
+    const want = app?.laptopApp?.target;
+    for (const [itemId, entry] of ph?.hidden || []) {
+        const def = ph.hideables?.get(itemId);
+        if (!def?.device || (want && def.device !== want) || ph._retired?.(def)) continue;
+        const data = { ...(ph._roomDevices?.get(def.device) || {}), ...(def.deviceData || {}) };
+        const known = Object.keys(data).length > 0;
+        if (known && data.wifiTwin !== true) continue;
+        return { device: def.device, room: entry.room, data: known ? data : null };
+    }
+    return null;
+}
+
+const openTwin = (data, device, w) => { w.openWifiTwin({ scenarioData: data, objectId: device }); };
+
+/** Ask for the room once for the device's console fields, then open it. */
+async function fetchTwin(twin, w) {
+    const gameId = w.breakEscapeConfig?.gameId;
+    const res = await w.fetch(`/break_escape/games/${gameId}/room/${twin.room}`);
+    const body = res.ok ? await res.json() : null;
+    const obj = (body?.room?.objects || []).find((o) => o?.id === twin.device && o.hiddenWith);
+    if (!obj) return null;
+    w.plantHiding?.noteHiddenWith?.(twin.room, obj);
+    return obj;
+}
+
 const asSprite = (app) => ({ scenarioData: app, name: app?.type, objectId: `laptop_app_${app?.id || 'x'}` });
+
+const NO_TWIN_TEXT = 'No rogue access point set up yet. Plant one first.';
+export const TWIN_NO_ANSWER_TEXT = 'The access point did not answer. Try again.';
 
 export const APP_KINDS = {
     // One list of the networks joined and nearby (laptop-networks.js), then their machines
@@ -91,10 +124,11 @@ export const APP_KINDS = {
     },
     cracker: {
         returns: 'minigame',
-        empty: (app, w) => (crackerHashId(app, w) ? null : 'No password hashes to crack yet. Capture one first.'),
+        // no hash yet: the cracker opens on its list, which says so
+        empty: () => null,
         start: (app, ctx, w) => {
             const id = crackerHashId(app, w);
-            if (!id || typeof w.keyring?.openCracker !== 'function') return false;
+            if (typeof w.keyring?.openCracker !== 'function') return false;
             // openCracker answers a promise; the desktop's return net covers a refusal
             Promise.resolve(w.keyring.openCracker(id)).then((ok) => { if (!ok) ctx.settled?.(); }).catch(() => ctx.settled?.());
             return true;
@@ -102,10 +136,22 @@ export const APP_KINDS = {
     },
     'rogue-ap': {
         returns: 'minigame',
-        empty: (app, w) => (wifiTwinSprite(app, w) ? null : 'No rogue access point set up yet. Plant one first.'),
+        empty: (app, w) => (wifiTwinSprite(app, w) || hiddenTwin(app, w) ? null : NO_TWIN_TEXT),
         start: (app, ctx, w) => {
+            if (typeof w.openWifiTwin !== 'function') return false;
             const sprite = wifiTwinSprite(app, w);
-            return !!(sprite && typeof w.openWifiTwin === 'function' && (w.openWifiTwin(sprite) ?? true));
+            if (sprite) return !!(w.openWifiTwin(sprite) ?? true);
+            const twin = hiddenTwin(app, w);
+            if (!twin) return false;
+            if (twin.data) { openTwin(twin.data, twin.device, w); return true; }
+            const failed = (text) => { w.gameAlert?.(text, 'info', '', 3500, { plainText: true }); ctx.settled?.(); };
+            fetchTwin(twin, w).then((obj) => {
+                // A slow answer: the desktop is back (or something else is open), so leave it
+                if (w.MinigameFramework?.currentMinigame) return;
+                if (obj?.wifiTwin === true) openTwin(obj, twin.device, w);
+                else failed(obj ? NO_TWIN_TEXT : TWIN_NO_ANSWER_TEXT);
+            }).catch(() => failed(TWIN_NO_ANSWER_TEXT));
+            return true;
         }
     },
     'page-builder': {

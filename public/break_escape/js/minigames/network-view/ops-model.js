@@ -399,7 +399,8 @@ export function hintMode(scenario) {
 
 /**
  * The held cards that fit a finding, as `{ id, name }`: the server's `fits` list, sent only in a
- * scenario with `techniqueHints` (a finding's family never reaches the browser).
+ * scenario with `techniqueHints`. A finding's `family` is separate: in an `ask` game the row carries
+ * it only when a hint was asked for, and a wrong_class or wrong_family refusal carries it instead.
  */
 export function fitsOf(view, finding) {
     const ids = Array.isArray(finding?.fits) ? finding.fits : [];
@@ -432,7 +433,7 @@ export function masteryLines(view, id) {
     if (t?.knack === true) {
         if (worked) out.push(`Worked on${worked}`);
         out.push(KNACK_EARNED_TEXT);
-    } else if (Number.isInteger(t?.knackAt)) {
+    } else if (Number.isInteger(t?.knackAt) && !(t.worksOn?.class === 'talk' && !machines.length)) {
         const n = Array.isArray(t.machines) ? t.machines.length : 0;
         out.push(`Worked on ${n} of ${t.knackAt} ${t.knackAt === 1 ? 'machine' : 'machines'}${worked}`);
     } else if (worked) out.push(`Worked on${worked}`);
@@ -494,6 +495,18 @@ function whyLine(view, target) {
 /** The refusals that say a technique was the wrong one for a finding. */
 const WRONG_PICKS = ['wrong_class', 'wrong_family', 'wrong_product', 'wrong_version'];
 export const isWrongPick = (answer) => answer?.success === false && WRONG_PICKS.includes(answer.reason);
+
+/**
+ * Puts the kinds learnt while the window is open (`kinds`: finding id to `{ id, name, about }`) back on
+ * a view's findings that came without one. Returns the same view.
+ */
+export function keepKinds(view, kinds) {
+    for (const [id, family] of kinds || []) {
+        const finding = findFinding(view, id)?.finding;
+        if (finding && !finding.family) finding.family = family;
+    }
+    return view;
+}
 
 /** "Kind: B" for a finding whose family the server has sent, or ''. */
 export function kindLine(finding) {
