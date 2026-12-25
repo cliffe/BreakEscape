@@ -1,0 +1,8 @@
+{
+"e17_acceptable_use_inbox/e17_meeting_app": {"trust":"0! 0! 0! 0!","report":"60 100 60 60","delete":"40 60 40 40","verify":"60 100 60 60"},
+"e17_acceptable_use_inbox/e17_data_lookup": {"trust":"0! 0! 0! 0!","report":"60 100 60 60","delete":"40 60 40 40","verify":"60 100 60 60"},
+"e17_acceptable_use_inbox/e17_shared_login": {"trust":"0! 0! 0! 0!","report":"60 100 60 60","delete":"40 60 40 40","verify":"60 100 60 60"},
+"e17_acceptable_use_inbox/e17_monitoring_notice": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"e17_acceptable_use_inbox/e17_personal_use_ok": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"e17_acceptable_use_inbox/e17_free_tool": {"trust":"0! 0! 0! 0!","report":"60 100 60 60","delete":"40 60 40 40","verify":"60 100 60 60"}
+}

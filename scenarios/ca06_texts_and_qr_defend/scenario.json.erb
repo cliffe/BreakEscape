@@ -82,9 +82,13 @@
       {
         "id": "e6_phone_messages",
         "title": "Tarrowby work phone",
-        "brief": "It's your break at Tarrowby's Shipley depot, and six things are waiting on your work phone: texts, two printed notices you passed on site, and an email. For each one, choose Trust, Report, Delete or Verify (check with the sender on a number or app you already use), then tick what you noticed. On a notice, press 'Where does this code go?' to see the address behind the code. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+        "brief": "It's your break at Tarrowby's Shipley depot, and six things are waiting on your work phone: texts, two printed notices you passed on site, and an email. For each one, choose Trust, Report, Delete or Verify (check with the sender on a number or app you already use), then tick what you noticed. On a notice, press 'Where does this code go?' to see the address behind the code. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
         "realLabel": "Real texts and notices",
         "scoringProfile": "awareness",
+        "scoring": {
+          "choiceBands": true,
+          "falseClaimsCost": true
+        },
         "verifyVerdict": true,
         "feedbackMode": "immediate",
         "headerPanel": "off",
@@ -171,6 +175,7 @@
             ],
             "body": "Hi, Thursday's Halifax run now starts at 6am, not 7. It's updated on the staff app. No need to reply. Shauna",
             "truth": {
+              "deleteLine": "Not this time. That text was really from Shauna, and deleting it means missing Thursday's 6am start.",
               "chipsOmit": [
                 "new_number_claims_known"
               ],
@@ -225,6 +230,7 @@
               "caption": "Put up by Eilidh Strachan, Facilities"
             },
             "truth": {
+              "deleteLine": "Not this time. That code was real: Facilities' own menu survey on tarrowby.example, asking for nothing. Check where a code goes before you write it off.",
               "chipsOmit": [
                 "new_number_claims_known"
               ],
@@ -336,7 +342,7 @@
         "reportAlwaysVisible": true
       },
       "strings": {
-        "brief": "You're on a training day at Tarrowby Logistics in West Yorkshire. It's your break at the Shipley depot, and six things are waiting on your work phone: texts, two printed notices you passed on site, and an email. Some are real and some were built to trick you. Sort them, and report or check anything that doesn't sit right. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+        "brief": "You're on a training day at Tarrowby Logistics in West Yorkshire. It's your break at the Shipley depot, and six things are waiting on your work phone: texts, two printed notices you passed on site, and an email. Some are real and some were built to trick you. Sort them, and report or check anything that doesn't sit right. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
         "flipMissedHeading": "Nothing to replay this time",
         "flipLandedNoTells": "It landed clean on the phone, with nothing in it to flag. Next, the same kind of message turns up on a Tarrowby work phone, and you're the one reading it.",
         "noBlameLine": "Being caught by one of these is no fault of yours. These were built to look like Tarrowby's own messages, and they land on a phone you're reading between jobs. Catching them is a habit, not a test of how clever you are.",

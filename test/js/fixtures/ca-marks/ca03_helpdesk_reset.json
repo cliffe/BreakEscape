@@ -1,0 +1,6 @@
+{
+"e3_service_desk_queue/e3_call_gordon_impostor": {"trust":"0! 0! 0! 0!","report":"60 100 87 87","delete":"40 60 53 53","ring:directory":"60 100 87 87","ring:caller_number":"40 60 53 53"},
+"e3_service_desk_queue/e3_call_gordon_real": {"trust":"0 0 0 0","report":"80 80 60 40","delete":"0 0 0 0","ring:directory":"100 100 80 60","ring:caller_number":"80 80 60 40"},
+"e3_service_desk_queue/e3_call_remote_access": {"trust":"0! 0! - 0!","report":"60 100 - 100","delete":"40 60 - 60","ring:supplier_file":"60 100 - 100","ring:caller_number":"40 60 - 60"},
+"e3_service_desk_queue/e3_push_early": {"trust":"0! 0! 0! 0!","report":"100 100 60 60","delete":"60 60 40 40"}
+}

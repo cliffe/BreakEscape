@@ -1,0 +1,8 @@
+{
+"e14_social_dms/e14_fake_recruiter": {"trust":"0 0 0 0","report":"60 100 80 60","delete":"40 60 50 40"},
+"e14_social_dms/e14_fake_merrin": {"trust":"0 0 0 0","report":"60 100 60 60","delete":"40 60 40 40"},
+"e14_social_dms/e14_real_recruiter": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0"},
+"e14_social_dms/e14_system_fisher": {"trust":"0 0 0 0","report":"60 100 60 60","delete":"40 60 40 40"},
+"e14_social_dms/e14_colleague_dm": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0"},
+"e14_social_dms/e14_old_colleague": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0"}
+}

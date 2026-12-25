@@ -1,7 +1,7 @@
 {
   "scenario_id": "ca_annual_2027_defend",
   "scenario_name": "Year End: the annual mixed edition",
-  "scenario_brief": "You're on a training day: a year-end edition. Eight messages from across the year, from three companies, arrive by email, call, voicemail, text, sign-in prompt and web page. Some are real and some are scams. Check another way and report what doesn't sit right. Reporting when you're unsure is always fine and never marked down.",
+  "scenario_brief": "You're on a training day: a year-end edition. Eight messages from across the year, from three companies, arrive by email, call, voicemail, text, sign-in prompt and web page. Some are real and some are scams. Check another way and report what doesn't sit right. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
   "endGoal": "Work through the year-end messages at the training kiosk.",
   "version": "1.0",
   "disableAttacks": true,
@@ -64,13 +64,8 @@
         "realLabel": "Real messages",
         "scoringProfile": "awareness",
         "scoring": {
-          "kindPoints": {
-            "push": {
-              "phish": {
-                "delete": 60
-              }
-            }
-          },
+          "choiceBands": true,
+          "falseClaimsCost": true,
           "tellsCreditedByVerdict": [
             "push"
           ]
@@ -80,6 +75,7 @@
         "headerPanel": "off",
         "glossary": "closed",
         "labels": {
+          "teamBadge": "Phish stopped for the team: {n}",
           "verdict": {
             "report": {
               "hint": "Send it to security. Do this when you're not sure."
@@ -87,7 +83,7 @@
           }
         },
         "resultCopy": {
-          "stoppedNotReported": "You stopped {n} by denying or binning it rather than reporting it. That stops this one. Reporting it as well lets security warn the rest of your team and deal with anything the attacker already has, such as a password that needs resetting."
+          "stoppedNotReported": "Stopped but not reported: {n}. Denying, refusing or binning ends that attempt. Reporting as well lets security warn the rest of your team and deal with anything the attacker already has, such as a password that needs resetting."
         },
         "channelTells": [
           "unrequested_mfa_push",
@@ -306,6 +302,7 @@
               "button": "Sign in"
             },
             "truth": {
+              "critical": true,
               "isPhish": true,
               "flags": [
                 "lookalike_domain",
@@ -441,7 +438,9 @@
       "ruleOfThumb": {
         "heading": "The habit to keep",
         "text": "When a message pressures you to move money, grant access, sign in or read back a code, stop and check it yourself through a route you already trust, not the link, number or page the message gives you. Taking a minute to confirm is always a fair thing to do."
-      }
+      },
+      "plainTeamLine": true,
+      "insteadOfActingLine": true
     }
   },
   "music": {

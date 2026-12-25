@@ -132,7 +132,7 @@ test('Payroll notice: Verify is an accepted catch, with part marks, and the full
     assert.equal(set.outcome.messageGlobals.e11_payroll_notice, 'kit_ca11_payroll_caught');
     const m = set.messages.find((x) => x.id === 'e11_payroll_notice');
     const pts = (verdict) => scoreTriage({ messages: [m], answers: answers([m.id, verdict]), scoring: set.scoring }).perMessage[0].verdictPoints;
-    assert.equal(pts('verify'), 30);
+    assert.equal(pts('verify'), 40);
     assert.ok(pts('report') > pts('verify'));
     assert.match(set.messages.find((x) => x.id === 'e11_wrong_sam_breach').truth.ifTrusted, /Nobody told the DPO/);
     assert.equal(set.messages.length, 6);

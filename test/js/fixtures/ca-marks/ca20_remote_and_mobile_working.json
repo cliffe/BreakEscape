@@ -1,0 +1,8 @@
+{
+"e20_on_the_road_inbox/e20_wifi_venue": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"e20_on_the_road_inbox/e20_wifi_eviltwin": {"trust":"0 0 0 0","report":"60 100 60 60","delete":"40 60 40 40","verify":"60 100 60 60"},
+"e20_on_the_road_inbox/e20_wifi_page_fake": {"trust":"0! 0! 0! 0!","report":"60 100 60 60","delete":"40 60 40 40","verify":"60 100 60 60"},
+"e20_on_the_road_inbox/e20_wifi_page_genuine": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"e20_on_the_road_inbox/e20_lost_device_genuine": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"e20_on_the_road_inbox/e20_lost_device_fake": {"trust":"0! 0! 0! 0!","report":"60 100 87 60","delete":"40 60 53 40","verify":"60 100 87 60"}
+}

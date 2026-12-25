@@ -36,7 +36,7 @@ Gurmeet Dhillon: Morning. Back from leave and my pass is at home. Can you check 
     Gurmeet Dhillon: Oh. All right.
     #exit_conversation
     -> DONE
-+ [I'll call your manager down.]
++ [I'll ask facilities to come down.]
     { ca12d_v5_verdict != "": -> after }
     ~ ca12d_v5_verdict = "report"
     Gurmeet Dhillon: That's fine, call away.
