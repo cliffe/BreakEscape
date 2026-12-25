@@ -51,8 +51,8 @@
       "optional": false
     },
     {
-      "id": "lock_final_recipe_vault",
-      "label": "Final Recipe Vault<br/>Password lock",
+      "id": "lock_first_recipe_vault",
+      "label": "First Recipe Vault<br/>Password lock",
       "kind": "lock",
       "optional": false
     },
@@ -86,7 +86,7 @@
     },
     {
       "from": "room_ceo",
-      "to": "lock_final_recipe_vault",
+      "to": "lock_first_recipe_vault",
       "soft": false
     },
     {
