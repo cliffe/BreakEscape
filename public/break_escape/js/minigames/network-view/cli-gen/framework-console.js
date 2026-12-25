@@ -212,7 +212,7 @@ function useResult(offer, answer, view) {
 
 export function result(offer, answer, view) {
     if (answer === null || answer === undefined || typeof answer !== 'object') return [note(REQUEST_FAILED_TEXT)];
-    if (answer.success === false) return [lineOf(span('[-]', 'bad'), span(` ${refusalLine(answer)}`))];
+    if (answer.success === false) return [lineOf(span('[-]', 'bad'), span(` ${refusalLine(answer, view, offer?.target)}`))];
     if (offer?.action === 'confirm') return confirmResult(offer, answer, view);
     if (offer?.action === 'use') return useResult(offer, answer, view);
     return [];
