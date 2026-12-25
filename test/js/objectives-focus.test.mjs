@@ -105,13 +105,22 @@ test('m01: the pill keeps up when the stages come out of order', () => {
     assert.equal(m01Pill({ derek_confronted: true }, ['disrupt_the_cell'], ['return_intel', 'close_the_case']), 'search_derek_office', 'an early knockout leaves the way to the archive');
 });
 
-test('m01: once the server flag is in, the pill names the server work, then the archive until its documents are taken', () => {
-    const flag = { ssh_flag_submitted: true };
+test('m01: after a drop-site flag the pill names the server work, then the archive until its documents are taken', () => {
     const locked = ['return_intel', 'disrupt_the_cell', 'deactivate_the_launch', 'close_the_case'];
     const late = ['deactivate_the_launch', 'close_the_case'];
-    assert.equal(m01Pill({}, [], locked), 'search_derek_office', 'before the flag');
-    // As the mission runs: the archive aim stays locked until every server task is done.
-    assert.equal(m01Pill(flag, [], ['decrypt_entropy_intel', ...locked]), 'capture_technical_evidence', 'flag in, server work left');
+    const shut = ['decrypt_entropy_intel', ...locked];
+    assert.equal(m01Pill({}, [], shut), 'search_derek_office', 'before any flag');
+    // The two drop-site flags come first, in either order. ssh_flag_submitted is the key going in at the archive.
+    for (const first of ['linux_flag_submitted', 'sudo_flag_submitted']) {
+        assert.equal(m01Pill({ [first]: true }, [], shut), 'capture_technical_evidence', first);
+        // Derek met early: && binds tighter than ||, so no flag brings the rule back.
+        assert.equal(m01Pill({ [first]: true, derek_confronted: true }, [], shut), 'search_derek_office', `Derek confronted, ${first}`);
+    }
+    const both = { linux_flag_submitted: true, sudo_flag_submitted: true };
+    assert.equal(m01Pill(both, [], shut), 'capture_technical_evidence', 'both in, the key still to use');
+    const flag = { ...both, ssh_flag_submitted: true };
+    assert.equal(m01Pill(flag, [], locked), 'decrypt_entropy_intel', 'key in: the archive, even with a server task left open');
+    assert.equal(m01Pill({ ssh_flag_submitted: true }, [], shut), 'capture_technical_evidence', 'key in first, archive aim still locked');
     const served = ['capture_technical_evidence'];
     assert.equal(m01Pill(flag, served, locked), 'decrypt_entropy_intel', 'server work done, archive not finished');
     // Archive finished, Derek not confronted: never the finished aim, never blank.

@@ -2984,7 +2984,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
     { "condition": "!globalVars.derek_confronted && globalVars.m01_derek_sending", "aimId": "disrupt_the_cell" },
     { "condition": "!globalVars.derek_confronted && globalVars.entropy_reveal_read", "aimId": "return_intel" },
     { "condition": "!globalVars.derek_confronted && globalVars.ssh_flag_submitted", "aimId": "decrypt_entropy_intel" },
-    { "condition": "!globalVars.derek_confronted && globalVars.ssh_flag_submitted", "aimId": "capture_technical_evidence" }
+    { "condition": "!globalVars.derek_confronted && globalVars.linux_flag_submitted || !globalVars.derek_confronted && globalVars.sudo_flag_submitted || !globalVars.derek_confronted && globalVars.ssh_flag_submitted", "aimId": "capture_technical_evidence" }
   ],
 
   "globalVariables": {
