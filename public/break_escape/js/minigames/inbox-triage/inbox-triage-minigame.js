@@ -423,7 +423,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             paneRenderer: (rec, h) => (isNonEmail(rec) ? renderKindSurface(rec, h, this.labels) : null),
             // Runs before every pane redraw, including Back to list and a dropped selection, so a
             // voicemail never plays on after its card has gone. The same card redrawn keeps playing.
-            beforePane: (rec) => leaveKindSurface(rec),
+            beforePane: (rec) => { this._dropPaneCue(); leaveKindSurface(rec); },
             // The kind tag, unless the row's subject already opens with it ("Voicemail (0:24)"
             // read "Voicemail Voicemail (0:24)", P3 N-16).
             rowTag: (rec) => {
@@ -582,6 +582,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         this._briefCue = null;
         this._briefPanelCue?.destroy();
         this._briefPanelCue = null;
+        this._dropPaneCue?.(); // optional: a test calls cleanup on a bare object
         clearKindTimers();
         this._cancelHintTimer();
         this._stopCallbacks();
@@ -942,10 +943,47 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         rec.read = true;
         this.openedAt.set(rec.id, Date.now());
         this._startHintTimer(rec);
+        // A text thread opens at its newest message, once the reader has drawn it and reset the scroll.
+        queueMicrotask(() => this._showNewestInThread(rec.id));
         // The workstation resume (triage-starter.js) keeps the open message, so a reload lands on it.
         if (typeof this.params?.onOpenMessage === 'function') {
             try { this.params.onOpenMessage(rec.id); } catch (e) { /* best-effort */ }
         }
+    }
+
+    /**
+     * "More below" on the reading pane, the box that scrolls at every size. Unanswered, it sits on
+     * top of the pinned answer row. The size watch catches content that grows with no new node (a
+     * hint or hidden line shown).
+     */
+    _watchPaneCue(pane, box) {
+        this._dropPaneCue();
+        const footer = box.classList.contains('tri-actions-open') ? box : null;
+        this._paneCue = attachMoreBelowCue(pane, { anySize: true, footer });
+        if (typeof ResizeObserver !== 'function') return;
+        this._paneSizes = new ResizeObserver(() => this._paneCue?.update());
+        for (const child of pane.children) if (child !== this._paneCue.cue) this._paneSizes.observe(child);
+    }
+
+    _dropPaneCue() {
+        this._paneSizes?.disconnect();
+        this._paneSizes = null;
+        this._paneCue?.destroy();
+        this._paneCue = null;
+    }
+
+    /** Scroll just far enough to show the newest text of a thread, or its start if it is too tall. */
+    _showNewestInThread(id) {
+        const pane = this.reader?.readPane;
+        if (!pane || this.reader.selectedId !== id) return;
+        const bubbles = pane.querySelectorAll('.tri-sms-thread .tri-sms-bubble');
+        if (bubbles.length < 2) return; // a single message opens at the top
+        const newest = bubbles[bubbles.length - 1].getBoundingClientRect();
+        const view = pane.getBoundingClientRect();
+        const pinned = pane.querySelector('.tri-actions-open');
+        const foot = pinned ? pinned.getBoundingClientRect().top : view.bottom;
+        const by = Math.min(newest.bottom - foot, newest.top - view.top - 8);
+        if (by > 0) pane.scrollTop += by;
     }
 
     _headerPanel(rec) {
@@ -1080,6 +1118,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         }
         pane.appendChild(box);
         this._watchPin(box.classList.contains('tri-actions-open') ? box : null);
+        this._watchPaneCue(pane, box);
     }
 
     /** The button under a sorted message: on to the next unsorted one, or the result. */
