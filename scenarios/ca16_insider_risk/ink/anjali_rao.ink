@@ -72,7 +72,7 @@ VAR hub_quiet = false
     - else:
         Anjali Rao: Anjali Rao, information security. Insider risk is harm from people who already have access. Mostly by accident, sometimes on purpose.
         Anjali Rao: This week someone's leaving and there's a bit of talk going round. You're not here to catch anyone.
-        Anjali Rao: How you handle this week matters, to our clients and to the people being talked about.
+        Anjali Rao: How you handle this week matters to our clients and to your colleagues.
         Anjali Rao: Start at the kiosk. Make this week's calls first, then raise a concern and sort the messages.
     }
     }

@@ -31,7 +31,7 @@ VAR hub_quiet = false
     ~ ca16_craig_choice = "route"
     Craig Pickering: You're right. I'll leave it there. #delivery: a bit sheepish
     -> after_turn
-+ [Could be. They do seem close.]
++ [Could be. Wouldn't surprise me.]
     ~ ca16_craig_choice = "join"
     Craig Pickering: Right? Two in one week. Can't be a coincidence. #delivery: pleased, gossipy
     Craig Pickering: I'll see what else I can dig up. #delivery: pleased, gossipy

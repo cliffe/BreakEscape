@@ -893,7 +893,7 @@
     "ca16_borrowed_login": {
       "visitSetsHeard": true,
       "clockAfterClose": {"fallbackMs": 180000},
-      "lateKeys": ["chg_ca16_there_knot_ca16_signin_slip"], "lastKeys": ["chg_ca16_signin_choice_silent_bark"],
+      "lateKeys": ["chg_ca16_there_knot_ca16_signin_slip"], "lastKeys": ["chg_ca16_signin_choice_silent_bark", "chg_ca16_signin_choice_silent_done_bark"],
       "heldAskAware": true,
       "globals": {
         "kit_ca16_signin_failed": false,
@@ -1194,7 +1194,15 @@
               "condition": "value === 'silent' && globalVars.kit_ca16_out === true && !globalVars.kit_ca16_done",
               "onceOnly": true,
               "delayMs": 2000,
-              "bark": "Not to worry. I've rung the service desk myself."
+              "bark": "Never mind. I'll ring the service desk myself."
+            },
+            {
+              "_kitKey": "chg_ca16_signin_choice_silent_done_bark",
+              "eventPattern": "global_variable_changed:kit_ca16_signin_choice",
+              "condition": "value === 'silent' && globalVars.kit_ca16_out === true && globalVars.kit_ca16_done === true",
+              "onceOnly": true,
+              "delayMs": 2000,
+              "bark": "Never mind. I'll ring the service desk myself."
             }
           ]
         }
@@ -1866,7 +1874,7 @@
     "ca16_defend_signin": {
       "visitSetsHeard": true,
       "clockAfterClose": {"fallbackMs": 180000},
-      "lateKeys": ["chg_ca16_there_knot_ca16_signin_slip"], "lastKeys": ["chg_ca16_signin_choice_silent_bark"],
+      "lateKeys": ["chg_ca16_there_knot_ca16_signin_slip"], "lastKeys": ["chg_ca16_signin_choice_silent_bark", "chg_ca16_signin_choice_silent_done_bark"],
       "heldAskAware": true,
       "_note": "ca16 defend twin: Niamh's in-room login ask after the sort (a copy of ca16_borrowed_login with the ca16_defend_react Darren mapping FIRST so the twin's existing Darren mapping stays index 0). The chain starts on episode_step_away (stepAway: true on the twin row).",
       "globals": {
@@ -2175,7 +2183,15 @@
               "condition": "value === 'silent' && globalVars.kit_ca16_out === true && !globalVars.kit_ca16_done",
               "onceOnly": true,
               "delayMs": 2000,
-              "bark": "Not to worry. I've rung the service desk myself."
+              "bark": "Never mind. I'll ring the service desk myself."
+            },
+            {
+              "_kitKey": "chg_ca16_signin_choice_silent_done_bark",
+              "eventPattern": "global_variable_changed:kit_ca16_signin_choice",
+              "condition": "value === 'silent' && globalVars.kit_ca16_out === true && globalVars.kit_ca16_done === true",
+              "onceOnly": true,
+              "delayMs": 2000,
+              "bark": "Never mind. I'll ring the service desk myself."
             }
           ]
         }

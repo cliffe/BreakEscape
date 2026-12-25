@@ -124,7 +124,8 @@
    {"k": "game_loaded_ca16_signin_choice_mid_question", "h": "f8beb697"},
    {"k": "game_loaded_ca16_signin_choice_heard", "h": "db9a7405"},
    {"k": "game_loaded_ca16_signin_choice_answered", "h": "d9b84acd"},
-   {"k": "chg_ca16_signin_choice_silent_bark", "h": "117e237e"}
+   {"k": "chg_ca16_signin_choice_silent_bark", "h": "9cc4fb9f"},
+   {"k": "chg_ca16_signin_choice_silent_done_bark", "h": "944c9162"}
   ]
  }
 }

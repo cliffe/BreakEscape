@@ -17,7 +17,7 @@ import { setPlayerName } from '../lib/lib.mjs';
 export const COLUMN_CSS = `.person-chat-continue-button { visibility: hidden !important; }
 .person-chat-caption-content { flex-direction: column !important; align-items: stretch !important; flex-wrap: nowrap !important; justify-content: flex-end !important; width: 520px !important; max-width: 520px !important; margin-left: auto !important; margin-right: auto !important; box-sizing: border-box !important; gap: 10px !important; }
 .person-chat-talk-right, .person-chat-controls-area, .person-chat-choices-container, .person-chat-dialogue-box { flex: none !important; width: 520px !important; max-width: 520px !important; min-width: 0 !important; box-sizing: border-box !important; }`;
-const CHOICES = ["If it's bugging you, tell your manager.", "Could be. They do seem close.", "Not my business. How's your week?"];
+const CHOICES = ["If it's bugging you, tell your manager.", "Could be. Wouldn't surprise me.", "Not my business. How's your week?"];
 const ASK = /She'd know, wouldn't she\? What do you reckon\?/;
 const T_HOVER_TEMPT = 3300, T_ARRIVE_SAFE = 4600, T_CLICK = 6800, T_END = 7705, GLIDE_BACK_MS = 400;
 
