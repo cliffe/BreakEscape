@@ -9,7 +9,7 @@ You are a security specialist tasked with investigating a high-security research
 | Metric | Value |
 |---|---|
 | Story aims | 1 |
-| Total tasks | 4 (0 optional) |
+| Total tasks | 5 (1 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 9 |
 | AND-gate convergences | 0 |
@@ -69,18 +69,18 @@ flowchart TD
   node_start(("▶"))
   node_start --> reception
 
-  door_office1["Office1<br/>Biometric lock"]
-  office1("Office1")
-  door_office2["Office2<br/>Biometric lock"]
-  office2("Office2")
-  door_ceo["Ceo<br/>Key lock"]
-  ceo("Ceo")
-  door_closet["Closet<br/>PIN lock"]
-  closet("Closet")
-  door_server1["Server1<br/>Key lock"]
-  server1("Server1")
+  door_office1["Main Office<br/>Biometric lock"]
+  office1("Main Office")
+  door_office2["Biometrics Lab<br/>Biometric lock"]
+  office2("Biometrics Lab")
+  door_ceo["Director's Office<br/>Key lock"]
+  ceo("Director's Office")
+  door_closet["Storage Closet<br/>PIN lock"]
+  closet("Storage Closet")
+  door_server1["Server Room<br/>Key lock"]
+  server1("Server Room")
   lock_secure_cabinet_safe["Secure Cabinet Safe<br/>Key lock"]
-  lock_hidden_safe["Hidden Safe<br/>Biometric lock"]
+  lock_wall_safe["Wall Safe<br/>Biometric lock"]
   lock_secure_data_safe["Secure Data Safe<br/>Biometric lock"]
   lock_suspicious_case["Suspicious Case<br/>Biometric lock"]
   reception("Reception")
@@ -91,11 +91,11 @@ flowchart TD
   door_closet --> closet
   door_server1 --> server1
   ceo --> lock_secure_cabinet_safe
-  closet --> lock_hidden_safe
+  closet --> lock_wall_safe
   server1 --> lock_secure_data_safe
   server1 --> lock_suspicious_case
 
-  class door_office1,door_office2,door_ceo,door_closet,door_server1,lock_secure_cabinet_safe,lock_hidden_safe,lock_secure_data_safe,lock_suspicious_case lock
+  class door_office1,door_office2,door_ceo,door_closet,door_server1,lock_secure_cabinet_safe,lock_wall_safe,lock_secure_data_safe,lock_suspicious_case lock
   class office1,office2,ceo,closet,server1,reception room
   class node_start start
 ```
@@ -153,18 +153,18 @@ flowchart TD
   node_start(("▶"))
   node_start --> reception
 
-  door_office1["Office1<br/>Biometric lock"]
-  office1("Office1")
-  door_office2["Office2<br/>Biometric lock"]
-  office2("Office2")
-  door_ceo["Ceo<br/>Key lock"]
-  ceo("Ceo")
-  door_closet["Closet<br/>PIN lock"]
-  closet("Closet")
-  door_server1["Server1<br/>Key lock"]
-  server1("Server1")
+  door_office1["Main Office<br/>Biometric lock"]
+  office1("Main Office")
+  door_office2["Biometrics Lab<br/>Biometric lock"]
+  office2("Biometrics Lab")
+  door_ceo["Director's Office<br/>Key lock"]
+  ceo("Director's Office")
+  door_closet["Storage Closet<br/>PIN lock"]
+  closet("Storage Closet")
+  door_server1["Server Room<br/>Key lock"]
+  server1("Server Room")
   lock_secure_cabinet_safe["Secure Cabinet Safe<br/>Key lock"]
-  lock_hidden_safe["Hidden Safe<br/>Biometric lock"]
+  lock_wall_safe["Wall Safe<br/>Biometric lock"]
   lock_secure_data_safe["Secure Data Safe<br/>Biometric lock"]
   lock_suspicious_case["Suspicious Case<br/>Biometric lock"]
   aim_recover_prototype{{"Stop the breach"}}
@@ -176,13 +176,13 @@ flowchart TD
   door_closet --> closet
   door_server1 --> server1
   ceo --> lock_secure_cabinet_safe
-  closet --> lock_hidden_safe
+  closet --> lock_wall_safe
   server1 --> lock_secure_data_safe
   server1 --> lock_suspicious_case
   door_office1 -.-> aim_recover_prototype
   door_server1 -.-> aim_recover_prototype
 
-  class door_office1,door_office2,door_ceo,door_closet,door_server1,lock_secure_cabinet_safe,lock_hidden_safe,lock_secure_data_safe,lock_suspicious_case lock
+  class door_office1,door_office2,door_ceo,door_closet,door_server1,lock_secure_cabinet_safe,lock_wall_safe,lock_secure_data_safe,lock_suspicious_case lock
   class office1,office2,ceo,closet,server1,reception room
   class aim_recover_prototype aim
   class node_start start
@@ -214,12 +214,12 @@ flowchart TD
   node_start --> reception
 
   reception("Reception")
-  office1["Office1<br/>(locked)"]
-  office2["Office2<br/>(locked)"]
-  office3("Office3")
-  ceo["Ceo<br/>(locked)"]
-  closet["Closet<br/>(locked)"]
-  server1["Server1<br/>(locked)"]
+  office1["Main Office<br/>(locked)"]
+  office2["Biometrics Lab<br/>(locked)"]
+  office3("Research Wing")
+  ceo["Director's Office<br/>(locked)"]
+  closet["Storage Closet<br/>(locked)"]
+  server1["Server Room<br/>(locked)"]
 
   reception --> office1
   office1 --> office2
@@ -259,12 +259,12 @@ flowchart TD
   node_start --> reception
 
   reception("Reception")
-  office1["Office1<br/>(locked)"]
-  office2["Office2<br/>(locked)"]
-  office3("Office3")
-  ceo["Ceo<br/>(locked)"]
-  closet["Closet<br/>(locked)"]
-  server1["Server1<br/>(locked)"]
+  office1["Main Office<br/>(locked)"]
+  office2["Biometrics Lab<br/>(locked)"]
+  office3("Research Wing")
+  ceo["Director's Office<br/>(locked)"]
+  closet["Storage Closet<br/>(locked)"]
+  server1["Server Room<br/>(locked)"]
   rc_obj1_1{"Reception Phone"}
   rc_obj2_2{"Security Log"}
   rc_obj3_3{"Reception Computer"}
@@ -290,7 +290,7 @@ flowchart TD
   rc_obj23_23{"Empty Prototype Case"}
   rc_obj24_24{"Project Investors"}
   rc_obj25_25{"Director's Calendar"}
-  rc_obj26_26[["Hidden Safe"]]
+  rc_obj26_26[["Wall Safe"]]
   rc_obj27_27{"Escape Plan"}
   rc_obj28_28{"Safe Key"}
   rc_obj29_29{"Scribbled Note"}

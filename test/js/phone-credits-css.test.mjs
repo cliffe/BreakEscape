@@ -47,6 +47,12 @@ test('F12: touch phones get a 44px Exit, 44px controls and the whole music title
     assert.match(rule(upright, `${o} .bv-track-info`), /flex:\s*1 0 100%;\s*white-space:\s*normal/);
 });
 
+test('the music title is never cut short: it wraps beside the buttons', () => {
+    const base = rule(css, `${o} .bv-track-info`);
+    assert.match(base, /flex:\s*1 1 200px/);
+    assert.doesNotMatch(base, /nowrap|ellipsis|overflow:\s*hidden/);
+});
+
 test('F12: held sideways, the footer gives its room to a five-line card', () => {
     const block = media('(pointer: coarse) and (max-height: 500px)');
     assert.match(rule(block, `${o} .bv-footer`), /display:\s*none/);

@@ -683,7 +683,9 @@
   "cybok_heist": {
    "fightDifficulty": "story",
    "hostile": {},
-   "defaultNpcs": []
+   "defaultNpcs": [
+    "exercise_control"
+   ]
   },
   "demo_access_tour": {
    "fightDifficulty": "story",
@@ -6297,6 +6299,13 @@
    "hostile": {},
    "defaultNpcs": [
     "glimpse_watcher"
+   ]
+  },
+  "test_handed_notes": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "nadia"
    ]
   },
   "test_hangup_callback": {
