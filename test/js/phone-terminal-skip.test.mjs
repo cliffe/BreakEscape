@@ -390,15 +390,22 @@ test('listeners: skip is registered for the terminal theme only', () => {
     baseCleanup(t.mg); baseCleanup(n.mg);
 });
 
-test('listeners: real click and keydown events skip; removed at cleanup', async () => {
+test('listeners: the Skip button and keydown events skip, a thread click does not; removed at cleanup', async () => {
     const c = clock(); const r = wiredRig('terminal');
     try {
+        r.ui.currentView = 'conversation';
+        r.ui.container = document.getElementById('host');
+        r.ui.container.appendChild(r.ui._buildSkipSlot());
+        const skip = () => document.getElementById('phone-skip-button');
         r.mg.setupEventListeners();
         startRun(r, c);
         await c.advance(1000 + 5 * 28);
         assert.ok(r.ui.isTypewriting());
         r.ui.elements.messagesContainer.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
-        assert.equal(r.ui.isTypewriting(), false, 'a real click skipped the line');
+        assert.equal(r.ui.isTypewriting(), true, 'a click on the thread skips nothing');
+        assert.equal(skip().classList.contains('phone-skip-nudge'), true, 'it lights the Skip button');
+        skip().click();
+        assert.equal(r.ui.isTypewriting(), false, 'a real press on Skip skipped the line');
         await c.advance(400 + 1000 + 5 * 28);   // pause, indicator, then line 2 is typing
         assert.ok(r.ui.isTypewriting());
         document.body.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
@@ -410,15 +417,18 @@ test('listeners: real click and keydown events skip; removed at cleanup', async 
         baseCleanup(r.mg);
         const before = r.mg._skipAll;
         r.mg._paceWake = () => {};
+        skip().classList.remove('phone-skip-nudge');
+        document.getElementById('phone-skip-slot').classList.remove('phone-skip-slot--empty');
         const ev = new dom.window.KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true });
         document.body.dispatchEvent(ev);
         r.ui.elements.messagesContainer.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
         assert.equal(ev.defaultPrevented, false, 'no listener after cleanup');
         assert.equal(r.mg._skipAll, before);
+        assert.equal(skip().classList.contains('phone-skip-nudge'), false, 'the thread listener is gone too');
     } finally { c.restore(); }
 });
 
-test('a key press also skips a playing clip, as the click does', async () => {
+test('a key press also skips a playing clip, as the button does', async () => {
     const c = clock(); const r = rig();
     try {
         let skips = 0, playing = true;
@@ -448,7 +458,7 @@ function callRig() {
 
 test('call screen: the key listener is registered for call mode as well as the terminal theme', () => {
     const src = readFileSync(join(chat, 'phone-chat-minigame.js'), 'utf8');
-    assert.match(src, /if \(this\.ui\.isTerminalTheme \|\| this\.ui\.isCallMode\) \{\s*this\.addEventListener\(document, 'keydown'/);
+    assert.match(src, /if \(this\.ui\.isTerminalTheme \|\| this\.ui\.isCallMode\) \{[^}]*this\.addEventListener\(document, 'keydown'/);
 });
 
 test('call screen: Space and Enter skip the playing clip and are swallowed', () => {

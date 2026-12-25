@@ -161,6 +161,7 @@ let _musicPausedByCredits = false; // the credits PAUSE stopped the music, so RE
 let _autoCloseTimer   = null;  // the pending close after the track ended (autoClose)
 let _closeAfterCredits = false; // the track ended while the credits rolled: close once they finish
 const TAP_QUIET_MS    = 600;
+const EXIT_QUIET_MS   = 1500;  // a new ending: EXIT MISSION ignores taps this long
 const TAP_SLOP_PX     = 10;    // a press that moves further is a drag or scroll, not a tap
 
 // ── MusicController state ─────────────────────────────────────────────────
@@ -2504,6 +2505,10 @@ function _open_overlay(opts = {}) {
 
     // Record whether we should auto-close when the track ends
     if (opts.autoClose !== undefined) _autoCloseOnEnd = !!opts.autoClose;
+
+    // EXIT MISSION appears where a closing chat had its own close button: a tap still meant
+    // for the chat must not leave the game.
+    if (opts.missionOver && !_missionOver) _controlsQuietUntil = Math.max(_controlsQuietUntil, Date.now() + EXIT_QUIET_MS);
 
     // missionOver — the mission has concluded: no way back into the game
     if (opts.missionOver) {
