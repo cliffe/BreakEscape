@@ -14,6 +14,7 @@ globalThis.__w = writes;
 let board = src('minigames/blockchain-explorer/mixer-match-board.js')
     .replace(/import \{ writeGlobal, readGlobal \}[^\n]*\n/, 'const writeGlobal = (n, v) => globalThis.__w.push([n, v]); const readGlobal = (n) => (!!globalThis.__traced && n === globalThis.__traced) || (globalThis.__on || []).includes(n);\n')
     .replace(/import \{ escapeHtml as esc \}[^\n]*\n/, 'const esc = String;\n')
+    .replace(/import \{ attachMoreBelowCue \}[^\n]*\n/, 'const attachMoreBelowCue = () => ({ destroy() {} });\n')
     .replace(/import \{[^}]*\} from '\.\/mixer-match-model\.js';/, "import * as MM from '__MODEL__';\nconst { evaluateLink, expectedPayout, formatHold, payoutPercent, holdMinutes, requiredDeposits, reusedSlot, candidatesFor, checkCase, problemText, parseTime } = MM;");
 const modelUrl = 'data:text/javascript;base64,' + Buffer.from(src('minigames/blockchain-explorer/mixer-match-model.js')).toString('base64');
 board = board.replace('__MODEL__', modelUrl);
