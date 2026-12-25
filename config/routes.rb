@@ -60,6 +60,8 @@ BreakEscape::Engine.routes.draw do
       post 'writable_cards', to: 'games#make_writable_card', as: 'make_writable_card' # EH1: write or print a member's card
       get  'technique_deductions', to: 'games#technique_deductions', as: 'technique_deductions' # EH1: open questions
       post 'technique_deduction', to: 'games#answer_technique_deduction', as: 'answer_technique_deduction' # EH1: answer one
+      get  'technique_hints', to: 'games#technique_hints', as: 'technique_hints' # EH1: the "Show techniques that fit" switch
+      post 'technique_hints', to: 'games#set_technique_hints', as: 'set_technique_hints' # EH1: set it
       post 'doom/add',  to: 'games#doom_add',  as: 'doom_add'   # Apply a doom source (doom bar, design §3.6)
       post 'doom/tick', to: 'games#doom_tick', as: 'doom_tick'  # Drift tick on the narrow row (design §3.3)
       # S8b unit 13: helpdesk recovery

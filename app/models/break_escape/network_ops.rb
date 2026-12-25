@@ -285,16 +285,16 @@ module BreakEscape
 
     # Whether a finding's row carries `fits`. "show": always. "ask": only for the one finding a GET
     # /network asks about (`hint`), so no other answer says which card fits. Unset, or anything
-    # else: never.
+    # else: never. The mode is the player's switch (TechniqueHints#technique_hints_mode).
     def ops_fits_wanted?(finding_id)
-      mode = scenario_data['techniqueHints']
+      mode = technique_hints_mode
       mode == 'show' || (mode == 'ask' && @ops_hint == finding_id)
     end
 
     # Whether a settled finding's row carries `family`. In "ask" mode the family beside the cards'
     # families would answer the question, so only the finding the hint asks about has it.
     def ops_family_shown?(finding_id)
-      scenario_data['techniqueHints'] != 'ask' || @ops_hint == finding_id
+      technique_hints_mode != 'ask' || @ops_hint == finding_id
     end
 
     # The held technique ids that fit a held finding, by the rule a use applies. A decoy is matched
@@ -306,6 +306,16 @@ module BreakEscape
       service = service && service[:services].find { |svc| svc['name'] == found[:service_name] }
       registry = NetworkModel.techniques(scenario_data)
       ops_held_techniques.keys.select { |tid| NetworkModel.technique_matches?(registry[tid], service, found[:entry]) }
+    end
+
+    # "show" mode, on a finding no held card fits: whether some card in the scenario does. Only the
+    # yes is sent, never which card, how many or where.
+    def ops_fit_missing?(found)
+      service = NetworkModel.hosts_on_all(scenario_data).find { |rec| rec[:id] == found[:host_id] }
+      service = service && service[:services].find { |svc| svc['name'] == found[:service_name] }
+      NetworkModel.techniques(scenario_data).values.any? do |technique|
+        NetworkModel.technique_matches?(technique, service, found[:entry])
+      end
     end
 
     # --- S2: the finding builder --------------------------------------------------------------
@@ -334,7 +344,10 @@ module BreakEscape
               'summary' => ops_finding_summary(entry), 'status' => FINDING_STATUS[letter] }
       cli = ops_finding_cli(entry)
       row['cli'] = cli if cli
-      row['fits'] = ops_fitting_cards(found) if letter != 'f' && ops_fits_wanted?(found[:finding_id])
+      if letter != 'f' && ops_fits_wanted?(found[:finding_id])
+        row['fits'] = ops_fitting_cards(found)
+        row['missing'] = true if row['fits'].empty? && technique_hints_mode == 'show' && ops_fit_missing?(found)
+      end
       if letter == 'c'
         row['needs'] = ops_needs_rows(entry['needs'], found[:host_id])
         row['fixed'] = true if ops_fixed?(entry)
@@ -517,6 +530,8 @@ module BreakEscape
       if result[:status] == :ok && result[:body].is_a?(Hash)
         held = ops_held_techniques
         result[:body][:techniques] = held if held.any?
+        mode = technique_hints_mode
+        result[:body][:techniqueHints] = mode if mode
       end
       result
     ensure
@@ -718,7 +733,7 @@ module BreakEscape
     # "ask" mode: a wrong pick is told the finding's family ({ id, name, about? }), which its row
     # does not carry until the hint.
     def ops_add_refused_family!(body, entry)
-      return unless scenario_data['techniqueHints'] == 'ask'
+      return unless technique_hints_mode == 'ask'
 
       family = ops_family(entry['family'])
       return unless family

@@ -36,6 +36,7 @@ module BreakEscape
     include DispenserUse # coffee, water and fridge dispensers (lib/break_escape/dispensers.rb)
     include SaveList # the resume screen's save list: Game.save_list_for, one query, no player_state
     include PlayerRoles # EH1: a role picked once per game adds its kit (no-op without playerRoles)
+    include TechniqueHints # EH1: the player's matching switch (no-op without techniqueHints)
     include WritableCards # EH1: blank cards written with a member's name (no-op without writableCards)
     include TechniqueDeductions # EH1: a technique worked out from evidence (no-op without techniqueDeductions)
 
@@ -222,7 +223,8 @@ module BreakEscape
       # one now, from the globals about to be wiped.
       write_story_snapshot if mission_concluded_at.present? && !player_state.key?(CarryOver::SNAPSHOT_KEY)
       preserved_keys = %w[vm_set_id vm_ips flags_by_vm standalone_flags] +
-                       [AvatarUnlocks::STATE_KEY, CarryOver::SNAPSHOT_KEY, PlayerRoles::ROLE_STATE_KEY]
+                       [AvatarUnlocks::STATE_KEY, CarryOver::SNAPSHOT_KEY, PlayerRoles::ROLE_STATE_KEY,
+                        TechniqueHints::CHOICE_KEY, TechniqueHints::HISTORY_KEY]
       new_state = player_state.slice(*preserved_keys)
       # The column survives the reset, the run does not: mark the restart.
       new_state[RUN_RESTARTED_KEY] = true if mission_concluded_at.present?
