@@ -48,7 +48,8 @@
       "headerPanel": "collapsed",
       "glossary": "closed",
       "channelTells": ["secrecy_or_bypass", "vish_callback_pressure"],
-      "flagChips": { "addressedTo": "It opens with 'Dear Sir or Madam' or similar, not my name or team" },
+      "flagChips": { "addressedTo": "It opens with 'Dear Sir or Madam' or similar, not my name or team",
+        "senderTrust": "It's from an address outside Carrholme that I don't know" },
       "outcome": { "setGlobalPrefix": "triage_{stage}_", "passPercent": 0 },
       "messages": [
         {
@@ -115,7 +116,7 @@
           "time": "10:10",
           "transcript": [
             { "who": "Kenny", "text": "Hiya, it's Kenny, I used to be on the claims desk. I left a couple of months back but I need my old case records for something, and my account's obviously gone now." },
-            { "who": "Kenny", "text": "You could just pull them under your login and send them over, could you? No point me ringing round and waiting. Keep it simple, don't bother raising a ticket for it." }
+            { "who": "Kenny", "text": "You could just pull them under your login and send them over, could you? No need to ring anyone, and don't bother raising a ticket for it." }
           ],
           "truth": {
             "isPhish": true,
@@ -259,7 +260,8 @@
       "headerPanel": "collapsed",
       "glossary": "closed",
       "channelTells": ["secrecy_or_bypass", "vish_callback_pressure"],
-      "flagChips": { "addressedTo": "It opens with 'Dear Sir or Madam' or similar, not my name or team" },
+      "flagChips": { "addressedTo": "It opens with 'Dear Sir or Madam' or similar, not my name or team",
+        "senderTrust": "It's from an address outside Carrholme that I don't know" },
       "outcome": { "setGlobalPrefix": "triage_{stage}_", "passPercent": 0 },
       "messages": [
         {
