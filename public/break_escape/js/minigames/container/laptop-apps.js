@@ -164,6 +164,70 @@ export function start(app, ctx = {}, w = win()) {
     }
 }
 
-export const laptopApps = { APP_KINDS, KIND_NAMES, isLaptopDesktop, kindOf, isApp, emptyText, start };
+/**
+ * Whether an item on the laptop shows now. Only apps carry a condition (showWhen):
+ *   { global, value? }  the global is set (truthy, or equal to value)
+ *   { item }            an item with this id is held
+ *   { itemType }        an item of this type is held
+ *   { arrived }         something came in for this badge source (laptop-badges.js)
+ */
+export function visible(app, w = win()) {
+    const when = app?.laptopApp?.showWhen;
+    if (!when || typeof when !== 'object') return true;
+    if (typeof when.global === 'string') {
+        const v = w.gameState?.globalVariables?.[when.global];
+        return Object.prototype.hasOwnProperty.call(when, 'value') ? Object.is(v, when.value) : !!v;
+    }
+    if (typeof when.item === 'string') return heldItems(w).some((it) => it?.scenarioData?.id === when.item);
+    if (typeof when.itemType === 'string') return heldItems(w).some((it) => it?.scenarioData?.type === when.itemType);
+    if (typeof when.arrived === 'string') {
+        try { return !!w.laptopBadges?.hasArrived?.(when.arrived); } catch (e) { return false; }
+    }
+    return false; // a condition this build does not know: hidden rather than shown early
+}
+
+/** The globals the laptop's apps wait on, so the desktop can listen for each while it is open. */
+export function watchedGlobals(contents) {
+    const names = new Set();
+    for (const it of contents || []) {
+        const g = it?.laptopApp?.showWhen?.global;
+        if (typeof g === 'string' && g) names.add(g);
+    }
+    return [...names];
+}
+
+/*
+ * Which apps each laptop has shown, so an app that appears later is marked new. The first
+ * desktop of a laptop seeds the set without a cue; laptop-badges.js may persist it.
+ */
+const shownByLaptop = new Map();
+
+/** Answers the ids of apps that are new since the last look (empty on the first look). */
+export function noteShown(laptopId, appIds, w = win()) {
+    const key = String(laptopId || '');
+    let seen = shownByLaptop.get(key);
+    let fresh = [];
+    if (!seen) {
+        const stored = w.laptopBadges?.shownApps?.(key);
+        seen = new Set(Array.isArray(stored) ? stored : []);
+        if (!Array.isArray(stored)) {
+            appIds.forEach((id) => seen.add(id));
+            shownByLaptop.set(key, seen);
+            try { w.laptopBadges?.saveShownApps?.(key, [...seen]); } catch (e) { /* no store */ }
+            return [];
+        }
+        shownByLaptop.set(key, seen);
+    }
+    fresh = appIds.filter((id) => !seen.has(id));
+    fresh.forEach((id) => seen.add(id));
+    if (fresh.length) {
+        try { w.laptopBadges?.saveShownApps?.(key, [...seen]); } catch (e) { /* no store */ }
+    }
+    return fresh;
+}
+
+export function resetShown() { shownByLaptop.clear(); }
+
+export const laptopApps = { APP_KINDS, KIND_NAMES, isLaptopDesktop, kindOf, isApp, emptyText, start, visible, watchedGlobals, noteShown, resetShown };
 
 if (typeof window !== 'undefined') window.laptopApps = laptopApps;

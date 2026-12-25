@@ -200,3 +200,62 @@ test('an app with nothing yet says so and the desktop stays open', async () => {
     assert.equal(opened.length, 0);
     assert.match(document.body.textContent, /network jack/);
 });
+
+// ── Apps that appear when gained (slice 2) ────────────────────────────────────
+
+test('showWhen: a global, a held item, an item type, an arrival; an unknown condition hides', () => {
+    const w = { gameState: { globalVariables: { joined: true, stage: 2 } }, inventory: { items: [{ scenarioData: { id: 'dongle', type: 'wifi_adapter' } }] },
+        laptopBadges: { hasArrived: (s) => s === 'captures' } };
+    const app = (showWhen) => ({ laptopApp: { kind: 'wifi-panel', showWhen } });
+    assert.equal(apps.visible(app(undefined), w), true);
+    assert.equal(apps.visible(app({ global: 'joined' }), w), true);
+    assert.equal(apps.visible(app({ global: 'missing' }), w), false);
+    assert.equal(apps.visible(app({ global: 'stage', value: 2 }), w), true);
+    assert.equal(apps.visible(app({ global: 'stage', value: 3 }), w), false);
+    assert.equal(apps.visible(app({ item: 'dongle' }), w), true);
+    assert.equal(apps.visible(app({ item: 'other' }), w), false);
+    assert.equal(apps.visible(app({ itemType: 'wifi_adapter' }), w), true);
+    assert.equal(apps.visible(app({ arrived: 'captures' }), w), true);
+    assert.equal(apps.visible(app({ arrived: 'techniques' }), w), false);
+    assert.equal(apps.visible(app({ weather: 'rain' }), w), false);
+    assert.deepEqual(apps.watchedGlobals([app({ global: 'a' }), app({ global: 'a' }), app({ item: 'x' }), { type: 'notes' }]), ['a']);
+});
+
+test('an app appears live while the laptop is open, marked new with one cue; the first look is silent', async () => {
+    base();
+    apps.resetShown();
+    let cues = 0;
+    window.playUISound = (t) => { if (t === 'notification') cues++; };
+    window.gameState = { globalVariables: {} };
+    const ROGUE = { id: 'app_ap', type: 'notes', name: 'Rogue AP', laptopApp: { kind: 'wifi-panel', showWhen: { global: 'ap_ready' } } };
+    await open(laptop(), { contents: [WIFI, ROGUE] });
+    assert.equal(document.querySelectorAll('.desktop-icon').length, 1, 'hidden until gained');
+    assert.equal(document.querySelector('.laptop-app-new'), null, 'first look: nothing is new');
+    assert.equal(cues, 0);
+    window.gameState.globalVariables.ap_ready = true;
+    window.eventDispatcher.emit('global_variable_changed:ap_ready', { name: 'ap_ready', value: true });
+    assert.equal(document.querySelectorAll('.desktop-icon').length, 2);
+    assert.equal(document.querySelectorAll('.laptop-app-new').length, 1);
+    assert.equal(cues, 1);
+    window.eventDispatcher.emit('inventory_changed', {});
+    assert.equal(cues, 1, 'a redraw does not cue again');
+});
+
+test('a laptop with no apps showing says so plainly', async () => {
+    base();
+    apps.resetShown();
+    window.gameState = { globalVariables: {} };
+    await open(laptop(), { contents: [{ id: 'a', type: 'notes', name: 'A', laptopApp: { kind: 'wifi-panel', showWhen: { global: 'never' } } }] });
+    assert.equal(document.querySelector('.empty-desktop')?.textContent, 'No apps yet.');
+});
+
+test('closing the laptop stops its listeners', async () => {
+    base();
+    const mg = await open(laptop());
+    const before = mg.populateDesktopIcons;
+    let redraws = 0;
+    mg.populateDesktopIcons = function () { redraws++; return before.call(this); };
+    mg.cleanup();
+    window.eventDispatcher.emit('inventory_changed', {});
+    assert.equal(redraws, 0);
+});

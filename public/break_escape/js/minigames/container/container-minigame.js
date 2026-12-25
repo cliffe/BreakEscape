@@ -1567,6 +1567,10 @@ export class ContainerMinigame extends MinigameScene {
 
     cleanup() {
         this.stopTokenLineTimer();
+        if (this._unwatchLaptop) {
+            this._unwatchLaptop();
+            this._unwatchLaptop = null;
+        }
         if (this._unwatchPower) {
             this._unwatchPower();
             this._unwatchPower = null;
@@ -2427,17 +2431,25 @@ export class ContainerMinigame extends MinigameScene {
     populateDesktopIcons() {
         const desktopIcons = document.getElementById('desktop-icons');
         if (!desktopIcons) return;
+        // A laptop desktop shows only the apps whose condition holds, and redraws live
+        const shown = this.laptopDesktop ? this.laptopShownContents() : this.contents;
+        if (this.laptopDesktop) {
+            desktopIcons.innerHTML = '';
+            this.watchLaptop();
+        }
         
-        if (this.contents.length === 0) {
+        if (shown.length === 0) {
             desktopIcons.innerHTML = '<div class="empty-desktop">Desktop is empty</div>';
+            if (this.laptopDesktop) desktopIcons.firstChild.textContent = 'No apps yet.';
             // A note read from the last icon: the desktop itself takes the focus back
             this.focusReturnedIcon(desktopIcons);
             return;
         }
         
-        this.contents.forEach((item, index) => {
+        shown.forEach((item, index) => {
             const icon = document.createElement('div');
             icon.className = 'desktop-icon';
+            if (this._laptopFresh?.has(item.id)) icon.classList.add('laptop-app-new');
             
             const iconImg = document.createElement('img');
             iconImg.className = 'desktop-icon-image';
@@ -3359,6 +3371,36 @@ export class ContainerMinigame extends MinigameScene {
             const waitMs = !opensAfterVerify ? 0 : (handedDesktop ? NETWORK_RETURN_SAFETY_MS : NETWORK_RETURN_GRACE_MS);
             scheduleNetworkReturnCheck(waitMs);
         }
+    }
+
+    /** The laptop's items that show now; marks apps new since the last look (laptop-apps.js). */
+    laptopShownContents() {
+        const apps = window.laptopApps;
+        if (!apps) return this.contents;
+        const shown = this.contents.filter((it) => !apps.isApp(it) || apps.visible(it));
+        const ids = shown.filter((it) => apps.isApp(it) && it.id).map((it) => it.id);
+        const fresh = apps.noteShown(this.containerItem?.scenarioData?.id, ids);
+        this._laptopFresh = new Set(fresh);
+        // A quiet cue once for any app that has just appeared
+        if (fresh.length) {
+            try { window.playUISound?.('notification'); } catch (e) { /* no sound */ }
+        }
+        return shown;
+    }
+
+    /** While the laptop is open: a held item, a badge or a watched global redraws its apps. */
+    watchLaptop() {
+        if (this._unwatchLaptop) return;
+        const d = window.eventDispatcher;
+        if (!d?.on) return;
+        const redraw = () => {
+            if (window.MinigameFramework?.currentMinigame !== this) return;
+            this.populateDesktopIcons();
+        };
+        const events = ['inventory_changed', 'laptop_badges_changed',
+            ...(window.laptopApps?.watchedGlobals?.(this.contents) || []).map((g) => `global_variable_changed:${g}`)];
+        events.forEach((ev) => d.on(ev, redraw));
+        this._unwatchLaptop = () => events.forEach((ev) => d.off?.(ev, redraw));
     }
 
     /**
