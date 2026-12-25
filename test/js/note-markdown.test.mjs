@@ -78,9 +78,9 @@ const codedIn = (lines) => coded(addCodedCopyButtons(renderNoteMarkdown(lines.jo
 test('a key wrapped over several lines gets one button that takes it whole', () => {
     for (const key of [
         [BEGIN, ...W, 'MTIzZA==', END], [BEGIN, ...W, END], [BEGIN, ...W, 'abcde', END],
-        [BEGIN, ...W], [BEGIN, ...W, 'Qx7'], [...W, 'MTIzZA==', END], [...W, END],
+        [BEGIN, ...W], [BEGIN, ...W, 'Qx7z'.repeat(5)], [...W, 'MTIzZA==', END], [...W, END],
         [W[0].slice(0, 40), ...W, END], [BEGIN, W[0], END],
-        W, [...W, 'MTIzZA=='], [...W, 'aB3d'], [...W, W[0].slice(0, 40)], [W[0], 'MTIzZA=='],
+        W, [...W, 'MTIzZA=='], [...W, 'aB3d'.repeat(5)], [...W, W[0].slice(0, 40)], [W[0], 'MTIzZA=='],
     ]) {
         const label = key.map(l => l.length).join(',');
         assert.deepEqual(codedIn(key), [key.join('\n')], label);
@@ -106,6 +106,26 @@ test('coded lines that are items of a list keep a button each', () => {
     }
     assert.deepEqual(codedIn(md5.map(h => `- ${h}`)), md5);
     assert.deepEqual(codedIn([W[0], '', W[0]]), [W[0], W[0]]);
+});
+
+test('a name, password or path straight after a coded text is not copied with it', () => {
+    const md5 = ['a1b2'.repeat(8), 'c3d4'.repeat(8)];
+    for (const word of ['McDonald', 'Room1234', 'Passw0rd', 'McKay', '/home/u1/dir2', '/srv/data1/' + 'ab1/'.repeat(6) + 'end']) {
+        assert.deepEqual(codedIn([...W, word]), [W.join('\n')], word);
+        assert.deepEqual(codedIn([BEGIN, ...W, word]), [[BEGIN, ...W].join('\n')], word);
+        assert.deepEqual(codedIn([W[0], word]), [W[0]], word);
+        assert.deepEqual(codedIn([...md5, word]), md5, word);
+    }
+});
+
+test('Windows line endings stay out of the ends, and a long list is quick', () => {
+    assert.deepEqual(coded(addCodedCopyButtons(`${W[0]}\r\n${W[1]}\r\nJ.`)), [`${W[0]}\r\n${W[1]}`]);
+    const start = Date.now();
+    for (const list of [['a1b2'.repeat(8)], ['QWJj'.repeat(10) + 'ZA=='], ['QWJj'.repeat(9), 'QWJj'.repeat(10)]]) {
+        const lines = Array.from({ length: 8000 }, (_, i) => list[i % list.length]);
+        assert.ok(coded(addCodedCopyButtons(lines.join('\n'))).length >= 4000);
+    }
+    assert.ok(Date.now() - start < 3000);
 });
 
 test('lines that are not coded do not become a block', () => {
