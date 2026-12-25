@@ -35,6 +35,7 @@ module BreakEscape
     include PinDust
     include DispenserUse # coffee, water and fridge dispensers (lib/break_escape/dispensers.rb)
     include SaveList # the resume screen's save list: Game.save_list_for, one query, no player_state
+    include PlayerRoles # EH1: a role picked once per game adds its kit (no-op without playerRoles)
 
     # Associations
     belongs_to :player, polymorphic: true
@@ -219,7 +220,7 @@ module BreakEscape
       # one now, from the globals about to be wiped.
       write_story_snapshot if mission_concluded_at.present? && !player_state.key?(CarryOver::SNAPSHOT_KEY)
       preserved_keys = %w[vm_set_id vm_ips flags_by_vm standalone_flags] +
-                       [AvatarUnlocks::STATE_KEY, CarryOver::SNAPSHOT_KEY]
+                       [AvatarUnlocks::STATE_KEY, CarryOver::SNAPSHOT_KEY, PlayerRoles::ROLE_STATE_KEY]
       new_state = player_state.slice(*preserved_keys)
       # The column survives the reset, the run does not: mark the restart.
       new_state[RUN_RESTARTED_KEY] = true if mission_concluded_at.present?
@@ -308,6 +309,7 @@ module BreakEscape
         deduction_earned_fade_global_names + # P10-S: an earned cell cannot be faded; [] without a case
         server_helpdesk_burn_global_names + # a desk's onFailGlobal: set by the server when its tries are used up; [] without one
         server_reset_mail_global_names + # personal quests (slice 2): a desk reset's found-mailbox global; [] without one
+        server_role_global_names + # EH1 roles: player_role, set only by the role pick; [] without playerRoles
         self.class::SERVER_OWNED_GLOBAL_NAMES
     end
 
@@ -3761,6 +3763,10 @@ module BreakEscape
       # The top-level roles (slice 9.1, 5.2; slice 9.2 adds its own keys): default
       # awareness levels by role. Nothing in the browser reads it.
       filtered.delete('roles')
+
+      # EH1 player roles: the role page reads them through Game#role_public_view; the game page
+      # needs none of them, and another role's items never reach the browser.
+      filtered.delete('playerRoles')
 
       # Credential keyring (CREDENTIAL_KEYRING_PLAN.md section 6): the top-level `credentials`
       # registry is server-only. No answer sends it whole; the keyring reaches the client only
@@ -10576,32 +10582,7 @@ module BreakEscape
         self.player_state['inventory'] = []
       end
 
-      # Initialize starting items from scenario (only if inventory is empty)
-      # This prevents duplicates if initialize_player_state is called multiple times
-      if scenario_data && scenario_data['startItemsInInventory'] && self.player_state['inventory'].empty?
-        start_items = scenario_data['startItemsInInventory']
-        if start_items.is_a?(Array)
-          # Stored already filtered, as a picked-up item is (canonical_inventory_item): a
-          # locked start item's answer (requires, combination, cryptexConfig.answer) never
-          # enters player_state, so no inventory echo can ship it (code review R2 M2). No
-          # server check reads a lock answer or locked contents from this copy (keys match
-          # on key_id and opens_lock, which the filter keeps).
-          start_items.each do |item|
-            if item.is_a?(Hash)
-              copy = item.deep_dup
-              filter_requires_and_contents_recursive(copy)
-              # The filter strips `credential` (forgeable); restore it from the scenario's
-              # own definition so a credential start item still proves `held` (K1 live fix).
-              restamp_item_credential!(copy)
-              self.player_state['inventory'] << copy
-            else
-              self.player_state['inventory'] << item
-            end
-          end
-        else
-          Rails.logger.warn "[BreakEscape] startItemsInInventory is not an Array: #{start_items.class}"
-        end
-      end
+      fill_start_inventory!
 
       self.player_state['encounteredNPCs'] ||= []
       self.player_state['globalVariables'] ||= {}
@@ -10656,6 +10637,39 @@ module BreakEscape
         seed_helpdesk_burn_globals!(scenario_data) # a desk's onFailGlobal, only when a desk names one
         seed_quest_closed_by_globals!(scenario_data) # a personal quest's closedBy (sticky-true on sync), only when one names it
         seed_hearsay_stance_vars!(scenario_data) # hearsay deal: the engine-set stance ink VARs a sync must refuse
+      end
+      # EH1 roles, last so the baseline sees every global seeded above (no-op without playerRoles)
+      seed_player_role_state!
+    end
+
+    # The start items into an empty inventory (initialize_player_state; the role pick calls it
+    # again after emptying the inventory, so a role's kit joins the shared one).
+    def fill_start_inventory!
+      # Initialize starting items from scenario (only if inventory is empty)
+      # This prevents duplicates if initialize_player_state is called multiple times
+      if scenario_data && scenario_data['startItemsInInventory'] && self.player_state['inventory'].empty?
+        start_items = scenario_data['startItemsInInventory']
+        if start_items.is_a?(Array)
+          # Stored already filtered, as a picked-up item is (canonical_inventory_item): a
+          # locked start item's answer (requires, combination, cryptexConfig.answer) never
+          # enters player_state, so no inventory echo can ship it (code review R2 M2). No
+          # server check reads a lock answer or locked contents from this copy (keys match
+          # on key_id and opens_lock, which the filter keeps).
+          start_items.each do |item|
+            if item.is_a?(Hash)
+              copy = item.deep_dup
+              filter_requires_and_contents_recursive(copy)
+              # The filter strips `credential` (forgeable); restore it from the scenario's
+              # own definition so a credential start item still proves `held` (K1 live fix).
+              restamp_item_credential!(copy)
+              self.player_state['inventory'] << copy
+            else
+              self.player_state['inventory'] << item
+            end
+          end
+        else
+          Rails.logger.warn "[BreakEscape] startItemsInInventory is not an Array: #{start_items.class}"
+        end
       end
     end
 
