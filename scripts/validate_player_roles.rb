@@ -7,7 +7,8 @@ require 'set'
 #
 # A fixed-point walk over rooms, containers and NPCs from the start room. It only models locks
 # that need a tool or a carried credential (key, rfid, biometric, bluetooth); every other lock,
-# and any lock the scenario also opens by script or gate, counts as openable. A task is reported
+# and any lock the scenario also opens by script or gate, counts as openable. Where an unlock
+# has no target the validator can read, the report is a warning. A task is reported
 # only when the walk with EVERY role's items reaches its target and the role's walk does not, so
 # a mechanism the walk does not know about cannot raise an error.
 module PlayerRoleReach
@@ -15,32 +16,58 @@ module PlayerRoleReach
 
   UNLOCK_KEYS = %w[unlockDoor unlockObject unlockRoom].freeze
   UNLOCK_TYPES = %w[unlock_door unlock_object unlock_room].freeze
-  UNLOCK_TAG = /#\s*unlock_(?:door|object|room)\s*:\s*([\w-]+)/.freeze
+  UNLOCK_TAG = /#\s*unlock_(?:door|object|room)\s*:\s*([^\s#\]]+)/.freeze
 
-  # Ids the scenario unlocks by itself: event mappings, actions, ink tags and gate doors.
+  # Ids (or names) the scenario unlocks by itself. Uses the validator's own lists
+  # (scripted_unlock_targets, lock_step_unlock_names, doom thresholds) plus action keys, ink tags
+  # and gate doors. Also returns why some unlock cannot be traced to a lock: [ids, unknowns].
   def scripted_ids(data, repo_root)
-    ids = Set.new
+    ids = Set.new(scripted_unlock_targets(data))
+    ids.merge(lock_step_unlock_names(data)) if data['rooms'].is_a?(Hash)
+    ids.merge(ValidateSocial::Doom.threshold_rooms(data))
+    unknown = Set.new
     walk = lambda do |node|
       case node
       when Array then node.each { |n| walk.call(n) }
       when Hash
         UNLOCK_KEYS.each { |k| Array(node[k]).each { |v| ids << v if v.is_a?(String) } }
         ids.merge(node.values.grep(String)) if UNLOCK_TYPES.include?(node['type'])
+        unknown << "an #{node['type']} action or reward with no target" if untargeted?(node)
         ids << node['connectedRoom'] if node['gate'].is_a?(Hash)
         story = node['storyPath']
-        if story.is_a?(String) && repo_root
-          ink = File.join(repo_root, story.sub(/\.json\z/, '.ink'))
-          File.read(ink).scan(UNLOCK_TAG) { |m| ids << m[0] } if File.file?(ink)
-        end
+        read_ink(File.join(repo_root, story.sub(/\.json\z/, '.ink')), ids, unknown) if story.is_a?(String) && repo_root
         node.each_value { |v| walk.call(v) }
       end
     end
     walk.call(data)
-    ids
+    [ids, unknown.to_a.sort]
+  end
+
+  def untargeted?(node)
+    keys = case node['type']
+    when 'unlock_door' then %w[target_room room_id roomId room connectedRoom]
+    when 'unlock_object' then %w[objectId]
+    end
+    !keys.nil? && keys.none? { |k| node[k] }
+  end
+
+  # Unlock tags in an ink file and the files it INCLUDEs.
+  def read_ink(path, ids, unknown, seen = Set.new)
+    return unless seen.add?(path) && File.file?(path)
+
+    text = File.read(path)
+    text.scan(UNLOCK_TAG) do |(target)|
+      if target.match?(/\A[\w-]+\z/)
+        ids << target
+      else
+        unknown << "an ink unlock tag with a computed target in #{File.basename(path)}"
+      end
+    end
+    text.scan(/^\s*INCLUDE\s+(.+?)\s*$/) { |(inc)| read_ink(File.join(File.dirname(path), inc), ids, unknown, seen) }
   end
 
   def openable?(lock, held, scripted, id)
-    return true if scripted.include?(id)
+    return true if scripted.include?(id) || scripted.include?(lock['name'])
 
     wanted = Array(lock['requires']).map(&:to_s)
     case lock['lockType']
@@ -142,20 +169,26 @@ module PlayerRoleReach
     return [[], []] if roles.empty?
 
     shared = Array(data['startItemsInInventory'])
-    scripted = scripted_ids(data, repo_root)
+    scripted, unknown = scripted_ids(data, repo_root)
     all = walk(data, shared + roles.flat_map { |r| Array(r['items']) }, scripted)
     issues = []
     # Other roles' own items are not places: leave them out of the printed list.
     kit_ids = roles.flat_map { |r| Array(r['items']).grep(Hash).map { |i| i['id'] } }.to_set
     lines = roles.map do |role|
       mine = walk(data, shared + Array(role['items']), scripted)
+      shut = (all[:rooms] - mine[:rooms]).to_a + (all[:opened] - mine[:opened]).reject { |id| kit_ids.include?(id) }
       required_tasks(data).each do |task|
         missing(task, mine, all).each do |target|
-          issues << "❌ ERROR: role '#{role['id']}' cannot complete task '#{task['taskId']}': with the shared kit " \
-                    "and its own items it cannot reach or open '#{target}' (another role can)."
+          detail = "role '#{role['id']}' cannot complete task '#{task['taskId']}': with the shared kit " \
+                   "and its own items it cannot reach or open '#{target}' (another role can)."
+          issues << if unknown.empty?
+                      "❌ ERROR: #{detail}"
+          else
+                      "⚠️ WARNING: possibly, #{detail} Shut to it: '#{shut.sort.join("', '")}'. The validator " \
+                        "cannot tell what #{unknown.join(' or ')} opens; check by hand."
+          end
         end
       end
-      shut = (all[:rooms] - mine[:rooms]).to_a + (all[:opened] - mine[:opened]).reject { |id| kit_ids.include?(id) }
       "  role '#{role['id']}': #{shut.empty? ? 'reaches everything any role does' : "cannot open or reach: #{shut.sort.join(', ')}"}"
     end
     [issues, lines]

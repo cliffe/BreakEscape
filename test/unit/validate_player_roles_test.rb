@@ -135,4 +135,30 @@ class ValidatePlayerRolesTest < ActiveSupport::TestCase
     assert_includes scenario_server_owned_globals(data.except('playerRoles')), 'has_badge'
     assert_match(/another purpose/, check_player_roles(data).join("\n"))
   end
+
+  test 'no error when any scripted way the validator knows opens the lock' do
+    npc = ->(d) { d['rooms']['front_room']['npcs'][0] }
+    {
+      'unlockable' => ->(d) { npc.call(d)['unlockable'] = ['store_room'] },
+      'email record' => lambda do |d|
+        d['social'] = { 'characters' => { 'x' => { 'emailRecord' => { 'unlockable' => ['store_room'] } } } }
+      end,
+      'flag reward' => lambda do |d|
+        d['rooms']['front_room']['objects'] << { 'type' => 'flag-station',
+                                                 'flagRewards' => [{ 'type' => 'unlock_door', 'target_room' => 'store_room' }] }
+      end
+    }.each do |label, change|
+      assert_empty PlayerRoleReach.check(with_task(&change), nil)[0], label
+    end
+  end
+
+  test 'an unlock with no readable target warns instead, naming the lock and role' do
+    data = with_task do |d|
+      d['rooms']['front_room']['objects'] << { 'type' => 'flag-station', 'flagRewards' => [{ 'type' => 'unlock_door' }] }
+    end
+    issues = PlayerRoleReach.check(data, nil)[0]
+    assert_equal 2, issues.length
+    assert issues.none? { |i| i.include?('❌') }
+    assert_match(/⚠️ WARNING: .*role 'technician'.*Shut to it: .*'store_room'/, issues[0])
+  end
 end
