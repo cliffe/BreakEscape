@@ -46,6 +46,7 @@ import { scoreTriage, weakestFactor, bandFor, verdictPoints, verdictPointsOverri
 import { buildTriageMessages, resolveTruth } from './triage-messages.js';
 import { buildHeaderPanel } from './header-panel.js';
 import { buildTriageResult } from './triage-result.js';
+import { attachMoreBelowCue } from '../../utils/scroll-cue.js';
 import {
     FACTOR_ORDER, NONE_ID, chipIdsFor, chipLabel, chipNoteText, redFlagString, skillName, messageScoreLine
 } from './triage-flags.js';
@@ -575,6 +576,12 @@ export class InboxTriageMinigame extends SocialOverlayScene {
 
     cleanup() {
         this._closeSheet(false);
+        this._resultCue?.destroy();
+        this._resultCue = null;
+        this._briefCue?.destroy();
+        this._briefCue = null;
+        this._briefPanelCue?.destroy();
+        this._briefPanelCue = null;
         clearKindTimers();
         this._cancelHintTimer();
         this._stopCallbacks();
@@ -765,8 +772,13 @@ export class InboxTriageMinigame extends SocialOverlayScene {
 
     _renderBrief() {
         this._briefShown = true;
-        const p = this.briefEl;
-        p.textContent = '';
+        const panel = this.briefEl;
+        panel.textContent = '';
+        this._briefCue?.destroy();
+        this._briefPanelCue?.destroy();
+        // The text has its own box so a short screen can scroll it beside Start (CSS; no box elsewhere).
+        const p = el('div', 'tri-brief-body');
+        p.tabIndex = 0; // keys can scroll it
         const n = this.messages.length;
         const info = this._queueInfo();
         // A pre/post/training round keeps its assessment label; otherwise the queue's own label.
@@ -858,7 +870,10 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         start.type = 'button';
         if (!n) { start.disabled = true; }
         this.addEventListener(start, 'click', () => this._start());
-        p.appendChild(start);
+        panel.append(p, start);
+        this._briefCue = attachMoreBelowCue(p);
+        // Taller screens scroll the whole brief: mark it when it runs over (any size, laptops too).
+        this._briefPanelCue = attachMoreBelowCue(panel, { anySize: true });
     }
 
     _start() {
@@ -2423,6 +2438,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
 
         // The text scrolls in its own body and the action bar sits below it, so the skill breakdown
         // is never underneath Finish (E8 F5).
+        this._resultCue?.destroy();
         const body = el('div', 'tri-result-body pixel-scroll');
         while (p.firstChild) body.appendChild(p.firstChild);
         p.appendChild(body);
@@ -2447,6 +2463,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             }
         }
         p.appendChild(bar);
+        this._resultCue = attachMoreBelowCue(body);
 
         this._announce(this.showResult ? `Score ${percent} percent. ${headline}` : headline);
         if (!stored) this._notifyResult(result);

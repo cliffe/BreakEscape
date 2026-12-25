@@ -251,6 +251,16 @@ export class TutorialManager {
     }
 
     /**
+     * Has the prompt been asked for, with nothing left in its way? True through the settle delay, and
+     * from the moment the last opening screen closes, which the wait itself only sees at its next
+     * polls: toasts held by the briefing are let go in that gap. False behind an opening screen (a
+     * minigame holds toasts itself, and a stuck flag must not), and once the modal is on screen.
+     */
+    isPromptAboutToShow() {
+        return this.promptOpen === true && !this.promptShowing && (this.promptDue === true || !openingScreenUp());
+    }
+
+    /**
      * Show prompt asking if player wants to do tutorial.
      * @param {Object} [options]
      * @param {number} [options.delayMs=0] wait this long before showing the modal;
@@ -282,6 +292,8 @@ export class TutorialManager {
             `;
 
             document.body.appendChild(overlay);
+            // Toasts wait until it is answered (systems/notifications.js)
+            try { window.tutorialPromptOpened?.(); } catch (e) { /* a toast fault must not stop the prompt */ }
 
             document.getElementById('tutorial-yes').addEventListener('click', () => {
                 document.body.removeChild(overlay);

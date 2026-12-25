@@ -1,4 +1,5 @@
-// Terminal phone chat skip hint: visible while a line types or a pause runs, hidden at choices.
+// Terminal phone chat: the Skip button in its header slot (filled while a line types or a pause runs)
+// and the "Your reply options follow" pill (only while lines play before a reply set).
 // (Harness copied from phone-terminal-skip.test.mjs. One press finishes the line being
 // typed; a press in the "receiving_" indicator or the pause between lines skips all the waits and
 // types the rest whole, so the choices come at once. Nobody pressing sees the old timings.
@@ -86,7 +87,7 @@ function clock() {
 }
 
 function rig() {
-    document.body.innerHTML = '<div id="host"><div id="messages-container"></div><div id="choices-container"></div><div id="typing-indicator" style="display:none"></div><div id="phone-skip-hint" class="phone-skip-hint" hidden>Space or click to skip</div></div>';
+    document.body.innerHTML = '<div id="host"><div id="messages-container"></div><div id="choices-container"></div><div id="typing-indicator" style="display:none"></div><div id="phone-skip-hint" class="phone-skip-hint" hidden><div class="phone-skip-hint-cue" hidden>Your reply options follow</div></div></div>';
     const ui = Object.create(UI.prototype);
     ui.isTerminalTheme = true;
     ui.isCallMode = false;
@@ -98,6 +99,7 @@ function rig() {
         typingIndicator: document.getElementById('typing-indicator'),
     };
     ui.scrollToBottom = () => {};
+    ui.container.appendChild(ui._buildSkipSlot());
     const shown = [];
     const mg = Object.create(PhoneChatMinigame.prototype);
     mg.ui = ui;
@@ -123,22 +125,27 @@ function rig() {
 }
 const RESULT = { choices: [{ text: 'a' }], canContinue: false, hasEnded: false };
 const hint = () => document.getElementById('phone-skip-hint');
+const slotEmpty = () => document.getElementById('phone-skip-slot').classList.contains('phone-skip-slot--empty');
 
 test('hint is hidden when idle, shown while a pause runs and while a line types, hidden at choices', async () => {
     const c = clock(); const r = rig();
     try {
         r.ui.syncSkipHint();
         assert.equal(hint().hidden, true);
+        assert.equal(slotEmpty(), true);
         const done = r.mg._presentOutput(['One line.'], [], RESULT, { tagsApplied: true });
         await c.advance(10);
         assert.equal(hint().hidden, false, 'shown during the receiving indicator wait');
+        assert.equal(slotEmpty(), false, 'Skip is up during the wait');
         await c.advance(1000);
         assert.equal(r.ui.isTypewriting(), true);
         assert.equal(hint().hidden, false, 'shown while the line types');
+        assert.equal(slotEmpty(), false, 'Skip is up while it types');
         await c.advance(2000);
         await done;
         assert.ok(document.querySelector('.choice-button'), 'real addChoices put the choices up');
         assert.equal(hint().hidden, true, 'hidden once the choices are up');
+        assert.equal(slotEmpty(), true, 'Skip empties once the choices are up');
     } finally { c.restore(); }
 });
 
@@ -148,17 +155,20 @@ test('a skip press hides the hint once nothing is left to skip', async () => {
         const done = r.mg._presentOutput(['One line.'], [], RESULT, { tagsApplied: true });
         await c.advance(10);
         assert.equal(hint().hidden, false, 'showing before the presses');
+        assert.equal(slotEmpty(), false);
         r.mg._onSkipPress();
         r.mg._onSkipPress();
         await c.advance(2000);
         await done;
         assert.equal(hint().hidden, true);
+        assert.equal(slotEmpty(), true);
     } finally { c.restore(); }
 });
 
 test('hint stays hidden outside the terminal theme', () => {
     const r = rig();
     r.ui.isTerminalTheme = false;
+    r.ui.setRepliesExpected(true);
     r.ui.setPaceActive(true);
     assert.equal(hint().hidden, true);
 });
@@ -169,13 +179,25 @@ test('markup and style: pixel font, no radius, hidden attribute respected', () =
     const block = rule.slice(0, rule.indexOf('}'));
     assert.match(block, /font-family: 'GNF'/);
     assert.doesNotMatch(block, /border-radius/);
+    // Status text, not a button: no border, the screen's own black behind it, still 16px
+    assert.match(block, /border: 0;/);
+    assert.match(block, /background: #000;/);
+    assert.match(block, /font-size: 16px/);
     assert.match(css, /\.phone-skip-hint\[hidden\]\s*\{\s*display: none/);
-    assert.match(css, /\.phone-terminal-theme \.conversation-view \.choices-container:empty \{ min-height: 36px; \}/);
+    // The pill no longer needs a strip of its own on a landscape phone: it is not shown there
+    assert.doesNotMatch(css, /\.phone-terminal-theme \.conversation-view \.choices-container:empty \{ min-height: 36px; \}/);
+    assert.match(css, /@media \(max-height: 500px\)[\s\S]*\.phone-terminal-theme \.phone-skip-hint \{ display: none; \}/);
+    const button = css.slice(css.indexOf('.phone-skip-button {'));
+    const buttonBlock = button.slice(0, button.indexOf('}'));
+    assert.match(buttonBlock, /font-family: 'GNF'/);
+    assert.match(buttonBlock, /border: 2px solid/);
+    assert.match(buttonBlock, /border-radius: 0/);
 });
 
 test('M1: choices up while a preloaded opening still types keeps the hint hidden', async () => {
     const c = clock(); const r = rig();
     try {
+        r.ui.setRepliesExpected(true);
         const typing = r.ui.addMessage('npc', 'A long preloaded opening line.', true);
         assert.equal(r.ui.isTypewriting(), true);
         assert.equal(hint().hidden, false, 'shown while typing');
@@ -183,26 +205,31 @@ test('M1: choices up while a preloaded opening still types keeps the hint hidden
         assert.ok(document.querySelector('.choice-button'), 'real addChoices built the button');
         assert.equal(r.ui.isTypewriting(), true, 'still typing');
         assert.equal(hint().hidden, true, 'hidden with choices up');
+        assert.equal(slotEmpty(), false, 'Skip stays for the line still typing under the replies');
         r.ui.clearChoices();
         assert.equal(hint().hidden, false, 'back once the choices go and the line still types');
         r.ui.skipTypewriter();
         await typing;
         assert.equal(hint().hidden, true);
+        assert.equal(slotEmpty(), true);
     } finally { c.restore(); }
 });
 
 test('m1: going back to the contact list mid-line hides the hint; reopening shows it again', async () => {
     const c = clock(); const r = rig();
     try {
+        r.ui.setRepliesExpected(true);
         const typing = r.ui.addMessage('npc', 'Mid line text here.', true);
         assert.equal(hint().hidden, false);
         r.ui.currentView = 'contact-list';
         r.ui.syncSkipHint();
         assert.equal(hint().hidden, true, 'hidden on the contact list');
+        assert.equal(slotEmpty(), true, 'no Skip on the contact list');
         await c.advance(10);
         r.ui.currentView = 'conversation';
         r.ui.syncSkipHint();
         assert.equal(hint().hidden, false, 'shown again in the thread while the line still types');
+        assert.equal(slotEmpty(), false);
         r.ui.skipTypewriter();
         await typing;
     } finally { c.restore(); }
@@ -216,19 +243,33 @@ test('m1: showContactList and showConversation call syncSkipHint', () => {
 
 test('n4: the hint stays up while a voiced clip plays and goes when it ends', () => {
     const r = rig();
+    r.ui.setRepliesExpected(true);
     r.ui.setCallSpeaking(true);
     assert.equal(hint().hidden, false);
+    assert.equal(slotEmpty(), false);
     r.ui.setCallSpeaking(false);
     assert.equal(hint().hidden, true);
+    assert.equal(slotEmpty(), true);
 });
 
-test('n3: one wording, same keys as the thread tooltip; touch says Tap', () => {
-    const { skipHintText } = uiMod;
-    assert.equal(skipHintText(), 'Space, Enter or click to skip');
+test('n3: the button reads Skip on every device and names the keys; no thread tooltip or "Tap to skip"', () => {
+    const { SKIP_LABEL, SKIP_ALL_LABEL } = uiMod;
+    assert.equal(SKIP_LABEL, 'Skip');
+    assert.equal(SKIP_ALL_LABEL, 'Skip all');
     const saved = globalThis.window;
-    globalThis.window = { matchMedia: (q) => ({ matches: /pointer: coarse|hover: none/.test(q) }) };
-    try { assert.equal(skipHintText(), 'Tap to skip'); } finally { globalThis.window = saved; }
-    assert.doesNotMatch(uiSrc, /Click, Space or Enter to skip/);
+    for (const coarse of [false, true]) {
+        globalThis.window = { matchMedia: () => ({ matches: coarse }) };
+        try {
+            const r = rig();
+            const btn = document.getElementById('phone-skip-button');
+            r.ui.setCallSpeaking(true);
+            assert.equal(btn.querySelector('.phone-skip-label').textContent, 'Skip');
+            assert.equal(btn.title, 'Space or Enter');
+            assert.equal(btn.getAttribute('aria-label'), 'Skip this line');
+            assert.equal(r.ui.elements.messagesContainer.getAttribute('title'), null);
+        } finally { globalThis.window = saved; }
+    }
+    assert.doesNotMatch(uiSrc, /Tap to skip|click to skip|Click, Space or Enter to skip/);
 });
 
 test('n2: render() creates the hint only in the terminal theme, once, inside .phone-screen', () => {
@@ -271,15 +312,20 @@ test('n1: the choices container template is empty so :empty matches before clear
 
 test('n3: the hint hides while an overlay panel is up, even with a clip playing', () => {
     const r = rig();
+    r.ui.setRepliesExpected(true);
     r.ui.setCallSpeaking(true);
     assert.equal(hint().hidden, false);
+    assert.equal(slotEmpty(), false);
     r.ui.setOverlayOpen(true);
     assert.equal(hint().hidden, true, 'hidden under the debrief');
+    assert.equal(slotEmpty(), true);
     r.ui.setCallSpeaking(false);
     r.ui.setCallSpeaking(true);
     assert.equal(hint().hidden, true, 'still hidden when another clip starts');
+    assert.equal(slotEmpty(), true);
     r.ui.setOverlayOpen(false);
     assert.equal(hint().hidden, false);
+    assert.equal(slotEmpty(), false);
     r.ui.setCallSpeaking(false);
 });
 
@@ -361,5 +407,6 @@ test('p3: the cue shows only when replies are expected; landscape hides it', () 
     assert.ok(cue.hidden === false, 'shown when choices follow');
     ui.setRepliesExpected(false);
     assert.ok(cue.hidden === true, 'hidden when the story ends or exits');
-    assert.ok(/max-height: 500px[\s\S]*phone-skip-hint-cue \{ display: none; \}/.test(readFileSync(join(chat, '../../../css/phone-chat-minigame.css'), 'utf8')), 'landscape hides the cue');
+    assert.equal(cue.parentElement.id, 'phone-skip-hint', 'the cue lives in the pill');
+    assert.ok(/max-height: 500px[\s\S]*\.phone-terminal-theme \.phone-skip-hint \{ display: none; \}/.test(readFileSync(join(chat, '../../../css/phone-chat-minigame.css'), 'utf8')), 'landscape hides the pill, so the cue');
 });

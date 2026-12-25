@@ -1,0 +1,77 @@
+{
+ "ink": "mcfluffins",
+ "steps": [
+  {
+   "note": "step 1: only this step is offered",
+   "set": {},
+   "talk": "start",
+   "said": [
+    "First person in a week"
+   ],
+   "offers": [
+    "stuck on the briefcase",
+    "(Close.)"
+   ],
+   "lacks": [
+    "stuck on the server room door",
+    "read Julie",
+    "which signature is yours",
+    "stuck on your safe"
+   ]
+  },
+  {
+   "note": "nudge only, then back to the hub",
+   "picks": [
+    "stuck on the briefcase",
+    "Thanks, that"
+   ],
+   "said": [
+    "The chat on Tim"
+   ],
+   "notSaid": [
+    "remainder by p"
+   ],
+   "offers": [
+    "stuck on the briefcase"
+   ]
+  },
+  {
+   "note": "all three layers, each only when asked",
+   "picks": [
+    "stuck on the briefcase",
+    "Still stuck"
+   ],
+   "said": [
+    "remainder by p"
+   ],
+   "notSaid": [
+    "Type the last remainder into the briefcase"
+   ],
+   "offers": [
+    "Just tell me what to do",
+    "Thanks, that"
+   ]
+  },
+  {
+   "picks": [
+    "Just tell me what to do"
+   ],
+   "said": [
+    "Type the last remainder into the briefcase"
+   ],
+   "offers": [
+    "stuck on the briefcase",
+    "(Close.)"
+   ]
+  },
+  {
+   "note": "closing returns to the same hub",
+   "picks": [
+    "(Close.)"
+   ],
+   "offers": [
+    "stuck on the briefcase"
+   ]
+  }
+ ]
+}

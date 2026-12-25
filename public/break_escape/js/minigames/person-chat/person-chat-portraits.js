@@ -1272,7 +1272,7 @@ export default class PersonChatPortraits {
         this.ctx.textAlign = 'center';
         this.ctx.textBaseline = 'middle';
         this.ctx.fillText(
-            this.npc.displayName || this.npc.id,
+            (this.npc.shownName && globalThis.window?.npcManager?.contactShownName?.(this.npc)) || this.npc.displayName || this.npc.id,
             this.canvas.width / 2,
             this.canvas.height / 2
         );

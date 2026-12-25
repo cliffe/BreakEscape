@@ -1,0 +1,13 @@
+{
+  "key": "71bc1d07072d1b901c1a5e868df42b47",
+  "npc": "closing_debrief_person",
+  "text": "With Kevin, you did. He trusted you because you showed real expertise.",
+  "voice": "Aoede",
+  "style": "Professional intelligence handler in debrief. Speak with a consistent British Received Pronunciation accent throughout — do not shift to any other accent. Use a steady, mid-range pitch. A seasoned professional who has done this a hundred times. Quick, clipped and businesslike because time is short, yet completely unflustered; the urgency is in the pace, never in the voice.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T00:07:29Z"
+}

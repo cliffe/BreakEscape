@@ -1,0 +1,13 @@
+{
+  "key": "c8dc4a97cdfc3a7eff7065dde11a577f",
+  "npc": "hardwire",
+  "text": "That letter was the real plan. Records left at the counter, collected at seven, nobody the wiser.",
+  "voice": "Algenib",
+  "style": "Calm Glaswegian instructor, short sentences",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "lockpick_gauntlet",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:43:26Z"
+}

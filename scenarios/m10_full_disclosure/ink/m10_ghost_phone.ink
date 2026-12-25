@@ -92,7 +92,7 @@ You turned me down. Why?
     ~ ghost_gift = "card"
     ~ lock_guard_known = true
     ~ ghost_call_done = true
-    Then don't trust me. Check it yourself. The one at the lock end is Fonoti.
+    Then don't trust me. Check it yourself. The guard at the core's outer lock is Fonoti.
     He carries the code card. He'll want to be off shift, so tell him that and he'll hand it over.
     Don't thank me. I'm doing it for the hospitals, not for you.
     -> refused_end

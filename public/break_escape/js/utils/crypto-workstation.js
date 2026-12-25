@@ -157,6 +157,8 @@ export function openCryptoWorkstation() {
     
     // Show the laptop popup
     laptopPopup.style.display = 'block';
+    // A toast on screen as the popup opens is pulled back or cleared, as when a minigame opens (notifications.js)
+    try { window.holdRecentNotifications?.(); } catch (e) { /* the popup opens whatever the toasts do */ }
     // Toasts over the popup keep clear of its title bar and X (ui/hud-lanes.js, toast plan 2.8)
     window.hudLanesRelayout?.();
     

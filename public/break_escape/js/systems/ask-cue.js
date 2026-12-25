@@ -182,7 +182,8 @@ export class AskCue {
      */
     fire(npcId, { ms = CUE_MARKER_MS, until = null, quiet = false, awayGlobal = null, awayMs = AWAY_MS, awayPx = AWAY_RANGE_PX } = {}) {
         const w = win();
-        const name = w.npcManager?.getNPC?.(npcId)?.displayName || npcId;
+        const rec = w.npcManager?.getNPC?.(npcId);
+        const name = (rec?.shownName && w.npcManager.contactShownName?.(rec)) || rec?.displayName || npcId;
         const text = askToastText(name);
         // quiet: a reload restoring the marker of an ask already toasted before it
         if (!quiet) { try { w.showNotification?.(text, 'info', 'Colleague', 6000); } catch (e) { /* cosmetic */ } }
