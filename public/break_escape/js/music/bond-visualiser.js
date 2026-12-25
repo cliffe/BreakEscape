@@ -2303,7 +2303,7 @@ function _updateTrackInfo(state) {
     info.innerHTML = '';
     const span = document.createElement('span');
     span.textContent = label;
-    info.setAttribute('title', detail ? label + ' ' + detail : label); // the ellipsis clips this element, so the full text goes here
+    info.setAttribute('title', detail ? label + ' ' + detail : label);
     info.appendChild(span);
     if (detail) info.appendChild(document.createTextNode(' ' + detail));
     _syncPauseLabel();

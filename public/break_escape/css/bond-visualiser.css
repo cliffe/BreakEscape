@@ -414,11 +414,13 @@
 #bond-vis-overlay .bv-track-info {
   font-family: 'GNF', monospace;
   font-size: 16px;
+  line-height: 16px;
   color: var(--bv-gold);
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* the whole music title shows: it wraps to a second line beside the buttons, and takes a row of
+     its own when less than 200px is left for it */
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 #bond-vis-overlay .bv-track-info span { color: var(--bv-green-dim); font-size: 16px; }
 
