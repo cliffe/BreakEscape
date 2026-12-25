@@ -396,7 +396,7 @@ export class DustingMinigame extends MinigameScene {
                 <div class="dusting-status" role="status" aria-live="polite"></div>
                 <div class="dusting-options">
                     <label><input type="checkbox" class="dusting-opt-hc"> High contrast</label>
-                    <label><input type="checkbox" class="dusting-opt-steady"> Steady hand (gentler powder)</label>
+                    <label><input type="checkbox" class="dusting-opt-steady"> <span>Steady hand<span class="dusting-lx"> (gentler powder)</span><span class="dusting-ls">, gentler powder</span></span></label>
                 </div>
                 <div class="dusting-more" aria-hidden="true" hidden>More below</div>
                 </div>
@@ -545,10 +545,12 @@ export class DustingMinigame extends MinigameScene {
         if (body && opts.parentNode !== body) body.insertBefore(opts, this.more);
     }
 
-    /** Layouts that can show "More below": the tight one, and examine on any phone held sideways (a long item text runs under
-     *  the pinned choices at 844x390 too). */
+    /** Layouts that can show "More below": every step on a phone held sideways (at 844x390 a long item text runs under the
+     *  examine choices, the Find step's Hint line and the third powder jar are cut). Compare outside the tight layout is left
+     *  out: there the whole frame scrolls, not the panel. */
     _hasMoreCue() {
-        return !!this._tight || (this.step === 'examine' && !!this.root?.classList?.contains('dusting-short'));
+        if (this._tight) return true;
+        return !!this.root?.classList?.contains('dusting-short') && this.step !== 'compare';
     }
 
     /** "More below" shows while the panel has content under its foot, and goes at the end. */
