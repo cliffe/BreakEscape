@@ -502,6 +502,7 @@ export class PinMinigame extends MinigameScene {
         // The next code clears the last wrong-code line
         if (this.currentInput.length === 0 && this.messageLineElement?.textContent) this.showPinMessage('');
         this.clearShortEntryMessage();
+        this.dismissMessageFloat();
         this.currentInput += number;
         this.updateDisplay();
         

@@ -60,6 +60,17 @@ test('no copy while the row is in view, or on any other layout', () => {
     sideways = true;
 });
 
+test('any digit clears the copy, not only the first of a code', () => {
+    sideways = true;
+    const { pin, float } = pad(-30);
+    Object.assign(pin, { currentInput: '12', pinLength: 4, dustSet: null, updateDisplay() {} });
+    pin.showPinMessage('The dust does not take.');
+    assert.equal(float.hidden, false);
+    pin.handleNumberInput('3');
+    assert.equal(pin.currentInput, '123');
+    assert.equal(float.hidden, true);
+});
+
 test('the copy sits level with the display, takes no taps, and is hidden outside the sideways query', () => {
     assert.match(css, /\n\.pin-minigame-message-float \{ display: none; \}/);
     const b = block('(max-height: 500px) and (min-width: 601px)');
