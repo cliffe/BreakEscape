@@ -127,8 +127,19 @@ export function doorRefusalTitle(lockable, fallback) {
     return signTitle(lockable?.doorProperties?.door_sign) || fallback;
 }
 
+/**
+ * The options that mark a toast as a door's refusal (notifications.js clearWarningsForChat): it is not
+ * shown again once the door has opened, or 15 s on. Anything that is not a door gets no mark.
+ * gate: the door's gate group (door-gates.js), which opens and shuts without a lock.
+ */
+export function refusalOptions(lockable, gate = null) {
+    const props = lockable?.doorProperties;
+    if (!props) return {};
+    return { refusal: true, staleIf: () => (gate ? gate.open === true : (props.open === true || props.locked === false)) };
+}
+
 /** Shows the hint alone, as a refusal toast (for locks whose own overlay already said no). */
 export function showLockedHintToast(lockable) {
     const hint = getLockedHint(lockable);
-    if (hint) window.gameAlert?.(hint, 'error', 'Locked', hintToastMs(hint), { whole: true });
+    if (hint) window.gameAlert?.(hint, 'error', 'Locked', hintToastMs(hint), { whole: true, ...refusalOptions(lockable) });
 }

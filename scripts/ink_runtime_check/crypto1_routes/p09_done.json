@@ -1,0 +1,26 @@
+{
+  "ink": "mrs_moo_phone",
+  "steps": [
+    {
+      "set": {
+        "moo_briefed": true,
+        "ceo_open": true,
+        "laptop_open": true,
+        "server_open": true,
+        "carrier_found": true,
+        "email_explained": true,
+        "bark_hash_matched": true,
+        "cat_home": true
+      },
+      "talk": "start",
+      "lacks": [
+        "I'm stuck",
+        "a bit more",
+        "last tip again"
+      ],
+      "offers": [
+        "(Close.)"
+      ]
+    }
+  ]
+}

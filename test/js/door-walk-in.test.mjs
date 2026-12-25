@@ -29,7 +29,7 @@ stub('../utils/constants.js', 'export const TILE_SIZE = 32, GRID_UNIT_WIDTH_PX =
 stub('./unlock-system.js', `export const handleUnlock = (door) => globalThis.__hooks.unlock(door),
     notifyServerUnlock = async () => ({ success: true }),
     playerHoldsRfidCredentialFor = () => false;`);
-stub('../utils/locked-hint.js', 'export const appendLockedHint = (b) => b, lockedHintDuration = (l, ms) => ms, doorRefusalTitle = (l, t) => t;');
+stub('../utils/locked-hint.js', 'export const appendLockedHint = (b) => b, lockedHintDuration = (l, ms) => ms, doorRefusalTitle = (l, t) => t, refusalOptions = () => ({});');
 stub('./interaction-repeat.js', 'export const isRepeatInteraction = () => false;');
 stub('./room-ready.js', 'export const waitForRoomReady = (get, p) => Promise.resolve(p).then(() => ({ ready: true, room: get() }));');
 const { handleDoorInteraction, openDoorForNpc } = await import(dataUrl(src));

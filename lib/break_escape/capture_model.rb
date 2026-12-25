@@ -198,7 +198,8 @@ module BreakEscape
     #   cryptex:     "cryptex:" + strip.downcase(:fold), the same Unicode folding casecmp? applies;
     #                nil unless the value is a String whose strip is non-empty.
     #   every other kind: "<kind>:" + to_s, exactly (nil for nil or an empty to_s). Passwords and
-    #                PINs stay exact because the server's unlock compares them with to_s ==.
+    #                PINs stay exact because the server's unlock compares them with to_s ==. A
+    #                password lock with ignoreCaseAndSpaces also gets a loose_answer_key.
     def answer_key(lock_type, value)
       case lock_type
       when 'combination'
@@ -217,13 +218,34 @@ module BreakEscape
       end
     end
 
-    # Yields (lock_type, requires, path) for every Hash that carries a String lockType, wherever it
+    # Whether a password lock ignores capitals and spaces: its opt-in `ignoreCaseAndSpaces`, and
+    # only a real true. No other lock type reads it.
+    def loose_password_lock?(lock)
+      lock.is_a?(Hash) && lock['lockType'] == 'password' && lock['ignoreCaseAndSpaces'] == true
+    end
+
+    # A password with every space removed and its case folded, or nil when nothing is left. Used
+    # only for a lock loose_password_lock? accepts, by the unlock and by the answer sets below.
+    def loose_password(value)
+      folded = value.to_s.scrub.gsub(/[[:space:]]+/, '').downcase(:fold)
+      folded.empty? ? nil : folded
+    end
+
+    # The key a loose lock adds beside its exact one, so a secret that differs from the answer
+    # only in case or spaces is still known to open the lock. nil when the answer is blank.
+    def loose_answer_key(value)
+      folded = loose_password(value)
+      folded && "password_loose:#{folded}"
+    end
+
+    # Yields (lock_type, requires, path, loose) for every Hash that carries a String lockType, wherever it
     # sits (rooms, objects and contents at any depth, items held and granted, timers, flag rewards),
     # plus each rooms.*.doors[] entry the client reads, with its resolved lock type and requires
     # (the entry's own, else the connected room's: the client's rule, filled from the connected room
     # when the entry leaves a gap). Only door entries NpcHabits.doorway_problem clears are resolved;
     # an entry it flags is one the client never reads. Both answer sets and step 3's leak check are
-    # built from this one walk.
+    # built from this one walk. loose: loose_password_lock? of the lock the server checks (for a
+    # door entry, the connected room).
     def each_lock_answer(data, &block)
       return enum_for(:each_lock_answer, data) unless block
 
@@ -242,7 +264,7 @@ module BreakEscape
             next unless lock_type.is_a?(String)
 
             requires = entry.key?('requires') ? entry['requires'] : (connected.is_a?(Hash) ? connected['requires'] : nil)
-            yield lock_type, requires, "rooms/#{room_id}/doors[#{i}]"
+            yield lock_type, requires, "rooms/#{room_id}/doors[#{i}]", lock_type == 'password' && loose_password_lock?(connected)
           end
         end
       end
@@ -252,7 +274,7 @@ module BreakEscape
       walk = lambda do |node, path, in_doors|
         case node
         when Hash
-          yield node['lockType'], node['requires'], path if !in_doors && node['lockType'].is_a?(String)
+          yield node['lockType'], node['requires'], path, loose_password_lock?(node) if !in_doors && node['lockType'].is_a?(String)
           node.each { |k, v| walk.call(v, "#{path}/#{k}", k == 'doors') }
         when Array
           node.each_with_index { |v, i| walk.call(v, "#{path}[#{i}]", in_doors) }
@@ -277,6 +299,8 @@ module BreakEscape
       candidates << combo if combo
       cryptex = answer_key('cryptex', value)
       candidates << cryptex if cryptex
+      loose = loose_answer_key(value)
+      candidates << loose if loose
       candidates.any? { |candidate| keys.include?(candidate) }
     end
 
@@ -290,11 +314,10 @@ module BreakEscape
     # lock_codes by step 3, and keyed, so a caller still treating it as raw values fails loudly.
     def lock_answer_keys(data)
       out = Set.new
-      each_lock_answer(data) do |lock_type, value, _path|
+      each_lock_answer(data) do |lock_type, value, _path, loose|
         next unless LOCK_ANSWER_TYPES.include?(lock_type)
 
-        key = answer_key(lock_type, value)
-        out << key if key
+        out.merge([answer_key(lock_type, value), (loose_answer_key(value) if loose)].compact)
       end
       out
     end
@@ -307,11 +330,10 @@ module BreakEscape
     # in this set: a stray "5" beside a combination [12, 30, 5] gives "combination:5", not here.
     def hard_access_values(data)
       out = Set.new
-      each_lock_answer(data) do |lock_type, value, _path|
+      each_lock_answer(data) do |lock_type, value, _path, loose|
         case lock_type
         when 'password', 'pin', 'combination', 'cryptex'
-          key = answer_key(lock_type, value)
-          out << key if key
+          out.merge([answer_key(lock_type, value), (loose_answer_key(value) if loose)].compact)
         when 'rfid', 'biometric'
           Array(value).each do |v|
             out << "#{lock_type}:#{v}" if (v.is_a?(String) || v.is_a?(Integer)) && !v.to_s.strip.empty?

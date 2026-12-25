@@ -29,18 +29,17 @@ const ruleFor = (block, selector) => {
     return block.slice(i, block.indexOf('}', i));
 };
 
-test('kiosk: the brief Start is sticky at short heights, with a solid band behind it', () => {
-    const blocks = shortBlocks(read('episode-runner.css')).filter((b) => b.includes('.epr-panel > .epr-start'));
-    assert.equal(blocks.length, 1, 'one short-height block pins the brief buttons');
+test('kiosk: the brief Start sits beside its scrolling text at short heights', () => {
+    const blocks = shortBlocks(read('episode-runner.css')).filter((b) => b.includes('.epr-scrollbox'));
+    assert.equal(blocks.length, 1, 'one short-height block places the buttons');
     const b = blocks[0];
-    assert.match(ruleFor(b, '.epr-panel > .epr-start,'), /position:\s*sticky/);
-    assert.match(ruleFor(b, '.epr-brief-card > .epr-back::before'), /left:\s*-100vw[\s\S]*background:\s*var\(--aw-surface/);
+    assert.match(ruleFor(b, '.epr-panel > .epr-scrollbox'), /overflow-y:\s*auto/);
+    assert.match(ruleFor(b, '.epr-panel:has(> .epr-scrollbox) > .epr-button'), /grid-column:\s*2/);
     assert.doesNotMatch(b, /border-radius|blur|box-shadow:\s*[^;]*[1-9]px [1-9]px/, 'no radius or soft shadow');
 });
 
-test('kiosk: the sticky rule is not in the base (tall viewport) rules', () => {
-    const outside = read('episode-runner.css').replace(/@media[^{]*\{(?:[^{}]|\{[^{}]*\})*\}/g, '');
-    assert.doesNotMatch(outside, /\.epr-start[^{]*\{[^}]*sticky/);
+test('kiosk: the text box has no layout of its own at tall viewports', () => {
+    assert.match(read('episode-runner.css'), /\n\.epr-scrollbox \{ display: contents; \}/);
 });
 
 test('osint browser: the chrome is compacted at short heights and the frame can use the window', () => {

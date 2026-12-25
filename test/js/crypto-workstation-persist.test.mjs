@@ -132,3 +132,110 @@ test('a decode lands through writeGlobal: the open chat story gets the value, th
         mod.closeLaptop();
     }
 });
+
+// ---- separate tab: the game can't see a decode done there, so it says so on the way back ----
+function tabSetup(watches, globals = {}) {
+    setup();
+    const alerts = [];
+    const types = [];
+    const listeners = new Set();
+    Object.assign(globalThis.document, {
+        visibilityState: 'visible',
+        addEventListener: (n, f) => { if (n === 'visibilitychange') listeners.add(f); },
+        removeEventListener: (n, f) => listeners.delete(f),
+    });
+    Object.assign(globalThis.window, {
+        gameState: { globalVariables: globals },
+        gameAlert: (m, type) => { alerts.push(m); types.push(type); },
+        inventory: { items: [{ scenarioData: { type: 'workstation', ...(watches ? { decodeWatch: watches } : {}) } }] },
+    });
+    const show = (v) => { globalThis.document.visibilityState = v; [...listeners].forEach((f) => f()); };
+    return { alerts, types, listeners, show };
+}
+
+test('coming back from the separate tab reminds the player once, not on the way out', () => {
+    const { alerts, types, listeners, show } = tabSetup([{ contains: 'X', setVariable: 'tab_decode' }]);
+    mod.openCryptoWorkstation();
+    mod.openCryptoWorkstationInNewTab();
+    mod.openCryptoWorkstationInNewTab();
+    assert.equal(listeners.size, 1, 'two presses, one reminder');
+    show('hidden');
+    assert.equal(alerts.length, 0);
+    show('visible');
+    show('visible');
+    assert.equal(alerts.length, 1);
+    assert.match(alerts[0], /laptop's own window/);
+    assert.deepEqual(types, ['warning'], 'info toasts are held while the laptop is open');
+    assert.equal(listeners.size, 0);
+    mod.closeLaptop();
+});
+
+test('no reminder when nothing is watched, or every watched decode is done (also after a reload)', () => {
+    const none = tabSetup(null);
+    mod.openCryptoWorkstationInNewTab();
+    assert.equal(none.listeners.size, 0);
+    const done = tabSetup([{ contains: 'X', setVariable: 'tab_decode' }], { tab_decode: true });
+    mod.openCryptoWorkstationInNewTab();
+    assert.equal(done.listeners.size, 0);
+});
+
+test('at most one reminder per laptop visit; a new visit can remind again', () => {
+    const { alerts, listeners, show } = tabSetup([{ contains: 'X', setVariable: 'tab_decode' }]);
+    const trip = () => { mod.openCryptoWorkstationInNewTab(); show('hidden'); show('visible'); };
+    mod.openCryptoWorkstation();
+    trip();
+    trip();
+    assert.equal(alerts.length, 1);
+    assert.equal(listeners.size, 0);
+    mod.closeLaptop();
+    mod.openCryptoWorkstation();
+    trip();
+    mod.closeLaptop();
+    assert.equal(alerts.length, 2);
+});
+
+test('no reminder for an ordinary tab switch, a blocked new tab, or a decode finished meanwhile', () => {
+    const watch = [{ contains: 'X', setVariable: 'tab_decode' }];
+    const plain = tabSetup(watch);
+    mod.openCryptoWorkstation();
+    show2(plain);
+    globalThis.window.open = () => null;
+    mod.openCryptoWorkstationInNewTab();
+    show2(plain);
+    assert.equal(plain.alerts.length, 0);
+    globalThis.window.open = () => ({});
+    mod.openCryptoWorkstationInNewTab();
+    globalThis.window.gameState.globalVariables.tab_decode = true;
+    show2(plain);
+    assert.equal(plain.alerts.length, 0);
+    assert.equal(plain.listeners.size, 0);
+    mod.closeLaptop();
+});
+function show2({ show }) { show('hidden'); show('visible'); }
+
+test('closing the laptop, or a page that never hides, disarms it: a later tab switch shows nothing', async () => {
+    const t = tabSetup([{ contains: 'X', setVariable: 'tab_decode' }]);
+    mod.openCryptoWorkstation();
+    mod.openCryptoWorkstationInNewTab();
+    mod.closeLaptop();
+    assert.equal(t.listeners.size, 0);
+    show2(t);
+    mod.openCryptoWorkstation();
+    mod.openCryptoWorkstationInNewTab();
+    await new Promise((r) => setTimeout(r, mod.TAB_LEAVE_WINDOW_MS + 100));
+    assert.equal(t.listeners.size, 0);
+    show2(t);
+    assert.equal(t.alerts.length, 0);
+    mod.closeLaptop();
+});
+
+test('a long stay in the other tab still reminds on return', async () => {
+    const t = tabSetup([{ contains: 'X', setVariable: 'tab_decode' }]);
+    mod.openCryptoWorkstation();
+    mod.openCryptoWorkstationInNewTab();
+    t.show('hidden');
+    await new Promise((r) => setTimeout(r, mod.TAB_LEAVE_WINDOW_MS + 100));
+    t.show('visible');
+    assert.equal(t.alerts.length, 1);
+    mod.closeLaptop();
+});

@@ -384,6 +384,30 @@ module BreakEscape
       assert_nil Dispensers.decor_spot(sc, 'other_office-misc-cup_5', ->(_t) { map })
     end
 
+    GAME_JS_PATH = File.expand_path('../../../public/break_escape/js/core/game.js', __dir__)
+
+    # m01 touch play (24 Dec): a cup on the IT room's desk was refused as "Item not found in
+    # scenario". The client loads room type room_it from rooms/room_IT.json; the server read
+    # room_it.json, which is not there on a case-sensitive disk, so no decor in that room existed.
+    test 'load_map reads every room type the client loads, by the file the client loads it from' do
+      pairs = File.read(GAME_JS_PATH).scan(%r{tilemapTiledJSON\('([^']+)',\s*'rooms/([^']+)\.json'\)})
+      assert pairs.any? { |key, file| key == 'room_it' && file == 'room_IT' }, 'game.js loads room_it from room_IT.json'
+      pairs.each do |key, _file|
+        assert_not_nil Dispensers.load_map(key), "no server map for client room type #{key}"
+      end
+    end
+
+    test 'decor_cup_room: a cup the client draws in a room of type room_it names its room' do
+      raw = JSON.parse(File.read(File.join(Dispensers::MAPS_DIR, 'room_IT.json')))
+      sc = cup_scenario('it_room' => 'room_it')
+      cup = HidingSpots.drawn_decor(raw, 'it_room', sc).find { |d| DECOR_CUP_IMAGES.include?(d[:image]) }
+      assert cup, 'room_IT.json holds a decor cup'
+      assert_equal 'it_room', Dispensers.decor_cup_room(sc, cup[:id], cup[:image], DECOR_CUP_IMAGES)
+    end
+
+    DECOR_CUP_IMAGES = %w[office-misc-cup office-misc-cup2 office-misc-cup3 office-misc-cup4
+                          office-misc-cup5 coffee_cups1 mugs_tray1].freeze
+
     test 'dispensers.js holds the same role and out-of-play fields' do
       js = File.read(JS_PATH)
       list = ->(name) { js[/export const #{name} = \[([^\]]*)\]/m, 1].scan(/'([^']+)'/).flatten }

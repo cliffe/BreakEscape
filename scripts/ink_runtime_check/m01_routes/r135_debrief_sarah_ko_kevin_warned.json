@@ -1,0 +1,41 @@
+{
+ "steps": [
+  {
+   "note": "R135: Sarah knocked out and Kevin warned. The cover reply follows the warning, not the Sarah branch."
+  },
+  {
+   "set": {
+    "player_aborted_attack": true,
+    "talked_to_kevin": true,
+    "security_audit_completed": true,
+    "audit_wrong_answers": 1,
+    "derek_confronted": true,
+    "final_choice": "arrest",
+    "audit_correct_answers": 4,
+    "contingency_file_read": true,
+    "kevin_choice": "warn",
+    "sarah_ko": true
+   }
+  },
+  {
+   "talk": "debrief",
+   "picks": [
+    "That's what matters",
+    0,
+    "maintain my cover",
+    0,
+    0
+   ]
+  },
+  {
+   "said": [
+    "That's why the warning landed",
+    "That's good security consulting"
+   ],
+   "notSaid": [
+    "With Kevin, you did",
+    "And the expertise is what sold it"
+   ]
+  }
+ ]
+}

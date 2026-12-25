@@ -178,3 +178,48 @@ export function replayEndingEntry(events, globals, test, memberCredits) {
 export function cardHoldMs(lineCount) {
     return 2500 + 1500 * Math.max(1, lineCount || 0);
 }
+
+// Reading time by words (crypto4 play: lesson cards went before a slow reader finished).
+// Up to 10 words a line keeps the old 3 s; each further word adds 350 ms, to at most 30 s.
+export const CREDIT_HOLD_BASE_MS = 3000;
+export const CREDIT_HOLD_FREE_WORDS = 10;
+export const CREDIT_HOLD_PER_WORD_MS = 350;
+export const CREDIT_HOLD_MAX_MS = 30000;
+export const CREDIT_HOLD_SCROLL_MS = 3000;
+
+/**
+ * Words in a line of text: runs between spaces that hold at least one letter or digit.
+ * A dash run ("--", "—"), a slash or a bullet on its own is not a word; "SAFETYNET-approved",
+ * "don't", "93" and "1,200" are one word each.
+ */
+export function countWords(text) {
+    if (typeof text !== 'string') return 0;
+    let n = 0;
+    for (const run of text.split(/\s+/)) if (/[\p{L}\p{N}]/u.test(run)) n++;
+    return n;
+}
+
+/** How long a number of words needs: 3000 ms up to 10 words, then 350 ms a word, capped at 30 000 ms. */
+export function wordHoldMs(words) {
+    const extra = Math.max(0, (words || 0) - CREDIT_HOLD_FREE_WORDS);
+    return Math.min(CREDIT_HOLD_MAX_MS, CREDIT_HOLD_BASE_MS + extra * CREDIT_HOLD_PER_WORD_MS);
+}
+
+/**
+ * How long one credit item stays up. A single line: by its words. A card (`lines`): the longer
+ * of cardHoldMs and the words over all its lines. A card that scrolls gets 3000 ms more, within
+ * the cap. Never shorter than the old times (3000 ms a line, cardHoldMs a card).
+ * @param {{text?: string, lines?: string[]}} item
+ * @param {{scrolls?: boolean}} [opts]
+ */
+export function creditHoldMs(item, { scrolls = false } = {}) {
+    let hold;
+    if (Array.isArray(item?.lines) && item.lines.length) {
+        const words = item.lines.reduce((sum, line) => sum + countWords(line), 0);
+        hold = Math.max(cardHoldMs(item.lines.length), wordHoldMs(words));
+    } else {
+        hold = wordHoldMs(countWords(item?.text));
+    }
+    if (scrolls) hold = Math.max(hold, Math.min(CREDIT_HOLD_MAX_MS, hold + CREDIT_HOLD_SCROLL_MS));
+    return hold;
+}

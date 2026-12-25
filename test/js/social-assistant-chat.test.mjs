@@ -22,7 +22,7 @@ for (const rel of [
     'minigames/framework/base-minigame.js',
     'minigames/framework/social-overlay.js',
     'utils/display-dashes.js', 'utils/escape-html.js', 'utils/author-html.js',
-    'ui/modal-stack.js'
+    'ui/modal-stack.js', 'utils/scroll-cue.js'
 ]) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));

@@ -1,0 +1,13 @@
+{
+  "key": "c74e17138b4705031ad391169100d1e0",
+  "npc": "leah",
+  "text": "You still haven't read Sam's message with my key. Use the laptop's own window, so I can see it too.",
+  "voice": "Leda",
+  "style": "Young British woman, 20, London accent, consistent throughout. Quick and dry, upset tonight but holding it together.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:06:37Z"
+}

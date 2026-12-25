@@ -1,0 +1,127 @@
+{
+  "scenario_id": "test_typed_lock_loose",
+  "scenario_name": "Test: a typed lock that ignores capitals and spaces",
+  "scenario_brief": "Throwaway engine test. Safe A and the back office door ignore capitals and spaces. Safe B has the same password and needs it exactly.",
+  "endGoal": "Open both safes and the back office.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "disableAttacks": true,
+  "creditsTheme": "cyber",
+  "startRoom": "ttl_room",
+  "startPosition": {
+    "x": 3,
+    "y": 5
+  },
+  "player": {
+    "id": "player",
+    "displayName": "Visitor",
+    "spriteSheet": "female_hacker_hood_v2",
+    "spriteTalk": "assets/characters/female_hacker_hood_talk.png",
+    "spriteConfig": {
+      "idleFrameRate": 6,
+      "walkFrameRate": 12
+    }
+  },
+  "objectives": [
+    {
+      "aimId": "typed_locks",
+      "title": "Open the typed locks",
+      "description": "Try the password with different capitals and spaces.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        {
+          "taskId": "enter_back",
+          "title": "Open the back office",
+          "type": "unlock_room",
+          "targetRoom": "ttl_back",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "rooms": {
+    "ttl_room": {
+      "type": "room_reception",
+      "door_sign": "Typed locks",
+      "connections": {
+        "north": "ttl_back"
+      },
+      "objects": [
+        {
+          "id": "ttl_safe_a",
+          "type": "safe",
+          "name": "Safe A",
+          "position": {
+            "x": 2,
+            "y": 3
+          },
+          "takeable": false,
+          "locked": true,
+          "lockType": "password",
+          "requires": "Paper Lantern",
+          "ignoreCaseAndSpaces": true,
+          "observations": "A small safe marked A.",
+          "contents": [
+            {
+              "type": "notes4",
+              "name": "Receipt A",
+              "takeable": true,
+              "readable": true,
+              "text": "Paid in full.",
+              "observations": "A receipt."
+            }
+          ]
+        },
+        {
+          "id": "ttl_safe_b",
+          "type": "safe",
+          "name": "Safe B",
+          "position": {
+            "x": 8,
+            "y": 3
+          },
+          "takeable": false,
+          "locked": true,
+          "lockType": "password",
+          "requires": "Paper Lantern",
+          "observations": "A small safe marked B.",
+          "contents": [
+            {
+              "type": "notes4",
+              "name": "Receipt B",
+              "takeable": true,
+              "readable": true,
+              "text": "Paid in full.",
+              "observations": "A receipt."
+            }
+          ]
+        },
+        {
+          "type": "notes4",
+          "name": "Desk note",
+          "position": {
+            "x": 7,
+            "y": 5
+          },
+          "takeable": false,
+          "readable": true,
+          "text": "The password for all three is Paper Lantern. Safe B is fussy about capitals and spaces.",
+          "observations": "A note stuck to the desk."
+        }
+      ]
+    },
+    "ttl_back": {
+      "type": "room_office",
+      "door_sign": "Back office",
+      "connections": {
+        "south": "ttl_room"
+      },
+      "locked": true,
+      "lockType": "password",
+      "requires": "Paper Lantern",
+      "ignoreCaseAndSpaces": true,
+      "objects": []
+    }
+  }
+}

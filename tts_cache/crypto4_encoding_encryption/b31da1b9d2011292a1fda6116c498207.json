@@ -1,0 +1,13 @@
+{
+  "key": "b31da1b9d2011292a1fda6116c498207",
+  "npc": "josh_common",
+  "text": "I'll wait to hear from Dr Rashid.",
+  "voice": "Puck",
+  "style": "Breezy young British man, 20, Bristol accent, consistent throughout. Deflecting.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:11:20Z"
+}

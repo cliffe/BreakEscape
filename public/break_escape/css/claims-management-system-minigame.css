@@ -35,7 +35,8 @@
     background: #3a2f1b;
 }
 
-.cms-header-right-ready {
+.cms-header-right-ready,
+.cms-header-right-submitted {
     color: #bbf2c5;
     border-color: #3f7d56;
     background: #153728;

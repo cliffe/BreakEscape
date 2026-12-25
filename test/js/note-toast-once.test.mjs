@@ -30,7 +30,7 @@ await import(pathToFileURL(join(js, 'minigames/notes/notes-minigame.js')).href);
 const realAddNote = dom.window.addNote;
 assert.ok(typeof realAddNote === 'function', 'notes-minigame defines window.addNote');
 
-function dataUrl(src) { return 'data:text/javascript,' + encodeURIComponent(src); }
+function dataUrl(src) { return 'data:text/javascript,' + encodeURIComponent(src).replace(/'/g, '%27'); }
 
 // ---------------------------------------------------------------------------
 // interactions.js with ALL its static imports stubbed (data: URLs, so nothing is
@@ -137,6 +137,9 @@ function stubAll(file) {
     const dflt = /^\w+/.test(m[1].trim()) ? 'export default {};' : '';
     out[m[2]] = (out[m[2]] || '') + dflt + names.map((n) => `export const ${n} = () => {};`).join('');
   }
+  // The note's wording and its read rule are real code (no imports of their own)
+  const wording = '../utils/note-read-on-open.js';
+  if (out[wording]) out[wording] = readFileSync(join(js, 'utils/note-read-on-open.js'), 'utf8');
   return out;
 }
 

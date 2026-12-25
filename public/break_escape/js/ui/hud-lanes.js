@@ -81,6 +81,35 @@ export function laneYields(h, budget, gap = LANE_GAP) {
   out.phone = n > 0 && n === texts.length;
   return out;
 }
+
+/**
+ * Which phone texts step aside, one flag each (true = hidden, countdown paused), when they and the rest
+ * of the lanes need more than the budget. Texts not seen yet go first, newest first, so waiting texts
+ * come back oldest first; then, only when `seenMayHide`, texts already seen, oldest first. A seen text
+ * is the one being read: an ordinary toast waits for it instead (applyLanesPass). At least `keep` texts
+ * stay. Pure.
+ * @param {{h:number[], seen?:boolean[], fixed?:number, extra?:number, seenMayHide?:boolean, keep?:number}} a
+ *   h: each text's height, oldest first (0 = not laid out, never counted); fixed: the other members'
+ *   need with their gaps (caption, speech, toasts); extra: the "Clear all" button, counted while two or
+ *   more texts show
+ * @returns {boolean[]}
+ */
+export function textsToHide({ h = [], seen = [], fixed = 0, extra = 0, seenMayHide = true, keep = 1 } = {}, budget, gap = LANE_GAP) {
+  const hide = h.map(() => false);
+  const shown = () => h.filter((x, i) => x > 0 && !hide[i]);
+  const need = () => {
+    const s = shown();
+    return fixed + s.reduce((a, x) => a + x + gap, 0) + (s.length >= 2 && extra > 0 ? extra + gap : 0);
+  };
+  const order = [];
+  for (let i = h.length - 1; i >= 0; i--) if (h[i] > 0 && !seen[i]) order.push(i);
+  if (seenMayHide) for (let i = 0; i < h.length; i++) if (h[i] > 0 && seen[i]) order.push(i);
+  for (const i of order) {
+    if (need() <= budget || shown().length <= keep) break;
+    hide[i] = true;
+  }
+  return hide;
+}
 export const NOTIFY_SHARE = { compact: 0.4, wide: 0.5 };
 export const MESSAGE_SHARE = { compact: 0.3, wide: 0.3 };
 
@@ -561,12 +590,22 @@ export function outermostBoxes(boxes) {
  *      controls (title-free wins a tie), (4) nothing fits whole: the lane column, top just under
  *      any X or banner in it, cut at the viewport bottom
  * `heightAt(w)` is the block's height at width `w`. With `clearOnly` the fallback is not tried and
- * null means no clear place. `bottom` (default the viewport less `edge`) is the lowest y a place may
+ * null means no clear place. With `listRows` (the phone's contact list) a place clear of the list's
+ * rows too is looked for first (empty list space, the panel's edge), then the search above: a toast over
+ * the top contact took the tap meant for it, or the Call back under it. `bottom` (default the viewport less `edge`) is the lowest y a place may
  * reach: with no panel open the dock's top less a gap.
  * @returns {{name:'lane'|'current'|'moved'|'fallback', rung:number, side:string, left:number,
  *   top:number, width:number, height:number, maxHeight:number|null, covers?:object}|null}
  */
-export function toastSpot({ vw, vh, lane, z = 1, heightAt, titles = [], texts = [], xs = [], controls = [], canvases = [],
+export function toastSpot(opts = {}) {
+  if (opts.listRows && opts.controls?.some(c => c.listRow)) {
+    const clear = toastSpotOf({ ...opts, clearOnly: true, controls: opts.controls.map(c => (c.listRow ? { ...c, listRow: false } : c)) });
+    if (clear) return clear;
+  }
+  return toastSpotOf(opts);
+}
+
+function toastSpotOf({ vw, vh, lane, z = 1, heightAt, titles = [], texts = [], xs = [], controls = [], canvases = [],
   banner = null, timer = null, current = null, margin = TOAST_SPOT_MARGIN, step = TOAST_SPOT_STEP, edge = TOAST_SPOT_EDGE,
   gutter = SIDE_GUTTER, clearOnly = false, bottom = null } = {}) {
   const heights = new Map();
@@ -1143,20 +1182,24 @@ export function measureMinigame(doc, win, cursor = null) {
  * What a toast block shown above a confirm or read-only popup must keep off (toastSpot's boxes), or
  * null with no such popup up. The buttons and X are hard (xs); the title and text are soft, so a
  * toast covers them only when the screen has no other room. The ending check stays above toasts.
+ * The tutorial prompt counts too when asked (`prompt`).
  */
-function measureDialog(doc) {
+function measureDialog(doc, { prompt = false } = {}) {
   const titles = [];
   const texts = [];
   const xs = [];
   let open = false;
-  for (const ov of doc.querySelectorAll('.game-confirm-overlay:not(.ending-check-overlay)')) {
-    if (!shownRect(ov)) continue;
+  const shownOf = sel => Array.from(doc.querySelectorAll(sel)).filter(ov => shownRect(ov));
+  let overlays = shownOf('.game-confirm-overlay:not(.ending-check-overlay)');
+  // A confirm or popup over the prompt decides alone: the prompt under it can't be read or tapped
+  if (!overlays.length && prompt) overlays = shownOf('.tutorial-prompt-overlay');
+  for (const ov of overlays) {
     open = true;
     const add = (sel, list) => {
       for (const el of ov.querySelectorAll(sel)) { const r = shownRect(el); if (r) list.push(boxOf(r)); }
     };
-    add('.game-display-title', titles);
-    add('.game-display-body, .game-confirm-message', texts);
+    add('.game-display-title, .tutorial-prompt-modal h2', titles);
+    add('.game-display-body, .game-confirm-message, .tutorial-prompt-modal p', texts);
     add('button, input, select, textarea, a[href]', xs);
   }
   return open ? { titles, texts, xs } : null;
@@ -1344,7 +1387,7 @@ function placeTimer(doc, win, measure, panelOpen) {
   const panel = doc.querySelector('.objectives-panel');
   if (!el) { setSheetClockRoom(panel, ''); setBarStrip(doc, false); return null; }
   const home = () => {
-    for (const k of ['top', 'left', 'transform', 'maxWidth', 'width', 'pointerEvents']) if (el.style[k]) el.style[k] = '';
+    for (const k of ['top', 'left', 'transform', 'maxWidth', 'width', 'pointerEvents', 'zIndex']) if (el.style[k]) el.style[k] = '';
     if (el.hasAttribute(TIMER_AWAY_ATTR)) el.removeAttribute(TIMER_AWAY_ATTR);
   };
   home();
@@ -1376,6 +1419,81 @@ function placeTimer(doc, win, measure, panelOpen) {
   const w = spot.width || box.width;
   const h = spot.height || box.height;
   return { ...spot, box: { left: spot.left, top: spot.top, right: spot.left + w, bottom: spot.top + h } };
+}
+
+// The confirms the countdown is drawn above on a phone (css/hud.css, z-index 3001): not signs, HMI popups
+// or the ending check, which it stays under
+const LIFTED_OVER_CONFIRM = '.game-confirm-overlay:not(.game-display-overlay):not(.ending-check-overlay)';
+export const CONFIRM_CLOCK_EDGE = 2;     // px kept from the screen's edge over a confirm
+export const CONFIRM_CLOCK_MARGIN = 2;   // px kept round the confirm's text, buttons and X
+export const TIMER_Z = 1600;             // the countdown's own layer (css/hud.css), under a confirm
+
+/**
+ * Where the countdown stands over an open confirm: where it already is when that clears the confirm's
+ * text, buttons and X. Otherwise the first clear place of: slid left past the X on the same line, above
+ * the confirm, below it, slid left at the screen's top edge, and in the gap left of its button (a small
+ * phone held sideways, which the confirm fills).
+ * Boxes in screen px.
+ * @param {{vw:number, vh:number, box:object, dialog:object, parts:Array, xs:Array}} a `parts` holds the
+ *   text and the buttons, `xs` the X
+ * @returns {{left:number, top:number}|'under'|null} the new spot; null when it is clear where it is; 'under'
+ *   when nowhere is clear
+ */
+export function confirmClockSpot({ vw, vh, box, dialog, parts, xs }) {
+  const w = box.right - box.left;
+  const h = box.bottom - box.top;
+  const m = CONFIRM_CLOCK_MARGIN;
+  const all = [...parts, ...xs];
+  const clear = (l, t) => !all.some(overlaps(l, t, w, h, m));
+  if (clear(box.left, box.top)) return null;
+  const row = parts.reduce((a, p) => (a && a.bottom >= p.bottom ? a : p), null) || dialog;
+  // Whole px, rounded away from the X
+  const besideX = Math.floor(Math.min(box.left, ...xs.map(x => x.left - m - w)));
+  for (const [left, top] of [
+    [besideX, box.top],
+    [box.left, Math.floor(dialog.top - m - h)],
+    [box.left, Math.ceil(dialog.bottom + m)],
+    [besideX, CONFIRM_CLOCK_EDGE],
+    // Under the start of the text, level with the button row
+    [Math.ceil(Math.min(dialog.right, ...parts.map(p => p.left))), Math.round((row.top + row.bottom - h) / 2)],
+  ]) {
+    if (left < CONFIRM_CLOCK_EDGE || left + w > vw - CONFIRM_CLOCK_EDGE
+      || top < CONFIRM_CLOCK_EDGE || top + h > vh - CONFIRM_CLOCK_EDGE) continue;
+    if (clear(left, top)) return { left, top };
+  }
+  return 'under';
+}
+
+/**
+ * On a phone the countdown is drawn above a confirm, so the player sees the stakes while deciding. A tall
+ * confirm (sis02's "Disconnect cable" at 844x390) reaches up into the top bar, where the clock covered
+ * its X: the clock then moves clear of the X, the words and the buttons. With no room for that
+ * at all it goes under this confirm, so the way out always shows. Runs on whatever placeTimer chose, which
+ * starts from the CSS home each pass, so closing the confirm puts the clock back.
+ * @returns {object|null} placeTimer's answer, with the new spot when it had to move; its name stays (the
+ *   strip's pill room goes by it), and is 'confirm' when placeTimer had left the clock at home
+ */
+function clearOfConfirm(doc, win, place) {
+  const vw = win.innerWidth;
+  const vh = win.innerHeight;
+  if (!isCompactViewport(vw, vh)) return place;
+  const el = doc.querySelector(TIMER);
+  const overlay = [...doc.querySelectorAll(LIFTED_OVER_CONFIRM)].filter(shownRect).pop();
+  const dialog = overlay && shownRect(overlay.querySelector('.game-confirm-dialog'));
+  const now = dialog && el && !el.classList.contains('hidden') ? shownRect(el) : null;
+  if (!now) return place;
+  const boxesOf = sel => [...overlay.querySelectorAll(sel)].map(shownRect).filter(Boolean).map(boxOf);
+  const spot = confirmClockSpot({ vw, vh, box: boxOf(now), dialog: boxOf(dialog),
+    parts: boxesOf('.game-confirm-message, .game-confirm-buttons button'), xs: boxesOf('.game-modal-close') });
+  if (!spot) return place;
+  if (spot === 'under') { el.style.zIndex = String(TIMER_Z); return place; }
+  el.style.transform = 'none';
+  setPx(el, 'top', spot.top);
+  setPx(el, 'left', spot.left);
+  // Low on the screen it is no longer part of the top bar, whatever it was beside (measureHud)
+  if (!place || spot.top > vh / 2) el.setAttribute(TIMER_AWAY_ATTR, 'confirm');
+  return { name: 'confirm', ...place, ...spot,
+    box: { left: spot.left, top: spot.top, right: spot.left + now.width, bottom: spot.top + now.height } };
 }
 
 /**
@@ -1712,6 +1830,18 @@ function phoneOpenIn(doc) {
 }
 
 /**
+ * The phone is open on its contact list, not a conversation (as notifications.js phoneListShowing reads it;
+ * the DOM decides when the minigame has no ui yet). Toasts keep off its rows where they can (toastSpot listRows).
+ */
+export function phoneListIn(doc, win) {
+  const m = win.MinigameFramework?.currentMinigame;
+  if (!m || m._ending || m._sceneType !== 'phone-chat') return false;
+  const view = m.ui?.getCurrentView?.();
+  if (view) return view === 'contact-list';
+  return !!shownRect(doc.querySelector('[data-minigame="phone-chat"] .contact-item'));
+}
+
+/**
  * A countdown text (`.npc-bark--over-minigame`, not leaving) is up over an open minigame, so the
  * phone texts are placed with the toast block. False while a person-chat, title screen or forced
  * scene covers texts (`minigame-covers-texts`): the text is under that scene.
@@ -2034,7 +2164,7 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
     // The countdown stays readable over an open panel wherever it sits (moved, or at its CSS home
     // when that already clears the panel, backlog 56): a toast that leaves the lane must not land on it.
     const spotArgs = mg ? { vw: win.innerWidth, vh: win.innerHeight, lane: n, z, titles: mg.titles, texts: mg.texts || [], xs: mg.xs,
-      controls: mg.controls, canvases: mg.canvases, banner, timer: timerBox } : null;
+      controls: mg.controls, canvases: mg.canvases, banner, timer: timerBox, listRows: phoneListIn(doc, win) } : null;
     const info = (t) => ({ el: t, type: t._toast?.type, shownAt: t._toast?.shownAt, arrivedAt: t._toast?.arrivedAt, duration: t._toast?.duration });
     const answers = pendingAnswers({ block: shownEls.map(info), pending: pendingEls.map(info), now: Date.now(), panelOpen: panelOpen && !dialog,
       spotFor: (list) => !!toastSpot({ ...spotArgs, heightAt: heightFor(list.map(x => x.el)), clearOnly: true }) });
@@ -2314,7 +2444,12 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
       }
     }
     // A toast left showing by this pass has been on screen
-    for (const t of cand) { if (!t.classList.contains(SHORT_HELD)) t._lanesShown = true; }
+    for (const t of cand) {
+      if (t.classList.contains(SHORT_HELD)) continue;
+      t._lanesShown = true;
+      // It waited for a text and is on screen by another path (a fight started): not unseen any more
+      if (t._textWaiting && !t.classList.contains('hud-lane-yield')) { t._textWaiting = false; t._speechWaiting = false; }
+    }
     // Only the toasts that show are marked done, unless the cap fired: one still held behind a newer
     // (immediate, short or right-column) toast waits again for the line (review R2-3)
     if (!speechWait) endSpeechHold(el, shortHeld && !capped ? cand.filter(t => !t.classList.contains(SHORT_HELD)) : cand);
@@ -2494,7 +2629,7 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   const measure = () => (shared.panel ||= measureMinigame(doc, win, cursor));
   // The countdown first: a moved one is left out of the top bar that measureHud reads
   const panelOpen = panelOpenIn(doc, win);
-  const timerPlace = placeTimer(doc, win, measure, panelOpen);
+  const timerPlace = clearOfConfirm(doc, win, placeTimer(doc, win, measure, panelOpen));
   // The countdown's box wherever it shows: moved by placeTimer, or at its CSS home (timerSpot keeps it
   // there when home already clears the panel). The banner and the toast block both keep off it.
   const timerEl = doc.querySelector(TIMER);
@@ -2600,9 +2735,10 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   const seenClearAll = clearAllEl ? heightOf(clearAllEl) : 0;
   if (clearAllEl && seenClearAll > 0) clearAllEl._laneH = seenClearAll;
   const clearAllH = clearAllEl ? (seenClearAll || clearAllEl._laneH || 0) : 0;
-  const phoneSum = (hidden) => {
+  // hide: one flag per text (true = stepped aside), or null for all of them
+  const phoneSum = (hide) => {
     if (awayPhone) return 0;
-    const shown = textH.slice(hidden).filter(h => h > 0);
+    const shown = textH.filter((h, i) => h > 0 && !hide?.[i]);
     return sum(shown) + (shown.length >= 2 && clearAllH ? clearAllH + LANE_GAP : 0);
   };
   const toastH = prevBlock.away ? 0 : contentOf(toastsEl);
@@ -2610,7 +2746,7 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   const clueEl = doc.getElementById('clue-popup-layer');
   const clueH = clueEl ? Array.from(clueEl.children).reduce((h, c) => h + (c.offsetHeight || 0), 0) * zoomOf(clueEl) : 0;
   const speechH = speechContentOf(speechEl);
-  m.notifyContent = sum([clueH, toastH, phoneSum(0)]);
+  m.notifyContent = sum([clueH, toastH, phoneSum(null)]);
   m.messageContent = sum([cap.h, speechH]);
   const bossBox = boss ? { left: boss.left, top: boss.top, right: boss.left + boss.width, bottom: boss.top + boss.height } : null;
   // With nothing open, on any size of screen, the cards start under a ringing call's banner, never over its
@@ -2636,18 +2772,53 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   texts.forEach((el, i) => {
     if (el._ringWait && afterRing && !el.classList.contains('npc-bark--over-minigame')) ringHeld = i + 1;
   });
+  // A panel lies over the texts (their layer is under the minigames'), except the phone's own chat on a wide
+  // screen, beside which they show, and a countdown text drawn over its minigame. A text not seen yet waits
+  // there, countdown paused, and shows once the panel closes, however it closes (sideways at 844x390 one
+  // stepped aside for a toast and then ran out behind the notes, never read).
+  const covered = panelOpen && !overMg && !(phoneOpenIn(doc) && !m.compact);
   let lanes = computeLanes(m);
   // A lane too short for the card yields the card, never the toasts (review R3 M2): the card is dropped from every sum
   let clueShown = clueH;
   if (clueH > 0 && clueH > lanes.notify.maxHeight) {
     clueShown = 0;
-    m.notifyContent = sum([0, toastH, phoneSum(0)]);
+    m.notifyContent = sum([0, toastH, phoneSum(null)]);
     lanes = computeLanes(m);
   }
   // One at a time when space is short (H1 option A): see laneYields for the order
   // A countdown text over a minigame never steps aside, away yet or not: on the pass it arrives the
   // block's answer is still the old one, and a hidden text's countdown would be paused
   const phoneStays = awayPhone || overMg;
+  const priority = el => el.classList.contains('brief') || el.classList.contains('immediate');
+  // (a toast held on a short viewport is placeNotifyBlock's to bring back, not this loop's)
+  const toastEls = toastsEl ? Array.from(toastsEl.querySelectorAll('.notification'))
+    .filter(el => !el._toast?.closing && !el.classList.contains('toast-pending') && !el.classList.contains(SHORT_HELD)) : [];
+  const yieldToast = (el, hide) => {
+    if (el.classList.contains('hud-lane-yield') === hide) return;
+    el.classList.toggle('hud-lane-yield', hide);
+    try { el._onLaneYield?.(hide); } catch (e) { /* the toast closed meanwhile */ }
+  };
+  // Under a confirm or read-only popup placeNotifyBlock alone holds and releases them
+  // The tutorial prompt counts only with warnings and errors alone up: it hides no other toast, so an
+  // ordinary or brief one keeps the lanes' own rules. Not under a panel or chat, which lies over it.
+  const prompt = !panelOpen && toastEls.length > 0 && toastEls.every(isLoud);
+  const dialog = toastsEl?.querySelector('.notification') ? measureDialog(doc, { prompt }) : null;
+  // A confirm or read-only popup lies over the texts too (npc-barks.css puts them under its overlay): a text not
+  // seen yet waits there the same way, and is not counted as seen. It shows once the popup goes (the overlay is
+  // removed from the body, or set aside for a call, and either queues a pass).
+  // The end-of-episode question lies over the texts the same way; measureDialog leaves it out because toasts
+  // stay above it, so it is asked for here.
+  const popupOver = !overMg && texts.length > 0
+    && (!!measureDialog(doc) || !!shownRect(doc.querySelector('.ending-check-overlay')));
+  const panelHeld = texts.map(el => (covered || popupOver) && typeof el._seenAt !== 'number'
+    && !el.classList.contains('npc-bark--over-minigame'));
+  // An ordinary toast: a timed info or success line with nothing to press and no answer to a tap. It alone
+  // waits for a phone text already being read (seen); every other toast, and speech, has the text step aside.
+  const ordinary = (el) => {
+    const r = el._toast || {};
+    return (r.type === 'info' || r.type === 'success') && !priority(el) && !isLoud(el) && r.duration > 0
+      && !r.action && r.kind !== 'feedback' && !r.answersTap;
+  };
   let budget = 0;   // the toast loop below reads it too
   let sheetWait = false;   // the newest text waits for the sheet (or a ringing call) to go, not for a toast
   const decide = () => {
@@ -2659,18 +2830,40 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     // The fight column has room for one phone text: the older ones wait, countdowns paused
     // Texts held after a ring are not drawn either, so nothing makes room for them
     const older = Math.max(ringHeld, fight && !phoneStays ? textH.length - 1 : 0);
-    const out = laneYields({ caption: cap.h, speech: speechH, toasts: toastH, phone: phoneStays ? [] : textH.slice(older), phoneExtra: phoneStays ? 0 : clearAllH }, yieldBudget);
+    // The texts that share the lanes: not held after a ring or by the fight column, nor waiting behind a panel
+    const sharing = phoneStays ? [] : textH.map((h, i) => i).filter(i => i >= older && !panelHeld[i]);
+    const out = laneYields({ caption: cap.h, speech: speechH, toasts: toastH, phone: sharing.map(i => textH[i]), phoneExtra: phoneStays ? 0 : clearAllH }, yieldBudget);
     // A caption taller than the whole message lane steps aside too, alone or not: readable or not
     // shown, never a sliver (phone sweep F2). It comes back when the lane has room again.
     if (!out.caption && cap.h > 0 && cap.h > lanes.message.maxHeight) out.caption = true;
-    out.phoneHidden += older;
+    // laneYields decides the caption; textsToHide which of those sharing step aside: the ones not seen yet
+    // first, newest first, and a seen one only for speech, a toast that is not ordinary, a panel or popup,
+    // the short boss layout, or with no toast up (as before, oldest first). Otherwise an ordinary toast
+    // waits for the seen text (the toast loop below).
+    // Under a ringing banner and in the short boss layout the old order stands (oldest first, the newest shows)
+    const oldOrder = underRing || bossShort;
+    // No toast at all, not "no toast showing": one stepped aside for the text takes no room, and counting that
+    // as none let the text step aside for it on the next pass, then the toast for the text, every frame.
+    const seenMayHide = oldOrder || panelOpen || speechH > 0 || toastEls.length === 0 || !!dialog
+      || toastEls.some(el => !el.classList.contains('hud-lane-yield') && !ordinary(el));
+    // Only a seen text on screen is being read. One already stepped aside (for speech, a loud toast, a rewrap
+    // after a rotation) waits like an unseen one, so it never pushes a toast on screen aside to come back, and
+    // the waiting texts come back oldest first.
+    const reading = (el) => typeof el._seenAt === 'number' && !el.classList.contains('hud-lane-yield');
+    const flags = textsToHide({ h: sharing.map(i => textH[i]), seen: sharing.map(i => oldOrder || reading(texts[i])),
+      fixed: sum([out.caption ? 0 : cap.h, speechH, toastH]), extra: phoneStays ? 0 : clearAllH, seenMayHide,
+      keep: speechH > 0 || toastH > 0 ? 0 : 1 }, yieldBudget);
+    const hide = textH.map((h, i) => i < older || panelHeld[i]);
+    sharing.forEach((i, k) => { if (flags[k]) hide[i] = true; });
+    out.hide = hide;
     // One text taller than the whole lane waits too: its Open and X would be cut off the end (568x320)
-    if (fight && !phoneStays && out.phoneHidden < textH.length && textH[textH.length - 1] > budget) out.phoneHidden = textH.length;
+    if (fight && !phoneStays && hide.some(h => !h) && textH[textH.length - 1] > budget) hide.fill(true);
     // The same under the open sheet sideways: its line limit is one when none fits, and that one would show
     // cut (568x320 with a tall countdown, or a HUD zoom above 1). It waits, countdown paused, unread badge kept.
     // Under a ringing call's banner too: it shows whole once the call is answered, declined or missed.
     sheetWait = (!!sheetFit.card || underRing) && !phoneStays && textH.length > 0 && textH[textH.length - 1] > budget;
-    if (sheetWait) out.phoneHidden = textH.length;
+    if (sheetWait) hide.fill(true);
+    out.phoneHidden = hide.filter(Boolean).length;
     return out;
   };
   let y = decide();
@@ -2686,24 +2879,27 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     y = decide();
   }
   if (captionEl && y.caption !== captionEl.classList.contains('hud-lane-yield')) captionEl.classList.toggle('hud-lane-yield', y.caption);
-  // Hidden texts are the oldest y.phoneHidden (empty heights are not counted by laneYields)
-  let toHide = y.phoneHidden;
   texts.forEach((el, i) => {
-    const hide = toHide > 0;
-    if (hide) toHide--;
+    const hide = y.hide[i];
     el._ringWait = hide && (underRing || i < ringHeld);
     // No toast waits for it meanwhile (notifications.js textHasTurn)
-    el._sheetWait = hide && (sheetWait || i < ringHeld);
+    el._sheetWait = hide && (sheetWait || i < ringHeld || panelHeld[i]);
     const was = el.classList.contains('hud-lane-yield');
     if (hide === was) return;
     el.classList.toggle('hud-lane-yield', hide);
     // The bark system pauses a hidden text's countdown and resumes it when it shows again
     try { el._onLaneYield?.(hide); } catch (e) { /* the bark closed meanwhile */ }
   });
+  // A text counts as seen on the first pass that leaves it on screen with no panel or popup over it
+  // and has a height: one not laid out yet has not been read, and marking it would put it before an older one
+  if (!covered && !popupOver) {
+    const now = Date.now();
+    texts.forEach((el, i) => { if (!y.hide[i] && textH[i] > 0 && typeof el._seenAt !== 'number') el._seenAt = now; });
+  }
   // The container itself no longer steps aside as a whole
   if (phoneEl?.classList.contains('hud-lane-yield')) phoneEl.classList.remove('hud-lane-yield');
   if (y.caption || y.phoneHidden) {
-    m.notifyContent = sum([clueShown, toastH, phoneSum(y.phoneHidden)]);
+    m.notifyContent = sum([clueShown, toastH, phoneSum(y.hide)]);
     m.messageContent = sum([y.caption ? 0 : cap.h, speechH]);
     lanes = computeLanes(m);
   }
@@ -2716,17 +2912,6 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   // gets the brief line's height whole (notifyFloor). With no brief line they all come back.
   // An immediate toast (feedback on something the player just did) skips the cap the same way,
   // so on the one-toast phone lane the others step aside for it too.
-  const priority = el => el.classList.contains('brief') || el.classList.contains('immediate');
-  // (a toast held on a short viewport is placeNotifyBlock's to bring back, not this loop's)
-  const toastEls = toastsEl ? Array.from(toastsEl.querySelectorAll('.notification'))
-    .filter(el => !el._toast?.closing && !el.classList.contains('toast-pending') && !el.classList.contains(SHORT_HELD)) : [];
-  const yieldToast = (el, hide) => {
-    if (el.classList.contains('hud-lane-yield') === hide) return;
-    el.classList.toggle('hud-lane-yield', hide);
-    try { el._onLaneYield?.(hide); } catch (e) { /* the toast closed meanwhile */ }
-  };
-  // Under a confirm or read-only popup placeNotifyBlock alone holds and releases them
-  const dialog = toastsEl?.querySelector('.notification') ? measureDialog(doc) : null;
   // Over a panel or popup the block logic decides instead (placeNotifyBlock)
   const bossHold = bossShort && !panelOpen && !dialog;
   if (dialog || bossHold) { /* nothing steps aside here */ } else if (toastEls.some(priority)) {
@@ -2738,7 +2923,7 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
       if (oh > 0) el._laneH = oh;
       tH = Math.max(0, tH - oh);
       yieldToast(el, true);
-      m.notifyContent = sum([clueShown, tH, phoneSum(y.phoneHidden)]);
+      m.notifyContent = sum([clueShown, tH, phoneSum(y.hide)]);
       lanes = computeLanes(m);
     }
     if (tH > lanes.notify.maxHeight) {
@@ -2751,15 +2936,46 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     // when the speech line or text that needed the room ends (review R3 m1). A toast with
     // nothing else to share the lanes with always comes back.
     let tH = toastH;
+    // A phone text being read (seen, showing) keeps its place: an ordinary toast that would crowd it waits,
+    // newest first, countdown paused, and comes back below once the text has gone. Other toasts never wait
+    // here (textsToHide has the text step aside for them). Not under a panel, whose own rules stand.
+    if (!panelOpen && texts.some((el, i) => !y.hide[i] && typeof el._seenAt === 'number')) {
+      for (const el of [...toastEls].reverse()) {
+        if (sum([tH, phoneSum(y.hide)]) + m.messageContent <= budget) break;
+        if (el.classList.contains('hud-lane-yield') || !ordinary(el)) continue;
+        const oh = outerHeightOf(el);
+        if (oh > 0) el._laneH = oh;
+        tH = Math.max(0, tH - oh);
+        // Never on screen yet: a panel opening while it waits replays it after the close instead of
+        // dismissing it as read (notifications.js holdRecentNotifications), as placeNotifyBlock's speech wait does
+        if (!el._lanesShown) { el._speechWaiting = true; el._textWaiting = true; }
+        yieldToast(el, true);
+        m.notifyContent = sum([clueShown, tH, phoneSum(y.hide)]);
+        lanes = computeLanes(m);
+      }
+    }
     for (const el of toastEls) {
       if (!el.classList.contains('hud-lane-yield')) continue;
       const back = el._laneH || 0;
-      const others = phoneSum(y.phoneHidden) + m.messageContent;
-      const fits = sum([tH + back, phoneSum(y.phoneHidden)]) + m.messageContent <= budget;
-      if (!fits && (tH > 0 || others > 0)) break;
+      let message = m.messageContent;
+      let fits = sum([tH + back, phoneSum(y.hide)]) + message <= budget;
+      // The caption gives way to a toast (laneYields), but a toast stepped aside has no height there, so the
+      // caption of an object the player stands beside would keep it waiting for good
+      const capAway = !fits && !y.caption && cap.h > 0;
+      if (capAway) {
+        message = sum([0, speechH]);
+        fits = sum([tH + back, phoneSum(y.hide)]) + message <= budget;
+      }
+      if (!fits && (tH > 0 || phoneSum(y.hide) + message > 0)) break;
+      if (capAway) {
+        y.caption = true;
+        captionEl.classList.add('hud-lane-yield');
+        m.messageContent = message;
+      }
+      if (el._textWaiting) { el._textWaiting = false; el._speechWaiting = false; }
       yieldToast(el, false);
       tH += back;
-      m.notifyContent = sum([clueShown, tH, phoneSum(y.phoneHidden)]);
+      m.notifyContent = sum([clueShown, tH, phoneSum(y.hide)]);
       lanes = computeLanes(m);
     }
   }

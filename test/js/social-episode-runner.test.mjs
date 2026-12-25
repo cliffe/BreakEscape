@@ -20,7 +20,7 @@ writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 for (const rel of [
     'minigames/episode-runner/episode-runner-minigame.js', 'minigames/pretext-prep/pretext-hint.js', 'minigames/episode-runner/episode-model.js', 'minigames/episode-runner/desk-mode.js',
     'minigames/helpers/step-stepper.js',
-    'minigames/episode-runner/step-strip.js', 'minigames/episode-runner/flip-view.js',
+    'utils/scroll-cue.js', 'minigames/episode-runner/step-strip.js', 'minigames/episode-runner/flip-view.js',
     'utils/global-condition.js', 'utils/parse-literal.js', 'minigames/episode-runner/debrief-view.js', 'minigames/episode-runner/role-swap.js', 'systems/episode-starter.js',
     'systems/awareness-measure.js', 'systems/global-writer.js',
     'minigames/inbox-triage/triage-messages.js', 'minigames/inbox-triage/triage-kinds.js', 'minigames/inbox-triage/triage-callback.js', 'minigames/landing-page-builder/landing-page-render.js', 'minigames/landing-page-builder/landing-page-model.js',
@@ -1036,6 +1036,20 @@ test('E5: build opens the page builder with the page id and target, between osin
     assert.equal(scene(), 'episode-runner');
     assert.equal(epState().stage, 'write');
     assert.equal(cur().container.querySelector('.epr-heading').textContent, 'Write');
+});
+
+test('the build stage offers Back to research, which reopens osint and leaves the stage on build', () => {
+    const ep = e5Episode();
+    setup(ep, { [M.stateKey(ep.id)]: { v: 1, done: ['brief', 'osint'] } });
+    open(ep);
+    assert.equal(epState().stage, 'build');
+    click('.epr-back-research');
+    assert.equal(scene(), 'osint-browser');
+    assert.equal(cur().params?.start, '@home');
+    closeChild();
+    assert.equal(scene(), 'episode-runner');
+    assert.equal(epState().stage, 'build');
+    assert.equal(failed().length, 0);
 });
 
 test('E5: the flip gets the built page; a mail send with nothing to replay is missed, not noSend', () => {

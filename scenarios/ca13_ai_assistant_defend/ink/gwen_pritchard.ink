@@ -46,7 +46,7 @@ VAR draft_said = false
         Gwen Pritchard: The assistant's drafted a client report as well. It's open on the desk PC: check it before it goes.
     }
 }
-+ {episode_e13_ai_assistant_defend_defend_complete and not e13_demo_offered} [Optional: hear what a faked call sounds like]
++ {episode_e13_ai_assistant_defend_defend_complete and not e13_demo_offered} [Optional: try a practice scam call from Gwen]
     Gwen Pritchard: I'll ring you on Brightwell Meet and play the caller.
     Gwen Pritchard: Answer it any way you like. It takes a minute or two, and nothing is scored.
     ~ hub_quiet = true

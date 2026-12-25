@@ -1,0 +1,13 @@
+{
+  "key": "1d970a0358dc9a866384445a21dea50f",
+  "npc": "josh_common",
+  "text": "Sure.",
+  "voice": "Puck",
+  "style": "Breezy young British man, 20, Bristol accent, consistent throughout. Deflecting.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:10:12Z"
+}

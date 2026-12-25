@@ -1,0 +1,13 @@
+{
+  "key": "a58ecf530d8dc7c93b94fca40509cca5",
+  "npc": "eleanor_vance",
+  "text": "Trent Water, Albion's neighbour, may be exposed too. Robert Ngata at the NCSC is in your contacts on the claims phone. Message him and ask what they know.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T19:50:22Z"
+}

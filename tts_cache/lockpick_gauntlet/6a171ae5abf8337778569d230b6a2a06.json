@@ -1,0 +1,13 @@
+{
+  "key": "6a171ae5abf8337778569d230b6a2a06",
+  "npc": "hardwire",
+  "text": "That's the hospital file. Anything else to check, do it now. Once you say so, I'm calling it in.",
+  "voice": "Algenib",
+  "style": "Calm Glaswegian instructor, short sentences",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "lockpick_gauntlet",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:43:42Z"
+}

@@ -15,7 +15,7 @@ const dir = mkdtempSync(join(tmpdir(), 'triage-hint-layer-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 for (const rel of [
     'minigames/helpers/step-stepper.js',
-    'minigames/inbox-triage/inbox-triage-minigame.js', 'minigames/inbox-triage/triage-scoring.js', 'minigames/inbox-triage/triage-result.js',
+    'utils/scroll-cue.js', 'minigames/inbox-triage/inbox-triage-minigame.js', 'minigames/inbox-triage/triage-scoring.js', 'minigames/inbox-triage/triage-result.js',
     'minigames/inbox-triage/triage-messages.js', 'minigames/inbox-triage/triage-flags.js',
     'minigames/inbox-triage/triage-kinds.js', 'minigames/inbox-triage/triage-callback.js', 'minigames/landing-page-builder/landing-page-render.js', 'minigames/landing-page-builder/landing-page-model.js', 'minigames/inbox-triage/triage-comparison.js',
     'minigames/inbox-triage/header-panel.js',
@@ -353,7 +353,9 @@ test('mode always: the verdict row matches the snapshot captured from main', () 
     for (const c of snap.cases) {
         const s = start(open(c.set, { skin: undefined, ...c.params }));
         pick(s, c.set.messages[0].id);
-        assert.equal($(s, '.tri-actions').outerHTML, c.actionsHtml, c.name);
+        const row = $(s, '.tri-actions').cloneNode(true);
+        row.querySelector('.scroll-cue')?.remove(); // the pane's "More below" label, not part of the row
+        assert.equal(row.outerHTML, c.actionsHtml, c.name);
         assert.equal(s.sched.log.starts.length, 0, `${c.name}: no timer`);
     }
 });

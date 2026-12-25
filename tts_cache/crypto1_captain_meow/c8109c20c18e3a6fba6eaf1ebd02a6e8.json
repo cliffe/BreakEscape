@@ -1,0 +1,13 @@
+{
+  "key": "c8109c20c18e3a6fba6eaf1ebd02a6e8",
+  "npc": "mrs_moo",
+  "text": "Raj says there's no salt at all. With one, our rows would look different.",
+  "voice": "Sulafat",
+  "style": "Warm, quick and plain, with a Northern English accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto1_captain_meow",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:55:59Z"
+}

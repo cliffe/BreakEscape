@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: handed-over note wording",
+  "description": "One office proving that a note with textVariants keeps one Notepad page when it is handed over again after its wording changed, and that a paper from a safe that opens no reader uses its variants.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 3,
+  "test_type": "notes",
+  "test_objective": "Prove that Nadia's rota is one Notepad page after two hand-overs with a wording change between them, that a card from the safe without readable:true reaches the Notepad in the wording that fits when it is taken, and that both survive a reload unchanged."
+}

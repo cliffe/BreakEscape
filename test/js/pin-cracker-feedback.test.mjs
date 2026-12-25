@@ -224,11 +224,20 @@ test('K5: a 403 expired says the server line naming the token, counts no try and
     assert.equal(pin.gameResult.refused, 'expired');
 });
 
-test('a 403 with no scope reason is still a wrong PIN', async () => {
+test('a 403 with no scope reason checked nothing: no try, and the network line', async () => {
     clearPinAttemptHistory();
     const server = { async unlock() { const err = new Error('x'); err.status = 403; err.body = { reason: 'nope' }; throw err; } };
     const pin = makePin({ secret: '0417', cracker: false, lockId: 'odd_vault', server });
     pin.updateDisplay = () => {};
-    await guess(pin, '0417');
-    assert.equal(pin.attemptCount, 1);
+    const shown = [];
+    pin.showPinMessage = (message) => shown.push(message);
+    const refused = [];
+    pin.params.onRefused = (reason) => refused.push(reason);
+    pin.currentInput = '0417';
+    await pin.handleEnter();
+    assert.equal(pin.attemptCount, 0, 'no try is counted');
+    assert.equal(pin.attempts.length, 0, 'nothing in the history');
+    assert.deepEqual(shown, ['Network error. Press ENTER to try again.']);
+    assert.deepEqual(refused, [], 'no wrong-PIN report');
+    assert.equal(pin.currentInput, '0417', 'the code stays for ENTER');
 });

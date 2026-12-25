@@ -26,7 +26,7 @@ const copies = [
     'systems/social-intel.js',
     'systems/social-influence.js',
     'utils/display-dashes.js', 'utils/escape-html.js', 'utils/author-html.js',
-    'ui/modal-stack.js', 'utils/more-below.js'
+    'ui/modal-stack.js', 'utils/more-below.js', 'utils/scroll-cue.js'
 ];
 const dir = mkdtempSync(join(tmpdir(), 'social-pretext-prep-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');

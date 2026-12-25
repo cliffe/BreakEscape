@@ -2,20 +2,20 @@
 
 # crypto3_aes_symmetric — Scenario Graph Reference
 
-You've discovered the workshop of the brilliant scientist, Dr. Knowitall, who has built a time machine. With him out, you plan to sneak in and grab the blueprints, but they're hidden behind a series of cryptographic puzzles. Entering the workshop triggers self-destruct countdown. You must solve the riddles quickly, or Dr. Knowitall's life's work will be lost forever!
+Christmas Eve at Brindle Street Payroll. The bank has refused today's pay file: Meera's old script sent the care home batch in ECB mode, and some lines leaked. Joan, who runs payroll, is at the airport. Report the leaked lines, open Joan's pay run with her key, and send it again in CBC with a new IV before the bank's 2 pm cut-off.
 
 ## Scenario Statistics
 
 | Metric | Value |
 |---|---|
-| Story aims | 0 |
-| Total tasks | 0 (0 optional) |
+| Story aims | 1 |
+| Total tasks | 7 (0 optional) |
 | VM flag challenges | 0 |
-| Physical locks | 7 |
+| Physical locks | 3 |
 | AND-gate convergences | 0 |
-| Rooms | 5 |
-| Puzzle graph nodes / edges | 12 / 8 |
-| Story graph nodes / edges | 0 / 0 |
+| Rooms | 3 |
+| Puzzle graph nodes / edges | 6 / 5 |
+| Story graph nodes / edges | 1 / 0 |
 
 ## Critical Path
 
@@ -67,32 +67,23 @@ flowchart TD
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
   node_start(("▶"))
-  node_start --> room_reception
+  node_start --> payroll_floor
 
-  door_room_reception["Room Reception<br/>Key lock"]
-  room_reception("Room Reception")
-  door_room_office["Room Office<br/>Key lock"]
-  room_office("Room Office")
-  door_room_servers["Room Servers<br/>Password lock"]
-  room_servers("Room Servers")
-  door_room_closet["Room Closet<br/>Password lock"]
-  room_closet("Room Closet")
-  door_room_ceo["Room Ceo<br/>Password lock"]
-  room_ceo("Room Ceo")
-  lock_safe1["Safe1<br/>Password lock"]
-  lock_final_safe["Final Safe<br/>Password lock"]
+  lock_send_tool["Payroll send tool<br/>Password lock"]
+  lock_portal_pc["Payment portal<br/>PIN lock"]
+  lock_upload_check["Upload check<br/>Password lock"]
+  payroll_floor("Payroll Floor")
+  records_room("Records Room")
+  director_office("Director Office")
 
-  door_room_reception --> room_reception
-  door_room_office --> room_office
-  door_room_servers --> room_servers
-  door_room_closet --> room_closet
-  door_room_ceo --> room_ceo
-  room_reception --> lock_safe1
-  room_office --> lock_final_safe
-  room_ceo --> lock_final_safe
+  payroll_floor --> lock_send_tool
+  director_office --> lock_portal_pc
+  lock_portal_pc --> lock_upload_check
+  payroll_floor --> records_room
+  payroll_floor --> director_office
 
-  class door_room_reception,door_room_office,door_room_servers,door_room_closet,door_room_ceo,lock_safe1,lock_final_safe lock
-  class room_reception,room_office,room_servers,room_closet,room_ceo room
+  class lock_send_tool,lock_portal_pc,lock_upload_check lock
+  class payroll_floor,records_room,director_office room
   class node_start start
 ```
 
@@ -118,8 +109,10 @@ flowchart TD
   classDef critical  fill:#2a1500,stroke:#ffaa00,color:#ffdd88
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
+  aim_send_pay_run{{"Get the Christmas pay run to the bank"}}
 
 
+  class aim_send_pay_run aim
 ```
 
 ## Story + Puzzle (Integrated)
@@ -145,32 +138,28 @@ flowchart TD
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
   node_start(("▶"))
-  node_start --> room_reception
+  node_start --> payroll_floor
 
-  door_room_reception["Room Reception<br/>Key lock"]
-  room_reception("Room Reception")
-  door_room_office["Room Office<br/>Key lock"]
-  room_office("Room Office")
-  door_room_servers["Room Servers<br/>Password lock"]
-  room_servers("Room Servers")
-  door_room_closet["Room Closet<br/>Password lock"]
-  room_closet("Room Closet")
-  door_room_ceo["Room Ceo<br/>Password lock"]
-  room_ceo("Room Ceo")
-  lock_safe1["Safe1<br/>Password lock"]
-  lock_final_safe["Final Safe<br/>Password lock"]
+  lock_send_tool["Payroll send tool<br/>Password lock"]
+  lock_portal_pc["Payment portal<br/>PIN lock"]
+  lock_upload_check["Upload check<br/>Password lock"]
+  payroll_floor("Payroll Floor")
+  records_room("Records Room")
+  director_office("Director Office")
+  aim_send_pay_run{{"Get the Christmas pay run to the bank"}}
 
-  door_room_reception --> room_reception
-  door_room_office --> room_office
-  door_room_servers --> room_servers
-  door_room_closet --> room_closet
-  door_room_ceo --> room_ceo
-  room_reception --> lock_safe1
-  room_office --> lock_final_safe
-  room_ceo --> lock_final_safe
+  payroll_floor --> lock_send_tool
+  director_office --> lock_portal_pc
+  lock_portal_pc --> lock_upload_check
+  payroll_floor --> records_room
+  payroll_floor --> director_office
+  lock_portal_pc -.-> aim_send_pay_run
+  lock_send_tool -.-> aim_send_pay_run
+  lock_upload_check -.-> aim_send_pay_run
 
-  class door_room_reception,door_room_office,door_room_servers,door_room_closet,door_room_ceo,lock_safe1,lock_final_safe lock
-  class room_reception,room_office,room_servers,room_closet,room_ceo room
+  class lock_send_tool,lock_portal_pc,lock_upload_check lock
+  class payroll_floor,records_room,director_office room
+  class aim_send_pay_run aim
   class node_start start
 ```
 
@@ -197,20 +186,16 @@ flowchart TD
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
   node_start(("▶"))
-  node_start --> room_reception
+  node_start --> payroll_floor
 
-  room_reception["Room Reception<br/>(locked)"]
-  room_office["Room Office<br/>(locked)"]
-  room_servers["Room Servers<br/>(locked)"]
-  room_closet["Room Closet<br/>(locked)"]
-  room_ceo["Room Ceo<br/>(locked)"]
+  payroll_floor("Payroll Floor")
+  records_room("Records Room")
+  director_office("Director Office")
 
-  room_reception --> room_office
-  room_office --> room_servers
-  room_servers --> room_closet
-  room_closet --> room_ceo
+  payroll_floor --> records_room
+  payroll_floor --> director_office
 
-  class room_reception,room_office,room_servers,room_closet,room_ceo lock
+  class payroll_floor,records_room,director_office room
   class node_start start
 ```
 
@@ -237,45 +222,64 @@ flowchart TD
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
   node_start(("▶"))
-  node_start --> room_reception
+  node_start --> payroll_floor
 
-  room_reception["Room Reception<br/>(locked)"]
-  room_office["Room Office<br/>(locked)"]
-  room_servers["Room Servers<br/>(locked)"]
-  room_closet["Room Closet<br/>(locked)"]
-  room_ceo["Room Ceo<br/>(locked)"]
-  rc_obj1_1{"AES Encrypted Terminal"}
-  rc_obj2_2{"Fun facts about me - ordering from favorite to least favorite"}
-  rc_obj3_3[["Safe1"]]
-  rc_obj4_4{"Briefcase Key"}
-  rc_obj5_5{"Render the image and input the colour to open the safe in all lower caps"}
-  rc_obj6_6[["Final Safe"]]
-  rc_obj7_7{"CBC mode"}
-  rc_obj8_8{"ECB pc"}
-  rc_obj9_9{"Authentication Terminal"}
-  rc_obj10_10{"Blueprints"}
-  rc_obj11_11[["Final safe"]]
-  rc_obj12_12{"Briefcase Key"}
+  payroll_floor("Payroll Floor")
+  records_room("Records Room")
+  director_office("Director Office")
+  rc_joan_pc_1[["Joan's PC"]]
+  rc_pay_file_2{"brindle_payrun.hex"}
+  rc_send_tool_3[["Payroll send tool"]]
+  rc_send_tool_status_4{"Batch check"}
+  rc_iv_sheet_5{"IV sheet"}
+  rc_payroll_clock_6{"Office clock"}
+  rc_npc_callum_hughes_7("Callum Hughes")
+  rc_npc_joan_ellery_8("Joan Ellery")
+  rc_npc_harbour_and_county_payments_9("Harbour and County Payments")
+  rc_npc__10("")
+  rc_records_cabinet_11[["Records cabinet"]]
+  rc_key_printout_12{"Joan's key printout"}
+  rc_records_old_files_13{"Old client files"}
+  rc_meera_pc_14[["Meera's PC"]]
+  rc_refusal_notice_15{"Refusal notice"}
+  rc_refused_file_16{"Refused file (care home batch)"}
+  rc_portal_pc_17[["Payment portal"]]
+  rc_upload_screen_18{"Upload"}
+  rc_upload_check_19[["Upload check"]]
+  rc_upload_receipt_20{"Upload status"}
+  rc_meera_safe_21{"Meera's safe"}
+  rc_meera_shredder_22{"Shredder"}
+  rc_npc_meera_chandra_23("Meera Chandra")
 
-  room_reception --> room_office
-  room_office --> room_servers
-  room_servers --> room_closet
-  room_closet --> room_ceo
-  room_reception --> rc_obj1_1
-  room_reception --> rc_obj2_2
-  room_reception --> rc_obj3_3
-  rc_obj3_3 --> rc_obj4_4
-  room_office --> rc_obj5_5
-  room_office --> rc_obj6_6
-  rc_obj6_6 --> rc_obj7_7
-  room_servers --> rc_obj8_8
-  room_closet --> rc_obj9_9
-  room_ceo --> rc_obj10_10
-  room_ceo --> rc_obj11_11
-  rc_obj11_11 --> rc_obj12_12
+  payroll_floor --> records_room
+  payroll_floor --> director_office
+  payroll_floor --> rc_joan_pc_1
+  rc_joan_pc_1 --> rc_pay_file_2
+  payroll_floor --> rc_send_tool_3
+  rc_send_tool_3 --> rc_send_tool_status_4
+  payroll_floor --> rc_iv_sheet_5
+  payroll_floor --> rc_payroll_clock_6
+  payroll_floor --> rc_npc_callum_hughes_7
+  payroll_floor --> rc_npc_joan_ellery_8
+  payroll_floor --> rc_npc_harbour_and_county_payments_9
+  payroll_floor --> rc_npc__10
+  records_room --> rc_records_cabinet_11
+  rc_records_cabinet_11 --> rc_key_printout_12
+  records_room --> rc_records_old_files_13
+  director_office --> rc_meera_pc_14
+  rc_meera_pc_14 --> rc_refusal_notice_15
+  rc_meera_pc_14 --> rc_refused_file_16
+  director_office --> rc_portal_pc_17
+  rc_portal_pc_17 --> rc_upload_screen_18
+  rc_portal_pc_17 --> rc_upload_check_19
+  rc_upload_check_19 --> rc_upload_receipt_20
+  director_office --> rc_meera_safe_21
+  director_office --> rc_meera_shredder_22
+  director_office --> rc_npc_meera_chandra_23
 
-  class room_reception,room_office,room_servers,room_closet,room_ceo lock
-  class rc_obj1_1,rc_obj2_2,rc_obj4_4,rc_obj5_5,rc_obj7_7,rc_obj8_8,rc_obj9_9,rc_obj10_10,rc_obj12_12 item
-  class rc_obj3_3,rc_obj6_6,rc_obj11_11 container
+  class payroll_floor,records_room,director_office room
+  class rc_joan_pc_1,rc_send_tool_3,rc_records_cabinet_11,rc_meera_pc_14,rc_portal_pc_17,rc_upload_check_19 container
+  class rc_pay_file_2,rc_send_tool_status_4,rc_iv_sheet_5,rc_payroll_clock_6,rc_key_printout_12,rc_records_old_files_13,rc_refusal_notice_15,rc_refused_file_16,rc_upload_screen_18,rc_upload_receipt_20,rc_meera_safe_21,rc_meera_shredder_22 item
+  class rc_npc_callum_hughes_7,rc_npc_joan_ellery_8,rc_npc_harbour_and_county_payments_9,rc_npc__10,rc_npc_meera_chandra_23 npc
   class node_start start
 ```

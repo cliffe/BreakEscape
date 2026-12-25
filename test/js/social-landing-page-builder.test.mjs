@@ -26,7 +26,7 @@ for (const rel of [
     'minigames/landing-page-builder/landing-page-model.js',
     'minigames/landing-page-builder/landing-page-render.js',
     'minigames/landing-page-builder/landing-page-inspect.js',
-    'minigames/capture-log/capture-rows.js', 'utils/more-below.js',
+    'minigames/capture-log/capture-rows.js', 'utils/more-below.js', 'utils/scroll-cue.js',
     'minigames/osint-browser/concept-card.js',
     'minigames/framework/base-minigame.js',
     'minigames/framework/social-overlay.js',
@@ -468,5 +468,27 @@ test('Score scrolls the choice panel (not the window) so the result sits above t
         assert.equal(winScrolls, 0, 'the window is never scrolled');
     } finally {
         proto.getBoundingClientRect = real; window.scrollTo = realScrollTo;
+    }
+});
+
+test('the default pretext note names only the choices each profile has; a page note wins', () => {
+    const tail = ' this person is already expecting, or it will not ring true.';
+    const expected = {
+        student: 'Pick the service, the reason, the address and the wording',
+        awareness: 'Pick the service and the address',
+        mission: 'Pick the address and the wording'
+    };
+    const noteText = (profile, strings) => {
+        setGlobals();
+        social.landingPages[0].profile = profile;
+        if (strings) social.landingPages[0].strings = strings;
+        return open().container.querySelector('.lpb-pretext').textContent;
+    };
+    for (const [profile, pick] of Object.entries(expected)) {
+        const text = noteText(profile);
+        assert.ok(text.includes('The page has to match the story the email told. ' + pick + tail), `${profile}: ${text}`);
+        const own = noteText(profile, { pretextNote: 'Our own note.' });
+        assert.ok(own.includes('Our own note.'), profile);
+        assert.ok(!own.includes('ring true'), profile);
     }
 });

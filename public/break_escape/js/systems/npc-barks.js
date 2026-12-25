@@ -1170,6 +1170,10 @@ export default class NPCBarkSystem {
     // Phone text or speech in the building (B2 option A): two looks, two places
     const manager = this.npcManager || (typeof window !== 'undefined' ? window.npcManager : null);
     const npcDef = (npcId && manager?.getNPC?.(npcId)) || null;
+    // A contact with shownName: the name (and whether its face shows) is worked out now, when the
+    // banner is drawn, not when the bark was queued, so a held bark is right after the story names it
+    const shownSender = npcDef?.shownName && typeof manager?.contactShownName === 'function' ? manager.contactShownName(npcDef) : null;
+    const hideFace = !!(npcDef?.shownName && typeof manager?.contactNameHidden === 'function' && manager.contactNameHidden(npcDef));
     const speech = this._isSpeech(payload) && !!this.speechContainer;
     const host = speech ? this.speechContainer : this.container;
     this.lastRoute = { npcId, route: 'toast', source: speech ? 'speech' : 'phone' };
@@ -1180,7 +1184,7 @@ export default class NPCBarkSystem {
     el.dataset.source = speech ? 'speech' : 'phone';
 
     // The sender's face: an avatar the caller gave, else the character's own 32x32 headshot
-    if (avatar && !/_headshot\.png$/i.test(String(avatar).split(/[?#]/)[0])) {
+    if (!hideFace && avatar && !/_headshot\.png$/i.test(String(avatar).split(/[?#]/)[0])) {
       const avatarImg = document.createElement('img');
       // Resolve avatar path to full URL if relative
       let avatarSrc = avatar;
@@ -1193,7 +1197,7 @@ export default class NPCBarkSystem {
       }
       avatarImg.src = avatarSrc;
       avatarImg.className = 'npc-bark-avatar';
-      avatarImg.alt = npcName || npcId || 'NPC';
+      avatarImg.alt = shownSender || npcName || npcId || 'NPC';
       el.appendChild(avatarImg);
     } else {
       const head = document.createElement('span');
@@ -1202,16 +1206,18 @@ export default class NPCBarkSystem {
       head.hidden = true;
       el.appendChild(head);
       const talk = npcDef?.spriteTalk || null;
-      try {
-        applyHeadshotBox(head, { avatar: avatar || npcDef?.avatar || null, spriteSheet: npcDef?.spriteSheet || null, portrait: talk },
-          { talkUrl: talk ? (talk.startsWith('/') || talk.startsWith('http') ? talk : `${ASSETS_PATH}/${talk}`) : null });
-      } catch (e) { head.hidden = true; }
+      if (!hideFace) {
+        try {
+          applyHeadshotBox(head, { avatar: avatar || npcDef?.avatar || null, spriteSheet: npcDef?.spriteSheet || null, portrait: talk },
+            { talkUrl: talk ? (talk.startsWith('/') || talk.startsWith('http') ? talk : `${ASSETS_PATH}/${talk}`) : null });
+        } catch (e) { head.hidden = true; }
+      }
     }
 
     // Add text content
     const textSpan = document.createElement('span');
     textSpan.className = 'npc-bark-text';
-    const displayName = npcName || npcId || 'NPC';
+    const displayName = shownSender || npcName || npcId || 'NPC';
     // A follow-up (a gate's lockedHint) that could not go in a bubble rides on the toast
     textSpan.textContent = `${displayName}: ${displayDashes(followUp ? `${text} ${followUp}` : text)}`;
 
@@ -1909,7 +1915,7 @@ export default class NPCBarkSystem {
     // Build minigame params
     const params = {
       npcId: npcId,
-      npcName: npcName || (npcData && npcData.displayName) || npcId,
+      npcName: (npcData?.shownName && manager.contactShownName?.(npcData)) || npcName || (npcData && npcData.displayName) || npcId,
       avatar: avatar || (npcData && npcData.avatar),
       inkStoryPath: inkStoryPath || (npcData && npcData.storyPath),
       // Only a knot the text itself names (sendTimedMessage.targetKnot, a mapping's knot).
@@ -1979,7 +1985,10 @@ export default class NPCBarkSystem {
       <button id="phone-close" style="background: #d32f2f; color: white; border: none; padding: 4px 12px; cursor: pointer;">Close</button>
     `;
 
-    header.querySelector('span').textContent = params.npcName || 'Chat';
+    const shownDef = params.npcId ? (this.npcManager || window.npcManager)?.getNPC?.(params.npcId) : null;
+    if (shownDef?.shownName) header.querySelector('span').dataset.shownNameOf = shownDef.id;
+    header.querySelector('span').textContent = (shownDef?.shownName && (this.npcManager || window.npcManager)?.contactShownName?.(shownDef))
+      || params.npcName || 'Chat';
 
     // Messages container
     const messages = document.createElement('div');

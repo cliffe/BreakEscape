@@ -1,0 +1,14 @@
+{
+  "key": "c37349ec2cd4246a724936ba27e03afb",
+  "npc": "meera",
+  "text": "It's in, before the cut-off. Thank you.",
+  "delivery": "relieved",
+  "voice": "Kore",
+  "style": "brisk director in her fifties with a Leicester accent, warm when calm, clipped when worried, consistent accent throughout",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T03:30:12Z"
+}

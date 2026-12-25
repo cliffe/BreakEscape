@@ -1,0 +1,14 @@
+{
+  "key": "eb141acdc3fbb35e180bc5e217e00f93",
+  "npc": "leah",
+  "text": "The whole year, then. Brilliant.",
+  "delivery": "flat, stung",
+  "voice": "Leda",
+  "style": "Young British woman, 20, London accent, consistent throughout. Quick and dry, upset tonight but holding it together.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:07:02Z"
+}

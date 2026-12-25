@@ -1,0 +1,25 @@
+{
+ "ink": "mcfluffins",
+ "steps": [
+  {
+   "note": "step 4, no passing check yet: not offered",
+   "set": { "c2_m1_briefcase": true, "c2_m2_servers": true, "c2_m3_closet": true },
+   "talk": "start",
+   "offers": ["which signature is yours"],
+   "lacks": ["found your signature"]
+  },
+  {
+   "note": "a slip passed, key still in the cabinet: offered",
+   "set": { "c2_sig_checked": true },
+   "talk": "hub",
+   "offers": ["found your signature"]
+  },
+  {
+   "note": "cabinet key taken: no longer offered",
+   "set": { "c2_mayor_key_taken": true },
+   "talk": "hub",
+   "offers": ["(Close.)"],
+   "lacks": ["found your signature", "which signature is yours"]
+  }
+ ]
+}

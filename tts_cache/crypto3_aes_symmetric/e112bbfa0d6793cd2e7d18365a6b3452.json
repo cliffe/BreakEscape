@@ -1,0 +1,13 @@
+{
+  "key": "e112bbfa0d6793cd2e7d18365a6b3452",
+  "npc": "callum",
+  "text": "The IV doesn't have to be secret, only random and new every time. And none of it tells the bank if a figure was changed. That's their signature check.",
+  "voice": "Puck",
+  "style": "friendly, slightly nervous young man with a Yorkshire accent, consistent accent throughout",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T03:31:38Z"
+}

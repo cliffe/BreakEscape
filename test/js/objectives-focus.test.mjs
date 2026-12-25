@@ -71,7 +71,7 @@ test('m02: after the relay send the pill names the close, then the debrief', () 
 
 const m01Source = readFileSync(join(root, 'scenarios/m01_first_contact/scenario.json.erb'), 'utf8');
 const m01 = JSON.parse(m01Source.match(/"objectivesFocus": (\[[\s\S]*?\n  \])/)[1]);
-const m01Aims = (done = [], locked = []) => ['search_derek_office', 'return_intel', 'disrupt_the_cell', 'deactivate_the_launch', 'close_the_case'].map(id => ({
+const m01Aims = (done = [], locked = []) => ['search_derek_office', 'capture_technical_evidence', 'decrypt_entropy_intel', 'return_intel', 'disrupt_the_cell', 'deactivate_the_launch', 'close_the_case'].map(id => ({
     aimId: id, title: id, tasks: [{ taskId: `${id}_task`, title: id, status: 'active' }],
     status: done.includes(id) ? 'completed' : locked.includes(id) ? 'locked' : 'active'
 }));
@@ -103,6 +103,38 @@ test('m01: the pill keeps up when the stages come out of order', () => {
     assert.equal(m01Pill({ ...out, derek_confronted: true }, ['return_intel', 'disrupt_the_cell'], ['close_the_case']), 'deactivate_the_launch', 'the code is still owed');
     assert.equal(m01Pill({ ...read, derek_confronted: true, player_aborted_attack: true, ready_for_debrief: true }, ['disrupt_the_cell', 'deactivate_the_launch']), 'return_intel', 'launch settled, not reported');
     assert.equal(m01Pill({ derek_confronted: true }, ['disrupt_the_cell'], ['return_intel', 'close_the_case']), 'search_derek_office', 'an early knockout leaves the way to the archive');
+});
+
+test('m01: after a drop-site flag the pill names the server work, then the archive until its documents are taken', () => {
+    const locked = ['return_intel', 'disrupt_the_cell', 'deactivate_the_launch', 'close_the_case'];
+    const late = ['deactivate_the_launch', 'close_the_case'];
+    const shut = ['decrypt_entropy_intel', ...locked];
+    assert.equal(m01Pill({}, [], shut), 'search_derek_office', 'before any flag');
+    // The two drop-site flags come first, in either order. ssh_flag_submitted is the key going in at the archive.
+    for (const first of ['linux_flag_submitted', 'sudo_flag_submitted']) {
+        assert.equal(m01Pill({ [first]: true }, [], shut), 'capture_technical_evidence', first);
+        // Derek met early: && binds tighter than ||, so no flag brings the rule back.
+        assert.equal(m01Pill({ [first]: true, derek_confronted: true }, [], shut), 'search_derek_office', `Derek confronted, ${first}`);
+    }
+    const both = { linux_flag_submitted: true, sudo_flag_submitted: true };
+    assert.equal(m01Pill(both, [], shut), 'capture_technical_evidence', 'both in, the key still to use');
+    const flag = { ...both, ssh_flag_submitted: true };
+    assert.equal(m01Pill(flag, [], locked), 'decrypt_entropy_intel', 'key in: the archive, even with a server task left open');
+    assert.equal(m01Pill({ ssh_flag_submitted: true }, [], shut), 'capture_technical_evidence', 'key in first, archive aim still locked');
+    const served = ['capture_technical_evidence'];
+    assert.equal(m01Pill(flag, served, locked), 'decrypt_entropy_intel', 'server work done, archive not finished');
+    // Archive finished, Derek not confronted: never the finished aim, never blank.
+    const taken = [...served, 'decrypt_entropy_intel'];
+    assert.equal(m01Pill(flag, taken, late), 'search_derek_office', 'documents taken, the reveal not read yet');
+    const read = { ...flag, entropy_reveal_read: true };
+    assert.equal(m01Pill(read, taken, late), 'return_intel', 'read: report it');
+    assert.equal(m01Pill({ ...read, operation_shatter_reported: true }, [...taken, 'return_intel'], late), 'disrupt_the_cell', 'reported: find Derek');
+    // The earlier rules win even while the archive aim is still open.
+    assert.equal(m01Pill(read, [], late), 'return_intel', 'the reveal read first');
+    const met = { ...read, operation_shatter_reported: true, derek_confronted: true };
+    assert.equal(m01Pill(met, ['return_intel', 'disrupt_the_cell'], ['close_the_case']), 'deactivate_the_launch', 'Derek confronted');
+    assert.equal(m01Pill({ ...met, ready_for_debrief: true }, ['return_intel', 'disrupt_the_cell', 'deactivate_the_launch']), 'close_the_case', 'launch settled');
+    assert.equal(m01Pill({ ...flag, derek_confronted: true }, ['disrupt_the_cell'], ['decrypt_entropy_intel', 'return_intel', 'close_the_case', 'deactivate_the_launch']), 'search_derek_office', 'Derek met early: unchanged');
 });
 
 test('m01: every focus rule names an aim the mission has', () => {

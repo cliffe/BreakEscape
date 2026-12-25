@@ -199,6 +199,23 @@ test('while a started timer runs, its run time is refreshed every sync tick (a c
   assert.equal(requests.length, 3, 'with no timer running the 5-minute rule applies again');
 });
 
+test('a fired timer waiting for its task to be saved is exported as started, but asks for no fast clock saves', async () => {
+  const sync = resetGame();
+  let done = true;
+  window.scenarioTimerDispatcher.isDone = id => id === 'ending' && done;
+  timers.started.ending = 10000;
+  await sync.sync();
+  assert.equal(requests.length, 1);
+
+  clockMs += 60000; sync.clockConfirmedAt -= 60000;
+  await sync.sync();
+  assert.equal(requests.length, 1, 'it is done counting, so the 5-minute rule applies');
+
+  done = false;
+  await sync.sync();
+  assert.equal(requests.length, 2, 'a timer that is still counting sends its run time');
+});
+
 test('a plain countdown sends its clock with every sync that is due, so a killed tab gives back half a minute at most', async () => {
   const sync = resetGame();
   let counting = true;

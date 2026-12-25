@@ -113,7 +113,7 @@ function fakeBox({ content, client }) {
         addEventListener: (n, f) => { listeners[n] = f; }, removeEventListener: (n) => { delete listeners[n]; },
         appendChild(el) { this.children.push(el); el.remove = () => { this.children.length = 0; }; },
     };
-    const doc = { createElement: () => ({ style: {}, offsetHeight: 20, setAttribute() {} }) };
+    const doc = { createElement: () => ({ style: {}, offsetHeight: 20, setAttribute() {}, addEventListener() {}, removeEventListener() {} }) };
     return { box, doc };
 }
 

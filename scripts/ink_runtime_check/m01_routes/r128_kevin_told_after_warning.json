@@ -1,0 +1,53 @@
+{
+ "steps": [
+  {
+   "note": "R128: Kevin knew about the frame-up, then hears the alerts were stopped."
+  },
+  {
+   "talk": "kevin",
+   "picks": [
+    "Happy to help",
+    "That's what I'm here",
+    "I'll take all of it"
+   ]
+  },
+  {
+   "notSaid": [
+    "Fake emergency alerts were about to go out from here"
+   ]
+  },
+  {
+   "set": {
+    "player_aborted_attack": true,
+    "ready_for_debrief": true,
+    "kevin_choice": "warn"
+   }
+  },
+  {
+   "talk": "kevin",
+   "picks": [
+    "Fake emergency alerts were about to go out from here"
+   ]
+  },
+  {
+   "said": [
+    "[choice] Fake emergency alerts were about to go out from here",
+    "he'd have let me take the blame for that too"
+   ],
+   "notSaid": [
+    "Then put that in your report. Derek did it. I didn't.",
+    "My own family would have believed them",
+    "Please don't let him walk out"
+   ]
+  },
+  {
+   "talk": "kevin",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "[choice] Fake emergency alerts were about to go out from here"
+   ]
+  }
+ ]
+}

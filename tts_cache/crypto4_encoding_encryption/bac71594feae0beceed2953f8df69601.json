@@ -1,0 +1,13 @@
+{
+  "key": "bac71594feae0beceed2953f8df69601",
+  "npc": "sam_foyer",
+  "text": "Lucky you were on, then.",
+  "voice": "Kore",
+  "style": "Earnest young British student, 21, Leicester accent, consistent throughout. Warm, a little shy.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:04:24Z"
+}

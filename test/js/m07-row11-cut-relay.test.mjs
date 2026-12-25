@@ -110,7 +110,7 @@ const roomSprite = (data) => ({ name: data.type, objectId: data.id, x: 0, y: 8, 
 const { scenario, error } = renderScenario('m07_architects_gambit');
 const skip = error || false;
 const hax = () => npcsOf(scenario).find((n) => n.id === 'agent_0x99').eventMappings;
-const tail = () => hax().slice(-10, -3);   // two backup_cut text rows and the release-fix Hollis row follow
+const tail = () => hax().slice(-12, -5);   // two backup_cut text rows and the release-fix Hollis row and game 40's two flag-2 rows follow
 const on = (m, globals) => holds(m.condition, { data: { value: true }, globals });
 
 test('the seven rows sit together near the end of agent_0x99, in order', { skip }, () => {

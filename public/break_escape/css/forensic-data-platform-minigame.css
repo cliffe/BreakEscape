@@ -68,6 +68,20 @@
     background: #0d1f3e;
 }
 
+/* confirmRequiresAllTabs: an unopened tab has a dashed border, an opened one a solid border
+   and a tick, so the two differ by shape as well as colour (phones included) */
+.fdp-require-all .fdp-tab:not(.fdp-tab-seen) {
+    border-style: dashed;
+    border-color: #8b949e;
+}
+
+.fdp-require-all .fdp-tab-seen::after {
+    content: "\2713";
+    font-family: 'VT323', monospace;
+    font-size: 18px;
+    margin-left: 6px;
+}
+
 /* ── Main content panel ──────────────────────────────────────────────────────── */
 
 .fdp-panel {

@@ -1,0 +1,13 @@
+{
+  "key": "f1734abb0a382c7753764b7bf27381ff",
+  "npc": "leah_foyer",
+  "text": "If I'd told him straight away, he'd have changed them tonight, to random ones nobody can work out from a username.",
+  "voice": "Leda",
+  "style": "Young British woman, 20, London accent, consistent throughout. Quick and dry, relieved now.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:05:08Z"
+}

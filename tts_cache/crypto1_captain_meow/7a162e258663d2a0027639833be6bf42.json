@@ -1,0 +1,13 @@
+{
+  "key": "7a162e258663d2a0027639833be6bf42",
+  "npc": "mrs_moo",
+  "text": "That's just as quick to guess. Raj wants Argon2 with a salt.",
+  "voice": "Sulafat",
+  "style": "Warm, quick and plain, with a Northern English accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto1_captain_meow",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:56:21Z"
+}

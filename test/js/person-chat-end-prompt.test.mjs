@@ -116,3 +116,20 @@ test('every showConversationOverMessage call passes END_PROMPT (usual end, retal
     assert.doesNotMatch(minigameSrc, /No more dialogue available/);
     assert.doesNotMatch(minigameSrc, /End of conversation - press/);
 });
+
+// ---- touch: a phone player is never told to press a key (m01 touch item 4b)
+function withPointer(coarse, fn) {
+    const prev = window.matchMedia;
+    window.matchMedia = (q) => ({ matches: coarse ? /coarse|hover: none/.test(q) : /fine|hover: hover/.test(q) });
+    try { return fn(); } finally { window.matchMedia = prev; }
+}
+
+test('on touch the end line says only "Tap Close."; a mouse and keyboard keep END_PROMPT', () => {
+    for (const [coarse, want] of [[true, 'Tap Close.'], [false, END_PROMPT]]) {
+        const u = ui();
+        const self = { _pretext: null, params: {}, ui: u, _conversationOverAt: 0 };
+        withPointer(coarse, () => PersonChatMinigame.prototype.showConversationOverMessage.call(self, END_PROMPT));
+        assert.equal(u.elements.dialogueText.textContent, want, coarse ? 'touch' : 'keyboard');
+        assert.equal(label(u), 'Close');
+    }
+});

@@ -109,6 +109,10 @@ test('NIS draft: an "unknown" chip carries a note only once that thing has been 
     for (const n of chipNotes(assessReport(found, ['unk_entry_stale', 'unk_safety_stale']))) {
         assert.ok(/unknown/.test(n.text) && !/^Good/.test(n.text), n.id);
     }
+    // Leaving the way in unknown is accepted (the data froze before the session began), and the note
+    // points at the session as a known fact.
+    const entry = chipNotes(assessReport(found, ['unk_entry_stale']))[0].text;
+    assert.ok(/fair/.test(entry) && /session/.test(entry) && !/not as unknown/.test(entry), entry);
     const notYet = draft({ jump_server_confirmed: false, sis_tamper_confirmed: false });
     const notYetIds = notYet.factChips.map((c) => c.id);
     assert.ok(notYetIds.includes('unk_entry') && !notYetIds.includes('unk_entry_stale'));

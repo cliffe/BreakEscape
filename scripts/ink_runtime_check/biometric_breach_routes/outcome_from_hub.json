@@ -1,0 +1,38 @@
+{
+ "globals": {
+  "prototype_in_hand": true,
+  "prototype_taken": true,
+  "bb_out": true
+ },
+ "steps": [
+  {
+   "note": "After a reload the outcome waits in the hub until read, listed first"
+  },
+  {
+   "talk": "sarah",
+   "picks": []
+  },
+  {
+   "choices": {
+    "has": [
+     "Any news from the gate?",
+     "I'm stuck."
+    ]
+   }
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "Any news from the gate?"
+   ]
+  },
+  {
+   "said": [
+    "Police stopped that car"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

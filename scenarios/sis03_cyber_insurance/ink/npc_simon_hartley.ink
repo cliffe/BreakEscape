@@ -46,7 +46,7 @@ VAR trent_water_topic_discussed = false
 I was on site for three weeks from late March and spent another week on the forensic data.
 The quantum is complex, but I'm confident in the methodologies.
 
-My total is £8.2 million across five items. Most of it is the battery modules. I'm prepared to discuss each one.
+Albion claimed £8.2 million across five items. I checked each one and reached the same total. Most of it is the battery modules.
 
 * [Tell me about the incident response costs]
     -> incident_response_discussion
@@ -73,9 +73,10 @@ That's the OT forensic specialists, three weeks on site; external counsel and th
 
 These are well-documented, vendor-invoiced costs. I've verified each one against Albion's incident management records.
 
-Meridian should cover these in full. They're not contingent on warranty status — they were incurred regardless of pre-existing compliance issues.
+So the amount isn't in doubt. Whether Meridian has to pay it is a separate question.
+Like the rest of the claim, that turns on the warranties and the war exclusion, and it's yours to answer.
 
-* [Are any of these costs contested by Albion's insurance carrier?]
+* [Are any of these costs contested by Albion's property insurer?]
     No. Albion's property policy excludes cyber, so its property insurer isn't involved.
     Meridian's is the only policy that responds to this loss.
     -> hub

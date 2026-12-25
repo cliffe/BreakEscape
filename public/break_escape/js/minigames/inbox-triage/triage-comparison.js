@@ -70,7 +70,10 @@ export function comparisonFor(set, stage, globals, current) {
 
 const signed = (n) => (n > 0 ? `+${n}` : String(n));
 
-/** Plain-English lines for the panel: { heading, lines[] }. */
+/** Under the two figures: which round "before" means (the first start check finished, not a retake). */
+export const BEFORE_NOTE = 'Before is your first finished start check.';
+
+/** Plain-English lines for the panel: { heading, lines[] }. With a baseline: score, report rate, then BEFORE_NOTE. */
 export function comparisonText(cmp) {
     if (!cmp) return null;
     if (!cmp.baseline) {
@@ -84,7 +87,8 @@ export function comparisonText(cmp) {
         heading: 'Before and after',
         lines: [
             `Score: ${cmp.pre.percent}% before, ${cmp.post.percent}% now (${signed(cmp.change.percent)} points).`,
-            `Report rate: ${pct(cmp.pre.reportRate)}% before, ${pct(cmp.post.reportRate)}% now (${signed(cmp.change.reportRate)} points).`
+            `Report rate: ${pct(cmp.pre.reportRate)}% before, ${pct(cmp.post.reportRate)}% now (${signed(cmp.change.reportRate)} points).`,
+            BEFORE_NOTE
         ]
     };
 }

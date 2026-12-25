@@ -1,0 +1,17 @@
+{
+"globals": { "tran_outcome": "left" },
+"steps": [
+{ "note": "R116 (brief 09, m9c m): asked about WREN before the Recruiter's call, HaX says the box's number is still to come, when, and what to do meanwhile. The number itself is never in this answer." },
+{ "set": { "dock_heard": true, "flag1_submitted": true, "flag1_read_done": true, "flag1_read_heard": true, "flag2_submitted": true, "ledger_read_done": true, "ledger_read_heard": true, "stacks_entered": true } },
+{ "talk": "phone", "knot": "support_hub", "picks": ["WREN."] },
+{ "said": ["The lid takes a file number.", "I don't have the number yet. I'll text it to you after the Recruiter's call.", "Get through the gate meanwhile."] },
+{ "set": { "cage_opened": true, "in_cage": true } },
+{ "talk": "phone", "knot": "support_hub", "picks": ["WREN."] },
+{ "said": ["Step out into the stacks meanwhile. She'll ring you there."], "notSaid": ["Get through the gate meanwhile."] },
+{ "set": { "in_cage": false } },
+{ "talk": "phone", "knot": "support_hub", "picks": ["WREN."] },
+{ "said": ["Stay out of the cage meanwhile. She'll ring soon."] },
+{ "talk": "phone", "knot": "support_hub" },
+{ "notSaid": ["[choice] What was the number for Harwick and Lowe's box?"] }
+]
+}

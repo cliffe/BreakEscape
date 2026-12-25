@@ -1,0 +1,72 @@
+{
+  "ink": "mrs_moo",
+  "steps": [
+    {
+      "note": "office open, no match: two layers, the second one repeats"
+    },
+    {
+      "set": {
+        "moo_briefed": true,
+        "ceo_open": true
+      },
+      "talk": "hub",
+      "offers": [
+        "How do I match his password?"
+      ]
+    },
+    {
+      "picks": [
+        "How do I match his password?"
+      ],
+      "saidNow": [
+        "Find his memo"
+      ],
+      "offers": [
+        "How do I match his password?"
+      ]
+    },
+    {
+      "picks": [
+        "How do I match his password?"
+      ],
+      "saidNow": [
+        "Try each name"
+      ]
+    },
+    {
+      "picks": [
+        "How do I match his password?"
+      ],
+      "saidNow": [
+        "Try each name"
+      ]
+    },
+    {
+      "note": "laptop open first: she only says where the password goes"
+    },
+    {
+      "set": {
+        "laptop_open": true
+      },
+      "talk": "hub",
+      "picks": [
+        "How do I match his password?"
+      ],
+      "saidNow": [
+        "that same password"
+      ]
+    },
+    {
+      "note": "matched: the choice goes"
+    },
+    {
+      "set": {
+        "bark_hash_matched": true
+      },
+      "talk": "hub",
+      "lacks": [
+        "How do I match his password?"
+      ]
+    }
+  ]
+}

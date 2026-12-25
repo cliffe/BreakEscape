@@ -5,6 +5,10 @@ ENV["BREAK_ESCAPE_STANDALONE"] = "true"  # Use standalone mode for tests
 require_relative "../test/dummy/config/environment"
 ActiveRecord::Migrator.migrations_paths = [ File.expand_path("../test/dummy/db/migrate", __dir__) ]
 ActiveRecord::Migrator.migrations_paths << File.expand_path("../db/migrate", __dir__)
+# Loading rails/test_help rebuilds break_escape_test when this checkout's schema file differs from it, which
+# deletes the games of anything using it. Every run here works in worker databases, which are brought up to
+# date when they are claimed. CI has only the plain database and still needs this.
+ActiveRecord.maintain_test_schema = false if ENV["CI"].to_s.empty?
 require "rails/test_help"
 
 # Load fixtures from the engine (fixture_paths= is Rails 7.1+; fixture_path= for 7.0)
@@ -33,8 +37,9 @@ require_relative "support/test_database_sets"
 # drops, re-creates and loads the schema into it. That is allowed for break_escape_test-<n> only: anything
 # but the plain test database as the base stops the run before a worker starts. Two runs at once claim
 # different sets of numbers (test/support/test_database_sets.rb). PARALLEL_WORKERS (Rails' own switch) is
-# refused so nobody bypasses the guard. Runs below ActiveSupport.test_parallelization_threshold (50)
-# still run in one process, on break_escape_test itself, which serial runs share.
+# refused so nobody bypasses the guard. Runs up to ActiveSupport.test_parallelization_threshold (50) and
+# BE_TEST_WORKERS=1 stay in one process, on the first database of a set they claim; only CI uses
+# break_escape_test itself.
 if ENV["PARALLEL_WORKERS"]
   abort "test_helper: PARALLEL_WORKERS is not used here; set BE_TEST_WORKERS (1-16) for parallel workers"
 end
@@ -57,6 +62,7 @@ if be_test_workers > 1
   TestDatabaseSets.install!
   ActiveSupport::TestCase.parallelize(workers: be_test_workers)
 end
+ActiveSupport::TestCase.prepend(TestDatabaseSets::WorkerDatabaseFirst) if ENV["CI"].to_s.empty?
 
 # Reload configuration after setting ENV variable
 BreakEscape.configure do |config|

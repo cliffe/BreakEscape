@@ -263,20 +263,26 @@ Maya Chen: Derek's the operations lead. He built the target lists, wrote the fak
 {revealed_informant and not maya_end_said and (player_launched_attack or launch_timed_out): -> launch_news}
 {revealed_informant and not maya_end_said and ready_for_debrief: -> stopped_news}
 {revealed_informant and not maya_end_said and not maya_derek_said and derek_confronted: -> derek_news}
-// The clock ran out while Derek was loose, she heard about that, and he has been dealt with since.
+// She heard how the launch ended while Derek was loose, and he has been dealt with since.
 {revealed_informant and maya_end_said and not maya_derek_said and derek_confronted:
     ~ maya_derek_said = true
-    Maya Chen: So Derek's done. Too late to stop the alerts, but it's something. #delivery: strained
+    {player_launched_attack or launch_timed_out:
+        Maya Chen: So Derek's done. Too late to stop the alerts, but it's something. #delivery: strained
+    - else:
+        Maya Chen: So Derek's done. Thank you.
+    }
 }
 + {not discussed_operation} [Tell me about Operation Shatter]
     -> operation_details
-+ {not warned_about_derek} [What can you tell me about Derek?]
+// Once Derek is dealt with, the Derek questions are worded for after the fact (derek_intel and
+// patricia_story answers already fit), and the goodbye no longer talks about investigating.
++ {not warned_about_derek} [{derek_confronted:Who was Derek, really?|What can you tell me about Derek?}]
     -> derek_intel
-+ {not asked_about_patricia} [Has anyone else here asked questions about Derek?]
++ {not asked_about_patricia} [{derek_confronted:Did Derek hurt anyone else here?|Has anyone else here asked questions about Derek?}]
     -> patricia_story
 + {revealed_informant and not ready_for_debrief and not launch_timed_out and not derek_confronted and not m01_derek_code_in} [What should I do first?]
     -> tactical_advice
-+ [{ready_for_debrief:I have to go.|I need to keep investigating}]
++ [{ready_for_debrief or launch_timed_out or derek_confronted:I have to go.|I need to keep investigating}]
     #exit_conversation
     {
     - not revealed_informant and derek_confronted:
@@ -287,6 +293,10 @@ Maya Chen: Derek's the operations lead. He built the target lists, wrote the fak
         Maya Chen: Take care. I'll be all right.
     - derek_confronted:
         Maya Chen: Finish it. I'll be all right.
+    - revealed_informant and ready_for_debrief and not player_launched_attack and not launch_timed_out:
+        Maya Chen: Be careful. He'll know by now that someone stopped it.
+    - ready_for_debrief:
+        Maya Chen: Be careful out there.
     - else:
         Maya Chen: Be careful. Derek's paranoid. If he suspects you're onto him, he won't just walk away.
     }
@@ -313,7 +323,7 @@ Maya Chen: So Derek's done. What about the launch?
 
 === stopped_news ===
 ~ maya_settled = false
-{maya_derek_said:
+{maya_derek_said or not derek_confronted:
     Maya Chen: Well? Did you stop it?
 - else:
     Maya Chen: So Derek's done. Did you stop the launch?

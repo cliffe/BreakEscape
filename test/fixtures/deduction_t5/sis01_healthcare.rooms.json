@@ -29,6 +29,12 @@
                   "takeable": true,
                   "important": true,
                   "observations": "Ravi's signed change form. Clinical Engineering signs the other one.",
+                  "textVariants": [
+                    {
+                      "value": "NORTHGATE GENERAL HOSPITAL NHS TRUST\nIT NETWORK CHANGE AUTHORISATION\n\nRecords: the enterprise-to-clinical network link was cut to contain the ransomware, before this form was signed.\n\nSigned after the cut: R. Anand, IT Security Manager\nDate: Tue 4 Nov 2025, morning\n\nClinical Engineering must also sign.",
+                      "condition": "globalVars.itsec_signed_after_cut"
+                    }
+                  ],
                   "puzzle_graph_unlocks": "network_map_screen"
                 }
               ],
@@ -544,12 +550,18 @@
                 {
                   "id": "david_osei_held_0",
                   "name": "Clinical Safety Sign-Off — Network Isolation",
-                  "text": "NORTHGATE GENERAL HOSPITAL NHS TRUST\nCLINICAL SAFETY SIGN-OFF — NETWORK ISOLATION\n\nAuthorises: cutting the network link. The clinical risk of proceeding is accepted.\n\nSigned: D. Osei, Clinical Safety Officer\nDate: Tue 4 Nov 2025, morning\n\nIT Security must also sign.",
+                  "text": "NORTHGATE GENERAL HOSPITAL NHS TRUST\nCLINICAL SAFETY SIGN-OFF — NETWORK ISOLATION\n\nAuthorises: cutting the network link. The clinical risk of proceeding is accepted.\n\nSigned: D. Osei, Clinical Engineering Manager and Clinical Safety Officer\nDate: Tue 4 Nov 2025, morning\n\nIT Security must also sign.",
                   "type": "notes",
                   "readable": true,
                   "takeable": true,
                   "important": true,
                   "observations": "David's signed clinical sign-off. IT Security signs the other one.",
+                  "textVariants": [
+                    {
+                      "value": "NORTHGATE GENERAL HOSPITAL NHS TRUST\nCLINICAL SAFETY SIGN-OFF — NETWORK ISOLATION\n\nRecords: the network link was cut before this form was signed. The clinical risk is accepted after the fact.\n\nSigned after the cut: D. Osei, Clinical Engineering Manager and Clinical Safety Officer\nDate: Tue 4 Nov 2025, morning\n\nIT Security must also sign.",
+                      "condition": "globalVars.clinical_signed_after_cut"
+                    }
+                  ],
                   "puzzle_graph_role": "item",
                   "puzzle_graph_unlocks": "network_map_screen"
                 }

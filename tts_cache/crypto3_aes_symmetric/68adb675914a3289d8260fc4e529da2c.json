@@ -1,0 +1,13 @@
+{
+  "key": "68adb675914a3289d8260fc4e529da2c",
+  "npc": "meera",
+  "text": "Forty people get paid five days late because I ran that script twice. Twelve at the care home, fourteen at the bakery, fourteen at the bus depot.",
+  "voice": "Kore",
+  "style": "brisk director in her fifties with a Leicester accent, warm when calm, clipped when worried, consistent accent throughout",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T03:31:42Z"
+}

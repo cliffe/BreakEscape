@@ -17,7 +17,7 @@ const routeInfoOf = (data) => conditionalText.routeInfoOf?.(data) ?? '';
 const routeInfoBinderOf = (data) => conditionalText.routeInfoBinderOf?.(data) ?? null;
 import { socialOverlayParams } from '../minigames/framework/social-overlay.js';
 import { startInboxTriageMinigame } from './triage-starter.js';
-import { withLockedHint, lockedHintDuration, getLockedHint, lockItemId } from '../utils/locked-hint.js';
+import { withLockedHint, lockedHintDuration, getLockedHint, lockItemId, refusalOptions } from '../utils/locked-hint.js';
 import { rejectionAlert } from '../utils/flag-wording.js';
 import { startEpisodeRunner } from './episode-starter.js';
 import { writeGlobal } from './global-writer.js';
@@ -295,7 +295,7 @@ export function startKeySelectionMinigame(lockable, type, playerKeys, requiredKe
                 unlockTargetCallback(lockable, type, lockable.layer);
             }
         } else {
-            window.gameAlert(withLockedHint('None of your keys work with this lock.', lockable), 'error', 'Wrong Keys', lockedHintDuration(lockable, 4000, 'None of your keys work with this lock.'), { whole: true });
+            window.gameAlert(withLockedHint('None of your keys work with this lock.', lockable), 'error', 'Wrong Keys', lockedHintDuration(lockable, 4000, 'None of your keys work with this lock.'), { whole: true, ...refusalOptions(lockable) });
         }
         return;
     }
@@ -512,7 +512,7 @@ export function startKeySelectionMinigame(lockable, type, playerKeys, requiredKe
                 // hit, a conversation starting), never a wrong key: no toast unless the result
                 // says wrongKey. A door with a lockedHint adds where the key comes from.
                 if (result?.wrongKey === true && !window.minigameClosedByDamage?.()) {
-                    window.gameAlert(withLockedHint('The selected key doesn\'t work with this lock.', lockable), 'error', 'Wrong Key', lockedHintDuration(lockable, 4000, 'The selected key doesn\'t work with this lock.'), { whole: true });
+                    window.gameAlert(withLockedHint('The selected key doesn\'t work with this lock.', lockable), 'error', 'Wrong Key', lockedHintDuration(lockable, 4000, 'The selected key doesn\'t work with this lock.'), { whole: true, ...refusalOptions(lockable) });
                 }
             }
         }
@@ -563,7 +563,7 @@ export function startPinMinigame(lockable, type, correctPin, callback, options =
             callback(true);
         } else if (pinInput !== null) {
             console.log('PIN FAIL (fallback)');
-            window.gameAlert("Incorrect PIN code.", 'error', 'PIN Rejected', 3000);
+            window.gameAlert("Incorrect PIN code.", 'error', 'PIN Rejected', 3000, refusalOptions(lockable));
             callback(false);
         }
         return;
@@ -620,7 +620,7 @@ export function startPinMinigame(lockable, type, correctPin, callback, options =
                 // result.cancelled: the player just closed the pad -- say nothing
                 if (!result?.cancelled && !window.minigameClosedByDamage?.()) {
                     // The authored lockedHint stays on the pad itself: not repeated in this toast
-                    window.gameAlert("Failed to enter correct PIN.", 'error', 'PIN Rejected', 3000);
+                    window.gameAlert("Failed to enter correct PIN.", 'error', 'PIN Rejected', 3000, refusalOptions(lockable));
                 }
                 callback(false, result);
             }
@@ -643,7 +643,7 @@ export function startPasswordMinigame(lockable, type, correctPassword, callback,
         } else if (passwordInput !== null) {
             console.log('PASSWORD FAIL (fallback)');
             const rej = rejectionAlert(lockable, type, { message: "Incorrect password.", title: 'Password Rejected' });
-            window.gameAlert(rej.message, 'error', rej.title, 3000);
+            window.gameAlert(rej.message, 'error', rej.title, 3000, refusalOptions(lockable));
             callback(false);
         }
         return;
@@ -688,7 +688,7 @@ export function startPasswordMinigame(lockable, type, correctPassword, callback,
                 if (!window.minigameClosedByDamage?.() && !result?.closedByPlayer && !result?.refused) {
                     const rej = rejectionAlert(lockable, type, { message: "Failed to enter correct password.", title: 'Password Rejected' });
                     // The authored lockedHint stays on the pad itself: not repeated in this toast
-                    window.gameAlert(rej.message, 'error', rej.title, 3000);
+                    window.gameAlert(rej.message, 'error', rej.title, 3000, refusalOptions(lockable));
                 }
                 callback(false, result);
             }

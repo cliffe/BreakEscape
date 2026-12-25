@@ -1,0 +1,13 @@
+{
+  "key": "cd4fe0ddfed20884d08d53ea254e3da6",
+  "npc": "leah",
+  "text": "I'll still tell Dr Rashid about those IDs.",
+  "voice": "Leda",
+  "style": "Young British woman, 20, London accent, consistent throughout. Quick and dry, upset tonight but holding it together.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:11:12Z"
+}

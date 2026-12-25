@@ -664,6 +664,11 @@ export class BlockchainExplorerMinigame extends MinigameScene {
 
     // ── Events ─────────────────────────────────────────────────────────────────
 
+    cleanup() {
+        this._mixerBoard?.dropCues(); // however it is closed
+        super.cleanup();
+    }
+
     bindEvents() {
         // SVG graph node clicks
         this.gameContainer.querySelectorAll('.bce-gnode').forEach(g => {

@@ -1,0 +1,13 @@
+{
+  "key": "9e5c33513eec3b4c37ab08e78c2333a2",
+  "npc": "josh_lab",
+  "text": "What's this about?",
+  "voice": "Puck",
+  "style": "Breezy young British man, 20, Bristol accent, consistent throughout. In a hurry.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:11:59Z"
+}

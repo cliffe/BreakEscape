@@ -1,0 +1,14 @@
+{
+  "key": "5ce4f362342dbf6c2642f41b3b87281d",
+  "npc": "josh_lab",
+  "text": "Sorry, Leah. It wasn't fair on you, or on Sam.",
+  "delivery": "quiet, meaning it",
+  "voice": "Puck",
+  "style": "Breezy young British man, 20, Bristol accent, consistent throughout. In a hurry.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:12:23Z"
+}

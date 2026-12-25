@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveObjectField } from '../../public/break_escape/js/utils/conditional-text.js';
+import { handedNoteWording } from '../../public/break_escape/js/utils/note-read-on-open.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = readFileSync(join(here, '../../public/break_escape/js/systems/inventory.js'), 'utf8');
@@ -12,7 +13,7 @@ const body = src.match(/export function restoreNoteFromSave\(item\) \{\n([\s\S]*
 function restore(notes, globalVariables = {}) {
     const win = { resolveObjectField, gameState: { notes, globalVariables }, addNote: (t, b) => { notes.push({ title: t, text: b }); } };
     globalThis.window = win; // resolveObjectField reads window.gameState.globalVariables
-    return new Function('window', `return function (item) {\n${body}\n};`)(win);
+    return new Function('window', 'handedNoteWording', `return function (item) {\n${body}\n};`)(win, handedNoteWording);
 }
 
 test('a reload puts a taken note in the Notepad', () => {
@@ -52,6 +53,14 @@ test('a restored note resolves observationVariants too', () => {
     restore(notes, { tidy: true })({ type: 'notes', name: 'Bag', text: 'Body', observations: 'Packed.',
         observationVariants: [{ condition: 'globalVars.tidy', value: 'Empty.' }] });
     assert.equal(notes[0].text, 'Body\n\nObservation: Empty.');
+});
+
+test('a restored note never takes the searched-object line (held or faded)', () => {
+    for (const flag of ['routeHeld', 'routeFaded']) {
+        const notes = [];
+        restore(notes)({ type: 'notes', name: 'Bag', text: 'Body', observations: 'Packed.', [flag]: true });
+        assert.equal(notes[0].text, 'Body\n\nObservation: Packed.');
+    }
 });
 
 test('a note already in the Notepad (saved text) is left as the player read it', () => {

@@ -342,7 +342,7 @@ export class MailRunner {
 
     _senderFor(job, sentMessage) {
         const record = this._getNpc(job.npcId);
-        const name = (record && (record.displayName || record.name)) || job.character || job.npcId;
+        const name = (record?.shownName && globalThis.window?.npcManager?.contactShownName?.(record)) || (record && (record.displayName || record.name)) || job.character || job.npcId;
         // The reply comes from the address the player wrote to.
         const address = (sentMessage && isStr(sentMessage.to)) ? sentMessage.to : '';
         return { name, address };
@@ -858,7 +858,7 @@ export class MailRunner {
                 id: replyId,
                 thread: key,
                 folder: 'inbox',
-                from: { name: (contact && contact.name) || (record && (record.displayName || record.name)) || job.npcId, address: contactAddress(contact) },
+                from: { name: (contact && contact.name) || (record?.shownName && globalThis.window?.npcManager?.contactShownName?.(record)) || (record && (record.displayName || record.name)) || job.npcId, address: contactAddress(contact) },
                 to: this._accountAddress(job.accountId),
                 targetId: null,
                 subject,

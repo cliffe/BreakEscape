@@ -1,0 +1,13 @@
+{
+  "key": "cd85b4e06392a8ddf80684c0619a89bc",
+  "npc": "josh_common",
+  "text": "What's this about?",
+  "voice": "Puck",
+  "style": "Breezy young British man, 20, Bristol accent, consistent throughout. Deflecting.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:10:19Z"
+}

@@ -112,7 +112,7 @@ function defaultLockName(ctx) {
 function defaultOwnerName(ctx) {
     const m = win().npcManager;
     const rec = ctx.npcId && m ? (m.getNPC?.(ctx.npcId) || m.npcs?.get?.(ctx.npcId)) : null;
-    const name = rec && (rec.displayName || rec.name);
+    const name = (rec?.shownName && m.contactShownName?.(rec)) || (rec && (rec.displayName || rec.name));
     return typeof name === 'string' && name ? name : (ctx.npcId || 'the owner');
 }
 

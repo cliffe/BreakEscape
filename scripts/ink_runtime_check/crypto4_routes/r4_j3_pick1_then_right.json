@@ -1,0 +1,12 @@
+{
+  "mission": "crypto4_encoding_encryption",
+  "globals": { "leah_line_read": true, "j1_right": true, "sam_header_read": true, "j2_right": true, "sam_line_read": true, "key_back": true, "poster_matched": true, "josh_left": true },
+  "locals": { "leah": { "met": true, "gave_shot": true, "lent_key": true } },
+  "steps": [
+    { "note": "Route 4: J3, the 'page can turn it back' pick, then the right one. Leah's reaction fits the pick, and the right answer says she'll put Dr Rashid right." },
+    { "talk": "leah", "picks": ["turn the ID back", "Anyone with the usernames"] },
+    { "expect": { "id_flaw_missed": true, "j3_right": true } },
+    { "taskCount": { "judge_poster_id": 1 } },
+    { "said": ["only whoever runs the page", "messaging Dr Rashid that the page is sound", "You couldn't turn the example back", "I'll message Dr Rashid again and put him right"], "notSaid": ["Dr Rashid needs to hear that", "Then I'll tell Dr Rashid"] }
+  ]
+}

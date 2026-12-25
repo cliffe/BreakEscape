@@ -1,0 +1,14 @@
+{
+  "key": "ca73e63790246d2c1d05e6c03886f715",
+  "npc": "meera",
+  "text": "You sent Joan's file before I touched my script? Then it stays shelved.",
+  "delivery": "surprised, then relieved",
+  "voice": "Kore",
+  "style": "brisk director in her fifties with a Leicester accent, warm when calm, clipped when worried, consistent accent throughout",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T03:30:04Z"
+}

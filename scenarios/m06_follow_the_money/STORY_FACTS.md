@@ -39,6 +39,7 @@ The year is never spoken. No calendar date is given for tonight (see section 9, 
 | late | Kemal: "The FCA. At this hour." | `minder:talked_past` |
 | tonight | Irina's promise: pool keys and wallet map "to your handler tonight" | `irina:recruit_accept` |
 | 72 hours (one clock, no "tomorrow night") | Balances go out | `sc` signing log, fund document "in 72 hours", HaX texts; `boss` "Seventy-two hours"; `debrief:strategic_impact` "inside 72 hours" |
+| From the CEO's wing alarm | The sweep: he can't cancel the pre-signed payout, but he can send it early, into fresh wallets, $3.2M a time | `sc` `transfer_started` HaX text, `fund_sweep_1..3` timers |
 | "twenty minutes out" | Police at the call-in | `phone:extract_call` |
 | 04:00 | Debrief at HQ | `debrief:debrief_location` "four in the morning" |
 

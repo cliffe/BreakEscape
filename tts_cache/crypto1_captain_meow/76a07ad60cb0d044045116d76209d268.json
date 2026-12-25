@@ -1,0 +1,13 @@
+{
+  "key": "76a07ad60cb0d044045116d76209d268",
+  "npc": "mrs_moo",
+  "text": "So what do I do about it?",
+  "voice": "Sulafat",
+  "style": "Warm, quick and plain, with a Northern English accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto1_captain_meow",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:55:04Z"
+}

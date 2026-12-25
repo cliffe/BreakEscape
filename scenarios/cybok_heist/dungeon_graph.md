@@ -8,14 +8,14 @@ You are a cyber security student tasked with recovering the Professor's backup o
 
 | Metric | Value |
 |---|---|
-| Story aims | 0 |
-| Total tasks | 0 (0 optional) |
+| Story aims | 1 |
+| Total tasks | 4 (0 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 5 |
 | AND-gate convergences | 0 |
 | Rooms | 2 |
 | Puzzle graph nodes / edges | 7 / 5 |
-| Story graph nodes / edges | 0 / 0 |
+| Story graph nodes / edges | 1 / 0 |
 
 ## Critical Path
 
@@ -111,8 +111,10 @@ flowchart TD
   classDef critical  fill:#2a1500,stroke:#ffaa00,color:#ffdd88
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
+  aim_recover_cybok_source{{"Recover the CyBOK source backup"}}
 
 
+  class aim_recover_cybok_source aim
 ```
 
 ## Story + Puzzle (Integrated)
@@ -147,6 +149,7 @@ flowchart TD
   lock_professor_s_briefcase["Professor's briefcase<br/>Lock"]
   lock_professor_s_pc["Professor's PC<br/>Password lock"]
   lock_wall_safe["Wall Safe<br/>PIN lock"]
+  aim_recover_cybok_source{{"Recover the CyBOK source backup"}}
   reception("Reception")
 
   door_admin_office --> admin_office
@@ -154,9 +157,12 @@ flowchart TD
   admin_office --> lock_professor_s_briefcase
   professors_office --> lock_professor_s_pc
   professors_office --> lock_wall_safe
+  door_admin_office -.-> aim_recover_cybok_source
+  door_professors_office -.-> aim_recover_cybok_source
 
   class door_admin_office,door_professors_office,lock_professor_s_briefcase,lock_professor_s_pc,lock_wall_safe lock
   class admin_office,professors_office,reception room
+  class aim_recover_cybok_source aim
   class node_start start
 ```
 
@@ -230,15 +236,16 @@ flowchart TD
   rc_obj3_3[["Heist Gear Backpack"]]
   rc_obj4_4{"Lock Pick Kit"}
   rc_obj5_5{"Crypto Analysis Station"}
-  rc_obj6_6[["Professor's briefcase"]]
-  rc_obj7_7{"CyBOK Reference"}
-  rc_obj8_8{"Professor's Office Key"}
-  rc_obj9_9[["Professor's PC"]]
-  rc_obj10_10{"Safe Code Hint - DECODED"}
-  rc_obj11_11{"Using Cyber Chef to Decode Base64"}
-  rc_obj12_12[["Wall Safe"]]
-  rc_obj13_13{"CyBOK LaTeX Source HDD"}
-  rc_obj14_14{"CyBOK LaTeX Source Notes"}
+  rc_npc__6("")
+  rc_obj7_7[["Professor's briefcase"]]
+  rc_obj8_8{"CyBOK Reference"}
+  rc_obj9_9{"Professor's Office Key"}
+  rc_obj10_10[["Professor's PC"]]
+  rc_obj11_11{"Safe Code Hint - DECODED"}
+  rc_obj12_12{"Using Cyber Chef to Decode Base64"}
+  rc_obj13_13[["Wall Safe"]]
+  rc_cybok_source_hdd_14{"CyBOK LaTeX Source HDD"}
+  rc_obj15_15{"CyBOK LaTeX Source Notes"}
 
   reception --> admin_office
   admin_office --> professors_office
@@ -247,19 +254,21 @@ flowchart TD
   reception --> rc_obj3_3
   rc_obj3_3 --> rc_obj4_4
   rc_obj3_3 --> rc_obj5_5
-  admin_office --> rc_obj6_6
-  rc_obj6_6 --> rc_obj7_7
-  rc_obj6_6 --> rc_obj8_8
-  professors_office --> rc_obj9_9
-  rc_obj9_9 --> rc_obj10_10
-  professors_office --> rc_obj11_11
+  reception --> rc_npc__6
+  admin_office --> rc_obj7_7
+  rc_obj7_7 --> rc_obj8_8
+  rc_obj7_7 --> rc_obj9_9
+  professors_office --> rc_obj10_10
+  rc_obj10_10 --> rc_obj11_11
   professors_office --> rc_obj12_12
-  rc_obj12_12 --> rc_obj13_13
-  rc_obj12_12 --> rc_obj14_14
+  professors_office --> rc_obj13_13
+  rc_obj13_13 --> rc_cybok_source_hdd_14
+  rc_obj13_13 --> rc_obj15_15
 
   class reception room
   class admin_office,professors_office lock
-  class rc_reception_phone_1,rc_obj2_2,rc_obj4_4,rc_obj5_5,rc_obj7_7,rc_obj8_8,rc_obj10_10,rc_obj11_11,rc_obj13_13,rc_obj14_14 item
-  class rc_obj3_3,rc_obj6_6,rc_obj9_9,rc_obj12_12 container
+  class rc_reception_phone_1,rc_obj2_2,rc_obj4_4,rc_obj5_5,rc_obj8_8,rc_obj9_9,rc_obj11_11,rc_obj12_12,rc_cybok_source_hdd_14,rc_obj15_15 item
+  class rc_obj3_3,rc_obj7_7,rc_obj10_10,rc_obj13_13 container
+  class rc_npc__6 npc
   class node_start start
 ```

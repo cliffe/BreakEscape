@@ -1,4 +1,5 @@
 require 'test_helper'
+require 'minitest/mock'
 
 # Unlock gaps build (2026-11-12): Game#validate_unlock had no combination or cryptex branch,
 # so neither lock ever opened on the server. Both now check the answer against the lock's
@@ -227,6 +228,20 @@ module BreakEscape
       get scenario_game_url(@game), as: :json
       refute_includes response.body, 'RIDDLE'
       refute_includes response.body, '3-14-15'
+    end
+
+    # A failed save checked nothing about the code: a 422 would read as a wrong code on the pad
+    test 'a save that fails on unlock answers 500, not 422' do
+      broken = Game.find(@game.id)
+      broken.define_singleton_method(:save!) { |*, **| raise ActiveRecord::RecordInvalid.new(self) }
+
+      Game.stub(:find, broken) do
+        unlock('locker', '12-30-5', 'combination')
+      end
+
+      assert_response :internal_server_error
+      assert_equal false, response.parsed_body['success']
+      refute_includes Game.find(@game.id).player_state['unlockedObjects'], 'locker'
     end
 
     # ── answer comparison ────────────────────────────────────────────────

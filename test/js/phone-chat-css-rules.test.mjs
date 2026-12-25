@@ -232,17 +232,16 @@ check('landscape social chats: handle hidden, name and View profile share one ro
     assert.ok(statusHeader + socialHeader + tCue + re + cueH <= SCREEN, 'cue: ' + (statusHeader + socialHeader + tCue + re + cueH));
 });
 // Landscape call mode has its own budget, pinned in phone-call-landscape.test.mjs
-check('landscape: terminal skip hint sits inside the 36px empty strip', () => {
-    const r = L('.phone-terminal-theme .phone-skip-hint');
-    const hintH = 4 + 4 + 16 * 1.2;   // border + padding + one 16px line at 1.2 = 27.2
-    assert.ok(px(r.body, 'bottom') + hintH <= 36, 'top at ' + (px(r.body, 'bottom') + hintH));
+check('landscape: the terminal pill is not shown, so it cannot cover the typing line (Skip is in the header)', () => {
+    assert.match(L('.phone-terminal-theme .phone-skip-hint').body, /display:\s*none/);
 });
-check('landscape: an empty reply list takes no room (terminal keeps 36px for the skip hint)', () => {
+check('landscape: an empty reply list takes no room, in the terminal look too (no 36px strip)', () => {
     const e = L('.conversation-view .choices-container:empty');
     assert.match(e.body, /min-height:\s*0/);
     assert.match(e.body, /padding-top:\s*0/);
     assert.match(e.body, /border-top-width:\s*0/);
-    assert.match(L('.phone-terminal-theme .conversation-view .choices-container:empty').body, /min-height:\s*36px/);
+    const strip = all.filter(r => /phone-terminal-theme/.test(r.selector) && /choices-container:empty/.test(r.selector) && /min-height/.test(r.body));
+    assert.deepEqual(strip.map(r => r.selector), []);
     // The empty rule comes after every min-height rule of equal specificity
     const order = land.map(r => r.selector.replace(/\s+/g, ' '));
     assert.ok(order.indexOf('.conversation-view .choices-container:empty') > order.indexOf('.conversation-view:has(.se-chat-header) .choices-container'));

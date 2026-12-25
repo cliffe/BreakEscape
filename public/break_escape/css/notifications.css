@@ -695,6 +695,16 @@ body.hud-compact .notification.placed-over-panel {
     .ending-check-dialog:has(.ending-check-foot) .ending-check-intro,
     .ending-check-dialog .ending-check-foot .ending-check-clock { margin-bottom: 4px; }
     .ending-check-dialog .ending-check-foot .ending-check-ask { margin-bottom: 0; }
+    /* "+1 more" stays whole at the foot of the scrolling list, which cut it in half at 844x390. The list
+       passes under it, so it is as wide as the list, on the button's own black. */
+    .ending-check-dialog:has(.ending-check-foot) .ending-check-more {
+        position: sticky;
+        bottom: 0;
+        display: block;
+        width: 100%;
+        box-sizing: border-box;
+        margin: 0;
+    }
 }
 
 /* a clue toast's icon is the art at 2x (the img's width/height); a phone shows it at 1x (--clue-art-px is set on the img by notifications.js) */

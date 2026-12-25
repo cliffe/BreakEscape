@@ -1,0 +1,13 @@
+{
+  "key": "dc73d69471db595fa38df27679e4a019",
+  "npc": "hardwire",
+  "text": "Try it on the board.",
+  "voice": "Algenib",
+  "style": "Calm Glaswegian instructor, short sentences",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "lockpick_gauntlet",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:41:21Z"
+}

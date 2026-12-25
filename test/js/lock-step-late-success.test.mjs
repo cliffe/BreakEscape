@@ -203,7 +203,7 @@ test('a network error does not unlock: key stays locked, no success text, no unl
     assert.equal(o.scenarioData.locked, true);
     assert.deepEqual(successTexts(), []);
     assert.deepEqual(events, []);
-    assert.equal(alerts.filter(a => a[0] === 'Failed to verify access').length, 1);
+    assert.equal(alerts.filter(a => a[0] === "Couldn't reach the lock. Try again.").length, 1);
 });
 
 test('lockpick (gated): a pick success raises its toast after the answer; a cancel shows nothing', async () => {
@@ -465,7 +465,7 @@ test('key refused at a door: door_unlock_failed (wrong_key) fires and the locked
     assert.equal(refusalTexts()[0][0], "That key doesn't fit. Ask Ruth.");
 });
 
-test('a 5xx gives "Failed to verify access" once and stays locked', async () => {
+test('a 5xx gives "Couldn\'t reach the lock" once and stays locked', async () => {
     reset({ answer: Object.assign(new Error('API Error: 500'), { status: 500, body: {} }), items: [key] });
     const o = object({ lockType: 'key', requires: 'k1' });
     handleUnlock(o, 'object');
@@ -473,7 +473,7 @@ test('a 5xx gives "Failed to verify access" once and stays locked', async () => 
     await settle();
     assert.equal(o.scenarioData.locked, true);
     assert.deepEqual(successTexts(), []);
-    assert.equal(alerts.filter(a => a[0] === 'Failed to verify access').length, 1);
+    assert.equal(alerts.filter(a => a[0] === "Couldn't reach the lock. Try again.").length, 1);
     assert.equal(alerts.filter(a => /fit/.test(a[0])).length, 0);
 });
 

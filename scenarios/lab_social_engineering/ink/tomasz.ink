@@ -144,7 +144,7 @@ Tomasz: Here's what it showed. An open inbox trusts anyone, a From line is just 
 }
 {
 - dev_reported and pretext_service_desk_call_outcome == "got_it":
-    Tomasz: Dev reported one of your calls, credit to him. But you rang back and still got it. A call-back rule on file stops both.
+    Tomasz: Dev reported one of your calls, credit to him. But you still got what you needed. A call-back rule on file stops both.
 // Safety net (w-C3-1): currently unreachable, kept deliberately. Reaching this debrief needs the
 // report filed -> Sofia landed -> both Dev facts held, which needs a granting call, so
 // pretext_service_desk_call_outcome is sticky "got_it" (person-chat-pretext.js finalisePretext);
@@ -166,7 +166,7 @@ Tomasz: That report's got three fixes in it. I'll get budget for one this year, 
     Tomasz: That kills the Jed spoof outright. It takes a month of testing first, but yes.
     -> debrief_close
 + [A report button, so people tell us.]
-    Tomasz: That's the one I'd pick. Everything else only works if people tell us when they've slipped.
+    Tomasz: That's the one I'd pick. The other two can't help once someone's slipped and stays quiet.
     -> debrief_close
 
 === debrief_close ===

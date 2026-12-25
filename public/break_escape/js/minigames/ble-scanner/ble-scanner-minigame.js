@@ -2,6 +2,7 @@ import { MinigameScene } from '../framework/base-minigame.js';
 import { displayDashes } from '../../utils/display-dashes.js';
 import { escapeHtml } from '../../utils/escape-html.js';
 import { MORE_BELOW_TEXT } from '../../utils/more-below.js';
+import { scrollOnWhenTapped } from '../../utils/scroll-cue.js';
 
 // Device names, MACs and UUIDs are scenario text: escaped once on the way into HTML.
 
@@ -158,6 +159,9 @@ export class BleScannerMinigame extends MinigameScene {
             if (cue) cue.hidden = !BleScannerMinigame.hasMoreBelow(deviceList);
         };
         deviceList.addEventListener('scroll', this._updateMoreBelow, { passive: true });
+        // A tap on the strip scrolls the devices on; a swipe on it scrolls them (AFTER_RELEASE row 60)
+        const bleMore = listContainer.querySelector('#ble-device-more');
+        if (bleMore) scrollOnWhenTapped(deviceList, bleMore, { root: listContainer });
         if (typeof window.ResizeObserver === 'function') {
             this._moreObserver = new window.ResizeObserver(this._updateMoreBelow);
             this._moreObserver.observe(deviceList);

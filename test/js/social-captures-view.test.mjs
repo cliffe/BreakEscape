@@ -19,7 +19,7 @@ for (const rel of [
     'minigames/landing-page-builder/landing-page-model.js',
     'minigames/landing-page-builder/landing-page-render.js',
     'minigames/landing-page-builder/landing-page-inspect.js',
-    'minigames/capture-log/capture-rows.js', 'utils/more-below.js',
+    'minigames/capture-log/capture-rows.js', 'utils/more-below.js', 'utils/scroll-cue.js',
     'minigames/osint-browser/concept-card.js',
     'minigames/framework/base-minigame.js',
     'minigames/framework/social-overlay.js',

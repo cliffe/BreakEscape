@@ -332,7 +332,8 @@ export default class PhoneChatHistory {
     exportAsText(includeTimestamps = true) {
         const history = this.loadHistory();
         const npc = this.npcManager.getNPC(this.npcId);
-        const npcName = npc?.displayName || this.npcId;
+        const shown = npc?.shownName && this.npcManager?.contactShownName;
+        const npcName = shown ? this.npcManager.contactShownName(npc) : (npc?.displayName || this.npcId);
         
         let text = `Conversation with ${npcName}\n`;
         text += `${'='.repeat(40)}\n\n`;

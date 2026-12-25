@@ -282,6 +282,7 @@
   },
   "claims_management_system": {
     "_dispatch": "id",
+    "_comment": "Text that may depend on the game's state: headerStatus, and in each section status, relevance, each relevanceHighlights entry, each summary row's label and value, and each content line. Each is a plain string or { \"default\": \"X\", \"when\": [{ \"if\": \"<global condition>\", \"value\": \"Y\" }] }: the first entry whose condition holds wins, else the default (conditions in the utils/global-condition.js grammar). A content line, highlight or summary row that resolves to \"\" is left out. headerStatus, when it resolves to non-empty text, replaces the computed 'Status: ...' text. See the header comment of claims-management-system-minigame.js.",
     "required": [
       "sections"
     ],
@@ -289,7 +290,8 @@
       "stateWrites",
       "printEnabled",
       "title",
-      "subtitle"
+      "subtitle",
+      "headerStatus"
     ]
   },
   "forensic_data_platform": {
@@ -305,7 +307,10 @@
       "confirmLabel",
       "confirmHint",
       "confirmReadyHint",
-      "confirmSuccessText"
+      "confirmSuccessText",
+      "confirmRequiresAllTabs",
+      "confirmRemainingHint",
+      "confirmRemainingHintOne"
     ]
   },
   "mail_terminal": {
@@ -498,6 +503,10 @@
     ]
   },
   "pc": {
+    "optional": [
+    ]
+  },
+  "safe": {
     "optional": [
     ]
   }

@@ -48,7 +48,10 @@ module BreakEscape
     # Where a game's page is: the host's own address when it has one (BreakEscape.configuration.game_page_path),
     # else the engine's game_path. game is a Game or a game id; query becomes the query string.
     def game_page_path_for(game, query = {})
-      record = game.is_a?(::BreakEscape::Game) ? game : ::BreakEscape::Game.find_by(id: game)
+      # Only a host hook needs the record: without one an id is enough, and the save list's
+      # links load no game row (Game::SaveList).
+      record = game if game.is_a?(::BreakEscape::Game)
+      record ||= ::BreakEscape::Game.find_by(id: game) if BreakEscape.configuration&.game_page_path
       path = host_game_page_path(record)
       path ||= game_path(record || game)
       query.present? ? "#{path}?#{query.to_query}" : path

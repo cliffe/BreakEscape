@@ -25,7 +25,7 @@ test('with a card in the lane the toasts start below it, one gap clear; with no 
 test('hud-lanes places #clue-popup-layer first in the notify lane and adds its height to the lane sums', () => {
     assert.match(lanes, /getElementById\('clue-popup-layer'\)/);
     assert.match(lanes, /const nHeights = \[clueFits \? clueShown : 0,/);
-    assert.equal((lanes.match(/sum\(\[clueShown,/g) || []).length, 3);
+    assert.equal((lanes.match(/sum\(\[clueShown,/g) || []).length, 4);   // + the toasts waiting for a seen text
     assert.ok(!/clueEl\.style\.overflow/.test(lanes), 'the card flies out of the layer, so it is not clipped');
 });
 

@@ -1,0 +1,13 @@
+{
+  "key": "74cfcf9078a086cce78b735d9f00f104",
+  "npc": "callum",
+  "text": "Forget keys for a minute. What could anyone who copied it see, just by looking at it?",
+  "voice": "Puck",
+  "style": "friendly, slightly nervous young man with a Yorkshire accent, consistent accent throughout",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T05:39:55Z"
+}

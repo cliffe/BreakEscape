@@ -1,5 +1,5 @@
 // Objectives panel: a task with titleWhenGlobal reads a replacement title while that global is
-// truthy (sis01: the restore task keeps its tick but reads "Restore failed"), and the panel
+// truthy (sis01: a reinfected restore reads "Restore failed"; its cross is failedWhenGlobal), and the panel
 // redraws when the global changes. A task without it is unchanged.
 // Run with: node --test test/js/objectives-title-when-global.test.mjs
 import test from 'node:test';

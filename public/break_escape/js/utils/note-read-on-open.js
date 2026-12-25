@@ -4,6 +4,34 @@
 // leaves it pending, a reload after the open leaves nothing to fire.
 // Default (item.readOnOpen absent) behaviour is unchanged: callers apply onRead at once.
 
+/**
+ * The wording of a note as it is handed over (an NPC's gift, a reward): its textVariants and
+ * observationVariants are resolved from the globals of that moment, as a note read in the world is.
+ * Observations with no variants of their own stay as written: the resolver's default lines for a
+ * searched object ("Nothing here you don't already have.") are not for a gift.
+ * window.resolveObjectField is set by utils/conditional-text.js; without it the raw text is used.
+ * When the Notepad already holds this note in another of its wordings (handed over again after a
+ * global changed), that page's wording is returned, so addNote finds the page instead of adding a second.
+ * @returns {{text: string, observations: string}}
+ */
+export function handedNoteWording(item, win = (typeof window !== 'undefined' ? window : null)) {
+    const pick = (field, variants) => (Array.isArray(variants) && variants.length && win?.resolveObjectField
+        ? win.resolveObjectField(item, field, null)
+        : item?.[field]) || '';
+    const text = pick('text', item?.textVariants);
+    return { text: heldWording(item, text, win) ?? text, observations: pick('observations', item?.observationVariants) };
+}
+
+/** The wording of this note the Notepad already holds, when it is one of the item's other wordings; else null. */
+function heldWording(item, text, win) {
+    if (!text || !Array.isArray(item?.textVariants) || !item.textVariants.length) return null;
+    const base = body => String(body ?? '').split('\n\nObservation:')[0]; // addNote's own comparison
+    const pages = (win?.gameState?.notes || []).filter(n => n?.title === (item.name || 'Note')).map(n => base(n.text));
+    if (pages.includes(base(text))) return null;
+    return [item.text, ...item.textVariants.map(v => v?.value)]
+        .find(w => typeof w === 'string' && w && pages.includes(base(w))) ?? null;
+}
+
 /** The setVariable map a handed-over item defers, or null when it does not defer. */
 export function deferredReadAction(item) {
     if (!item || item.readOnOpen !== true) return null;

@@ -1,0 +1,13 @@
+{
+  "key": "1c6edd11f70dd3856302eba6baa9734e",
+  "npc": "hardwire",
+  "text": "Store door's at the back of the workshop. Have a look at it.",
+  "voice": "Algenib",
+  "style": "Calm Glaswegian instructor, short sentences",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "lockpick_gauntlet",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:42:33Z"
+}

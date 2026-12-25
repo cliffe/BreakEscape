@@ -995,10 +995,25 @@ He's wiping it. The uplink is in the server closet, east of the open stacks.
 // 9. WREN and the cross-reference nudge. Stage 8 M-01: retires on the deck
 // choice; topic 1 and the debrief carry the unread boxes after that.
 + {ledger_read_heard and not sleeper_named and not sleeper_shortlist and not deck_choice_made} [WREN.]
-    Harwick and Lowe's boxes are in the open stacks.
+    Harwick and Lowe's boxes are in the open stacks. The lid takes a file number.
+    // Brief 09 (m9c m): the number comes in afterwards, once the Recruiter's call is done.
+    I don't have the number yet. I'll text it to you after the Recruiter's call.
+    {
+    - not cage_opened:
+        Get through the gate meanwhile.
+    - in_cage:
+        Step out into the stacks meanwhile. She'll ring you there.
+    - else:
+        Stay out of the cage meanwhile. She'll ring soon.
+    }
     {m05_torres_turned:
         Torres is still on their books. He may know how that firm filed its people.
     }
+    -> support_hub
+// 9b. Brief 09 (m9c m): the box's number, once afterwards has given it (a no-sale call).
+// The thread keeps it; the notes don't, so HaX points back up the thread.
++ {(afterwards_heard or afterwards_here) and recruiter_offer != "taken" and recruiter_offer != "double_crossed" and not sleeper_named and not sleeper_shortlist and not hl_box_opened and not start_debrief} [What was the number for Harwick and Lowe's box?]
+    It's further up this thread, in my texts after the Recruiter's call.
     -> support_hub
 // 10. Nightshade's file (triple-agent branch). Either answer sets
 // nightshade_file_decided; after Hold, the send stays until the debrief.
@@ -1092,7 +1107,7 @@ He's wiping it. The uplink is in the server closet, east of the open stacks.
     -> support_hub
 // 18. Field guides, one button.
 // PX R5 N10: each guide retires once its step is done, so the option goes when nothing is left to give.
-+ {(catalogue_guide_offered and not catalogue_guide_hint_given and not flag2_submitted) or (ledger_guide_offered and not ledger_guide_hint_given and not flag2_submitted) or (tomb_beta_guide_offered and not tomb_beta_guide_hint_given and not flag3_submitted) or (flag3_submitted and not flag4_submitted and not tomb_root_guide_hint_given) or (archive_code_guide_offered and not archive_code_guide_hint_given and not salvage_opened) or ((hatch_talked or cage_opened) and not fingerprint_guide_hint_given and not stamp_print_lifted and not plan_cabinet_opened)} [I need a field guide.]
++ {guides_left()} [I need a field guide.]
     -> guides_menu
 // 19. Status, always.
 + [Where do I stand?]
@@ -1262,7 +1277,7 @@ Sent. He'll read it tonight.
     }
     ~ status_early_row = 2
 - else:
-    Get inside, go to the reading room, use the laptop on the desk, and get into the catalogue.
+    Go to the reading room, use the laptop on the desk, and get into the catalogue.
     {status_early_row == 3:
         The dock and the open stacks lead through to it. Start with the laptop on the desk, and I'll point you at the next thing.
     }
@@ -1332,6 +1347,10 @@ That's Helena done. Once you're on the plane, the archive's closed to us.
     Finish what's still open in the building, then bring me in.
     -> support_hub
 
+// PX R5 N10: each guide retires once its step is done. One list for the hub row and the menu's guard.
+=== function guides_left() ===
+~ return (catalogue_guide_offered and not catalogue_guide_hint_given and not flag2_submitted) or (ledger_guide_offered and not ledger_guide_hint_given and not flag2_submitted) or (tomb_beta_guide_offered and not tomb_beta_guide_hint_given and not flag3_submitted) or (flag3_submitted and not flag4_submitted and not tomb_root_guide_hint_given) or (archive_code_guide_offered and not archive_code_guide_hint_given and not salvage_opened) or ((hatch_talked or cage_opened) and not fingerprint_guide_hint_given and not stamp_print_lifted and not plan_cabinet_opened)
+
 // ================================================
 // GUIDES MENU (choices only)
 // ================================================
@@ -1339,6 +1358,9 @@ That's Helena done. Once you're on the plane, the archive's closed to us.
 // The hint_given writes use ~ rather than #set_global: a tag reaches this
 // story only after ink has built the next choice list, so the guide just
 // given would show again. ~ on a synced VAR writes the global at once.
+// Brief 09 (p9 m): once the last guide is given, back to the hub, so the thread never
+// rests on a menu with only "Never mind." (HaX's texts name hub topics).
+{not guides_left(): -> support_hub}
 + {catalogue_guide_offered and not catalogue_guide_hint_given and not flag2_submitted} [The catalogue server.]
     ~ catalogue_guide_hint_given = true
     It's in your inventory. Start with the index.

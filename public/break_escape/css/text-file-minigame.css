@@ -644,3 +644,196 @@
 @media (pointer: coarse) and (max-height: 500px) {
     .pc-monitor .pc-file-pager ~ .pc-file-status { max-height: 35px; }
 }
+
+/* The observations' copy at the end of the text: shown only on a short landscape screen
+   (below), where the status bar goes */
+.pc-monitor .pc-file-body .pc-file-obs {
+    display: none;
+}
+
+/* Short landscape (a phone on its side, 844x390; a short laptop window): the text gets the
+   height. Copy, Add to Notepad, Prev, the count and Next share one 48px band under the title
+   bar, and the observations move to the end of the text, whole, where they scroll with it.
+   The DOM is unchanged, so Tab and screen-reader order stay as they are: the grid places it.
+   A narrow file window shortens the words too (the next block). */
+@media (orientation: landscape) and (max-height: 640px) {
+    .pc-monitor .pc-file-window {
+        display: grid;
+        grid-template-columns: auto auto minmax(0, 1fr);
+        grid-template-rows: auto auto minmax(0, 1fr);
+        /* No column-gap: a hidden Add button would leave it behind */
+        column-gap: 0;
+        /* The screen's width follows the window's height and the post-it, not the viewport's
+           width, so the row is sized by this window (the @container rules below). Its width
+           comes from its parent */
+        container: pc-file-window / inline-size;
+    }
+    .pc-monitor .pc-file-window > .share-folder-titlebar {
+        grid-row: 1;
+        grid-column: 1 / -1;
+    }
+    /* The band behind the row, the pager's look */
+    .pc-monitor .pc-file-window::before {
+        content: '';
+        grid-row: 2;
+        grid-column: 1 / -1;
+        background: #22303c;
+        border-bottom: 2px solid #3a3a3a;
+    }
+    .pc-monitor .pc-file-window > .pc-file-toolbar {
+        display: contents;
+    }
+    .pc-monitor .pc-file-window .pc-file-toolbar button.pc-os-btn {
+        grid-row: 2;
+        align-self: center;
+        min-width: 44px;
+        min-height: 44px;
+        padding: 4px 8px;
+        box-sizing: border-box;
+        white-space: nowrap;
+    }
+    .pc-monitor .pc-file-window .pc-file-toolbar #copy-btn {
+        grid-column: 1;
+        margin: 2px 0 4px 8px;
+    }
+    .pc-monitor .pc-file-window .pc-file-toolbar #minigame-notebook {
+        grid-column: 2;
+        margin: 2px 0 4px 6px;
+    }
+    /* The result line after Copy or a page move: on the title bar, left of the X */
+    .pc-monitor .pc-file-window .pc-file-message {
+        grid-row: 1;
+        grid-column: 1 / -1;
+        justify-self: end;
+        align-self: center;
+        position: relative;
+        z-index: 1;
+        flex: none;
+        max-width: calc(100% - 140px);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        margin: 0 44px 4px 0;
+        padding: 4px;
+        background: #000080;
+        color: #ffffff;
+    }
+    .pc-monitor .pc-file-window .pc-file-message.pc-file-message-error {
+        color: #ffb0b0;
+    }
+    .pc-monitor .pc-file-window .pc-file-pager {
+        grid-row: 2;
+        grid-column: 3;
+        min-width: 0;
+        /* Where the words don't fit (a browser without container queries), Next takes a
+           second line instead of being clipped */
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 2px 8px 4px 6px;
+        background: none;
+        border-bottom: 0;
+    }
+    .pc-monitor .pc-file-pager button.pc-os-btn {
+        min-width: 44px;
+        padding: 4px 12px;
+    }
+    .pc-monitor .pc-file-pager .notes-pager-counter {
+        flex-basis: 0; /* it takes what the buttons leave: its text never wraps the row */
+        min-width: 4.5em; /* "2 of 4" is never cut */
+        justify-content: safe center; /* a long container name is cut at its end only */
+        padding: 4px;
+    }
+    /* A result line clears itself, so it may cover the end of a long name for that moment:
+       the name goes to one line, so the message never lies across two */
+    .pc-monitor .pc-file-window:has(.pc-file-message:not(:empty)) .share-folder-path {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .pc-monitor .pc-file-window .pc-file-body {
+        grid-row: 3;
+        grid-column: 1 / -1;
+    }
+    .pc-monitor .pc-file-window .pc-file-status {
+        display: none;
+    }
+    .pc-monitor .pc-file-body .pc-file-obs {
+        display: block;
+        margin: 8px 0 0;
+        padding: 2px 6px;
+        background: #c0c0c0;
+        border: 2px solid #808080;
+        border-right-color: #ffffff;
+        border-bottom-color: #ffffff;
+        color: #000000;
+        font-size: 16px;
+        line-height: 18px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}
+
+/* The in-game screen's width follows the window's height and the post-it, not the viewport's
+   width, so these go by the file window's width (short landscape only: nowhere else is it a
+   container).
+   The full words need about 620px: 434px of buttons, margins and gaps, then "2 of 4 in Filing
+   tray" on one line. Up to 640px Prev and Next show their arrows and Add to Notepad shows
+   "Notepad"; the full words stay for screen readers. Under 380px "Notepad" would push Next
+   off too, so the button is its icon (the aria-label keeps the name). */
+@media (orientation: landscape) and (max-height: 640px) {
+    @container pc-file-window (max-width: 640px) {
+        /* "Notepad" on screen; the label is drawn by ::before (::after is the tap strip), put
+           after the icon by order */
+        .pc-monitor .pc-file-window .pc-file-toolbar #minigame-notebook {
+            font-size: 0;
+            gap: 0; /* the hidden text is still a flex item: one gap, on the label */
+        }
+        .pc-monitor .pc-file-window .pc-file-toolbar #minigame-notebook::before {
+            content: 'Notepad';
+            order: 1;
+            margin-left: 6px;
+            font-size: 16px;
+            line-height: 16px;
+        }
+        /* Arrows and "2 of 4" only on screen */
+        .pc-monitor .pc-file-pager .pc-pager-word,
+        .pc-monitor .pc-file-pager .notes-pager-where {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+        }
+    }
+    @container pc-file-window (max-width: 380px) {
+        .pc-monitor .pc-file-window .pc-file-toolbar #minigame-notebook::before {
+            content: none;
+        }
+    }
+    /* Narrower again: close up the spaces, and let Next take a second line before anything
+       is cut */
+    @container pc-file-window (max-width: 316px) {
+        .pc-monitor .pc-file-window .pc-file-toolbar #copy-btn {
+            margin-left: 4px;
+        }
+        .pc-monitor .pc-file-window .pc-file-toolbar #minigame-notebook {
+            margin-left: 2px;
+        }
+        .pc-monitor .pc-file-window .pc-file-pager {
+            flex-wrap: wrap;
+            gap: 2px;
+            padding-left: 2px;
+            padding-right: 4px;
+        }
+        .pc-monitor .pc-file-pager button.pc-os-btn {
+            padding-left: 8px;
+            padding-right: 8px;
+        }
+        .pc-monitor .pc-file-pager .notes-pager-counter {
+            min-width: max-content;
+            padding: 4px 0;
+            white-space: nowrap;
+        }
+    }
+}

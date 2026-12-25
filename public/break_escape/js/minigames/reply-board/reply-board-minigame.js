@@ -19,6 +19,7 @@
 
 import { SocialOverlayScene } from '../framework/social-overlay.js';
 import { writeGlobal } from '../../systems/global-writer.js';
+import { attachMoreBelowCue } from '../../utils/scroll-cue.js';
 import { ReplyBoard, normaliseConfig } from './reply-board-model.js';
 
 const DEFAULTS = Object.freeze({
@@ -67,6 +68,8 @@ export class ReplyBoardMinigame extends SocialOverlayScene {
         this.problems = problems;
         this.model = config ? new ReplyBoard(config, { unsafeBeats: Array.isArray(this.params.unsafeBeats) ? this.params.unsafeBeats : null }) : null;
         this.lastEntry = null;
+        this._moreBelow = null;
+        this._shownStage = null;
     }
 
     init() {
@@ -86,6 +89,7 @@ export class ReplyBoardMinigame extends SocialOverlayScene {
 
     render() {
         const body = this.body;
+        this._dropCue();
         body.textContent = '';
         if (!this.model) {
             body.appendChild(el('p', 'rb-text', 'This scene has no usable board.'));
@@ -93,6 +97,9 @@ export class ReplyBoardMinigame extends SocialOverlayScene {
         }
         const stage = this.model.stage;
         body.dataset.stage = stage;
+        // a new screen is read from its top, not from where the last one was left
+        if (this._shownStage !== stage && this.root) this.root.scrollTop = 0;
+        this._shownStage = stage;
         const heading = el('h2', 'rb-heading', this._headingFor(stage));
         heading.tabIndex = -1;
         body.appendChild(heading);
@@ -102,6 +109,21 @@ export class ReplyBoardMinigame extends SocialOverlayScene {
         else if (stage === 'reveal') this._renderReveal(body);
         else this._renderLast(body);
         heading.focus?.({ preventScroll: true });
+        // "More below" sits on the pinned bar's top edge while the screen has content out of view
+        const footer = body.querySelector('.rb-actions');
+        this._moreBelow = attachMoreBelowCue(this.root, { anySize: true, footer, footerInset: '12px' });
+        // first in the bar: it is placed absolutely, and the button stays the bar's last child
+        if (footer && this._moreBelow.cue) footer.insertBefore(this._moreBelow.cue, footer.firstChild);
+    }
+
+    _dropCue() {
+        this._moreBelow?.destroy();
+        this._moreBelow = null;
+    }
+
+    cleanup() {
+        this._dropCue();
+        super.cleanup();
     }
 
     _headingFor(stage) {

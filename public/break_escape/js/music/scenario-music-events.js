@@ -262,7 +262,7 @@ export function anyHostilesAlive() {
  *   closingCard    — { lines, teaser } shown before the credits (closing-sequence.js)
  *   headerText     — visualiser header for this ending (default MISSION COMPLETE // AUDIO INTEL)
  *   statusText     — visualiser STATUS row for this ending (default MONITORING)
- *   threatText     — visualiser THREAT row once the credits roll (default CONTAINED, ACTIVE for a failed ending)
+ *   threatText     — visualiser THREAT row once the credits roll (default: the stated outcome, ACTIVE for a failed ending, else ASSESSED)
  *   threatTone     — "red" | "green" | "cyan": the colour of threatText (known words pick their own)
  *   outcome        — "contained" | "active": the end state, when threatText is not set (a credit line may carry it too)
  *   caseClosedLine — false: a deduction scenario's "Case closed" credits line is left out of this ending (a lost case)

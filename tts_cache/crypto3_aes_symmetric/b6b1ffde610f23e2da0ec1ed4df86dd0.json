@@ -1,0 +1,13 @@
+{
+  "key": "b6b1ffde610f23e2da0ec1ed4df86dd0",
+  "npc": "callum",
+  "text": "Your script encrypted each record on its own. The same record always made the same block, so anyone with the file could see which matched.",
+  "voice": "Puck",
+  "style": "friendly, slightly nervous young man with a Yorkshire accent, consistent accent throughout",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T03:31:24Z"
+}

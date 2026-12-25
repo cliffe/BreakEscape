@@ -30,7 +30,7 @@ stub('../utils/constants.js', 'export const TILE_SIZE = 32, GRID_UNIT_WIDTH_PX =
 stub('./unlock-system.js', `export const handleUnlock = () => {},
     notifyServerUnlock = (...a) => globalThis.__hooks.server(...a),
     playerHoldsRfidCredentialFor = () => globalThis.__hooks.badge;`);
-stub('../utils/locked-hint.js', 'export const appendLockedHint = (b) => b, lockedHintDuration = (l, ms) => ms, doorRefusalTitle = (l, t) => t;');
+stub('../utils/locked-hint.js', 'export const appendLockedHint = (b) => b, lockedHintDuration = (l, ms) => ms, doorRefusalTitle = (l, t) => t, refusalOptions = () => ({});');
 stub('./interaction-repeat.js', 'export const isRepeatInteraction = () => false;');
 stub('./room-ready.js', 'export const waitForRoomReady = (get, p) => Promise.resolve(p).then(() => ({ ready: true, room: get() }));');
 const { handleDoorInteraction } = await import(dataUrl(src));

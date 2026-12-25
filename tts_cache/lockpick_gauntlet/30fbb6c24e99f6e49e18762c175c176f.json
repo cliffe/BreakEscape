@@ -1,0 +1,13 @@
+{
+  "key": "30fbb6c24e99f6e49e18762c175c176f",
+  "npc": "hardwire",
+  "text": "You knocked me flat. We'll talk about that later. I'll still help.",
+  "voice": "Algenib",
+  "style": "Calm Glaswegian instructor, short sentences",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "lockpick_gauntlet",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:41:30Z"
+}

@@ -165,8 +165,11 @@ export class LockpickingMinigamePhaser extends MinigameScene {
         // Threshold sensitivity for pin setting (1-10, higher = more sensitive)
         this.thresholdSensitivity = params.thresholdSensitivity || 5;
         
-        // Whether to highlight binding order
-        this.highlightBindingOrder = params.highlightBindingOrder !== undefined ? params.highlightBindingOrder : true;
+        // Whether to highlight binding order. The 'feel' difficulty turns the yellow glow off,
+        // so the player finds the binding pin by touch; the green shear-line band stays.
+        this.highlightBindingOrder = params.highlightBindingOrder !== undefined
+            ? params.highlightBindingOrder
+            : this.difficulty !== 'feel';
         
         // Whether to highlight pin alignment (shear line proximity)
         this.highlightPinAlignment = params.highlightPinAlignment !== undefined ? params.highlightPinAlignment : true;
@@ -512,8 +515,10 @@ export class LockpickingMinigamePhaser extends MinigameScene {
                     }
                     self.toolMgr.hideLockpickingTools();
                     self.keyInsertion.updateFeedback("Select a key to begin");
-                } else {
+                } else if (self.highlightBindingOrder) {
                     self.keyInsertion.updateFeedback("Apply tension, then press and hold pins one at a time in binding order.");
+                } else {
+                    self.keyInsertion.updateFeedback("Apply tension, then press and hold pins. The binding pin stays up.");
                 }
                 
                 self.pinMgmt.setupInputHandlers();

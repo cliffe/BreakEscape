@@ -405,6 +405,24 @@ export function unitAccepts(unit) {
     return [...unit.members, ...(unit.alternates || [])];
 }
 
+/**
+ * The other signs of an either-tick group that the learner did not tick, for a message whose group
+ * holds different signs (truth.alternativesAreSeparateSigns): either one earns the mark, but each
+ * has its own lesson, so the feedback gives both. Only signs with a note of their own; empty for an
+ * ordinary group, which is one sign under two names. `noteId` is the unit's main sign and `shownId`
+ * the one already on the card. truth.alsoNotice names single signs instead, for a message where only
+ * some of the group say something the shown note does not. Display only.
+ */
+export function untickedSeparateSigns(truth, noteId, shownId, ticked) {
+    const all = truth?.alternativesAreSeparateSigns === true;
+    const named = Array.isArray(truth?.alsoNotice) ? truth.alsoNotice : [];
+    if (!all && !named.length) return [];
+    const unit = flagUnits(truth.flags, truth.flagAlternatives).find((u) => u.note === noteId);
+    const picked = new Set(Array.isArray(ticked) ? ticked : []);
+    return unit ? unitAccepts(unit).filter((id) => (all || named.includes(id)) && id !== shownId && !picked.has(id)
+        && typeof truth.perFlagNote?.[id] === 'string' && truth.perFlagNote[id].trim()) : [];
+}
+
 export function scoreTriage({ messages, answers, profile = 'awareness', bands, passPercent, scoring = null, caughtVerdicts = null } = {}) {
     if (!PROFILES.includes(profile)) throw new RangeError(`triage-scoring: unknown scoringProfile "${profile}"`);
     if (!Array.isArray(messages)) throw new TypeError('triage-scoring: messages must be an array');
@@ -488,7 +506,8 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
                 // own. Display only, so the review card and debrief can read "Also worth noticing:"
                 // rather than claim the player named a sign they never ticked (CA 6B #2).
                 if (!hit && tellsCredited) return { note: u.note, caught: true, shown: u.note, credited: true };
-                const shown = hit && u.members.includes(hit) ? hit : u.note;
+                // Two different signs in one group: the one ticked is the one shown, not the main sign.
+                const shown = hit && (u.members.includes(hit) || msg.truth?.alternativesAreSeparateSigns === true) ? hit : u.note;
                 // A second tick from the same either-tick group is covered by the first, not scored
                 // again; carried so the review can acknowledge it ("also ticked").
                 const also = hit ? unitAccepts(u).filter((m) => m !== hit && tickedSet.has(m)) : [];
@@ -660,7 +679,8 @@ export function listCap(titles, max = 3) {
  *     flagged: [{ id, title, verdict, action, why, cost }]
  *   }
  *
- * trusted  real items answered Trust for full verdict marks. Comply on an unchecked genuine
+ * trusted  real items answered Trust for full verdict marks. `letInChecked` marks an id listed in
+ *          `checkedLetIns` (a Trust whose own wording included the check). Comply on an unchecked genuine
  *          caller is not listed: the result grid does not count it as right.
  * checked  real items answered Verify (Ring back): full marks too, but the learner did not
  *          trust them, so they are named apart (P5-2: "You trusted" listed rung-back calls).
@@ -672,8 +692,9 @@ export function listCap(titles, max = 3) {
  * Returns null when the round has no answered real item, or the set opts out
  * (set.genuineFeedback === false, read by the callers).
  */
-export function genuineFeedback({ messages, answers, profile = 'awareness', titleOf, actionLabel, actionPast, scoring = null } = {}) {
+export function genuineFeedback({ messages, answers, profile = 'awareness', titleOf, actionLabel, actionPast, scoring = null, checkedLetIns = null } = {}) {
     if (!Array.isArray(messages)) return null;
+    const withCheck = new Set(checkedLetIns || []);
     const byId = new Map();
     for (const a of answers || []) if (a && typeof a === 'object') byId.set(a.id ?? a.messageId, a);
     const title = (m) => (typeof titleOf === 'function' ? titleOf(m) : null) || m.subject || m.id;
@@ -702,7 +723,7 @@ export function genuineFeedback({ messages, answers, profile = 'awareness', titl
         try { pts = verdictPoints(profile, false, a.verdict, kind, verdictPointsOverride(truth, kind, scoring, false)); } catch (e) { continue; }
         if (TRUST_VERDICTS.includes(a.verdict) && pts >= FULL_VERDICT_POINTS) {
             if (a.verdict === 'verify') checked.push({ id: m.id, title: title(m), ...(rangGivenCount([a], [m]) ? { rungGiven: true } : {}) });
-            else trusted.push({ id: m.id, title: title(m), verb: pastVerb(m, a) });
+            else trusted.push({ id: m.id, title: title(m), verb: pastVerb(m, a), ...(withCheck.has(m.id) ? { letInChecked: true } : {}) });
         } else if (FLAG_VERDICTS.includes(a.verdict)) {
             const wf = truth.whyFine && typeof truth.whyFine === 'object' ? truth.whyFine : {};
             const why = (typeof wf.default === 'string' && wf.default.trim())
@@ -766,6 +787,9 @@ export const GENUINE_WHY_LINE = 'Both halves matter: catching a phish stops the 
  * flagged items in `flaggedLead` and leaves `items` empty. detail true (end-of-round feedback,
  * the debrief) gives one line per flagged item with what made it safe. Title lists past three
  * end "and N more". Empty strings are left out by the callers.
+ * strings.trustedCheckedLead and strings.trustedUncheckedLead (both, or neither is used): trusted
+ * entries with letInChecked get the first, the rest the second, in place of trustedLead, with the
+ * unchecked sentences last.
  * strings.reportCostOnlyWhenMarkedDown === true: a report whose flagged entry has fullMarks does not
  * count towards the report half of the cost line (an empty `cost` when nothing counts).
  */
@@ -784,12 +808,13 @@ export function genuineFeedbackText(fb, { detail = false, strings = null, checke
     const names = (xs) => listCap(xs.map((t) => t.title));
     const these = (n, all) => (all ? 'the real ones' : n === 1 ? 'this real one' : 'these real ones');
     const sentences = [];
-    if (trusted.length) {
+    // The trusted sentences for one set of entries, led by `lead`.
+    const trustedPart = (entries, lead) => {
         // Group by the verb each item was handled with (E9 F-E9-8): "You approved this real one"
         // for a sign-in prompt, "You trusted this real one" for an email. One verb → one sentence,
         // unchanged for an email-only round (every verb is "trusted").
         const groups = new Map();
-        for (const t of trusted) { const v = isStr(t.verb) ? t.verb : 'trusted'; (groups.get(v) || groups.set(v, []).get(v)).push(t); }
+        for (const t of entries) { const v = isStr(t.verb) ? t.verb : 'trusted'; (groups.get(v) || groups.set(v, []).get(v)).push(t); }
         // F-E13-5: a trusted real item earned full marks, so the line is led by praise — it used to
         // read like the caught items below it ("You trusted these real ones: ..." under a "tells
         // slipped past" headline). The checked sentence already carries its own praise.
@@ -799,8 +824,12 @@ export function genuineFeedbackText(fb, { detail = false, strings = null, checke
             // CA 6B #6: a call's Comply reads "You complied with this real one", not "complied this".
             trustedSentences.push(`You ${verb === 'complied' ? 'complied with' : verb} ${these(items.length, all)}: ${names(items)}.`);
         }
-        sentences.push(`${pick('trustedLead', 'Right call.')} ${trustedSentences.join(' ')}`);
-    }
+        return `${lead} ${trustedSentences.join(' ')}`;
+    };
+    const split = isStr(S.trustedCheckedLead) && isStr(S.trustedUncheckedLead);
+    const unchecked = split ? trusted.filter((t) => t.letInChecked !== true) : [];
+    const praised = split ? trusted.filter((t) => t.letInChecked === true) : trusted;
+    if (praised.length) sentences.push(trustedPart(praised, split ? S.trustedCheckedLead : pick('trustedLead', 'Right call.')));
     if (checked.length) {
         const all = checked.length === realTotal && checked.length > 1;
         // checkedFirst (social.awareness.checkedFirstWording): "You checked X first", plain words that
@@ -809,6 +838,8 @@ export function genuineFeedbackText(fb, { detail = false, strings = null, checke
             ? `You checked ${these(checked.length, all)} first, which is just as right: ${names(checked)}.`
             : `You checked ${these(checked.length, all)} by another route first, which is just as right: ${names(checked)}.`);
     }
+    // Last, so the ring-back sentence's "just as right" never follows an unchecked let-in.
+    if (unchecked.length) sentences.push(trustedPart(unchecked, S.trustedUncheckedLead));
     out.trusted = sentences.join(' ');
     if (flagged.length) {
         const reported = flagged.filter((f) => f.verdict === 'report');

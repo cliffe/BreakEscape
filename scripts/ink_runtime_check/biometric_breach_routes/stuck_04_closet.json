@@ -1,0 +1,47 @@
+{
+ "globals": {
+  "bb_s1": true,
+  "bb_s2": true,
+  "bb_s3": true
+ },
+ "steps": [
+  {
+   "note": "I am stuck at stage s4: the first hint line only"
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "I'm stuck"
+   ]
+  },
+  {
+   "said": [
+    "The Director keeps an emergency card"
+   ],
+   "notSaid": [
+    "Start at the reception desk.",
+    "who the lab door takes. Check that.",
+    "spare key for the Director",
+    "The safe in there only takes one person",
+    "That's a clean lift.",
+    "Somebody locked the Director's cabinet key away.",
+    "The Security Tablet says where",
+    "a tracker on the prototype's empty case",
+    "You've got the prototype. The copied data",
+    "Carry it all out of the server room."
+   ]
+  },
+  {
+   "choices": {
+    "has": [
+     "Still stuck",
+     "Got it"
+    ],
+    "count": 2
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

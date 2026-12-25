@@ -1,0 +1,14 @@
+{
+  "key": "2730bd1db2ebf79e509da455ae349821",
+  "npc": "josh_lab",
+  "text": "Oh. Sorry, I'm off. It's all yours.",
+  "delivery": "breezy, already moving",
+  "voice": "Puck",
+  "style": "Breezy young British man, 20, Bristol accent, consistent throughout. In a hurry.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:11:33Z"
+}

@@ -246,7 +246,12 @@ test('closing the chat removes the strip listeners', () => {
 test('CSS: beside a tall column of choices the question stays in view, clear of the strip', () => {
     const block = css.match(/@media \(min-width: 600\.02px\) and \(min-height: 520\.02px\) \{([\s\S]*?)\n\}/)[1];
     assert.match(block, /\.person-chat-talk-right \{\s*position: sticky;\s*bottom: 20px;/);
-    assert.match(block, /:has\(~ \.person-chat-more:not\(\[hidden\]\)\) \.person-chat-talk-right \{\s*bottom: 48px;/);
+    // Skip lane: the strip lies in the lane under the band, not over its foot, so the line needs no
+    // higher offset while it shows (the old 48px rule is gone) and the strip ends above no line
+    assert.doesNotMatch(block, /bottom: 48px/);
+    const base = css.match(/\n\.person-chat-more:not\(\[hidden\]\)\s*\{([^}]*)\}/)[1];
+    assert.match(base, /height:\s*var\(--pc-lane-h\)/);
+    assert.match(css, /\n\.person-chat-caption-area \{[^}]*bottom:\s*var\(--pc-lane-h\)/);
 });
 
 // ---- the influence bar on a phone (it scrolled away with the caption when upright)

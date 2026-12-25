@@ -47,6 +47,12 @@ test('F12: touch phones get a 44px Exit, 44px controls and the whole music title
     assert.match(rule(upright, `${o} .bv-track-info`), /flex:\s*1 0 100%;\s*white-space:\s*normal/);
 });
 
+test('the music title is never cut short: it wraps beside the buttons', () => {
+    const base = rule(css, `${o} .bv-track-info`);
+    assert.match(base, /flex:\s*1 1 200px/);
+    assert.doesNotMatch(base, /nowrap|ellipsis|overflow:\s*hidden/);
+});
+
 test('F12: held sideways, the footer gives its room to a five-line card', () => {
     const block = media('(pointer: coarse) and (max-height: 500px)');
     assert.match(rule(block, `${o} .bv-footer`), /display:\s*none/);
@@ -54,4 +60,17 @@ test('F12: held sideways, the footer gives its room to a five-line card', () => 
     assert.match(rule(block, '#bv-credits-overlay #bv-cr-label.bv-cr-label .bv-cr-card-line'), /line-height:\s*1;/);
     const small = media('(pointer: coarse) and (max-height: 500px) and (max-width: 740px)');
     assert.match(rule(small, `${o} .bv-header > div[style]`), /display:\s*none !important/);
+});
+
+test('phones: MORE BELOW and the skip hint take at least a 40px tap', () => {
+    const block = media('(pointer: coarse) and (max-height: 500px), (pointer: coarse) and (max-width: 600px)');
+    const px = (body, prop) => Number(new RegExp(`(?:^|[;\\s])${prop}:\\s*(-?\\d+)px`).exec(body)?.[1]);
+    // Only this text skips under a finger, so tablets get the same size as phones
+    assert.ok(px(rule(media('(pointer: coarse), (hover: none)'), `${o} .bv-skip-hint`), 'min-height') >= 40);
+    // the cue: its drawn height inside the border, plus what the ::before adds above and below
+    const cue = rule(css, '#bv-credits-overlay #bv-cr-more');
+    const area = rule(block, '#bv-credits-overlay #bv-cr-more::before');
+    const inner = px(cue, 'line-height') + 2 * px(cue, 'padding');
+    assert.ok(inner - px(area, 'top') - px(area, 'bottom') >= 40);
+    assert.match(area, /content:\s*'';\s*position:\s*absolute/);
 });

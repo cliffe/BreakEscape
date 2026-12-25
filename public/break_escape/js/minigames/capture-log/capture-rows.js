@@ -9,6 +9,7 @@
 
 import { captureList, capturesReveal, displaySecret, maskSecret, SECRET_LOADING_TEXT, SECRET_FAILED_TEXT } from '../../systems/captures.js';
 import { MORE_BELOW_TEXT } from '../../utils/more-below.js';
+import { scrollOnWhenTapped } from '../../utils/scroll-cue.js';
 
 export { captureList, capturesReveal };
 
@@ -49,6 +50,9 @@ export function attachMoreBelow(listEl) {
         return more;
     };
     listEl.addEventListener('scroll', update, { passive: true });
+    // A tap on the cue scrolls the list on; a swipe on it scrolls the list (AFTER_RELEASE row 60).
+    // The cue is not in the page yet: the helper listens on the cue itself as well as the list.
+    scrollOnWhenTapped(listEl, cue);
     if (typeof ResizeObserver === 'function') {
         try { new ResizeObserver(update).observe(listEl); } catch { /* the scroll and timer paths cover it */ }
     }

@@ -1,0 +1,49 @@
+{
+  "ink": "mrs_moo_phone",
+  "steps": [
+    {
+      "set": {
+        "moo_briefed": true
+      },
+      "talk": "start",
+      "picks": [
+        "I'm stuck. Any pointers?",
+        "Can you tell me a bit more?",
+        "Just tell me what to do."
+      ]
+    },
+    {
+      "set": {
+        "ceo_open": true,
+        "bark_hash_matched": true
+      },
+      "talk": "hub",
+      "offers": [
+        "I'm stuck. Any pointers?"
+      ],
+      "lacks": [
+        "last tip again",
+        "a bit more"
+      ]
+    },
+    {
+      "note": "the hash step was skipped, and the late hash hints still start at the nudge"
+    },
+    {
+      "set": {
+        "laptop_open": true,
+        "server_open": true,
+        "carrier_found": true,
+        "email_explained": true,
+        "bark_hash_matched": false
+      },
+      "talk": "hub",
+      "picks": [
+        "I'm stuck. Any pointers?"
+      ],
+      "saidNow": [
+        "Raj still needs his proof"
+      ]
+    }
+  ]
+}

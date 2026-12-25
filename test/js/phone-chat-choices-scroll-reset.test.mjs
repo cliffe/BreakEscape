@@ -38,7 +38,10 @@ function makeUi(callMode) {
         set innerHTML(v) { children.length = 0; box._restore = box.scrollTop; },
         get innerHTML() { return ''; },
         appendChild(c) { children.push(c); if (box._restore != null) { box.scrollTop = box._restore; box._restore = null; } },
-        contains(el) { return !!el && children.includes(el); },
+        attrs: {}, setAttribute(k, v) { this.attrs[k] = String(v); }, getAttribute(k) { return this.attrs[k] ?? null; },
+        focus() { globalThis.document.activeElement = box; },
+        matches: (q) => q === ':focus-visible' && globalThis.__keyboardFocus === true,
+        contains(el) { return !!el && (el === box || children.includes(el)); },
         querySelector() { return children[0] || null; },
         children,
     };
@@ -68,7 +71,7 @@ for (const callMode of [true, false]) {
     });
 }
 
-test('a reply picked from the keyboard hands focus to the first reply of the next set', () => {
+test('a reply picked from the keyboard hands focus to the next reply group, not a reply', () => {
     const { ui, box } = makeUi(true);
     ui.addChoices([{ text: 'a' }, { text: 'b' }]);
     globalThis.__keyboardFocus = true;
@@ -76,7 +79,11 @@ test('a reply picked from the keyboard hands focus to the first reply of the nex
     ui.clearChoices();                     // the pick clears the set; focus would drop to BODY
     document.activeElement = null;
     ui.addChoices([{ text: 'c' }, { text: 'd' }]);
-    assert.ok(document.activeElement === box.children[0]);
+    assert.ok(document.activeElement === box, 'the group has focus');
+    assert.ok(!box.children.includes(document.activeElement), 'no reply has focus');
+    assert.equal(box.tabIndex, -1);
+    assert.equal(box.getAttribute('role'), 'group');
+    assert.equal(box.getAttribute('aria-label'), 'Replies, 2');
 });
 
 test('focus is left alone when it was not on a reply', () => {

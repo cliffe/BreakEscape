@@ -417,7 +417,7 @@ Dr Abena Asante: I wrote that release, and I'd stand behind every line of it. Wh
 // MC §10 rule 2: tonight's cost only. Netherton signs for each line.
 === numbers ===
 ~ six_at = "numbers"
-Narrator: Netherton comes down the line of vans with a tablet under his arm.
+Narrator: Netherton turns to you with a tablet under his arm.
 + [What did it cost, sir?]
 + [(Let him talk.)]
 -
@@ -432,6 +432,11 @@ Narrator: Netherton comes down the line of vans with a tablet under his arm.
 }
 { ending == "arrest" and tess_reaching and not fire_held:
     Director Magnus Netherton: He turned the key. I will put that first.
+}
+// PX m10 core: Hold fire while the purge was live (reach_hold). The purge timer cancels on the
+// ending, so purge_disarmed stays false only on that pick; a hold after HaX's cut says nothing here.
+{ ending == "arrest" and fire_held and not purge_disarmed:
+    Director Magnus Netherton: You held fire with his hand on a live purge key. That goes in my report, and it counts for you.
 }
 -> numbers_core ->
 { (media_story_ran and ending != "executed") or (kowalczyk_ko and not sleeper_caught and not wren_at_core) or quintero_ko or arakawa_ko or vector_ko or phantom_ko or fp_darren_ko or fp_sofia_ko or (m06_assets_seized and ending != "executed"):
@@ -463,6 +468,14 @@ Narrator: Netherton comes down the line of vans with a tablet under his arm.
 // R5 t10: the cost of "Go home. Keep your phone." (HaX said it at the bench). Only where Imran's own menu was used:
 // on the follows-Gary path Gary's pick writes talked_round and HaX never said it.
 ~ temp imran_own = not (m02_completed and not m02_gary_protected and not m02_exposed_hospital and not gary_ko and gary_outcome != "ko")
+// The Seattle count reached zero. "Stop it" can still let part of the rest go (partial_release).
+{ release_fired:
+    { partial_release == "none":
+        Director Magnus Netherton: Seattle's list got out. The rest did not.
+    - else:
+        Director Magnus Netherton: Seattle's list got out, and some of the rest went after it.
+    }
+}
 {
 - head_start_out == "both":
     Director Magnus Netherton: Two cells have it. We will be finding out which entries for a year.

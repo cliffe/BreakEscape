@@ -189,6 +189,7 @@ export function settleAfterPanelClose(now = Date.now()) {
 if (typeof window !== 'undefined') {
     window.modalDialogOpened = modalDialogOpened;
     window.modalDialogClosed = modalDialogClosed;
+    window.tutorialPromptOpened = tutorialPromptOpened;
     window.expectContainerAfterUnlock = expectContainerAfterUnlock;
     window.expectPanelWithin = expectPanelWithin;
     window.clearExpectedPanel = clearExpectedPanel;
@@ -234,7 +235,19 @@ function anyPanelOpen() {
     const panel = phoneListShowing()
         ? fullScreenPanelOpen({}, typeof document !== 'undefined' ? document : undefined)
         : fullScreenPanelOpen();
-    return panel || modalDialogOpen();
+    return panel || modalDialogOpen() || tutorialPromptHolds();
+}
+
+// The "quick tutorial?" prompt is a question the player has to answer, and it sits below the toasts:
+// one raised with it, or let go as the briefing before it closes, covered it (m10 release play).
+// While it is on screen this reads the page, as modalDialogOpen does, so a prompt removed by
+// anything else never holds toasts for good.
+function tutorialPromptHolds() {
+    try {
+        if (typeof window !== 'undefined' && window.getTutorialManager?.()?.isPromptAboutToShow?.() === true) return true;
+    } catch (e) { /* no tutorial */ }
+    return typeof document !== 'undefined' && typeof document.querySelector === 'function'
+        && !!document.querySelector('.tutorial-prompt-overlay');
 }
 
 function setModalHold(on) {
@@ -283,6 +296,19 @@ export function modalDialogClosed() {
     if (modalDialogOpen()) return;   // another is still up: keep holding
     setModalHold(false);
     if (modalPoll) { clearInterval(modalPoll); modalPoll = null; }
+}
+
+/**
+ * The tutorial prompt has just opened (tutorial-manager.js). The player did not open it, so an info or
+ * success toast on its first showing goes back to the hold whatever its age and shows again once the
+ * prompt is answered. A replay goes, as it does when any panel opens.
+ */
+export function tutorialPromptOpened(now = Date.now()) {
+    if (typeof document === 'undefined') return;
+    document.getElementById('notification-container')?.querySelectorAll('.notification').forEach((el) => {
+        if (el._toast && el._toast.seen !== true) el._toast.raisedAt = now;   // counts as just shown (toastAgeBase)
+    });
+    holdRecentNotifications(now);
 }
 
 /**
@@ -376,7 +402,10 @@ export function dropAgedFeedback(queue, now = Date.now(), maxMs = FEEDBACK_MAX_H
         const agedFeedback = isFeedbackToast(q[1], q[5]) && typeof q.heldAt === 'number' && now - q.heldAt > maxMs;
         const agedReplay = q[4] === true && !isReplayKept(q[1], q[5])
             && typeof q[5]?.originAt === 'number' && now - q[5].originAt > maxMs;
-        if (agedFeedback || agedReplay) { queue.splice(i, 1); dropped++; }
+        // A door's refusal taken down for a phone or a conversation (clearWarningsForChat)
+        const agedRefusal = q[4] === true && q[5]?.refusal === true
+            && typeof q.heldAt === 'number' && now - q.heldAt > maxMs;
+        if (agedFeedback || agedReplay || agedRefusal) { queue.splice(i, 1); dropped++; }
     }
     return dropped;
 }
@@ -503,8 +532,33 @@ function releaseHeldNotifications() {
         return;
     }
     if (anyPanelOpen() || panelExpected()) return;
+    const waiting = takeWaitingForPhone();
+    if (waiting.length && !heldNotifications.length) { heldNotifications.push(...waiting); return; }
     clearInterval(holdTimer);
     holdTimer = null;
+    releaseHeldNow();
+    putBackForPhone(waiting);
+}
+
+// A warning a call or thread took down waits for the whole phone to close, not for a look at its contact
+// list: let go there, the next thread opened would take it down again, half read, for good.
+function takeWaitingForPhone() {
+    const waiting = [];
+    if (!phoneListShowing()) return waiting;
+    for (let i = heldNotifications.length - 1; i >= 0; i--) {
+        if (heldNotifications[i].untilPhoneShut === true) waiting.unshift(...heldNotifications.splice(i, 1));
+    }
+    return waiting;
+}
+
+function putBackForPhone(waiting) {
+    if (!waiting.length) return;
+    heldNotifications.push(...waiting);
+    heldDuringChat = true;
+    if (!holdTimer) holdTimer = setInterval(releaseHeldNotifications, HOLD_POLL_MS);
+}
+
+function releaseHeldNow() {
     // A chat close: the earned Complete first, the rest TOAST_STAGGER_MS apart (releaseSpaced).
     // Other panels keep the waiting line, so four Task Completes still come out two at a time.
     if (heldDuringChat) {
@@ -564,6 +618,7 @@ export function releaseSpaced(queue = heldNotifications, render = renderNotifica
         if (isQueuedDuplicate(waitingToasts, args[0], args[1], args[2], args[5])) return;
         const entry = [args[0], args[1], args[2], args[3], args[4], args[5]];
         entry.notBefore = now + k * TOAST_STAGGER_MS;
+        if (args.untilPhoneShut) entry.untilPhoneShut = true;
         if (typeof args.heldAt === 'number') entry.heldAt = args.heldAt;
         addWaiting(entry);
     });
@@ -580,13 +635,56 @@ export function releaseSpaced(queue = heldNotifications, render = renderNotifica
 export function flushHeldNotifications() {
     if (chatOpen()) return 0;
     if (anyPanelOpen() || panelExpected()) return 0;
+    const waiting = takeWaitingForPhone();
+    let shown;
     if (heldDuringChat) {
         heldDuringChat = false;
-        return releaseSpaced(heldNotifications);
-    }
-    return flushHeldEntries(heldNotifications, renderNotification);
+        shown = releaseSpaced(heldNotifications);
+    } else shown = flushHeldEntries(heldNotifications, renderNotification);
+    putBackForPhone(waiting);
+    return shown;
 }
 if (typeof window !== 'undefined') window.flushHeldNotifications = flushHeldNotifications;
+
+/**
+ * A warning or error already on screen when a phone call, thread or conversation opens. It is never
+ * placed clear of the words there on a phone held sideways (m10 release play: a door's refusal over
+ * the open phone), so it goes: for good once it has had its reading time, 250 ms a word and at least
+ * TOAST_MIN_READ_MS; otherwise into the hold, to show once more after the close. One already shown
+ * again (seen) never comes back a second time, and one that stays until closed always waits for its
+ * close. Left up: an answer to a tap in the open screen (answersTap), a toast meant for the chat
+ * (overChat, toastDuringCall), and one still waiting for a place over a panel. An alarm raised once the
+ * screen is open shows over it as before.
+ * A door's refusal (options.refusal) is old news after 15 s (dropAgedFeedback).
+ * @returns {number} how many went into the hold
+ */
+export function clearWarningsForChat(now = Date.now(), container = document.getElementById('notification-container')) {
+    if (!container || !chatOpen()) return 0;
+    let held = 0;
+    [...container.querySelectorAll('.notification')].forEach((el) => {
+        const t = el._toast;
+        if (!t || t.pulled || t.closing || t.pending || HOLDABLE_TYPES.has(t.type)) return;
+        const o = t.options || {};
+        if (t.answersTap || t.overChat || t.toastDuringCall || typeof t.shownAt !== 'number') return;
+        const paused = (t.modalPausedMs || 0)
+            + (typeof t.modalPausedAt === 'number' ? Math.max(0, now - t.modalPausedAt) : 0);
+        const words = String(t.message || '').trim().split(/\s+/).filter(Boolean).length;
+        // One that stepped aside for something in its lane was hidden: only its time in view counts
+        const aside = (t.asideMs || 0) + (t.asideAt ? now - t.asideAt : 0);
+        const inView = now - t.shownAt - paused - aside;
+        const read = t.duration > 0 && inView >= Math.max(TOAST_MIN_READ_MS, words * 250);
+        const again = !read && t.seen !== true;
+        t.pulled = true;
+        removeNotification(el);
+        if (!again) return;
+        const entry = [t.message, t.type, t.title, t.duration, true, { ...o }];
+        entry.untilPhoneShut = true;
+        pushHeld(entry, now);
+        held++;
+    });
+    if (held && !holdTimer) holdTimer = setInterval(releaseHeldNotifications, HOLD_POLL_MS);
+    return held;
+}
 
 // heldAt: toasts moved back from the waiting line or pulled back by a panel get a fresh clock, so
 // their 15 s restarts (harmless)
@@ -674,8 +772,19 @@ export function isQueuedDuplicate(queue, message, type, title, options = {}) {
         && (q[5]?.itemId ?? null) === (options?.itemId ?? null));
 }
 
+// A toast that has stepped aside (laneYieldHandler) counts only its time in view, not its age. True while
+// that is under the glimpse window, or a batch's reading window on its first showing. False for a toast
+// that never stepped aside: the age rules above decide for it.
+function barelyInView(e, now) {
+    const { _inViewMs: ms, _inViewFrom: from } = e.el;
+    if (typeof ms !== 'number') return false;
+    const windowMs = e.batchCount > 1 && e.seen !== true ? TOAST_MIN_READ_MS : RECENT_TOAST_MS;
+    return ms + (typeof from === 'number' ? now - from : 0) < windowMs;
+}
+
 export function holdRecentNotifications(now = Date.now(), { dismissStale = true } = {}) {
     if (typeof document === 'undefined') return 0;
+    if (dismissStale) clearWarningsForChat(now);
     // A phone opening on its contact list (not started yet, so no UI) does not hold toasts, so
     // pulling one back would only replay it a moment later. Once the list is built, other callers
     // (a confirm dialog, a scripted conversation) pull back as usual (code review R1 m1).
@@ -694,8 +803,10 @@ export function holdRecentNotifications(now = Date.now(), { dismissStale = true 
     // Held sideways on a short phone, a toast that would cover the speech line waits hidden from its first
     // pass (ui/hud-lanes.js sets el._speechWaiting). It was never read, so a panel replays it after the
     // close whatever its age, and it keeps its own seen. A modal leaves it in place, as it leaves every
-    // older toast (fight view review R2-2).
-    const waitingUnseen = (e) => e.el._speechWaiting === true && HOLDABLE_TYPES.has(e.type);
+    // older toast (fight view review R2-2). The same goes for a toast the lanes stepped aside before it
+    // had its time in view: in sis02 "Ofgem clock started" gave way to a finished task's line in its first
+    // frame, and the workstation reopening 1.8 s later dismissed it as read.
+    const waitingUnseen = (e) => HOLDABLE_TYPES.has(e.type) && (e.el._speechWaiting === true || barelyInView(e, now));
     const recent = pickRecentHoldable(shown.filter((e) => !waitingUnseen(e)), now, RECENT_TOAST_MS, batchWindowMs);
     const pulled = shown.filter((e) => readHere(e) && (recent.includes(e) || (dismissStale && waitingUnseen(e))));
     pulled.forEach((e) => {
@@ -821,6 +932,11 @@ export function showNotification(message, type = 'info', title = '', duration = 
     // A toast raised over a chat is meant to be read there and paints at once.
     if (HOLDABLE_TYPES.has(type) && !overChat && typeof setTimeout === 'function') {
         return deferFirstPaint([message, type, title, duration, seen, options]);
+    }
+    // The same warning raised again while its taken-down copy waits: this one is it
+    for (let i = heldNotifications.length - 1; i >= 0; i--) {
+        const q = heldNotifications[i];
+        if (q.untilPhoneShut === true && q[0] === message && q[1] === type && q[2] === title) heldNotifications.splice(i, 1);
     }
     return renderNotification(message, type, title, duration, seen, options);
 }
@@ -1045,17 +1161,30 @@ export const TOAST_RESUME_MIN_MS = 1500;
 function laneYieldHandler(notification) {
     return (hidden) => {
         const t = notification._toast;
-        if (!t || t.closing || !(t.duration > 0)) return;
+        if (!t || t.closing) return;
+        // Time in view, for a panel opening later (barelyInView): kept for a toast with no timeout too
+        const now = Date.now();
+        if (hidden) {
+            const from = notification._inViewMs == null ? t.shownAt : notification._inViewFrom;
+            notification._inViewMs = (notification._inViewMs || 0) + (typeof from === 'number' ? now - from : 0);
+            notification._inViewFrom = null;
+        } else if (notification._inViewMs != null && notification._inViewFrom == null) {
+            notification._inViewFrom = now;
+        }
+        if (!(t.duration > 0)) return;
         if (hidden) {
             if (notification._yieldLeft != null) return;
             clearTimeout(notification._hideTimer);
             const used = Date.now() - (notification._countdownAt || Date.now());
+            t.asideAt = Date.now();
             notification._yieldLeft = notification._pausedLeft != null ? notification._pausedLeft
                 : Math.max(0, (notification._countdownMs || t.duration) - used);
             notification._pausedLeft = null;
         } else if (notification._yieldLeft != null) {
             const left = Math.max(TOAST_RESUME_MIN_MS, notification._yieldLeft);
             notification._yieldLeft = null;
+            if (t.asideAt) t.asideMs = (t.asideMs || 0) + Date.now() - t.asideAt;
+            t.asideAt = null;
             // Gone stale while it stood aside ("turns on you" once they are down): never shown again
             if (toastIsStale(t)) { removeNotification(notification); return; }
             startCountdown(notification, left);
@@ -1624,7 +1753,7 @@ function showWaitingToast(args, overLimit) {
     // a replay that waited in the line past the age limit is stale news: drop it, and so is a
     // toast gone stale or (a batch) with nothing left in it since it joined the line
     if (dropAgedFeedback([args]) || toastIsStale(args[5]) || !refreshToastText(args)) return true;
-    if (shouldHoldNotification(args[1], anyPanelOpen() || panelExpected())) {
+    if (shouldHoldNotification(args[1], anyPanelOpen() || panelExpected()) || (args.untilPhoneShut && (chatOpen() || phoneListShowing()))) {
         // The rest of the line goes into the hold behind it, in order, and loses its stamps
         // (holdForPanel copies the entries): the next close spaces them afresh
         holdForPanel([args, ...takeWaiting()]);
@@ -1648,6 +1777,7 @@ function holdForPanel(list) {
             // anything but a chat (notes, say), it keeps that age, so it still drops 15 s on. A thread
             // opened from the list is a chat, and restarts it again at its own close (plan: Replay age).
             if (stamped && args[4] === true && !chatOpen()) entry.keepOrigin = true;
+            if (args.untilPhoneShut) entry.untilPhoneShut = true;
             pushHeld(entry, args.heldAt);
         } else if (args[4] !== true) {
             // a fresh raise of a toast whose replay is already held: it is the news now
@@ -1697,6 +1827,8 @@ function renderNotification(message, type, title, duration, seen = false, option
         same._toast.shownAt = Date.now();
         // the reading time starts again with it
         same._toast.modalPausedMs = 0;
+        same._toast.asideMs = 0;
+        if (same._toast.asideAt) same._toast.asideAt = Date.now();
         if (typeof same._toast.modalPausedAt === 'number') same._toast.modalPausedAt = Date.now();
         // An error seen again keeps its 5 s floor from now; the lanes answer again with it
         armErrorFloor(same);
@@ -1800,7 +1932,7 @@ function renderNotification(message, type, title, duration, seen = false, option
     // options.whole only lifts the phone's two-line limit: a long sentence (a keyring find, a
     // teaching line) is read whole, with none of brief's push-aside or skipped limit (K3b R1 m2)
     if (options?.whole === true) notification.classList.add('whole');
-    notification._toast = { message, type, title, duration, shownAt: overPanel ? null : Date.now(), seen, html: !plainText, verbatim,
+    notification._toast = { message, type, title, duration, options: options || {}, shownAt: overPanel ? null : Date.now(), seen, html: !plainText, verbatim,
         whole: options?.whole === true, low, brief: options?.brief === true, immediate: options?.immediate === true,
         overChat: options?.overChat === true, action: action || null,
         staleIf: typeof options?.staleIf === 'function' ? options.staleIf : null,

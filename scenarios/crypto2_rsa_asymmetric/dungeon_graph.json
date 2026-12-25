@@ -3,8 +3,68 @@
   "start_room": "room_start",
   "nodes": [
     {
-      "id": "door_room_start",
-      "label": "Room Start<br/>Key lock",
+      "id": "door_room_office",
+      "label": "Office<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "room_office",
+      "label": "Office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_room_servers",
+      "label": "Server room<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "room_servers",
+      "label": "Server room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_room_closet",
+      "label": "Closet<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "room_closet",
+      "label": "Closet",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_room_ceo",
+      "label": "Mayor's office<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "room_ceo",
+      "label": "Mayor's office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lock_c2_briefcase",
+      "label": "Briefcase<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_c2_key_cabinet",
+      "label": "Key cabinet<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_c2_mayor_safe",
+      "label": "Mayor's safe<br/>PIN lock",
       "kind": "lock",
       "optional": false
     },
@@ -13,86 +73,9 @@
       "label": "Room Start",
       "kind": "room",
       "optional": false
-    },
-    {
-      "id": "door_room_office",
-      "label": "Room Office<br/>Key lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "room_office",
-      "label": "Room Office",
-      "kind": "room",
-      "optional": false
-    },
-    {
-      "id": "door_room_servers",
-      "label": "Room Servers<br/>Password lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "room_servers",
-      "label": "Room Servers",
-      "kind": "room",
-      "optional": false
-    },
-    {
-      "id": "door_room_closet",
-      "label": "Room Closet<br/>Password lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "room_closet",
-      "label": "Room Closet",
-      "kind": "room",
-      "optional": false
-    },
-    {
-      "id": "door_room_ceo",
-      "label": "Room Ceo<br/>Password lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "room_ceo",
-      "label": "Room Ceo",
-      "kind": "room",
-      "optional": false
-    },
-    {
-      "id": "lock_safe_1",
-      "label": "Safe 1<br/>Password lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "lock_safe_2",
-      "label": "Safe 2<br/>Password lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "lock_briefcase",
-      "label": "Briefcase<br/>Password lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "lock_safe",
-      "label": "Safe<br/>Password lock",
-      "kind": "lock",
-      "optional": false
     }
   ],
   "edges": [
-    {
-      "from": "door_room_start",
-      "to": "room_start",
-      "soft": false
-    },
     {
       "from": "door_room_office",
       "to": "room_office",
@@ -115,22 +98,17 @@
     },
     {
       "from": "room_start",
-      "to": "lock_safe_1",
+      "to": "lock_c2_briefcase",
       "soft": false
     },
     {
-      "from": "room_start",
-      "to": "lock_safe_2",
-      "soft": false
-    },
-    {
-      "from": "room_start",
-      "to": "lock_briefcase",
+      "from": "room_closet",
+      "to": "lock_c2_key_cabinet",
       "soft": false
     },
     {
       "from": "room_ceo",
-      "to": "lock_safe",
+      "to": "lock_c2_mayor_safe",
       "soft": false
     }
   ]

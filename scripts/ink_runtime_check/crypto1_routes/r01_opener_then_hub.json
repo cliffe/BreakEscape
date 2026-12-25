@@ -1,0 +1,81 @@
+{
+  "ink": "mrs_moo",
+  "steps": [
+    {
+      "note": "first visit: the opener plays through and ends on her last line"
+    },
+    {
+      "talk": "start",
+      "picks": [
+        "He wanted her for his advert",
+        "Where do I start?"
+      ],
+      "said": [
+        "Thank goodness",
+        "won't open the server room",
+        "only opens to his thumb",
+        "Message me on your phone if you get stuck"
+      ],
+      "tags": [
+        "complete_task:moo_talk"
+      ]
+    },
+    {
+      "offers": [
+        "Where would he keep the new code?",
+        "What's on your PC?",
+        "I'll get going."
+      ],
+      "lacks": [
+        "What happened tonight?",
+        "That courier booking was made in your name.",
+        "Here she is"
+      ]
+    },
+    {
+      "picks": [
+        "Where would he keep the new code?"
+      ],
+      "saidNow": [
+        "laptop"
+      ],
+      "lacks": [
+        "Where would he keep the new code?"
+      ]
+    },
+    {
+      "picks": [
+        "What's on your PC?"
+      ],
+      "saidNow": [
+        "automatic reply"
+      ],
+      "lacks": [
+        "What's on your PC?"
+      ]
+    },
+    {
+      "picks": [
+        "I'll get going."
+      ],
+      "saidNow": [
+        "Half eleven"
+      ],
+      "notSaid": [
+        "What do you need?"
+      ]
+    },
+    {
+      "note": "opened again later: the re-entry line, once"
+    },
+    {
+      "set": {
+        "moo_briefed": true
+      },
+      "talk": "hub",
+      "saidNow": [
+        "What do you need?"
+      ]
+    }
+  ]
+}

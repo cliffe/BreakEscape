@@ -1,0 +1,13 @@
+{
+  "key": "d8848ed11805e0815b94204b4be0cb50",
+  "npc": "hardwire",
+  "text": "Record's in your bag. Say when you're done.",
+  "voice": "Algenib",
+  "style": "Calm Glaswegian instructor, short sentences",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "lockpick_gauntlet",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:41:38Z"
+}

@@ -40,10 +40,12 @@ test('the phone caption scrolls with the pixel-art scrollbar and a More below st
     assert.match(uiSrc, /moreBelow\.className = 'person-chat-more'/);
     const more = css.slice(css.indexOf('\n.person-chat-more {'));
     assert.match(more.slice(0, more.indexOf('}')), /display:\s*none/, 'hidden until the script unhides it');
-    // Shown at any width while the caption scrolls (ui-backlog-2 R2); on phones it stays in flow
+    // Shown at any width while the caption scrolls (ui-backlog-2 R2); on phones it lies over the
+    // left part of the Skip lane, which is in flow under the caption
     assert.match(css, /\n\.person-chat-more:not\(\[hidden\]\)\s*\{[^}]*display:\s*flex/);
     const phone = css.slice(css.indexOf('@media (max-width: 600px)'));
-    assert.match(phone, /\.person-chat-more:not\(\[hidden\]\)\s*\{[^}]*position:\s*static/);
+    assert.match(phone, /\.person-chat-more:not\(\[hidden\]\)\s*\{[^}]*right:\s*calc\(16px \+ var\(--pc-skip-box-w\) \+ 8px\)/);
+    assert.match(phone, /\.person-chat-lane\s*\{[^}]*position:\s*relative/);
 });
 
 test('updateScrollCue shows the strip only while the caption runs on', () => {

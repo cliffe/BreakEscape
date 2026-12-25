@@ -4345,3 +4345,62 @@ for (const [how, pointer] of [['click', { wasTouch: false }], ['tap', { wasTouch
         }
     });
 }
+
+// m01 touch item 2 (24 Dec, game 57): a far chair tap queues a sit (seating.queueSit, up to 8 s). Every later
+// tap drops it, as the scene pointerdown drops a far tap on an object: a tap on an in-reach cup walks nowhere,
+// so nothing else dropped it, and the player sat down by the desk once still with the chair in reach.
+function queuedSitWorld() {
+    const chair = sprite('chair', 200, 60, 30, 20, { seat: true });
+    const cup = sprite('cup', 120, 60, 8, 8);
+    const w = world({ player: { x: 110, y: 75 }, objects: [chair, cup] });
+    const q = { sit: null };
+    Object.assign(w.win.seating, {
+        queueSit: (o) => { q.sit = o; w.log.push(`sit:${o.id}`); },
+        cancelPendingSit: () => { q.sit = null; }
+    });
+    return { w, chair, cup, q };
+}
+test('handler m01 chair: a tap on an in-reach cup drops the sit queued by an earlier chair tap', () => {
+    const { w, chair, q } = queuedSitWorld();
+    w.tap(215, 70);                                // the far chair
+    assert.equal(q.sit, chair, `the chair tap queues its sit: ${w.log.join()}`);
+    w.state.moving = false;
+    w.tap(124, 64);                                // the cup, in reach: used where he stands
+    assert.ok(w.log.includes('use:cup'), w.log.join());
+    assert.equal(q.sit, null, 'the queued sit is dropped');
+});
+// The same report, mid-mount: a near chair tapped, then a cup in reach before he is on it
+function mountingWorld() {
+    const env = queuedSitWorld();
+    const m = { mounting: true, stands: 0 };
+    Object.assign(env.w.win.seating, {
+        isMounting: () => m.mounting,
+        currentSeat: () => (m.mounting ? env.chair : null),
+        standUp: () => { m.mounting = false; m.stands++; env.w.log.push('unmount'); }
+    });
+    return { ...env, m };
+}
+test('handler m01 mount: a cup tapped during the walk onto a seat cancels it, then the cup is used', () => {
+    const { w, m } = mountingWorld();
+    w.tap(124, 64);                                // the cup
+    assert.equal(m.stands, 1, w.log.join());
+    assert.ok(w.log.indexOf('unmount') < w.log.indexOf('use:cup'), w.log.join());
+});
+test('handler m01 mount: a floor tap during the walk onto a seat cancels it', () => {
+    const { w, m } = mountingWorld();
+    w.tap(300, 300);
+    assert.equal(m.stands, 1, w.log.join());
+});
+test('handler m01 mount: a tap on that same seat does not cancel it here', () => {
+    const { w, m } = mountingWorld();
+    w.tap(215, 70);                                // the seat being mounted: trySit's own-chair branch decides
+    assert.equal(m.stands, 0, w.log.join());
+});
+test('handler m01 chair: a walk on open floor may roll a swivel chair (roll: true); a walk to a thing does not', () => {
+    const { w } = queuedSitWorld();
+    w.tap(300, 300);                               // open floor
+    assert.equal(w.state.moveOpts?.roll, true, w.log.join());
+    w.state.moving = false;
+    w.tap(215, 70);                                // the far chair: a walk to a thing
+    assert.ok(!w.state.moveOpts?.roll, 'a walk to something to use stands the rider up');
+});

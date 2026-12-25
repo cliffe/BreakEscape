@@ -1,0 +1,13 @@
+{
+  "key": "a70802451e5e63ef0d167f75096873b4",
+  "npc": "leah",
+  "text": "Sam's sent me something since. It opens fine in my app, and I don't believe a word of it.",
+  "voice": "Leda",
+  "style": "Young British woman, 20, London accent, consistent throughout. Quick and dry, upset tonight but holding it together.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:06:15Z"
+}

@@ -1,0 +1,14 @@
+{
+  "key": "551907da7a388d71485af2b5f4bad427",
+  "npc": "josh_lab",
+  "text": "Take your time.",
+  "delivery": "dry",
+  "voice": "Puck",
+  "style": "Breezy young British man, 20, Bristol accent, consistent throughout. In a hurry.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:12:12Z"
+}

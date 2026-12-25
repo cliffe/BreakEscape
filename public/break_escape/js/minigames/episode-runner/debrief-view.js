@@ -44,6 +44,7 @@
 // treated as a phish safe, the cost of a false alarm and why both halves matter (buildGenuine).
 // Every string goes in with textContent. The wording never blames the learner.
 
+import { untickedSeparateSigns } from '../inbox-triage/triage-scoring.js';
 import { evaluateActionCondition, resolveCopyStrings } from '../../utils/global-condition.js';
 import { redFlagString, skillName, chipLabel, chipNoteText, messageScoreLine } from '../inbox-triage/triage-flags.js';
 import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow, rangGivenCount, notCaughtText, notCaughtSentence, checkedFirstWordingNow, plainTeamLineNow, scoreTriage, criticalWhat, leftOutOfCaught } from '../inbox-triage/triage-scoring.js';
@@ -326,6 +327,16 @@ function buildCard(answer, msg, set = null, routeName = null, showScore = true, 
             li.append(
                 el('span', 'aw-flag-text', trimmed || (typeof notes[id] === 'string' && notes[id] ? `${sentence} (${notes[id]})` : sentence)));
             ul.appendChild(li);
+            // A different sign the learner did not tick, as on the inbox card (truth.alsoNotice).
+            if (!neutralCredit) {
+                for (const other of untickedSeparateSigns(truth, unit.note, id, answer.flags)) {
+                    const row = el('li', 'aw-flag aw-flag-missed aw-flag-soft aw-flag-separate');
+                    row.dataset.flag = other;
+                    if (!gaveRow) row.append(el('span', 'aw-flag-word', 'Also worth noticing: '));
+                    row.append(el('span', 'aw-flag-text', (episodeTrims === true ? chipNoteText(set, other, notes[other]) : null) || `${redFlagString(other, msg, set)} (${notes[other]})`));
+                    ul.appendChild(row);
+                }
+            }
             // A second tick from the same either-tick group is covered by the first: say so.
             if (caught) {
                 for (const extra of unitAccepts(unit).filter((m) => m !== hit && picked.has(m))) {
@@ -544,10 +555,10 @@ export function teamLine(count, teamSize, template = null, checkedFirst = false,
  * with a card above points at it rather than repeating its "why this one was fine" lines. Three or
  * more items fold into a <details>. Returns { node, trusted, flagged } or null.
  */
-function buildGenuine(set, answers, reviewedIds, profile, episodeTrims = false) {
+function buildGenuine(set, answers, reviewedIds, profile, episodeTrims = false, checkedLetIns = null) {
     const messages = Array.isArray(set?.messages) ? set.messages.filter(isObj) : [];
     const fb = genuineFeedback({
-        messages, answers, profile, scoring: set?.scoring,
+        messages, answers, profile, scoring: set?.scoring, checkedLetIns,
         titleOf: (m) => titleOf(m, m.id, episodeTrims === true ? set : null),
         actionLabel: (m, a) => verdictWordAndLine(a, m, false, set?.labels, set?.scoring).word,
         actionPast: (m, a) => actionById(kindOf(m) === 'call' || kindOf(m) === 'push' ? kindOf(m) : 'email', a.action, a.verdict, set?.labels).past
@@ -643,7 +654,7 @@ function conceptEntryShown(entry, globals) {
 export function renderDebrief(container, { result, set, strings: rawStrings = {}, variant = 'full', onFinish,
     reportRoute = null, ruleOfThumb = null, teamSize = null, drillRecap = [], sandboxRecap = [], sandboxTally = null, assistantRecap = [],
     concernRecap = null, showScore = true, readOnly = false, globals = null, folded = false, bandHeadline = null, weakestNudge = null, hostId = null,
-    episodeTrims = false } = {}) {
+    episodeTrims = false, checkedLetIns = null } = {}) {
     // CA R5 E2: any copy key may be a conditional array of { condition?, text }; resolve it against the live globals first.
     const strings = resolveCopyStrings(rawStrings, globals);
     const root = el('section', 'aw-debrief');
@@ -867,7 +878,7 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
     }
     // disc_visible: the real items, after the cards it may point at.
     const genuine = set?.genuineFeedback === false ? null
-        : buildGenuine(set, answers, new Set(reviewed.map((a) => a.id)), set?.scoringProfile === 'analyst' ? 'analyst' : 'awareness', episodeTrims === true);
+        : buildGenuine(set, answers, new Set(reviewed.map((a) => a.id)), set?.scoringProfile === 'analyst' ? 'analyst' : 'awareness', episodeTrims === true, checkedLetIns);
     // Not after a ring to the caller's own number: "Nothing to pick over here" would be untrue.
     if (!reviewed.length && answers.length && !rangGiven) {
         root.appendChild(el('p', 'aw-all-right', genuine?.flagged ? str(strings, 'allPhishRight') : str(strings, 'allRight')));

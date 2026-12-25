@@ -1,0 +1,18 @@
+{ "mission": "crypto3_aes_symmetric", "steps": [
+  { "note": "first talk, then the leak is reported and Meera's resend talk opens" },
+  { "talk": "meera", "picks": ["How did you send it", "I'll get on with it."] },
+  { "set": { "leak_reported": true } },
+  { "talk": "meera", "knot": "resend", "picks": ["Why did it leak?", "Don't."] },
+  { "expect": { "warned_meera": true, "resent_ecb": false }, "tasks": { "agree_send": true } },
+  { "said": ["It's shelved."] },
+  { "set": { "key_found": true, "payrun_opened": true, "run_sent": true } },
+  { "note": "key talk opens after send_payrun" },
+  { "talk": "meera", "knot": "key_talk", "picks": ["Shred it.", "No, I'm done.", "So what changes now?"] },
+  { "expect": { "key_choice": "retired", "key_decided": true, "pay_run_done": false }, "tasks": { "decide_key": true, "wrap_up": false } },
+  { "said": ["before the cut-off", "Line three", "If you hadn't stopped me", "one new key"], "notSaid": ["Tuesday", "before I touched my script", "days late"] },
+  { "talk": "meera", "picks": ["Happy Christmas"] },
+  { "expect": { "pay_run_done": true }, "tasks": { "wrap_up": true } },
+  { "note": "a talk straight after the wrap-up: no second closing" },
+  { "talk": "meera", "knot": "start", "picks": [] },
+  { "said": ["Off you go. It's Christmas Eve."], "choices": { "lacks": ["I'm ready to wrap up."] } }
+] }

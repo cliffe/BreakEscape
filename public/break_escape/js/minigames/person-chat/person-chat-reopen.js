@@ -120,7 +120,12 @@ const shownLines = new Map(); // npcId -> { list: [{ t, g }], exit: boolean }
 const normLine = l => String(l).replace(/\s+/g, ' ').trim();
 export const isExitTag = t => /^(exit|end)_conversation\b/i.test(String(t).trim());
 // speaker: / delivery: only change how a line is presented, not what it does
-const isPresentationTag = t => /^(speaker|delivery)\s*:/i.test(String(t).trim());
+const PRESENTATION_RE = /^(speaker|player|npc|delivery|portrait)\b/i;
+
+/** True for a tag that only changes how a line is shown (speaker, delivery, portrait). The one presentation-tag test. */
+export const isPresentationTag = t => PRESENTATION_RE.test(String(t).trim());
+/** True when any tag would change game state (give_item, complete_task, set_global, exit...). */
+export const hasStateTag = tags => (tags || []).some(t => String(t).trim() && !isPresentationTag(t));
 const tagKey = tags => (tags || []).map(t => String(t).trim()).filter(t => t && !isPresentationTag(t)).join('|');
 // A player's choice sits in the log as an entry no ink line can equal (NUL cannot survive
 // normLine's text), so a tail match can never span a choice.
@@ -530,7 +535,6 @@ export function refreshHubAfterMidKnotReopen({ optedIn, resumedMidKnot, result, 
 // genuine: it is written once per change of its input, and the next reopen sees the same delta.
 // ---------------------------------------------------------------------------------------
 
-const PRESENTATION_RE = /^(speaker|player|npc|delivery|portrait)\b/i;
 const COMPLETE_TASK_RE = /^complete_task\s*:/i;
 
 /** One raw story.Continue() per step ({ text, tags }); `overflow` when more than `max` steps remain. */
@@ -603,13 +607,11 @@ function sameDelta(nm, o, s, b, n) {
     return sameVal(n[nm], b[nm]);
 }
 
-/** Display-only result: text and presentation tags (plus complete_task when allowed), no state tags. */
-function displayResult(steps, choices, allowComplete) {
+/** Display-only result: text and presentation tags, no state tags. */
+function displayResult(steps, choices) {
     const lines = steps.map(st => st.text.trim()).filter(Boolean);
     const tags = [];
-    for (const st of steps) for (const t of st.tags) {
-        if (PRESENTATION_RE.test(String(t).trim()) || (allowComplete && COMPLETE_TASK_RE.test(String(t).trim()))) tags.push(t);
-    }
+    for (const st of steps) tags.push(...st.tags.filter(isPresentationTag));
     return { text: lines.join('\n'), tags, choices, canContinue: false, hasEnded: false, displayOnly: true };
 }
 
@@ -628,7 +630,7 @@ export function hideBlankDefaults(story) {
 }
 
 const mapChoices = story => { hideBlankDefaults(story); return (story.currentChoices || []).map((c, i) => ({ text: c.text, index: i, tags: Array.isArray(c.tags) ? c.tags.slice() : [] })); };
-const stubbed = (engine, fn) => (typeof engine?.withEffectfulExternalsStubbed === 'function' ? engine.withEffectfulExternalsStubbed(fn) : fn());
+const stubbed = (engine, fn, onStubCall) => (typeof engine?.withEffectfulExternalsStubbed === 'function' ? engine.withEffectfulExternalsStubbed(fn, onStubCall) : fn());
 
 /** True once the chat closed on an exit_conversation reply: the next visit is a fresh one. */
 export const closedByExit = npcId => shownLines.get(npcId)?.exit === true;
@@ -751,7 +753,7 @@ function refreshCore({ npcId, story, engine, savedJson, isGlobal, isReadOnly }) 
     if (stepsSame && changedNames.length === 0 && choicesSame) {
         // Story stays at the synced state: nothing written
         if (echo) return { mode: 'unchanged', result: null, genuineGlobals: [] };
-        return { mode: 'unchanged', result: displayResult(N.steps, mapChoices(story), false), genuineGlobals: [] };
+        return { mode: 'unchanged', result: displayResult(N.steps, mapChoices(story)), genuineGlobals: [] };
     }
 
     // Splice N's end state in: counters stay at the synced values, so nothing the player already caused is counted twice
@@ -786,7 +788,7 @@ function refreshCore({ npcId, story, engine, savedJson, isGlobal, isReadOnly }) 
 
     if (stepsSame && changedNames.length === 0) {
         // refreshed: only the choices differ
-        return { mode: 'refreshed', result: echo ? null : displayResult(N.steps, mapChoices(story), false), genuineGlobals: [] };
+        return { mode: 'refreshed', result: echo ? null : displayResult(N.steps, mapChoices(story)), genuineGlobals: [] };
     }
 
     // changed: assign each genuine global once, with the observer back on (NCS writes gameState, broadcasts, requestSoon)
@@ -804,7 +806,7 @@ function refreshCore({ npcId, story, engine, savedJson, isGlobal, isReadOnly }) 
     // (conditional opener, tagged line, conditional close). Its text is a repeat but its action tags
     // (give_item, complete_task, unlock, set_global...) already ran: keep only presentation tags there.
     const freshTags = st => (B.steps.some(b => sameStep(st, b))
-        ? st.tags.filter(t => PRESENTATION_RE.test(String(t).trim()))
+        ? st.tags.filter(isPresentationTag)
         : st.tags);
     const result = {
         text: texts.join('\n'),
@@ -846,7 +848,7 @@ export function reopenHubDisplay({ story, engine }) {
     const speaking = steps.filter(st => st.text.trim());
     if (!speaking.length) return null;
     const last = speaking[speaking.length - 1];
-    const tags = last.tags.filter(t => PRESENTATION_RE.test(String(t).trim()));
+    const tags = last.tags.filter(isPresentationTag);
     const actionTags = steps.flatMap(st => st.tags).filter(t => COMPLETE_TASK_RE.test(String(t).trim()));
     return { text: last.text.trim(), tags, actionTags };
 }
@@ -874,4 +876,189 @@ export function spentBarkFor(npc, evaluate) {
         }
     }
     return typeof npc.spentBark === 'string' ? npc.spentBark.trim() : '';
+}
+
+// ---------------------------------------------------------------------------------------
+// Stale reopen lines (m01 touch 4a). A reopen shows the old line again as a reminder of
+// where the chat was. It is stale when the chat had already ended on that line, or when the
+// mission has moved on since the chat was left. Per page load: after a reload nothing is
+// known and the reopen behaves as before.
+// ---------------------------------------------------------------------------------------
+
+const leftAt = new Map(); // npcId -> tasks done (or being done) when the chat was left
+
+/** Tasks completed or completing now, or null with no objectives. "completing" counts: a chat's own
+ *  #complete_task may still be waiting on the server when the chat closes. */
+export function doneTaskCount(om = globalThis.window?.objectivesManager) {
+    const idx = om?.taskIndex;
+    if (!idx || typeof idx !== 'object') return null;
+    return Object.values(idx).filter(t => t?.status === 'completed' || t?.status === 'completing').length;
+}
+
+/** The chat was left: remember how many tasks were done, so a task the chat itself did does not count. */
+export function noteChatLeft(npcId, count = doneTaskCount()) {
+    if (!npcId) return;
+    if (Number.isFinite(count)) leftAt.set(npcId, count);
+    else leftAt.delete(npcId);
+}
+
+export function forgetChatLeft(npcId) {
+    if (npcId === undefined) leftAt.clear();
+    else leftAt.delete(npcId);
+}
+
+/** True when more tasks are done now than when this chat was left. Unknown (no note): false. */
+export function tasksDoneSinceLeft(npcId, count = doneTaskCount()) {
+    const then = leftAt.get(npcId);
+    return Number.isFinite(then) && Number.isFinite(count) && count > then;
+}
+
+/**
+ * Kevin's case: a chat left at its choices (not by exit) shows its old line above them on a
+ * reopen. Once a task has been done since, that line is stale: show what a fresh visit would
+ * say instead, display only (as reopenHubDisplay does). Nothing is re-entered for real, so no
+ * `~` write, item, trust or state tag runs twice; the story keeps its saved (refreshed) choices.
+ * A greeting never runs anything. A knot is refused when it would change any story variable,
+ * calls an effectful external, or carries a state tag: the greeting could claim what never
+ * happened (a global changed since can take a new branch). Two tags pass because they have
+ * already happened: complete_task of a completed task, and set_variable / set_global of the
+ * value the global already holds.
+ * The greeting is the last speaking step and its presentation tags (as reopenHubDisplay).
+ * Call after refreshReopenedChoices, only when it returned no new lines to play.
+ * Tries the knot that owns the choices, then the NPC's start knot (m01 Kevin rests on `hub`,
+ * which prints nothing; `start` greets and diverts to `hub`). Returns null (keep the reminder)
+ * when: no task done since or unknown, the NPC is restartOnRetalk:false, a resting choice
+ * carries a state tag, the choices sit in a tunnel, or no dry run (globals synced, observer
+ * detached, externals stubbed, story put back) is one that says something, keeps to the above,
+ * and does not: exit, run past 60 steps,
+ * report an ink error, or land on other choices than the ones the player has now.
+ * @param {Object} opts
+ * @param {string} opts.npcId
+ * @param {Object} opts.npc - the NPC record (restartOnRetalk)
+ * @param {Object} opts.story - inkjs Story resting on the restored choices
+ * @param {Object} [opts.engine] - InkEngine-like (withEffectfulExternalsStubbed)
+ * @param {string} [opts.startKnot] - the knot a fresh visit enters (conversation.restartKnot() || 'start')
+ * @param {number} [opts.count] - tasks done now (default: from window.objectivesManager)
+ * @returns {{text: string, tags: string[], choices: Array, displayOnly: true}|null}
+ */
+export function freshVisitForStaleRest({ npcId, npc, story, engine, startKnot, count = doneTaskCount() }) {
+    if (!npcId || !story?.state || npc?.restartOnRetalk === false) return null;
+    if (!tasksDoneSinceLeft(npcId, count)) return null;
+    hideBlankDefaults(story);
+    const rest = story.currentChoices || [];
+    if (!rest.length || (story.state.callStack?.depth ?? 1) > 1) return null;
+    if (rest.some(c => hasStateTag(c.tags))) return null;
+    const owner = choiceOwnerKnot(story);
+    const restKey = rest.map(c => `${c.text}\u0001${sourceOf(c)}`).join('\u0002');
+    let snapshot;
+    try { snapshot = story.state.ToJson(); } catch (e) { return null; }
+    let found = null;
+    const prevOnError = story.onError;
+    try {
+        for (const knot of [...new Set([owner, startKnot].filter(Boolean))]) {
+            let trouble = false;
+            let externalCalls = 0;
+            story.onError = () => { trouble = true; };
+            try {
+                withObserverDetached(story, () => stubbed(engine, () => {
+                    const before = snapVars(story);
+                    story.ChoosePathString(knot);
+                    const { steps, overflow } = collectSteps(story);
+                    const after = snapVars(story);
+                    const wrote = Object.keys(after).some(nm => !sameVal(before[nm], after[nm]));
+                    hideBlankDefaults(story);
+                    const key = (story.currentChoices || []).map(c => `${c.text}\u0001${sourceOf(c)}`).join('\u0002');
+                    if (!trouble && !overflow && !wrote && !externalCalls && key === restKey && steps.some(st => st.text.trim()) &&
+                        !steps.some(st => hasStateTag(st.tags.filter(t => !harmlessInGreeting(t))))) found = steps;
+                }, () => { externalCalls++; }));
+            } catch (e) { /* this knot does not run: try the next */ }
+            story.state.LoadJson(snapshot);
+            hideBlankDefaults(story);
+            if (found) break;
+        }
+    } catch (e) {
+        found = null;
+    } finally {
+        story.onError = prevOnError;
+        try { story.state.LoadJson(snapshot); hideBlankDefaults(story); } catch (e) { console.warn('⚠️ Could not restore story after fresh-visit check:', e.message); }
+    }
+    if (!found) return null;
+    // One speaker is picked for the whole text, so only the last speaking step is shown
+    const last = found.filter(st => st.text.trim()).pop();
+    return {
+        text: last.text.trim(), tags: last.tags.filter(isPresentationTag), choices: mapChoices(story),
+        canContinue: false, hasEnded: false, displayOnly: true
+    };
+}
+
+/** A tag's value as processGameActionTags (chat-helpers.js) types it. */
+function tagValue(text) {
+    if (text === 'true') return true;
+    if (text === 'false') return false;
+    return isNaN(text) ? text : Number(text);
+}
+
+/**
+ * [name, value] a set_global / set_variable tag would write, else null. Parsed as
+ * processGameActionTags does; chat-helpers.js exports no parser, and this module has no imports.
+ */
+function globalWrite(action, param) {
+    if (action === 'set_global') {
+        const [name, value] = param.split(':').map(p => p.trim());
+        return name && value !== undefined ? [name, tagValue(value)] : null;
+    }
+    if (action !== 'set_variable') return null;
+    const eq = param.indexOf('=');
+    const name = (eq === -1 ? param : param.substring(0, eq)).trim();
+    const value = eq === -1 ? 'true' : param.substring(eq + 1).trim();
+    return name ? [name, value === '' ? '' : tagValue(value)] : null;
+}
+
+/** A state tag that has already happened: a completed task, or a set of what the global holds. */
+function harmlessInGreeting(tag) {
+    const t = String(tag).trim();
+    const colon = t.indexOf(':');
+    if (colon === -1) return false;
+    const action = t.substring(0, colon).trim();
+    const param = t.substring(colon + 1).trim();
+    if (action === 'complete_task') return globalThis.window?.objectivesManager?.taskIndex?.[param]?.status === 'completed';
+    const write = globalWrite(action, param);
+    const globals = globalThis.window?.gameState?.globalVariables;
+    return !!write && !!globals && Object.prototype.hasOwnProperty.call(globals, write[0]) &&
+        Object.is(globals[write[0]], write[1]);
+}
+
+/**
+ * Maya's case: a reopen whose first output is a line then the end, and every line of it (with
+ * the same tags) was already shown in this chat this page load. Showing it again, then the end
+ * prompt, makes the player tap twice to reach the conversation that is waiting. In one page load
+ * this comes from a knot entered on the reopen (a pending currentKnot left over from an event
+ * mapping or a dropped scene: restartAfterEnd / pendingKnotOnReopen enter it first, and only the
+ * next open reaches 'start'); a resumed save always sits past the lines it showed. The caller
+ * skips it and restarts (restartAfterEnd), as the second tap would. Only a line whose tags are
+ * all presentation tags is skipped: a state tag on a re-set knot is due again (a second pass).
+ * False (show it as before) when: not a reopen, restartOnRetalk:false, any state tag (exit,
+ * give_item, complete_task...), a step whose tags differ from when it was shown, nothing
+ * shown before, or the restart would enter the same knot this open already entered for the
+ * line (a one-line start knot re-talked: restarting would only replay it).
+ * @param {Object} opts
+ * @param {boolean} opts.isReopen - first display after a restore
+ * @param {Object} opts.result - the first continue() result
+ * @param {string} opts.npcId
+ * @param {*} opts.restartOnRetalk - the NPC's setting
+ * @param {string|null} opts.enteredKnot - knot this open entered before the line (null: a resumed position)
+ * @param {string|null} opts.nextKnot - the knot a restart would enter now (conversation.restartKnot())
+ * @returns {boolean}
+ */
+export function staleEndOnReopen({ isReopen, result, npcId, restartOnRetalk, enteredKnot, nextKnot }) {
+    if (isReopen !== true || restartOnRetalk === false || !result || result.hasEnded !== true) return false;
+    if (!(result.text && result.text.trim()) || (result.tags || []).some(isExitTag)) return false;
+    if (!nextKnot || (enteredKnot && enteredKnot === nextKnot)) return false;
+    // A line with a state tag (give_item, complete_task...) from a re-set knot is a new pass: its tags are due again
+    if (hasStateTag(result.tags)) return false;
+    const rec = shownLines.get(npcId);
+    if (!rec || !rec.list.length) return false;
+    const seen = new Set(rec.list.map(e => `${e.t}\u0001${e.g}`));
+    const entries = entriesOf(result.text, result.tags);
+    return entries.length > 0 && entries.every(e => seen.has(`${e.t}\u0001${e.g}`));
 }

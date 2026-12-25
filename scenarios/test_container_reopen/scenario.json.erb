@@ -1,0 +1,176 @@
+{
+  "scenario_brief": "Container reopen test.",
+  "endGoal": "Open the three containers.",
+  "startRoom": "lobby",
+  "startPosition": {
+    "x": 5,
+    "y": 6
+  },
+  "startItemsInInventory": [
+    {
+      "type": "fingerprint_kit",
+      "id": "reopen_kit",
+      "name": "Fingerprint Kit",
+      "takeable": true,
+      "observations": "A kit."
+    },
+    {
+      "type": "key",
+      "id": "reopen_key",
+      "name": "Case Key",
+      "opens_lock": "reopen_lock",
+      "keyPins": [
+        30,
+        45,
+        25,
+        55
+      ],
+      "takeable": true,
+      "observations": "A key."
+    }
+  ],
+  "globalVariables": {
+  },
+  "rooms": {
+    "lobby": {
+      "type": "room_office",
+      "locked": false,
+      "connections": {
+      },
+      "objects": [
+        {
+          "type": "notes",
+          "id": "print_mug",
+          "name": "Smudged Card",
+          "takeable": false,
+          "readable": true,
+          "text": "Smudged.",
+          "observations": "It has a clear print on it.",
+          "hasFingerprint": true,
+          "fingerprintOwner": "Sam",
+          "fingerprintDifficulty": "easy"
+        },
+        {
+          "type": "briefcase",
+          "id": "key_case",
+          "name": "Key Case",
+          "takeable": false,
+          "locked": true,
+          "lockType": "key",
+          "requires": "reopen_lock",
+          "keyPins": [
+            30,
+            45,
+            25,
+            55
+          ],
+          "difficulty": "easy",
+          "observations": "Key lock.",
+          "contents": [
+            {
+              "type": "notes",
+              "id": "key_picture_note",
+              "name": "Key Picture Note",
+              "sprite": "keyboard1",
+              "takeable": true,
+              "readable": true,
+              "text": "A note with its own picture.",
+              "observations": "A note with a picture."
+            },
+            {
+              "type": "keyboard2",
+              "id": "key_first",
+              "name": "Key First Thing",
+              "takeable": true,
+              "observations": "A thing."
+            },
+            {
+              "type": "keyboard3",
+              "id": "key_second",
+              "name": "Key Second Thing",
+              "takeable": true,
+              "observations": "Another thing."
+            }
+          ]
+        },
+        {
+          "type": "briefcase",
+          "id": "bio_case",
+          "name": "Print Case",
+          "takeable": false,
+          "locked": true,
+          "lockType": "biometric",
+          "requires": "Sam",
+          "hasFingerprint": true,
+          "fingerprintOwner": "Sam",
+          "fingerprintDifficulty": "easy",
+          "observations": "Print lock.",
+          "contents": [
+            {
+              "type": "notes",
+              "id": "bio_picture_note",
+              "name": "Bio Picture Note",
+              "sprite": "keyboard1",
+              "takeable": true,
+              "readable": true,
+              "text": "A note with its own picture.",
+              "observations": "A note with a picture."
+            },
+            {
+              "type": "keyboard2",
+              "id": "bio_first",
+              "name": "Bio First Thing",
+              "takeable": true,
+              "observations": "A thing."
+            },
+            {
+              "type": "keyboard3",
+              "id": "bio_second",
+              "name": "Bio Second Thing",
+              "takeable": true,
+              "observations": "Another thing."
+            }
+          ]
+        },
+        {
+          "type": "briefcase",
+          "id": "strict_case",
+          "name": "Strict Case",
+          "takeable": false,
+          "locked": true,
+          "lockType": "biometric",
+          "requires": "Sam",
+          "requiresSample": true,
+          "biometricMatchThreshold": 0.8,
+          "observations": "Strict print lock.",
+          "contents": [
+            {
+              "type": "notes",
+              "id": "strict_picture_note",
+              "name": "Strict Picture Note",
+              "sprite": "keyboard1",
+              "takeable": true,
+              "readable": true,
+              "text": "A note with its own picture.",
+              "observations": "A note with a picture."
+            },
+            {
+              "type": "keyboard2",
+              "id": "strict_first",
+              "name": "Strict First Thing",
+              "takeable": true,
+              "observations": "A thing."
+            },
+            {
+              "type": "keyboard3",
+              "id": "strict_second",
+              "name": "Strict Second Thing",
+              "takeable": true,
+              "observations": "Another thing."
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

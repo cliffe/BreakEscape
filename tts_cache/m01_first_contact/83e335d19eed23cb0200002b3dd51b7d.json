@@ -1,0 +1,13 @@
+{
+  "key": "83e335d19eed23cb0200002b3dd51b7d",
+  "npc": "maya_chen",
+  "text": "Be careful. He'll know by now that someone stopped it.",
+  "voice": "Leda",
+  "style": "Content analyst in her late twenties. Speak with a consistent Chinese-American (California) accent throughout — do not shift to any other accent. Soft, mid-to-high pitch; quiet, hesitant pace. Nervous and concerned.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T00:08:00Z"
+}

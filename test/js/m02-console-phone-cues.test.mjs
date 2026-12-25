@@ -22,6 +22,7 @@ function world({ phone = true, scrollHeight = 600, clientHeight = 280 } = {}) {
         style: {}, attrs: {}, children: [], offsetHeight: 20, removed: false,
         setAttribute(k, v) { this.attrs[k] = v; },
         appendChild(c) { this.children.push(c); c.parent = this; return c; },
+        addEventListener() {}, removeEventListener() {},
         remove() { this.removed = true; if (this.parent) this.parent.children = this.parent.children.filter((x) => x !== this); }
     });
     const scroller = Object.assign(makeEl(), {

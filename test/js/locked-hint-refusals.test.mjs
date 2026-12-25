@@ -62,7 +62,17 @@ test('pin refusal text carries the hint; a longer toast is used', () => {
 });
 
 test('biometric/cloner refusal shows the hint as its own toast; nothing without a hint', () => {
-    assert.deepEqual(captureAlerts(() => showLockedHintToast(door())), [[HINT, 'error', 'Locked', 6000, { whole: true }]]);
+    const locked = door();
+    const [[...shown], ...more] = captureAlerts(() => showLockedHintToast(locked));
+    const options = shown.pop();
+    assert.deepEqual(shown, [HINT, 'error', 'Locked', 6000]);
+    assert.equal(more.length, 0);
+    // marked as a door's refusal, so it is not brought back once the door has opened
+    assert.equal(options.whole, true);
+    assert.equal(options.refusal, true);
+    assert.equal(options.staleIf(), false);
+    locked.doorProperties.open = true;
+    assert.equal(options.staleIf(), true);
     assert.deepEqual(captureAlerts(() => showLockedHintToast({})), []);
 });
 
@@ -91,7 +101,7 @@ test('the door opening shows no hint: the hint is only on refusal paths', () => 
     assert.doesNotMatch(m.match(/PIN Accepted[^\n]*/)[0], /Hint/);
     // a PIN pad closed without an attempt says nothing; a refusal does not repeat the hint
     // (the pad showed it once on open)
-    assert.match(m, /if \(!result\?\.cancelled && !window\.minigameClosedByDamage\?\.\(\)\) \{\s*(?:\/\/[^\n]*\n\s*)?window\.gameAlert\("Failed to enter correct PIN\.", 'error', 'PIN Rejected', 3000\)/);
+    assert.match(m, /if \(!result\?\.cancelled && !window\.minigameClosedByDamage\?\.\(\)\) \{\s*(?:\/\/[^\n]*\n\s*)?window\.gameAlert\("Failed to enter correct PIN\.", 'error', 'PIN Rejected', 3000, refusalOptions\(lockable\)\)/);
 });
 
 test('key locks: wrong-key text keeps going through withLockedHint', () => {
@@ -105,7 +115,7 @@ test('gate door refusal emits door_gate_denied, then shows the notification with
     // (behaviour in ux-bark-gate-refusal.test.mjs); the hint then shows on its own
     const body = d.slice(d.indexOf('function refuseAtGate('));
     const emitAt = body.indexOf("window.eventDispatcher?.emit?.('door_gate_denied', data);");
-    const alertAt = body.indexOf("window.gameAlert?.(appendLockedHint(denied, hintSource), 'error', title, lockedHintDuration(hintSource, 3000, denied), { whole: true });");
+    const alertAt = body.indexOf("window.gameAlert?.(appendLockedHint(denied, hintSource), 'error', title, lockedHintDuration(hintSource, 3000, denied), { whole: true, ...refusalOptions(hintSource, gateGroup) });");
     assert.ok(emitAt > 0 && alertAt > emitAt, 'door_gate_denied before the notification');
     // The default sentence stays; a gate's own deniedText replaces it (door-gates-denied-text.test.mjs)
     assert.match(body, /: 'Access denied: this door only opens for authorised staff\.';/);
@@ -137,7 +147,9 @@ test('a hint toast lasts 300 ms per word, at least 6 s and at most 12 s, the bas
     assert.equal(base.split(' ').length, 9);
     assert.equal(lockedHintDuration(long(25), 3000, base), (9 + 25) * 300);
     assert.equal(lockedHintDuration(long(55), 3000, base), 12000);
-    assert.deepEqual(captureAlerts(() => showLockedHintToast(long(30))), [[words(30), 'error', 'Locked', 9000, { whole: true }]]);
+    const [alert] = captureAlerts(() => showLockedHintToast(long(30)));
+    assert.deepEqual(alert.slice(0, 4), [words(30), 'error', 'Locked', 9000]);
+    assert.equal(alert[4].whole, true);
     // the requiresItem hint uses the same function
     assert.match(src('systems/interactions.js'), /window\.gameAlert\?\.\(hint, 'info', '', hintToastMs\(hint\), \{ whole: true \}\)/);
 });

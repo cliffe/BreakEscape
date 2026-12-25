@@ -1,0 +1,13 @@
+{
+  "key": "91ffa195e0ffd4764b05837fabe6f89c",
+  "npc": "meera",
+  "text": "The run went before I could touch my script. Just as well.",
+  "voice": "Kore",
+  "style": "brisk director in her fifties with a Leicester accent, warm when calm, clipped when worried, consistent accent throughout",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T03:31:50Z"
+}

@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Lost task",
+  "description": "One night office. Taking the shift report sends the guard home, and any extra task still open (his spare pass, his flask) is struck through in the objectives list with \"Too late\" or the mission's own phrase. The tasks stay open on the server, so the score and the final summary are unchanged.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 2,
+  "test_type": "lost_task",
+  "test_objective": "Verify lostWhenGlobal: the lost mark shows on an open optional task, a task done before or after keeps its tick, the pill and the ending warning leave lost tasks out, and nothing is sent to the server"
+}

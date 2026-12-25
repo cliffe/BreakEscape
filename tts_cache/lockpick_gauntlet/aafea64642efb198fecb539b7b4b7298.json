@@ -1,0 +1,13 @@
+{
+  "key": "aafea64642efb198fecb539b7b4b7298",
+  "npc": "hardwire",
+  "text": "Good. You found every binding pin yourself on the last two.",
+  "voice": "Algenib",
+  "style": "Calm Glaswegian instructor, short sentences",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "lockpick_gauntlet",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:43:46Z"
+}

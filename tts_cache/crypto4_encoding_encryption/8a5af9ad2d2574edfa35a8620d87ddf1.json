@@ -1,0 +1,14 @@
+{
+  "key": "8a5af9ad2d2574edfa35a8620d87ddf1",
+  "npc": "sam_foyer",
+  "text": "Leah's got something to say. Go on, talk to her.",
+  "delivery": "quietly, smiling",
+  "voice": "Kore",
+  "style": "Earnest young British student, 21, Leicester accent, consistent throughout. Warm, a little shy.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:05:55Z"
+}

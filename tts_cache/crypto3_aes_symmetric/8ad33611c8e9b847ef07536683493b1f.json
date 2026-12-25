@@ -1,0 +1,13 @@
+{
+  "key": "8ad33611c8e9b847ef07536683493b1f",
+  "npc": "meera",
+  "text": "Both keys gone, and my script with them. I'll text the bank now.",
+  "voice": "Kore",
+  "style": "brisk director in her fifties with a Leicester accent, warm when calm, clipped when worried, consistent accent throughout",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T03:30:30Z"
+}

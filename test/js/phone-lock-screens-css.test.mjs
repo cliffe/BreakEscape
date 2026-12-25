@@ -62,20 +62,22 @@ check('F9: sideways PIN keypad has its own full-height column and fits the plate
     assert.equal(pad['grid-row'], '1 / -1');
     assert.equal(pin('.pin-minigame-interface > *')['grid-column'], '1');
     assert.equal(pin('.pin-minigame-interface > .pin-minigame-locked-hint')['grid-column'], '1');
-    const key = px(pin('.pin-minigame-key')['min-height']);
+    const v = pin('.pin-minigame-interface');
+    const key = px(v['--pin-key-h']), gap = px(v['--pin-pad-gap']), inset = px(v['--pin-pad-pad']);
     assert.ok(key >= 40);
-    const keypadHeight = 4 * key + 3 * px(pad.gap) + 2 * px(pad.padding);
+    const display = px(pin('.pin-minigame-interface > .pin-minigame-display-container').height);
+    const keypadHeight = display + 4 * key + 3 * gap + 2 * inset + 4;
     const [top, , bottom] = pin('.pin-minigame-game-container').padding.split(' ').map(px);
     // the plate is 331px high at 667x375 (sweep measurement)
     assert.ok(top + keypadHeight + bottom <= 331, `keypad column needs ${top + keypadHeight + bottom}px`);
-    const keyWidth = (px(pad.width) - 2 * px(pad.padding) - 2 * px(pad.gap)) / 3;
+    const keyWidth = (px(pad.width) - 2 * inset - 2 * gap) / 3;
     assert.ok(keyWidth >= 40);
 });
 
-check('F9: phones 700px wide and over keep the landscape layout they had', () => {
+check('F9: phones 700px wide and over: the keypad holds the top of the right column', () => {
     for (const view of [{ w: 740, h: 360, coarse: true }, { w: 932, h: 430, coarse: true }]) {
         const pad = style('pin.css', '.pin-minigame-interface > .pin-minigame-keypad', view);
-        assert.equal(pad['grid-row'], '3 / span 5');
+        assert.equal(pad['grid-row'], '1 / -1');
         assert.equal(pad['align-self'], 'start');   // stays in view beside a long left column
         assert.equal(pad.position, 'sticky');
     }

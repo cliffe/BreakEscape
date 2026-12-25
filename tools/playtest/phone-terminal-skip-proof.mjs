@@ -54,11 +54,11 @@ const openContact = (name) => page.evaluate((n) => { const el = [...document.que
 const out = { mode: MODE, gid };
 await openContact('UNKNOWN');
 out.openingChoicesAfterMs = await waitChoices();
-out.hintTitle = await page.evaluate(() => document.querySelector('#messages-container')?.getAttribute('title'));
+out.hintTitle = await page.evaluate(() => document.querySelector('#phone-skip-button')?.getAttribute('title'));
 await page.screenshot({ path: `${outDir}/${MODE}-0-menu.png` });
 await page.evaluate(() => document.querySelector('#choices-container .choice-button').click());   // Who are you?
 const t0 = Date.now();
-const press = async (kind) => { if (kind === 'click') await page.evaluate(() => document.querySelector('#messages-container').click()); else await page.keyboard.press(kind === 'enter' ? 'Enter' : 'Space'); };
+const press = async (kind) => { if (kind === 'click') await page.evaluate(() => document.querySelector('#phone-skip-button').click()); else await page.keyboard.press(kind === 'enter' ? 'Enter' : 'Space'); };
 if (MODE === 'click' || MODE === 'enter') {
     const marks = (process.env.MARKS || "1400,2300").split(",").map(Number); const done = []; const log = [];
     let firstChoices = null;

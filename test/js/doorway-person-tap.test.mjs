@@ -1235,5 +1235,5 @@ test('outside props: NPC searches are unchanged: a path to a point inside the ma
 test('outside props: game.js asks it for the floor tap, a door tap\'s onward spot and the door walk-in only', () => {
     const game = readFileSync(join(realJs, 'core/game.js'), 'utf8');
     assert.equal((game.match(/outsideProps: true/g) || []).length, 3, game.match(/.*outsideProps: true.*/g)?.join('\n'));
-    assert.match(game, /movePlayerToPoint\(worldX, worldY, \{ onPersonBlocks: sayPersonInWay, outsideProps: true \}\);\s*startHoldWalk\(\);/);
+    assert.match(game, /movePlayerToPoint\(worldX, worldY, \{ onPersonBlocks: sayPersonInWay, outsideProps: true, roll: true \}\);\s*startHoldWalk\(\);/);
 });

@@ -1,0 +1,11 @@
+{
+  "mission": "crypto4_encoding_encryption",
+  "globals": { "j1_right": true, "j2_right": true, "sam_line_read": true, "josh_left": true, "pc_open": true, "poster_matched": true, "j3_right": true, "choice_made": true, "choice_report": false, "choice_apology": true, "sam_hurt": 2, "id_flaw_missed": true },
+  "steps": [
+    { "note": "Route 13: the apology route after the page was wrongly passed as sound. The foyer line names Dr Rashid, and Rashid's page line says the IDs stay for now." },
+    { "talk": "leah_foyer", "picks": [] },
+    { "said": ["But I told Dr Rashid the page was sound", "he'd have changed them tonight"], "notSaid": ["Telling Dr Rashid was the right call"] },
+    { "talk": "rashid", "picks": ["Thanks for letting them sort it out"] },
+    { "said": ["stay as they are for now"], "notSaid": ["I've asked for them to be changed"] }
+  ]
+}

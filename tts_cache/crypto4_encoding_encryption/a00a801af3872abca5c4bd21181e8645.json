@@ -1,0 +1,13 @@
+{
+  "key": "a00a801af3872abca5c4bd21181e8645",
+  "npc": "leah",
+  "text": "Go on.",
+  "voice": "Leda",
+  "style": "Young British woman, 20, London accent, consistent throughout. Quick and dry, upset tonight but holding it together.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:07:28Z"
+}

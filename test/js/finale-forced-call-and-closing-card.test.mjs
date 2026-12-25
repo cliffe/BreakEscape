@@ -368,7 +368,8 @@ test('wiring: music events build the sequence; the visualiser draws card lines t
     const vis = read('music/bond-visualiser.js');
     assert.match(vis, /'card':\s+`/);
     assert.match(vis, /'teaser':\s+`/);
-    assert.match(vis, /holdMs = cardHoldMs\(item\.lines\.length\);/);
+    // A card's hold: cardHoldMs or its words, whichever is longer (closing-sequence.js creditHoldMs)
+    assert.match(vis, /return creditHoldMs\(item, \{ scrolls: /);
 });
 
 console.log = quiet;

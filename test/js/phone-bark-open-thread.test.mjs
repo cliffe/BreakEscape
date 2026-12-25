@@ -275,3 +275,14 @@ test('each phone view is a labelled region (m3)', () => {
     const mini = readFileSync(join(js, 'minigames/phone-chat/phone-chat-minigame.js'), 'utf8');
     assert.match(mini, /this\.ui\.historyDrawn = true;/);
 });
+
+test('opening the thread drops its text even while that text waits hidden (stepped aside or behind a panel)', () => {
+    const t = setup({ open: 'hax' });
+    const removed = [];
+    const waiting = { _npcId: 'hax', _barkText: 'New lead on the vault.', _sheetWait: true, className: 'npc-bark hud-lane-yield' };
+    const other = { _npcId: 'bob', _barkText: 'Something else.', className: 'npc-bark' };
+    t.bark.container = { querySelectorAll: () => [waiting, other] };
+    t.bark._removeBark = (el) => removed.push(el);
+    assert.equal(t.bark.dismissBarksForOpenThread(), 1);
+    assert.deepEqual(removed, [waiting], 'no banner for it after the thread was read; the other contact\'s stays');
+});

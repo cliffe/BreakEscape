@@ -1,0 +1,13 @@
+{
+  "key": "c6404d70d938f4678e59ee1e594386f7",
+  "npc": "meera",
+  "text": "From tomorrow there's one new key, and it won't live in a cabinet. An old key nobody retired was half of this.",
+  "voice": "Kore",
+  "style": "brisk director in her fifties with a Leicester accent, warm when calm, clipped when worried, consistent accent throughout",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T03:31:58Z"
+}

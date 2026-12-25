@@ -52,13 +52,13 @@ test('HaX\'s last four mappings are the delta rows, in order', { skip }, () => {
   // R1 M1 appended the PIN-text delivery latch; R4 n5 appended the server-hall plant-door offer after it.
   // m07 lift then appended four HaX rows after that.
   // The release fixes (23 Dec) appended one more: the text for Hollis knocked out once a badge is held.
-  const [set, textE, textO, clear] = maps.slice(-75, -71);
-  assert.equal(maps[maps.length - 66].eventPattern, 'global_variable_changed:grid_saved');
-  assert.equal(maps[maps.length - 67].eventPattern, 'global_variable_changed:grid_saved');
-  assert.equal(maps[maps.length - 68].eventPattern, 'global_variable_changed:breakers_warned');
-  assert.equal(maps[maps.length - 69].eventPattern, 'door_unlock_attempt');
-  assert.equal(maps[maps.length - 70].eventPattern, 'door_unlock_attempt');
+  const [set, textE, textO, clear] = maps.slice(-77, -73);
+  assert.equal(maps[maps.length - 68].eventPattern, 'global_variable_changed:grid_saved');
+  assert.equal(maps[maps.length - 69].eventPattern, 'global_variable_changed:grid_saved');
+  assert.equal(maps[maps.length - 70].eventPattern, 'global_variable_changed:breakers_warned');
   assert.equal(maps[maps.length - 71].eventPattern, 'door_unlock_attempt');
+  assert.equal(maps[maps.length - 72].eventPattern, 'door_unlock_attempt');
+  assert.equal(maps[maps.length - 73].eventPattern, 'door_unlock_attempt');
   assert.equal(set.eventPattern, 'npc_attacked:elena_rodriguez');
   assert.equal(set.condition, 'globalVars.elena_struck !== true');
   assert.equal(set.cooldown, 0);

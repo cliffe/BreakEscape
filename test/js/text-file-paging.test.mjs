@@ -540,3 +540,20 @@ test('delta N2: X during the add is a stale close: no reader, one toast, return 
     assert.equal(log.alerts.filter(a => /Added a\.txt to inventory/.test(a.m)).length, 1, 'one toast');
     assert.equal(current(), null);
 });
+
+// ---- Short landscape (844x390): one button band, observations at the end of the text ---------
+test('short landscape: one band for the buttons, observations whole at the end of the text', () => {
+    const css = readFileSync(new URL('../../public/break_escape/css/text-file-minigame.css', import.meta.url), 'utf8');
+    const at = css.indexOf('Short landscape (a phone on its side, 844x390');
+    assert.ok(at > 0, 'the short landscape block is there');
+    const block = css.slice(css.indexOf('@media (orientation: landscape) and (max-height: 640px)', at));
+    assert.match(block, /\.pc-file-window > \.pc-file-toolbar \{\s*display: contents;/, 'Copy and Add join the band');
+    assert.match(block, /\.pc-file-pager \{\s*grid-row: 2;/, 'Prev / Next share row 2');
+    assert.match(block, /\.pc-file-status \{\s*display: none;/, 'the status bar goes');
+    const obs = /\.pc-file-body \.pc-file-obs \{([^}]*)\}/.exec(block)?.[1] || '';
+    assert.match(obs, /display: block/);
+    assert.doesNotMatch(obs, /max-height|overflow(-[xy])?:/, 'never cut: the observations scroll with the text, whole');
+    assert.match(block, /min-height: 44px/, 'the band\'s buttons are 44px tall');
+    // outside the block the copy in the text is hidden, so laptop and upright phone keep the status bar
+    assert.match(css.slice(0, at), /\.pc-file-body \.pc-file-obs \{\s*display: none;/);
+});

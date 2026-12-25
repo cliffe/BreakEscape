@@ -124,7 +124,7 @@ agent_0x99: Our former chief strategist. He trained me, and half the field. He w
 === briefing_stakes ===
 Director Magnus Netherton: At six he publishes every vulnerability we ever catalogued. Each one, with working detail, free, to anyone.
 Director Magnus Netherton: City by city from six. Or everywhere in the same minute, if someone presses the release key on his console.
-Director Magnus Netherton: The cells get it at four, two hours early, as pay for stealing our database.
+Director Magnus Netherton: The cells get it at four, two hours early. That head start is their pay for stealing our database.
 {m08_completed and not neth_vector_present():
     Director Magnus Netherton: Vector declined. He said you would know why.
 }
@@ -383,7 +383,8 @@ agent_0x99: If she's in that room, she means it. Get past her. Don't argue with 
     -> tether
 - breach_open:
     Director Magnus Netherton: I am on the net. You do not need to come up here for me.
-- door_scene_done and flag1_submitted and not neth_tunnel_said:
+// Release play 24 Dec: not once the pair is back (pair_back), when the line would be stale.
+- door_scene_done and flag1_submitted and not neth_tunnel_said and not pair_back:
     ~ neth_tunnel_said = true
     {
     - neth_kow_gone() and nightshade_tethered:

@@ -12,7 +12,7 @@
   {"notSaid": ["[choice] Send me the Linux field guide"]},
   {"set": {"whiteboard_cipher_seen": true}},
   {"talk": "phone", "knot": "support_hub", "reload": true, "picks": ["How do I decode these notes", "Got it", "Send me the CyberChef decoding guide", "Understood", "I'm good for now"]},
-  {"said": ["[choice] How do I decode these notes", "[choice] Send me the CyberChef decoding guide", "You've found encoded notes", "drag \"From Base64\" into the recipe", "Good hunting.", "I'm uploading the CyberChef decoding guide now", "Keep it simple: identify, decode, verify"]},
+  {"said": ["[choice] How do I decode these notes", "[choice] Send me the CyberChef decoding guide", "You've found encoded notes", "add \"From Base64\" to the recipe", "Good hunting.", "I'm uploading the CyberChef decoding guide now", "Keep it simple: identify, decode, verify"]},
   {"talk": "phone", "knot": "support_hub", "reload": true, "picks": ["I'm good for now"]},
   {"said": ["[choice] Got any general advice"],
    "notSaid": ["[choice] How do I decode these notes", "[choice] Send me the CyberChef decoding guide"]},

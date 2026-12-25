@@ -24,7 +24,7 @@ test('the card loop in _drawCreditItem puts whitespace between rows (extracted a
     const fn = js.slice(js.indexOf('function _drawCreditItem'), js.indexOf('function _finishCredits'));
     const start = fn.indexOf("label.textContent = '';\n        for (const line of item.lines)");
     assert.ok(start >= 0, 'card loop found');
-    const end = fn.indexOf('holdMs = cardHoldMs', start);
+    const end = fn.indexOf('\n    } else {', start);   // the loop ends where the single-line branch starts
     const body = fn.slice(start, end).replace(/if \(_themeDef\.logCredits[^\n]*\n/, '');
     const dom = new JSDOM('<div id="l"></div>');
     const document = dom.window.document;

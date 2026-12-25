@@ -225,10 +225,10 @@ backup_plain = "SENT -- To: architect@entropy.onion  From: deep_state_drop. Pack
           { "text": "THE LEAK: Agent 0x47 'Nightshade', recruited by ENTROPY in training, then left to wait fifteen years", "style": "entry" },
           { "text": "" },
           { "text": "── THE FATE ──", "style": "section-header" },
-          { "text": "NIGHTSHADE: Handed to the police with the full case file. No deal.", "style": "entry", "condition": "globalVars.nightshade_arrested && !globalVars.nightshade_ko_before_fate && !globalVars.nightshade_ko_after_confession" },
-          { "text": "NIGHTSHADE: Knocked down before he could answer, then handed to the police. No deal.", "style": "warning", "condition": "globalVars.nightshade_ko_before_fate" },
-          { "text": "NIGHTSHADE: Confessed on tape, then knocked down. Handed to the police. No deal.", "style": "warning", "condition": "globalVars.nightshade_ko_after_confession" },
-          { "text": "NIGHTSHADE: Left in place as a triple agent, on the Director's signature", "style": "warning", "condition": "globalVars.nightshade_triple_agent" },
+          { "text": "NIGHTSHADE: Handed to the police with the full case file. No deal.", "style": "entry", "condition": "globalVars.nightshade_arrested && !globalVars.nightshade_ko_before_fate && !globalVars.nightshade_ko_after_confession", "outcome": "contained" },
+          { "text": "NIGHTSHADE: Knocked down before he could answer, then handed to the police. No deal.", "style": "warning", "condition": "globalVars.nightshade_ko_before_fate", "outcome": "contained" },
+          { "text": "NIGHTSHADE: Confessed on tape, then knocked down. Handed to the police. No deal.", "style": "warning", "condition": "globalVars.nightshade_ko_after_confession", "outcome": "contained" },
+          { "text": "NIGHTSHADE: Left in place as a triple agent, on the Director's signature", "style": "warning", "condition": "globalVars.nightshade_triple_agent", "outcome": "contained" },
           { "text": "HIS FIRST PAYMENT: which of our own catalogued weaknesses guard Tomb Gamma, owed on arrival", "style": "entry", "condition": "globalVars.nightshade_triple_agent && globalVars.triple_agent_first_payment" },
           { "text": "TOMB GAMMA: Coordinates given up in the interrogation room: Montana", "style": "entry", "condition": "globalVars.tomb_gamma_location_known" },
           { "text": "TOMB GAMMA: Named, not located: the coordinate is still in Nightshade's head", "style": "warning", "condition": "!globalVars.tomb_gamma_location_known" },
@@ -1187,7 +1187,7 @@ CREDITS
               "onceOnly": true,
 <% if id == "director_netherton" %>              "setGlobal": { "brief_taken": true },
               "completeTask": "brief_with_netherton",
-<% end %>              "sendTimedMessage": { "delay": 1000, "message": <%= (opener + " F to punch, keep pressing for a harder one. Hold Q to block, or use the buttons bottom right. Face him squarely.").then { |t| id == "background_analyst" ? t.sub("when he's", "when she's").sub("Face him", "Face her") : t }.to_json %> }
+<% end %>              "sendTimedMessage": { "delay": 1000, "message": <%= (opener + " Tap Punch and hold Block, bottom right, or press F and hold Q. Keep pressing Punch for a harder one. Face him squarely.").then { |t| id == "background_analyst" ? t.sub("when he's", "when she's").sub("Face him", "Face her") : t }.to_json %> }
             },
 <% if id == "director_netherton" %>
             {
@@ -1638,7 +1638,7 @@ CREDITS
    %w[nightshade_lobby nightshade_clearout].each do |id|
      maps << { eventPattern: "npc_hostile_state_changed", condition: "data.npcId === '#{id}' && data.isHostile === true", cooldown: 0, setGlobal: { nightshade_hostile: true } }
      maps << { eventPattern: "npc_hostile_state_changed", condition: "data.npcId === '#{id}' && data.isHostile === false && data.reset === true", cooldown: 0, setGlobal: { nightshade_hostile: false } }
-     maps << { eventPattern: "npc_hostile_state_changed", condition: "data.npcId === '#{id}' && data.isHostile === true && data.restored !== true", onceOnly: true, sendTimedMessage: { delay: 1000, message: "Nightshade's coming for you. F to punch, keep pressing for a harder one. Hold Q to block, or use the buttons bottom right. Face him squarely." } }
+     maps << { eventPattern: "npc_hostile_state_changed", condition: "data.npcId === '#{id}' && data.isHostile === true && data.restored !== true", onceOnly: true, sendTimedMessage: { delay: 1000, message: "Nightshade's coming for you. Tap Punch and hold Block, bottom right, or press F and hold Q. Keep pressing Punch for a harder one. Face him squarely." } }
      maps << { eventPattern: "npc_hostile_state_changed", condition: "data.npcId === '#{id}' && data.isHostile === true && data.restored !== true", onceOnly: true, sendTimedMessage: { delay: 5500, message: "He won't talk to you while he's like this. Put him down or keep away: he's slower than you. Click open floor to get clear before you read your phone." } }
      maps << { eventPattern: "npc_ko:#{id}", condition: "globalVars.mole_identified !== true", onceOnly: true, sendTimedMessage: { delay: 2000, message: "You put Nightshade on the floor. Whatever he is, he won't be answering questions for a while. The door logs still can.", waitUntilIdle: true } }
      maps << { eventPattern: "npc_ko:#{id}", condition: "globalVars.mole_identified === true && globalVars.all_flags_submitted !== true", onceOnly: true, sendTimedMessage: { delay: 2000, message: "You put Nightshade on the floor. The proof's on the server. His face can wait. Get me the flags and we'll have this out in the interrogation room.", waitUntilIdle: true } }

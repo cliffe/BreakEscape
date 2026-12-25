@@ -1,0 +1,81 @@
+{
+  "scenario": "test_lockpick_range",
+  "start_room": "antechamber",
+  "nodes": [
+    {
+      "id": "door_gate_1",
+      "label": "Gate 1<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "gate_1",
+      "label": "Gate 1",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_keyed_door_1",
+      "label": "Keyed Door 1<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "keyed_door_1",
+      "label": "Keyed Door 1",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lock_range_box_tutorial",
+      "label": "Practice Box (Tutorial)<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_range_box_hard",
+      "label": "Practice Box (Hard)<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_range_box_feel",
+      "label": "Practice Box (Feel)<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "antechamber",
+      "label": "Antechamber",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "door_gate_1",
+      "to": "gate_1",
+      "soft": false
+    },
+    {
+      "from": "door_keyed_door_1",
+      "to": "keyed_door_1",
+      "soft": false
+    },
+    {
+      "from": "antechamber",
+      "to": "lock_range_box_tutorial",
+      "soft": false
+    },
+    {
+      "from": "antechamber",
+      "to": "lock_range_box_hard",
+      "soft": false
+    },
+    {
+      "from": "antechamber",
+      "to": "lock_range_box_feel",
+      "soft": false
+    }
+  ]
+}

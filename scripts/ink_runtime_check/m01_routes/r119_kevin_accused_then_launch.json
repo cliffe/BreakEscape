@@ -8,7 +8,7 @@
   {"said": ["What do you need now?", "Just tell them the truth about me"], "notSaid": ["Found anything interesting yet", "going crazy"]},
   {"set": {"kevin_choice": "wrongly_accused", "derek_confronted": true, "player_launched_attack": true, "ready_for_debrief": true, "m01_door_log_wiped": true}},
   {"talk": "kevin", "knot": "start", "picks": ["I'll tell them that", "They're fake", "I have to go"]},
-  {"said": ["You reported the wrong man.", "Emergency alerts", "Months of logs, gone.", "Just tell them the truth about me"], "notSaid": ["I heard about Derek, and now this", "Found anything interesting yet", "going crazy"]},
+  {"said": ["You reported the wrong man.", "Emergency alerts", "Months of it, gone.", "Just tell them the truth about me"], "notSaid": ["I heard about Derek, and now this", "Found anything interesting yet", "going crazy"]},
   {"talk": "kevin", "knot": "start", "reload": "page", "picks": ["I have to go"]},
   {"said": ["What do you need now?"], "notSaid": ["You reported the wrong man", "Emergency alerts", "Found anything interesting yet"]}
  ]

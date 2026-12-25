@@ -1,0 +1,10 @@
+{
+  "scenario": "test_lost_task",
+  "start_room": "lost_office",
+  "nodes": [
+
+  ],
+  "edges": [
+
+  ]
+}

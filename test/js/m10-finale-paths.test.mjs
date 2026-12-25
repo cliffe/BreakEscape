@@ -79,7 +79,7 @@ test('seated: Hold fire before the purge is off is compliant: arrest with fire_h
     drain(s);
     take(s, /^You're under arrest\.$/);
     drain(s);
-    const out = takeEnding(s, /^Hold fire\.$/, 'arrest', { checked: false });
+    const out = takeEnding(s, /^Hold fire\. Give HaX time to cut the purge\.$/, 'arrest', { checked: false });
     assert.equal(s.variablesState.fire_held, true);
     assert.ok(out.lines.some((l) => /keep the gun on him/.test(l)));
     assert.ok(!out.lines.some((l) => /stand down too soon/.test(l)));

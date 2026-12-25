@@ -25,6 +25,7 @@ copy('utils/display-dashes.js');
 copy('utils/escape-html.js');
 copy('utils/npc-headshot.js');
 copy('utils/more-below.js');
+copy('utils/scroll-cue.js');
 copy('systems/global-writer.js');
 copy('minigames/framework/base-minigame.js');
 copy('minigames/landing-page-builder/landing-page-model.js');

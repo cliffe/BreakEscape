@@ -1,0 +1,10 @@
+{
+ "steps": [
+  {"note": "R138: HaX's call after the abort was missed. Her thread shows she knows, once."},
+  {"set": {"player_aborted_attack": true, "ready_for_debrief": true}},
+  {"talk": "phone", "knot": "support_hub", "picks": ["What now?"]},
+  {"said": ["The abort went through. Good work."]},
+  {"talk": "phone", "knot": "support_hub", "reload": true, "picks": ["What now?"]},
+  {"notSaid": ["The abort went through."]}
+ ]
+}

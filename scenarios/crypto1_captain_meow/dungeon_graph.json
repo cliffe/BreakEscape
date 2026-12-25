@@ -3,106 +3,55 @@
   "start_room": "reception",
   "nodes": [
     {
-      "id": "door_office1",
-      "label": "Office1<br/>Password lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "office1",
-      "label": "Office1",
-      "kind": "room",
-      "optional": false
-    },
-    {
-      "id": "door_office2",
-      "label": "Office2<br/>Biometric lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "office2",
-      "label": "Office2",
-      "kind": "room",
-      "optional": false
-    },
-    {
-      "id": "door_office3",
-      "label": "Office3<br/>Biometric lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "office3",
-      "label": "Office3",
-      "kind": "room",
-      "optional": false
-    },
-    {
       "id": "door_ceo",
-      "label": "Ceo<br/>Password lock",
+      "label": "Professor Bark's office<br/>Biometric lock",
       "kind": "lock",
       "optional": false
     },
     {
       "id": "ceo",
-      "label": "Ceo",
+      "label": "Professor Bark's office",
       "kind": "room",
       "optional": false
     },
     {
       "id": "door_server1",
-      "label": "Server1<br/>PIN lock",
+      "label": "Server room<br/>PIN lock",
       "kind": "lock",
       "optional": false
     },
     {
       "id": "server1",
-      "label": "Server1",
+      "label": "Server room",
       "kind": "room",
       "optional": false
     },
     {
-      "id": "lock_captain_meow_s_tablet",
-      "label": "Captain Meow's Tablet<br/>Lock",
+      "id": "lock_bark_laptop",
+      "label": "Bark's laptop<br/>Password lock",
       "kind": "lock",
       "optional": false
     },
     {
-      "id": "lock_ceo_briefcase",
-      "label": "CEO Briefcase<br/>Key lock",
-      "kind": "lock",
+      "id": "reception",
+      "label": "Reception",
+      "kind": "room",
       "optional": false
     },
     {
-      "id": "lock_safe",
-      "label": "safe<br/>Password lock",
-      "kind": "lock",
+      "id": "office1",
+      "label": "Open-plan office",
+      "kind": "room",
       "optional": false
     },
     {
-      "id": "lock_data_safe",
-      "label": "Data safe<br/>Password lock",
-      "kind": "lock",
+      "id": "office3",
+      "label": "Raj's IT office",
+      "kind": "room",
       "optional": false
     }
   ],
   "edges": [
-    {
-      "from": "door_office1",
-      "to": "office1",
-      "soft": false
-    },
-    {
-      "from": "door_office2",
-      "to": "office2",
-      "soft": false
-    },
-    {
-      "from": "door_office3",
-      "to": "office3",
-      "soft": false
-    },
     {
       "from": "door_ceo",
       "to": "ceo",
@@ -114,23 +63,18 @@
       "soft": false
     },
     {
-      "from": "office2",
-      "to": "lock_captain_meow_s_tablet",
-      "soft": false
-    },
-    {
       "from": "ceo",
-      "to": "lock_ceo_briefcase",
+      "to": "lock_bark_laptop",
       "soft": false
     },
     {
-      "from": "ceo",
-      "to": "lock_safe",
+      "from": "reception",
+      "to": "office1",
       "soft": false
     },
     {
-      "from": "server1",
-      "to": "lock_data_safe",
+      "from": "office1",
+      "to": "office3",
       "soft": false
     }
   ]

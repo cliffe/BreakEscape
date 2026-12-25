@@ -52,7 +52,9 @@ function buildInk(inks) {
 }
 
 function run(scenario, base) {
-    const script = `require ${JSON.stringify(join(root, 'scripts/validate_phone_calls.rb'))}
+    // server_owned_globals is loaded as validate_scenario.rb loads it, for the shownName.until rule
+    const script = `require ${JSON.stringify(join(root, 'scripts/server_owned_globals.rb'))}
+      require ${JSON.stringify(join(root, 'scripts/validate_phone_calls.rb'))}
       puts JSON.generate(check_phone_calls(JSON.parse(STDIN.read), ${JSON.stringify(base)}))`;
     const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env });
     assert.equal(r.status, 0, r.stderr);
@@ -662,4 +664,100 @@ test('MI2 replay warning: one aggregated warning per contact, with the later-rin
     // a later ring knot opted out with onHangUp "none" is still named in the routing list
     const part = replayWarn(check({ eventMappings: [ringMap(), ringMap({ eventPattern: 'go2', targetKnot: 'support_call', ring: { onHangUp: 'none' } })] }));
     assertHas(part, 'later ring knots (support_call) route back');
+});
+
+// ---- shownName -------------------------------------------------------------------------
+
+const REVEAL_INK = `${INK}
+=== reveal ===
+This is HaX. #set_global:named:true
+-> start
+`;
+const SHOWN = { name: 'Unknown number', until: 'named' };
+function shown(npc = {}, globals = { named: false }, ink = REVEAL_INK) {
+    return check({ shownName: SHOWN, ...npc }, { hax: ink }, { globalVariables: globals });
+}
+
+test('shownName clean: a phone contact, hidden until a global its ink sets', { skip }, () => {
+    assert.deepEqual(noVar(shown()), []);
+});
+
+test('shownName error: non-phone NPC, not an object', { skip }, () => {
+    assertHas(errors(shown({ npcType: 'person' })), 'shownName is only for phone NPCs');
+    assertHas(errors(shown({ shownName: 'Unknown number' })), 'shownName must be an object');
+});
+
+test('shownName warn: unknown field', { skip }, () => {
+    assertHas(warnings(shown({ shownName: { ...SHOWN, avatar: 'x.png' } })), 'shownName: unknown field "avatar"');
+});
+
+test('shownName name: empty, too long, gives the real name away, same as displayName', { skip }, () => {
+    const named = name => shown({ shownName: { name, until: 'named' } });
+    assertHas(errors(named('  ')), 'shownName.name must be a non-empty string');
+    assertHas(errors(named(7)), 'shownName.name must be a non-empty string');
+    assertHas(errors(named('x'.repeat(41))), 'must be 40 characters or fewer (got 41)');
+    assert.deepEqual(noVar(named('x'.repeat(40))), []);
+    assertHas(errors(named("hax's burner")), "contains the contact's displayName");
+    assertHas(warnings(named('HAX')), 'equals displayName "HaX" (no effect)');
+});
+
+test('shownName until: missing, undeclared, truthy at the start, server-owned, never set', { skip }, () => {
+    assertHas(errors(shown({ shownName: { name: 'Unknown number' } })), 'shownName.until is required');
+    assertHas(errors(shown({}, {})), 'shownName.until "named" is not in globalVariables');
+    assertHas(warnings(shown({}, { named: true })), 'globalVariables.named starts truthy');
+    assertHas(errors(shown({ shownName: { name: 'Unknown number', until: 'se_captures' } }, { se_captures: false })),
+        'shownName.until "se_captures" is a server-owned global');
+    assertHas(warnings(shown({}, { named: false }, INK)), 'nothing sets globalVars.named');
+});
+
+test('shownName warn: callLabel holds displayName, video call shows the face', { skip }, () => {
+    assertHas(warnings(shown({ callLabel: 'HaX mobile' })), 'callLabel "HaX mobile" contains displayName');
+    assertHas(warnings(shown({ eventMappings: [{ eventPattern: 'go', conversationMode: 'video-call', targetKnot: 'ring_call' }] })),
+        "a video call shows this contact's face");
+    assertHas(warnings(shown({ timedConversation: { delay: 1000, targetKnot: 'ring_call', videoCall: true } })),
+        "a video call shows this contact's face");
+});
+
+test('shownName name: displayName is matched as whole words; one word of it warns', { skip }, () => {
+    const pairs = [['Lin', 'Private line'], ['Al', 'Unknown caller'], ['Ed', 'Blocked']];
+    for (const [displayName, name] of pairs) {
+        const list = noVar(shown({ displayName, shownName: { name, until: 'named' } }));
+        assert.deepEqual(list, [], `${displayName} / ${name}`);
+    }
+    const named = name => shown({ displayName: 'Victor Hale', shownName: { name, until: 'named' } });
+    assertHas(errors(named('Not victor hale')), "contains the contact's displayName");
+    assert.deepEqual(errors(named('Victor')), []);
+    assertHas(warnings(named('Victor')), 'contains "Victor" from displayName');
+    assertNone(warnings(named('Halesworth line')), 'from displayName');
+});
+
+test('shownName until: an ink assignment counts as setting the global', { skip }, () => {
+    const ink = `${INK}
+=== reveal ===
+This is HaX.
+~ named = true
+-> start
+`.replace('VAR call_is_callback = false', 'VAR call_is_callback = false\nVAR named = false');
+    assertNone(warnings(shown({}, { named: false }, ink)), 'nothing sets globalVars.named');
+});
+
+// ---- another contact writing the real name as a speaker prefix --------------------------------------
+
+function twoContacts(otherLine, message) {
+    const s = scenario({ shownName: SHOWN }, { globalVariables: { named: false } });
+    s.rooms.office.npcs.push({
+        id: 'omar', displayName: 'Omar Said', npcType: 'phone', phoneId: 'player_phone', voice: VOICE,
+        storyPath: 'scenarios/t/ink/omar.json', currentKnot: 'start', eventMappings: [],
+        timedMessages: [{ delay: 1000, message }]
+    });
+    return run(s, buildInk({ hax: REVEAL_INK, omar: `=== start ===\n${otherLine}\n+ [Ok] -> start\n` }));
+}
+
+test('shownName clean: the name in another contact\'s text, not as a speaker prefix', { skip }, () => {
+    assertNone(warnings(twoContacts('I hear HaX: is that right?', 'Ask about HaX.')), "real name");
+});
+
+test('shownName warn: another contact\'s ink or message starts a line with the real name', { skip }, () => {
+    assertHas(warnings(twoContacts('HaX: hello.', 'Fine.')), "exports show hax's real name");
+    assertHas(warnings(twoContacts('Fine.', 'Listen.\nHaX: hello.')), "exports show hax's real name");
 });

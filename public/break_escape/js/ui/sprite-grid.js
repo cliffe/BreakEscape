@@ -3,6 +3,7 @@
 // - 160x160 Phaser canvas showing breathing-idle of selected sprite
 
 import { MORE_BELOW_TEXT } from '../utils/more-below.js';
+import { scrollOnWhenTapped } from '../utils/scroll-cue.js';
 
 const PREVIEW_SIZE = 160;
 // The sprite frames are 80px, so the preview is drawn at a whole-number scale of them. The default
@@ -55,6 +56,9 @@ export function watchModalMoreBelow(doc = document) {
     body.classList.toggle('has-more-below', body.scrollHeight - body.clientHeight - body.scrollTop > 2);
   };
   body.classList.remove('has-more-below');
+  // A tap on the label scrolls the body on; a finger just above it counts too, as the label is
+  // short (AFTER_RELEASE row 60). It sits sticky inside the body, so a swipe on it scrolls natively.
+  const stopTaps = scrollOnWhenTapped(body, cue, { coverPx: () => cue.offsetHeight || 0, reach: true });
   body.addEventListener('scroll', update, { passive: true });
   // load doesn't bubble: capture it, so late headshots are counted
   body.addEventListener('load', update, true);
@@ -70,6 +74,7 @@ export function watchModalMoreBelow(doc = document) {
   hidden.observe(modal, { attributes: true, attributeFilter: ['style'] });
 
   const stop = () => {
+    stopTaps();
     body.removeEventListener('scroll', update);
     body.removeEventListener('load', update, true);
     win.removeEventListener('resize', update);

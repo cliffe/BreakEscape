@@ -1,0 +1,10 @@
+{
+  "scenario": "test_timer_last_task",
+  "start_room": "night_office",
+  "nodes": [
+
+  ],
+  "edges": [
+
+  ]
+}

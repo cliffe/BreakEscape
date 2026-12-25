@@ -1,0 +1,14 @@
+{
+  "key": "9b5f543193f42dbdfecb26b28c9c5306",
+  "npc": "meera",
+  "text": "Fine. It's shelved.",
+  "delivery": "grudging",
+  "voice": "Kore",
+  "style": "brisk director in her fifties with a Leicester accent, warm when calm, clipped when worried, consistent accent throughout",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T03:29:44Z"
+}

@@ -1,0 +1,21 @@
+{
+ "ink": "mcfluffins",
+ "steps": [
+  {
+   "note": "closet reached while the server room task has not healed: hints follow the furthest step",
+   "set": {
+    "c2_m3_closet": true
+   },
+   "talk": "start",
+   "offers": [
+    "which signature is yours"
+   ],
+   "lacks": [
+    "stuck on the briefcase",
+    "stuck on the server room door",
+    "read Julie",
+    "stuck on your safe"
+   ]
+  }
+ ]
+}

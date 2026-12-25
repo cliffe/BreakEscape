@@ -91,7 +91,7 @@ test('every other live HaX mapping that read hax_jammed still does', { skip }, (
 
 test('the mapping total is pinned and the held rows are in order', { skip }, () => {
     const all = hax().eventMappings;
-    assert.equal(all.length, 356, 'a new row goes last; if this moves, check check_mapping_index_drift.rb');
+    assert.equal(all.length, 357, 'a new row goes last; if this moves, check check_mapping_index_drift.rb');
     const idx = all.map((m, i) => (m.holdWhileGlobal ? i : -1)).filter((i) => i >= 0);
     assert.deepEqual(idx, HELD.map((h) => Number(h.split('|')[0])));
 });

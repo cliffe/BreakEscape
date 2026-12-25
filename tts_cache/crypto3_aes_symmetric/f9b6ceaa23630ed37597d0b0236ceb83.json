@@ -1,0 +1,13 @@
+{
+  "key": "f9b6ceaa23630ed37597d0b0236ceb83",
+  "npc": "callum",
+  "text": "Two o'clock cut-off, or the bakery lot get paid after Christmas.",
+  "voice": "Puck",
+  "style": "friendly, slightly nervous young man with a Yorkshire accent, consistent accent throughout",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T03:32:13Z"
+}

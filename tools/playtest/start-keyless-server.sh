@@ -17,6 +17,11 @@ PORT="$((10#$PORT))"   # 03000 is 3000 to Rails
 if [ "$PORT" -eq 3000 ] || [ "$PORT" -lt 1024 ] || [ "$PORT" -gt 65535 ]; then
   echo "FAIL: pick a port from 1024 to 65535 other than 3000 (:3000 is the user's server)" >&2; exit 2
 fi
+# Test runs reload break_escape_test and its numbered copies, which would delete every game on this server.
+# test/dummy/config/initializers/refuse_test_database_server.rb checks the real connection; this says so sooner.
+if [ "${RAILS_ENV:-${RACK_ENV:-development}}" = test ] || [[ "${DATABASE_URL:-}" == *break_escape_test* ]]; then
+  echo "FAIL: this would serve games from a test database (RAILS_ENV or DATABASE_URL), and test runs wipe those. Unset it to use break_escape_development." >&2; exit 2
+fi
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # A fresh worktree has no .bundle/config, so bundler would look for gems in the worktree's own
 # vendor/bundle and the server would not start. Default to the main checkout's gems.

@@ -25,7 +25,7 @@ VAR hub_quiet = false
     { episode_e11_misdirected_data_defend_defend_complete:
         { kit_defend_done && not kit_quiet:
             { kit_key_caught:
-                Tomasz Wiśniewski: You and Yusuf brought me that misdirected file the same day, so Payroll undid the bank change before Friday and the six people were told.
+                Tomasz Wiśniewski: You and Yusuf brought me that misdirected file the same day, so the six people were told.
                 Tomasz Wiśniewski: "He's deleted it" doesn't close it. The weak spot was a phone check anyone holding that file could pass, and Payroll now rings back.
             - else:
                 Tomasz Wiśniewski: Yusuf's message asking whether a deleted file still needed telling was the one to bring to me.

@@ -21,7 +21,7 @@ const dir = mkdtempSync(join(tmpdir(), 'social-triage-comparison-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 for (const rel of [
     'minigames/helpers/step-stepper.js',
-    'minigames/inbox-triage/inbox-triage-minigame.js', 'minigames/inbox-triage/triage-scoring.js', 'minigames/inbox-triage/triage-result.js',
+    'utils/scroll-cue.js', 'minigames/inbox-triage/inbox-triage-minigame.js', 'minigames/inbox-triage/triage-scoring.js', 'minigames/inbox-triage/triage-result.js',
     'utils/global-condition.js', 'utils/parse-literal.js','minigames/inbox-triage/triage-messages.js', 'minigames/inbox-triage/triage-flags.js',
     'minigames/inbox-triage/triage-kinds.js', 'minigames/inbox-triage/triage-callback.js', 'minigames/inbox-triage/triage-comparison.js',
     'minigames/inbox-triage/header-panel.js',
@@ -94,8 +94,11 @@ test('the comparison: 52% to 81%, report rate 40% to 90% (05 "Score 52% to 81%; 
     });
     assert.deepEqual(comparisonText(c).lines, [
         'Score: 52% before, 81% now (+29 points).',
-        'Report rate: 40% before, 90% now (+50 points).'
+        'Report rate: 40% before, 90% now (+50 points).',
+        'Before is your first finished start check.'
     ]);
+    // the note is for a real baseline only: the no-baseline panel keeps its one line
+    assert.deepEqual(comparisonText({ baseline: false }).lines.length, 1);
     const worse = comparisonFor(checkSet(), 'post', preDone, { percent: 40, reportRate: 0.4 });
     assert.match(comparisonText(worse).lines[0], /\(-12 points\)/);
     assert.match(comparisonText(worse).lines[1], /\(0 points\)/);
@@ -145,6 +148,9 @@ test('a post round with the pre done shows the comparison on the result step', (
     assert.equal(box.querySelector('.tri-compare-title').textContent, 'Before and after');
     assert.match(box.textContent, /Score: 52% before, 100% now \(\+48 points\)\./);
     assert.match(box.textContent, /Report rate: 40% before, 100% now \(\+60 points\)\./);
+    // the third line, under the two figures, in the same paragraph style
+    const lines = [...box.querySelectorAll('.tri-compare-line')].map((n) => n.textContent);
+    assert.deepEqual(lines.slice(2), ['Before is your first finished start check.']);
 });
 
 test('show_result false hides the before/after panel and leaves no percentage on the result step', () => {

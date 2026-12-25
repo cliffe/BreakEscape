@@ -1,0 +1,13 @@
+{
+  "key": "5ed96ac4c0b093a295ac4f76cfd0ec45",
+  "npc": "mrs_moo",
+  "text": "Still in the building, I think. He went out the front without the carrier.",
+  "voice": "Sulafat",
+  "style": "Warm, quick and plain, with a Northern English accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto1_captain_meow",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:53:45Z"
+}

@@ -890,3 +890,90 @@
     .pin-minigame-interface.pin-minigame-hinted { row-gap: 6px; }
     .pin-minigame-hinted .pin-minigame-attempts-log { height: 40px; max-height: 40px; }
 }
+
+/* A phone held sideways (844x390, 740x360, 667x375, 640x360): the display and the keys share the right column from the
+   top of the plate, so both are on screen before any scroll, and the title, hint, message, attempts log and cracker
+   scroll in the left one. Both are held in place in the same grid area. A held item stops at the end of its area, so the
+   display keeps a bottom margin of the keypad's height: at the foot of the scroll the two stop together and the display
+   never slides down over the keys. --pin-pad-h is that height: four rows of keys, three gaps and the pad's padding.
+   Phone heights only: a desktop window keeps the layouts above. */
+@media (max-height: 500px) and (min-width: 601px) {
+    .pin-minigame-interface {
+        --pin-key-h: 40px;
+        --pin-pad-gap: 8px;
+        --pin-pad-pad: 12px;
+        --pin-pad-h: calc(4 * var(--pin-key-h) + 3 * var(--pin-pad-gap) + 2 * var(--pin-pad-pad) + 4px);
+        grid-template-rows: repeat(9, max-content) 1fr;
+        align-items: start;
+    }
+    .pin-minigame-interface,
+    .pin-minigame-interface.pin-minigame-hinted { row-gap: 0; }
+    .pin-minigame-interface > * { margin-bottom: 8px; }
+    .pin-minigame-interface > .pin-minigame-locked-hint { grid-column: 1; grid-row: auto; width: auto; max-width: 100%; align-self: start; }
+    .pin-minigame-interface > .pin-minigame-display-container {
+        grid-column: 2;
+        grid-row: 1 / -1;
+        align-self: start;
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        width: 260px;
+        height: 62px;
+        box-sizing: border-box;
+        padding-bottom: 8px;
+        margin: 0 0 var(--pin-pad-h);
+        background: #55616e;
+        align-items: flex-start;
+    }
+    .pin-minigame-interface .pin-minigame-display {
+        line-height: 32px;
+        box-sizing: border-box;
+        height: 54px;
+        max-width: 100%;
+    }
+    .pin-minigame-interface > .pin-minigame-keypad {
+        grid-column: 2;
+        grid-row: 1 / -1;
+        align-self: start;
+        top: 62px;
+        height: var(--pin-pad-h);
+        box-sizing: border-box;
+        margin: 62px 0 0;
+        padding: var(--pin-pad-pad);
+        gap: var(--pin-pad-gap);
+    }
+    .pin-minigame-interface .pin-minigame-key { min-height: 0; height: var(--pin-key-h); padding: 4px; box-sizing: border-box; }
+    /* The MORE BELOW badge lies over the foot of the left column: it adds no row, and no key is under it */
+    .pin-minigame-game-container > .scroll-cue-below { align-self: flex-start; margin-left: 0 !important; margin-top: -36px !important; }
+}
+/* The plate's top padding (40px) clears the close X here, which leaves less height for the keys */
+@media (max-height: 500px) and (min-width: 601px) and (max-width: 699px) {
+    .pin-minigame-interface { --pin-pad-gap: 6px; --pin-pad-pad: 8px; }
+    .pin-minigame-interface > .pin-minigame-display-container { width: 236px; }
+}
+
+/* The copy of the message line (syncMessageFloat in pin-minigame.js): shown only on a sideways phone while the message row
+   is scrolled out of view, level with the pinned display's top and over the left column (left and width set from the row),
+   so a wrong code is seen when it comes back. It never reaches the display or the keys: it is in the other column. */
+.pin-minigame-message-float { display: none; }
+@media (max-height: 500px) and (min-width: 601px) {
+    .pin-minigame-message-float:not([hidden]) {
+        display: block;
+        position: absolute;
+        top: 0;
+        z-index: 3;
+        box-sizing: border-box;
+        min-height: 32px;
+        font-family: 'VT323', monospace;
+        font-size: 24px;
+        line-height: 24px;
+        text-align: center;
+        white-space: pre-line;
+        color: #00ff41;
+        background: #000;
+        border: 2px solid #00ff41;
+        padding: 2px 8px;
+        pointer-events: none;   /* it never takes a tap: what lies under it works as it looks, and it clears itself */
+    }
+    .pin-minigame-message-float.wrong { color: #ff8a8a; border-color: #ff8a8a; }
+}

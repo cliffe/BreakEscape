@@ -55,7 +55,7 @@
       "channelTells": ["lookalike_domain", "padlock_myth", "fake_check_paste", "fake_update_prompt", "fake_alarm_callback", "browser_permission_grab", "dangerous_download"],
       "verdictLabels": { "trust": "Carry on", "report": "Close and report", "delete": "Go the trusted way" },
       "labels": {
-        "teamBadgeTitle": "Fake pages you reported, or avoided by going the trusted way, this round",
+        "teamBadgeTitle": "Fake pages you reported this round",
         "teamBadge": "Fake pages reported: {n}",
         "phishCaughtLabel": "Fake pages caught",
         "itemNoun": "page",
@@ -299,7 +299,7 @@
     "defend": { "setId": "e10_browser_morning", "reportAlwaysVisible": true },
     "debrief": { "mondayCard": "slot:customer_report_route", "noBlameLine": true },
     "strings": {
-      "teamLine": "By reporting fake pages or going the trusted way instead of carrying on, you warned IT and helped protect the rest of your team.",
+      "teamLine": "By reporting {n} of the fake pages, you warned IT and helped protect the rest of your team.",
       "weakestTells": "The signs most often missed: {names} ({counts} each).",
       "weakestTell": "The sign most often missed: {names} ({counts}).",
       "brief": "You're on a training day at Quayholt Insurance. First you play the attacker: build a fake 'verify you are human' check from ready-made parts on a supplier site, and send one email to bring a colleague to it. Then you swap seats and work through a morning of web pages, the kind that try to get you to download, paste or call. Only the pages are scored. Nothing is built for real and nothing is collected.",

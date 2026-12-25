@@ -183,6 +183,7 @@ module BreakEscape
         end
 
         total = counts_by[:total]
+        scored_aims = aims.reject { |a| a['scored'] == false }
         raw = raw_score(counts[:tasks_completed], counts[:total_tasks], counts[:objectives_completed], counts[:total_aims])
 
         {
@@ -197,8 +198,10 @@ module BreakEscape
             skipped: counts_by[:skipped],
             share: total.zero? ? 0.0 : (counts_by[:done].to_f / total * 100).round(1)
           },
-          # conclusionCredit: false on a completed task keeps its aim out of objectives_completed, so out of here too
-          aims: { done: aims.count { |a| aim_states.dig(a['aimId'], 'status') == 'completed' && !aim_credit_withheld?(a, task_states) }, total: aims.size },
+          # conclusionCredit: false on a completed task keeps its aim out of objectives_completed, so out of here too;
+          # scored: false on an aim keeps it out of total_aims and objectives_completed, so out of both counts here
+          aims: { done: scored_aims.count { |a| aim_states.dig(a['aimId'], 'status') == 'completed' && !aim_credit_withheld?(a, task_states) },
+                  total: scored_aims.size },
           result: build_result(globals, facts),
           verified: {
             done: counts_by[:verified_done], total: counts_by[:verified_total],

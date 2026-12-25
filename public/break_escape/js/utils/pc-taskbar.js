@@ -25,6 +25,7 @@
 import { escapeHtml } from './escape-html.js';
 import { displayDashes } from './display-dashes.js';
 import { MORE_BELOW_TEXT } from './more-below.js';
+import { scrollOnWhenTapped } from './scroll-cue.js';
 import { sessionLockable } from '../systems/pc-sessions.js';
 import { applyHeadshotBox, npcRecordFor, headshotSourceFor, SILHOUETTE_URL } from './npc-headshot.js';
 
@@ -455,6 +456,9 @@ export function mountPcTaskbar(root, model, { windowTitle = '', takeable = false
     const placesMore = panel.querySelector('.pc-start-more');
     const refreshCue = () => updatePlacesCue(placesList, placesMore);
     placesList?.addEventListener?.('scroll', refreshCue);
+    // A tap on the strip scrolls Places on; a swipe on it scrolls them (AFTER_RELEASE row 60). Its
+    // pointer-events: none in pc-monitor.css is overridden inline by the helper.
+    if (placesList && placesMore) scrollOnWhenTapped(placesList, placesMore, { root: panel });
     const win = doc.defaultView;
     doc.fonts?.ready?.then?.(refreshCue);
     const items = () => [...panel.querySelectorAll('[role="menuitem"]')];

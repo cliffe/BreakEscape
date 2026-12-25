@@ -1,0 +1,13 @@
+{
+  "key": "f66655510566c2e0d42a1e99ff55ee2e",
+  "npc": "irina_volkova",
+  "text": "My own audit wordlist. Every crypto firm on earth picks from the same short list of words and bolts a year on the end.",
+  "voice": "Kore",
+  "style": "Brilliant academic cryptographer, mid-thirties, Moscow-educated and ten years in British academia, guarded and precise. Speak with a consistent light Russian accent in fluent English throughout — do not shift to any other accent. Low-to-mid pitch; measured pace. Dry and tightly controlled.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m06_follow_the_money",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T21:45:00Z"
+}

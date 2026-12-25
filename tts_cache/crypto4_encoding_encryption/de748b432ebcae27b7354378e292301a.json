@@ -1,0 +1,13 @@
+{
+  "key": "de748b432ebcae27b7354378e292301a",
+  "npc": "leah",
+  "text": "It isn't, though. Anyone can hash a name and compare.",
+  "voice": "Leda",
+  "style": "Young British woman, 20, London accent, consistent throughout. Quick and dry, upset tonight but holding it together.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:10:30Z"
+}

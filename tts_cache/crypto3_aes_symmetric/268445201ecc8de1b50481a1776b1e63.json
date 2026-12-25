@@ -1,0 +1,13 @@
+{
+  "key": "268445201ecc8de1b50481a1776b1e63",
+  "npc": "meera",
+  "text": "Not quite done. Joan's send tool still wants the batch reference from the file, or tonight's log won't close.",
+  "voice": "Kore",
+  "style": "brisk director in her fifties with a Leicester accent, warm when calm, clipped when worried, consistent accent throughout",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T03:30:57Z"
+}

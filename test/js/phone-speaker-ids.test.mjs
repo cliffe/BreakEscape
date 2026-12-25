@@ -101,7 +101,7 @@ test('an id that equals another record display name: the display name wins (clie
 
 test('phone-chat-ui passes the id map at both otherSpeaker call sites', () => {
     const src = read('minigames/phone-chat/phone-chat-ui.js');
-    const calls = src.match(/= type === .npc. \? otherSpeaker\(.*$/gm) || [];
+    const calls = src.match(/= type === .npc. \? (?:this\._shownOther\()?otherSpeaker\(.*$/gm) || [];
     assert.equal(calls.length, 2);
     for (const c of calls) assert.match(c, /_knownSpeakerIds\(\)/);
     assert.match(src, /_knownSpeakerIds\(\)\s*\{/);

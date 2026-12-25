@@ -1,0 +1,13 @@
+{
+  "key": "9965da82b0b6dbb942d531d07c6cc9fc",
+  "npc": "hardwire",
+  "text": "Practice lock on the board by the pick set, if you want a go first. Then the workshop door.",
+  "voice": "Algenib",
+  "style": "Calm Glaswegian instructor, short sentences",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "lockpick_gauntlet",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:41:13Z"
+}

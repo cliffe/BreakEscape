@@ -20,6 +20,7 @@
 // SocialOverlayScene (a normal exit).
 
 import { SocialOverlayScene } from '../framework/social-overlay.js';
+import { attachMoreBelowCue } from '../../utils/scroll-cue.js';
 import { mistakeBeats, revealOn } from './episode-model.js';
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -92,6 +93,14 @@ export class ConsequenceSandboxMinigame extends SocialOverlayScene {
         root.appendChild(this.card);
         this.gameContainer.appendChild(root);
         this._draw();
+        // Short landscape: the frame scrolls and Next is not pinned, so say there is more below.
+        this._moreBelow = attachMoreBelowCue(this.gameContainer);
+    }
+
+    cleanup() {
+        this._moreBelow?.destroy();
+        this._moreBelow = null;
+        super.cleanup();
     }
 
     start() {
@@ -143,6 +152,7 @@ export class ConsequenceSandboxMinigame extends SocialOverlayScene {
                 if (this.pickHint) this.pickHint.hidden = true;
                 for (const l of group.querySelectorAll('.epr-sbx-option')) l.classList.remove('epr-sbx-picked');
                 label.classList.add('epr-sbx-picked');
+                this._moreBelow?.update(); // the hint has gone: the content is shorter
             });
             label.append(radio, el('span', 'epr-sbx-option-label', opt.label));
             group.appendChild(label);
@@ -163,6 +173,8 @@ export class ConsequenceSandboxMinigame extends SocialOverlayScene {
         this.pickHint.setAttribute('role', 'note');
         card.appendChild(this.pickHint);
         this._focus();
+        // A new beat starts at its top, not where the last one was left.
+        if (this.gameContainer) this.gameContainer.scrollTop = 0;
     }
 
     /** Reveal mode: lock the beat and show the mark, the reason, and the better option after a mistake. */

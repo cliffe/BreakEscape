@@ -81,9 +81,11 @@ body {
     display: none;
     position: fixed;
     top: 2vh;
+    top: 2dvh;
     left: 2vw;
     width: 96vw;
     height: 96vh;
+    height: 96dvh; /* the visible height: a phone's address bar covered the foot of the window */
     background: rgba(0, 0, 0, 0.95);
     z-index: 2000;
     pointer-events: auto;
@@ -205,9 +207,11 @@ body {
     display: none;
     position: fixed;
     top: 2vh;
+    top: 2dvh;
     left: 2vw;
     width: 96vw;
     height: 96vh;
+    height: 96dvh; /* the visible height: a phone's address bar covered the foot of the window */
     background: rgba(0, 0, 0, 0.95);
     z-index: 2000;
     pointer-events: auto;

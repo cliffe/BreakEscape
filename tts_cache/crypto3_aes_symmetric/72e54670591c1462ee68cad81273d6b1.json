@@ -1,0 +1,13 @@
+{
+  "key": "72e54670591c1462ee68cad81273d6b1",
+  "npc": "callum",
+  "text": "Take AES Encrypt out of the recipe first, mind, or you'll only see hex.",
+  "voice": "Puck",
+  "style": "friendly, slightly nervous young man with a Yorkshire accent, consistent accent throughout",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T07:23:31Z"
+}

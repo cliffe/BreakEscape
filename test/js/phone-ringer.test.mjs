@@ -583,7 +583,8 @@ test('row 20 (★): Decline emits phone_call_declined and clears the offer', () 
     assert.deepEqual(s.last('hideBanner'), ['hideBanner']);
     assert.deepEqual(s.last('ringtone'), ['ringtone', false]);
     assert.equal(s.last('outcome')[1], 'declined');
-    assert.equal(s.count('toast'), 0);
+    assert.equal(s.count('toast'), 1);
+    assert.equal(s.last('toast')[1], 'Missed call from The CEO.');
 });
 
 test('row 20: a forced call cannot be declined', () => {
@@ -601,7 +602,8 @@ test('row 21 (★): a ring that goes unanswered for RING_TIMEOUT_MS is missed', 
     s.clock.advance(TICK_MS);
     assert.equal(s.ringer.stateOf('ceo'), null);
     assert.deepEqual(s.events(), ['phone_call_missed:ceo']);
-    assert.equal(s.count('toast'), 0);
+    assert.equal(s.count('toast'), 1);
+    assert.equal(s.last('toast')[1], 'Missed call from The CEO.', 'the same message as a declined call');
     assert.equal(s.last('outcome')[1], 'missed');
 });
 

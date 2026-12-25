@@ -1,0 +1,13 @@
+{
+  "key": "abd64dc043e463508b795cb54c364230",
+  "npc": "leah",
+  "text": "I'm not going anywhere.",
+  "voice": "Leda",
+  "style": "Young British woman, 20, London accent, consistent throughout. Quick and dry, upset tonight but holding it together.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:06:24Z"
+}

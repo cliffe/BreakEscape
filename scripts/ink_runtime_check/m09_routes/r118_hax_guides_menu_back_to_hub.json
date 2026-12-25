@@ -1,0 +1,11 @@
+{
+"globals": { "tran_outcome": "left" },
+"steps": [
+{ "note": "R118 (brief 09, p9 m): taking the last field guide returns to the hub, so a thread reopened later never rests on a menu showing only \"Never mind.\" and the topic HaX's text names is on screen." },
+{ "set": { "dock_heard": true, "flag1_submitted": true, "flag1_read_done": true, "flag1_read_heard": true, "flag2_submitted": true, "ledger_read_done": true, "ledger_read_heard": true, "stacks_entered": true, "hatch_talked": true, "cage_opened": true, "nightshade_file_held": true, "notebook_read": true } },
+{ "talk": "phone", "knot": "support_hub", "picks": ["I need a field guide", "Lifting a print"] },
+{ "said": ["[choice] Lifting a print.", "Dusting, lifting and comparing.", "[choice] The hand on Nightshade's file.", "[choice] Where do I stand?"] },
+{ "talk": "phone", "knot": "guides_menu" },
+{ "said": ["[choice] The hand on Nightshade's file."], "notSaid": ["[choice] Never mind."] }
+]
+}

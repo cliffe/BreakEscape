@@ -1,0 +1,13 @@
+{
+  "key": "40b147544114d056e8fce3e6debee4a7",
+  "npc": "meera",
+  "text": "That's my list done. Once we wrap up, the job's over. Anything you want to finish first?",
+  "voice": "Kore",
+  "style": "brisk director in her fifties with a Leicester accent, warm when calm, clipped when worried, consistent accent throughout",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T03:31:02Z"
+}

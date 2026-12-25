@@ -1,0 +1,13 @@
+{
+  "key": "ae72d31a53c3befe7d153d21016c9815",
+  "npc": "hardwire",
+  "text": "Tension on. Lift a pin a little and let go. If it drops, try another. The one that stays up is binding.",
+  "voice": "Algenib",
+  "style": "Calm Glaswegian instructor, short sentences",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "lockpick_gauntlet",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:42:53Z"
+}

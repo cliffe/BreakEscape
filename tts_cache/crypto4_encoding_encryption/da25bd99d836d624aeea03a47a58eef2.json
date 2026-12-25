@@ -1,0 +1,13 @@
+{
+  "key": "da25bd99d836d624aeea03a47a58eef2",
+  "npc": "leah_foyer",
+  "text": "Hang on. We never finished with Sam's message and mine. Can we go back over that?",
+  "voice": "Leda",
+  "style": "Young British woman, 20, London accent, consistent throughout. Quick and dry, relieved now.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:05:25Z"
+}

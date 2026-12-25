@@ -149,8 +149,8 @@ test("a wait ends after the clip's length plus grace if 'ended' never fires", as
 // ---- The minigame's _showStoryLine / _speakCallLine, run on a fake minigame ----
 
 const mgSrc = read('minigames/phone-chat/phone-chat-minigame.js');
-function method(name) {
-    const start = mgSrc.indexOf(`    async ${name}(`);
+function method(name, prefix = 'async ') {
+    const start = mgSrc.indexOf(`    ${prefix}${name}(`);
     assert.ok(start >= 0, `${name} not found`);
     const end = mgSrc.indexOf('\n    }\n', start);
     return mgSrc.slice(start, end + 6).trim();
@@ -158,7 +158,7 @@ function method(name) {
 const methods = new Function('deps', `
     const { classifyPhoneLine, displayPhoneLine, whenSessionOverlayClosed, isVoicedCall,
             phoneLineVoice, PhoneCallVoice, TTSManager } = deps;
-    return { ${method('_showStoryLine')}, ${method('_speakCallLine')} };
+    return { ${method('_showStoryLine')}, ${method('_speakCallLine')}, ${method('_onSkipButton', '')} };
 `);
 
 function fakeMinigame({ voiced, tts }) {
@@ -175,8 +175,8 @@ function fakeMinigame({ voiced, tts }) {
         isConversationActive: true,
         _typeoutRun: 0,
         _pace: () => Promise.resolve(), _resetSkip() {},   // skip helpers (browser timers)
-        _onVoiceSkipPress() { this._callVoice?.skip(); },   // the click handler's target; the count is in phone-chat-voice-skip-all.test.mjs
-        _onVoiceClick() { this._onVoiceSkipPress(); },
+        _onVoiceSkipPress() { this._callVoice?.skip(); },   // the Skip button's target; the count is in phone-chat-voice-skip-all.test.mjs
+        _onSkipPress() { return false; },   // call screen, not the terminal look
         _pendingNpcMessages: [],
         currentNPCId: HAX.id,
         npcManager: { getNPC: id => characters.get(id), npcs: characters },
@@ -226,8 +226,8 @@ test('a voiced call: each NPC line plays as it appears and the next waits for it
     await tick(); await tick(); await tick();
     assert.deepEqual(tts.played[1], ['director_netherton', "Put her on when she's done."]);
     assert.deepEqual(tts.fx, [['director_netherton', 'radio']]);
-    assert.equal(clicks.length, 1, 'one click-to-skip listener on the thread');
-    clicks[0]();   // the player clicks the thread: skip the Director's line
+    assert.equal(clicks.length, 0, 'speaking a line adds no listener on the thread: a tap there never skips');
+    mg._onSkipButton();   // the player presses Skip: the Director's line ends
     await run;
     assert.equal(tts.played.length, 2, "the player's line is not voiced");
     assert.deepEqual(log.filter(e => e[0] === 'history').map(e => e[1]), ['npc', 'npc', 'player']);

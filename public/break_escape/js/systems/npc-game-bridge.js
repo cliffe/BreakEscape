@@ -8,7 +8,7 @@
  */
 
 import { isGone } from '../utils/phaser-alive.js';
-import { deferredReadAction, markPendingRead } from '../utils/note-read-on-open.js';
+import { deferredReadAction, handedNoteWording, markPendingRead } from '../utils/note-read-on-open.js';
 
 /**
  * Every door sprite, in any loaded room, that leads to a room (the bridge's own lookup, also
@@ -56,12 +56,13 @@ export class NPCGameBridge {
    * matching what interactions.js does when a note is read in the world.
    */
   _receiveNote(item) {
-    const text = item.text || item.observations || '';
+    const wording = handedNoteWording(item);
+    const text = wording.text || wording.observations;
     // readOnOpen: the onRead waits until the player first opens the note in the notes minigame
     let deferred = false;
     // addToNotes:false: a tray item, not a Notepad page (the pickup toast says it was received)
     if (text && window.addNote && item.addToNotes !== false) {
-      const body = item.observations && item.text ? `${item.text}\n\nObservation: ${item.observations}` : text;
+      const body = wording.observations && wording.text ? `${wording.text}\n\nObservation: ${wording.observations}` : text;
       const added = window.addNote(item.name || 'Note', body, !!item.important, item.noticeStyle);
       if (added && item.noObservations === true) added.noObservations = true;
       const deferredVars = deferredReadAction(item);
@@ -540,13 +541,14 @@ export class NPCGameBridge {
 
         // Open container minigame in NPC mode
         if (window.startContainerMinigame) {
+            const ownerName = (npc.shownName && window.npcManager?.contactShownName?.(npc)) || npc.displayName;
             // Create a pseudo-container item for the minigame
             // The minigame expects a containerItem with scenarioData
             const containerItem = {
                 scenarioData: {
-                    name: `${npc.displayName}'s Items`,
+                    name: `${ownerName}'s Items`,
                     type: 'npc_inventory',
-                    observations: `Equipment and items held by ${npc.displayName}`
+                    observations: `Equipment and items held by ${ownerName}`
                 },
                 name: 'NPC Inventory',
                 texture: { key: 'generic' },
@@ -565,7 +567,7 @@ export class NPCGameBridge {
                 window.startContainerMinigame(containerItem, itemsToShow, false, null, {
                     mode: 'npc',
                     npcId: npcId,
-                    npcDisplayName: npc.displayName,
+                    npcDisplayName: ownerName,
                     npcAvatar: npc.avatar
                 });
             } finally {

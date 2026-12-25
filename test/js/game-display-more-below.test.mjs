@@ -87,9 +87,9 @@ test('the shown class follows the cue, and dropping the padding does not flip it
     win.matchMedia = () => ({ matches: true });
     const box = document.createElement('div');
     document.body.appendChild(box);
-    // As notifications.css does: 16px of bottom padding, none while the class is on. The text runs 10px past the
-    // box with the padding, so -6px without it: measured without putting it back, the cue would flip each pass.
-    const text = 144;
+    // As notifications.css does: 16px of bottom padding, none while the class is on. The text itself runs 6px
+    // past the box, so the answer must be the same with the padding there and with it gone.
+    let text = 156;
     const pad = () => (box.classList.contains(MORE_BELOW_SHOWN_CLASS) ? 0 : 16);
     let client = 150;
     Object.defineProperty(box, 'scrollHeight', { configurable: true, get: () => text + pad() + (cueEl()?.style.display === 'block' ? 24 : 0) });
@@ -116,6 +116,12 @@ test('the shown class follows the cue, and dropping the padding does not flip it
         client = 150;
         c.update();
         assert.equal(box.classList.contains(MORE_BELOW_SHOWN_CLASS), true);
+        // Only the padding runs over (biometric_breach's Director's Computer): every line is in view, so no cue
+        text = 144;
+        for (let i = 0; i < 4; i++) { c.update(); assert.equal(c.cue.style.display, 'none', `pass ${i}`); }
+        assert.equal(box.classList.contains(MORE_BELOW_SHOWN_CLASS), false);
+        text = 156;
+        c.update();
         c.destroy();
         assert.equal(box.classList.contains(MORE_BELOW_SHOWN_CLASS), false, 'destroy removes the class');
     } finally {

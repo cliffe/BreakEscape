@@ -322,7 +322,7 @@ Dr. Irina Volkova: So what does the FCA want to see? Our customer checks are com
         Dr. Irina Volkova: Fine. You'd find it on the file server in ten minutes anyway. Here.
     }
 
-    Dr. Irina Volkova: My own audit wordlist. Every crypto firm on earth picks from the same twenty words and bolts a year on the end.
+    Dr. Irina Volkova: My own audit wordlist. Every crypto firm on earth picks from the same short list of words and bolts a year on the end.
 
     Dr. Irina Volkova: Sixty-one per cent of our staff accounts fell to that list last time I ran it. Management's response was to stop me running it.
 

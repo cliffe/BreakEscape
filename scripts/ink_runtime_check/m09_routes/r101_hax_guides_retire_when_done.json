@@ -21,7 +21,7 @@
 { "talk": "phone", "knot": "support_hub" },
 { "notSaid": ["[choice] I need a field guide"] },
 { "set": { "stamp_print_lifted": false } },
-{ "talk": "phone", "knot": "support_hub", "picks": ["I need a field guide", "Lifting a print", "Never mind"] },
+{ "talk": "phone", "knot": "support_hub", "picks": ["I need a field guide", "Lifting a print"] },
 { "expect": { "fingerprint_guide_hint_given": true } },
 { "said": ["[choice] Lifting a print."] },
 { "talk": "phone", "knot": "support_hub" },

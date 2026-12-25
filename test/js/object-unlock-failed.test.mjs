@@ -29,6 +29,7 @@ writeFileSync(join(dir, 'helpers.js'),
     whole.slice(start, end).replace('function isWrongGuessRefusal', 'export function isWrongGuessRefusal')
         .replace('function emitObjectUnlockFailed', 'export function emitObjectUnlockFailed'));
 const { emitObjectUnlockFailed, isWrongGuessRefusal } = await import(pathToFileURL(join(dir, 'helpers.js')));
+const { unlockAnswerKind } = await import(pathToFileURL(join(dir, 'lock-scope-refusal.js')));
 
 function dispatcher() {
     const emitted = [];
@@ -104,7 +105,11 @@ test('PIN pad: only a server answer reports a wrong PIN, with a reason that hold
     const p = src('minigames/pin/pin-minigame.js');
     assert.match(p, /this\.lastAttemptServerRefused = false;/);
     assert.match(p, /serverRefused && typeof this\.params\.onRefused === 'function'[\s\S]{0,120}onRefused\('wrong_pin'\)/);
-    assert.match(p, /lastAttemptServerRefused = error\.status === 422;/);
+    // Set only for the server's wrong-code answer: a 403 with no scope reason checked nothing
+    assert.match(p, /if \(kind === 'wrong'\) \{[\s\S]{0,160}this\.lastAttemptServerRefused = true;/);
+    assert.equal(unlockAnswerKind({ status: 422, body: { success: false } }), 'wrong');
+    assert.equal(unlockAnswerKind({ status: 403, body: {} }), 'unchecked');
+    assert.match(p, /showPinMessage\(kind === 'signed_out' \? SIGNED_OUT_LINE : PIN_NETWORK_LINE/);
     assert.match(src('systems/minigame-starters.js'), /startPinMinigame\(lockable, type, correctPin, callback, options = \{\}\)/);
     assert.match(src('systems/minigame-starters.js'), /onRefused: options\.onRefused/);
 });

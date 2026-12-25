@@ -1,0 +1,14 @@
+{
+  "key": "e7259e1b992976902edf1902d6cd8b36",
+  "npc": "leah_foyer",
+  "text": "You found us.",
+  "delivery": "lighter, a little embarrassed",
+  "voice": "Leda",
+  "style": "Young British woman, 20, London accent, consistent throughout. Quick and dry, relieved now.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:04:28Z"
+}

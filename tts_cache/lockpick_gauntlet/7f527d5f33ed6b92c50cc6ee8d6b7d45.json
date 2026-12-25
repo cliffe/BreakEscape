@@ -1,0 +1,13 @@
+{
+  "key": "7f527d5f33ed6b92c50cc6ee8d6b7d45",
+  "npc": "hardwire",
+  "text": "You've got the key. The store door's in the workshop.",
+  "voice": "Algenib",
+  "style": "Calm Glaswegian instructor, short sentences",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "lockpick_gauntlet",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:41:51Z"
+}

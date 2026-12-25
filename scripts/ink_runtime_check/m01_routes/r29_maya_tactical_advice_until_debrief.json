@@ -8,7 +8,7 @@
   {"said": ["[choice] What should I do first", "I was starting to think no one cared about stopping this"]},
   {"set": {"derek_confronted": true, "ready_for_debrief": true}},
   {"talk": "maya", "reload": true, "picks": ["Nothing went out", "I have to go"]},
-  {"said": ["[choice] What can you tell me about Derek", "[choice] Has anyone else here asked questions about Derek"],
-   "notSaid": ["[choice] What should I do first", "Derek's office, the server room: that's where the real answers are"]}
+  {"said": ["[choice] Who was Derek, really", "[choice] Did Derek hurt anyone else here"],
+   "notSaid": ["[choice] What can you tell me about Derek", "[choice] Has anyone else here asked questions about Derek", "[choice] I need to keep investigating", "[choice] What should I do first", "Derek's office, the server room: that's where the real answers are"]}
  ]
 }

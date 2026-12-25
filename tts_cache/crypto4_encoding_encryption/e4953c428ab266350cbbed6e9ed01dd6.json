@@ -1,0 +1,14 @@
+{
+  "key": "e4953c428ab266350cbbed6e9ed01dd6",
+  "npc": "josh_common",
+  "text": "Oh. Sorry, I'm off. It's all yours.",
+  "delivery": "breezy, already moving",
+  "voice": "Puck",
+  "style": "Breezy young British man, 20, Bristol accent, consistent throughout. Deflecting.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:09:47Z"
+}

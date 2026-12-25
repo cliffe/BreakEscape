@@ -1,0 +1,13 @@
+{
+  "key": "cc3d0f14739d3f5f0cf9bad508c53e98",
+  "npc": "hardwire",
+  "text": "Night, then. Good work.",
+  "voice": "Algenib",
+  "style": "Calm Glaswegian instructor, short sentences",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "lockpick_gauntlet",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:41:44Z"
+}

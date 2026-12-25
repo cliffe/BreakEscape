@@ -1,9 +1,11 @@
 {
-  "display_name": "The Curse of Beckett - Diffie-Hellman Key Exchange",
-  "description": "You stumble upon Beckett, a ghost town shrouded in mystery. After entering the only standing building, the door slams shut, trapping you inside. A note from Mayor McFluffins warns: 'Fail to escape, and you'll be turned into a llama.' Solve Diffie-Hellman key exchange puzzles involving the llama culprits Tim and Jullie, and break the curse before time runs out!",
+  "display_name": "The Curse of Beckett - Diffie-Hellman and RSA",
+  "description": "Beckett Town Hall is locked, and Mayor McFluffins is stuck outside, asking for your help by text. You will agree a shared key, read an RSA message and check a signature.",
   "difficulty_level": 2,
   "secgen_scenario": null,
   "collection": "escape_room",
+  "lab_sheet_url": "https://cliffe.github.io/HacktivityLabSheets/labs/cyber_security_landscape/curse-of-beckett-game/",
+  "scoring": "partial_then_complete",
   "cybok": [
     {
       "ka": "AC",

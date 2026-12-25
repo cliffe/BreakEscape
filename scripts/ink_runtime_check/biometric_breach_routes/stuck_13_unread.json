@@ -1,0 +1,45 @@
+{
+ "globals": {
+  "bb_s1": true,
+  "bb_s2": true,
+  "bb_s3": true,
+  "bb_s4": true,
+  "bb_s5a": true,
+  "bb_s5": true,
+  "bb_s6": true,
+  "bb_s7": true,
+  "prototype_in_hand": true,
+  "prototype_taken": true,
+  "bb_out": true
+ },
+ "steps": [
+  {
+   "note": "I am stuck after stepping out, outcome not yet sent: Sarah gives the outcome, not the job-done line"
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "I'm stuck"
+   ]
+  },
+  {
+   "said": [
+    "Police stopped that car"
+   ],
+   "notSaid": [
+    "That's the job done."
+   ]
+  },
+  {
+   "choices": {
+    "has": [
+     "Will it hold up?"
+    ],
+    "count": 1
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

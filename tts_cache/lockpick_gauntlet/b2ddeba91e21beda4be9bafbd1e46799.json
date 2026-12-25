@@ -1,0 +1,13 @@
+{
+  "key": "b2ddeba91e21beda4be9bafbd1e46799",
+  "npc": "hardwire",
+  "text": "Records cabinet. Same as the key cabinet, one more pin.",
+  "voice": "Algenib",
+  "style": "Calm Glaswegian instructor, short sentences",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "lockpick_gauntlet",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:43:04Z"
+}

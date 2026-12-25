@@ -448,20 +448,32 @@ export default class PhoneChatConversation {
      * @returns {boolean} True if navigation succeeded
      */
     restartAfterEnd() {
-        const npc = this.npcManager.getNPC(this.npcId);
-        const current = npc?.currentKnot;
-        const pending = current && current !== npc.lastEnteredKnot ? current : null;
-        for (const knot of [pending, 'start', current]) {
+        const candidates = this._restartCandidates();
+        for (const knot of candidates) {
             if (knot && this.hasKnotPath(knot) && this.goToKnot(knot)) {
                 this.storyEnded = false;
                 return true;
             }
         }
+        const [pending, , current] = candidates;
         if (this.goToKnotOrEntry(pending || current || 'start')) {
             this.storyEnded = false;
             return true;
         }
         return false;
+    }
+
+    /** [pending, 'start', currentKnot]: restartAfterEnd's order (pending: set since the last entry). */
+    _restartCandidates() {
+        const npc = this.npcManager.getNPC(this.npcId);
+        const current = npc?.currentKnot;
+        const pending = current && current !== npc.lastEnteredKnot ? current : null;
+        return [pending, 'start', current];
+    }
+
+    /** The knot restartAfterEnd would enter now, or null (it would fall back to the entry knot). */
+    restartKnot() {
+        return this._restartCandidates().find(k => k && this.hasKnotPath(k)) || null;
     }
     
     /**

@@ -1,0 +1,13 @@
+{
+  "key": "a037e44aa4c6ab42c6041fed8a2d61dc",
+  "npc": "callum",
+  "text": "Copy the whole refused file into CyberChef and add Sort. Matching lines end up next to each other, with their line numbers on the end.",
+  "voice": "Puck",
+  "style": "friendly, slightly nervous young man with a Yorkshire accent, consistent accent throughout",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T03:26:29Z"
+}

@@ -1,0 +1,64 @@
+{
+  "ink": "mrs_moo",
+  "steps": [
+    {
+      "note": "email explained, but no logged match yet: the gate holds"
+    },
+    {
+      "set": {
+        "moo_briefed": true,
+        "laptop_open": true,
+        "carrier_found": true
+      },
+      "talk": "start",
+      "picks": [
+        "Here she is",
+        "Your row in Raj",
+        "The two rows match",
+        "Pick a long password"
+      ],
+      "saidNow": [
+        "Before you take her"
+      ],
+      "lacks": [
+        "Time to take her home"
+      ],
+      "offers": [
+        "Let's get her home."
+      ],
+      "noTags": [
+        "complete_task:take_cat_home",
+        "ending_check"
+      ]
+    },
+    {
+      "picks": [
+        "Let's get her home."
+      ],
+      "saidNow": [
+        "Before you take her"
+      ],
+      "lacks": [
+        "Time to take her home"
+      ]
+    },
+    {
+      "note": "after the match on the station"
+    },
+    {
+      "set": {
+        "bark_hash_matched": true
+      },
+      "talk": "hub",
+      "picks": [
+        "Let's get her home."
+      ],
+      "saidNow": [
+        "Taking her home now?"
+      ],
+      "offers": [
+        "Time to take her home"
+      ]
+    }
+  ]
+}

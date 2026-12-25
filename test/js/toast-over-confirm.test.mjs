@@ -261,3 +261,85 @@ test('a relayout fault gives a cut toast its full height back', () => {
 test('CSS: only warnings and errors show above the popup', () => {
   assert.match(css, /body:has\(\.game-confirm-overlay:not\(\.ending-check-overlay\)\) #notification-container \.notification:not\(\.warning\):not\(\.error\)\s*\{\s*display:\s*none !important/);
 });
+
+// The "quick tutorial?" prompt: a warning is never delayed, but goes clear of it when there is room.
+// At 844x390 the prompt nearly fills the height, as seen live, with the HUD's top row above the lane.
+const PROMPT = {
+  '844x390': { h2: [146, 45, 700, 85], p: [146, 95, 700, 150], buttons: [[310, 210, 534, 265], [245, 285, 599, 340]] },
+  '390x844': { h2: [16, 330, 374, 380], p: [16, 392, 374, 450], buttons: [[30, 466, 180, 510], [190, 466, 360, 510]] }
+};
+function promptRig(size) {
+  const [vw, vh] = size.split('x').map(Number);
+  const r = rig(vw, vh);
+  const d = PROMPT[size];
+  const ov = r.add('div', 'tutorial-prompt-overlay', [0, 0, vw, vh]);
+  const modal = r.add('div', 'tutorial-prompt-modal', [d.h2[0] - 5, d.h2[1] - 5, d.h2[2] + 5, d.buttons[0][3] + 5], ov);
+  r.add('h2', '', d.h2, modal);
+  r.add('p', '', d.p, modal);
+  for (const b of d.buttons) r.add('button', '', b, modal);
+  return { ...r, d, vw, vh };
+}
+for (const size of Object.keys(PROMPT)) {
+  test(`${size}: a warning over the tutorial prompt shows at once, clear of its words and buttons`, () => {
+    const r = promptRig(size);
+    r.add('div', 'objectives-panel', [22, 16, Math.min(497, r.vw - 16), 68]);
+    const t = r.toast('warning', 80);
+    applyLanes(r.doc, r.win);
+    assert.ok(!t.classList.contains('hud-lane-yield') && !t.classList.contains('toast-pending'), 'not delayed');
+    const n = r.win.__hudLanes.lanes.notify;
+    const box = r.win.__hudLanes.notifyAway ? boxOfBlock(r.container, 80) : { left: n.left, top: n.top, right: n.left + n.width, bottom: n.top + 80 };
+    assert.ok(box.left >= 0 && box.right <= r.vw && box.top >= 0 && box.bottom <= r.vh, `on screen: ${JSON.stringify(box)}`);
+    for (const b of [r.d.h2, r.d.p, ...r.d.buttons]) assert.ok(!touches(box, b), `${JSON.stringify(box)} over ${b}`);
+    r.doc.querySelector('.tutorial-prompt-overlay').remove();
+    applyLanes(r.doc, r.win);
+    assert.ok(!r.win.__hudLanes.notifyAway, 'back in its lane once the prompt is answered');
+  });
+}
+
+// Ordinary and brief toasts are not hidden over the prompt (only over a popup), so they keep the lanes' rules
+for (const kind of ['info', 'info brief']) {
+  test(`844x390: an ${kind} toast with the tutorial prompt up stays in its lane, alone or beside a warning`, () => {
+    for (const withWarning of [false, true]) {
+      const r = promptRig('844x390');
+      const t = r.toast(kind, 60);
+      if (withWarning) r.toast('warning', 60);
+      applyLanes(r.doc, r.win);
+      assert.ok(!r.win.__hudLanes.notifyAway, 'not placed as over a popup');
+      if (!withWarning || kind.includes('brief')) assert.ok(!t.classList.contains('hud-lane-yield'), 'shown');
+    }
+  });
+}
+
+test('a toast already stepped aside comes back, countdown resumed, once the tutorial prompt closes', () => {
+  const r = promptRig('844x390');
+  const ov = r.doc.querySelector('.tutorial-prompt-overlay');
+  ov.remove();
+  const t = r.toast('info', 60);
+  const calls = [];
+  t._onLaneYield = hide => calls.push(hide);
+  const brief = r.toast('info brief', 400);
+  applyLanes(r.doc, r.win);
+  assert.ok(t.classList.contains('hud-lane-yield'), 'stepped aside for the brief line');
+  brief.remove();
+  const w = r.toast('warning', 400);
+  r.doc.body.appendChild(ov);
+  applyLanes(r.doc, r.win);
+  w.remove();
+  ov.remove();
+  applyLanes(r.doc, r.win);
+  assert.ok(!t.classList.contains('hud-lane-yield'), 'back');
+  assert.deepEqual([calls[0], calls.at(-1)], [true, false], 'paused, then resumed');
+});
+
+test('a confirm over the tutorial prompt decides alone where a warning goes', () => {
+  const place = (withPrompt) => {
+    const r = withPrompt ? promptRig('390x844') : rig(390, 844);
+    const ov = r.add('div', 'game-confirm-overlay', [0, 0, 390, 844]);
+    r.add('div', 'game-confirm-message', [40, 60, 350, 200], ov);
+    r.add('button', '', [40, 220, 350, 262], ov);
+    r.toast('warning', 80);
+    applyLanes(r.doc, r.win);
+    return [r.win.__hudLanes.notifyAway, r.container.style.left, r.container.style.top, r.container.style.width];
+  };
+  assert.deepEqual(place(true), place(false));
+});

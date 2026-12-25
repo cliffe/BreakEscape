@@ -40,6 +40,7 @@ function ui({ callMode = true } = {}) {
     u.elements = { choicesContainer: u.container.querySelector('.choices-container') };
     u.incomingCallCoversThread = () => false;
     u.isTypewriting = () => false;
+    u.elements.conversationView = u.container;
     return u;
 }
 
@@ -53,24 +54,24 @@ test('hangUpHintText: "Tap" on touch, keys and click otherwise', () => {
     } finally { window.matchMedia = mm; }
 });
 
-test('setHangUpHint: one pixel-styled hint in place of the voice skip hint, removed when off', () => {
+test('setHangUpHint: one pixel-styled hint in place of the Skip button, removed when off', () => {
     const u = ui();
-    u._voiceHintArmed = true;
-    u._syncVoiceHint();
-    const skip = u.container.querySelector('.phone-voice-skip-hint:not(.phone-hangup-hint)');
-    assert.equal(skip.hidden, false, 'the skip hint is up during the clip');
+    u.container.querySelector('.phone-screen').appendChild(u._buildSkipSlot());
+    const empty = () => u.container.querySelector('#phone-skip-slot').classList.contains('phone-skip-slot--empty');
+    u.setCallSpeaking(true);
+    assert.equal(empty(), false, 'the Skip button is up during the clip');
     u.setHangUpHint(true);
     const hint = u.container.querySelectorAll('.phone-hangup-hint');
     assert.equal(hint.length, 1);
     assert.ok(hint[0].classList.contains('phone-voice-skip-hint'), 'the voice skip hint style (GNF, 2px border, no radius)');
     assert.equal(hint[0].textContent, hangUpHintText());
     assert.equal(hint[0].children.length, 0, 'text only');
-    assert.equal(skip.hidden, true, 'the skip hint is hidden: a press now hangs up');
+    assert.equal(empty(), true, 'the Skip slot is empty: a press now hangs up');
     u.setHangUpHint(true);
     assert.equal(u.container.querySelectorAll('.phone-hangup-hint').length, 1, 'no duplicate');
     u.setHangUpHint(false);
     assert.equal(u.container.querySelectorAll('.phone-hangup-hint').length, 0, 'removed');
-    assert.equal(skip.hidden, false, 'skip hint back to its own rule');
+    assert.equal(empty(), false, 'Skip back to its own rule');
 });
 
 test('setHangUpHint works without a call screen (thread or terminal look)', () => {

@@ -255,13 +255,14 @@ test('display path after a flush: only presentation tags run, nothing twice', as
 });
 
 // ---- inventory restore of a notes item (R10 m1) ----
+const { handedNoteWording } = await import('../../public/break_escape/js/utils/note-read-on-open.js');
 const invSrc = readFileSync(join(here, '../../public/break_escape/js/systems/inventory.js'), 'utf8');
 function restoreNote(notes) {
     const m = invSrc.match(/export function restoreNoteFromSave\(item\) \{\n([\s\S]*?)\n\}\n/);
     assert.ok(m, 'restoreNoteFromSave found');
     const added = [];
     const win = { gameState: { notes }, addNote: (t, b, i) => { added.push([t, b, i]); notes.push({ title: t, text: b }); } };
-    const fn = new Function('window', `return function (item) {\n${m[1]}\n};`)(win);
+    const fn = new Function('window', 'handedNoteWording', `return function (item) {\n${m[1]}\n};`)(win, i => handedNoteWording(i, win));
     return { fn, added };
 }
 

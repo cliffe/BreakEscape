@@ -1,0 +1,13 @@
+{
+  "key": "99df59def787bce192df2fb6db55c905",
+  "npc": "hardwire",
+  "text": "Last one. Then we're done.",
+  "voice": "Algenib",
+  "style": "Calm Glaswegian instructor, short sentences",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "lockpick_gauntlet",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:43:17Z"
+}

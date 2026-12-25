@@ -1,0 +1,13 @@
+{
+  "key": "eb3f0066da0873aee8af0188f37898d7",
+  "npc": "mrs_moo",
+  "text": "So how did he do it?",
+  "voice": "Sulafat",
+  "style": "Warm, quick and plain, with a Northern English accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto1_captain_meow",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:55:28Z"
+}

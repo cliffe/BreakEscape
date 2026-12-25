@@ -515,7 +515,7 @@ Try the other way first.
 === function h_priya ===
 ~ return blockchain_debrief_available && not reacted_blockchain && not found_architects_fund
 === function h_flag1 ===
-~ return flag1_submitted && not reacted_first_server && not flag3_submitted
+~ return flag1_submitted && not reacted_first_server && not flag2_submitted && not flag3_submitted
 === function h_lists ===
 ~ return found_password_lists && not reacted_password_lists && not flag1_submitted && not server_room_entered
 === function h_reader ===
@@ -750,7 +750,7 @@ Or watch it. Every cell that draws on it shows itself, and the money reaches the
 === handler_recommendation ===
 // lint: call-knot
 Your call. If you want mine:
-Watch it. The payout is pre-signed, so we map every cell it reaches, and he can't pull it back.
+Watch it. The releases are signed and queued. He can send them early, but can't call them back, so we map every cell they reach.
 ~ reacted_fund = true
 #exit_conversation
 -> DONE

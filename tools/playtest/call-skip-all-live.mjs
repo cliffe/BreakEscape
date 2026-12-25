@@ -3,7 +3,7 @@
 //   node tools/playtest/call-skip-all-live.mjs <gameId> <case> <outDir> [port=3892]
 //
 //   case m10keys   : Ghost's call on the Duty Handset (m10_full_disclosure). Space, Space, click a choice, Space.
-//   case m10mouse  : the same with two real mouse clicks on the chat's message area.
+//   case m10mouse  : the same with two real mouse clicks on the Skip button (the thread no longer skips).
 //   case m05ring   : a ringing (incoming) voiced call on m05: answer it, two Space presses. Needs the call to ring
 //                    after the seed; the driver waits for the ringer and answers by a real click on the answer button.
 //   case textchat  : a non-voiced text chat (HaX's text thread on the phone): one Space press, no hint, no skip-all.
@@ -136,7 +136,7 @@ const snap = (page) => page.evaluate(() => {
     const lineEls = [...document.querySelectorAll('#messages-container .call-subtitle-text, #messages-container .message-bubble .message-text')];
     const texts = lineEls.map(e => m(e.textContent));
     const visibleTexts = lineEls.filter(e => vis(e)).map(e => m(e.textContent).slice(0, 50));
-    const hintEl = document.querySelector('.phone-voice-skip-hint');
+    const hintEl = document.querySelector('#phone-skip-slot:not(.phone-skip-slot--empty) .phone-skip-label');
     const els = (window.__els || []).filter(a => !a.paused && !a.ended && a.currentTime > 0 || (!a.paused && !a.ended));
     return {
         n: texts.length, last: (texts[texts.length - 1] || '').slice(0, 70), all: texts.map(t => t.slice(0, 50)), visible: visibleTexts,
@@ -153,16 +153,7 @@ async function waitFor(page, pred, ms, step = 50) {
     return null;
 }
 
-async function messageAreaPoint(page) {   // a point inside the message area, away from bubbles' links and the scrollbar
-    return page.evaluate(() => {
-        const box = document.querySelector('#messages-container');
-        if (!box) return null;
-        const r = box.getBoundingClientRect();
-        return { x: Math.round(r.left + Math.min(r.width - 40, r.width * 0.5)), y: Math.round(r.top + r.height * 0.5), w: r.width, h: r.height };
-    });
-}
-
-// One real press. kind 'key' = Space, 'mouse' = a click on the message area. Records the visible text before
+// One real press. kind 'key' = Space, 'mouse' = a click on the Skip button. Records the visible text before
 // and after (a settle of SETTLE ms), the /tts POSTs answered so far, and, when waitChoices, the time to the choices.
 async function press(page, kind, label, { waitChoices = false, settle = 500, shot = null } = {}) {
     const before = await snap(page);
@@ -170,8 +161,13 @@ async function press(page, kind, label, { waitChoices = false, settle = 500, sho
     const t = Date.now();
     if (kind === 'key') await page.keyboard.press('Space');
     else {
-        const pt = await messageAreaPoint(page);
-        if (!pt) throw new Error('no message area to click');
+        const pt = await page.evaluate(() => {
+            const b = document.querySelector('#phone-skip-slot:not(.phone-skip-slot--empty) #phone-skip-button');
+            if (!b) return null;
+            const r = b.getBoundingClientRect();
+            return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
+        });
+        if (!pt) throw new Error('no Skip button to click');
         await page.mouse.click(pt.x, pt.y);
     }
     const rec = { label, kind, at: rel(), before: { n: before.n, last: before.last, visible: before.visible, choices: before.choices.length, hint: before.hint, playing: before.playing }, postsBefore };

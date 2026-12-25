@@ -806,16 +806,21 @@ export function objectStandPoint(obj, player, deps) {
     // and the walk's last leg heads for it and stops short (code review R3 m1)
     if (aimed && reachAfter(aimed) <= range - 4 && usable(aimed)) return aimed;
     let best = aimed, bestReach = aimed ? reachAfter(aimed) : Infinity, bestWalk = aimed ? walk(aimed) : Infinity;
+    let bestUse = !!aimed && usable(aimed);
     for (const ctr of centres) for (let a = 0; a < 16; a++) {
         const ang = (a / 16) * Math.PI * 2;
         for (const r of [8, 16, 24]) {
             const c = findCell(ctr.x + Math.cos(ang) * r + footDx, ctr.y + Math.sin(ang) * r + footDy, 3);
             if (!c) continue;
-            const ra = reachAfter(c), wk = walk(c);
-            const ok = ra <= range - 4 && usable(c);
-            const bestOk = bestReach <= range - 4 && usable(best);
-            if ((ok && (!bestOk || wk < bestWalk)) || (!ok && !bestOk && ra < bestReach)) {
-                best = c; bestReach = ra; bestWalk = wk;
+            const ra = reachAfter(c), wk = walk(c), use = usable(c);
+            const ok = ra <= range - 4 && use;
+            const bestOk = bestReach <= range - 4 && bestUse;
+            // With nothing passing, a usable cell beats an unusable one, then the nearer reach wins: a cell
+            // just inside reach in front of a desk beat by the strip behind the back wall (the next room,
+            // once loaded) walked the player through the door. With no usable cell this is reach alone, as before
+            const better = use !== bestUse ? use : ra < bestReach;
+            if ((ok && (!bestOk || wk < bestWalk)) || (!ok && !bestOk && better)) {
+                best = c; bestReach = ra; bestWalk = wk; bestUse = use;
             }
         }
     }

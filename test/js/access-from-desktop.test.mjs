@@ -38,6 +38,7 @@ copy('utils/escape-html.js');
 copy('utils/lock-scope-refusal.js'); // unlock-system.js now imports unlockWithRouteRoomRetry from here (GATED_DOOR §3.6)
 copy('utils/dispense-on-unlock.js'); // unlock-system.js imports it (dispenses containers)
 copy('utils/more-below.js');
+copy('utils/scroll-cue.js');
 copy('utils/computer-keywords.js');
 copy('utils/pc-monitor.js');
 copy('utils/npc-headshot.js');

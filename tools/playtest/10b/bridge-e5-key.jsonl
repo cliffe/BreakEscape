@@ -1,5 +1,5 @@
 {"cmd": "bootstrap", "tutorial": "decline", "resume": "new", "autoBrief": true}
-{"cmd": "note", "message": "E5 lockpick_gauntlet, key lock: door key_room_a->keyed_door_1 with the right key in the inventory from game creation (--start-room key_room_a --give key_room_a_key_1): exercised, not earned. The key is driven properly (select, then one click on the keyway); nothing is assisted."}
+{"cmd": "note", "message": "E5 test_lockpick_range, key lock: door key_room_a->keyed_door_1 with the right key in the inventory from game creation (--start-room key_room_a --give key_room_a_key_1): exercised, not earned. The key is driven properly (select, then one click on the keyway); nothing is assisted."}
 {"cmd": "eval", "fn": "() => { const d = window.eventDispatcher; window.__cap = []; const o = d.emit.bind(d); d.emit = (e, x) => { try { window.__cap.push({ e, x: JSON.parse(JSON.stringify(x === undefined ? null : x)) }); } catch (_) { window.__cap.push({ e }); } return o(e, x); }; return !window.MinigameFramework.currentMinigame && window.inventory.items.some(i => i.scenarioData && i.scenarioData.opens_lock === 'key_door_1'); }"}
 {"cmd": "moveToNear", "id": "door:key_room_a->keyed_door_1"}
 {"cmd": "interact", "id": "door:key_room_a->keyed_door_1"}

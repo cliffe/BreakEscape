@@ -1,0 +1,53 @@
+{
+  "scenario": "test_typed_lock_loose",
+  "start_room": "ttl_room",
+  "nodes": [
+    {
+      "id": "door_ttl_back",
+      "label": "Back office<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "ttl_back",
+      "label": "Back office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lock_ttl_safe_a",
+      "label": "Safe A<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_ttl_safe_b",
+      "label": "Safe B<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "ttl_room",
+      "label": "Typed locks",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "door_ttl_back",
+      "to": "ttl_back",
+      "soft": false
+    },
+    {
+      "from": "ttl_room",
+      "to": "lock_ttl_safe_a",
+      "soft": false
+    },
+    {
+      "from": "ttl_room",
+      "to": "lock_ttl_safe_b",
+      "soft": false
+    }
+  ]
+}

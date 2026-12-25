@@ -1,0 +1,13 @@
+{
+  "key": "1e27c54a8925c7900c4c9e7fb270c173",
+  "npc": "callum",
+  "text": "It's still private, but CBC can't tell it's been changed. Someone could alter a figure and the decrypt would never tell you.",
+  "voice": "Puck",
+  "style": "friendly, slightly nervous young man with a Yorkshire accent, consistent accent throughout",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T03:28:29Z"
+}

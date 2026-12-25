@@ -1,0 +1,13 @@
+{
+  "key": "be382a4cb94da86b7bdfbaf4b8e9c609",
+  "npc": "callum",
+  "text": "That file was made with the old script's key. It's built into the script and nobody's ever seen it.",
+  "voice": "Puck",
+  "style": "friendly, slightly nervous young man with a Yorkshire accent, consistent accent throughout",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T03:27:37Z"
+}

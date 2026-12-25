@@ -25,6 +25,11 @@ export function attacksDisabled() {
   return window.gameScenario?.disableAttacks === true;
 }
 
+/** True while the tutorial's step on screen asks for a punch (TutorialManager.isPractisingAttack). */
+function practisingAttack() {
+  return window.getTutorialManager?.()?.isPractisingAttack?.() === true;
+}
+
 /** Half-angle of the punch cone in degrees (combat-config.js, 7.1h). */
 export function punchConeHalfAngle() {
   const a = COMBAT_CONFIG.player.punchConeHalfAngle;
@@ -241,7 +246,10 @@ export class PlayerCombat {
     if (this.isStunned()) return false;
     if (this.fightingPaused()) return false;
     window.seating?.standUp(); // punching gets the player off a chair
-    if (!queued) this.notePress();
+    if (!queued) {
+      this.notePress();
+      this.practicePress = practisingAttack(); // a kept press stays practice if the step ends before it is thrown
+    }
 
     if (this.isPunching) {
       this.queuedPress = true;
@@ -263,7 +271,8 @@ export class PlayerCombat {
     } else {
       const reach = COMBAT_CONFIG.player.punchRange + 32;
       // Beside a calm foe but facing away: this press only turns the player, so nobody is hit by a stray one. The next press throws.
-      if (!this.faceNearestHostile(reach) && !queued && (Date.now() - (this.calmTurnAt || 0) < CALM_FACE_SETTLE_MS || this.faceCalmFoe(reach))) {
+      // Not for the tutorial's practice punch: it reaches nobody calm, and must be thrown to count.
+      if (!this.faceNearestHostile(reach) && !queued && !practisingAttack() && (Date.now() - (this.calmTurnAt || 0) < CALM_FACE_SETTLE_MS || this.faceCalmFoe(reach))) {
         this.dropQueuedPress();
         return false;
       }
@@ -739,6 +748,8 @@ export class PlayerCombat {
     this.currentPunch = COMBAT_CONFIG.interactionModes[kind] ? kind : 'jab';
     this.throwRecord = this.pendingThrow || null; // a direct punch() (the chair kick) has none: judged at its landing only
     this.pendingThrow = null;
+    // Kept to the landing, which can come after Continue or Skip
+    this.practicePunch = practisingAttack() || (!!this.throwRecord && this.practicePress === true);
     this.isPunching = true;
     this.lastPunchTime = Date.now();
 
@@ -908,6 +919,7 @@ export class PlayerCombat {
     let hitCount = 0;
     const hits = [];
     const shrugs = []; // koImmune NPCs the punch reached: no damage, but they get npc_shrugged_off
+    const practice = this.practicePunch === true || practisingAttack();
     
     if (window.rooms) {
       for (const roomId in window.rooms) {
@@ -924,6 +936,10 @@ export class PlayerCombat {
           if (window.npcHostileSystem.isNPCNonCombatant?.(npcId)) return;
 
           const isHostile = window.npcHostileSystem.isNPCHostile(npcId);
+
+          // The tutorial asked for this punch: it passes through anyone calm, with no damage, hostility,
+          // event or case confirm. Someone already hostile can still be hit.
+          if (practice && !isHostile) return;
 
           // Don't damage NPCs that are invisible (not yet revealed)
           if (!npcSprite.visible) {

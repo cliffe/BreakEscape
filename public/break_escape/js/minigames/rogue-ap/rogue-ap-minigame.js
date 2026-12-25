@@ -22,6 +22,7 @@ import { MinigameFramework } from '../framework/minigame-manager.js';
 import { writeGlobal, emitHeldGlobalEvents } from '../../systems/global-writer.js';
 import { applyHeadshotBox, headshotSourceFor, npcRecordFor, SILHOUETTE_URL } from '../../utils/npc-headshot.js';
 import { MORE_BELOW_TEXT } from '../../utils/more-below.js';
+import { scrollOnWhenTapped } from '../../utils/scroll-cue.js';
 import { renderLandingPage } from '../landing-page-builder/landing-page-render.js';
 import {
     scanRows, portalTemplates, captureLogLines, signalWord, clientsText,
@@ -107,6 +108,8 @@ export class RogueApMinigame extends MinigameScene {
         this.more.appendChild(el('span', 'rogue-ap-more-arrow'));
         this.more.appendChild(el('span', null, MORE_BELOW_TEXT));
         this.frame.appendChild(this.more);
+        // A tap on the strip scrolls the pane on; a swipe on it scrolls the pane (AFTER_RELEASE row 60)
+        scrollOnWhenTapped(this.pane, this.more, { root: this.frame });
         this.addEventListener(this.pane, 'scroll', () => this.updateScrollCue());
         if (typeof window !== 'undefined') this.addEventListener(window, 'resize', () => this.updateScrollCue());
 

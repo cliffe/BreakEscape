@@ -1,0 +1,8 @@
+{
+ "steps": [
+  {"note": "R140: the countdown ran out, so the alerts went. Her thread never praises an abort, even if the abort flag is set later."},
+  {"set": {"launch_timed_out": true, "player_aborted_attack": true, "ready_for_debrief": true}},
+  {"talk": "phone", "knot": "support_hub", "picks": ["What now?"]},
+  {"notSaid": ["The abort went through."]}
+ ]
+}

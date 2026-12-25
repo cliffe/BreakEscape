@@ -1,0 +1,13 @@
+{
+  "key": "b32c788ba388fdf4caf406aafddc5fce",
+  "npc": "meera",
+  "text": "Tell the bank what leaked, get Joan's file open, get it sent. About forty people want paying before Christmas.",
+  "voice": "Kore",
+  "style": "brisk director in her fifties with a Leicester accent, warm when calm, clipped when worried, consistent accent throughout",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T03:28:42Z"
+}

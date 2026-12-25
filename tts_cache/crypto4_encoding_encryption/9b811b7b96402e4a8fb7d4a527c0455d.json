@@ -1,0 +1,13 @@
+{
+  "key": "9b811b7b96402e4a8fb7d4a527c0455d",
+  "npc": "leah",
+  "text": "Sam's meeting me in the foyer, through the door at the bottom of this room. Come and find us.",
+  "voice": "Leda",
+  "style": "Young British woman, 20, London accent, consistent throughout. Quick and dry, upset tonight but holding it together.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:11:16Z"
+}

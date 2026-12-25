@@ -19,6 +19,7 @@ VAR tess_bridge = false     // true only on the first pass through exch_bridge
 VAR tess_count_said = false // I6: HaX says once that Seattle's count keeps running on an excursion
 VAR tess_console_said = false // I19: the console argument is said once, a reopen gets "Well?"
 VAR tess_early_passed = false // R5 m8: set on the two early-check picks; the engine lets them through only once the player has answered "Go on now"
+VAR tess_trace_said = false // PX m10 core: the Zero Day trace line was passed in arrival, so arrival_late need not say it again
 
 === start ===
 -> core_router
@@ -49,6 +50,9 @@ VAR tess_early_passed = false // R5 m8: set on the two early-check picks; the en
     -> held_grab
 - console_stop_pending and console_choice == "":
     -> stop_lands
+// PX m10 core: arrival closed with X, then flag 4 opened the chat. Never back to the finished terminal.
+- not core_greeted and flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted:
+    -> arrival_late
 - not core_greeted:
     -> arrival
 - not (flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted):
@@ -128,12 +132,14 @@ Narrator: She goes out through the lock without looking back at him.
 }
 // Row 11: outside the chain, so it plays on every route that set the flag (the setter is a mapping on agent_0x99).
 {zd_counter_trace:
+    // Set before the line it guards: a close on the line keeps it, so arrival_late doesn't say it again.
+    ~ tess_trace_said = true
     Dr Adrian Tesseract: Zero Day traced you at that console. They know it was you.
 }
 Narrator: He turns a small key beside the cover. The readout above it changes to ARMED.
 Dr Adrian Tesseract: That's Seattle, my first city. When you've finished on my terminal, its count begins. #delivery: polite only as a threat; no warmth, no amusement; every word measured and final
-Dr Adrian Tesseract: The rest go at six, whatever we say. Or all of it now, if someone presses this. I'd rather it was you. #delivery: cold, low and unhurried, quiet menace, every word a threat, no warmth
 ~ release_armed = true
+Dr Adrian Tesseract: The rest go at six, whatever we say. Or all of it now, if someone presses this. I'd rather it was you. #delivery: cold, low and unhurried, quiet menace, every word a threat, no warmth
 // FA row 72; alignment A6 moved it here from his case: the freeze.
 { m06_assets_seized:
     Dr Adrian Tesseract: You froze my bank. I had to economise on guards. I expect you noticed.
@@ -161,6 +167,25 @@ Dr Adrian Tesseract: The rest go at six, whatever we say. Or all of it now, if s
 ~ core_greeted = true
 ~ tess_menu = true
 -> arrival_menu
+
+// PX m10 core: the arrival was closed with X (core_greeted is set on its last step) and
+// flag 4 is in. Only the facts a close can have cut, word for word so the voiced clips
+// match; "When you've finished on my terminal" is wrong by now and is not said (HaX names Seattle
+// and its count in flag4_lines). The head-start line, the m06 freeze, HaX's return and the
+// Voltage line are colour and are dropped. Each guard is set before the line it guards, so a
+// close on that line never brings it back.
+=== arrival_late ===
+{ not release_armed:
+    { zd_counter_trace and not tess_trace_said:
+        ~ tess_trace_said = true
+        Dr Adrian Tesseract: Zero Day traced you at that console. They know it was you.
+    }
+    Narrator: He turns a small key beside the cover. The readout above it changes to ARMED.
+    ~ release_armed = true
+    Dr Adrian Tesseract: The rest go at six, whatever we say. Or all of it now, if someone presses this. I'd rather it was you. #delivery: cold, low and unhurried, quiet menace, every word a threat, no warmth
+}
+~ core_greeted = true
+-> flag4_lines
 
 === arrival_menu ===
 { release_fired and not tess_fired_said: -> first_city_gone }
@@ -231,9 +256,10 @@ Dr Adrian Tesseract: Seattle's gone. The rest go at six, or if you press it.
 // R4 m7: HaX's unsent-notice line is cut from this stack (five lines at the first tap). The notice is a story artefact
 // on the core host; it pays off in the debate ("You wrote the notice and kept it") and in the database costs.
 // Pace (blind 1218 round 3): no "Only try?" / "Understood." stop. The console limit and the vault line are said once, in plain words.
-agent_0x99: I'm on his box. I can try to kill the release feed, but I can't see what he's wired behind his console.
+// PX m10 core: set before HaX's first line, so a close on it still starts Seattle's count.
 ~ flag4_heard = true
-agent_0x99: Our vault's line is open from here, so whatever you decide reaches our copy too. Seattle's counting: eight minutes, and anything you do elsewhere comes out of that.
+agent_0x99: I'm on his box. I can try to kill the release feed, but I can't see what he's wired behind his console.
+agent_0x99: Our vault's line is open from here, so whatever you decide reaches our copy too. His first city is Seattle, and it goes in minutes. Anything you do elsewhere comes out of that.
 -> core_router
 
 // FA §4.1 step 1; SE §2.2; MC §6.2. The Publication, the offer every player
@@ -1072,7 +1098,7 @@ Dr Adrian Tesseract: That's my argument. The key is yours to use or not.
 // through the door and he reaches for the key himself. Narration only.
 === held_grab ===
 Narrator: He glances at the service door. Nobody comes through it.
-Dr Adrian Tesseract: Halina's not coming. You found her. Then I'll press it myself.
+Dr Adrian Tesseract: Halina's not coming. You found her. I wanted it to be one of you. Now it has to be me.
 Narrator: He lunges for the key. You catch his wrist, with the disarm already under your other hand.
 -> stop_lands
 
@@ -1320,13 +1346,13 @@ agent_0x99: That's coordinated disclosure. Vendors first, with time to fix, then
 - m09_albion_notified:
     agent_0x99: You burned the Critical Mass watch for one letter. This is that letter, a thousand times.
 }
-// Playtest full 1 m-3: each prompt gets its own lead-in; the purge warning
-// is said on both, before the menu.
-+ [And if I wipe both copies?]
-    agent_0x99: If both copies die, this room purges itself. He'll be ready for it, and you won't have him after.
+// Playtest full 1 m-3: the purge warning is said on both, before the menu.
+// Release play 24 Dec: one spoken pick and one silent one, so they no longer read as the same choice twice.
 + [Or I burn both copies.]
     // PX-t6: the label states the decision; nobody names it back.
     agent_0x99: If both copies die, this room purges itself. He'll be ready for it. You won't have him after.
++ [(Wait.)]
+    agent_0x99: If both copies die, this room purges itself. He'll be ready for it, and you won't have him after.
 -
 Director Magnus Netherton: Then nobody has it, and nobody fixes anything either. We both answer for it.
 ~ tess_db_costs_said = true
@@ -1511,10 +1537,12 @@ Director Magnus Netherton: Send ours to the vendors, and two operations go dark.
 - tess_reaching:
     Dr Adrian Tesseract: Ten seconds, Agent. Decide.
 - else:
-    ~ tess_reaching = true
+    // PX m10 core: both purge timers start on tess_reaching, so it is set only after HaX's line
+    // is passed: her cut (5 s) can never come before the player has read that she is on it.
     Narrator: His hand goes under the console to a second key. One turn, and this room seals and purges, with you in it.
-    Dr Adrian Tesseract: You have ten seconds.
     agent_0x99: I'm on the purge controls. Keep your gun on him. Don't stand down till I say it's off.
+    ~ tess_reaching = true
+    Dr Adrian Tesseract: You have ten seconds.
 }
 - (choose)
 + [Fire.]
@@ -1527,22 +1555,29 @@ Director Magnus Netherton: Send ours to the vendors, and two operations go dark.
     ~ media_story_ran = m07_completed and m07_team_assignment != "fracture"
     ~ ending = "lethal"
     -> ending_lethal
-+ [Hold fire.]
-    // R4 M1: Hold fire is what HaX asked for (gun still on him, finger off the trigger).
-    { not purge_disarmed:
-        -> reach_hold
-    }
-    ~ fire_held = true
-    ~ media_story_ran = m07_completed and m07_team_assignment != "fracture"
-    ~ ending = "arrest"
-    -> ending_arrest
+// PX m10 core: the label says why to hold while the purge is live. Both labels run the same test
+// on the pick, so a disarm that lands while the menu is up still gives the right ending.
++ { not purge_disarmed } [Hold fire. Give HaX time to cut the purge.]
+    -> reach_hold_pick
++ { purge_disarmed } [Hold fire.]
+    -> reach_hold_pick
+
+// R4 M1: Hold fire is what HaX asked for (gun still on him, finger off the trigger).
+=== reach_hold_pick ===
+{ not purge_disarmed:
+    -> reach_hold
+}
+~ fire_held = true
+~ media_story_ran = m07_completed and m07_team_assignment != "fracture"
+~ ending = "arrest"
+-> ending_arrest
 
 // U19: the purge_disarmed mapping jumps the open chat here.
 === reach_purge_off ===
 { ending != "" or not tess_reaching:
     -> core_router
 }
-agent_0x99: Purge is off. He can't hurt anyone now. Take him in.
+agent_0x99: I've cut the purge. He can't hurt anyone now. Take him in.
 -> reach.choose
 
 // R4 M1: Hold fire before the purge is off. The gun stays on him, HaX gets the purge off, arrest.
@@ -1551,7 +1586,7 @@ agent_0x99: Purge is off. He can't hurt anyone now. Take him in.
 ~ media_story_ran = m07_completed and m07_team_assignment != "fracture"
 ~ ending = "arrest"
 Narrator: You keep the gun on him and your finger off the trigger. His hand stays on the key.
-agent_0x99: Purge is off. He can't seal the room.
+agent_0x99: I've cut the purge. He can't seal the room.
 -> ending_arrest
 
 // R4 M3: Fire after HaX said the purge is off. He was no longer a threat.

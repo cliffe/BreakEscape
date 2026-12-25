@@ -1,0 +1,10 @@
+{
+ "globals": {"loss_quantum_reviewed": true, "claim_file_reviewed": true, "policy_reviewed": true},
+ "steps": [
+  {"note": "Hartley checks the amount; whether Meridian pays is the player's question"},
+  {"talk": "hartley", "knot": "start", "picks": ["Tell me about the incident response costs"]},
+  {"said": ["Albion claimed £8.2 million across five items", "reached the same total",
+    "the amount isn't in doubt", "that turns on the warranties and the war exclusion"]},
+  {"notSaid": ["not contingent on warranty status"]}
+ ]
+}

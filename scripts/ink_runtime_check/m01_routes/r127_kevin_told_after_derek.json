@@ -1,0 +1,57 @@
+{
+ "steps": [
+  {
+   "note": "R127: launch aborted and Derek dealt with. Kevin's answer no longer asks for Derek to be stopped."
+  },
+  {
+   "set": {
+    "derek_confronted": true
+   }
+  },
+  {
+   "talk": "kevin",
+   "picks": [
+    "Happy to help",
+    "You were right about him",
+    "take all of it"
+   ]
+  },
+  {
+   "notSaid": [
+    "Fake emergency alerts were about to go out from here"
+   ]
+  },
+  {
+   "set": {
+    "player_aborted_attack": true,
+    "ready_for_debrief": true
+   }
+  },
+  {
+   "talk": "kevin",
+   "picks": [
+    "Fake emergency alerts were about to go out from here"
+   ]
+  },
+  {
+   "said": [
+    "[choice] Fake emergency alerts were about to go out from here",
+    "My own family would have believed them"
+   ],
+   "notSaid": [
+    "Then put that in your report. Derek did it. I didn't.",
+    "he'd have let me take the blame for that too",
+    "Please don't let him walk out"
+   ]
+  },
+  {
+   "talk": "kevin",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "[choice] Fake emergency alerts were about to go out from here"
+   ]
+  }
+ ]
+}

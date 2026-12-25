@@ -1,0 +1,13 @@
+{
+  "key": "d9d22ef1de19ce6cb1f19196c17c870d",
+  "npc": "eleanor_vance",
+  "text": "Their service account had admin rights across Albion and Trent Water, and their SOC excluded OT.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T05:39:29Z"
+}

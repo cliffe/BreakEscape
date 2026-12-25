@@ -1,0 +1,13 @@
+{
+  "key": "a6ae73329f5ef3d2b2a4cc545f014ae8",
+  "npc": "priya_s",
+  "text": "You wanted more evidence first, and the ESD still went in before the gas reached alarm level. You can't count on having that long.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis02_energy",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T18:23:02Z"
+}

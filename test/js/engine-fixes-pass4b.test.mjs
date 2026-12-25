@@ -92,11 +92,20 @@ test('" -- " shows as a spaced en dash; hyphens, flags and "---" are left alone'
 
 test('the dash change is display-only: TTS and history keep the typed text', () => {
     const minigame = readFileSync(join(js, 'minigames/person-chat/person-chat-minigame.js'), 'utf8');
-    // The only dash display in person-chat is the header (text set on the title and the
-    // "Speaking with" line); TTS input never goes through it
-    const uses = minigame.split('\n').filter(l => l.includes('displayDashes(') );
-    assert.equal(uses.length, 2, 'person-chat uses the dash display only for its two header lines');
-    for (const l of uses) assert.match(l, /headerElement\.querySelector\('(h3|p)'\)\.textContent = displayDashes\(/, 'person-chat TTS input is untouched');
+    // The only dash display in person-chat is the header: the title and "Speaking with" line, set at
+    // init and again when a contact is named (refreshShownName, which first compares the title on
+    // screen). TTS input and stored history never go through it, so any other use fails here
+    const uses = minigame.split('\n').filter(l => l.includes('displayDashes(')).map(l => l.trim());
+    assert.deepEqual(uses, [
+        'if (h3 && hidden && h3.textContent === displayDashes(`🎭 ${hidden}`)) {',
+        'h3.textContent = displayDashes(`🎭 ${this.title}`);',
+        'if (p) p.textContent = displayDashes(`Speaking with ${name}`);',
+        "this.headerElement.querySelector('h3').textContent = displayDashes(`🎭 ${this.title}`);",
+        "this.headerElement.querySelector('p').textContent = displayDashes(`Speaking with ${shownNpc}`);"
+    ], 'person-chat uses the dash display only for its header text');
+    for (const el of ['h3', 'p']) {
+        assert.ok(minigame.includes(`const ${el} = this.headerElement?.querySelector?.('${el}');`), `${el} is the header's`);
+    }
     const ui = readFileSync(join(js, 'minigames/person-chat/person-chat-ui.js'), 'utf8');
     assert.match(ui, /dialogueText\.textContent = displayDashes\(text\)/);
     const phone = readFileSync(join(js, 'minigames/phone-chat/phone-chat-ui.js'), 'utf8');

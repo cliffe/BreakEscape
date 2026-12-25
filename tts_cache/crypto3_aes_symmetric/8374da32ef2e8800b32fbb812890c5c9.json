@@ -1,0 +1,13 @@
+{
+  "key": "8374da32ef2e8800b32fbb812890c5c9",
+  "npc": "callum",
+  "text": "You've done the hard bits. See Meera.",
+  "voice": "Puck",
+  "style": "friendly, slightly nervous young man with a Yorkshire accent, consistent accent throughout",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T03:26:08Z"
+}

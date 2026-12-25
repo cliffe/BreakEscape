@@ -651,7 +651,8 @@ export function deskModeOf(episode) {
     const items = {};
     for (const [id, it] of Object.entries(d.items)) {
         if (!isStr(id) || !isObj(it) || !isStr(it.verdict) || !isStr(it.flags) || !isStr(it.done)) return null;
-        items[id] = { verdict: it.verdict, flags: it.flags, done: it.done };
+        // letInChecks (optional): this item's "trust" reply includes a check (results wording only).
+        items[id] = { verdict: it.verdict, flags: it.flags, done: it.done, ...(it.letInChecks === true ? { letInChecks: true } : {}) };
     }
     return Object.keys(items).length ? { startGlobal: d.startGlobal, items } : null;
 }
@@ -917,6 +918,7 @@ export function openBookLaunch(episode, social, npc, npcId, blanks, { resume = f
     };
     if (!resume) params.startKnot = isStr(spec?.startKnot) ? spec.startKnot : (isStr(npc.currentKnot) ? npc.currentKnot : 'start');
     if (isStr(npc.displayName)) params.title = npc.displayName;
+    if (npc.shownName) params.title = globalThis.window?.npcManager?.contactShownName?.(npc) || params.title;
     if (scene === 'phone-chat' && npc.voiced === true) params.voiced = true;
     return { scene, params };
 }

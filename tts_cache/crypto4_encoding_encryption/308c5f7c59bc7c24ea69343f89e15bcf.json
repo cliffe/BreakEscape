@@ -1,0 +1,13 @@
+{
+  "key": "308c5f7c59bc7c24ea69343f89e15bcf",
+  "npc": "leah_foyer",
+  "text": "We got it wrong and I had a go at you, Sam. If we'd checked what the text really was first, I wouldn't have.",
+  "voice": "Leda",
+  "style": "Young British woman, 20, London accent, consistent throughout. Quick and dry, relieved now.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:04:41Z"
+}
