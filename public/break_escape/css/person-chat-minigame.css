@@ -595,18 +595,22 @@
 }
 
 /* Phone width (UX slice 16 R1 m11, m12): the portrait sits at the top and grows to fill the
-   height above the caption (never below --pc-portrait-h), and the caption follows it in flow,
+   height above the caption (never below --pc-portrait-h less --pc-portrait-give), and the caption follows it in flow,
    so the speaker's name and line never cover the face;
    the line and the choices stack in one column and the choices take the full width. The
    caption scrolls if a long line and many choices outgrow the space below the portrait. */
 @media (max-width: 600px) {
     .person-chat-main-content {
         justify-content: flex-start;
+        /* What the portrait may give the replies when they don't fit: the Skip lane's height, and up to
+           28px more while that stays within 30% of its height. Never more than half, so a very short
+           box (a small phone on its side) keeps the face. */
+        --pc-portrait-give: min(var(--pc-portrait-h, 64%) * 0.5, max(var(--pc-lane-h), min(var(--pc-lane-h) + 28px, var(--pc-portrait-h, 64%) * 0.3)));
     }
 
     /* The portrait grows to fill the spare height, so the room background runs down to the
-       dialogue band and no black area is left under a short line. It never gets less than
-       --pc-portrait-h, which the UI sets from the box height (phonePortraitSize): the height of
+       dialogue band and no black area is left under a short line. The picture never gets less than
+       --pc-portrait-h (its frame can be --pc-portrait-give shorter), which the UI sets from the box height (phonePortraitSize): the height of
        the largest whole pixel scale that leaves about 330px for the caption. The sprite is drawn
        at that viewport scale (PersonChatPortraits.setFixedHeight), not at a scale taken from the
        canvas height, so it stays one size from line to line while the canvas grows and shrinks
@@ -615,20 +619,30 @@
         position: relative;
         flex: 1 1 auto;
         height: auto;
-        min-height: var(--pc-portrait-h, 64%);
+        /* Full height (--pc-portrait-h) while the replies fit. When they don't, it gives them
+           --pc-portrait-give: the foot of the picture is cut, never the head. */
+        min-height: calc(var(--pc-portrait-h, 64%) - var(--pc-portrait-give));
         max-height: none;
+        overflow: hidden;
+    }
+
+    /* The picture itself keeps --pc-portrait-h and hangs from the top, so its scale and the head
+       don't change when the section above is cut short */
+    .person-chat-portrait-canvas-container {
+        bottom: auto;
+        min-height: var(--pc-portrait-h, 100%);
     }
 
     /* The dialogue band hugs its content and sits at the foot of the screen (the portrait above
        takes the rest). A long line scrolls inside the band, which can grow only as far as
-       leaves the portrait its --pc-portrait-h, so the head is never cropped. */
+       leaves the portrait its --pc-portrait-h less --pc-portrait-give, so the head is never cropped. */
     .person-chat-caption-area {
         position: relative;
         bottom: auto;
         flex: 0 1 auto;
         min-height: 0;
-        /* The lane under it is in flow too */
-        max-height: calc(100% - var(--pc-portrait-h, 64%) - var(--pc-lane-h));
+        /* 100% - (portrait - give) - lane: the lane under it is in flow too */
+        max-height: calc(100% - var(--pc-portrait-h, 64%) + var(--pc-portrait-give) - var(--pc-lane-h));
         overflow-y: auto;
         align-items: flex-start;
         padding: 16px;

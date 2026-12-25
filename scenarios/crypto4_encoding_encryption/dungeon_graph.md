@@ -2,20 +2,20 @@
 
 # crypto4_encoding_encryption — Scenario Graph Reference
 
-Your legendary cookie recipe has been stolen by the mischievous squirrels led by Sir Acorn! Tracking them to their secret treehouse, the door slams shut behind you. A sign reads: 'Solve our riddles or forever be known as the Cookie Monster!' Crack the cryptographic challenges and reclaim your recipe before time runs out!
+Your legendary cookie recipe has been stolen by the mischievous squirrels led by Sir Acorn! Tracking them to their secret treehouse, the door slams shut behind you. A sign reads: 'Solve our riddles or forever be known as the Cookie Monster!' Crack the cryptographic challenges and reclaim your recipe!
 
 ## Scenario Statistics
 
 | Metric | Value |
 |---|---|
-| Story aims | 0 |
-| Total tasks | 0 (0 optional) |
+| Story aims | 1 |
+| Total tasks | 6 (0 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 6 |
 | AND-gate convergences | 0 |
 | Rooms | 4 |
 | Puzzle graph nodes / edges | 10 / 6 |
-| Story graph nodes / edges | 0 / 0 |
+| Story graph nodes / edges | 1 / 0 |
 
 ## Critical Path
 
@@ -77,7 +77,7 @@ flowchart TD
   room_closet("Room Closet")
   door_room_ceo["Room Ceo<br/>Password lock"]
   room_ceo("Room Ceo")
-  lock_final_recipe_vault["Final Recipe Vault<br/>Password lock"]
+  lock_first_recipe_vault["First Recipe Vault<br/>Password lock"]
   lock_final_recipe_vault_2["Second Recipe Vault<br/>Password lock"]
   room_reception("Room Reception")
 
@@ -85,10 +85,10 @@ flowchart TD
   door_room_servers --> room_servers
   door_room_closet --> room_closet
   door_room_ceo --> room_ceo
-  room_ceo --> lock_final_recipe_vault
+  room_ceo --> lock_first_recipe_vault
   room_ceo --> lock_final_recipe_vault_2
 
-  class door_room_office,door_room_servers,door_room_closet,door_room_ceo,lock_final_recipe_vault,lock_final_recipe_vault_2 lock
+  class door_room_office,door_room_servers,door_room_closet,door_room_ceo,lock_first_recipe_vault,lock_final_recipe_vault_2 lock
   class room_office,room_servers,room_closet,room_ceo,room_reception room
   class node_start start
 ```
@@ -115,8 +115,10 @@ flowchart TD
   classDef critical  fill:#2a1500,stroke:#ffaa00,color:#ffdd88
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
+  aim_recover_recipe{{"Get your cookie recipe back"}}
 
 
+  class aim_recover_recipe aim
 ```
 
 ## Story + Puzzle (Integrated)
@@ -152,19 +154,25 @@ flowchart TD
   room_closet("Room Closet")
   door_room_ceo["Room Ceo<br/>Password lock"]
   room_ceo("Room Ceo")
-  lock_final_recipe_vault["Final Recipe Vault<br/>Password lock"]
+  lock_first_recipe_vault["First Recipe Vault<br/>Password lock"]
   lock_final_recipe_vault_2["Second Recipe Vault<br/>Password lock"]
+  aim_recover_recipe{{"Get your cookie recipe back"}}
   room_reception("Room Reception")
 
   door_room_office --> room_office
   door_room_servers --> room_servers
   door_room_closet --> room_closet
   door_room_ceo --> room_ceo
-  room_ceo --> lock_final_recipe_vault
+  room_ceo --> lock_first_recipe_vault
   room_ceo --> lock_final_recipe_vault_2
+  door_room_office -.-> aim_recover_recipe
+  door_room_servers -.-> aim_recover_recipe
+  door_room_closet -.-> aim_recover_recipe
+  door_room_ceo -.-> aim_recover_recipe
 
-  class door_room_office,door_room_servers,door_room_closet,door_room_ceo,lock_final_recipe_vault,lock_final_recipe_vault_2 lock
+  class door_room_office,door_room_servers,door_room_closet,door_room_ceo,lock_first_recipe_vault,lock_final_recipe_vault_2 lock
   class room_office,room_servers,room_closet,room_ceo,room_reception room
+  class aim_recover_recipe aim
   class node_start start
 ```
 
@@ -241,17 +249,18 @@ flowchart TD
   room_ceo["Room Ceo<br/>(locked)"]
   rc_obj1_1{"Base64 Terminal"}
   rc_obj2_2{"Recipe Note"}
-  rc_obj3_3{"Caesar Cipher Terminal"}
-  rc_obj4_4{"Cipher Clue"}
-  rc_obj5_5{"Encoding Puzzle"}
-  rc_obj6_6{"Encoding Clue"}
-  rc_obj7_7{"Vigenère Cipher Terminal"}
-  rc_obj8_8{"Cipher Hint"}
-  rc_obj9_9{"AES Encryption Safe"}
-  rc_obj10_10[["Final Recipe Vault"]]
-  rc_obj11_11{"Clue to the next safe"}
-  rc_final_recipe_vault_2_12[["Second Recipe Vault"]]
-  rc_obj13_13{"Recovered Cookie Recipe"}
+  rc_npc__3("")
+  rc_obj4_4{"Caesar Cipher Terminal"}
+  rc_obj5_5{"Cipher Clue"}
+  rc_obj6_6{"Encoding Puzzle"}
+  rc_obj7_7{"Encoding Clue"}
+  rc_obj8_8{"Vigenère Cipher Terminal"}
+  rc_obj9_9{"Cipher Hint"}
+  rc_obj10_10{"AES Encryption Safe"}
+  rc_obj11_11[["First Recipe Vault"]]
+  rc_obj12_12{"Clue to the next safe"}
+  rc_final_recipe_vault_2_13[["Second Recipe Vault"]]
+  rc_obj14_14{"Recovered Cookie Recipe"}
 
   room_reception --> room_office
   room_office --> room_servers
@@ -259,21 +268,23 @@ flowchart TD
   room_closet --> room_ceo
   room_reception --> rc_obj1_1
   room_reception --> rc_obj2_2
-  room_office --> rc_obj3_3
+  room_reception --> rc_npc__3
   room_office --> rc_obj4_4
-  room_servers --> rc_obj5_5
+  room_office --> rc_obj5_5
   room_servers --> rc_obj6_6
-  room_closet --> rc_obj7_7
+  room_servers --> rc_obj7_7
   room_closet --> rc_obj8_8
-  room_ceo --> rc_obj9_9
+  room_closet --> rc_obj9_9
   room_ceo --> rc_obj10_10
-  rc_obj10_10 --> rc_obj11_11
-  room_ceo --> rc_final_recipe_vault_2_12
-  rc_final_recipe_vault_2_12 --> rc_obj13_13
+  room_ceo --> rc_obj11_11
+  rc_obj11_11 --> rc_obj12_12
+  room_ceo --> rc_final_recipe_vault_2_13
+  rc_final_recipe_vault_2_13 --> rc_obj14_14
 
   class room_reception room
   class room_office,room_servers,room_closet,room_ceo lock
-  class rc_obj1_1,rc_obj2_2,rc_obj3_3,rc_obj4_4,rc_obj5_5,rc_obj6_6,rc_obj7_7,rc_obj8_8,rc_obj9_9,rc_obj11_11,rc_obj13_13 item
-  class rc_obj10_10,rc_final_recipe_vault_2_12 container
+  class rc_obj1_1,rc_obj2_2,rc_obj4_4,rc_obj5_5,rc_obj6_6,rc_obj7_7,rc_obj8_8,rc_obj9_9,rc_obj10_10,rc_obj12_12,rc_obj14_14 item
+  class rc_npc__3 npc
+  class rc_obj11_11,rc_final_recipe_vault_2_13 container
   class node_start start
 ```

@@ -394,6 +394,7 @@ export class TutorialManager {
                         : 'Clicking the ground always walks or interacts. To fight, use the buttons at the bottom right: click Punch (click again quickly for jab, jab, cross) and hold Block to guard.',
                     objective: (tap ? 'Tap' : 'Click') + ' Punch, then hold Block',
                     short: (tap ? 'Tap' : 'Click') + ' Punch (bottom right), then hold Block.',
+                    practiceAttack: true,
                     checkComplete: () => this.playerToggledCombatMode && this.playerAttackedInCombatMode
                 }
             ];
@@ -447,6 +448,7 @@ export class TutorialManager {
                     instruction: 'Clicking always walks or interacts. To fight, right-click or press F to punch (press again quickly for jab, jab, cross) and hold Q to block. Touch players get Punch and Block buttons at the bottom right.',
                     objective: 'Punch with F or right-click, then hold Q to block',
                     short: 'Punch with F or right-click, then hold Q to block.',
+                    practiceAttack: true,
                     checkComplete: () => this.playerToggledCombatMode && this.playerAttackedInCombatMode
                 }
             ];
@@ -903,6 +905,14 @@ export class TutorialManager {
         if (this.active) {
             this.playerAttackedInCombatMode = true;
         }
+    }
+
+    /**
+     * True while the step on screen asks for a punch: until Continue or Skip, so a second try after
+     * "Done" is still practice. Punches then count but reach nobody calm (player-combat.js).
+     */
+    isPractisingAttack() {
+        return this.active && this.steps[this.currentStep]?.practiceAttack === true;
     }
 
     /**
