@@ -4673,7 +4673,8 @@
                     "properties": {
                       "verdict": {"type": "string", "minLength": 1},
                       "flags": {"type": "string", "minLength": 1},
-                      "done": {"type": "string", "minLength": 1}
+                      "done": {"type": "string", "minLength": 1},
+                      "letInChecks": {"type": "boolean", "description": "This item's 'trust' reply includes a check (for example, ringing the host), so the results give it genuineCopy.trustedCheckedLead. Wording only; no mark changes."}
                     },
                     "patternProperties": {"^_": {}},
                     "additionalProperties": false
@@ -5375,6 +5376,8 @@
             "costBin": {"type": "string", "description": "The cost line when only a delete/refuse happened"},
             "whyBothHalves": {"type": "string", "description": "The 'both halves matter' closing line (default mentions catching a phish)"},
             "trustedLead": {"type": "string", "description": "Opening words of the line on real items the learner trusted (default 'Right call.'). Set it where trusting without a check should not read as praise."},
+            "trustedCheckedLead": {"type": "string", "description": "In place of trustedLead for real items let in with a check (deskMode item letInChecks). Used only when trustedUncheckedLead is set too."},
+            "trustedUncheckedLead": {"type": "string", "description": "In place of trustedLead for real items let in without a check; not praise. Used only when trustedCheckedLead is set too."},
             "reportCostOnlyWhenMarkedDown": {"type": "boolean", "description": "Opt-in: a report on a real item that scored full marks adds no report cost to the cost line. Default false."}
           },
           "patternProperties": {"^_": {}},
