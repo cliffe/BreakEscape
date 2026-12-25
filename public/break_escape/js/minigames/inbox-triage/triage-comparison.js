@@ -87,7 +87,7 @@ export function comparisonText(cmp) {
         heading: 'Before and after',
         lines: [
             `Score: ${cmp.pre.percent}% before, ${cmp.post.percent}% now (${signed(cmp.change.percent)} points).`,
-            `Report rate: ${pct(cmp.pre.reportRate)}% before, ${pct(cmp.post.reportRate)}% now (${signed(cmp.change.reportRate)} points).`,
+            `Report rate: ${pct(cmp.pre.reportRate)}% before, ${pct(cmp.post.reportRate)}% now (${signed(cmp.change.reportRate)} points). Threats you checked another way aren't counted.`,
             BEFORE_NOTE
         ]
     };
