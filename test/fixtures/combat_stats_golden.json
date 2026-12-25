@@ -679,7 +679,9 @@
   "cybok_heist": {
    "fightDifficulty": "story",
    "hostile": {},
-   "defaultNpcs": []
+   "defaultNpcs": [
+    "exercise_control"
+   ]
   },
   "demo_access_tour": {
    "fightDifficulty": "story",
@@ -6295,6 +6297,13 @@
     "glimpse_watcher"
    ]
   },
+  "test_handed_notes": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "nadia"
+   ]
+  },
   "test_hangup_callback": {
    "fightDifficulty": "standard",
    "hostile": {
@@ -9087,6 +9096,11 @@
    "defaultNpcs": [
     "tmg_checker"
    ]
+  },
+  "test_typed_lock_loose": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
   },
   "test_unlock_gaps": {
    "fightDifficulty": "story",

@@ -810,7 +810,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
           ]
         },
         "credits": [
-          { "text": "MISSION COMPLETE", "style": "title" },
+          { "text": "MISSION COMPLETE", "style": "title", "outcome": "contained" },
           { "text": "DIGITAL ARCHAEOLOGY", "style": "subtitle" },
           { "section": "IN THIS OPERATION", "people": [
             { "name": "AGENT HAX", "clauses": [
@@ -834,7 +834,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
             { "name": "MARGARET SORENSEN", "clauses": [
               { "text": "Wrote down every box she destroyed.", "condition": "globalVars.sorensen_fate === 'talked'" },
               { "text": "Stopped at the shredder. Asked for a lawyer.", "condition": "globalVars.sorensen_fate === 'ko'" },
-              { "text": "Fed the shredder all night." }
+              { "text": "Fed the shredder all night. Nobody stopped her.", "outcome": "active" }
             ] },
             { "name": "NOOR HADDAD", "clauses": [
               { "text": "Knocked down at her own desk.", "condition": "globalVars.noor_ko" },
@@ -852,9 +852,9 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
             { "name": "JESSE TRAN", "clauses": [
               { "text": "Walked out and made a phone call.", "condition": "globalVars.tran_outcome === 'talked'" },
               { "text": "In custody. Asked for a phone charger.", "condition": "globalVars.tran_outcome === 'ko'" },
-              { "text": "Came at you in the server closet. Wiped the tape side anyway.", "condition": "globalVars.tran_hostile" },
-              { "text": "Lost his line to Tomb Beta. Wiped the tape side anyway.", "condition": "globalVars.beta_uplink_cut" },
-              { "text": "Wiped the tape side. Nobody stopped him." }
+              { "text": "Came at you in the server closet. Wiped the tape side anyway. Still loose.", "condition": "globalVars.tran_hostile", "outcome": "active" },
+              { "text": "Lost his line to Tomb Beta. Wiped the tape side anyway. Still loose.", "condition": "globalVars.beta_uplink_cut", "outcome": "active" },
+              { "text": "Wiped the tape side. Nobody stopped him.", "outcome": "active" }
             ] },
             { "name": "DR ADRIAN TESSERACT", "clauses": [
               { "text": "Rang HaX. Took his box back.", "condition": "globalVars.beta_wiped" },
@@ -888,7 +888,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
             { "text": "The deck: her file pulled, the rest wiped.", "condition": "globalVars.deck_pulled === 'her_file'" },
             { "text": "The deck: Tomb Alpha's tapes pulled, the rest wiped.", "condition": "globalVars.deck_pulled === 'alpha_tapes'" },
             { "text": "Tomb Beta: you pulled his uplink. His full list stayed with us.", "condition": "globalVars.beta_uplink_cut" },
-            { "text": "Tomb Beta: wiped. His full list went with it.", "condition": "globalVars.beta_wiped" }
+            { "text": "Tomb Beta: wiped. His full list went with it.", "condition": "globalVars.beta_wiped", "outcome": "active" }
           ] },
           { "section": "ELSEWHERE", "lines": [
             { "text": "Albion's controller: the vendor has ninety days for a fix, and four hundred sites to reach. The Critical Mass watch went dark.", "condition": "globalVars.albion_notified" },
@@ -974,6 +974,10 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
     to Netherton"). Reveal tasks ship locked and are opened by #unlock_task in
     the scene that reveals them. concludeRequires holds the four flag tasks
     only. VM-WIRE: the four targetFlags use the story-level system names. %>
+  "objectivesFocus": [
+    { "condition": "globalVars.beta_wipe_started && !globalVars.beta_uplink_cut && !globalVars.beta_wiped",
+      "title": "Pull his uplink in the server closet, east of the open stacks" }
+  ],
   "objectives": [
     {
       "aimId": "get_in",

@@ -1456,11 +1456,12 @@ end
         "disableClose": true,
         "fade": true,
         "closingCard": <%= j.(ending == 'joined' ? join_card : closing_card.(ending, teaser)) %>,
-        "credits": <%= j.(credits_for.(ending)) %><%= ending == 'joined' ? ',' : '' %>
+        "credits": <%= j.(credits_for.(ending)) %>,
 <% if ending == 'joined' %>        "headerText": "MISSION FAILED // AUDIO INTEL",
         "statusText": "COMPROMISED",
-        "outcome": "active"
-<% end %>      }<%= ei < 5 ? ',' : '' %>
+<% end %><%# THREAT row: joining the Architect lets the release go ahead; the other five stop it. %>
+        "outcome": "<%= ending == 'joined' ? 'active' : 'contained' %>"
+      }<%= ei < 5 ? ',' : '' %>
 <% end %>
     ]
   },
