@@ -233,3 +233,58 @@ export function callStartKnots(npc) {
     }
     return knots;
 }
+
+/**
+ * A phone contact's `shownName` setting, or null when it has none or it is malformed.
+ * Scenario JSON: `"shownName": { "name": "Unknown number", "until": "<global>" }`. The
+ * validator rejects bad settings; the engine treats them as absent and never throws.
+ * @param {Object|null} contact
+ * @returns {{name: string, until: string}|null}
+ */
+function shownNameSetting(contact) {
+    const s = contact?.shownName;
+    if (!s || typeof s !== 'object' || Array.isArray(s)) return null;
+    const name = typeof s.name === 'string' ? s.name.trim() : '';
+    const until = typeof s.until === 'string' ? s.until.trim() : '';
+    if (!name || !until) return null;
+    return { name, until };
+}
+
+function currentGlobals() {
+    return globalThis.window?.gameState?.globalVariables || {};
+}
+
+/**
+ * True while the contact's real name is hidden: it has a valid `shownName` and the
+ * `until` global is falsy. Read at draw time from the current globals; never stored.
+ * @param {Object|null} contact
+ * @param {Object} [globals] - defaults to window.gameState.globalVariables
+ * @returns {boolean}
+ */
+export function contactNameHidden(contact, globals = currentGlobals()) {
+    const s = shownNameSetting(contact);
+    if (!s) return false;
+    return !(globals && globals[s.until]);
+}
+
+/**
+ * The name the player sees for a contact now: shownName.name while hidden, else
+ * displayName || id (exactly as before for contacts without the setting). `displayName`
+ * itself is never changed: voices, prefixes, saves and the test bridge keep using it.
+ * @param {{id?: string, displayName?: string, shownName?: {name: string, until: string}}|null} contact
+ * @param {Object} [globals]
+ * @returns {string}
+ */
+export function contactShownName(contact, globals = currentGlobals()) {
+    if (contactNameHidden(contact, globals)) return shownNameSetting(contact).name;
+    return contact?.displayName || contact?.id || '';
+}
+
+/**
+ * The `until` global of a contact's valid shownName setting, or null.
+ * @param {Object|null} contact
+ * @returns {string|null}
+ */
+export function contactShownNameGlobal(contact) {
+    return shownNameSetting(contact)?.until || null;
+}
