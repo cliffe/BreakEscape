@@ -85,30 +85,32 @@ document.addEventListener("dblclick", function (e) { if (touch && !adding && op(
    dragged it out of the recipe and deleted it. Now a finger has to hold still first; a plain swipe scrolls. Each step
    also gets a remove button, shown once touch is in use. A mouse drags as CyberChef has it. */
 (function () {
-var HOLD_MS = 300, SLOP_PX = 8, removedAt = 0, finger = false;
+var HOLD_MS = 300, SLOP_PX = 8, removedAt = 0, finger = false, pressed = null;
 /* Sortable divides the slop by the pixel ratio only where it uses the browser's own dragging, and in Firefox it sets
-   the slop to 4 on every press: so the option is read through here, and a mouse still gets Sortable's own value. */
-function slop(o, native) {
+   the slop to 4 on every press: so the options are read through here, and a mouse still gets Sortable's own values.
+   Read live, because after a change of favourites CyberChef has two Sortables on the recipe and only one can be found. */
+function patch(o, native) {
   var own = o.touchStartThreshold;
   Object.defineProperty(o, "touchStartThreshold", {
     configurable: true, enumerable: true,
     get: function () { return finger ? SLOP_PX * (native ? window.devicePixelRatio || 1 : 1) : own; },
     set: function (v) { own = v; }
   });
-  o.beSlop = true;
+  Object.defineProperty(o, "delay", { configurable: true, enumerable: true, get: function () { return finger ? HOLD_MS : 0; }, set: function () {} });
+  o.beHold = true;
 }
 function hold(list) {
   Object.keys(list).forEach(function (k) {
     var o = /^Sortable\d+$/.test(k) && list[k] && list[k].options;
     if (!o) return;
-    o.delay = finger ? HOLD_MS : 0;
-    if (!o.beSlop) slop(o, list[k].nativeDraggable);
+    if (!o.beHold) patch(o, list[k].nativeDraggable);
     if (list.id === "rec-list") o.filter = ".arg, .be-step-remove";
   });
 }
 /* On every press, because CyberChef builds its lists again when the favourites change. */
 document.addEventListener("pointerdown", function (e) {
   finger = e.pointerType === "touch" || e.pointerType === "pen";
+  pressed = e.target.closest(".be-step-remove");
   if (finger) document.body.classList.add("be-touch");
   document.querySelectorAll("#rec-list, .op-list").forEach(hold);
   /* CyberChef remembers that the last touch ended outside the recipe and would delete the next operation dragged in. */
@@ -128,6 +130,8 @@ document.addEventListener("click", function (e) {
   var b = e.target.closest(".be-step-remove"), now = Date.now();
   if (!b) return;
   e.stopPropagation();
+  /* A button that came up under the finger was not pressed (a click by keyboard has detail 0). */
+  if (e.detail && b !== pressed) return;
   /* The next step moves up under the finger: a quick second tap must not take that one too. */
   if (now - removedAt < 500) return;
   removedAt = now;

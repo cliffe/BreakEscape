@@ -175,6 +175,27 @@ test('a list CyberChef builds again later gets the hold at the next press', asyn
     assert.ok(p.rec.Sortable1700000000000.options.delay > 0);
 });
 
+test('after a change of favourites the recipe has two Sortables: the one out of reach still follows the finger', async () => {
+    const p = await recipe();
+    const old = p.rec.Sortable1700000000000.options;
+    p.press(p.ops, 'mouse');
+    p.rec.Sortable1700000000000 = p.sortable();
+    p.press(p.rec, 'touch');
+    assert.ok(old.delay >= 200 && old.touchStartThreshold >= 8, 'a finger holds');
+    p.press(p.rec, 'mouse');
+    assert.deepEqual([old.delay, old.touchStartThreshold], [0, 1], 'a mouse does not');
+});
+
+test('a remove button that comes up under the finger does nothing until it is pressed itself', async () => {
+    const p = await recipe();
+    const button = p.rec.querySelector('.be-step-remove');
+    const click = () => button.dispatchEvent(new p.window.MouseEvent('click', { bubbles: true, detail: 1 }));
+    p.press(p.rec.querySelector('.op-title'), 'touch'); click();
+    assert.deepEqual(p.steps(), ['To Hex']);
+    p.press(button, 'touch'); click();
+    assert.deepEqual(p.steps(), []);
+});
+
 test('the option names and the double-click removal the script relies on are in the bundled CyberChef', () => {
     const main = readFileSync(join(root, 'public/break_escape/assets/cyberchef/assets/main.js'), 'utf8');
     for (const s of ['"Sortable"+(new Date).getTime()', 'this.options.touchStartThreshold/(this.nativeDraggable&&window.devicePixelRatio||1)', 'filter:".arg"',
