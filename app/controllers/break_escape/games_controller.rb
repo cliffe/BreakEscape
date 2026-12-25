@@ -6,6 +6,7 @@ module BreakEscape
     # set_format_header re-prepend below so that callback stays first.
     include BreakEscape::HelpdeskActions
     include BreakEscape::WritableCardActions # EH1 blank cards
+    include BreakEscape::TechniqueDeductionActions # EH1: a technique worked out from evidence
 
     helper PlayerPreferencesHelper
     helper CompanionHelper
@@ -45,7 +46,8 @@ module BreakEscape
                                         :deduction_accuse, :deduction_settle, :deduction_go_below, :deduction_report_in, :deduction_rite, # personal quests S5; rite: S6c read-only
                                         :doom_add, # doom bar (doom_tick takes the narrow row, below)
                                         :role_page, :choose_role, # EH1: choose a role
-                                        :writable_cards, :make_writable_card] # EH1: blank cards
+                                        :writable_cards, :make_writable_card, # EH1: blank cards
+                                        :technique_deductions, :answer_technique_deduction] # EH1: worked out
     # A host may also route the game page under its own address (Hacktivity: /hacktivities/:event_id/play/mission/:id,
     # inside a Game event's web app scope). The game must belong to that event: any other pair is a 404.
     # set_game runs that check (require_game_in_host_event) before it authorises.

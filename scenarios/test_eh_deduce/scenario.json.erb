@@ -1,0 +1,82 @@
+{
+  "scenario_id": "test_eh_deduce",
+  "scenario_name": "Test: worked out from evidence",
+  "scenario_brief": "Engine test for techniqueDeductions (EH1). Pick up the staff rota and read the sign-in list on the terminal. A question then appears in the laptop's Notebook. Not a mission.",
+  "endGoal": "Engine test only.",
+  "startRoom": "front_room",
+  "startPosition": { "x": 5, "y": 6 },
+  "show_scenario_brief": "never",
+  "disableAttacks": true,
+  "techniques": {
+    "shared_accounts": {
+      "name": "Shared accounts",
+      "summary": "An account used by several people is rarely locked down.",
+      "worksOn": { "class": "weak_auth" }
+    }
+  },
+  "techniqueDeductions": [
+    {
+      "id": "one_login",
+      "prompt": "What does this show?",
+      "evidence": [
+        { "kind": "held", "id": "staff_rota" },
+        { "kind": "log_read", "id": "signin_list" }
+      ],
+      "options": [
+        { "id": "late", "label": "Someone signs in after hours" },
+        { "id": "shared", "label": "Two people use one account" },
+        { "id": "weak", "label": "The password is too short" }
+      ],
+      "answer": "shared",
+      "item": {
+        "type": "technique_card",
+        "id": "card_shared_accounts",
+        "name": "Technique: Shared accounts",
+        "technique_card": "shared_accounts",
+        "takeable": true,
+        "observations": "An account used by several people is rarely locked down."
+      }
+    }
+  ],
+  "logSources": {
+    "signin_list": {
+      "title": "Sign-in list",
+      "events": ["badge_swipe"],
+      "seedRows": [
+        { "id": "s1", "at": "Mon 09:02", "event": "badge_swipe", "where": { "kind": "door", "id": "front_room" }, "result": "ok" },
+        { "id": "s2", "at": "Mon 09:02", "event": "badge_swipe", "where": { "kind": "door", "id": "front_room" }, "result": "ok" }
+      ]
+    }
+  },
+  "social": { "trackLogReads": true },
+  "gameClock": { "start": "Tue 08:30", "rate": 1 },
+  "startItemsInInventory": [],
+  "rooms": {
+    "front_room": {
+      "type": "room_office",
+      "door_sign": "Front room",
+      "connections": {},
+      "objects": [
+        {
+          "type": "notes",
+          "id": "staff_rota",
+          "name": "Staff rota",
+          "takeable": true,
+          "readable": true,
+          "position": { "x": 3, "y": 6 },
+          "text": "Morning: one person on the front desk, one in the office.",
+          "observations": "This week's rota."
+        },
+        {
+          "type": "ops_log_terminal",
+          "id": "signin_terminal",
+          "name": "Sign-in list",
+          "position": { "x": 8, "y": 4 },
+          "takeable": false,
+          "observations": "A screen listing today's sign-ins.",
+          "minigameData": { "logSource": "signin_list" }
+        }
+      ]
+    }
+  }
+}

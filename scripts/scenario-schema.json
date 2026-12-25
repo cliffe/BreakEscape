@@ -737,6 +737,52 @@
         "additionalProperties": false
       }
     },
+    "techniqueDeductions": {
+      "type": "array",
+      "maxItems": 20,
+      "description": "EH1: techniques worked out from evidence. Each is a question listed once its evidence is met; the right option gives the technique card. Server only: the block is never sent to the browser, and GET /technique_deductions sends only the id, prompt and options of open questions.",
+      "items": {
+        "type": "object",
+        "required": ["id", "prompt", "evidence", "options", "answer", "item"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9_]{1,40}$" },
+          "prompt": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "evidence": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 6,
+            "description": "All must be met, from the server's own records.",
+            "items": {
+              "type": "object",
+              "required": ["kind", "id"],
+              "properties": {
+                "kind": { "type": "string", "enum": ["signed_in", "helpdesk_reset", "capture", "cracked", "unlocked", "held", "log_read", "feed_fact", "talked"] },
+                "id": { "type": "string", "minLength": 1, "maxLength": 130 }
+              },
+              "additionalProperties": false
+            }
+          },
+          "options": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 6,
+            "items": {
+              "type": "object",
+              "required": ["id", "label"],
+              "properties": {
+                "id": { "type": "string", "pattern": "^[a-z0-9_]{1,40}$" },
+                "label": { "type": "string", "minLength": 1, "maxLength": 100 }
+              },
+              "additionalProperties": false
+            }
+          },
+          "answer": { "type": "string", "pattern": "^[a-z0-9_]{1,40}$", "description": "The id of the right option." },
+          "item": { "$ref": "#/definitions/item", "description": "The technique_card given. Needs an id and a name; not droppable." },
+          "_comment": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
     "writableCards": {
       "type": "object",
       "description": "EH1 blank cards. A player holding the blank item, or with the right to print, makes one of the authored cards for a member they have met or whose name they have found. Server only: the block is never sent to the browser. A mission without it is unchanged.",

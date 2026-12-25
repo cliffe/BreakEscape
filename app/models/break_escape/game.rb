@@ -37,6 +37,7 @@ module BreakEscape
     include SaveList # the resume screen's save list: Game.save_list_for, one query, no player_state
     include PlayerRoles # EH1: a role picked once per game adds its kit (no-op without playerRoles)
     include WritableCards # EH1: blank cards written with a member's name (no-op without writableCards)
+    include TechniqueDeductions # EH1: a technique worked out from evidence (no-op without techniqueDeductions)
 
     # Associations
     belongs_to :player, polymorphic: true
@@ -3774,6 +3775,7 @@ module BreakEscape
       # EH1 blank cards: the unplaced cards, their members and the page flaws stay on the server;
       # GET /writable_cards names only the members the player knows.
       filtered.delete('writableCards')
+      filtered.delete('techniqueDeductions') # EH1: answers and cards; GET /technique_deductions lists open ones
 
       # Credential keyring (CREDENTIAL_KEYRING_PLAN.md section 6): the top-level `credentials`
       # registry is server-only. No answer sends it whole; the keyring reaches the client only
