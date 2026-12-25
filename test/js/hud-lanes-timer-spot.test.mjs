@@ -5,13 +5,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { join, dirname } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const target = process.env.HUD_LANES_FILE
   ? pathToFileURL(process.env.HUD_LANES_FILE).href
   : pathToFileURL(join(here, '../../public/break_escape/js/ui/hud-lanes.js')).href;
-const { timerSpot, toastSpot, applyLanes, startHudLanes, timerSizeAt, confirmClockSpot } = await import(target);
+const { timerSpot, toastSpot, applyLanes, startHudLanes, timerSizeAt, confirmClockSpot, TIMER_Z } = await import(target);
 
 const B = (left, top, right, bottom) => ({ left, top, right, bottom });
 const hit = (s, size, r) => s.left < r.right && r.left < s.left + size.width && s.top < r.bottom && r.top < s.top + size.height;
@@ -1103,7 +1104,80 @@ test('confirm: signs, the ending check and desktop are left alone (the clock is 
   }
 });
 
-test('confirmClockSpot: nowhere clear means no move', () => {
+test('confirmClockSpot: nowhere clear means under the confirm; already clear means no move', () => {
   const all = B(0, 0, 844, 390);
-  assert.equal(confirmClockSpot({ vw: 844, vh: 390, box: B(...OVER_X), dialog: all, parts: [all], xs: [B(...TALL.x)] }), null);
+  assert.equal(confirmClockSpot({ vw: 844, vh: 390, box: B(...OVER_X), dialog: all, parts: [all], xs: [B(...TALL.x)] }), 'under');
+  assert.equal(confirmClockSpot({ vw: 844, vh: 390, box: B(...OVER_X), dialog: all, parts: [B(...TALL.ok)], xs: [B(20, 20, 50, 50)] }), null);
+});
+
+test('confirm: with no clear spot the clock goes under it, so the X shows, and comes back up on close', () => {
+  // The same confirm a few lines longer: its words start at 40, too high for the clock at the top edge
+  const boxes = { ...TALL, dialog: [142, 0, 702, 390], x: [644, 28, 674, 58], text: [192, 40, 652, 270], ok: [200, 284, 652, 351] };
+  const r = confirmScene(844, 390, { home: OVER_X, boxes });
+  const ov = r.open();
+  applyLanes(r.doc, r.win);
+  assert.equal(r.timer.style.zIndex, '1600');
+  assert.deepEqual(r.box(), B(...OVER_X), 'not moved');
+  ov.remove();
+  applyLanes(r.doc, r.win);
+  assert.equal(r.timer.style.zIndex, '');
+  r.win.close();
+});
+
+test('confirm: the layer it drops to is the clock\'s own one in css/hud.css', () => {
+  const css = readFileSync(join(here, '../../public/break_escape/css/hud.css'), 'utf8');
+  const own = css.match(/\n#scenario-timer-display[^{]*\{[^}]*z-index:\s*(\d+)/);
+  assert.equal(Number(own[1]), TIMER_Z);
+});
+
+test('confirm: a clock in the top bar\'s strip (as live) moves, keeps the strip and its pill, and goes back', () => {
+  const r = confirmScene(844, 390, { home: [302, 92, 542, 140] });
+  const add = (props, box) => { const e = r.doc.createElement('div'); Object.assign(e, props); e._r = box; r.doc.body.appendChild(e); };
+  add({ className: 'objectives-panel collapsed' }, [16, 14, 300, 62]);
+  add({ id: 'toggle-buttons-container' }, [700, 14, 828, 72]);
+  applyLanes(r.doc, r.win);
+  const strip = r.box();
+  const pillRoom = () => r.doc.documentElement.style.getPropertyValue('--hud-pill-room');
+  const room = pillRoom();
+  assert.equal(r.timer.getAttribute('data-hud-away'), 'strip');
+  assert.ok(room);
+  assert.equal(r.over(TALL.x), true, 'the strip stands over the X');
+  const ov = r.open();
+  applyLanes(r.doc, r.win);
+  for (const part of ['x', 'text', 'ok']) assert.equal(r.over(TALL[part]), false, `clear of the ${part}`);
+  const first = r.box();
+  assert.equal(r.doc.body.classList.contains('hud-bar-strip'), true);
+  assert.equal(pillRoom(), room);
+  applyLanes(r.doc, r.win);
+  assert.deepEqual(r.box(), first);
+  ov.remove();
+  applyLanes(r.doc, r.win);
+  assert.deepEqual(r.box(), strip);
+  assert.equal(r.timer.getAttribute('data-hud-away'), 'strip');
+  r.win.close();
+});
+
+test('confirm: a clock sent below it, low on the screen, leaves the top bar and does not push the lanes down', () => {
+  const boxes = { dialog: [142, 2, 702, 300], x: [644, 12, 674, 42], text: [192, 30, 652, 200], ok: [484, 220, 652, 280] };
+  const r = confirmScene(844, 390, { home: OVER_X, boxes });
+  r.open();
+  applyLanes(r.doc, r.win);
+  assert.equal(r.box().top, 302);
+  assert.equal(r.timer.getAttribute('data-hud-away'), 'confirm');
+  r.win.close();
+});
+
+// Measured live at 667x375: the confirm fills the screen and its words start at 46
+test('confirm: on a small phone the clock stands in the gap left of the button', () => {
+  const boxes = { dialog: [54, 0, 614, 379], x: [556, 28, 586, 58], text: [104, 46, 564, 244], ok: [396, 266, 564, 333] };
+  const r = confirmScene(667, 375, { home: [273, 14, 513, 62], boxes });
+  const ov = r.open();
+  applyLanes(r.doc, r.win);
+  assert.deepEqual(r.box(), B(104, 276, 344, 324));
+  assert.equal(r.timer.style.zIndex, '');
+  for (const part of ['x', 'text', 'ok']) assert.equal(r.over(boxes[part]), false, part);
+  ov.remove();
+  applyLanes(r.doc, r.win);
+  assert.deepEqual(r.box(), B(273, 14, 513, 62));
+  r.win.close();
 });

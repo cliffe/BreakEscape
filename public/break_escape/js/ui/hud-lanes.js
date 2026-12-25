@@ -1387,7 +1387,7 @@ function placeTimer(doc, win, measure, panelOpen) {
   const panel = doc.querySelector('.objectives-panel');
   if (!el) { setSheetClockRoom(panel, ''); setBarStrip(doc, false); return null; }
   const home = () => {
-    for (const k of ['top', 'left', 'transform', 'maxWidth', 'width', 'pointerEvents']) if (el.style[k]) el.style[k] = '';
+    for (const k of ['top', 'left', 'transform', 'maxWidth', 'width', 'pointerEvents', 'zIndex']) if (el.style[k]) el.style[k] = '';
     if (el.hasAttribute(TIMER_AWAY_ATTR)) el.removeAttribute(TIMER_AWAY_ATTR);
   };
   home();
@@ -1426,15 +1426,18 @@ function placeTimer(doc, win, measure, panelOpen) {
 const LIFTED_OVER_CONFIRM = '.game-confirm-overlay:not(.game-display-overlay):not(.ending-check-overlay)';
 export const CONFIRM_CLOCK_EDGE = 2;     // px kept from the screen's edge over a confirm
 export const CONFIRM_CLOCK_MARGIN = 2;   // px kept round the confirm's text, buttons and X
+export const TIMER_Z = 1600;             // the countdown's own layer (css/hud.css), under a confirm
 
 /**
  * Where the countdown stands over an open confirm: where it already is when that clears the confirm's
  * text, buttons and X. Otherwise the first clear place of: slid left past the X on the same line, above
- * the confirm, below it, and slid left at the screen's top edge. Nothing clear: null, it stays put.
+ * the confirm, below it, slid left at the screen's top edge, and in the gap left of its button (a small
+ * phone held sideways, which the confirm fills).
  * Boxes in screen px.
  * @param {{vw:number, vh:number, box:object, dialog:object, parts:Array, xs:Array}} a `parts` holds the
  *   text and the buttons, `xs` the X
- * @returns {{left:number, top:number}|null} the new spot, or null for no move
+ * @returns {{left:number, top:number}|'under'|null} the new spot; null when it is clear where it is; 'under'
+ *   when nowhere is clear
  */
 export function confirmClockSpot({ vw, vh, box, dialog, parts, xs }) {
   const w = box.right - box.left;
@@ -1443,6 +1446,7 @@ export function confirmClockSpot({ vw, vh, box, dialog, parts, xs }) {
   const all = [...parts, ...xs];
   const clear = (l, t) => !all.some(overlaps(l, t, w, h, m));
   if (clear(box.left, box.top)) return null;
+  const row = parts.reduce((a, p) => (a && a.bottom >= p.bottom ? a : p), null) || dialog;
   // Whole px, rounded away from the X
   const besideX = Math.floor(Math.min(box.left, ...xs.map(x => x.left - m - w)));
   for (const [left, top] of [
@@ -1450,19 +1454,24 @@ export function confirmClockSpot({ vw, vh, box, dialog, parts, xs }) {
     [box.left, Math.floor(dialog.top - m - h)],
     [box.left, Math.ceil(dialog.bottom + m)],
     [besideX, CONFIRM_CLOCK_EDGE],
+    // Under the start of the text, level with the button row
+    [Math.ceil(Math.min(dialog.right, ...parts.map(p => p.left))), Math.round((row.top + row.bottom - h) / 2)],
   ]) {
-    if (left < CONFIRM_CLOCK_EDGE || left + w > vw || top < CONFIRM_CLOCK_EDGE || top + h > vh) continue;
+    if (left < CONFIRM_CLOCK_EDGE || left + w > vw - CONFIRM_CLOCK_EDGE
+      || top < CONFIRM_CLOCK_EDGE || top + h > vh - CONFIRM_CLOCK_EDGE) continue;
     if (clear(left, top)) return { left, top };
   }
-  return null;
+  return 'under';
 }
 
 /**
  * On a phone the countdown is drawn above a confirm, so the player sees the stakes while deciding. A tall
  * confirm (sis02's "Disconnect cable" at 844x390) reaches up into the top bar, where the clock covered
- * its X: the clock then moves clear of the X, the words and the buttons. Runs on whatever placeTimer
- * chose, which starts from the CSS home each pass, so closing the confirm puts the clock back.
- * @returns {object|null} placeTimer's answer, moved when it had to move
+ * its X: the clock then moves clear of the X, the words and the buttons. With no room for that
+ * at all it goes under this confirm, whose X is the way out. Runs on whatever
+ * placeTimer chose, which starts from the CSS home each pass, so closing the confirm puts the clock back.
+ * @returns {object|null} placeTimer's answer, with the new spot when it had to move; its name stays (the
+ *   strip's pill room goes by it), and is 'confirm' when placeTimer had left the clock at home
  */
 function clearOfConfirm(doc, win, place) {
   const vw = win.innerWidth;
@@ -1477,10 +1486,12 @@ function clearOfConfirm(doc, win, place) {
   const spot = confirmClockSpot({ vw, vh, box: boxOf(now), dialog: boxOf(dialog),
     parts: boxesOf('.game-confirm-message, .game-confirm-buttons button'), xs: boxesOf('.game-modal-close') });
   if (!spot) return place;
+  if (spot === 'under') { el.style.zIndex = String(TIMER_Z); return place; }
   el.style.transform = 'none';
   setPx(el, 'top', spot.top);
   setPx(el, 'left', spot.left);
-  if (!place) el.setAttribute(TIMER_AWAY_ATTR, 'confirm');
+  // Low on the screen it is no longer part of the top bar, whatever it was beside (measureHud)
+  if (!place || spot.top > vh / 2) el.setAttribute(TIMER_AWAY_ATTR, 'confirm');
   return { name: 'confirm', ...place, ...spot,
     box: { left: spot.left, top: spot.top, right: spot.left + now.width, bottom: spot.top + now.height } };
 }
