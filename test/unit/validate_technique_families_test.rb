@@ -89,4 +89,21 @@ class ValidateTechniqueFamiliesTest < ActiveSupport::TestCase
     end
     assert_equal 1, check_network_ops({ 'techniqueHints' => 'on' }).grep(/techniqueHints/).length
   end
+
+  def silent(scenario)
+    check_network_ops(scenario).grep(/no technique card fits it, so with `techniqueHints`/)
+  end
+
+  test 'with techniqueHints a weakness or decoy no card fits warns, once' do
+    assert_empty silent(data), 'no setting, no warning'
+    %w[ask show].each do |value|
+      out = silent(data.merge('techniqueHints' => value))
+      assert(out.any? { |line| line.include?("decoy '") || line.include?("weakness '") }, out.join("\n"))
+      assert(out.all? { |line| line.include?('WARNING') })
+    end
+    s = data.merge('techniqueHints' => 'ask')
+    s['rooms']['desk_room']['objects'].find { |o| o['id'] == 'sam_pc' }['services']
+     .find { |svc| svc['name'] == 'web' }['weaknesses'].find { |w| w['id'] == 'quiet_leak' }['family'] = 'pairing'
+    assert_equal 1, check_network_ops(s).grep(/'quiet_leak': no technique card fits/).length
+  end
 end
