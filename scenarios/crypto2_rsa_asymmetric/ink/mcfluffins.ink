@@ -11,6 +11,9 @@ VAR c2_m4_office = false
 VAR c2_curse_broken = false
 VAR c2_julie_read = false
 VAR c2_sig_checked = false
+// True here so a game made before this global existed keeps the old offer; new games set it false.
+VAR c2_julie_msg_seen = true
+VAR c2_mayor_key_taken = false
 
 === function stage() ===
 { c2_curse_broken:
@@ -33,7 +36,7 @@ VAR c2_sig_checked = false
 === start ===
 You're inside the town hall? First person in a week.
 It's McFluffins. I'm stuck out here in the square, and it's getting crowded with llamas.
-Start with Tim's desk. He writes everything down.
+Start with Tim's desk, the one on the right. He writes everything down.
 If you get stuck, tell me. I'll help a bit at a time.
 -> hub
 
@@ -42,13 +45,13 @@ If you get stuck, tell me. I'll help a bit at a time.
     -> hint_1
 + {stage() == 2} [I'm stuck on the server room door.]
     -> hint_2
-+ {stage() == 3 and not c2_julie_read} [I can't read Julie's message.]
++ {stage() == 3 and c2_julie_msg_seen and not c2_julie_read} [I can't read Julie's message.]
     -> hint_3
 + {stage() == 3 and c2_julie_read} [I've read Julie's message. Now what?]
     -> read_julie
 + {stage() == 4 and not c2_sig_checked} [I can't tell which signature is yours.]
     -> hint_4
-+ {stage() == 4 and c2_sig_checked} [I've found your signature. Now what?]
++ {stage() == 4 and c2_sig_checked and not c2_mayor_key_taken} [I've found your signature. Now what?]
     -> found_signature
 + {stage() == 5} [I'm stuck on your safe.]
     -> hint_5

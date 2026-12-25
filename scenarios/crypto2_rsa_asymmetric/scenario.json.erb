@@ -108,7 +108,9 @@
         "c2_m4_office": false,
         "c2_curse_broken": false,
         "c2_julie_read": false,
-        "c2_sig_checked": false
+        "c2_sig_checked": false,
+        "c2_julie_msg_seen": false,
+        "c2_mayor_key_taken": false
     },
     "music": {
         "events": [
@@ -233,7 +235,7 @@
             "name": "Tim's computer",
             "takeable": false,
             "locked": false,
-            "observations": "Tim's desk computer. Two files are open.",
+            "observations": "Tim's computer, on his desk on the right-hand side. Two files are open.",
             "contents": [
               {
                 "type": "text_file",
@@ -241,7 +243,7 @@
                 "name": "Town key exchange (Diffie-Hellman)",
                 "takeable": false,
                 "readable": true,
-                "text": "Beckett council key exchange (Diffie-Hellman)\nPrime modulus p = <%= c2_dh[:p] %>\nBase g = <%= c2_dh[:g] %>\nYour public key = g to the power of your private number, MOD p.\n\nMOD means the remainder after dividing. Example: 3^4 MOD 7. 3^4 = 3 x 3 x 3 x 3 = 81. 81 divided by 7 is 11, remainder 4. So 3^4 MOD 7 = 4.\n\nHelpdesk tip for phone calculators. Remainder: work out a x b, divide by p, keep the whole number, multiply that by p, and take it away from a x b.\n\nThese numbers are tiny so the sums can be done by hand. Real key exchange uses numbers thousands of bits long, or elliptic curves (X25519), and on its own it does not prove who is on the other end."
+                "text": "Prime modulus p = <%= c2_dh[:p] %>\nBase g = <%= c2_dh[:g] %>\nYour public key = g to the power of your private number, MOD p.\nPhone calculator tip for a x b MOD p: work out a x b, divide by p, keep the whole number, times that by p, and take it away from a x b.\n\nMOD means the remainder after dividing. Example: 3^4 MOD 7. 3^4 = 3 x 3 x 3 x 3 = 81. 81 divided by 7 is 11, remainder 4. So 3^4 MOD 7 = 4.\n\nThese numbers are tiny so the sums can be done by hand. Real key exchange uses numbers thousands of bits long, or elliptic curves (X25519), and on its own it does not prove who is on the other end."
               },
               {
                 "type": "text_file",
@@ -396,8 +398,9 @@
                     "takeable": false,
                     "readable": true,
                     "text": <%= json(c2_julie_b64) %>,
-                    "observations": "To: Tim. From: Julie. Encrypted with Tim's public key. Format: Base64. Scheme: RSA-OAEP, SHA-1. SHA-1 is still fine inside OAEP; it is retired for signatures."
-                  }
+                    "observations": "To: Tim. From: Julie. Encrypted with Tim's public key. Format: Base64. Scheme: RSA-OAEP, SHA-1. SHA-1 is still fine inside OAEP; it is retired for signatures.",
+                    "onRead": { "setVariable": { "c2_julie_msg_seen": true } }
+}
                 ]
             },
             {
@@ -436,7 +439,7 @@
         "requires": "<%= c2_closet_code %>",
         "lighting": {
           "panels": false,
-          "ambient": "#5a6280",
+          "ambient": "#7a7f98",
           "playerLantern": true,
           "emitters": {
             "spooky-candles": [{ "color": "#ffb066", "radius": 80, "intensity": 0.8, "effect": "fire", "flames": 0 }],
@@ -547,7 +550,8 @@
                 "takeable": true,
                 "opens_lock": "mayor_office_key",
                 "keyPins": [30, 50, 60, 40],
-                "observations": "The key to the Mayor's office."
+                "observations": "The key to the Mayor's office.",
+                "onPickup": { "setVariable": { "c2_mayor_key_taken": true } }
               }
             ]
           }
@@ -571,7 +575,7 @@
             "takeable": false,
             "readable": true,
             "readDisplay": "gameDisplay",
-            "text": "Safe code.\nThe server room door's public key (the same plate): n = <%= c2_plate[:n] %>, e = <%= c2_plate[:e] %>\nOne value locked with that key: <%= c2_safe_locked %>\nThe code is d, the private number for that key, then the number you get by unlocking the value. Type them one after the other, with no spaces.\n\nThe plate's public key was safe on a door only if nobody could split n into its two primes. At this size anyone can. Real keys are 2048 bits or more: hundreds of digits.",
+            "text": "Safe code.\nThe server room door's public key (the same plate): n = <%= c2_plate[:n] %>, e = <%= c2_plate[:e] %>\nOne value locked with that key: <%= c2_safe_locked %>\nThe code is d, the private number for that key, then the number you get by unlocking the value. Type them one after the other, with no spaces.\nThe Worked Example paper on the desk shows the method with another key.\n\nThe plate's public key was safe on a door only if nobody could split n into its two primes. At this size anyone can. Real keys are 2048 bits or more: hundreds of digits.",
             "observations": "The terminal beside the safe shows how its code is made."
           },
           {
