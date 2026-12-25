@@ -1,0 +1,13 @@
+{
+  "key": "c280ba544fc072ce22dc8c91b28c7415",
+  "npc": "meera",
+  "text": "Joan's key stays in my safe. The old one in my script still works at the bank, and that's on me to sort.",
+  "voice": "Kore",
+  "style": "brisk director in her fifties with a Leicester accent, warm when calm, clipped when worried, consistent accent throughout",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T03:32:03Z"
+}

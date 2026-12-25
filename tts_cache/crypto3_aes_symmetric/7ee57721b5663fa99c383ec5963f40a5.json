@@ -1,0 +1,14 @@
+{
+  "key": "7ee57721b5663fa99c383ec5963f40a5",
+  "npc": "callum",
+  "text": "Oh, hiya. You're the IT apprentice? I'm Callum, payroll. Meera's been pacing since the bank bounced the run.",
+  "delivery": "friendly, a bit nervous",
+  "voice": "Puck",
+  "style": "friendly, slightly nervous young man with a Yorkshire accent, consistent accent throughout",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T03:25:25Z"
+}

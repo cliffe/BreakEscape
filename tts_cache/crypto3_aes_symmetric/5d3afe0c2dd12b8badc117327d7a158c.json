@@ -1,0 +1,14 @@
+{
+  "key": "5d3afe0c2dd12b8badc117327d7a158c",
+  "npc": "callum",
+  "text": "Meera ran her old script again, didn't she? Same key, same matching blocks.",
+  "delivery": "wincing",
+  "voice": "Puck",
+  "style": "friendly, slightly nervous young man with a Yorkshire accent, consistent accent throughout",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T03:25:34Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "99605c780f0210b53e6d4b3ac78e0d1c",
+  "npc": "meera",
+  "text": "Done. If the bank bounces it again, Joan's file still has to go from the portal PC.",
+  "voice": "Kore",
+  "style": "brisk director in her fifties with a Leicester accent, warm when calm, clipped when worried, consistent accent throughout",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T03:29:59Z"
+}

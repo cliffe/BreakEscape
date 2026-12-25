@@ -1,0 +1,13 @@
+{
+  "key": "1d527c5f24c6e6688c7098982507964b",
+  "npc": "callum",
+  "text": "Forget keys for a minute. What could anyone who copied that refused file see, just by looking at it?",
+  "voice": "Puck",
+  "style": "friendly, slightly nervous young man with a Yorkshire accent, consistent accent throughout",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T03:26:19Z"
+}

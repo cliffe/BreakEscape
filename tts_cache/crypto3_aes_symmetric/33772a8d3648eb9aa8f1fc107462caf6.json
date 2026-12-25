@@ -1,0 +1,13 @@
+{
+  "key": "33772a8d3648eb9aa8f1fc107462caf6",
+  "npc": "callum",
+  "text": "Joan's way chains each block to the one before, and the first one to a random starting value, the IV. Nothing repeats, even if you send the same file twice.",
+  "voice": "Puck",
+  "style": "friendly, slightly nervous young man with a Yorkshire accent, consistent accent throughout",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T03:31:33Z"
+}

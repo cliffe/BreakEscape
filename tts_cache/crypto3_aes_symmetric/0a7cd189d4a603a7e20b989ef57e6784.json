@@ -1,0 +1,13 @@
+{
+  "key": "0a7cd189d4a603a7e20b989ef57e6784",
+  "npc": "callum",
+  "text": "Which IV did you use? Yesterday's gives you the file the bank's already seen, and an empty IV box counts as all zeros.",
+  "voice": "Puck",
+  "style": "friendly, slightly nervous young man with a Yorkshire accent, consistent accent throughout",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T03:28:00Z"
+}
