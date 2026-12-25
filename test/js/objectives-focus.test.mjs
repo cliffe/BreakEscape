@@ -71,7 +71,7 @@ test('m02: after the relay send the pill names the close, then the debrief', () 
 
 const m01Source = readFileSync(join(root, 'scenarios/m01_first_contact/scenario.json.erb'), 'utf8');
 const m01 = JSON.parse(m01Source.match(/"objectivesFocus": (\[[\s\S]*?\n  \])/)[1]);
-const m01Aims = (done = [], locked = []) => ['search_derek_office', 'decrypt_entropy_intel', 'return_intel', 'disrupt_the_cell', 'deactivate_the_launch', 'close_the_case'].map(id => ({
+const m01Aims = (done = [], locked = []) => ['search_derek_office', 'capture_technical_evidence', 'decrypt_entropy_intel', 'return_intel', 'disrupt_the_cell', 'deactivate_the_launch', 'close_the_case'].map(id => ({
     aimId: id, title: id, tasks: [{ taskId: `${id}_task`, title: id, status: 'active' }],
     status: done.includes(id) ? 'completed' : locked.includes(id) ? 'locked' : 'active'
 }));
@@ -105,14 +105,17 @@ test('m01: the pill keeps up when the stages come out of order', () => {
     assert.equal(m01Pill({ derek_confronted: true }, ['disrupt_the_cell'], ['return_intel', 'close_the_case']), 'search_derek_office', 'an early knockout leaves the way to the archive');
 });
 
-test('m01: once the server flag is in, the pill names the archive until its documents are taken', () => {
+test('m01: once the server flag is in, the pill names the server work, then the archive until its documents are taken', () => {
     const flag = { ssh_flag_submitted: true };
     const locked = ['return_intel', 'disrupt_the_cell', 'deactivate_the_launch', 'close_the_case'];
     const late = ['deactivate_the_launch', 'close_the_case'];
     assert.equal(m01Pill({}, [], locked), 'search_derek_office', 'before the flag');
-    assert.equal(m01Pill(flag, [], locked), 'decrypt_entropy_intel', 'flag in, archive not finished');
+    // As the mission runs: the archive aim stays locked until every server task is done.
+    assert.equal(m01Pill(flag, [], ['decrypt_entropy_intel', ...locked]), 'capture_technical_evidence', 'flag in, server work left');
+    const served = ['capture_technical_evidence'];
+    assert.equal(m01Pill(flag, served, locked), 'decrypt_entropy_intel', 'server work done, archive not finished');
     // Archive finished, Derek not confronted: never the finished aim, never blank.
-    const taken = ['decrypt_entropy_intel'];
+    const taken = [...served, 'decrypt_entropy_intel'];
     assert.equal(m01Pill(flag, taken, late), 'search_derek_office', 'documents taken, the reveal not read yet');
     const read = { ...flag, entropy_reveal_read: true };
     assert.equal(m01Pill(read, taken, late), 'return_intel', 'read: report it');
@@ -122,7 +125,7 @@ test('m01: once the server flag is in, the pill names the archive until its docu
     const met = { ...read, operation_shatter_reported: true, derek_confronted: true };
     assert.equal(m01Pill(met, ['return_intel', 'disrupt_the_cell'], ['close_the_case']), 'deactivate_the_launch', 'Derek confronted');
     assert.equal(m01Pill({ ...met, ready_for_debrief: true }, ['return_intel', 'disrupt_the_cell', 'deactivate_the_launch']), 'close_the_case', 'launch settled');
-    assert.equal(m01Pill({ ...flag, derek_confronted: true }, ['disrupt_the_cell'], ['return_intel', 'close_the_case', 'deactivate_the_launch']), 'search_derek_office', 'Derek met early: unchanged');
+    assert.equal(m01Pill({ ...flag, derek_confronted: true }, ['disrupt_the_cell'], ['decrypt_entropy_intel', 'return_intel', 'close_the_case', 'deactivate_the_launch']), 'search_derek_office', 'Derek met early: unchanged');
 });
 
 test('m01: every focus rule names an aim the mission has', () => {
