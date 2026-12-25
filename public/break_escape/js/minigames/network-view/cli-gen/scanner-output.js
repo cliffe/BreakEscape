@@ -131,7 +131,7 @@ function tableLines(header, rows) {
 /** The lines for a refused or missing answer, or null when the answer is a success. */
 function failure(answer) {
     if (answer === null || answer === undefined || typeof answer !== 'object') return [plain(REQUEST_FAILED_TEXT, 'bad')];
-    if (answer.success === false) return [plain(refusalLine(answer, view, offer?.target), 'bad')];
+    if (answer.success === false) return [plain(refusalLine(answer), 'bad')];
     return null;
 }
 
