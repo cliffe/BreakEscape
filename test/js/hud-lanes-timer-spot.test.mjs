@@ -1159,7 +1159,12 @@ test('confirm: a clock in the top bar\'s strip (as live) moves, keeps the strip 
 
 test('confirm: a clock sent below it, low on the screen, leaves the top bar and does not push the lanes down', () => {
   const boxes = { dialog: [142, 2, 702, 300], x: [644, 12, 674, 42], text: [192, 30, 652, 200], ok: [484, 220, 652, 280] };
-  const r = confirmScene(844, 390, { home: OVER_X, boxes });
+  const r = confirmScene(844, 390, { home: [302, 92, 542, 140], boxes });
+  const add = (props, box) => { const e = r.doc.createElement('div'); Object.assign(e, props); e._r = box; r.doc.body.appendChild(e); };
+  add({ className: 'objectives-panel collapsed' }, [16, 14, 300, 62]);
+  add({ id: 'toggle-buttons-container' }, [700, 14, 828, 72]);
+  applyLanes(r.doc, r.win);
+  assert.equal(r.timer.getAttribute('data-hud-away'), 'strip');
   r.open();
   applyLanes(r.doc, r.win);
   assert.equal(r.box().top, 302);

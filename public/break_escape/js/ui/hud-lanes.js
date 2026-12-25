@@ -1468,8 +1468,8 @@ export function confirmClockSpot({ vw, vh, box, dialog, parts, xs }) {
  * On a phone the countdown is drawn above a confirm, so the player sees the stakes while deciding. A tall
  * confirm (sis02's "Disconnect cable" at 844x390) reaches up into the top bar, where the clock covered
  * its X: the clock then moves clear of the X, the words and the buttons. With no room for that
- * at all it goes under this confirm, whose X is the way out. Runs on whatever
- * placeTimer chose, which starts from the CSS home each pass, so closing the confirm puts the clock back.
+ * at all it goes under this confirm, so the way out always shows. Runs on whatever placeTimer chose, which
+ * starts from the CSS home each pass, so closing the confirm puts the clock back.
  * @returns {object|null} placeTimer's answer, with the new spot when it had to move; its name stays (the
  *   strip's pill room goes by it), and is 'confirm' when placeTimer had left the clock at home
  */
