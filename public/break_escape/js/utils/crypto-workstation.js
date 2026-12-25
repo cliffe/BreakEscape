@@ -114,6 +114,7 @@ export function closeLaptop() {
     // Hide the laptop popup
     laptopPopup.style.display = 'none';
     stopDecodeWatch();
+    disarmReturnReminder();
     
     // Leave the iframe loaded (do not clear src) so the recipe and input persist.
     
@@ -151,21 +152,35 @@ export function openCryptoWorkstationInNewTab() {
 // The game reads only the popup's own CyberChef, so a decode done in the other tab
 // changes nothing here. Say so once, as the player comes back (a toast shown on the
 // way out would be gone by then), only while a watched decode is still to do, and at
-// most once each time the laptop is opened. Only this button arms it: switching tabs
-// for anything else never does.
+// most once each time the laptop is opened. Only this button arms it: if the page
+// doesn't hide soon after (a background tab, a second window) or the laptop is closed,
+// it is disarmed, so switching tabs for anything else never shows it.
+export const TAB_LEAVE_WINDOW_MS = 2000;
 let returnReminder = null;
 let remindedThisVisit = false;
 const decodeStillToDo = () => decodeWatchesFromInventory().some((w) => !firedWatches.has(w.setVariable)
     && window.gameState?.globalVariables?.[w.setVariable] !== true);
+
+function disarmReturnReminder() {
+    if (!returnReminder) return;
+    document.removeEventListener('visibilitychange', returnReminder.onChange);
+    clearTimeout(returnReminder.timer);
+    returnReminder = null;
+}
+
 function remindOnReturnFromTab() {
-    if (returnReminder || remindedThisVisit || !decodeStillToDo()) return;
-    returnReminder = () => {
-        if (document.visibilityState !== 'visible') return;
-        document.removeEventListener('visibilitychange', returnReminder);
-        returnReminder = null;
+    if (remindedThisVisit || !decodeStillToDo()) return;
+    disarmReturnReminder(); // a second press starts the wait again
+    const armed = { timer: null, onChange: null };
+    armed.onChange = () => {
+        if (document.visibilityState !== 'visible') { clearTimeout(armed.timer); return; }
+        disarmReturnReminder();
         if (!decodeStillToDo()) return;
         remindedThisVisit = true;
-        window.gameAlert?.("Only the laptop's own window counts here. Work in the other tab stays in that tab.", 'info', 'CyberChef', 8000);
+        // 'warning', because info toasts are held until the laptop is closed (notifications.js)
+        window.gameAlert?.("Only the laptop's own window counts here. Work in the other tab stays in that tab.", 'warning', 'CyberChef', 8000);
     };
-    document.addEventListener('visibilitychange', returnReminder);
+    armed.timer = setTimeout(() => { if (returnReminder === armed) disarmReturnReminder(); }, TAB_LEAVE_WINDOW_MS);
+    returnReminder = armed;
+    document.addEventListener('visibilitychange', armed.onChange);
 }

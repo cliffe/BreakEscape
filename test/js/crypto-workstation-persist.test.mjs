@@ -137,6 +137,7 @@ test('a decode lands through writeGlobal: the open chat story gets the value, th
 function tabSetup(watches, globals = {}) {
     setup();
     const alerts = [];
+    const types = [];
     const listeners = new Set();
     Object.assign(globalThis.document, {
         visibilityState: 'visible',
@@ -145,17 +146,16 @@ function tabSetup(watches, globals = {}) {
     });
     Object.assign(globalThis.window, {
         gameState: { globalVariables: globals },
-        gameAlert: (m) => alerts.push(m),
+        gameAlert: (m, type) => { alerts.push(m); types.push(type); },
         inventory: { items: [{ scenarioData: { type: 'workstation', ...(watches ? { decodeWatch: watches } : {}) } }] },
     });
     const show = (v) => { globalThis.document.visibilityState = v; [...listeners].forEach((f) => f()); };
-    return { alerts, listeners, show };
+    return { alerts, types, listeners, show };
 }
 
 test('coming back from the separate tab reminds the player once, not on the way out', () => {
-    const { alerts, listeners, show } = tabSetup([{ contains: 'X', setVariable: 'tab_decode' }]);
+    const { alerts, types, listeners, show } = tabSetup([{ contains: 'X', setVariable: 'tab_decode' }]);
     mod.openCryptoWorkstation();
-    mod.closeLaptop();
     mod.openCryptoWorkstationInNewTab();
     mod.openCryptoWorkstationInNewTab();
     assert.equal(listeners.size, 1, 'two presses, one reminder');
@@ -165,7 +165,9 @@ test('coming back from the separate tab reminds the player once, not on the way 
     show('visible');
     assert.equal(alerts.length, 1);
     assert.match(alerts[0], /laptop's own window/);
+    assert.deepEqual(types, ['warning'], 'info toasts are held while the laptop is open');
     assert.equal(listeners.size, 0);
+    mod.closeLaptop();
 });
 
 test('no reminder when nothing is watched, or every watched decode is done (also after a reload)', () => {
@@ -210,3 +212,30 @@ test('no reminder for an ordinary tab switch, a blocked new tab, or a decode fin
     mod.closeLaptop();
 });
 function show2({ show }) { show('hidden'); show('visible'); }
+
+test('closing the laptop, or a page that never hides, disarms it: a later tab switch shows nothing', async () => {
+    const t = tabSetup([{ contains: 'X', setVariable: 'tab_decode' }]);
+    mod.openCryptoWorkstation();
+    mod.openCryptoWorkstationInNewTab();
+    mod.closeLaptop();
+    assert.equal(t.listeners.size, 0);
+    show2(t);
+    mod.openCryptoWorkstation();
+    mod.openCryptoWorkstationInNewTab();
+    await new Promise((r) => setTimeout(r, mod.TAB_LEAVE_WINDOW_MS + 100));
+    assert.equal(t.listeners.size, 0);
+    show2(t);
+    assert.equal(t.alerts.length, 0);
+    mod.closeLaptop();
+});
+
+test('a long stay in the other tab still reminds on return', async () => {
+    const t = tabSetup([{ contains: 'X', setVariable: 'tab_decode' }]);
+    mod.openCryptoWorkstation();
+    mod.openCryptoWorkstationInNewTab();
+    t.show('hidden');
+    await new Promise((r) => setTimeout(r, mod.TAB_LEAVE_WINDOW_MS + 100));
+    t.show('visible');
+    assert.equal(t.alerts.length, 1);
+    mod.closeLaptop();
+});
