@@ -41,7 +41,8 @@ test('HaX abort rows: the old row is retired by condition and the new rows are a
   // m07 lift then appended four HaX rows after that.
   // Row 11 appended the shut-window text and the flag-3 twin.
   // The release fixes (23 Dec) appended one more: the text for Hollis knocked out once a badge is held.
-  const last = maps[maps.length - 61];
+  // Game 40 (F) appended two flag-2 rows for a listener handed in after the login.
+  const last = maps[maps.length - 63];
   assert.equal(last.eventPattern, 'global_variable_changed:grid_saved');
   assert.ok(maps.indexOf(last) > maps.indexOf(retired));
 });
