@@ -331,7 +331,19 @@ module BreakEscape
       elsif letter == 'f'
         row['falseBecause'] = entry['falseBecause']
       end
+      # EH1 knack: settled rows only, so an unconfirmed weakness and decoy keep the same keys. Only a
+      # scenario that opts in has a `family` key on an entry.
+      family = letter == 'u' ? nil : ops_family(entry['family'])
+      row['family'] = family if family
       row
+    end
+
+    # { id, name } of a known family id, else nil.
+    def ops_family(id)
+      return nil unless id.is_a?(String)
+
+      name = NetworkModel.families(scenario_data)[id]
+      name && { 'id' => id, 'name' => name }
     end
 
     # A finding's `cli`, from the realism catalog entry its `realism` link names (5.3). Only a finding
@@ -502,6 +514,7 @@ module BreakEscape
     def ops_held_techniques
       registry = NetworkModel.techniques(scenario_data)
       out = {}
+      opted = NetworkModel.knack_scenario?(scenario_data)
       ops_held_items.map { |data| data['id'] }.sort.each do |item_id|
         technique_id = ops_card_technique(item_id)
         next if technique_id.nil? || out.key?(technique_id)
@@ -514,7 +527,7 @@ module BreakEscape
         row['summary'] = entry['summary'] if entry['summary'].is_a?(String) && !entry['summary'].empty?
         row['worksOn'] = works_on
         row['itemId'] = item_id
-        ops_add_knack_fields!(row, technique_id, entry)
+        ops_add_knack_fields!(row, technique_id, entry) if opted
         out[technique_id] = row
       end
       out.sort.to_h
@@ -603,7 +616,7 @@ module BreakEscape
       { kind: 'credential', id: cred }
     end
 
-    # Why a card does not fit a finding's service: wrong_class (the class, or the family), wrong_product,
+    # Why a card does not fit a finding's service: wrong_class, wrong_family, wrong_product,
     # wrong_version, or nil.
     # technique_matches? decides; the code names the first part that differs.
     def ops_technique_mismatch(technique, service, entry)
@@ -611,8 +624,8 @@ module BreakEscape
 
       works = technique.is_a?(Hash) ? technique['worksOn'] : nil
       return 'wrong_class' unless works.is_a?(Hash) && service.is_a?(Hash) && works['class'] == entry['class']
-      # A family is a finer kind of weakness: the same words to the player, and never "wrong version".
-      return 'wrong_class' if entry.key?('family') && !NetworkModel.technique_families(technique).include?(entry['family'])
+      # A family is a finer kind of weakness than the class, so it has its own code.
+      return 'wrong_family' if entry.key?('family') && !NetworkModel.technique_families(technique).include?(entry['family'])
       return 'wrong_product' if works.key?('product') && works['product'] != service['product']
 
       'wrong_version'
@@ -732,12 +745,7 @@ module BreakEscape
     # and `knackAt` (the machines needed). Only the card's own data and hosts the player has confirmed a
     # weakness on, so no unscanned host and no unconfirmed finding shows.
     def ops_add_knack_fields!(row, technique_id, entry)
-      return row unless NetworkModel.knack_scenario?(scenario_data)
-
-      names = NetworkModel.families(scenario_data)
-      row['families'] = NetworkModel.technique_families(entry).filter_map do |fam|
-        { 'id' => fam, 'name' => names[fam] } if names.key?(fam)
-      end
+      row['families'] = NetworkModel.technique_families(entry).filter_map { |fam| ops_family(fam) }
       machines = ops_knack_machines(technique_id)
       row['machines'] = machines.map { |rec| { 'hostId' => rec[:id], 'name' => rec[:object]['name'].to_s } }
       row['knack'] = machines.length >= NetworkModel.knack_machines(scenario_data)
