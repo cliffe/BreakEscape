@@ -974,6 +974,10 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
     to Netherton"). Reveal tasks ship locked and are opened by #unlock_task in
     the scene that reveals them. concludeRequires holds the four flag tasks
     only. VM-WIRE: the four targetFlags use the story-level system names. %>
+  "objectivesFocus": [
+    { "condition": "globalVars.beta_wipe_started && !globalVars.beta_uplink_cut && !globalVars.beta_wiped",
+      "title": "Pull his uplink in the server closet, east of the open stacks" }
+  ],
   "objectives": [
     {
       "aimId": "get_in",
