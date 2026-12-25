@@ -1,5 +1,5 @@
 import { MinigameScene } from '../framework/base-minigame.js';
-import { LOCK_SCOPE_REFUSAL_TEXT, lockScopeRefusal, lockScopeRefusalLine, unlockWithRouteRoomRetry, unlockAnswerKind, SIGNED_OUT_LINE } from '../../utils/lock-scope-refusal.js';
+import { LOCK_SCOPE_REFUSAL_TEXT, lockScopeRefusal, lockScopeRefusalLine, unlockWithRouteRoomRetry, unlockAnswerKind } from '../../utils/lock-scope-refusal.js';
 
 export class CryptexMinigame extends MinigameScene {
     // The X sits inside the frame (MinigameScene.closeInsideFrame)
