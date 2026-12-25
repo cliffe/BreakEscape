@@ -384,6 +384,23 @@ test('every campaign ending states its own THREAT outcome, never the ASSESSED de
     }
 });
 
+test('m04 names Voltage exactly once however it ends, and THREAT agrees', { skip: skipRuby }, () => {
+    const entries = endingEntries('m04_critical_failure');
+    // The button route removes him, so captured and escaped never happen together.
+    const fates = [{ voltage_captured: true }, { voltage_captured: true, voltage_ko: true, voltage_neutralised: true },
+        { voltage_escaped: true }, { voltage_backed_off: true }, { voltage_fight_started: true }, {}];
+    const racks = [{}, { racks_vented: true }, { racks_vented: true, vented_by_trigger: true }];
+    for (const fate of fates) for (const rack of racks) for (const blackout_named of [true, false]) {
+        const globals = { attack_prevented: true, blackout_named, ...fate, ...rack };
+        const lines = replayEndingEntry(entries, globals, (c, d) => evalIn(globals, d)(c))
+            .sequence.map(l => l.text || '').filter(t => /^VOLTAGE:/.test(t));
+        assert.equal(lines.length, 1, JSON.stringify(globals) + ' ' + JSON.stringify(lines));
+        assert.match(lines[0], fate.voltage_captured ? /CAPTURED/ : /ESCAPED/);
+        const expected = fate.voltage_captured && !rack.racks_vented ? C : A;
+        assert.equal(threatFor('m04_critical_failure', globals).text, expected, JSON.stringify(globals));
+    }
+});
+
 test('m01 casualty line: "Attack launched" when the player pressed launch, "not stopped in time" when the clock ran out', { skip: skipRuby }, () => {
     const entries = endingEntries('m01_first_contact');
     const textFor = (globals) => replayEndingEntry(entries, globals, (c, d) => evalIn(globals, d)(c))
