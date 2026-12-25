@@ -65,7 +65,8 @@ test('F12: held sideways, the footer gives its room to a five-line card', () => 
 test('phones: MORE BELOW and the skip hint take at least a 40px tap', () => {
     const block = media('(pointer: coarse) and (max-height: 500px), (pointer: coarse) and (max-width: 600px)');
     const px = (body, prop) => Number(new RegExp(`(?:^|[;\\s])${prop}:\\s*(-?\\d+)px`).exec(body)?.[1]);
-    assert.ok(px(rule(block, `${o} .bv-skip-hint`), 'min-height') >= 40);
+    // Only this text skips under a finger, so tablets get the same size as phones
+    assert.ok(px(rule(media('(pointer: coarse), (hover: none)'), `${o} .bv-skip-hint`), 'min-height') >= 40);
     // the cue: its drawn height inside the border, plus what the ::before adds above and below
     const cue = rule(css, '#bv-credits-overlay #bv-cr-more');
     const area = rule(block, '#bv-credits-overlay #bv-cr-more::before');

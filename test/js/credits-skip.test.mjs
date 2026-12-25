@@ -1,6 +1,7 @@
 // Credits skip: after the first card a tap, click or Esc jumps the credits to their final
 // screen (REPLAY and EXIT), and that screen is the same as the one a player who watched gets.
 // m10's credits held the player about two minutes with nothing they could do.
+// A finger skips only on "Tap to skip" itself: a stray tap lost the outcome and the lessons.
 // Run with: node test/js/credits-skip.test.mjs
 import test, { after, mock } from 'node:test';
 import assert from 'node:assert/strict';
@@ -153,6 +154,97 @@ test('touch screens get "Tap to skip"', () => {
   delete window.matchMedia;
   BV.close();
 });
+
+// A finger: pointerdown says 'touch', and the page says coarse pointer
+function finger(el, opts) {
+  const mark = (e) => Object.defineProperty(e, 'pointerType', { value: 'touch', configurable: true });
+  dom.window.addEventListener('pointerdown', mark, { capture: true, once: true });
+  tap(el, opts);
+}
+const NUDGE = 'bv-skip-hint-nudge';
+const inView = (seen = true) => {
+  hint().getBoundingClientRect = () => (seen
+    ? { width: 90, height: 44, top: 700, bottom: 744, left: 10, right: 100 }
+    : { width: 90, height: 44, top: 5000, bottom: 5044, left: 10, right: 100 });
+};
+function onPhone(fn) {
+  window.matchMedia = (q) => ({ matches: q === '(pointer: coarse)' });
+  const size = [window.innerWidth, window.innerHeight];
+  Object.assign(window, { innerWidth: 390, innerHeight: 844 });
+  try { fn(); } finally {
+    delete window.matchMedia;
+    Object.assign(window, { innerWidth: size[0], innerHeight: size[1] });
+    if (hint()) delete hint().getBoundingClientRect;
+    BV.close();
+  }
+}
+
+test('touch: only "Tap to skip" skips; a tap elsewhere makes it stand out for a moment', () => onPhone(() => {
+  BV.open({ credits: LINES });
+  inView();
+  tick(CARD_END + 10);
+  for (const el of [stage(), label(), $('bv-log-scroll')]) {
+    finger(el);
+    assert.equal(BV.isCreditsSkippable(), true, 'not skipped');
+    assert.equal(hint().classList.contains(NUDGE), true, 'the hint stands out');
+    tick(1300);
+    assert.equal(hint().classList.contains(NUDGE), false, 'for a moment');
+  }
+  finger(stage(), { toY: 60 });
+  assert.equal(hint().classList.contains(NUDGE), false, 'a drag is not a tap');
+  finger($('bv-pause-btn'));
+  assert.equal(hint().classList.contains(NUDGE), false, 'PAUSE keeps its own action');
+  finger($('bv-pause-btn'));
+  finger(stage());
+  finger(hint());
+  assert.equal(label().textContent, 'AGENT HAX: On the line to the end.', '"Tap to skip" skips');
+  assert.equal(hint().classList.contains(NUDGE), false);
+}));
+
+test('touch: a tap during the first card brings "Tap to skip" up, and a quick second tap does not skip', () => onPhone(() => {
+  BV.open({ credits: LINES });
+  inView();
+  tick(1000);
+  assert.equal(hint().hidden, true);
+  finger(stage());
+  assert.equal(hint().hidden, false, 'the tap is answered');
+  assert.equal(hint().classList.contains(NUDGE), true);
+  assert.match(label().textContent, /The grid stayed up/, 'and the card stays');
+  finger(hint());
+  assert.match(label().textContent, /The grid stayed up/, 'the hint came up under the finger');
+  tick(700);
+  finger(hint());
+  assert.equal(label().textContent, 'AGENT HAX: On the line to the end.');
+}));
+
+test('touch: when "Tap to skip" cannot be seen, a tap still skips', () => onPhone(() => {
+  BV.open({ credits: LINES });
+  inView(false);
+  tick(CARD_END + 10);
+  finger(stage());
+  assert.equal(BV.isCreditsSkippable(), false);
+}));
+
+test('a finger on a screen with a mouse, whose hint says to click, skips anywhere as before', () => {
+  BV.open({ credits: LINES });
+  tick(1000);
+  finger(stage());
+  assert.equal(BV.isCreditsSkippable(), false);
+  assert.equal(hint().hidden, true, 'nothing new during the first card');
+  tick(CARD_END);
+  assert.equal(hint().textContent, 'Click or press Esc to skip');
+  finger(stage());
+  assert.equal(label().textContent, 'AGENT HAX: On the line to the end.');
+  BV.close();
+});
+
+test('a mouse click on a touch screen skips anywhere, as before', () => onPhone(() => {
+  BV.open({ credits: LINES });
+  inView();
+  tick(CARD_END + 10);
+  tap(stage());
+  assert.equal(label().textContent, 'AGENT HAX: On the line to the end.');
+}));
 
 test('closable credits: skipped final screen equals watched', () => {
   const { watched, skipped } = watchedAndSkipped({ credits: LINES, headerText: 'CREDITS' });
@@ -440,6 +532,22 @@ test('replay: skippable at once (but not by the second tap of the REPLAY press);
   assert.equal(e.defaultPrevented, true);
   assert.deepEqual(snapshot(), watched);
 });
+
+test('touch on a replay: a tap elsewhere points to "Tap to skip", which skips; the final screen ignores taps', () => onPhone(() => {
+  BV.open({ credits: LINES, missionOver: true });
+  inView();
+  watch();
+  finger(stage());
+  assert.equal(hint().hidden, true, 'the final screen has REPLAY and EXIT, no hint');
+  finger($('bv-replay-btn'));
+  tick(700);
+  finger(stage());
+  assert.equal(BV.isCreditsSkippable(), true);
+  assert.equal(hint().classList.contains(NUDGE), true);
+  finger(hint());
+  assert.equal(label().textContent, 'AGENT HAX: On the line to the end.');
+  assert.equal($('bv-replay-btn').hidden, false);
+}));
 
 test('the skip path calls no conclude, save or exit function', () => {
   const vis = readFileSync(moduleSrc, 'utf8');
