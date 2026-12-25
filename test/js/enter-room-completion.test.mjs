@@ -204,6 +204,24 @@ test('a genuine non-transient refusal is not queued and surfaces', async () => {
     assert.equal(m.taskIndex['enter_office'].status, 'active');
 });
 
+test('a refusal shows the player a plain line, never the server error text', async () => {
+    const serverText = 'Task is server-completed only (enter_office)';
+    const warned = [];
+    const origWarn = console.warn;
+    console.warn = (...a) => warned.push(a.join(' '));
+    try {
+        const { m, alerts } = harness([{ success: false, error: serverText }]);
+        await m.completeTask('enter_office');
+        const blocked = alerts.filter(a => a.title === 'Objective Blocked');
+        assert.equal(blocked.length, 1);
+        assert.equal(blocked[0].msg, "That objective isn't finished yet.");
+        assert.ok(alerts.every(a => !String(a.msg).includes('server-completed')), 'no server text reaches the player');
+        assert.ok(warned.some(w => w.includes(serverText)), 'the server text goes to console.warn');
+    } finally {
+        console.warn = origWarn;
+    }
+});
+
 test('offline feed and reconnect drain: a transient failure queues, the online event re-posts and completes', async () => {
     // The completion POST 5xxes on every attempt of the retry loop, then succeeds on the drain.
     // `__status5xx` stands in for the transient failure shape here, not the `online` trigger: a real

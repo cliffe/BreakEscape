@@ -378,7 +378,7 @@
 .dusting-short[data-step="examine"] .dusting-panel > p:not(.dusting-forensic) { line-height: 20px; }
 .dusting-short .dusting-status { grid-column: 2; grid-row: 4; font-size: 16px; }
 .dusting-short .dusting-options { grid-column: 2; grid-row: 5; gap: 4px 12px; font-size: 16px; }
-.dusting-short .dusting-options label { min-height: 40px; }
+.dusting-short .dusting-options label { min-height: 40px; position: relative; }   /* relative: holds the visually hidden detail */
 /* The jar art at its own size (32x56): at 2x the first jar ends below the fold at 667x375 */
 .dusting-short .dusting-jar [data-slot] canvas { width: 32px !important; height: 56px !important; }
 /* Examine, find and powder: a status line that only repeats the step is read, not drawn (the prompt says it). Other messages
@@ -389,10 +389,11 @@
 }
 /* Touch: no key names (class set in _updatePrompt). The footer Keys line and every key hint go. */
 .dusting-touch .dusting-keyhint, .dusting-touch [data-keys] { display: none; }
-/* Dust step at 667x375: the over-brush warning wraps to four lines, so the options rows (24 px labels, no row gap) and the tools and
-   powder line (2 px, 0 px below) give the feedback line the 18 px it needs above the pinned strip. */
+/* Dust step at 667x375: the over-brush warning wraps to four lines, so the options share one row (the short layouts drop
+   "(gentler powder)" from the Steady hand label, still read aloud), a 40 px row for a thumb where two 24 px rows were, and the
+   tools and powder line (2 px, 0 px below) give the feedback line the room it needs above the pinned strip. */
 .dusting-short[data-step="dust"] .dusting-options { row-gap: 0; }
-.dusting-short[data-step="dust"] .dusting-options label { min-height: 24px; }
+.dusting-short[data-step="dust"] .dusting-options label { min-height: 40px; }
 .dusting-short[data-step="dust"] .dusting-tools { margin-bottom: 2px; }
 .dusting-short[data-step="dust"] .dusting-panel > .dusting-powder-line { margin-bottom: 0; }
 /* Feedback line on the dust step: 16 px lines (the 21 px inherited pitch left room for three, the longest messages take four).
@@ -454,6 +455,11 @@
 .dusting-short.dusting-tight .dusting-jar [data-slot], .dusting-short.dusting-tight .dusting-jar br { display: none; }
 .dusting-short.dusting-tight .dusting-jar-text { line-height: 16px; }
 .dusting-short.dusting-tight .dusting-jar .mg-section-label { font-size: 16px; margin-right: 8px; }
+/* Find and powder on any phone held sideways (844x390 too): the heading repeats the step tab and the prompt, so it is read
+   aloud only and the Hint button, its line and more of the third jar move up into view. */
+.dusting-short:is([data-step="find"], [data-step="powder"]) .dusting-panel > h3 {
+    position: absolute; width: 1px; height: 1px; min-height: 0; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
 /* Pattern: Loop, Whorl and Arch across */
 .dusting-short.dusting-tight .dusting-patterns { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
 .dusting-short.dusting-tight .dusting-pattern { flex-direction: column; justify-content: flex-start; gap: 4px; padding: 4px; font-size: 16px; line-height: 16px; text-align: center; }
@@ -464,14 +470,16 @@
 /* Finished step tabs: the tick goes under the word, where a 50 px tab clipped it off "Powder" */
 .dusting-short.dusting-tight .dusting-steps li.done::after { content: '\2713'; display: block; line-height: 16px; }
 .dusting-short.dusting-tight .dusting-steps li { line-height: 16px; }
-/* "More below" sits on the panel's bottom edge (above the pinned strip on dust and lift) and lets taps through */
+/* "More below" sits on the panel's bottom edge (above the pinned strip on dust and lift). It shows on every short step while the
+   panel has more under its foot (the Find step's Hint line and the third powder jar at 844x390). pointer-events: none here is
+   overridden inline by scrollOnWhenTapped, which makes a tap scroll the panel and stops it reaching the jar or button under it. */
 .dusting-more { display: none; }
-.dusting-short[data-step="examine"] .dusting-more, .dusting-short.dusting-tight .dusting-more {
+.dusting-short .dusting-more {
     display: block; grid-column: 2; grid-row: 2; align-self: end; justify-self: end; z-index: 5; pointer-events: none;
     padding: 0 6px; border: 2px solid var(--d-accent); background: var(--d-bg); color: var(--d-accent); font-size: 16px; line-height: 16px;
 }
-.dusting-short.dusting-tight .dusting-more[hidden], .dusting-short[data-step="examine"] .dusting-more[hidden] { display: none; }
-.dusting-short.dusting-tight:is([data-step="dust"], [data-step="lift"]) .dusting-more { margin-bottom: 80px; }
+.dusting-short .dusting-more[hidden] { display: none; }
+.dusting-short:is([data-step="dust"], [data-step="lift"]) .dusting-more { margin-bottom: 80px; }
 /* Examine: above the pinned choices (their measured height), so the cue never covers "Use normally" */
 .dusting-short[data-step="examine"] .dusting-more { margin-bottom: var(--d-foot-h, 56px); }
 

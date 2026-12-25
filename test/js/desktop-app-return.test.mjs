@@ -29,6 +29,7 @@ put('utils/display-dashes.js', 'export function displayDashes(s) { return s; }\n
 put('ui/modal-stack.js', 'export function openModalCount() { return 0; }\n');
 copy('utils/escape-html.js');
 copy('utils/more-below.js');
+copy('utils/scroll-cue.js');
 copy('utils/computer-keywords.js');
 copy('utils/pc-monitor.js');
 copy('utils/npc-headshot.js');

@@ -1,0 +1,8 @@
+{
+  "display_name": "Test: Lockpick Range",
+  "description": "Test fixture: a pick set, practice boxes at every lock difficulty (tutorial, easy, medium, hard, feel), a pickable door and a key door. Used by the 10b E5 bridges and the 'feel' proof.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "ui_theme": "general",
+  "collection": "testing"
+}

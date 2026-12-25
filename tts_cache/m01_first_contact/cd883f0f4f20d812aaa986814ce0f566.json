@@ -1,0 +1,13 @@
+{
+  "key": "cd883f0f4f20d812aaa986814ce0f566",
+  "npc": "kevin_park",
+  "text": "From here? My own family would have believed them. Thank you.",
+  "voice": "Charon",
+  "style": "Enthusiastic, nerdy tech professional. Speak with a consistent Australian accent throughout — do not shift to any other accent. Use a slightly higher-pitched, energetic voice. Slightly anxious and overworked.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T00:07:48Z"
+}

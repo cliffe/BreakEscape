@@ -1,0 +1,135 @@
+<%
+  # Feature demo for lostWhenGlobal: an optional task the story puts out of reach shows "Too late"
+  # (or the mission's own phrase) while it is still open. Taking the shift report sets guard_gone.
+%>
+{
+  "scenario_id": "test_lost_task",
+  "scenario_name": "Test: Lost task",
+  "scenario_brief": "LOST TASK TEST\n\nOne office at night. The shift report is the only job you must do. The guard's spare pass and his flask are extras.\n\nTake the shift report and the guard goes home: any extra you have not picked up yet is struck through in the objectives list (\"Too late\" for the pass, \"Guard gone\" for the flask). Pick up an extra first and it keeps its tick. You can still pick one up afterwards, and then it gets its tick.",
+  "endGoal": "Take the shift report, then use the Mission Terminal.",
+  "startRoom": "lost_office",
+  "globalVariables": {
+    "guard_gone": false
+  },
+  "player": {
+    "id": "player",
+    "displayName": "Agent 0x00",
+    "spriteSheet": "hacker",
+    "spriteTalk": "assets/characters/hacker-talk.png",
+    "spriteConfig": { "idleFrameStart": 20, "idleFrameEnd": 23 }
+  },
+  "objectives": [
+    {
+      "aimId": "lock_up",
+      "title": "Lock up the night office",
+      "description": "Take the shift report. The guard's things are extras.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        {
+          "taskId": "take_report",
+          "title": "Take the shift report",
+          "type": "collect_items",
+          "targetItemIds": ["lost_shift_report"],
+          "targetCount": 1,
+          "currentCount": 0,
+          "status": "active",
+          "onComplete": { "setGlobal": { "guard_gone": true } }
+        },
+        {
+          "taskId": "take_pass",
+          "title": "Pick up the guard's spare pass",
+          "type": "collect_items",
+          "targetItemIds": ["lost_spare_pass"],
+          "targetCount": 1,
+          "currentCount": 0,
+          "status": "active",
+          "optional": true,
+          "lostWhenGlobal": { "guard_gone": "" }
+        },
+        {
+          "taskId": "take_flask",
+          "title": "Pick up the guard's flask",
+          "type": "collect_items",
+          "targetItemIds": ["lost_flask_note"],
+          "targetCount": 1,
+          "currentCount": 0,
+          "status": "active",
+          "optional": true,
+          "lostWhenGlobal": { "guard_gone": "Guard gone" }
+        }
+      ]
+    },
+    {
+      "aimId": "complete_mission",
+      "title": "Complete the Mission",
+      "description": "Use the Mission Terminal.",
+      "status": "active",
+      "order": 1,
+      "missionConclusion": true,
+      "conclusionScreen": { "type": "end_screen" },
+      "tasks": [
+        {
+          "taskId": "activate_terminal",
+          "title": "Use the Mission Terminal",
+          "type": "custom",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "rooms": {
+    "lost_office": {
+      "type": "room_office",
+      "door_sign": "Night Office",
+      "connections": {},
+      "locked": false,
+      "objects": [
+        {
+          "type": "notes",
+          "id": "lost_shift_report",
+          "name": "Shift report",
+          "position": { "x": 3, "y": 4 },
+          "takeable": true,
+          "readable": true,
+          "text": "Shift report.\n\nRob, the night guard, signed out at ten and has gone home. Lock up behind you.",
+          "observations": "Tonight's shift report, signed by the guard."
+        },
+        {
+          "type": "notes",
+          "id": "lost_spare_pass",
+          "name": "Spare pass",
+          "position": { "x": 7, "y": 3 },
+          "takeable": true,
+          "readable": true,
+          "text": "Spare pass.\n\nA visitor pass with Rob's name on a sticky note. He meant to take it with him.",
+          "observations": "A spare pass with the guard's name on it."
+        },
+        {
+          "type": "notes",
+          "id": "lost_flask_note",
+          "name": "Flask",
+          "position": { "x": 8, "y": 5 },
+          "takeable": true,
+          "readable": true,
+          "text": "Flask.\n\nRob's tea flask, still warm. He'll want it back.",
+          "observations": "The guard's tea flask."
+        },
+        {
+          "type": "pc",
+          "id": "success_terminal",
+          "name": "Mission Terminal",
+          "position": { "x": 5, "y": 6 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "Completes the test.",
+          "triggerOnInteract": [
+            { "type": "complete_task", "taskId": "activate_terminal" }
+          ]
+        }
+      ]
+    }
+  }
+}

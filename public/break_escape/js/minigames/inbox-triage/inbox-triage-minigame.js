@@ -578,6 +578,10 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         this._closeSheet(false);
         this._resultCue?.destroy();
         this._resultCue = null;
+        this._briefCue?.destroy();
+        this._briefCue = null;
+        this._briefPanelCue?.destroy();
+        this._briefPanelCue = null;
         clearKindTimers();
         this._cancelHintTimer();
         this._stopCallbacks();
@@ -768,8 +772,13 @@ export class InboxTriageMinigame extends SocialOverlayScene {
 
     _renderBrief() {
         this._briefShown = true;
-        const p = this.briefEl;
-        p.textContent = '';
+        const panel = this.briefEl;
+        panel.textContent = '';
+        this._briefCue?.destroy();
+        this._briefPanelCue?.destroy();
+        // The text has its own box so a short screen can scroll it beside Start (CSS; no box elsewhere).
+        const p = el('div', 'tri-brief-body');
+        p.tabIndex = 0; // keys can scroll it
         const n = this.messages.length;
         const info = this._queueInfo();
         // A pre/post/training round keeps its assessment label; otherwise the queue's own label.
@@ -861,7 +870,10 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         start.type = 'button';
         if (!n) { start.disabled = true; }
         this.addEventListener(start, 'click', () => this._start());
-        p.appendChild(start);
+        panel.append(p, start);
+        this._briefCue = attachMoreBelowCue(p);
+        // Taller screens scroll the whole brief: mark it when it runs over (any size, laptops too).
+        this._briefPanelCue = attachMoreBelowCue(panel, { anySize: true });
     }
 
     _start() {

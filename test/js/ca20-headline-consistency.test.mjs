@@ -16,7 +16,7 @@ import { renderScenario } from './helpers/mapping-sim.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const imp = copyJs([...EPISODE_STARTER_DEPS, 'systems/triage-starter.js', 'minigames/episode-runner/episode-runner-minigame.js',
-    'minigames/pretext-prep/pretext-hint.js', 'minigames/helpers/step-stepper.js', 'minigames/episode-runner/step-strip.js',
+    'minigames/pretext-prep/pretext-hint.js', 'minigames/helpers/step-stepper.js', 'utils/scroll-cue.js', 'minigames/episode-runner/step-strip.js',
     'minigames/episode-runner/flip-view.js', 'minigames/episode-runner/debrief-view.js', 'ui/influence-bar.js', 'systems/social-influence.js',
     'minigames/framework/minigame-manager.js', 'minigames/framework/base-minigame.js', 'minigames/framework/social-overlay.js',
     'utils/display-dashes.js', 'ui/modal-stack.js'], 'ca20-headline');

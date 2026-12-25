@@ -90,7 +90,7 @@ I'll be watching. You won't see me do it.
     A key word, then a key pair. Fourteen of you. Fewer will see the second.
 - library_open:
     The library. Fewer of you every Trial.
-- corridor_open:
+- corridor_open or guest_terminal_open:
     The corridor. Fewer candidates every hour.
 - locker_open:
     Binary next. The basics are where most of them fall over.

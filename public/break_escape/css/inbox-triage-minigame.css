@@ -930,6 +930,19 @@
     }
     .tri-result > .tri-result-bar > button { margin-right: 0; }
 }
+/* Brief on a phone on its side: Start sits beside the text, in view at once; the text scrolls with
+   the "More below" cue. Elsewhere the wrapper has no box, so the brief is laid out as before. */
+.tri-brief-body { display: contents; }
+@media (max-height: 500px) {
+    .tri-brief:not([hidden]) { display: flex; overflow: hidden; }
+    .tri-brief > .tri-brief-body { display: block; flex: 1; min-width: 0; min-height: 0; overflow-y: auto; }
+    .tri-brief > .tri-start { flex: 0 0 auto; align-self: center; margin: 0 0 0 8px; }
+    .tri-brief > .scroll-cue-below { display: none !important; }   /* the text box has its own */
+}
+@media (min-height: 501px) {
+    .tri-brief-body > .scroll-cue-below { display: none !important; }
+}
+
 /* Taller screens (laptop, phone upright) show no cue: the result is laid out as before. */
 @media (min-height: 501px) {
     .tri-result > .tri-result-body > .scroll-cue-below { display: none !important; }

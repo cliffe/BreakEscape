@@ -1,0 +1,30 @@
+{
+ "steps": [
+  {
+   "note": "safety system left unknown after its changed trips were found"
+  },
+  {
+   "set": {
+    "nis_notified": true,
+    "nis_briefed": true,
+    "nis_report_picked_unk_safety_stale": true
+   }
+  },
+  {
+   "talk": "priya",
+   "knot": "notifications",
+   "picks": []
+  },
+  {
+   "said": [
+    "Ofgem can only act on what you tell them"
+   ],
+   "notSaid": [
+    "so fair enough"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

@@ -2,7 +2,7 @@
  "steps": [
   {"note": "R115: with Derek dealt with, the goodbye and hub choices change. Her news about Derek and the launch comes first."},
   {"set": {"derek_confronted": true}},
-  {"talk": "maya", "picks": ["You seem nervous", "SAFETYNET sent me", "Tell me everything", "And they're okay", "I still have to stop it", "I need to keep investigating"]},
+  {"talk": "maya", "picks": ["You seem nervous", "SAFETYNET sent me", "Tell me everything", "And they're okay", "I still have to stop it", "I have to go"]},
   {"said": ["Finish it. I'll be all right."], "notSaid": ["he won't just walk away", "[choice] What should I do first"]},
   {"set": {"ready_for_debrief": true}},
   {"talk": "maya", "reload": true, "picks": ["Nothing went out", "I have to go"]},

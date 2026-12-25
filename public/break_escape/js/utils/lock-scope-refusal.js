@@ -51,6 +51,23 @@ export function lockScopeRefusalLine(error) {
     return LOCK_SCOPE_REFUSAL_TEXT[reason];
 }
 
+// What a failed POST /unlock says about the code a pad sent. Only 'wrong' is a try: the server
+// checked the code and refused it, which games_controller.rb#unlock answers with 422. Rails'
+// CSRF failure is a 422 too, told apart by its body { error: 'invalid_authenticity_token' }
+// (application_controller.rb); a wrong code's body is { success: false, message: ... }.
+// It and a 401 or 419 mean the session is gone: 'signed_out'. The page's CSRF token is set once,
+// so only a reload helps: signing in elsewhere and trying again gets the same 422. Everything
+// else (no answer, a 5xx, or a 400, 403, 404, 409 or 429 that is not a scope refusal) checked
+// nothing: 'unchecked'. Callers ask lockScopeRefusal first.
+export const SIGNED_OUT_LINE = 'Session expired. Reload the page.';
+export function unlockAnswerKind(error) {
+    const status = error?.status;
+    const body = error?.body;
+    if (status === 422) return body?.error === 'invalid_authenticity_token' ? 'signed_out' : 'wrong';
+    if (status === 401 || status === 419) return 'signed_out';
+    return 'unchecked';
+}
+
 // One shared object-unlock POST with the GATED_DOOR §3.6 route-room retry. Every object unlock
 // (notifyServerUnlock's null-attempt methods, and the pin/password/combination/cryptex/flag
 // minigames that post their own code) goes through this, so none of them is a copy of the retry.

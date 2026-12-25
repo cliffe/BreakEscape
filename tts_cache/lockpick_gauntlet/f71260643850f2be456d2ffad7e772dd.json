@@ -1,0 +1,13 @@
+{
+  "key": "f71260643850f2be456d2ffad7e772dd",
+  "npc": "hardwire",
+  "text": "That half a pick goes to the lab. We'll find out where it came from.",
+  "voice": "Algenib",
+  "style": "Calm Glaswegian instructor, short sentences",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "lockpick_gauntlet",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:43:34Z"
+}

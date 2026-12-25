@@ -324,3 +324,105 @@ test('R3 n3: a 5xx from /unlock counts no try on the padlock or the cryptex; a 4
     assert.equal(c.lastTried, undefined);
     assert.equal(c.gameContainer.querySelector('#cryptex-submit-btn').disabled, false);
 });
+
+// ── A request that was never judged costs nothing ────────────────────────────
+
+const UNJUDGED = [
+    ['a dropped connection'], ['400', 400], ['401', 401], ['403 with no reason', 403], ['404', 404], ['409', 409],
+    ['419', 419], ['429', 429], ['500', 500], ['502', 502], ['503', 503],
+    ['a CSRF 422', 422, { error: 'invalid_authenticity_token' }]
+];
+
+// A server that answers from a queue ('wrong', [status, body], or 'drop'), then accepts
+function scripted(queue) {
+    const calls = [];
+    window.ApiClient = {
+        unlock: async (...args) => {
+            calls.push(args);
+            const next = queue.shift();
+            if (next === undefined) return { success: true };
+            const [, status, body] = next === 'wrong' ? [null, 422, { message: 'Invalid attempt' }] : next;
+            if (!status) throw new TypeError('Failed to fetch');
+            const e = new Error(`HTTP ${status}`);
+            e.status = status;
+            e.body = body;
+            throw e;
+        }
+    };
+    return calls;
+}
+
+const PADS = {
+    combination: {
+        make() {
+            const m = padlock();
+            for (const i of [0, 1, 2]) m._rotateDial(i, 'right');
+            return m;
+        },
+        send: (m) => m._handleUnlock(),
+        // A wrong answer resets the dials, so they are set again before the next send
+        reset: (m) => { for (const i of [0, 1, 2]) m._rotateDial(i, 'right'); },
+        entry: (m) => m.dials.join('-'),
+        status: (m) => status(m).textContent
+    },
+    cryptex: {
+        make() {
+            const m = new CryptexMinigame(null, { lockable, type: 'object', cryptexConfig: { wheelCount: 3 } });
+            m.gameContainer = fakeContainer();
+            m._rotateWheel(0, 1);
+            return m;
+        },
+        send: (m) => m._handleSubmit(),
+        reset: () => {},
+        entry: (m) => m._word(),
+        status: (m) => m.gameContainer.querySelector('#cryptex-status').textContent
+    }
+};
+
+for (const [name, pad] of Object.entries(PADS)) {
+    test(`${name}: an unjudged answer costs no try, and the same entry then opens the lock once`, async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        for (const [label, code, body] of UNJUDGED) {
+            const m = pad.make();
+            m.attemptCount = 0;
+            m.startTime = Date.now();
+            let completed = 0;
+            m.complete = (ok) => { if (ok) completed++; };
+            const entry = pad.entry(m);
+            const calls = scripted([[label, code, body]]);
+
+            await pad.send(m);
+            assert.equal(m.attemptCount, 0, `${label}: no attempt`);
+            assert.ok(!m.isLocked, label);
+            assert.equal(pad.entry(m), entry, `${label}: the entry is kept`);
+            assert.doesNotMatch(pad.status(m), /did not open|Maximum attempts|incorrect|wrong/i, label);
+            assert.match(pad.status(m), /401|419|CSRF/.test(label)
+                ? /^Session expired: .+ was not checked\. Reload the page\.$/
+                : /^Network error: .+ was not checked\./, label);
+
+            await Promise.all([pad.send(m), pad.send(m)]);   // a double press on the retry
+            t.mock.timers.tick(10000);
+            assert.equal(calls.length, 2, `${label}: one send each time`);
+            assert.deepEqual(calls[1], calls[0], `${label}: the resend carries the same entry`);
+            assert.equal(completed, 1, `${label}: opened once`);
+        }
+    });
+
+    test(`${name}: wrong answers still charge and lock out at the limit, with unjudged sends between`, async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        const m = pad.make();
+        m.attemptCount = 0;
+        m.complete = () => {};
+        const calls = scripted(['wrong', ['drop'], 'wrong', ['503', 503], 'wrong']);
+        const counts = [];
+        for (let i = 0; i < 5; i++) {
+            await pad.send(m);
+            counts.push(m.attemptCount);
+            if (counts[i] > (counts[i - 1] || 0) && !m.isLocked) pad.reset(m);
+        }
+        assert.deepEqual(counts, [1, 1, 2, 2, 3]);
+        assert.equal(m.isLocked, true);
+        await pad.send(m);
+        assert.equal(calls.length, 5, 'locked: nothing more is sent, so no free guess');
+    });
+}

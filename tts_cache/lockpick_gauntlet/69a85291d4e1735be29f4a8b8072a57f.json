@@ -1,0 +1,13 @@
+{
+  "key": "69a85291d4e1735be29f4a8b8072a57f",
+  "npc": "hardwire",
+  "text": "Good. Workshop door, then. I'm here if you want me.",
+  "voice": "Algenib",
+  "style": "Calm Glaswegian instructor, short sentences",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "lockpick_gauntlet",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:41:25Z"
+}

@@ -32,7 +32,8 @@
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
-    "exercise_control"
+    "exercise_control",
+    "night_guard"
    ]
   },
   "ca00_first_play": {
@@ -664,7 +665,10 @@
   "crypto2_rsa_asymmetric": {
    "fightDifficulty": "story",
    "hostile": {},
-   "defaultNpcs": []
+   "defaultNpcs": [
+    "mcfluffins",
+    "tim"
+   ]
   },
   "crypto3_aes_symmetric": {
    "fightDifficulty": "story",
@@ -1484,7 +1488,11 @@
   "lockpick_gauntlet": {
    "fightDifficulty": "story",
    "hostile": {},
-   "defaultNpcs": []
+   "defaultNpcs": [
+    "grace_phone",
+    "hardwire",
+    "hardwire_phone"
+   ]
   },
   "m01_first_contact": {
    "fightDifficulty": "story",
@@ -6051,6 +6059,11 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_container_reopen": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_copier_denied_line": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6880,7 +6893,17 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_lockpick_range": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_lodge_sound": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
+  "test_lost_task": {
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
