@@ -1,0 +1,67 @@
+# frozen_string_literal: true
+
+# Laptop apps (EH1 laptop plan s3, public/break_escape/js/minigames/container/laptop-apps.js).
+# One entry point, check_laptop_apps, called by scripts/validate_scenario.rb. A laptopDesktop
+# laptop is carried: never droppable, and never itself a capture log holder (its tray badge is the
+# sum of its apps' badges, and a holder's badge would clash). Each laptopApp names a known kind,
+# sits inside a laptopDesktop laptop, and has at most one showWhen condition.
+
+LAPTOP_APP_KINDS = %w[network-view wifi-panel capture-log cracker rogue-ap page-builder osint-browser].freeze
+LAPTOP_SHOW_WHEN_KEYS = %w[global item itemType arrived].freeze
+
+def laptop_apps_walk(node, path, inside_laptop, &block)
+  case node
+  when Hash
+    block.call(node, path, inside_laptop)
+    node.each do |k, v|
+      # Only the laptop's own contents are its apps: a folder inside it is not the desktop
+      laptop_apps_walk(v, "#{path}.#{k}", k == 'contents' && node['laptopDesktop'] == true, &block)
+    end
+  when Array
+    node.each_with_index { |v, i| laptop_apps_walk(v, "#{path}[#{i}]", inside_laptop, &block) }
+  end
+end
+
+def laptop_app_issues(app, where, err)
+  unless app.is_a?(Hash)
+    err.call("#{where}: laptopApp must be an object")
+    return
+  end
+  kind = app['kind']
+  unless LAPTOP_APP_KINDS.include?(kind)
+    err.call("#{where}: laptopApp.kind #{kind.inspect} is not one of #{LAPTOP_APP_KINDS.join(', ')}")
+  end
+  show = app['showWhen']
+  if show
+    keys = show.is_a?(Hash) ? (show.keys & LAPTOP_SHOW_WHEN_KEYS) : []
+    if keys.size != 1
+      err.call("#{where}: laptopApp.showWhen needs exactly one of #{LAPTOP_SHOW_WHEN_KEYS.join(', ')} " \
+               '(an unknown condition keeps the app hidden)')
+    end
+  end
+  badge = app['badge']
+  err.call("#{where}: laptopApp.badge must be a short non-empty string") if !badge.nil? && !(badge.is_a?(String) && !badge.empty? && badge.size <= 64)
+end
+
+def check_laptop_apps(json_data)
+  issues = []
+  return issues unless json_data.is_a?(Hash)
+
+  err = ->(msg) { issues << "❌ ERROR: laptop apps: #{msg}" }
+  warn = ->(msg) { issues << "⚠️ WARNING: laptop apps: #{msg}" }
+
+  laptop_apps_walk(json_data, '$', false) do |node, path, inside_laptop|
+    where = node['id'].is_a?(String) ? "'#{node['id']}'" : path
+    if node['laptopDesktop'] == true
+      err.call("#{where}: a laptopDesktop laptop is carried and must not be droppable") if node['droppable'] == true
+      err.call("#{where}: a laptopDesktop laptop must not be a capture log holder (holds); give the capture log its own item") if node['holds'].is_a?(Hash)
+      apps = Array(node['contents']).select { |c| c.is_a?(Hash) && c.key?('laptopApp') }
+      warn.call("#{where}: laptopDesktop laptop has no laptopApp items in its contents") if apps.empty?
+    end
+    next unless node.key?('laptopApp')
+
+    laptop_app_issues(node['laptopApp'], where, err)
+    warn.call("#{where}: laptopApp is only read inside the contents of a laptopDesktop laptop; here it does nothing") unless inside_laptop
+  end
+  issues
+end

@@ -1308,3 +1308,44 @@
         width: 128px;
     }
 }
+
+/* Laptop apps (EH1 laptop plan s3): a count of new things on an app's icon, a number in a
+   2px-bordered square, and a short arrival cue on an app that has just appeared. */
+.desktop-icon[data-laptop-app] {
+    position: relative;
+    min-height: 44px;
+}
+
+.desktop-icon .laptop-app-badge {
+    position: absolute;
+    top: 0;
+    right: 16px;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 4px;
+    box-sizing: border-box;
+    background: #5fcf69;
+    color: #000;
+    border: 2px solid #000;
+    border-radius: 0;
+    font-family: 'GNF', monospace;
+    font-size: 16px;
+    line-height: 20px;
+    text-align: center;
+    pointer-events: none;
+}
+
+.desktop-icon.laptop-app-new .desktop-icon-image {
+    outline: 2px solid #5fcf69;
+    animation: laptop-app-arrive 0.6s steps(2) 3;
+}
+
+@keyframes laptop-app-arrive {
+    50% { outline-color: transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .desktop-icon.laptop-app-new .desktop-icon-image {
+        animation: none;
+    }
+}
