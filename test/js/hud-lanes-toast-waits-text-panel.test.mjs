@@ -142,3 +142,35 @@ test('a toast that waited for a text but was then shown by a boss fight starting
   assert.equal(toastsOf('Picked up torch').filter(el => el !== first).length, 0, 'it was read: not shown a second time');
   T.clearWaitingToasts?.();
 });
+
+test('the caption of an object the player stands beside does not keep a waiting toast off for good', async () => {
+  for (let i = 0; i < 80 && toasts.querySelector('.notification'); i++) await wait(100);
+  assert.ok(!toasts.querySelector('.notification'), 'set-up: no toast left over');
+  const caption = add('div', 'visible');
+  caption.id = 'hud-info-label';
+  caption.textContent = 'Test Monitor';
+  caption.dataset.h = '60';
+  const text = add('div', 'npc-bark npc-bark--phone', null, phone);
+  text.dataset.h = '60';
+  text._onLaneYield = () => {};
+  run();
+  T.showNotification('Picked up lamp', 'info', 'Item added', 5000);
+  await wait(T.RECENT_TOAST_MS + 100);
+  const toast = toastsOf('Picked up lamp')[0];
+  toast.dataset.h = '150';
+  run();
+  assert.ok(hidden(toast) && !hidden(text), 'set-up: the toast waits for the text');
+  text.remove();
+  run();
+  assert.ok(!hidden(toast), 'the text has gone: the toast shows');
+  assert.ok(hidden(caption), 'and the caption steps aside for it');
+  for (let i = 0; i < 4; i++) {
+    L.applyLanes(doc, win);
+    assert.ok(!hidden(toast) && hidden(caption), `pass ${i + 1}: nothing swaps back`);
+  }
+  toast.remove();
+  run();
+  assert.ok(!hidden(caption), 'the caption comes back after the toast');
+  caption.remove();
+  T.clearWaitingToasts?.();
+});

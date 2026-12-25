@@ -2878,9 +2878,21 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     for (const el of toastEls) {
       if (!el.classList.contains('hud-lane-yield')) continue;
       const back = el._laneH || 0;
-      const others = phoneSum(y.hide) + m.messageContent;
-      const fits = sum([tH + back, phoneSum(y.hide)]) + m.messageContent <= budget;
-      if (!fits && (tH > 0 || others > 0)) break;
+      let message = m.messageContent;
+      let fits = sum([tH + back, phoneSum(y.hide)]) + message <= budget;
+      // The caption gives way to a toast (laneYields), but a toast stepped aside has no height there, so the
+      // caption of an object the player stands beside would keep it waiting for good
+      const capAway = !fits && !y.caption && cap.h > 0;
+      if (capAway) {
+        message = sum([0, speechH]);
+        fits = sum([tH + back, phoneSum(y.hide)]) + message <= budget;
+      }
+      if (!fits && (tH > 0 || phoneSum(y.hide) + message > 0)) break;
+      if (capAway) {
+        y.caption = true;
+        captionEl.classList.add('hud-lane-yield');
+        m.messageContent = message;
+      }
       if (el._textWaiting) { el._textWaiting = false; el._speechWaiting = false; }
       yieldToast(el, false);
       tH += back;
