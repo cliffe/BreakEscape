@@ -253,7 +253,7 @@ export const TERMINAL_LAYOUTS = Object.freeze([
     /^Nmap done: \d+ hosts? up$/,                            // the scanner's closing line
     /^\S+:\d+ - The target (?:appears to be vulnerable|is not vulnerable)\.$/,
     /^Session opened on \S+ as .+$/,
-    /^Type: use \S+ on <finding>$/                            // a technique card's command: Panels give only the name
+    /^Type: use .+ on <finding>$/                            // a technique card's command: Panels give only the name
 ]);
 
 /** A Panels piece the Terminal lays out another way: the chips, the service line, the grant sentence. */
@@ -265,7 +265,7 @@ function samePieceByLayout(p, terminal, termWords) {
     if (port) return all.some(t => t.includes(`${port[2]}/`) && t.endsWith(port[3]) && /\bopen\b/.test(t)) && all.some(t => t.includes(port[1]));
     // A technique card says "Type: <name>"; the Terminal lists the name beside the command that takes it
     const typed = /^Type: (.+)$/.exec(p);
-    if (typed) return all.some(t => t.startsWith(`${typed[1]}:`) && /Type: use \S+ on <finding>/.test(t));
+    if (typed) return all.some(t => t.startsWith(`${typed[1]}:`) && /Type: use .+ on <finding>/.test(t));
     // A named Check button ("Check <service>") is the Terminal's Check control beside that service's own line
     const named = /^Check (.+)$/.exec(p);
     if (named) return terminal.elements.some(t => collapse(t) === 'Check') && all.some(t => t.includes(named[1]));

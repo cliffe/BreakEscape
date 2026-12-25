@@ -416,7 +416,7 @@ function techniqueLines(view, scene) {
     const out = [[span(TECHNIQUES_HEADING, 'head')]];
     out.push(...tableLines(TECHNIQUE_HEAD, cards.map(t => [t.name, t.worksOn]), '  '));
     for (const t of cards) {
-        out.push([span(`  ${t.name}: `, 'note'), ...(t.summary ? [span(t.summary)] : []), span(`Type: use ${t.id} on <finding>`)]);
+        out.push([span(`  ${t.name}: `, 'note'), ...(t.summary ? [span(t.summary)] : []), span(`Type: use ${t.name} on <finding>`)]);
         out.push(...masteryLines(view, t.id).map(l => [span(`    ${l}`, 'note')]));
     }
     const g = scene?.lastGrant;

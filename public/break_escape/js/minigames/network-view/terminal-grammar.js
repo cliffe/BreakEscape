@@ -92,7 +92,7 @@ const T = Object.freeze({
     HELP_NMAP_KNOWN: 'Flags accepted and ignored: -sS, -sT, -sU, -sV, -sC, -A, -O, -Pn, -n, -v, -vv, -T0 to -T5, -sn.',
     HELP_CHECK_SHELL: 'check <host> <service or port>: look for weaknesses in one service. Inside msfconsole, check finds out whether the selected module is real.',
     HELP_CHECK_MSF: 'check: find out whether the selected module is real (the game verb confirm does the same). Outside msfconsole, check <host> <service or port> looks for weaknesses in one service.',
-    HELP_USE_SHELL: 'use <technique> on <alias>: try a technique you hold on a finding (run is the same). Type the card\'s word shown after "Type:" in the techniques list, or the card\'s name. Inside msfconsole, use selects a module.',
+    HELP_USE_SHELL: 'use <technique> on <alias>: try a technique you hold on a finding (run is the same). Type the card\'s name, as the techniques list shows it. Inside msfconsole, use selects a module.',
     HELP_USE_MSF: 'use <module, alias or number>: select a module. Outside msfconsole, use <technique> on <alias> tries a technique.',
     HELP_RUN: 'run (or exploit): use the technique set in TECHNIQUE on the selected module.',
     HELP_SEARCH: 'search [word]: list the modules.',
