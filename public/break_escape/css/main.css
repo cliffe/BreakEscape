@@ -186,6 +186,32 @@ body {
     right: 15px;
 }
 
+/* CyberChef adds an operation on a double tap, which nothing on a phone says.
+   The margin keeps the words clear of the two buttons on the right. */
+.crypto-touch-tip {
+    display: none;
+    margin: 0 80px 0 16px;
+    font-size: 16px;
+    text-transform: none;
+}
+
+@media (pointer: coarse) {
+    .crypto-touch-tip {
+        display: block;
+    }
+}
+
+/* Upright phones have room for one of the two, and the tip is the useful one */
+@media (pointer: coarse) and (max-width: 600px) {
+    .crypto-title {
+        display: none;
+    }
+
+    .crypto-touch-tip {
+        margin-left: 0;
+    }
+}
+
 #cyberchef-container {
     flex: 1;
     width: 100%;
