@@ -676,7 +676,9 @@
   "crypto4_encoding_encryption": {
    "fightDifficulty": "story",
    "hostile": {},
-   "defaultNpcs": []
+   "defaultNpcs": [
+    "exercise_control"
+   ]
   },
   "cybok_heist": {
    "fightDifficulty": "story",
