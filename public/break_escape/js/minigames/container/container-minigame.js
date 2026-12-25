@@ -2513,7 +2513,9 @@ export class ContainerMinigame extends MinigameScene {
             // A whole-number scale in the icon's 56px box (48 plus its 4px padding): a 16px
             // glyph at x3 as before, the 26x18 share folder at x2 (it was 1.85x; UX slice 2a
             // R2 m2). The padding takes up what the picture leaves, so the box keeps its size.
-            fitWholeScale(iconImg, 56, { pad: true, onlyIfFits: true });
+            // A laptop's apps are drawn about twice as big (48px on a short screen)
+            const laptopBox = this.laptopDesktop ? (window.innerHeight <= 450 ? 48 : 64) : 0;
+            fitWholeScale(iconImg, laptopBox || 56, { pad: true, onlyIfFits: true, ...(laptopBox ? { maxScale: 4 } : {}) });
 
             // Keyboard: the icon is a button named by the whole file name; Enter or Space opens
             // it as a click does, and a clipped name shows in full while it is hovered or focused

@@ -95,11 +95,13 @@ export const TWIN_NO_ANSWER_TEXT = 'The access point did not answer. Try again.'
 export const APP_KINDS = {
     // One list of the networks joined and nearby (laptop-networks.js), then their machines
     networks: {
+        icon: '/break_escape/assets/icons/wifi.png',
         returns: 'trip',
         empty: (app, w) => (w.laptopNetworks?.isEmpty?.(w, w.laptopNetworks.panelConfig?.(app, w)) ? w.laptopNetworks.EMPTY_TEXT : null),
         start: (app, ctx, w) => !!w.laptopNetworks?.open?.(ctx.returnTo, w, w.laptopNetworks.panelConfig?.(app, w))
     },
     'network-view': {
+        icon: '/break_escape/assets/icons/pc-desktop.png',
         returns: 'trip',
         empty: (app, w) => (footholdId(app, w) ? null : 'No network link yet. Plant a device on a network jack and it shows here.'),
         start: (app, ctx, w) => {
@@ -110,11 +112,13 @@ export const APP_KINDS = {
         }
     },
     'wifi-panel': {
+        icon: '/break_escape/assets/icons/deduction/station.png',
         returns: 'minigame',
         empty: () => null,
         start: (app, ctx, w) => !!w.wifiPanel?.open?.(app.wifiPanel || {}, { objectId: app.id || null })
     },
     'capture-log': {
+        icon: '/break_escape/assets/icons/deduction/keyring.png',
         returns: 'minigame',
         empty: (app, w) => (captureHolderId(app, w) ? null : 'No capture log yet. Pick up a capture device and its log shows here.'),
         start: (app, ctx, w) => {
@@ -123,6 +127,7 @@ export const APP_KINDS = {
         }
     },
     cracker: {
+        icon: '/break_escape/assets/icons/deduction/key.png',
         returns: 'minigame',
         // no hash yet: the cracker opens on its list, which says so
         empty: () => null,
@@ -135,6 +140,7 @@ export const APP_KINDS = {
         }
     },
     'rogue-ap': {
+        icon: '/break_escape/assets/objects/rogue_ap.png',
         returns: 'minigame',
         empty: (app, w) => (wifiTwinSprite(app, w) || hiddenTwin(app, w) ? null : NO_TWIN_TEXT),
         start: (app, ctx, w) => {
@@ -155,6 +161,7 @@ export const APP_KINDS = {
         }
     },
     'page-builder': {
+        icon: '/break_escape/assets/objects/qr_card.png',
         returns: 'minigame',
         empty: () => null,
         start: (app, ctx, w) => {
@@ -164,6 +171,7 @@ export const APP_KINDS = {
         }
     },
     'osint-browser': {
+        icon: '/break_escape/assets/icons/deduction/name-tag.png',
         returns: 'minigame',
         empty: () => null,
         start: (app, ctx, w) => {
@@ -174,7 +182,7 @@ export const APP_KINDS = {
     },
     'blank-card': {
         returns: 'minigame',
-        icon: '/break_escape/assets/icons/card-copier.png', // when the app item names none
+        icon: '/break_escape/assets/icons/card-copier.png',
         empty: () => null,
         start: (app, ctx, w) => {
             if (typeof w.startBlankCard !== 'function') return false;
@@ -183,6 +191,7 @@ export const APP_KINDS = {
         }
     },
     notebook: {
+        icon: '/break_escape/assets/icons/deduction/book.png',
         returns: 'minigame',
         empty: () => null,
         start: (app, ctx, w) => !!w.laptopNotebook?.open?.()
@@ -206,7 +215,7 @@ export function withNotebook(contents, w = win()) {
     return [...list, NOTEBOOK_APP];
 }
 
-/** The kind's own picture, for an app item that names no iconImage; null otherwise. */
+/** The kind's own picture (no two alike), for an app item that names no iconImage; null otherwise. */
 export function iconFor(app) {
     return kindOf(app)?.icon || null;
 }

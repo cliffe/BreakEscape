@@ -1354,11 +1354,17 @@
    an ordinary PC is untouched. ─────────────────────────────────────────────────────────── */
 .pc-monitor .container-minigame.desktop-mode.pc-desktop.laptop-home .desktop-icons {
     min-height: 0;
-    padding: 12px;
-    gap: 12px;
+    padding: 16px;
+    display: grid;
+    grid-template-columns: repeat(3, 128px);
+    grid-auto-rows: minmax(120px, max-content);
+    justify-content: start;
+    gap: 8px 12px;
 }
 
 .laptop-home .desktop-icon {
+    width: auto;
+    min-width: 44px;
     position: relative;
     box-sizing: border-box;
     border: 2px solid transparent;
@@ -1486,8 +1492,24 @@
     cursor: pointer;
 }
 
-/* Red badge with a white edge, as drawn: a shape and a number, not colour alone */
-.laptop-home .desktop-icon .laptop-app-badge { color: #fff; background: #e25a4a; border-color: #fff; }
+/* The app's picture: a 64px box, the picture at a whole-number scale inside it */
+.laptop-home .desktop-icon .desktop-icon-image {
+    box-sizing: content-box;
+    width: 64px;
+    height: 64px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+/* Red badge with a white edge on the picture's corner: a shape and a number, not colour alone */
+.laptop-home .desktop-icon .laptop-app-badge {
+    top: -2px;
+    right: calc(50% - 40px);
+    color: #fff;
+    background: #e25a4a;
+    border-color: #fff;
+}
 
 .laptop-card-open:focus-visible,
 .laptop-news-arrow:focus-visible {
@@ -1533,8 +1555,14 @@
     .laptop-card { padding: 4px; gap: 4px; }
     .laptop-card-art { flex-basis: 32px; width: 32px; height: 32px; }
     .laptop-card-text { gap: 2px; }
-    .pc-monitor .container-minigame.desktop-mode.pc-desktop.laptop-home .desktop-icons { padding: 8px; gap: 4px; }
-    .laptop-home .desktop-icon { width: 84px; }
+    .pc-monitor .container-minigame.desktop-mode.pc-desktop.laptop-home .desktop-icons {
+        grid-template-columns: repeat(auto-fill, 100px);
+        grid-auto-rows: minmax(80px, max-content);
+        padding: 8px;
+        gap: 4px;
+    }
+    .laptop-home .desktop-icon .desktop-icon-image { width: 48px; height: 48px; }
+    .laptop-home .desktop-icon .laptop-app-badge { right: calc(50% - 32px); }
     .laptop-bar { padding: 2px 8px; }
 }
 
@@ -1548,7 +1576,12 @@
     .laptop-card-open { flex: 1 1 100%; }
     .laptop-card:not([data-current="true"]) { display: none; }
     .laptop-news-pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #a9bcc0; }
-    .pc-monitor .container-minigame.desktop-mode.pc-desktop.laptop-home .desktop-icons { padding: 8px; gap: 8px; }
+    .pc-monitor .container-minigame.desktop-mode.pc-desktop.laptop-home .desktop-icons {
+        grid-template-columns: repeat(3, 1fr);
+        grid-auto-rows: minmax(108px, max-content);
+        padding: 8px;
+        gap: 4px;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
