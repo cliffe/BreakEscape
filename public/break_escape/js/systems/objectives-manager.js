@@ -2013,7 +2013,8 @@ export class ObjectivesManager {
           if (opts.quiet) {
             console.info(`📋 ${taskId}: refused on a quiet re-post: ${response.error}`);
           } else if (window.gameAlert) {
-            window.gameAlert(response.error || 'Not yet…', 'warning', 'Objective Blocked');
+            // The server's error text is for the console only: the player sees a plain line.
+            window.gameAlert("That objective isn't finished yet.", 'warning', 'Objective Blocked');
           }
         }
         return;
