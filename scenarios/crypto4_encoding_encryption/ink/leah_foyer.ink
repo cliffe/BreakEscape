@@ -1,7 +1,7 @@
 // Leah's closing talk in the foyer (NPC id: leah_foyer). Sam speaks in it by
 // prefix (sam_foyer). Opened at start by the room_entered mapping; reopening
 // after an early close returns to the hub, which still reaches the end.
-// Its last line completes meet_in_foyer, on every route. Nothing else does.
+// The step after its last line completes meet_in_foyer, on every route. Nothing else does.
 // If a required step is still open, Leah names it and the ending waits.
 
 // Scenario globals
@@ -85,14 +85,15 @@ leah_foyer: From now on it's Sam's app, the key swapped in person, and nothing p
 ~ quiet = true
 -> hub
 
-// Every route ends here: the completion tag sits on the talk's last line.
+// Every route ends here. The tags are a step of their own, below the last line, so
+// the credits wait until the player has read it. Keep -> DONE: with no text or choices
+// in the step, the engine also runs it when the chat is closed early on the last line.
 === close_line ===
+leah_foyer: Right. Home. Thank you, really. #delivery: warm, tired
 ~ ended = true
 #complete_task:meet_in_foyer
-leah_foyer: Right. Home. Thank you, really. #delivery: warm, tired
 #exit_conversation
-~ quiet = true
--> after
+-> DONE
 
 // A required step is still open: name it, and hold the ending.
 === not_yet ===
