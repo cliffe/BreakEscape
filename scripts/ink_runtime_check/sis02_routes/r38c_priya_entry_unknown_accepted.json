@@ -1,0 +1,31 @@
+{
+ "steps": [
+  {
+   "note": "entry route left unknown, sent on time: the good verdict, no telling-off"
+  },
+  {
+   "set": {
+    "nis_notified": true,
+    "nis_briefed": true,
+    "nis_report_picked_unk_entry_stale": true
+   }
+  },
+  {
+   "talk": "priya",
+   "knot": "notifications",
+   "picks": []
+  },
+  {
+   "said": [
+    "in good time, unknowns marked as unknown"
+   ],
+   "notSaid": [
+    "how they got in as unknown",
+    "Ofgem can only act on what you tell them"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

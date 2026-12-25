@@ -674,6 +674,16 @@ export function isQueuedDuplicate(queue, message, type, title, options = {}) {
         && (q[5]?.itemId ?? null) === (options?.itemId ?? null));
 }
 
+// A toast that has stepped aside (laneYieldHandler) counts only its time in view, not its age. True while
+// that is under the glimpse window, or a batch's reading window on its first showing. False for a toast
+// that never stepped aside: the age rules above decide for it.
+function barelyInView(e, now) {
+    const { _inViewMs: ms, _inViewFrom: from } = e.el;
+    if (typeof ms !== 'number') return false;
+    const windowMs = e.batchCount > 1 && e.seen !== true ? TOAST_MIN_READ_MS : RECENT_TOAST_MS;
+    return ms + (typeof from === 'number' ? now - from : 0) < windowMs;
+}
+
 export function holdRecentNotifications(now = Date.now(), { dismissStale = true } = {}) {
     if (typeof document === 'undefined') return 0;
     // A phone opening on its contact list (not started yet, so no UI) does not hold toasts, so
@@ -694,8 +704,10 @@ export function holdRecentNotifications(now = Date.now(), { dismissStale = true 
     // Held sideways on a short phone, a toast that would cover the speech line waits hidden from its first
     // pass (ui/hud-lanes.js sets el._speechWaiting). It was never read, so a panel replays it after the
     // close whatever its age, and it keeps its own seen. A modal leaves it in place, as it leaves every
-    // older toast (fight view review R2-2).
-    const waitingUnseen = (e) => e.el._speechWaiting === true && HOLDABLE_TYPES.has(e.type);
+    // older toast (fight view review R2-2). The same goes for a toast the lanes stepped aside before it
+    // had its time in view: in sis02 "Ofgem clock started" gave way to a finished task's line in its first
+    // frame, and the workstation reopening 1.8 s later dismissed it as read.
+    const waitingUnseen = (e) => HOLDABLE_TYPES.has(e.type) && (e.el._speechWaiting === true || barelyInView(e, now));
     const recent = pickRecentHoldable(shown.filter((e) => !waitingUnseen(e)), now, RECENT_TOAST_MS, batchWindowMs);
     const pulled = shown.filter((e) => readHere(e) && (recent.includes(e) || (dismissStale && waitingUnseen(e))));
     pulled.forEach((e) => {
@@ -1045,7 +1057,17 @@ export const TOAST_RESUME_MIN_MS = 1500;
 function laneYieldHandler(notification) {
     return (hidden) => {
         const t = notification._toast;
-        if (!t || t.closing || !(t.duration > 0)) return;
+        if (!t || t.closing) return;
+        // Time in view, for a panel opening later (barelyInView): kept for a toast with no timeout too
+        const now = Date.now();
+        if (hidden) {
+            const from = notification._inViewMs == null ? t.shownAt : notification._inViewFrom;
+            notification._inViewMs = (notification._inViewMs || 0) + (typeof from === 'number' ? now - from : 0);
+            notification._inViewFrom = null;
+        } else if (notification._inViewMs != null && notification._inViewFrom == null) {
+            notification._inViewFrom = now;
+        }
+        if (!(t.duration > 0)) return;
         if (hidden) {
             if (notification._yieldLeft != null) return;
             clearTimeout(notification._hideTimer);
