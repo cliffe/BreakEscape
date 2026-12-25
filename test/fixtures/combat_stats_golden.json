@@ -665,7 +665,8 @@
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
-    "exercise_control"
+    "mcfluffins",
+    "tim"
    ]
   },
   "crypto3_aes_symmetric": {
