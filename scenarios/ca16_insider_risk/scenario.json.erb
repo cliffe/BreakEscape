@@ -2708,6 +2708,13 @@
               "setGlobal": {
                 "kit_ca16_done": true
               }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca16_signin_choice",
+              "condition": "value === 'silent' && globalVars.kit_ca16_out === true && !globalVars.kit_ca16_done",
+              "onceOnly": true,
+              "delayMs": 2000,
+              "bark": "Not to worry. I've rung the service desk myself."
             }
           ]
         },
