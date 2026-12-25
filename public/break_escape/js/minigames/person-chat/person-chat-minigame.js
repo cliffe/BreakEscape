@@ -897,14 +897,6 @@ export class PersonChatMinigame extends MinigameScene {
                 // refreshReopenedChoices just before the first display instead: re-running the knot
                 // top here would write its `~` lines and fire its tags again. Only a fresh visit that
                 // rests on choices (a chat closed by exit) re-navigates.
-                // Left at its choices, and a task done since: the old line above them is stale.
-                // A fresh visit instead (marks the chat closed by exit, so the re-navigation below
-                // replays the knot that owns the choices). person-chat-reopen.js.
-                if (this._reopenSavedJson && freshVisitForStaleRest({ npcId: this.npcId, npc: this.npc, story: this.inkEngine.story, engine: this.inkEngine })) {
-                    console.log(`🔄 ${this.npcId}: a task was done since this chat was left - fresh visit, not the old line`);
-                    this._reopenSavedJson = null;
-                    this._reopenResumed = false;
-                }
                 const story = this.inkEngine.story;
                 // Choices resting inside a tunnel (depth > 1) stay as they are: ChoosePathString
                 // empties the call stack, and the pick then fails at its `->->`.
@@ -978,6 +970,19 @@ export class PersonChatMinigame extends MinigameScene {
                     });
                     this._reopenResult = refresh.result;
                     this._reopenRefreshed = true;
+                    // Left at its choices, and a task done since: the old line above them is stale.
+                    // Show what a fresh visit would say, display only, above the same choices; nothing
+                    // is re-entered, so nothing pays out twice. Not when the refresh has new lines to play.
+                    if (!(refresh.result && !refresh.result.displayOnly)) {
+                        const greeting = freshVisitForStaleRest({
+                            npcId: this.npcId, npc: this.npc, story: this.inkEngine.story, engine: this.inkEngine,
+                            startKnot: this.npc?.currentKnot || 'start'
+                        });
+                        if (greeting) {
+                            console.log(`🔄 ${this.npcId}: a task was done since this chat was left - its greeting, not the old line`);
+                            this._reopenResult = greeting;
+                        }
+                    }
                     console.log(`🔄 ${this.npcId}: reopen at saved choices - ${refresh.mode}${refresh.reason ? ` (${refresh.reason})` : ''}${refresh.genuineGlobals?.length ? `, wrote ${refresh.genuineGlobals.join(', ')}` : ''}`);
                 } catch (e) {
                     console.warn('⚠️ Reopen refresh failed; showing the saved choices as they are:', e.message);
@@ -1029,7 +1034,7 @@ export class PersonChatMinigame extends MinigameScene {
                     this._resumedMidKnot = false;
                     this.lastResult = result;
                     this.currentSpeaker = this.determineSpeaker(result);
-                    this._showDisplayOnly({ text: result.text, tags: result.tags, actionTags: [] }, result.choices);
+                    this._showDisplayOnly({ text: result.text, tags: result.tags, actionTags: result.actionTags || [] }, result.choices);
                     return;
                 }
             } else if (this.isResumedConversation && !refreshedReopen) {

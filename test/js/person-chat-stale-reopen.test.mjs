@@ -61,7 +61,7 @@ function setTasksDone(n) {
 
 /** A PersonChatMinigame, as the framework builds it, that records what it shows. */
 function chat(id, npc) {
-    const shown = { lines: [], choices: [], over: [] };
+    const shown = { lines: [], choices: [], over: [], tags: [] };
     const mg = Object.create(PersonChatMinigame.prototype);
     Object.assign(mg, {
         npcId: id, npc, params: {}, characters: {}, gameState: { isActive: true },
@@ -72,7 +72,7 @@ function chat(id, npc) {
             showChoices: (c) => shown.choices.push(c.map(x => x.text)),
             showDialogue: (t) => shown.lines.push(t)
         },
-        displayAccumulatedDialogue: (r) => { reopen.rememberShownText(id, r.text, r.tags); shown.lines.push(r.text); },
+        displayAccumulatedDialogue: (r) => { reopen.rememberShownText(id, r.text, r.tags); shown.lines.push(r.text); shown.tags.push(...(r.tags || [])); },
         showConversationOverMessage: (m) => shown.over.push(m),
         endConversation: () => {},
         showError: (m) => { throw new Error(m); }
@@ -191,15 +191,20 @@ test('Maya guard: a one-line start knot re-talked is shown again, not skipped in
 
 test('helper: staleEndOnReopen needs a reopen, an ended step, every line shown with its tags, and a different restart knot', () => {
     reopen.forgetShownText('h');
-    reopen.rememberShownText('h', 'A: one.\nA: two.\n', ['complete_task:x']);
-    const ended = { text: 'A: two.\n', tags: ['complete_task:x'], hasEnded: true, choices: [] };
+    reopen.rememberShownText('h', 'A: one.\nA: two.\n', ['delivery: calm']);
+    const ended = { text: 'A: two.\n', tags: ['delivery: calm'], hasEnded: true, choices: [] };
     const base = { isReopen: true, result: ended, npcId: 'h', enteredKnot: null, nextKnot: 'start' };
     assert.equal(reopen.staleEndOnReopen(base), true);
+    // A state tag on a re-set knot is a new pass, due again: never skipped, even when shown with it before
+    reopen.rememberShownText('h', 'A: two.\n', ['give_item:pass']);
+    assert.equal(reopen.staleEndOnReopen({ ...base, result: { ...ended, tags: ['give_item:pass'] } }), false, 'give_item is due again');
+    reopen.rememberShownText('h', 'A: two.\n', ['complete_task:x']);
+    assert.equal(reopen.staleEndOnReopen({ ...base, result: { ...ended, tags: ['complete_task:x'] } }), false, 'complete_task is due again');
     assert.equal(reopen.staleEndOnReopen({ ...base, isReopen: false }), false);
     assert.equal(reopen.staleEndOnReopen({ ...base, restartOnRetalk: false }), false);
     assert.equal(reopen.staleEndOnReopen({ ...base, result: { ...ended, hasEnded: false } }), false);
-    assert.equal(reopen.staleEndOnReopen({ ...base, result: { ...ended, tags: [] } }), false, 'tags differ');
-    assert.equal(reopen.staleEndOnReopen({ ...base, result: { ...ended, tags: ['complete_task:x', 'exit_conversation'] } }), false);
+    assert.equal(reopen.staleEndOnReopen({ ...base, result: { ...ended, tags: ['delivery: loud'] } }), true, 'a different delivery is still the same line');
+    assert.equal(reopen.staleEndOnReopen({ ...base, result: { ...ended, tags: ['delivery: calm', 'exit_conversation'] } }), false);
     assert.equal(reopen.staleEndOnReopen({ ...base, enteredKnot: 'start' }), false, 'restart would replay it');
     assert.equal(reopen.staleEndOnReopen({ ...base, enteredKnot: 'bark_knot' }), true);
     assert.equal(reopen.staleEndOnReopen({ ...base, nextKnot: null }), false);
@@ -355,10 +360,207 @@ test('helper: freshVisitForStaleRest refuses a resting choice that carries a sta
     reopen.forgetChatLeft('tagged');
     reopen.noteChatLeft('tagged', 0);
     assert.equal(story.currentChoices[0].tags?.length > 0, true, 'the ink choice carries a tag');
-    assert.equal(reopen.freshVisitForStaleRest({ npcId: 'tagged', npc: {}, story, count: 1 }), false);
+    assert.equal(reopen.freshVisitForStaleRest({ npcId: 'tagged', npc: {}, story, count: 1 }), null);
 });
 
 test('cleanup notes when the chat was left', () => {
     const src = readFileSync(join(js, 'minigames/person-chat/person-chat-minigame.js'), 'utf8');
     assert.match(src, /noteChatLeft\(this\.npcId\)/);
+});
+
+// ---- Engine review 2: paid once only. The reviewer's proofs (farm.mjs, give.mjs), then a chat
+// closed with X and reopened after (a) a task, (b) an item given, (c) trust changed, (d) a reload ----
+
+const FARM = inkFrom([
+    'VAR trust = 0',
+    '-> reveal',
+    '=== reveal ===',
+    '~ trust += 30',
+    'V: I will tell you one thing. #give_item:badge',
+    '- (opts)',
+    '+ [Take the key] V: Here. #give_item:key',
+    '  ~ trust += 5',
+    '  -> opts',
+    '+ [Ask more] V: Not now.',
+    '  -> opts',
+    '+ [Bye] V: Go. #exit_conversation',
+    '  -> reveal'
+]);
+
+/** Talk 1 at `reveal` (trust 30, badge), optionally take the key (trust 35, key), close with X. */
+async function farmLeftAtChoices(id, npc, { takeKey = false } = {}) {
+    manager.clearNPCState(id);
+    reopen.forgetShownText(id);
+    reopen.forgetNpcLine(id);
+    reopen.forgetChatLeft(id);
+    const first = chat(id, npc);
+    await first.mg.startConversation();
+    const story = first.mg.inkEngine.story;
+    assert.equal(story.variablesState.trust, 30);
+    assert.deepEqual(first.shown.tags, ['give_item:badge']);
+    if (takeKey) {
+        story.ChooseChoiceIndex(0);
+        const r = first.mg.conversation.continue();
+        while (story.canContinue) first.mg.conversation.continue();
+        assert.deepEqual(r.tags, ['give_item:key']);
+        reopen.rememberShownText(id, r.text, r.tags);
+        reopen.rememberNpcLine(id, { text: 'Here.', speaker: id });
+        assert.equal(story.variablesState.trust, 35);
+    }
+    manager.saveNPCState(id, story);
+    reopen.noteChatLeft(id); // closed with X at the choices
+    return first;
+}
+
+async function reopenChat(id, npc) {
+    const c = chat(id, npc);
+    await c.mg.startConversation();
+    return c;
+}
+
+test('paid once (a, farm proof): a task done since: the greeting shows, trust and the badge are not paid again', async () => {
+    setGlobals({});
+    for (const taskSince of [false, true]) {
+        setTasksDone(1);
+        const id = `vance_farm_${taskSince}`;
+        const npc = { id, currentKnot: 'reveal', storyJSON: FARM };
+        await farmLeftAtChoices(id, npc);
+        if (taskSince) setTasksDone(2);
+        const second = await reopenChat(id, npc);
+        assert.equal(second.mg.inkEngine.story.variablesState.trust, 30, `task since=${taskSince}: trust is not farmed`);
+        assert.deepEqual(second.shown.tags, [], `task since=${taskSince}: the badge is not given twice`);
+        assert.equal(second.mg.inkEngine.story.currentChoices.length, 3, 'still resting on the saved choices');
+        if (taskSince) assert.match(text(second.shown), /I will tell you one thing/, 'the greeting is shown');
+        // and a second close and reopen after another task pays nothing either
+        manager.saveNPCState(id, second.mg.inkEngine.story);
+        reopen.noteChatLeft(id);
+        setTasksDone(3);
+        const third = await reopenChat(id, npc);
+        assert.equal(third.mg.inkEngine.story.variablesState.trust, 30, 'third open: trust unchanged');
+        assert.deepEqual(third.shown.tags, [], 'third open: nothing given');
+    }
+});
+
+test('paid once (b): an item given in the chat, closed with X, a task done: the key and its trust are not paid again', async () => {
+    setGlobals({});
+    setTasksDone(1);
+    const id = 'vance_item';
+    const npc = { id, currentKnot: 'reveal', storyJSON: FARM };
+    await farmLeftAtChoices(id, npc, { takeKey: true });
+    setTasksDone(2);
+    const second = await reopenChat(id, npc);
+    assert.equal(second.mg.inkEngine.story.variablesState.trust, 35);
+    assert.deepEqual(second.shown.tags, [], 'neither the badge nor the key is given again');
+    assert.match(text(second.shown), /I will tell you one thing/);
+});
+
+test('paid once (c): trust changed elsewhere since the close, a task done: trust keeps the new value, nothing is added', async () => {
+    setGlobals({ trust: 0 });
+    setTasksDone(1);
+    const id = 'vance_trust';
+    const npc = { id, currentKnot: 'reveal', storyJSON: FARM };
+    await farmLeftAtChoices(id, npc);
+    window.gameState.globalVariables.trust = 50; // another NPC moved it
+    setTasksDone(2);
+    const second = await reopenChat(id, npc);
+    assert.equal(second.mg.inkEngine.story.variablesState.trust, 50, 'the synced value, not 50 + 30');
+    assert.equal(window.gameState.globalVariables.trust, 50);
+    assert.deepEqual(second.shown.tags, []);
+});
+
+test('paid once (d): a page reload since the close (nothing known): the reminder stays, nothing is paid again', async () => {
+    setGlobals({});
+    setTasksDone(1);
+    const id = 'vance_reload';
+    const npc = { id, currentKnot: 'reveal', storyJSON: FARM };
+    await farmLeftAtChoices(id, npc, { takeKey: true });
+    reopen.forgetChatLeft(id); // a reload: per-page-load notes are gone
+    reopen.forgetShownText(id);
+    setTasksDone(3);
+    const second = await reopenChat(id, npc);
+    assert.equal(second.mg.inkEngine.story.variablesState.trust, 35);
+    assert.deepEqual(second.shown.tags, [], 'nothing given again');
+    // after a reload the knot top may be shown display only (refreshReopenedChoices, unchanged): never paid
+});
+
+test('Maya guard (review 2, give proof): a re-set knot whose line gives an item gives it again on the second pass', async () => {
+    const json = inkFrom(['-> start', '=== start ===', 'Q: Need anything?', '+ [No] -> END',
+        '=== another ===', 'Q: Here is another visitor pass. #give_item:pass', '-> END']);
+    setGlobals({});
+    setTasksDone(0);
+    const id = 'quinn_give';
+    const npc = { id, currentKnot: 'another', storyJSON: json };
+    manager.clearNPCState(id);
+    reopen.forgetShownText(id);
+    reopen.forgetNpcLine(id);
+    const first = await reopenChat(id, npc);
+    assert.deepEqual(first.shown.tags, ['give_item:pass'], 'talk 1: the mapping set the knot');
+    manager.saveNPCState(id, first.mg.inkEngine.story);
+    const second = await reopenChat(id, npc);
+    assert.match(text(second.shown), /Need anything/, 'talk 2: restarted at start');
+    manager.saveNPCState(id, second.mg.inkEngine.story);
+    npc.currentKnot = 'another'; // the mapping fires again: a second pass is due
+    const third = await reopenChat(id, npc);
+    assert.match(text(third.shown), /another visitor pass/, `talk 3: the line is shown: ${text(third.shown)}`);
+    assert.deepEqual(third.shown.tags, ['give_item:pass'], 'talk 3: the pass is given again');
+});
+
+// ---- The real m01 Kevin (compiled ink: loaded, never printed) ----
+const M01_KEVIN = JSON.parse(readFileSync(join(root, 'scenarios/m01_first_contact/ink/m01_npc_kevin.json'), 'utf8').replace(/^\uFEFF/, ''));
+
+/** Pick the choice whose text matches, then run on to the next rest; returns the text shown. */
+function pick(mg, re) {
+    const story = mg.inkEngine.story;
+    while (story.canContinue) mg.conversation.continue();
+    const i = story.currentChoices.findIndex(c => re.test(c.text));
+    assert.ok(i >= 0, `no choice ${re} in ${story.currentChoices.map(c => c.text).join(' | ')}`);
+    story.ChooseChoiceIndex(i);
+    const out = [];
+    while (story.canContinue) out.push(mg.conversation.continue().text || '');
+    return out.join('');
+}
+
+async function realKevinLeftAtHub(id, npc) {
+    manager.clearNPCState(id);
+    reopen.forgetShownText(id);
+    reopen.forgetNpcLine(id);
+    reopen.forgetChatLeft(id);
+    const first = await reopenChat(id, npc);
+    assert.match(text(first.shown), /I'm Kevin/, 'first meeting');
+    pick(first.mg, /access to secure areas/);
+    const said = pick(first.mg, /Just the keycard/);
+    assert.match(said, /Let me know if you need anything else/);
+    reopen.rememberShownText(id, said, []);
+    reopen.rememberNpcLine(id, { text: 'Sure. Let me know if you need anything else.', speaker: id });
+    manager.saveNPCState(id, first.mg.inkEngine.story);
+    reopen.noteChatLeft(id); // closed with X at the hub's choices
+    return first.mg.inkEngine.story;
+}
+
+const varsOf = story => Object.fromEntries([...story.variablesState._defaultGlobalVariables.keys()].map(k => [k, story.variablesState[k]]));
+
+test('real m01 Kevin: closed with X at the hub, a task done since: he greets afresh, and nothing is written or given', async () => {
+    setGlobals({});
+    setTasksDone(1);
+    const id = 'kevin_m01_real';
+    const npc = { id, currentKnot: 'start', storyJSON: M01_KEVIN };
+    const before = varsOf(await realKevinLeftAtHub(id, npc));
+    setTasksDone(2);
+    const second = await reopenChat(id, npc);
+    assert.doesNotMatch(text(second.shown), /Let me know if you need anything else/, text(second.shown));
+    assert.match(text(second.shown), /Found anything interesting yet\?/, `his greeting: ${text(second.shown)}`);
+    assert.deepEqual(second.shown.tags, [], 'no give_item or other state tag ran');
+    assert.deepEqual(varsOf(second.mg.inkEngine.story), before, 'no ink variable changed');
+    const choices = second.shown.choices[second.shown.choices.length - 1] || [];
+    assert.ok(choices.some(t => /keep investigating/i.test(t)), `the hub's choices: ${choices.join(' | ')}`);
+});
+
+test('real m01 Kevin guard: no task done since: the reminder stays', async () => {
+    setGlobals({});
+    setTasksDone(1);
+    const id = 'kevin_m01_same';
+    const npc = { id, currentKnot: 'start', storyJSON: M01_KEVIN };
+    await realKevinLeftAtHub(id, npc);
+    const second = await reopenChat(id, npc);
+    assert.match(text(second.shown), /Let me know if you need anything else/);
 });
