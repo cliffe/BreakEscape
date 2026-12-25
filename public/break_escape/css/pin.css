@@ -891,24 +891,37 @@
     .pin-minigame-hinted .pin-minigame-attempts-log { height: 40px; max-height: 40px; }
 }
 
-/* A phone held sideways (844x390, 667x375; AFTER_RELEASE row 98): scrolled to the foot of a long
-   left column (attempts log, PIN cracker switch and its key) the display went off the top while
-   the keypad stayed, so keys were tapped blind. A grid item can only stick inside its own grid
-   area, so the display moves into the keypad's column and area and sticks at the top of it, the
-   keys held just under it. Its box is a fixed 62px (a 54px display, 8px of plate below) with the
-   plate's colour behind, so the hint scrolling up the column never shows through, and the keys'
-   top offset is the display's plus that height: the display never covers the first key row.
+/* A phone held sideways (844x390, 740x360, 667x375, 640x360): the display and the keys share the right column from the
+   top of the plate, so both are on screen before any scroll, and the title, hint, message, attempts log and cracker
+   scroll in the left one. Both are held in place in the same grid area. A held item stops at the end of its area, so the
+   display keeps a bottom margin of the keypad's height: at the foot of the scroll the two stop together and the display
+   never slides down over the keys. --pin-pad-h is that height: four rows of keys, three gaps and the pad's padding.
    Phone heights only: a desktop window keeps the layouts above. */
 @media (max-height: 500px) and (min-width: 601px) {
+    .pin-minigame-interface {
+        --pin-key-h: 40px;
+        --pin-pad-gap: 8px;
+        --pin-pad-pad: 12px;
+        --pin-pad-h: calc(4 * var(--pin-key-h) + 3 * var(--pin-pad-gap) + 2 * var(--pin-pad-pad) + 4px);
+        grid-template-rows: repeat(9, max-content) 1fr;
+        align-items: start;
+    }
+    .pin-minigame-interface,
+    .pin-minigame-interface.pin-minigame-hinted { row-gap: 0; }
+    .pin-minigame-interface > * { margin-bottom: 8px; }
+    .pin-minigame-interface > .pin-minigame-locked-hint { grid-column: 1; grid-row: auto; width: auto; max-width: 100%; align-self: start; }
     .pin-minigame-interface > .pin-minigame-display-container {
         grid-column: 2;
+        grid-row: 1 / -1;
         align-self: start;
         position: sticky;
+        top: 0;
         z-index: 2;
+        width: 260px;
         height: 62px;
         box-sizing: border-box;
         padding-bottom: 8px;
-        margin: 0;
+        margin: 0 0 var(--pin-pad-h);
         background: #55616e;
         align-items: flex-start;
     }
@@ -918,17 +931,25 @@
         height: 54px;
         max-width: 100%;
     }
-    .pin-minigame-interface > .pin-minigame-keypad { margin-top: 62px; }
+    .pin-minigame-interface > .pin-minigame-keypad {
+        grid-column: 2;
+        grid-row: 1 / -1;
+        align-self: start;
+        top: 62px;
+        height: var(--pin-pad-h);
+        box-sizing: border-box;
+        margin: 62px 0 0;
+        padding: var(--pin-pad-pad);
+        gap: var(--pin-pad-gap);
+    }
+    .pin-minigame-interface .pin-minigame-key { min-height: 0; height: var(--pin-key-h); padding: 4px; box-sizing: border-box; }
+    /* The MORE BELOW badge lies over the foot of the left column: it adds no row, and no key is under it */
+    .pin-minigame-game-container > .scroll-cue-below { align-self: flex-start; margin-left: 0 !important; margin-top: -36px !important; }
 }
-@media (max-height: 500px) and (min-width: 700px) {
-    .pin-minigame-interface > .pin-minigame-display-container { grid-row: 3 / span 5; top: 40px; }
-    .pin-minigame-interface > .pin-minigame-keypad { top: calc(40px + 62px); }
-}
+/* The plate's top padding (40px) clears the close X here, which leaves less height for the keys */
 @media (max-height: 500px) and (min-width: 601px) and (max-width: 699px) {
-    /* top 40px, the plate's top padding: scrolled, the display stops where it starts, clear of the close X (top 0 slid it
-       under the X, which is fixed at the window's top right) */
-    .pin-minigame-interface > .pin-minigame-display-container { grid-row: 1 / -1; top: 40px; width: 236px; }
-    .pin-minigame-interface > .pin-minigame-keypad { top: calc(40px + 62px); }
+    .pin-minigame-interface { --pin-pad-gap: 6px; --pin-pad-pad: 8px; }
+    .pin-minigame-interface > .pin-minigame-display-container { width: 236px; }
 }
 
 /* The copy of the message line (syncMessageFloat in pin-minigame.js): shown only on a sideways phone while the message row

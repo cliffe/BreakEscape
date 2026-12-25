@@ -79,8 +79,21 @@ test('the copy sits level with the display, takes no taps, and is hidden outside
     assert.doesNotMatch(b, /radius/);
 });
 
-test('601-699 wide: the pinned display stops at the plate padding (40px), clear of the X, and the keys stay under it', () => {
-    const b = block('(max-height: 500px) and (min-width: 601px) and (max-width: 699px)');
-    assert.match(b, /\.pin-minigame-display-container \{[^}]*top: 40px;/);
-    assert.match(b, /\.pin-minigame-keypad \{ top: calc\(40px \+ 62px\); \}/);
+test('sideways: display and keys are held in one area, and can never close up over each other', () => {
+    // The first of this query's two blocks holds the layout (the message copy has the second)
+    const q = '@media (max-height: 500px) and (min-width: 601px) {';
+    const i = css.indexOf(q); assert.ok(i >= 0);
+    const b = css.slice(i, css.indexOf('\n}', i));
+    const rule = sel => { const at = b.indexOf(`${sel} {`); assert.ok(at >= 0, sel); return b.slice(at, b.indexOf('}', at)); };
+    const display = rule('.pin-minigame-interface > .pin-minigame-display-container');
+    const keypad = rule('.pin-minigame-interface > .pin-minigame-keypad');
+    for (const r of [display, keypad]) { assert.match(r, /grid-row: 1 \/ -1;/); assert.match(r, /grid-column: 2;/); assert.match(r, /align-self: start;/); }
+    assert.match(display, /\btop: 0;/);
+    assert.match(display, /\bheight: 62px;/);
+    assert.match(keypad, /\btop: 62px;/);
+    assert.match(keypad, /margin: 62px 0 0;/);
+    // A held item stops at the end of its area: the display's bottom margin is the keypad's height, so they stop together
+    assert.match(keypad, /\bheight: var\(--pin-pad-h\);/);
+    assert.match(display, /margin: 0 0 var\(--pin-pad-h\);/);
+    assert.match(rule('.pin-minigame-game-container > .scroll-cue-below'), /align-self: flex-start;/, 'MORE BELOW is not over a key');
 });
