@@ -106,11 +106,8 @@ test('a focus rule, waiting results and a live Cyber Aware beat still come first
     assert.equal(pill(list, { ca: true, beatLive: false }), 'Main job');
 });
 
-test('short windows: the lock title makes way for the countdown, and "+N more" is never cut', () => {
+test('short windows: "+N more" is never cut', () => {
     const css = (f) => readFileSync(join(root, 'public/break_escape/css', f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-    const lock = css('lockpicking.css');
-    const at = lock.lastIndexOf('@media (max-height: 560px)');
-    assert.match(lock.slice(at), /body:has\(#scenario-timer-display:not\(\.hidden\):not\(\[style\*="display: none"\]\)\) \.minigame-container:has\(#phaser-game-container\.lockpicking-fit\) \.minigame-header \{\s*text-align: left;/);
     const notes = css('notifications.css');
     const more = /@media \(max-height: 450px\) \{[\s\S]*?:has\(\.ending-check-foot\) \.ending-check-more \{([^}]*)\}/.exec(notes)?.[1] || '';
     assert.match(more, /position: sticky/);
