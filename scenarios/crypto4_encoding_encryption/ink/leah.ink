@@ -128,11 +128,14 @@ leah: So who could have read that?
     leah: Then it was Sam. I'm asking Sam why.
     ~ sam_hurt = sam_hurt + 1
 }
-leah: Hang on. You read it without our key, just on your laptop.
+leah: Hang on. You read it with no key at all, just on your laptop.
 -> j1
 
 // J2: can anyone read Sam's new message? Opens once the header decode is seen.
 === j2 ===
+{not j2_missed:
+    leah: Try Sam's second line as well, not just the first.
+}
 leah: If our code was that easy, can anyone read Sam's new one?
 + [No. Inside the Base64 it's encrypted.]
     ~ j2_right = true
@@ -175,7 +178,12 @@ leah: The page says nobody can tell who posted. True?
 + [No. Anyone with the usernames can match it.]
     ~ j3_right = true
     #complete_task:judge_poster_id
-    leah: So anyone who posts on there can be traced. Dr Rashid needs to hear that.
+    leah: So anyone who posts on there can be traced.
+    {id_flaw_missed:
+        leah: And I've already told Dr Rashid the page is sound. He's replied that the IDs stay.
+    - else:
+        leah: Dr Rashid needs to hear that.
+    }
     -> hub
 + [No. The page can turn the ID back into a name.]
     -> j3_wrong(1)
@@ -185,7 +193,11 @@ leah: The page says nobody can tell who posted. True?
 === j3_wrong(pick) ===
 {not id_flaw_missed:
     ~ id_flaw_missed = true
-    leah: Then I'll tell Dr Rashid the page is sound and it's down to whoever posted.
+    {pick == 1:
+        leah: So only whoever runs the page could do that. Fine by me. I'm messaging Dr Rashid that the page is sound.
+    - else:
+        leah: Good. I'm messaging Dr Rashid that the page is sound.
+    }
 }
 {pick == 1:
     leah: You couldn't turn the example back, though. You had to hash names and compare.
@@ -205,7 +217,7 @@ leah: The page says nobody can tell who posted. True?
     - hint_line == 2:
         leah: Letters, digits, plus and slash, and an equals sign at the end. That's Base64. It only writes bytes as text, so there's no key.
     - else:
-        leah: Copy my line, paste it into CyberChef on your laptop, and add From Base64.
+        leah: Copy my line, paste it into CyberChef on your laptop, and add From Base64. On a phone, double-tap an operation to add it.
     }
 - not sam_header_read:
     ~ hint_j2 = hint_j2 + 1

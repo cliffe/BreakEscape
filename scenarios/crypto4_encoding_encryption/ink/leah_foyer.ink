@@ -53,24 +53,23 @@ VAR quiet = false
     -> close_line
 
 === closing ===
-~ talked = true
 leah_foyer: You found us. #delivery: lighter, a little embarrassed
 leah_foyer: From now on it's Sam's app, the key swapped in person, and nothing private in the year chat.
 {
 - sam_hurt == 0:
     sam_foyer: I'm just glad you know it wasn't me. #delivery: warm, relieved
 - sam_hurt == 1:
-    leah_foyer: I went for Sam tonight on a wrong answer. Checking what the text really was first would have spared Sam that.
+    leah_foyer: I was hard on Sam tonight, on a wrong answer. Checking what the text really was first would have spared Sam that.
     sam_foyer: It's done. You were upset. I get it. #delivery: kindly
 - else:
-    leah_foyer: I went for Sam twice tonight, both times on a wrong answer. Checking what the text really was first would have spared Sam that.
+    leah_foyer: I was hard on Sam twice tonight, both times on a wrong answer. Checking what the text really was first would have spared Sam that.
     sam_foyer: Twice in one night. We're fine, though. #delivery: gently teasing
 }
 {choice_apology:
     leah_foyer: Josh took both posts down and said sorry.
     sam_foyer: To me too. Awkward, but he meant it. And coming to the drop-in was the right call.
 - else:
-    leah_foyer: Dr Rashid's had the post taken down. Telling him was the right call.
+    leah_foyer: Dr Rashid's had the posts taken down. Telling him was the right call.
 }
 {id_flaw_missed:
     leah_foyer: I told Dr Rashid the page was sound, so it keeps the same IDs. Anyone with a class list can still match them.
@@ -78,6 +77,8 @@ leah_foyer: From now on it's Sam's app, the key swapped in person, and nothing p
 - else:
     leah_foyer: And the page needs IDs nobody can work out from a username. Random ones, kept on the server.
 }
+// Set only here, so a chat closed part-way through replays the whole closing.
+~ talked = true
 ~ quiet = true
 -> hub
 

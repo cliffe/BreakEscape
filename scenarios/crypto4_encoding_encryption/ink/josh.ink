@@ -126,6 +126,8 @@ VAR lab_left = false
 
 === folds ===
 ~ folded = true
+// The last evidence pick set quiet; clear it so Leah's question in choice is heard.
+~ quiet = false
 josh_common: Fine. It was me. Both posts. #delivery: deflating, quiet
 josh_common: It was sitting there in the year chat. I thought that page was anonymous.
 josh_common: Sorry, Leah. It wasn't fair on you, or on Sam.
@@ -137,7 +139,7 @@ josh_common: Sorry, Leah. It wasn't fair on you, or on Sam.
 - else:
     leah: Dr Rashid, or does he take them down himself?
 }
-+ [Tell Dr Rashid. He can have it taken down tonight.]
++ [Tell Dr Rashid.]
     ~ chose = true
     ~ choice_report = true
     #complete_task:settle_with_josh

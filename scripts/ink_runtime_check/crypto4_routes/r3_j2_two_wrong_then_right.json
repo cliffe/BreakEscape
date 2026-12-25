@@ -1,0 +1,14 @@
+{
+  "mission": "crypto4_encoding_encryption",
+  "globals": { "leah_line_read": true, "j1_right": true, "sam_header_read": true },
+  "locals": { "leah": { "met": true, "gave_shot": true } },
+  "steps": [
+    { "note": "Route 3: J2, both wrong picks, then the right one. Sam is hurt only once; Leah lends the key note." },
+    { "talk": "leah", "picks": ["just Base64", "It's a hash", "it's encrypted"] },
+    { "expect": { "sam_hurt": 1, "j2_right": true } },
+    { "taskCount": { "judge_sam_message": 1 } },
+    { "saidCount": { "Try Sam's second line as well": 1, "Then Sam's app is no better": 1 } },
+    { "said": ["#give_item:notes:leah_key_note", "#unlock_task:read_sam_with_key", "Here, see for yourself"] },
+    { "inkVars": { "leah": { "lent_key": true } } }
+  ]
+}

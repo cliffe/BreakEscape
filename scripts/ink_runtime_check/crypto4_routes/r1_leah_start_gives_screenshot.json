@@ -1,0 +1,12 @@
+{
+  "mission": "crypto4_encoding_encryption",
+  "globals": {},
+  "steps": [
+    { "note": "Route 1: Leah's first talk, fresh globals. She hands over the chat screenshot and names her own line as the first job." },
+    { "talk": "leah", "picks": [] },
+    { "inkVars": { "leah": { "met": true, "gave_shot": true } } },
+    { "said": ["#give_item:notes:chat_screenshot", "leah: Here's the chat.", "leah: Start with my line in the screenshot."] },
+    { "choices": { "has": ["I'm stuck", "Give me a minute"], "lacks": ["Lab 3 code", "What about Josh"] } },
+    { "expect": { "sam_hurt": 0, "j1_right": false } }
+  ]
+}

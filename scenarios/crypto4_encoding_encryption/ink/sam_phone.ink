@@ -162,7 +162,7 @@ VAR hint_md5 = 0
     - hint_hex == 2:
         Only 0 to 9 and a to f, two per byte. That's hex. No key.
     - else:
-        Copy it, From Hex in CyberChef, then type the password it shows.
+        Copy it into CyberChef and add From Hex. On a phone, double-tap it to add it. Then type the password it shows.
     }
 - not poster_matched:
     ~ hint_md5 = hint_md5 + 1
@@ -171,10 +171,11 @@ VAR hint_md5 = 0
         Can you turn the example ID back into the name?
     - hint_md5 == 2:
         An ID made from a name with no key is a hash. You can't undo it, but you can hash a guess and compare.
-        The usual 32-character one is MD5.
+        The usual 32-character one is MD5. The page shows only the first 12.
     - else:
         MD5 in CyberChef, on the laptop's own window. One username exactly as it is on the sheet, lower case, nothing after it.
         On a phone, check it hasn't added a capital or a new line. Then compare the first 12 characters with the poster ID.
+        If Output is cut off, tap its enlarge icon.
     }
 - not j3_right:
     Tell Leah what you found. She's waiting.

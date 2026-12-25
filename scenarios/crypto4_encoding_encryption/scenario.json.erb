@@ -35,7 +35,7 @@
             "name": "Your phone",
             "takeable": true,
             "phoneId": "player_phone",
-            "npcIds": ["sam", "rashid"],
+            "npcIds": ["rashid"],
             "observations": "Your phone. Sam and Dr Rashid have your number from the drop-in poster."
         }
     ],
@@ -74,18 +74,18 @@
                     { "text": "Leah's message, read and judged", "style": "subtitle" },
                     { "section": "WHAT YOU DID", "lines": [
                         { "text": "You decoded Leah's line with no key." },
-                        { "text": "You saw Sam's message decode to noise, then opened it with the key." },
+                        { "text": "You found Sam's message needed a key, then opened it with Leah's." },
                         { "text": "You read a hex notice to get onto the shared PC." },
                         { "text": "You matched the poster ID by hashing usernames." }
                     ] },
                     { "section": "AFTERWARDS", "people": [
                         { "name": "LEAH AND SAM", "clauses": [
                             { "text": "Fine. Leah checked what each message was before she blamed anyone.", "condition": "globalVars.sam_hurt === 0" },
-                            { "text": "Fine, mostly. On the advice she got, Leah went at Sam. Checking what the message really was first would have spared Sam that.", "condition": "globalVars.sam_hurt === 1" },
-                            { "text": "Leah has some apologising to do. On the advice she got, she blamed Sam and stopped trusting the app. Checking what each message really was first would have spared them both." }
+                            { "text": "Fine, mostly. On the advice she got, Leah was hard on Sam. Checking what the message really was first would have spared Sam that.", "condition": "globalVars.sam_hurt === 1" },
+                            { "text": "Fine, after an apology. On the advice she got, Leah was hard on Sam twice. Checking what each message really was first would have spared Sam both times." }
                         ] },
                         { "name": "JOSH", "clauses": [
-                            { "text": "Reported to Dr Rashid, who took the post down that night.", "condition": "globalVars.choice_report" },
+                            { "text": "Reported to Dr Rashid, who took the posts down that night.", "condition": "globalVars.choice_report" },
                             { "text": "Deleted both posts and said sorry to Leah and Sam himself. Leah told Dr Rashid too.", "condition": "globalVars.choice_apology" }
                         ] },
                         { "name": "THE CONFESSIONS PAGE", "clauses": [
@@ -119,7 +119,8 @@
                 { "taskId": "judge_sam_message", "title": "Find out whether Sam's newest message is safe", "type": "manual", "status": "active" },
                 { "taskId": "read_sam_with_key", "title": "Read Sam's message with Leah's key", "type": "manual", "status": "locked" },
                 { "taskId": "enter_lab3", "title": "Get into Lab 3", "type": "enter_room", "targetRoom": "room_lab3", "status": "active" },
-                { "taskId": "open_shared_pc", "title": "Get onto the shared PC", "type": "unlock_object", "targetObject": "shared_pc", "status": "active" },
+                { "taskId": "open_shared_pc", "title": "Get onto the shared PC", "type": "unlock_object", "targetObject": "shared_pc", "status": "active",
+                  "onComplete": { "setGlobal": { "pc_open": true, "second_post_up": true } } },
                 { "taskId": "match_poster_id", "title": "Work out whose username made the poster ID", "type": "manual", "status": "active" },
                 { "taskId": "judge_poster_id", "title": "Tell Leah whether the poster ID is anonymous", "type": "manual", "status": "active" },
                 { "taskId": "settle_with_josh", "title": "Settle it with Josh", "type": "manual", "status": "active",
@@ -153,8 +154,7 @@
                     "hiddenIf": "!globalVars.choice_made",
                     "eventMappings": [
                         {
-                            "eventPattern": "global_variable_changed:choice_made",
-                            "condition": "value === true",
+                            "eventPattern": "npc_left:leah",
                             "onceOnly": true,
                             "fireOnlyWhenLoaded": true,
                             "setVisible": true

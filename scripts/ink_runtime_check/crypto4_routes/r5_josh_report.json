@@ -1,0 +1,13 @@
+{
+  "mission": "crypto4_encoding_encryption",
+  "globals": { "j1_right": true, "j2_right": true, "sam_line_read": true, "j3_right": true, "pc_open": true, "poster_matched": true, "second_post_up": true, "id_flaw_missed": true },
+  "steps": [
+    { "note": "Route 5: Josh, both pieces of evidence, he folds, the player chooses to tell Dr Rashid." },
+    { "talk": "josh", "picks": ["poster ID is a hash", "signed in on the shared PC", "Tell Dr Rashid"] },
+    { "expect": { "choice_report": true, "choice_apology": false } },
+    { "taskCount": { "settle_with_josh": 1 } },
+    { "taskWhen": { "settle_with_josh": { "choice_report": true } } },
+    { "said": ["leah: Josh. Got a minute?", "josh_common: Fine. It was me.", "leah: Dr Rashid, or does he take them down himself?", "leah: I'm messaging him now.", "leah: Sam's meeting me in the foyer."] },
+    { "notSaid": ["still tell Dr Rashid"] }
+  ]
+}
