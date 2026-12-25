@@ -34,9 +34,9 @@
                         { "text": "You encrypted the run again in CBC, with an IV nobody had used." },
                         { "text": "You warned Meera off resending with her old script, and she shelved it.", "condition": "globalVars.warned_meera === true" },
                         { "text": "You sent Joan's run before Meera could resend with her old script, and the script stayed shelved.", "condition": "globalVars.warned_meera !== true && globalVars.resent_ecb !== true" },
-                        { "text": "Paid five days late: 12 care home staff, 14 bakery staff and 14 bus depot staff, because the old script ran again. Joan's way the first time would have paid them today.", "condition": "globalVars.resent_ecb === true" },
+                        { "text": "Paid five days late: 12 care home staff, 14 bakery staff and 14 bus depot staff. Joan's way the first time would have paid them today.", "condition": "globalVars.resent_ecb === true" },
                         { "text": "About 40 people at the bakery, the care home and the bus depot were paid before Christmas.", "condition": "globalVars.resent_ecb !== true" },
-                        { "text": "Meera told the three care home staff before lunch that their pay had leaked, and that her script was the cause." },
+                        { "text": "Meera told the three care home staff before lunch that the file had shown their pay records were identical, and that her script was the cause." },
                         { "text": "Both keys are retired: Joan's, and the old one built into Meera's script. A new key starts tomorrow.", "condition": "globalVars.key_choice === 'retired'" },
                         { "text": "Joan's key is in Meera's safe and still in use. Anyone who opened that cabinet these past months can read every file sent under it, past and future. The old script's key still works at the bank.", "condition": "globalVars.key_choice === 'safe'" },
                         { "text": "Joan's key is still on paper in an open cabinet, and the old script's key is still live at the bank.", "condition": "globalVars.key_choice === 'left'" }
@@ -44,9 +44,9 @@
                     { "section": "WORTH REMEMBERING", "lines": [
                         { "text": "ECB encrypts each block on its own, so equal blocks give equal output. Anyone can see which lines match, with no key." },
                         { "text": "CBC mixes each block with the one before, starting from an IV, so repeated lines no longer look the same." },
-                        { "text": "The IV doesn't have to be secret, only random and new every time. Reuse an IV with the same key and the same file comes out the same." },
+                        { "text": "An IV can be public. Use a fresh random one each time: the same key, IV and file always give the same output." },
                         { "text": "Neither mode proves a file wasn't changed. That needs a MAC or a signature." },
-                        { "text": "The key is what you guard. An old key left live at the bank is still a key." }
+                        { "text": "Lock keys away, and have old ones cancelled. A key works for anyone who finds it until it is retired." }
                     ] }
                 ]
             }
@@ -120,7 +120,7 @@
                             "eventPattern": "room_entered:payroll_floor",
                             "onceOnly": true,
                             "barkDelay": 15000,
-                            "bark": "Bakery lot get paid at two or not at all."
+                            "bark": "Two o'clock cut-off, or the bakery lot get paid after Christmas."
                         },
                         {
                             "eventPattern": "global_variable_changed:key_found",
@@ -132,7 +132,7 @@
                             "eventPattern": "global_variable_changed:run_sent",
                             "condition": "value === true",
                             "onceOnly": true,
-                            "bark": "It's gone? Go on, then."
+                            "bark": "It's gone? Nice one."
                         }
                     ]
                 },

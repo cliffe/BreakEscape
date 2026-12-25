@@ -128,7 +128,7 @@ Callum Hughes: Which bit?
 ~ hint_key = hint_key + 1
 {
 - hint_key == 1:
-    Callum Hughes: Joan's text said where her key is. Have a look at your phone.
+    Callum Hughes: She keeps it on paper, not on her PC. Joan will text you where, so keep an eye on your phone.
 - else:
     Callum Hughes: Records cabinet. The printout with her key on it is in there. Take it with you.
 }
@@ -140,12 +140,12 @@ Callum Hughes: Which bit?
 - run_sent:
     Callum Hughes: Joan's send tool still wants its batch reference. It's on the first line of her file, once it's decrypted.
 - hint_open == 1:
-    Callum Hughes: You've got the file, a key and a sheet of IVs. Which row on that sheet goes with this file?
+    Callum Hughes: You need the file, Joan's key and a row off her IV sheet. Which row goes with this file?
 - hint_open == 2:
-    Callum Hughes: AES Decrypt in CyberChef. Key from the printout, IV from the row Joan ticked for this run.
+    Callum Hughes: AES Decrypt in CyberChef. Key from the printout, IV from the row Joan ticked for yesterday's test gateway.
 - else:
-    Callum Hughes: Copy Joan's pay file into CyberChef and add AES Decrypt. Paste the key, then the IV from the ticked pay run row.
-    Callum Hughes: Leave the boxes as they come: key Hex, IV Hex, mode CBC, input Hex, output Raw. The batch reference is on the first line.
+    Callum Hughes: Copy Joan's pay file into CyberChef and add AES Decrypt. Paste the key, then the IV from yesterday's test gateway row.
+    Callum Hughes: Leave the boxes as they come, so key Hex, IV Hex, mode CBC, input Hex and output Raw. The batch reference is on the first line.
     Callum Hughes: Type that reference into Joan's send tool.
 }
 -> hub
@@ -158,7 +158,7 @@ Callum Hughes: Which bit?
 - hint_send == 2:
     Callum Hughes: Encrypt the decrypted run again with the same key and the one IV Joan never ticked.
 - else:
-    Callum Hughes: Add AES Encrypt under your AES Decrypt, same recipe. Same key, the unticked IV, and leave the rest: Hex, Hex, CBC, input Raw, output Hex.
+    Callum Hughes: Add AES Encrypt under your AES Decrypt, same recipe. Same key, the unticked IV, and leave the rest as Hex, Hex, CBC, input Raw and output Hex.
     Callum Hughes: The upload check wants the first six characters of what comes out.
 }
 -> hub
@@ -170,7 +170,7 @@ Callum Hughes: What's it doing?
     Callum Hughes: The bank never retired it when Joan set hers up. And the bank didn't need any key to spot the repeats.
     -> hub
 + {key_found} [Joan's file decrypts, but the top line's scrambled.]
-    Callum Hughes: Rest of it fine? Then it's the IV. Use the row Joan ticked for this run.
+    Callum Hughes: Rest of it fine? Then it's the IV. Use the row Joan ticked for yesterday's test gateway.
     -> hub
 + {key_found} [Decrypting gives me junk or an error.]
     Callum Hughes: Leave the key box on Hex and the mode on CBC. They're CyberChef's defaults.
@@ -196,8 +196,8 @@ Callum Hughes: What's it doing?
 }
 + [I tried it. No error at all.]
     ~ tamper_done = true
-    Callum Hughes: And look at the top line. Garbled, and one character sixteen further on has changed too.
-    Callum Hughes: It's still private, but nothing in it noticed. Someone could alter a figure and the decrypt alone would never tell you.
+    Callum Hughes: And look at the start. The first sixteen characters are garbled, and one in the next sixteen has changed too.
+    Callum Hughes: It's still private, but CBC can't tell it's been changed. Someone could alter a figure and the decrypt would never tell you.
     -> hub
 + [I'll try it later.]
     Callum Hughes: No rush. It's not on the job list.

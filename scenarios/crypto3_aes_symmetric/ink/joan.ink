@@ -17,7 +17,7 @@ VAR resent_ecb = false
     oh thank god. boarding now. happy christmas
     -> start
 + {run_sent and resent_ecb} [The pay run's in, but it clears Tuesday.]
-    tuesday? meera's script again i bet. still, better than january
+    tuesday? meera's script again i bet. still, it's in
     -> start
 + [(Close.)]
     #exit_conversation

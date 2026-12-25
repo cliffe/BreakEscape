@@ -64,7 +64,7 @@ Meera Chandra: Tell the bank what leaked, get Joan's file open, get it sent. Abo
     Meera Chandra: Their notice is on my PC. It'll be a glitch, I'm sure.
     -> hub
 + {not payrun_opened and not run_sent} [Where's Joan's file?]
-    Meera Chandra: On her PC, encrypted. She signed the run off yesterday and flew out this morning. Callum knows where she keeps things.
+    Meera Chandra: On her PC, encrypted. She signed the run off yesterday and she's at the airport now. Callum knows where she keeps things.
     -> hub
 + {not asked_script and not run_sent} [How did you send it this morning?]
     ~ asked_script = true
@@ -85,7 +85,7 @@ Meera Chandra: Tell the bank what leaked, get Joan's file open, get it sent. Abo
     -> resend_late
 - not resend_heard:
     ~ resend_heard = true
-    Meera Chandra: So the bank has its three lines. Some glitch. #delivery: relieved, brisk
+    Meera Chandra: So the bank has its three lines. Just a glitch, then. #delivery: relieved, brisk
     Meera Chandra: I'll fix the file and run my script again. Quicker than Joan's thing.
 - else:
     Meera Chandra: My script's ready to go again. Shall I run it?
@@ -95,7 +95,7 @@ Meera Chandra: Tell the bank what leaked, get Joan's file open, get it sent. Abo
     Meera Chandra: The bank says my script encrypts each record on its own, so three people with the same record got the same block.
     Meera Chandra: Bad luck with today's file, surely.
     -> resend
-+ [Don't. I'll send it Joan's way.]
++ [Don't. Your script would make the same matching blocks again. I'll send it Joan's way.]
     -> resend_warned
 + [Go on, try it.]
     -> resend_ran
@@ -119,7 +119,7 @@ Meera Chandra: Joan's way, then. The portal PC is waiting for you.
 #complete_task:agree_send
 Meera Chandra: Right. Running it now.
 Narrator: Meera starts her script, and the care home batch uploads again.
-Meera Chandra: Done. Send Joan's file from the portal PC anyway. Belt and braces.
+Meera Chandra: Done. If the bank bounces it again, Joan's file still has to go from the portal PC.
 ~ hub_quiet = true
 #exit_conversation
 -> hub
@@ -147,7 +147,7 @@ Meera Chandra: Done. Send Joan's file from the portal PC anyway. Belt and braces
     - else:
         Meera Chandra: It's in, before the cut-off. Thank you. #delivery: relieved
     }
-    Meera Chandra: Callum says my old script has its own key built in, and the bank still takes it.
+    Meera Chandra: Callum says my old script has its own key built in, and the bank still accepts files made with it.
     Meera Chandra: And Joan's key is on paper in an open cabinet. What do we do?
 - else:
     Meera Chandra: Joan's key, and the old one in my script. What do we do?
@@ -167,7 +167,7 @@ Meera Chandra: Done. Send Joan's file from the portal PC anyway. Belt and braces
 + [Leave it for Joan. It's her key.]
     ~ key_choice = "left"
     #complete_task:decide_key
-    Meera Chandra: Put it back, then. I'll text her to sort it when she lands.
+    Meera Chandra: Put it back, then. I'll text her to sort it when she's back.
     Narrator: You hand Meera the printout to put back in the records cabinet.
     -> wrap
 + [Give me a minute.]
@@ -196,13 +196,13 @@ Meera Chandra: That's my list done. Once we wrap up, the job's over. Anything yo
 === closing ===
 {
 - callum_ko:
-    Meera Chandra: Callum explained it before. My script encrypted each record on its own, so matching records showed to anyone holding the file.
-    Meera Chandra: Joan's way starts from a new IV and chains the blocks, so nothing repeats. The one on line three didn't show because its tax code differs.
+    Meera Chandra: The bank spelt it out. My script encrypted each record on its own, so matching records showed to anyone holding the file.
+    Meera Chandra: Joan's way starts from a new IV and chains the blocks, so nothing repeats. Line three had the same pay but a different tax code, so it didn't match.
 - else:
     Narrator: Callum puts his head round the door.
     Callum Hughes: Your script encrypted each record on its own. The same record always made the same block, so anyone with the file could see which matched.
-    Callum Hughes: The one on line three had the same pay and didn't show. Its tax code is different, and that's in the same block.
-    Callum Hughes: Joan's way chains each block to the one before and starts from a new IV. Nothing repeats, even if you send the same file twice.
+    Callum Hughes: Line three had the same pay but a different tax code in the same block. Change anything in a block and the whole block comes out different.
+    Callum Hughes: Joan's way chains each block to the one before, and the first one to a random starting value, the IV. Nothing repeats, even if you send the same file twice.
     Callum Hughes: The IV doesn't have to be secret, only random and new every time. And none of it tells the bank if a figure was changed. That's their signature check.
 }
 + [So what changes now?]
@@ -217,14 +217,14 @@ Meera Chandra: That's my list done. Once we wrap up, the job's over. Anything yo
 - else:
     Meera Chandra: The run went before I could touch my script. Just as well.
 }
-Meera Chandra: I'll ring the care home before lunch, so those three staff hear it from us. My script did that.
+Meera Chandra: I'll ring the care home before lunch, so those three staff hear it from us. I'll tell them it was my script.
 {
 - key_choice == "retired":
     Meera Chandra: From tomorrow there's one new key, and it won't live in a cabinet. An old key nobody retired was half of this.
 - key_choice == "safe":
-    Meera Chandra: Joan's key stays in my safe. The old one in my script still works at the bank, so I'll have to face that.
+    Meera Chandra: Joan's key stays in my safe. The old one in my script still works at the bank, and that's on me to sort.
 - else:
-    Meera Chandra: Joan sorts her key when she lands.
+    Meera Chandra: Joan can sort her key after Christmas.
 }
 + [Happy Christmas, Meera.]
     ~ wrapped = true
