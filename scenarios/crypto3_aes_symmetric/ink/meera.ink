@@ -222,9 +222,11 @@ Meera Chandra: I'll ring the care home before lunch, so those three staff hear i
 - key_choice == "retired":
     Meera Chandra: From tomorrow there's one new key, and it won't live in a cabinet. An old key nobody retired was half of this.
 - key_choice == "safe":
-    Meera Chandra: Joan's key stays in my safe. The old one in my script still works at the bank, and that's on me to sort.
+    Meera Chandra: The bank's been on. They asked how long Joan's key sat in that cabinet, and I had to say months. #delivery: uneasy
+    Meera Chandra: Anyone could have copied it, and a copy opens all our files. A safe can't undo that, and my script's old key still works at the bank.
 - else:
-    Meera Chandra: Joan can sort her key after Christmas.
+    Meera Chandra: The bank's been on. They asked how long Joan's key sat in that cabinet, and I had to say months. #delivery: uneasy
+    Meera Chandra: So it could be copied already, and a copy opens all our files. Waiting for Joan won't change that, and the cabinet's still open.
 }
 + [Happy Christmas, Meera.]
     ~ wrapped = true

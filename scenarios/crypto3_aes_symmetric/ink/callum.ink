@@ -176,6 +176,7 @@ Callum Hughes: What's it doing?
 + {key_found} [Decrypting gives me junk or an error.]
     Callum Hughes: Leave the key box on Hex and the mode on CBC. They're CyberChef's defaults.
     Callum Hughes: The IV box can't be empty either. And check you copied the whole file.
+    Callum Hughes: Look at what the Input box says it's reading, too. If it already reads hex, don't turn the hex into anything else first.
     -> hub
 + {leak_reported and not run_sent} [The upload check keeps failing.]
     Callum Hughes: Which IV did you use? Yesterday's gives you the file the bank's already seen, and an empty IV box counts as all zeros.
