@@ -264,7 +264,7 @@
               "eventPattern": "room_entered:back_store",
               "condition": "!globalVars.record_secured",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "Nothing's gone in here. Take the hospital file and tell me, and we're done. Anything else to check, do it first." }
+              "sendTimedMessage": { "delay": 1500, "message": "Hospital file's in the records cabinet. Take it, then tell me, and we're done." }
             },
             {
               "eventPattern": "global_variable_changed:record_secured",
@@ -369,7 +369,7 @@
           "position": { "x": 5.0, "y": 8.0 },
           "takeable": true,
           "readable": true,
-          "text": "ST ALDRIC'S HOSPITAL\nEstates and Facilities\n\nTo: Pinfold Locks\n\nAs part of our annual security audit, our contractor will collect the master-key records held for St Aldric's at 07:00 tomorrow. Please leave them ready at the counter.\n\nEstates Manager, St Aldric's Hospital",
+          "text": "ST ALDRIC'S HOSPITAL\nEstates and Facilities\n\nTo: Pinfold Locks\n\nAs part of our annual security audit, our contractor will collect the master-key records held for St Aldric's at 07:00 this morning. Please leave them ready at the counter.\n\nEstates Manager, St Aldric's Hospital",
           "observations": "An envelope that came through the letterbox overnight. It's addressed to the shop.",
           "onRead": { "setVariable": { "letter_read": true } },
           "puzzle_graph_optional": true,
@@ -517,11 +517,11 @@
           { "section": "AT PINFOLD LOCKS", "people": [
             { "name": "GRACE PINFOLD", "clauses": [
               { "text": "Stopped the seven o'clock collection with one phone call.", "condition": "globalVars.grace_warned" },
-              { "text": "Back on the ten o'clock train." }
+              { "text": "Back on the first train, in at ten." }
             ] },
             { "name": "HARDWIRE", "clauses": [
               { "text": "Knocked out on the shop floor by his own partner.", "condition": "globalVars.hardwire_ko", "style": "warning" },
-              { "text": "I didn't pick a single lock. You opened every door yourself." }
+              { "text": "Never touched a pick. Every lock was the trainee's." }
             ] }
           ] },
           { "section": "ELSEWHERE", "people": [

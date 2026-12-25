@@ -11,7 +11,6 @@ VAR store_tried = false
 VAR store_key_held = false
 VAR store_open = false
 VAR record_secured = false
-VAR letter_read = false
 VAR half_pick_recovered = false
 VAR grace_warned = false
 VAR hardwire_ko = false
@@ -111,7 +110,7 @@ Hardwire: Workshop door next. Same as the office, one pin fewer.
     Hardwire: Office door, north of the counter. Same again, one more pin.
 }
 + [It keeps dropping back.]
-    Hardwire: If a pin drops back when you let go, it wasn't the one binding.
+    Hardwire: Lift only the yellow one, and let go the moment it goes green. If it goes red, ease off the tension and start again.
     -> hub
 + [Fair enough.]
     -> hub
@@ -124,12 +123,14 @@ Hardwire: Workshop door next. Same as the office, one pin fewer.
 - else:
     Hardwire: Store door's at the back of the workshop. Have a look at it.
 }
-+ [Where?]
++ {store_tried} [Where would its key be?]
     ~ key_place_known = true
     Hardwire: Owner's office, north of the counter. Key cabinets are cheap locks.
     -> stage_cabinet
-+ [I'll find it.]
++ {store_tried} [I'll find it.]
     Hardwire: Good.
+    -> hub
++ {not store_tried} [I'll have a look.]
     -> hub
 
 === stage_cabinet ===
@@ -137,10 +138,10 @@ Hardwire: Workshop door next. Same as the office, one pin fewer.
     Hardwire: You've got the key already. The store door's in the workshop.
     -> hub
 }
-Hardwire: The key cabinet's different. No yellow this time. You find the binding pin.
+Hardwire: Key cabinet's on the wall. That one's all yours, no yellow.
 + [How do I find it?]
     Hardwire: Tension on. Lift a pin a little and let go. If it drops, try another. The one that stays up is binding.
-    Hardwire: Set it, then go round again. Green isn't enough. If it drops when you let go, it wasn't its turn.
+    Hardwire: Set it, then go round again. A pin can show green and still drop. If it does, it wasn't its turn.
     -> hub
 + [Leave it with me.]
     Hardwire: Take your time with it.
@@ -164,9 +165,7 @@ Hardwire: Records cabinet. Same as the key cabinet, one more pin.
 Hardwire: Front door forced. Workshop latch picked, and it locked itself behind them. They failed on the store lock and ran.
 {
 - grace_warned:
-    Hardwire: And that letter's dealt with. Grace got the hospital to refuse the seven o'clock collection.
-- letter_read:
-    Hardwire: That letter's a fake. I've sent Grace a photo of it.
+    Hardwire: That letter was the real plan. Records left at the counter, collected at seven, nobody the wiser.
 - else:
     Hardwire: There was post on the mat. Have a look.
 }

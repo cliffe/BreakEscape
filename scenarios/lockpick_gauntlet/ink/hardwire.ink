@@ -10,7 +10,7 @@ VAR briefed = false
 === start ===
 {briefed: -> hub}
 ~ briefed = true
-Hardwire: Grace has said go ahead, so it's picks.
+Hardwire: The owner's said go ahead, so it's picks.
 Hardwire: Practice lock on the board by the pick set, if you want a go first. Then the workshop door.
 + [Show me how it works.]
     Hardwire: Tap tension first. Lift the pin glowing yellow. Let go when it goes green. Then the next.
