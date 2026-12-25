@@ -184,3 +184,16 @@ test('aftermath cards for push, sms, voicemail and call are drawn and re-skinned
         assert.ok(item && item.querySelector('.tri-kind'), `${id} drawn inside .aw-flip-aftermath`);
     }
 });
+
+test('the replayed call card is re-skinned light inside .aw-flip-call as well', () => {
+    const css = readFileSync(join(here, '../../public/break_escape/css/awareness-skin.css'), 'utf8');
+    for (const sel of ['.tri-kind', '.tri-kind-call', '.tri-kind-label', '.tri-call-meta', '.tri-call-claims', '.tri-call-claims-label', '.tri-line-who', '.tri-line-you .tri-line-who']) {
+        assert.match(css, new RegExp(`\\.aw-flip-call ${sel.replace(/\./g, '\\.')}\\s*[,{]`), sel);
+    }
+    const h = host();
+    renderFlipView(h, {
+        message: sent(), strings: {}, onContinue() {},
+        call: { callerId: 'Fixture desk', claims: [{ label: 'Name', value: 'Sam' }], transcript: [{ who: 'Caller', text: 'Hi' }] }
+    });
+    assert.ok(h.querySelector('.aw-flip-call .tri-kind-call .tri-line'), 'call card drawn inside .aw-flip-call');
+});
