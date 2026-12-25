@@ -22,7 +22,7 @@ const { default: InkEngine } = await import(pathToFileURL(join(dir, 'ink-engine.
 
 const load = (name) => JSON.parse(readFileSync(join(root, `scenarios/m01_first_contact/ink/${name}.json`), 'utf8').replace(/^﻿/, ''));
 const KEVIN = load('m01_npc_kevin');
-const GREETING = /Months of logs, gone\./;
+const GREETING = /Months of it, gone\./;
 const POINTER = /My paper log on the desk is the only copy left\./;
 const HELLO = /Found anything interesting yet/;
 const QUIZ = /preliminary security audit update/;

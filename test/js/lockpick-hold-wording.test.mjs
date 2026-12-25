@@ -14,8 +14,13 @@ const ONE_LINE = 73; // characters the strip holds on one row at 844x390
 test('opening line, and the line after switching from a key, say press and hold', () => {
     const opening = lines('lockpicking-game-phaser.js').filter((l) => /apply tension/i.test(l));
     const switched = lines('tool-manager.js').filter((l) => /apply tension/i.test(l));
-    assert.equal(opening.length, 1);
-    assert.equal(switched.length, 1);
+    // One line with the binding glow, one for the 'feel' difficulty (no glow)
+    assert.equal(opening.length, 2);
+    assert.equal(switched.length, 2);
+    for (const set of [opening, switched]) {
+        assert.equal(set.filter((l) => /binding order/.test(l)).length, 1);
+        assert.equal(set.filter((l) => /binding pin stays up/.test(l)).length, 1);
+    }
     for (const l of [...opening, ...switched]) {
         assert.match(l, HOLD);
         assert.ok(l.length <= ONE_LINE, `${l.length} characters`);

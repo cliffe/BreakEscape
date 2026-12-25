@@ -772,7 +772,7 @@
     .bce-mx-feedback { min-height: 0; padding-top: 4px; padding-bottom: 4px; }
 }
 
-/* Touch screens: 40px tap areas. */
+/* Touch screens: 40px tap areas in the graph and its rows, 44px on the mixer board. */
 @media (pointer: coarse) {
     /* The link is the row's height and the row drops its own padding, so neighbours never overlap */
     .bce-io-row {
@@ -785,9 +785,11 @@
         line-height: 40px;
     }
 
-    .bce-mx-help-btn, .bce-mx-work-btn {
-        min-height: 40px;
+    .bce-mx-help-btn, .bce-mx-work-btn, .bce-mx-files-btn, .bce-mx-slot-btn, .bce-mx-card {
+        min-height: 44px;
     }
+
+    .bce-mx-slot-btn { min-width: 44px; }
 }
 
 /* Narrow touch screens (390 upright, 667x375 sideways): one line can't hold the link, its badge or
@@ -828,4 +830,143 @@
         margin-top: -16px;
         pointer-events: none;
     }
+}
+
+/* ── Mixer board on phones ─────────────────────────────────────
+   Only 1.5 rows of each column could be seen at 844x390 (m06 play). On a phone the rules fold into one
+   44px band, a card is two lines and 44px tall, and each column scrolls by itself under its own
+   "MORE BELOW" cue (utils/scroll-cue.js), so deposits, details and credits stay on screen together.
+   These come last: they override the short-screen and 720px blocks above. */
+@media (max-height: 500px) and (min-width: 640px), (max-width: 600px) {
+    .bce-mx .bce-header { display: none; } /* the column headings already name the mixer */
+
+    .bce-mx-rules {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        align-content: center;
+        gap: 0 4px;
+        padding: 0 6px;
+    }
+    .bce-mx-rules-label { display: none; }
+    .bce-mx-chip { grid-column: 1; justify-self: start; padding: 0 4px; line-height: 18px; }
+    .bce-mx-help-btn {
+        grid-area: 1 / 2 / 3 / 3;
+        justify-self: end;
+        width: 106px;
+        min-height: 44px;
+        padding: 0 2px;
+        line-height: 18px;
+    }
+    .bce-mx-files-btn { min-height: 44px; padding: 0 8px; }
+    .bce-mx .bce-status-item { line-height: 18px; }
+
+    .bce-mx-col { padding: 2px 4px; }
+    .bce-mx-heading { margin-bottom: 1px; line-height: 13px; }
+    .bce-mx-list { gap: 2px; padding-right: 0; }
+
+    .bce-mx-card { box-sizing: border-box; min-height: 44px; gap: 4px; padding: 1px 2px; line-height: 18px; }
+    .bce-mx-card-main { gap: 0; justify-content: center; }
+    .bce-mx-dep .bce-mx-card-sub { display: none; } /* the wallet is in the details */
+    .bce-mx-dep.bce-mx-matched .bce-mx-card-row { display: none; } /* where it landed takes this line */
+    .bce-mx-card-title, .bce-mx-card-link, .bce-mx-delta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bce-mx-wd .bce-mx-card-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; column-gap: 2px; }
+    .bce-mx-wd .bce-mx-card-row { display: contents; }
+    .bce-mx-wd .bce-mx-amt { grid-area: 1 / 2; justify-self: end; }
+    .bce-mx-wd .bce-mx-slot { grid-area: 2 / 2; justify-self: end; }
+    .bce-mx-wd .bce-mx-delta, .bce-mx-wd .bce-mx-card-link { grid-area: 2 / 1; }
+
+    /* The details: what to look for and the working first, the transaction under them */
+    .bce-mx-mid { display: flex; flex-direction: column; padding: 4px 8px; }
+    .bce-mx-mid > * { flex-shrink: 0; }
+    .bce-mx-mid-title { margin-bottom: 2px; }
+    .bce-mx-look, .bce-mx-text { line-height: 20px; margin-bottom: 4px; }
+    .bce-mx-look { order: 1; }
+    .bce-mx-work-btn { order: 2; align-self: flex-start; min-height: 44px; margin: 0 0 6px; }
+    .bce-mx-working { order: 2; line-height: 20px; margin: 0 0 6px; }
+    .bce-mx-mid > .bce-mx-text { order: 3; }
+    .bce-mx-tx, .bce-mx-slots { order: 4; }
+    .bce-mx-mid > .scroll-cue { order: 5; }
+
+    .bce-mx-feedback { line-height: 19px; padding: 2px 8px; }
+}
+
+/* Sideways: rules, status and files share the top band; three columns; the reply lies under the
+   deposits and the details, so the credits keep the full height. */
+@media (max-height: 500px) and (min-width: 640px) {
+    .bce-mx {
+        display: grid;
+        grid-template: 46px minmax(0, 1fr) auto / 220px minmax(0, 1fr) 248px;
+        overflow: hidden;
+    }
+    .bce-mx-body { display: contents; }
+    .bce-mx-rules { grid-area: 1 / 1 / 2 / -1; padding-right: 256px; }
+    .bce-mx .bce-footer {
+        grid-area: 1 / 1 / 2 / -1;
+        justify-self: end;
+        align-self: start;
+        flex-wrap: nowrap;
+        height: 44px;
+        gap: 8px;
+        padding: 0 6px 0 0;
+        border: 0;
+        background: none;
+    }
+    .bce-mx .bce-status-bar { flex-direction: column; flex-wrap: nowrap; gap: 4px; }
+    .bce-mx-col { overflow: hidden; }
+    .bce-mx-in { grid-area: 2 / 1; }
+    .bce-mx-mid { grid-area: 2 / 2; overflow-y: auto; }
+    .bce-mx-out { grid-area: 2 / 3 / 4 / 4; }
+    .bce-mx-feedback { grid-area: 3 / 1 / 4 / 3; position: static; box-sizing: border-box; min-height: 44px; }
+    .bce-mx-mid > .bce-mx-text { line-height: 18px; }
+    .bce-mx-slots { gap: 4px; }
+    .bce-mx-slot-btn { min-height: 44px; padding: 0 12px; }
+    /* Tips take the columns' place while they are open */
+    .bce-mx-help {
+        grid-area: 2 / 1 / 4 / -1;
+        z-index: 2;
+        align-content: start;
+        grid-template-columns: 1fr 1fr;
+        padding: 6px;
+        border: 0;
+        overflow-y: auto;
+    }
+}
+@media (max-height: 500px) and (min-width: 780px) {
+    .bce-mx-rules { grid-template-columns: auto auto 1fr; gap: 0 8px; }
+    .bce-mx-rules-label { display: block; grid-area: 1 / 1 / 3 / 2; align-self: center; }
+    .bce-mx-src { display: none; }
+    .bce-mx-chip { grid-column: 2; }
+    .bce-mx-help-btn { grid-area: 1 / 3 / 3 / 4; }
+}
+/* The smaller phones held sideways: a narrow middle, so only what it alone says, wrapped */
+@media (max-height: 500px) and (min-width: 640px) and (max-width: 779px) {
+    .bce-mx-mid { padding: 2px 4px; }
+    .bce-mx-mid-title { display: none; } /* the picked card names it */
+    .bce-mx-look, .bce-mx-working { line-height: 18px; }
+    .bce-mx-text { overflow-wrap: anywhere; }
+    .bce-mx-slots { order: 0; margin: 2px 0 4px; } /* the last question: answers first, the reply line asks it too */
+    .bce-mx-tx .bce-mx-out-row { flex-wrap: wrap; overflow-wrap: anywhere; }
+}
+
+/* Upright, tall enough for three panes: deposits, details, credits, each scrolling by itself.
+   Shorter upright phones keep the one long scroll. */
+@media (max-width: 600px) and (min-height: 740px) {
+    .bce-mx-body {
+        grid-template-rows: fit-content(40%) minmax(0, 2fr) minmax(226px, 3fr);
+        grid-auto-rows: auto;
+        overflow: hidden;
+    }
+    .bce-mx-col { overflow: hidden; }
+    .bce-mx-mid { overflow-y: auto; }
+    .bce-mx-in { border-right: 0; border-bottom: 2px solid #21262d; }
+    .bce-mx-out { border-left: 0; border-top: 2px solid #21262d; }
+    .bce-mx-helping .bce-mx-body, .bce-mx-helping .bce-mx-feedback { display: none; }
+    .bce-mx-help { flex: 1 1 0; min-height: 0; align-content: start; overflow-y: auto; }
+}
+@media (max-width: 600px) {
+    .bce-mx-rules { padding: 2px 4px; column-gap: 2px; }
+    .bce-mx-help-btn { width: 102px; padding: 0; }
+    .bce-mx-feedback { box-sizing: border-box; min-height: 44px; }
+    .bce-mx .bce-footer { padding: 2px 6px; }
+    .bce-mx .bce-status-bar { gap: 2px 16px; }
 }

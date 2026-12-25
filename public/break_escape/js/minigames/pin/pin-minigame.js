@@ -1,5 +1,5 @@
 import { MinigameScene } from '../framework/base-minigame.js';
-import { LOCK_SCOPE_REFUSAL_TEXT, lockScopeRefusal, lockScopeRefusalLine, unlockWithRouteRoomRetry } from '../../utils/lock-scope-refusal.js';
+import { LOCK_SCOPE_REFUSAL_TEXT, lockScopeRefusal, lockScopeRefusalLine, unlockWithRouteRoomRetry, unlockAnswerKind, SIGNED_OUT_LINE } from '../../utils/lock-scope-refusal.js';
 import { attachMoreBelowCue } from '../../utils/scroll-cue.js';
 
 // The line for a check that got no answer about the code
@@ -547,7 +547,8 @@ export class PinMinigame extends MinigameScene {
         if (!this.uncheckedEntry) return;
         this.uncheckedEntry = false;
         // A line written since (a failed dusting) is not this one
-        if (this.messageLineElement?.textContent === PIN_NETWORK_LINE) this.showPinMessage('');
+        const text = this.messageLineElement?.textContent;
+        if (text === PIN_NETWORK_LINE || text === SIGNED_OUT_LINE) this.showPinMessage('');
     }
 
     /** auto: the timed submit at full length. DEL can beat it, so it never shows the short-entry line. */
@@ -822,16 +823,17 @@ export class PinMinigame extends MinigameScene {
                 this.lastAttemptRefusalLine = lockScopeRefusalLine(error);
                 return false;
             }
-            if (error?.status && error.status < 500) {
+            // Only the server's wrong-code answer is a try; any other status checked nothing
+            const kind = unlockAnswerKind(error);
+            if (kind === 'wrong') {
                 console.log('Server rejected PIN attempt:', error.status);
-                // Only a 422 is the server judging the code wrong (a 403 is not a guess)
-                this.lastAttemptServerRefused = error.status === 422;
+                this.lastAttemptServerRefused = true;
                 this.lastServerFeedback = error.body?.feedback || null;
                 return false;
             }
 
             console.error('Server validation error:', error);
-            this.showPinMessage(PIN_NETWORK_LINE, 'wrong');
+            this.showPinMessage(kind === 'signed_out' ? SIGNED_OUT_LINE : PIN_NETWORK_LINE, 'wrong');
             // Decrease attempts counter since this wasn't a real attempt
             this.attemptCount--;
             // ...and say so: the caller keeps it out of the history and gives no verdict.

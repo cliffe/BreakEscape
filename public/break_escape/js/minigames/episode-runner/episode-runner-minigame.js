@@ -32,7 +32,11 @@
 //            strings.defendIntro, else a default; the heading and button fit the set
 //            (messages, pages, calls, phone or voice)
 //   check    (check missions) the same, with defend.stage ('pre' or 'post')
-//   debrief  drawn here with renderDebrief (P7-B); Finish shows the "Episode finished" panel, and the kiosk X closes the runner
+//   debrief  drawn here with renderDebrief (P7-B); Finish shows the "Episode finished" panel, and the kiosk X closes the runner.
+//            In a Cyber Aware world (missionTitleStyle 'ca', not facilitated) Finish closes the kiosk and the end
+//            question follows (systems/ending-check.js); an X or Esc on the unfinished results only says the results
+//            are still on the kiosk (CA_RESULTS_WAITING): no end question, the stage stays debrief, so the next
+//            kiosk visit opens the results again with Finish
 //
 // Progress lives in the declared global episode_<id>_state (ids and numbers only), written
 // through the shared writer, so a reopen from the kiosk resumes at the stage it left. A
@@ -61,7 +65,10 @@
 //     event), so after a failed save only Carry on can be used;
 //   - a facilitated run shows Look up on the pause after the defend stage instead;
 //   - closing the debrief by any route marks it seen (debriefSeen, once), which releases the
-//     success screen's hold (systems/episode-starter.js).
+//     success screen's step-away hold (systems/episode-starter.js) and lets the office mappings keyed on it
+//     run (the quiet flag lowered, the step-away task skipped). In a Cyber Aware world an X on the unfinished
+//     results still marks it: the success screen stays behind the CA end hold, which only End lifts, and
+//     End is offered only after Finish.
 //
 // Test seams: params.deps may replace renderStepStrip, renderFlipView, renderDebrief,
 // measure (recordTriageResult), startTriage, reemitDone (reemitTriageComplete), write (writeGlobal), now, schedule and
@@ -149,6 +156,9 @@ const FINISHED_TEXT = 'You have finished this training. You can close this windo
 // The default shows on the reopened "Episode finished" card. The two-button end-episode modal leads with the
 // send-off unless strings.finished is authored, and carries its own instructions, so this is a plain statement.
 const CA_FINISHED_TEXT = "That's the episode done.";
+/** A Cyber Aware kiosk closed (X or Esc) on results not yet finished: the toast, whole on a phone. */
+export const CA_RESULTS_WAITING = "Your results are still on the kiosk. Press Finish there when you've read them.";
+export const CA_RESULTS_WAITING_TITLE = 'Your results';
 // batch-13 item 4 (E17 C4 N1): a short send-off under the "Episode finished" panel, shown only
 // straight after the debrief's Finish (not on a reopen). strings.sendOff replaces it; '' drops it.
 const SEND_OFF_TEXT = 'Thanks for working through this one. Take the habit with you: if something seems off, stop and check before you act.';
@@ -537,9 +547,13 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
                 this._saveState(completeStage(this.episode, s, 'brief'));
             }
         } catch (e) { console.error('[episode] could not finish the brief on close:', e); }
-        // X1: a debrief finished in this window (Finish, then the finished card closing) counts as closed.
-        let debriefDone = fromDebrief;
-        try { debriefDone = debriefDone || this._readState()?.done?.includes('debrief') === true; } catch (e) { /* no state to read */ }
+        // X1: only a finished debrief (Finish, in this window or before) counts as done. Closing the
+        // unfinished results with the X or Esc is not: the stage stays debrief and the kiosk opens them again.
+        let debriefDone = false;
+        try { debriefDone = this._readState()?.done?.includes('debrief') === true; } catch (e) { /* no state to read */ }
+        // A Cyber Aware learner who closed the results before Finish is told where they are; a child launch
+        // suspending this overlay is not a close.
+        const resultsWaiting = fromDebrief && !debriefDone && this.params?.suspended !== true && this._caWorld();
         // E3: closing the kiosk from a beat's waiting panel (picked Look up, done global not yet true)
         // leaves the beat live, so the automatic return is armed again from where the learner stands.
         const bp = this._beatPanel;
@@ -550,9 +564,13 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         this.strip?.destroy?.();
         this.strip = null;
         super.cleanup();
-        // X1: a Cyber Aware episode asks whether to end once the debrief has closed (systems/ending-check.js).
+        // X1: a Cyber Aware episode asks whether to end once the debrief has been finished (systems/ending-check.js).
         // Not on a facilitated run (no game world there) and not on a re-read of the debrief.
-        if (debriefDone && !this.facilitated && !this.rereading) {
+        if (resultsWaiting) {
+            // Held behind other toasts, it is dropped once the results have been finished
+            const staleIf = () => this._readState()?.done?.includes('debrief') === true;
+            try { win().gameAlert?.(CA_RESULTS_WAITING, 'info', CA_RESULTS_WAITING_TITLE, 7000, { whole: true, staleIf }); } catch (e) { /* a toast fault must never break the close */ }
+        } else if (debriefDone && !this.facilitated && !this.rereading) {
             try { win().endingCheck?.confirmCaEnd?.({ config: win().breakEscapeConfig, lines: this._caSendOff || [], finished: isStr(this.strings.finished) ? this.strings.finished : undefined, ignore: this, reask: true }); } catch (e) { console.error('[episode] ending question failed:', e); }
         }
         if (rewatch) {
@@ -1104,7 +1122,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         this.state = this._readState();
     }
 
-    /** EC1 (d): the debrief view closed (Finish or the kiosk's X): release the success screen once. */
+    /** EC1 (d): the debrief view closed (Finish or the kiosk's X): release the step-away hold once (a CA world stays behind its end hold). */
     _markDebriefSeen() {
         if (!stepAwayOn(this.episode)) return;
         const s = this._readState();

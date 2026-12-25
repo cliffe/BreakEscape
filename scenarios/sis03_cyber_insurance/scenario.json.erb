@@ -58,7 +58,7 @@ archive_pin = 6767 # @random_pin
 cabinet_pin = 5857 # @random_pin   
 %>
 {
-  "scenario_brief": "Thursday 7 May 2026. You are the Meridian Cyber Insurance claims team. On Saturday 21 March a cyber attack on Albion Energy Storage, a grid battery site near Newark, switched off its safety trips and came close to a thermal runaway in Battery Hall 1. A hardwired emergency shutdown stopped it. The site was offline for six weeks and is now back in service. On Tuesday Albion filed an £8.2 million claim. Eleanor Vance, your Claims Manager, has opened the file; the forensic and loss adjustment reports are in. Your task: verify the causal chain, assess which policy warranties were breached, and make a coverage recommendation. The decision you reach will shape not just this claim, but the market's role in critical infrastructure security.",
+  "scenario_brief": "Thursday 7 May 2026. You are the Meridian Cyber Insurance claims team. On Saturday 21 March a cyber attack on Albion Energy Storage, a grid battery site near Newark, tampered with its safety trips and came close to a thermal runaway in Battery Hall 1. A hardwired emergency shutdown stopped it. The site was offline for six weeks and is now back in service. On Tuesday Albion filed an £8.2 million claim. Eleanor Vance, your Claims Manager, has opened the file; the forensic and loss adjustment reports are in. Your task: verify the causal chain, assess which policy warranties were breached, and make a coverage recommendation. The decision you reach will shape not just this claim, but the market's role in critical infrastructure security.",
   "show_scenario_brief": "on_resume",
   "disableAttacks": true,
   "creditsTheme": "cyber",
@@ -74,6 +74,12 @@ cabinet_pin = 5857 # @random_pin
     "briefing_played": false,
 
     "fdp_reviewed": false,
+    "fdp_seen_timeline": false,
+    "fdp_seen_jump_log": false,
+    "fdp_seen_historian": false,
+    "fdp_seen_sis_log": false,
+    "fdp_seen_dc_implant": false,
+    "fdp_seen_soc_coverage": false,
     "policy_reviewed": false,
     "claim_file_reviewed": false,
     "cms_policy_section_reviewed": false,
@@ -274,7 +280,7 @@ cabinet_pin = 5857 # @random_pin
       "title": "Review and Make Coverage Recommendation",
       "description": "Review Simon Hartley's loss adjustment report and open the NCSC attribution brief. Then make your coverage recommendation to Eleanor.",
       "status": "locked",
-      "order": 4,
+      "order": 5,
       "unlockCondition": { "aimCompleted": "assess_warranties" },
 <%# The reading tasks ship active, so the aim always shows something to do when it
     opens (unlockAim only activates the first task). The decision task unlocks once the
@@ -308,7 +314,7 @@ cabinet_pin = 5857 # @random_pin
       "title": "Assess Trent Water Exposure (Optional)",
       "description": "Message Robert Ngata at the NCSC to discuss the Trent Water cross-sector exposure. Decide whether to include the third-party liability in scope or refer out pending investigation.",
       "status": "locked",
-      "order": 5,
+      "order": 4,
       "unlockCondition": { "globalVariable": "attribution_brief_reviewed", "equals": true },
       "tasks": [
         {
@@ -754,7 +760,7 @@ cabinet_pin = 5857 # @random_pin
               "setGlobal": { "ins008_assessed": true },
               "sendTimedMessage": {
                 "delay": 5000,
-                "message": "The NCSC brief flags the Trent Water exposure. Robert Ngata's contact is in the brief. Message him on the claims phone for what the NCSC knows about the Trent side."
+                "message": "Trent Water, Albion's neighbour, may be exposed too. Robert Ngata at the NCSC is in your contacts on the claims phone. Message him and ask what they know."
               }
             },
             {
@@ -935,7 +941,7 @@ cabinet_pin = 5857 # @random_pin
               "delay": 25000,
               "_comment": "Retired (S6): folded into this NPC's mapping text. skipIfGlobal is the global it waits for, so it never sends; timedMessages take no condition.",
               "skipIfGlobal": "briefing_played",
-              "message": "Simon Hartley (Fairbridge): My loss adjustment report is on Eleanor's desk. Total quantum is £8.2M — but the contested elements are worth talking through. Message me when you've reviewed it.",
+              "message": "Simon Hartley (Fairbridge): My loss adjustment report is on Eleanor's desk. I make the total £8.2M, as Albion does, but parts are contested. Message me once you've read it.",
               "type": "text",
               "waitForEvent": "global_variable_changed:briefing_played"
             }
@@ -1040,6 +1046,7 @@ cabinet_pin = 5857 # @random_pin
             "title": "Meridian Claims Management System",
             "subtitle": "MC-2025-ALBE-007 | Coverage Analysis Workspace",
             "printEnabled": true,
+            "headerStatus": { "default": "", "when": [ { "if": "globalVars.coverage_decision_made", "value": "Status: Recommendation Submitted" } ] },
             "stateWrites": {
               "policy": "cms_policy_section_reviewed",
               "quarterly": "quarterly_reports_reviewed",
@@ -1050,7 +1057,7 @@ cabinet_pin = 5857 # @random_pin
                 "id": "claim",
                 "label": "Claim Record",
                 "heading": "Albion Incident Notification",
-                "status": "Open - Pending Review",
+                "status": { "default": "Open - Pending Review", "when": [ { "if": "globalVars.coverage_decision_made", "value": "Recommendation Submitted" } ] },
                 "relevance": "What Albion told us, when, and what it's asking for.",
                 "summary": [
                   { "label": "Claim Ref", "value": "MC-2025-ALBE-007" },
@@ -1066,7 +1073,16 @@ cabinet_pin = 5857 # @random_pin
                   "Incident notified 21 Mar 2026, 07:49; claim filed 5 May 2026.",
                   "Event classification: confirmed cyber intrusion impacting SCADA/ICS.",
                   "Current claimed quantum: 8.2M GBP (provisional).",
-                  "Containment logged: manual ESD, jump server disconnect, site isolation."
+                  "Containment logged: manual ESD, jump server disconnect, site isolation.",
+                  { "default": "", "when": [
+                    { "if": "globalVars.coverage_decision_made && globalVars.coverage_decision === 'A1'", "value": "Position submitted: pay the claim." },
+                    { "if": "globalVars.coverage_decision_made && globalVars.coverage_decision === 'A2'", "value": "Position submitted: settle at about £6.1M." },
+                    { "if": "globalVars.coverage_decision_made && globalVars.coverage_decision === 'A3'", "value": "Position submitted: decline the claim." }
+                  ] },
+                  { "default": "", "when": [
+                    { "if": "globalVars.coverage_decision_made && globalVars.trent_water_in_scope === true", "value": "Trent Water's £400K: kept in the initial scope." },
+                    { "if": "globalVars.coverage_decision_made && globalVars.trent_water_in_scope === false", "value": "Trent Water's £400K: referred out, outside this determination." }
+                  ] }
                 ]
               },
               {
@@ -1089,7 +1105,7 @@ cabinet_pin = 5857 # @random_pin
                   "Policy renewal: 15 Jan 2026.",
                   "Prior 12-month loss record: no submitted claims.",
                   "Policy annotation (underwriting archive): UW-CAB-REF <%= cabinet_pin %>.",
-                  "Coverage determination remains on hold pending warranty review."
+                  { "default": "Coverage determination remains on hold pending warranty review.", "when": [ { "if": "globalVars.coverage_decision_made", "value": "A coverage recommendation has been submitted." } ] }
                 ]
               },
               {
@@ -1136,31 +1152,63 @@ cabinet_pin = 5857 # @random_pin
                   "Renewal correspondence acknowledges known IT/OT boundary deficiencies with warranty conditions retained.",
                   "Renewal meeting, Nov 2025: Albion said the 31 Dec 2025 W-07 deadline would be missed and an extension request would follow.",
                   "Extension request ref WW-006 received 14 Jan 2026, two weeks after the deadline; still under review at incident time.",
-                  "Claims correspondence notes coverage determination remains paused pending forensic and warranty review."
+                  { "default": "Claims correspondence notes coverage determination remains paused pending forensic and warranty review.", "when": [ { "if": "globalVars.coverage_decision_made", "value": "The determination was paused until the recommendation was submitted." } ] }
                 ]
               },
               {
                 "id": "warranty",
                 "label": "Warranty Status",
                 "heading": "Warranty Snapshot",
-                "status": "Pending Investigation",
-                "relevance": "Nobody has assessed these four yet.",
+                "status": { "default": "Pending Investigation", "when": [ { "if": "globalVars.coverage_decision_made", "value": "Submitted" } ] },
+                "relevance": { "default": "Nobody has assessed these four yet.", "when": [ { "if": "globalVars.coverage_decision_made", "value": "Your assessments of these four, sent with your recommendation." } ] },
                 "summary": [
-                  { "label": "W-03", "value": "Pending: claims team assessment" },
-                  { "label": "W-07", "value": "Pending: claims team assessment" },
-                  { "label": "W-09", "value": "Pending: claims team assessment" },
-                  { "label": "W-12", "value": "Pending: claims team assessment" }
+                  { "label": "W-03", "value": { "default": "Pending: claims team assessment", "when": [
+                    { "if": "globalVars.coverage_decision_made && globalVars.w03_final === 'compliant' || globalVars.coverage_decision_made && !globalVars.w03_final && globalVars.w03_verdict === 'compliant'", "value": "Assessed compliant" },
+                    { "if": "globalVars.coverage_decision_made && globalVars.w03_final === 'arguable' || globalVars.coverage_decision_made && !globalVars.w03_final && globalVars.w03_verdict === 'arguable'", "value": "Assessed arguable" },
+                    { "if": "globalVars.coverage_decision_made && globalVars.w03_final === 'breached' || globalVars.coverage_decision_made && !globalVars.w03_final && globalVars.w03_verdict === 'breached'", "value": "Assessed breached" },
+                    { "if": "globalVars.coverage_decision_made", "value": "Not assessed" } ] } },
+                  { "label": "W-07", "value": { "default": "Pending: claims team assessment", "when": [
+                    { "if": "globalVars.coverage_decision_made && globalVars.w07_final === 'compliant' || globalVars.coverage_decision_made && !globalVars.w07_final && globalVars.w07_verdict === 'compliant'", "value": "Assessed compliant" },
+                    { "if": "globalVars.coverage_decision_made && globalVars.w07_final === 'arguable' || globalVars.coverage_decision_made && !globalVars.w07_final && globalVars.w07_verdict === 'arguable'", "value": "Assessed arguable" },
+                    { "if": "globalVars.coverage_decision_made && globalVars.w07_final === 'breached' || globalVars.coverage_decision_made && !globalVars.w07_final && globalVars.w07_verdict === 'breached'", "value": "Assessed breached" },
+                    { "if": "globalVars.coverage_decision_made", "value": "Not assessed" } ] } },
+                  { "label": "W-09", "value": { "default": "Pending: claims team assessment", "when": [
+                    { "if": "globalVars.coverage_decision_made && globalVars.w09_final === 'compliant' || globalVars.coverage_decision_made && !globalVars.w09_final && globalVars.w09_verdict === 'compliant'", "value": "Assessed compliant" },
+                    { "if": "globalVars.coverage_decision_made && globalVars.w09_final === 'arguable' || globalVars.coverage_decision_made && !globalVars.w09_final && globalVars.w09_verdict === 'arguable'", "value": "Assessed arguable" },
+                    { "if": "globalVars.coverage_decision_made && globalVars.w09_final === 'breached' || globalVars.coverage_decision_made && !globalVars.w09_final && globalVars.w09_verdict === 'breached'", "value": "Assessed breached" },
+                    { "if": "globalVars.coverage_decision_made", "value": "Not assessed" } ] } },
+                  { "label": "W-12", "value": { "default": "Pending: claims team assessment", "when": [
+                    { "if": "globalVars.coverage_decision_made && globalVars.w12_final === 'compliant' || globalVars.coverage_decision_made && !globalVars.w12_final && globalVars.w12_verdict === 'compliant'", "value": "Assessed compliant" },
+                    { "if": "globalVars.coverage_decision_made && globalVars.w12_final === 'arguable' || globalVars.coverage_decision_made && !globalVars.w12_final && globalVars.w12_verdict === 'arguable'", "value": "Assessed arguable" },
+                    { "if": "globalVars.coverage_decision_made && globalVars.w12_final === 'breached' || globalVars.coverage_decision_made && !globalVars.w12_final && globalVars.w12_verdict === 'breached'", "value": "Assessed breached" },
+                    { "if": "globalVars.coverage_decision_made", "value": "Not assessed" } ] } }
                 ],
                 "relevanceHighlights": [
                   "Four warranties could bear on this loss.",
                   "The forensic exhibits are in the evidence archive.",
-                  "Record your view on the warranty checklist."
+                  { "default": "Record your view on the warranty checklist.", "when": [ { "if": "globalVars.coverage_decision_made", "value": "" } ] }
                 ],
                 "content": [
-                  "W-03 Patch Management: Pending: claims team assessment.",
-                  "W-07 IT/OT Segmentation: Pending: claims team assessment.",
-                  "W-09 Access Control: Pending: claims team assessment.",
-                  "W-12 MSP Security: Pending: claims team assessment."
+                  { "default": "W-03 Patch Management: Pending: claims team assessment.", "when": [
+                    { "if": "globalVars.coverage_decision_made && globalVars.w03_final === 'compliant' || globalVars.coverage_decision_made && !globalVars.w03_final && globalVars.w03_verdict === 'compliant'", "value": "W-03 Patch Management: assessed compliant." },
+                    { "if": "globalVars.coverage_decision_made && globalVars.w03_final === 'arguable' || globalVars.coverage_decision_made && !globalVars.w03_final && globalVars.w03_verdict === 'arguable'", "value": "W-03 Patch Management: assessed arguable." },
+                    { "if": "globalVars.coverage_decision_made && globalVars.w03_final === 'breached' || globalVars.coverage_decision_made && !globalVars.w03_final && globalVars.w03_verdict === 'breached'", "value": "W-03 Patch Management: assessed breached." },
+                    { "if": "globalVars.coverage_decision_made", "value": "W-03 Patch Management: not assessed." } ] },
+                  { "default": "W-07 IT/OT Segmentation: Pending: claims team assessment.", "when": [
+                    { "if": "globalVars.coverage_decision_made && globalVars.w07_final === 'compliant' || globalVars.coverage_decision_made && !globalVars.w07_final && globalVars.w07_verdict === 'compliant'", "value": "W-07 IT/OT Segmentation: assessed compliant." },
+                    { "if": "globalVars.coverage_decision_made && globalVars.w07_final === 'arguable' || globalVars.coverage_decision_made && !globalVars.w07_final && globalVars.w07_verdict === 'arguable'", "value": "W-07 IT/OT Segmentation: assessed arguable." },
+                    { "if": "globalVars.coverage_decision_made && globalVars.w07_final === 'breached' || globalVars.coverage_decision_made && !globalVars.w07_final && globalVars.w07_verdict === 'breached'", "value": "W-07 IT/OT Segmentation: assessed breached." },
+                    { "if": "globalVars.coverage_decision_made", "value": "W-07 IT/OT Segmentation: not assessed." } ] },
+                  { "default": "W-09 Access Control: Pending: claims team assessment.", "when": [
+                    { "if": "globalVars.coverage_decision_made && globalVars.w09_final === 'compliant' || globalVars.coverage_decision_made && !globalVars.w09_final && globalVars.w09_verdict === 'compliant'", "value": "W-09 Access Control: assessed compliant." },
+                    { "if": "globalVars.coverage_decision_made && globalVars.w09_final === 'arguable' || globalVars.coverage_decision_made && !globalVars.w09_final && globalVars.w09_verdict === 'arguable'", "value": "W-09 Access Control: assessed arguable." },
+                    { "if": "globalVars.coverage_decision_made && globalVars.w09_final === 'breached' || globalVars.coverage_decision_made && !globalVars.w09_final && globalVars.w09_verdict === 'breached'", "value": "W-09 Access Control: assessed breached." },
+                    { "if": "globalVars.coverage_decision_made", "value": "W-09 Access Control: not assessed." } ] },
+                  { "default": "W-12 MSP Security: Pending: claims team assessment.", "when": [
+                    { "if": "globalVars.coverage_decision_made && globalVars.w12_final === 'compliant' || globalVars.coverage_decision_made && !globalVars.w12_final && globalVars.w12_verdict === 'compliant'", "value": "W-12 MSP Security: assessed compliant." },
+                    { "if": "globalVars.coverage_decision_made && globalVars.w12_final === 'arguable' || globalVars.coverage_decision_made && !globalVars.w12_final && globalVars.w12_verdict === 'arguable'", "value": "W-12 MSP Security: assessed arguable." },
+                    { "if": "globalVars.coverage_decision_made && globalVars.w12_final === 'breached' || globalVars.coverage_decision_made && !globalVars.w12_final && globalVars.w12_verdict === 'breached'", "value": "W-12 MSP Security: assessed breached." },
+                    { "if": "globalVars.coverage_decision_made", "value": "W-12 MSP Security: not assessed." } ] }
                 ]
               }
             ]
@@ -1211,7 +1259,7 @@ cabinet_pin = 5857 # @random_pin
           "puzzle_graph_role": "clue",
           "puzzle_graph_aim": "make_recommendation",
           "puzzle_graph_reveals": "£8.2M quantum breakdown with the contested business interruption, module replacement and betterment items; Insurance Act 2015 sections 10 and 11 and the negotiated A2 settlement (about £6.1M): informs coverage position selection",
-          "text": "FAIRBRIDGE ASSOCIATES: Loss Adjustment Report, MC-2025-ALBE-007\nPrepared by: Simon Hartley, Senior Loss Adjuster\n\nTOTAL CLAIMED LOSS: £8,200,000\n\n(a) Incident response and forensics: £1,100,000. Covered; invoiced and verified.\n(b) Business interruption: £900,000. CONTESTED IN PART. The whole 100 MW site was offline for six weeks (21 March to 2 May): lost frequency response and trading revenue, less costs saved, plus NESO non-delivery charges. Meridian's adjusters argue that two to three weeks of a planned recertification were owed anyway because of the deferred SIS patch. My view: the full six weeks follow from the incident; a tampered safety system is revalidated whether or not it was ever patched.\n(c) Physical damage: £5,000,000. Replacement battery modules for Racks A1-A4 (Hall 1, 100 MWh). Halden Cell Systems withdrew its warranty on every module in those racks after the overcharge and temperatures of up to about 58°C. CONTESTED IN PART: Meridian's engineers say some modules could be requalified rather than replaced.\n(d) Revalidation and recommissioning: £800,000. SIS revalidation (including firmware 2.4.1), Hall 1 recommissioning and grid compliance retests. Meridian may treat about £180,000 (the patch work Albion had deferred) as betterment.\n(e) Third-party liability, Trent Water Services: £400,000, PROVISIONAL. A file the attacker wrote to the shared file server was opened on a Trent Water workstation. Trent Water has claimed from Albion its costs of cleaning that workstation and checking its pumping station control system. Liability and quantum depend on Trent Water's forensic findings.\n\nWARRANTIES AND THE INSURANCE ACT 2015 (for counsel; quantum is my remit, coverage is not):\n- The Act does not reduce cover in proportion to a warranty breach. Proportionate remedies apply to a failure of fair presentation at placement (section 8, Schedule 1), and nobody suggests Albion misrepresented the risk.\n- Section 10: cover is suspended while a warranty breach is unremedied. If you find a warranty was breached and still unremedied on 21 March, Meridian can argue it has no liability for the loss.\n- Section 11: Meridian cannot rely on a breach of a term aimed at a particular kind of loss if Albion shows the breach could not have increased the risk of the loss as it happened. So for each breach you find, ask whether it had anything to do with how the attacker got in and what they changed.\n\nTHE THREE POSITIONS, AS I SEE THE MONEY (the choice is yours):\nA1, full coverage: £8.2M, no dispute with Albion. Meridian gives up any warranty argument.\nA2, negotiated settlement: about £6.1M. It prices the risk on both sides of the warranty arguments, plus the contested modules and betterment.\nA3, decline on W-07: nothing paid now. It rests on section 10, and Albion would contest it. Expect arbitration and the regulator's interest.",
+          "text": "FAIRBRIDGE ASSOCIATES: Loss Adjustment Report, MC-2025-ALBE-007\nPrepared by: Simon Hartley, Senior Loss Adjuster\n\nTOTAL CLAIMED BY ALBION: £8,200,000\nMY ASSESSED TOTAL: £8,200,000 (I checked each item; the parts Meridian may contest are marked)\n\n(a) Incident response and forensics: £1,100,000. Invoiced and verified; amount not contested.\n(b) Business interruption: £900,000. CONTESTED IN PART. The whole 100 MW site was offline for six weeks (21 March to 2 May): lost frequency response and trading revenue, less costs saved, plus NESO non-delivery charges. Meridian's adjusters argue that two to three weeks of a planned recertification were owed anyway because of the deferred SIS patch. My view: the full six weeks follow from the incident; a tampered safety system is revalidated whether or not it was ever patched.\n(c) Physical damage: £5,000,000. Replacement battery modules for Racks A1-A4 (Hall 1, 100 MWh). Halden Cell Systems withdrew its warranty on every module in those racks after the overcharge and temperatures of up to about 58°C. CONTESTED IN PART: Meridian's engineers say some modules could be requalified rather than replaced.\n(d) Revalidation and recommissioning: £800,000. SIS revalidation (including firmware 2.4.1), Hall 1 recommissioning and grid compliance retests. Meridian may treat about £180,000 (the patch work Albion had deferred) as betterment.\n(e) Third-party liability, Trent Water Services: £400,000, PROVISIONAL. A file the attacker wrote to the shared file server was opened on a Trent Water workstation. Trent Water has claimed from Albion its costs of cleaning that workstation and checking its pumping station control system. Liability and quantum depend on Trent Water's forensic findings.\n\nWARRANTIES AND THE INSURANCE ACT 2015 (for counsel; quantum is my remit, coverage is not):\n- The Act does not reduce cover in proportion to a warranty breach. Proportionate remedies apply to a failure of fair presentation at placement (section 8, Schedule 1), and nobody suggests Albion misrepresented the risk.\n- Section 10: cover is suspended while a warranty breach is unremedied. If you find a warranty was breached and still unremedied on 21 March, Meridian can argue it has no liability for the loss.\n- Section 11: Meridian cannot rely on a breach of a term aimed at a particular kind of loss if Albion shows the breach could not have increased the risk of the loss as it happened. So for each breach you find, ask whether it had anything to do with how the attacker got in and what they changed.\n\nTHE THREE POSITIONS, AS I SEE THE MONEY (the choice is yours):\nA1, full coverage: £8.2M, no dispute with Albion. Meridian gives up any warranty argument.\nA2, negotiated settlement: about £6.1M. It prices the risk on both sides of the warranty arguments, plus the contested modules and betterment.\nA3, decline on W-07: nothing paid now. It rests on section 10, and Albion would contest it. Expect arbitration and the regulator's interest.",
           "observations": "A sealed envelope. 'FAIRBRIDGE ASSOCIATES — INDEPENDENT LOSS ADJUSTMENT — PRIVILEGED AND CONFIDENTIAL'",
           "onRead": { "setVariable": { "loss_quantum_reviewed": true } }
         },
@@ -1321,6 +1369,7 @@ cabinet_pin = 5857 # @random_pin
               {
                 "id": "timeline",
                 "label": "ATTACK TIMELINE",
+                "onView": "fdp_seen_timeline",
                 "heading": "Attack Timeline: Albion Energy Storage Incident",
                 "blocks": [
                   {
@@ -1380,6 +1429,7 @@ cabinet_pin = 5857 # @random_pin
               {
                 "id": "jump_log",
                 "label": "JUMP SERVER LOG",
+                "onView": "fdp_seen_jump_log",
                 "heading": "Jump Server Access Log: JS-ALBION-01",
                 "blocks": [
                   {
@@ -1445,6 +1495,7 @@ cabinet_pin = 5857 # @random_pin
               {
                 "id": "historian",
                 "label": "HISTORIAN DATA",
+                "onView": "fdp_seen_historian",
                 "heading": "Historian Data Integrity Report",
                 "blocks": [
                   {
@@ -1547,6 +1598,7 @@ cabinet_pin = 5857 # @random_pin
               {
                 "id": "sis_log",
                 "label": "SIS ENGINEERING LOG",
+                "onView": "fdp_seen_sis_log",
                 "heading": "SIS Changes: Engineering Tool History and Physical Inspection",
                 "blocks": [
                   {
@@ -1644,6 +1696,7 @@ cabinet_pin = 5857 # @random_pin
               {
                 "id": "dc_implant",
                 "label": "DOMAIN IMPLANT",
+                "onView": "fdp_seen_dc_implant",
                 "heading": "Domain Controller Implant Chain",
                 "blocks": [
                   {
@@ -1685,6 +1738,7 @@ cabinet_pin = 5857 # @random_pin
               {
                 "id": "soc_coverage",
                 "label": "SOC COVERAGE REPORT",
+                "onView": "fdp_seen_soc_coverage",
                 "heading": "CastleTech SOC Coverage Report",
                 "blocks": [
                   {
@@ -1728,6 +1782,7 @@ cabinet_pin = 5857 # @random_pin
             "reviewedVar": "fdp_reviewed",
             "confirmedVar": "forensic_chain_verified",
             "confirmGateTab": "sis_log",
+            "confirmRequiresAllTabs": true,
             "confirmLabel": "CONFIRM CAUSAL CHAIN — Cyber Event → Physical Damage",
             "confirmHint": "Review the SIS Engineering Log before confirming.",
             "confirmReadyHint": "All critical evidence reviewed. Confirm the causal chain.",

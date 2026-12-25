@@ -1,0 +1,46 @@
+{
+ "steps": [
+  {
+   "note": "R134: launch stopped, Derek still free. Maya's goodbye no longer says 'if he suspects you'."
+  },
+  {
+   "talk": "maya",
+   "picks": [
+    "You seem nervous",
+    "SAFETYNET sent me",
+    "Tell me everything",
+    "When does it launch",
+    "I need to keep investigating"
+   ]
+  },
+  {
+   "said": [
+    "Be careful. Derek's paranoid"
+   ]
+  },
+  {
+   "set": {
+    "player_aborted_attack": true,
+    "ready_for_debrief": true
+   }
+  },
+  {
+   "talk": "maya",
+   "reload": true,
+   "picks": [
+    "Nothing went out",
+    "I have to go"
+   ]
+  },
+  {
+   "said": [
+    "He'll know by now that someone stopped it"
+   ],
+   "notSaid": [
+    "If he suspects you're onto him",
+    "Finish it. I'll be all right",
+    "So Derek's done"
+   ]
+  }
+ ]
+}

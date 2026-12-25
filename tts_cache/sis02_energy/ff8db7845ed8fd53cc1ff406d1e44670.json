@@ -1,0 +1,13 @@
+{
+  "key": "ff8db7845ed8fd53cc1ff406d1e44670",
+  "npc": "priya_s",
+  "text": "It's early days for forensics. Likely path: in through a printer, then CastleTech's management account, then your domain.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis02_energy",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T18:23:16Z"
+}

@@ -253,10 +253,11 @@ module BreakEscape
 
       @shell_links = shell_links_for(@game)
 
-      # All game sessions for this player + mission, ordered oldest first
-      @mission_sessions = Game.where(player: current_player, mission: @mission)
-                              .order(:created_at)
-                              .pluck(:id)
+      # The resume screen's save list: this player's saves for this mission only, numbered by
+      # creation order, with no player_state or scenario_data loaded (Game::SaveList). Hacktivity has
+      # no resume screen, so there it is only the count (hasSiblings).
+      hosted = BreakEscape::Mission.hacktivity_mode?
+      @save_list = hosted ? Game.save_count_for(current_player, @mission) : Game.save_list_for(current_player, @mission, open: @game)
 
       # Debug logging
       Rails.logger.info "[BreakEscape] Loading game#show for player: #{current_player.class.name}##{current_player.id}"
@@ -1690,7 +1691,7 @@ module BreakEscape
       render json: {
         success: false,
         message: "Failed to save unlock: #{e.message}"
-      }, status: :unprocessable_entity
+      }, status: :internal_server_error
     end
 
     # POST /games/:id/inventory
