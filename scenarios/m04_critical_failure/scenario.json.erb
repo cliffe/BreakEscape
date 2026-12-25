@@ -248,6 +248,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           { "text": "VOLTAGE: CAPTURED, Blackout's field lead in custody", "style": "entry", "condition": "globalVars.voltage_captured && globalVars.blackout_named" },
           { "text": "VOLTAGE: CAPTURED, Critical Mass's field lead in custody", "style": "entry", "condition": "globalVars.voltage_captured && !globalVars.blackout_named" },
           { "text": "VOLTAGE: ESCAPED, you took the button and let him reach the dock", "style": "entry", "condition": "globalVars.voltage_escaped", "outcome": "active" },
+          { "text": "VOLTAGE: ESCAPED, out through the dock before anyone could hold him", "style": "entry", "condition": "globalVars.attack_prevented && !globalVars.voltage_captured && !globalVars.voltage_escaped", "outcome": "active" },
           { "text": "ROBERT VANCE: brought in, ran the desk while you ran the halls", "style": "entry", "condition": "globalVars.vance_is_ally" },
           <%# Blind m04: the debrief says he had the alarm on his desk when he was told and it was never sounded; the credits agree. %>
           { "text": "ROBERT VANCE: told the truth, but the evacuation alarm stayed on his desk", "style": "entry", "condition": "globalVars.vance_is_ally && !globalVars.crew_warned && !globalVars.crew_lost && !globalVars.robert_vance_ko && globalVars.attack_prevented" },

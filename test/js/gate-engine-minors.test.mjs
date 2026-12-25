@@ -321,6 +321,7 @@ const CAMPAIGN_ENDINGS = [
     ['m04_critical_failure', 'Voltage captured, Bank B vented', { attack_prevented: true, voltage_captured: true, racks_vented: true }, A],
     ['m04_critical_failure', 'Voltage captured, vented by his trigger', { attack_prevented: true, voltage_captured: true, racks_vented: true, vented_by_trigger: true }, A],
     ['m04_critical_failure', 'grid held, Voltage escaped', { attack_prevented: true, voltage_escaped: true }, A],
+    ['m04_critical_failure', 'grid held, player backed off and Voltage was never held', { attack_prevented: true, voltage_backed_off: true }, A],
     // m05: Torres's early push (escalation_fired) starts on entering the server room, so every
     // finished game has it. ACTIVE only where a rotation window was lost (BE0, 24 Dec).
     ...['turn_double_agent', 'arrest', 'combat_nonlethal', 'combat_lethal', 'public_exposure']
