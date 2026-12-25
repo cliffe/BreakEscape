@@ -29,6 +29,7 @@ module BreakEscape
       entry.call('files', 'weaknesses', 'needy')['family'] = 'house_rule'
       entry.call('web', 'weaknesses', 'factory_login')['family'] = 'shared'
       entry.call('web', 'decoys', 'old_banner')['family'] = 'leftover'
+      entry.call('web', 'weaknesses', 'patched_one')['family'] = 'pairing' # no card anywhere fits
       data['hosts']['print_srv']['services'].first['weaknesses'].first['family'] = 'shared'
       mode ? data.merge('techniqueHints' => mode) : data
     end
@@ -113,8 +114,8 @@ module BreakEscape
       rows = view_rows
       assert_equal true, rows[BANNER]['missing'], 'a decoy is treated like a weakness'
       assert_equal %w[factory_accounts], rows[WEB]['fits']
-      assert_equal [], rows['sam_pc.web.quiet_leak']['fits']
-      refute rows['sam_pc.web.quiet_leak'].key?('missing'), 'no held or unheld card fits it'
+      assert_equal [], rows['sam_pc.web.patched_one']['fits']
+      refute rows['sam_pc.web.patched_one'].key?('missing'), 'no held or unheld card fits it'
 
       ops_confirm(OFFICE, BANNER)
       assert_equal [], view_rows[BANNER].keys & %w[fits missing], 'shown false: nothing'
@@ -232,7 +233,7 @@ module BreakEscape
       ops_technique(OFFICE, NOS::SPOOL, 'card_factory')
       check('lab_box', 'web') # the knack
       game = Game.find(@game.id)
-      rows = game.log_rows_for('ops').map { |row| row.except('at', 't', 'time', 'ts', 'id', 'n', 'seq') }
+      rows = game.log_rows_for('ops').map { |row| row.except('serverMs', 'elapsedMs') }
       { knack: game.player_state['opsKnack'], findings: game.player_state['opsFindings'], rows: rows,
         score: game.score, noise: game.player_state.slice('doom', 'npcFrustration', 'opsSessions').keys.sort }
     end

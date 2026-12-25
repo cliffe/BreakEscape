@@ -95,15 +95,19 @@ class ValidateTechniqueFamiliesTest < ActiveSupport::TestCase
   end
 
   test 'with techniqueHints a weakness or decoy no card fits warns, once' do
-    assert_empty silent(data), 'no setting, no warning'
+    s = data
+    web = s['rooms']['desk_room']['objects'].find { |o| o['id'] == 'sam_pc' }['services'].find { |svc| svc['name'] == 'web' }
+    web['weaknesses'].find { |w| w['id'] == 'quiet_leak' }['class'] = 'physical'
+    web['decoys'].first['class'] = 'physical'
+    assert_empty silent(s), 'no setting, no warning'
     %w[ask show].each do |value|
-      out = silent(data.merge('techniqueHints' => value))
-      assert(out.any? { |line| line.include?("decoy '") || line.include?("weakness '") }, out.join("\n"))
-      assert(out.all? { |line| line.include?('WARNING') })
+      out = silent(s.merge('techniqueHints' => value))
+      assert_equal 1, out.grep(/WARNING.*weakness 'quiet_leak'/).length, out.join("\n")
+      assert_equal 1, out.grep(/WARNING.*decoy 'old_banner'/).length, out.join("\n")
     end
-    s = data.merge('techniqueHints' => 'ask')
-    s['rooms']['desk_room']['objects'].find { |o| o['id'] == 'sam_pc' }['services']
-     .find { |svc| svc['name'] == 'web' }['weaknesses'].find { |w| w['id'] == 'quiet_leak' }['family'] = 'pairing'
-    assert_equal 1, check_network_ops(s).grep(/'quiet_leak': no technique card fits/).length
+    # The family check's warning is not repeated.
+    web['weaknesses'].find { |w| w['id'] == 'quiet_leak' }['family'] = 'pairing'
+    lines = check_network_ops(s.merge('techniqueHints' => 'ask')).grep(/'quiet_leak': no technique card fits/)
+    assert_equal 1, lines.length, lines.join("\n")
   end
 end
