@@ -1043,6 +1043,9 @@ export class ContainerMinigame extends MinigameScene {
         // Only use passed contents as fallback for locked containers or local games
         this.contents = [];
         this.isTakeable = params.isTakeable || false;
+        // A laptop desktop (laptopDesktop: true) is carried, never taken: no Take Container
+        this.laptopDesktop = params.containerItem?.scenarioData?.laptopDesktop === true;
+        if (this.laptopDesktop) this.isTakeable = false;
         
         // NPC mode support
         this.mode = params.mode || 'container'; // 'container', 'pc', or 'npc'
@@ -2457,7 +2460,11 @@ export class ContainerMinigame extends MinigameScene {
             
             // A mapped share (4.5) opens as a folder fetched from the server, never through
             // handleObjectInteraction or POST /unlock
-            if (item.type === 'network_share') {
+            if (this.laptopDesktop && window.laptopApps?.isApp?.(item)) {
+                // A laptop app (laptop-apps.js): opens its screen, and its X comes back here
+                icon.dataset.laptopApp = item.laptopApp.kind;
+                icon.addEventListener('click', () => this.openLaptopApp(item));
+            } else if (item.type === 'network_share') {
                 if (!item.iconImage) iconImg.src = SHARE_ICON;
                 // The share's name under the icon; its UNC path in the tooltip, as the full
                 // path wrapped into a block of tiny text (UX feedback slice 2a, main3-05)
@@ -3352,6 +3359,46 @@ export class ContainerMinigame extends MinigameScene {
             const waitMs = !opensAfterVerify ? 0 : (handedDesktop ? NETWORK_RETURN_SAFETY_MS : NETWORK_RETURN_GRACE_MS);
             scheduleNetworkReturnCheck(waitMs);
         }
+    }
+
+    /**
+     * Open a laptop app (laptop-apps.js). Nothing yet: its empty text shows here and the desktop
+     * stays. Otherwise the desktop closes and comes back when the app ends, through the same
+     * return a PC desktop's app uses (pendingContainerReturn + armNetworkReturn), or, for a row
+     * that keeps its own way back ('trip'), through the function it is handed.
+     */
+    openLaptopApp(item) {
+        const apps = window.laptopApps;
+        const row = apps?.kindOf?.(item);
+        if (!row) return false;
+        const empty = apps.emptyText(item);
+        if (empty) {
+            this.showMessage(empty, 'info');
+            return false;
+        }
+        try { window.laptopBadges?.clear?.(item.laptopApp.badge); } catch (e) { /* no badges */ }
+        const containerState = {
+            containerItem: this.containerItem,
+            contents: this.contents,
+            isTakeable: false,
+            npcOptions: null,
+            pcDesktopReturn: true,
+            focusReturn: iconFocusMark(item, this.openedByKey === true)
+        };
+        this.exitReason = 'item';
+        window.pendingContainerReturn = containerState;
+        this.complete(false);
+        if (row.returns === 'trip') {
+            if (window.pendingContainerReturn === containerState) window.pendingContainerReturn = null;
+            const opened = apps.start(item, { returnTo: () => reopenNetworkScreen(containerState) });
+            if (!opened) reopenNetworkScreen(containerState);
+            return opened;
+        }
+        armNetworkReturn(containerState, { playerCloseOnly: true });
+        const opened = apps.start(item, { settled: () => scheduleNetworkReturnCheck(0) });
+        // Nothing opened: back at once. Opened: the check finds it open and stays armed.
+        scheduleNetworkReturnCheck(opened ? NETWORK_RETURN_GRACE_MS : 0);
+        return opened;
     }
 
     addPostitToNotebook() {
