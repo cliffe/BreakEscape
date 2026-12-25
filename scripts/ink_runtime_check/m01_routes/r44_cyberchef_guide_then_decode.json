@@ -4,6 +4,6 @@
   {"set": {"whiteboard_cipher_seen": true, "cyberchef_guide_offered": true}},
   {"talk": "phone", "knot": "support_hub", "picks": ["Send me the CyberChef decoding guide", "Understood", "How do I decode these notes", "Got it"]},
   {"said": ["I'm uploading the CyberChef decoding guide now", "You've found encoded notes", "The CyberChef guide has the steps"],
-   "notSaid": ["drag \"From Base64\" into the recipe", "that could be ROT13"]}
+   "notSaid": ["add \"From Base64\" to the recipe", "that could be ROT13"]}
  ]
 }
