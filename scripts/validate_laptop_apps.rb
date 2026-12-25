@@ -43,6 +43,17 @@ def laptop_app_issues(app, where, err)
   err.call("#{where}: laptopApp.badge must be a short non-empty string") if !badge.nil? && !(badge.is_a?(String) && !badge.empty? && badge.size <= 64)
 end
 
+LAPTOP_ASSET_ROOT = File.expand_path('../public/break_escape', __dir__)
+
+# laptopWallpaper (laptop-home.js): a PNG under assets/ that exists; anything else is not drawn
+def laptop_wallpaper_issue(path)
+  unless path.is_a?(String) && path.match?(%r{\Aassets/[A-Za-z0-9_\-/]+\.png\z}) && !path.include?('//')
+    return "laptopWallpaper #{path.inspect} must be a .png path under assets/"
+  end
+
+  "laptopWallpaper #{path} does not exist" unless File.file?(File.join(LAPTOP_ASSET_ROOT, path))
+end
+
 def check_laptop_apps(json_data)
   issues = []
   return issues unless json_data.is_a?(Hash)
@@ -52,6 +63,10 @@ def check_laptop_apps(json_data)
 
   laptop_apps_walk(json_data, '$', false) do |node, path, inside_laptop|
     where = node['id'].is_a?(String) ? "'#{node['id']}'" : path
+    if node.key?('laptopWallpaper')
+      issue = laptop_wallpaper_issue(node['laptopWallpaper'])
+      err.call("#{where}: #{issue}") if issue
+    end
     if node['laptopDesktop'] == true
       err.call("#{where}: a laptopDesktop laptop is carried and must not be droppable") if node['droppable'] == true
       if node.key?('locked') && node['locked'] == false

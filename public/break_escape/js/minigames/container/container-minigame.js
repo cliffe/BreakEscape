@@ -1123,6 +1123,8 @@ export class ContainerMinigame extends MinigameScene {
         const note = raw ? escapeHtmlKeepWords(displayDashes(raw), { joinPunctuation: true }) : '';
         this.pcMonitor = mountPcMonitor(this, { name: displayDashes(this.monitorName()), postitHtml: note, pcId: this.monitorPcId(), device: this.monitorDevice() });
         if (this.pcMonitor?.postit) makeDraggable(this.pcMonitor.postit);
+        // The laptop's own title: its picture and name (laptop-home.js)
+        if (this.laptopDesktop) window.laptopHome?.dressFrame?.(this, this.pcMonitor);
         // A technique session's screen is a remote view: the red frame (core plan 5.4)
         if (this.isRemoteView(window.pcSessions?.get?.(this.monitorPcId()))) this.pcMonitor?.screen?.classList?.add('desktop-frame--remote-view');
     }

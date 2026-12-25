@@ -10,6 +10,7 @@
  */
 
 import { objectIconUrl, onIconError } from './container-item-image.js';
+import { wallpaperScale } from '../../utils/pc-monitor.js';
 
 const win = () => (typeof window !== 'undefined' ? window : {});
 const MAX_CARDS = 3;
@@ -293,6 +294,45 @@ function buildPager(scene, row) {
     return pager;
 }
 
+/** The laptop's frame: its picture beside its name, in place of the monitor's webcam. */
+export function dressFrame(scene, monitor) {
+    const name = monitor?.root?.querySelector('.pc-monitor-name');
+    if (!name) return;
+    monitor.root.classList.add('pc-monitor-laptop');
+    const data = scene.containerItem?.scenarioData || {};
+    const img = el('img', 'pc-monitor-laptop-art');
+    img.alt = '';
+    img.src = objectIconUrl(data);
+    onIconError(img, data);
+    name.parentElement.insertBefore(img, name);
+}
+
+/** `laptopWallpaper` on the laptop: a PNG under assets/, or null. */
+export function wallpaperUrl(data) {
+    const p = data?.laptopWallpaper;
+    if (typeof p !== 'string' || !/^assets\/[A-Za-z0-9_\-/]+\.png$/.test(p) || p.includes('//')) return null;
+    return `/break_escape/${p}`;
+}
+
+// Darkened so the icons and their labels read over any picture
+const SHADE = 'linear-gradient(rgba(8, 16, 20, 0.5), rgba(8, 16, 20, 0.5))';
+
+/** The wallpaper behind the desktop, at a whole-number scale that covers it. */
+function wallpaper(scene, background, w) {
+    const url = wallpaperUrl(scene.containerItem?.scenarioData);
+    if (!url) return;
+    background.classList.add('laptop-wallpaper');
+    background.style.backgroundImage = `${SHADE}, url("${url}")`;
+    const Img = w.Image;
+    if (typeof Img !== 'function') return;
+    const img = new Img();
+    img.onload = () => {
+        const k = wallpaperScale(background.clientWidth, background.clientHeight, img.naturalWidth, img.naturalHeight);
+        background.style.backgroundSize = `100% 100%, ${img.naturalWidth * k}px ${img.naturalHeight * k}px`;
+    };
+    img.src = url;
+}
+
 /** After the desktop draws its icons (`shown`, in icon order). Safe to run again on a redraw. */
 export function decorate(scene, shown, w = win()) {
     const root = scene?.gameContainer?.querySelector?.('.container-minigame.desktop-mode');
@@ -300,6 +340,7 @@ export function decorate(scene, shown, w = win()) {
     const grid = background?.querySelector('.desktop-icons');
     if (!grid) return;
     root.classList.add('laptop-home');
+    wallpaper(scene, background, w);
     const active = document.activeElement;
     const focused = background.contains(active) ? active?.dataset?.card : null;
     const onPad = background.contains(active) && !!active?.classList?.contains('laptop-pad');
@@ -355,6 +396,6 @@ function buildBar(scene, apps, w) {
     return bar;
 }
 
-export const laptopHome = { STATE_LINES, stateLine, joinedNetwork, cards, opened, decorate };
+export const laptopHome = { dressFrame, STATE_LINES, stateLine, joinedNetwork, cards, opened, decorate };
 
 if (typeof window !== 'undefined') window.laptopHome = laptopHome;
