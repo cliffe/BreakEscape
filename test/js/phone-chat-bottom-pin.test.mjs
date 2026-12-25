@@ -310,7 +310,7 @@ function chatThread(height = 60) {
     thread.offsetTop = 0;
     thread.dataset = {};
     const rows = [];
-    const layout = () => { let y = 0; for (const r of rows) { r.offsetTop = y; y += r.h; } thread.scrollHeight = y; };
+    const layout = () => { let y = 0; for (const r of rows) { r.offsetTop = y; y += r.h; } thread.scrollHeight = y + (thread.pad || 0); };
     Object.defineProperties(thread, {
         lastElementChild: { get: () => rows.at(-1) || null },
         firstElementChild: { get: () => rows[0] || null }
@@ -627,4 +627,18 @@ test('two fingers: the thread waits for the last to lift; a touch whose end is l
     const next = c.add(20);
     c.pin.follow(false);
     assert.ok(inView(c, next));
+});
+
+test('only the thread\'s bottom margin is hidden: no "▼ new", until a line really is below', () => {
+    const c = afterReply(100);
+    c.thread.pad = 10;
+    const card = c.add(50);
+    c.pin.follow(false);
+    c.add(40);                           // 6 + 50 + 40 shows whole; the margin under it does not
+    c.pin.follow(false);
+    assert.equal(c.thread.scrollTop, card.offsetTop - 6, 'the card keeps its top');
+    assert.equal(c.seen.at(-1) ?? false, false, 'every word is in view');
+    c.add(30);
+    c.pin.follow(false);
+    assert.equal(c.seen.at(-1), true);
 });

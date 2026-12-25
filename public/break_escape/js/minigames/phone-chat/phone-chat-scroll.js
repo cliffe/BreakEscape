@@ -85,9 +85,17 @@ export function createBottomPin(container, opts = {}) {
         else delete container.dataset.pinFollow;
     };
 
+    /** Some of the last row is below the fold (the thread's own bottom margin doesn't count). */
+    const endHidden = () => {
+        if (isAtBottom(container)) return false;
+        const last = container.lastElementChild;
+        return !last?.offsetHeight
+            || rowTop(last) + last.offsetHeight > container.scrollTop + container.clientHeight + 1;
+    };
+
     const reportUnseen = () => {
         if (!unseen) return;
-        const below = !isAtBottom(container);
+        const below = endHidden();
         // A hold can fit now and not once the replies fill in, so only a player who moved ends it
         if (!below && !held) unseen = false;
         opts.onUnseen?.(below);
