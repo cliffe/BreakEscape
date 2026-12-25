@@ -220,3 +220,47 @@ test('a voicemail: the call row then its lines in one tick leave the last line a
     assert.equal(r.querySelector('.unread-badge').textContent, '2 unread', 'the two lines; the Voicemail row itself is read');
     delete window.MinigameFramework;
 });
+
+const mark = (list, id) => row(list, id).querySelector('.contact-callback');
+const owedBy = (...ids) => { window.phoneRinger = { owesCallBack: (id) => ids.includes(id) }; };
+
+test('a call still owed marks the row "Call back", also when the last line reads like a call that was dealt with', () => {
+    owedBy('hax');
+    const { ui, histories, contactList } = setup();
+    histories.hax.push({ type: 'call', callEvent: 'incoming', text: 'Incoming call, 0:09', read: true, timestamp: 2 });
+    ui.refreshContactList();
+    const hax = row(contactList, 'hax');
+    assert.equal(hax.querySelector('.contact-last-message').textContent, 'Incoming call, 0:09');
+    assert.equal(mark(contactList, 'hax').textContent, '☎ Call back owed');
+    assert.equal(mark(contactList, 'bob'), null);
+    assert.ok(hax.getAttribute('aria-describedby').split(' ').includes(mark(contactList, 'hax').id), 'read out with the row');
+    assert.equal(hax.querySelector('button, [role="button"]'), null, 'a mark, not a control inside the row button');
+    delete window.phoneRinger;
+});
+
+test('the mark goes, with its description id, once the call is no longer owed; the row is kept', () => {
+    owedBy('hax');
+    const { ui, contactList } = setup();
+    const hax = row(contactList, 'hax');
+    assert.ok(mark(contactList, 'hax'));
+    owedBy();
+    ui.refreshContactList();
+    assert.equal(row(contactList, 'hax'), hax);
+    assert.equal(mark(contactList, 'hax'), null);
+    assert.ok(!hax.getAttribute('aria-describedby').includes('-callback'));
+    delete window.phoneRinger;
+});
+
+test('no mark without a ringer, on a phone that cannot dial, or when the ringer throws', () => {
+    const { ui, contactList } = setup();
+    assert.equal(mark(contactList, 'hax'), null);
+    owedBy('hax');
+    ui.params = { phoneId: 'p1', disableClose: true };
+    ui.refreshContactList();
+    assert.equal(mark(contactList, 'hax'), null);
+    ui.params = { phoneId: 'p1' };
+    window.phoneRinger = { owesCallBack() { throw new Error('x'); } };
+    assert.equal(ui.refreshContactList(), true);
+    assert.equal(mark(contactList, 'hax'), null);
+    delete window.phoneRinger;
+});

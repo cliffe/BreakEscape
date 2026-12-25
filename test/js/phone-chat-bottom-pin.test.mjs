@@ -292,7 +292,7 @@ test('the real addChoices settles the thread, so a hold survives the replies', (
         `return { ${lift('phone-chat-ui.js', 'addChoices')} };`)({ activeElement: null, body: null, createElement: el }, (s) => s, (s) => s);
     const log = [];
     const ui = (pin) => ({
-        elements: { choicesContainer: { contains: () => false, appendChild() {}, querySelector: () => null } },
+        elements: { choicesContainer: { contains: () => false, appendChild() {}, querySelector: () => null, setAttribute() {} } },
         syncPanelButtons() {}, syncSkipHint() {}, updateChoicesScrollCue() {},
         scrollToBottom: () => log.push('bottom'), _bottomPin: pin
     });

@@ -46,6 +46,7 @@ import { scoreTriage, weakestFactor, bandFor, verdictPoints, verdictPointsOverri
 import { buildTriageMessages, resolveTruth } from './triage-messages.js';
 import { buildHeaderPanel } from './header-panel.js';
 import { buildTriageResult } from './triage-result.js';
+import { attachMoreBelowCue } from '../../utils/scroll-cue.js';
 import {
     FACTOR_ORDER, NONE_ID, chipIdsFor, chipLabel, chipNoteText, redFlagString, skillName, messageScoreLine
 } from './triage-flags.js';
@@ -575,6 +576,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
 
     cleanup() {
         this._closeSheet(false);
+        this._resultCue?.destroy();
+        this._resultCue = null;
         clearKindTimers();
         this._cancelHintTimer();
         this._stopCallbacks();
@@ -2423,6 +2426,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
 
         // The text scrolls in its own body and the action bar sits below it, so the skill breakdown
         // is never underneath Finish (E8 F5).
+        this._resultCue?.destroy();
         const body = el('div', 'tri-result-body pixel-scroll');
         while (p.firstChild) body.appendChild(p.firstChild);
         p.appendChild(body);
@@ -2447,6 +2451,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             }
         }
         p.appendChild(bar);
+        this._resultCue = attachMoreBelowCue(body);
 
         this._announce(this.showResult ? `Score ${percent} percent. ${headline}` : headline);
         if (!stored) this._notifyResult(result);

@@ -43,6 +43,19 @@ export class MoreBelowTapGuard {
 }
 
 /** Scroll `area` by one strip step. `reduced`: jump rather than glide. Returns the distance. */
+/**
+ * How much of the caption's box the "More below" strip covers, in px: the strip is laid over the
+ * caption's foot in some layouts and sits outside it (in the Skip lane, or under a lifted column) in
+ * others. Rects are getBoundingClientRect()s; none or no layout gives 0.
+ */
+export function stripOverlapPx(areaRect, stripRect) {
+    if (!areaRect || !stripRect) return 0;
+    if (!(stripRect.right > areaRect.left && stripRect.left < areaRect.right)) return 0;
+    const top = Math.max(areaRect.top, stripRect.top);
+    const bottom = Math.min(areaRect.bottom, stripRect.bottom);
+    return Math.max(0, Math.round(bottom - top));
+}
+
 export function scrollCaptionOn(area, { coverPx = 0, reduced = false } = {}) {
     if (!area) return 0;
     const top = moreBelowStep({

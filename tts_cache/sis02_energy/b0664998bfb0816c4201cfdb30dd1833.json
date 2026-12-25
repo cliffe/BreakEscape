@@ -1,13 +1,13 @@
 {
-  "key": "4ff644f87ea9bb3a4ea133b29913be9d",
+  "key": "b0664998bfb0816c4201cfdb30dd1833",
   "npc": "priya_s",
-  "text": "It's early days for forensics. Their route is marked on your network diagram. Likely path: tampered printer firmware for a foothold, then CastleTech's management account, then your domain.",
+  "text": "It's early days for forensics. Their route is marked on your network diagram. Likely path: in through a printer, then CastleTech's management account, then your domain.",
   "voice": "Leda",
   "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "sis02_energy",
   "source": "generate",
-  "generated": "2026-12-23",
-  "recorded_at": "2026-12-23T16:20:22Z"
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T18:23:11Z"
 }

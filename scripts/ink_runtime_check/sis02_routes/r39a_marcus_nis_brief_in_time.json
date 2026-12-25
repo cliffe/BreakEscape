@@ -1,0 +1,32 @@
+{
+ "steps": [
+  {
+   "note": "asked about the notification before the deadline"
+  },
+  {
+   "set": {
+    "nis_deadline_missed": false
+   }
+  },
+  {
+   "talk": "marcus",
+   "knot": "nis_scene",
+   "picks": []
+  },
+  {
+   "said": [
+    "For us, that's this morning"
+   ]
+  },
+  {
+   "notSaid": [
+    "We're past that, so every hour counts against us now"
+   ]
+  },
+  {
+   "expect": {
+    "nis_briefed": true
+   }
+  }
+ ]
+}
