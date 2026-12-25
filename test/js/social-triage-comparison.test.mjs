@@ -205,7 +205,7 @@ test('the read-only reopen of a done post round shows the comparison from the st
     });
     assert.equal(s.getTestState().triage.step, 'result');
     assert.match($(s, '.tri-compare').textContent, /52% before, 81% now \(29 points higher\)/);
-    assert.match($(s, '.tri-compare').textContent, /40% before, 90% now \(\+50 points\)/);
+    assert.match($(s, '.tri-compare').textContent, /40% before, 90% now \(50 points higher\)/);
 });
 
 test('requireGlobal holds the comparison back until the mission flag is set', () => {
