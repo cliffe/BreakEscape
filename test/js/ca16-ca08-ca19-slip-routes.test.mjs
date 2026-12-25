@@ -323,9 +323,9 @@ for (const sh of SHELLS) {
         const again = runInk(niamhJson, { ...base, kit_key_caught: false, kit_ca16_signin_choice: 'asked' });
         assert.equal(said(again.text, 'Niamh Doherty').length, 2, 'no replay once the question has been put: only the question and her ring-the-desk line');
         const clean = runInk(niamhJson, { ...base, kit_key_caught: true });
-        assert.equal(said(clean.text, 'Niamh Doherty').length, 1, 'a clean run goes straight to the question');
+        assert.equal(said(clean.text, 'Niamh Doherty').length, 2, 'a clean run goes straight to the question and her ring-the-desk line');
         const direct = runInk(niamhJson, { kit_key_caught: false }, 'ca16_visit');
-        assert.equal(said(direct.text, 'Niamh Doherty').length, 4, 'the request bark knot path');
+        assert.equal(said(direct.text, 'Niamh Doherty').length, 5, 'the request bark knot path');
     });
     test('ca16: the tail timer setting "silent" mid-scene cannot cut the scene or skip the practice', { skip }, () => {
         // The timer only fires on "", and the scene's first line leaves "asked".
