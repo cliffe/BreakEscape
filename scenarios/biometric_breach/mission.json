@@ -5,6 +5,7 @@
   "secgen_scenario": null,
   "scoring": "partial_then_complete",
   "collection": "escape_room",
+  "lab_sheet_url": "https://cliffe.github.io/HacktivityLabSheets/labs/cyber_security_landscape/biometric-breach-game/",
   "cybok": [
     {
       "ka": "AAA",
