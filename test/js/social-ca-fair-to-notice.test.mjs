@@ -150,7 +150,7 @@ test('no line tells the learner they were right about a tick that takes marks', 
 test('the score line on the card never names a fair tick: it costs nothing', () => {
     for (const e of ENTRIES) {
         const text = play(e, [e.id]).card.querySelector('.tri-card-score')?.textContent ?? '';
-        assert.doesNotMatch(text, /wasn't there|weren't there|isn't counted here/, `${e.m.id}.${e.id}`);
+        assert.doesNotMatch(text, /wasn't there|weren't there|isn't counted here|counts? as wrong here/, `${e.m.id}.${e.id}`);
     }
 });
 

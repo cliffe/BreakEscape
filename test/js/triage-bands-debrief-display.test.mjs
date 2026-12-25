@@ -122,6 +122,6 @@ test('M7: under the switch a Ring back to the caller\'s own number is not a righ
 test('the debrief never says a fair tick took marks: it costs nothing, and a plain wrong tick still does', () => {
     const fair = { ...plainPhish(), truth: { isPhish: true, flags: ['senderTrust'], fairToNotice: { urgencyCalibrated: 'There is pressure here.' }, ifTrusted: 'They get your password.' } };
     const text = (flags) => show([fair], [{ id: 'e_plain', verdict: 'report', flags }], ON).box.textContent;
-    assert.doesNotMatch(text(['senderTrust', 'urgencyCalibrated']), /counted here|wasn[’']t there/);
+    assert.doesNotMatch(text(['senderTrust', 'urgencyCalibrated']), /counted here|as? wrong here|wasn[’']t there/);
     assert.match(text(['senderTrust', 'secrecy_or_bypass']), /ticked 1 that wasn[’']t there/);
 });

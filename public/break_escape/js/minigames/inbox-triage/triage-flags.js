@@ -382,13 +382,13 @@ export function fairTickCount(truth, per) {
 
 /**
  * How many ticks cost marks, as "1 that wasn't there". A tick its item calls fair to notice was
- * there, so it reads "1 that isn't counted here" and is told apart from the ones that weren't.
+ * there, so it reads "1 that counts as wrong here" and is told apart from the ones that weren't.
  */
 function wrongTicks(n, noun = '', fairTicks = 0) {
     const fair = Math.min(Number.isInteger(fairTicks) && fairTicks > 0 ? fairTicks : 0, n);
     const some = (k, what, one, many) => `${k}${what ? ` ${what}${k === 1 ? '' : 's'}` : ''} that ${k === 1 ? one : many}`;
     const parts = [];
-    if (fair) parts.push(some(fair, noun, "isn't counted here", "aren't counted here"));
+    if (fair) parts.push(some(fair, noun, "counts as wrong here", "count as wrong here"));
     if (n > fair) parts.push(some(n - fair, fair ? '' : noun, "wasn't there", "weren't there"));
     return parts.join(' and ');
 }
