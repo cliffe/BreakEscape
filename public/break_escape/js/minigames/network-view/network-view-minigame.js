@@ -111,7 +111,8 @@ export {
     UNPLUG_TEXT, UNPLUGGING_TEXT, SWEEP_TEXT, SWEEPING_TEXT, SCAN_TEXT, SCANNING_TEXT, CHECK_TEXT,
     CHECKING_TEXT, CONFIRM_TEXT, CONFIRMING_TEXT, NO_FINDINGS_TEXT, TECHNIQUES_HEADING, USE_TEXT,
     USING_TEXT, PICK_HINT_TEXT, CREDENTIAL_GRANT_TEXT, sessionGrantText, pickedText, NEEDS_HEADING,
-    SWEEP_HINT_TEXT, SHARE_LOCKED_TEXT
+    SWEEP_HINT_TEXT, SHARE_LOCKED_TEXT, TRY_TECHNIQUE_TEXT, HINT_BUTTON_TEXT, HINT_MARK_TEXT, HINT_NONE_TEXT,
+    FITS_THIS_TEXT, HINT_MISSING_TEXT, glanceText
 } from './view-texts.js';
 export { displayOrder, downState, hostAction, resourceAction, shareLockable } from './view-controls.js';
 export { NOWRAP_WORD_MAX, wordsHtml, hostnameClass } from './network-view-panels.js';
