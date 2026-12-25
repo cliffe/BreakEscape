@@ -55,7 +55,42 @@ function wifiTwinSprite(app, w) {
     return null;
 }
 
+/**
+ * The access point tucked in a plant whose room isn't loaded, from plantHiding's maps: { device, room,
+ * data }. `data` is null when its console fields haven't reached the browser yet (the bootstrap omits
+ * them for a device authored in the hideable's own room).
+ */
+function hiddenTwin(app, w) {
+    const ph = w.plantHiding;
+    const want = app?.laptopApp?.target;
+    for (const [itemId, entry] of ph?.hidden || []) {
+        const def = ph.hideables?.get(itemId);
+        if (!def?.device || (want && def.device !== want) || ph._retired?.(def)) continue;
+        const data = { ...(ph._roomDevices?.get(def.device) || {}), ...(def.deviceData || {}) };
+        const known = Object.keys(data).length > 0;
+        if (known && data.wifiTwin !== true) continue;
+        return { device: def.device, room: entry.room, data: known ? data : null };
+    }
+    return null;
+}
+
+const openTwin = (data, device, w) => { w.openWifiTwin({ scenarioData: data, objectId: device }); };
+
+/** Ask for the room once for the device's console fields, then open it. */
+async function fetchTwin(twin, w) {
+    const gameId = w.breakEscapeConfig?.gameId;
+    const res = await w.fetch(`/break_escape/games/${gameId}/room/${twin.room}`);
+    const body = res.ok ? await res.json() : null;
+    const obj = (body?.room?.objects || []).find((o) => o?.id === twin.device && o.hiddenWith);
+    if (!obj) return null;
+    w.plantHiding?.noteHiddenWith?.(twin.room, obj);
+    return obj;
+}
+
 const asSprite = (app) => ({ scenarioData: app, name: app?.type, objectId: `laptop_app_${app?.id || 'x'}` });
+
+const NO_TWIN_TEXT = 'No rogue access point set up yet. Plant one first.';
+export const TWIN_NO_ANSWER_TEXT = 'The access point did not answer. Try again.';
 
 export const APP_KINDS = {
     'network-view': {
@@ -95,10 +130,22 @@ export const APP_KINDS = {
     },
     'rogue-ap': {
         returns: 'minigame',
-        empty: (app, w) => (wifiTwinSprite(app, w) ? null : 'No rogue access point set up yet. Plant one first.'),
+        empty: (app, w) => (wifiTwinSprite(app, w) || hiddenTwin(app, w) ? null : NO_TWIN_TEXT),
         start: (app, ctx, w) => {
+            if (typeof w.openWifiTwin !== 'function') return false;
             const sprite = wifiTwinSprite(app, w);
-            return !!(sprite && typeof w.openWifiTwin === 'function' && (w.openWifiTwin(sprite) ?? true));
+            if (sprite) return !!(w.openWifiTwin(sprite) ?? true);
+            const twin = hiddenTwin(app, w);
+            if (!twin) return false;
+            if (twin.data) { openTwin(twin.data, twin.device, w); return true; }
+            const failed = (text) => { w.gameAlert?.(text, 'info', '', 3500, { plainText: true }); ctx.settled?.(); };
+            fetchTwin(twin, w).then((obj) => {
+                // A slow answer: the desktop is back (or something else is open), so leave it
+                if (w.MinigameFramework?.currentMinigame) return;
+                if (obj?.wifiTwin === true) openTwin(obj, twin.device, w);
+                else failed(obj ? NO_TWIN_TEXT : TWIN_NO_ANSWER_TEXT);
+            }).catch(() => failed(TWIN_NO_ANSWER_TEXT));
+            return true;
         }
     },
     'page-builder': {
