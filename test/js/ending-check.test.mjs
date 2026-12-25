@@ -151,6 +151,24 @@ test('the modal names what is open, and Keep going resolves false', async () => 
     assert.equal(window.player.disableMovement, false);
 });
 
+test('opening a long list brings the first new line to the top of the scrolling part', async () => {
+    const tasks = [task('a', 'Do the work')];
+    for (let i = 0; i < 8; i++) tasks.push(task(`o${i}`, `Extra ${i}`, { optional: true }));
+    window.objectivesManager = manager([aim('main', tasks)]);
+    const answer = E.confirmEnding({ reason: 'credits' });
+    const content = overlay().querySelector('.ending-check-content');
+    const firstNew = overlay().querySelectorAll('li')[E.LIST_VISIBLE];
+    content.getBoundingClientRect = () => ({ top: 40 });
+    firstNew.getBoundingClientRect = () => ({ top: 190 });
+    const more = document.getElementById('ending-check-more');
+    more.click();
+    assert.equal(content.scrollTop, 150);
+    more.click();
+    assert.equal(content.scrollTop, 150, 'folding the list does not scroll it');
+    click('ending-check-keep');
+    assert.equal(await answer, false);
+});
+
 test('a long list shows the first few, folds the rest behind a +N more toggle, and drops "Optional:" leads', async () => {
     const tasks = [task('a', 'Do the work')];
     tasks.push(task('o0', 'harvest the key page', { optional: true }));   // no lead-in (optional aim style)
