@@ -601,7 +601,8 @@ Eleanor Vance: c.ellison was a contractor, so the seven-day clock runs as well a
     - else:
         Eleanor Vance: W-12, CastleTech. Your checklist has no mark for it.
 }
-Eleanor Vance: Their service account had admin rights across Albion and Trent Water, and their SOC excluded OT. Is this a W-12 breach, or subrogation, where we pay Albion and then recover what we can from CastleTech? Or both?
+Eleanor Vance: Their service account had admin rights across Albion and Trent Water, and their SOC excluded OT.
+Eleanor Vance: Is this a W-12 breach, or subrogation, where we pay Albion and then recover what we can from CastleTech? Or both?
 
 + [A W-12 breach: Albion had to hold its MSP to standard]
     Eleanor Vance: Then weigh what it added. The service account was a credential pivot, but CastleTech had no access to the SCADA side.
