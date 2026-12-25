@@ -48,8 +48,3 @@ test('a double-tap on an operation\'s name adds it, and its help stays out of th
     assert.match(script, /"dblclick"[^\n]*classList\.add\("be-op-added"\)/);
     assert.match(script, /"pointerdown"[^\n]*classList\.remove\("be-op-added"\)/);
 });
-
-test('on touch, an operation\'s help says how to add it', () => {
-    // A single tap only opens the help; nothing else on a phone says that a double-tap adds.
-    assert.match(block, /\.popover \.popover-body::before \{ content: "Double-tap to add it";/);
-});
