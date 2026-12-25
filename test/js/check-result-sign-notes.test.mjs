@@ -212,3 +212,47 @@ test('R22: a run with nothing wrong has no sign notes block anywhere', () => {
     assert.equal($$(s, '.tri-item-signs').length, 0);
     assert.equal($$(s, '.tri-item').length, 2);
 });
+
+// A clue that either of two different signs earns (a padlock, or "press Windows and R"): one tick is
+// full marks, but the learner is always told about the one they did not tick.
+const padlock = 'The padlock says nothing about who runs the page';
+const winr = 'Those keys open a box that runs whatever you paste into it';
+const twoSigns = (separate = true) => checkSet([{ ...phishMail, truth: { isPhish: true, flags: ['padlock_myth'], flagAlternatives: [['padlock_myth', 'lookalike_domain']],
+    ...(separate ? { alternativesAreSeparateSigns: true } : {}), perFlagNote: { padlock_myth: `${padlock}.`, lookalike_domain: `${winr}.` } } }]);
+const twoSignRows = (verdict, chips, separate = true) => {
+    const s = open({ ...twoSigns(separate), channelTells: ['padlock_myth', 'lookalike_domain'], flagChips: { padlock_myth: 'Counts on the padlock', lookalike_domain: 'Asks me to press Windows+R' } });
+    click($(s, '.tri-start'));
+    act(s, 'phish_mail', verdict, chips);
+    click($(s, '.tri-review .tri-next'));
+    return [...(signsOf(s, 'phish_mail')?.querySelectorAll('.tri-flag') || [])].map((r) => r.textContent.replace(/\s+/g, ' '));
+};
+
+test('separate signs: neither ticked, both notes are shown', () => {
+    const rows = twoSignRows('trust', []);
+    assert.equal(rows.length, 2);
+    assert.match(rows[0], new RegExp(`Missed:.*${padlock}`));
+    assert.match(rows[1], new RegExp(`Also worth noticing:.*${winr}.*Ticking this or 'Counts on the padlock' is enough\\.$`));
+    assert.doesNotMatch(rows[1], /Missed:/);
+});
+
+test('separate signs: one ticked on a right call, the other is still shown', () => {
+    const main = twoSignRows('report', ['padlock_myth']);
+    assert.equal(main.length, 1);
+    assert.match(main[0], new RegExp(`Also worth noticing:.*${winr}.*Ticking this or 'Counts on the padlock' is enough\\.$`));
+    const other = twoSignRows('report', ['lookalike_domain']);
+    assert.equal(other.length, 1);
+    assert.match(other[0], new RegExp(`Also worth noticing:.*${padlock}.*Ticking this or 'Asks me to press Windows\\+R' is enough\\.$`));
+});
+
+test('separate signs: both ticked, nothing extra; an ordinary either-tick group is unchanged', () => {
+    assert.deepEqual(twoSignRows('report', ['padlock_myth', 'lookalike_domain']), []);
+    assert.deepEqual(twoSignRows('report', ['padlock_myth'], false), []);
+    assert.equal(twoSignRows('trust', [], false).length, 1);
+});
+
+test('separate signs: a wrong call names the sign that was ticked, not the main one', () => {
+    const rows = twoSignRows('trust', ['lookalike_domain']);
+    assert.equal(rows.length, 2);
+    assert.match(rows[0], new RegExp(`Caught:.*${winr}`));
+    assert.match(rows[1], new RegExp(`Also worth noticing:.*${padlock}`));
+});
