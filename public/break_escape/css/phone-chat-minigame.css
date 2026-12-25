@@ -2602,6 +2602,41 @@
         }
     }
 }
+/* Text chats with an influence bar on the shortest sideways screens (a phone showing its address bar,
+   about 308px seen): with the bar on a row of its own the message above the replies was cut to half a
+   line (28px). It sits beside the name instead, drawn as it is in calls, and the thread gets the row's
+   height (about 66px). Taller sideways screens keep the two rows. */
+@media (max-height: 340px) {
+    .phone-messages-container:not(.phone-call-mode) .conversation-view:has(.se-chat-header) .conversation-header { flex-wrap: nowrap; }
+    .phone-messages-container:not(.phone-call-mode) .conversation-view:has(.se-chat-header) .conversation-info { flex: 1 1 0; min-width: 0; }
+    .phone-messages-container:not(.phone-call-mode) .conversation-view .se-chat-header { flex: 0 0 auto; width: 130px; }
+    .phone-messages-container:not(.phone-call-mode) .conversation-view .se-chat-header .influence-bar {
+        flex-wrap: nowrap;
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: 1px;
+        padding: 1px 6px;
+        line-height: 1;
+    }
+    .phone-messages-container:not(.phone-call-mode) .conversation-view .se-chat-header .ib-infl-head { gap: 6px; min-width: 0; }
+    .phone-messages-container:not(.phone-call-mode) .conversation-view .se-chat-header .ib-infl-label,
+    .phone-messages-container:not(.phone-call-mode) .conversation-view .se-chat-header .ib-infl-number { font-size: 16px; line-height: 14px; font-weight: 400; }
+    .phone-messages-container:not(.phone-call-mode) .conversation-view .se-chat-header .ib-infl-track {
+        box-sizing: content-box;
+        height: 6px;
+        margin: 0;
+    }
+    .phone-messages-container:not(.phone-call-mode) .conversation-view .se-chat-header .ib-infl-mark {
+        top: 0;
+        width: 2px;
+        height: 100%;
+        margin-left: -1px;
+        opacity: 1;
+        background: var(--ui-text-dim, #a8b2c8);
+    }
+    .phone-messages-container:not(.phone-call-mode) .conversation-view .se-chat-header .ib-infl-mark.is-reached { background: var(--ui-text, #eef1f8); width: 4px; margin-left: -2px; }
+    .phone-messages-container:not(.phone-call-mode) .conversation-view .se-chat-header .ib-infl-mark::after,
+    .phone-messages-container:not(.phone-call-mode) .conversation-view .se-chat-header .ib-infl-mark-icon { display: none; }
+}
 /* Touch phones: a reply takes a 44px tap. 8px between rows, and an unseen area reaching 4px past each
    row (the inset counts from inside the 2px border), so neighbours meet and never overlap: 36px rows
    sideways, about 39px on short upright phones. The terminal look's ::before and ::after draw its

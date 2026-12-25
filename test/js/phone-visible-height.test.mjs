@@ -63,4 +63,18 @@ check('a dvh height that has var() in it is always inside @supports', () => {
         if (/\d+dvh/.test(d) && d.includes('var(')) assert.ok(r.around.includes(SUPPORTS), r.selector + ' ' + d);
     }
 });
+// With the influence bar on its own row the thread above the replies was 28px at 308px seen: half a line.
+check('the shortest sideways screens: a text chat has its influence bar beside the name, drawn as in calls', () => {
+    const short = all.filter(r => r.around.join() === '@media (max-height: 340px)');
+    const chat = '.phone-messages-container:not(.phone-call-mode) .conversation-view';
+    const get = sel => short.find(r => r.selector === chat + sel)?.decls || [];
+    assert.ok(get(':has(.se-chat-header) .conversation-header').includes('flex-wrap: nowrap'), 'one row');
+    assert.ok(get(' .se-chat-header').includes('flex: 0 0 auto'), 'the bar no longer takes the full width');
+    assert.ok(short.length && short.every(r => r.selector.split(',').every(s => s.trim().startsWith(chat))), 'text chats only');
+    const call = '.phone-call-mode #conversation-view';
+    for (const part of ['.influence-bar', '.ib-infl-track', '.ib-infl-mark', '.ib-infl-mark.is-reached']) {
+        const inCall = all.find(r => r.selector === `${call} .se-chat-header ${part}` && r.around.join() === '@media (max-height: 500px)');
+        assert.deepEqual(get(` .se-chat-header ${part}`), inCall?.decls, part);
+    }
+});
 console.log(`phone-visible-height: ${pass} checks passed`);
