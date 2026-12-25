@@ -137,7 +137,8 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           { "text": "OPERATION SHATTER: ABORTED",                "style": "entry",    "condition": "!globalVars.player_launched_attack", "outcome": "contained" },
           { "text": "OPERATION SHATTER: EXECUTED",               "style": "entry",    "condition": "globalVars.player_launched_attack", "outcome": "active" },
           { "text": "LIVES SAVED: 42 to 85 (estimated)",            "style": "entry",    "condition": "!globalVars.player_launched_attack" },
-          { "text": "ESTIMATED CASUALTIES: 42 to 85. Attack not stopped in time", "style": "entry", "condition": "globalVars.player_launched_attack" },
+          { "text": "ESTIMATED CASUALTIES: 42 to 85. Attack launched", "style": "entry", "condition": "globalVars.player_launched_attack && !globalVars.launch_timed_out" },
+          { "text": "ESTIMATED CASUALTIES: 42 to 85. Attack not stopped in time", "style": "entry", "condition": "globalVars.player_launched_attack && globalVars.launch_timed_out" },
           { "text": "" },
           { "text": "── EVIDENCE ──",                            "style": "section-header" },
           { "text": "COMPLETE: All critical documents recovered",          "style": "entry", "condition": "globalVars.found_casualty_projections && globalVars.found_target_database && globalVars.doc_it_security_concerns && globalVars.doc_patricia_notes && globalVars.doc_infiltration_timeline && globalVars.doc_it_incident_log && globalVars.doc_maya_research && globalVars.doc_maya_tip && globalVars.architect_letter_taken && globalVars.campaign_materials_taken" },
@@ -1233,7 +1234,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "setGlobal": { "m01_staff_alarmed": true, "m01_staff_hostile_alarm": true },
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "He keeps his guard up. Block his swing, then hit him while he recovers. Hold Q to block, F to punch, or use the buttons bottom right."
+                "message": "Tap Punch and hold Block, bottom right, or press F and hold Q. He keeps his guard up: block his swing, then hit him while he recovers."
               }
             },
             {
@@ -2776,7 +2777,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "name": "Operation Shatter Casualty Projections",
               "takeable": true,
               "readable": true,
-              "text": "════════════\nOPERATION SHATTER - IMPACT ASSESSMENT\n[INTERNAL PLANNING DOCUMENT]\n════════════\n\nPROJECTED CASUALTY ANALYSIS:\n\nNOTE: Model weights demographic vulnerability, tailored payloads seed panic unevenly; systemic overload amplifies outcomes.\n\nDirect Casualties (First 24 Hours):\n- Cardiac events from panic: 12-24 fatalities\n- Critical care delayed or diverted due to false facility alerts: 8-14 fatalities\n- Emergency lines saturated, real callers unable to reach services in time: 8-14 fatalities\n- Violence from incitement: 5-15 fatalities\n- Traffic accidents from panic: 10-20 fatalities\n\nESTIMATED DIRECT DEATHS: 42-85 people\n\nSTRATEGIC JUSTIFICATION:\nThese deaths are not the goal: they are the demonstration.\nWhen truth emerges that fake messages caused real deaths,\ntrust in ALL digital communications collapses permanently.\n\nThis is not terrorism. This is education at scale.\n\nAPPROVED: The Architect",
+              "text": "════════════\nOPERATION SHATTER - IMPACT ASSESSMENT\n[INTERNAL PLANNING DOCUMENT]\n════════════\n\nPROJECTED CASUALTY ANALYSIS:\n\nNOTE: Model weights demographic vulnerability, tailored payloads seed panic unevenly; systemic overload amplifies outcomes.\n\nDirect Casualties (First 24 Hours):\n- Cardiac events from panic: 12-24 fatalities\n- Critical care delayed or diverted due to false facility alerts: 8-14 fatalities\n- Emergency lines saturated, real callers unable to reach services in time: 8-14 fatalities\n- Violence from incitement: 5-15 fatalities\n- Traffic accidents from panic: 9-18 fatalities\n\nESTIMATED DIRECT DEATHS: 42-85 people\n\nSTRATEGIC JUSTIFICATION:\nThese deaths are not the goal: they are the demonstration.\nWhen truth emerges that fake messages caused real deaths,\ntrust in ALL digital communications collapses permanently.\n\nThis is not terrorism. This is education at scale.\n\nAPPROVED: The Architect",
               "observations": "Derek's calculated death projections - critical evidence",
               "onPickup": { "setVariable": { "found_casualty_projections": true } }
             },

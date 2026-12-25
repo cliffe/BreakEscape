@@ -338,7 +338,7 @@
               "style": "section-header"
             },
             {
-              "text": "CLAIM-HC-001: Judged not supported — its own conditions were never met",
+              "text": "CLAIM-HC-001: Judged not supported — its conditions haven't held for eighteen months",
               "style": "entry",
               "condition": "globalVars.safety_claim_hc001_assessed && globalVars.hc001_verdict === 'invalid'"
             },
@@ -413,17 +413,17 @@
               "condition": "globalVars.pump_console_advice === 'view_only'"
             },
             {
-              "text": "Patients (Article 34): told now, before forensics; people at high risk heard while they could still protect themselves",
+              "text": "Patients (Article 34): you advised telling them now, before forensics, while people at high risk can still protect themselves",
               "style": "entry",
               "condition": "globalVars.patient_disclosure === 'now'"
             },
             {
-              "text": "Patients (Article 34): told only after forensics; Article 34 says without undue delay, and forensics can take weeks",
+              "text": "Patients (Article 34): you advised waiting for forensics; Article 34 says without undue delay, and forensics can take weeks",
               "style": "entry",
               "condition": "globalVars.patient_disclosure === 'wait'"
             },
             {
-              "text": "Patients (Article 34): told only if the records leak; the duty turns on high risk to people, not on a leak",
+              "text": "Patients (Article 34): you advised telling them only if the records leak; the duty turns on high risk to people, not on a leak",
               "style": "entry",
               "condition": "globalVars.patient_disclosure === 'only_if_leaked'"
             },
@@ -438,7 +438,7 @@
               "condition": "globalVars.ransom_advice === 'pay'"
             },
             {
-              "text": "Ransom: left to the Board, with the costs of each option; the Board owns a risk this size, and it decided with the costs laid out",
+              "text": "Ransom: left to the Board, with the costs of each option; the Board owns a risk this size, and it will decide with the costs laid out",
               "style": "entry",
               "condition": "globalVars.ransom_advice === 'board'"
             },
@@ -867,7 +867,8 @@
             "taskId": "initiate_backup",
             "titleWhenGlobal": {
               "backup_reinfected": "Restore failed: reinfected (outage +5 days)"
-            }
+            },
+            "failedWhenGlobal": "backup_reinfected"
           },
           {
             "type": "manual",
@@ -937,6 +938,10 @@
               "roomUnlocked": "it_security_office"
             }
           ]
+        },
+        "conclusionScreen": {
+          "type": "bond_visualiser",
+          "deferToMusic": true
         },
         "missionConclusion": true
       }
@@ -1009,6 +1014,7 @@
       "patient_bed4_deceased": false,
       "backup_recovery_source": "",
       "incident_timeline_read": false,
+      "itsec_signed_after_cut": false,
       "network_rules_reviewed": false,
       "paper_charts_collected": false,
       "vpn_anomaly_identified": false,
@@ -1019,6 +1025,7 @@
       "backup_restore_initiated": false,
       "drug_library_compromised": false,
       "vpn_threat_intel_checked": false,
+      "clinical_signed_after_cut": false,
       "monitoring_station_viewed": false,
       "sarah_given_soon_estimate": false,
       "ehr_terminal_viewed_online": false,
