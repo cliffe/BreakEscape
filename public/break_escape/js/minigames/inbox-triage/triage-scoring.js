@@ -81,7 +81,7 @@ export const DEFAULT_BANDS = [
  */
 const AWARENESS_DEFAULT_BANDS = DEFAULT_BANDS.map((b) => {
     if (b.min === 85) return { ...b, headline: 'Well done: you judged these messages well' };
-    if (b.min === 60) return { ...b, headline: 'Getting there: a few warning signs slipped past' };
+    if (b.min === 60) return { ...b, headline: 'Getting there: a few answers to look at again' };
     return b;
 });
 
@@ -124,7 +124,10 @@ export const CRITICAL_WHAT = Object.freeze({
     push: "approving a sign-in you didn't start",
     call: 'doing what an impostor asked on a call',
     email: 'trusting a phish email',
-    voicemail: 'acting on a spoofed voicemail'
+    voicemail: 'acting on a spoofed voicemail',
+    sms: 'trusting a fake text',
+    page: 'trusting a fake page',
+    qr: 'trusting a fake QR code'
 });
 
 /** Verdict points (out of 60) by profile, truth and verdict. Verify scores like Report. */
@@ -138,6 +141,94 @@ const VERDICT_POINTS = {
         real: { report: 60, verify: 60, delete: 30, trust: 60 },
     },
 };
+
+/**
+ * THE SWITCH (`scoring.choiceBands: true`, Cyber Aware marks rules, GUIDELINES.md): the choice is
+ * banded Right 60, Safe 40, Wrong 0, and the signs count in full on Right, at half rate on Safe for a
+ * threat (in full on a genuine item) and not at all on Wrong. These are the band defaults that
+ * replace VERDICT_POINTS and KIND_VERDICT_POINTS on such a set (awareness only); truth.verdictPoints
+ * and scoring.kindPoints still win over them. A set without the switch scores exactly as before.
+ *   threat:  Report / Verify Right, Delete (Refuse, plain Deny) Safe, Trust (Comply, Approve) Wrong
+ *   genuine: Trust / Verify Right, Report Safe, Delete Wrong
+ *   call:    Comply on a genuine caller Wrong (nothing to check them against, unless the item says so)
+ *   push:    on one's own prompt either Deny (plain, or Deny and report) is Safe
+ */
+export const CHOICE_BAND_POINTS = Object.freeze({
+    phish: Object.freeze({ report: 60, verify: 60, delete: 40, trust: 0 }),
+    real: Object.freeze({ report: 40, verify: 60, delete: 0, trust: 60 }),
+});
+const CHOICE_BAND_KIND_POINTS = {
+    call: { real: { trust: 0 } },
+    push: { real: { report: 40, delete: 40 } },
+};
+/** The choice points of the Safe band. */
+export const SAFE_VERDICT_POINTS = 40;
+// The keys of a verdictPointsOverride() map that came from the band defaults alone (not authored),
+// so the analyst profile can ignore them (the switch is for the awareness profile).
+const BAND_DEFAULT_KEYS = Symbol('bandDefaultKeys');
+
+/** Under the switch, what the genuine summary calls one item that is not an email or a page. */
+const BAND_NOUNS = Object.freeze({ call: 'call', push: 'sign-in prompt', sms: 'text', voicemail: 'voicemail', qr: 'QR notice' });
+
+/** Whether a set's scoring block turns the choice bands on (`scoring.choiceBands === true`). */
+export function choiceBandsOn(scoring) {
+    return isObj(scoring) && scoring.choiceBands === true;
+}
+
+/** The band of a choice worth `points` (out of 60): 'right' at 60, 'wrong' at 0, 'safe' between. */
+export function choiceBand(points) {
+    if (!Number.isFinite(points) || points <= 0) return 'wrong';
+    return points >= FULL_VERDICT_POINTS ? 'right' : 'safe';
+}
+
+/** The share of the signs a band keeps: Right 1, Safe 0.5 on a threat and 1 on a genuine item, Wrong 0. */
+export function bandSignRate(band, isPhish) {
+    if (band === 'right') return 1;
+    if (band === 'safe') return isPhish ? 0.5 : 1;
+    return 0;
+}
+
+/** The band default points for one kind and truth, as a fresh map. */
+function choiceBandDefaults(kind, isPhish) {
+    const side = isPhish ? 'phish' : 'real';
+    return { ...CHOICE_BAND_POINTS[side], ...(CHOICE_BAND_KIND_POINTS[kind]?.[side] || {}) };
+}
+
+/**
+ * Under the switch, a call answered Ring back whose first number rung was not the one on file (the
+ * caller's own) is Safe at best (rule 5): the choice points are capped at SAFE_VERDICT_POINTS.
+ * Returns true when that cap applies to this answer. Nothing rung yet: no cap.
+ */
+export function rangCallersOwnFirst(msg, answer, scoring) {
+    if (!choiceBandsOn(scoring) || !isObj(msg) || msg.kind !== 'call' || answer?.verdict !== 'verify') return false;
+    const first = Array.isArray(answer?.rang) ? answer.rang.find((x) => typeof x === 'string' && x) : null;
+    const opts = isObj(msg.callback) && Array.isArray(msg.callback.options) ? msg.callback.options : null;
+    if (!first || !opts) return false;
+    const opt = opts.find((o) => isObj(o) && o.id === first);
+    return !!opt && opt.onFile !== true;
+}
+
+/**
+ * The choice points one answer earns, with the ring-back rule applied under the switch. The same
+ * figure scoreTriage puts in perMessage[].verdictPoints; for the card's tone and mark.
+ */
+export function answerVerdictPoints(msg, answer, profile = 'awareness', scoring = null) {
+    const truth = isObj(msg?.truth) ? msg.truth : {};
+    const isPhish = !!truth.isPhish;
+    const kind = typeof msg?.kind === 'string' && msg.kind ? msg.kind : 'email';
+    const pts = verdictPoints(profile, isPhish, answer?.verdict, kind, verdictPointsOverride(truth, kind, scoring, isPhish));
+    return rangCallersOwnFirst(msg, answer, scoring) ? Math.min(pts, SAFE_VERDICT_POINTS) : pts;
+}
+
+/**
+ * The band of one answer under the switch ('right' | 'safe' | 'wrong'), from answerVerdictPoints, so
+ * a card's tone and the mark beside it come from the same figure. null without the switch (callers
+ * keep their old tone rules) or when the answer cannot be scored.
+ */
+export function answerBand(msg, answer, profile = 'awareness', scoring = null) {
+    if (!choiceBandsOn(scoring) || profile !== 'awareness' || typeof answer?.verdict !== 'string') return null;
+    try { return choiceBand(answerVerdictPoints(msg, answer, profile, scoring)); } catch (e) { return null; }
+}
 
 const clamp01 = (n) => Math.min(1, Math.max(0, n));
 const roundHalfUp = (n) => Math.floor(n + 0.5);
@@ -177,8 +268,16 @@ export function verdictPointsOverride(truth, kind, scoring, isPhish) {
             : isPhish === false ? (isObj(raw.real) ? raw.real : null)
                 : null;
     }
-    if (!per && !byKind) return null;
-    return { ...(byKind || {}), ...(per || {}) };
+    // THE SWITCH: the band defaults sit under any authored map (awareness only; see BAND_DEFAULT_KEYS).
+    const bands = choiceBandsOn(scoring) && (isPhish === true || isPhish === false)
+        ? choiceBandDefaults(typeof kind === 'string' && kind ? kind : 'email', isPhish) : null;
+    if (!per && !byKind && !bands) return null;
+    const out = { ...(bands || {}), ...(byKind || {}), ...(per || {}) };
+    if (bands) {
+        const authored = new Set([...Object.keys(byKind || {}), ...Object.keys(per || {})]);
+        Object.defineProperty(out, BAND_DEFAULT_KEYS, { value: Object.keys(bands).filter((k) => !authored.has(k)) });
+    }
+    return out;
 }
 
 /**
@@ -194,7 +293,9 @@ export function verdictPoints(profile, isPhish, verdict, kind = null, override =
     if (pts === undefined) {
         throw new RangeError(`triage-scoring: verdict "${verdict}" is not available in the ${profile} profile`);
     }
-    if (isObj(override) && typeof override[verdict] === 'number' && Number.isFinite(override[verdict])) {
+    const bandOnly = isObj(override) && Array.isArray(override[BAND_DEFAULT_KEYS]) && override[BAND_DEFAULT_KEYS].includes(verdict);
+    if (isObj(override) && typeof override[verdict] === 'number' && Number.isFinite(override[verdict])
+        && !(bandOnly && profile !== 'awareness')) {
         return override[verdict];
     }
     if (profile === 'awareness' && kind) {
@@ -222,6 +323,9 @@ export function verdictRow(truth, kind, profile, scoring = null) {
 
 /** The most verdict points any verdict can earn on this message (60): "handled right" means this. */
 export const FULL_VERDICT_POINTS = 60;
+
+/** The most points the signs (reasons) can earn on a message (40), beside FULL_VERDICT_POINTS. */
+export const FULL_SIGN_POINTS = 40;
 
 /**
  * A critical miss (awareness only): Trust on a phish push (approved), call (complied with) or
@@ -271,10 +375,10 @@ export function flagPoints(profile, isPhish, { caught, falseClaims, authored }, 
     if (isPhish) {
         if (authored === 0) return 0;
         const net = penalise ? caught - falseClaims : caught;
-        return 40 * clamp01(net / authored);
+        return FULL_SIGN_POINTS * clamp01(net / authored);
     }
-    if (profile === 'awareness' && !penalise) return 40;
-    return falseClaims === 0 ? 40 : falseClaims === 1 ? 20 : 0;
+    if (profile === 'awareness' && !penalise) return FULL_SIGN_POINTS;
+    return falseClaims === 0 ? FULL_SIGN_POINTS : falseClaims === 1 ? FULL_SIGN_POINTS / 2 : 0;
 }
 
 export function bandFor(percent, bands = DEFAULT_BANDS) {
@@ -467,7 +571,11 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
         const verdict = a.verdict;
         const kind = typeof msg.kind === 'string' && msg.kind ? msg.kind : 'email';
         const override = verdictPointsOverride(truth, kind, scoring, isPhish);
-        const vPts = verdictPoints(profile, isPhish, verdict, kind, override);
+        // THE SWITCH (scoring.choiceBands): the choice is banded and the signs are scaled by the band.
+        const bandsOn = profile === 'awareness' && choiceBandsOn(scoring);
+        let vPts = verdictPoints(profile, isPhish, verdict, kind, override);
+        if (bandsOn && rangCallersOwnFirst(msg, a, scoring)) vPts = Math.min(vPts, SAFE_VERDICT_POINTS);
+        const band = bandsOn ? choiceBand(vPts) : null;
         const ticked = [...new Set(a.flags || [])].filter((f) => f !== NONE_CHIP);
         const tickedSet = new Set(ticked);
         // Score by units, not raw flags: an alternatives group counts once (05 "Either tick
@@ -475,7 +583,9 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
         // identical to one-flag-one-unit scoring.
         const units = flagUnits(authoredFlags, truth.flagAlternatives);
         const accepted = new Set(units.flatMap(unitAccepts));
-        const tellsCredited = isPhish && creditKinds.includes(kind) && vPts >= FULL_VERDICT_POINTS;
+        // Under the switch the verdict credits the tells on any non-Wrong choice, at the band's rate
+        // (plain Deny on an attacker's prompt: 40 + 40 x 0.5 = 60).
+        const tellsCredited = isPhish && creditKinds.includes(kind) && (bandsOn ? vPts > 0 : vPts >= FULL_VERDICT_POINTS);
         const unitCaught = (u) => tellsCredited || unitAccepts(u).some((m) => tickedSet.has(m));
         const caught = ticked.filter((f) => accepted.has(f));
         const missed = units.filter((u) => !unitCaught(u)).map((u) => u.note);
@@ -485,7 +595,8 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
         // the verdict row on the usual 100-point scale (the full-marks option earns 100, as a fully
         // caught phish does); with the 40 flag points missing it would cap a mixed round at 60.
         const isChoice = kind === 'choice';
-        const fPts = isChoice ? 0 : flagPoints(profile, isPhish, { caught: caughtUnits, falseClaims: falseClaims.length, authored: units.length }, { falseClaimsCost });
+        const rawF = isChoice ? 0 : flagPoints(profile, isPhish, { caught: caughtUnits, falseClaims: falseClaims.length, authored: units.length }, { falseClaimsCost });
+        const fPts = bandsOn ? rawF * bandSignRate(band, isPhish) : rawF;
         const score = isChoice ? roundHalfUp(vPts * 100 / FULL_VERDICT_POINTS) : roundHalfUp(vPts + fPts);
         const critical = isCriticalMiss(profile, isPhish, verdict, kind, truth.critical);
         if (critical) {
@@ -498,6 +609,8 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
             caught, missed, falseClaims, answered: true,
             // Only present when the scoring option is set, so older sets' results stay byte-identical.
             ...(creditKinds.length ? { tellsCredited } : {}),
+            // Only under the switch: 'right' | 'safe' | 'wrong', the band the card is drawn in.
+            ...(bandsOn ? { band } : {}),
             // One line per tell for the review card and the debrief: a group shows once, under
             // the first member the learner ticked (or its note when none was ticked).
             units: units.map((u) => {
@@ -676,9 +789,13 @@ export function listCap(titles, max = 3) {
  *
  *   genuineFeedback({ messages, answers, profile, titleOf?, actionLabel? }) -> null | {
  *     realTotal, trusted: [{ id, title }], checked: [{ id, title }],
- *     flagged: [{ id, title, verdict, action, why, cost }]
+ *     flagged: [{ id, title, verdict, action, why, cost }],
+ *     safer?: [{ id, title, action, line, trustedWay? }]
  *   }
  *
+ * safer    only under scoring.choiceBands: a Safe Delete or Verify on a real item, kept out of
+ *          `flagged`. `line` is safeLine(m, a), the item's own card line (a Verify: its verifyLine); `trustedWay` marks a Delete the set
+ *          names as going the trusted way.
  * trusted  real items answered Trust for full verdict marks. `letInChecked` marks an id listed in
  *          `checkedLetIns` (a Trust whose own wording included the check). Comply on an unchecked genuine
  *          caller is not listed: the result grid does not count it as right.
@@ -692,7 +809,7 @@ export function listCap(titles, max = 3) {
  * Returns null when the round has no answered real item, or the set opts out
  * (set.genuineFeedback === false, read by the callers).
  */
-export function genuineFeedback({ messages, answers, profile = 'awareness', titleOf, actionLabel, actionPast, scoring = null, checkedLetIns = null } = {}) {
+export function genuineFeedback({ messages, answers, profile = 'awareness', titleOf, actionLabel, actionPast, scoring = null, checkedLetIns = null, safeLine = null } = {}) {
     if (!Array.isArray(messages)) return null;
     const withCheck = new Set(checkedLetIns || []);
     const byId = new Map();
@@ -706,6 +823,9 @@ export function genuineFeedback({ messages, answers, profile = 'awareness', titl
     const trusted = [];
     const checked = [];
     const flagged = [];
+    // THE SWITCH: Safe answers that are not a report (`safer`): [{ id, title, action, line, trustedWay? }].
+    const safer = [];
+    const bands = profile === 'awareness' && choiceBandsOn(scoring);
     let realTotal = 0, answered = 0;
     for (const m of messages) {
         if (!m || typeof m !== 'object') continue;
@@ -721,19 +841,40 @@ export function genuineFeedback({ messages, answers, profile = 'awareness', titl
         const kind = typeof m.kind === 'string' && m.kind ? m.kind : 'email';
         let pts = 0;
         try { pts = verdictPoints(profile, false, a.verdict, kind, verdictPointsOverride(truth, kind, scoring, false)); } catch (e) { continue; }
-        if (TRUST_VERDICTS.includes(a.verdict) && pts >= FULL_VERDICT_POINTS) {
+        if (bands && rangCallersOwnFirst(m, a, scoring) && pts > 0) {
+            // Rung on the caller's own number first: Safe, so listed with the card's ring-back line, not as checked.
+            const line = typeof safeLine === 'function' ? safeLine(m, a) : null;
+            safer.push({ id: m.id, title: title(m), action: label(m, a), line: isStr(line) ? line : '' });
+        } else if (TRUST_VERDICTS.includes(a.verdict) && pts >= FULL_VERDICT_POINTS) {
             if (a.verdict === 'verify') checked.push({ id: m.id, title: title(m), ...(rangGivenCount([a], [m]) ? { rungGiven: true } : {}) });
             else trusted.push({ id: m.id, title: title(m), verb: pastVerb(m, a), ...(withCheck.has(m.id) ? { letInChecked: true } : {}) });
+        } else if (bands && a.verdict === 'report' && choiceBand(pts) === 'right') {
+            // A genuine item the set scores Right on a report is praised, not counted as reported just in case.
+            const past = typeof actionPast === 'function' ? actionPast(m, a) : null;
+            trusted.push({ id: m.id, title: title(m), verb: isStr(past) ? past.toLowerCase() : 'reported', reportedRight: true });
+        } else if (bands && a.verdict === 'verify' && choiceBand(pts) === 'safe') {
+            // A check that is Safe only (e8's colleague slip): listed with the item's own verifyLine.
+            const line = isStr(truth.verifyLine) ? truth.verifyLine : (typeof safeLine === 'function' ? safeLine(m, a) : null);
+            safer.push({ id: m.id, title: title(m), action: label(m, a), line: isStr(line) ? line : '' });
+        } else if (bands && a.verdict === 'delete' && choiceBand(pts) === 'safe') {
+            // Going the trusted way (ca10's renamed Delete), or denying one's own prompt: not treated as a fake.
+            const action = label(m, a);
+            const trustedWay = /\btrusted way\b/i.test(action);
+            const line = !trustedWay && typeof safeLine === 'function' ? safeLine(m, a) : null;
+            safer.push({ id: m.id, title: title(m), action, line: isStr(line) ? line : '', ...(trustedWay ? { trustedWay: true } : {}) });
         } else if (FLAG_VERDICTS.includes(a.verdict)) {
             const wf = truth.whyFine && typeof truth.whyFine === 'object' ? truth.whyFine : {};
             const why = (typeof wf.default === 'string' && wf.default.trim())
                 || Object.values(wf).find((v) => typeof v === 'string' && v.trim()) || '';
             const cost = typeof truth.falseAlarmCost === 'string' ? truth.falseAlarmCost.trim() : '';
-            flagged.push({ id: m.id, title: title(m), verdict: a.verdict, action: label(m, a), why: String(why).trim(), cost, fullMarks: pts >= FULL_VERDICT_POINTS, ...(kind === 'page' ? { noun: m.page?.state === 'wifiList' ? 'network' : 'page' } : {}) });
+            flagged.push({ id: m.id, title: title(m), verdict: a.verdict, action: label(m, a), why: String(why).trim(), cost, fullMarks: pts >= FULL_VERDICT_POINTS, ...(kind === 'page' ? { noun: m.page?.state === 'wifiList' ? 'network' : 'page' } : bands ? { noun: BAND_NOUNS[kind] || 'message' } : {}),
+                ...(bands ? { mixedNoun: 'item' } : {}),
+                // Under the switch a denied prompt of one's own costs only a fresh sign-in (rule 6), not a missed payment.
+                ...(choiceBandsOn(scoring) && kind === 'push' && a.verdict === 'delete' ? { ownPrompt: true } : {}) });
         }
     }
     if (!answered) return null;
-    return { realTotal, trusted, checked, flagged };
+    return { realTotal, trusted, checked, flagged, ...(safer.length ? { safer } : {}) };
 }
 
 /**
@@ -767,6 +908,9 @@ export function missedPhishText(perMessage, messages, titleOf, profile = 'awaren
     const list = q.length === 1 ? q[0] : `${q.slice(0, -1).join(', ')} and ${q[q.length - 1]}`;
     return `You trusted ${titles.length === 1 ? 'this phish' : 'these phish'}: ${list}. The review cards showed the ${profile === 'analyst' ? 'tells' : 'warning signs'} you missed.`;
 }
+
+/** Under the switch, what a genuine page reached the trusted way gets in the round summary. */
+export const TRUSTED_WAY_LINE = 'Going the trusted way on a genuine page is safe, only slower.';
 
 /** Why both halves matter, in one sentence (no numbers). */
 export const GENUINE_WHY_LINE = 'Both halves matter: catching a phish stops the attack, and trusting the real ones '
@@ -827,20 +971,32 @@ export function genuineFeedbackText(fb, { detail = false, strings = null, checke
         return `${lead} ${trustedSentences.join(' ')}`;
     };
     const split = isStr(S.trustedCheckedLead) && isStr(S.trustedUncheckedLead);
-    const unchecked = split ? trusted.filter((t) => t.letInChecked !== true) : [];
+    // A Right report was not a let-in, so under a split it takes neither let-in lead.
+    const unchecked = split ? trusted.filter((t) => t.letInChecked !== true && t.reportedRight !== true) : [];
     const praised = split ? trusted.filter((t) => t.letInChecked === true) : trusted;
+    const reportedRight = split ? trusted.filter((t) => t.reportedRight === true) : [];
+    if (reportedRight.length) sentences.push(trustedPart(reportedRight, pick('trustedLead', 'Right call.')));
     if (praised.length) sentences.push(trustedPart(praised, split ? S.trustedCheckedLead : pick('trustedLead', 'Right call.')));
     if (checked.length) {
         const all = checked.length === realTotal && checked.length > 1;
         // checkedFirst (social.awareness.checkedFirstWording): "You checked X first", plain words that
         // match the Verify / Ring back / Check first buttons. Off keeps "by another route first".
         sentences.push(checkedFirst === true
-            ? `You checked ${these(checked.length, all)} first, which is just as right: ${names(checked)}.`
+            ? `You checked ${these(checked.length, all)} first, which is also a right answer: ${names(checked)}.`
             : `You checked ${these(checked.length, all)} by another route first, which is just as right: ${names(checked)}.`);
     }
-    // Last, so the ring-back sentence's "just as right" never follows an unchecked let-in.
+    // Last, so the ring-back sentence's praise never follows an unchecked let-in.
     if (unchecked.length) sentences.push(trustedPart(unchecked, S.trustedUncheckedLead));
     out.trusted = sentences.join(' ');
+    const safer = Array.isArray(fb.safer) ? fb.safer : [];
+    if (safer.length) {
+        // The trusted-way line once, however many pages; every other one with its own line.
+        out.safer = [
+            ...(safer.some((f) => f.trustedWay === true) ? [{ text: TRUSTED_WAY_LINE }] : []),
+            ...safer.filter((f) => f.trustedWay !== true && f.line)
+                .map((f) => ({ id: f.id, text: `${quoted(f.title)} (${f.action}): ${f.line}` }))
+        ];
+    }
     if (flagged.length) {
         const reported = flagged.filter((f) => f.verdict === 'report');
         const binned = flagged.filter((f) => f.verdict !== 'report');
@@ -852,7 +1008,7 @@ export function genuineFeedbackText(fb, { detail = false, strings = null, checke
         if (detail) {
             out.flaggedLead = !binned.length ? `${repLead}:`
                 : !reported.length ? `${binLead}:`
-                    : `${flagged.length} real ones were reported or deleted (a report is fine when unsure):`;
+                    : `${flagged.length} real ones were reported, deleted or refused (a report is fine when unsure):`;
             out.items = flagged.map((f) => ({
                 id: f.id,
                 text: `${quoted(f.title)} (you chose ${f.action}). ${f.why ? `What made it safe: ${f.why}` : 'It was real.'}`
@@ -871,13 +1027,15 @@ export function genuineFeedbackText(fb, { detail = false, strings = null, checke
         const anyBin = binned.length > 0;
         // "a real page" when every item the line is about is a page.
         const nouns = new Set([...costedReports, ...binned].map((f) => f.noun || 'message'));
-        const noun = nouns.size === 1 ? [...nouns][0] : 'message';
+        const noun = nouns.size === 1 ? [...nouns][0] : (costedReports[0] || binned[0])?.mixedNoun || 'message';
         out.cost = anyReport && anyBin
             ? pick('costBoth', `Reporting when you're unsure is never wrong, but treating a real ${noun} as a phish has a cost: a report takes a colleague's time to check, and a deleted or refused one can mean a missed payment or a colleague left waiting.`)
             : anyReport
                 ? pick('costReport', `Reporting when you're unsure is never wrong, but a report on a real ${noun} has a cost: a colleague has to stop and check it, and the real request waits.`)
                 : anyBin
-                    ? pick('costBin', 'Deleting or refusing a real one has a cost: it can mean a missed payment, a missed shift change or a colleague left waiting.')
+                    ? (binned.every((f) => f.ownPrompt === true) && !isStr(S.costBin)
+                        ? 'Denying a sign-in you started costs only signing in again.'
+                        : pick('costBin', 'Deleting or refusing a real one has a cost: it can mean a missed payment, a missed shift change or a colleague left waiting.'))
                     : '';
     }
     out.why = pick('whyBothHalves', GENUINE_WHY_LINE);
@@ -1037,6 +1195,14 @@ export function plainTeamLineOf(social, config = null) {
 export function plainTeamLineNow() {
     if (typeof window === 'undefined') return false;
     return plainTeamLineOf(window.gameScenario?.social, window.breakEscapeConfig);
+}
+
+/**
+ * social.awareness.insteadOfActingLine for the live page: the start, end and annual checks' debrief says
+ * "You reported or checked N phish this round instead of acting on them." Off everywhere else.
+ */
+export function insteadOfActingLineNow() {
+    return typeof window !== 'undefined' && window.gameScenario?.social?.awareness?.insteadOfActingLine === true;
 }
 
 /**

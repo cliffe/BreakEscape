@@ -90,10 +90,12 @@
         "reportReply": "Thanks. The service desk has it and will tell you the approved way.",
         "id": "e17_acceptable_use_inbox",
         "title": "Tarrowby inbox: acceptable use",
-        "brief": "A short inbox at Tarrowby Logistics: everyday requests and reminders. For each one, choose Trust, Report, Delete or Verify (ask the service desk, or check with the sender on a route you already use), then tick what you noticed. When you're not sure, checking first is fine. Tick the sign that made you stop, because the reason matters as much as the choice, and a real item does take a colleague's time to check. An everyday request or offer that breaks one of the firm's rules, like the ones on the cards you just sorted, is one to report, even when it comes from someone genuine.",
+        "brief": "A short inbox at Tarrowby Logistics: everyday requests and reminders. For each one, choose Trust, Report, Delete or Verify (ask the service desk, or check with the sender on a route you already use), then tick what you noticed. When you're not sure, checking first is fine. Tick the signs that made you stop, and remember that reporting a real item takes a colleague's time to check. An everyday request or offer that breaks one of the firm's rules, like the ones on the cards you just sorted, is one to report, even when it comes from someone genuine.",
         "realLabel": "Genuine messages",
         "scoringProfile": "awareness",
         "scoring": {
+          "choiceBands": true,
+          "falseClaimsCost": true,
           "criticalPenalty": 5,
           "criticalPenaltyCap": 10
         },
@@ -115,11 +117,11 @@
         "bands": [
           {
             "min": 85,
-            "headline": "Well done: you made the right calls and knew why"
+            "headline": "Well done: you handled the requests safely and knew why"
           },
           {
             "min": 60,
-            "headline": "Getting there: a few reasons slipped past"
+            "headline": "Getting there: a few calls or reasons slipped past"
           },
           {
             "min": 0,
@@ -167,7 +169,6 @@
             }
           },
           "phishCaughtLabel": "Rule-breaking requests spotted",
-          "scoreLine": "Right call is most of the score; naming the reasons is the rest.",
           "teamBadge": "Requests handled the right way: {n}",
           "teamBadgeTitle": "Requests you reported or checked this round rather than just acting on them",
           "cardScore": "Points on this message: {score} of 100",
@@ -773,7 +774,7 @@
         },
         "weakestTells": "The reasons most often missed: {names} ({counts} each).",
         "weakestTell": "The reason most often missed: {names} ({counts}).",
-        "brief": "Four short parts at the kiosk: the dispatch desk, your week there, the 'can I?' cards and a short inbox. Each answer has its reason on screen, and reporting when you're unsure is never marked down.",
+        "brief": "Four short parts at the kiosk: the dispatch desk, your week there, the 'can I?' cards and a short inbox. Each answer has its reason on screen. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
         "conceptPanel": [
           {
             "heading": "Three answers, five responsibilities",

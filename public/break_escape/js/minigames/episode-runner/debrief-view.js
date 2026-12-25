@@ -46,9 +46,9 @@
 
 import { untickedSeparateSigns } from '../inbox-triage/triage-scoring.js';
 import { evaluateActionCondition, resolveCopyStrings } from '../../utils/global-condition.js';
-import { redFlagString, skillName, chipLabel, chipNoteText, messageScoreLine } from '../inbox-triage/triage-flags.js';
-import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow, rangGivenCount, notCaughtText, notCaughtSentence, checkedFirstWordingNow, plainTeamLineNow, scoreTriage, criticalWhat, leftOutOfCaught } from '../inbox-triage/triage-scoring.js';
-import { kindOf, isNonEmail, actionById, kindVerdictLine, defaultSubject, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride, itemNounOf, setNounOf } from '../inbox-triage/triage-kinds.js';
+import { redFlagString, skillName, chipLabel, chipNoteText, alsoTickedText, messageScoreLine, fairTickCount } from '../inbox-triage/triage-flags.js';
+import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow, notCaughtText, notCaughtSentence, checkedFirstWordingNow, scoreTriage, criticalWhat, leftOutOfCaught, rangGivenCount, plainTeamLineNow, insteadOfActingLineNow, choiceBandsOn, answerBand, answerVerdictPoints, rangCallersOwnFirst } from '../inbox-triage/triage-scoring.js';
+import { kindOf, isNonEmail, actionById, kindVerdictLine, defaultSubject, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride, itemNounOf, setNounOf, CHOICE_BAND_LINES } from '../inbox-triage/triage-kinds.js';
 
 /** What the debrief percentage measures. The stored mission score is completion, a different number. */
 export const READ_RIGHT_LABEL = 'How much you read right';
@@ -164,11 +164,19 @@ function verdictWordAndLine(answer, msg, phish, labels = null, scoring = null) {
     // ca08: a deleteLine wins on an item to report as well, as it does on the inbox card.
     const ownLine = isObj(msg?.truth)
         ? (answer.verdict === 'delete' ? msg.truth.deleteLine : (answer.verdict === 'trust' && !phish ? msg.truth.trustLine : null)) : null;
+    // THE SWITCH (scoring.choiceBands): each line says what the answer's band says (Right, Safe, Wrong).
+    const bands = choiceBandsOn(scoring);
+    const band = bands ? answerBand(msg, answer, 'awareness', scoring) : null;
     if (kind === 'choice') {
         // An authored-choice card (ENG-09a): the option's own label, then right or wrong, not the email verdicts.
         const right = wrongVerdict(answer, msg, 'awareness', scoring) === false;
         return { word: choiceOptionFor(msg, answer.action, answer.verdict)?.label || String(answer.verdict ?? ''),
-            line: choiceText(right ? 'right' : 'wrong', labels) };
+            line: choiceText(band === 'wrong' ? 'none' : band || (right ? 'right' : 'wrong'), labels) };
+    }
+    // Under the switch a Ring back to the caller's own number first is Safe (rule 5): its line says so,
+    // over the set's labels.verdictFeedback, as the inbox card does.
+    if (bands && rangCallersOwnFirst(msg, answer, scoring)) {
+        return { word: actionById(kind, answer.action, answer.verdict, labels).label, line: kindVerdictLine('call', phish, 'verify', true) };
     }
     if (kind === 'call' || kind === 'push') {
         const action = actionById(kind, answer.action, answer.verdict, labels);
@@ -178,7 +186,7 @@ function verdictWordAndLine(answer, msg, phish, labels = null, scoring = null) {
         const callKindLine = phish && answer.verdict === 'trust' && isObj(msg?.truth) && isStr(msg.truth.kindLine) ? msg.truth.kindLine : null;
         return { word: action.label,
             line: isStr(ownLine) ? ownLine : callKindLine ? `${callKindLine} Here is what to look for next time.`
-                : (verdictFeedbackOverride(labels, answer.verdict, phish) || kindVerdictLine(kind, phish, answer.verdict, rangGivenCount([answer], [msg]) > 0) || '') };
+                : (verdictFeedbackOverride(labels, answer.verdict, phish) || kindVerdictLine(kind, phish, answer.verdict, rangGivenCount([answer], [msg]) > 0, bands) || '') };
     }
     // truth.kindLine (optional): what a genuine-but-report item really was, in place of "built to look right".
     const kindLine = phish && answer.verdict === 'trust' && isObj(msg?.truth) && isStr(msg.truth.kindLine) ? msg.truth.kindLine : null;
@@ -196,13 +204,23 @@ function verdictWordAndLine(answer, msg, phish, labels = null, scoring = null) {
     const fb = verdictFeedbackOverride(labels, answer.verdict, phish);
     // A genuine item reported where the set scores that below full marks: "reporting is never
     // wrong" would contradict the score beside it, so say what the score says (labels.reportScoredLess).
-    let reportLine = null;
-    if (!phish && answer.verdict === 'report' && !fb && wrongVerdict(answer, msg, 'awareness', scoring)) {
-        reportLine = isStr(labels?.reportScoredLess) ? labels.reportScoredLess : LINES.real.reportScoredLess;
+    // truth.cardReportLine (opt-in): this item's own line for Report, where the generic one reads oddly
+    let reportLine = answer.verdict === 'report' && isStr(msg?.truth?.cardReportLine) ? msg.truth.cardReportLine : null;
+    if (!reportLine && !phish && answer.verdict === 'report' && !fb && wrongVerdict(answer, msg, 'awareness', scoring)) {
+        reportLine = isStr(labels?.reportScoredLess) ? labels.reportScoredLess
+            : (bands ? CHOICE_BAND_LINES.genuineReportScoredLess : LINES.real.reportScoredLess);
+    }
+    // Under the switch the built lines follow the band where the old one would say otherwise: a
+    // genuine Report the item scores at 60, a genuine Delete (Wrong), a rule-8 Delete (Wrong, not "Safe").
+    let bandLine = null;
+    if (bands && !fb && band) {
+        if (!phish && answer.verdict === 'report' && band === 'right') bandLine = CHOICE_BAND_LINES.genuineReportRight;
+        else if (!phish && answer.verdict === 'delete') bandLine = CHOICE_BAND_LINES.genuineDelete;
+        else if (phish && answer.verdict === 'delete' && band === 'wrong') bandLine = CHOICE_BAND_LINES.phishDeleteWrong;
     }
     return { word,
         line: isStr(ownLine) ? ownLine : kindLine ? `${kindLine} Here is what to look for next time.`
-            : (phishVerifyLine || reportLine || fb || LINES[phish ? 'phish' : 'real'][answer.verdict] || '') };
+            : (phishVerifyLine || reportLine || bandLine || fb || LINES[phish ? 'phish' : 'real'][answer.verdict] || '') };
 }
 
 /**
@@ -224,6 +242,9 @@ function reviewNeeded(answer, msg) {
     return false;
 }
 
+/** The item as this answer was scored (its kind, and isPhish as the answer says), for answerVerdictPoints. */
+const asAnswered = (msg, kind, phish) => ({ ...msg, kind, truth: { ...msg?.truth, isPhish: phish } });
+
 /**
  * Whether the learner's verdict on an item fell short of full marks: a phish trusted or
  * deleted, a real one deleted, a genuine caller complied with unchecked. A missed tick alone
@@ -234,7 +255,7 @@ function wrongVerdict(answer, msg, profile, scoring = null) {
     const phish = answer.isPhish === true || (isObj(msg?.truth) && msg.truth.isPhish === true);
     const kind = kindOf(msg);
     try {
-        return verdictPoints(profile, phish, answer.verdict, kind, verdictPointsOverride(msg?.truth, kind, scoring, phish)) < FULL_VERDICT_POINTS;
+        return answerVerdictPoints(asAnswered(msg, kind, phish), answer, profile, scoring) < FULL_VERDICT_POINTS;
     } catch (e) {
         return false;
     }
@@ -249,7 +270,7 @@ function rightVerdictKnown(answer, msg, scoring = null) {
     const phish = answer.isPhish === true || (isObj(msg?.truth) && msg.truth.isPhish === true);
     const kind = kindOf(msg);
     try {
-        return verdictPoints('awareness', phish, answer.verdict, kind, verdictPointsOverride(msg?.truth, kind, scoring, phish)) >= FULL_VERDICT_POINTS;
+        return answerVerdictPoints(asAnswered(msg, kind, phish), answer, 'awareness', scoring) >= FULL_VERDICT_POINTS;
     } catch (e) {
         return false;
     }
@@ -263,6 +284,7 @@ function rightVerdictKnown(answer, msg, scoring = null) {
 function unnamedOnRightCalls(answers, set, profile, scoring) {
     const out = {};
     for (const a of answers) {
+        if (a?.sheetless === true && choiceBandsOn(scoring)) continue; // not asked (askedPerFactor)
         const msg = messageFor(set, a.id);
         const truth = isObj(msg?.truth) ? msg.truth : null;
         if (!truth || !Array.isArray(truth.flags)) continue;
@@ -273,6 +295,24 @@ function unnamedOnRightCalls(answers, set, profile, scoring) {
         }
     }
     return out;
+}
+
+/**
+ * The per-skill counts the weakest-skill line reads. Without the switch, or when every answer had
+ * its sign question, the round's own perFactor. Under scoring.choiceBands with a sheetless answer
+ * (no sign question was put: a Trust, or a desk item whose question went unanswered), the same
+ * scorer over the asked items only, so its rules (fair-to-notice, credited tells) still hold.
+ */
+function askedPerFactor(answers, set, result) {
+    const own = isObj(result?.perFactor) ? result.perFactor : {};
+    if (!choiceBandsOn(set?.scoring) || !answers.some((a) => a.sheetless === true)) return own;
+    const asked = answers.filter((a) => a.sheetless !== true && isObj(messageFor(set, a.id)));
+    const messages = asked.map((a) => messageFor(set, a.id));
+    try {
+        return scoreTriage({ messages, answers: asked, profile: set?.scoringProfile === 'analyst' ? 'analyst' : 'awareness', scoring: set.scoring }).perFactor;
+    } catch (e) {
+        return own;
+    }
 }
 
 function buildCard(answer, msg, set = null, routeName = null, showScore = true, episodeTrims = false) {
@@ -343,7 +383,7 @@ function buildCard(answer, msg, set = null, routeName = null, showScore = true, 
                     const more = el('li', 'aw-flag aw-flag-caught aw-flag-also');
                     more.dataset.flag = extra;
                     more.append(el('span', 'aw-flag-word', 'Also ticked: '),
-                        el('span', 'aw-flag-text', `${chipLabel(set, extra)}. This names the same tell as '${chipLabel(set, id)}', so it is covered by that tick and not counted twice.`));
+                        el('span', 'aw-flag-text', alsoTickedText(set, truth, extra, id)));
                     ul.appendChild(more);
                 }
             }
@@ -364,7 +404,9 @@ function buildCard(answer, msg, set = null, routeName = null, showScore = true, 
     }
     if (kindOf(msg) === 'choice') {
         // The right pick shows why (reportReply); a wrong one shows the better option and what could go wrong.
-        const right = wrongVerdict(answer, msg, 'awareness', set?.scoring) === false;
+        // Under the switch a Safe pick names the better option but not "What could go wrong" (the inbox card does the same).
+        const band = choiceBandsOn(set?.scoring) ? answerBand(msg, answer, 'awareness', set?.scoring) : null;
+        const right = band ? band === 'right' : wrongVerdict(answer, msg, 'awareness', set?.scoring) === false;
         const labels = set?.labels;
         if (right && typeof truth.reportReply === 'string' && truth.reportReply) {
             card.appendChild(el('p', 'aw-if-trusted', `${choiceText('whyRight', labels)}: ${truth.reportReply}`));
@@ -372,7 +414,7 @@ function buildCard(answer, msg, set = null, routeName = null, showScore = true, 
             const best = (Array.isArray(msg?.choice?.options) ? msg.choice.options : [])
                 .find((o) => isObj(o) && o.verdict === truth.correct);
             if (best && isStr(best.label)) card.appendChild(el('p', 'aw-choice-better', `${choiceText('better', labels)}: ${best.label}`));
-            if (typeof truth.ifTrusted === 'string' && truth.ifTrusted) {
+            if (band !== 'safe' && typeof truth.ifTrusted === 'string' && truth.ifTrusted) {
                 card.appendChild(el('p', 'aw-if-trusted', `${choiceText('ifWrong', labels)}: ${truth.ifTrusted}`));
             }
         }
@@ -386,8 +428,13 @@ function buildCard(answer, msg, set = null, routeName = null, showScore = true, 
         const deletePts = verdictPoints(profile, true, 'delete', kind, verdictPointsOverride(truth, kind, set?.scoring, true));
         const attackerIn = verdict === 'trust' || deletePts < FULL_VERDICT_POINTS;
         if (attackerIn) {
+            // Under the switch a Delete in the Wrong band (rule 8: harm already under way) stopped
+            // nothing, so the line leads with that (the inbox card does the same).
+            const stillIn = verdict === 'delete' && profile === 'awareness' && choiceBandsOn(set?.scoring)
+                && deletePts <= 0 && kind !== 'call' && kind !== 'push';
             const lead = verdict === 'trust' ? 'What could have happened'
-                : (kind === 'call' ? 'What this caller was after' : 'What this one was after');
+                : stillIn ? CHOICE_BAND_LINES.deleteStillIn
+                    : (kind === 'call' ? 'What this caller was after' : 'What this one was after');
             const said = verdict === 'delete' && isStr(truth.ifDeleted) ? truth.ifDeleted : truth.ifTrusted;
             card.appendChild(el('p', 'aw-if-trusted', `${lead}: ${said}`));
         }
@@ -406,7 +453,7 @@ function scoreDetail(answer, msg, set) {
     const profile = set?.scoringProfile === 'analyst' ? 'analyst' : 'awareness';
     try {
         const per = scoreTriage({ messages: [msg], answers: [answer], profile, scoring: set?.scoring || null }).perMessage[0];
-        return { per, kind: kindOf(msg), profile, scoring: set?.scoring };
+        return { per, kind: kindOf(msg), profile, scoring: set?.scoring, fairTicks: fairTickCount(msg.truth, per) };
     } catch (e) {
         return null;
     }
@@ -442,7 +489,14 @@ export function penaltyLine(result, set, episodeTrims = false) {
     const lead = answers.length === 1 ? `Your ${noun || itemNounOf(messageFor(set, answers[0].id))} scored ${mean}%.`
         : `Your ${answers.length} ${noun ? `${noun} ` : ''}scores average ${mean}%.`;
     const end = clamped ? 'so the figure stops at 0%.' : `so the figure is ${result.percent}%.`;
-    return `${lead} ${off} ${off === 1 ? 'point comes' : 'points come'} off that for ${named}, ${end}`;
+    // A phish the learner trusted that scored 0 without being a critical miss: say it is counted,
+    // or the line above reads as though it was forgotten.
+    const VERB = { call: 'complying with', push: 'approving' };
+    const zeros = answers
+        .filter((a) => a.verdict === 'trust' && a.score === 0 && a.isPhish !== false && !misses.includes(a.id))
+        .map((a) => `${VERB[kindOf(messageFor(set, a.id) || {})] || 'trusting'} '${titleOf(messageFor(set, a.id), a.id, episodeTrims === true ? set : null)}'`);
+    const too = zeros.length ? ` ${join(zeros).replace(/^./, (c) => c.toUpperCase())} scored 0 too, which is already in that average.` : '';
+    return `${lead} ${off} ${off === 1 ? 'point comes' : 'points come'} off that for ${named}, ${end}${too}`;
 }
 
 /**
@@ -497,8 +551,10 @@ function teamProtectedOf(result) {
  * line says which did what. Without one (the pre/post/annual checks, a reopened debrief with only the
  * stored total) the wording names both. `split.rungGiven` (rangGivenCount) is the phish checked only
  * by ringing the number they gave: never counted as a check, and with `checkedFirst` said plainly.
+ * `insteadOfActing` (social.awareness.insteadOfActingLine, the start, end and annual checks): the owner's
+ * wording for a check, which says only what the learner did. The template and the ring-only line win over it.
  */
-export function teamLine(count, teamSize, template = null, checkedFirst = false, split = null) {
+export function teamLine(count, teamSize, template = null, checkedFirst = false, split = null, insteadOfActing = false) {
     if (!Number.isFinite(count) || count < 1) return '';
     const sized = Number.isInteger(teamSize) && teamSize >= 2;
     const whole = (v) => Number.isInteger(v) && v >= 0;
@@ -514,6 +570,10 @@ export function teamLine(count, teamSize, template = null, checkedFirst = false,
     if (typeof template === 'string' && template.trim() && (sized || !template.includes('{team}'))) {
         const n = checkedFirst === true ? count - rung : count;
         return template.replace(/\{n\}/g, String(n)).replace(/\{team\}/g, String(teamSize));
+    }
+    if (insteadOfActing === true && count > rung) {
+        const n = count - rung;
+        return `Of the phish this round, you reported or checked ${n === 1 ? 'one' : n}.`;
     }
     const what = count === 1 ? 'one phish' : `${count} phish`;
     if (isObj(split) && whole(split.reported) && whole(split.checked) && split.reported + split.checked === count) {
@@ -561,13 +621,18 @@ function buildGenuine(set, answers, reviewedIds, profile, episodeTrims = false, 
         messages, answers, profile, scoring: set?.scoring, checkedLetIns,
         titleOf: (m) => titleOf(m, m.id, episodeTrims === true ? set : null),
         actionLabel: (m, a) => verdictWordAndLine(a, m, false, set?.labels, set?.scoring).word,
-        actionPast: (m, a) => actionById(kindOf(m) === 'call' || kindOf(m) === 'push' ? kindOf(m) : 'email', a.action, a.verdict, set?.labels).past
+        actionPast: (m, a) => actionById(kindOf(m) === 'call' || kindOf(m) === 'push' ? kindOf(m) : 'email', a.action, a.verdict, set?.labels).past,
+        safeLine: (m, a) => verdictWordAndLine(a, m, false, set?.labels, set?.scoring).line
     });
     const text = fb ? genuineFeedbackText(fb, { detail: true, strings: set?.genuineCopy, checkedFirst: checkedFirstWordingNow() }) : null;
     if (!text) return null;
     const box = el('section', 'aw-genuine');
     box.setAttribute('aria-label', 'The real ones');
     if (text.trusted) box.appendChild(el('p', 'aw-genuine-trusted', text.trusted));
+    for (const s of text.safer || []) {
+        // An item with a card above already shows its own line there.
+        if (!s.id || !reviewedIds.has(s.id)) box.appendChild(el('p', 'aw-genuine-safer', s.text));
+    }
     if (text.items.length) {
         const ul = el('ul', 'aw-genuine-list');
         for (const f of fb.flagged) {
@@ -830,14 +895,19 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
     // D227 A1: the folded result card's weakest-skill line lives on here, so a folded debrief shows
     // it whenever a tell was missed, even on a round with no wrong verdict.
     if ((reviewed.length || folded === true) && namedAnyFlags) {
-        const weak = weakestFactor(isObj(result?.perFactor) ? result.perFactor : {});
+        // Under scoring.choiceBands the skill counts take in only the items the learner was asked
+        // about: a visitor let in (no sign question) or one whose question was never answered at the
+        // desk (sheetless) adds no misses, so "spotted 0 of 3" cannot count signs nobody asked for.
+        // Marks are untouched: this is the line's own count.
+        const perFactor = askedPerFactor(answers, set, result);
+        const weak = weakestFactor(perFactor);
         if (weak && weak.missed > 0) {
             const ids = Array.isArray(weak.ties) && weak.ties.length ? weak.ties : [weak.id];
             // Every miss in the weakest skill(s) was a tick skipped on an item whose call was right
             // (denied and reported, reported the phish): say so, and say "named", not "spotted".
             const profile = set?.scoringProfile === 'analyst' ? 'analyst' : 'awareness';
             const unnamed = unnamedOnRightCalls(answers, set, profile, set?.scoring);
-            const onlyUnnamed = ids.every((id) => (unnamed[id] || 0) >= (result.perFactor[id]?.missed || 0));
+            const onlyUnnamed = ids.every((id) => (unnamed[id] || 0) >= (perFactor[id]?.missed || 0));
             const counts = `${onlyUnnamed ? 'named' : 'spotted'} ${weak.caught} of ${weak.caught + weak.missed}`;
             // CA 6B #6: in Cyber Aware the skill names sit mid-sentence with capitals ("...missed:
             // Sign-in approval requests and Greeting"), so each is quoted as the label it is. Not
@@ -990,7 +1060,7 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
         : rangGivenPhish > 0 ? { rungGiven: rangGivenPhish } : null;
     // The team-line correction is on under either switch: checkedFirstWording (combined shells) or
     // plainTeamLine (the _defend twins). A strings.teamLine template still wins over both.
-    const teamText = teamLine(team, teamSize, isObj(strings) ? strings.teamLine : null, checkedFirstWordingNow() || plainTeamLineNow(), teamSplit);
+    const teamText = teamLine(team, teamSize, isObj(strings) ? strings.teamLine : null, checkedFirstWordingNow() || plainTeamLineNow(), teamSplit, insteadOfActingLineNow());
     if (teamText) root.appendChild(el('p', 'aw-team', teamText));
 
     // aw4: one rule of thumb, the same in every debrief of a deployment.

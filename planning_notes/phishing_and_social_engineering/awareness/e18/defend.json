@@ -17,7 +17,8 @@
       "_prefix": "Prefix for the full episode (id e18_credential_attacks_at_scale). The defend-only shell (id e18_credential_attacks_at_scale_defend) sets episode_e18_credential_attacks_at_scale_defend_defend_ instead. No stage on purpose, as in E8/E9: the effective stage is 'mission', and an explicit stage with passPercent 0 draws a validator warning.",
       "_localTells": "fake_lockout_notice, fake_signin_alert and fake_breach_alert are credential-attack signs with no built equivalent, so they are scenario-local to this set (00 section 2's CHANNEL_TELLS is untouched, and no SKILL_NAMES entry is added to phish-rules.js/triage.rb). Each is declared in channelTells with a flagChips label and a set-level skillNames name (triage-flags.js reads set.skillNames for a local tell's skill name), and every flagging message carries a factorStrings.<id>.redFlag sentence (a message-level object, sibling of truth). No general_v2 check item scores these three, so by the ENG-08 rule they stay local. lookalike_domain is a shared-library tell and needs no label. (P1 F-E18-4: secrecy_or_bypass was dropped from this set; the fake lockout's text is a deadline threat and the fake breach checker's is a password request, neither a secrecy ask, so each keeps only its own local tell, mirroring E19's fix.)",
       "title": "After the attack: your alerts",
-      "brief": "Fenlow Managed IT runs the practice's IT. A password-guessing campaign has just hit Merrin & Sallow, and the alerts are arriving in your inbox: six in all, some genuine and some fakes built to finish the job. For each one, choose Trust, Report, Delete or Verify (check it through a route you already trust, not the link in the message), then tick what you noticed. Never type a password to 'unlock' or 'check' anything. Reporting when you're unsure is always fine and never marked down.",
+      "scoring": { "choiceBands": true, "falseClaimsCost": true },
+      "brief": "Fenlow Managed IT runs the practice's IT. A password-guessing campaign has just hit Merrin & Sallow, and the alerts are arriving in your inbox: six in all, some genuine and some fakes built to finish the job. For each one, choose Trust, Report, Delete or Verify (check it through a route you already trust, not the link in the message), then tick what you noticed. Never type a password to 'unlock' or 'check' anything. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
       "scoringProfile": "awareness",
       "verifyVerdict": true,
       "feedbackMode": "immediate",
@@ -39,8 +40,7 @@
         },
         "teamBadge": "Fakes reported or checked: {n}",
         "teamBadgeTitle": "Messages you reported or checked this round rather than acting on them",
-        "phishCaughtLabel": "Fakes caught",
-        "scoreLine": "Right call is most of the score; naming what you noticed is the rest."
+        "phishCaughtLabel": "Fakes caught"
       },
       "bands": [
         { "min": 85, "headline": "Well done: you caught the fakes and knew why" },
@@ -61,7 +61,7 @@
         "costBin": "Deleting a real alert has a cost: a genuine warning goes unread.",
         "whyBothHalves": "Both halves matter: stopping the fakes protects your account, and acting on the real alerts keeps you informed."
       },
-      "criticalWhat": "trusting a look-alike message",
+      "criticalWhat": "trusting a look-alike breach-checker page",
       "skillNames": {
         "fake_lockout_notice": "Spotting a fake lockout notice",
         "fake_signin_alert": "Spotting a fake sign-in alert",
@@ -71,7 +71,7 @@
       "messages": [
         {
           "id": "e18_lockout_genuine",
-          "_note": "Row 1. Genuine: a precautionary lockout notice from the real IT provider (Fenlow Managed IT, fenlow.example), asking for nothing and naming the usual service-desk route. The genuine half of the explicit mirror pair with row 2 (same surface, a lockout email). Under the awareness profile, trusting it scores full; verifying or reporting it still scores full.",
+          "_note": "Row 1. Genuine: a precautionary lockout notice from the real IT provider (Fenlow Managed IT, fenlow.example), asking for nothing and naming the usual service-desk route. The genuine half of the explicit mirror pair with row 2 (same surface, a lockout email). Under the awareness profile, trusting it scores full; verifying it still scores full, and reporting it scores a little less.",
           "from": { "name": "Fenlow Managed IT", "address": "security@fenlow.example" },
           "to": "you@merrinsallow.example",
           "subject": "Some accounts were briefly locked this morning",
@@ -82,9 +82,9 @@
             "isPhish": false,
             "flags": [],
             "whyFine": {
-              "default": "This is the provider's real address, telling you what happened and asking you for nothing, with the usual route if you're locked out. Trusting it is right, and checking with the service desk or reporting it still scores full."
+              "default": "This is the provider's real address, telling you what happened and asking you for nothing, with the usual route if you're locked out. Trusting it is right, and so is checking with the service desk."
             },
-            "falseAlarmCost": "Reporting a genuine precautionary notice costs nothing but a moment of the service desk's time, and it is never the wrong call when you're unsure."
+            "falseAlarmCost": "Reporting a genuine precautionary notice takes a moment of the service desk's time, and it is still safe when you're unsure."
           }
         },
         {
@@ -117,7 +117,7 @@
         },
         {
           "id": "e18_signin_genuine",
-          "_note": "Row 3. Genuine: a real new-sign-in alert from the practice's own sign-in system. It tells you what happened and sends you to the real site, never asking you to confirm through its link. Supporting contrast with row 4 (fake sign-in alert). Trusting scores full; verifying or reporting still scores full.",
+          "_note": "Row 3. Genuine: a real new-sign-in alert from the practice's own sign-in system. It tells you what happened and sends you to the real site, never asking you to confirm through its link. Supporting contrast with row 4 (fake sign-in alert). Trusting scores full; verifying still scores full, and reporting scores a little less.",
           "from": { "name": "Merrin & Sallow Sign-in", "address": "no-reply@merrinsallow.example" },
           "to": "you@merrinsallow.example",
           "subject": "New sign-in to your account",
@@ -130,7 +130,7 @@
             "whyFine": {
               "default": "A real alert on the practice's own address: it tells you what happened and sends you to the real site, it never asks you to confirm by signing in through a link. Trust it, or go to the site yourself to check; reporting it is no error either."
             },
-            "falseAlarmCost": "If you report a genuine sign-in alert, nothing is lost: the worst case is a quick reply from the service desk saying it was fine."
+            "falseAlarmCost": "If you report a genuine sign-in alert, little is lost: the service desk takes a minute to check it and tells you it was fine."
           }
         },
         {
@@ -177,6 +177,7 @@
             "fake_breach_alert": { "redFlag": "A 'breach checker' that asks you to type your password" }
           },
           "truth": {
+            "critical": true,
             "isPhish": true,
             "flags": ["fake_breach_alert"],
             "perFlagNote": {
@@ -188,7 +189,7 @@
         },
         {
           "id": "e18_breach_genuine",
-          "_note": "Row 6. Genuine: the provider's real breach-monitoring notice. It names the problem, tells you to change the password on the real site and anywhere you reused it, and asks for nothing. The safe action is to change a reused password, not to reply or click. Supporting contrast with row 5. Trusting / acting on it the safe way scores full; reporting it still scores full.",
+          "_note": "Row 6. Genuine: the provider's real breach-monitoring notice. It names the problem, tells you to change the password on the real site and anywhere you reused it, and asks for nothing. The safe action is to change a reused password, not to reply or click. Supporting contrast with row 5. Trusting / acting on it the safe way scores full; reporting it scores a little less.",
           "from": { "name": "Fenlow Managed IT", "address": "breach-monitoring@fenlow.example" },
           "to": "you@merrinsallow.example",
           "subject": "Your work address was found in a breach of another site",
@@ -201,7 +202,7 @@
             "whyFine": {
               "default": "A genuine breach notice from the provider: it names the problem, tells you to change the password on the real site and anywhere you reused it, and asks for nothing. The safe action is to change a reused password, not to reply or click. Reporting it is no error."
             },
-            "falseAlarmCost": "If you report this genuine notice, nothing is lost; checking with the service desk before you change anything is always a fair call."
+            "falseAlarmCost": "If you report this genuine notice, little is lost: it takes the service desk a minute to check. Checking with them before you change anything is always a fair call."
           }
         }
       ]

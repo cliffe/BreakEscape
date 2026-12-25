@@ -263,7 +263,8 @@
         "reportReply": "Thanks. Security has it and will warn the others on the road.",
         "id": "e20_on_the_road_inbox",
         "title": "On the road",
-        "brief": "You're working away from the depot and public networks, sign-in pages and notices keep coming up: a café's Wi-Fi list, a hotel's, a sign-in page, a notice about a lost device. For each one, choose Trust (you'd connect or carry on), Report, Delete, or Verify (ask the venue for the network's name, or ring the service desk). Some are real and some are traps. Reporting or checking when you're unsure is always fine and never marked down, and no real network is joined and no real password is typed here.",
+        "scoring": { "choiceBands": true, "falseClaimsCost": true },
+        "brief": "You're working away from the depot and public networks, sign-in pages and notices keep coming up: a café's Wi-Fi list, a hotel's, a sign-in page, a notice about a lost device. For each one, choose Trust (you'd connect or carry on), Report, Delete, or Verify (ask the venue for the network's name, or ring the service desk). Some are real and some are traps. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it. No real network is joined and no real password is typed here.",
         "realLabel": "Safe networks and pages",
         "scoringProfile": "awareness",
         "verifyVerdict": true,
@@ -278,13 +279,12 @@
             "verify": { "hint": "I'd check first: ask the venue, or ring a number I already hold." }
           },
           "verdictFeedback": {
-            "delete": { "real": "This one was real. Deleting a real network, page or notice can lose it, and the work it needed waits." }
+            "delete": { "phish": "Safe, but not reported. Ignoring it protects you; reporting it warns the next person.", "real": "This one was real. Deleting a real network, page or notice can lose it, and the work it needed waits." }
           },
           "next": "Next one",
           "teamBadge": "Traps reported or checked: {n}",
           "teamBadgeTitle": "Look-alike networks, pages and messages you reported or checked this round rather than acting on them",
           "phishCaughtLabel": "Traps spotted",
-          "scoreLine": "Right call is most of the score; naming what you noticed is the rest.",
           "queue": {
             "inbox": { "label": "On the road", "reportLabel": "Reported rather than just ignored", "item": ["network, page or message", "networks, pages and messages"] }
           }
@@ -447,6 +447,7 @@
               }
             },
             "truth": {
+              "critical": true,
               "isPhish": true,
               "kindLine": "This page was a fake, after your work password; a real Wi-Fi page never needs it.",
               "flags": [
@@ -527,7 +528,7 @@
                 "addressedTo": "'A reminder for everyone on the road' is an all-staff notice, so it isn't addressed to you by name. A broadcast reminder like this is normal, not a tell.",
                 "default": "A genuine reminder from the service desk on Tarrowby's own address, asking for nothing and naming the usual route. The lock buys time; reporting at once is what lets them lock, wipe and sign the device out. Keep the 24/7 number to hand."
               },
-              "falseAlarmCost": "Reported or deleted, you might not save the one number that matters when a device actually goes missing, and the hours before you ring are the ones that count."
+              "falseAlarmCost": "Deleted, you might not keep the one number that matters when a device goes missing, and the hours before you ring are the ones that count. Reported, it takes the service desk a minute to check."
             }
           },
           {
@@ -814,8 +815,8 @@
           },
           "cafe_call": {
             "read_it_out": "You read the alarm code and the room list out on a call you hadn't checked. It was Lorna this time, but anyone in earshot, or anyone using her name, could have had them. Merrin & Sallow changed the code the next day.",
-            "rang_back_cafe": "You rang Lorna back on the number you already had, so you knew who you were talking to. Then you read the alarm code and the room list out inside the café, where anyone in earshot could have had them. Merrin & Sallow changed the code the next day.",
-            "call_back": "You didn't give the code to the call as it came in. You rang Lorna back on the number you already had, and stepped out of the café onto the porch to read it to her, away from the crowd at the counter. The cleaners got in, and the code went to a number you knew.",
+            "rang_back_cafe": "You rang Lorna back on the number saved in your contacts, so you knew who you were talking to. Then you read the alarm code and the room list out inside the café, where anyone in earshot could have had them. Merrin & Sallow changed the code the next day.",
+            "call_back": "You didn't give the code to the call as it came in. You rang Lorna back on the number saved in your contacts, and stepped out of the café onto the porch to read it to her, away from the crowd at the counter. The cleaners got in, and the code went to a number you knew.",
             "unfinished": "Lorna's call went unfinished. You never read the code out, and the café day ran out before you rang her back on your own number. You gave nothing away, but the cleaners were still locked out, waiting on you."
           },
           "mind_laptop": {

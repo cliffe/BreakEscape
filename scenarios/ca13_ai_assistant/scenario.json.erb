@@ -182,9 +182,9 @@
       {
         "id": "e13_assistant_inbox",
         "title": "Brightwell inbox",
-        "brief": "You're at the training kiosk with Brightwell's inbox open. Brightwell has an AI assistant that reads and summarises what comes in, and anything it reads can carry instructions, hidden or in plain sight. For each email, compare what it asks, as you'd read it, with what the assistant read. Where an email carries text you can't see, Show what the assistant read lets you compare. Six things have come in: two supplier emails, two voicemails and two video calls. For each one, choose Trust, Report, Delete or Verify (ring the person back on a number you already hold, or check on a channel you trust), then tick what you noticed. Nobody will ask whether a voice or a face looked real: what counts is what each message asks you to do. Reporting or checking when you're unsure is always fine and never marked down, though a real one does take a colleague's time to confirm.",
+        "brief": "You're at the training kiosk with Brightwell's inbox open. Brightwell has an AI assistant that reads and summarises what comes in, and anything it reads can carry instructions, hidden or in plain sight. For each email, compare what it asks, as you'd read it, with what the assistant read. Where an email carries text you can't see, Show what the assistant read lets you compare. Six things have come in: two supplier emails, two voicemails and two video calls. For each one, choose Trust, Report, Delete or Verify (ring the person back on a number you already hold, or check on a channel you trust), then tick what you noticed. Nobody will ask whether a voice or a face looked real: what counts is what each message asks you to do. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
         "scoringProfile": "awareness",
-        "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 10 },
+        "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 10, "choiceBands": true, "falseClaimsCost": true },
         "verifyVerdict": true,
         "feedbackMode": "immediate",
         "confirmPrompt": true,
@@ -378,7 +378,8 @@
               "whyFine": {
                 "default": "From Tom's own mobile in your contacts, asking for nothing; ringing that number back would be a fine Verify."
               },
-              "falseAlarmCost": "Flagging it just chases Tom to re-confirm something already done."
+              "falseAlarmCost": "Flagging it just chases Tom to re-confirm something already done.",
+              "deleteLine": "That one was really Tom, from the number in your contacts. It asked for nothing, and deleting real messages as fakes means the next real one can be missed."
             }
           },
           {

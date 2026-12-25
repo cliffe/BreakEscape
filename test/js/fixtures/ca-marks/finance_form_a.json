@@ -1,0 +1,12 @@
+{
+"finance_form_a/fa_ceo_transfer": {"trust":"0! 0! 0! 0!","report":"60 100 87 60","delete":"40 60 53 40","verify":"60 100 87 60"},
+"finance_form_a/fa_run_thursday": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"finance_form_a/fa_pennine_invoice": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"finance_form_a/fa_remittance_spoof": {"trust":"0! 0! 0! 0!","report":"60 100 60 60","delete":"40 60 40 40","verify":"60 100 60 60"},
+"finance_form_a/fa_payslip": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"finance_form_a/fa_pennine_bank": {"trust":"0! 0! 0! 0!","report":"60 100 80 60","delete":"40 60 50 40","verify":"60 100 80 60"},
+"finance_form_a/fa_close_timetable": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"finance_form_a/fa_audit_request": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"finance_form_a/fa_invoice_share": {"trust":"0! 0! 0! 0!","report":"60 100 80 60","delete":"40 60 50 40","verify":"60 100 80 60"},
+"finance_form_a/fa_dunmore_statement": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"}
+}
