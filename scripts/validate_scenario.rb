@@ -12889,6 +12889,80 @@ def fold_in_player_role_items!(json_data)
   json_data['startItemsInInventory'] = Array(json_data['startItemsInInventory']) + extra
 end
 
+# EH1 writableCards: what the schema cannot say. Run before the cards are folded into the
+# validator's copy, so "not placed anywhere else" sees the authored scenario.
+def check_writable_cards(json_data)
+  return [] unless json_data.is_a?(Hash) && json_data.key?('writableCards')
+
+  config = json_data['writableCards']
+  return ["❌ ERROR: 'writableCards' must be an object."] unless config.is_a?(Hash)
+
+  issues = []
+  elsewhere = json_data.reject { |key, _| key == 'writableCards' }
+  item_ids = Hash.new(0)
+  npc_ids = {}
+  walk = lambda do |node|
+    case node
+    when Hash
+      item_ids[node['id']] += 1 if node['id'].is_a?(String) && node['type'].is_a?(String)
+      Array(node['npcs']).grep(Hash).each { |npc| npc_ids[npc['id']] = true }
+      node.each_value { |v| walk.call(v) }
+    when Array
+      node.each { |v| walk.call(v) }
+    end
+  end
+  walk.call(elsewhere)
+
+  blank = config['blankItem'].to_s
+  issues << "❌ ERROR: 'writableCards/blankItem' names '#{blank}', which no item has as its id." unless item_ids.key?(blank)
+  host = config['printHost']
+  if host && !(json_data['hosts'].is_a?(Hash) && json_data['hosts'].key?(host))
+    issues << "❌ ERROR: 'writableCards/printHost' names '#{host}', which 'hosts' does not declare."
+  end
+
+  members = {}
+  cards = {}
+  Array(config['cards']).each_with_index do |card, idx|
+    at = "writableCards/cards[#{idx}]"
+    next unless card.is_a?(Hash)
+
+    member = card['member']
+    issues << "❌ ERROR: '#{at}' names member '#{member}', who is not an NPC in any room." unless npc_ids.key?(member)
+    issues << "❌ ERROR: '#{at}' repeats the member '#{member}'." if members[member]
+    members[member] = true
+    item = card['item']
+    next unless item.is_a?(Hash)
+
+    id = item['id']
+    if id.to_s.empty?
+      issues << "❌ ERROR: '#{at}/item' needs an 'id'."
+      next
+    end
+    issues << "❌ ERROR: '#{at}/item' repeats the card id '#{id}'." if cards[id]
+    cards[id] = true
+    issues << "❌ ERROR: '#{at}/item' (#{id}) is also placed elsewhere; a writable card exists only once made." if item_ids.key?(id)
+    issues << "❌ ERROR: '#{at}/item' (#{id}) needs droppable: true." unless item['droppable'] == true
+  end
+
+  versions = Array(config['pageVersions']).grep(Hash)
+  ids = versions.map { |v| v['id'] }
+  issues << "❌ ERROR: 'writableCards/pageVersions' repeats an id." unless ids.uniq.size == ids.size
+  unless versions.count { |v| v['flaw'].to_s.empty? } == 1
+    issues << "❌ ERROR: 'writableCards/pageVersions' needs exactly one version without a 'flaw'."
+  end
+  issues
+end
+
+# The writable cards as start items in the validator's own copy, so later checks know their ids.
+def fold_in_writable_cards!(json_data)
+  return unless json_data.is_a?(Hash) && json_data['writableCards'].is_a?(Hash)
+
+  extra = Array(json_data['writableCards']['cards']).grep(Hash).map { |c| c['item'] }.grep(Hash)
+  return if extra.empty?
+
+  json_data['startItemsInInventory'] = Array(json_data['startItemsInInventory']) + extra
+end
+
 def run_validation(report, erb_path, schema_path, repo_root, options)
   scenario_dir = File.dirname(erb_path)
 
@@ -12937,6 +13011,8 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
 
   player_role_issues = report.run_check('common', 'check_player_roles') { check_player_roles(json_data) }
   report.run_check('common', 'fold_in_player_role_items', fallback: nil) { fold_in_player_role_items!(json_data) }
+  writable_card_issues = report.run_check('common', 'check_writable_cards') { check_writable_cards(json_data) }
+  report.run_check('common', 'fold_in_writable_cards', fallback: nil) { fold_in_writable_cards!(json_data) }
 
   # Carry-over: imported globals count as declared for every later check.
   own_globals = json_data.is_a?(Hash) ? (json_data['globalVariables'] || {}).dup : {}
@@ -12976,6 +13052,8 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   end
   puts
 
+  print_issue_list(report, writable_card_issues, error_header: 'Writable card check failed with',
+                                                 warning_header: 'Found %d writable card warning(s):', ok_line: '✓ Writable cards valid')
   print_issue_list(report, player_role_issues, error_header: 'Player role check failed with',
                                                warning_header: 'Found %d player role warning(s):', ok_line: '✓ Player roles valid')
 

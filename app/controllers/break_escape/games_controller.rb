@@ -5,6 +5,7 @@ module BreakEscape
     # S8b unit 13 (helpdesk): the request route lives in the concern. Included before the
     # set_format_header re-prepend below so that callback stays first.
     include BreakEscape::HelpdeskActions
+    include BreakEscape::WritableCardActions # EH1 blank cards
 
     helper PlayerPreferencesHelper
     helper CompanionHelper
@@ -43,7 +44,8 @@ module BreakEscape
                                         :deduction_finish, # P10-S3
                                         :deduction_accuse, :deduction_settle, :deduction_go_below, :deduction_report_in, :deduction_rite, # personal quests S5; rite: S6c read-only
                                         :doom_add, # doom bar (doom_tick takes the narrow row, below)
-                                        :role_page, :choose_role] # EH1: choose a role
+                                        :role_page, :choose_role, # EH1: choose a role
+                                        :writable_cards, :make_writable_card] # EH1: blank cards
     # A host may also route the game page under its own address (Hacktivity: /hacktivities/:event_id/play/mission/:id,
     # inside a Game event's web app scope). The game must belong to that event: any other pair is a 404.
     # set_game runs that check (require_game_in_host_event) before it authorises.
@@ -1249,6 +1251,10 @@ module BreakEscape
       # stores; a capture recorded here is served the instant its route-written evidence is there).
       # Non-stale only: a stale request records but does not stamp. The answers rebuild below from
       # the stamped record.
+      @capture_flawed = @capture_answers.keys.filter_map do |target_id|
+        line = @game.capture_flaw_line(target_id, scenario: scenario)
+        [target_id, line] if line
+      end.to_h
       return if stale
 
       @game.stamp_proven_captures!(scenario: scenario)
@@ -1285,6 +1291,7 @@ module BreakEscape
 
       body[:captures] = @capture_answers if @capture_answers.present?
       body[:capturesRefused] = @capture_refused if @capture_refused.present?
+      body[:capturesFlawed] = @capture_flawed if @capture_flawed.present?
     end
 
     # POST /games/:id/update_room

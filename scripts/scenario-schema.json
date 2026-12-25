@@ -737,6 +737,50 @@
         "additionalProperties": false
       }
     },
+    "writableCards": {
+      "type": "object",
+      "description": "EH1 blank cards. A player holding the blank item, or with the right to print, makes one of the authored cards for a member they have met or whose name they have found. Server only: the block is never sent to the browser. A mission without it is unchanged.",
+      "required": ["blankItem", "cards", "pageVersions"],
+      "properties": {
+        "blankItem": { "type": "string", "minLength": 1, "description": "Id of the blank card item. One is used up by each written card." },
+        "printHost": { "type": "string", "description": "Network host id. Once a technique has worked on it, cards can be printed without a blank." },
+        "cards": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "required": ["member", "name", "item"],
+            "properties": {
+              "member": { "type": "string", "minLength": 1, "maxLength": 64, "description": "NPC id the card is for." },
+              "name": { "type": "string", "minLength": 1, "maxLength": 60, "description": "The label the player reads in the list." },
+              "knownFromFacts": { "type": "array", "items": { "type": "string" }, "description": "Earning any of these facts lists the member before the player has met them." },
+              "item": { "$ref": "#/definitions/item", "description": "The card given. Not placed anywhere else; needs an id and droppable: true." },
+              "_comment": { "type": "string" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "pageVersions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 6,
+          "description": "The pages a card can carry. Exactly one has no flaw.",
+          "items": {
+            "type": "object",
+            "required": ["id", "label"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9_]{1,40}$" },
+              "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+              "flaw": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Said when a card with this page is looked at; the card then gives nothing." }
+            },
+            "additionalProperties": false
+          }
+        },
+        "_comment": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
     "startItemsInInventory": {
       "type": "array",
       "description": "Items that start in player inventory",
