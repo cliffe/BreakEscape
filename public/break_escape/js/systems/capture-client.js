@@ -25,6 +25,16 @@ export function installCaptureClient(stateSync) {
   // targetId -> { targetId, kind, address, host, roleLabel }: captures the server has not yet
   // acknowledged. Only these fields ride up; the server takes every stored field from the scenario.
   const pending = new Map();
+  // Targets already mirrored whose capture is being sent again (writable cards): a refusal of
+  // one of these leaves the earlier record on screen.
+  const rechecks = new Set();
+
+  function queue(entry) {
+    const p = { targetId: entry.targetId, kind: entry.kind };
+    for (const k of ['address', 'host', 'roleLabel']) if (entry[k] !== undefined) p[k] = entry[k];
+    pending.set(entry.targetId, p);
+    stateSync?.sync?.();
+  }
 
   // Write the mirror to a new map value (writeGlobal fires global_variable_changed:se_captures).
   function setMirror(next) {
@@ -41,14 +51,18 @@ export function installCaptureClient(stateSync) {
     const entry = makeCaptureEntry({ ...input, at: Date.now() });
     if (!entry) return false;
     const base = readCaptures(liveGlobals());
-    if (base[entry.targetId]) return false; // first wins: the mirror already holds this target
+    if (base[entry.targetId]) { // first wins: the mirror already holds this target
+      // A scenario with writable cards needs to hear of a repeat: a new card has been looked at.
+      if (typeof window !== 'undefined' && window.gameScenario?.captureRecheck) {
+        rechecks.add(entry.targetId);
+        queue(entry);
+      }
+      return false;
+    }
     const next = mergeCapture(base, entry);
     if (next === base) return false;
     setMirror(next);
-    const p = { targetId: entry.targetId, kind: entry.kind };
-    for (const k of ['address', 'host', 'roleLabel']) if (entry[k] !== undefined) p[k] = entry[k];
-    pending.set(entry.targetId, p);
-    stateSync?.sync?.();
+    queue(entry);
     return true;
   }
 
@@ -90,12 +104,21 @@ export function installCaptureClient(stateSync) {
       if (!pending.has(targetId)) continue;
       recordServerEntry(targetId, serverEntry);
       pending.delete(targetId);
+      rechecks.delete(targetId);
+    }
+    // A flawed card: the server's own line, as an ordinary notice (nothing the player did wrong).
+    const flawed = (response.capturesFlawed && typeof response.capturesFlawed === 'object') ? response.capturesFlawed : {};
+    for (const [targetId, line] of Object.entries(flawed)) {
+      pending.delete(targetId);
+      rechecks.delete(targetId);
+      if (typeof line !== 'string' || !line) continue;
+      window.gameAlert?.(`${line} The card was at fault, so nothing came of it. You can make another.`, 'info', 'Card no good', 6000);
     }
     const refused = (response.capturesRefused && typeof response.capturesRefused === 'object') ? response.capturesRefused : {};
     for (const [targetId, reason] of Object.entries(refused)) {
       if (!pending.has(targetId)) continue;
       pending.delete(targetId);
-      removeMirrorEntry(targetId);
+      if (!rechecks.delete(targetId)) removeMirrorEntry(targetId);
       console.warn(`Capture refused for ${targetId}: ${reason}`);
     }
   }

@@ -1,0 +1,52 @@
+/* Card window (EH1 blank cards). The names and pages scroll; the confirm button stays in the
+   foot. Text is the pixel font at 16px; touch targets are at least 44px. */
+
+.bc-root {
+    --bc-ink: var(--ui-text, #eef1f8);
+    --bc-dim: var(--ui-text-dim, #a8b2c8);
+    --bc-surface: var(--ui-surface, #10152a);
+    --bc-raised: var(--ui-surface-raised, #26304a);
+    --bc-line: var(--ui-line, #4c5b80);
+    --bc-accent: var(--ui-accent, #ffcc44);
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    box-sizing: border-box;
+    font-family: var(--se-font-readable);
+    font-size: 16px;
+    line-height: 20px;
+    color: var(--bc-ink);
+    background: var(--bc-surface);
+}
+.bc-toolbar { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 2px solid var(--bc-line); background: var(--bc-raised); }
+.bc-title { flex: 1 1 auto; margin: 0; font-size: 16px; }
+.bc-stage { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 10px; }
+.bc-group { display: flex; flex-wrap: wrap; gap: 8px; }
+.bc-label { flex: 1 0 100%; color: var(--bc-dim); }
+.bc-choice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    min-height: 44px;
+    min-width: 160px;
+    padding: 6px 10px;
+    box-sizing: border-box;
+    font-family: var(--se-font-readable);
+    font-size: 16px;
+    text-align: left;
+    color: var(--bc-ink);
+    background: var(--bc-raised);
+    border: 2px solid var(--bc-line);
+    cursor: pointer;
+}
+.bc-choice[aria-pressed="true"] { border-color: var(--bc-accent); color: var(--bc-accent); }
+.bc-choice:disabled { opacity: 0.6; cursor: default; }
+.bc-name { overflow-wrap: anywhere; }
+.bc-state { color: var(--bc-dim); }
+.bc-flaw { flex: 1 0 100%; max-width: 40ch; color: var(--bc-dim); }
+.bc-foot { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: 8px 10px; border-top: 2px solid var(--bc-line); }
+.bc-status { flex: 1 1 200px; overflow-wrap: anywhere; }
+.bc-confirm { min-height: 44px; padding: 8px 18px; font-family: var(--se-font-readable); font-size: 16px; border: 2px solid var(--bc-line); color: var(--bc-ink); background: var(--bc-raised); cursor: pointer; }
+.bc-confirm:disabled { opacity: 0.5; cursor: default; }

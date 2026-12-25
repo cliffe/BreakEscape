@@ -3660,7 +3660,7 @@ end
 # plus the runtime registerMinigameStarter calls in helpdesk-request-minigame.js and
 # capture-log-minigame.js).
 LOCK_IGNORED_OBJECT_TYPES = %w[
-  alarm_panel authenticator-device backup_recovery capture_log case-file cms_terminal
+  alarm_panel authenticator-device backup_recovery blank_card capture_log case-file cms_terminal
   command_board coverage_decision_form drug_library_terminal emergency-button
   exercise-station flag-station flag_station forensic_data_platform helpdesk_form
   infusion_pump kiosk lab-workstation launch-device lockpick lockpickset
