@@ -94,7 +94,7 @@ test('the comparison: 52% to 81%, report rate 40% to 90% (05 "Score 52% to 81%; 
     });
     assert.deepEqual(comparisonText(c).lines, [
         'Score: 52% before, 81% now (+29 points).',
-        'Report rate: 40% before, 90% now (+50 points).',
+        'Report rate: 40% before, 90% now (+50 points). Threats you checked another way aren\'t counted.',
         'Before is your first finished start check.'
     ]);
     // the note is for a real baseline only: the no-baseline panel keeps its one line
@@ -147,7 +147,7 @@ test('a post round with the pre done shows the comparison on the result step', (
     assert.equal(box.dataset.baseline, 'true');
     assert.equal(box.querySelector('.tri-compare-title').textContent, 'Before and after');
     assert.match(box.textContent, /Score: 52% before, 100% now \(\+48 points\)\./);
-    assert.match(box.textContent, /Report rate: 40% before, 100% now \(\+60 points\)\./);
+    assert.match(box.textContent, /Report rate: 40% before, 100% now \(\+60 points\)\. Threats you checked another way/);
     // the third line, under the two figures, in the same paragraph style
     const lines = [...box.querySelectorAll('.tri-compare-line')].map((n) => n.textContent);
     assert.deepEqual(lines.slice(2), ['Before is your first finished start check.']);

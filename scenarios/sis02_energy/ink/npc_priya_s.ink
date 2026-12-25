@@ -22,7 +22,6 @@ VAR esd_held_by_helen = false
 VAR hold_ended_by_alarm = false  // Synced scenario global: the gas alarm, not the historian, ended Helen's hold
 VAR nis_briefed = false  // Synced scenario global: Marcus explained the notification and Ofgem's role
 VAR nis_report_picked_what_jump_claim = false
-VAR nis_report_picked_unk_entry_stale = false
 VAR nis_report_picked_unk_safety_stale = false
 VAR historian_flatline_found = false
 VAR hydrogen_alarm = false
@@ -126,7 +125,7 @@ Priya S.: Ofgem will want their own account, and HSE may too. I'd like yours fir
         // Playtest 24 Dec: the evidence line below says when the ESD went in and that the margin was luck,
         // so no "right time" verdict here pulling the other way.
     - else:
-        Priya S.: The ESD went in before the gas came up. That was the right time.
+        Priya S.: The ESD went in before the gas reached alarm level. That was the right time.
     }
 }
 {
@@ -162,7 +161,7 @@ Priya S.: Ofgem will want their own account, and HSE may too. I'd like yours fir
 - shutdown_argument == "evidence" and hydrogen_alarm:
     Priya S.: You wanted more evidence before shutting down, and the gas came up before the ESD went in. The dial was proof enough.
 - shutdown_argument == "evidence":
-    Priya S.: You wanted more evidence first, and the ESD still went in before the gas came up. You can't count on having that long.
+    Priya S.: You wanted more evidence first, and the ESD still went in before the gas reached alarm level. You can't count on having that long.
 }
 {
 - bms_registers_saved:
@@ -301,18 +300,21 @@ Priya S.: The standard, IEC sixty-two four four three, wants every link between 
 
 === notifications ===
 {
-- nis_notified and nis_deadline_missed:
+// "Waiting for the full picture" only to players who chose to hold it; anyone else late hears it was late.
+- nis_notified and nis_deadline_missed and nis_initial_choice == "wait":
     Priya S.: Your NIS notification went in after your own clock ran out. Ofgem will ask why. Waiting for the full picture won't satisfy them.
+- nis_notified and nis_deadline_missed:
+    Priya S.: Your NIS notification went in after your own clock ran out. Ofgem will ask why.
 - nis_notified and nis_initial_choice == "wait":
     Priya S.: You held the NIS notification for the full picture, then sent what you knew. Sending it was the right call.
     { nis_report_picked_what_jump_claim:
         Priya S.: Your notice named the jump server as the way in. Only say that once somebody's checked it. Ofgem plan their response around what you tell them.
     - else:
-        { nis_report_picked_unk_entry_stale or nis_report_picked_unk_safety_stale: -> stale_unknowns -> }
+        { nis_report_picked_unk_safety_stale: -> stale_unknowns -> }
     }
 - nis_notified and nis_report_picked_what_jump_claim:
     Priya S.: Your notice named the jump server as the way in. Only say that once somebody's checked it. Ofgem plan their response around what you tell them.
-- nis_notified and (nis_report_picked_unk_entry_stale or nis_report_picked_unk_safety_stale):
+- nis_notified and nis_report_picked_unk_safety_stale:
     -> stale_unknowns ->
 - nis_notified:
     Priya S.: Your initial NIS notification reached Ofgem in good time, unknowns marked as unknown. That's what they want.
@@ -331,16 +333,11 @@ Priya S.: The standard, IEC sixty-two four four three, wants every link between 
 }
 -> root_cause
 
-// Playtest route 1: name the stale unknown, and allow that the first foothold was only likely
-// (root_cause calls it a "Likely path"). Chip conditions: TESTING_WALKTHROUGH.md:504-508.
+// The first foothold was only ever likely (root_cause calls it a "Likely path"), so leaving it unknown
+// is fine even after the jump server session is found, and she says nothing against it. The trip
+// settings were known, so she does raise that one. Chip conditions: TESTING_WALKTHROUGH.md:504-508.
 === stale_unknowns ===
-{ nis_report_picked_unk_entry_stale:
-    Priya S.: You marked how they got in as unknown. How they first got into your network was still open, so fair enough.
-    Priya S.: But you'd found the session on the jump server by then. Put it down as the likely way in.
-}
-{ nis_report_picked_unk_safety_stale:
-    Priya S.: You marked the safety system as unknown, after you'd found its trip settings changed.
-}
+Priya S.: You marked the safety system as unknown, after you'd found its trip settings changed.
 Priya S.: Ofgem can only act on what you tell them.
 ->->
 
@@ -372,7 +369,7 @@ Priya S.: Did Trent Water need telling under NIS?
 // ===========================================
 
 === root_cause ===
-Priya S.: It's early days for forensics.{ network_architecture_reviewed: Their route is marked on your network diagram.} Likely path: tampered printer firmware for a foothold, then CastleTech's management account, then your domain.
+Priya S.: It's early days for forensics.{ network_architecture_reviewed: Their route is marked on your network diagram.} Likely path: in through a printer, then CastleTech's management account, then your domain.
 Priya S.: The last step was an old contractor's account, Ellison's: locked on the domain when he left, still alive on the jump server with its default password.
 // Playtest 24 Dec: the screen was false from 23:12 but the session starts at 01:47 (pack: historian
 // proxy needs no RDP). Marcus explains it when told of the session; isolation_scope is only set after that.
@@ -388,7 +385,7 @@ Priya S.: The last step was an old contractor's account, Ellison's: locked on th
 // ===========================================
 
 === closing_summary ===
-Priya S.: Nothing today was new: a commissioning link nobody closed, a dead account nobody removed, a patch nobody rescheduled. Link and patch were accepted, then forgotten. The account was simply missed.
+Priya S.: Nothing today was new: a commissioning link nobody closed, a dead account nobody removed, a patch nobody rescheduled. The link and patch were logged, then left. The account was missed.
 -> closing_questions
 
 === closing_questions ===
