@@ -2,6 +2,7 @@
 
 require 'test_helper'
 require 'json'
+require_relative '../../support/network_ops_scenario'
 
 module BreakEscape
   # EH1 laptop plan: the page maker, rogue access point and people search run from apps inside a
@@ -10,6 +11,12 @@ module BreakEscape
   # (plain JSON despite the extension).
   class LaptopServerReachTest < ActionDispatch::IntegrationTest
     include Engine.routes.url_helpers
+    include NetworkOpsRequests
+
+    FOOTHOLD = 'jack_office_port'
+    TRUE_WEB = 'records_box.admin_page.shipped_login'
+    DECOY = 'records_box.admin_page.starter_hint'
+    FOLDER = 'records_box.files.open_folder'
 
     SCENARIO = JSON.parse(
       File.read(File.expand_path('../../../scenarios/test_eh_laptop/scenario.json.erb', __dir__))
@@ -80,6 +87,56 @@ module BreakEscape
     test 'catches: the capture from the desk note is recorded for the laptop to show' do
       sync('se_captures' => { 'ned' => { 'targetId' => 'ned', 'kind' => 'credential', 'at' => 1 } })
       assert_equal 'n.okafor', response.parsed_body.dig('captures', 'ned', 'address'), response.body
+    end
+
+    def rows
+      network_view(FOOTHOLD)['footholds'].first['hosts']
+                                          .flat_map { |h| h['findings'].to_a }.to_h { |r| [r['id'], r] }
+    end
+
+    def reach_records_box
+      plant('office_port', 'kit_pocket_ap')
+      assert_response :success, response.body
+      ops_scan(FOOTHOLD, network_id: 'office_lan')
+      ops_scan(FOOTHOLD, host_id: 'records_box')
+      %w[admin_page files].each do |service|
+        ops_check(FOOTHOLD, host_id: 'records_box', service: service)
+        assert_response :success, response.body
+      end
+    end
+
+    test 'practice machine: with the switch on, the decoy is marked by the same rule as the true findings' do
+      reach_records_box
+      assert_equal [], rows.values.flat_map(&:keys) & %w[fits missing]
+      post game_path('technique_hints'), params: { on: true }, as: :json
+      assert_response :success, response.body
+
+      found = rows
+      assert_equal %w[card_factory_accounts], found[TRUE_WEB]['fits']
+      assert_equal found[TRUE_WEB]['fits'], found[DECOY]['fits']
+      assert_equal found[TRUE_WEB].keys, found[DECOY].keys
+      assert_equal 'unconfirmed', found[DECOY]['status']
+      assert_equal [[], true], found[FOLDER].values_at('fits', 'missing')
+
+      post game_path('inventory'), params: { action_type: 'add',
+                                             item: { type: 'technique_card', id: 'card_reviewing_settings',
+                                                     name: 'Technique: Reviewing settings' } }, as: :json
+      assert_response :success, response.body
+      assert_equal %w[card_reviewing_settings], rows[FOLDER]['fits']
+    end
+
+    test 'practice machine: each real weakness opens with its card' do
+      reach_records_box
+      post game_path('inventory'), params: { action_type: 'add',
+                                             item: { type: 'technique_card', id: 'card_reviewing_settings',
+                                                     name: 'Technique: Reviewing settings' } }, as: :json
+      { TRUE_WEB => 'card_factory_accounts', FOLDER => 'card_reviewing_settings' }.each do |finding, card|
+        ops_confirm(FOOTHOLD, finding)
+        assert_response :success, response.body
+        body = ops_technique(FOOTHOLD, finding, card)
+        assert_response :success, "#{finding}: #{response.body}"
+        assert_equal true, body['success']
+      end
     end
   end
 end
