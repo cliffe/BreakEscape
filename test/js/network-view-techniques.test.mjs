@@ -170,6 +170,8 @@ const pick = async (alias, card) => {
 const useBtn = () => q('[data-techniques] [data-action="use"]');
 const techCalls = () => calls.filter(c => c[0] === 'technique');
 
+const { techniqueList } = await import('../../public/break_escape/js/minigames/network-view/ops-model.js');
+
 test('a view with no techniques map has no panel, no select or use control, and no new state keys', async () => {
     setup({ hosts: [PC], networks: [{ id: 'lab_net', name: 'Lab network', route: 'up', via: null, hosts: [PC] }] });
     await open();
@@ -741,4 +743,9 @@ test('no technique line for a card not held, a wrong product or version, a fixed
     setup(ENTRY({}, { responding: false }));
     await open();
     assert.equal(none(), 0, 'host off');
+});
+
+test('the Type line shows the technique\'s name, and an unnamed one reads as words', () => {
+    const list = techniqueList({ techniques: { factory_accounts: {}, release_notes: { name: 'Release notes' } } });
+    assert.deepEqual(list.map(t => t.name), ['factory accounts', 'Release notes']);
 });

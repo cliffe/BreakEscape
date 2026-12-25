@@ -381,7 +381,7 @@ export function techniqueList(view) {
         const t = map[id];
         return {
             id,
-            name: typeof t.name === 'string' && t.name ? t.name : id,
+            name: typeof t.name === 'string' && t.name ? t.name : id.replace(/[_-]+/g, ' '),
             summary: typeof t.summary === 'string' ? t.summary : '',
             worksOn: worksOnLine(t.worksOn),
             itemId: typeof t.itemId === 'string' ? t.itemId : ''
