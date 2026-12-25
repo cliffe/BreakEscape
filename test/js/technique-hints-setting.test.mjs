@@ -97,3 +97,20 @@ test('a value that can\'t be read leaves the box off limits and says so', async 
     assert.equal(box().disabled, true);
     assert.equal(error(), S.LOAD_FAILED_TEXT);
 });
+
+test('after a failed save the tick is what the server has, even if the save landed', async () => {
+    await draw('ask');
+    postImpl = async () => { throw new Error('timeout'); };
+    getImpl = async () => ({ on: true });
+    await flip();
+    assert.equal(box().checked, true);
+    assert.equal(error(), S.SAVE_FAILED_TEXT);
+});
+
+test('the slot sits below Reset to defaults, is refilled by a redraw, and the box is no display setting', async () => {
+    const menu = readFileSync(join(js, 'ui/game-menu.js'), 'utf8');
+    assert.ok(menu.indexOf('class="game-menu-reset">Reset to defaults') < menu.indexOf('class="game-menu-technique-hints"'));
+    assert.ok(menu.indexOf('mountTechniqueHintsSetting(page') > menu.indexOf('_renderDisplay() {'));
+    await draw('ask');
+    assert.equal(box().dataset.setting, undefined);
+});
