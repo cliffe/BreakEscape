@@ -45,6 +45,8 @@ If you get stuck, tell me. I'll help a bit at a time.
     -> hint_1
 + {stage() == 2} [I'm stuck on the server room door.]
     -> hint_2
++ {stage() == 3 and not c2_julie_msg_seen and not c2_julie_read} [I can't find Julie's message.]
+    -> find_julie
 + {stage() == 3 and c2_julie_msg_seen and not c2_julie_read} [I can't read Julie's message.]
     -> hint_3
 + {stage() == 3 and c2_julie_read} [I've read Julie's message. Now what?]
@@ -110,6 +112,10 @@ Julie locked that message with Tim's public key, so only his private key reads i
     -> method_3
 + [Thanks, that's enough.]
     -> hub
+
+=== find_julie ===
+Check the computer on the middle desk.
+-> hub
 
 === read_julie ===
 The closet code is in it. Type it on the closet door.
