@@ -74,6 +74,12 @@ cabinet_pin = 5857 # @random_pin
     "briefing_played": false,
 
     "fdp_reviewed": false,
+    "fdp_seen_timeline": false,
+    "fdp_seen_jump_log": false,
+    "fdp_seen_historian": false,
+    "fdp_seen_sis_log": false,
+    "fdp_seen_dc_implant": false,
+    "fdp_seen_soc_coverage": false,
     "policy_reviewed": false,
     "claim_file_reviewed": false,
     "cms_policy_section_reviewed": false,
@@ -1321,6 +1327,7 @@ cabinet_pin = 5857 # @random_pin
               {
                 "id": "timeline",
                 "label": "ATTACK TIMELINE",
+                "onView": "fdp_seen_timeline",
                 "heading": "Attack Timeline: Albion Energy Storage Incident",
                 "blocks": [
                   {
@@ -1380,6 +1387,7 @@ cabinet_pin = 5857 # @random_pin
               {
                 "id": "jump_log",
                 "label": "JUMP SERVER LOG",
+                "onView": "fdp_seen_jump_log",
                 "heading": "Jump Server Access Log: JS-ALBION-01",
                 "blocks": [
                   {
@@ -1445,6 +1453,7 @@ cabinet_pin = 5857 # @random_pin
               {
                 "id": "historian",
                 "label": "HISTORIAN DATA",
+                "onView": "fdp_seen_historian",
                 "heading": "Historian Data Integrity Report",
                 "blocks": [
                   {
@@ -1547,6 +1556,7 @@ cabinet_pin = 5857 # @random_pin
               {
                 "id": "sis_log",
                 "label": "SIS ENGINEERING LOG",
+                "onView": "fdp_seen_sis_log",
                 "heading": "SIS Changes: Engineering Tool History and Physical Inspection",
                 "blocks": [
                   {
@@ -1644,6 +1654,7 @@ cabinet_pin = 5857 # @random_pin
               {
                 "id": "dc_implant",
                 "label": "DOMAIN IMPLANT",
+                "onView": "fdp_seen_dc_implant",
                 "heading": "Domain Controller Implant Chain",
                 "blocks": [
                   {
@@ -1685,6 +1696,7 @@ cabinet_pin = 5857 # @random_pin
               {
                 "id": "soc_coverage",
                 "label": "SOC COVERAGE REPORT",
+                "onView": "fdp_seen_soc_coverage",
                 "heading": "CastleTech SOC Coverage Report",
                 "blocks": [
                   {
@@ -1728,6 +1740,7 @@ cabinet_pin = 5857 # @random_pin
             "reviewedVar": "fdp_reviewed",
             "confirmedVar": "forensic_chain_verified",
             "confirmGateTab": "sis_log",
+            "confirmRequiresAllTabs": true,
             "confirmLabel": "CONFIRM CAUSAL CHAIN — Cyber Event → Physical Damage",
             "confirmHint": "Review the SIS Engineering Log before confirming.",
             "confirmReadyHint": "All critical evidence reviewed. Confirm the causal chain.",

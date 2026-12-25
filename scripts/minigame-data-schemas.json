@@ -305,7 +305,10 @@
       "confirmLabel",
       "confirmHint",
       "confirmReadyHint",
-      "confirmSuccessText"
+      "confirmSuccessText",
+      "confirmRequiresAllTabs",
+      "confirmRemainingHint",
+      "confirmRemainingHintOne"
     ]
   },
   "mail_terminal": {
