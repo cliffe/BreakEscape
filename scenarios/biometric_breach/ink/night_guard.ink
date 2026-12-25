@@ -95,11 +95,11 @@ There's a spare key for the Director's Office in the Main Office.
 + [Still stuck.] -> hint_s3_b
 + [Got it.] -> hub
 = hint_s3_b
-It's on a plain ring, tagged for her office.
+It's on a plain ring, tagged for her office door.
 + [Still stuck.] -> hint_s3_c
 + [Got it.] -> hub
 = hint_s3_c
-Use the Director's Key on her door. Or pick the lock.
+Use the Director's Office Key on her door. Or pick the lock.
 -> hub
 
 === hint_s4 ===
@@ -127,7 +127,7 @@ Dust the safe's sensor glass. If it says the lift is too faint, dust again for a
 -> hub
 
 === hint_s5_present ===
-That lift's good enough.
+That's a clean lift. Take it back to the safe.
 + [Still stuck.] -> hint_s5_present_b
 + [Got it.] -> hub
 = hint_s5_present_b

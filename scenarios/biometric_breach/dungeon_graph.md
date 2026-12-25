@@ -278,7 +278,7 @@ flowchart TD
   rc_obj9_9{"Lab Computer"}
   rc_obj10_10{"Research Notes"}
   rc_obj11_11{"Security Tablet"}
-  rc_obj12_12{"Director's Key"}
+  rc_obj12_12{"Director's Office Key"}
   rc_obj13_13{"Team Information"}
   rc_obj14_14{"Security Guard Schedule"}
   rc_obj15_15{"Biometrics Workstation"}
