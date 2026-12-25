@@ -1271,8 +1271,8 @@
    change line, not only 501 to 820 px): the thread keeps the contact's latest line (room for three
    lines) and, in influence calls, the tell that judges the player's last reply. The real thread order
    is the player's line, the tell, then the contact's line (appendTellBubbles adds the tell when the
-   reply is scored, before the contact answers), so the tell shown is the one directly before the
-   contact's latest line, plus a tell that trails it (a reply with no contact line). The thread
+   reply is scored, before the contact answers), so the tell shown is the newest one, until the
+   player's next line follows it, however many lines the contact answers with. The thread
    scrolls (the call code scrolls it to the bottom), so a longer line or a second tell is reachable
    by scrolling up and nothing is cut off unseen. While the contact speaks (no replies yet) the
    thread keeps its full size. The lower bound is written 500.02px, not "min-height: 501px" or
@@ -1292,8 +1292,7 @@
     .phone-call-mode #conversation-view.call-has-choices .messages-container > .call-subtitle { display: block; opacity: 1; }
     .phone-call-mode #conversation-view.call-has-choices .messages-container > .call-subtitle:has(~ .call-subtitle) { opacity: 0.65; }
     .phone-call-mode #conversation-view.call-has-choices .messages-container > :first-child { margin-top: 0; }
-    .phone-call-mode #conversation-view.call-has-choices:has(.se-chat-header) .messages-container > .pretext-tell:has(+ .call-subtitle:last-child),
-    .phone-call-mode #conversation-view.call-has-choices:has(.se-chat-header) .messages-container > .pretext-tell:last-child {
+    .phone-call-mode #conversation-view.call-has-choices:has(.se-chat-header) .messages-container > .pretext-tell:not(:has(~ .pretext-tell)):not(:has(~ .call-subtitle.player)) {
         display: block;
         box-sizing: border-box;
         max-width: 100%;
@@ -1733,18 +1732,19 @@
         white-space: normal;
     }
     /* Every subtitle of the call stays in the thread (scroll up to re-read; earlier lines are dimmed).
-       Tells stay hidden. Three rules, so a browser without :has() still hides the tells. Subtitles are display:block so they beat the
+       Tells are hidden here, and the newest one is shown again by the rule below. Separate rules, so a browser without :has() still hides the tells. Subtitles are display:block so they beat the
        base "hide all but the last two children" rule: with two or more tells after the contact's
        line (a reopened pretext call) it would otherwise be hidden and the thread would go blank. */
     .phone-call-mode #conversation-view .messages-container > :not(.call-subtitle) { display: none; }
     .phone-call-mode #conversation-view .messages-container > .call-subtitle { display: block; opacity: 1; }
     .phone-call-mode #conversation-view .messages-container > .call-subtitle:has(~ .call-subtitle) { opacity: 0.65; }
     .phone-call-mode #conversation-view .messages-container > :first-child { margin-top: 0; }
-    /* Influence-bar calls: the newest tell, when it is the last child (it trails the contact's line),
-       shows beneath it as compact teaching feedback. Older tells stay hidden and are display:none, so
-       only the newest tell is in the accessibility tree. After a reply the thread shows "YOU: ..."
-       plus the tell that judges it (intended). */
-    .phone-call-mode #conversation-view:has(.se-chat-header) .messages-container > .pretext-tell:last-child {
+    /* Influence-bar calls: the newest tell shows as compact teaching feedback, and stays while the
+       contact answers and while the next replies are up, until the player's next line follows it.
+       The order is the player's line, the tell, then the contact's line or lines, so :last-child
+       alone lost it about a second after it appeared. Older tells stay display:none, so only the
+       newest is in the accessibility tree. The thread is still pinned to the contact's last line. */
+    .phone-call-mode #conversation-view:has(.se-chat-header) .messages-container > .pretext-tell:not(:has(~ .pretext-tell)):not(:has(~ .call-subtitle.player)) {
         display: block;
         box-sizing: border-box;
         max-width: 100%;
@@ -2292,6 +2292,10 @@
 .phone-call-mode .messages-container > .call-subtitle { display: block; }
 .phone-call-mode .messages-container > .call-subtitle:has(~ .call-subtitle) { opacity: 0.65; }
 .phone-call-mode .messages-container > :first-child { margin-top: auto; }
+/* Influence calls: the tell that judges the player's last reply stays, at full strength, until the
+   player's next line follows it. The two-newest-children rules above would dim it at the contact's
+   first line and hide it at the second. */
+.phone-call-mode #conversation-view:has(.se-chat-header) .messages-container > .pretext-tell:not(:has(~ .pretext-tell)):not(:has(~ .call-subtitle.player)) { display: block; opacity: 1; }
 
 /* Nobody types on a call */
 .phone-call-mode .typing-indicator {
