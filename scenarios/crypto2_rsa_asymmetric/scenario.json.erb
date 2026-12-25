@@ -80,6 +80,7 @@
 {
     "scenario_brief": "You are locked in Beckett Town Hall. Tim and Julie, the council's two clerks, have cursed the town: while the hall stays locked, the villagers outside turn into llamas, and so will you. Mayor McFluffins is stuck outside and can only text. Tim and Julie locked everything with keys they were careless with. Get to the Mayor's safe and read the counter-curse.",
     "startRoom": "room_start",
+    "lighting": { "enabled": true, "defaultMode": "on", "ambient": "#c6c4c8" },
     "narrator": {
         "id": "narrator",
         "skipTextValidation": true,
@@ -358,6 +359,12 @@
         "locked": true,
         "lockType": "pin",
         "requires": "<%= c2_door_code %>",
+        "lighting": {
+          "mode": "motion",
+          "darkAmbient": "#0a0f1c",
+          "ambient": "#a0b0c0",
+          "emitters": { "servers": [{ "radius": 56, "intensity": 0.7, "floorTint": 0.6 }] }
+        },
         "objects": [
             {
                 "type": "notes",
@@ -432,6 +439,19 @@
         "locked": true,
         "lockType": "pin",
         "requires": "<%= c2_closet_code %>",
+        "lighting": {
+          "panels": false,
+          "ambient": "#5a6280",
+          "playerLantern": true,
+          "emitters": {
+            "spooky-candles": [{ "color": "#ffb066", "radius": 80, "intensity": 0.8, "effect": "fire", "flames": 0 }],
+            "torch": [{ "color": "#ffa040", "radius": 80, "intensity": 0.8, "effect": "fire", "flames": 0 }]
+          },
+          "lights": [
+            { "x": 3, "y": 1.5, "color": "#ffd9a0", "radius": 72, "intensity": 0.6 },
+            { "x": 8, "y": 1.5, "color": "#ffd9a0", "radius": 56, "intensity": 0.6 }
+          ]
+        },
         "objects": [
           {
             "type": "notes",
