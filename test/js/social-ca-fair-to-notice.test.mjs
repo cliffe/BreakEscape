@@ -107,7 +107,7 @@ function play({ set, m }, ticks, verdict = 'report', message = m, others = []) {
     };
 }
 
-const LEAD = 'Fair to notice, but not counted as a sign here:';
+const LEAD = 'Fair to notice, but it counts as a wrong tick here:';
 // Every sentence of every text leaf but the lead; one that comes up twice was printed twice.
 function repeated(node) {
     const leaves = [...node.querySelectorAll('*')].filter((n) => !n.children.length && n.textContent !== LEAD);
@@ -147,12 +147,12 @@ test('no line tells the learner they were right about a tick that takes marks', 
     for (const e of ENTRIES) assert.doesNotMatch(e.line, /^(yes|right|true|correct|well spotted|good)\b|was right\b/i, `${e.m.id}.${e.id}`);
 });
 
-test('the score line on the card says the tick is not counted here, never that it was not there', () => {
+test('the score line on the card says the tick counts as wrong here, never that it was not there', () => {
     let n = 0;
     for (const e of ENTRIES) {
         const text = play(e, [e.id]).card.querySelector('.tri-card-score').textContent;
         assert.doesNotMatch(text, /wasn't there|weren't there/, `${e.m.id}.${e.id}`);
-        if (/You ticked|and ticked/.test(text)) { assert.match(text, /1( sign)? that isn't counted here/, text); n += 1; }
+        if (/You ticked|and ticked/.test(text)) { assert.match(text, /1( sign)? that counts as wrong here/, text); n += 1; }
     }
     assert.ok(n >= 20, `${n} lines`);
 });

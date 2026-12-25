@@ -102,8 +102,8 @@ function icon(name) {
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isStr = (v) => typeof v === 'string' && v.length > 0;
 // The tick is true of the message but costs marks like any other tick that is not a sign, so the lead
-// says so beside the credit (the score line says "isn't counted here" for the same tick).
-const FAIR_TO_NOTICE_LEAD = 'Fair to notice, but not counted as a sign here:';
+// says so beside the credit (the score line says "counts as wrong here" for the same tick).
+const FAIR_TO_NOTICE_LEAD = 'Fair to notice, but it counts as a wrong tick here:';
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 export class InboxTriageMinigame extends SocialOverlayScene {

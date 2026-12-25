@@ -55,7 +55,7 @@ test('a wrong tick on a scam and on a real message', () => {
         "Score for this message: 60 of 100. The right choice earns 60. You ticked 2 signs that weren't there, so your signs scored 0 of 40.");
 });
 
-test('a fair-to-notice tick costs the same but reads "isn\'t counted here", apart from one that was not there', () => {
+test('a fair-to-notice tick costs the same but reads "counts as wrong here", apart from one that was not there', () => {
     const fair = (msg, ...ids) => ({ ...msg, truth: { ...msg.truth, fairToNotice: Object.fromEntries(ids.map((id) => [id, 'It is there.'])) } });
     const OTHER = 'reply_to_differs';
     const says = (msg, verdict, flags, opts, was, now) => {
@@ -65,15 +65,15 @@ test('a fair-to-notice tick costs the same but reads "isn\'t counted here", apar
         assert.equal(after, before.replace(was, now));
     };
     const both = ['lookalike_domain', 'padlock_myth'];
-    says(phish, 'report', [...both, WRONG], {}, "ticked 1 that wasn't there", "ticked 1 that isn't counted here");
-    says(phish, 'report', [...both, WRONG, 'senderTrust'], {}, "ticked 2 that weren't there", "ticked 2 that aren't counted here");
-    says(phish, 'report', [...both, WRONG, OTHER], {}, "ticked 2 that weren't there", "ticked 1 that isn't counted here and 1 that wasn't there");
-    says(real, 'trust', [WRONG], {}, "1 sign that wasn't there", "1 sign that isn't counted here");
-    says(real, 'trust', [WRONG, 'senderTrust', OTHER], {}, "3 signs that weren't there", "2 signs that aren't counted here and 1 that wasn't there");
+    says(phish, 'report', [...both, WRONG], {}, "ticked 1 that wasn't there", "ticked 1 that counts as wrong here");
+    says(phish, 'report', [...both, WRONG, 'senderTrust'], {}, "ticked 2 that weren't there", "ticked 2 that count as wrong here");
+    says(phish, 'report', [...both, WRONG, OTHER], {}, "ticked 2 that weren't there", "ticked 1 that counts as wrong here and 1 that wasn't there");
+    says(real, 'trust', [WRONG], {}, "1 sign that wasn't there", "1 sign that counts as wrong here");
+    says(real, 'trust', [WRONG, 'senderTrust', OTHER], {}, "3 signs that weren't there", "2 signs that count as wrong here and 1 that wasn't there");
     says(real, 'trust', [OTHER], {}, "1 sign that wasn't there", "1 sign that wasn't there");
-    says(real, 'delete', [WRONG], {}, "1 sign that wasn't there", "1 sign that isn't counted here");
-    says(real, 'delete', [WRONG], { review: true }, "1 sign that wasn't there", "1 sign that isn't counted here");
-    says(phish, 'delete', ['lookalike_domain', WRONG], { review: true }, "1 sign that wasn't there", "1 sign that isn't counted here");
+    says(real, 'delete', [WRONG], {}, "1 sign that wasn't there", "1 sign that counts as wrong here");
+    says(real, 'delete', [WRONG], { review: true }, "1 sign that wasn't there", "1 sign that counts as wrong here");
+    says(phish, 'delete', ['lookalike_domain', WRONG], { review: true }, "1 sign that wasn't there", "1 sign that counts as wrong here");
 });
 
 test('a wrong choice with a wrong tick says both parts; without one it stays plain', () => {
