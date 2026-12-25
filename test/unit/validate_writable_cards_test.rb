@@ -39,6 +39,18 @@ class ValidateWritableCardsTest < ActiveSupport::TestCase
     end
   end
 
+  test 'needsTag, a wrong blank type and a bad giver are errors, a onceOnly card capture a warning' do
+    issues = check_writable_cards(scenario do |d|
+      d['writableCards']['cards'][0]['item']['needsTag'] = 'x'
+      d['writableCards']['giver'] = { 'npcId' => 'nobody', 'requires' => 'no_such_global' }
+      d['startItemsInInventory'][0]['type'] = 'notes'
+      d['rooms']['front_room']['npcs'][0]['eventMappings'][0]['onceOnly'] = true
+    end)
+    text = issues.join("\n")
+    ['needsTag', 'blank_card', 'giver/npcId', 'giver/requires', 'onceOnly'].each { |part| assert_includes text, part }
+    assert_equal 1, issues.count { |i| i.include?('WARNING') }
+  end
+
   test 'the schema refuses unknown keys and a card with no item' do
     errors = validate_json(scenario { |d| d['writableCards']['cards'][0] = { 'member' => 'x', 'name' => 'X', 'pin' => 1 } }, SCHEMA)
     assert errors.grep(/writableCards/).any?

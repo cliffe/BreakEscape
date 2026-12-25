@@ -69,7 +69,7 @@ export const TYPE_HANDLED = new Set([
     'network-segmentation-map', 'network_segmentation_map', 'lockpickset', 'vm-launcher',
     // Minigame starters (systems/minigame-registry.js): the type alone opens the minigame.
     'case-file', 'osint-workstation', 'triage-workstation', 'authenticator-device', 'kiosk', 'page-builder',
-    'report-workstation', 'exercise-station', 'phone_friendface', 'rogue-ap', 'helpdesk_form', 'capture_log',
+    'report-workstation', 'exercise-station', 'phone_friendface', 'rogue-ap', 'helpdesk_form', 'capture_log', 'blank_card',
 ]);
 // Type families handled by a pattern in interactions.js: the notes family (notes, notes2, ...).
 export const TYPE_HANDLED_PATTERNS = [/^notes\d*$/];

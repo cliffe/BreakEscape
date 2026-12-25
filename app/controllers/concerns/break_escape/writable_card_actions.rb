@@ -16,7 +16,7 @@ module BreakEscape
       render json: result[:body], status: result[:status]
     end
 
-    # POST { mode: 'write'|'print', member, version? }
+    # POST { mode: 'write'|'print'|'give', member, version? }
     def make_writable_card
       authorize @game, :show? if defined?(Pundit)
       return render_card_not_owner unless @game.player == current_player
@@ -28,6 +28,12 @@ module BreakEscape
     end
 
     private
+
+    # POST inventory's answer to an add that names the blank card: the same as for an invented item.
+    def render_blank_card_refused(item)
+      render json: { success: false, message: "Item not found in scenario: #{echo_cut(item['type'])}" },
+             status: :unprocessable_entity
+    end
 
     def render_card_not_owner
       render json: { success: false, reason: 'not_your_game', error: 'Only the player can do that.' }, status: :forbidden

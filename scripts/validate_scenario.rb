@@ -3662,7 +3662,7 @@ end
 # plus the runtime registerMinigameStarter calls in helpdesk-request-minigame.js and
 # capture-log-minigame.js).
 LOCK_IGNORED_OBJECT_TYPES = %w[
-  alarm_panel authenticator-device backup_recovery capture_log case-file cms_terminal
+  alarm_panel authenticator-device backup_recovery blank_card capture_log case-file cms_terminal
   command_board coverage_decision_form drug_library_terminal emergency-button
   exercise-station flag-station flag_station forensic_data_platform helpdesk_form
   infusion_pump kiosk lab-workstation launch-device lockpick lockpickset
@@ -5473,7 +5473,7 @@ def check_common_issues(json_data, valid_item_types = nil)
       # picture exists, an item of that type that names a sprite draws that sprite, so the
       # sprite must be a picture in assets/objects/ (laptop1 until the content plan supplies
       # capture_log.png).
-      engine_type = t == 'capture_log' && item['sprite'].is_a?(String) && valid_item_types.include?(item['sprite'])
+      engine_type = %w[capture_log blank_card].include?(t) && item['sprite'].is_a?(String) && valid_item_types.include?(item['sprite'])
       # A folder is a desktop-only entry inside a PC or share (container minigame); it has no
       # world sprite, so it needs no picture in assets/objects/. Only a folder nested in a
       # container's contents is exempt: a room-level folder is drawn in the world and needs one.
@@ -12921,6 +12921,10 @@ def check_writable_cards(json_data)
 
   blank = config['blankItem'].to_s
   issues << "❌ ERROR: 'writableCards/blankItem' names '#{blank}', which no item has as its id." unless item_ids.key?(blank)
+  wrong_type = false
+  each_hash_node(elsewhere) { |n| wrong_type = true if n['id'] == blank && n['type'].is_a?(String) && n['type'] != 'blank_card' }
+  issues << "❌ ERROR: the blank item '#{blank}' needs type 'blank_card', or tapping it opens nothing." if wrong_type
+  issues.concat(writable_card_giver_issues(config['giver'], npc_ids, json_data))
   host = config['printHost']
   if host && !(json_data['hosts'].is_a?(Hash) && json_data['hosts'].key?(host))
     issues << "❌ ERROR: 'writableCards/printHost' names '#{host}', which 'hosts' does not declare."
@@ -12948,6 +12952,7 @@ def check_writable_cards(json_data)
     cards[id] = true
     issues << "❌ ERROR: '#{at}/item' (#{id}) is also placed elsewhere; a writable card exists only once made." if item_ids.key?(id)
     issues << "❌ ERROR: '#{at}/item' (#{id}) needs droppable: true." unless item['droppable'] == true
+    issues << "❌ ERROR: '#{at}/item' (#{id}) must not have needsTag: an NPC could carry the card off." if item.key?('needsTag')
   end
 
   versions = Array(config['pageVersions']).grep(Hash)
@@ -12956,7 +12961,42 @@ def check_writable_cards(json_data)
   unless versions.count { |v| v['flaw'].to_s.empty? } == 1
     issues << "❌ ERROR: 'writableCards/pageVersions' needs exactly one version without a 'flaw'."
   end
+  once = false
+  each_hash_node(elsewhere) do |n|
+    next unless n['onceOnly'] == true && n['addCapture'].is_a?(Hash)
+
+    once ||= cards.keys.any? { |id| n['eventPattern'].to_s.include?(id) }
+  end
+  if once
+    issues << "⚠️  WARNING: a capture mapping on a writable card is onceOnly, so a second card is never looked at."
+  end
   issues
+end
+
+def writable_card_giver_issues(giver, npc_ids, json_data)
+  return [] if giver.nil?
+  return ["❌ ERROR: 'writableCards/giver' must be an object."] unless giver.is_a?(Hash)
+
+  issues = []
+  unless npc_ids.key?(giver['npcId'])
+    issues << "❌ ERROR: 'writableCards/giver/npcId' names '#{giver['npcId']}', who is not an NPC in any room."
+  end
+  need = giver['requires']
+  globals = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
+  unless need.nil? || need == 'met' || globals.key?(need)
+    issues << "❌ ERROR: 'writableCards/giver/requires' must be 'met' or a declared global, not '#{need}'."
+  end
+  issues
+end
+
+def each_hash_node(node, &block)
+  case node
+  when Hash
+    block.call(node)
+    node.each_value { |child| each_hash_node(child, &block) }
+  when Array
+    node.each { |child| each_hash_node(child, &block) }
+  end
 end
 
 # The writable cards as start items in the validator's own copy, so later checks know their ids.

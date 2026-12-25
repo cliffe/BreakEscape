@@ -1229,6 +1229,7 @@ module BreakEscape
       incoming.first(BreakEscape::CaptureProofs::MAX_CAPTURES_PER_SYNC).each do |entry|
         target_id = entry.is_a?(Hash) ? entry['targetId'] : nil
         result = @game.record_capture!(entry, scenario: scenario)
+        @game.mark_cards_scanned!(target_id, scenario: scenario) unless result[:result] == :refused
         case result[:result]
         when :recorded, :already
           stored = result[:entry]
@@ -1740,6 +1741,8 @@ module BreakEscape
           # here only for an add that names an id or a name: identity matches a bare type
           # against any item of that type. The item the add resolves to is checked below.
           client_item = item.to_unsafe_h
+          # A blank card enters only by the server's start fill, never through this endpoint
+          return render_blank_card_refused(item) if @game.writable_blank_id && client_item['id'] == @game.writable_blank_id
           # The Notepad: the client's hash only says "add it". The server stores its own fixed
           # copy, at most one per game; a repeat is a quiet success.
           if client_item['type'] == BreakEscape::DeclaredGrants::NOTEPAD_TYPE
@@ -1781,6 +1784,10 @@ module BreakEscape
           if lock_step_take_refused?(@collectible_item) || lock_step_take_error_hidden?(validation_error) ||
              take_error_in_unreached_room?(validation_error)
             validation_error = "Item not found in scenario: #{echo_cut(item['type'])}"
+          end
+          # The same for a claim that names the blank by type and name only
+          if @game.writable_blank_id && @collectible_item.is_a?(Hash) && @collectible_item['id'] == @game.writable_blank_id
+            return render_blank_card_refused(item)
           end
           if validation_error
             Rails.logger.warn "[BreakEscape] inventory validation failed: #{log_safe(validation_error, 160)}"
