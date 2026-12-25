@@ -7,7 +7,7 @@
  * 
  * @module objectives-panel
  */
-import { aimClosedBySkip, aimShownFailed, taskShownFailed } from '../utils/aim-closed-by-skip.js';
+import { aimClosedBySkip, aimShownFailed, taskShownFailed, taskLostPhrase } from '../utils/aim-closed-by-skip.js';
 import { displayDashes } from '../utils/display-dashes.js';
 import { openModalCount } from './modal-stack.js';
 import { isCompactViewport } from './hud-lanes.js';
@@ -309,11 +309,11 @@ export class ObjectivesPanel {
   /**
    * Whether the panel shows RESULTS_WAITING_TEXT as the next step: the results are waiting
    * (systems/episode-starter.js), no ending is held, and no shown required task is open (that one is
-   * named instead). An open optional task does not hide it. Pure; tested.
+   * named instead), leaving out an ending the pill holds back (_endsEarly). An open optional task does not hide it. Pure; tested.
    */
   static showResultsWaiting(aims, waiting, held) {
     if (!waiting || held) return false;
-    return !(aims || []).some(a => a && a.status === 'active' && a.optional !== true
+    return !(aims || []).some(a => a && a.status === 'active' && a.optional !== true && !ObjectivesPanel._endsEarly(a, aims)
       && (a.tasks || []).some(t => t.status === 'active' && t.optional !== true));
   }
 
@@ -328,8 +328,9 @@ export class ObjectivesPanel {
   }
 
   /**
-   * The pill's line: the first active aim and how many of its visible tasks are done, as
-   * { title, done, total }, or null with no active aim. Pure; tested.
+   * The pill's line: the aim it names (pillAim) and how many of that aim's visible tasks are done,
+   * as { title, done, total }, or null with no active aim. A lost task is in neither number. Pure;
+   * tested.
    */
   static pillSummary(aims, ctx = null) {
     // A focus rule with its own words has no tasks to count
@@ -337,9 +338,10 @@ export class ObjectivesPanel {
     if (ctx?.resultsWaiting) return { title: ObjectivesPanel.RESULTS_WAITING_TEXT, done: 0, total: 0 };
     const aim = ObjectivesPanel.pillAim(aims, ctx);
     if (!aim) return null;
-    const visible = (aim.tasks || []).filter(t => t.status !== 'locked');
-    const done = visible.filter(t => t.status === 'completed' || t.status === 'skipped').length;
-    return { title: aim.title || '', done, total: visible.length };
+    // A lost optional task (lostWhenGlobal) is neither done nor to do; with none left, total 0 shows no count
+    const counted = (aim.tasks || []).filter(t => t.status !== 'locked' && !taskLostPhrase(t, aim));
+    const done = counted.filter(t => t.status === 'completed' || t.status === 'skipped').length;
+    return { title: aim.title || '', done, total: counted.length };
   }
 
   /**
@@ -352,11 +354,21 @@ export class ObjectivesPanel {
   }
 
   /**
-   * The aim the pill names. The first active aim, always, except while a CA episode's step-away or
-   * world beat is live (ctx.ca && ctx.beatLive): then the last active aim that is not the
-   * missionConclusion aim and has an open task (an optional one counts), so the pill names the place the
-   * player was sent to and not the kiosk task. Falls back to the first-active rule. Pure; tested.
-   * A live `objectivesFocus` rule naming an active aim (ctx.focus.aimId) wins over both.
+   * The aim the pill names: the main next step first. That is the first active aim, in the list's
+   * order, with a required task the player can do now; with none open anywhere, the first with an
+   * optional task open; with none of those either, the first active aim, passing over one whose tasks
+   * are all done or lost (_isSpent) unless no other aim is active. So an optional aim that comes
+   * earlier in the list no longer holds the pill (m07's "Trace the Intrusion" did, all through the
+   * Mercer scene), and an aim whose required tasks are still locked is passed over. Every task of an
+   * aim marked `optional` counts as optional. A task being sent (`completing`) is not open.
+   * The missionConclusion aim is passed over (then an optional task, then the first active aim) while
+   * its only required task left would end the mission although another active aim still has required
+   * work, locked included: the pill must not send the player off early in a gap between two beats.
+   * Its own concludeRequires, once met, settle that the mission may end, so it is named then.
+   * Order over all of this: a focus rule's own title, results waiting (both in pillSummary), an
+   * `objectivesFocus` rule naming an active aim (ctx.focus.aimId), then a CA episode's step-away or world beat (ctx.ca && ctx.beatLive): the last active aim that is
+   * not the missionConclusion aim and has an open task (an optional one counts), so the pill names the
+   * place the player was sent to and not the kiosk task. Pure; tested.
    */
   static pillAim(aims, ctx = null) {
     const list = aims || [];
@@ -365,14 +377,45 @@ export class ObjectivesPanel {
       const named = list.find(a => active(a) && a.aimId === ctx.focus.aimId);
       if (named) return named;
     }
+    const isOpen = ObjectivesPanel._isOpenTask;
+    const openTask = (a) => (a.tasks || []).some(t => isOpen(t, a));
+    const openRequired = (a) => a.optional !== true && (a.tasks || []).some(t => isOpen(t, a) && t.optional !== true);
     if (ctx && ctx.ca && ctx.beatLive) {
-      const openTask = (a) => (a.tasks || []).some(t => t.status !== 'locked' && t.status !== 'completed' && t.status !== 'skipped');
       for (let i = list.length - 1; i >= 0; i--) {
         const a = list[i];
         if (active(a) && !a.missionConclusion && openTask(a)) return a;
       }
     }
-    return list.find(active) || null;
+    const now = list.filter(a => active(a) && !ObjectivesPanel._endsEarly(a, list));
+    const unspent = (a) => !ObjectivesPanel._isSpent(a);
+    return now.find(openRequired) || now.find(openTask) || now.find(unspent)
+      || list.find(a => active(a) && unspent(a)) || list.find(active) || null;
+  }
+
+  /** An aim with tasks, every one done (completed or skipped) or lost. A locked task is neither. */
+  static _isSpent(aim) {
+    const tasks = aim.tasks || [];
+    return tasks.length > 0 && tasks.every(t => t.status === 'completed' || t.status === 'skipped' || !!taskLostPhrase(t, aim));
+  }
+
+  /** A task the player can do now: not locked, settled, being sent or lost (lostWhenGlobal). */
+  static _isOpenTask(t, aim = null) {
+    return !['locked', 'completed', 'skipped', 'completing'].includes(t.status) && !taskLostPhrase(t, aim);
+  }
+
+  /** Whether doing this aim's next task would end the mission with another active aim's required work undone. */
+  static _endsEarly(aim, list) {
+    if (!aim.missionConclusion) return false;
+    const undone = (a) => (a.tasks || []).filter(t => t.optional !== true && t.status !== 'completed' && t.status !== 'skipped');
+    // An aim with no required task ends the mission on its last optional one (wouldConcludeMission)
+    const hasRequired = (aim.tasks || []).some(t => t.optional !== true);
+    const left = hasRequired ? undone(aim) : (aim.tasks || []).filter(t => t.status !== 'completed' && t.status !== 'skipped');
+    if (left.length > 1) return false;
+    const needed = aim.concludeRequires?.tasksCompleted || [];
+    const done = (id) => list.some(a => (a.tasks || []).some(t => t.taskId === id && t.status === 'completed'));
+    if (needed.length && needed.every(id => done(id) || left[0]?.taskId === id)) return false;
+    return list.some(a => a && a !== aim && a.optional !== true
+      && a.status !== 'completed' && a.status !== 'locked' && undone(a).length > 0);
   }
 
   /** Title of the first open task of the pill's aim, or ''. Pure; tested. */
@@ -380,7 +423,7 @@ export class ObjectivesPanel {
     if (ctx?.focus?.title) return ctx.focus.title;
     if (ctx?.resultsWaiting) return ObjectivesPanel.RESULTS_WAITING_TEXT;
     const aim = ObjectivesPanel.pillAim(aims, ctx);
-    const open = (aim?.tasks || []).filter(x => x.status !== 'locked' && x.status !== 'completed' && x.status !== 'skipped');
+    const open = (aim?.tasks || []).filter(t => ObjectivesPanel._isOpenTask(t, aim));
     // A required task first; an optional one only when nothing required is open (review R2 m3)
     const t = open.find(x => x.optional !== true) || open[0];
     return t?.title || '';
@@ -571,6 +614,21 @@ export class ObjectivesPanel {
     return was === 'ok' && now === 'failed';
   }
 
+  /**
+   * True once per task, when a task this page saw open is now shown lost (lostWhenGlobal) during play.
+   * Silent on a first draw (reload, resume), for a task locked or done, and until
+   * LOST_QUIET_MS after game_loaded: globals set by the load's own events are not news.
+   */
+  _lostNow(task, aim) {
+    this._lostState = this._lostState || {};
+    const was = this._lostState[task.taskId];
+    const optional = task.optional === true || aim.optional === true;
+    const now = taskLostPhrase(task, aim) ? 'lost' : (task.status === 'active' && optional) ? 'open' : 'other';
+    this._lostState[task.taskId] = now;
+    const loadedAt = window.gameLoadedAt;
+    return was === 'open' && now === 'lost' && !!loadedAt && Date.now() - loadedAt >= ObjectivesPanel.LOST_QUIET_MS;
+  }
+
   _watchTitleGlobals(names) {
     this._titleWatched = this._titleWatched || new Set();
     this._titleHandlers = this._titleHandlers || [];
@@ -604,6 +662,7 @@ export class ObjectivesPanel {
     
     let html = waitingHtml;
     const failedLate = [];
+    const lostNow = [];
     // Aims that appear after the first render (a "New Objective") are scrolled into
     // view below: a long list hid the new Debrief aim under the fold (lab playtest E9)
     const newAimIds = ObjectivesPanel.newAimIds(aims, this.aimStatus);
@@ -613,6 +672,9 @@ export class ObjectivesPanel {
       const skippedAim = ObjectivesPanel.aimClosedBySkip(aim);
       // A finished aim with a failed task (failedWhenGlobal): a cross, and it stays open so the row shows
       const failedAim = aimShownFailed(aim);
+      // A lost task (lostWhenGlobal) keeps a finished aim open, so its mark is seen; the aim keeps its tick
+      const lostIds = (aim.tasks || []).filter(t => taskLostPhrase(t, aim)).map(t => t.taskId);
+      const keptOpen = failedAim || lostIds.length > 0;
       const aimClass = skippedAim ? 'aim-skipped' : (failedAim ? 'aim-failed' : (isCompleted ? 'aim-completed' : 'aim-active'));
       const aimIcon = skippedAim ? '–' : (failedAim ? '✗' : (isCompleted ? '✓' : '◆'));
 
@@ -620,14 +682,14 @@ export class ObjectivesPanel {
       // also collapse when an aim transitions to completed mid-game.
       const wasCompleted = this.aimStatus[aim.aimId] === 'completed';
       if (!(aim.aimId in this.aimCollapsed)) {
-        this.aimCollapsed[aim.aimId] = isCompleted && !failedAim;
-      } else if (isCompleted && !wasCompleted && !failedAim) {
+        this.aimCollapsed[aim.aimId] = isCompleted && !keptOpen;
+      } else if (isCompleted && !wasCompleted && !keptOpen) {
         // Aim just became completed — animate collapse after a short delay
         // so the completion flash plays first, then it folds away.
         this.aimCollapsed[aim.aimId] = true;
         setTimeout(() => {
           const aimEl = this.content.querySelector(`[data-aim-id="${selectorValue(aim.aimId)}"]`);
-          if (!aimEl || !this.aimCollapsed[aim.aimId]) return;   // it failed, or was opened, meanwhile
+          if (!aimEl || !this.aimCollapsed[aim.aimId]) return;   // it failed, lost a task or was opened, meanwhile
           aimEl.classList.add('aim-collapsed');
           const toggle = aimEl.querySelector('.aim-toggle');
           if (toggle) toggle.classList.add('is-collapsed');
@@ -638,6 +700,14 @@ export class ObjectivesPanel {
       if (failedAim && !this._aimFailedSeen[aim.aimId]) {
         this._aimFailedSeen[aim.aimId] = true;
         this.aimCollapsed[aim.aimId] = false;
+      }
+      // A task lost after its finished aim folded opens it, once per task. One lost while the aim was
+      // still active is only noted, so a fold made by hand stays.
+      this._aimLostSeen = this._aimLostSeen || new Set();
+      for (const id of lostIds) {
+        if (this._aimLostSeen.has(id)) continue;
+        this._aimLostSeen.add(id);
+        if (isCompleted) this.aimCollapsed[aim.aimId] = false;
       }
       this.aimStatus[aim.aimId] = aim.status;
       const collapsed = this.aimCollapsed[aim.aimId];
@@ -659,7 +729,8 @@ export class ObjectivesPanel {
       // and ticks when the task does, so that task row is left out.
       const norm = (t) => String(t || '').trim().toLowerCase();
       const visible = aim.tasks.filter(t => t.status !== 'locked');
-      const echoTaskId = visible.length === 1 && norm(visible[0].title) === norm(aim.title) ? visible[0].taskId : null;
+      const echoTaskId = visible.length === 1 && !lostIds.includes(visible[0].taskId)
+        && norm(visible[0].title) === norm(aim.title) ? visible[0].taskId : null;
 
       aim.tasks.forEach(task => {
         const canFail = typeof task.failedWhenGlobal === 'string' && !!task.failedWhenGlobal;
@@ -667,23 +738,31 @@ export class ObjectivesPanel {
           this._watchTitleGlobals([task.failedWhenGlobal]);
           if (this._failedLate(task)) failedLate.push(task);
         }
+        // lostWhenGlobal: redraw when one of its globals changes, whatever the task's status now
+        if (task.lostWhenGlobal && typeof task.lostWhenGlobal === 'object') {
+          this._watchTitleGlobals(Object.keys(task.lostWhenGlobal));
+          if (this._lostNow(task, aim)) lostNow.push([task, taskLostPhrase(task, aim)]);
+        }
         if (task.status === 'locked') return; // Don't show locked tasks
         if (task.taskId === echoTaskId) return;
         
         // Skipped: the story closed it off. Greyed and struck through with a
         // label, never a tick (it doesn't count as done; see skipTask)
-        const skipped = task.status === 'skipped';
+        // Lost (lostWhenGlobal): an open optional task the story has put out of reach. It looks skipped,
+        // with its phrase as the label, but its status stays active; a tick wins once it is completed.
+        const lostPhrase = taskLostPhrase(task, aim);
+        const skipped = task.status === 'skipped' || !!lostPhrase;
         // Waiting: a collect task found complete on load that waits for its listener (the manager's
         // _loadCompletions). A task with a scenario-supplied waitingLine shows ticked-pending with that
         // line under it; one without stays an ordinary open task (never engine text).
         // A 'completing' task (its POST in flight or retrying) keeps the waiting style: the manager drops
         // the _loadCompletions entry when it starts completing, so the row must not fall back to open.
         const hasLine = typeof task.waitingLine === 'string' && task.waitingLine.trim() !== '';
-        const waitingLine = hasLine && (task.status === 'completing'
+        const waitingLine = !lostPhrase && hasLine && (task.status === 'completing'
           || (task.status === 'active' && this.manager?.isWaitingForListener?.(task.taskId))) ? task.waitingLine.trim() : '';
         // Done, but it went wrong (failedWhenGlobal): a cross and no strike, never a tick
         const failed = taskShownFailed(task);
-        const taskClass = failed ? 'task-failed' : task.status === 'completed' ? 'task-completed' : (skipped ? 'task-skipped' : (waitingLine ? 'task-active task-waiting' : 'task-active'));
+        const taskClass = failed ? 'task-failed' : task.status === 'completed' ? 'task-completed' : (skipped ? (lostPhrase ? 'task-skipped task-lost' : 'task-skipped') : (waitingLine ? 'task-active task-waiting' : 'task-active'));
         const taskIcon = failed ? '✗' : task.status === 'completed' ? '✓' : (skipped ? '–' : (waitingLine ? '~' : '○'));
 
         let progressText = '';
@@ -691,7 +770,7 @@ export class ObjectivesPanel {
           progressText = ` <span class="task-progress">(${task.currentCount || 0}/${task.targetCount})</span>`;
         }
         // task.skippedLabel (scenario data, opt-in) replaces the default word, e.g. "lost"
-        const skippedWord = (typeof task.skippedLabel === 'string' && task.skippedLabel.trim()) ? task.skippedLabel.trim() : 'skipped';
+        const skippedWord = lostPhrase || ((typeof task.skippedLabel === 'string' && task.skippedLabel.trim()) ? task.skippedLabel.trim() : 'skipped');
         const skippedLabel = skipped ? `<span class="task-skipped-label">${this.escapeHtml(skippedWord)}</span>` : '';
         // Every task of an optional aim is shown as optional (dimmer), like optional tasks elsewhere.
         const optionalClass = (task.optional === true || aim.optional === true) ? ' task-optional' : '';
@@ -736,6 +815,7 @@ export class ObjectivesPanel {
     this.content.innerHTML = html;
     // Its tick, green toast and chime have already played, so the failure gets its own toast
     for (const task of failedLate) this.manager?.showTaskCompleteNotification?.(task);
+    for (const [task, phrase] of lostNow) this.manager?.showTaskLostNotification?.(task, phrase);
     // A new aim lengthens the list: if the player has not taken the panel over, it gets another
     // AUTO_COLLAPSE_MS of visible time to be read before it folds again (m08 part 2: three aims, a
     // third of the view). One that the timer folded opens again for it.
@@ -817,7 +897,9 @@ export class ObjectivesPanel {
    */
   revealOpenTask() {
     const c = this.content;
-    const aim = ObjectivesPanel.pillAim(this._lastAims, this._pillCtx(this._lastAims));
+    const ctx = this._pillCtx(this._lastAims);
+    if (ctx.resultsWaiting || ctx.focus?.title) return;   // the pill names no task then
+    const aim = ObjectivesPanel.pillAim(this._lastAims, ctx);
     const el = aim && c?.querySelector?.(`[data-aim-id="${selectorValue(aim.aimId)}"]`);
     const row = el?.querySelector?.('.task-active:not(.task-optional)') || el?.querySelector?.('.task-active');
     if (!row?.getBoundingClientRect) return;
@@ -914,6 +996,8 @@ export class ObjectivesPanel {
 }
 
 ObjectivesPanel.PILL_FLASH_MS = 4000;
+/** How long after game_loaded a lost task stays unannounced (load-time events still setting globals). */
+ObjectivesPanel.LOST_QUIET_MS = 3000;
 /** Desktop: how long (ms of visible time) the list stays open at mission start before it folds, and the clock's step. */
 ObjectivesPanel.AUTO_COLLAPSE_MS = 25000;
 /** The fold clock steps this often, counting only the steps taken with the panel on screen. */

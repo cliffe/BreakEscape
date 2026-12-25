@@ -2269,6 +2269,7 @@
                 },
                 {
                   "onceOnly": true,
+                  "condition": "data.knot === 'first_ring' && globalVars.m01_tour_sent !== true",
                   "setGlobal": {
                     "m01_tour_sent": true
                   },
@@ -2280,6 +2281,7 @@
                 },
                 {
                   "onceOnly": true,
+                  "condition": "data.knot === 'first_ring' && globalVars.m01_tour_sent !== true",
                   "setGlobal": {
                     "m01_tour_sent": true
                   },

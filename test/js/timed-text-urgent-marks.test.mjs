@@ -22,7 +22,7 @@ const URGENT = [
   ["m04_critical_failure","agent_0x99","Hall 2's foreman rang the ops desk. The crew can smell it. Vance can still sound the evacuation. Relay's",1,1],
   ["m04_critical_failure","agent_0x99","Hall 2's foreman just rang the ops desk. The crew can smell it. Re",2,2],
   ["m04_critical_failure","agent_0x99","Bank B's leaking hydrogen. Hall 2 is empty, thanks to Vance's alarm. R",1,1],
-  ["m04_critical_failure","agent_0x99","They won't stop while you read this.",5,5],
+  ["m04_critical_failure","agent_0x99","press F and hold Q. Or get clear. They",5,5],
   ["m04_critical_failure","agent_0x99","Static's turned on you, and he'll chase ",1,1],
   ["m04_critical_failure","agent_0x99","Lights are gone, Voltage has the trigger, Relay's hunting yo",1,1],
   ["m04_critical_failure","agent_0x99","Lights are gone, Voltage has the trigger, nobody's",1,1],

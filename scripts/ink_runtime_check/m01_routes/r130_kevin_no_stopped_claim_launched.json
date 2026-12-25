@@ -1,0 +1,30 @@
+{
+ "steps": [
+  {
+   "note": "R130: the player launched: no claim that they stopped it."
+  },
+  {
+   "talk": "kevin",
+   "picks": [
+    "Happy to help",
+    "That's what I'm here",
+    "I'll take all of it"
+   ]
+  },
+  {
+   "set": {
+    "player_launched_attack": true,
+    "ready_for_debrief": true
+   }
+  },
+  {
+   "talk": "kevin",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "Fake emergency alerts were about to go out from here"
+   ]
+  }
+ ]
+}

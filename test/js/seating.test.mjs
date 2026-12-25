@@ -2745,6 +2745,21 @@ test('m01 touch review 2: a tap that cancels a mount lets the player and the cha
         rig.restore();
     }
 });
+test('m01 touch review 3: a tap that cancels getting on a sofa lets the player and the sofa pass until apart too', async () => {
+    const rig = await standRig({ castor: { x: 87, y: 260 }, facing: 'east', approach: { x: 87, y: 232 }, statics: [] });
+    const sofa = { scene: rig.scene, texture: { key: 'leather_sofa1' }, x: 60, y: 250, displayOriginX: 0, displayOriginY: 0,
+        scaleX: 1, scaleY: 1, width: 62, height: 40, depth: 1, active: true, visible: true, objectId: 'rig_sofa' };
+    sofa.body = dynBody(sofa, 0, 20, 62, 20);
+    const pair = { object1: rig.player, object2: sofa, active: true };
+    rig.scene.physics.world.colliders = { getActive: () => [pair] };
+    try {
+        assert.equal(seating.trySit(sofa), true);
+        assert.equal(seating.isMounting(), true);
+        seating.onMoveIntent(null, { tap: true, to: { x: 40, y: 380 } });
+        assert.equal(seating.isSeated(), false, 'the tap elsewhere drops the sit');
+        assert.equal(pair.active, false, 'the player-sofa collider is off until they are apart');
+    } finally { rig.restore(); }
+});
 test('m01 touch: a ride steered by a tap ends where the feet enter another room; a keyboard ride carries on', async () => {
     const back = twoRooms();
     const rig = await standRig({ castor: { x: 87, y: 260 }, facing: 'east', approach: { x: 87, y: 232 }, statics: [] });

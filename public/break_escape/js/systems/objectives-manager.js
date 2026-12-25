@@ -8,7 +8,7 @@
  * @module objectives-manager
  */
 
-import { aimClosedBySkip, aimShownFailed, taskShownFailed } from '../utils/aim-closed-by-skip.js';
+import { aimClosedBySkip, aimShownFailed, taskShownFailed, taskLostPhrase } from '../utils/aim-closed-by-skip.js';
 import { isDesktopApp } from '../utils/desktop-app.js';
 
 /**
@@ -69,7 +69,7 @@ const CLOCK_HOLD_MAX_MS = 60000;
 // A batch of objective updates lists at most this many lines, then "+N more (see Objectives)".
 const TOAST_BATCH_MAX_LINES = 4;
 // Batch line order: completions (task, aim complete, aim closed), then new aims, then new tasks.
-const TOAST_BATCH_GROUP = { task: 0, aim: 0, newAim: 1, unlock: 2 };
+const TOAST_BATCH_GROUP = { task: 0, aim: 0, lost: 0, newAim: 1, unlock: 2 };
 
 /** A batch member's own staleIf; a throwing one keeps the member. */
 function toastMemberStale(member) {
@@ -223,6 +223,8 @@ export class ObjectivesManager {
     this._loadCompletions.clear();
     this._gameLoadedSeen = false;
     this._claimedToasts?.clear();
+    this._lostSaid?.clear();
+    this._pendingLostLines = [];
     if (!objectivesData || !objectivesData.length) {
       console.log('📋 No objectives defined in scenario');
       return;
@@ -2013,7 +2015,8 @@ export class ObjectivesManager {
           if (opts.quiet) {
             console.info(`📋 ${taskId}: refused on a quiet re-post: ${response.error}`);
           } else if (window.gameAlert) {
-            window.gameAlert(response.error || 'Not yet…', 'warning', 'Objective Blocked');
+            // The server's error text is for the console only: the player sees a plain line.
+            window.gameAlert("That objective isn't finished yet.", 'warning', 'Objective Blocked');
           }
         }
         return;
@@ -3614,6 +3617,46 @@ export class ObjectivesManager {
   }
 
   /**
+   * A task became lost during play (lostWhenGlobal; the panel decides when and calls once). Plain
+   * info, no chime, tick or cross: the lost phrase as the title, the task's title as the text. It
+   * joins the run's batch like any objective toast, where its line names both. Said once per task
+   * per page. A phone's brief line waits a microtask, so a task the same event loses and completes
+   * says nothing; the next objective toast flushes it first (flushUnlockToasts), keeping raise order.
+   */
+  showTaskLostNotification(task, phrase) {
+    if (this._lostSaid?.has(task.taskId)) return;
+    // Pending unlocks go first. Not with a lost line waiting: that would flush it before its check.
+    if (!this._pendingLostLines?.length) this.flushUnlockToasts?.();
+    const line = `${phrase}: ${task.title}`;
+    // Done or being sent before the toast shows (the same event lost and completed it): say nothing
+    const staleIf = () => !taskLostPhrase(task, this.aimIndex?.[task.aimId]);
+    if (window.objectivesPanel?.foldToast?.(phrase, task.title)) {
+      (this._pendingLostLines ||= []).push({ id: task.taskId, line, staleIf });
+      queueMicrotask(() => ObjectivesManager.prototype._flushLostLines.call(this));
+      return;
+    }
+    (this._lostSaid ||= new Set()).add(task.taskId);
+    const show = () => (staleIf() ? null : window.gameAlert?.(task.title, 'info', phrase, 5000, { overEpisode: true, staleIf }));
+    const meta = { text: line, title: phrase, kind: 'lost', id: task.taskId || null, staleIf };
+    if (ObjectivesManager.prototype._batchToast.call(this, {
+      kind: 'lost', id: meta.id, line, title: phrase, group: TOAST_BATCH_GROUP.lost,
+      completes: false, overEpisode: true, staleIf, show, alwaysQueue: false, meta,
+    })) return;
+    ObjectivesManager.prototype.showDesktopToast.call(this, show, false, meta);
+  }
+
+  /** The phone's waiting "Too late" lines, less any task done or being sent meanwhile. */
+  _flushLostLines() {
+    const lines = this._pendingLostLines || [];
+    this._pendingLostLines = [];
+    for (const { id, line, staleIf } of lines) {
+      if (staleIf() || this._lostSaid?.has(id)) continue;
+      (this._lostSaid ||= new Set()).add(id);
+      window.gameAlert?.(line, 'info', '', 5000, { brief: true, overEpisode: true });
+    }
+  }
+
+  /**
    * Unlock toasts raised in the same synchronous run (an eventMapping with several
    * unlockTask ids, an ink line with several #unlock_task tags) merge into one toast.
    * Only the notification is batched; the unlock itself, its persistence and the panel
@@ -3716,6 +3759,7 @@ export class ObjectivesManager {
   }
 
   flushUnlockToasts() {
+    if (this._pendingLostLines?.length) this._flushLostLines();
     if (this._toastQueue?.length) { this.flushToastQueue(); return; }
     this._unlockToastQueued = false;
     const tasks = this._pendingUnlockToasts || [];
@@ -3886,6 +3930,8 @@ export class ObjectivesManager {
   reset() {
     this._loadCompletions.clear();
     this._claimedToasts?.clear();
+    this._lostSaid?.clear();
+    this._pendingLostLines = [];
     if (this._doneToasts?.timer) clearTimeout(this._doneToasts.timer);
     this._doneToasts = null;
     this._conclusionHandled = false;
