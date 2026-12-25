@@ -316,6 +316,25 @@ test('a card that scrolls shows MORE BELOW, gone at the bottom, and holds 3 s lo
   BV.close();
 });
 
+test('a press on MORE BELOW scrolls the card and does not skip the credits', () => {
+  reset();
+  BV.open({ credits: [{ text: 'warm up' }, { text: 'TALL' }, { text: 'END' }], headerText: 'CREDITS' });
+  let content = 100;
+  fakeOverflow(label(), { content: () => content, view: 100 });
+  tick(T1 + 3000 + 100);
+  content = 300;
+  tick(400);
+  assert.equal(BV.isCreditsSkippable(), true, 'a tap elsewhere would skip now');
+  const scrolls = [];
+  label().scrollBy = (o) => scrolls.push(o.top);
+  tap(cue());
+  assert.deepEqual(scrolls, [67]);
+  assert.equal(label().textContent, 'TALL');
+  assert.equal(BV.isCreditsSkippable(), true, 'not skipped');
+  for (const p of ['scrollHeight', 'clientHeight', 'scrollBy']) delete label()[p];
+  BV.close();
+});
+
 // ── Review fixes ─────────────────────────────────────────────────────────────
 test('a re-measure keeps a reader at the bottom of a tall card there, with no MORE BELOW', () => {
   reset();
