@@ -2273,6 +2273,18 @@ def lost_when_global_issues(aim, task, declared_globals)
   issues
 end
 
+# An aim of optional tasks that can all be marked lost: a lost task stays open, so the aim stays open too.
+def lost_aim_issues(aim)
+  tasks = Array(aim['tasks'])
+  all_losable = !tasks.empty? && tasks.all? do |t|
+    t.is_a?(Hash) && t.key?('lostWhenGlobal') && (t['optional'] == true || aim['optional'] == true)
+  end
+  return [] unless all_losable
+
+  ["⚠️ WARNING: objectives/#{aim['aimId']}: every task is optional and can be marked lost (lostWhenGlobal). " \
+   'Once one is lost, the aim can never complete. Add a task that cannot be lost, or move these into another aim.']
+end
+
 def check_objectives_wiring(json_data, base_dir)
   issues = []
   return issues unless json_data['objectives']&.any?
@@ -2282,6 +2294,7 @@ def check_objectives_wiring(json_data, base_dir)
   declared_globals = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
   json_data['objectives'].each do |aim|
     next unless aim.is_a?(Hash)
+    issues.concat(lost_aim_issues(aim))
     Array(aim['tasks']).each do |task|
       next unless task.is_a?(Hash)
       failed_when = task['failedWhenGlobal']

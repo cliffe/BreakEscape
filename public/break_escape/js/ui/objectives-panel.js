@@ -329,7 +329,8 @@ export class ObjectivesPanel {
 
   /**
    * The pill's line: the aim it names (pillAim) and how many of that aim's visible tasks are done,
-   * as { title, done, total }, or null with no active aim. Pure; tested.
+   * as { title, done, total }, or null with no active aim. A lost task is in neither number. Pure;
+   * tested.
    */
   static pillSummary(aims, ctx = null) {
     // A focus rule with its own words has no tasks to count
@@ -337,10 +338,10 @@ export class ObjectivesPanel {
     if (ctx?.resultsWaiting) return { title: ObjectivesPanel.RESULTS_WAITING_TEXT, done: 0, total: 0 };
     const aim = ObjectivesPanel.pillAim(aims, ctx);
     if (!aim) return null;
-    const visible = (aim.tasks || []).filter(t => t.status !== 'locked');
-    // A lost optional task (lostWhenGlobal) is not to do, like a skipped one
-    const done = visible.filter(t => t.status === 'completed' || t.status === 'skipped' || !!taskLostPhrase(t, aim)).length;
-    return { title: aim.title || '', done, total: visible.length };
+    // A lost optional task (lostWhenGlobal) is neither done nor to do; with none left, total 0 shows no count
+    const counted = (aim.tasks || []).filter(t => t.status !== 'locked' && !taskLostPhrase(t, aim));
+    const done = counted.filter(t => t.status === 'completed' || t.status === 'skipped').length;
+    return { title: aim.title || '', done, total: counted.length };
   }
 
   /**
@@ -355,7 +356,8 @@ export class ObjectivesPanel {
   /**
    * The aim the pill names: the main next step first. That is the first active aim, in the list's
    * order, with a required task the player can do now; with none open anywhere, the first with an
-   * optional task open; with none of those either, the first active aim. So an optional aim that comes
+   * optional task open; with none of those either, the first active aim, passing over one whose tasks
+   * are all done or lost (_isSpent) unless no other aim is active. So an optional aim that comes
    * earlier in the list no longer holds the pill (m07's "Trace the Intrusion" did, all through the
    * Mercer scene), and an aim whose required tasks are still locked is passed over. Every task of an
    * aim marked `optional` counts as optional. A task being sent (`completing`) is not open.
@@ -385,7 +387,15 @@ export class ObjectivesPanel {
       }
     }
     const now = list.filter(a => active(a) && !ObjectivesPanel._endsEarly(a, list));
-    return now.find(openRequired) || now.find(openTask) || now[0] || list.find(active) || null;
+    const unspent = (a) => !ObjectivesPanel._isSpent(a);
+    return now.find(openRequired) || now.find(openTask) || now.find(unspent)
+      || list.find(a => active(a) && unspent(a)) || list.find(active) || null;
+  }
+
+  /** An aim with tasks, every one done (completed or skipped) or lost. A locked task is neither. */
+  static _isSpent(aim) {
+    const tasks = aim.tasks || [];
+    return tasks.length > 0 && tasks.every(t => t.status === 'completed' || t.status === 'skipped' || !!taskLostPhrase(t, aim));
   }
 
   /** A task the player can do now: not locked, settled, being sent or lost (lostWhenGlobal). */

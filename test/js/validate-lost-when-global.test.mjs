@@ -35,7 +35,8 @@ const scenario = (taskOver = {}, aimOver = {}) => ({
     rooms: { office: { type: 'room_office', connections: {}, objects: [] } },
     objectives: [{ aimId: 'a', title: 'A', status: 'active', order: 0, ...aimOver, tasks: [
         { taskId: 't', title: 'Warn the guard', type: 'custom', status: 'active', optional: true,
-          lostWhenGlobal: { guard_gone: '' }, ...taskOver }] }],
+          lostWhenGlobal: { guard_gone: '' }, ...taskOver },
+        { taskId: 'plain', title: 'Lock up', type: 'custom', status: 'active' }] }],
 });
 
 test('an optional task with a declared global and a phrase is clean', { skip }, () => {
@@ -62,4 +63,18 @@ test('a malformed value is an error', { skip }, () => {
     assert.ok(wiring(scenario({ lostWhenGlobal: 'guard_gone' })).some((s) => /must be an object/.test(s)));
     assert.ok(wiring(scenario({ lostWhenGlobal: {} })).some((s) => /must be an object/.test(s)));
     assert.ok(wiring(scenario({ lostWhenGlobal: { guard_gone: true } })).some((s) => /phrase must be a string/.test(s)));
+});
+
+test('an aim whose every task is optional and can be lost gets a warning', { skip }, () => {
+    const warned = (json) => wiring(json).some((s) => /^⚠️ WARNING: objectives\/a: every task .*can never complete/.test(s));
+    const tasks = (taskOver, aimOver, second) => {
+        const json = scenario(taskOver, aimOver);
+        json.objectives[0].tasks.splice(1, 1, ...(second ? [{ taskId: 'u', title: 'U', type: 'custom', status: 'active', ...second }] : []));
+        return json;
+    };
+    assert.ok(warned(tasks()));
+    assert.ok(warned(tasks({ optional: undefined }, { optional: true })));
+    assert.ok(warned(tasks({}, {}, { optional: true, lostWhenGlobal: { guard_gone: '' } })));
+    assert.ok(!warned(tasks({}, {}, { optional: true })), 'one task that cannot be lost');
+    assert.ok(!warned(tasks({}, {}, {})), 'one required task');
 });

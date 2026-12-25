@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
+import { JSDOM } from 'jsdom';
 import { shimAim } from './helpers/aim-shim.mjs';
 import { makeHarness, task as harnessTask, aimOf, tick } from './helpers/objectives-retry-harness.mjs';
 
@@ -108,11 +109,11 @@ test('after a resume: a fresh panel with the saved global draws the mark at once
     assert.doesNotMatch(row(html, 'own'), /Burnt/);
 });
 
-test('the pill counts a lost task as not to do and never names it as the next step', () => {
+test('the pill leaves a lost task out of both numbers and never names it as the next step', () => {
     window.gameState = { globalVariables: { guard_gone: true } };
     const list = aims({ own: { status: 'completed' } });
     list[0].tasks[0].status = 'completed';   // the required task is done: only the lost one is left open
-    assert.deepEqual(ObjectivesPanel.pillSummary(list), { title: 'Stop the leak', done: 3, total: 3 });
+    assert.deepEqual(ObjectivesPanel.pillSummary(list), { title: 'Stop the leak', done: 2, total: 2 });
     assert.equal(ObjectivesPanel.nextTaskTitle(list), '');
     window.gameState = { globalVariables: {} };
     assert.deepEqual(ObjectivesPanel.pillSummary(list), { title: 'Stop the leak', done: 2, total: 3 });
@@ -128,6 +129,60 @@ test('the pill passes over an aim whose only open task is lost', () => {
             { taskId: 'm', title: 'Optional extra', status: 'active', type: 'manual', optional: true }] },
     ];
     assert.equal(ObjectivesPanel.pillAim(list).aimId, 'main_aim');
+});
+
+test('an aim with every task left lost has no count in the pill or the header', () => {
+    window.gameState = { globalVariables: { guard_gone: true, tape_burnt: true } };
+    const list = aims();
+    list[0].tasks.shift();   // only the two losable tasks are left
+    assert.deepEqual(ObjectivesPanel.pillSummary(list), { title: 'Stop the leak', done: 0, total: 0 });
+
+    const el = () => ({ textContent: '', hidden: false });
+    const count = el(), text = el(), header = { title: '' };
+    const summary = { querySelector: (s) => (s === '.objectives-pill-count' ? count : text), setAttribute() {} };
+    const panel = Object.assign(Object.create(ObjectivesPanel.prototype), {
+        _ensureBeatSub() {},
+        container: { querySelector: (s) => (s === '.objectives-header' ? header : summary) },
+    });
+    panel.updatePill(list);
+    assert.equal(count.textContent, '');
+    assert.equal(count.hidden, true);
+    assert.equal(header.title, 'Stop the leak');
+});
+
+// Two aims with nothing to do now: the first all done or lost, the second still has a locked task
+const spentAim = (status = 'active') => ({ aimId: 'spent', title: 'Side errand', status: 'active', order: 0, tasks: [
+    { taskId: 'd', title: 'Done', status: 'completed', type: 'manual', optional: true },
+    { taskId: 's', title: 'Warn the night guard', status, type: 'manual', optional: true, lostWhenGlobal: { guard_gone: '' } }] });
+const waitingAim = { aimId: 'wait', title: 'Wait for the call', status: 'active', order: 1, tasks: [
+    { taskId: 'l', title: 'Later', status: 'locked', type: 'manual' }] };
+
+test('the last fallback passes over an aim whose tasks are all done or lost', () => {
+    window.gameState = { globalVariables: { guard_gone: true } };
+    assert.equal(ObjectivesPanel.pillAim([spentAim(), waitingAim]).aimId, 'wait');
+    assert.equal(ObjectivesPanel.pillAim([spentAim('skipped'), waitingAim]).aimId, 'wait');
+});
+
+test('a spent aim is still named when it is the only active one', () => {
+    window.gameState = { globalVariables: { guard_gone: true } };
+    assert.equal(ObjectivesPanel.pillAim([spentAim(), { ...waitingAim, status: 'locked' }]).aimId, 'spent');
+});
+
+test('an HTML phrase is drawn as text by the real escapeHtml', () => {
+    const phrase = '<img src=x onerror=alert(1)> & "gone"';
+    const { panel } = setup({ guard_gone: true });
+    delete panel.escapeHtml;   // the prototype's own, over a real DOM
+    const before = globalThis.document;
+    const dom = new JSDOM('');
+    globalThis.document = dom.window.document;
+    try {
+        panel.render(aims({ side: { lostWhenGlobal: { guard_gone: phrase } } }));
+    } finally {
+        globalThis.document = before;
+    }
+    const drawn = new JSDOM(panel.content.innerHTML).window.document;
+    assert.equal(drawn.querySelector('img'), null);
+    assert.equal(drawn.querySelector('[data-task-id="side"] .task-skipped-label').textContent, phrase);
 });
 
 test('a required task carrying the field is never marked (the validator errors on it too)', () => {
