@@ -537,6 +537,28 @@ test('an observation edited in the Notepad shows when the reader comes back', as
     assert.equal(window.gameState.notes.length, 1);
 });
 
+// The in-game screen's width follows the window's height and the post-it, so the icon-only
+// Notepad button goes by the file window's width, never the viewport's (PC_FILE_CSS reads
+// another copy of the stylesheet, to see this fail on an older one)
+test('short landscape: the icon-only Notepad button is a container rule on the file window', () => {
+    const css = readFileSync(process.env.PC_FILE_CSS
+        || new URL('../../public/break_escape/css/text-file-minigame.css', import.meta.url), 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, '');
+    // The text between the braces of every block whose prelude matches
+    const blocks = (src, prelude) => [...src.matchAll(prelude)].map((m) => {
+        let depth = 1, i = m.index + m[0].length;
+        const from = i;
+        for (; depth && i < src.length; i++) depth += src[i] === '{' ? 1 : src[i] === '}' ? -1 : 0;
+        return src.slice(from, i - 1);
+    });
+    const short = blocks(css, /@media \(orientation: landscape\) and \(max-height: 640px\)\s*\{/g).join('\n');
+    assert.match(short, /container:\s*pc-file-window\s*\/\s*inline-size/, 'the window is a size container there');
+    const narrow = blocks(short, /@container pc-file-window \(max-width: \d+px\)\s*\{/g).join('\n');
+    assert.match(narrow, /#minigame-notebook::before\s*\{\s*content:\s*none/, 'icon only by the container\'s width');
+    assert.doesNotMatch(css, /max-width:\s*700px/, 'no viewport rule left');
+    assert.equal(css.match(/container(-type)?:[^;]*inline-size/g).length, 1, 'a container nowhere else');
+});
+
 // ---- leaving by the taskbar (review R1 M2) ----
 for (const [label, extra] of [['a local desktop', {}], ['a network screen', { remote: { footholdId: 'f1' } }]]) {
     test(`Desktop on the taskbar, from a note reader on ${label}: the note is taken once before the desktop draws`, async () => {

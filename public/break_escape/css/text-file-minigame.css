@@ -663,6 +663,10 @@
         grid-template-rows: auto auto minmax(0, 1fr);
         /* No column-gap: a hidden Add button would leave it behind */
         column-gap: 0;
+        /* The screen's width follows the window's height and the post-it, not the viewport's
+           width, so the row is sized by this window (the @container rules below). Its width
+           comes from its parent */
+        container: pc-file-window / inline-size;
     }
     .pc-monitor .pc-file-window > .share-folder-titlebar {
         grid-row: 1;
@@ -682,6 +686,7 @@
     .pc-monitor .pc-file-window .pc-file-toolbar button.pc-os-btn {
         grid-row: 2;
         align-self: center;
+        min-width: 44px;
         min-height: 44px;
         padding: 4px 8px;
         box-sizing: border-box;
@@ -705,8 +710,11 @@
         z-index: 1;
         flex: none;
         max-width: calc(100% - 140px);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
         margin: 0 44px 4px 0;
-        padding: 0 4px;
+        padding: 4px;
         background: #000080;
         color: #ffffff;
     }
@@ -730,15 +738,9 @@
         min-width: 4.5em; /* "2 of 4" is never cut */
         padding: 4px;
     }
-    /* While a result line is on the title bar, the name keeps to its own side */
+    /* A result line clears itself, so it may cover the end of a long name for that moment:
+       the name goes to one line, so the message never lies across two */
     .pc-monitor .pc-file-window:has(.pc-file-message:not(:empty)) .share-folder-path {
-        max-width: 38%;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-    .pc-monitor .pc-file-window:has(.pc-file-message:not(:empty)) .pc-file-message {
-        max-width: calc(62% - 88px);
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -795,11 +797,51 @@
     }
 }
 
-/* A small phone on its side (667x375): a post-it narrows the screen until "Notepad" pushes
-   Next off it, so the button is its icon (the aria-label keeps the name). The frame is not
-   data-narrow here: that is a window under 560px wide. */
-@media (orientation: landscape) and (max-height: 640px) and (max-width: 700px) {
-    .pc-monitor .pc-file-window .pc-file-toolbar #minigame-notebook::before {
-        content: none;
+/* A post-it can narrow the in-game screen on a phone of any width, so these go by the file
+   window's width (short landscape only: nowhere else is it a container). Under 380px "Notepad"
+   would push Next off, so the button is its icon (the aria-label keeps the name). */
+@media (orientation: landscape) and (max-height: 640px) {
+    @container pc-file-window (max-width: 380px) {
+        .pc-monitor .pc-file-window .pc-file-toolbar #minigame-notebook {
+            font-size: 0;
+            gap: 0;
+        }
+        .pc-monitor .pc-file-window .pc-file-toolbar #minigame-notebook::before {
+            content: none;
+        }
+        .pc-monitor .pc-file-pager .pc-pager-word,
+        .pc-monitor .pc-file-pager .notes-pager-where {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+        }
+    }
+    /* Narrower again: close up the spaces, and let Next take a second line before anything
+       is cut */
+    @container pc-file-window (max-width: 316px) {
+        .pc-monitor .pc-file-window .pc-file-toolbar #copy-btn {
+            margin-left: 4px;
+        }
+        .pc-monitor .pc-file-window .pc-file-toolbar #minigame-notebook {
+            margin-left: 2px;
+        }
+        .pc-monitor .pc-file-window .pc-file-pager {
+            flex-wrap: wrap;
+            gap: 2px;
+            padding-left: 2px;
+            padding-right: 4px;
+        }
+        .pc-monitor .pc-file-pager button.pc-os-btn {
+            padding-left: 8px;
+            padding-right: 8px;
+        }
+        .pc-monitor .pc-file-pager .notes-pager-counter {
+            min-width: max-content;
+            padding: 4px 0;
+            white-space: nowrap;
+        }
     }
 }
