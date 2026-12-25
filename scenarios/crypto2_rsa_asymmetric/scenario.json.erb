@@ -80,6 +80,11 @@
 {
     "scenario_brief": "You are locked in Beckett Town Hall. Tim and Julie, the council's two clerks, have cursed the town: while the hall stays locked, the villagers outside turn into llamas, and so will you. Mayor McFluffins is stuck outside and can only text. Tim and Julie locked everything with keys they were careless with. Get to the Mayor's safe and read the counter-curse.",
     "startRoom": "room_start",
+    "narrator": {
+        "id": "narrator",
+        "skipTextValidation": true,
+        "voice": { "name": "Charon", "style": "A calm, dry British narrator.", "language": "en-GB" }
+    },
     "startItemsInInventory": [
         {
             "type": "phone",
@@ -121,10 +126,7 @@
                 "closingCard": {
                     "lines": [
                         { "text": "By order of Mayor McFluffins: the town hall is open." },
-                        { "text": "Every llama in Beckett is a person again, except the two who cast the curse." },
-                        { "text": "McFluffins texts: The square's full of people." },
-                        { "text": "There are two llamas by the fountain looking very cross." },
-                        { "text": "I think they're Tim and Julie." }
+                        { "text": "Every llama in Beckett is a person again, except the two who cast the curse." }
                     ]
                 },
                 "credits": [
@@ -144,7 +146,7 @@
                         { "text": "A public key is only safe while nobody can work out the private key from it. Real RSA keys are 2048 bits or more." },
                         { "text": "Real RSA adds random padding, so the same message never encrypts the same way twice." }
                     ] },
-                    { "text": "Tim and Julie are still llamas." }
+                    { "text": "Monday's council meeting has one item: new keys for every door." }
                 ]
             }
         ]
@@ -197,19 +199,19 @@
               { "eventPattern": "room_entered:room_office", "onceOnly": true,
                 "sendTimedMessage": { "delay": 3000, "message": "My old staff badge should still be in the office desk." } },
               { "eventPattern": "room_entered:room_office", "onceOnly": true,
-                "sendTimedMessage": { "delay": 7000, "message": "I had a keypad fitted on the server room so nobody types their staff number in the open." } },
+                "sendTimedMessage": { "delay": 7000, "message": "I had a keypad fitted on the server room door so nobody types their staff number where it can be seen." } },
               { "eventPattern": "global_variable_changed:c2_m2_servers", "condition": "value === true", "onceOnly": true,
-                "sendTimedMessage": { "delay": 1000, "message": "Mr Patel just climbed out of the duck pond on two legs. He is not pleased." } },
+                "sendTimedMessage": { "delay": 1000, "message": "Mr Patel just climbed out of the duck pond on two legs. Now look in the server room for Julie's message." } },
               { "eventPattern": "global_variable_changed:c2_julie_read", "condition": "value === true && !globalVars.c2_m3_closet", "onceOnly": true,
-                "sendTimedMessage": { "delay": 1000, "skipIfGlobal": "c2_m3_closet", "message": "Julie did her part right: Tim's public key was all she needed. Tim's mistake was writing his private key down. Twice." } },
+                "sendTimedMessage": { "delay": 1000, "skipIfGlobal": "c2_m3_closet", "message": "Julie only needed Tim's public key. Tim wrote his private key down, twice. Now try her code on the closet door." } },
               { "eventPattern": "global_variable_changed:c2_m3_closet", "condition": "value === true", "onceOnly": true,
                 "sendTimedMessage": { "delay": 1000, "message": "Mrs Kowalski just let go of the postbox. She'd been chewing it since Tuesday." } },
               { "eventPattern": "global_variable_changed:c2_m3_closet", "condition": "value === true", "onceOnly": true,
                 "sendTimedMessage": { "delay": 9000, "message": "Only one of those signatures was made for this order. Tim copied the others off my old notices." } },
               { "eventPattern": "global_variable_changed:c2_sig_checked", "condition": "value === true && !globalVars.c2_m4_office", "onceOnly": true,
-                "sendTimedMessage": { "delay": 1000, "skipIfGlobal": "c2_m4_office", "message": "That's my signature, made for this order. Tim had a hundred of my notices and still couldn't fake it." } },
+                "sendTimedMessage": { "delay": 1000, "skipIfGlobal": "c2_m4_office", "message": "That's my signature, made for this order. Tim had a hundred of my notices and still couldn't fake it. Now try the key cabinet." } },
               { "eventPattern": "global_variable_changed:c2_m4_office", "condition": "value === true", "onceOnly": true,
-                "sendTimedMessage": { "delay": 1000, "message": "The whole choir's back on two legs, and they're singing about it." } },
+                "sendTimedMessage": { "delay": 1000, "message": "The whole choir's back on two legs, and they're singing about it. The counter-curse is in my safe." } },
               { "eventPattern": "global_variable_changed:c2_curse_broken", "condition": "value === true", "onceOnly": true,
                 "sendTimedMessage": { "delay": 1000, "message": "The square's full of people. There are two llamas by the fountain looking very cross. I think they're Tim and Julie." } }
             ]
@@ -509,7 +511,7 @@
             "observations": "A tall grey key cabinet with a keypad on its door.",
             "minigameData": {
               "requiresGlobal": "c2_sig_checked",
-              "lockedMessage": "No signature checked yet. Use your station's own window, not a new tab."
+              "lockedMessage": "Check the signatures in your station first, not in a new tab. The code is the first four characters of the one that passes, in lower case."
             },
             "contents": [
               {

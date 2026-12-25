@@ -47,7 +47,7 @@
     "From Hex, then RSA Verify"
    ],
    "notSaid": [
-    "the one that says Verified OK"
+    "When the output says Verified OK"
    ],
    "offers": [
     "Just tell me what to do",
@@ -59,7 +59,7 @@
     "Just tell me what to do"
    ],
    "said": [
-    "the one that says Verified OK"
+    "When the output says Verified OK"
    ],
    "offers": [
     "which signature is yours",

@@ -42,10 +42,14 @@ If you get stuck, tell me. I'll help a bit at a time.
     -> hint_1
 + {stage() == 2} [I'm stuck on the server room door.]
     -> hint_2
-+ {stage() == 3} [I can't read Julie's message.]
++ {stage() == 3 and not c2_julie_read} [I can't read Julie's message.]
     -> hint_3
-+ {stage() == 4} [I can't tell which signature is yours.]
++ {stage() == 3 and c2_julie_read} [I've read Julie's message. Now what?]
+    -> read_julie
++ {stage() == 4 and not c2_sig_checked} [I can't tell which signature is yours.]
     -> hint_4
++ {stage() == 4 and c2_sig_checked} [I've found your signature. Now what?]
+    -> found_signature
 + {stage() == 5} [I'm stuck on your safe.]
     -> hint_5
 + [(Close.)]
@@ -61,15 +65,17 @@ Tim and Julie both made the same key without ever sending it. The chat on Tim's 
     -> hub
 
 === method_1 ===
-Shared key = Julie's public key to the power of Tim's private number, remainder after dividing by p. p is on Tim's computer.
+Shared key = Julie's public number to the power of Tim's private number, remainder by p.
+Hers is on her postcard, his on his sticky note, p on his computer.
 + [Just tell me what to do.]
     -> last_1
 + [Thanks, that's enough.]
     -> hub
 
 === last_1 ===
-Start from Julie's number on her postcard.
-Multiply by it, take the remainder by p, and repeat until you've used it as many times as Tim's sticky note says.
+Start from Julie's public number on her postcard.
+Multiply your answer by her number again, then take the remainder by p.
+Repeat until you've used her number as many times as Tim's sticky note says.
 Type the last remainder into the briefcase.
 -> hub
 
@@ -82,29 +88,29 @@ The plate by the door says what it wants: my staff number, locked with the door'
     -> hub
 
 === method_2 ===
-Raise the staff number on my badge to the power e, then take the remainder after dividing by n. Both are on the plate.
+Raise the staff number on my badge to the power e, then take the remainder by n. e and n are on the plate.
 + [Just tell me what to do.]
     -> last_2
 + [Thanks, that's enough.]
     -> hub
 
 === last_2 ===
-Start with my staff number. Multiply by it again and take the remainder by n.
+Start with my staff number. Multiply your answer by my staff number again and take the remainder by n.
 Repeat until you've used my number e times.
 Type the last remainder into the server room keypad.
 -> hub
 
 // ---- Step 3: read a message with a leaked private key (Julie's message) ----
 === hint_3 ===
-{c2_julie_read:
-    You've read it. The closet code is in Julie's message: type it on the closet door.
-- else:
-    Julie locked that message with Tim's public key, so only his private key reads it. Look around the server room.
-}
+Julie locked that message with Tim's public key, so only his private key reads it. Look around the server room.
 + [Still stuck. How do I work it out?]
     -> method_3
 + [Thanks, that's enough.]
     -> hub
+
+=== read_julie ===
+The closet code is in it. Type it on the closet door.
+-> hub
 
 === method_3 ===
 Open the Crypto Analysis Station. In CyberChef: From Base64, then RSA Decrypt.
@@ -122,15 +128,15 @@ Leave the other settings alone. The closet code is in the output.
 
 // ---- Step 4: tell the real signature from copied ones (key cabinet) ----
 === hint_4 ===
-{c2_sig_checked:
-    One of them passed. Its first four characters open the key cabinet, in lower case.
-- else:
-    My public key checks a signature against the words it was made for. The order's words are on the framed notice.
-}
+My public key checks a signature against the words it was made for. The order's words are on the framed notice.
 + [Still stuck. How do I work it out?]
     -> method_4
 + [Thanks, that's enough.]
     -> hub
+
+=== found_signature ===
+One of them passed. Its first four characters open the key cabinet, in lower case.
+-> hub
 
 === method_4 ===
 On the station, in CyberChef: From Hex, then RSA Verify.
@@ -142,15 +148,14 @@ The order's words go in Message, and Message Digest Algorithm must be SHA-256, a
     -> hub
 
 === last_4 ===
-Use the station's own window, not a new tab.
-Delete what's in the key box, paste my public key, and set the digest to SHA-256.
-Try each slip. Type the first four characters of the one that says Verified OK into the key cabinet, in lower case.
+Use the station's own window, not a new tab. Clear the key box and paste my public key.
+Try each slip. When the output says Verified OK, type that slip's first four characters into the key cabinet, in lower case.
 Its key opens my office.
 -> hub
 
 // ---- Step 5: rebuild a private key from a weak public one (safe) ----
 === hint_5 ===
-The safe wants the private key for the door plate's public key. It's built from the two primes inside n.
+The safe wants my office terminal's value unlocked, and the private key that does it. Both come from the two primes inside n.
 + [Still stuck. How do I work it out?]
     -> method_5
 + [Thanks, that's enough.]
@@ -166,8 +171,10 @@ Then follow the Worked Example: phi, then d, then unlock the value. The code is 
     -> hub
 
 === last_5 ===
-Write d as a sum of 1, 2, 4, 8 and 16.
-Square the value up to the biggest of those, taking the remainder by n each time.
-Multiply together the squares you need, remainder by n each time.
+Multiply (p minus 1) by (q minus 1). That's phi.
+Try d = 1, 2, 3 upwards until d times e leaves remainder 1 when divided by phi.
+Write d as a sum of powers of 2: 1, 2, 4, 8 and so on.
+Square the locked value again and again, remainder by n each time, up to the biggest power in your sum.
+Multiply together the results for the powers in your sum, remainder by n each time.
 Type d, then that last remainder, into the safe with no spaces.
 -> hub
