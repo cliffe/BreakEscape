@@ -1,13 +1,13 @@
 {
-  "key": "3a96679680f303b79b547a8fd17dc609",
+  "key": "8d91098c79b228e6b6a44bc61fa70d51",
   "npc": "kit_yusuf_demir",
-  "text": "Glad we said it the same day. Payroll got there before Friday.",
+  "text": "Glad we said it the same day. That gave Tomasz time to act.",
   "voice": "Alnilam",
   "style": "Carrholme's information security lead, in his 40s, steady and practical. Speak with a consistent British accent throughout — do not shift to any other accent.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "ca11_misdirected_data",
   "source": "generate",
-  "generated": "2026-11-27",
-  "recorded_at": "2026-11-27T17:54:58Z"
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T18:15:27Z"
 }
