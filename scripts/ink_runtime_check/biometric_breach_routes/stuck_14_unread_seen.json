@@ -1,0 +1,58 @@
+{
+ "globals": {
+  "bb_s1": true,
+  "bb_s2": true,
+  "bb_s3": true,
+  "bb_s4": true,
+  "bb_s5a": true,
+  "bb_s5": true,
+  "bb_s6": true,
+  "bb_s7": true,
+  "prototype_in_hand": true,
+  "prototype_taken": true,
+  "bb_out": true,
+  "bb_outcome_seen": true
+ },
+ "steps": [
+  {
+   "note": "I am stuck with the headline already sent but unread past it: a short reply, then the choice"
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "I'm stuck"
+   ]
+  },
+  {
+   "said": [
+    "The police have Alex Morgan, like I said."
+   ],
+   "notSaid": [
+    "Police stopped that car",
+    "That's the job done."
+   ]
+  },
+  {
+   "choices": {
+    "has": [
+     "Will it hold up?"
+    ],
+    "count": 1
+   }
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "Will it hold up?"
+   ]
+  },
+  {
+   "said": [
+    "That'll hold up."
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

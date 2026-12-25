@@ -15,6 +15,7 @@ VAR bb_s7 = false
 VAR prototype_in_hand = false
 VAR prototype_taken = false
 VAR bb_out = false
+VAR bb_outcome_seen = false
 VAR bb_outcome_read = false
 
 -> start
@@ -24,7 +25,7 @@ VAR bb_outcome_read = false
 
 === hub ===
 + {bb_out && not bb_outcome_read} [Any news from the gate?]
-    -> outcome
+    -> outcome_asked
 + {not what_happened} [What happened tonight?]
     -> what_happened
 + [I'm stuck.]
@@ -44,18 +45,35 @@ The security consultant's a contractor. They carry their own server room key.
 And the prototype's tracker moved again at 03:41, just before you got here. I can't see where from the gate.
 -> hub
 
+// The player asks for the outcome (hub or "I'm stuck"). If the headline is already in the
+// thread, a short reply instead of sending it again.
+=== outcome_asked ===
+{
+- bb_outcome_seen:
+    The police have Alex Morgan, like I said.
+    -> outcome.ask
+- else:
+    -> outcome
+}
+
 // Opened by her bb_out mapping a moment after the player steps out of the server room, again
 // on load while bb_out is set and bb_outcome_read is not (a reload), and once more by the
-// bb_outcome_nudge timer if the thread was closed on the first text. The headline is alone
-// before a choice so it is the bubble in view on a short screen. Reaching `more` sets
+// bb_outcome_nudge timer if the thread was closed on the first text. The headline is sent
+// once (bb_outcome_seen); a reopen shows only the choice under it. It is alone before a
+// choice so it is the bubble in view on a short screen. Reaching `more` sets
 // bb_outcome_read, which starts the bb_finish_after_outcome timer: it completes the last task
 // once this thread has closed.
 === outcome ===
-Police stopped that car on the ring road. It was Alex Morgan, the consultant. They've been arrested.
+{not bb_outcome_seen:
+    ~ bb_outcome_seen = true
+    Police stopped that car on the ring road. It was Alex Morgan, the consultant. They've been arrested.
+}
+-> ask
+= ask
 + [Will it hold up?] -> more
 = more
 ~ bb_outcome_read = true
-Your lift off the closet safe matches their print, and you got the data back before it left. That'll hold up.
+Your lift off the closet safe is Morgan's print, and you got the prototype and the data back before they left. That'll hold up.
 The police are going after the buyer next. And none of this lands on me now. Thank you.
 + [Glad it's over.]
     #exit_conversation
@@ -82,6 +100,7 @@ They cut my server room rounds to hourly. If this lands on me, I'm finished.
 - not bb_s7: -> hint_s7
 - not prototype_taken && prototype_in_hand: -> hint_s8_data
 - not prototype_taken: -> hint_s8
+- bb_out && not bb_outcome_read: -> outcome_asked
 - bb_out: -> hint_out
 - else: -> hint_done
 }
@@ -154,11 +173,11 @@ Dust the safe's sensor glass. If the safe calls it a partial read, dust again fo
 // A lift off the closet safe's glass below what the safe takes (bb_s5_faint). The dusting
 // panel can call such a lift Good, so say plainly that it needs another go.
 === hint_s5_faint ===
-That lift off the safe's glass isn't clean enough for it, even if your kit calls it Good.
+That lift off the safe's glass isn't clean enough to open it, even if your kit calls it Good.
 + [Still stuck.] -> hint_s5_faint_b
 + [Got it.] -> hub
 = hint_s5_faint_b
-Dust the glass again with a lighter touch, and lift once the ridges show clearly. Then try the safe.
+Dust the glass again, gently, and lift as soon as the ridges are sharp. A Good rating isn't always enough for that safe.
 -> hub
 
 === hint_s5_present ===

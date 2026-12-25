@@ -1,0 +1,55 @@
+{
+ "globals": {
+  "bb_s1": true,
+  "bb_s2": true,
+  "bb_s3": true,
+  "bb_s4": true,
+  "bb_s5a": true,
+  "bb_s5": true,
+  "bb_s6": true,
+  "bb_s7": true,
+  "prototype_in_hand": true,
+  "prototype_taken": true,
+  "bb_out": true,
+  "bb_outcome_seen": true
+ },
+ "steps": [
+  {
+   "note": "Reopened after a reload or the nudge with the headline already sent: no repeat, only the choice"
+  },
+  {
+   "talk": "sarah",
+   "knot": "outcome",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "Police stopped that car",
+    "like I said"
+   ]
+  },
+  {
+   "choices": {
+    "has": [
+     "Will it hold up?"
+    ],
+    "count": 1
+   }
+  },
+  {
+   "talk": "sarah",
+   "knot": "outcome",
+   "picks": [
+    "Will it hold up?"
+   ]
+  },
+  {
+   "said": [
+    "lift off the closet safe is Morgan's print"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
