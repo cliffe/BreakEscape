@@ -243,13 +243,14 @@ leah: The page says nobody can tell who posted. True?
     ~ hint_k = hint_k + 1
     {
     - hint_k == 1:
-        leah: You've already taken one layer off Sam's second line. Look at what kind of text came out.
+        leah: From Base64 takes the outer layer off Sam's second line. Look at what comes out.
         leah: Then find the box in AES Decrypt that asks what you're feeding it.
     - hint_k == 2:
         leah: Second line only. From Base64 first, then AES Decrypt with my key and IV, and set its Input to Raw.
         leah: Leave the rest alone, and do it in the laptop's own window so I can see.
     - else:
         leah: Check the key and IV went in whole. Sam says if only the start comes out as junk, the IV's wrong.
+        ~ hint_k = 1
     }
 - not josh_left:
     -> door_hint

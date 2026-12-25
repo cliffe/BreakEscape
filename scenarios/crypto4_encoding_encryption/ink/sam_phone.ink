@@ -151,11 +151,7 @@ VAR hint_md5 = 0
 // Hints for the earliest required step still open. Lab steps get three layers.
 === hints ===
 {
-- not (leah_line_read or josh_left) or not j1_right or not sam_header_read or not j2_right or not sam_line_read:
-    Leah's the one for that. Ask her, she'll know what's next.
-- not josh_left:
-    Lab 3 first. Leah knows where the door code is.
-- not pc_open:
+- josh_left and not pc_open:
     ~ hint_hex = hint_hex + 1
     {
     - hint_hex == 1:
@@ -165,7 +161,7 @@ VAR hint_md5 = 0
     - else:
         Copy it into CyberChef and add From Hex (on a touchscreen, double-tap it). Then type the password it shows.
     }
-- not poster_matched:
+- pc_open and not poster_matched:
     ~ hint_md5 = hint_md5 + 1
     {
     - hint_md5 == 1:
@@ -178,6 +174,10 @@ VAR hint_md5 = 0
         On a phone, check it hasn't added a capital or a new line. Then compare the first 12 characters with the poster ID.
         If Output is cut off, tap its enlarge icon.
     }
+- not (leah_line_read or josh_left) or not j1_right or not sam_header_read or not j2_right or not sam_line_read:
+    Leah's the one for that. Ask her, she'll know what's next.
+- not josh_left:
+    Lab 3 first. Leah knows where the door code is.
 - not j3_right:
     Tell Leah what you found. She's waiting.
 - else:

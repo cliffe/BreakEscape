@@ -6,7 +6,7 @@
     { "talk": "leah_foyer", "picks": [] },
     { "tasks": { "meet_in_foyer": false } },
     { "inkVars": { "leah_foyer": { "talked": true } } },
-    { "said": ["leah_foyer: You found us.", "I had a go at Sam both times", "sam_foyer: We're fine. Honestly.", "Telling Dr Rashid was the right call", "But I told him the page was sound before I put him right", "he'd have changed them tonight"], "notSaid": ["Twice in one night", "Right. Home."] },
+    { "said": ["leah_foyer: You found us.", "I had a go at Sam both times", "sam_foyer: We're fine. Honestly.", "Telling Dr Rashid was the right call", "But I told him the page was sound first", "he'd have changed them tonight"], "notSaid": ["Twice in one night", "Right. Home."] },
     { "talk": "leah_foyer", "picks": ["Glad you two are OK"] },
     { "tasks": { "meet_in_foyer": true } },
     { "taskCount": { "meet_in_foyer": 1 } },

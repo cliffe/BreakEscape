@@ -72,10 +72,10 @@ leah_foyer: From now on it's Sam's app, the key swapped in person, and nothing p
 }
 {
 - id_flaw_missed and choice_apology:
-    leah_foyer: But I told Dr Rashid the page was sound before I put him right, so for now anyone with a class list can still match the IDs.
+    leah_foyer: But I told Dr Rashid the page was sound first, and he'd passed that on before I put him right. So for now anyone with a class list can still match the IDs.
     leah_foyer: If I'd told him straight away, he'd have changed them tonight, to random ones nobody can work out from a username.
 - id_flaw_missed:
-    leah_foyer: But I told him the page was sound before I put him right, so for now anyone with a class list can still match the IDs.
+    leah_foyer: But I told him the page was sound first, and he'd passed that on before I put him right. So for now anyone with a class list can still match the IDs.
     leah_foyer: If I'd told him straight away, he'd have changed them tonight, to random ones nobody can work out from a username.
 - else:
     leah_foyer: And the page needs IDs nobody can work out from a username. Random ones, kept on the server.
