@@ -1,0 +1,13 @@
+{
+  "key": "4a937bea6f5241e10bcb86be82197690",
+  "npc": "leah",
+  "text": "Do we tell Dr Rashid, or does Josh take them down himself?",
+  "voice": "Leda",
+  "style": "Young British woman, 20, London accent, consistent throughout. Quick and dry, upset tonight but holding it together.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:10:56Z"
+}

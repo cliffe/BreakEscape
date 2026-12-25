@@ -1,0 +1,13 @@
+{
+  "key": "232116d5c98a0d604e0e67034acb0d0c",
+  "npc": "leah",
+  "text": "Now Sam's message, the two lines at the bottom. Use the laptop's own window, so I can see it too.",
+  "voice": "Leda",
+  "style": "Young British woman, 20, London accent, consistent throughout. Quick and dry, upset tonight but holding it together.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:06:33Z"
+}
