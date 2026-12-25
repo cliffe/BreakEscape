@@ -130,7 +130,7 @@
             "type": "workstation",
             "name": "Crypto Workstation",
             "takeable": true,
-            "observations": "On Bark & Co.'s network: checks run on it go into their audit log. A separate browser tab doesn't. Search for an operation, double-tap to add it.",
+            "observations": "On Bark & Co.'s network: checks run on it go into their audit log. A separate browser tab doesn't. Search for an operation, then tap it to add it (double-click with a mouse).",
             "decodeWatch": [
                 { "contains": "<%= @c1_bark_row %>", "setVariable": "bark_hash_matched", "ignoreIfInInput": true },
                 { "contains": "<%= @c1_bark_row %>", "setVariable": "hash_echoed" },
@@ -334,7 +334,7 @@
             "name": "Old PC",
             "takeable": false,
             "readable": true,
-            "text": "A sticky note on the screen, headed \"How to check a row\":\n\nType a guess in Input. Search MD5 in Operations, double-tap (or double-click) to add it. Compare the output with the row. Every hash is the same length, whatever you type. Same text, same hash, every time. Change one letter, even a capital, and the hash is completely different. There's no way back from a hash. A separate browser tab isn't logged.",
+            "text": "A sticky note on the screen, headed \"How to check a row\":\n\nType a guess in Input. Search MD5 in Operations, tap it to add it (double-click with a mouse). Compare the output with the row. Every hash is the same length, whatever you type. Same text, same hash, every time. Change one letter, even a capital, and the hash is completely different. There's no way back from a hash. A separate browser tab isn't logged.",
             "observations": "Raj's old PC, with a sticky note on the screen: \"How to check a row\"."
           },
           {

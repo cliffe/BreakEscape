@@ -163,7 +163,7 @@ VAR h_brief = 0
 - s == 2 and k == 2:
     The list keeps each password as an MD5 hash. You can't undo a hash, but you can hash a guess and compare.
     Raj says Bark uses names written on things in his own office. One word, spelled as it is there.
-    Type one into CyberChef on your Crypto Workstation, add MD5 with a double-tap, and compare with Bark's row.
+    Type one into CyberChef on your Crypto Workstation and add MD5: a tap, or a double-click with a mouse. Then compare with Bark's row.
 - s == 2 and k == 3:
     Read everything in his office with writing on it. Some have more than one name.
     Hash one name at a time, capital first, with no space or new line after it.
