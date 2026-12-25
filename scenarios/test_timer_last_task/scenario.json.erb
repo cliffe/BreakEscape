@@ -1,0 +1,87 @@
+<%
+  # Demo for a timer that completes the mission's last task, as Biometric Breach's ending does. The server has to
+  # confirm that task: cut the connection as the timer fires, reload, and the credits and score must still come.
+%>
+{
+  "scenario_id": "test_timer_last_task",
+  "scenario_name": "Test: Timer completes the last task",
+  "scenario_brief": "TIMER ENDING TEST\n\nRead the shift note and close it. About five seconds later the night shift ends by itself: a timer completes the last task and the credits roll.\n\nTo test a dropped connection, block the request that completes the task, wait for the timer, then reload with the connection back. The credits and the score must still come, once.",
+  "endGoal": "Read the shift note and wait for the credits.",
+  "startRoom": "night_office",
+  "creditsTheme": "cyber",
+  "globalVariables": {
+    "note_read": false,
+    "shift_over": false
+  },
+  "timers": [
+    {
+      "id": "shift_end",
+      "label": "Shift ends",
+      "startOnGlobal": "note_read",
+      "delayMs": 5000,
+      "waitUntilIdle": true,
+      "waitForScreens": true,
+      "condition": "!globalVars.shift_over",
+      "actions": [{ "type": "complete_task", "taskId": "finish_shift" }]
+    }
+  ],
+  "objectives": [
+    {
+      "aimId": "end_shift",
+      "title": "End the night shift",
+      "description": "Read the shift note, then wait.",
+      "status": "active",
+      "order": 0,
+      "missionConclusion": true,
+      "concludeRequires": {},
+      "conclusionScreen": { "type": "bond_visualiser", "deferToMusic": true },
+      "tasks": [
+        {
+          "taskId": "finish_shift",
+          "title": "See the shift out",
+          "type": "custom",
+          "status": "active",
+          "onComplete": { "setGlobal": { "shift_over": true } }
+        }
+      ]
+    }
+  ],
+  "music": {
+    "events": [
+      {
+        "trigger": "global_variable_changed:shift_over",
+        "condition": "value === true",
+        "playlist": "victory",
+        "autoStop": true,
+        "fade": true,
+        "credits": [
+          { "text": "SHIFT OVER", "style": "title" },
+          { "text": "TIMER ENDING TEST", "style": "subtitle" },
+          { "section": "NIGHT SHIFT", "lines": [{ "text": "The shift ended by itself." }] }
+        ]
+      }
+    ]
+  },
+  "rooms": {
+    "night_office": {
+      "type": "room_office",
+      "door_sign": "Night Office",
+      "connections": {},
+      "locked": false,
+      "npcs": [],
+      "objects": [
+        {
+          "type": "notes",
+          "id": "shift_note",
+          "name": "Shift note",
+          "position": { "x": 5, "y": 5 },
+          "takeable": false,
+          "readable": true,
+          "text": "Shift note.\n\nNothing left to do tonight. Close this and the shift ends by itself.",
+          "observations": "Tonight's shift note.",
+          "onRead": { "setVariable": { "note_read": true } }
+        }
+      ]
+    }
+  }
+}
