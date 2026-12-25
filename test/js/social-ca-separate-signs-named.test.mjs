@@ -158,11 +158,31 @@ test('the signs not ticked are "Also worth noticing", once each, never "Missed"'
             for (const o of others) {
                 const row = also.find((t) => t.includes(r.m.truth.perFlagNote[o].replace(/\s+/g, ' ')));
                 assert.match(row || '', /Also worth noticing:/, `${r.name} ${o}`);
-                if (groupSize(r.m.truth, id) > 2) assert.match(row, /You only need one of these signs\.$/, r.name);
-                else assert.ok(row.endsWith(`You only need one of the two: this or '${chipLabel(r.set, id)}'.`), `${r.name}: ${row}`);
+                if (groupSize(r.m.truth, id) <= 2) assert.ok(row.endsWith(`You only need one of the two: this or '${chipLabel(r.set, id)}'.`), `${r.name}: ${row}`);
             }
+            // Said once, on the last row, after a full stop.
+            const said = also.map((t) => t.includes('You only need one of'));
+            assert.deepEqual(said, also.map((_, i) => i === also.length - 1), `${r.name}: ${also}`);
+            assert.match(also.at(-1), /[.!?]['")]? You only need one of/, r.name);
+            if (groupSize(r.m.truth, id) > 2) assert.match(also.at(-1), /You only need one of these signs\.$/, r.name);
         }
     }
+});
+
+test('two of three ticked: the "one was enough" sentence prints once', () => {
+    const threes = ROWS.filter((r) => groupOf(r).length > 2);
+    assert.ok(threes.length > 0);
+    for (const r of threes) {
+        const { card } = play(r, groupOf(r).slice(0, 2), 'report');
+        assert.equal((flat(card).match(/You only need one of|was enough/g) || []).length, 1, `${r.name}: ${flat(card)}`);
+    }
+});
+
+test('the row for the call-back sign on an email does not speak of a caller', () => {
+    const r = ROWS.find((x) => x.m.id === 'hb_coo_reset_bypass');
+    const row = play(r, ['vish_callback_pressure'], 'report').card.querySelector('li[data-flag="vish_callback_pressure"]');
+    assert.match(flat(row), /The email puts you off ringing to check/);
+    assert.doesNotMatch(flat(row), /Caller/);
 });
 
 test('ticking the whole group: the extra ones are acknowledged with the right count', () => {
@@ -170,7 +190,9 @@ test('ticking the whole group: the extra ones are acknowledged with the right co
         const also = rows(play(r, groupOf(r), 'trust').card, 'tri-flag-also');
         assert.equal(also.length, groupOf(r).length - 1, `${r.name}: ${also}`);
         const end = groupOf(r).length > 2 ? /Any one of these signs was enough\.$/ : /Either one of these two was enough\.$/;
-        for (const t of also) assert.match(t, end, r.name);
+        assert.match(also.at(-1), end, r.name);
+        assert.match(also.at(-1), /[.!?]['")]? (Any|Either) one of these/, r.name);
+        for (const t of also.slice(0, -1)) assert.doesNotMatch(t, /was enough/, r.name);
     }
 });
 

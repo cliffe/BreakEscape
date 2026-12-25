@@ -367,11 +367,12 @@ function buildCard(answer, msg, set = null, routeName = null, showScore = true, 
             ul.appendChild(li);
             // A second tick from the same either-tick group is covered by the first: say so.
             if (caught) {
-                for (const extra of unitAccepts(unit).filter((m) => m !== hit && picked.has(m))) {
+                const also = unitAccepts(unit).filter((m) => m !== hit && picked.has(m));
+                for (const extra of also) {
                     const more = el('li', 'aw-flag aw-flag-caught aw-flag-also');
                     more.dataset.flag = extra;
                     more.append(el('span', 'aw-flag-word', 'Also ticked: '),
-                        el('span', 'aw-flag-text', alsoTickedText(set, truth, extra, id)));
+                        el('span', 'aw-flag-text', alsoTickedText(set, truth, extra, id, extra === also[also.length - 1])));
                     ul.appendChild(more);
                 }
             }

@@ -231,15 +231,23 @@ export function groupSize(truth, id) {
     return group ? group.length : 0;
 }
 
+/** `text` with a full stop, unless it already ends in one (or in ! or ?): a sentence follows it. */
+export function endSentence(text) {
+    const t = String(text || '').trimEnd();
+    return !t || /[.!?]['")]?$/.test(t) ? t : `${t}.`;
+}
+
 /**
  * The text of an "Also ticked:" row: a second tick from an either-tick group (truth.flagAlternatives).
  * Normally the group is one tell under two names. `truth.alternativesAreSeparateSigns: true` marks a
- * group of two different signs where either earns the mark, so the row must not call them the same.
+ * group of two or more different signs where any one earns the mark, so the row must not call them
+ * the same. `last` false leaves the "was enough" sentence to the group's last row, so it prints once.
  */
-export function alsoTickedText(set, truth, id, firstId) {
+export function alsoTickedText(set, truth, id, firstId, last = true) {
     if (truth?.alternativesAreSeparateSigns === true) {
         const label = String(chipLabel(set, id) || '').trim().replace(/[.:;,]+$/, '');
-        const named = chipNoteText(set, id, truth.perFlagNote?.[id]) || `${label}.`;
+        const named = endSentence(chipNoteText(set, id, truth.perFlagNote?.[id]) || label);
+        if (!last) return named;
         return `${named} ${groupSize(truth, id) > 2 ? 'Any one of these signs was enough.' : 'Either one of these two was enough.'}`;
     }
     return `${chipLabel(set, id)}. This names the same tell as '${chipLabel(set, firstId)}', so it is covered by that tick and not counted twice.`;

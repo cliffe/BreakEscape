@@ -85,3 +85,16 @@ test('perFlagNote of a grouped sign: unused in an ordinary group, needed when th
   assert.equal(out.length, 1, out.join('\n'));
   assert.ok(out[0].startsWith('❌') && /senderAuth is missing or empty/.test(out[0]), out[0]);
 });
+
+test('fairToNotice on an analyst set is an error: the game ignores the bands there', { skip }, () => {
+  const json = base([real({ senderAuth: 'True, and harmless.' }), phish()]);
+  json.social.triageSets[0].scoringProfile = 'analyst';
+  const out = lintJson(json).filter((s) => s.includes('fairToNotice'));
+  assert.equal(out.length, 1, out.join('\n'));
+  assert.match(out[0], /on an awareness set/);
+});
+
+test('a group with no scored sign asks for no notes: only its own error shows', { skip }, () => {
+  const patch = { alternativesAreSeparateSigns: true, flagAlternatives: [['senderTrust', 'senderAuth'], ['urgencyCalibrated', 'linkBelievable']] };
+  assert.deepEqual(noteIssues(patch).filter((s) => /urgencyCalibrated|linkBelievable/.test(s)), []);
+});

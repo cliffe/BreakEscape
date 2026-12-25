@@ -50,7 +50,7 @@ import { untickedSeparateSigns } from './triage-scoring.js';
 import { buildTriageResult } from './triage-result.js';
 import { attachMoreBelowCue } from '../../utils/scroll-cue.js';
 import {
-    FACTOR_ORDER, NONE_ID, chipIdsFor, chipLabel, chipNoteText, alsoTickedText, groupSize, redFlagString, skillName, skillRows, skillCounts, messageScoreLine,
+    FACTOR_ORDER, NONE_ID, chipIdsFor, chipLabel, chipNoteText, alsoTickedText, endSentence, groupSize, redFlagString, skillName, skillRows, skillCounts, messageScoreLine,
     fairToNoticeOf, fairTickCount
 } from './triage-flags.js';
 import {
@@ -1903,9 +1903,10 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             for (const u of units) {
                 if (!u.caught) continue;
                 ul.appendChild(this._flagRow(rec, u.shown, true, notes[u.shown] || notes[u.note], false, false, u.credited === true));
-                this._addSeparateSignRows(ul, rec, u, ans);
+                const also = Array.isArray(u.also) ? u.also : [];
+                this._addSeparateSignRows(ul, rec, u, ans, also.length > 0);
                 // A second tick from the same either-tick group: say it is covered, not ignored.
-                for (const extra of Array.isArray(u.also) ? u.also : []) ul.appendChild(this._alsoTickedRow(rec, extra, u.shown));
+                also.forEach((extra, i) => ul.appendChild(this._alsoTickedRow(rec, extra, u.shown, i === also.length - 1)));
             }
             // m-11: under 'gave' the heading "What gave them away:" is printed once, on the first
             // such row; the rows after it carry the text alone.
@@ -2252,11 +2253,11 @@ export class InboxTriageMinigame extends SocialOverlayScene {
     }
 
     /** The row for a second tick in an either-tick group: acknowledged, covered by the first tick. */
-    _alsoTickedRow(rec, id, firstId) {
+    _alsoTickedRow(rec, id, firstId, last = true) {
         const li = el('li', 'tri-flag caught tri-flag-also');
         li.dataset.flag = id;
         li.append(icon('mark-tick'), el('span', 'tri-flag-word', 'Also ticked:'),
-            el('span', 'tri-flag-text', alsoTickedText(this.set, rec.truth, id, firstId)));
+            el('span', 'tri-flag-text', alsoTickedText(this.set, rec.truth, id, firstId, last)));
         return li;
     }
 
@@ -2264,15 +2265,18 @@ export class InboxTriageMinigame extends SocialOverlayScene {
      * The group's other sign, when the two are different signs and it was not ticked: always "Also
      * worth noticing:", since the one tick was enough. After a Trust with no sign question the row
      * sits under the one "What gave them away:" heading with the rest, and says nothing about ticks,
-     * because the learner was never asked for any. A sign the verdict earned adds no row.
+     * because the learner was never asked for any. A sign the verdict earned adds no row. The "only
+     * need one" sentence prints once, on the last row; `saidBelow` leaves it to the "Also ticked:" rows.
      */
-    _addSeparateSignRows(ul, rec, u, ans) {
+    _addSeparateSignRows(ul, rec, u, ans, saidBelow = false) {
         if (u.credited === true) return;
         const gave = ans?.sheetless === true;
-        for (const id of untickedSeparateSigns(rec.truth, u.note, u.shown || u.note, ans?.flags)) {
+        const others = untickedSeparateSigns(rec.truth, u.note, u.shown || u.note, ans?.flags);
+        for (const id of others) {
             const li = this._flagRow(rec, id, false, rec.truth.perFlagNote[id], gave ? 'gave' : true, gave);
             li.classList.add('tri-flag-separate');
-            if (!gave) {
+            if (!gave && !saidBelow && id === others[others.length - 1]) {
+                li.lastChild.textContent = endSentence(li.lastChild.textContent);
                 li.lastChild.append(groupSize(rec.truth, id) > 2 ? ' You only need one of these signs.'
                     : ` You only need one of the two: this or '${chipLabel(this.set, u.shown || u.note)}'.`);
             }

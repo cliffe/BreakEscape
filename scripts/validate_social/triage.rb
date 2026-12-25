@@ -637,6 +637,7 @@ module ValidateSocial
           issues.concat(player_sent_checks(ctx, set, m, universe, mw))
         else
           issues.concat(authored_checks(m, k, universe, mw, bands: set.is_a?(Hash) && set.dig('scoring', 'choiceBands') == true))
+          issues.concat(fair_needs_bands(set, m, k, mw))
         end
         issues.concat(voicemail_voice_checks(ctx, m, mw)) if k == 'voicemail'
         issues.concat(truth_when_checks(ctx, m, mw, msgs)) if m.key?('truthWhen')
@@ -825,9 +826,6 @@ module ValidateSocial
       issues.concat(kind_field_checks(m, k, mw))
       issues.concat(k == 'choice' ? choice_checks(m, mw, bands: bands) : truth_checks(m, universe, mw))
       issues.concat(truth_correct_checks(m, mw)) unless k == 'choice'
-      if !bands && k != 'choice' && m['truth'].is_a?(Hash) && m['truth'].key?('fairToNotice')
-        issues << err("#{mw}.truth.fairToNotice needs scoring.choiceBands: true on the set; without it the tick counts as a wrong one, and the line says it does not")
-      end
       issues
     end
 
@@ -1290,7 +1288,9 @@ module ValidateSocial
         issues << err("#{mw}.truth.alternativesAreSeparateSigns needs flagAlternatives; without a group there is no Also ticked row to word") if flag == true && Mail.list(t['flagAlternatives']).empty?
         if flag == true
           notes = t['perFlagNote'].is_a?(Hash) ? t['perFlagNote'] : {}
-          grouped_flags(t).each do |f|
+          # A group with no sign from truth.flags is never scored or shown (its own error above).
+          scored = Mail.list(t['flagAlternatives']).select { |g| g.is_a?(Array) && g.any? { |f| flag_list.include?(f) } }
+          scored.flatten.uniq.each do |f|
             next if flag_list.include?(f) # phish_truth already asks for these
             issues << err("#{mw}.truth.perFlagNote.#{f} is missing or empty; '#{f}' is a sign of its own here (alternativesAreSeparateSigns), so the feedback would name it with no explanation") if blank?(notes[f])
           end
@@ -1346,6 +1346,13 @@ module ValidateSocial
     end
 
     # Every id named in the item's either-tick groups (truth.flagAlternatives).
+    # fairToNotice is free only where the game uses the choice bands: an awareness set with the switch on.
+    def self.fair_needs_bands(set, m, k, mw)
+      return [] if k == 'choice' || !m['truth'].is_a?(Hash) || !m['truth'].key?('fairToNotice')
+      return [] if set.is_a?(Hash) && set.dig('scoring', 'choiceBands') == true && profile(set) == 'awareness'
+      [err("#{mw}.truth.fairToNotice needs scoring.choiceBands: true on an awareness set; without it the tick counts as a wrong one, and the line says it does not")]
+    end
+
     def self.grouped_flags(t)
       Mail.list(t['flagAlternatives']).select { |g| g.is_a?(Array) }.flatten.uniq
     end
