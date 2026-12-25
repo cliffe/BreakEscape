@@ -91,12 +91,15 @@ VAR print_shown = false
 { held_at_choice: -> the_choice.again }
 { nightshade_scene_opened: -> back_at_table }
 ~ wall_read = false // a reload before the pick offers the wall again
-#complete_task:confront_nightshade
+// m08 fixes v2 (8e): confront_nightshade ticks when he breaks (top of `opening`, and
+// back_at_table after a reload), not as the scene opens. Knocked out first, the
+// confrontation NPC's taskOnKO ticks it (scenario file).
 Narrator: The room records everything. Nightshade stands at the table with both hands flat on it. Behind him the evidence wall is lit.
 -> evidence
 
 // PX T3: a reload mid-scene lands on the topics with a line on screen, not a blank speech area.
 === back_at_table ===
+#complete_task:confront_nightshade
 Narrator: Nightshade hasn't moved from the table. His hands are still flat on it.
 -> hub
 
@@ -162,6 +165,7 @@ Narrator: The root log and the mail to the Architect, pinned up in the order you
 -> evidence
 
 === opening ===
+#complete_task:confront_nightshade
 Agent 0x47 'Nightshade': The handle they stripped off the Portland intercept was mine. I could have scrubbed it years ago.
 // Blind m08 finding 12: the one-option beats "(Say nothing.)" and "(Hold his gaze.)" are gone; the scene runs on.
 {
