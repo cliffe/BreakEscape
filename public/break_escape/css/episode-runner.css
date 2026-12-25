@@ -491,3 +491,27 @@
 @supports (height: 100dvh) {
     .rb-root { max-height: min(calc(100dvh - 140px), 760px); }
 }
+/* A phone on its side (844x308 visible): the board's frame takes the window and the chrome above the
+   replies tightens, so a whole answer is in view above the pinned bar without a swipe.
+   "screen and" keeps this block apart from the bar's own short-screen block. */
+@media screen and (max-height: 500px) {
+    .minigame-container.minigame-framed > .minigame-game-container:has(.rb-root) {
+        max-height: calc(100% - 4px);
+        margin-top: 2px;
+        padding: 0 4px;
+        border-width: 8px;
+        border-image-width: 8px;
+    }
+    .rb-root { max-height: calc(100vh - 32px); margin: 0 auto; padding-top: 4px; }
+    .rb-bar { margin-bottom: 4px; padding-bottom: 4px; }
+    .rb-body { padding-top: 4px; }
+    .rb-heading { margin-bottom: 4px; }
+    .rb-counter:has(+ .rb-pips) { float: left; margin-right: 16px; }
+    .rb-counter, .rb-pips { margin-bottom: 4px; }
+    .rb-legend { margin-bottom: 4px; }
+}
+@media screen and (max-height: 500px) {
+    @supports (height: 100dvh) {
+        .rb-root { max-height: calc(100dvh - 32px); }
+    }
+}
