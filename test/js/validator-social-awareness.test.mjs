@@ -1256,6 +1256,19 @@ test('social.awareness.plainTeamLine: true and false pass, anything else errors'
   }
 });
 
+test('social.awareness.insteadOfActingLine: true and false pass, anything else errors', { skip }, () => {
+  for (const v of [true, false]) {
+    const j = fx('clean_full.json');
+    j.social.awareness = { insteadOfActingLine: v, teamSize: 12 };
+    assert.deepEqual(lint(j), []);
+  }
+  for (const v of ['yes', 1, null]) {
+    const j = fx('clean_full.json');
+    j.social.awareness = { insteadOfActingLine: v };
+    expectIn(lint(j), /social\.awareness\.insteadOfActingLine is /);
+  }
+});
+
 test('the schema lists checkedFirstWording and plainTeamLine as booleans in the closed social.awareness block', () => {
   const s = JSON.parse(readFileSync(join(root, 'scripts/scenario-schema.json'), 'utf8'));
   const find = (o) => {

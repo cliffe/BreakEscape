@@ -1,5 +1,5 @@
 // Owner form v38, CA-check-small-points (points 2 and 4): the general_v2 start/end check sets carry
-// plainer office-staff wording. The weakest-skills line reads "Padlocks", and the sign-in prompt's
+// plainer office-staff wording. The weakest-skills line reads "Fake-page signs", and the sign-in prompt's
 // review card and result row no longer say "An MFA prompt you didn't trigger" (a message-level
 // factorStrings override feeds the red-flag sentence, not just the chip). The CEO-video phish gives
 // a sensible reason for the "pushing me to hurry" false tick instead of the flat generic line.
@@ -18,7 +18,7 @@ const root = join(here, '../..');
 const js = join(root, 'public/break_escape/js');
 const dir = mkdtempSync(join(tmpdir(), 'ca-genv2-labels-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
-for (const rel of ['minigames/inbox-triage/triage-flags.js', 'systems/phish-rules.js']) {
+for (const rel of ['minigames/inbox-triage/triage-flags.js', 'minigames/inbox-triage/triage-scoring.js', 'systems/phish-rules.js']) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));
 }
@@ -33,6 +33,14 @@ const PUSH_ID = {
     ca_post_general_v2_ab: 'gvb_push_sunday',
     ca_pre_general_v2_ba: 'gvb_push_sunday',
 };
+// Each form's page can be caught by the padlock or by what it asks you to do (Windows+R in A, a download
+// in B), so the row has a name that is true of either.
+const PAGE_SKILL = {
+    ca_pre_general_v2_ab: 'Fake-page signs',
+    ca_post_general_v2_ba: 'Fake-page signs',
+    ca_post_general_v2_ab: 'Fake-page signs',
+    ca_pre_general_v2_ba: 'Fake-page signs',
+};
 const PUSH_REDFLAG = "A sign-in approval request you didn't start";
 const load = (name) => {
     const j = JSON.parse(readFileSync(join(root, 'scenarios', name, 'scenario.json.erb'), 'utf8'));
@@ -46,14 +54,14 @@ for (const name of SHELLS) {
 
     test(`${name}: skillNames and flagChips overrides carry the plainer office words`, () => {
         assert.equal(set.skillNames.unrequested_mfa_push, 'Sign-in approval requests');
-        assert.equal(set.skillNames.padlock_myth, 'Padlocks');
+        assert.equal(set.skillNames.padlock_myth, PAGE_SKILL[name]);
         assert.equal(set.flagChips.unrequested_mfa_push, PUSH_REDFLAG);
     });
 
     test(`${name}: the player sees the plain words, and no "MFA prompt"/"Padlock myth" trainer label`, () => {
         // Result-step breakdown label (skillName) and the tick chip (chipLabel) read the set overrides.
         assert.equal(F.skillName('unrequested_mfa_push', set), 'Sign-in approval requests');
-        assert.equal(F.skillName('padlock_myth', set), 'Padlocks');
+        assert.equal(F.skillName('padlock_myth', set), PAGE_SKILL[name]);
         assert.equal(F.chipLabel(set, 'unrequested_mfa_push'), PUSH_REDFLAG);
         for (const s of [F.skillName('unrequested_mfa_push', set), F.skillName('padlock_myth', set),
             F.chipLabel(set, 'unrequested_mfa_push'), F.chipLabel(set, 'padlock_myth')]) {
@@ -80,7 +88,7 @@ test('the overrides, not the engine defaults, do the renaming (no set still says
     // Without a set the shared library keeps the old trainer words, so the fix lives in the check files.
     assert.equal(F.skillName('unrequested_mfa_push'), 'MFA prompts');
     assert.equal(F.skillName('padlock_myth'), 'Padlock myth');
-    assert.equal(F.chipLabel({}, 'unrequested_mfa_push'), "An MFA prompt you didn't trigger");
+    assert.equal(F.chipLabel({}, 'unrequested_mfa_push'), "A sign-in approval request you didn't start");
 });
 
 for (const name of ['ca_pre_general_v2_ab', 'ca_post_general_v2_ba']) {

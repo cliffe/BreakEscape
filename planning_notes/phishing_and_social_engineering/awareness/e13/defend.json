@@ -12,9 +12,9 @@
       "id": "e13_assistant_inbox",
       "_localTells": "hidden_instruction and deepfake_request are scenario-local tells with no built equivalent (00 section 2's CHANNEL_TELLS is untouched; no SKILL_NAMES entry is added to phish-rules.js/triage.rb, ENG-06 change 3). Each is declared in channelTells with a flagChips label and a set-level skillNames name (triage-flags.js reads set.skillNames for a local tell's skill name), and every flagging message carries a factorStrings.<id>.redFlag sentence (a sibling of truth, never inside it: truth is additionalProperties:false). secrecy_or_bypass, borrowed_authority, vish_callback_pressure and lookalike_domain are shared-library tells and need no label.",
       "title": "Brightwell inbox",
-      "brief": "You're at the training kiosk with Brightwell's inbox open. Brightwell has an AI assistant that reads and summarises what comes in, and anything it reads can carry instructions, hidden or in plain sight. For each email, compare what it asks, as you'd read it, with what the assistant read. Where an email carries text you can't see, Show what the assistant read lets you compare. Six things have come in: two supplier emails, two voicemails and two video calls. For each one, choose Trust, Report, Delete or Verify (ring the person back on a number you already hold, or check on a channel you trust), then tick what you noticed. Nobody will ask whether a voice or a face looked real: what counts is what each message asks you to do. Reporting or checking when you're unsure is always fine and never marked down, though a real one does take a colleague's time to confirm.",
+      "brief": "You're at the training kiosk with Brightwell's inbox open. Brightwell has an AI assistant that reads and summarises what comes in, and anything it reads can carry instructions, hidden or in plain sight. For each email, compare what it asks, as you'd read it, with what the assistant read. Where an email carries text you can't see, Show what the assistant read lets you compare. Six things have come in: two supplier emails, two voicemails and two video calls. For each one, choose Trust, Report, Delete or Verify (ring the person back on a number you already hold, or check on a channel you trust), then tick what you noticed. Nobody will ask whether a voice or a face looked real: what counts is what each message asks you to do. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
       "scoringProfile": "awareness",
-      "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 10 },
+      "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 10, "choiceBands": true, "falseClaimsCost": true },
       "verifyVerdict": true,
       "feedbackMode": "immediate",
       "confirmPrompt": true,
@@ -152,7 +152,8 @@
             "whyFine": {
               "default": "From Tom's own mobile in your contacts, asking for nothing; ringing that number back would be a fine Verify."
             },
-            "falseAlarmCost": "Flagging it just chases Tom to re-confirm something already done."
+            "falseAlarmCost": "Flagging it just chases Tom to re-confirm something already done.",
+            "deleteLine": "That one was really Tom, from the number in your contacts. It asked for nothing, and deleting real messages as fakes means the next real one can be missed."
           }
         },
         {
@@ -261,7 +262,7 @@
     },
     "_defendOnly": {
       "_use": "Strings for the defend-only shell (e13_ai_assistant_defend), which drops the assistant beats, the attack and the demo. The generator copies brief over strings.brief and scopeNote over scopeNote; every other string above is shared (the flip strings are never shown). strings.conceptPanel is the single built one-panel object (E13 has one concept card, so no ENG-09b array is needed, E13 section 12), carried to the defend-only debrief as-is. This brief equals the generator EPISODES['e13'].defend.brief in gen_e8_e17_shells.py; keep them identical (E13 section 8b).",
-      "brief": "You're on a training day at Brightwell Foods, which has switched on its own approved assistant. Messages are waiting: supplier emails, voicemails and video calls. Some are real and some were built to look right, a voice you know, a face you trust, or a line slipped into an email for the assistant to act on. Decide what to do with each, and check another way when a message pushes you to move money, send data or sign in. Reporting or checking when you're unsure is always fine and never marked down.",
+      "brief": "You're on a training day at Brightwell Foods, which has switched on its own approved assistant. Messages are waiting: supplier emails, voicemails and video calls. Some are real and some were built to look right, a voice you know, a face you trust, or a line slipped into an email for the assistant to act on. Decide what to do with each, and check another way when a message pushes you to move money, send data or sign in. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
       "scopeNote": "Training day at Brightwell Foods. In scope: supplier emails, voicemails and video calls at the training kiosk.",
       "defendOnly": "Some of these messages were genuine. The fakes were built to look right: a real supplier's address, a voice you know, a face you trust. Any worth another look are shown below. Checking another way works whoever is speaking."
     }

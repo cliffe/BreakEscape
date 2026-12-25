@@ -48,7 +48,8 @@ Niamh Doherty: Hiya, welcome in. Give us a shout if you need anything at all.
     Niamh Doherty: I've been on your login, so what I do is logged as you.
     -> bye
 }
-{ kit_ca16_signin_choice == "silent":
+// An empty choice after the beat: she never got to ask, so the same neutral line, with no praise.
+{ kit_ca16_signin_choice == "silent" || (kit_ca16_signin_choice == "" && kit_ca16_done):
     Niamh Doherty: I rang the service desk in the end, and they reset mine.
     -> bye
 }
@@ -68,11 +69,13 @@ Niamh Doherty: Hiya, welcome in. Give us a shout if you need anything at all.
 -> bye
 
 // Slip scene (A3a): plays once, only after a slip, before the sign-in question is answered.
-// Its first line sets the choice to "asked" so the tail timer (which only fires on "") cannot cut it short.
+// It marks her as heard: closing the chat from here on unanswered starts the tail timer.
 // Reached only through the ca16 branch of start or the ca16 request bark, so it never fires in another shell.
 === ca16_visit ===
-{ not kit_key_caught && kit_ca16_signin_choice == "":
+{ kit_ca16_signin_choice == "":
     ~ kit_ca16_signin_heard = true
+}
+{ not kit_key_caught && kit_ca16_signin_choice == "":
     Niamh Doherty: Reuben's email asking to borrow a login went round the floor. Nobody flagged it, and someone on claims said yes.
     Niamh Doherty: He opened a client file his team can't normally see, and it's logged under her name. She's spent the afternoon explaining that to IT.
     Niamh Doherty: Now I can't get into my own account, and I've a client call at four.
@@ -81,6 +84,7 @@ Niamh Doherty: Hiya, welcome in. Give us a shout if you need anything at all.
 
 // Reached from the request bark. A bark's knot sticks, so a second entry never re-answers.
 // Once the beat is over a late click gets the stub, so no answer lands after the recap.
+// Choices already on screen still count (no timer records "silent" under an open chat).
 === ca16_signin ===
 { kit_ca16_signin_choice == "desk" || kit_ca16_signin_choice == "lend" || kit_ca16_signin_choice == "silent" || kit_ca16_done:
     -> ca16
@@ -90,22 +94,43 @@ Niamh Doherty: It won't take my password at all. Could I borrow your login for a
     ~ kit_ca16_signin_choice = "asked"
 }
 + [I can't lend mine, but the service desk can sort yours.]
-    { kit_ca16_signin_choice != "asked": -> ca16_signin }
-    ~ kit_ca16_signin_choice = "desk"
-    Niamh Doherty: No, you're right. I'll ring the service desk.
-    #exit_conversation
-    -> DONE
+    -> ca16_reply_desk
 + [Go on, take mine for an hour. I'll sign you in.]
-    { kit_ca16_signin_choice != "asked": -> ca16_signin }
-    ~ kit_ca16_signin_choice = "lend"
-    Niamh Doherty: Ta, you're a star. I'll be quick. #delivery: quick, grateful, already turning back to work
-    #exit_conversation
-    -> DONE
+    -> ca16_reply_lend
 + [\[Say nothing\]]
-    { kit_ca16_signin_choice != "asked": -> ca16_signin }
-    ~ kit_ca16_signin_choice = "silent"
-    #exit_conversation
-    -> DONE
+    -> ca16_no_reply
+
+// "[Say nothing]" can sit where the Skip button was, so a late tap picks it. The first pick records nothing and
+// she checks; the choice stays "asked", so a reload here counts as mid-question.
+=== ca16_no_reply ===
+{ kit_ca16_signin_choice != "asked" && kit_ca16_signin_choice != "silent": -> ca16_signin }
+Niamh Doherty: Is that a no?
++ [I can't lend mine, but the service desk can sort yours.]
+    -> ca16_reply_desk
++ [Go on, take mine for an hour. I'll sign you in.]
+    -> ca16_reply_lend
++ [\[Say nothing\]]
+    -> ca16_reply_silent
+
+=== ca16_reply_desk ===
+{ kit_ca16_signin_choice != "asked" && kit_ca16_signin_choice != "silent": -> ca16_signin }
+~ kit_ca16_signin_choice = "desk"
+Niamh Doherty: No, you're right. I'll ring the service desk.
+#exit_conversation
+-> DONE
+
+=== ca16_reply_lend ===
+{ kit_ca16_signin_choice != "asked" && kit_ca16_signin_choice != "silent": -> ca16_signin }
+~ kit_ca16_signin_choice = "lend"
+Niamh Doherty: Ta, you're a star. I'll be quick. #delivery: quick, grateful, already turning back to work
+#exit_conversation
+-> DONE
+
+=== ca16_reply_silent ===
+{ kit_ca16_signin_choice != "asked" && kit_ca16_signin_choice != "silent": -> ca16_signin }
+~ kit_ca16_signin_choice = "silent"
+#exit_conversation
+-> DONE
 
 // Every knot ends on this choice: a knot that prints its line and ends at DONE with no
 // choice shows only "(End of conversation)" in person-chat (GATE_A.md Diagnosis).

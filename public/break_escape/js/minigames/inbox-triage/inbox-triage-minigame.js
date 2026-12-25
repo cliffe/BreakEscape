@@ -41,18 +41,20 @@
 
 import { SocialOverlayScene } from '../framework/social-overlay.js';
 import { MailReader } from '../mail-client/mail-reader.js';
-import { scoreTriage, weakestFactor, bandFor, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, CRITICAL_PENALTY, criticalWhat,
-    genuineFeedback, genuineFeedbackText, dedupeSentences, missedPhishText, bandsFor, wrongTickEntries, caughtHow, rangGivenCount, notCaughtText, notCaughtSentence, checkedFirstWordingOf, plainTeamLineOf, verdictRow, leftOutOfCaught } from './triage-scoring.js';
+import { scoreTriage, weakestFactor, bandFor, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, FULL_SIGN_POINTS, CRITICAL_PENALTY, criticalWhat,
+    genuineFeedback, genuineFeedbackText, dedupeSentences, missedPhishText, bandsFor, wrongTickEntries, caughtHow, rangGivenCount, notCaughtText, notCaughtSentence, checkedFirstWordingOf, plainTeamLineOf, verdictRow, leftOutOfCaught,
+    choiceBandsOn, answerBand, answerVerdictPoints, rangCallersOwnFirst } from './triage-scoring.js';
 import { buildTriageMessages, resolveTruth } from './triage-messages.js';
 import { buildHeaderPanel } from './header-panel.js';
 import { buildTriageResult } from './triage-result.js';
 import { attachMoreBelowCue } from '../../utils/scroll-cue.js';
 import {
-    FACTOR_ORDER, NONE_ID, chipIdsFor, chipLabel, chipNoteText, redFlagString, skillName, messageScoreLine
+    FACTOR_ORDER, NONE_ID, chipIdsFor, chipLabel, chipNoteText, alsoTickedText, redFlagString, skillName, messageScoreLine,
+    fairToNoticeOf, fairTickCount
 } from './triage-flags.js';
 import {
     awarenessWeakestLineFor, feedbackScrollTop, revealScrollTop, kindOf, itemNounOf, setNounOf, isNonEmail, actionsFor, actionById, kindVerdictLine, renderKindSurface, clearKindTimers, leaveKindSurface, kindLabel, kindLabelFor, verdictAction, emailHiddenReveal,
-    shortTitle, realNounFor, choiceOptions, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride,
+    shortTitle, realNounFor, choiceOptions, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride, CHOICE_BAND_LINES,
     hintPolicy, verdictHintShown, defaultHintSchedule, pinOverhang, PIN_KEEP_BELOW, halfRowCut, rowsBelow
 } from './triage-kinds.js';
 import { comparisonFor, comparisonText } from './triage-comparison.js';
@@ -99,6 +101,9 @@ function icon(name) {
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isStr = (v) => typeof v === 'string' && v.length > 0;
+// The tick is true of the message but costs marks like any other tick that is not a sign, so the lead
+// says so beside the credit (the score line says "counts as wrong here" for the same tick).
+const FAIR_TO_NOTICE_LEAD = 'Fair to notice, but it counts as a wrong tick here:';
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 export class InboxTriageMinigame extends SocialOverlayScene {
@@ -224,8 +229,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         if (!last) return null;
         const rec = this.messages.find((m) => m.id === last.id);
         if (!rec) return null;
-        if (kindOf(rec) === 'choice') return this._isRight(rec, last.verdict) ? 'right' : 'wrong';
-        return this._verdictTone(rec, last.verdict);
+        if (kindOf(rec) === 'choice' && !this._bandsOn()) return this._isRight(rec, last.verdict) ? 'right' : 'wrong';
+        return this._verdictTone(rec, last.verdict, last);
     }
 
     _hintsShownFor(id) {
@@ -444,12 +449,15 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                         : actionById(isNonEmail(rec) ? kindOf(rec) : 'email', a.action, a.verdict, this.labels).past;
                     return { word: done, tone: 'locked', mark: null };
                 }
-                if (kindOf(rec) === 'choice') {
+                if (kindOf(rec) === 'choice' && !this._bandsOn()) {
                     return { word: choiceText('answered', this.labels), tone: right ? 'right' : 'wrong',
                         mark: right ? 'mark-tick' : 'mark-cross' };
                 }
-                const word = actionById(isNonEmail(rec) ? kindOf(rec) : 'email', a.action, a.verdict, this.labels).past;
-                const tone = this._verdictTone(rec, a.verdict); // 'right' | 'acceptable' | 'wrong'
+                const word = kindOf(rec) === 'choice' ? choiceText('answered', this.labels)
+                    : actionById(isNonEmail(rec) ? kindOf(rec) : 'email', a.action, a.verdict, this.labels).past;
+                // Under the switch the tone is the answer's band, ring-back included, so a call rung
+                // on the caller's own number first never shows a Right tick in the list.
+                const tone = this._verdictTone(rec, a.verdict, a); // 'right' | 'acceptable' | 'wrong'
                 if (this._plainTone(tone)) return { word, tone: 'plain', mark: null };
                 return { word, tone, mark: tone === 'wrong' ? 'mark-cross' : 'mark-tick' };
             },
@@ -821,15 +829,26 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         } else if (['pre', 'post'].includes(this.stage)) {
             // Cyber Aware (MI3): the check is completion-scored, but the item figures shown at the end
             // follow the 60/40 split, so say so when this set really marks every item that way.
-            p.appendChild(el('p', 'tri-brief-score', this._checkMarksSplit()
-                ? `Finishing the check is what counts here. Each ${info.item[0]} is marked out of 100: 60 for the right choice and 40 for the signs, which you earn on a scam by ticking the ones you spotted (a real one gets the 40 anyway).`
-                : 'Finishing the check is what counts here; the flags you tick shape your feedback.'));
+            const costs = this.set.scoring?.falseClaimsCost === true;
+            let marks = '';
+            if (this._checkMarksSplit()) {
+                const split = ` Each ${info.item[0]} is marked out of ${FULL_VERDICT_POINTS + FULL_SIGN_POINTS}: ${FULL_VERDICT_POINTS} for the right choice and ${FULL_SIGN_POINTS} for the signs`;
+                // Under the switch a Wrong choice earns no signs, a real one included.
+                marks = costs
+                    ? `${split}. A real one keeps the ${FULL_SIGN_POINTS} if you tick nothing${this._bandsOn() ? ', unless the choice is wrong' : ''}.`
+                    : `${split}, which you earn on a scam by ticking the ones you spotted (a real one gets the ${FULL_SIGN_POINTS} anyway).`;
+            }
+            p.appendChild(el('p', 'tri-brief-score', `Finishing the check is what counts here.${marks}`));
         } else {
             // labels.scoreLine (optional) overrides this, for a set where "flags" collides with the
             // compose meter's "Red flags" (weak-line #5). Absent, the default reads as before.
             p.appendChild(el('p', 'tri-brief-score', isStr(this.labels?.scoreLine)
                 ? this.labels.scoreLine
-                : 'Right call is most of the score; naming the flags is the rest.'));
+                : `Right call is most of the score; naming the ${this._bandsOn() ? 'signs' : 'flags'} is the rest.`));
+        }
+        // Where a wrong tick costs marks, any round says so before the first item, compact or not.
+        if (this.profile === 'awareness' && this.set.scoring?.falseClaimsCost === true) {
+            p.appendChild(el('p', 'tri-brief-score tri-brief-ticks', 'Tick only the signs you can see: each wrong tick costs marks.'));
         }
         // The set's own brief often already says "You'll see how you did at the end"; the engine
         // line then says it once, not twice (P3 N13/N-9). An end-of-round set shows each item
@@ -1331,7 +1350,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
      */
     _nudgeLine() {
         return isStr(this.set?.sheetNudge) ? this.set.sheetNudge
-            : 'Next time, tick what made you decide, or choose ‘Nothing looks wrong’.';
+            : 'Next time, tick what made you decide.';
     }
 
     /** batch-13 item 6: the no-ticks prompt is on unless the set says `confirmPrompt: false`. */
@@ -1487,14 +1506,19 @@ export class InboxTriageMinigame extends SocialOverlayScene {
 
     /**
      * MI3: this check marks every item 60 for the choice and 40 for the signs: the awareness
-     * profile, no choice cards, no authored verdict points (per message or per kind), no tells
-     * credited by the verdict and no cost for wrong ticks. Any of those and the split is not stated.
+     * profile, no choice cards, no authored verdict points per kind and no tells credited by the
+     * verdict. Any of those and the split is not stated. A cost for wrong ticks keeps the split (the
+     * brief words the signs differently). Per-message
+     * verdictPoints keep the split only on a genuine item where each one gives the full 60 (one more
+     * right choice).
      */
     _checkMarksSplit() {
         if (this.profile !== 'awareness' || !this.messages.length) return false;
         const sc = isObj(this.set?.scoring) ? this.set.scoring : {};
-        if (isObj(sc.kindPoints) || (Array.isArray(sc.tellsCreditedByVerdict) && sc.tellsCreditedByVerdict.length) || sc.falseClaimsCost === true) return false;
-        return this.messages.every((m) => kindOf(m) !== 'choice' && !isObj(m?.truth?.verdictPoints));
+        if (isObj(sc.kindPoints) || (Array.isArray(sc.tellsCreditedByVerdict) && sc.tellsCreditedByVerdict.length)) return false;
+        return this.messages.every((m) => kindOf(m) !== 'choice'
+            && (!isObj(m?.truth?.verdictPoints)
+                || (m.truth.isPhish !== true && Object.values(m.truth.verdictPoints).every((p) => p === FULL_VERDICT_POINTS))));
     }
 
     _scoreOne(rec) {
@@ -1503,9 +1527,14 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         return scoreTriage({ messages: [rec], answers: [ans], profile: this.profile, scoring: this.set?.scoring, caughtVerdicts: this.set?.outcome?.messageCaughtVerdicts }).perMessage[0];
     }
 
-    _verdictLine(rec, verdict) {
+    _verdictLine(rec, verdict, ans = null) {
         const phish = rec.truth.isPhish === true;
         const aware = this.profile === 'awareness';
+        const bands = this._bandsOn();
+        // Under the switch a Ring back whose first number was the caller's own is Safe (rule 5), so its
+        // line says so, over an item's own verifyLine that praises the check.
+        const rungGiven = bands && rangCallersOwnFirst(rec, ans && ans.verdict === verdict ? ans : null, this.set?.scoring);
+        if (rungGiven) return kindVerdictLine('call', phish, 'verify', true);
         // A set may override the per-verdict feedback line (F-E10-2) so a relabelled verdict does
         // not leak the engine word; a per-item truth.reportLine / verifyLine still wins (below).
         const fb = verdictFeedbackOverride(this.labels, verdict, phish);
@@ -1534,7 +1563,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         // The call and push kinds carry their own built lines (phone wording: "ring back on the
         // number you hold"); a set that relabels them for another setting (E12's reception desk)
         // overrides them through the same labels.verdictFeedback (batch-5 E12 follow-up, 844177620).
-        const own = (fb && (kind === 'call' || kind === 'push')) ? fb : kindVerdictLine(kind, phish, verdict);
+        const own = (fb && (kind === 'call' || kind === 'push')) ? fb : kindVerdictLine(kind, phish, verdict, false, bands);
         if (own) return own;
         if (phish) {
             // truth.kindLine (optional) says what this item really was, for a genuine message the
@@ -1543,6 +1572,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             // The item's own reportLine/verifyLine/kindLine were handled above; here only the set
             // override (fb) and the generic defaults remain.
             const verify = `Checking first is a sound habit. ${what}`;
+            // Under the switch a Delete the item scores 0 (rule 8) is Wrong, so the built "Safe" line would contradict it.
+            if (bands && aware && !fb && verdict === 'delete' && this._answerPoints(rec, { verdict }) <= 0) return CHOICE_BAND_LINES.phishDeleteWrong;
             return {
                 report: fb || 'Right call: reported. A report warns everyone else.',
                 delete: fb || 'Safe, but not reported. Deleting protects you; reporting warns everyone else.',
@@ -1558,6 +1589,15 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         // (truth.deleteLine), so an episode can word the "that one was real" line for the thing it
         // actually was — a colleague, not a "visitor" (E12 B3 F5) — without bending the set default.
         if (verdict === 'delete' && isStr(rec.truth.deleteLine)) return rec.truth.deleteLine;
+        if (bands && !fb && aware) {
+            // Under the switch the genuine lines follow the mark: a Report is keyed on its points
+            // (Safe below 60, Right at 60 where the item says so), a Delete is Wrong.
+            if (verdict === 'report') {
+                return this._answerPoints(rec, ans && ans.verdict === verdict ? ans : { verdict }) >= FULL_VERDICT_POINTS
+                    ? CHOICE_BAND_LINES.genuineReportRight : CHOICE_BAND_LINES.genuineReportSafe;
+            }
+            if (verdict === 'delete') return CHOICE_BAND_LINES.genuineDelete;
+        }
         return fb || {
             trust: 'Right call. This one was real.',
             report: aware
@@ -1579,9 +1619,13 @@ export class InboxTriageMinigame extends SocialOverlayScene {
      * labels.verdictFeedback) that already names the right call is not followed by the built one,
      * which read "... was the right call here. The right call was Trust or Verify."
      */
-    _verdictWithRightCall(rec, verdict, tone) {
-        const line = this._verdictLine(rec, verdict) || '';
-        if (tone !== 'wrong' || /\bright call\b/i.test(line)) return line;
+    _verdictWithRightCall(rec, verdict, tone, ans = null) {
+        const line = this._verdictLine(rec, verdict, ans) || '';
+        // Under the switch a Safe answer on a threat (no cross now) still names the right call, as the
+        // same answer did when it was painted wrong; a Safe ring-back already says what to ring.
+        const safeThreat = this._bandsOn() && tone === 'acceptable' && rec.truth.isPhish === true
+            && !rangCallersOwnFirst(rec, ans && ans.verdict === verdict ? ans : null, this.set?.scoring);
+        if ((tone !== 'wrong' && !safeThreat) || /\bright call\b/i.test(line)) return line;
         return line + this._rightCallLine(rec);
     }
 
@@ -1618,9 +1662,64 @@ export class InboxTriageMinigame extends SocialOverlayScene {
      * the line says reporting is never wrong, and under awareness that call is
      * full marks (05). A danger-coloured cross would contradict the sentence.
      */
-    _verdictTone(rec, verdict) {
+    _verdictTone(rec, verdict, ans = null) {
+        if (this._bandsOn()) {
+            // THE SWITCH: the tone is the answer's band (Right tick, Safe no mark, Wrong cross), from
+            // the same points as the mark, ring-back rule included. A genuine Report the item scores
+            // at 60 is Right; at 40 it is Safe.
+            const band = answerBand(rec, ans && ans.verdict === verdict ? ans : { verdict }, this.profile, this.set?.scoring);
+            if (band) return band === 'right' ? 'right' : band === 'safe' ? 'acceptable' : 'wrong';
+        }
         if (rec.truth.isPhish !== true && verdict === 'report') return 'acceptable';
         return this._isRight(rec, verdict) ? 'right' : 'wrong';
+    }
+
+    /** Whether this set marks by the choice bands (scoring.choiceBands, awareness profile only). */
+    _bandsOn() {
+        return this.profile === 'awareness' && choiceBandsOn(this.set?.scoring);
+    }
+
+    /**
+     * Under the switch, the results line for genuine items answered Report in the Safe band:
+     * "You reported 3 real messages. That's safe, but each one takes a colleague's time." Null when
+     * there are none, without the switch, or when the genuine summary below prints its cost line (which
+     * makes the same point). The noun is the reported items' own (_reportedNoun).
+     */
+    _realReportsLine() {
+        if (!this._bandsOn()) return null;
+        const reported = this.messages.filter((m) => {
+            const ans = this.answers.get(m.id);
+            return ans && ans.verdict === 'report' && m?.truth?.isPhish !== true && kindOf(m) !== 'choice'
+                && answerBand(m, ans, this.profile, this.set?.scoring) === 'safe';
+        });
+        const n = reported.length;
+        if (!n || this._summaryShowsCost()) return null;
+        const [one, many] = this._reportedNoun(reported);
+        return n === 1
+            ? `You reported a real ${one}. That's safe, but it takes a colleague's time to check.`
+            : `You reported ${n} real ${many}. That's safe, but each one takes a colleague's time.`;
+    }
+
+    /** [one, many] for the reported items: their one kind's noun, "items" when the kinds differ. */
+    _reportedNoun(recs) {
+        const nounOf = (m) => ({ call: ['call', 'calls'], push: ['sign-in prompt', 'sign-in prompts'], sms: ['text', 'texts'],
+            voicemail: ['voicemail', 'voicemails'], qr: ['QR notice', 'QR notices'] })[kindOf(m)] || setNounOf([m]);
+        const nouns = new Map(recs.map((m) => [nounOf(m)[0], nounOf(m)]));
+        if (nouns.size !== 1) return ['item', 'items'];
+        const own = isStr(this.labels?.itemNoun) && this.labels.itemNoun.trim() ? this.labels.itemNoun.trim() : null;
+        return own && !recs.some((m) => kindOf(m) === 'push') ? [own, `${own}s`] : [...nouns.values()][0];
+    }
+
+    /** Whether the result screen's genuine summary prints a cost line (_genuineSummary). */
+    _summaryShowsCost() {
+        if (this.params.debriefFollows === true) return false;
+        const genuine = this._genuineFeedback();
+        return !!(genuine && genuineFeedbackText(genuine, { detail: false, strings: this.set?.genuineCopy, checkedFirst: this.checkedFirst })?.cost);
+    }
+
+    /** The choice points of one answer, ring-back rule included (triage-scoring.js answerVerdictPoints). */
+    _answerPoints(rec, ans) {
+        try { return answerVerdictPoints(rec, ans, this.profile, this.set?.scoring); } catch (e) { return 0; }
     }
 
     /**
@@ -1640,6 +1739,21 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         return isNonEmail(rec) && who && who !== subject ? `${who} · ${subject}` : subject;
     }
 
+    /** The card's verdict line: tone, tick or cross, and the line. Redrawn after a ring under the switch. */
+    _cardVerdict(rec, ans) {
+        const isChoice = kindOf(rec) === 'choice';
+        const tone = this._verdictTone(rec, ans.verdict, ans);
+        const verdict = el('p', `tri-card-verdict ${tone}`);
+        if (!this._plainTone(tone)) verdict.appendChild(icon(tone === 'wrong' ? 'mark-cross' : 'mark-tick'));
+        const choiceKey = this._bandsOn() ? (tone === 'acceptable' ? 'safe' : tone === 'right' ? 'right' : 'none')
+            : (this._isRight(rec, ans.verdict) ? 'right' : 'wrong');
+        verdict.append(
+            el('span', null, `You chose ${this._actionLabel(rec, ans)}. ${isChoice
+                ? choiceText(choiceKey, this.labels)
+                : this._verdictWithRightCall(rec, ans.verdict, tone, ans)}`));
+        return verdict;
+    }
+
     /** One review card (05 step 3): verdict line, caught and missed flags, false flags, what would have happened. */
     _card(rec) {
         const ans = this.answers.get(rec.id);
@@ -1653,14 +1767,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         title.tabIndex = -1;
         card.appendChild(title);
 
-        const tone = this._verdictTone(rec, ans.verdict);
-        const verdict = el('p', `tri-card-verdict ${tone}`);
-        if (!this._plainTone(tone)) verdict.appendChild(icon(tone === 'wrong' ? 'mark-cross' : 'mark-tick'));
-        verdict.append(
-            el('span', null, `You chose ${this._actionLabel(rec, ans)}. ${isChoice
-                ? choiceText(this._isRight(rec, ans.verdict) ? 'right' : 'wrong', this.labels)
-                : this._verdictWithRightCall(rec, ans.verdict, tone)}`));
-        card.appendChild(verdict);
+        card.appendChild(this._cardVerdict(rec, ans));
         if (isChoice) return this._choiceCard(card, rec, ans, per);
 
         // lab3 (opt-in): mark the player's own sends on the flip, so the attack-to-defence mirror
@@ -1688,7 +1795,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 if (!u.caught) continue;
                 ul.appendChild(this._flagRow(rec, u.shown, true, notes[u.shown] || notes[u.note], false, false, u.credited === true));
                 // A second tick from the same either-tick group: say it is covered, not ignored.
-                for (const extra of Array.isArray(u.also) ? u.also : []) ul.appendChild(this._alsoTickedRow(extra, u.shown));
+                for (const extra of Array.isArray(u.also) ? u.also : []) ul.appendChild(this._alsoTickedRow(rec, extra, u.shown));
             }
             // m-11: under 'gave' the heading "What gave them away:" is printed once, on the first
             // such row; the rows after it carry the text alone.
@@ -1703,10 +1810,11 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         // whyFine sentences already printed on a "Not a flag here" line, so the "why this one was
         // fine" list below does not print the same sentence a second time (P4-5).
         const shownWhy = new Set();
-        if (per.falseClaims.length) {
+        const claimIds = [...per.falseClaims];
+        if (claimIds.length) {
             const why = isObj(truth.whyFine) ? truth.whyFine : {};
             const ul = el('ul', 'tri-false-flags');
-            for (const id of per.falseClaims) {
+            for (const id of claimIds) {
                 const li = el('li', 'tri-false-flag');
                 li.dataset.flag = id;
                 // E19 m-5: use a flag-specific reason when the author gave one; otherwise the short
@@ -1716,9 +1824,15 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 // list below. The chip label and its reason are separate spans so they do not read
                 // as one run-on sentence.
                 const sign = this.awarenessSkin || this.profile === 'awareness' ? 'warning signs' : 'tells';
-                const reason = isStr(why[id]) ? why[id] : `It wasn't one of this ${itemNounOf(rec)}'s ${sign}.`;
+                // truth.fairToNotice: a true observation that is not one of the scored signs reads
+                // FAIR_TO_NOTICE_LEAD with its own line, which takes the place of any whyFine entry
+                // for the same reason (that entry is then not repeated in the list below).
+                const fair = fairToNoticeOf(truth, id);
+                if (fair) li.classList.add('tri-fair-notice');
+                const reason = fair || (isStr(why[id]) ? why[id] : `It wasn't one of this ${itemNounOf(rec)}'s ${sign}.`);
                 if (isStr(why[id])) shownWhy.add(String(why[id]).trim());
-                li.append(icon('mark-question'), el('span', 'tri-flag-word', this._notAFlagLabel()),
+                if (fair) shownWhy.add(fair.trim());
+                li.append(icon('mark-question'), el('span', 'tri-flag-word', fair ? FAIR_TO_NOTICE_LEAD : this._notAFlagLabel()),
                     el('span', 'tri-flag-label', `${chipLabel(this.set, id)}.`),
                     el('span', 'tri-flag-text', reason));
                 ul.appendChild(li);
@@ -1734,8 +1848,13 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             // After Trust it is what the learner let happen; after a safe Delete/Refuse nothing
             // happened, so name it as what the attacker was after (E1-E4 P4-6).
             // truth.ifDeleted is for an item whose ifTrusted says the harm was done (ca07: the money went).
+            // Under the switch a Delete in the Wrong band (rule 8: harm already under way) did not stop
+            // anything, so the line leads with that, not with what the attacker was after.
+            const stillIn = ans.verdict === 'delete' && this._bandsOn() && per.verdictPoints <= 0
+                && kindOf(rec) !== 'call' && kindOf(rec) !== 'push';
             const lead = ans.verdict === 'trust' ? 'What would have happened'
-                : (kindOf(rec) === 'call' ? 'What this caller was after' : 'What this one was after');
+                : stillIn ? CHOICE_BAND_LINES.deleteStillIn
+                    : (kindOf(rec) === 'call' ? 'What this caller was after' : 'What this one was after');
             const said = ans.verdict === 'delete' && isStr(truth.ifDeleted) ? truth.ifDeleted : truth.ifTrusted;
             card.appendChild(el('p', 'tri-if-trusted', `${lead}: ${said}`));
         }
@@ -1791,10 +1910,37 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         // A score figure: hidden with the host's show_result false, as in the episode debrief.
         // Cyber Aware (MI3): a right choice with signs unticked says where the other points went,
         // and a deleted email says Delete earns half the choice marks (this card only, not the debrief).
-        if (this.showResult) card.appendChild(el('p', 'tri-card-score', messageScoreLine(this.labels, per.score,
-            { per, kind: kindOf(rec), profile: this.profile, scoring: this.set?.scoring, explainDelete: true,
-                row: this.profile === 'awareness' ? verdictRow(rec.truth, kindOf(rec), this.profile, this.set?.scoring) : null }, itemNounOf(rec))));
+        if (this.showResult) card.appendChild(this._cardScore(rec, per));
         return card;
+    }
+
+    /** The card's score figure (shown only with showResult). Redrawn after a ring under the switch. */
+    _cardScore(rec, per) {
+        return el('p', 'tri-card-score', messageScoreLine(this.labels, per.score,
+            { per, kind: kindOf(rec), profile: this.profile, scoring: this.set?.scoring, explainDelete: true, fairTicks: fairTickCount(rec.truth, per),
+                row: this.profile === 'awareness' ? verdictRow(rec.truth, kindOf(rec), this.profile, this.set?.scoring) : null }, itemNounOf(rec)));
+    }
+
+    /**
+     * Under the switch a ring changes the mark (rule 5: the caller's own number first is Safe), so the
+     * card's tone, line and score, and the row badge, are drawn again from the new answer. Off, the
+     * ring touches only the callback block, as before.
+     */
+    _redrawAfterRing(rec) {
+        if (!this._bandsOn()) return;
+        const ans = this.answers.get(rec.id);
+        const card = ans && [...this.container.querySelectorAll('.tri-review-card')].find((c) => c.dataset.messageId === rec.id);
+        if (!card) return;
+        const oldVerdict = card.querySelector('.tri-card-verdict');
+        if (oldVerdict) oldVerdict.replaceWith(this._cardVerdict(rec, ans));
+        const oldScore = card.querySelector('.tri-card-score');
+        if (oldScore) oldScore.replaceWith(this._cardScore(rec, this._scoreOne(rec)));
+        try {
+            const list = this.reader?.list;
+            const top = list ? list.scrollTop : 0;
+            this.reader?._renderList?.();
+            if (list) list.scrollTop = top;
+        } catch (e) { /* the badge is redrawn on the next pick */ }
     }
 
     // ── ring-back in a call card (ca03 part B) ───────────────────────────────
@@ -1904,6 +2050,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             this._cbStopTone();
             this._cbState.set(rec.id, {});
             this._redrawCallback(rec.id);
+            this._redrawAfterRing(rec);
             this._scrollToCallbackEnd(rec.id, opt.id);
             if (opt.answer?.speaker) this._cbSpeak(opt.answer.speaker, opt.answer.text);
         };
@@ -1964,14 +2111,17 @@ export class InboxTriageMinigame extends SocialOverlayScene {
      */
     _choiceCard(card, rec, ans, per) {
         const truth = rec.truth;
-        const right = this._isRight(rec, ans.verdict);
+        // Under the switch the card follows the band: a Safe pick (67) names the better option but
+        // nothing went wrong, so "What could go wrong" is left to a Wrong pick.
+        const band = this._bandsOn() ? answerBand(rec, ans, this.profile, this.set?.scoring) : null;
+        const right = band ? band === 'right' : this._isRight(rec, ans.verdict);
         if (right && typeof truth.reportReply === 'string' && truth.reportReply) {
             card.appendChild(el('p', 'tri-choice-why', `${choiceText('whyRight', this.labels)}: ${truth.reportReply}`));
         }
         if (!right) {
             const best = choiceOptions(rec).find((o) => o.verdict === truth.correct);
             if (best) card.appendChild(el('p', 'tri-choice-better', `${choiceText('better', this.labels)}: ${best.label}`));
-            if (typeof truth.ifTrusted === 'string' && truth.ifTrusted) {
+            if (band !== 'safe' && typeof truth.ifTrusted === 'string' && truth.ifTrusted) {
                 card.appendChild(el('p', 'tri-if-trusted', `${choiceText('ifWrong', this.labels)}: ${truth.ifTrusted}`));
             }
         }
@@ -1991,11 +2141,11 @@ export class InboxTriageMinigame extends SocialOverlayScene {
     }
 
     /** The row for a second tick in an either-tick group: acknowledged, covered by the first tick. */
-    _alsoTickedRow(id, firstId) {
+    _alsoTickedRow(rec, id, firstId) {
         const li = el('li', 'tri-flag caught tri-flag-also');
         li.dataset.flag = id;
         li.append(icon('mark-tick'), el('span', 'tri-flag-word', 'Also ticked:'),
-            el('span', 'tri-flag-text', `${chipLabel(this.set, id)}. This names the same tell as '${chipLabel(this.set, firstId)}', so it is covered by that tick and not counted twice.`));
+            el('span', 'tri-flag-text', alsoTickedText(this.set, rec.truth, id, firstId)));
         return li;
     }
 
@@ -2205,6 +2355,10 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             score.setAttribute('aria-label', `Score ${percent} percent`);
             p.appendChild(score);
         }
+        // Under the switch: how many genuine items were reported at Safe (a Report the item scores
+        // as Right is not counted), as one plain line. Not on a reopened result (no live answers).
+        const realReports = stored ? null : this._realReportsLine();
+        if (realReports) p.appendChild(el('p', 'tri-real-reports', realReports));
         // A check below the pass mark: Hacktivity lets the learner retake it from the course page.
         const passMark = this.passPercent;
         if (['pre', 'post'].includes(this.stage) && passMark > 0 && percent < passMark) {
@@ -2385,7 +2539,13 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                     p.appendChild(ul);
                     // Wrong ticks sit apart from the skill rows above: those count only messages
                     // that carry the skill, so a tick on a genuine message never reads as a miss.
-                    const wrong = wrongTickEntries(this.messages.map((m) => this._scoreOne(m)));
+                    // A tick on a phish that its truth.fairToNotice calls fair is not listed as "not a
+                    // warning sign here": its card says it was fair to notice.
+                    const wrong = wrongTickEntries(this.messages.map((m) => this._scoreOne(m))).map((w) => {
+                        if (w.genuine) return w;
+                        const t = this.messages.find((x) => x.id === w.id)?.truth;
+                        return { ...w, flags: w.flags.filter((f) => !fairToNoticeOf(t, f)) };
+                    }).filter((w) => w.flags.length);
                     if (wrong.length) {
                         const wl = el('ul', 'tri-wrong-ticks');
                         wl.setAttribute('aria-label', 'Ticks that did not apply');
@@ -2505,14 +2665,17 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         for (const m of this.messages) {
             const ans = this.answers.get(m.id);
             if (!ans) continue;
-            const tone = this._verdictTone(m, ans.verdict);
+            const tone = this._verdictTone(m, ans.verdict, ans);
             const right = this._isRight(m, ans.verdict) || tone === 'acceptable';
             const li = el('li', `tri-item ${right ? 'right' : 'review'}`);
             li.dataset.messageId = m.id;
             const why = genuine?.flagged.find((f) => f.id === m.id);
             // Cyber Aware: a real item the learner reported was fine to check, but "right call" beside
             // "It was real" read as a contradiction (owner list point 7). The mark is unchanged.
-            const mark = !right ? 'worth another look' : (why && this.profile === 'awareness' ? 'fine to check' : 'right call');
+            // THE SWITCH: the words follow the band, so a Safe answer is not called the right call.
+            const mark = !right ? 'worth another look'
+                : this._bandsOn() ? (tone === 'acceptable' ? 'safe, not the best call' : 'right call')
+                    : (why && this.profile === 'awareness' ? 'fine to check' : 'right call');
             const itemIcon = icon(right ? 'mark-tick' : 'mark-question');
             if (this._plainTone(tone)) itemIcon.classList.add('tri-icon-blank'); // no tick, titles stay in line
             li.append(itemIcon,
@@ -2574,16 +2737,19 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 if (softMiss === 'gave') gaveHeadingShown = true;
             }
         }
-        for (const id of Array.isArray(per.falseClaims) ? per.falseClaims : []) {
-            if (!isStr(why[id]) || !why[id].trim()) continue;
+        for (const id of (Array.isArray(per.falseClaims) ? per.falseClaims : [])) {
+            // truth.fairToNotice wins over whyFine, as on the review card, and needs no whyFine entry.
+            const fair = fairToNoticeOf(truth, id);
+            const text = fair || (isStr(why[id]) && why[id].trim() ? why[id] : null);
+            if (!text) continue;
             // The item's "what made it safe" line can be this very sentence (no whyFine.default, so
             // genuineFeedback falls back to the first entry): show it once, as the review card does.
-            if (shownText && shownText.includes(why[id].trim())) continue;
-            const li = el('li', 'tri-false-flag');
+            if (shownText && shownText.includes(text.trim())) continue;
+            const li = el('li', fair ? 'tri-false-flag tri-fair-notice' : 'tri-false-flag');
             li.dataset.flag = id;
-            li.append(icon('mark-question'), el('span', 'tri-flag-word', this._notAFlagLabel()),
+            li.append(icon('mark-question'), el('span', 'tri-flag-word', fair ? FAIR_TO_NOTICE_LEAD : this._notAFlagLabel()),
                 el('span', 'tri-flag-label', `${chipLabel(this.set, id)}.`),
-                el('span', 'tri-flag-text', why[id]));
+                el('span', 'tri-flag-text', text));
             ul.appendChild(li);
         }
         return ul.children.length ? ul : null;
@@ -2595,7 +2761,9 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         return genuineFeedback({
             messages: this.messages, answers: this._answerList(), profile: this.profile,
             titleOf: (m) => shortTitle(m) || this._cardTitle(m), actionLabel: (m, a) => this._actionLabel(m, a),
-            actionPast: (m, a) => actionById(isNonEmail(m) ? kindOf(m) : 'email', a.action, a.verdict, this.labels).past
+            actionPast: (m, a) => actionById(isNonEmail(m) ? kindOf(m) : 'email', a.action, a.verdict, this.labels).past,
+            // Passed only under the switch, so a set without it reads as before.
+            ...(this._bandsOn() ? { scoring: this.set.scoring, safeLine: (m, a) => this._verdictLine(m, a.verdict, a) } : {})
         });
     }
 
@@ -2612,6 +2780,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         box.setAttribute('aria-label', 'The real ones');
         const later = this.params.debriefFollows === true;
         if (text.trusted) box.appendChild(el('p', 'tri-genuine-trusted', text.trusted));
+        for (const s of text.safer || []) box.appendChild(el('p', 'tri-genuine-safer', s.text));
         if (text.flaggedLead && this.feedbackMode !== 'end') box.appendChild(el('p', 'tri-genuine-flagged', text.flaggedLead));
         if (text.cost && !later) box.appendChild(el('p', 'tri-genuine-cost', text.cost));
         if (text.why && !later) box.appendChild(el('p', 'tri-genuine-why', text.why));

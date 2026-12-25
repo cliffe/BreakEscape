@@ -42,6 +42,8 @@ def raw(company, name):
 def built(company, name, **opts):
     p = raw(company, name)
     p.update(opts)
+    if not p.get('visitSetsHeard'):
+        p.pop('clockAfterClose', None)   # ca16: it needs the heard global
     return ok.step_away_defaults(p)
 
 
@@ -50,7 +52,7 @@ def choice_key_of(p):
 
 
 def done_key_of(p):
-    return next(k for t in p['timers'] if str(t['id']).endswith('_t_done') for k in (t.get('setGlobal') or {}))
+    return next(k for t in p['timers'] if str(t['id']).endswith(('_t_done', '_t_done_back')) for k in (t.get('setGlobal') or {}))
 
 
 def all_lists(p):
@@ -210,7 +212,8 @@ class DoneClone(unittest.TestCase):
             clones = [(lst, m) for lst, m in done_writers(p) if str(m[ok.KEY]).endswith('~visit')]
             self.assertEqual(len(clones), 1, name)
             lst, clone = clones[0]
-            self.assertIs(lst[-1], clone, f'{name}: the clone is the last mapping of its list')
+            later = 4 if name.startswith('ca16_') else 0   # clockAfterClose appends its own four after the clone
+            self.assertIs(lst[-1 - later], clone, f'{name}: the clone is the last mapping of its list')
             orig = next(m for m in lst if m[ok.KEY] + '~visit' == clone[ok.KEY])
             self.assertIn(f"globalVars.{ck} === 'asked'", orig['condition'])
             self.assertEqual(clone['condition'],

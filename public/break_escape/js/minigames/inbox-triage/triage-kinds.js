@@ -318,8 +318,10 @@ export function verdictForAction(kind, actionId) {
  * The review card's verdict line for a call or a push, where the email wording
  * ("This one was a phish") reads oddly. null for every other kind. `rungGiven`: the Ring back
  * dialled the caller's own number first (rangGivenCount), known only once the round is over.
+ * `bands` (scoring.choiceBands on the set): a sign-in prompt of one's own that was denied reads Safe,
+ * as its mark is. Off, every line is as before.
  */
-export function kindVerdictLine(kind, isPhish, verdict, rungGiven = false) {
+export function kindVerdictLine(kind, isPhish, verdict, rungGiven = false, bands = false) {
     // The caller picked their own number, so a ring-back to it is not praised as a check.
     if (kind === 'call' && verdict === 'verify' && rungGiven === true) {
         return `${isPhish ? 'Ringing back was the right idea' : 'This caller was genuine'}, but the first number you rang was the caller's own. Start with the directory entry, because you choose that number.`;
@@ -331,7 +333,7 @@ export function kindVerdictLine(kind, isPhish, verdict, rungGiven = false) {
             report: 'Right call: denied and reported. Someone has your password, and security can now reset it.'
         } : {
             trust: 'Right call. You started this sign-in, so approving it is fine.',
-            delete: "That one was yours. Denying it only means signing in again.",
+            delete: bands === true ? CHOICE_BAND_LINES.pushOwnDeny : "That one was yours. Denying it only means signing in again.",
             report: "That one was yours. Reporting a prompt you aren't sure about is safe, but it costs someone a little time to check."
         })[verdict] || null;
     }
@@ -340,13 +342,13 @@ export function kindVerdictLine(kind, isPhish, verdict, rungGiven = false) {
             trust: 'Not this time. The caller was not who they said.',
             report: 'Right call: escalated. Security can warn everyone else this caller might try.',
             delete: 'Safe, but nobody was warned. Escalating tells security this caller is working through the office.',
-            verify: 'Right call: ringing back on a number you already hold is how you check.'
+            verify: 'Right call: ringing back on a number you already hold settles it. Never use one the caller gives you.'
         } : {
             // Comply on a genuine caller is not full marks: the check is the lesson (P3 N16).
             trust: 'This caller was genuine, but you did what they asked without checking. An impostor sounds just the same, so ring back on the number you hold first.',
             report: 'That caller was genuine. Escalating when unsure is safe, but it costs a colleague a little time.',
             delete: 'That caller was genuine. Hanging up without offering a safe way to check left them stuck.',
-            verify: 'Checking first is fine. This caller was genuine, and ringing back confirmed it.'
+            verify: 'Checking first is fine. This caller was genuine, and the number on file is the one to confirm it with.'
         })[verdict] || null;
     }
     return null;
@@ -372,6 +374,22 @@ export function shortTitle(msg) {
 
 // ── the authored-choice kind (`choice`, ENG-09a) ────────────────────────────────
 
+/**
+ * Built lines used only under scoring.choiceBands (GUIDELINES.md rules 3 and 6), where the mark
+ * they sit beside is Safe or Wrong. An item's own line always wins over them.
+ */
+export const CHOICE_BAND_LINES = Object.freeze({
+    pushOwnDeny: 'Safe. That one was yours, so denying it only means signing in again.',
+    genuineDelete: 'Not this time. That one was real, and deleting it can lose something you need.',
+    genuineReportSafe: 'Reported, which is safe, though it costs a colleague a little time to check. For next time, here is why this one was fine.',
+    genuineReportRight: 'Right call: reported. This one was real, and it still needed reporting.',
+    deleteStillIn: "Deleting it doesn't stop this",
+    // Rule 8 fallback for an item with no deleteLine of its own: the Delete scored 0, so not "Safe".
+    phishDeleteWrong: 'Not this time. This one shows something has already happened.',
+    // The debrief's genuine Report line at Safe (labels.reportScoredLess still wins).
+    genuineReportScoredLess: "Reporting when you're unsure is safe, though it costs a colleague a little time to check. Here, answering it or checking first scored more."
+});
+
 /** The four built verdicts an option may map to. */
 export const CHOICE_VERDICTS = Object.freeze(['trust', 'report', 'delete', 'verify']);
 
@@ -382,6 +400,8 @@ const CHOICE_TEXT = Object.freeze({
     answered: 'Answered',         // the message row's badge once picked
     right: 'Right choice.',       // review card line after the full-marks option
     wrong: 'Not the best choice here.',
+    none: 'Not the right choice here.', // under scoring.choiceBands: an option worth 0 (a set's own `wrong` line still wins)
+    safe: 'Safe, but not the best choice here.', // under scoring.choiceBands: an option worth 67
     better: 'The better choice',  // names the full-marks option after a wrong pick
     whyRight: 'Why',              // leads the truth.reportReply line after the right pick
     ifWrong: 'What could go wrong' // leads the truth.ifTrusted line after a wrong pick
@@ -389,7 +409,7 @@ const CHOICE_TEXT = Object.freeze({
 
 /** One line of a choice card's wording: the set's `labels.choice[key]`, else the default. */
 export function choiceText(key, labels = null) {
-    const own = labels?.choice?.[key];
+    const own = labels?.choice?.[key === 'none' ? 'wrong' : key];
     return isStr(own) ? own : (CHOICE_TEXT[key] || '');
 }
 

@@ -182,6 +182,15 @@ module ValidateSocial
       if sc.key?('falseClaimsCost') && ![true, false].include?(sc['falseClaimsCost'])
         issues << err("#{where}.scoring.falseClaimsCost must be true or false")
       end
+      # Cyber Aware marks rules (triage-scoring.js CHOICE_BAND_POINTS): opt-in, a boolean. The bands
+      # assume wrong ticks cost marks, so the switch without falseClaimsCost is a warning.
+      if sc.key?('choiceBands')
+        if ![true, false].include?(sc['choiceBands'])
+          issues << err("#{where}.scoring.choiceBands must be true or false")
+        elsif sc['choiceBands'] == true && sc['falseClaimsCost'] != true
+          issues << warn_("#{where}.scoring.choiceBands is on without scoring.falseClaimsCost: true; the bands assume each wrong tick costs marks, so ticking every box would pay")
+        end
+      end
       # CA0 R2 09-1: opt-in list of message kinds whose tells the verdict itself credits.
       if sc.key?('tellsCreditedByVerdict')
         v = sc['tellsCreditedByVerdict']
@@ -408,7 +417,7 @@ module ValidateSocial
     end
 
     LABEL_QUEUES = %w[inbox call push callPush voicemail page sms choice other].freeze
-    CHOICE_TEXT_KEYS = %w[brief group answered right wrong better whyRight ifWrong].freeze
+    CHOICE_TEXT_KEYS = %w[brief group answered right wrong safe better whyRight ifWrong].freeze
     LABEL_KINDS = %w[email sms voicemail qr page call push choice].freeze
 
     # The wording options (resultCopy, reportReplyFrom, skillNames, tellStrings, labels), and the
@@ -627,7 +636,7 @@ module ValidateSocial
         if k == 'playerSent'
           issues.concat(player_sent_checks(ctx, set, m, universe, mw))
         else
-          issues.concat(authored_checks(m, k, universe, mw))
+          issues.concat(authored_checks(m, k, universe, mw, bands: set.is_a?(Hash) && set.dig('scoring', 'choiceBands') == true))
         end
         issues.concat(voicemail_voice_checks(ctx, m, mw)) if k == 'voicemail'
         issues.concat(truth_when_checks(ctx, m, mw, msgs)) if m.key?('truthWhen')
@@ -796,7 +805,7 @@ module ValidateSocial
       issues
     end
 
-    def self.authored_checks(m, k, universe, mw)
+    def self.authored_checks(m, k, universe, mw, bands: false)
       issues = []
       email = k == 'email'
       issues << err("#{mw}.from.name is empty") if blank?(m.dig('from', 'name')) && email
@@ -814,7 +823,7 @@ module ValidateSocial
         issues << warn_("#{mw} is a #{k} message with 'auth'; only email has a header panel, so it is ignored")
       end
       issues.concat(kind_field_checks(m, k, mw))
-      issues.concat(k == 'choice' ? choice_checks(m, mw) : truth_checks(m, universe, mw))
+      issues.concat(k == 'choice' ? choice_checks(m, mw, bands: bands) : truth_checks(m, universe, mw))
       issues.concat(truth_correct_checks(m, mw)) unless k == 'choice'
       issues
     end
@@ -952,6 +961,9 @@ module ValidateSocial
     # The verdicts that earn full marks under the awareness profile, by truth (triage-scoring.js
     # VERDICT_POINTS): the right option must be one of them.
     FULL_MARKS_VERDICTS = { true => %w[report verify], false => %w[trust report verify] }.freeze
+    # Under scoring.choiceBands (triage-scoring.js CHOICE_BAND_POINTS) Report on a genuine item is
+    # Safe (40), not full marks, so a genuine card's right option is Trust or Verify.
+    FULL_MARKS_VERDICTS_BANDS = { true => %w[report verify], false => %w[trust verify] }.freeze
     BUILT_VERDICTS = %w[trust report delete verify].freeze
     # A verdict-points override is worth 0..60 (the verdict is 60 of the 100-point item;
     # triage-scoring.js VERDICT_POINTS_MIN/MAX). Shared by truth.verdictPoints and
@@ -1035,7 +1047,7 @@ module ValidateSocial
     end
 
     # A choice card has no flags to tick; its truth names the verdict of the right option.
-    def self.choice_checks(m, mw)
+    def self.choice_checks(m, mw, bands: false)
       t = m['truth']
       return [err("#{mw}.truth is missing; the round could not score this choice")] unless t.is_a?(Hash)
 
@@ -1055,7 +1067,7 @@ module ValidateSocial
       %w[ifTrusted reportReply].each do |f|
         issues << err("#{mw}.truth.#{f} is empty; the review card would show a blank line") if t.key?(f) && blank?(t[f])
       end
-      full = FULL_MARKS_VERDICTS[t['isPhish']]
+      full = (bands ? FULL_MARKS_VERDICTS_BANDS : FULL_MARKS_VERDICTS)[t['isPhish']]
       correct = t['correct']
       unless BUILT_VERDICTS.include?(correct)
         issues << err("#{mw}.truth.correct must be one of #{BUILT_VERDICTS.join(', ')} (the verdict of the right option)")
@@ -1269,6 +1281,12 @@ module ValidateSocial
         end
       end
 
+      if t.key?('alternativesAreSeparateSigns')
+        flag = t['alternativesAreSeparateSigns']
+        issues << err("#{mw}.truth.alternativesAreSeparateSigns must be true or false") unless [true, false].include?(flag)
+        issues << err("#{mw}.truth.alternativesAreSeparateSigns needs flagAlternatives; without a group there is no Also ticked row to word") if flag == true && Mail.list(t['flagAlternatives']).empty?
+      end
+
       %w[headerNote ifTrusted ifDeleted reportReply falseAlarmCost].each do |f|
         issues << err("#{mw}.truth.#{f} is empty; the review card would show a blank line") if t.key?(f) && blank?(t[f])
       end
@@ -1291,6 +1309,7 @@ module ValidateSocial
           issues << warn_("#{mw}.truth.#{f}: '#{id}' is not a tick this set offers (a factor or an enabled channel tell), so it changes nothing")
         end
       end
+      issues.concat(fair_to_notice_checks(m, t, flag_list, universe, mw)) if t.key?('fairToNotice')
       # ca16: opt-in wording that replaces a built line; empty would blank it.
       %w[rightCall tellsLabel].each do |f|
         issues << err("#{mw}.truth.#{f} is empty; leave it out to keep the built wording") if t.key?(f) && blank?(t[f])
@@ -1314,6 +1333,41 @@ module ValidateSocial
         issues.concat(real_truth(t, flag_list, mw))
       end
       issues
+    end
+
+    # truth.fairToNotice (display only): reason id -> one line shown after "Fair to notice, but not counted as a sign here:" when the
+    # learner ticks a reason that is true of the item but not one of its scored signs. Each id must be
+    # a tick this item offers, and never a scored one (truth.flags or a flagAlternatives member), since
+    # a scored tick is never a wrong tick and the line would never show.
+    def self.fair_to_notice_checks(m, t, flag_list, universe, mw)
+      fair = t['fairToNotice']
+      return [err("#{mw}.truth.fairToNotice must be an object of reason id -> one line")] unless fair.is_a?(Hash)
+
+      scored = flag_list + Mail.list(t['flagAlternatives']).select { |g| g.is_a?(Array) }.flatten
+      offered = fair_offered_ids(m, t, flag_list, universe)
+      issues = []
+      fair.each do |id, line|
+        where = "#{mw}.truth.fairToNotice.#{id}"
+        issues << err("#{where} must be a non-blank string; the row would show an empty line") if !line.is_a?(String) || blank?(line)
+        if scored.include?(id)
+          issues << err("#{where}: '#{id}' is one of this item's scored signs (truth.flags or flagAlternatives), so ticking it is never wrong and the line would never show")
+        elsif !offered.include?(id)
+          issues << err("#{where}: '#{id}' is not a tick this item offers, so the line would never show")
+        end
+      end
+      issues
+    end
+
+    # The ticks an item offers, as chipIdsFor builds them: the factors (email only) and the set's enabled
+    # channel tells, plus the item's own scored ids, narrowed by truth.chips and truth.chipsOmit.
+    # A superset: the game also drops some tells by message kind and by an email's own words
+    # (KIND_TELL_EXCLUDE and EMAIL_TELL_NEEDS in triage-flags.js), which isn't checked here.
+    def self.fair_offered_ids(m, t, flag_list, universe)
+      ids = kind(m) == 'email' ? universe.dup : (universe - FACTORS)
+      ids |= flag_list
+      ids &= (Mail.list(t['chips']) | flag_list) if t['chips'].is_a?(Array)
+      ids -= (Mail.list(t['chipsOmit']) - flag_list) if t['chipsOmit'].is_a?(Array)
+      ids
     end
 
     def self.phish_truth(t, flag_list, m, mw)

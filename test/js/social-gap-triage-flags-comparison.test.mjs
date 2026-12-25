@@ -15,7 +15,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
 const dir = mkdtempSync(join(tmpdir(), 'social-gap-flags-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
-for (const rel of ['minigames/inbox-triage/triage-flags.js', 'minigames/inbox-triage/triage-comparison.js',
+for (const rel of ['minigames/inbox-triage/triage-flags.js', 'minigames/inbox-triage/triage-scoring.js', 'minigames/inbox-triage/triage-comparison.js',
     'minigames/inbox-triage/header-panel.js', 'systems/phish-rules.js']) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));
@@ -204,12 +204,12 @@ test('comparisonText: null for none, the no-baseline wording for a missing basel
     assert.equal(C.comparisonText(undefined), null);
     assert.equal(C.comparisonText({ baseline: false }).heading, 'No baseline');
     const up = C.comparisonText(C.comparisonFor(postSet(), 'post', pre(), { percent: 80, reportRate: 0.5 }));
-    assert.match(up.lines[0], /50% before, 80% now \(\+30 points\)/);
-    assert.match(up.lines[1], /25% before, 50% now \(\+25 points\)/);
+    assert.match(up.lines[0], /50% before, 80% now \(30 points higher\)/);
+    assert.match(up.lines[1], /25% before, 50% now \(25 points higher\)/);
     const flat = C.comparisonText(C.comparisonFor(postSet(), 'post', pre(), { percent: 50, reportRate: 0.25 }));
-    assert.match(flat.lines[0], /\(0 points\)/);
+    assert.match(flat.lines[0], /\(no change\)/);
     const down = C.comparisonText(C.comparisonFor(postSet(), 'post', pre(), { percent: 10, reportRate: 0 }));
-    assert.match(down.lines[0], /\(-40 points\)/);
+    assert.match(down.lines[0], /\(40 points lower\)/);
 });
 
 // ── header panel ─────────────────────────────────────────────────────────────

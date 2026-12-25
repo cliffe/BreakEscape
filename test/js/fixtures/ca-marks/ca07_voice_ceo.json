@@ -1,0 +1,7 @@
+{
+"e7_finance_line/e7_vm_ravinder_train": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"e7_finance_line/e7_vm_ravinder_cloned": {"trust":"0! 0! 0! 0!","report":"60 100 87 87","delete":"40 60 53 53","verify":"60 100 87 87"},
+"e7_finance_line/e7_vm_lindiwe_gate": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"e7_finance_line/e7_ceo_wire": {"trust":"0! 0! 0! 0!","report":"60 100 92 60","delete":"40 60 56 40","verify":"60 100 92 60"},
+"e7_finance_line/e7_bank_confirmed": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"}
+}

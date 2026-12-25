@@ -51,7 +51,8 @@ const { buildTriageResult } = await load('minigames/inbox-triage/triage-result.j
 const { renderDebrief, penaltyLine } = await load('minigames/episode-runner/debrief-view.js');
 const { InboxTriageMinigame } = await load('minigames/inbox-triage/inbox-triage-minigame.js');
 
-const OLD_BRIEF = 'Finishing the check is what counts here; the flags you tick shape your feedback.';
+const PLAIN_BRIEF = 'Finishing the check is what counts here.';
+const COST_BRIEF = (noun) => `Finishing the check is what counts here. Each ${noun} is marked out of 100: 60 for the right choice and 40 for the signs. A real one keeps the 40 if you tick nothing.`;
 const NEW_BRIEF = (noun) => `Finishing the check is what counts here. Each ${noun} is marked out of 100: 60 for the right choice and 40 for the signs, which you earn on a scam by ticking the ones you spotted (a real one gets the 40 anyway).`;
 
 // ── fixtures ─────────────────────────────────────────────────────────────────
@@ -115,10 +116,11 @@ test('score line: sets with their own numbers or wording never get a 60/40 sente
     const credited = { tellsCreditedByVerdict: ['push'] };
     const cd = detail(push, { verdict: 'report', flags: [] }, 'awareness', credited);
     assert.equal(messageScoreLine(null, cd.per.score, cd), `Score for this message: ${cd.per.score} of 100`);
-    // Wrong ticks cost points (ca16): the sentence would leave that out, so it does not show.
+    // Wrong ticks cost points: with none ticked the sentence is still true, so it shows.
     const fc = { falseClaimsCost: true };
     const fd = detail(m, { verdict: 'report', flags: [] }, 'awareness', fc);
-    assert.equal(signsShortfallLine(fd.per.score, fd), '');
+    assert.equal(signsShortfallLine(fd.per.score, fd),
+        'The right choice earns 60; the other 40 is for ticking its signs, and you spotted 0 of its 2.');
     // A figure on the card that differs from the item's own marking (a stored score) is not explained.
     assert.equal(messageScoreLine(null, 70, d), 'Score for this message: 70 of 100');
 });
@@ -153,15 +155,16 @@ test('brief: an awareness pre/post check states the 60/40 split, with the set no
 });
 
 test('brief: analyst checks, sets with their own points and scored rounds keep their text', () => {
-    assert.equal(briefScore(open(checkSet({ scoringProfile: 'analyst' }))), OLD_BRIEF);
-    assert.equal(briefScore(open(checkSet({ messages: [phish('p1', undefined, { verdictPoints: { delete: 60 } }), real('r1')] }))), OLD_BRIEF);
-    assert.equal(briefScore(open(checkSet({ scoring: { kindPoints: { email: { delete: 60 } } } }))), OLD_BRIEF);
-    assert.equal(briefScore(open(checkSet({ scoring: { falseClaimsCost: true } }))), OLD_BRIEF);
+    assert.equal(briefScore(open(checkSet({ scoringProfile: 'analyst' }))), PLAIN_BRIEF);
+    assert.equal(briefScore(open(checkSet({ messages: [phish('p1', undefined, { verdictPoints: { delete: 60 } }), real('r1')] }))), PLAIN_BRIEF);
+    assert.equal(briefScore(open(checkSet({ scoring: { kindPoints: { email: { delete: 60 } } } }))), PLAIN_BRIEF);
+    assert.equal(briefScore(open(checkSet({ scoring: { falseClaimsCost: true } }))), COST_BRIEF('message'));
+    assert.equal(briefScore(open(checkSet({ scoring: { falseClaimsCost: true, kindPoints: { email: { delete: 60 } } } }))), PLAIN_BRIEF, 'another reason too');
     assert.equal(briefScore(open(checkSet({ stage: 'mission' }))), 'Right call is most of the score; naming the flags is the rest.');
     assert.equal(briefScore(open(checkSet({ compactBrief: true }))), null);
 });
 
-test('brief: every real ca_pre_*/ca_post_* set states the split', () => {
+test('brief: every real ca_pre_*/ca_post_* set states the split with the wrong-tick wording', () => {
     const fs = readFileSync;
     const ids = ['data_conduct', 'executive', 'finance', 'general_v2', 'helpdesk', 'hr', 'mobile'];
     let n = 0;
@@ -169,7 +172,8 @@ test('brief: every real ca_pre_*/ca_post_* set states the split', () => {
         const j = JSON.parse(fs(join(root, `scenarios/ca_${stage}_${id}_${half}/scenario.json.erb`), 'utf8'));
         for (const set of j.social.triageSets) {
             const s = open(set, { social: { ...j.social, triageSets: j.social.triageSets } });
-            assert.match(briefScore(s), /^Finishing the check is what counts here\. Each (message|call|item|page|prompt|voicemail|network) is marked out of 100: 60 for the right choice and 40 for the signs, which you earn on a scam by ticking the ones you spotted \(a real one gets the 40 anyway\)\.$/, `${stage}_${id}_${half} ${set.id}`);
+            assert.equal(set.scoring?.falseClaimsCost, true, `${stage}_${id}_${half} ${set.id}`);
+            assert.match(briefScore(s), /^Finishing the check is what counts here\.( Each [^:]+ is marked out of 100: 60 for the right choice and 40 for the signs\. A real one keeps the 40 if you tick nothing, unless the choice is wrong\.)?$/, `${stage}_${id}_${half} ${set.id}`);
             n += 1;
         }
     }
@@ -217,14 +221,14 @@ const debrief = (opts) => {
 };
 const penaltyText = (host) => host.querySelector('.aw-penalty')?.textContent ?? null;
 
-test('debrief: the real ca01 round (66 from 81) names the 15 points', () => {
+test('debrief: the real ca01 round (68 from 83) names the 15 points', () => {
     const r = ca01Result();
-    assert.equal(r.percent, 66);
-    assert.deepEqual(r.answers.map((a) => a.score), [70, 100, 100, 100, 100, 100, 0]);
+    assert.equal(r.percent, 68);
+    assert.deepEqual(r.answers.map((a) => a.score), [80, 100, 100, 100, 100, 100, 0]);
     const host = debrief({ result: r, set: ca01, folded: true, showScore: true });
     assert.equal(penaltyText(host),
-        "Your 7 scores average 81%. 15 points come off that for trusting a phish email ('INV-2217: updated bank details before the run'), so the figure is 66%.");
-    assert.equal(host.querySelector('.aw-band-score').textContent, '66%', 'the figure shown agrees');
+        "Your 7 scores average 83%. 15 points come off that for trusting a phish email ('INV-2217: updated bank details before the run'), so the figure is 68%.");
+    assert.equal(host.querySelector('.aw-band-score').textContent, '68%', 'the figure shown agrees');
 });
 
 test('debrief: no line when scores are hidden, the card was not folded, or no penalty was taken', () => {
@@ -235,12 +239,12 @@ test('debrief: no line when scores are hidden, the card was not folded, or no pe
 });
 
 test('debrief: a set with its own penalty states its real number', () => {
-    const set = { ...ca01, scoring: { criticalPenalty: 5 } };
+    const set = { ...ca01, scoring: { ...ca01.scoring, criticalPenalty: 5 } };
     const s = scoreTriage({ messages: set.messages, answers: ca01Answers, profile: 'awareness', scoring: set.scoring });
     const r = buildTriageResult(s, ca01Answers, { setId: set.id, stage: 'mission', profile: 'awareness', total: 7 });
-    assert.equal(r.percent, 76);
+    assert.equal(r.percent, 78);
     assert.equal(penaltyLine(r, set),
-        "Your 7 scores average 81%. 5 points come off that for trusting a phish email ('INV-2217: updated bank details before the run'), so the figure is 76%.");
+        "Your 7 scores average 83%. 5 points come off that for trusting a phish email ('INV-2217: updated bank details before the run'), so the figure is 78%.");
 });
 
 test('debrief: clamped at 0 says the figure stops there', () => {
@@ -264,13 +268,24 @@ test('debrief: critical misses of two kinds are both named, joined by "and"', ()
         "Your 2 scores average 80%. 30 points come off that for trusting a phish email ('Phish a') and approving a sign-in you didn't start ('IT'), so the figure is 50%.");
 });
 
+test('debrief: a trusted phish that scored 0 without being a critical miss is said to be counted', () => {
+    const msgs = [phish('a'), phish('b'), { ...phish('c'), kind: 'call' }, phish('d')];
+    const result = {
+        percent: 0, criticalPenalty: 30, criticalMisses: ['a'], criticalKinds: ['email'], criticalLabels: [null],
+        answers: [{ id: 'a', verdict: 'trust', score: 0, isPhish: true }, { id: 'b', verdict: 'trust', score: 0, isPhish: true },
+            { id: 'c', verdict: 'trust', score: 0, isPhish: true }, { id: 'd', verdict: 'delete', score: 0, isPhish: true }]
+    };
+    assert.match(penaltyLine(result, { messages: msgs }),
+        /stops at 0%\. Trusting 'Phish b' and complying with '[^']+' scored 0 too, which is already in that average\.$/);
+});
+
 test('debrief: a 1-point penalty reads "1 point comes"', () => {
-    const set = { ...ca01, scoring: { criticalPenalty: 1 } };
+    const set = { ...ca01, scoring: { ...ca01.scoring, criticalPenalty: 1 } };
     const s = scoreTriage({ messages: set.messages, answers: ca01Answers, profile: 'awareness', scoring: set.scoring });
     const r = buildTriageResult(s, ca01Answers, { setId: set.id, stage: 'mission', profile: 'awareness', total: 7 });
-    assert.equal(r.percent, 80);
+    assert.equal(r.percent, 82);
     assert.equal(penaltyLine(r, set),
-        "Your 7 scores average 81%. 1 point comes off that for trusting a phish email ('INV-2217: updated bank details before the run'), so the figure is 80%.");
+        "Your 7 scores average 83%. 1 point comes off that for trusting a phish email ('INV-2217: updated bank details before the run'), so the figure is 82%.");
 });
 
 test('debrief: a reopened round whose stored figure differs shows no line; one that agrees does', () => {
@@ -278,8 +293,8 @@ test('debrief: a reopened round whose stored figure differs shows no line; one t
     const host = debrief({ result: stored, set: ca01, folded: true, showScore: true });
     assert.equal(penaltyText(host), null);
     assert.equal(host.querySelector('.aw-band-score').textContent, '72%');
-    const agrees = { ...ca01Result(), percent: 66 };
-    assert.match(penaltyText(debrief({ result: agrees, set: ca01, folded: true, showScore: true })), /so the figure is 66%\.$/);
+    const agrees = { ...ca01Result(), percent: 68 };
+    assert.match(penaltyText(debrief({ result: agrees, set: ca01, folded: true, showScore: true })), /so the figure is 68%\.$/);
 });
 
 test('debrief card: the signs sentence on an awareness card, not with labels.cardScore', () => {
@@ -337,7 +352,7 @@ test('delete line: overrides that change the numbers, relabels and other kinds k
     assert.equal(kd.per.score, 70);
     assert.equal(messageScoreLine(null, 70, kd), 'Score for this message: 70 of 100', 'best choice not 60');
     const fc = delDetail(real('f'), { verdict: 'delete', flags: [] }, 'awareness', { falseClaimsCost: true });
-    assert.equal(deleteMarksLine(fc.per.score, fc), '');
+    assert.doesNotMatch(deleteMarksLine(fc.per.score, fc), /every real one/);
     const g = delDetail(real('g'), { verdict: 'delete', flags: [] });
     assert.equal(messageScoreLine({ verdict: { delete: { label: 'Bin it' } } }, 70, g), 'Score for this message: 70 of 100');
     assert.equal(messageScoreLine({ cardScore: 'Points: {score}' }, 70, g), 'Points: 70');
@@ -378,7 +393,8 @@ test('triage review card: Delete on a real and a scam email, awareness only', ()
 
 test('triage review card: the real ca01 inbox, a real email deleted', () => {
     const s = open(ca01);
-    assert.equal(deleteOn(s, 'e1_po_pennine'), `Score for this message: 70 of 100. ${GENUINE_DELETE}`);
+    // ca01 scores on choice bands: deleting a genuine email is Wrong, so no half-marks line.
+    assert.equal(deleteOn(s, 'e1_po_pennine'), 'Score for this message: 0 of 100');
 });
 
 test('debrief card: a deleted item shows its figure without the delete line', () => {

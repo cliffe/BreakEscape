@@ -89,9 +89,13 @@
       {
         "id": "hr_form_a",
         "title": "Recruitment inbox check",
-        "brief": "Ten messages from a Tarrowby Logistics recruitment inbox. For each one, choose Trust, Report or Delete, then tick what you noticed. You'll see how you did at the end. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+        "brief": "Ten messages from a Tarrowby Logistics recruitment inbox. For each one, choose Trust, Report or Delete, then tick what you noticed. You'll see how you did at the end. Reporting when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
         "stage": "post",
         "scoringProfile": "awareness",
+        "scoring": {
+          "choiceBands": true,
+          "falseClaimsCost": true
+        },
         "feedbackMode": "end",
         "headerPanel": "collapsed",
         "glossary": "closed",
@@ -102,7 +106,8 @@
           "reply_to_differs"
         ],
         "flagChips": {
-          "enable_content_prompt": "It asks me to turn on editing or content to see it"
+          "enable_content_prompt": "It asks me to turn on editing or content to see it",
+          "addressedTo": "No name and no details: it could have gone to anyone"
         },
         "outcome": {
           "setGlobalPrefix": "triage_{stage}_",
@@ -118,7 +123,7 @@
             "to": "jobs@tarrowby.example",
             "subject": "Shortlisted candidates: travel bookings",
             "time": "10:15",
-            "body": "Hi Fatima,\nI'm booking travel for the shortlisted drivers. Could you reply with each one's home address and mobile number so I can send their tickets?\nThanks,\nRoseanne\nKettlewick Talent",
+            "body": "Hi Fatima,\nI'm booking travel for the shortlisted drivers. Could you reply with each one's home address and mobile number so I can send their tickets?\nThanks,\nRoseanne\nKettlewick Talent\nkettlewick.example",
             "auth": {
               "spf": "pass",
               "dkim": "pass",
@@ -140,7 +145,7 @@
               ],
               "perFlagNote": {
                 "senderTrust": "The name says Roseanne at Kettlewick, but the address is on kettlewick-talent.example, which isn't the agency's",
-                "lookalike_domain": "Kettlewick's real domain is kettlewick.example. kettlewick-talent.example adds a word with a hyphen, making a separate domain anyone can register, so don't assume it's theirs"
+                "lookalike_domain": "Her signature gives kettlewick.example, which is Kettlewick's real domain. kettlewick-talent.example adds a word with a hyphen, making a separate domain anyone can register, so don't assume it's theirs"
               },
               "ifTrusted": "Candidates' home addresses and phone numbers would go to a stranger, who could then ring them pretending to be Tarrowby.",
               "reportReply": "Thanks. Roseanne didn't send it, kettlewick-talent.example isn't the agency's, and Kettlewick doesn't book candidates' travel."
@@ -181,7 +186,7 @@
             "to": "recruitment@tarrowby.example",
             "subject": "Interview rooms booked for next week",
             "time": "08:10",
-            "body": "Hi Fatima,\nI've booked the small meeting room at Normanton for Tuesday and Wednesday afternoons next week, for the driver interviews. The room's in the shared calendar.\nJun",
+            "body": "Hi Fatima,\nI've booked the small meeting room at Normanton for Wednesday and Thursday afternoons next week, for the driver interviews. The room's in the shared calendar.\nJun",
             "auth": {
               "spf": "pass",
               "dkim": "pass",
@@ -222,10 +227,13 @@
               ],
               "perFlagNote": {
                 "senderTrust": "Colin's name on a personal inbox at mailgrove.example, not tarrowby.example",
-                "urgencyCalibrated": "'Send them to this address before 3' and 'HR will only slow it down' rush you and steer you round the normal onboarding route"
+                "urgencyCalibrated": "'Before 3' and starters due on Monday rush you, so you send the scans before anyone can ask Colin"
               },
               "ifTrusted": "Two people's passport scans would go to a stranger, which is enough to open accounts in their names.",
-              "reportReply": "Thanks. Colin has his laptop and didn't send this. Passport copies only ever go through the onboarding system."
+              "reportReply": "Thanks. Colin has his laptop and didn't send this. Passport copies only ever go through the onboarding system.",
+              "fairToNotice": {
+                "secrecy_or_bypass": "'Keep it between us, HR will only slow it down' cuts out the people who would check. That's how the scans reach a stranger."
+              }
             }
           },
           {
@@ -274,7 +282,7 @@
             "links": [
               {
                 "id": "cv",
-                "text": "careers-tarrowby.example/cv/5520",
+                "text": "tarrowby.example/careers/cv/5520",
                 "destination": "https://careers-tarrowby.example/cv/5520"
               }
             ],
@@ -291,8 +299,14 @@
                 "lookalike_domain",
                 "attachmentPlausible"
               ],
+              "flagAlternatives": [
+                [
+                  "lookalike_domain",
+                  "linkCredible"
+                ]
+              ],
               "perFlagNote": {
-                "lookalike_domain": "Read it slowly: careers-tarrowby.example isn't tarrowby.example. Tarrowby's own sites end in tarrowby.example; the added word with a hyphen makes a separate domain anyone can register, so don't assume it's theirs",
+                "lookalike_domain": "The link text says tarrowby.example, but it really goes to careers-tarrowby.example. Read it slowly: careers-tarrowby.example isn't tarrowby.example. Tarrowby's own sites end in tarrowby.example; the added word with a hyphen makes a separate domain anyone can register, so don't assume it's theirs",
                 "attachmentPlausible": "It says the CV is attached, but nothing is, and the link that replaces it wants you to sign in"
               },
               "ifTrusted": "The link opens a sign-in page that collects your Tarrowby password.",
@@ -355,7 +369,11 @@
               "whyFine": {
                 "linkCredible": "The link goes where it says, to Tarrowby's own recruitment system.",
                 "default": "The recruitment system's usual automatic notice, from Tarrowby's own address, linking to the system you already use. It asks for nothing."
-              }
+              },
+              "fairToNotice": {
+                "senderAuth": "A failed check is worth a look. The header shows an outside mailing service sent this for Tarrowby, which can happen with real mail, and the other checks passed."
+              },
+              "headerNote": "One check failed because an outside mailing service sent this for Tarrowby. That can happen with real mail."
             }
           },
           {
@@ -371,7 +389,7 @@
             "attachments": [
               {
                 "id": "cv",
-                "label": "CV_2026.docx",
+                "label": "CV_2026.doc",
                 "kind": "document"
               }
             ],
@@ -437,7 +455,7 @@
               "whyFine": {
                 "enable_content_prompt": "It's a Word file, which is normal for a CV, and it asks you to switch nothing on.",
                 "senderTrust": "Candidates apply from personal email, so a mailgrove.example address is normal here.",
-                "default": "A named job, your name, a CV that's really attached, and nothing to switch on."
+                "default": "A named job, a named person, a CV that's really attached, and nothing to switch on."
               }
             }
           }
@@ -473,7 +491,9 @@
       "ruleOfThumb": {
         "heading": "The habit to keep",
         "text": "When a message pressures you to move money, grant access, sign in or read back a code, stop and check it yourself through a route you already trust, not the link, number or page the message gives you. Taking a minute to confirm is always a fair thing to do."
-      }
+      },
+      "plainTeamLine": true,
+      "insteadOfActingLine": true
     }
   },
   "music": {

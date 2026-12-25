@@ -89,9 +89,13 @@
       {
         "id": "finance_form_a",
         "title": "Payments inbox check",
-        "brief": "Ten messages from a Brightwell Foods payments inbox. Brightwell banks with Calderbrook Bank and only pays suppliers it already deals with. For each one, choose Trust, Report, Delete or Verify (ring someone on a number you already hold), then tick what you noticed. You'll see how you did at the end. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+        "brief": "Ten messages from a Brightwell Foods payments inbox. Brightwell banks with Calderbrook Bank and only pays suppliers it already deals with. For each one, choose Trust, Report, Delete or Verify (ring someone on a number you already hold), then tick what you noticed. You'll see how you did at the end. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
         "stage": "post",
         "scoringProfile": "awareness",
+        "scoring": {
+          "choiceBands": true,
+          "falseClaimsCost": true
+        },
         "verifyVerdict": true,
         "feedbackMode": "end",
         "headerPanel": "collapsed",
@@ -102,6 +106,9 @@
           "secrecy_or_bypass",
           "reply_to_differs"
         ],
+        "flagChips": {
+          "addressedTo": "It opens with 'Dear Sir or Madam' or similar, not my name or team"
+        },
         "outcome": {
           "setGlobalPrefix": "triage_{stage}_",
           "passPercent": 0
@@ -332,6 +339,9 @@
               "whyFine": {
                 "urgencyCalibrated": "The dates are the normal month-end deadlines, and nothing asks you to skip a step to meet them.",
                 "default": "Your finance manager's real address, a routine timetable, and nothing to pay or sign in to."
+              },
+              "fairToNotice": {
+                "addressedTo": "'Morning all' doesn't use your name. It went to the whole payments team, so a general greeting is what you'd expect."
               }
             }
           },
@@ -397,12 +407,22 @@
                 "linkCredible",
                 "pretextRelevant"
               ],
+              "flagAlternatives": [
+                [
+                  "linkCredible",
+                  "lookalike_domain"
+                ]
+              ],
               "perFlagNote": {
                 "linkCredible": "The link reads 'merrowlogistics.example' but it opens sharetide-login.example, a sign-in page rather than an invoice",
                 "pretextRelevant": "Brightwell has never dealt with Merrow Logistics, so a cold invoice-share from them has no reason to reach payments"
               },
               "ifTrusted": "The link opens a sign-in page that collects your email password.",
-              "reportReply": "Thanks. We don't use Merrow, and the link went to a sign-in page we've now blocked."
+              "reportReply": "Thanks. We don't use Merrow, and the link went to a sign-in page we've now blocked.",
+              "fairToNotice": {
+                "senderAuth": "Two of the checks show 'none', so nothing vouches for this mail there. What gives it away is where the link really goes, from a supplier Brightwell has never used.",
+                "urgencyCalibrated": "'Expires in 48 hours' does push you to click soon. Plenty of real sharing links expire too, so check the link before the clock."
+              }
             }
           },
           {
@@ -468,7 +488,9 @@
       "ruleOfThumb": {
         "heading": "The habit to keep",
         "text": "When a message pressures you to move money, grant access, sign in or read back a code, stop and check it yourself through a route you already trust, not the link, number or page the message gives you. Taking a minute to confirm is always a fair thing to do."
-      }
+      },
+      "plainTeamLine": true,
+      "insteadOfActingLine": true
     }
   },
   "music": {

@@ -89,9 +89,13 @@
       {
         "id": "hr_form_b",
         "title": "Recruitment inbox check",
-        "brief": "Ten messages from a Tarrowby Logistics recruitment inbox. For each one, choose Trust, Report or Delete, then tick what you noticed. You'll see how you did at the end. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+        "brief": "Ten messages from a Tarrowby Logistics recruitment inbox. For each one, choose Trust, Report or Delete, then tick what you noticed. You'll see how you did at the end. Reporting when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
         "stage": "post",
         "scoringProfile": "awareness",
+        "scoring": {
+          "choiceBands": true,
+          "falseClaimsCost": true
+        },
         "feedbackMode": "end",
         "headerPanel": "collapsed",
         "glossary": "closed",
@@ -102,7 +106,8 @@
           "reply_to_differs"
         ],
         "flagChips": {
-          "enable_content_prompt": "It asks me to turn on editing or content to see it"
+          "enable_content_prompt": "It asks me to turn on editing or content to see it",
+          "addressedTo": "No name and no details: it could have gone to anyone"
         },
         "outcome": {
           "setGlobalPrefix": "triage_{stage}_",
@@ -167,10 +172,13 @@
               ],
               "perFlagNote": {
                 "senderTrust": "Deborah's name on a personal inbox at hastypost.example, not tarrowby.example",
-                "urgencyCalibrated": "'Needed today', 'before 5' and 'don't copy payroll in' push you to act fast and skip the people who would normally check"
+                "urgencyCalibrated": "'Needed today' and 'before 5' push you to send the details before you've had time to check"
               },
               "ifTrusted": "New starters' bank details would go to a stranger, who could use them to divert their first pay.",
-              "reportReply": "Thanks. Deborah didn't send this. Bank details only ever go to payroll, through the onboarding system."
+              "reportReply": "Thanks. Deborah didn't send this. Bank details only ever go to payroll, through the onboarding system.",
+              "fairToNotice": {
+                "secrecy_or_bypass": "'Don't copy payroll in' keeps out the very people who would notice a stranger asking for bank details."
+              }
             }
           },
           {
@@ -186,7 +194,7 @@
             "attachments": [
               {
                 "id": "ref",
-                "label": "Reference_form.docx",
+                "label": "Reference_form.doc",
                 "kind": "document"
               }
             ],
@@ -244,7 +252,11 @@
               "flags": [],
               "whyFine": {
                 "default": "The onboarding system's usual automatic notice. It names the real company, carries no link on purpose, and sends you to the intranet you already use. It asks for nothing."
-              }
+              },
+              "fairToNotice": {
+                "senderAuth": "One check failed, which is a reason to look closer. It doesn't prove a fake: the others passed, and the email has no link to click."
+              },
+              "headerNote": "One check failed because an outside mailing service sent this for Tarrowby. That can happen with real mail."
             }
           },
           {
@@ -303,6 +315,9 @@
               "whyFine": {
                 "urgencyCalibrated": "There is a deadline, but it's a real one with a reason, and all she wants is a yes or no.",
                 "default": "The agency you use, from its real address, asking for a decision, not for data or a payment."
+              },
+              "fairToNotice": {
+                "urgencyCalibrated": "There is a deadline, and the subject says so. It's a real one with a reason, and all Roseanne wants is a yes or no."
               }
             }
           },
@@ -407,7 +422,7 @@
             "links": [
               {
                 "id": "cv",
-                "text": "tarrowby-jobs.example/cv/3307",
+                "text": "tarrowby.example/jobs/cv/3307",
                 "destination": "https://tarrowby-jobs.example/cv/3307"
               }
             ],
@@ -424,8 +439,14 @@
                 "lookalike_domain",
                 "attachmentPlausible"
               ],
+              "flagAlternatives": [
+                [
+                  "lookalike_domain",
+                  "linkCredible"
+                ]
+              ],
               "perFlagNote": {
-                "lookalike_domain": "Read it slowly: tarrowby-jobs.example isn't tarrowby.example. Tarrowby's own sites end in tarrowby.example; the added word with a hyphen makes a separate domain anyone can register, so don't assume it's theirs",
+                "lookalike_domain": "The link text says tarrowby.example, but it really goes to tarrowby-jobs.example. Read it slowly: tarrowby-jobs.example isn't tarrowby.example. Tarrowby's own sites end in tarrowby.example; the added word with a hyphen makes a separate domain anyone can register, so don't assume it's theirs",
                 "attachmentPlausible": "It says the CV is attached, but nothing is, and the link that replaces it wants you to sign in"
               },
               "ifTrusted": "The link opens a sign-in page that collects your Tarrowby password.",
@@ -464,7 +485,9 @@
       "ruleOfThumb": {
         "heading": "The habit to keep",
         "text": "When a message pressures you to move money, grant access, sign in or read back a code, stop and check it yourself through a route you already trust, not the link, number or page the message gives you. Taking a minute to confirm is always a fair thing to do."
-      }
+      },
+      "plainTeamLine": true,
+      "insteadOfActingLine": true
     }
   },
   "music": {
