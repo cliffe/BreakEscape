@@ -191,7 +191,11 @@ body {
 .crypto-touch-tip {
     display: none;
     margin: 0 80px 0 16px;
-    font-size: 16px;
+    /* The themes' heading fonts are wide: the narrow one keeps this on one line */
+    font-family: 'VT323', monospace;
+    font-size: 20px;
+    line-height: 1;
+    letter-spacing: 0;
     text-transform: none;
 }
 
