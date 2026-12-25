@@ -44,6 +44,8 @@
 .bc-choice[aria-pressed="true"] { border-color: var(--bc-accent); color: var(--bc-accent); }
 .bc-choice:disabled { opacity: 0.6; cursor: default; }
 .bc-name { overflow-wrap: anywhere; }
+.bc-address, .bc-line { flex: 1 0 100%; overflow-wrap: anywhere; color: var(--bc-ink); }
+.bc-address { border-bottom: 2px solid var(--bc-line); }
 .bc-state { color: var(--bc-dim); }
 .bc-flaw { flex: 1 0 100%; max-width: 40ch; color: var(--bc-dim); }
 .bc-foot { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: 8px 10px; border-top: 2px solid var(--bc-line); }

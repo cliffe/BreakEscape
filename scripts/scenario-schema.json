@@ -845,7 +845,9 @@
             "required": ["id", "label"],
             "properties": {
               "id": { "type": "string", "pattern": "^[a-z0-9_]{1,40}$" },
-              "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+              "label": { "type": "string", "minLength": 1, "maxLength": 80, "description": "A neutral name ('Page 1'): it must not say which page is good." },
+              "address": { "type": "string", "minLength": 1, "maxLength": 60, "description": "The address shown for this page, so the player can read what is off." },
+              "lines": { "type": "array", "maxItems": 4, "items": { "type": "string", "minLength": 1, "maxLength": 60 }, "description": "What the page says, a line each." },
               "flaw": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Said when a card with this page is looked at; the card then gives nothing." }
             },
             "additionalProperties": false

@@ -38,16 +38,22 @@
     "pageVersions": [
       {
         "id": "plain",
-        "label": "Plain raffle page"
+        "label": "Page 1",
+        "address": "lodge.example/raffle",
+        "lines": ["Lodge raffle", "Member name", "Password"]
       },
       {
         "id": "rushed",
-        "label": "Rushed page",
+        "label": "Page 2",
+        "address": "lodge.example/raffle",
+        "lines": ["Lodge raffle", "Member name", "Password", "Password again"],
         "flaw": "The page asked for the password twice."
       },
       {
         "id": "odd",
-        "label": "Page with an odd address",
+        "label": "Page 3",
+        "address": "lodge-prizes.example/raffle",
+        "lines": ["Lodge raffle", "Member name", "Password"],
         "flaw": "The address on the page was not the lodge's."
       }
     ],

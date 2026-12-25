@@ -12970,6 +12970,13 @@ def check_writable_cards(json_data)
   if once
     issues << "❌ ERROR: a capture mapping on a writable card is onceOnly, so a second card is never looked at."
   end
+  versions.each do |v|
+    word = v['label'].to_s[/\b(rushed|odd|poor|fake|wrong|good|best)\b/i]
+    next unless word
+
+    issues << "⚠️ WARNING: 'writableCards/pageVersions' label #{v['label'].inspect} says #{word.downcase.inspect}, which " \
+              "tells the player which page to pick. Use a neutral label and put what is off in 'address' or 'lines'."
+  end
   issues.concat(writable_card_blank_issues(json_data, config, elsewhere, blank))
   issues
 end

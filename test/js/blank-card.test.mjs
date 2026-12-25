@@ -201,3 +201,13 @@ test('a repeat capture is sent only for a scenario that asks, and a flawed card 
     assert.equal(alerts[0][1], 'info');
     assert.equal(part.build(), undefined);
 });
+
+test('each page shows its own address and lines as text', async () => {
+    const versions = [{ id: 'a', label: 'Page 1', address: 'a.example', lines: ['Name', '<i>Password</i>'] }, { id: 'b', label: 'Page 2' }];
+    const { scene } = await open(listing({ versions }));
+    const [one, two] = scene.versionButtons;
+    assert.equal(one.querySelector('.bc-address').textContent, 'a.example');
+    assert.deepEqual([...one.querySelectorAll('.bc-line')].map((n) => n.textContent), ['Name', '<i>Password</i>']);
+    assert.equal(one.querySelector('i'), null);
+    assert.equal(two.querySelector('.bc-line'), null);
+});

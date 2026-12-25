@@ -77,4 +77,15 @@ class ValidateWritableCardsTest < ActiveSupport::TestCase
     errors = validate_json(scenario { |d| d['writableCards']['cards'][0] = { 'member' => 'x', 'name' => 'X', 'pin' => 1 } }, SCHEMA)
     assert errors.grep(/writableCards/).any?
   end
+
+  test 'a page label that gives the answer away is warned about, a neutral one is not' do
+    issues = check_writable_cards(scenario do |d|
+      d['writableCards']['pageVersions'].first['label'] = 'The good page'
+    end)
+    assert(issues.any? { |i| i.include?('WARNING') && i.include?('The good page') })
+    neutral = check_writable_cards(scenario do |d|
+      d['writableCards']['pageVersions'].each_with_index { |v, i| v['label'] = "Page #{i + 1}" }
+    end)
+    assert_empty neutral
+  end
 end

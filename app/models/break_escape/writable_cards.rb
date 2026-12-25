@@ -88,7 +88,7 @@ module BreakEscape
       more = writable_cards_config['noBlankLine']
       { status: :ok,
         body: { success: true, noBlankLine: (more if more.is_a?(String)), blankHeld: held_blank_count, canPrint: can_print_cards?, canGive: can_give_cards?,
-                versions: writable_card_versions.map { |v| { id: v['id'], label: v['label'].to_s } },
+                versions: writable_card_versions.map { |v| card_version_row(v) },
                 members: members } }
     end
 
@@ -182,6 +182,15 @@ module BreakEscape
 
       facts = Array(card['knownFromFacts']).grep(String)
       facts.any? && (facts & earned_fact_ids).any?
+    end
+
+    # What the player reads before choosing. Never the flaw.
+    def card_version_row(version)
+      row = { id: version['id'], label: version['label'].to_s }
+      row[:address] = version['address'] if version['address'].is_a?(String)
+      lines = Array(version['lines']).grep(String)
+      row[:lines] = lines if lines.any?
+      row
     end
 
     def card_member_row(card)

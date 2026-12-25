@@ -176,6 +176,11 @@ export class BlankCardMinigame extends SocialOverlayScene {
             for (const version of versions) {
                 const button = this._choice(version.label, () => this._pick('version', version.id));
                 button.dataset.id = version.id;
+                // The page itself, so what is off can be read
+                if (typeof version.address === 'string') button.appendChild(el('span', 'bc-address', version.address));
+                for (const line of Array.isArray(version.lines) ? version.lines : []) {
+                    button.appendChild(el('span', 'bc-line', String(line)));
+                }
                 this.versionButtons.push(button);
                 group.appendChild(button);
             }
