@@ -7152,6 +7152,15 @@
         },
         "call": {"x-id-map": false, "description": "Calls the player can place to this phone contact: one entry or a list (npc-manager.js, phone-ringer-dom.js)."},
         "callLabel": {"type": "string", "description": "The caption under the contact's name on a voice call (phone-chat-ui.js callLabelFor)."},
+        "shownName": {
+          "type": "object",
+          "description": "(phone contact) The name the player sees until the story names the contact: name is shown in place of displayName everywhere (ring, call, contact list, thread, toasts, banners, screen-reader labels) and the face is hidden, while the global `until` is falsy. Once it is truthy, displayName shows everywhere, older rows and reloads included. displayName itself never changes (voices, prefixes, saves). A withheld ring still says No caller ID. Checked by scripts/validate_phone_calls.rb check_shown_name.",
+          "properties": {
+            "name": {"type": "string", "minLength": 1, "maxLength": 40},
+            "until": {"type": "string", "description": "A global declared in globalVariables (normally false) that the story sets with #set_global when it names the contact."}
+          },
+          "required": ["name", "until"]
+        },
         "chatBackground": {"x-id-map": false, "description": "This NPC's own person-chat background, used ahead of the room's (person-chat-background.js)."},
         "voiced": {"type": "boolean", "description": "true speaks this phone contact's lines through TTS (phone-chat-speaker.js)."},
         "puzzle_graph_actions": {"x-id-map": false, "description": "Author metadata for the dungeon graph (the validator's graph generator). Not read by the game."}

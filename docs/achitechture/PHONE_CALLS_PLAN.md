@@ -529,6 +529,23 @@ The caption is the contact's `callLabel`, else "Voice call" (`callLabelFor`, unc
 
 The choice prints no NPC line; the call's knot speaks first. `-> DONE` matters: a divert to the hub would carry the hub's first line along with the tag (1.9) and the phone would type it just before dialling. If the call rings out, the thread comes back on its home knot, which shows the hub again (2.5). A tag inside the brackets (`[Bring me in.] #place_call`) is never run and is a validator error. `<knot>` must be one of the contact's `call` entries (validator error otherwise), so the extractor and the validator know it is a call.
 
+### 3.2a `shownName`: a contact who isn't named yet
+
+On a phone NPC, beside `call` and `callLabel`:
+
+```json
+"shownName": { "name": "Unknown number", "until": "m07_architect_named" }
+```
+
+| Field | Meaning |
+|---|---|
+| `name` | What the player sees in place of `displayName`. 1 to 40 characters, and it must not contain `displayName` as a whole word. The validator also warns if it repeats one word of the name (3 letters or more). |
+| `until` | One global declared in `globalVariables`, normally `false`. It is a name, not a condition. Once it is truthy the player sees `displayName` everywhere, including on older rows and after a reload. |
+
+Something in the scenario has to set the global, usually `#set_global:<name>:true` on the ink line that gives the name. Set it from ink (that tag, or `~ <name> = true`) or with a `setGlobal` setting: a script that writes `globalVariables` directly emits nothing, so open screens keep the shown name until they next draw. It can't be a server-owned global. In another contact's ink or message text, don't start a line with this contact as speaker: previews, barks and exports show the prefix as written, so `Victor Hale:` gives the name away, `victor:` prints the raw id there, and a prefix written with the shown name is not recognised. The validator warns about the first. A withheld ring still reads "No caller ID" until the global is true; after that a withheld call from this contact shows the real name and face like any other, and its new log rows read as ordinary ones. Rows logged before keep "No caller ID", because that is how those calls came in. `callLabel` shows while the name is hidden, so keep the name out of it, and remember that a video call shows the contact's face. `scripts/validate_phone_calls.rb` checks these rules. The test scenario is `scenarios/test_caller_name`.
+
+A `social.characters` entry has its own `displayName`, which this setting does not change: keep the two consistent. The setting is read from the game's scenario snapshot, so games created before a mission gained it don't have it.
+
 ### 3.3 Every form, old and new
 
 | Form | Today | After this plan |

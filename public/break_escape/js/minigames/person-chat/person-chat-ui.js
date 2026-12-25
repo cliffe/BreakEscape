@@ -138,7 +138,7 @@ export default class PersonChatUI {
         
         const portraitLabel = document.createElement('div');
         portraitLabel.className = 'person-chat-portrait-label';
-        portraitLabel.textContent = this.npc?.displayName || 'NPC';
+        portraitLabel.textContent = this._shownName(this.npc) || 'NPC';
         
         const portraitContainer = document.createElement('div');
         portraitContainer.className = 'person-chat-portrait-canvas-container';
@@ -351,6 +351,18 @@ export default class PersonChatUI {
     }
 
     /**
+     * The name the player sees for a character: a phone contact's shownName until the story
+     * names it (a video call), else displayName exactly as before. A character with no
+     * displayName gives undefined, so each caller keeps its own fallback.
+     */
+    _shownName(character) {
+        if (!character) return undefined;
+        const m = this.npcManager || (typeof window !== 'undefined' ? window.npcManager : null);
+        if (character.shownName && typeof m?.contactShownName === 'function') return m.contactShownName(character);
+        return character.displayName;
+    }
+
+    /**
      * Build the video-call chrome: a framed border, a top status bar (LIVE dot, secure-link
      * label, NPC name, running call timer) and a picture-in-picture self-view of the player.
      *
@@ -361,7 +373,7 @@ export default class PersonChatUI {
      */
     initVideoCallOverlay() {
         try {
-            const npcName = this.npc?.displayName || 'CONTACT';
+            const npcName = this._shownName(this.npc) || 'CONTACT';
 
             // --- Status bar ---
             const statusBar = document.createElement('div');
@@ -513,7 +525,7 @@ export default class PersonChatUI {
             
             // Determine display name
             // If no character found, use the character ID itself formatted as display name
-            const displayName = character?.displayName || (characterId === 'player' ? 'You' : 
+            const displayName = this._shownName(character) || (characterId === 'player' ? 'You' : 
                 characterId === 'npc' ? 'NPC' : 
                 // Format character ID: convert snake_case or camelCase to Title Case
                 characterId.replace(/[_-]/g, ' ').replace(/\b\w/g, l => l.toUpperCase()));
