@@ -836,7 +836,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         }
         // Where a wrong tick costs marks, any round says so before the first item, compact or not.
         if (this.profile === 'awareness' && this.set.scoring?.falseClaimsCost === true) {
-            p.appendChild(el('p', 'tri-brief-ticks', 'Tick only the signs you can see: each wrong tick costs marks.'));
+            p.appendChild(el('p', 'tri-brief-score tri-brief-ticks', 'Tick only the signs you can see: each wrong tick costs marks.'));
         }
         // The set's own brief often already says "You'll see how you did at the end"; the engine
         // line then says it once, not twice (P3 N13/N-9). An end-of-round set shows each item
