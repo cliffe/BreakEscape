@@ -232,20 +232,24 @@ flowchart TD
   rc_send_tool_3[["Payroll send tool"]]
   rc_send_tool_status_4{"Batch check"}
   rc_iv_sheet_5{"IV sheet"}
-  rc_npc_callum_hughes_6("Callum Hughes")
-  rc_npc_joan_ellery_7("Joan Ellery")
-  rc_npc_harbour_and_county_payments_8("Harbour and County Payments")
-  rc_npc__9("")
-  rc_records_cabinet_10[["Records cabinet"]]
-  rc_key_printout_11{"Joan's key printout"}
-  rc_meera_pc_12[["Meera's PC"]]
-  rc_refusal_notice_13{"Refusal notice"}
-  rc_refused_file_14{"Refused file (care home batch)"}
-  rc_portal_pc_15[["Payment portal"]]
-  rc_upload_screen_16{"Upload"}
-  rc_upload_check_17[["Upload check"]]
-  rc_upload_receipt_18{"Upload status"}
-  rc_npc_meera_chandra_19("Meera Chandra")
+  rc_payroll_clock_6{"Office clock"}
+  rc_npc_callum_hughes_7("Callum Hughes")
+  rc_npc_joan_ellery_8("Joan Ellery")
+  rc_npc_harbour_and_county_payments_9("Harbour and County Payments")
+  rc_npc__10("")
+  rc_records_cabinet_11[["Records cabinet"]]
+  rc_key_printout_12{"Joan's key printout"}
+  rc_records_old_files_13{"Old client files"}
+  rc_meera_pc_14[["Meera's PC"]]
+  rc_refusal_notice_15{"Refusal notice"}
+  rc_refused_file_16{"Refused file (care home batch)"}
+  rc_portal_pc_17[["Payment portal"]]
+  rc_upload_screen_18{"Upload"}
+  rc_upload_check_19[["Upload check"]]
+  rc_upload_receipt_20{"Upload status"}
+  rc_meera_safe_21{"Meera's safe"}
+  rc_meera_shredder_22{"Shredder"}
+  rc_npc_meera_chandra_23("Meera Chandra")
 
   payroll_floor --> records_room
   payroll_floor --> director_office
@@ -254,24 +258,28 @@ flowchart TD
   payroll_floor --> rc_send_tool_3
   rc_send_tool_3 --> rc_send_tool_status_4
   payroll_floor --> rc_iv_sheet_5
-  payroll_floor --> rc_npc_callum_hughes_6
-  payroll_floor --> rc_npc_joan_ellery_7
-  payroll_floor --> rc_npc_harbour_and_county_payments_8
-  payroll_floor --> rc_npc__9
-  records_room --> rc_records_cabinet_10
-  rc_records_cabinet_10 --> rc_key_printout_11
-  director_office --> rc_meera_pc_12
-  rc_meera_pc_12 --> rc_refusal_notice_13
-  rc_meera_pc_12 --> rc_refused_file_14
-  director_office --> rc_portal_pc_15
-  rc_portal_pc_15 --> rc_upload_screen_16
-  rc_portal_pc_15 --> rc_upload_check_17
-  rc_upload_check_17 --> rc_upload_receipt_18
-  director_office --> rc_npc_meera_chandra_19
+  payroll_floor --> rc_payroll_clock_6
+  payroll_floor --> rc_npc_callum_hughes_7
+  payroll_floor --> rc_npc_joan_ellery_8
+  payroll_floor --> rc_npc_harbour_and_county_payments_9
+  payroll_floor --> rc_npc__10
+  records_room --> rc_records_cabinet_11
+  rc_records_cabinet_11 --> rc_key_printout_12
+  records_room --> rc_records_old_files_13
+  director_office --> rc_meera_pc_14
+  rc_meera_pc_14 --> rc_refusal_notice_15
+  rc_meera_pc_14 --> rc_refused_file_16
+  director_office --> rc_portal_pc_17
+  rc_portal_pc_17 --> rc_upload_screen_18
+  rc_portal_pc_17 --> rc_upload_check_19
+  rc_upload_check_19 --> rc_upload_receipt_20
+  director_office --> rc_meera_safe_21
+  director_office --> rc_meera_shredder_22
+  director_office --> rc_npc_meera_chandra_23
 
   class payroll_floor,records_room,director_office room
-  class rc_joan_pc_1,rc_send_tool_3,rc_records_cabinet_10,rc_meera_pc_12,rc_portal_pc_15,rc_upload_check_17 container
-  class rc_pay_file_2,rc_send_tool_status_4,rc_iv_sheet_5,rc_key_printout_11,rc_refusal_notice_13,rc_refused_file_14,rc_upload_screen_16,rc_upload_receipt_18 item
-  class rc_npc_callum_hughes_6,rc_npc_joan_ellery_7,rc_npc_harbour_and_county_payments_8,rc_npc__9,rc_npc_meera_chandra_19 npc
+  class rc_joan_pc_1,rc_send_tool_3,rc_records_cabinet_11,rc_meera_pc_14,rc_portal_pc_17,rc_upload_check_19 container
+  class rc_pay_file_2,rc_send_tool_status_4,rc_iv_sheet_5,rc_payroll_clock_6,rc_key_printout_12,rc_records_old_files_13,rc_refusal_notice_15,rc_refused_file_16,rc_upload_screen_18,rc_upload_receipt_20,rc_meera_safe_21,rc_meera_shredder_22 item
+  class rc_npc_callum_hughes_7,rc_npc_joan_ellery_8,rc_npc_harbour_and_county_payments_9,rc_npc__10,rc_npc_meera_chandra_23 npc
   class node_start start
 ```
