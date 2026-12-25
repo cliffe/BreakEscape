@@ -2234,24 +2234,6 @@ def check_ink_files(json_data, base_dir, scenario_dir = nil)
   issues
 end
 
-# Check that objective task completion events are correctly wired.
-#
-# Three failure modes caught here, each stemming from a real bug in sis01_healthcare:
-#
-# 1. npc_conversation tasks whose target NPC ink file has no #complete_task:<taskId> tag.
-#    The engine's only mechanism for this task type is chat-helpers.js processing that tag,
-#    or the NPC being knocked out with taskOnKO set.  Without one of those two paths the
-#    task counter never moves.
-#
-# 2. unlock_object tasks whose target object has a lockType that is not in the known set
-#    of types that emit the 'item_unlocked' event.  Standard lock types (password, pin,
-#    rfid, bluetooth, key, biometric) all call unlockTarget() which emits the event.  Custom minigame
-#    lock types may not — the validator warns so the author can verify or fix the minigame.
-#
-# 3. collect_items tasks that match notes-family items (type: notes, notes2, …) where the
-#    item is missing readable: true or a non-empty text field.  interactions.js only enters
-#    the notes branch (which emits item_picked_up) when BOTH fields are present.  Without
-#    them the item is silently registered server-side but the task counter never increments.
 # lostWhenGlobal (a "Too late" mark that also raises a toast and keeps the finished aim open; no
 # status or score change): an object of global name => short phrase, on an optional task only (a
 # required task marked lost would drop out of the pill while the mission still needs it), and every
@@ -2286,6 +2268,24 @@ def lost_aim_issues(aim)
    'Once one is lost, the aim can never complete. Add a task that cannot be lost, or move these into another aim.']
 end
 
+# Check that objective task completion events are correctly wired.
+#
+# Three failure modes caught here, each stemming from a real bug in sis01_healthcare:
+#
+# 1. npc_conversation tasks whose target NPC ink file has no #complete_task:<taskId> tag.
+#    The engine's only mechanism for this task type is chat-helpers.js processing that tag,
+#    or the NPC being knocked out with taskOnKO set.  Without one of those two paths the
+#    task counter never moves.
+#
+# 2. unlock_object tasks whose target object has a lockType that is not in the known set
+#    of types that emit the 'item_unlocked' event.  Standard lock types (password, pin,
+#    rfid, bluetooth, key, biometric) all call unlockTarget() which emits the event.  Custom minigame
+#    lock types may not — the validator warns so the author can verify or fix the minigame.
+#
+# 3. collect_items tasks that match notes-family items (type: notes, notes2, …) where the
+#    item is missing readable: true or a non-empty text field.  interactions.js only enters
+#    the notes branch (which emits item_picked_up) when BOTH fields are present.  Without
+#    them the item is silently registered server-side but the task counter never increments.
 def check_objectives_wiring(json_data, base_dir)
   issues = []
   return issues unless json_data['objectives']&.any?
