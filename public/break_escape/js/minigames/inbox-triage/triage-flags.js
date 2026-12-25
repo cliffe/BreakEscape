@@ -264,9 +264,15 @@ export function redFlagString(id, message, set = null) {
  * The skill name for a tell id: the set's `skillNames` override wins (so an episode can rename a
  * shared tell, e.g. E9 "MFA prompts" -> "Sign-in approval requests"), then the built-in table,
  * then the id. With no override the result is unchanged (F-E9, skillName precedence).
+ * A Cyber Aware set on the choice bands names the sign in the words of the tick box, so a results
+ * line never uses a short name ("Greeting") that was not on screen.
  */
 export function skillName(id, set = null) {
     if (isObj(set?.skillNames) && isStr(set.skillNames[id])) return set.skillNames[id];
+    if (set?.scoring?.choiceBands === true && set.scoringProfile !== 'analyst') {
+        const label = String(chipLabel(set, id) || '').trim().replace(/[.:;,]+$/, '');
+        if (label && label !== id) return label;
+    }
     return SKILL_NAMES[id] || id;
 }
 

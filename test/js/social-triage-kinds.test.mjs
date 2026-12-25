@@ -346,7 +346,7 @@ test('a push Deny and report and a call Ring back: review cards, row badges and 
     assert.match(card.querySelector('.tri-card-verdict').textContent, /You chose Deny and report\. Right call: denied and reported/);
     assert.deepEqual([...card.querySelectorAll('.tri-flag.caught')].map((x) => x.dataset.flag), ['unrequested_mfa_push']);
     assert.match(card.textContent, /IT Security: Thanks\. We've reset your password/);
-    assert.match(card.textContent, /An MFA prompt you didn't trigger/);
+    assert.match(card.textContent, /A sign-in approval request you didn't start/);
     // F-E19-3: immediate mode has no separate .tri-locked line; the card verdict above is the one confirmation.
     assert.equal($(s, '.tri-locked'), null);
 
