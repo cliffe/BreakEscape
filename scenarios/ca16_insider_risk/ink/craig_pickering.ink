@@ -27,16 +27,16 @@ VAR hub_quiet = false
 - else:
     Craig Pickering: You heard? Ross and Samira, both in with HR this week. Bet they're off to the same place. What do you reckon? #delivery: conspiratorial, low
 }
-+ [If you're worried about something, take it to your manager. Not the cooler.]
++ [If it's bugging you, tell your manager.]
     ~ ca16_craig_choice = "route"
     Craig Pickering: You're right. I'll leave it there. #delivery: a bit sheepish
     -> after_turn
-+ [Yeah, I'd heard that too.]
++ [Could be. They do seem close.]
     ~ ca16_craig_choice = "join"
     Craig Pickering: Right? Two in one week. Can't be a coincidence. #delivery: pleased, gossipy
     Craig Pickering: I'll see what else I can dig up. #delivery: pleased, gossipy
     -> after_turn
-+ [No idea. Anyway, how's your week?]
++ [Not my business. How's your week?]
     ~ ca16_craig_choice = "change"
     Craig Pickering: Ha. Mine is fine, thanks. Back to work, then. #delivery: shrugging
     Craig Pickering: I'll ask around, see what sticks anyway. #delivery: shrugging, already moving on

@@ -1,6 +1,6 @@
 // t24_craig_reply: shot "cooler" (script r4 row 10, take t24, 8.005 s): the conversation view at the cooler. Craig's name label and his voiced question "She'd know, wouldn't she? What do you reckon?",
-// then the three replies in a 520 px column (x 700-1220, as ca13 t09_graham_reply). The pointer rests on the tempting third reply ("No idea. Anyway, how's your week?"), glides to the safe first reply
-// ("If you're worried about something, take it to your manager. Not the cooler.") and clicks it. The take ends 0.9 s after the click, before Craig answers.
+// then the three replies in a 520 px column (x 700-1220, as ca13 t09_graham_reply). The pointer rests on the tempting third reply ("Not my business. How's your week?"), glides to the safe first reply
+// ("If it's bugging you, tell your manager.") and clicks it. The take ends 0.9 s after the click, before Craig answers.
 // Entry (direct path, one visit): corner world beat after `play`, press "Go out to the office", enterRoom open_plan, stand at the cooler; the exchange (ink ca16_cooler_talk) plays, line 5 fires Craig's ask 6 s
 // later (erb ca16_craig_asked_l5); talk to Craig, knot ca16_turn. If the exchange did not start in time the pre-exchange ask fires first (ca16_craig_asked_pre): the take THROWS, retake on a fresh game.
 //   BE_SPRITE=female_office_worker_v2 tools/video/takes/run-take.sh ca16_insider_risk t24_craig_reply \
@@ -17,7 +17,7 @@ import { setPlayerName } from '../lib/lib.mjs';
 export const COLUMN_CSS = `.person-chat-continue-button { visibility: hidden !important; }
 .person-chat-caption-content { flex-direction: column !important; align-items: stretch !important; flex-wrap: nowrap !important; justify-content: flex-end !important; width: 520px !important; max-width: 520px !important; margin-left: auto !important; margin-right: auto !important; box-sizing: border-box !important; gap: 10px !important; }
 .person-chat-talk-right, .person-chat-controls-area, .person-chat-choices-container, .person-chat-dialogue-box { flex: none !important; width: 520px !important; max-width: 520px !important; min-width: 0 !important; box-sizing: border-box !important; }`;
-const CHOICES = ["If you're worried about something, take it to your manager. Not the cooler.", "Yeah, I'd heard that too.", "No idea. Anyway, how's your week?"];
+const CHOICES = ["If it's bugging you, tell your manager.", "Could be. They do seem close.", "Not my business. How's your week?"];
 const ASK = /She'd know, wouldn't she\? What do you reckon\?/;
 const T_HOVER_TEMPT = 3300, T_ARRIVE_SAFE = 4600, T_CLICK = 6800, T_END = 7705, GLIDE_BACK_MS = 400;
 
@@ -126,7 +126,7 @@ export async function run(page, bridge, mark) {
   let echo = false, nl = false, gap = null, endMarked = false;
   while (Date.now() - tV < T_END + 3000) {
     const s = await page.evaluate(() => ({ t: (document.querySelector('.person-chat-dialogue-text') || {}).innerText || '', sp: (document.querySelector('.person-chat-speaker-name') || {}).innerText || '' }));
-    if (!echo && /take it to your manager/.test(s.t)) { echo = true; mark('player_echo', { ...s, plusClickS: +((Date.now() - tc) / 1000).toFixed(2) }); }
+    if (!echo && /tell your manager/.test(s.t)) { echo = true; mark('player_echo', { ...s, plusClickS: +((Date.now() - tc) / 1000).toFixed(2) }); }
     if (!nl && /Fair enough/.test(s.t)) { nl = true; gap = (Date.now() - tc) / 1000; mark('next_line', { ...s, gapClickS: +gap.toFixed(2), ok: gap >= 0.9 }); }
     if (!endMarked && Date.now() - tV >= T_END) { endMarked = true; mark('frame:end'); mark('end', {}, tV + T_END); }
     await sleep(40);
