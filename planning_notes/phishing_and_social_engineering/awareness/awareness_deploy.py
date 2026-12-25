@@ -119,10 +119,12 @@ def is_check(mission):
 def shell_awareness_block(mission, episode_id=None):
     """awareness_block() plus the plain team-line correction (plainTeamLine) on the per-episode defend
     twins, the start and end checks and the annual refresher. The combined shells carry their own
-    checkedFirstWording."""
+    checkedFirstWording. The checks also take the owner's own line (insteadOfActingLine)."""
     block = awareness_block(episode_id)
     if is_defend_twin(mission) or is_check(mission):
         block['plainTeamLine'] = True
+    if is_check(mission):
+        block['insteadOfActingLine'] = True
     return block
 
 

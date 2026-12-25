@@ -111,6 +111,19 @@ test('teamLine: the default (off) is unchanged; the flag gives the corrected wor
     assert.equal(teamLine(0, 40, null, true), '');
 });
 
+test('teamLine: the checks say what the learner did instead of acting; one and none read properly', () => {
+    const line = (n, size = 40, template = null, split = null) => teamLine(n, size, template, true, split, true);
+    assert.equal(line(4), 'You reported or checked 4 phish this round instead of acting on them.');
+    assert.equal(line(2, null), 'You reported or checked 2 phish this round instead of acting on them.');
+    assert.equal(line(1), 'You reported or checked one phish this round instead of acting on it.');
+    assert.equal(line(0), '');
+    // A ring to the caller's own number is not a check, with or without a full split
+    assert.equal(line(3, 40, null, { rungGiven: 1 }), 'You reported or checked 2 phish this round instead of acting on them.');
+    assert.equal(line(2, 40, null, { reported: 1, checked: 1, rungGiven: 1 }), 'You reported or checked one phish this round instead of acting on it.');
+    assert.match(line(1, 40, null, { rungGiven: 1 }), /that ring was not a separate check/);
+    assert.equal(line(2, 40, 'Thanks: {n}.'), 'Thanks: 2.');
+});
+
 test('teamLine: a strings.teamLine template keeps priority with the flag on', () => {
     assert.equal(teamLine(2, 40, 'Thanks: {n} stopped for {team}.', true), 'Thanks: 2 stopped for 40.');
     // {team} with no size falls back to the default wording, which is the flag's corrected wording when on

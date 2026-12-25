@@ -46,7 +46,7 @@
 
 import { evaluateActionCondition, resolveCopyStrings } from '../../utils/global-condition.js';
 import { redFlagString, skillName, chipLabel, chipNoteText, alsoTickedText, messageScoreLine } from '../inbox-triage/triage-flags.js';
-import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow, notCaughtText, notCaughtSentence, checkedFirstWordingNow, scoreTriage, criticalWhat, leftOutOfCaught, rangGivenCount, plainTeamLineNow, choiceBandsOn, answerBand, answerVerdictPoints, rangCallersOwnFirst } from '../inbox-triage/triage-scoring.js';
+import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow, notCaughtText, notCaughtSentence, checkedFirstWordingNow, scoreTriage, criticalWhat, leftOutOfCaught, rangGivenCount, plainTeamLineNow, insteadOfActingLineNow, choiceBandsOn, answerBand, answerVerdictPoints, rangCallersOwnFirst } from '../inbox-triage/triage-scoring.js';
 import { kindOf, isNonEmail, actionById, kindVerdictLine, defaultSubject, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride, itemNounOf, setNounOf, CHOICE_BAND_LINES } from '../inbox-triage/triage-kinds.js';
 
 /** What the debrief percentage measures. The stored mission score is completion, a different number. */
@@ -540,8 +540,10 @@ function teamProtectedOf(result) {
  * line says which did what. Without one (the pre/post/annual checks, a reopened debrief with only the
  * stored total) the wording names both. `split.rungGiven` (rangGivenCount) is the phish checked only
  * by ringing the number they gave: never counted as a check, and with `checkedFirst` said plainly.
+ * `insteadOfActing` (social.awareness.insteadOfActingLine, the start, end and annual checks): the owner's
+ * wording for a check, which says only what the learner did. The template and the ring-only line win over it.
  */
-export function teamLine(count, teamSize, template = null, checkedFirst = false, split = null) {
+export function teamLine(count, teamSize, template = null, checkedFirst = false, split = null, insteadOfActing = false) {
     if (!Number.isFinite(count) || count < 1) return '';
     const sized = Number.isInteger(teamSize) && teamSize >= 2;
     const whole = (v) => Number.isInteger(v) && v >= 0;
@@ -557,6 +559,12 @@ export function teamLine(count, teamSize, template = null, checkedFirst = false,
     if (typeof template === 'string' && template.trim() && (sized || !template.includes('{team}'))) {
         const n = checkedFirst === true ? count - rung : count;
         return template.replace(/\{n\}/g, String(n)).replace(/\{team\}/g, String(teamSize));
+    }
+    if (insteadOfActing === true && count > rung) {
+        const n = count - rung;
+        return n === 1
+            ? 'You reported or checked one phish this round instead of acting on it.'
+            : `You reported or checked ${n} phish this round instead of acting on them.`;
     }
     const what = count === 1 ? 'one phish' : `${count} phish`;
     if (isObj(split) && whole(split.reported) && whole(split.checked) && split.reported + split.checked === count) {
@@ -1043,7 +1051,7 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
         : rangGivenPhish > 0 ? { rungGiven: rangGivenPhish } : null;
     // The team-line correction is on under either switch: checkedFirstWording (combined shells) or
     // plainTeamLine (the _defend twins). A strings.teamLine template still wins over both.
-    const teamText = teamLine(team, teamSize, isObj(strings) ? strings.teamLine : null, checkedFirstWordingNow() || plainTeamLineNow(), teamSplit);
+    const teamText = teamLine(team, teamSize, isObj(strings) ? strings.teamLine : null, checkedFirstWordingNow() || plainTeamLineNow(), teamSplit, insteadOfActingLineNow());
     if (teamText) root.appendChild(el('p', 'aw-team', teamText));
 
     // aw4: one rule of thumb, the same in every debrief of a deployment.

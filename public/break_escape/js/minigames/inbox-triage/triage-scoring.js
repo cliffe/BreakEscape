@@ -1180,6 +1180,14 @@ export function plainTeamLineNow() {
 }
 
 /**
+ * social.awareness.insteadOfActingLine for the live page: the start, end and annual checks' debrief says
+ * "You reported or checked N phish this round instead of acting on them." Off everywhere else.
+ */
+export function insteadOfActingLineNow() {
+    return typeof window !== 'undefined' && window.gameScenario?.social?.awareness?.insteadOfActingLine === true;
+}
+
+/**
  * With `scoring.deleteCountsAsCaught: false` a deleted phish is not in the caught count, so it would
  * vanish from the summary. This names them in plain words ("2 deleted without reporting") so the
  * learner sees that deleting is not reporting. A set that opts in with
