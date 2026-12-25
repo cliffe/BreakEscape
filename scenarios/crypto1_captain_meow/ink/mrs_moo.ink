@@ -11,6 +11,7 @@ VAR moo_briefed = false
 VAR bark_hash_matched = false
 VAR ceo_open = false
 VAR laptop_open = false
+VAR server_open = false
 VAR carrier_found = false
 VAR email_explained = false
 VAR cat_home = false
@@ -66,7 +67,7 @@ mrs_moo: And my code won't open the server room any more. He's changed it.
 - mrs_moo: And Raj in IT is always moaning about Bark's passwords. Raj's office is past the open-plan.
 ~ heard_opener = true
 #complete_task:moo_talk
-mrs_moo: Message me if you get stuck.
+mrs_moo: Message me on your phone if you get stuck.
 -> hub_q
 
 // ---------------------------------------------------------------- hub
@@ -96,7 +97,7 @@ mrs_moo: Message me if you get stuck.
 }
 + {not moo_briefed and not heard_opener} [What happened tonight?]
     -> opener
-+ {(moo_briefed or heard_opener) and not asked_code} [Where would he keep the new code?]
++ {(moo_briefed or heard_opener) and not asked_code and not server_open} [Where would he keep the new code?]
     ~ asked_code = true
     mrs_moo: Wherever he booked that courier. He does everything on his laptop, and it never leaves his office.
     -> hub_q
@@ -109,12 +110,12 @@ mrs_moo: Message me if you get stuck.
 + {ceo_open and not bark_hash_matched} [How do I match his password?]
     {
     - laptop_open:
-        mrs_moo: You've been in his laptop, so put that same password through your Crypto Analysis Station. Raj wants it on record.
+        mrs_moo: You've been in his laptop, so put that same password through your Crypto Workstation. Raj wants it on record.
     - not asked_match:
         ~ asked_match = true
         mrs_moo: Raj never stops moaning about it. Find his memo, then have a nosey at any writing on Bark's bits and bobs.
     - else:
-        mrs_moo: Try each name on your Crypto Analysis Station, one by one, capitals and all, till its MD5 matches his row.
+        mrs_moo: Try each name on your Crypto Workstation, one by one, capitals and all, till its MD5 matches his row.
     }
     -> hub_q
 + {laptop_open and not carrier_found and not asked_email_early} [That courier booking was made in your name.]
@@ -136,8 +137,11 @@ mrs_moo: Message me if you get stuck.
     -> home_gate
 + [I'll get going.]
     #exit_conversation
-    { went_home or cat_home:
+    {
+    - went_home or cat_home:
         mrs_moo: Night, love.
+    - carrier_found:
+        mrs_moo: Right you are, love.
     - else:
         mrs_moo: Go on, then. Half eleven.
     }
@@ -210,7 +214,7 @@ mrs_moo: Now. How did he send that booking from my email? I've never told a soul
 // ---------------------------------------------------------------- gate and point of no return
 === home_gate ===
 { not bark_hash_matched:
-    mrs_moo: Before you take her, match Bark's row on your Crypto Analysis Station. Raj's log is what the board will believe.
+    mrs_moo: Before you take her, match Bark's row on your Crypto Workstation. Raj's log is what the board will believe.
     -> hub_q
 }
 mrs_moo: Taking her home now? Once you go, that's the night done.

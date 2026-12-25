@@ -73,7 +73,7 @@ module Crypto1SolveCheck
     timer_ok = lambda do |id, global|
       t = timers[id]
       a = t && Array(t['actions']).first
-      t && t['startOnGlobal'] == global && a && a['type'] == 'hint' && a['tone'] == 'warning' && a['title'] == 'Analysis station'
+      t && t['startOnGlobal'] == global && a && a['type'] == 'hint' && a['tone'] == 'warning' && a['title'] == 'Crypto Workstation'
     end
     {
       'eight one-word capitalised candidates' => words.size == 8 && words.uniq.size == 8 && words.all? { |x| x.match?(/\A[A-Z][a-z]+\z/) },

@@ -43,13 +43,13 @@
 
     "timers": [
         { "id": "station_match_notice", "startOnGlobal": "bark_hash_matched", "delayMs": 100,
-          "actions": [ { "type": "hint", "tone": "warning", "immediate": true, "title": "Analysis station",
+          "actions": [ { "type": "hint", "tone": "warning", "immediate": true, "title": "Crypto Workstation",
                          "message": "Match. That's pbark's row. Logged for the audit." } ] },
         { "id": "cat_handed_over", "startOnGlobal": "cat_handed", "delayMs": 100,
           "actions": [ { "type": "remove_item", "item": "captain_meow_carrier" } ] },
         { "id": "station_case_notice", "startOnGlobal": "hash_case_miss", "delayMs": 100,
           "condition": "!globalVars.bark_hash_matched",
-          "actions": [ { "type": "hint", "tone": "warning", "immediate": true, "title": "Analysis station",
+          "actions": [ { "type": "hint", "tone": "warning", "immediate": true, "title": "Crypto Workstation",
                          "message": "No match. Capitals count: one changed letter gives a completely different hash. Type it exactly as written." } ] }
     ],
 
@@ -67,7 +67,7 @@
                 ] },
                 "credits": [
                     { "text": "CAPTAIN MEOW IS HOME", "style": "title" },
-                    { "text": "Mrs Moo keeps her job and reports Bark. The courier leaves with nothing. Raj has his proof.", "style": "subtitle" },
+                    { "text": "Mrs Moo keeps her job and reports Bark. Raj has his proof.", "style": "subtitle" },
                     { "section": "WHAT YOU DID", "lines": [
                         { "text": "You lifted Professor Bark's print from his mug. His reader took a close match, as fingerprint readers do." },
                         { "text": "You hashed words with MD5 until one matched Bark's row in Raj's old login list. That was the proof Raj needed." },
@@ -108,9 +108,9 @@
                 { "taskId": "find_captain_meow", "title": "Find Captain Meow", "type": "collect_items",
                   "targetItemIds": ["captain_meow_carrier"], "targetCount": 1, "status": "locked",
                   "onComplete": { "unlockTask": "take_cat_home", "setGlobal": { "carrier_found": true } } },
-                { "taskId": "explain_email", "title": "Find out how Bark used Mrs Moo's email", "type": "custom", "status": "locked",
+                { "taskId": "explain_email", "title": "Ask Mrs Moo how Bark used her email", "type": "custom", "status": "locked",
                   "onComplete": { "setGlobal": { "email_explained": true } } },
-                { "taskId": "take_cat_home", "title": "Take Captain Meow back to Mrs Moo", "type": "custom", "status": "locked",
+                { "taskId": "take_cat_home", "title": "Take Captain Meow home", "type": "custom", "status": "locked",
                   "onComplete": { "setGlobal": { "cat_home": true } } }
             ]
         }
@@ -128,7 +128,7 @@
         },
         {
             "type": "workstation",
-            "name": "Crypto Analysis Station",
+            "name": "Crypto Workstation",
             "takeable": true,
             "observations": "On Bark & Co.'s network: checks run on it go into their audit log. A separate browser tab doesn't. Search for an operation, double-tap to add it.",
             "decodeWatch": [
@@ -193,7 +193,7 @@
                 "eventPattern": "objective_task_completed:moo_talk",
                 "onceOnly": true,
                 "unlockTask": "match_hash",
-                "sendTimedMessage": { "delay": 1000, "message": "I've put your Crypto Analysis Station on our Wi-Fi, so Raj's audit log sees anything you check on it." }
+                "sendTimedMessage": { "delay": 1000, "message": "I've put your Crypto Workstation on our Wi-Fi, so Raj's audit log sees anything you check on it." }
               },
               {
                 "eventPattern": "objective_task_completed:moo_talk",
@@ -242,7 +242,7 @@
                 "eventPattern": "global_variable_changed:laptop_open",
                 "condition": "value === true && !globalVars.bark_hash_matched",
                 "onceOnly": true,
-                "sendTimedMessage": { "delay": 10000, "message": "In already? Raj still needs his proof. Match Bark's row on your Crypto Analysis Station." }
+                "sendTimedMessage": { "delay": 10000, "message": "If you're into his laptop, Raj still needs his proof. Match Bark's row on your Crypto Workstation." }
               }
             ]
           },
@@ -265,7 +265,7 @@
                 "eventPattern": "global_variable_changed:laptop_open",
                 "condition": "value === true",
                 "onceOnly": true,
-                "sendTimedMessage": { "delay": 2000, "message": "Close my laptop. Now." }
+                "sendTimedMessage": { "delay": 2000, "message": "You've been in my laptop. Keep your nose out." }
               },
               {
                 "eventPattern": "global_variable_changed:carrier_found",
@@ -325,7 +325,7 @@
             "name": "Raj's audit memo",
             "takeable": true,
             "readable": true,
-            "text": "AUDIT. The old staff login list is still on the old PC; I printed it. Passwords stored as MD5, no salt. We must move to Argon2 with a salt, and the board won't pay until someone shows a row can be cracked. Do the check on a Crypto Analysis Station: they write to our audit log, and that's what the board will see. Prof B still uses names written on things in his own office as passwords: one word, spelled as it is there. Told him twice. Raj.",
+            "text": "AUDIT. The old staff login list is still on the old PC; I printed it. Passwords stored as MD5, no salt. We must move to Argon2 with a salt, and the board won't pay until someone shows a row can be cracked. Do the check on a Crypto Workstation: they write to our audit log, and that's what the board will see. Prof B still uses names written on things in his own office as passwords: one word, spelled as it is there. Told him twice. Raj.",
             "observations": "A memo from Raj in IT, headed AUDIT."
           },
           {

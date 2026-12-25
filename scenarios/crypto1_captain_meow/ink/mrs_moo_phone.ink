@@ -10,6 +10,7 @@ VAR bark_hash_matched = false
 VAR laptop_open = false
 VAR server_open = false
 VAR carrier_found = false
+VAR cat_handed = false
 VAR email_explained = false
 VAR cat_home = false
 
@@ -91,6 +92,9 @@ VAR h_brief = 0
 
 === function layers(s) ===
 {
+// With the laptop already open there is one thing to say about the hash, so one layer.
+- s == 2 and laptop_open:
+    ~ return 1
 - s == 1 or s == 2 or s == 3 or s == 4 or s == 6:
     ~ return 3
 - s == 8:
@@ -152,22 +156,22 @@ VAR h_brief = 0
     Dust something of his with your kit, lift the print, then use it at the reader.
 - s == 1 and k == 3:
     His mug's on a desk in the open-plan office. Dust that.
-- s == 2 and k == 1 and laptop_open:
-    Raj still needs his proof. Match Bark's row on your Crypto Analysis Station.
+- s == 2 and laptop_open:
+    Raj still needs his proof. Put the password that opened his laptop through your Crypto Workstation.
 - s == 2 and k == 1:
     Raj keeps an old list of logins in the IT office. Read his memo.
 - s == 2 and k == 2:
     The list keeps each password as an MD5 hash. You can't undo a hash, but you can hash a guess and compare.
     Raj says Bark uses names written on things in his own office. One word, spelled as it is there.
-    Try one in CyberChef on your Crypto Analysis Station: search MD5, double-tap it, compare with pbark's row.
+    Type one into CyberChef on your Crypto Workstation, add MD5 with a double-tap, and compare with Bark's row.
 - s == 2 and k == 3:
     Read everything in his office with writing on it. Some have more than one name.
     Hash one name at a time, capital first, with no space or new line after it.
-    When the output is pbark's row, that word is his password.
+    When the output is Bark's row, that word is his password.
 - s == 3 and k == 1:
-    You've matched pbark's row. His laptop shows the same login.
+    You've matched Bark's row. His laptop shows the same login.
 - s == 3 and k == 2:
-    Whatever word made pbark's row on your Crypto Analysis Station is the password.
+    Whatever word made Bark's row on your Crypto Workstation is the password.
 - s == 3 and k == 3:
     Type that word at the laptop exactly as you hashed it, capital first.
 - s == 4 and k == 1:
@@ -178,6 +182,8 @@ VAR h_brief = 0
     The courier booking page gives the door code. Type it at the server room keypad.
 - s == 5:
     She'll be in the server room. Look between the racks.
+- s == 6 and k == 1 and cat_handed:
+    Have another look at Raj's list. It'll show how he got into my email.
 - s == 6 and k == 1:
     Bring her to me at reception. I've a question about my email, and Raj's list holds the answer.
 - s == 6 and k == 2:
