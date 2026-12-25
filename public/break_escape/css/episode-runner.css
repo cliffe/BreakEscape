@@ -316,6 +316,34 @@
 .epr-sbx-chip-open { border-color: #ff7a7a; }
 .epr-sbx-hint { margin: 8px 0 0; font-size: 16px; color: var(--ui-text-dim, #a8b2c8); }
 
+/* Kiosk "Choices" on a phone on its side (844x390, 568x320): the frame takes the window, the chrome
+   tightens so the first answers are in the first view, and Next / Check scrolls after the answers
+   instead of sitting over them. The frame scrolls, with the "More below" cue (consequence-sandbox.js). */
+@media (max-height: 500px) {
+    .minigame-container.minigame-framed > .minigame-game-container:has(.epr-sbx-root) {
+        width: min(820px, 98vw);
+        max-height: calc(100% - 8px);
+        margin-top: 4px;
+        padding: 0 4px;
+        border-width: 8px;
+        border-image-width: 8px;
+    }
+    .epr-sbx-root { max-width: none; margin: 0 auto; padding: 4px; line-height: 24px; }
+    .epr-sbx-bar { margin-bottom: 4px; padding-bottom: 4px; }
+    .epr-sbx-card { padding: 4px 8px; }
+    .epr-sbx-intro { margin-bottom: 4px; }
+    .epr-sbx-heading { margin-bottom: 4px; padding-bottom: 2px; }
+    .epr-sbx-situation { max-width: none; margin-bottom: 4px; }
+    .epr-sbx-legend { margin-bottom: 2px; }
+    .epr-sbx-options { gap: 4px; }
+    .epr-sbx-option { padding: 6px 10px; }
+    .epr-sbx-root .epr-sbx-card > .epr-sbx-confirm { position: static; margin-top: 8px; }
+}
+/* Taller screens (laptop, phone upright) keep the pinned button and show no cue. */
+@media (min-height: 501px) {
+    .minigame-game-container:has(.epr-sbx-root) > .scroll-cue-below { display: none !important; }
+}
+
 /* C-X4 (n2): the shared .se-notice reads its colours from the scene tokens so it stays legible
    on the awareness skin's light surface (the default --ui-* values suit the dark SE windows). */
 .epr-root .se-notice { color: var(--aw-ink, #1f2933); border-color: var(--aw-line, #cfd8d4); }
