@@ -442,10 +442,7 @@ end
 # scenario that uses one of these, so other scenarios' output does not change.
 def network_ops_check_families(json_data, registry, weaknesses, decoys, err, warn)
   nm = BreakEscape::NetworkModel
-  opted = json_data.key?('techniqueFamilies') || json_data.key?('knackMachines') ||
-          (weaknesses + decoys).any? { |rec| rec[:entry].key?('family') } ||
-          registry.values.any? { |tech| tech['worksOn'].is_a?(Hash) && tech['worksOn'].key?('families') }
-  return unless opted
+  return unless nm.knack_scenario?(json_data)
 
   network_ops_check_declared_families(json_data, err)
   network_ops_check_knack_machines(json_data, err)

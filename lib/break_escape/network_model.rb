@@ -501,6 +501,17 @@ module BreakEscape
       list.select { |fam| present_string?(fam) }.uniq.first(FAMILIES_PER_TECHNIQUE)
     end
 
+    # Whether the scenario opts in to the knack: it has `knackMachines` or `techniqueFamilies`, a card
+    # lists `worksOn.families`, or a weakness or decoy names a `family`. Any other scenario sends no
+    # knack fields and settles no finding for the player.
+    def knack_scenario?(data)
+      return false unless data.is_a?(Hash)
+      return true if data.key?('knackMachines') || data.key?('techniqueFamilies')
+      return true if techniques(data).each_value.any? { |tech| tech['worksOn'].is_a?(Hash) && tech['worksOn'].key?('families') }
+
+      (weaknesses(data) + decoys(data)).any? { |rec| rec[:entry].key?('family') }
+    end
+
     # { familyId => name }: the built-in families, then the scenario's declared ones (a declared id
     # with a non-empty string name; a declared id may rename a built-in one).
     def families(data)

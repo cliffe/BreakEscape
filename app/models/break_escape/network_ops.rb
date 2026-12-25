@@ -584,13 +584,16 @@ module BreakEscape
       { kind: 'credential', id: cred }
     end
 
-    # Why a card does not fit a finding's service: wrong_class, wrong_product, wrong_version, or nil.
+    # Why a card does not fit a finding's service: wrong_class (the class, or the family), wrong_product,
+    # wrong_version, or nil.
     # technique_matches? decides; the code names the first part that differs.
     def ops_technique_mismatch(technique, service, entry)
       return nil if NetworkModel.technique_matches?(technique, service, entry)
 
       works = technique.is_a?(Hash) ? technique['worksOn'] : nil
       return 'wrong_class' unless works.is_a?(Hash) && service.is_a?(Hash) && works['class'] == entry['class']
+      # A family is a finer kind of weakness: the same words to the player, and never "wrong version".
+      return 'wrong_class' if entry.key?('family') && !NetworkModel.technique_families(technique).include?(entry['family'])
       return 'wrong_product' if works.key?('product') && works['product'] != service['product']
 
       'wrong_version'
@@ -710,6 +713,8 @@ module BreakEscape
     # and `knackAt` (the machines needed). Only the card's own data and hosts the player has confirmed a
     # weakness on, so no unscanned host and no unconfirmed finding shows.
     def ops_add_knack_fields!(row, technique_id, entry)
+      return row unless NetworkModel.knack_scenario?(scenario_data)
+
       names = NetworkModel.families(scenario_data)
       row['families'] = NetworkModel.technique_families(entry).filter_map do |fam|
         { 'id' => fam, 'name' => names[fam] } if names.key?(fam)
@@ -721,12 +726,12 @@ module BreakEscape
       row
     end
 
-    # The knack's one effect: a finding a check has just added arrives already settled (confirmed, or
+    # The knack's one effect, in a scenario that opts in (NetworkModel.knack_scenario?): a finding a check has just added arrives already settled (confirmed, or
     # false for a decoy) when a held technique with its knack fits it. Confirm is free and open to every
     # player, so this saves a click and opens nothing. Writes the same finding_confirmed row a confirm
     # writes. Answers the finding ids it settled; the caller saves (the check saves whenever it added).
     def ops_knack_settle!(record, service, added)
-      return [] if added.empty?
+      return [] if added.empty? || !NetworkModel.knack_scenario?(scenario_data)
 
       registry = NetworkModel.techniques(scenario_data)
       knacks = ops_held_techniques.keys.select { |tid| ops_knack_earned?(tid) }.map { |tid| registry[tid] }
