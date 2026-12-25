@@ -1482,7 +1482,12 @@
        of 100vh - 125, which left room for buttons that are not under the phone here (Notepad is in
        the status header, Close sits beside the frame). 390 tall: shell 350, screen 330 (was 273 / 253),
        so the thread keeps the latest message above the replies. Call mode does the same, further down. */
-    .phone-messages-container:not(.phone-call-mode) { height: calc(100vh - 40px); }
+    /* A phone browser measures vh with its address bar hidden, so with the bar showing the foot of the
+       replies and the "more choices" cue were below the screen. dvh is the height you can see. */
+    .phone-messages-container:not(.phone-call-mode) {
+        height: calc(100vh - 40px);
+        height: calc(100dvh - 40px);
+    }
     .phone-header { padding-top: 4px; padding-bottom: 4px; }
     .conversation-header { flex-wrap: wrap; padding: 4px 10px; row-gap: 4px; gap: 8px; }
     /* The headshot shrinks to the native 32px; call mode keeps its large portrait */
@@ -1790,11 +1795,17 @@
        last line can be read while replies show. 286 = 98 of frame, margin and header, 76 of status and
        header rows, 25 of cue and 87 of replies. The terminal skin has a panel below it and keeps its size.
        The id is repeated so this outranks the cue and tell rules above. */
-    .phone-messages-container.phone-call-mode:not(.phone-terminal-theme) { height: calc(100vh - 40px); }
+    .phone-messages-container.phone-call-mode:not(.phone-terminal-theme) {
+        height: calc(100vh - 40px);
+        height: calc(100dvh - 40px);
+    }
     .phone-messages-container.phone-call-mode:not(.phone-terminal-theme) #conversation-view#conversation-view:has(.choices-container:not(:empty)) .messages-container {
         height: max(44px, calc(100vh - 286px));
+        height: max(44px, calc(100dvh - 286px));
         min-height: max(44px, calc(100vh - 286px));
+        min-height: max(44px, calc(100dvh - 286px));
         max-height: max(44px, calc(100vh - 286px));
+        max-height: max(44px, calc(100dvh - 286px));
     }
     /* Touch, with a third reply: the thread gives up to 24px to the replies so each is about 44px tall,
        but only when the last line still shows whole (--call-last-line-h, set where the replies are drawn).
@@ -1804,6 +1815,15 @@
             height: clamp(max(44px, 100vh - 310px), var(--call-last-line-h, 100vh), max(44px, 100vh - 286px));
             min-height: clamp(max(44px, 100vh - 310px), var(--call-last-line-h, 100vh), max(44px, 100vh - 286px));
             max-height: clamp(max(44px, 100vh - 310px), var(--call-last-line-h, 100vh), max(44px, 100vh - 286px));
+        }
+        /* In a @supports block, not a second line: a browser without dvh keeps a line that has var() in
+           it and then drops the height altogether */
+        @supports (height: 100dvh) {
+            .phone-messages-container.phone-call-mode:not(.phone-terminal-theme) #conversation-view#conversation-view:has(.choices-container:not(:empty)):has(.choice-button:nth-of-type(3)) .messages-container {
+                height: clamp(max(44px, 100dvh - 310px), var(--call-last-line-h, 100dvh), max(44px, 100dvh - 286px));
+                min-height: clamp(max(44px, 100dvh - 310px), var(--call-last-line-h, 100dvh), max(44px, 100dvh - 286px));
+                max-height: clamp(max(44px, 100dvh - 310px), var(--call-last-line-h, 100dvh), max(44px, 100dvh - 286px));
+            }
         }
     }
 }
