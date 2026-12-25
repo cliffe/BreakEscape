@@ -402,7 +402,7 @@
             "ifTrusted": "Overriding the sensitivity check sends client data out unprotected, which may be a breach, and it trains you to switch off the one control that was working. Being asked to override the check for one file is the whole trick.",
             "reportReply": "Thanks. There's no Rhona Baxter on carrholme.example, and we don't override the sensitivity check to send a file out. We've reported it to the DPO and blocked the address.",
             "fairToNotice": {
-              "urgencyCalibrated": "The 'today' adds pressure too. It gives you a reason to override the block now instead of stopping to ask IT."
+              "urgencyCalibrated": "The 'today' adds pressure. It gives you a reason to override the block now instead of stopping to ask IT."
             }
           }
         },
