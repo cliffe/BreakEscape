@@ -27,6 +27,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const ROOMS = [
     'biometric_breach',
     'crypto2_rsa_asymmetric',
+    'crypto3_aes_symmetric',
     'crypto4_encoding_encryption',
 ].filter(n => !process.env.ENDINGS_ROOM || n === process.env.ENDINGS_ROOM);
 assert.ok(ROOMS.length, 'ENDINGS_ROOM names no room in the list');
@@ -42,7 +43,7 @@ const STAGED = new Set(['biometric_breach']);
 // Empty for now: kept for a room whose last task is the container's own unlock, with no wait after it.
 const ENDS_ON_UNLOCK = new Set([]);
 const ENDS_ON_UNLOCK_WAIT = new Set(['crypto2_rsa_asymmetric']);
-const ENDS_ON_TALK = new Set(['crypto4_encoding_encryption']);
+const ENDS_ON_TALK = new Set(['crypto3_aes_symmetric', 'crypto4_encoding_encryption']);
 const endingKind = (name) => ({ staged: STAGED.has(name), endsOnUnlock: ENDS_ON_UNLOCK.has(name), endsOnUnlockWait: ENDS_ON_UNLOCK_WAIT.has(name), endsOnTalk: ENDS_ON_TALK.has(name) });
 
 // The text of one knot (from its === line to the next knot), or '' when it is missing.

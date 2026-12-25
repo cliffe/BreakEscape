@@ -69,7 +69,7 @@
 </head>
 <body>
   <h1>crypto3_aes_symmetric — dependency graph</h1>
-  <p class="sub">You've discovered the workshop of the brilliant scientist, Dr. Knowitall, who has built a time machine. With him out, you plan to sneak in and grab the…</p>
+  <p class="sub">Christmas Eve at Brindle Street Payroll. The bank has refused today's pay file: Meera's old script sent the care home batch in ECB mode, and some lines leaked.…</p>
   <div class="tab-bar">
     <button class="tab-btn active" data-tab="puzzle"     onclick="showTab('puzzle',this)">Puzzle Graph</button>
     <button class="tab-btn"        data-tab="story"      onclick="showTab('story',this)">Story Aims</button>
@@ -136,13 +136,13 @@
     </div>
     <table>
       <tr><th>Aims (story objectives)</th><td class="val">1</td></tr>
-      <tr><th>Total tasks</th><td class="val">6</td></tr>
-      <tr><th>Optional tasks</th><td class="val">0 / 6</td></tr>
+      <tr><th>Total tasks</th><td class="val">7</td></tr>
+      <tr><th>Optional tasks</th><td class="val">0 / 7</td></tr>
       <tr><th>VM flag challenges</th><td class="val">0</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
-      <tr><th>Physical locks (puzzle)</th><td class="val">8</td></tr>
-      <tr><th>Rooms</th><td class="val">5</td></tr>
-      <tr><th>Puzzle nodes / edges</th><td class="val">13 / 8</td></tr>
+      <tr><th>Physical locks (puzzle)</th><td class="val">3</td></tr>
+      <tr><th>Rooms</th><td class="val">3</td></tr>
+      <tr><th>Puzzle nodes / edges</th><td class="val">6 / 5</td></tr>
       <tr><th>Story nodes / edges</th><td class="val">1 / 0</td></tr>
     </table>
   </div>
@@ -169,33 +169,23 @@
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
   node_start(("▶"))
-  node_start --> room_reception
+  node_start --> payroll_floor
 
-  door_room_reception["Room Reception<br/>Key lock"]
-  room_reception("Room Reception")
-  door_room_office["Room Office<br/>Key lock"]
-  room_office("Room Office")
-  door_room_servers["Room Servers<br/>Password lock"]
-  room_servers("Room Servers")
-  door_room_closet["Room Closet<br/>Password lock"]
-  room_closet("Room Closet")
-  door_room_ceo["Room Ceo<br/>Password lock"]
-  room_ceo("Room Ceo")
-  lock_safe1["Safe1<br/>Password lock"]
-  lock_image_safe["Image Safe<br/>Password lock"]
-  lock_final_safe["Final safe<br/>Password lock"]
+  lock_send_tool["Payroll send tool<br/>Password lock"]
+  lock_portal_pc["Payment portal<br/>PIN lock"]
+  lock_upload_check["Upload check<br/>Password lock"]
+  payroll_floor("Payroll Floor")
+  records_room("Records Room")
+  director_office("Director Office")
 
-  door_room_reception --> room_reception
-  door_room_office --> room_office
-  door_room_servers --> room_servers
-  door_room_closet --> room_closet
-  door_room_ceo --> room_ceo
-  room_reception --> lock_safe1
-  room_office --> lock_image_safe
-  room_ceo --> lock_final_safe
+  payroll_floor --> lock_send_tool
+  director_office --> lock_portal_pc
+  lock_portal_pc --> lock_upload_check
+  payroll_floor --> records_room
+  payroll_floor --> director_office
 
-  class door_room_reception,door_room_office,door_room_servers,door_room_closet,door_room_ceo,lock_safe1,lock_image_safe,lock_final_safe lock
-  class room_reception,room_office,room_servers,room_closet,room_ceo room
+  class lock_send_tool,lock_portal_pc,lock_upload_check lock
+  class payroll_floor,records_room,director_office room
   class node_start start`,
       story:      `flowchart TD
 
@@ -214,10 +204,10 @@
   classDef critical  fill:#2a1500,stroke:#ffaa00,color:#ffdd88
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
-  aim_recover_time_machine_plans{{"Recover the time machine plans"}}
+  aim_send_pay_run{{"Get the Christmas pay run to the bank"}}
 
 
-  class aim_recover_time_machine_plans aim`,
+  class aim_send_pay_run aim`,
       integrated: `flowchart TD
 
   classDef room      fill:#0f2d2d,stroke:#22ddcc,color:#a0ffee
@@ -236,39 +226,28 @@
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
   node_start(("▶"))
-  node_start --> room_reception
+  node_start --> payroll_floor
 
-  door_room_reception["Room Reception<br/>Key lock"]
-  room_reception("Room Reception")
-  door_room_office["Room Office<br/>Key lock"]
-  room_office("Room Office")
-  door_room_servers["Room Servers<br/>Password lock"]
-  room_servers("Room Servers")
-  door_room_closet["Room Closet<br/>Password lock"]
-  room_closet("Room Closet")
-  door_room_ceo["Room Ceo<br/>Password lock"]
-  room_ceo("Room Ceo")
-  lock_safe1["Safe1<br/>Password lock"]
-  lock_image_safe["Image Safe<br/>Password lock"]
-  lock_final_safe["Final safe<br/>Password lock"]
-  aim_recover_time_machine_plans{{"Recover the time machine plans"}}
+  lock_send_tool["Payroll send tool<br/>Password lock"]
+  lock_portal_pc["Payment portal<br/>PIN lock"]
+  lock_upload_check["Upload check<br/>Password lock"]
+  payroll_floor("Payroll Floor")
+  records_room("Records Room")
+  director_office("Director Office")
+  aim_send_pay_run{{"Get the Christmas pay run to the bank"}}
 
-  door_room_reception --> room_reception
-  door_room_office --> room_office
-  door_room_servers --> room_servers
-  door_room_closet --> room_closet
-  door_room_ceo --> room_ceo
-  room_reception --> lock_safe1
-  room_office --> lock_image_safe
-  room_ceo --> lock_final_safe
-  door_room_office -.-> aim_recover_time_machine_plans
-  door_room_servers -.-> aim_recover_time_machine_plans
-  door_room_closet -.-> aim_recover_time_machine_plans
-  door_room_ceo -.-> aim_recover_time_machine_plans
+  payroll_floor --> lock_send_tool
+  director_office --> lock_portal_pc
+  lock_portal_pc --> lock_upload_check
+  payroll_floor --> records_room
+  payroll_floor --> director_office
+  lock_portal_pc -.-> aim_send_pay_run
+  lock_send_tool -.-> aim_send_pay_run
+  lock_upload_check -.-> aim_send_pay_run
 
-  class door_room_reception,door_room_office,door_room_servers,door_room_closet,door_room_ceo,lock_safe1,lock_image_safe,lock_final_safe lock
-  class room_reception,room_office,room_servers,room_closet,room_ceo room
-  class aim_recover_time_machine_plans aim
+  class lock_send_tool,lock_portal_pc,lock_upload_check lock
+  class payroll_floor,records_room,director_office room
+  class aim_send_pay_run aim
   class node_start start`,
       rooms:      `flowchart TD
 
@@ -288,20 +267,16 @@
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
   node_start(("▶"))
-  node_start --> room_reception
+  node_start --> payroll_floor
 
-  room_reception["Room Reception<br/>(locked)"]
-  room_office["Room Office<br/>(locked)"]
-  room_servers["Room Servers<br/>(locked)"]
-  room_closet["Room Closet<br/>(locked)"]
-  room_ceo["Room Ceo<br/>(locked)"]
+  payroll_floor("Payroll Floor")
+  records_room("Records Room")
+  director_office("Director Office")
 
-  room_reception --> room_office
-  room_office --> room_servers
-  room_servers --> room_closet
-  room_closet --> room_ceo
+  payroll_floor --> records_room
+  payroll_floor --> director_office
 
-  class room_reception,room_office,room_servers,room_closet,room_ceo lock
+  class payroll_floor,records_room,director_office room
   class node_start start`,
       contents:   `flowchart TD
 
@@ -321,49 +296,65 @@
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
   node_start(("▶"))
-  node_start --> room_reception
+  node_start --> payroll_floor
 
-  room_reception["Room Reception<br/>(locked)"]
-  room_office["Room Office<br/>(locked)"]
-  room_servers["Room Servers<br/>(locked)"]
-  room_closet["Room Closet<br/>(locked)"]
-  room_ceo["Room Ceo<br/>(locked)"]
-  rc_obj1_1{"AES Encrypted Terminal"}
-  rc_obj2_2{"Fun facts about me - ordering from favorite to least favorite"}
-  rc_obj3_3[["Safe1"]]
-  rc_obj4_4{"Workshop Door Key"}
-  rc_npc__5("")
-  rc_obj6_6{"Image Terminal"}
-  rc_obj7_7[["Image Safe"]]
-  rc_obj8_8{"CBC mode"}
-  rc_obj9_9{"ECB pc"}
-  rc_obj10_10{"Authentication Terminal"}
-  rc_obj11_11{"Blueprints"}
-  rc_obj12_12[["Final safe"]]
-  rc_time_machine_plans_13{"Time Machine Plans"}
+  payroll_floor("Payroll Floor")
+  records_room("Records Room")
+  director_office("Director Office")
+  rc_joan_pc_1[["Joan's PC"]]
+  rc_pay_file_2{"brindle_payrun.hex"}
+  rc_send_tool_3[["Payroll send tool"]]
+  rc_send_tool_status_4{"Batch check"}
+  rc_iv_sheet_5{"IV sheet"}
+  rc_payroll_clock_6{"Office clock"}
+  rc_npc_callum_hughes_7("Callum Hughes")
+  rc_npc_joan_ellery_8("Joan Ellery")
+  rc_npc_harbour_and_county_payments_9("Harbour and County Payments")
+  rc_npc__10("")
+  rc_records_cabinet_11[["Records cabinet"]]
+  rc_key_printout_12{"Joan's key printout"}
+  rc_records_old_files_13{"Old client files"}
+  rc_meera_pc_14[["Meera's PC"]]
+  rc_refusal_notice_15{"Refusal notice"}
+  rc_refused_file_16{"Refused file (care home batch)"}
+  rc_portal_pc_17[["Payment portal"]]
+  rc_upload_screen_18{"Upload"}
+  rc_upload_check_19[["Upload check"]]
+  rc_upload_receipt_20{"Upload status"}
+  rc_meera_safe_21{"Meera's safe"}
+  rc_meera_shredder_22{"Shredder"}
+  rc_npc_meera_chandra_23("Meera Chandra")
 
-  room_reception --> room_office
-  room_office --> room_servers
-  room_servers --> room_closet
-  room_closet --> room_ceo
-  room_reception --> rc_obj1_1
-  room_reception --> rc_obj2_2
-  room_reception --> rc_obj3_3
-  rc_obj3_3 --> rc_obj4_4
-  room_reception --> rc_npc__5
-  room_office --> rc_obj6_6
-  room_office --> rc_obj7_7
-  rc_obj7_7 --> rc_obj8_8
-  room_servers --> rc_obj9_9
-  room_closet --> rc_obj10_10
-  room_ceo --> rc_obj11_11
-  room_ceo --> rc_obj12_12
-  rc_obj12_12 --> rc_time_machine_plans_13
+  payroll_floor --> records_room
+  payroll_floor --> director_office
+  payroll_floor --> rc_joan_pc_1
+  rc_joan_pc_1 --> rc_pay_file_2
+  payroll_floor --> rc_send_tool_3
+  rc_send_tool_3 --> rc_send_tool_status_4
+  payroll_floor --> rc_iv_sheet_5
+  payroll_floor --> rc_payroll_clock_6
+  payroll_floor --> rc_npc_callum_hughes_7
+  payroll_floor --> rc_npc_joan_ellery_8
+  payroll_floor --> rc_npc_harbour_and_county_payments_9
+  payroll_floor --> rc_npc__10
+  records_room --> rc_records_cabinet_11
+  rc_records_cabinet_11 --> rc_key_printout_12
+  records_room --> rc_records_old_files_13
+  director_office --> rc_meera_pc_14
+  rc_meera_pc_14 --> rc_refusal_notice_15
+  rc_meera_pc_14 --> rc_refused_file_16
+  director_office --> rc_portal_pc_17
+  rc_portal_pc_17 --> rc_upload_screen_18
+  rc_portal_pc_17 --> rc_upload_check_19
+  rc_upload_check_19 --> rc_upload_receipt_20
+  director_office --> rc_meera_safe_21
+  director_office --> rc_meera_shredder_22
+  director_office --> rc_npc_meera_chandra_23
 
-  class room_reception,room_office,room_servers,room_closet,room_ceo lock
-  class rc_obj1_1,rc_obj2_2,rc_obj4_4,rc_obj6_6,rc_obj8_8,rc_obj9_9,rc_obj10_10,rc_obj11_11,rc_time_machine_plans_13 item
-  class rc_obj3_3,rc_obj7_7,rc_obj12_12 container
-  class rc_npc__5 npc
+  class payroll_floor,records_room,director_office room
+  class rc_joan_pc_1,rc_send_tool_3,rc_records_cabinet_11,rc_meera_pc_14,rc_portal_pc_17,rc_upload_check_19 container
+  class rc_pay_file_2,rc_send_tool_status_4,rc_iv_sheet_5,rc_payroll_clock_6,rc_key_printout_12,rc_records_old_files_13,rc_refusal_notice_15,rc_refused_file_16,rc_upload_screen_18,rc_upload_receipt_20,rc_meera_safe_21,rc_meera_shredder_22 item
+  class rc_npc_callum_hughes_7,rc_npc_joan_ellery_8,rc_npc_harbour_and_county_payments_9,rc_npc__10,rc_npc_meera_chandra_23 npc
   class node_start start`
     };
     const rendered = {};

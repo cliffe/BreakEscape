@@ -1,0 +1,13 @@
+{
+  "key": "efdc26dbd999ab638fb8f27447483597",
+  "npc": "callum",
+  "text": "Did you try changing a character in Joan's file?",
+  "voice": "Puck",
+  "style": "friendly, slightly nervous young man with a Yorkshire accent, consistent accent throughout",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T03:28:20Z"
+}
