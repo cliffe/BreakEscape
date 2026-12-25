@@ -32,7 +32,7 @@ VAR c2_sig_checked = false
 
 === start ===
 You're inside the town hall? First person in a week.
-Tim and Julie locked it. While it stays locked, everyone in the square turns into a llama. You will too.
+It's McFluffins. I'm stuck out here in the square, and it's getting crowded with llamas.
 Start with Tim's desk. He writes everything down.
 If you get stuck, tell me. I'll help a bit at a time.
 -> hub
@@ -122,13 +122,13 @@ Julie's message is the input. Tim's private key goes in the RSA Private Key box.
 
 === last_3 ===
 Delete what's already in the RSA Private Key box.
-Paste key note 1, then key note 2 straight after it.
+Paste part 1 of Tim's key, then part 2 straight after it.
 Leave the other settings alone. The closet code is in the output.
 -> hub
 
 // ---- Step 4: tell the real signature from copied ones (key cabinet) ----
 === hint_4 ===
-My public key checks a signature against the words it was made for. The order's words are on the framed notice.
+My public key checks a signature against the words it was made for. Use the separate sheet of signed words, not the framed notice.
 + [Still stuck. How do I work it out?]
     -> method_4
 + [Thanks, that's enough.]
@@ -140,7 +140,7 @@ One of them passed. Its first four characters open the key cabinet, in lower cas
 
 === method_4 ===
 On the station, in CyberChef: From Hex, then RSA Verify.
-A slip goes in the input and my public key in the key box.
+A slip goes in the input. My public key, copied from its screen, goes in the key box.
 The order's words go in Message, and Message Digest Algorithm must be SHA-256, as the notice says.
 + [Just tell me what to do.]
     -> last_4
@@ -155,7 +155,7 @@ Its key opens my office.
 
 // ---- Step 5: rebuild a private key from a weak public one (safe) ----
 === hint_5 ===
-The safe wants my office terminal's value unlocked, and the private key that does it. Both come from the two primes inside n.
+The safe code is the door's private key, then my terminal's value unlocked with it. Both start with the primes inside n.
 + [Still stuck. How do I work it out?]
     -> method_5
 + [Thanks, that's enough.]

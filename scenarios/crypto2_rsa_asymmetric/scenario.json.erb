@@ -136,8 +136,8 @@
                         { "text": "You made the shared key Tim and Julie never sent, from his private number and her public key." },
                         { "text": "You locked the Mayor's staff number with the door's public key. Anyone can do that: that's what it's for." },
                         { "text": "You read Julie's message with Tim's private key, because he left it on two notes." },
-                        { "text": "You picked the Mayor's real signature out of the ones Tim copied, with nothing but the Mayor's public key." },
-                        { "text": "You split the door's public key into its two primes, rebuilt its private key, and opened the safe." }
+                        { "text": "You picked the Mayor's real signature out of the ones Tim copied, using only public things." },
+                        { "text": "You split the door's n into its two primes, rebuilt the private key, and opened the safe." }
                     ] },
                     { "section": "WORTH REMEMBERING", "lines": [
                         { "text": "A public key can go anywhere. It locks messages for its owner and checks their signatures." },
@@ -203,7 +203,7 @@
               { "eventPattern": "global_variable_changed:c2_m2_servers", "condition": "value === true", "onceOnly": true,
                 "sendTimedMessage": { "delay": 1000, "message": "Mr Patel just climbed out of the duck pond on two legs. Now look in the server room for Julie's message." } },
               { "eventPattern": "global_variable_changed:c2_julie_read", "condition": "value === true && !globalVars.c2_m3_closet", "onceOnly": true,
-                "sendTimedMessage": { "delay": 1000, "skipIfGlobal": "c2_m3_closet", "message": "Julie only needed Tim's public key. Tim wrote his private key down, twice. Now try her code on the closet door." } },
+                "sendTimedMessage": { "delay": 1000, "skipIfGlobal": "c2_m3_closet", "message": "Julie only needed Tim's public key. Tim wrote his private key down, in two parts. Now try her code on the closet door." } },
               { "eventPattern": "global_variable_changed:c2_m3_closet", "condition": "value === true", "onceOnly": true,
                 "sendTimedMessage": { "delay": 1000, "message": "Mrs Kowalski just let go of the postbox. She'd been chewing it since Tuesday." } },
               { "eventPattern": "global_variable_changed:c2_m3_closet", "condition": "value === true", "onceOnly": true,
@@ -213,7 +213,7 @@
               { "eventPattern": "global_variable_changed:c2_m4_office", "condition": "value === true", "onceOnly": true,
                 "sendTimedMessage": { "delay": 1000, "message": "The whole choir's back on two legs, and they're singing about it. The counter-curse is in my safe." } },
               { "eventPattern": "global_variable_changed:c2_curse_broken", "condition": "value === true", "onceOnly": true,
-                "sendTimedMessage": { "delay": 1000, "message": "The square's full of people. There are two llamas by the fountain looking very cross. I think they're Tim and Julie." } }
+                "sendTimedMessage": { "delay": 1000, "message": "The square's full of people again. Someone has already put the kettle on. Come out when you're ready." } }
             ]
           },
           {
@@ -226,11 +226,11 @@
             "avatar": "assets/characters/male_office_worker_v2_headshot.png",
             "eventMappings": [
               { "eventPattern": "global_variable_changed:c2_m1_briefcase", "condition": "value === true", "onceOnly": true,
-                "sendTimedMessage": { "delay": 5000, "message": "Who's in my town hall? Put the briefcase down." } },
+                "sendTimedMessage": { "delay": 5000, "message": "Who's in my town hall? Get your hands off my briefcase." } },
               { "eventPattern": "global_variable_changed:c2_m2_servers", "condition": "value === true", "onceOnly": true,
                 "sendTimedMessage": { "delay": 5000, "message": "Stay out of the server room. Nothing in there concerns you." } },
               { "eventPattern": "global_variable_changed:c2_m3_closet", "condition": "value === true", "onceOnly": true,
-                "sendTimedMessage": { "delay": 5000, "message": "Fine. You'll want the Mayor's order for his office. I've put out a few signed copies. Good luck picking." } }
+                "sendTimedMessage": { "delay": 5000, "message": "Fine. You'll need the Mayor's order to get into his office. I've left you a few signatures. Good luck picking." } }
             ]
           }
         ],
