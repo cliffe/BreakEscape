@@ -16,6 +16,8 @@ VAR job_done = false
 
 VAR answered_store = false
 VAR thanked = false
+VAR asked = false
+VAR offered_more = false
 
 === start ===
 {
@@ -32,31 +34,40 @@ VAR thanked = false
 -> hub
 
 === hub ===
-{hub > 1:
+// Said once, and only after the player has had an answer.
+{asked and not offered_more:
+    ~ offered_more = true
     Anything else?
 }
 + {store_tried and not answered_store and not store_open} [The store's still shut. They didn't get in.]
     ~ answered_store = true
+    ~ asked = true
     Oh, thank God. That lock's the one thing in there I paid proper money for.
     -> hub
 + {store_open and not answered_store} [We're in the store. Nothing looks touched.]
     ~ answered_store = true
+    ~ asked = true
     Good. Then they never got past that door.
     -> hub
 * [What's in the store?]
+    ~ asked = true
     Master-key records. The cuts for every door at St Aldric's. If those are copied, they re-key the lot.
     -> hub
-+ [Why can't you come and open up?]
+* [Why can't you come and open up?]
+    ~ asked = true
     I'm at a trade fair in Birmingham, and my keys are in my bag. First train gets in at ten.
     -> hub
-+ {store_tried and not store_open and not store_key_held} [Is there a spare key to the store?]
+* {store_tried and not store_open and not store_key_held} [Is there a spare key to the store?]
+    ~ asked = true
     Key cabinet in my office, on the wall.
     -> hub
 + {grace_warned and not thanked} [Thanks for ringing the hospital.]
     ~ thanked = true
+    ~ asked = true
     Thank you for finding that letter. Whoever sent it knew exactly what I keep here.
     -> hub
-+ {record_secured} [We've got the hospital record.]
+* {record_secured} [We've got the hospital record.]
+    ~ asked = true
     Then St Aldric's keeps its locks. Keep it safe till I'm back, please.
     -> hub
 + [I'll keep you posted.]
