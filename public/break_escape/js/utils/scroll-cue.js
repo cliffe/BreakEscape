@@ -148,8 +148,15 @@ export function scrollOnWhenTapped(box, cue, { root = box, coverPx = () => 0, re
         else box.scrollTop += top;
     };
     const shown = () => !cue.hidden && cue.style?.display !== 'none' && cue.style?.visibility !== 'hidden';
+    // A box made focusable so that keys can scroll it is text to a finger, not a control: the box
+    // itself, anything round the label, or a wrapper with no box of its own (display: contents)
+    const onControl = (target) => {
+        const hit = target?.closest?.(CONTROLS);
+        if (!hit || hit === box || hit.contains?.(cue)) return false;
+        return hit.ownerDocument?.defaultView?.getComputedStyle?.(hit)?.display !== 'contents';
+    };
     const inReach = (e) => {
-        if (!reach || !e.pointerType || e.pointerType === 'mouse' || e.target?.closest?.(CONTROLS)) return false;
+        if (!reach || !e.pointerType || e.pointerType === 'mouse' || onControl(e.target)) return false;
         const r = cue.getBoundingClientRect();
         const side = Math.max(0, (CUE_REACH_PX - r.width) / 2) + 8;
         return e.clientX >= r.left - side && e.clientX <= r.right + side

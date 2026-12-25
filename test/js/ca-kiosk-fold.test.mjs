@@ -69,3 +69,30 @@ test('inbox brief on a tall screen: the cue shows only when the brief overflows'
     assert.equal(cueFor(900).style.visibility, 'visible');
     assert.equal(cueFor(600).style.display, 'none', 'fitting');
 });
+
+test('a near-miss tap on a focusable scrolling box scrolls it; a tap on a button does not', async () => {
+    const { scrollOnWhenTapped } = await import(`data:text/javascript,${encodeURIComponent(read('js/utils/scroll-cue.js'))}`);
+    // A finger 10px above the label, landing on the element picked by `on`.
+    const tap = (on) => {
+        const { window } = new JSDOM(`<section tabindex="-1"><div id="box" tabindex="0"><p>text</p>
+            <div style="display: contents" tabindex="0"><p id="wrapped">text</p></div><button>Start</button>
+            <div tabindex="0" id="other">field</div><span id="cue"></span></div></section>`);
+        const doc = window.document;
+        const box = doc.getElementById('box');
+        const cue = doc.getElementById('cue');
+        cue.getBoundingClientRect = () => ({ left: 100, right: 180, top: 176, bottom: 200, width: 80, height: 24 });
+        Object.defineProperties(box, { clientHeight: { value: 200 }, scrollHeight: { value: 600 } });
+        let scrolled = 0;
+        box.scrollBy = () => { scrolled += 1; };
+        scrollOnWhenTapped(box, cue, { reach: true });
+        const e = new window.MouseEvent('click', { bubbles: true, cancelable: true, clientX: 140, clientY: 166 });
+        Object.defineProperty(e, 'pointerType', { value: 'touch' });
+        doc.querySelector(on).dispatchEvent(e);
+        return scrolled;
+    };
+    assert.equal(tap('#box > p'), 1, 'text of the focusable box');
+    assert.equal(tap('#box'), 1, 'the box itself');
+    assert.equal(tap('#wrapped'), 1, 'text in a focusable wrapper with no box');
+    assert.equal(tap('button'), 0, 'a real button');
+    assert.equal(tap('#other'), 0, 'another focusable thing');
+});
