@@ -1,5 +1,6 @@
 require 'test_helper'
 require_relative '../support/network_model_scenario'
+require_relative '../support/network_ops_scenario'
 
 # Slice 9.3a step 1 (ACCESS_MODEL_SLICE_9_3_PLAN.md, sections 3 and 4.2): the shared rules
 # in BreakEscape::NetworkModel, the two player_state keys and the resource content ids.
@@ -446,6 +447,48 @@ class NetworkModelTest < ActiveSupport::TestCase
     refute NM.technique_matches?(nil, service, weakness)
     refute NM.technique_matches?(works.call({}), nil, weakness)
     refute NM.technique_matches?(works.call({}), service, nil)
+  end
+
+  test 'technique_matches? asks the card for a family only when the weakness names one' do
+    service = { 'name' => 'web', 'product' => 'P', 'version' => '1' }
+    card = ->(*fams) { { 'worksOn' => { 'class' => 'misconfig', 'families' => fams } } }
+    plain = { 'worksOn' => { 'class' => 'misconfig' } }
+    weakness = { 'id' => 'w', 'class' => 'misconfig' }
+    shared = weakness.merge('family' => 'shared')
+    assert NM.technique_matches?(card.call('leftover'), service, weakness), 'no family on the weakness'
+    assert NM.technique_matches?(card.call('leftover', 'shared'), service, shared)
+    refute NM.technique_matches?(card.call('leftover'), service, shared)
+    refute NM.technique_matches?(plain, service, shared), 'a card with no families'
+    [nil, '', 7, ['shared']].each do |bad|
+      refute NM.technique_matches?(card.call('shared'), service, weakness.merge('family' => bad)), bad.inspect
+    end
+  end
+
+  test 'knack_scenario? is opted in by any of the four family or knack keys and nothing else' do
+    plain = NetworkOpsScenario.techniques_scenario
+    refute NM.knack_scenario?(plain)
+    refute NM.knack_scenario?(nil)
+    assert NM.knack_scenario?(plain.merge('knackMachines' => 2))
+    assert NM.knack_scenario?(plain.merge('techniqueFamilies' => {}))
+    cards = plain.deep_dup
+    cards['techniques']['factory_accounts']['worksOn']['families'] = %w[shared]
+    assert NM.knack_scenario?(cards)
+    named = plain.deep_dup
+    named['hosts']['print_srv']['services'].first['weaknesses'].first['family'] = 'shared'
+    assert NM.knack_scenario?(named)
+  end
+
+  test 'technique_families, families and knack_machines read authored data defensively' do
+    assert_equal %w[a b c d], NM.technique_families({ 'worksOn' => { 'families' => ['a', 'a', 7, '', 'b', 'c', 'd', 'e'] } })
+    assert_equal [], NM.technique_families({ 'worksOn' => { 'families' => 'a' } })
+    assert_equal [], NM.technique_families(nil)
+    declared = { 'techniqueFamilies' => { '_n' => 'x', 'mine' => 'Mine', 'bad' => 7, 'shared' => 'Renamed' } }
+    assert_equal NM::FAMILY_NAMES.merge('mine' => 'Mine', 'shared' => 'Renamed'), NM.families(declared)
+    assert_equal NM::FAMILY_NAMES, NM.families({ 'techniqueFamilies' => [1] })
+    assert_equal NM::FAMILY_NAMES, NM.families(nil)
+    assert_equal 2, NM.knack_machines(nil)
+    assert_equal 3, NM.knack_machines({ 'knackMachines' => 3 })
+    [0, 9, '3', 2.5, nil].each { |bad| assert_equal 2, NM.knack_machines({ 'knackMachines' => bad }), bad.inspect }
   end
 
   test 'technique_items finds a card in a room, a container, an NPC, a share, the start inventory and a grant' do
