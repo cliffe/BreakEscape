@@ -1,4 +1,5 @@
 require 'test_helper'
+require 'minitest/mock'
 
 # Unlock gaps build (2026-11-12): Game#validate_unlock had no combination or cryptex branch,
 # so neither lock ever opened on the server. Both now check the answer against the lock's
