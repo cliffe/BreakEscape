@@ -48,6 +48,23 @@ for (const html of [false, true]) {
     });
 }
 
+for (const html of [false, true]) {
+    test(`a wrapped key is copied whole, with its line breaks (html: ${html})`, async () => {
+        reset();
+        let copied = null;
+        document.execCommand = () => { copied = document.activeElement.value; return true; };
+        const key = ['-----BEGIN EXAMPLE KEY-----', 'QWJj'.repeat(16), 'x+Y/'.repeat(16), 'MTIzZA==', '-----END EXAMPLE KEY-----'].join('\n');
+        N.gameDisplay(`Pinned to the wall:\n${key}\nJ.`, 'Strip', { html });
+        const buttons = document.querySelectorAll('.game-display-body .note-coded-copy');
+        assert.equal(buttons.length, 1);
+        buttons[0].click();
+        await settle();
+        assert.equal(copied, key);
+        assert.equal(buttons[0].textContent, 'Copied');
+        assert.equal(document.querySelectorAll('.game-display-body .note-coded br').length, 4);   // still on five lines
+    });
+}
+
 test('Tab reaches the button and Enter on it does not close the popup', () => {
     reset();
     N.gameDisplay(run, 'Strip');

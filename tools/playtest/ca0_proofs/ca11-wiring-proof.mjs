@@ -194,7 +194,7 @@ if (['c', 'd', 'e', 'v'].includes(part)) {
   for (let k = 0; k < 10; k++) { const c = await clickBtn('^close$'); if (c) { step(`${part}6a-closed-end-card-after-reload`, { c }); break; } await sleep(700); }
   const t3 = await cTalk('tomasz_wisniewski'); await shot(`${part}_06_tomasz_after_reload`);
   step(`${part}6-tomasz-after-reload`, { repeats: t3.lines.filter(l => exp.first.test(l.text || '')).length, lines: t3.lines.slice(0, 6) });
-  step(`${part}5-barks`, { barks: bk, c3: bcount('Glad we said it the same day. Payroll got there before Friday.'), c4: bcount("Sam said he'd deleted it, so it felt finished. It isn't.") });
+  step(`${part}5-barks`, { barks: bk, c3: bcount('Glad we said it the same day. That gave Tomasz time to act.'), c4: bcount("Sam said he'd deleted it, so it felt finished. It isn't.") });
 }
 L.save(`${part}_result.json`, res);
 console.log('ERRS', JSON.stringify(L.errs));
