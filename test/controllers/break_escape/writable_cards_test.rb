@@ -1,0 +1,336 @@
+# frozen_string_literal: true
+
+require 'test_helper'
+require 'timeout'
+require_relative '../../support/blank_cards_scenario'
+require_relative '../../support/network_ops_scenario'
+
+# EH1 blank cards: the server decides who is listed, when a card may be made and what a flawed
+# page gives. Every state here is earned through real requests unless a test says otherwise.
+module BreakEscape
+  module BlankCardRequests
+    ADA = 'blank_test_card_ada'
+    BEA = 'blank_test_card_bea'
+
+    def build(player_state = {}, scenario = BlankCardsScenario.data)
+      @game = create_access_game(
+        mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user), scenario: scenario,
+        player_state: { 'currentRoom' => 'front_room', 'unlockedRooms' => %w[front_room back_room],
+                        'encounteredNPCs' => %w[test_ada] }.merge(player_state)
+      )
+    end
+
+    def path(suffix)
+      "/break_escape/games/#{@game.id}/#{suffix}"
+    end
+
+    def state
+      Game.find(@game.id).player_state
+    end
+
+    def held
+      state['inventory'].map { |i| i['id'] }
+    end
+
+    def list
+      get path('writable_cards'), as: :json
+      response.parsed_body
+    end
+
+    def make(mode = 'write', member = 'test_ada', version = nil)
+      params = { mode: mode, member: member }
+      params[:version] = version unless version.nil?
+      post path('writable_cards'), params: params, as: :json
+      response.parsed_body
+    end
+
+    def row(member = 'test_ada')
+      list['members'].find { |m| m['id'] == member }
+    end
+
+    def drop(id = ADA)
+      post path('update_room'), params: { roomId: 'front_room', actionType: 'add_object', sourceType: 'player_drop',
+                                          data: { id: id, type: 'qr_card', name: 'Raffle card: Ada', x: 10, y: 10 } },
+                                as: :json
+      assert_response :success, response.body
+      # As the client does: the dropped card then leaves the inventory
+      post path('inventory'), params: { action_type: 'remove', item: { id: id } }, as: :json
+      assert_response :success, response.body
+    end
+
+    def scan
+      put path('sync_state'), params: { captures: [{ targetId: 'ada_login', kind: 'credential', address: 'a.test' }] },
+                              as: :json
+      assert_response :success, response.body
+      response.parsed_body
+    end
+
+    def served_secrets
+      get path('capture_secrets'), as: :json
+      response.body
+    end
+
+    def ada_password
+      BlankCardsScenario.data.dig('rooms', 'front_room', 'npcs', 0, 'creds', 'password')
+    end
+
+    def refused(reason, *args, status: :unprocessable_entity)
+      before = state
+      body = make(*args)
+      assert_response status, response.body
+      assert_equal false, body['success']
+      assert_equal reason, body['reason']
+      assert_equal before, state, 'a refusal changes nothing'
+      body
+    end
+  end
+
+  class WritableCardsTest < ActionDispatch::IntegrationTest
+    include Engine.routes.url_helpers
+    include BlankCardRequests
+
+    test 'only members met or found are listed, and no other name or card is served' do
+      build
+      body = list
+      assert_response :success
+      assert_equal [{ 'id' => 'test_ada', 'name' => 'Ada', 'state' => 'ready' }], body['members']
+      assert_equal 2, body['blankHeld']
+      assert_equal false, body['canPrint']
+      assert_equal %w[plain rushed odd], body['versions'].map { |v| v['id'] }
+      refute_match(/Bea|test_bea|blank_test_card/, response.body)
+      refute_match(/asked for the password twice/, response.body, 'a flaw is not given away')
+
+      get path('scenario'), as: :json
+      assert_response :success
+      assert_not response.parsed_body.key?('writableCards')
+      refute_match(/writableCards|blank_test_card_(ada|bea)"\s*,\s*"name|asked for the password twice/, response.body)
+      refute_includes response.parsed_body.to_s, 'Raffle card'
+    end
+
+    test 'a member whose name was found is listed before they are met' do
+      build('earnedFacts' => %w[test_bea_named])
+      assert_equal %w[test_ada test_bea], list['members'].map { |m| m['id'] }
+      make('write', 'test_bea')
+      assert_response :success, response.body
+      assert_includes held, BEA
+    end
+
+    test 'writing uses one blank of the two that share an id and gives the authored card' do
+      build
+      body = make
+      assert_response :success, response.body
+      assert_equal ['test_blank'], body['removed']
+      assert_equal [ADA], body['added'].map { |i| i['id'] }
+      assert_equal ['test_blank', ADA], held
+      assert_equal({ 'version' => 'plain', 'flaw' => nil }, state.dig('writableCardsMade', ADA))
+      assert_equal 'held', row['state']
+      refused('card_held')
+      assert Game.find(@game.id).carriable_object_index.key?(ADA), 'an NPC can pick the dropped card up'
+    end
+
+    test 'refusals: unknown, unmet and hostile members all read the same' do
+      build
+      unknown = refused('unknown_member', 'write', 'nobody')
+      assert_equal unknown, refused('unknown_member', 'write', 'test_bea'), 'an unmet member reads as no one'
+      ['', 'a' * 65, '<script>x</script>', ['test_ada'], { 'a' => 'b' }, nil, 7, "test_ada\u0000"].each do |member|
+        assert_equal unknown, refused('unknown_member', 'write', member), member.inspect
+      end
+    end
+
+    test 'refusals: mode, version, no blank and no right to print' do
+      build
+      refused('bad_mode', 'burn')
+      refused('bad_mode', ['write'])
+      refused('bad_version', 'write', 'test_ada', 'nope')
+      refused('bad_version', 'write', 'test_ada', ['plain'])
+      refused('cannot_print', 'print')
+
+      build('inventory' => [{ 'id' => 'other', 'type' => 'notes', 'name' => 'Other' }])
+      refused('no_blank')
+    end
+
+    test 'a card lying unscanned cannot be made again' do
+      build
+      make
+      drop
+      assert_equal 'waiting', row['state']
+      refused('card_out')
+    end
+
+    test 'a flawed card gives nothing and says why, and a good one counts once dropped' do
+      build
+      make('write', 'test_ada', 'rushed')
+      assert_response :success, response.body
+      drop
+      body = scan
+      assert_equal({ 'ada_login' => 'The page asked for the password twice.' }, body['capturesFlawed'])
+      refute_includes body.to_s, ada_password
+      refute_includes served_secrets, ada_password
+      assert_equal({ 'id' => 'test_ada', 'name' => 'Ada', 'state' => 'flawed',
+                     'flaw' => 'The page asked for the password twice.' }, row)
+
+      make
+      assert_response :success, response.body
+      assert_not_includes Array(state['droppedItems']), ADA, 'the old drop does not count for the new card'
+      assert_empty state.dig('room_states', 'front_room', 'objects_added').select { |o| o['id'] == ADA }
+      refute_includes served_secrets, ada_password
+      assert_equal 'held', row['state']
+
+      drop
+      assert_includes served_secrets, ada_password, 'no second scan needed'
+    end
+
+    test 'a good card scanned is served and reports no flaw' do
+      build
+      make
+      drop
+      body = scan
+      assert_nil body['capturesFlawed']
+      assert_includes served_secrets, ada_password
+    end
+
+    test 'the browser cannot mint a card, a meeting or the right to print' do
+      build
+      post path('inventory'), params: { action_type: 'add', item: { type: 'qr_card', id: ADA, name: 'Raffle card: Ada' } },
+                              as: :json
+      assert_response :unprocessable_entity
+      assert_not_includes held, ADA
+      put path('sync_state'), params: { encounteredNPCs: %w[test_bea], opsUsed: %w[printer01.a.b],
+                                        earnedFacts: %w[test_bea_named], writableCardsMade: {},
+                                        player_state: { opsUsed: %w[printer01.a.b] } }, as: :json
+      assert_equal %w[test_ada], list['members'].map { |m| m['id'] }
+      refused('cannot_print', 'print')
+    end
+
+    # opsUsed is written directly here; BlankCardPrintTest earns it with a real technique.
+    test 'printing needs a success on the named host and uses no blank' do
+      build('opsUsed' => %w[other01.admin.x printer012.admin.x])
+      refused('cannot_print', 'print')
+
+      build('opsUsed' => %w[printer01.admin.x])
+      assert_equal true, list['canPrint']
+      body = make('print', 'test_ada', 'odd')
+      assert_response :success, response.body
+      assert_equal [], body['removed']
+      assert_equal ['test_blank', 'test_blank', ADA], held
+      assert_equal 'odd', state.dig('writableCardsMade', ADA, 'version')
+    end
+
+    test 'another player can neither read the list nor write' do
+      build
+      @game.update_columns(player_id: break_escape_demo_users(:other_user).id)
+      list
+      assert_response :forbidden
+      refute_includes response.body, 'Ada'
+      make
+      assert_response :forbidden
+      assert_equal %w[test_blank test_blank], held
+    end
+
+    test 'a mission without the block has nothing to write on' do
+      scenario = BlankCardsScenario.data.tap { |d| d.delete('writableCards') }
+      build({}, scenario)
+      list
+      assert_response :not_found
+      refused('not_available', status: :not_found)
+    end
+
+    test 'Start over forgets the cards and pages' do
+      build
+      make('write', 'test_ada', 'rushed')
+      drop
+      game = Game.find(@game.id)
+      game.reset_player_state!
+      game.save!
+      assert_nil state['writableCardsMade']
+      assert_equal %w[test_blank test_blank], held
+    end
+  end
+
+  # Two writes at once: threads need real commits, so this class is not transactional.
+  class WritableCardsRaceTest < ActionDispatch::IntegrationTest
+    include Engine.routes.url_helpers
+    include BlankCardRequests
+    self.use_transactional_tests = false
+
+    # Holds the first write inside the game lock until released.
+    module Pause
+      private
+
+      def give_written_card!(*args)
+        gate = Thread.current[:card_pause]
+        if gate
+          Thread.current[:card_pause] = nil
+          gate[:inside].push(true)
+          gate[:release].pop
+        end
+        super
+      end
+    end
+
+    setup do
+      Game.prepend(Pause) unless Game <= Pause
+      build
+    end
+
+    teardown { Game.where(id: @game.id).delete_all }
+
+    def write_in_thread(gate = nil)
+      Thread.new do
+        Thread.current[:card_pause] = gate
+        ActiveRecord::Base.connection_pool.with_connection do
+          s = open_session
+          s.post path('writable_cards'), params: { mode: 'write', member: 'test_ada' }, as: :json
+          [s.response.status, s.response.parsed_body['reason']]
+        end
+      end
+    end
+
+    test 'two writes at once: one card, one blank used' do
+      gate = { inside: Queue.new, release: Queue.new }
+      first = write_in_thread(gate)
+      assert Timeout.timeout(10) { gate[:inside].pop }
+      second = write_in_thread
+      sleep 0.7
+      assert second.alive?, 'the second write ran while the first held the game lock'
+      gate[:release].push(true)
+      assert_equal [200, nil], first.value
+      assert_equal [422, 'card_held'], second.value
+      assert_equal ['test_blank', BlankCardRequests::ADA], held
+    end
+  end
+
+  # The right to print, earned with a real technique on the test_ops_access printer.
+  class BlankCardPrintTest < ActionDispatch::IntegrationTest
+    include Engine.routes.url_helpers
+    include NetworkOpsRequests
+
+    SCENARIO_PATH = File.expand_path('../../../scenarios/test_ops_access/scenario.json.erb', __dir__)
+    OFFICE = 'jack_office_port'
+
+    test 'a technique on the printer opens printing' do
+      scenario = JSON.parse(ScenarioBinding.render(File.read(SCENARIO_PATH)))
+      scenario['writableCards'] = BlankCardsScenario.data['writableCards']
+      scenario['writableCards']['cards'] = [scenario['writableCards']['cards'].first.merge('member' => 'ian')]
+      build_network_game({ 'unlockedRooms' => %w[lobby comms_room supply_room back_office], 'encounteredNPCs' => %w[ian],
+                           'inventory' => [{ 'id' => 'card_factory', 'type' => 'technique_card', 'takeable' => true,
+                                             'name' => 'Field note: factory accounts',
+                                             'technique_card' => 'factory_accounts' },
+                                           { 'id' => 'kit_dropbox', 'type' => 'pc', 'name' => 'Network drop box' },
+                                           { 'id' => 'printer_manual', 'type' => 'notes1', 'name' => 'Printer manual' }] },
+                         scenario)
+      post game_path('writable_cards'), params: { mode: 'print', member: 'ian' }, as: :json
+      assert_equal 'cannot_print', response.parsed_body['reason']
+
+      assert plant('office_port')['success'], response.body
+      ops_scan(OFFICE, network_id: 'office_lan')
+      ops_scan(OFFICE, host_id: 'printer01')
+      ops_check(OFFICE, host_id: 'printer01', service: 'admin_page')
+      ops_confirm(OFFICE, 'printer01.admin_page.factory_login')
+      assert ops_technique(OFFICE, 'printer01.admin_page.factory_login', 'card_factory')['success'], response.body
+
+      post game_path('writable_cards'), params: { mode: 'print', member: 'ian' }, as: :json
+      assert_response :success, response.body
+    end
+  end
+end

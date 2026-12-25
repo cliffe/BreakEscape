@@ -12895,6 +12895,190 @@ def fold_in_player_role_items!(json_data)
   json_data['startItemsInInventory'] = Array(json_data['startItemsInInventory']) + extra
 end
 
+# EH1 writableCards: what the schema cannot say. Run before the cards are folded into the
+# validator's copy, so "not placed anywhere else" sees the authored scenario.
+def check_writable_cards(json_data)
+  return [] unless json_data.is_a?(Hash) && json_data.key?('writableCards')
+
+  config = json_data['writableCards']
+  return ["❌ ERROR: 'writableCards' must be an object."] unless config.is_a?(Hash)
+
+  issues = []
+  elsewhere = json_data.reject { |key, _| key == 'writableCards' }
+  item_ids = Hash.new(0)
+  npc_ids = {}
+  walk = lambda do |node|
+    case node
+    when Hash
+      item_ids[node['id']] += 1 if node['id'].is_a?(String) && node['type'].is_a?(String)
+      Array(node['npcs']).grep(Hash).each { |npc| npc_ids[npc['id']] = true }
+      node.each_value { |v| walk.call(v) }
+    when Array
+      node.each { |v| walk.call(v) }
+    end
+  end
+  walk.call(elsewhere)
+
+  blank = config['blankItem'].to_s
+  issues << "❌ ERROR: 'writableCards/blankItem' names '#{blank}', which no item has as its id." unless item_ids.key?(blank)
+  host = config['printHost']
+  if host && !(json_data['hosts'].is_a?(Hash) && json_data['hosts'].key?(host))
+    issues << "❌ ERROR: 'writableCards/printHost' names '#{host}', which 'hosts' does not declare."
+  end
+
+  members = {}
+  cards = {}
+  Array(config['cards']).each_with_index do |card, idx|
+    at = "writableCards/cards[#{idx}]"
+    next unless card.is_a?(Hash)
+
+    member = card['member']
+    issues << "❌ ERROR: '#{at}' names member '#{member}', who is not an NPC in any room." unless npc_ids.key?(member)
+    issues << "❌ ERROR: '#{at}' repeats the member '#{member}'." if members[member]
+    members[member] = true
+    item = card['item']
+    next unless item.is_a?(Hash)
+
+    id = item['id']
+    if id.to_s.empty?
+      issues << "❌ ERROR: '#{at}/item' needs an 'id'."
+      next
+    end
+    issues << "❌ ERROR: '#{at}/item' repeats the card id '#{id}'." if cards[id]
+    cards[id] = true
+    issues << "❌ ERROR: '#{at}/item' (#{id}) is also placed elsewhere; a writable card exists only once made." if item_ids.key?(id)
+    issues << "❌ ERROR: '#{at}/item' (#{id}) needs droppable: true." unless item['droppable'] == true
+  end
+
+  versions = Array(config['pageVersions']).grep(Hash)
+  ids = versions.map { |v| v['id'] }
+  issues << "❌ ERROR: 'writableCards/pageVersions' repeats an id." unless ids.uniq.size == ids.size
+  unless versions.count { |v| v['flaw'].to_s.empty? } == 1
+    issues << "❌ ERROR: 'writableCards/pageVersions' needs exactly one version without a 'flaw'."
+  end
+  issues
+end
+
+# The writable cards as start items in the validator's own copy, so later checks know their ids.
+def fold_in_writable_cards!(json_data)
+  return unless json_data.is_a?(Hash) && json_data['writableCards'].is_a?(Hash)
+
+  extra = Array(json_data['writableCards']['cards']).grep(Hash).map { |c| c['item'] }.grep(Hash)
+  return if extra.empty?
+
+  json_data['startItemsInInventory'] = Array(json_data['startItemsInInventory']) + extra
+end
+
+# EH1 techniqueDeductions: the evidence kinds QuestEvidence::EVIDENCE_KINDS reads (a test holds
+# the two lists equal; the model needs Rails, which this script does not load).
+TECHNIQUE_EVIDENCE_KINDS = %w[signed_in helpdesk_reset capture cracked unlocked held log_read feed_fact talked].freeze
+
+# What the schema cannot say. Run on the authored scenario, before any items are folded in.
+def check_technique_deductions(json_data)
+  return [] unless json_data.is_a?(Hash) && json_data.key?('techniqueDeductions')
+
+  list = json_data['techniqueDeductions']
+  return ["❌ ERROR: 'techniqueDeductions' must be an array."] unless list.is_a?(Array)
+
+  known = technique_evidence_ids(json_data)
+  techniques = json_data['techniques'].is_a?(Hash) ? json_data['techniques'] : {}
+  issues = []
+  seen = {}
+  list.each_with_index do |entry, idx|
+    at = "techniqueDeductions[#{idx}]"
+    unless entry.is_a?(Hash)
+      issues << "❌ ERROR: '#{at}' must be an object."
+      next
+    end
+    id = entry['id'].to_s
+    issues << "❌ ERROR: '#{at}' needs an 'id'." if id.empty?
+    issues << "❌ ERROR: '#{at}' repeats the id '#{id}'." if seen[id]
+    seen[id] = true
+    issues << "❌ ERROR: '#{at}' needs a 'prompt'." if entry['prompt'].to_s.strip.empty?
+
+    evidence = Array(entry['evidence'])
+    issues << "❌ ERROR: '#{at}' needs at least one piece of evidence." if evidence.empty?
+    evidence.each { |e| issues.concat(technique_evidence_issues(json_data, at, e, known)) }
+
+    options = Array(entry['options']).grep(Hash)
+    ids = options.map { |o| o['id'].to_s }
+    issues << "❌ ERROR: '#{at}' needs at least three options." if options.size < 3
+    issues << "❌ ERROR: '#{at}' repeats an option id." unless ids.uniq.size == ids.size
+    issues << "❌ ERROR: '#{at}/answer' (#{entry['answer']}) is not one of its option ids." unless ids.include?(entry['answer'])
+
+    item = entry['item']
+    unless item.is_a?(Hash) && item['type'] == 'technique_card'
+      issues << "❌ ERROR: '#{at}/item' must be an item of type 'technique_card'."
+      next
+    end
+    issues << "❌ ERROR: '#{at}/item' needs an 'id' and a 'name'." if item['id'].to_s.empty? || item['name'].to_s.empty?
+    issues << "❌ ERROR: '#{at}/item' must not be droppable: once answered it is not given again." if item['droppable'] == true
+    unless techniques.key?(item['technique_card'])
+      issues << "❌ ERROR: '#{at}/item' names technique '#{item['technique_card']}', which 'techniques' does not declare."
+    end
+  end
+  issues
+end
+
+# Every id an authored thing carries, outside the deductions themselves.
+def technique_evidence_ids(json_data)
+  ids = {}
+  walk = lambda do |node|
+    case node
+    when Hash
+      ids[node['id']] = true if node['id'].is_a?(String)
+      node.each_value { |v| walk.call(v) }
+    when Array
+      node.each { |v| walk.call(v) }
+    end
+  end
+  walk.call(json_data.reject { |key, _| key == 'techniqueDeductions' })
+  %w[rooms accountProfiles].each { |key| json_data[key].each_key { |k| ids[k] = true } if json_data[key].is_a?(Hash) }
+  ids
+end
+
+def technique_evidence_issues(json_data, at, evidence, known)
+  return ["❌ ERROR: '#{at}/evidence' entries must be { kind, id }."] unless evidence.is_a?(Hash)
+
+  kind = evidence['kind']
+  id = evidence['id'].to_s
+  unless TECHNIQUE_EVIDENCE_KINDS.include?(kind)
+    return ["❌ ERROR: '#{at}/evidence' has unknown kind '#{kind}' (#{TECHNIQUE_EVIDENCE_KINDS.join(', ')})."]
+  end
+
+  missing = ["❌ ERROR: '#{at}/evidence' (#{kind}) names '#{id}', which the scenario does not declare."]
+  case kind
+  when 'log_read'
+    return missing unless json_data['logSources'].is_a?(Hash) && json_data['logSources'].key?(id)
+    return [] if json_data.dig('social', 'trackLogReads') == true
+
+    ["❌ ERROR: '#{at}/evidence' uses log_read, but social.trackLogReads is not true, so the read is never recorded."]
+  when 'talked'
+    json_data['globalVariables'].is_a?(Hash) && json_data['globalVariables'].key?(id) ? [] : missing
+  when 'feed_fact'
+    fact = id.delete_prefix('se_intel_')
+    rest = json_data.reject { |key, _| key == 'techniqueDeductions' }
+    !fact.empty? && JSON.generate(rest).include?(JSON.generate(fact)) ? [] : missing
+  when 'capture'
+    id.split(':', 2).all? { |part| known[part] } && !id.empty? ? [] : missing
+  else
+    known[id] ? [] : missing
+  end
+end
+
+# The deduction cards as start items in the validator's own copy, so later checks know a card
+# that only a deduction gives.
+def fold_in_technique_deduction_items!(json_data)
+  return unless json_data.is_a?(Hash) && json_data['techniqueDeductions'].is_a?(Array)
+
+  elsewhere = technique_evidence_ids(json_data)
+  extra = json_data['techniqueDeductions'].grep(Hash).map { |d| d['item'] }.grep(Hash)
+                                          .reject { |i| elsewhere[i['id']] }.uniq { |i| i['id'] }
+  return if extra.empty?
+
+  json_data['startItemsInInventory'] = Array(json_data['startItemsInInventory']) + extra
+end
+
 def run_validation(report, erb_path, schema_path, repo_root, options)
   scenario_dir = File.dirname(erb_path)
 
@@ -12950,6 +13134,10 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   player_role_issues += role_reach_issues
   # Only for the "is this item known" checks: any one role's kit may be in the game.
   report.run_check('common', 'fold_in_player_role_items', fallback: nil) { fold_in_player_role_items!(json_data) }
+  writable_card_issues = report.run_check('common', 'check_writable_cards') { check_writable_cards(json_data) }
+  deduction_item_issues = report.run_check('common', 'check_technique_deductions') { check_technique_deductions(json_data) }
+  report.run_check('common', 'fold_in_technique_deductions', fallback: nil) { fold_in_technique_deduction_items!(json_data) }
+  report.run_check('common', 'fold_in_writable_cards', fallback: nil) { fold_in_writable_cards!(json_data) }
 
   # Carry-over: imported globals count as declared for every later check.
   own_globals = json_data.is_a?(Hash) ? (json_data['globalVariables'] || {}).dup : {}
@@ -12989,6 +13177,10 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   end
   puts
 
+  print_issue_list(report, writable_card_issues, error_header: 'Writable card check failed with',
+                                                 warning_header: 'Found %d writable card warning(s):', ok_line: '✓ Writable cards valid')
+  print_issue_list(report, deduction_item_issues, error_header: 'Technique deduction check failed with',
+                                                  warning_header: 'Found %d technique deduction warning(s):', ok_line: '✓ Technique deductions valid')
   print_issue_list(report, player_role_issues, error_header: 'Player role check failed with',
                                                warning_header: 'Found %d player role warning(s):', ok_line: '✓ Player roles valid')
   role_reach_lines.each { |line| puts line }

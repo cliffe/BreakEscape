@@ -1,0 +1,7 @@
+{
+  "display_name": "Test: worked out from evidence",
+  "description": "Engine test for EH1 techniqueDeductions: a staff rota to pick up, a sign-in list to read on a terminal, and one question they open whose right answer gives a technique card.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}
