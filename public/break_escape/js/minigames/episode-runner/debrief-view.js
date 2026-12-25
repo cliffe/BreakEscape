@@ -562,9 +562,7 @@ export function teamLine(count, teamSize, template = null, checkedFirst = false,
     }
     if (insteadOfActing === true && count > rung) {
         const n = count - rung;
-        return n === 1
-            ? 'You reported or checked one phish this round instead of acting on it.'
-            : `You reported or checked ${n} phish this round instead of acting on them.`;
+        return `Of the phish this round, you reported or checked ${n === 1 ? 'one' : n}.`;
     }
     const what = count === 1 ? 'one phish' : `${count} phish`;
     if (isObj(split) && whole(split.reported) && whole(split.checked) && split.reported + split.checked === count) {
