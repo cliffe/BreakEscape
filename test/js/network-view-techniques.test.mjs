@@ -54,7 +54,7 @@ const SWEPT_PRINTER = { ...PRINTER, scanned: true,
 const PC = { id: 'desk_pc', kind: 'pc', name: 'Desk PC', host: 'LAB-01', sprite: 'pc_desktop', headless: false, remoteSignIn: true };
 
 const heldCopies = new Set();
-let calls, answer, events, scanImpl, checkImpl, confirmImpl, techImpl, jacks, opened, noted, keyringCalls, hintImpl;
+let calls, answer, events, scanImpl, checkImpl, confirmImpl, techImpl, jacks, opened, noted, keyringCalls, hintImpl, hintFamily;
 const view = () => window.MinigameFramework.currentMinigame;
 const q = (sel) => document.querySelector(sel);
 const sweepBtn = () => q('[data-network-id] [data-action="sweep"]');
@@ -93,7 +93,7 @@ function framework() {
 function setup(entry = {}, { unplug = false } = {}) {
     const { techniques, ...entryFields } = entry;
     window.MinigameFramework?.endMinigame?.(false, null);
-    calls = []; events = []; scanImpl = null; checkImpl = null; confirmImpl = null; techImpl = null; opened = []; noted = []; keyringCalls = 0; hintImpl = null;
+    calls = []; events = []; scanImpl = null; checkImpl = null; confirmImpl = null; techImpl = null; opened = []; noted = []; keyringCalls = 0; hintImpl = null; hintFamily = null;
     answer = { footholds: [{ ...foothold, hosts: [], networks: [], ...entryFields }], ...(techniques ? { techniques } : {}) };
     assert.equal('techniques' in answer.footholds[0], false, 'the fixture is the server body shape: no techniques on the entry');
     document.body.innerHTML = '';
@@ -109,7 +109,7 @@ function setup(entry = {}, { unplug = false } = {}) {
             // The server's "ask" answer: `fits` on the hinted row only
             if (hint) {
                 const fits = hintImpl ? await hintImpl(hint) : [];
-                for (const h of body.footholds[0].hosts) for (const f of h.findings || []) if (f.id === hint) f.fits = fits;
+                for (const h of body.footholds[0].hosts) for (const f of h.findings || []) if (f.id === hint) { f.fits = fits; if (hintFamily) f.family = hintFamily; }
             }
             return body;
         },
@@ -907,6 +907,34 @@ hintsTest('ask: the kind is there after a wrong pick, and stays when the list cl
     await press('[data-finding="f1"] [data-ask="pick"]');
     await press('[data-finding="f1"] [data-ask="close"]');
     assert.equal(q('[data-finding="f1"] .network-finding-kind').textContent, `Kind: ${KIND.name}`);
+});
+
+hintsTest('ask: a row with no family takes it from the refusal and keeps it over a refetch', 'ask', async () => {
+    const bare = () => ENTRY({ techniques: { factory_defaults: FAMILY_CARD } }, { findings: [mkFinding()] });
+    await mount(bare());
+    await press('[data-finding="f1"] [data-ask="open"]');
+    techImpl = async () => ({ success: false, reason: 'wrong_family', family: KIND });
+    await press('[data-finding="f1"] [data-ask="pick"]');
+    assert.ok(q('[data-finding="f1"] .network-ask-reason').textContent.includes(`This one is: ${KIND.name}.`), markup());
+    assert.equal(q('[data-finding="f1"] .network-finding-kind').textContent, `Kind: ${KIND.name}`);
+    const fresh = bare();
+    M.keepKinds(fresh, view().kinds);
+    assert.equal(M.findFinding(fresh, F1.id).finding.family.name, KIND.name);
+});
+
+hintsTest('ask: a hinted row brings the family and the kind shows', 'ask', async () => {
+    await mount(ENTRY({ techniques: { factory_defaults: FAMILY_CARD } }, { findings: [mkFinding()] }));
+    await press('[data-finding="f1"] [data-ask="open"]');
+    hintImpl = async () => [];
+    hintFamily = KIND;
+    await press('[data-finding="f1"] [data-ask="hint"]');
+    assert.equal(q('[data-finding="f1"] .network-finding-kind').textContent, `Kind: ${KIND.name}`);
+});
+
+hintsTest('a talk technique shows no machines count', 'ask', async () => {
+    const at = (cls) => M.masteryLines({ techniques: { t: { knackAt: 2, machines: [], worksOn: { class: cls } } } }, 't');
+    assert.deepEqual(at('talk'), []);
+    assert.deepEqual(at('unpatched'), ['Worked on 0 of 2 machines']);
 });
 
 test('the Terminal names the kind after a wrong pick in ask mode only', async () => {

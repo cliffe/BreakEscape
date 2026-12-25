@@ -88,7 +88,7 @@ import {
     pendingKey, refusalText, applyOpsAnswer, isOpsBlock, offersSweep, offersScan, rowServices,
     offersCheck, offersConfirm, rowFindings, findingSummary, falseReason, findingNeeds, isFixed,
     parseCheckTarget, findFinding, techniqueList, techniqueItemId, accessTag, isTechniqueSession,
-    parseUseTarget, refusalLine, isWrongPick, hintMode, sessionWho, unplugNoticeText
+    parseUseTarget, refusalLine, isWrongPick, keepKinds, hintMode, sessionWho, unplugNoticeText
 } from './ops-model.js';
 import {
     NO_FINDINGS_TEXT, CREDENTIAL_GRANT_TEXT, sessionGrantText, SKIN_LABELS, REQUEST_FAILED_TEXT
@@ -404,7 +404,7 @@ export class NetworkViewMinigame extends MinigameScene {
             this.showHeader();
             return answer;
         }
-        this.view = answer.view;
+        this.view = keepKinds(answer.view, this.kinds);
         this.status = 'ready';
         // Fetched after the sync's time limit (review R2 m3): say so, and fetch once more when
         // that sync lands, if this view is still open by then
@@ -524,6 +524,7 @@ export class NetworkViewMinigame extends MinigameScene {
                 return answer;
             }
             const stale = !!answer.stale;
+            keepKinds(answer.view, this.kinds);
             if (JSON.stringify(answer.view) !== JSON.stringify(this.view) || stale !== this.stale) {
                 // A press is in progress in the list: keep the buttons under it. The view is
                 // left as it was, so the next tick sees the difference and draws it (R1 m1)
@@ -922,7 +923,9 @@ export class NetworkViewMinigame extends MinigameScene {
         try {
             const body = await this._api().network(this.footholdId, { hint: findingId });
             const entry = (body?.footholds || []).find(f => f?.id === this.footholdId);
-            const fits = entry && findFinding(entry, findingId)?.finding.fits;
+            const hinted = entry && findFinding(entry, findingId)?.finding;
+            this.noteKind(findingId, hinted?.family);
+            const fits = hinted?.fits;
             return Array.isArray(fits) ? fits : null;
         } catch {
             return null;
@@ -984,7 +987,7 @@ export class NetworkViewMinigame extends MinigameScene {
         const hostId = this.hostOfOffer(offer);
         if (answer && answer.success !== false) {
             this._opsEpoch++;
-            this.view = applyOpsAnswer(this.view, offer, answer);
+            this.view = keepKinds(applyOpsAnswer(this.view, offer, answer), this.kinds);
             if (action === 'use') this.noteGrant(hostId, answer);
             if (action === 'check') this.noteKnack(answer);
             // A view that has closed is not drawn again (R1 m3)
@@ -999,12 +1002,24 @@ export class NetworkViewMinigame extends MinigameScene {
             return;
         }
         // A wrong pick opens that finding's kind (ask mode), however the pick was made
-        if (action === 'use' && isWrongPick(answer)) this.showKind(parseUseTarget(target)?.finding);
+        if (action === 'use' && isWrongPick(answer)) {
+            const id = parseUseTarget(target)?.finding;
+            this.noteKind(id, answer.family);
+            this.showKind(id);
+        }
         this.showNotice(action === 'use' ? refusalLine(answer, this.view, target) : refusalText(answer ? answer.reason : 'no_answer'),
             action === 'scan' ? target : (hostId || null), key);
         this.rowNotice = !answer && ['sweep', 'scan'].includes(action) ? REQUEST_FAILED_TEXT : '';
         // A request with no reply is said on its row too (and a refusal redraws the Terminal's log)
         if (!this._reported && !this._ending) this.renderer.showResult(offer, answer, this.sceneState());
+    }
+
+    /** A finding's kind as the server said it (a refusal or a hinted row), kept while the window is open. */
+    noteKind(findingId, family) {
+        const id = findFinding(this.view, findingId)?.finding.id;
+        if (!id || typeof family?.name !== 'string' || !family.name) return;
+        (this.kinds ??= new Map()).set(id, family);
+        keepKinds(this.view, this.kinds);
     }
 
     /** Remember a finding whose kind may be drawn; true when it is new. */
