@@ -15,11 +15,11 @@ const m = css.match(/@media \(max-width: 600px\) \{([\s\S]*?)\n\}/);
 assert.ok(m, 'the narrow media query exists');
 const narrow = m[1];
 
-test('C-PC2: at narrow width the portrait grows to fill (no black gap) and gives up only the Skip lane\'s height', () => {
+test('C-PC2: at narrow width the portrait grows to fill (no black gap) and gives up only --pc-portrait-give', () => {
     const portrait = narrow.match(/\.person-chat-portrait-section \{([^}]*)\}/);
     assert.ok(portrait, 'the narrow portrait rule exists');
     assert.match(portrait[1], /flex:\s*1 1 auto/, 'the portrait grows to fill the spare height');
-    assert.match(portrait[1], /min-height:\s*calc\(var\(--pc-portrait-h, 64%\) - var\(--pc-lane-h\)\)/, 'with the viewport-sized height, less the Skip lane, as its floor');
+    assert.match(portrait[1], /min-height:\s*calc\(var\(--pc-portrait-h, 64%\) - var\(--pc-portrait-give\)\)/, 'with the viewport-sized height, less what it may give, as its floor');
     assert.doesNotMatch(portrait[1], /aspect-ratio:\s*4 \/ 3/, 'no fixed 4:3 strip that left a black gap');
     assert.doesNotMatch(portrait[1], /flex:\s*0 0 var\(--pc-portrait-h/, 'not a fixed-height section that leaves black under the dialogue');
 });
