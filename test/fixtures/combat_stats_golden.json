@@ -1478,7 +1478,11 @@
   "lockpick_gauntlet": {
    "fightDifficulty": "story",
    "hostile": {},
-   "defaultNpcs": []
+   "defaultNpcs": [
+    "grace_phone",
+    "hardwire",
+    "hardwire_phone"
+   ]
   },
   "m01_first_contact": {
    "fightDifficulty": "story",
@@ -6875,6 +6879,11 @@
    "defaultNpcs": []
   },
   "test_locked_safe_task": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
+  "test_lockpick_range": {
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
