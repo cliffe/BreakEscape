@@ -1,0 +1,13 @@
+{
+  "key": "cd8b1572ee770739723c75823ea62fe2",
+  "npc": "callum",
+  "text": "Any time.",
+  "voice": "Puck",
+  "style": "friendly, slightly nervous young man with a Yorkshire accent, consistent accent throughout",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T03:26:04Z"
+}

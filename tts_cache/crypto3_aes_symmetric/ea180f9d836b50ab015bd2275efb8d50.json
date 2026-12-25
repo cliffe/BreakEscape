@@ -1,0 +1,13 @@
+{
+  "key": "ea180f9d836b50ab015bd2275efb8d50",
+  "npc": "callum",
+  "text": "Look at what the Input box says it's reading, too. If it already reads hex, don't turn the hex into anything else first.",
+  "voice": "Puck",
+  "style": "friendly, slightly nervous young man with a Yorkshire accent, consistent accent throughout",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T06:21:44Z"
+}
