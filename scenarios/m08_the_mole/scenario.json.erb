@@ -3138,7 +3138,15 @@ CREDITS
               "eventPattern": "lockpick_used_in_view",
               "targetKnot": "on_locker_picked",
               "conversationMode": "person-chat",
-              "condition": "!globalVars.mole_identified && !globalVars.offduty_agent_hostile",
+              "condition": "!globalVars.mole_identified && !globalVars.offduty_agent_hostile && !globalVars.locker_warned",
+              "onceOnly": true
+            },
+            {
+              "_comment": "m08 fixes v2 (locker review): the second catch, after the warning. He tells the player off once more; the knot sets nothing that costs. The third touch opens the pick screen, and only a successful pick costs (HaX's item_unlocked mapping). Its condition is false on the first touch (locker_warned is set by the first knot, after the event), so the two never fire together. Appended last (index rule).",
+              "eventPattern": "lockpick_used_in_view",
+              "targetKnot": "on_locker_picked_again",
+              "conversationMode": "person-chat",
+              "condition": "globalVars.locker_warned === true && !globalVars.locker_seen_picked && !globalVars.mole_identified && !globalVars.offduty_agent_ko && !globalVars.offduty_agent_hostile",
               "onceOnly": true
             }
           ],

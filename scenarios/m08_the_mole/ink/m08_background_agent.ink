@@ -53,6 +53,13 @@ Off-Duty Agent: Oi. That's not yours.
 Off-Duty Agent: You don't pick a locker with me sat right here.
 -> back
 
+// m08 fixes v2 (locker review): the second catch, after the warning. Sets nothing
+// that costs: the cost starts only when a pick then succeeds in front of him.
+=== on_locker_picked_again ===
+~ met = true
+Off-Duty Agent: Last time I say it. Leave that lock alone.
+-> back
+
 === back ===
 ~ hub_quiet = true
 -> hub
