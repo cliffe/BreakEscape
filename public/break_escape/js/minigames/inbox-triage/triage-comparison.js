@@ -68,7 +68,8 @@ export function comparisonFor(set, stage, globals, current) {
     };
 }
 
-const signed = (n) => (n > 0 ? `+${n}` : String(n));
+/** A change in words: "29 points higher", "1 point lower", "no change". */
+const moved = (n) => (n === 0 ? 'no change' : `${Math.abs(n)} ${Math.abs(n) === 1 ? 'point' : 'points'} ${n > 0 ? 'higher' : 'lower'}`);
 
 /** Under the two figures: which round "before" means (the first start check finished, not a retake). */
 export const BEFORE_NOTE = 'Before is your first finished start check.';
@@ -86,8 +87,8 @@ export function comparisonText(cmp) {
     return {
         heading: 'Before and after',
         lines: [
-            `Score: ${cmp.pre.percent}% before, ${cmp.post.percent}% now (${signed(cmp.change.percent)} points).`,
-            `Report rate: ${pct(cmp.pre.reportRate)}% before, ${pct(cmp.post.reportRate)}% now (${signed(cmp.change.reportRate)} points). Threats you checked another way aren't counted.`,
+            `Score: ${cmp.pre.percent}% before, ${cmp.post.percent}% now (${moved(cmp.change.percent)}).`,
+            `Report rate: ${pct(cmp.pre.reportRate)}% before, ${pct(cmp.post.reportRate)}% now (${moved(cmp.change.reportRate)}). Threats you checked another way aren't counted.`,
             BEFORE_NOTE
         ]
     };

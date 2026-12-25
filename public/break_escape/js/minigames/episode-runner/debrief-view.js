@@ -170,7 +170,7 @@ function verdictWordAndLine(answer, msg, phish, labels = null, scoring = null) {
         // An authored-choice card (ENG-09a): the option's own label, then right or wrong, not the email verdicts.
         const right = wrongVerdict(answer, msg, 'awareness', scoring) === false;
         return { word: choiceOptionFor(msg, answer.action, answer.verdict)?.label || String(answer.verdict ?? ''),
-            line: choiceText(band || (right ? 'right' : 'wrong'), labels) };
+            line: choiceText(band === 'wrong' ? 'none' : band || (right ? 'right' : 'wrong'), labels) };
     }
     // Under the switch a Ring back to the caller's own number first is Safe (rule 5): its line says so,
     // over the set's labels.verdictFeedback, as the inbox card does.

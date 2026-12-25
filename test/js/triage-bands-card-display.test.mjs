@@ -191,6 +191,7 @@ test('item 2: under the switch a Wrong choice still shows both; the Right one sh
     click($(s, '.tri-start'));
     choose(s, 'c_ladder', 'sms');
     let card = cardOf(s, 'c_ladder');
+    assert.match(card.querySelector('.tri-card-verdict').textContent, /You chose A text code\. Not the right choice here\.$/);
     assert.ok(card.querySelector('.tri-choice-better'));
     assert.match(card.querySelector('.tri-if-trusted').textContent, /^What could go wrong: /);
     assert.ok(card.querySelector('.tri-card-verdict').classList.contains('wrong'));

@@ -1745,7 +1745,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         const tone = this._verdictTone(rec, ans.verdict, ans);
         const verdict = el('p', `tri-card-verdict ${tone}`);
         if (!this._plainTone(tone)) verdict.appendChild(icon(tone === 'wrong' ? 'mark-cross' : 'mark-tick'));
-        const choiceKey = this._bandsOn() ? (tone === 'acceptable' ? 'safe' : tone === 'right' ? 'right' : 'wrong')
+        const choiceKey = this._bandsOn() ? (tone === 'acceptable' ? 'safe' : tone === 'right' ? 'right' : 'none')
             : (this._isRight(rec, ans.verdict) ? 'right' : 'wrong');
         verdict.append(
             el('span', null, `You chose ${this._actionLabel(rec, ans)}. ${isChoice
