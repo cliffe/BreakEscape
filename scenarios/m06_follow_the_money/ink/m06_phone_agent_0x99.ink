@@ -750,7 +750,7 @@ Or watch it. Every cell that draws on it shows itself, and the money reaches the
 === handler_recommendation ===
 // lint: call-knot
 Your call. If you want mine:
-Watch it. The payout is pre-signed, so we map every cell it reaches, and he can't pull it back.
+Watch it. The releases are signed and queued. He can send them early, but he can't call them back, so we map every cell they reach.
 ~ reacted_fund = true
 #exit_conversation
 -> DONE

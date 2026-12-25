@@ -2,7 +2,7 @@
 {"note":"Minors m11: HaX's recommendation is a plain Watch line, not 'if we detain him'."},
 {"set":{"briefing_played":true,"first_contact":false,"found_architects_fund":true}},
 {"talk":"phone","knot":"handler_recommendation","picks":[]},
-{"said":["Watch it. The payout is pre-signed, so we map every cell it reaches, and he can't pull it back."]},
+{"said":["Watch it. The releases are signed and queued. He can send them early, but he can't call them back, so we map every cell they reach."]},
 {"notSaid":["if we detain him","Watching still works"]},
 {"maxRun":9}
 ]}
