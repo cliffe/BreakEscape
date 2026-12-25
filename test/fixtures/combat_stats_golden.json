@@ -6878,6 +6878,11 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_lost_task": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_m01_reception_lighting": {
    "fightDifficulty": "story",
    "hostile": {},
