@@ -905,6 +905,15 @@
               "text": "Printed from the forum app. A page tucked among Delphine Oduya's sale catalogues."
             },
             {
+              "type": "keycard",
+              "id": "lodge_spare_card_gwen",
+              "name": "Spare staff card",
+              "takeable": true,
+              "card_id": "lodge_office_card",
+              "giveRequires": { "holding": "lodge_spare_card_gwen" },
+              "observations": "A spare staff card."
+            },
+            {
               "type": "key",
               "id": "lodge_gwen_keys",
               "name": "Gwen's keys",
@@ -1229,6 +1238,29 @@
           ]
         },
         {
+          "type": "suitcase",
+          "id": "lodge_gwen_drawer",
+          "name": "Gwen's drawer",
+          "sprite": "exec_desk_drawer1",
+          "takeable": false,
+          "locked": false,
+          "position": {
+            "x": 4.45,
+            "y": 2.3,
+            "elevation": 20
+          },
+          "observations": "The steward's desk drawer. A pick roll sits on top of the raffle stubs.",
+          "contents": [
+            {
+              "type": "lockpick",
+              "id": "lockpick",
+              "name": "Gwen's pick set",
+              "takeable": true,
+              "observations": "Gwen's pick set. She'll want it back."
+            }
+          ]
+        },
+        {
           "type": "phone",
           "id": "lodge_phone",
           "name": "Lodge phone",
@@ -1266,6 +1298,14 @@
               "takeable": true,
               "card_id": "lodge_office_card",
               "observations": "A spare staff card."
+            },
+            {
+              "type": "rfid_cloner",
+              "id": "card_copier",
+              "name": "Card copier",
+              "takeable": true,
+              "saved_cards": [],
+              "observations": "Saltgate's spare card copier, for reissuing badges."
             }
           ]
         },
@@ -2248,6 +2288,14 @@
             "room": "lodge_bar"
           },
           "itemsHeld": [
+            {
+              "type": "usb",
+              "id": "lodge_kwame_keylogger",
+              "name": "Keylogger",
+              "sprite": "keylogger_flat",
+              "takeable": true,
+              "observations": "Kwame Mensah: Saltgate's engineer left a little plug on my till after the alarm test. Have it. It's no use to me."
+            },
             {
               "type": "notes",
               "id": "lodge_kwame_menon_card",
@@ -4440,6 +4488,37 @@
             { "type": "notes", "id": "lodge_coat_empty_hooks", "noticeStyle": "panel", "noObservations": true, "name": "Empty hooks", "takeable": false, "readable": true, "addToNotes": false, "text": "Ravi Menon's and Tomasz Wrona's hooks are empty. Their coats are not here." }
           ],
           "sprite": "coat_stand1"
+        },
+        {
+          "type": "suitcase",
+          "id": "lodge_unclaimed_box",
+          "name": "Unclaimed box",
+          "sprite": "office-misc-box1",
+          "takeable": false,
+          "locked": false,
+          "position": {
+            "x": 3.1,
+            "y": 4.5
+          },
+          "observations": "Unclaimed since last year's murder-mystery night.",
+          "contents": [
+            {
+              "type": "fingerprint_kit",
+              "id": "fingerprint_kit",
+              "name": "Fingerprint kit",
+              "takeable": true,
+              "observations": "A murder-mystery kit. The powder's still good."
+            },
+            {
+              "type": "pc",
+              "id": "lodge_travel_router",
+              "name": "Travel router",
+              "sprite": "rogue_ap_tucked",
+              "takeable": true,
+              "rogueDevice": true,
+              "observations": "Someone's travel router. It'll plug into any socket in the building."
+            }
+          ]
         },
         {
           "type": "notes",
