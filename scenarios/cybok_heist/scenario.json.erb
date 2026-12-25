@@ -54,7 +54,7 @@
                     "cards": [
                         {
                             "id": "encoded_password",
-                            "situation": "The Professor's password was on a sticky note, only Base64-encoded.",
+                            "situation": "The Professor used Base64 to hide a password.",
                             "answer": "cryptography",
                             "acceptable": ["human_factors"],
                             "reason": "Base64 uses no key, so anyone can turn it back. Cryptography is about protecting data with keys; an encoding has none, so it protects nothing.",
@@ -76,9 +76,14 @@
                         },
                         {
                             "id": "old_locks",
-                            "situation": "The office doors have old locks that can be picked.",
-                            "answer": ["human_factors", "cryptography", "aaa", "rmg"],
-                            "reason": "CyBOK 1.1 has no area for locks and doors, so any area is accepted. Deciding which locks a building needs is closest to risk management."
+                            "situation": "The office doors have old locks that can be picked. Nobody has decided whether to replace them.",
+                            "answer": "rmg",
+                            "acceptable": ["aaa"],
+                            "reason": "CyBOK has no area just for doors and locks. Deciding whether old locks are a risk worth paying to fix is risk management. A lock does decide who gets in, but Authentication, Authorisation & Accountability is mostly about people and accounts on computer systems.",
+                            "wrongReasons": {
+                                "human_factors": "Nobody found these locks hard to use. The trouble is that they're old and nobody replaced them.",
+                                "cryptography": "These are metal locks. No data was hidden or encrypted."
+                            }
                         }
                     ],
                     "strings": {
@@ -349,7 +354,7 @@
                     "name": "Porter's Notice",
                     "takeable": true,
                     "readable": true,
-                    "text": "PORTER'S NOTICE\n\nThe office doors past reception still have their old pin tumbler locks. New locks are on order.\n\nLost or forgotten your key? Ask the night porter at reception, who signs keys out in the key log.",
+                    "text": "PORTER'S NOTICE\n\nThe office doors past reception still have their old pin tumbler locks. New locks have been asked for. No decision yet.\n\nLost or forgotten your key? Ask the night porter at reception, who signs keys out in the key log.",
                     "observations": "A notice from the porter about the office doors"
                 },
                 {

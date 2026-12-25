@@ -7,24 +7,14 @@
   "scoring": "partial_then_complete",
   "cybok": [
     {
-      "ka": "HF",
-      "topic": "Human Factors",
-      "keywords": ["Physical security", "Lock bypass", "Security awareness", "Social engineering"]
+      "ka": "IC",
+      "topic": "Foundational Concepts",
+      "keywords": ["failures and incidents", "risk management"]
     },
     {
-      "ka": "C",
-      "topic": "Cryptography",
-      "keywords": ["Encoding is not encryption", "Base64"]
-    },
-    {
-      "ka": "AAA",
-      "topic": "Authentication",
-      "keywords": ["Access control bypass", "Physical authentication", "Password storage"]
-    },
-    {
-      "ka": "RMG",
-      "topic": "Risk Management & Governance",
-      "keywords": ["Authorised security testing", "Choosing physical controls"]
+      "ka": "IC",
+      "topic": "Principles",
+      "keywords": ["latent design conditions"]
     }
   ]
 }

@@ -22,6 +22,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -559,6 +560,54 @@ test(`${HANDOVER.room}: the porter check fails on broken copies (altered in memo
         assert.ok(checkPorter(s).length > 0, `altered copy passed: ${label}`);
     }
     assert.equal(checkPorter(base).length, 0, 'the real file still passes after cloning');
+});
+
+// cybok_heist's findings sort: every card has one best area, and the door card refuses two areas.
+// The model has no imports, so it is loaded straight from its source.
+const sortModel = await import('data:text/javascript,' + encodeURIComponent(
+    readFileSync(join(root, 'public/break_escape/js/minigames/sort-drill/sort-drill-model.js'), 'utf8')));
+
+export function checkCards(scenario) {
+    const raw = (scenario.social?.exercises || []).find(e => e.id === 'cybok_findings')?.config;
+    if (!raw) return ['cybok_findings: no config'];
+    const config = sortModel.normaliseConfig(raw);
+    const fails = [];
+    if (config.cards.length !== 3 || (raw.cards || []).length !== 3) fails.push('cybok_findings: not three usable cards');
+    if (!config.scored || !config.retryWrong) fails.push('cybok_findings: not a scored retry drill');
+    for (const card of config.cards) {
+        if (sortModel.answersOf(card).length !== 1) fails.push(`${card.id}: not exactly one best area`);
+    }
+    const door = config.cards.find(c => c.id === 'old_locks');
+    if (!door) return fails.concat('old_locks: missing');
+    for (const bin of ['human_factors', 'cryptography']) {
+        if (sortModel.settles(config, door, bin)) fails.push(`old_locks: accepts ${bin}`);
+        if (!door.wrongReasons?.[bin]) fails.push(`old_locks: no reason against ${bin}`);
+    }
+    if (sortModel.answersOf(door)[0] !== 'rmg') fails.push('old_locks: best area is not rmg');
+    if (!sortModel.settles(config, door, 'aaa') || !sortModel.scoreCard(config, door, 'aaa').caution) fails.push('old_locks: aaa is not the close choice');
+    return fails;
+}
+
+test(`${HANDOVER.room}: each findings card has one best area`, () => {
+    const fails = checkCards(load(HANDOVER.room));
+    assert.ok(fails.length === 0, `${HANDOVER.room}: ${fails.join('; ')}`);
+});
+
+test(`${HANDOVER.room}: the card check fails on broken copies (altered in memory)`, () => {
+    const base = load(HANDOVER.room);
+    const cardsOf = (s) => s.social.exercises[0].config.cards;
+    const door = (s) => cardsOf(s).find(c => c.id === 'old_locks');
+    const cases = {
+        'two best areas': (s) => { cardsOf(s)[0].answer = ['cryptography', 'human_factors']; },
+        'door accepts human factors': (s) => { door(s).acceptable.push('human_factors'); },
+        'door accepts cryptography': (s) => { door(s).acceptable.push('cryptography'); },
+        'any area accepted': (s) => { door(s).answer = ['human_factors', 'cryptography', 'aaa', 'rmg']; },
+    };
+    for (const [label, alter] of Object.entries(cases)) {
+        const s = JSON.parse(JSON.stringify(base));
+        alter(s);
+        assert.ok(checkCards(s).length > 0, `altered copy passed: ${label}`);
+    }
 });
 
 const loaded = Object.fromEntries(ROOMS.map(n => [n, load(n)]));
