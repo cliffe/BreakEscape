@@ -1020,6 +1020,8 @@ module BreakEscape
 
       (player_state['inventory'] || []).any? do |existing_item|
         next false unless existing_item.is_a?(Hash)
+        # Opt-in (scenario data): any held item of this type counts, whatever its id
+        next true if item['onePerType'] == true && existing_item['type'] == item['type']
 
         # Match by ID if both have IDs
         if item['id'].present? && existing_item['id'].present?

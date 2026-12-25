@@ -1291,6 +1291,10 @@ export async function addToInventory(sprite) {
             if (existingIdentifier === itemIdentifier) {
                 return true;
             }
+            // Opt-in (scenario data): any held item of this type counts, whatever its id
+            if (itemData.onePerType === true && item.scenarioData.type === itemData.type) {
+                return true;
+            }
             
             // Also check by id/opens_lock if both items have them
             const itemId = itemData.id || window.lockRef(itemData);
