@@ -99,6 +99,10 @@
     "rooms": {
         "payroll_floor": {
             "type": "room_office",
+            "chatBackground": [
+                { "x": [0, 0.5], "image": "assets/backgrounds/rooms/crypto3_payroll_floor_left_blended.png" },
+                { "x": [0.5, 1], "image": "assets/backgrounds/rooms/crypto3_payroll_floor_blended.png" }
+            ],
             "connections": {
                 "north": "records_room",
                 "east": "director_office"
@@ -329,6 +333,7 @@
         },
         "director_office": {
             "type": "room_ceo",
+            "chatBackground": "assets/backgrounds/rooms/crypto3_director_office_blended.png",
             "connections": {
                 "west": "payroll_floor"
             },
