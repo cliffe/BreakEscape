@@ -174,7 +174,7 @@ function plainResult(offer, answer, view) {
     }
     if (answer === undefined) return [];
     if (answer === null || !isObj(answer)) return [[span(REQUEST_FAILED_TEXT, 'bad')]];
-    if (answer.success === false) return [[span(refusalLine(answer), 'bad')]];
+    if (answer.success === false) return [[span(refusalLine(answer, view, offer?.target), 'bad')]];
     return [];
 }
 

@@ -85,12 +85,32 @@ module BreakEscape
     end
 
     test 'techniqueHints lists the held cards that fit a finding, by family too' do
-      %w[ask show].each do |mode|
-        knack_game(data: family_data.merge('techniqueHints' => mode))
-        rows = check('sam_pc', 'files')['findings'].to_h { |row| [row['id'], row['fits']] }
-        assert_equal [], rows['sam_pc.files.gated'], 'a family the card does not list'
-        assert_equal %w[factory_accounts], rows['sam_pc.files.needy']
-      end
+      knack_game(data: family_data.merge('techniqueHints' => 'show'))
+      rows = check('sam_pc', 'files')['findings'].to_h { |row| [row['id'], row['fits']] }
+      assert_equal [], rows['sam_pc.files.gated'], 'a family the card does not list'
+      assert_equal %w[factory_accounts], rows['sam_pc.files.needy']
+    end
+
+    def hint_rows(finding)
+      get game_path('network'), params: { foothold: OFFICE, hint: finding }, as: :json
+      response.parsed_body['footholds'].first['hosts'].flat_map { |host| host['findings'].to_a }
+    end
+
+    test 'ask mode sends fits only for the finding the hint asks about' do
+      knack_game(data: family_data.merge('techniqueHints' => 'ask'))
+      found = check('sam_pc', 'files')
+      confirmed = ops_confirm(OFFICE, 'sam_pc.files.needy')
+      assert_response :success, response.body
+      [found, confirmed, network_view(OFFICE)].each { |body| assert_not_includes body.to_json, '"fits"' }
+      asked = hint_rows('sam_pc.files.needy').select { |row| row.key?('fits') }
+      assert_equal [['sam_pc.files.needy', %w[factory_accounts]]], asked.map { |row| row.values_at('id', 'fits') }
+      assert_not_includes network_view(OFFICE).to_json, '"fits"'
+    end
+
+    test 'a hint in a scenario without techniqueHints sends nothing' do
+      knack_game(data: family_data)
+      check('sam_pc', 'files')
+      assert(hint_rows('sam_pc.files.needy').none? { |row| row.key?('fits') })
     end
 
     test 'twice on one machine counts once, through a second foothold too' do

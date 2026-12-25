@@ -61,5 +61,5 @@ export const HINT_NONE_TEXT = 'None of the techniques you hold fits this one.';
 
 /** A finding the knack settled, naming the card when the server did. */
 export function glanceText(name) {
-    return name ? `Checked at a glance, because you know ${name}.` : 'Checked at a glance, because of a technique you know.';
+    return name ? `Checked by your knack: ${name}` : 'Checked by your knack.';
 }

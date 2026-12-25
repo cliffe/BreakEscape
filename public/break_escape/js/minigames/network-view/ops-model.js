@@ -29,6 +29,7 @@ export const REFUSAL_TEXT = Object.freeze({
     no_grant: 'That finding gives nothing to use.',
     fixed: 'That weakness has been fixed.',
     wrong_class: 'That technique does not work on this kind of weakness.',
+    wrong_family: 'That technique works on a different kind of this weakness.',
     wrong_product: 'That technique does not work on this product.',
     wrong_version: 'That technique does not work on this version.',
     need_unmet: 'Something this needs is still missing.',
@@ -416,7 +417,8 @@ export function fittingTechniques(view, row, finding) {
     return finding?.status === 'confirmed' && canTryOn(view, row, finding) ? fitsOf(view, finding) : [];
 }
 
-const KNACK_EARNED_TEXT = 'You have the knack: a check now settles what this fits.';
+const KNACK_EARNED_TEXT = 'Knack: a check now settles what this fits.';
+export const WORKED_HERE_TEXT = 'Already worked here';
 
 /** A held card's mastery lines, from the fields the server sends for it (none otherwise). */
 export function masteryLines(view, id) {
@@ -426,13 +428,21 @@ export function masteryLines(view, id) {
     const families = names(t?.families);
     if (families.length) out.push(`Families: ${families.join(', ')}`);
     const machines = names(t?.machines);
-    if (machines.length) out.push(`Worked on: ${machines.join(', ')}`);
-    if (t?.knack === true) out.push(KNACK_EARNED_TEXT);
-    else if (Number.isInteger(t?.knackAt)) {
+    const worked = machines.length ? `: ${machines.join(', ')}` : '';
+    if (t?.knack === true) {
+        if (worked) out.push(`Worked on${worked}`);
+        out.push(KNACK_EARNED_TEXT);
+    } else if (Number.isInteger(t?.knackAt)) {
         const n = Array.isArray(t.machines) ? t.machines.length : 0;
-        out.push(`${n} of ${t.knackAt} ${t.knackAt === 1 ? 'machine' : 'machines'}`);
-    }
+        out.push(`Worked on ${n} of ${t.knackAt} ${t.knackAt === 1 ? 'machine' : 'machines'}${worked}`);
+    } else if (worked) out.push(`Worked on${worked}`);
     return out;
+}
+
+/** Whether the server lists `hostId` among the machines a held card has worked on. */
+export function workedHere(view, id, hostId) {
+    const machines = view?.techniques?.[id]?.machines;
+    return Array.isArray(machines) && machines.some(m => m?.hostId === hostId);
 }
 
 /** One held card by technique id, or null. */
@@ -461,11 +471,25 @@ export function parseUseTarget(target) {
     return typeof card === 'string' && card && typeof finding === 'string' && finding ? { card, finding } : null;
 }
 
+/** "X works on: A. This one is: B." from the card's and the finding's family names, or ''. */
+function familyLine(view, target) {
+    const use = parseUseTarget(target);
+    const card = use ? view?.techniques?.[use.card] : null;
+    const kind = use ? findFinding(view, use.finding)?.finding.family?.name : null;
+    const works = (Array.isArray(card?.families) ? card.families : [])
+        .map(f => f?.name).filter(n => typeof n === 'string' && n);
+    if (typeof card?.name !== 'string' || !card.name || !works.length || typeof kind !== 'string' || !kind) return '';
+    return `${card.name} works on: ${works.join(', ')}. This one is: ${kind}.`;
+}
+
 /**
  * The words for a refusal body: `REFUSAL_TEXT` for its code, and for `need_unmet` the unmet
- * need by name when the server sent `need.label`. No other part of a body is drawn.
+ * need by name when the server sent `need.label`. For `wrong_family`, given the view and the
+ * `use` target, both kinds by name when the view holds them. No other part of a body is drawn.
  */
-export function refusalLine(body) {
+export function refusalLine(body, view = null, target = null) {
+    const kinds = body && body.reason === 'wrong_family' ? familyLine(view, target) : '';
+    if (kinds) return kinds;
     const base = refusalText(body ? body.reason : 'no_answer');
     const label = body && body.reason === 'need_unmet' && typeof body.need?.label === 'string' ? body.need.label : '';
     return label ? `${base} Missing: ${label}` : base;

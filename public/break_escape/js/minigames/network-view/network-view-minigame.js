@@ -262,6 +262,7 @@ export class NetworkViewMinigame extends MinigameScene {
         const later = (fn) => (defer ? Promise.resolve().then(fn) : fn());
         return {
             perform: (offer, echo) => this.dispatch(offer, echo),
+            hintFits: (findingId) => this.hintFits(findingId),
             requestClose: () => { later(() => this.complete(false)); },
             requestSkin: (name) => {
                 if (!this.canSwitch(name)) return false;
@@ -913,6 +914,18 @@ export class NetworkViewMinigame extends MinigameScene {
 
     _api() { return window.ApiClient || window.APIClient || null; }
 
+    /** The held cards the server says fit a finding ("Need a hint?"), or null with no answer. */
+    async hintFits(findingId) {
+        try {
+            const body = await this._api().network(this.footholdId, { hint: findingId });
+            const entry = (body?.footholds || []).find(f => f?.id === this.footholdId);
+            const fits = entry && findFinding(entry, findingId)?.finding.fits;
+            return Array.isArray(fits) ? fits : null;
+        } catch {
+            return null;
+        }
+    }
+
     /** The request, to the route the action already has. A refusal body comes back as the answer; any other failure throws. */
     async _request(action, target) {
         if (action === 'unplug') return this.links().unplugFromView(target);
@@ -982,7 +995,7 @@ export class NetworkViewMinigame extends MinigameScene {
             if (action === 'use') this.showNotice(answer.grant === 'credential' ? CREDENTIAL_GRANT_TEXT : sessionGrantText(this.lastGrant?.host, this.lastGrant?.who), hostId);
             return;
         }
-        this.showNotice(action === 'use' ? refusalLine(answer) : refusalText(answer ? answer.reason : 'no_answer'),
+        this.showNotice(action === 'use' ? refusalLine(answer, this.view, target) : refusalText(answer ? answer.reason : 'no_answer'),
             action === 'scan' ? target : (hostId || null), key);
         this.rowNotice = !answer && ['sweep', 'scan'].includes(action) ? REQUEST_FAILED_TEXT : '';
         // A request with no reply is said on its row too (and a refusal redraws the Terminal's log)

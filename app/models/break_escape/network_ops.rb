@@ -283,9 +283,12 @@ module BreakEscape
       BreakEscape::AccessWork.globals_hold?(cond, globals || frustration_globals)
     end
 
-    # The `techniqueHints` setting ("ask" or "show"); unset, or anything else, adds nothing.
-    def ops_technique_hints?
-      %w[ask show].include?(scenario_data['techniqueHints'])
+    # Whether a finding's row carries `fits`. "show": always. "ask": only for the one finding a GET
+    # /network asks about (`hint`), so no other answer says which card fits. Unset, or anything
+    # else: never.
+    def ops_fits_wanted?(finding_id)
+      mode = scenario_data['techniqueHints']
+      mode == 'show' || (mode == 'ask' && @ops_hint == finding_id)
     end
 
     # The held technique ids that fit a held finding, by the rule a use applies. A decoy is matched
@@ -324,7 +327,7 @@ module BreakEscape
               'summary' => ops_finding_summary(entry), 'status' => FINDING_STATUS[letter] }
       cli = ops_finding_cli(entry)
       row['cli'] = cli if cli
-      row['fits'] = ops_fitting_cards(found) if ops_technique_hints? && letter != 'f'
+      row['fits'] = ops_fitting_cards(found) if letter != 'f' && ops_fits_wanted?(found[:finding_id])
       if letter == 'c'
         row['needs'] = ops_needs_rows(entry['needs'], found[:host_id])
         row['fixed'] = true if ops_fixed?(entry)
@@ -500,13 +503,17 @@ module BreakEscape
     # GET /network gains a top-level `techniques` map for the cards the player holds, and nothing
     # else changes (a game holding no card answers exactly as before). NetworkOps is included after
     # NetworkAccess, so this wraps its builder.
-    def network_view(foothold_id = nil)
-      result = super
+    # `hint` is a finding id the player asked "Need a hint?" about (ops_fits_wanted?).
+    def network_view(foothold_id = nil, hint: nil)
+      @ops_hint = hint
+      result = super(foothold_id)
       if result[:status] == :ok && result[:body].is_a?(Hash)
         held = ops_held_techniques
         result[:body][:techniques] = held if held.any?
       end
       result
+    ensure
+      @ops_hint = nil
     end
 
     # { techniqueId => { name, summary?, worksOn, itemId } } for each registry entry whose card the

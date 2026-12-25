@@ -36,8 +36,8 @@ import {
     pendingKey, isOpsBlock, offersSweep, offersScan, rowServices, serviceLine, offersCheck, offersConfirm, rowFindings,
     classWord, severityWord, statusWord, findingSummary, falseReason, severityClass, findingNeeds, needLine,
     needMark, isFixed, FIXED_TEXT, checkTarget, findFinding, techniqueList, accessTag, isTechniqueSession,
-    useTarget, parseCheckTarget, parseUseTarget, openWho, fittingTechniques, fitsOf, canTryOn, hintMode, masteryLines,
-    refusalLine
+    useTarget, parseCheckTarget, parseUseTarget, openWho, fittingTechniques, canTryOn, hintMode, masteryLines,
+    refusalLine, refusalText, workedHere, WORKED_HERE_TEXT
 } from './ops-model.js';
 import {
     SCAN_BAR_TEXT, REQUEST_FAILED_TEXT, SWEEPING_TEXT, SCANNING_TEXT, CHECKING_TEXT, CONFIRMING_TEXT, USING_TEXT, UNPLUGGING_TEXT,
@@ -265,14 +265,36 @@ export class PanelsRenderer {
             this.dropCard(btn.dataset.card, alias);
             return;
         }
-        if (what === 'open') this.ask = { alias, hint: false, reason: '' };
-        else if (what === 'hint' && this.ask) this.ask.hint = true;
+        if (what === 'hint') { this.askHint(alias); return; }
+        if (what === 'open') this.ask = { alias, fits: null, reason: '' };
         else if (what === 'close') this.ask = null;
         this.redraw();
         const next = what === 'close' ? '[data-ask="open"]' : '[data-ask="pick"]';
         const el = this.findingElement(alias)?.querySelector?.(next);
         el?.focus?.();
         this.scrollIntoViewSoft(this.findingElement(alias)?.querySelector?.('.network-finding-ask'));
+    }
+
+    /** "Need a hint?": the server is asked which held cards fit, and only then are they marked. */
+    async askHint(alias) {
+        const ask = this.ask;
+        if (!ask || ask.alias !== alias || ask.fits || ask.asking) return;
+        ask.asking = true;
+        const id = findFinding(this.view, alias)?.finding.id;
+        const fits = await this.ctx?.hintFits?.(id);
+        ask.asking = false;
+        // Closed, or opened on another finding, while the answer was on its way
+        if (this.ask !== ask) return;
+        if (fits) { ask.fits = fits; ask.reason = ''; } else ask.reason = refusalText('no_answer');
+        this.redraw();
+        const el = this.findingElement(alias);
+        el?.querySelector?.('[data-ask="pick"]')?.focus?.();
+        this.scrollIntoViewSoft(el?.querySelector?.('.network-finding-ask'));
+    }
+
+    /** "Already worked here" beside a card, when the server lists this finding's host under it. */
+    workedHtml(cardId, hostId) {
+        return workedHere(this.view, cardId, hostId) ? `<span class="network-ask-worked">${WORKED_HERE_TEXT}</span>` : '';
     }
 
     findingElement(alias) {
@@ -674,7 +696,7 @@ export class PanelsRenderer {
         if (!cards.length) return glance;
         const buttons = cards.map((t) => {
             const { busy, text } = this.controlText('use', useTarget(t.id, f.id));
-            return `<button type="button" class="minigame-button network-row-action network-known-use" data-known-use data-card="${escapeHtml(t.id)}"${busy ? ' disabled' : ''}>${busy ? text : escapeHtml(`Use ${t.name}`)}</button>`;
+            return `<button type="button" class="minigame-button network-row-action network-known-use" data-known-use data-card="${escapeHtml(t.id)}"${busy ? ' disabled' : ''}>${busy ? text : escapeHtml(`Use ${t.name}`)}</button>${this.workedHtml(t.id, row.id)}`;
         }).join('');
         return `${glance}<div class="network-finding-known"><span class="network-known-text">${KNOWN_TECHNIQUE_TEXT}</span>${buttons}</div>`;
     }
@@ -690,14 +712,14 @@ export class PanelsRenderer {
         }
         const cards = techniqueList(this.view);
         const busy = cards.some(t => this.isPending('use', useTarget(t.id, f.id)));
-        const fits = this.ask.hint ? fitsOf(this.view, f).map(t => t.id) : [];
+        const fits = this.ask.fits || [];
         const items = cards.map(t => `<li><button type="button" class="minigame-button network-row-action network-ask-pick" data-ask="pick" data-card="${escapeHtml(t.id)}"${busy ? ' disabled' : ''}><span class="network-ask-name">${escapeHtml(t.name)}</span>`
             + (t.summary ? `<span class="network-ask-summary">${escapeHtml(t.summary)}</span>` : '')
-            + `</button>${fits.includes(t.id) ? `<span class="network-ask-fit">${HINT_MARK_TEXT}</span>` : ''}</li>`).join('');
-        const none = this.ask.hint && !fits.length ? `<p class="network-ask-none">${HINT_NONE_TEXT}</p>` : '';
+            + `</button>${fits.includes(t.id) ? `<span class="network-ask-fit">${HINT_MARK_TEXT}</span>` : ''}${this.workedHtml(t.id, row.id)}</li>`).join('');
+        const none = this.ask.fits && !fits.length ? `<p class="network-ask-none">${HINT_NONE_TEXT}</p>` : '';
         return `<div class="network-finding-ask network-ask-open"><ul class="network-ask-list">${items}</ul>`
             + `<p class="network-ask-reason" role="status">${escapeHtml(this.ask.reason)}</p>${none}`
-            + `<div class="network-ask-foot">${this.ask.hint ? '' : `<button type="button" class="minigame-button network-row-action" data-ask="hint">${HINT_BUTTON_TEXT}</button>`}`
+            + `<div class="network-ask-foot">${this.ask.fits ? '' : `<button type="button" class="minigame-button network-row-action" data-ask="hint">${HINT_BUTTON_TEXT}</button>`}`
             + `<button type="button" class="minigame-button network-row-action" data-ask="close">Close</button></div></div>`;
     }
 
@@ -707,7 +729,7 @@ export class PanelsRenderer {
         const use = parseUseTarget(offer.target);
         if (findFinding(this.view, use?.finding)?.finding.alias !== this.ask.alias) return false;
         if (answer && answer.success !== false) { this.ask = null; this.redraw(); return false; }
-        this.ask.reason = refusalLine(answer);
+        this.ask.reason = refusalLine(answer, this.view, offer.target);
         this.redraw();
         const el = this.findingElement(this.ask.alias);
         [...(el?.querySelectorAll?.('[data-ask="pick"]') || [])].find(b => b.dataset.card === use.card)?.focus?.();
@@ -758,6 +780,7 @@ export class PanelsRenderer {
                 + (t.summary ? `<span class="network-technique-summary">${escapeHtml(t.summary)}</span>` : '')
                 + `<span class="network-technique-type">Type: ${escapeHtml(t.name)}</span>`
                 + (t.worksOn ? `<span class="network-technique-works">${escapeHtml(t.worksOn)}</span>` : '')
+                + (hit ? this.workedHtml(t.id, hit.row.id) : '')
                 + masteryLines(this.view, t.id).map(l => `<span class="network-technique-mastery">${escapeHtml(l)}</span>`).join('')
                 + '</li>';
         }).join('');

@@ -2254,12 +2254,13 @@ module BreakEscape
     # and answers are in Game's NetworkAccess concern.
     # ==========================================
 
-    # GET /games/:id/network?foothold=
-    # The network view for every held foothold, or the one named.
+    # GET /games/:id/network?foothold=&hint=
+    # The network view for every held foothold, or the one named. `hint` is a finding id: in an
+    # "ask" scenario that finding's row then lists the held cards that fit it.
     def network
       authorize @game if defined?(Pundit)
 
-      result = @game.network_view(params[:foothold].presence&.to_s)
+      result = @game.network_view(params[:foothold].presence&.to_s, hint: params[:hint].presence&.to_s)
       render json: result[:body], status: result[:status]
     end
 
