@@ -65,10 +65,10 @@ test('new files, contents and held items are with their holders, with preloaded 
     assert.ok(held('lodge_foyer', 'ded_l_steward', 'lodge_spare_card_gwen').giveRequires, "Gwen's spare card is gated");
 });
 
-// The engine says "Already in inventory" (and adds nothing) when type and id match what is held.
-test('a tool the player starts with is not handed out a second time under another id', () => {
-    for (const [type, id] of [['lockpick', 'lockpick'], ['fingerprint_kit', 'fingerprint_kit'], ['rfid_cloner', 'card_copier']]) {
-        const starts = (sc.startItemsInInventory || []).filter((i) => i.type === type);
-        assert.ok(starts.every((i) => i.id === id), `${type}: the found one is the same item as the starting one`);
+// onePerType: the engine says "Already in inventory" and adds nothing when any item of that type is held.
+test('a tool the player already has is not handed out a second time', () => {
+    const found = [...sc.rooms.lodge_foyer.objects, ...sc.rooms.lodge_cloakroom.objects].flatMap((o) => o.contents || []);
+    for (const id of ['lockpick', 'fingerprint_kit', 'card_copier']) {
+        assert.ok(found.find((i) => i.id === id)?.onePerType === true, `${id}: only one of its type can be held`);
     }
 });
