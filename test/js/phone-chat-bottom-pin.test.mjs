@@ -604,14 +604,30 @@ test('G4: a five-bubble answer landing 1.4 s apart stays at its first bubble unt
 test('G4: rows landing together after a quiet spell are never counted as read themselves', () => {
     const c = chatThread(300);
     c.pin.pin(false);
-    const old = c.add(50);
+    c.add(50);
     c.pin.follow(false);
     c.at(12000);
     const a = c.add(200);
     c.add(200);
     c.pin.follow(false);
     assert.equal(c.thread.scrollTop, a.offsetTop - 6, 'past the read line, at the first new one');
-    assert.ok(old.isConnected);
+    const d = chatThread(300);           // an empty thread: both landed just now
+    d.at(20000);
+    const one = d.add(200);
+    d.add(200);
+    d.pin.follow(false);
+    assert.equal(d.thread.scrollTop, Math.max(0, one.offsetTop - 6));
+});
+
+test('G4: a row landing 9 s after the last one still leaves the hold alone', () => {
+    const c = afterReply(120);
+    const a = c.add(80);
+    c.add(80);
+    c.pin.follow(false);
+    c.at(9000);
+    c.add(80);
+    c.pin.follow(false);
+    assert.equal(c.thread.scrollTop, a.offsetTop - 6);
 });
 
 test('a flick lifted before its scroll event is not undone, though a line arrived under the finger', () => {

@@ -163,7 +163,8 @@ export function createBottomPin(container, opts = {}) {
                 runStart = !lastRow ? container.firstElementChild
                     : (lastRow.isConnected === false ? null : lastRow.nextElementSibling);
             }
-            const firstNew = lastRow?.isConnected === false ? null : lastRow?.nextElementSibling;
+            const firstNew = !lastRow ? container.firstElementChild
+                : (lastRow.isConnected === false ? null : lastRow.nextElementSibling);
             lastRow = last;
             // Too tall now, after a quiet spell: the run starts after the leading rows already read
             if (runStart && now() - lastArrival >= QUIET_MS && !fits(runStart)) {
