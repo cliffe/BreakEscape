@@ -106,3 +106,20 @@ test('the same held droppable that is not droppable (or not held) is not dropped
   assert.deepEqual(globalThis.__dropped, []);
   assert.equal(globalThis.__unlocked.length, 1);
 });
+
+test("the player's own laptop opens its desktop from the tray with no lock prompt, though its data has no `locked`", () => {
+  const laptop = (extra = {}) => ({ objectId: 'inventory_laptop_1', scenarioData: { id: 'eh_laptop', type: 'laptop', name: 'Attack laptop',
+    takeable: true, laptopDesktop: true, contents: [{ type: 'notes', id: 'app' }], ...extra } });
+  const run = (s, held = true) => {
+    setup();
+    const opened = [];
+    window.startContainerMinigame = (...args) => opened.push(args);
+    if (held) window.inventory.items.push(s);
+    handleObjectInteraction(s);
+    return [opened.length, globalThis.__unlocked.length];
+  };
+  assert.deepEqual(run(laptop()), [1, 0], 'opens straight away');
+  assert.deepEqual(run(laptop({ locked: true })), [0, 1], 'an authored lock still asks');
+  assert.deepEqual(run(laptop({ laptopDesktop: undefined })), [0, 1], 'an ordinary held laptop is as before');
+  assert.deepEqual(run(laptop(), false), [0, 1], 'one lying in the world is as before');
+});

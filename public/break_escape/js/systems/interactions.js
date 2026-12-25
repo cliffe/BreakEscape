@@ -2083,6 +2083,13 @@ export function handleObjectInteraction(sprite) {
     // taken first, like the stick above, and opened from the tray ("Unlock"): a click on the floor copy
     // must not open its pad where it lies. Only a droppable that is locked; every other container is as before.
     const droppedLockedInWorld = !isInventoryItem && data.droppable === true && data.takeable === true && data.locked === true;
+    // The player's own laptop (laptopDesktop, laptop-apps.js) opens straight to its desktop. The lock
+    // system reads a missing `locked` as locked and would ask for a key; its app list came with the
+    // item, and each app makes its own server checks.
+    if (isInventoryItem && data.laptopDesktop === true && data.locked !== true && Array.isArray(data.contents)) {
+        handleContainerInteraction(sprite);
+        return;
+    }
     if (!pocketStickInWorld && !droppedLockedInWorld && opensAsContainer(data)) {
         console.log('CONTAINER ITEM INTERACTION', data);
 
