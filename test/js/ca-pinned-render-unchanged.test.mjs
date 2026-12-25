@@ -137,7 +137,7 @@ test('every pinned scenario file parses and the golden covers exactly them', () 
 test('the golden holds the approved wording (a regenerated golden must still say "another route")', () => {
     const s = JSON.stringify(golden);
     assert.match(s, /checked by another route/);
-    assert.match(s, /You reported or checked \d+ phish this round instead of acting on them\./);
+    assert.match(s, /Of the phish this round, you reported or checked (?:\d+|one)\./);
     assert.doesNotMatch(JSON.stringify(Object.values(golden).map((g) => Object.values(g).map((set) => (Array.isArray(set) ? [] : Object.values(set).map((r) => r.debriefTeam))))), /away from the/);
     assert.doesNotMatch(s, /checked first/i);
 });

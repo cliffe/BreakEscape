@@ -39,7 +39,8 @@
  * Cyber Aware episodes (breakEscapeConfig.missionTitleStyle === 'ca') use the same warning for a
  * different job (X1). Their mission concludes when the defend round completes, and the debrief
  * comes after, so the success screen is held (a successScreenHolds entry) until the player has
- * read the debrief and chosen to end. When the debrief closes, confirmCaEpisodeEnd asks with the
+ * read the debrief and chosen to end. When the debrief is finished (its Finish; an X on the unfinished
+ * results only says they are still on the kiosk, episode-runner-minigame.js), confirmCaEpisodeEnd asks with the
  * CA copy ("Episode complete", "End the episode" / "Keep looking around"); "Keep looking around"
  * leaves a panel button "End the episode" (the held-ending mechanism, reason 'ca-episode'), and
  * ending (endCaEpisode) releases the hold and opens one conclusion screen (one button, "Return to
@@ -57,6 +58,9 @@ export const HEADING = 'Before the mission ends';
 export const END_LABEL = 'End the mission now';
 export const KEEP_LABEL = 'Keep going';
 export const PANEL_BUTTON_LABEL = 'End the mission';
+// The panel button's question (askEndHeldEnding): the owner's rule is a warning before the debrief
+export const ASK_HELD_HEADING = 'End the mission now?';
+export const ASK_HELD_BODY = 'The mission can end now.';
 
 // An early ask (#ending_check:early) ends nothing: the story goes on (m10's fight and two decisions
 // still follow), and only the open objectives are left behind. So it never says the mission is ending
@@ -90,9 +94,12 @@ export const CA_PENDING_LEAD = 'The episode ends once this is done';
 export const CA_PENDING_LAST = 'The episode ends once the last task is done.';
 export const CA_UNCONCLUDED_HEADING = 'Debrief finished';
 const CA_SYNC_RACE_MS = 1500;
+// The end screen opens under the finger that pressed "End the episode": its two buttons ignore presses this long
+// (the visualiser's EXIT MISSION waits the same time), so a double tap or double Enter cannot skip the recap.
+export const CA_END_QUIET_MS = 1500;
 /** A CA hold reason: the watcher never ends it and it never writes the confirmed list. */
 export function isCaReason(r) { return r === CA_REASON || r === CA_DONE; }
-const CA_CLOSED_GLOBAL = '__ca_debrief_closed';     // the debrief has closed and the question was put
+const CA_CLOSED_GLOBAL = '__ca_debrief_closed';     // the debrief was finished and the question was put (a save from before Dec 2026 may hold it after an X)
 const CA_RELEASED_GLOBAL = '__ca_episode_ended';     // the player chose to end the episode
 
 const win = () => (typeof window !== 'undefined' ? window : null);
@@ -129,6 +136,24 @@ export function listedTaskTitle(task) {
     return fallback;
 }
 
+/**
+ * The phrase of an optional task marked lost by its lostWhenGlobal while it is still active, else ''.
+ * The same rule as utils/aim-closed-by-skip.js taskLostPhrase (kept here so this module needs no new
+ * import; a test holds the two together). A lost task is left out of the warning, but its status stays
+ * active, so the final summary still counts it as not done.
+ */
+export function lostTaskPhrase(task, aim = null) {
+    if (!task || task.status !== 'active') return '';
+    if (task.optional !== true && aim?.optional !== true) return '';
+    const map = task.lostWhenGlobal;
+    if (!map || typeof map !== 'object' || Array.isArray(map)) return '';
+    const globals = win()?.gameState?.globalVariables || {};
+    for (const [name, phrase] of Object.entries(map)) {
+        if (globals[name]) return (typeof phrase === 'string' && phrase.trim()) ? phrase.trim() : 'Too late';
+    }
+    return '';
+}
+
 /** The fold toggle's label: "+19 more" closed, "Show fewer" open. */
 export function moreLabel(count, expanded) {
     return expanded ? 'Show fewer' : `+${count} more`;
@@ -140,7 +165,8 @@ export function moreLabel(count, expanded) {
  * shows count: the manager's getActiveAims (active or completed), the list the panel renders.
  * With the real manager this filters as before; reading the panel's own list keeps the two
  * from drifting apart.
- * A task with endingCheck: false never counts. A locked task or aim is hidden from the player,
+ * A task with endingCheck: false never counts, nor does one marked lost (lostWhenGlobal: the player can
+ * no longer do it, so asking about it is noise). A locked task or aim is hidden from the player,
  * so naming it would give the story away; an active one is already in the panel, so naming it
  * gives nothing away. Returns [{ taskId, title }].
  */
@@ -152,7 +178,8 @@ export function openOptionalObjectives(manager = win()?.objectivesManager) {
     for (const aim of aims || []) {
         if (!aim || (aim.status !== 'active' && aim.status !== 'completed')) continue;
         for (const task of aim.tasks || []) {
-            if (task && task.endingCheck !== false && (task.optional === true || aim.optional === true) && task.status === 'active') {
+            if (task && task.endingCheck !== false && (task.optional === true || aim.optional === true) && task.status === 'active'
+                && !lostTaskPhrase(task, aim)) {
                 open.push({ taskId: task.taskId, title: listedTaskTitle(task) });
             }
         }
@@ -636,6 +663,7 @@ let showing = null;            // the open modal's promise, shared by a second a
 let finishOpen = null;         // answers the open modal (finish(endNow)), while it is up
 let overlayVanished = false;   // set while endingIsAsking answers a vanished overlay (no pointer toast then)
 let held = null;               // { proceed, reason } after "Keep going" from a late trigger
+let heldAsk = null;            // closes the panel button's question (askEndHeldEnding) while it is up
 let watching = false;
 
 // A held ending must survive a page reload, or the mission soft-locks: the in-memory `held`
@@ -704,6 +732,7 @@ export function _resetEndingCheck() {
     debriefChat = null;
     clearStamp();
     held = null;
+    heldAsk = null;
     watching = false;
     showing = null;
     finishOpen = null;
@@ -810,6 +839,15 @@ export function nudgeEndingCheck() {
  */
 export function confirmEnding(opts = {}, deps = {}) {
     const commits = opts.commit !== false;
+    // The panel button's question is up (askEndHeldEnding): an ending is held and the player is
+    // choosing whether to end it. A trigger that fires now (the held aim or credits entry again, or
+    // another) stands down at once with false, as after "Keep going": its in-flight flag clears and
+    // its hold() leaves the held ending and its saved record alone. End now then runs the held
+    // ending, once; Keep going leaves the one hold (review R1, both majors).
+    if (heldAsk && held) {
+        console.log(`[ending-check] ${opts.reason || 'ending'}: the panel's question is up, standing down (the held ending answers it)`);
+        return Promise.resolve(false);
+    }
     if (opts.reason === 'mapping' && !deps.noGate) {
         // A sibling mapping while the gate runs stands down: the first one owns the ending. Its promise
         // is left unsettled on purpose (no lock or flag hangs on it, and it is not saved as fired).
@@ -867,7 +905,9 @@ export function holdEnding(proceed, { reason = 'ending', persist = null } = {}, 
     // taskId: the task that runs the ending (an aim hold); it is itself listed in tasksCompleted
     // sometimes, so the required check must leave it out (endHeldEnding, the watcher).
     if (!held) held = { proceed, reason, taskId: persist?.taskId ?? null };
-    if (persist) writeHeldRecord(persist);
+    // Under the panel's question a hold can only come from a trigger that stood down (confirmEnding):
+    // the saved record stays the held ending's own
+    if (persist && !heldAsk) writeHeldRecord(persist);
     watchObjectives(deps.manager);
     win()?.objectivesManager?.notifyListeners?.();
     return true;
@@ -921,6 +961,9 @@ export function endHeldEnding() {
     const { proceed, reason } = held;
     held = null;
     writeHeldRecord(null);   // the hold is spent: a reload now must not restore it
+    // The panel's question is up (the watcher got here first: the last optional task was done):
+    // close it without an answer, so the ending runs once, from here
+    if (heldAsk) { const close = heldAsk; heldAsk = null; close(false); }
     // The player asked to end it (or nothing optional is left): do not ask a second time.
     if (!isCaReason(reason)) confirmTasks(openOptionalObjectives().map((o) => o.taskId));
     if (!isCaReason(reason)) commitEnding(`held-${reason}`);
@@ -932,6 +975,45 @@ export function endHeldEnding() {
         console.error('[ending-check] held ending failed:', e);
     }
     win()?.objectivesManager?.notifyListeners?.();
+    return true;
+}
+
+/**
+ * The objectives panel's End button: ask "End the mission now?" first, in the ending question's own
+ * dialog (the open optional tasks, Keep going and End now), and end the held ending only on End now.
+ * Esc, the X and Keep going leave it held and the button in place; nothing is saved, so a reload with
+ * the question up keeps the hold (endHeldEnding clears the record). Asked for this button only: the
+ * watcher and every other caller use endHeldEnding as before. A Cyber Aware held ending opens its own
+ * question, and required work still open gets the "Not yet" message, so both go straight to
+ * endHeldEnding. A second tap while a question is up draws the eye to it instead of opening another.
+ * Returns whether the question opened.
+ *
+ * No other asker shares it: a trigger that fires while it is up gets false at once (confirmEnding)
+ * and leaves the held ending as it is, so nothing waits on this question, End now runs the held
+ * ending exactly once, and Keep going leaves one hold.
+ */
+export function askEndHeldEnding(deps = {}) {
+    if (!held) return false;
+    if (isCaReason(held.reason)) { endHeldEnding(); return false; }
+    if (blockingRequired({ manager: deps.manager, exceptTaskId: held.taskId }).blocked) { endHeldEnding(); return false; }
+    if (endingIsAsking()) { nudgeEndingCheck(); return false; }
+    if (typeof document === 'undefined') return false;
+    const open = openOptionalObjectives(deps.manager);
+    // Nothing optional listed (the watcher has not run yet): the same dialog with a plain line instead of an empty list
+    const copy = open.length ? null : { heading: ASK_HELD_HEADING, body: ASK_HELD_BODY };
+    showing = new Promise((resolve) => {
+        const finish = openModal(open, (endNow) => {
+            showing = null;
+            finishOpen = null;
+            const closedByEnding = heldAsk === null;   // endHeldEnding closed it: the ending is already running
+            heldAsk = null;
+            console.log(`[ending-check] panel button: ${closedByEnding ? 'ended under the question' : endNow ? 'end now' : 'keep going'}`);
+            if (!closedByEnding && endNow) endHeldEnding();
+            resolve(endNow && !closedByEnding);
+        }, copy, false, null, ASK_HELD_HEADING);
+        finishOpen = finish;
+        heldAsk = finish;
+    });
     return true;
 }
 
@@ -1147,7 +1229,7 @@ function showCaConclusion(screen, deps = {}) {
         // X or Esc: the episode has ended; the panel keeps the way out. A reload replays this screen.
         if (!navigating) holdEnding(() => leaveCaEpisode(deps), { reason: CA_DONE });
     }, {
-        heading, body, recap, end: returnLabelFor(screen), endId: CA_RETURN_ID, single: true,
+        heading, body, recap, end: returnLabelFor(screen), endId: CA_RETURN_ID, single: true, quietMs: CA_END_QUIET_MS,
         onPrimary: () => { leaveCaEpisode(deps); },
         blockClose: () => navigating
     });
@@ -1155,7 +1237,7 @@ function showCaConclusion(screen, deps = {}) {
 }
 
 /**
- * The debrief has closed (Finish, or the kiosk closed after it): ask the player to end the
+ * The debrief has been finished (Finish, or the finished panel closing after it): ask the player to end the
  * episode. Does nothing outside a CA episode, once it is ended, while it is already held (the
  * panel button is there) or while the question is up. Resolves true when the episode ended,
  * false otherwise.
@@ -1165,7 +1247,7 @@ export function confirmCaEpisodeEnd(deps = {}) {
     const reask = deps.reask === true && held?.reason === CA_REASON;
     if (!caEpisodeHeld(deps.config) || (held && !reask) || showing || typeof document === 'undefined') return Promise.resolve(false);
     const g = win()?.gameState?.globalVariables;
-    // m-B1: the debrief has closed from here on, so a reload while the question waits still gets the
+    // m-B1: the debrief is finished from here on, so a reload while the question waits still gets the
     // held "End the episode" button back (restoreCaEpisodeHold reads this).
     if (g) g[CA_CLOSED_GLOBAL] = true;
     // CA R5 E2b: never open over a conversation or another minigame (a finish card mid-chat, a closing
@@ -1294,7 +1376,11 @@ export function endAfterLines(globals = win()?.gameState?.globalVariables) {
         .map((e) => e.line);
 }
 
-/** On load: a CA player who had closed the debrief and not ended gets the panel button back. */
+/**
+ * On load: a CA player who had finished the debrief and not ended gets the panel button back. A save made
+ * before the end was offered only after Finish may hold the closed flag after an X on unfinished results;
+ * it is honoured the same way (the kiosk still opens the results with Finish, which asks again).
+ */
 export function restoreCaEpisodeHold(deps = {}) {
     // Ended before the server concluded, then reloaded: say again what the episode is waiting for (once).
     if (isCaEpisode(deps.config) && caEpisodeEnded() && !isCaConcluded() && !caPendingToasted) {
@@ -1313,7 +1399,7 @@ export function heldEndingLabel() {
     return held?.reason === CA_REASON ? CA_END_LABEL : PANEL_BUTTON_LABEL;
 }
 
-function openModal(open, done, copy = null, early = false, blocked = null) {
+function openModal(open, done, copy = null, early = false, blocked = null, heading = null) {
     const doc = document;
     // Required work still open keeps its own wording: nothing can go on from there either way.
     early = early && !blocked;
@@ -1344,7 +1430,7 @@ function openModal(open, done, copy = null, early = false, blocked = null) {
     const title = doc.createElement('h1');
     title.id = 'ending-check-title';
     title.className = 'game-display-title ending-check-heading';
-    title.textContent = displayDashes(copy?.heading || (early ? EARLY_HEADING : HEADING));
+    title.textContent = displayDashes(copy?.heading || heading || (early ? EARLY_HEADING : HEADING));
     dialog.appendChild(title);
 
     // The text and the objectives list scroll inside the frame; the clock, the question and the buttons do not.
@@ -1415,6 +1501,11 @@ function openModal(open, done, copy = null, early = false, blocked = null) {
             extra.forEach((li) => { li.hidden = !show; });
             more.setAttribute('aria-expanded', String(show));
             more.textContent = moreLabel(extra.length, show);
+            // On a short screen the new lines open below the fold: bring the first of them to the top.
+            if (show) {
+                const from = extra[0].getBoundingClientRect().top - content.getBoundingClientRect().top;
+                if (from > 0) content.scrollTop += from;
+            }
         });
         content.appendChild(more);
     }
@@ -1464,6 +1555,8 @@ function openModal(open, done, copy = null, early = false, blocked = null) {
     const previousFocus = doc.activeElement;
     let finished = false;
     let keyHandler = null;
+    const quietUntil = copy?.quietMs ? Date.now() + copy.quietMs : 0;
+    const quiet = () => Date.now() < quietUntil;
     const finish = (endNow) => {
         if (finished) return;
         if (copy?.blockClose?.()) return;   // leaving: X and Esc do nothing
@@ -1491,9 +1584,9 @@ function openModal(open, done, copy = null, early = false, blocked = null) {
     // Required work open: no way to end from here, only "Keep going" (and the X)
     const endBtn = blocked ? null
         : copy?.single
-            ? button(copy.endId || 'ending-check-end', copy.end || END_LABEL, true, true, () => copy.onPrimary?.())
+            ? button(copy.endId || 'ending-check-end', copy.end || END_LABEL, true, true, () => { if (!quiet()) copy.onPrimary?.(); })
             : button('ending-check-end', copy?.end || (early ? EARLY_END_LABEL : END_LABEL), false, true);
-    closeBtn.addEventListener('click', () => finish(false));
+    closeBtn.addEventListener('click', () => { if (!quiet()) finish(false); });   // Esc is never held back
     dialog.appendChild(row);
     doc.body.appendChild(overlay);
     // Part of the toast hold with gameDisplay and gameConfirm (notifications.js).
@@ -1519,6 +1612,9 @@ function openModal(open, done, copy = null, early = false, blocked = null) {
         } else if ((key === 'Enter' || key === ' ') && !(e.target && overlay.contains(e.target))) {
             // Focus has drifted outside the dialog: do not let Enter or Space press the page behind.
             e.preventDefault();
+        } else if ((key === 'Enter' || key === ' ') && e.repeat && copy?.single) {
+            // Enter held down since the question before: it must not press this screen's buttons, however long.
+            e.preventDefault();
         }
         e.stopPropagation();
     };
@@ -1540,6 +1636,7 @@ if (typeof window !== 'undefined') {
         hold: holdEnding,
         hasHeld: hasHeldEnding,
         endHeld: endHeldEnding,
+        askEndHeld: askEndHeldEnding,
         needsAnswer: endingNeedsAnswer,
         setGate: setEndingGate,
         clearGate: clearEndingGate,

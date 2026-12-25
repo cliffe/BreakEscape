@@ -44,8 +44,9 @@
 // treated as a phish safe, the cost of a false alarm and why both halves matter (buildGenuine).
 // Every string goes in with textContent. The wording never blames the learner.
 
+import { untickedSeparateSigns } from '../inbox-triage/triage-scoring.js';
 import { evaluateActionCondition, resolveCopyStrings } from '../../utils/global-condition.js';
-import { redFlagString, skillName, chipLabel, chipNoteText, alsoTickedText, messageScoreLine } from '../inbox-triage/triage-flags.js';
+import { redFlagString, skillName, chipLabel, chipNoteText, alsoTickedText, messageScoreLine, fairTickCount } from '../inbox-triage/triage-flags.js';
 import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow, notCaughtText, notCaughtSentence, checkedFirstWordingNow, scoreTriage, criticalWhat, leftOutOfCaught, rangGivenCount, plainTeamLineNow, insteadOfActingLineNow, choiceBandsOn, answerBand, answerVerdictPoints, rangCallersOwnFirst } from '../inbox-triage/triage-scoring.js';
 import { kindOf, isNonEmail, actionById, kindVerdictLine, defaultSubject, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride, itemNounOf, setNounOf, CHOICE_BAND_LINES } from '../inbox-triage/triage-kinds.js';
 
@@ -170,7 +171,7 @@ function verdictWordAndLine(answer, msg, phish, labels = null, scoring = null) {
         // An authored-choice card (ENG-09a): the option's own label, then right or wrong, not the email verdicts.
         const right = wrongVerdict(answer, msg, 'awareness', scoring) === false;
         return { word: choiceOptionFor(msg, answer.action, answer.verdict)?.label || String(answer.verdict ?? ''),
-            line: choiceText(band || (right ? 'right' : 'wrong'), labels) };
+            line: choiceText(band === 'wrong' ? 'none' : band || (right ? 'right' : 'wrong'), labels) };
     }
     // Under the switch a Ring back to the caller's own number first is Safe (rule 5): its line says so,
     // over the set's labels.verdictFeedback, as the inbox card does.
@@ -366,6 +367,16 @@ function buildCard(answer, msg, set = null, routeName = null, showScore = true, 
             li.append(
                 el('span', 'aw-flag-text', trimmed || (typeof notes[id] === 'string' && notes[id] ? `${sentence} (${notes[id]})` : sentence)));
             ul.appendChild(li);
+            // A different sign the learner did not tick, as on the inbox card (truth.alsoNotice).
+            if (!neutralCredit) {
+                for (const other of untickedSeparateSigns(truth, unit.note, id, answer.flags)) {
+                    const row = el('li', 'aw-flag aw-flag-missed aw-flag-soft aw-flag-separate');
+                    row.dataset.flag = other;
+                    if (!gaveRow) row.append(el('span', 'aw-flag-word', 'Also worth noticing: '));
+                    row.append(el('span', 'aw-flag-text', (episodeTrims === true ? chipNoteText(set, other, notes[other]) : null) || `${redFlagString(other, msg, set)} (${notes[other]})`));
+                    ul.appendChild(row);
+                }
+            }
             // A second tick from the same either-tick group is covered by the first: say so.
             if (caught) {
                 for (const extra of unitAccepts(unit).filter((m) => m !== hit && picked.has(m))) {
@@ -442,7 +453,7 @@ function scoreDetail(answer, msg, set) {
     const profile = set?.scoringProfile === 'analyst' ? 'analyst' : 'awareness';
     try {
         const per = scoreTriage({ messages: [msg], answers: [answer], profile, scoring: set?.scoring || null }).perMessage[0];
-        return { per, kind: kindOf(msg), profile, scoring: set?.scoring };
+        return { per, kind: kindOf(msg), profile, scoring: set?.scoring, fairTicks: fairTickCount(msg.truth, per) };
     } catch (e) {
         return null;
     }
@@ -562,9 +573,7 @@ export function teamLine(count, teamSize, template = null, checkedFirst = false,
     }
     if (insteadOfActing === true && count > rung) {
         const n = count - rung;
-        return n === 1
-            ? 'You reported or checked one phish this round instead of acting on it.'
-            : `You reported or checked ${n} phish this round instead of acting on them.`;
+        return `Of the phish this round, you reported or checked ${n === 1 ? 'one' : n}.`;
     }
     const what = count === 1 ? 'one phish' : `${count} phish`;
     if (isObj(split) && whole(split.reported) && whole(split.checked) && split.reported + split.checked === count) {

@@ -11,9 +11,13 @@ const pub = join(root, 'public/break_escape');
 const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
 const base = dataUrl('export class MinigameScene { constructor(c, p) { this.container = c; this.params = p; } init() {} start() {} }');
 
+// The real condition evaluator, with its one relative import inlined (a data: module cannot resolve it)
+const globalCondition = dataUrl(readFileSync(join(pub, 'js/utils/global-condition.js'), 'utf8')
+    .split(`'./parse-literal.js'`).join(`'${dataUrl(readFileSync(join(pub, 'js/utils/parse-literal.js'), 'utf8'))}'`));
 const src = readFileSync(join(pub, 'js/minigames/claims-management-system/claims-management-system-minigame.js'), 'utf8')
     .split(`'../framework/base-minigame.js'`).join(`'${base}'`)
-    .split(`'../../utils/display-dashes.js'`).join(`'${dataUrl('export const displayDashes = (s) => s;')}'`);
+    .split(`'../../utils/display-dashes.js'`).join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)
+    .split(`'../../utils/global-condition.js'`).join(`'${globalCondition}'`);
 const Claims = Object.values(await import(dataUrl(src))).find(v => typeof v === 'function' && v.consoleWindow);
 
 function open(sections, stateWrites = {}) {

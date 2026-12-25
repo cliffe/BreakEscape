@@ -21,6 +21,11 @@ const FRAME_MS = 1000 / 60;
 // A tab coming back after a pause must not jump a pin through the shear-line band in one step
 const MAX_FRAME_MS = 50;
 
+/** The tint behind a pressed pin. White on a 'feel' lock, where yellow would look like the binding glow it leaves out. */
+export function pressedPinTint(difficulty) {
+    return difficulty === 'feel' ? { color: 0xffffff, alpha: 0.25 } : { color: 0xffff00, alpha: 0.3 };
+}
+
 export class PinManagement {
     
     constructor(parent) {
@@ -123,7 +128,8 @@ export class PinManagement {
             // Add all highlights FIRST (so they appear behind pins)
             // Add hover effect using a highlight rectangle - 25% less wide, full height from spring top to pin bottom (extended down)
             pin.highlight = this.parent.scene.add.graphics();
-            pin.highlight.fillStyle(0xffff00, 0.3);
+            const tint = pressedPinTint(this.parent.difficulty);
+            pin.highlight.fillStyle(tint.color, tint.alpha);
             pin.highlight.fillRect(-22.5, -110, 45, 140);
             pin.highlight.setVisible(false);
             pin.container.add(pin.highlight);

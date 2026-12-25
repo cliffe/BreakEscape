@@ -321,12 +321,12 @@
             "flags": ["senderTrust", "urgencyCalibrated"],
             "perFlagNote": {
               "senderTrust": "Colin's name on a personal inbox at mailgrove.example, not tarrowby.example",
-              "urgencyCalibrated": "'Send them to this address before 3' and 'HR will only slow it down' rush you and steer you round the normal onboarding route"
+              "urgencyCalibrated": "'Before 3' and starters due on Monday rush you, so you send the scans before anyone can ask Colin"
             },
             "ifTrusted": "Two people's passport scans would go to a stranger, which is enough to open accounts in their names.",
             "reportReply": "Thanks. Colin has his laptop and didn't send this. Passport copies only ever go through the onboarding system.",
             "fairToNotice": {
-              "secrecy_or_bypass": "Right: 'keep it between us, HR will only slow it down' cuts out the people who would check. That's how the scans reach a stranger."
+              "secrecy_or_bypass": "'Keep it between us, HR will only slow it down' cuts out the people who would check. That's how the scans reach a stranger."
             }
           }
         },
@@ -354,7 +354,7 @@
           "to": "jobs@tarrowby.example",
           "subject": "Shortlisted candidates: travel bookings",
           "time": "10:15",
-          "body": "Hi Fatima,\nI'm booking travel for the shortlisted drivers. Could you reply with each one's home address and mobile number so I can send their tickets?\nThanks,\nRoseanne\nKettlewick Talent",
+          "body": "Hi Fatima,\nI'm booking travel for the shortlisted drivers. Could you reply with each one's home address and mobile number so I can send their tickets?\nThanks,\nRoseanne\nKettlewick Talent\nkettlewick.example",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "kettlewick-talent.example", "replyTo": "roseanne.wadsworth@kettlewick-talent.example" },
           "truth": {
             "isPhish": true,
@@ -362,7 +362,7 @@
             "flagAlternatives": [["senderTrust", "lookalike_domain"]],
             "perFlagNote": {
               "senderTrust": "The name says Roseanne at Kettlewick, but the address is on kettlewick-talent.example, which isn't the agency's",
-              "lookalike_domain": "Kettlewick's real domain is kettlewick.example. kettlewick-talent.example adds a word with a hyphen, making a separate domain anyone can register, so don't assume it's theirs"
+              "lookalike_domain": "Her signature gives kettlewick.example, which is Kettlewick's real domain. kettlewick-talent.example adds a word with a hyphen, making a separate domain anyone can register, so don't assume it's theirs"
             },
             "ifTrusted": "Candidates' home addresses and phone numbers would go to a stranger, who could then ring them pretending to be Tarrowby.",
             "reportReply": "Thanks. Roseanne didn't send it, kettlewick-talent.example isn't the agency's, and Kettlewick doesn't book candidates' travel."
@@ -392,14 +392,14 @@
           "subject": "CV attached: HGV driver",
           "time": "11:05",
           "body": "Hi,\nMy CV is attached for the HGV driver job. If it hasn't come through, it's also on your careers page here:\n{{link:cv}}\nSign in with your work email to view it.\nDean",
-          "links": [ { "id": "cv", "text": "careers-tarrowby.example/cv/5520", "destination": "https://careers-tarrowby.example/cv/5520" } ],
+          "links": [ { "id": "cv", "text": "tarrowby.example/careers/cv/5520", "destination": "https://careers-tarrowby.example/cv/5520" } ],
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "hastypost.example", "replyTo": "dean.holroyd@hastypost.example" },
           "truth": {
             "isPhish": true,
             "flags": ["lookalike_domain", "attachmentPlausible"],
             "flagAlternatives": [["lookalike_domain", "linkCredible"]],
             "perFlagNote": {
-              "lookalike_domain": "Read it slowly: careers-tarrowby.example isn't tarrowby.example. Tarrowby's own sites end in tarrowby.example; the added word with a hyphen makes a separate domain anyone can register, so don't assume it's theirs",
+              "lookalike_domain": "The link text says tarrowby.example, but it really goes to careers-tarrowby.example. Read it slowly: careers-tarrowby.example isn't tarrowby.example. Tarrowby's own sites end in tarrowby.example; the added word with a hyphen makes a separate domain anyone can register, so don't assume it's theirs",
               "attachmentPlausible": "It says the CV is attached, but nothing is, and the link that replaces it wants you to sign in"
             },
             "ifTrusted": "The link opens a sign-in page that collects your Tarrowby password.",
@@ -424,7 +424,8 @@
             },
             "fairToNotice": {
               "senderAuth": "A failed check is worth a look. The header shows an outside mailing service sent this for Tarrowby, which can happen with real mail, and the other checks passed."
-            }
+            },
+            "headerNote": "One check failed because an outside mailing service sent this for Tarrowby. That can happen with real mail."
           }
         },
         {
@@ -529,12 +530,12 @@
             "flags": ["senderTrust", "urgencyCalibrated"],
             "perFlagNote": {
               "senderTrust": "Deborah's name on a personal inbox at hastypost.example, not tarrowby.example",
-              "urgencyCalibrated": "'Needed today', 'before 5' and 'don't copy payroll in' push you to act fast and skip the people who would normally check"
+              "urgencyCalibrated": "'Needed today' and 'before 5' push you to send the details before you've had time to check"
             },
             "ifTrusted": "New starters' bank details would go to a stranger, who could use them to divert their first pay.",
             "reportReply": "Thanks. Deborah didn't send this. Bank details only ever go to payroll, through the onboarding system.",
             "fairToNotice": {
-              "secrecy_or_bypass": "Yes: 'don't copy payroll in' keeps out the very people who would notice a stranger asking for bank details."
+              "secrecy_or_bypass": "'Don't copy payroll in' keeps out the very people who would notice a stranger asking for bank details."
             }
           }
         },
@@ -590,6 +591,9 @@
             "whyFine": {
               "urgencyCalibrated": "There is a deadline, but it's a real one with a reason, and all she wants is a yes or no.",
               "default": "The agency you use, from its real address, asking for a decision, not for data or a payment."
+            },
+            "fairToNotice": {
+              "urgencyCalibrated": "There is a deadline, and the subject says so. It's a real one with a reason, and all Roseanne wants is a yes or no."
             }
           }
         },
@@ -600,14 +604,14 @@
           "subject": "CV attached: warehouse operative",
           "time": "11:05",
           "body": "Hi,\nMy CV is attached for the warehouse operative job. If it hasn't come through, it's also on your careers page here:\n{{link:cv}}\nSign in with your work email to view it.\nGareth",
-          "links": [ { "id": "cv", "text": "tarrowby-jobs.example/cv/3307", "destination": "https://tarrowby-jobs.example/cv/3307" } ],
+          "links": [ { "id": "cv", "text": "tarrowby.example/jobs/cv/3307", "destination": "https://tarrowby-jobs.example/cv/3307" } ],
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "hastypost.example", "replyTo": "gareth.ingram@hastypost.example" },
           "truth": {
             "isPhish": true,
             "flags": ["lookalike_domain", "attachmentPlausible"],
             "flagAlternatives": [["lookalike_domain", "linkCredible"]],
             "perFlagNote": {
-              "lookalike_domain": "Read it slowly: tarrowby-jobs.example isn't tarrowby.example. Tarrowby's own sites end in tarrowby.example; the added word with a hyphen makes a separate domain anyone can register, so don't assume it's theirs",
+              "lookalike_domain": "The link text says tarrowby.example, but it really goes to tarrowby-jobs.example. Read it slowly: tarrowby-jobs.example isn't tarrowby.example. Tarrowby's own sites end in tarrowby.example; the added word with a hyphen makes a separate domain anyone can register, so don't assume it's theirs",
               "attachmentPlausible": "It says the CV is attached, but nothing is, and the link that replaces it wants you to sign in"
             },
             "ifTrusted": "The link opens a sign-in page that collects your Tarrowby password.",
@@ -629,8 +633,9 @@
               "default": "The onboarding system's usual automatic notice. It names the real company, carries no link on purpose, and sends you to the intranet you already use. It asks for nothing."
             },
             "fairToNotice": {
-              "senderAuth": "One check failed, so looking closer was right. It doesn't prove a fake: the others passed, and the email has no link to click."
-            }
+              "senderAuth": "One check failed, which is a reason to look closer. It doesn't prove a fake: the others passed, and the email has no link to click."
+            },
+            "headerNote": "One check failed because an outside mailing service sent this for Tarrowby. That can happen with real mail."
           }
         },
         {

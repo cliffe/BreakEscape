@@ -5,16 +5,16 @@
   {"talk": "kevin", "picks": ["I'll need access", "Just the keycard", "keep investigating"]},
   {"said": ["keep investigating"]},
   {"set": {"launch_timed_out": true, "player_launched_attack": true}},
-  {"talk": "maya", "knot": "start", "picks": ["The clock ran out", "I need to keep investigating"]},
+  {"talk": "maya", "knot": "start", "picks": ["The clock ran out", "I have to go"]},
   {"said": ["One of Derek's alerts just came through", "it still went out"], "notSaid": ["because I launched it", "Anything new? Keep your voice down", "So Derek's done"]},
   {"talk": "kevin", "knot": "start", "picks": ["Don't trust any", "keep investigating"]},
   {"said": ["Emergency alerts"], "notSaid": ["I heard about Derek", "Found anything interesting yet"]},
   {"set": {"derek_confronted": true}},
   {"talk": "kevin", "knot": "start", "picks": ["Keep it quiet", "I have to go"]},
   {"said": ["I heard about Derek. So I wasn't going crazy."], "notSaid": ["Emergency alerts", "Found anything interesting yet"]},
-  {"talk": "maya", "knot": "start", "picks": ["I need to keep investigating"]},
+  {"talk": "maya", "knot": "start", "picks": ["I have to go"]},
   {"said": ["Too late to stop the alerts, but it's something."], "notSaid": ["Another alert just came through"]},
-  {"talk": "maya", "knot": "start", "picks": ["I need to keep investigating"]},
+  {"talk": "maya", "knot": "start", "picks": ["I have to go"]},
   {"said": ["Another alert just came through"], "notSaid": ["So Derek's done"]}
  ]
 }

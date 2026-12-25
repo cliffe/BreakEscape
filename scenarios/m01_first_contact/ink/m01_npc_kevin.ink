@@ -33,9 +33,11 @@ VAR m01_kevin_wipe_greeted = false         // Kevin has opened a chat on the wip
 VAR m01_kevin_chat_closed = false          // a first chat has ended: the quiz opens from the next
 VAR player_launched_attack = false         // the launch went out: pressed, or the countdown ran out
 VAR launch_timed_out = false
+VAR ready_for_debrief = false              // synced global: the launch was aborted or went out
 // Saved flags: he has reacted to Derek being dealt with, and to the fake alerts
 VAR kevin_derek_said = false
 VAR kevin_alerts_said = false
+VAR kevin_stopped_told = false             // the player told him the alerts were stopped
 // kevin_warned is tracked via kevin_choice == "warn"
 
 // Security Audit Variables
@@ -245,7 +247,7 @@ Kevin Park: I've set up a Kali Linux workstation in there for you. Use it for th
 {m01_door_log_wiped and not m01_kevin_wipe_greeted:
     ~ m01_kevin_wipe_greeted = true
     #set_variable:m01_kevin_wipe_greeted=true
-    Kevin Park: Months of logs, gone. #delivery: shaken, angry
+    Kevin Park: Someone's wiped the server room door log. Months of it, gone. #delivery: shaken, angry
     {not m01_kevin_wipe_said and not doc_it_incident_log:
         Kevin Park: My paper log on the desk is the only copy left.
     }
@@ -258,6 +260,19 @@ Kevin Park: I've set up a Kali Linux workstation in there for you. Use it for th
     -> evidence_confrontation
 + {contingency_file_read and kevin_choice == ""} [I need to tell you something about Derek]
     -> warn_kevin_direct
++ {ready_for_debrief and not player_launched_attack and not launch_timed_out and not kevin_stopped_told} [Fake emergency alerts were about to go out from here. They've been stopped.]
+    ~ kevin_stopped_told = true
+    {
+    - kevin_choice == "wrongly_accused":
+        Kevin Park: Then put that in your report. Derek did it. I didn't. #delivery: flat, tired
+    - kevin_choice == "warn" or kevin_choice == "evidence":
+        Kevin Park: And he'd have let me take the blame for that too. Thank you.
+    - derek_confronted:
+        Kevin Park: From here? My own family would have believed them. Thank you.
+    - else:
+        Kevin Park: From here? That has to be Derek. Please don't let him walk out.
+    }
+    -> hub
 + {not (security_audit_given or security_audit_completed) and (given_lockpick or given_keycard) and m01_kevin_chat_closed} [{audit_paused: Let's finish that audit update.|I'd like to give you a preliminary security audit update}]
     {audit_paused: -> audit_resume}
     -> security_audit_start

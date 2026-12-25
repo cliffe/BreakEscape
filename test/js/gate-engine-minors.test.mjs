@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import * as T from '../../public/break_escape/js/music/credits-theme.js';
@@ -45,16 +45,26 @@ test('creditsThreat is a function and the audio-driven row stays live before the
     assert.ok(T.creditsThreat({}) === null, 'empty options: audio-driven');
 });
 
-test('a win never shows an alarm value', () => {
+test('an ending that states no outcome reads ASSESSED, never an alarm value', () => {
     const r = T.creditsThreat({ over: true, credits: winCredits });
-    assert.ok(r.text === 'CONTAINED', 'win text ' + r.text);
-    assert.ok(r.tone === 'good', 'win tone');
+    assert.ok(r.text === 'ASSESSED', 'default text ' + r.text);
+    assert.ok(r.tone === 'custom', 'default tone is cyan');
     assert.ok(!/CRITICAL|BREACH|HIGH/.test(r.text), 'no audio level word');
 });
 
 test('the default credits ticker makes no claim about ENTROPY', () => {
     assert.ok(vis.includes('DEBRIEF COMPLETE'), 'default ticker words');
     assert.ok(!vis.includes('ENTROPY CONTAINED'), 'old default gone');
+});
+
+test('a stated outcome, threatText and a failed header each win over the ASSESSED default', () => {
+    const base = { over: true, credits: winCredits };
+    assert.deepEqual(T.creditsThreat({ ...base, outcome: 'contained' }), { text: 'CONTAINED', tone: 'good' });
+    assert.deepEqual(T.creditsThreat({ ...base, outcome: 'active' }), { text: 'ACTIVE', tone: 'bad' });
+    const line = [...winCredits, { text: 'STOPPED', style: 'entry', outcome: 'contained' }];
+    assert.equal(T.creditsThreat({ over: true, credits: line }).text, 'CONTAINED');
+    assert.equal(T.creditsThreat({ ...base, threatText: 'STANDING DOWN' }).text, 'STANDING DOWN');
+    assert.deepEqual(T.creditsThreat({ ...base, headerText: 'MISSION FAILED' }), { text: 'ACTIVE', tone: 'bad' });
 });
 
 test('a failed ending shows ACTIVE (title, header or status)', () => {
@@ -102,10 +112,10 @@ test('the schema declares threatText, threatTone and outcome', () => {
 
 test('word boundaries and negation: FAILSAFE and UNCOMPROMISED are neutral, NOT CONTAINED is a failure', () => {
     const read = (t) => T.creditsThreat({ over: true, credits: [{ text: t, style: 'title' }] }).text;
-    assert.ok(read('FAILSAFE HELD') === 'CONTAINED', 'FAILSAFE');
-    assert.ok(read('UNCOMPROMISED') === 'CONTAINED', 'UNCOMPROMISED');
-    assert.ok(read('NOT COMPROMISED') === 'CONTAINED', 'negated COMPROMISED');
-    assert.ok(read('NO FAILURE') === 'CONTAINED', 'negated FAILURE');
+    assert.ok(read('FAILSAFE HELD') === 'ASSESSED', 'FAILSAFE');
+    assert.ok(read('UNCOMPROMISED') === 'ASSESSED', 'UNCOMPROMISED');
+    assert.ok(read('NOT COMPROMISED') === 'ASSESSED', 'negated COMPROMISED');
+    assert.ok(read('NO FAILURE') === 'ASSESSED', 'negated FAILURE');
     assert.ok(read('INCIDENT NOT CONTAINED') === 'ACTIVE', 'NOT CONTAINED');
     assert.ok(read('MISSION 4: CRITICAL FAILURE') === 'ACTIVE', 'FAILURE');
     assert.ok(read('Mission failed') === 'ACTIVE', 'FAILED, any case');
@@ -116,7 +126,7 @@ test('negation fallback: wider negators, a short gap, plurals, NON- and UN- pref
     const read = (t) => T.creditsThreat({ over: true, credits: [{ text: t, style: 'title' }] }).text;
     for (const t of ['NO FAILURES', 'NEVER FAILED TO DELIVER', 'NOTHING COMPROMISED', 'NOBODY FAILED', 'NO SYSTEMS COMPROMISED',
         'NOT YET COMPROMISED', 'NOT A FAILURE', 'NON-COMPROMISED', 'NOT-COMPROMISED', 'UN-COMPROMISED', 'NEVER  COMPROMISED', 'NOT\nFAILED']) {
-        assert.ok(read(t) === 'CONTAINED', JSON.stringify(t) + ' reads CONTAINED, got ' + read(t));
+        assert.ok(read(t) === 'ASSESSED', JSON.stringify(t) + ' reads ASSESSED, got ' + read(t));
     }
     for (const t of ['UNCONTAINED', 'NEVER CONTAINED', 'NOT CONTAINED', 'MISSION FAILURES', 'CONTAINMENT FAILED',
         'NO FAILURE, BUT COMPROMISED', 'NOT FAILED BUT COMPROMISED', 'NOT COMPROMISED COMPROMISED']) {
@@ -286,15 +296,136 @@ test('m10 joined ending reads ACTIVE, the other endings CONTAINED', { skip: skip
         const r = threatFor('m10_full_disclosure', { night_closed: true, ending });
         assert.ok(r.text === 'CONTAINED', ending + ' ' + r.text);
     }
+    for (const e of endingEntries('m10_full_disclosure')) {
+        assert.ok(e.outcome === (/'joined'/.test(e.condition) ? 'active' : 'contained'), 'entry states its own outcome: ' + e.condition);
+    }
+});
+
+// Every campaign ending states its THREAT outcome, so none falls to the ASSESSED default.
+// Rule (owner, 24 Dec): ACTIVE if this mission's attack went ahead or its own villain got
+// away, else CONTAINED; the Architect at large counts only in m10. One row per ending the
+// player can reach: [mission, label, globals, expected]. A new campaign mission fails until
+// its endings are listed here.
+const C = 'CONTAINED', A = 'ACTIVE';
+const CAMPAIGN_ENDINGS = [
+    ['m01_first_contact', 'attack aborted', {}, C],
+    ['m01_first_contact', 'win', { all_tasks_complete: true, closing_debrief_done: true, talked_to_maya: true }, C],
+    ['m01_first_contact', 'player launched the attack', { player_launched_attack: true }, A],
+    ['m01_first_contact', 'countdown ran out, nobody pressed launch', { player_launched_attack: true, launch_timed_out: true }, A],
+    ['m02_ransomed_trust', 'keys used, Ghost at large', { ransom_decision_made: true, ghost_keys_used: true }, A],
+    ['m02_ransomed_trust', 'ransom paid', { ransom_decision_made: true, paid_ransom: true }, A],
+    ...['recruited', 'arrested', 'ko'].map(f => ['m03_ghost_in_the_machine', 'Sterling ' + f, { victoria_fate: f }, C]),
+    ['m03_ghost_in_the_machine', 'Sterling escaped', { victoria_fate: 'escaped' }, A],
+    ['m03_ghost_in_the_machine', 'Sterling gone by the clock', { victoria_fate: 'escaped', sterling_gone: true }, A],
+    ['m04_critical_failure', 'grid held, Voltage captured', { attack_prevented: true, voltage_captured: true }, C],
+    ['m04_critical_failure', 'Voltage captured, Bank B vented', { attack_prevented: true, voltage_captured: true, racks_vented: true }, A],
+    ['m04_critical_failure', 'Voltage captured, vented by his trigger', { attack_prevented: true, voltage_captured: true, racks_vented: true, vented_by_trigger: true }, A],
+    ['m04_critical_failure', 'grid held, Voltage escaped', { attack_prevented: true, voltage_escaped: true }, A],
+    ['m04_critical_failure', 'grid held, player backed off and Voltage was never held', { attack_prevented: true, voltage_backed_off: true }, A],
+    // m05: Torres's early push (escalation_fired) starts on entering the server room, so every
+    // finished game has it. ACTIVE only where a rotation window was lost (BE0, 24 Dec).
+    ...['turn_double_agent', 'arrest', 'combat_nonlethal', 'combat_lethal', 'public_exposure']
+        .map(f => ['m05_insider_trading', 'Torres ' + f, { final_choice: f, escalation_fired: true }, C]),
+    ['m05_insider_trading', 'Torres walked out by security', { final_choice: 'arrest', torres_called_in: true, escalation_fired: true }, C],
+    ['m05_insider_trading', 'Halloran accused, a rotation window lost', { final_choice: 'arrest', halloran_accused: true, escalation_fired: true }, A],
+    ...[{ satoshi_detained: true }, { satoshi_ko: true }, {}]
+        .map(s => ['m06_follow_the_money', 'full freeze ' + JSON.stringify(s), { assets_decided: true, assets_seized: true, ...s }, C]),
+    ['m06_follow_the_money', 'one sweep lost', { assets_decided: true, assets_seized: true, sweep_1_lost: true }, A],
+    ['m06_follow_the_money', 'two sweeps lost', { assets_decided: true, assets_seized: true, sweep_1_lost: true, sweep_2_lost: true }, A],
+    ['m06_follow_the_money', 'three sweeps lost', { assets_decided: true, assets_seized: true, sweep_1_lost: true, sweep_2_lost: true, sweep_3_lost: true }, A],
+    ['m06_follow_the_money', 'fund watched', { assets_decided: true, monitoring_enabled: true }, A],
+    ['m06_follow_the_money', 'fund watched after a sweep', { assets_decided: true, monitoring_enabled: true, sweep_1_lost: true }, A],
+    ['m07_architects_gambit', 'grid held, Mercer arrested', { grid_saved: true, mercer_fate: 'arrested' }, C],
+    ['m07_architects_gambit', 'grid held, Mercer knocked out', { grid_saved: true, mercer_fate: 'ko', mercer_ko: true }, C],
+    ['m07_architects_gambit', 'Mercer held, twelve substations dark', { grid_saved: true, mercer_fate: 'arrested', breakers_lost: true }, A],
+    ['m07_architects_gambit', 'Mercer held, Seattle dark', { grid_saved: true, mercer_fate: 'arrested', countdown_expired: true }, A],
+    ['m07_architects_gambit', 'Mercer escaped', { grid_saved: true, mercer_fate: 'escaped' }, A],
+    ['m07_architects_gambit', 'Mercer came at you, then gone', { grid_saved: true, mercer_fate: 'ko' }, A],
+    ['m07_architects_gambit', 'Mercer left at the console', { grid_saved: true }, A],
+    ['m07_architects_gambit', 'cascade ran', { mercer_fate: 'arrested' }, A],
+    ['m08_the_mole', 'Nightshade arrested', { nightshade_arrested: true, fate_decided: true }, C],
+    ['m08_the_mole', 'Nightshade knocked down before his answer', { nightshade_arrested: true, fate_decided: true, nightshade_ko_before_fate: true }, C],
+    ['m08_the_mole', 'Nightshade knocked down after confessing', { nightshade_arrested: true, fate_decided: true, nightshade_ko_after_confession: true }, C],
+    ['m08_the_mole', 'Nightshade left in place as a triple agent', { nightshade_triple_agent: true, fate_decided: true }, C],
+    // m09 (BE0, 24 Dec): ACTIVE where Tran or Sorensen gets away ("left") or Tomb Beta is wiped.
+    ...[['talked', 'talked'], ['ko', 'ko'], ['talked', 'ko'], ['ko', 'talked']]
+        .map(([s, t]) => ['m09_digital_archaeology', `Sorensen ${s}, Tran ${t}, uplink cut`, { debrief_closed: true, sorensen_fate: s, tran_outcome: t, beta_uplink_cut: true }, C]),
+    ['m09_digital_archaeology', 'Sorensen talked, Tran ko, Tran had been hostile', { debrief_closed: true, sorensen_fate: 'talked', tran_outcome: 'ko', tran_hostile: true, beta_uplink_cut: true }, C],
+    ['m09_digital_archaeology', 'Tran got away', { debrief_closed: true, sorensen_fate: 'talked', tran_outcome: 'left', beta_uplink_cut: true }, A],
+    ['m09_digital_archaeology', 'Tran got away after coming at you', { debrief_closed: true, sorensen_fate: 'talked', tran_outcome: 'left', tran_hostile: true, beta_uplink_cut: true }, A],
+    ['m09_digital_archaeology', 'Sorensen got away', { debrief_closed: true, sorensen_fate: 'left', tran_outcome: 'talked', beta_uplink_cut: true }, A],
+    ['m09_digital_archaeology', 'Tomb Beta wiped', { debrief_closed: true, sorensen_fate: 'talked', tran_outcome: 'talked', beta_wiped: true }, A],
+    ['m09_digital_archaeology', 'Tran got away and Tomb Beta wiped', { debrief_closed: true, sorensen_fate: 'ko', tran_outcome: 'left', beta_wiped: true }, A],
+    ['m09_digital_archaeology', 'Sorensen and Tran got away', { debrief_closed: true, sorensen_fate: 'left', tran_outcome: 'left', beta_uplink_cut: true }, A],
+    ...['arrest', 'surrender', 'lethal', 'executed', 'scorched'].map(e => ['m10_full_disclosure', e, { night_closed: true, ending: e }, C]),
+    ['m10_full_disclosure', 'joined', { night_closed: true, ending: 'joined' }, A],
+];
+// Missions not checked here, by name, with the reason.
+const ENDINGS_EXEMPT = {
+    sis01_healthcare: 'SIS missions are out of this pass (not opened or edited)',
+    sis02_energy: 'SIS missions are out of this pass (not opened or edited)',
+    sis03_cyber_insurance: 'SIS missions are out of this pass (not opened or edited)',
+};
+test('every campaign ending states its own THREAT outcome, never the ASSESSED default', { skip: skipRuby }, () => {
+    const missions = readdirSync(join(root, 'scenarios'), { withFileTypes: true })
+        .filter(d => d.isDirectory() && /^(m\d\d|sis\d\d)_/.test(d.name)).map(d => d.name);
+    const listed = new Set(CAMPAIGN_ENDINGS.map(([m]) => m));
+    for (const m of missions) {
+        if (ENDINGS_EXEMPT[m]) continue;
+        assert.ok(listed.has(m), m + ': list its endings in CAMPAIGN_ENDINGS');
+        for (const e of endingEntries(m)) {
+            assert.ok(e.outcome || JSON.stringify(e.credits || []).includes('"outcome"'), m + ': an ending entry states no outcome at all (' + e.trigger + ')');
+        }
+    }
+    for (const [m, label, globals, expected] of CAMPAIGN_ENDINGS) {
+        const r = threatFor(m, globals);
+        assert.ok(r.text !== 'ASSESSED', `${m} "${label}" states nothing, so THREAT falls to ASSESSED`);
+        assert.equal(r.text, expected, `${m} "${label}"`);
+    }
+});
+
+test('m04 names Voltage exactly once however it ends, and THREAT agrees', { skip: skipRuby }, () => {
+    const entries = endingEntries('m04_critical_failure');
+    // The button route removes him, so captured and escaped never happen together.
+    const fates = [{ voltage_captured: true }, { voltage_captured: true, voltage_ko: true, voltage_neutralised: true },
+        { voltage_escaped: true }, { voltage_backed_off: true }, { voltage_fight_started: true }, {}];
+    const racks = [{}, { racks_vented: true }, { racks_vented: true, vented_by_trigger: true }];
+    for (const fate of fates) for (const rack of racks) for (const blackout_named of [true, false]) {
+        const globals = { attack_prevented: true, blackout_named, ...fate, ...rack };
+        const lines = replayEndingEntry(entries, globals, (c, d) => evalIn(globals, d)(c))
+            .sequence.map(l => l.text || '').filter(t => /^VOLTAGE:/.test(t));
+        assert.equal(lines.length, 1, JSON.stringify(globals) + ' ' + JSON.stringify(lines));
+        assert.match(lines[0], fate.voltage_captured ? /CAPTURED/ : /ESCAPED/);
+        const expected = fate.voltage_captured && !rack.racks_vented ? C : A;
+        assert.equal(threatFor('m04_critical_failure', globals).text, expected, JSON.stringify(globals));
+    }
+});
+
+// The credits header prints OPERTN in every ending, wins included. Without a creditsOverlay it
+// falls back to the mission's title, so a player who won m04 read "CRITICAL FAILURE".
+test('m04 credits header names the site, never "Critical Failure"', { skip: skipRuby }, () => {
+    const rb = `require 'json'; require ARGV[0]; f = File.join(ARGV[1], 'scenarios', ARGV[2], 'scenario.json.erb');
+puts JSON.generate(JSON.parse(BreakEscape::ScenarioBinding.render(File.read(f), {})).slice('creditsOverlay'))`;
+    const r = rubySync(['-e', rb, join(root, 'lib/break_escape/scenario_binding'), root, 'm04_critical_failure'], { encoding: 'utf8' });
+    assert.ok(r.status === 0, 'ruby render of m04: ' + (r.stderr || '').slice(0, 200));
+    assert.equal(T.scenarioCreditsOverlay(JSON.parse(r.stdout), 'Critical Failure').operation, 'ALBION');
+});
+
+test('m01 casualty line: "Attack launched" when the player pressed launch, "not stopped in time" when the clock ran out', { skip: skipRuby }, () => {
+    const entries = endingEntries('m01_first_contact');
+    const textFor = (globals) => replayEndingEntry(entries, globals, (c, d) => evalIn(globals, d)(c))
+        .sequence.map(l => l.text).filter(t => /^ESTIMATED CASUALTIES/.test(t));
+    assert.deepEqual(textFor({ player_launched_attack: true }), ['ESTIMATED CASUALTIES: 42 to 85. Attack launched']);
+    assert.deepEqual(textFor({ player_launched_attack: true, launch_timed_out: true }), ['ESTIMATED CASUALTIES: 42 to 85. Attack not stopped in time']);
 });
 
 test('the title-only fallback matters: scanning entry lines would turn the m01 win red', { skip: skipRuby }, () => {
     // Guards the fallback itself, with no outcome field to rescue it: the same real m01 win
-    // credits, the explicit outcomes removed, must still read CONTAINED.
+    // credits, the explicit outcomes removed, must not read ACTIVE.
     const globals = { maya_identity_protected: false };
     const found = replayEndingEntry(endingEntries('m01_first_contact'), globals, (c, d) => evalIn(globals, d)(c));
     const bare = found.sequence.map(({ outcome, ...rest }) => rest);
-    assert.ok(T.creditsThreat({ over: true, credits: bare }).text === 'CONTAINED', 'entry-line "compromised" is not a failure');
+    assert.ok(T.creditsThreat({ over: true, credits: bare }).text === 'ASSESSED', 'entry-line "compromised" is not a failure');
 });
 
 test('the validator rejects mistyped outcome and threatTone, and warns on FAILED wording with no outcome', { skip: skipRuby }, () => {

@@ -17,7 +17,7 @@ const dir = mkdtempSync(join(tmpdir(), 'social-d227-trims-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 for (const rel of [
     'minigames/helpers/step-stepper.js',
-    'minigames/inbox-triage/inbox-triage-minigame.js', 'minigames/inbox-triage/triage-scoring.js', 'minigames/inbox-triage/triage-result.js',
+    'utils/scroll-cue.js', 'minigames/inbox-triage/inbox-triage-minigame.js', 'minigames/inbox-triage/triage-scoring.js', 'minigames/inbox-triage/triage-result.js',
     'minigames/inbox-triage/triage-messages.js', 'minigames/inbox-triage/triage-flags.js',
     'minigames/inbox-triage/triage-kinds.js', 'minigames/inbox-triage/triage-callback.js', 'minigames/landing-page-builder/landing-page-render.js', 'minigames/landing-page-builder/landing-page-model.js', 'minigames/inbox-triage/triage-comparison.js',
     'minigames/inbox-triage/header-panel.js',
@@ -318,4 +318,54 @@ test('A3: the folded debrief names the tells of a let-in risky item "What gave t
     // the stored progress list keeps the flag too (reload mid-debrief)
     const { cleanAnswerList } = await import(pathToFileURL(join(js, 'minigames/episode-runner/episode-model.js')));
     assert.equal(cleanAnswerList([{ id: 'a', verdict: 'trust', flags: [], ms: 1, sheetless: true }])[0].sheetless, true);
+});
+
+// truth.alsoNotice: an either-tick group whose other sign says something of its own
+
+test('alsoNotice: the unticked sign it names shows once on the card and on the end page, without a tick rule', () => {
+    const NOTE = 'tarrowby-wifi.example is not our domain';
+    const make = (extra) => ({ ...phishMail, truth: { isPhish: true, flags: ['urgencyCalibrated', 'addressedTo'],
+        flagAlternatives: [['urgencyCalibrated', 'lookalike_domain', 'linkCredible']], ...extra,
+        perFlagNote: { urgencyCalibrated: 'midnight tonight', lookalike_domain: NOTE, linkCredible: 'the link is odd', addressedTo: 'no name' } } });
+    const tidy = (li) => li.textContent.replace(/\s+/g, ' ').trim();
+    const play = (msg, action, chips = []) => {
+        const set = awareSet([msg, realMail], { channelTells: ['lookalike_domain'] });
+        const s = open(set, TRIMS);
+        click($(s, '.tri-start'));
+        if (action === 'trust') {
+            pick(s, 'phish_mail');
+            click($(s, '.tri-verdict[data-verdict="trust"]'));
+        } else act(s, 'phish_mail', action, chips);
+        const card = $$(s, '.tri-flag-separate').map(tidy);
+        click($(s, '.tri-next'));
+        act(s, 'real_mail', 'trust');
+        click($(s, '.tri-next'));
+        const c = document.createElement('div');
+        renderDebrief(c, { result: s.gameResult, set, folded: true, bandHeadline: 'x' });
+        const page = [...c.querySelectorAll('.aw-flag-separate')].map(tidy);
+        const words = [...c.querySelectorAll('[data-message-id="phish_mail"] .aw-flag-word')].map(tidy);
+        return { card, page, words, percent: s.gameResult.percent };
+    };
+    const named = { alsoNotice: ['lookalike_domain'] };
+    const one = play(make(named), 'report', ['urgencyCalibrated']);
+    for (const rows of [one.card, one.page]) {
+        assert.equal(rows.length, 1, rows.join('|'));
+        assert.match(rows[0], /^Also worth noticing: ?/);
+        assert.equal(rows[0].split(NOTE).length, 2, 'the note is there once');
+        assert.doesNotMatch(rows[0], /only need one/);
+    }
+    const both = play(make(named), 'report', ['urgencyCalibrated', 'lookalike_domain']);
+    assert.deepEqual([both.card, both.page], [[], []], 'both ticked: no row');
+    const other = play(make(named), 'report', ['lookalike_domain']);
+    assert.deepEqual([other.card, other.page], [[], []], 'the named sign ticked: no row');
+    // Trust, with no sign question: one heading, and no lead of the row's own
+    const trusted = play(make(named), 'trust');
+    assert.deepEqual([trusted.card.length, trusted.page.length], [1, 1]);
+    assert.doesNotMatch(trusted.card[0] + trusted.page[0], /Also worth noticing/);
+    assert.deepEqual(trusted.words, ['What gave them away:']);
+    // without the key nothing shows, and the marks are the same either way
+    const none = play(make({}), 'report', ['urgencyCalibrated']);
+    assert.deepEqual([none.card, none.page], [[], []]);
+    assert.equal(typeof one.percent, 'number');
+    assert.equal(one.percent, none.percent);
 });

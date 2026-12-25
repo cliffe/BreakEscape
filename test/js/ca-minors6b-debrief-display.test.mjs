@@ -20,7 +20,7 @@ const dir = mkdtempSync(join(tmpdir(), 'ca-minors6b-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 for (const rel of [
     'minigames/helpers/step-stepper.js',
-    'minigames/inbox-triage/inbox-triage-minigame.js', 'minigames/inbox-triage/triage-scoring.js', 'minigames/inbox-triage/triage-result.js',
+    'utils/scroll-cue.js', 'minigames/inbox-triage/inbox-triage-minigame.js', 'minigames/inbox-triage/triage-scoring.js', 'minigames/inbox-triage/triage-result.js',
     'minigames/inbox-triage/triage-messages.js', 'minigames/inbox-triage/triage-flags.js',
     'minigames/inbox-triage/triage-kinds.js', 'minigames/inbox-triage/triage-callback.js', 'minigames/landing-page-builder/landing-page-render.js', 'minigames/landing-page-builder/landing-page-model.js', 'minigames/inbox-triage/triage-comparison.js',
     'minigames/inbox-triage/header-panel.js',
@@ -202,4 +202,17 @@ test('#6: the weakest-sign line quotes each name in Cyber Aware; the analyst lin
     };
     assert.match(run('awareness'), /: ‘Look-alike domains’ and ‘Pressure’ \(spotted 0 of 1 each\)/);
     assert.match(run('analyst'), /: Look-alike domains and Pressure \(spotted 0 of 1 each\)/);
+});
+
+// T6-5, T6-10: on the choice bands the line uses the tick-box words; an authored name still wins.
+test('the weakest-sign line uses the tick-box words on the choice bands', async () => {
+    const { skillName } = await import('../../public/break_escape/js/minigames/inbox-triage/triage-flags.js');
+    const on = { scoringProfile: 'awareness', scoring: { choiceBands: true } };
+    assert.equal(skillName('addressedTo', on), "It doesn't use my name");
+    assert.equal(skillName('vish_callback_pressure', on), 'Caller discourages you from calling back the official number');
+    assert.equal(skillName('addressedTo', { ...on, flagChips: { addressedTo: 'No name on it.' } }), 'No name on it');
+    assert.equal(skillName('addressedTo', { ...on, skillNames: { addressedTo: 'Own name' } }), 'Own name');
+    assert.equal(skillName('addressedTo', { ...on, scoringProfile: 'analyst' }), 'Greeting');
+    assert.equal(skillName('addressedTo', { scoringProfile: 'awareness' }), 'Greeting');
+    assert.equal(skillName('local_tell', on), 'local_tell');
 });

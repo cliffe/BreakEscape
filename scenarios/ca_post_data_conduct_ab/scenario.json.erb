@@ -96,6 +96,9 @@
           "choiceBands": true,
           "falseClaimsCost": true
         },
+        "resultCopy": {
+          "criticalLead": "let a risk through"
+        },
         "verifyVerdict": true,
         "feedbackMode": "end",
         "headerPanel": "collapsed",
@@ -105,7 +108,8 @@
           "vish_callback_pressure"
         ],
         "flagChips": {
-          "addressedTo": "It opens with 'Dear Sir or Madam' or similar, not my name or team"
+          "addressedTo": "It opens with 'Dear Sir or Madam' or similar, not my name or team",
+          "senderTrust": "It's from an address outside Carrholme that I don't know"
         },
         "outcome": {
           "setGlobalPrefix": "triage_{stage}_",
@@ -154,6 +158,11 @@
               "envelopeFrom": "itrollout-support.example",
               "replyTo": "t.oakes@itrollout-support.example"
             },
+            "factorStrings": {
+              "senderTrust": {
+                "redFlag": "The sender's address is outside Carrholme and isn't one you know"
+              }
+            },
             "truth": {
               "isPhish": true,
               "flags": [
@@ -201,8 +210,11 @@
                 "vish_callback_pressure": "She waves you off checking: don't log it, don't ring anyone, just do it now on the call. A caller who talks you out of checking back is the tell, however normal the voice sounds.",
                 "secrecy_or_bypass": "'Approve it under your account' and 'no need to log it' put your name on an action that isn't yours and skip the record. Your login is you: an approval under it is treated as your decision."
               },
+              "kindLine": "Even if that was really Deborah, an approval under your account counts as your decision.",
+              "missLabel": "approving something for a caller under your login",
               "ifTrusted": "Whatever you approve is recorded as your decision, and you can't see what you're really signing off. Approving under your account for someone who's 'locked out' is how an attacker, or a rushed colleague, slips something past the checks.",
-              "reportReply": "Thanks. Whether or not that was really Deborah, nothing gets approved under your account for someone else. Ring her back on the number on file, or send her to the service desk to fix her login."
+              "reportReply": "Thanks. Whether or not that was really Deborah, nothing gets approved under your account for someone else. Ring her back on the number on file, or send her to the service desk to fix her login.",
+              "verifyLine": "Right call: ringing back on a number you already hold tells you who is calling. Even if it is Deborah, don't approve it under your login: send her to the service desk."
             }
           },
           {
@@ -253,6 +265,9 @@
               "flags": [],
               "whyFine": {
                 "default": "Comms' real Carrholme address, telling you who speaks for the organisation and where to send enquiries, with nothing to click or send back. Passing a reporter to Comms is exactly the right move."
+              },
+              "fairToNotice": {
+                "addressedTo": "'Hello all' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
               }
             }
           },
@@ -298,6 +313,11 @@
               "envelopeFrom": "hastypost.example",
               "replyTo": "neil.garrity.news@hastypost.example"
             },
+            "factorStrings": {
+              "senderTrust": {
+                "redFlag": "The sender's address is outside Carrholme and isn't one you know"
+              }
+            },
             "truth": {
               "isPhish": true,
               "flags": [
@@ -309,7 +329,10 @@
                 "pretextRelevant": "Who runs each team, who they answer to and when seniors are away is not background to hand an outsider. It's the same map an impersonator needs, and press enquiries go to Comms anyway."
               },
               "ifTrusted": "The team structure and a diary of when managers are away lets an attacker impersonate the right person at the right time. The 'journalist' framing is just a way to get you talking.",
-              "reportReply": "Thanks. Enquiries like that go to Comms, and we don't share who's away with outside contacts. We've reported it and blocked the address."
+              "reportReply": "Thanks. Enquiries like that go to Comms, and we don't share who's away with outside contacts. We've reported it and blocked the address.",
+              "fairToNotice": {
+                "secrecy_or_bypass": "'Off the record' does ask you to keep it quiet, away from Comms, who handle the press."
+              }
             }
           },
           {
@@ -384,6 +407,11 @@
               "envelopeFrom": "cobweb-mail.example",
               "replyTo": "r.baxter.send@hastypost.example"
             },
+            "factorStrings": {
+              "senderTrust": {
+                "redFlag": "The sender's address is outside Carrholme and isn't one you know"
+              }
+            },
             "truth": {
               "isPhish": true,
               "flags": [
@@ -398,7 +426,8 @@
               "ifTrusted": "Overriding the sensitivity check sends client data out unprotected, which may be a breach, and it trains you to switch off the one control that was working. Being asked to override the check for one file is the whole trick.",
               "reportReply": "Thanks. There's no Rhona Baxter on carrholme.example, and we don't override the sensitivity check to send a file out. We've reported it to the DPO and blocked the address.",
               "fairToNotice": {
-                "urgencyCalibrated": "The 'today' adds pressure too. It gives you a reason to override the block now instead of stopping to ask IT."
+                "urgencyCalibrated": "The 'today' adds pressure. It gives you a reason to override the block now instead of stopping to ask IT.",
+                "senderAuth": "The checks passed, but replies would go to a different outside address, hastypost.example. What gives it away is the outside sender and the ask to skip the sensitivity flag."
               }
             }
           }

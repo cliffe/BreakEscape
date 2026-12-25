@@ -87,7 +87,7 @@ for (const { id: ID, reason: REASON, label: LABEL, says: SAYS, padlockSays, name
             const line = F.alsoTickedText(set, page.truth, id, first);
             assert.ok(line.startsWith(F.chipLabel(set, id)), line);
             assert.ok(line.includes(says), line);
-            assert.ok(line.endsWith('You only needed one of these two for full marks.'), line);
+            assert.ok(line.endsWith(`This or '${F.chipLabel(set, first)}' was enough for full marks.`), line);
             assert.ok(!line.includes('same tell'), line);
         }
     });

@@ -35,554 +35,505 @@
 # ============================================================================
 %>
 {
-  "scenario_brief": "SAFETYNET physical-entry training range. PHASE 1: pick your way through eight pin-tumbler doors, each harder than the last. PHASE 2: in the key rooms beyond, every door comes with three candidate keys — only one is cut to fit. Read the lock, match the bitting, and reach the trophy vault.",
-  "show_scenario_brief": "on_start",
-  "endGoal": "Pick all eight gauntlet doors, then select the correct key for each of the three keyed doors and recover the Grandmaster's Trophy from the vault.",
+  "scenario_brief": "Someone broke into Pinfold Locks overnight and ran when the alarm went. The shop holds master-key records, including St Aldric's Hospital's. Grace, the owner, is away, and she has asked you to pick your way in. Get into the back store before the shop opens, check what was taken and secure the hospital's record. Hardwire is with you, and there is a lock pick set on the counter.",
+  "show_scenario_brief": "once",
+  "endGoal": "Get into the back store, secure St Aldric's Hospital's record, and tell Hardwire you're done.",
 
-  "startRoom": "antechamber",
+  "startRoom": "shop_front",
 
   "player": {
     "id": "player",
-    "displayName": "Agent 0x00",
-    "spriteSheet": "hacker",
-    "spriteTalk": "assets/characters/hacker-talk.png",
-    "spriteConfig": {
-      "idleFrameStart": 20,
-      "idleFrameEnd": 23
-    }
+    "displayName": "You"
   },
 
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your Phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": ["hardwire_phone", "grace_phone"],
+      "observations": "Your phone. Hardwire and Grace Pinfold are in your contacts."
+    }
+  ],
+
   "globalVariables": {
-    "gauntlet_briefed": false,
-    "trophy_recovered": false
+    "opening_done": false,
+    "workshop_open": false,
+    "office_open": false,
+    "store_tried": false,
+    "store_key_held": false,
+    "store_open": false,
+    "record_secured": false,
+    "letter_read": false,
+    "half_pick_recovered": false,
+    "grace_warned": false,
+    "hardwire_ko": false,
+    "job_done": false,
+    "pick_set_taken": false,
+    "cabinet_found": false
   },
 
   "objectives": [
     {
-      "aimId": "pick_the_gauntlet",
-      "title": "Phase 1 — Pick the Gauntlet",
-      "description": "Pick each pin-tumbler door in sequence. Pin counts and tolerances climb as you go.",
+      "aimId": "get_into_store",
+      "title": "Get into Grace's store",
+      "description": "Someone broke into Pinfold Locks overnight. Get into the back store and secure St Aldric's Hospital's key record before the shop opens.",
       "status": "active",
       "order": 0,
+      "missionConclusion": true,
+      "concludeRequires": {},
+      "conclusionScreen": { "type": "bond_visualiser", "deferToMusic": true },
       "tasks": [
         {
-          "taskId": "pick_gate_1",
-          "title": "Pick Gate 1 (3 pins — tutorial)",
+          "taskId": "open_workshop",
+          "title": "Open the workshop",
           "type": "unlock_room",
-          "targetRoom": "gate_1",
+          "targetRoom": "workshop",
+          "status": "active"
+        },
+        {
+          "taskId": "open_office",
+          "title": "Open Grace's office",
+          "type": "unlock_room",
+          "targetRoom": "office",
+          "status": "active"
+        },
+        {
+          "taskId": "find_store_key",
+          "title": "Find the key to the store",
+          "type": "collect_items",
+          "targetItemIds": ["store_key"],
+          "targetCount": 1,
+          "status": "active"
+        },
+        {
+          "taskId": "take_record",
+          "title": "Take the hospital record",
+          "type": "collect_items",
+          "targetItemIds": ["st_aldrics_record"],
+          "targetCount": 1,
           "status": "active",
-          "showProgress": true
+          "onComplete": { "unlockTask": "report_in" }
         },
         {
-          "taskId": "pick_gate_2",
-          "title": "Pick Gate 2 (4 pins — easy)",
-          "type": "unlock_room",
-          "targetRoom": "gate_2",
-          "status": "active"
-        },
-        {
-          "taskId": "pick_gate_3",
-          "title": "Pick Gate 3 (5 pins — easy)",
-          "type": "unlock_room",
-          "targetRoom": "gate_3",
-          "status": "active"
-        },
-        {
-          "taskId": "pick_gate_4",
-          "title": "Pick Gate 4 (5 pins — medium)",
-          "type": "unlock_room",
-          "targetRoom": "gate_4",
-          "status": "active"
-        },
-        {
-          "taskId": "pick_gate_5",
-          "title": "Pick Gate 5 (6 pins — medium)",
-          "type": "unlock_room",
-          "targetRoom": "gate_5",
-          "status": "active"
-        },
-        {
-          "taskId": "pick_gate_6",
-          "title": "Pick Gate 6 (6 pins — hard)",
-          "type": "unlock_room",
-          "targetRoom": "gate_6",
-          "status": "active"
-        },
-        {
-          "taskId": "pick_gate_7",
-          "title": "Pick Gate 7 (7 pins — hard)",
-          "type": "unlock_room",
-          "targetRoom": "gate_7",
-          "status": "active"
-        },
-        {
-          "taskId": "pick_key_room_a",
-          "title": "Pick the door to Key Room A (8 pins — hard)",
-          "type": "unlock_room",
-          "targetRoom": "key_room_a",
-          "status": "active",
-          "onComplete": { "unlockAim": "master_the_keys" }
+          "taskId": "report_in",
+          "title": "Tell Hardwire you're done (this ends the job)",
+          "type": "manual",
+          "status": "locked",
+          "onComplete": { "setGlobal": { "job_done": true } }
         }
       ]
     },
     {
-      "aimId": "master_the_keys",
-      "title": "Phase 2 — Select the Right Key",
-      "description": "Each keyed door comes with three candidate keys. Match the bitting to the lock and open the correct one.",
-      "status": "locked",
+      "aimId": "loose_ends",
+      "title": "Loose ends",
+      "description": "Anything else the intruder left behind.",
+      "status": "active",
       "order": 1,
-      "unlockCondition": { "aimCompleted": "pick_the_gauntlet" },
-      "missionConclusion": true,
-      "conclusionScreen": { "type": "end_screen" },
+      "optional": true,
       "tasks": [
         {
-          "taskId": "select_keyed_door_1",
-          "title": "Open Keyed Door 1 with the correct 4-cut key",
-          "type": "unlock_room",
-          "targetRoom": "keyed_door_1",
-          "status": "active"
+          "taskId": "find_out_why",
+          "title": "Find out what the intruder was after",
+          "type": "manual",
+          "status": "active",
+          "optional": true
         },
         {
-          "taskId": "select_keyed_door_2",
-          "title": "Open Keyed Door 2 with the correct 6-cut key",
-          "type": "unlock_room",
-          "targetRoom": "keyed_door_2",
-          "status": "active"
-        },
-        {
-          "taskId": "select_vault",
-          "title": "Open the Vault with the correct 8-cut key",
-          "type": "unlock_room",
-          "targetRoom": "vault",
-          "status": "active"
-        },
-        {
-          "taskId": "retrieve_trophy",
-          "title": "Recover the Grandmaster's Trophy",
-          "type": "custom",
-          "status": "active"
+          "taskId": "recover_pick",
+          "title": "Recover the intruder's pick",
+          "type": "manual",
+          "status": "active",
+          "optional": true
         }
       ]
     }
   ],
 
   "rooms": {
-    "antechamber": {
+    "shop_front": {
       "type": "room_reception",
-      "door_sign": "Range Entry",
+      "chatBackground": "assets/backgrounds/rooms/lockpick_gauntlet_shop_front.png",
+      "door_sign": "Pinfold Locks",
       "connections": {
-        "north": "gate_1"
+        "west": "workshop",
+        "north": "office"
       },
+      "npcs": [
+        {
+          "id": "hardwire",
+          "displayName": "Hardwire",
+          "npcType": "person",
+          "position": { "x": 6.5, "y": 4.5 },
+          "spriteSheet": "hardwire",
+          "spriteTalk": "assets/characters/hardwire_talk.png",
+          "spriteVisemes": "assets/characters/hardwire_visemes.png",
+          "storyPath": "scenarios/lockpick_gauntlet/ink/hardwire.json",
+          "currentKnot": "start",
+          "voice": { "name": "Algenib", "style": "Calm Glaswegian instructor, short sentences", "language": "en-GB" },
+          "globalVarOnKO": "hardwire_ko",
+          "timedConversation": {
+            "delay": 0,
+            "targetKnot": "start",
+            "waitForEvent": "game_loaded",
+            "skipIfGlobal": "opening_done",
+            "setGlobalOnStart": "opening_done"
+          }
+        },
+        {
+          "id": "hardwire_phone",
+          "displayName": "Hardwire",
+          "npcType": "phone",
+          "phoneId": "player_phone",
+          "storyPath": "scenarios/lockpick_gauntlet/ink/hardwire_phone.json",
+          "currentKnot": "start",
+          "avatar": "assets/characters/hardwire_headshot.png",
+          "voice": { "name": "Algenib", "style": "Calm Glaswegian instructor, short sentences", "language": "en-GB" },
+          "eventMappings": [
+            {
+              "eventPattern": "door_unlocked",
+              "condition": "data.connectedRoom === 'workshop'",
+              "onceOnly": true,
+              "setGlobal": { "workshop_open": true }
+            },
+            {
+              "eventPattern": "room_entered:workshop",
+              "condition": "!globalVars.workshop_open",
+              "onceOnly": true,
+              "setGlobal": { "workshop_open": true }
+            },
+            {
+              "eventPattern": "door_unlocked",
+              "condition": "data.connectedRoom === 'office'",
+              "onceOnly": true,
+              "setGlobal": { "office_open": true }
+            },
+            {
+              "eventPattern": "room_entered:office",
+              "condition": "!globalVars.office_open",
+              "onceOnly": true,
+              "setGlobal": { "office_open": true }
+            },
+            {
+              "eventPattern": "door_unlocked",
+              "condition": "data.connectedRoom === 'back_store'",
+              "onceOnly": true,
+              "setGlobal": { "store_open": true }
+            },
+            {
+              "eventPattern": "room_entered:back_store",
+              "condition": "!globalVars.store_open",
+              "onceOnly": true,
+              "setGlobal": { "store_open": true }
+            },
+            {
+              "eventPattern": "door_unlock_failed:back_store",
+              "onceOnly": true,
+              "setGlobal": { "store_tried": true }
+            },
+            {
+              "eventPattern": "door_unlock_failed:back_store",
+              "condition": "!globalVars.store_key_held",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 1000, "message": "That one needs its own key. Ask me if you want a pointer." }
+            },
+            {
+              "eventPattern": "global_variable_changed:store_key_held",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 1000, "message": "That's the store key. A cheap cabinet guarding an expensive lock. That's how most real jobs go." }
+            },
+            {
+              "eventPattern": "global_variable_changed:half_pick_recovered",
+              "condition": "value === true",
+              "onceOnly": true,
+              "completeTask": "recover_pick"
+            },
+            {
+              "eventPattern": "global_variable_changed:half_pick_recovered",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 1000, "message": "Bag that half. A cheap pick on a lock that good tells us who we're dealing with." }
+            },
+            {
+              "eventPattern": "global_variable_changed:letter_read",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 1000, "message": "Sent a photo of that letter to Grace." }
+            },
+            {
+              "eventPattern": "room_entered:back_store",
+              "condition": "!globalVars.record_secured",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 1500, "message": "Hospital file's in the records cabinet. Take it, then tell me, and we're done." }
+            },
+            {
+              "eventPattern": "global_variable_changed:record_secured",
+              "condition": "value === true && !globalVars.job_done",
+              "onceOnly": true,
+              "conversationMode": "phone-chat",
+              "targetKnot": "wrap_up"
+            },
+            {
+              "eventPattern": "global_variable_changed:store_key_held",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 6000, "message": "The holes in a lock are never drilled in a perfect line. Turn the plug and one pin catches first. That's what you were feeling." }
+            },
+            {
+              "eventPattern": "object_interacted",
+              "condition": "data.objectId === 'key_cabinet'",
+              "onceOnly": true,
+              "setGlobal": { "cabinet_found": true }
+            },
+            {
+              "eventPattern": "room_entered:office",
+              "condition": "!globalVars.store_key_held",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 1000, "message": "No yellow from here on. Press each pin and find the one that stays up." }
+            }
+          ]
+        },
+        {
+          "id": "grace_phone",
+          "displayName": "Grace",
+          "npcType": "phone",
+          "phoneId": "player_phone",
+          "storyPath": "scenarios/lockpick_gauntlet/ink/grace.json",
+          "currentKnot": "start",
+          "avatar": "assets/characters/female_office_worker_headshot.png",
+          "voice": { "name": "Sulafat", "style": "Brisk Black Country shop owner in her sixties", "language": "en-GB" },
+          "eventMappings": [
+            {
+              "eventPattern": "room_entered:workshop",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "message": "Is the store shut? Tell me the store's still shut." }
+            },
+            {
+              "eventPattern": "global_variable_changed:letter_read",
+              "condition": "value === true",
+              "onceOnly": true,
+              "setGlobal": { "grace_warned": true },
+              "completeTask": "find_out_why",
+              "sendTimedMessage": { "delay": 5500, "message": "Hardwire's sent me a picture of that letter. Collecting the hospital records at seven? I never booked that. Ringing St Aldric's now." }
+            },
+            {
+              "eventPattern": "global_variable_changed:letter_read",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 14000, "message": "Done. They've refused it." }
+            }
+          ]
+        }
+      ],
       "objects": [
         {
           "type": "lockpick",
           "name": "Lock Pick Set",
           "position": { "x": 3.42, "y": 1.28, "elevation": 22 },
           "takeable": true,
-          "observations": "A complete lock-picking set: tension wrench and a row of picks. Take it — you'll need it for the eight gates ahead.",
+          "observations": "A tension wrench and a row of picks in a canvas roll.",
+          "onPickup": { "setVariable": { "pick_set_taken": true } },
           "puzzle_graph_role": "tool",
-          "puzzle_graph_unlocks": ["gate_1", "gate_2", "gate_3", "gate_4", "gate_5", "gate_6", "gate_7", "key_room_a"]
+          "puzzle_graph_unlocks": ["workshop", "office"]
+        },
+        {
+          "type": "suitcase",
+          "id": "practice_board",
+          "name": "Practice Lock",
+          "sprite": "aes_lockout_station1",
+          "lockedHint": "Take the pick set first.",
+          "position": { "x": 4.7, "y": 1.28, "elevation": 22 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "key",
+          "requires": "pinfold_practice",
+          "keyPins": [35, 60, 45],
+          "difficulty": "tutorial",
+          "observations": "A small padlock screwed to a wooden board. A label says \"Have a go\".",
+          "contents": [
+            {
+              "type": "notes",
+              "name": "Shop Card",
+              "takeable": true,
+              "readable": true,
+              "text": "PINFOLD LOCKS\nKeys cut while you wait.\nLocks fitted, opened and repaired.\nEst. 1971",
+              "observations": "One of the shop's business cards."
+            }
+          ],
+          "puzzle_graph_optional": true
         },
         {
           "type": "notes",
-          "name": "Range Briefing",
-          "takeable": false,
+          "id": "forged_letter",
+          "name": "Letter on the Mat",
+          "position": { "x": 5.0, "y": 8.0 },
+          "takeable": true,
           "readable": true,
-          "text": "SAFETYNET LOCKPICK GAUNTLET\n\nPHASE 1 — PICKING\nEight pin-tumbler doors. Each adds a pin or a nastier bitting. Gate 1 is a gentle 3-pin lock with hints on; by Key Room A you'll be setting 8 pins. Work the binding pin first, set it on the shear line, move on.\n\nPHASE 2 — KEY SELECTION\nBeyond the gates lie three key rooms. Each holds THREE keys, but only one is cut to fit that room's forward door. Inspect the lock, compare the bitting on each key, and turn the one that matches.\n\nTake the lock pick set and start with the door to the north.",
-          "observations": "A laminated briefing card bolted to the wall.",
-          "onRead": { "setVariable": { "gauntlet_briefed": true } },
-          "puzzle_graph_reveals": "Explains the two phases: lockpicking progression, then key selection."
+          "text": "ST ALDRIC'S HOSPITAL\nEstates and Facilities\n\nTo: Pinfold Locks\n\nAs part of our annual security audit, our contractor will collect the master-key records held for St Aldric's at 07:00 this morning. Please leave them ready at the counter.\n\nEstates Manager, St Aldric's Hospital",
+          "observations": "An envelope that came through the letterbox overnight. It's addressed to the shop.",
+          "onRead": { "setVariable": { "letter_read": true } },
+          "puzzle_graph_optional": true,
+          "puzzle_graph_reveals": "A forged hospital letter: a courier will collect the records at 07:00."
         }
       ]
     },
 
-    "gate_1": {
-      "type": "room_office",
-      "door_sign": "Gate 1 — 3 Pins",
+    "workshop": {
+      "type": "room_m10_workshop",
+      "door_sign": "Workshop",
       "locked": true,
       "lockType": "key",
-      "requires": "gauntlet_lock_1",
-      "keyPins": [40, 60, 30],
-      "difficulty": "tutorial",
-      "connections": {
-        "south": "antechamber",
-        "north": "gate_2"
-      },
-      "objects": [
-        {
-          "type": "notes",
-          "name": "Tier 1 Placard",
-          "takeable": false,
-          "readable": true,
-          "text": "TIER 1 — 3 pins, well-spaced bitting. Binding order and pin alignment hints are on. This is the gentle one.",
-          "observations": "A small placard on the inner wall."
-        }
-      ]
-    },
-
-    "gate_2": {
-      "type": "room_meeting",
-      "door_sign": "Gate 2 — 4 Pins",
-      "locked": true,
-      "lockType": "key",
-      "requires": "gauntlet_lock_2",
+      "requires": "pinfold_workshop",
       "keyPins": [50, 30, 60, 40],
       "difficulty": "easy",
       "connections": {
-        "south": "gate_1",
-        "north": "gate_3"
+        "east": "shop_front",
+        "north": "back_store"
       },
       "objects": [
         {
           "type": "notes",
-          "name": "Tier 2 Placard",
-          "takeable": false,
-          "readable": true,
-          "text": "TIER 2 — 4 pins. One extra pin to set. Take your time finding which one binds first.",
-          "observations": "A placard on the inner wall."
+          "id": "half_pick",
+          "name": "Half a Broken Pick",
+          "sprite": "snapped_steel_tip",
+          "position": { "x": 1.15, "y": 3.7 },
+          "takeable": true,
+          "readable": false,
+          "addToNotes": false,
+          "observations": "The handle half of a cheap steel pick. The tip has snapped off. Found by the store door.",
+          "onPickup": { "setVariable": { "half_pick_recovered": true } },
+          "puzzle_graph_optional": true
         }
       ]
     },
 
-    "gate_3": {
-      "type": "room_break",
-      "door_sign": "Gate 3 — 5 Pins",
-      "locked": true,
-      "lockType": "key",
-      "requires": "gauntlet_lock_3",
-      "keyPins": [35, 65, 25, 55, 45],
-      "difficulty": "easy",
-      "connections": {
-        "south": "gate_2",
-        "north": "gate_4"
-      },
-      "objects": [
-        {
-          "type": "notes",
-          "name": "Tier 3 Placard",
-          "takeable": false,
-          "readable": true,
-          "text": "TIER 3 — 5 pins, a slightly wider spread of cut depths. Still on easy tolerances.",
-          "observations": "A placard on the inner wall."
-        }
-      ]
-    },
-
-    "gate_4": {
+    "office": {
       "type": "room_office",
-      "door_sign": "Gate 4 — 5 Pins (Medium)",
+      "door_sign": "Office: Private",
       "locked": true,
       "lockType": "key",
-      "requires": "gauntlet_lock_4",
-      "keyPins": [60, 30, 70, 40, 25],
+      "requires": "pinfold_office",
+      "keyPins": [40, 60, 25, 55, 35],
       "difficulty": "medium",
       "connections": {
-        "south": "gate_3",
-        "north": "gate_5"
+        "south": "shop_front"
       },
       "objects": [
         {
-          "type": "notes",
-          "name": "Tier 4 Placard",
+          "type": "filing_cabinet",
+          "id": "key_cabinet",
+          "name": "Key Cabinet",
+          "sprite": "key_cabinet2",
+          "position": { "x": 8.3, "y": 1.0 },
           "takeable": false,
-          "readable": true,
-          "text": "TIER 4 — 5 pins, but tighter tolerances and a couple of deep cuts. The shear line is less forgiving now.",
-          "observations": "A placard on the inner wall."
-        }
-      ]
-    },
-
-    "gate_5": {
-      "type": "room_it",
-      "door_sign": "Gate 5 — 6 Pins (Medium)",
-      "locked": true,
-      "lockType": "key",
-      "requires": "gauntlet_lock_5",
-      "keyPins": [40, 65, 25, 55, 35, 70],
-      "difficulty": "medium",
-      "connections": {
-        "south": "gate_4",
-        "north": "gate_6"
-      },
-      "objects": [
-        {
-          "type": "notes",
-          "name": "Tier 5 Placard",
-          "takeable": false,
-          "readable": true,
-          "text": "TIER 5 — 6 pins. The extra pin and varied bitting make the binding order harder to read.",
-          "observations": "A placard on the inner wall."
-        }
-      ]
-    },
-
-    "gate_6": {
-      "type": "room_ceo",
-      "door_sign": "Gate 6 — 6 Pins (Hard)",
-      "locked": true,
-      "lockType": "key",
-      "requires": "gauntlet_lock_6",
-      "keyPins": [30, 70, 45, 20, 60, 35],
-      "difficulty": "hard",
-      "connections": {
-        "south": "gate_5",
-        "north": "gate_7"
-      },
-      "objects": [
-        {
-          "type": "notes",
-          "name": "Tier 6 Placard",
-          "takeable": false,
-          "readable": true,
-          "text": "TIER 6 — 6 pins on hard tolerances, including a very shallow and a very deep cut. Light, precise tension is everything.",
-          "observations": "A placard on the inner wall."
-        }
-      ]
-    },
-
-    "gate_7": {
-      "type": "room_office",
-      "door_sign": "Gate 7 — 7 Pins (Hard)",
-      "locked": true,
-      "lockType": "key",
-      "requires": "gauntlet_lock_7",
-      "keyPins": [55, 25, 65, 35, 75, 20, 50],
-      "difficulty": "hard",
-      "connections": {
-        "south": "gate_6",
-        "north": "key_room_a"
-      },
-      "objects": [
-        {
-          "type": "notes",
-          "name": "Tier 7 Placard",
-          "takeable": false,
-          "readable": true,
-          "text": "TIER 7 — 7 pins, extreme bitting. The last pure pick. Beyond this lies the key vault. Keep your hand steady.",
-          "observations": "A placard on the inner wall."
-        }
-      ]
-    },
-
-    "key_room_a": {
-      "type": "room_meeting",
-      "door_sign": "Key Room A — 8 Pins (Hard)",
-      "locked": true,
-      "lockType": "key",
-      "requires": "gauntlet_lock_8",
-      "keyPins": [48, 32, 50, 23, 67, 56, 74, 54],
-      "difficulty": "hard",
-      "connections": {
-        "south": "gate_7",
-        "north": "keyed_door_1"
-      },
-      "objects": [
-        {
-          "type": "notes",
-          "name": "Key Selection Briefing",
-          "takeable": false,
-          "readable": true,
-          "text": "PHASE 2 — KEY SELECTION\n\nFrom here on, the doors are key-operated. On this bench are THREE four-cut keys. Only one is bitted to open the door north (Keyed Door 1).\n\nWhen you try the door, the key panel shows the lock's pin heights. Compare each key's cuts to the lock and turn the one that matches. The wrong keys will bind.",
-          "observations": "A briefing card on the key bench."
-        },
-        {
-          "type": "key",
-          "name": "Brass Key (4-cut)",
-          "position": { "x": 6.44, "y": 3.78, "elevation": 32 },
-          "takeable": true,
-          "opens_lock": "key_door_1",
-          "keyPins": [50, 25, 65, 40],
-          "observations": "A brass key with four cuts. One of three candidates for Keyed Door 1.",
-          "puzzle_graph_role": "key",
-          "puzzle_graph_unlocks": "keyed_door_1"
-        },
-        {
-          "type": "key",
-          "name": "Steel Key (4-cut)",
-          "position": { "x": 3.19, "y": 3.78, "elevation": 32 },
-          "takeable": true,
-          "opens_lock": "decoy_1a",
-          "keyPins": [30, 60, 35, 55],
-          "observations": "A steel key with four cuts. Candidate for Keyed Door 1.",
-          "puzzle_graph_role": "key",
-          "puzzle_graph_optional": true,
-          "puzzle_graph_note": "Decoy — bitting does not match Keyed Door 1."
-        },
-        {
-          "type": "key",
-          "name": "Nickel Key (4-cut)",
-          "position": { "x": 4.81, "y": 3.78, "elevation": 32 },
-          "takeable": true,
-          "opens_lock": "decoy_1b",
-          "keyPins": [45, 70, 20, 55],
-          "observations": "A nickel key with four cuts. Candidate for Keyed Door 1.",
-          "puzzle_graph_role": "key",
-          "puzzle_graph_optional": true,
-          "puzzle_graph_note": "Decoy — bitting does not match Keyed Door 1."
-        }
-      ]
-    },
-
-    "keyed_door_1": {
-      "type": "room_it",
-      "door_sign": "Keyed Door 1 — Select the Key (4-cut)",
-      "locked": true,
-      "lockType": "key",
-      "requires": "key_door_1",
-      "keyPins": [50, 25, 65, 40],
-      "difficulty": "medium",
-      "connections": {
-        "south": "key_room_a",
-        "north": "keyed_door_2"
-      },
-      "objects": [
-        {
-          "type": "notes",
-          "name": "Key Room B Briefing",
-          "takeable": false,
-          "readable": true,
-          "text": "Well chosen. On this bench are THREE six-cut keys for the next door (Keyed Door 2). More pins means more cuts to compare — inspect carefully.",
-          "observations": "A briefing card on the key bench."
-        },
-        {
-          "type": "key",
-          "name": "Gold Key (6-cut)",
-          "position": { "x": 4.19, "y": 4.84, "elevation": 32 },
-          "takeable": true,
-          "opens_lock": "key_door_2",
-          "keyPins": [40, 65, 25, 55, 30, 70],
-          "observations": "A gold key with six cuts. One of three candidates for Keyed Door 2.",
-          "puzzle_graph_role": "key",
-          "puzzle_graph_unlocks": "keyed_door_2"
-        },
-        {
-          "type": "key",
-          "name": "Iron Key (6-cut)",
-          "position": { "x": 5.56, "y": 2.84, "elevation": 32 },
-          "takeable": true,
-          "opens_lock": "decoy_2a",
-          "keyPins": [60, 30, 45, 20, 65, 35],
-          "observations": "An iron key with six cuts. Candidate for Keyed Door 2.",
-          "puzzle_graph_role": "key",
-          "puzzle_graph_optional": true,
-          "puzzle_graph_note": "Decoy — bitting does not match Keyed Door 2."
-        },
-        {
-          "type": "key",
-          "name": "Copper Key (6-cut)",
-          "position": { "x": 5.69, "y": 4.84, "elevation": 32 },
-          "takeable": true,
-          "opens_lock": "decoy_2b",
-          "keyPins": [25, 55, 70, 40, 30, 60],
-          "observations": "A copper key with six cuts. Candidate for Keyed Door 2.",
-          "puzzle_graph_role": "key",
-          "puzzle_graph_optional": true,
-          "puzzle_graph_note": "Decoy — bitting does not match Keyed Door 2."
-        }
-      ]
-    },
-
-    "keyed_door_2": {
-      "type": "room_ceo",
-      "door_sign": "Keyed Door 2 — Select the Key (6-cut)",
-      "locked": true,
-      "lockType": "key",
-      "requires": "key_door_2",
-      "keyPins": [40, 65, 25, 55, 30, 70],
-      "difficulty": "hard",
-      "connections": {
-        "south": "keyed_door_1",
-        "north": "vault"
-      },
-      "objects": [
-        {
-          "type": "notes",
-          "name": "Vault Key Briefing",
-          "takeable": false,
-          "readable": true,
-          "text": "Last bench. THREE eight-cut keys here — one opens the Vault to the north. Eight cuts to match against eight pins. This is the master test.",
-          "observations": "A briefing card on the key bench."
-        },
-        {
-          "type": "key",
-          "name": "Master Key (8-cut)",
-          "position": { "x": 4.72, "y": 3.03, "elevation": 40 },
-          "takeable": true,
-          "opens_lock": "key_vault",
-          "keyPins": [40, 70, 25, 60, 30, 75, 45, 20],
-          "observations": "A heavy key with eight cuts. One of three candidates for the Vault.",
-          "puzzle_graph_role": "key",
-          "puzzle_graph_unlocks": "vault"
-        },
-        {
-          "type": "key",
-          "name": "Bronze Key (8-cut)",
-          "position": { "x": 4.19, "y": 3.03, "elevation": 40 },
-          "takeable": true,
-          "opens_lock": "decoy_3a",
-          "keyPins": [30, 60, 45, 20, 70, 35, 55, 25],
-          "observations": "A bronze key with eight cuts. Candidate for the Vault.",
-          "puzzle_graph_role": "key",
-          "puzzle_graph_optional": true,
-          "puzzle_graph_note": "Decoy — bitting does not match the Vault."
-        },
-        {
-          "type": "key",
-          "name": "Silver Key (8-cut)",
-          "position": { "x": 5.25, "y": 3.03, "elevation": 40 },
-          "takeable": true,
-          "opens_lock": "decoy_3b",
-          "keyPins": [55, 25, 65, 35, 75, 20, 50, 40],
-          "observations": "A silver key with eight cuts. Candidate for the Vault.",
-          "puzzle_graph_role": "key",
-          "puzzle_graph_optional": true,
-          "puzzle_graph_note": "Decoy — bitting does not match the Vault."
-        }
-      ]
-    },
-
-    "vault": {
-      "type": "room_servers",
-      "door_sign": "The Vault — Select the Key (8-cut)",
-      "locked": true,
-      "lockType": "key",
-      "requires": "key_vault",
-      "keyPins": [40, 70, 25, 60, 30, 75, 45, 20],
-      "difficulty": "hard",
-      "connections": {
-        "south": "keyed_door_2"
-      },
-      "objects": [
-        {
-          "type": "safe",
-          "id": "grandmaster_trophy",
-          "name": "Grandmaster's Trophy",
-          "takeable": false,
-          "interactable": true,
-          "locked": false,
-          "observations": "A polished trophy on a plinth — the prize for clearing the gauntlet. Interact with it to claim victory.",
-          "triggerOnInteract": [
+          "locked": true,
+          "lockType": "key",
+          "requires": "pinfold_key_cabinet",
+          "keyPins": [55, 25, 45, 60, 30],
+          "difficulty": "feel",
+          "observations": "A steel key cabinet on the wall. Cheap lock.",
+          "contents": [
             {
-              "type": "set_global",
-              "key": "trophy_recovered",
-              "value": true
-            },
-            {
-              "type": "complete_task",
-              "taskId": "retrieve_trophy"
-            },
-            {
-              "type": "show_end_screen",
-              "outcome": "success",
-              "title": "GAUNTLET CLEARED",
-              "body": "Eight doors picked, three locks keyed. You read every lock, matched every bitting, and recovered the Grandmaster's Trophy — a true SAFETYNET master locksmith.",
-              "buttonText": "Return to Missions"
+              "type": "key",
+              "id": "store_key",
+              "name": "Store Key",
+              "takeable": true,
+              "opens_lock": "pinfold_store",
+              "keyPins": [45, 65, 30, 55, 20, 60],
+              "observations": "A heavy key on a tag marked STORE.",
+              "onPickup": { "setVariable": { "store_key_held": true } },
+              "puzzle_graph_role": "key",
+              "puzzle_graph_unlocks": "back_store"
             }
-          ],
-          "puzzle_graph_role": "item",
-          "puzzle_graph_aim": "master_the_keys"
+          ]
+        }
+      ]
+    },
+
+    "back_store": {
+      "type": "small_room_storage_1x1gu",
+      "door_sign": "Store: Staff Only",
+      "locked": true,
+      "lockType": "key",
+      "requires": "pinfold_store",
+      "keyPins": [45, 65, 30, 55, 20, 60],
+      "pickable": false,
+      "wardedMessage": "High-security lock. Security pins and a sidebar. You won't pick this. Find its key.",
+      "connections": {
+        "south": "workshop"
+      },
+      "objects": [
+        {
+          "type": "filing_cabinet",
+          "id": "records_cabinet",
+          "name": "Records Cabinet",
+          "sprite": "filing_cabinet_locked1",
+          "position": { "x": 3.1, "y": 2.0 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "key",
+          "requires": "pinfold_records",
+          "keyPins": [30, 55, 60, 40, 50, 25],
+          "difficulty": "feel",
+          "observations": "Grace's records cabinet. Scratches round the keyhole, but it held.",
+          "contents": [
+            {
+              "type": "notes",
+              "id": "st_aldrics_record",
+              "name": "St Aldric's Key Record",
+              "takeable": true,
+              "readable": true,
+              "text": "ST ALDRIC'S HOSPITAL\nMaster-key system: door schedule and key cuts\nHeld by Pinfold Locks for the hospital's Estates Department.\n\nEvery door in the building is on these pages, with the cuts for its key. Anyone holding this could cut a key for any of them.",
+              "observations": "The master-key record for St Aldric's Hospital: the cuts for every door in the building.",
+              "onPickup": { "setVariable": { "record_secured": true } },
+              "puzzle_graph_role": "item"
+            }
+          ]
         }
       ]
     }
+  },
+
+  "music": {
+    "events": [
+      { "trigger": "game_loaded", "condition": "!globalVars.job_done", "playlist": "noir", "fade": false },
+      {
+        "trigger": "global_variable_changed:job_done",
+        "condition": "value === true",
+        "playlist": "victory",
+        "autoStop": true,
+        "disableClose": true,
+        "fade": true,
+        "closingCard": {
+          "lines": [
+            { "text": "The burglars never got St Aldric's key record." },
+            { "text": "Grace rang St Aldric's before the shop opened. The seven o'clock collection was refused.", "condition": "globalVars.grace_warned" },
+            { "text": "At seven, a courier with a hospital letter knocked at Pinfold Locks. Grace had heard nothing about it.", "condition": "!globalVars.grace_warned" },
+            { "text": "Half a snapped pick went to SAFETYNET's lab.", "condition": "globalVars.half_pick_recovered" }
+          ]
+        },
+        "credits": [
+          { "text": "JOB DONE", "style": "title" },
+          { "section": "AT PINFOLD LOCKS", "people": [
+            { "name": "GRACE PINFOLD", "clauses": [
+              { "text": "Stopped the seven o'clock collection with one phone call.", "condition": "globalVars.grace_warned" },
+              { "text": "Back on the first train, in at ten." }
+            ] },
+            { "name": "HARDWIRE", "clauses": [
+              { "text": "Knocked out on the shop floor by his own partner.", "condition": "globalVars.hardwire_ko", "style": "warning" },
+              { "text": "Never touched a pick. Every lock was the trainee's." }
+            ] }
+          ] },
+          { "section": "ELSEWHERE", "people": [
+            { "name": "THE COURIER", "clauses": [
+              { "text": "Traced from half a snapped pick.", "condition": "globalVars.half_pick_recovered" },
+              { "text": "Untraced.", "style": "warning" }
+            ] }
+          ] }
+        ]
+      }
+    ]
   }
 }

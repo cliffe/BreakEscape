@@ -251,6 +251,9 @@
               "flags": [],
               "whyFine": {
                 "default": "IT's real address, a routine rollout notice, and nothing to click or send. The tip it gives is a real one: a password manager that stays quiet on a page is a sign the address may not be the real one."
+              },
+              "fairToNotice": {
+                "addressedTo": "'Hello all' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
               }
             }
           },
@@ -290,7 +293,8 @@
                 "default": "IT's real address, a routine patch notice, and nothing to send back. Letting patches install promptly is a simple way to keep a laptop safe."
               },
               "fairToNotice": {
-                "senderAuth": "A failed check is a good reason to look again. On its own it doesn't prove a fake: the other checks passed, and there's nothing for you to do."
+                "senderAuth": "A failed check is a good reason to look again. On its own it doesn't prove a fake: the other checks passed, and there's nothing for you to do.",
+                "addressedTo": "'Hi everyone' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
               }
             }
           },
@@ -319,6 +323,9 @@
               "flags": [],
               "whyFine": {
                 "default": "IT's real address, and guidance on the approved way to store files, with nothing to click or send. Using the approved space, and asking when you're stuck, is the safe route."
+              },
+              "fairToNotice": {
+                "addressedTo": "'Hello all' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
               }
             }
           },
@@ -430,6 +437,9 @@
               "flags": [],
               "whyFine": {
                 "default": "Facilities' real address, a notice about a planned drill, and nothing to click or send back."
+              },
+              "fairToNotice": {
+                "addressedTo": "'Morning all' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
               }
             }
           },
@@ -461,11 +471,15 @@
               "perFlagNote": {
                 "senderTrust": "The name reads like IT, but the address is an outside inbox at itrollout-support.example, not quayholt.example. Quayholt IT writes from the Quayholt domain."
               },
+              "fairToNotice": {
+                "pretextRelevant": "A USB stick you never asked for is odd, and a reason not to plug it in. What gives this message away is the outside address, which isn't Quayholt's.",
+                "senderAuth": "The checks passed, but replies would go to a different outside address, hastypost.example. What gives it away is that the sender isn't Quayholt either."
+              },
               "whyFine": {
                 "lookalike_domain": "itrollout-support.example doesn't copy a real address, so it isn't a look-alike. It's simply an outside address rather than Quayholt's, which is the sign to catch here."
               },
               "headerNote": "The automatic checks pass because the message really was sent from itrollout-support.example, a domain the sender owns. A pass shows which mail system sent it, not that the sender is Quayholt IT. You could also see, if you open the header, that the reply-to is a different outside address again (hastypost.example), so a reply wouldn't reach anyone at Quayholt.",
-              "ifTrusted": "Plugging in an unexpected USB and running a file on it can install malware before you've done anything else. Real IT doesn't post you a USB to run yourself; a parcel or a message you weren't expecting is one to check, not to act on.",
+              "ifTrusted": "Plugging in an unexpected USB and running a file on it can install malware straight away. Real IT doesn't post you a USB to run yourself; a parcel or a message you weren't expecting is one to check, not to act on.",
               "reportReply": "Thanks. There's no Dale Ferris on quayholt.example, and we don't post USBs for you to run. If a stick turns up, don't plug it in; hand it to the service desk."
             }
           }

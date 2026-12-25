@@ -1,0 +1,11 @@
+{
+ "steps": [
+  {"note": "R139: the call after the abort was answered, or the launch went through: no acknowledgement in the thread."},
+  {"set": {"player_aborted_attack": true, "m01_abort_call_done": true}},
+  {"talk": "phone", "knot": "support_hub", "picks": ["What now?"]},
+  {"notSaid": ["The abort went through."]},
+  {"set": {"player_aborted_attack": false, "player_launched_attack": true}},
+  {"talk": "phone", "knot": "support_hub", "reload": true, "picks": ["What now?"]},
+  {"notSaid": ["The abort went through."]}
+ ]
+}

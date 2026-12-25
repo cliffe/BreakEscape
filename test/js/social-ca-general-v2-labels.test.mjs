@@ -88,7 +88,7 @@ test('the overrides, not the engine defaults, do the renaming (no set still says
     // Without a set the shared library keeps the old trainer words, so the fix lives in the check files.
     assert.equal(F.skillName('unrequested_mfa_push'), 'MFA prompts');
     assert.equal(F.skillName('padlock_myth'), 'Padlock myth');
-    assert.equal(F.chipLabel({}, 'unrequested_mfa_push'), "An MFA prompt you didn't trigger");
+    assert.equal(F.chipLabel({}, 'unrequested_mfa_push'), "A sign-in approval request you didn't start");
 });
 
 for (const name of ['ca_pre_general_v2_ab', 'ca_post_general_v2_ba']) {

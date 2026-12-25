@@ -23,7 +23,7 @@ for (const rel of [
     'minigames/inbox-triage/header-panel.js',
     'minigames/mail-client/mail-reader.js', 'minigames/mail-client/mail-data.js',
     'minigames/framework/base-minigame.js', 'minigames/framework/social-overlay.js',
-    'utils/display-dashes.js', 'utils/escape-html.js', 'utils/author-html.js', 'ui/modal-stack.js', 'systems/phish-rules.js',
+    'utils/display-dashes.js', 'utils/scroll-cue.js', 'utils/escape-html.js', 'utils/author-html.js', 'ui/modal-stack.js', 'systems/phish-rules.js',
     'systems/global-writer.js', 'systems/social-influence.js', 'ui/influence-bar.js'
 ]) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
@@ -191,6 +191,7 @@ test('item 2: under the switch a Wrong choice still shows both; the Right one sh
     click($(s, '.tri-start'));
     choose(s, 'c_ladder', 'sms');
     let card = cardOf(s, 'c_ladder');
+    assert.match(card.querySelector('.tri-card-verdict').textContent, /You chose A text code\. Not the right choice here\.$/);
     assert.ok(card.querySelector('.tri-choice-better'));
     assert.match(card.querySelector('.tri-if-trusted').textContent, /^What could go wrong: /);
     assert.ok(card.querySelector('.tri-card-verdict').classList.contains('wrong'));

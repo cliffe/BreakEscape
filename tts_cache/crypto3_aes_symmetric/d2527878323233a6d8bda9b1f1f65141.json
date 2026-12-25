@@ -1,0 +1,13 @@
+{
+  "key": "d2527878323233a6d8bda9b1f1f65141",
+  "npc": "meera",
+  "text": "On her PC, encrypted. She signed the run off yesterday and she's at the airport now. Callum knows where she keeps things.",
+  "voice": "Kore",
+  "style": "brisk director in her fifties with a Leicester accent, warm when calm, clipped when worried, consistent accent throughout",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto3_aes_symmetric",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T03:29:09Z"
+}

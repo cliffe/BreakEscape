@@ -32,7 +32,8 @@
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
-    "exercise_control"
+    "exercise_control",
+    "night_guard"
    ]
   },
   "ca00_first_play": {
@@ -659,27 +660,51 @@
   "crypto1_captain_meow": {
    "fightDifficulty": "story",
    "hostile": {},
-   "defaultNpcs": []
+   "defaultNpcs": [
+    "bark_phone",
+    "mrs_moo",
+    "mrs_moo_phone"
+   ]
   },
   "crypto2_rsa_asymmetric": {
    "fightDifficulty": "story",
    "hostile": {},
-   "defaultNpcs": []
+   "defaultNpcs": [
+    "mcfluffins",
+    "tim"
+   ]
   },
   "crypto3_aes_symmetric": {
    "fightDifficulty": "story",
    "hostile": {},
-   "defaultNpcs": []
+   "defaultNpcs": [
+    "bank_payments",
+    "callum",
+    "joan",
+    "meera",
+    "payroll_events"
+   ]
   },
   "crypto4_encoding_encryption": {
    "fightDifficulty": "story",
    "hostile": {},
-   "defaultNpcs": []
+   "defaultNpcs": [
+    "exercise_control",
+    "josh_common",
+    "josh_lab",
+    "leah",
+    "leah_foyer",
+    "rashid",
+    "sam",
+    "sam_foyer"
+   ]
   },
   "cybok_heist": {
    "fightDifficulty": "story",
    "hostile": {},
-   "defaultNpcs": []
+   "defaultNpcs": [
+    "exercise_control"
+   ]
   },
   "demo_access_tour": {
    "fightDifficulty": "story",
@@ -1471,7 +1496,11 @@
   "lockpick_gauntlet": {
    "fightDifficulty": "story",
    "hostile": {},
-   "defaultNpcs": []
+   "defaultNpcs": [
+    "grace_phone",
+    "hardwire",
+    "hardwire_phone"
+   ]
   },
   "m01_first_contact": {
    "fightDifficulty": "story",
@@ -5544,6 +5573,14 @@
     "agent_vector"
    ]
   },
+  "test_caller_name": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "test_caller",
+    "test_relay"
+   ]
+  },
   "test_calm_after_leash": {
    "fightDifficulty": "standard",
    "hostile": {
@@ -6030,6 +6067,11 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_container_reopen": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_copier_denied_line": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6293,6 +6335,13 @@
    "hostile": {},
    "defaultNpcs": [
     "glimpse_watcher"
+   ]
+  },
+  "test_handed_notes": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "nadia"
    ]
   },
   "test_hangup_callback": {
@@ -6852,7 +6901,17 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_lockpick_range": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_lodge_sound": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
+  "test_lost_task": {
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
@@ -9067,6 +9126,11 @@
    "defaultNpcs": [
     "agent_0x99"
    ]
+  },
+  "test_timer_last_task": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
   },
   "test_timer_system": {
    "fightDifficulty": "story",

@@ -257,10 +257,10 @@
               "disableClose": { "type": "boolean", "description": "Hide the visualiser's close button." },
               "headerText": { "type": "string", "description": "The visualiser's header, such as \"MISSION FAILED // AUDIO INTEL\"." },
               "statusText": { "type": "string", "description": "The visualiser's status line, such as \"COMPROMISED\"." },
-              "threatText": { "type": "string", "description": "The visualiser's THREAT row once the credits roll, such as \"CONTAINED\". Without it the row shows CONTAINED, or ACTIVE when the ending's header, status or title line says FAILED or COMPROMISED; it never follows the audio level after the mission is over. Known words pick their own colour (ACTIVE, CRITICAL, BREACH red; CONTAINED, SECURE, CLEAR green); anything else is cyan unless threatTone says otherwise." },
+              "threatText": { "type": "string", "description": "The visualiser's THREAT row once the credits roll, such as \"CONTAINED\". Without it the row shows the stated outcome, ACTIVE when the ending's header, status or title line says FAILED or COMPROMISED, else ASSESSED (cyan); it never follows the audio level after the mission is over. Known words pick their own colour (ACTIVE, CRITICAL, BREACH red; CONTAINED, SECURE, CLEAR green); anything else is cyan unless threatTone says otherwise." },
               "threatTone": { "type": "string", "enum": ["red", "green", "cyan"], "description": "The colour of threatText, overriding the colour its words would pick." },
               "caseClosedLine": { "type": "boolean", "description": "Opt-in. false: a deduction scenario's \"Case closed. Exit when you're ready.\" credits line is left out of this ending (a lost case)." },
-              "outcome": { "type": "string", "enum": ["contained", "active"], "description": "The end state the THREAT row shows when threatText is not set: CONTAINED (green) or ACTIVE (red). A credit line may carry the same field (so a conditional title line can say it); active wins over contained. Without any, the row reads the header, status and title lines for FAILED, FAILURE or COMPROMISED." },
+              "outcome": { "type": "string", "enum": ["contained", "active"], "description": "The end state the THREAT row shows when threatText is not set: CONTAINED (green) or ACTIVE (red). A credit line may carry the same field (so a conditional title line can say it); active wins over contained. Without any, the row reads the header, status and title lines for FAILED, FAILURE or COMPROMISED, and otherwise shows ASSESSED: state contained for a win." },
               "credits": { "type": "array", "x-id-map": false, "description": "The credits shown with this cue (closing-sequence.js). A line may carry an optional \"outcome\" (\"contained\" or \"active\") for the THREAT row." },
               "closingCard": { "type": "object", "x-id-map": false, "description": "The closing card shown before the credits (closing-sequence.js)." }
             }
@@ -3695,13 +3695,14 @@
           "type": "object",
           "properties": {
             "isPhish": {"type": "boolean"},
+            "alsoNotice": {"type": "array", "minItems": 1, "items": {"type": "string"}, "description": "Signs in a flagAlternatives group whose perFlagNote teaches something the group's other sign does not. When the learner leaves one unticked, the feedback and the debrief still show it as 'Also worth noticing:'. Wording only: marks do not change."},
             "flags": {"type": "array", "items": {"type": "string"}},
             "flagAlternatives": {"type": "array", "items": {"type": "array", "items": {"type": "string"}}},
             "alternativesAreSeparateSigns": {"type": "boolean", "description": "Optional, with flagAlternatives: the groups on this item join different signs (either one earns the mark) instead of two names for one tell. Changes only the wording of the Also ticked row."},
             "critical": {"type": "boolean", "description": "Awareness scoring: true makes Trust on this phish a critical miss whatever its kind; false makes it never one. Unset: Trust on a phish push, call or email is critical."},
             "perFlagNote": {"type": "object", "additionalProperties": {"type": "string"}},
             "whyFine": {"type": "object", "additionalProperties": {"type": "string"}},
-            "fairToNotice": {"type": "object", "additionalProperties": {"type": "string", "minLength": 1, "pattern": "\\S"}, "description": "Optional, display only (Cyber Aware checks): reason id -> one line, for a reason the learner can honestly tick that is true of this item but not one of its scored signs. A wrong tick on such a reason reads 'Fair to notice:' with this line in place of 'Not a warning sign here:' (and in place of any whyFine entry for it). Each id must be a tick the item offers and not one of truth.flags or flagAlternatives. Scoring is unchanged."},
+            "fairToNotice": {"type": "object", "additionalProperties": {"type": "string", "minLength": 1, "pattern": "\\S"}, "description": "Optional, display only (Cyber Aware checks): reason id -> one line, for a reason the learner can honestly tick that is true of this item but not one of its scored signs. A wrong tick on such a reason reads 'Fair to notice, but not counted as a sign here:' with this line in place of 'Not a warning sign here:' (and in place of any whyFine entry for it). Each id must be a tick the item offers and not one of truth.flags or flagAlternatives. Scoring is unchanged."},
             "cardReportLine": {"type": "string", "description": "Opt-in: the debrief card line when the player reported this message, in place of the general one."},
             "ifTrusted": {"type": "string"},
             "ifDeleted": {"type": "string", "minLength": 1, "description": "Phish items only (optional): the line after 'What this one was after:' when the learner deleted it, for an item whose ifTrusted says the harm was done (ca07: '£18,400 went to...'). Default: ifTrusted."},
@@ -5957,6 +5958,7 @@
           "enum": ["active", "locked", "completed"]
         },
         "order": { "type": "integer" },
+        "scored": { "type": "boolean", "description": "Opt-in. false: a bonus aim. It is out of total_aims, its completion never adds to objectives_completed, and the score breakdown leaves it out of the aims done and total. Read from the server's scenario_data only. It does not touch the aim's tasks: give each its own \"scored\": false to take it out of total_tasks too. Use it for an aim that opens only on some routes (m07 reclose_the_feeders), so a player who never sees it is not marked down." },
         "optional": { "type": "boolean", "description": "A side aim: every task in it is treated as optional by the player-facing views. The objectives panel shows no required marker or '* required' key for it and dims its tasks; the ending warning lists its open tasks as optional; the score breakdown leaves them out of required_missing and the required totals. It does not change completion: the aim still completes by the optional-task rule (README 'Optional tasks')." },
         "unlockCondition": {
           "type": "object",
@@ -6082,7 +6084,9 @@
         "completionText": { "type": "string", "description": "The line the Task Complete toast shows instead of repeating the title (ca16)" },
         "completionNeutral": { "type": "boolean", "description": "true shows this task's completion toast as information, with no tick, green or chime: for a task that any answer completes (ca16 answer_craig)" },
         "toastDuringCall": { "type": "boolean", "description": "true shows this task's Task Complete toast over an open phone call or thread instead of holding it until the chat closes (objectives-manager.js showTaskCompleteNotification). Use sparingly." },
-        "titleWhenGlobal": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Opt-in, any task. Maps a global variable name to a replacement title: while that global is truthy the objectives panel row reads the new title (first match wins), and redraws when the global changes. Presentational only; the task keeps its status and toasts. sis01 uses it so a ticked restore task reads \"Restore failed\"." },
+        "titleWhenGlobal": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Opt-in, any task. Maps a global variable name to a replacement title: while that global is truthy the objectives panel row reads the new title (first match wins), and redraws when the global changes. Presentational only; the task keeps its status, and its toasts keep the usual title unless failedWhenGlobal shows it failed. sis01 uses it so a reinfected restore reads \"Restore failed\"." },
+        "lostWhenGlobal": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Opt-in, optional tasks only. Maps a global variable name to a short phrase: while that global is truthy and the task is still active, the objectives panel shows the row struck through with the phrase (an empty phrase reads \"Too late\"), the pill counts it as not to do, and the ending warning leaves it out. First match wins. A task lost during play also raises one plain toast, and a completed aim holding one stays open. No status change, nothing sent to the server, the score is unchanged, and the final summary still counts it as not done. A completed task shows its tick instead. The validator errors on a required task or an undeclared global." },
+        "failedWhenGlobal": { "type": "string", "description": "Opt-in, any task. Names a global: once this task is completed and while that global is truthy, the objectives panel shows a cross instead of a tick on the task and its finished aim, and their toasts lose the tick, trophy and chime. If the global turns truthy after the task was ticked, a Task Failed toast follows. Display only: the task and aim stay completed, so unlocks and the score are unchanged. Pair it with titleWhenGlobal to say what went wrong (sis01's reinfected restore)." },
         "waitingLine": { "type": "string", "description": "Opt-in, collect_items tasks. While the task is found complete on load and waits for an NPC to hear its completion (the server's waitFor), the objectives panel shows it ticked-pending with this line under it, e.g. \"Go and tell the locksmith.\" Scenario text so it can be voiced and translated; with no line the task shows as an ordinary open task." },
         "skippedLabel": { "type": "string", "description": "The word the objectives panel shows beside this task when it is skipped (default \"skipped\"), e.g. \"lost\"." },
         "requireServerGlobal": { "type": "string", "description": "Opt-in. The task completes only while this server-written global is true (complete_task! refuses otherwise; a forged client write never counts). A locked task carrying it may be completed. The global must be one a server list writes (a deduction onClose set_global, DL33)." },
@@ -6254,7 +6258,7 @@
         },
         "difficulty": {
           "type": "string",
-          "enum": ["easy", "medium", "hard", "tutorial"]
+          "enum": ["easy", "medium", "hard", "tutorial", "feel"]
         },
         "door_sign": { "type": "string" },
         "needsPrivateTo": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "NPC needs system, room leash: only these NPCs' needs may use objects in this room or walk through it (someone's office). Other NPCs go round or wait. Scripts and route patrols ignore it." },
@@ -7157,6 +7161,15 @@
         },
         "call": {"x-id-map": false, "description": "Calls the player can place to this phone contact: one entry or a list (npc-manager.js, phone-ringer-dom.js)."},
         "callLabel": {"type": "string", "description": "The caption under the contact's name on a voice call (phone-chat-ui.js callLabelFor)."},
+        "shownName": {
+          "type": "object",
+          "description": "(phone contact) The name the player sees until the story names the contact: name is shown in place of displayName everywhere (ring, call, contact list, thread, toasts, banners, screen-reader labels) and the face is hidden, while the global `until` is falsy. Once it is truthy, displayName shows everywhere, older rows and reloads included. displayName itself never changes (voices, prefixes, saves). A withheld ring still says No caller ID. Checked by scripts/validate_phone_calls.rb check_shown_name.",
+          "properties": {
+            "name": {"type": "string", "minLength": 1, "maxLength": 40},
+            "until": {"type": "string", "description": "A global declared in globalVariables (normally false) that the story sets with #set_global when it names the contact."}
+          },
+          "required": ["name", "until"]
+        },
         "chatBackground": {"x-id-map": false, "description": "This NPC's own person-chat background, used ahead of the room's (person-chat-background.js)."},
         "voiced": {"type": "boolean", "description": "true speaks this phone contact's lines through TTS (phone-chat-speaker.js)."},
         "puzzle_graph_actions": {"x-id-map": false, "description": "Author metadata for the dungeon graph (the validator's graph generator). Not read by the game."}
@@ -7769,7 +7782,7 @@
         "card_id": { "type": "string" },
         "difficulty": {
           "type": "string",
-          "enum": ["easy", "medium", "hard", "tutorial"]
+          "enum": ["easy", "medium", "hard", "tutorial", "feel"]
         },
         "passwordHint": { "type": "string" },
         "showHint": { "type": "boolean" },
@@ -8028,7 +8041,7 @@
         "private": { "type": "boolean", "description": "Format 2 (hardening step 8b; was affordance.private): NPC needs system: only its owners' needs use this object (satisfies); other NPCs may still deliver to it (accepts). Owners = owner, else the NPC whose needsHome is this object. The player is unaffected." },
         "deskPhone": { "type": "boolean", "description": "Format 2 (hardening step 8b; was the presence of phoneOwner): marks this object a desk phone (OFFICE_LIFE_PLAN 12.5, slice 19). Its owner is its single owner. desk_phone_ring:<id> rings it; the owner idle at its desk answers without moving; away it misses the call (desk_phone_unanswered:<id>). Needs a standing affordance, takeable false, within 1.5 tiles of the owner's post, and useFrom to the side of the owner's chair." },
         "flagNote": { "type": "string", "description": "vm_launcher objects: a line shown in the launcher under the VM steps (minigames/vm-launcher), for where this room's flag payoff is (m03 Training Lab Terminal)." },
-        "decodeWatch": { "type": "array", "items": { "type": "object", "properties": { "contains": { "type": "string" }, "setVariable": { "type": "string" }, "_comment": { "type": "string" } }, "required": ["contains", "setVariable"] }, "description": "CyberChef workstation items: while CyberChef is open, when its output contains `contains` the global `setVariable` is set (utils/crypto-workstation.js decodeWatch). Used to tick a decode task on the decode, not on opening the file." },
+        "decodeWatch": { "type": "array", "items": { "type": "object", "properties": { "contains": { "type": "string" }, "setVariable": { "type": "string" }, "ignoreIfInInput": { "type": "boolean", "description": "Default false. true: the watch does not fire while `contains` is also in the CyberChef Input, when the previous check was an echo (`contains` in both Input and Output), or when the Input can't be read. For a marker the player could paste in and echo (a hash to match)." }, "_comment": { "type": "string" } }, "required": ["contains", "setVariable"] }, "description": "CyberChef workstation items: while CyberChef is open, when its output contains `contains` the global `setVariable` is set (utils/crypto-workstation.js decodeWatch). Used to tick a decode task on the decode, not on opening the file." },
         "workstation": { "type": "boolean", "description": "Marks this object as a workstation whose screen locks/unlocks when its owner leaves (systems/workstation-state.js). Implied by locksScreenOnLeave or lockChance. Owner = owner, else the NPC whose needsHome is this object's id." },
         "locksScreenOnLeave": { "type": "boolean", "description": "Workstation: screen locks when the owner leaves (default true)." },
         "lockChance": { "type": "number", "minimum": 0, "maximum": 1, "description": "Workstation: overrides locksScreenOnLeave; chance 0..1 that the screen locks on each leave, rolled from the needs system's seeded per-NPC RNG so a fixed seed is deterministic." },

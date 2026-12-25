@@ -1,0 +1,57 @@
+{
+  "ink": "mrs_moo_phone",
+  "steps": [
+    {
+      "set": {
+        "moo_briefed": true,
+        "ceo_open": true,
+        "laptop_open": true,
+        "server_open": true,
+        "carrier_found": true,
+        "email_explained": true,
+        "bark_hash_matched": true
+      },
+      "talk": "start",
+      "offers": [
+        "I'm stuck. Any pointers?"
+      ],
+      "lacks": [
+        "a bit more",
+        "what to do",
+        "last tip again"
+      ]
+    },
+    {
+      "picks": [
+        "I'm stuck. Any pointers?"
+      ],
+      "saidNow": [
+        "when you're taking her home"
+      ],
+      "offers": [
+        "Say that last tip again?"
+      ],
+      "lacks": [
+        "I'm stuck. Any pointers?",
+        "Can you tell me a bit more?",
+        "Just tell me what to do."
+      ]
+    },
+    {
+      "picks": [
+        "Say that last tip again?"
+      ],
+      "saidNow": [
+        "when you're taking her home"
+      ]
+    },
+    {
+      "picks": [
+        "(Close.)"
+      ],
+      "tags": [
+        "exit_conversation"
+      ]
+    }
+  ]
+}

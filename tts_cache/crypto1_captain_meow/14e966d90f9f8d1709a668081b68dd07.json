@@ -1,0 +1,13 @@
+{
+  "key": "14e966d90f9f8d1709a668081b68dd07",
+  "npc": "mrs_moo",
+  "text": "So what do I do?",
+  "voice": "Sulafat",
+  "style": "Warm, quick and plain, with a Northern English accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto1_captain_meow",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:56:25Z"
+}

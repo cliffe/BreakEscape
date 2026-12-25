@@ -234,7 +234,7 @@ export function alsoTickedText(set, truth, id, firstId) {
     if (truth?.alternativesAreSeparateSigns === true) {
         const label = String(chipLabel(set, id) || '').trim().replace(/[.:;,]+$/, '');
         const named = chipNoteText(set, id, truth.perFlagNote?.[id]) || `${label}.`;
-        return `${named} You only needed one of these two for full marks.`;
+        return `${named} This or '${chipLabel(set, firstId)}' was enough for full marks.`;
     }
     return `${chipLabel(set, id)}. This names the same tell as '${chipLabel(set, firstId)}', so it is covered by that tick and not counted twice.`;
 }
@@ -264,9 +264,15 @@ export function redFlagString(id, message, set = null) {
  * The skill name for a tell id: the set's `skillNames` override wins (so an episode can rename a
  * shared tell, e.g. E9 "MFA prompts" -> "Sign-in approval requests"), then the built-in table,
  * then the id. With no override the result is unchanged (F-E9, skillName precedence).
+ * A Cyber Aware set on the choice bands names the sign in the words of the tick box, so a results
+ * line never uses a short name ("Greeting") that was not on screen.
  */
 export function skillName(id, set = null) {
     if (isObj(set?.skillNames) && isStr(set.skillNames[id])) return set.skillNames[id];
+    if (set?.scoring?.choiceBands === true && set.scoringProfile !== 'analyst') {
+        const label = String(chipLabel(set, id) || '').trim().replace(/[.:;,]+$/, '');
+        if (label && label !== id) return label;
+    }
     return SKILL_NAMES[id] || id;
 }
 
@@ -360,10 +366,31 @@ export function messageScoreLine(labels, score, detail = null, noun = 'message')
     return why ? `${line}. ${why}` : line;
 }
 
-/** How many ticks were for signs the item does not have, as "1 that wasn't there". */
-function wrongTicks(n, noun = '') {
-    const what = noun ? ` ${noun}${n === 1 ? '' : 's'}` : '';
-    return `${n}${what} that ${n === 1 ? "wasn't" : "weren't"} there`;
+/**
+ * truth.fairToNotice (display only): the line for a reason the learner ticked that is true of the
+ * message but is not one of its scored signs. Null when the message has no non-blank line for it.
+ */
+export function fairToNoticeOf(truth, id) {
+    const map = isObj(truth) && isObj(truth.fairToNotice) ? truth.fairToNotice : null;
+    return map && isStr(map[id]) && map[id].trim() ? map[id] : null;
+}
+
+/** How many of the item's wrong ticks are fair to notice (`detail.fairTicks` below). */
+export function fairTickCount(truth, per) {
+    return Array.isArray(per?.falseClaims) ? per.falseClaims.filter((id) => fairToNoticeOf(truth, id)).length : 0;
+}
+
+/**
+ * How many ticks cost marks, as "1 that wasn't there". A tick its item calls fair to notice was
+ * there, so it reads "1 that counts as wrong here" and is told apart from the ones that weren't.
+ */
+function wrongTicks(n, noun = '', fairTicks = 0) {
+    const fair = Math.min(Number.isInteger(fairTicks) && fairTicks > 0 ? fairTicks : 0, n);
+    const some = (k, what, one, many) => `${k}${what ? ` ${what}${k === 1 ? '' : 's'}` : ''} that ${k === 1 ? one : many}`;
+    const parts = [];
+    if (fair) parts.push(some(fair, noun, "counts as wrong here", "count as wrong here"));
+    if (n > fair) parts.push(some(n - fair, fair ? '' : noun, "wasn't there", "weren't there"));
+    return parts.join(' and ');
 }
 
 const wrongTickCount = (per) => (Array.isArray(per?.falseClaims) ? per.falseClaims.length : 0);
@@ -382,7 +409,7 @@ const wrongTickCount = (per) => (Array.isArray(per?.falseClaims) ? per.falseClai
  */
 export function deleteMarksLine(score, detail, labels = null) {
     if (!detail || typeof detail !== 'object' || detail.explainDelete !== true) return '';
-    const { per, kind, profile, scoring, row } = detail;
+    const { per, kind, profile, scoring, row, fairTicks } = detail;
     if (profile !== 'awareness' || !per || typeof per !== 'object' || !row || typeof row !== 'object') return '';
     if (per.answered === false || per.verdict !== 'delete' || per.tellsCredited === true || kind !== 'email') return '';
     if (isObj(scoring) && Array.isArray(scoring.tellsCreditedByVerdict) && scoring.tellsCreditedByVerdict.length) return '';
@@ -398,10 +425,10 @@ export function deleteMarksLine(score, detail, labels = null) {
     if (per.isPhish === true) {
         if (row.report !== best) return '';
         const line = `Deleting it earns ${share}.`;
-        return wrong ? `${line} You ticked ${wrongTicks(wrong, 'sign')}, ${signs}.` : line;
+        return wrong ? `${line} You ticked ${wrongTicks(wrong, 'sign', fairTicks)}, ${signs}.` : line;
     }
     if (per.isPhish !== false) return '';
-    if (wrong) return `Deleting a real one earns ${share}. You ticked ${wrongTicks(wrong, 'sign')}, ${signs}.`;
+    if (wrong) return `Deleting a real one earns ${share}. You ticked ${wrongTicks(wrong, 'sign', fairTicks)}, ${signs}.`;
     if (per.flagPoints !== FULL_SIGN_POINTS) return '';
     return costs
         ? `Deleting a real one earns ${share}, plus the full ${FULL_SIGN_POINTS} for signs, as you made no wrong ticks.`
@@ -416,7 +443,8 @@ export function deleteMarksLine(score, detail, labels = null) {
  * profile). Returns '' unless every number it would print is the one this item was marked on, so
  * tells credited by the verdict or a choice card keeps the plain line.
  *
- * `detail` is { per, kind, profile, scoring }: `per` is the item's scoreTriage perMessage entry.
+ * `detail` is { per, kind, profile, scoring, fairTicks }: `per` is the item's scoreTriage perMessage
+ * entry, `fairTicks` its fairTickCount (wording only: those ticks cost the same).
  */
 export function signsShortfallLine(score, detail) {
     return [shortfallLine(score, detail), halfSignsLine(score, detail)].filter(Boolean).join(' ');
@@ -441,7 +469,7 @@ function halfSignsLine(score, detail) {
 
 function shortfallLine(score, detail) {
     if (!detail || typeof detail !== 'object') return '';
-    const { per, kind, profile, scoring } = detail;
+    const { per, kind, profile, scoring, fairTicks } = detail;
     if (profile !== 'awareness' || !per || typeof per !== 'object') return '';
     if (per.answered === false || per.tellsCredited === true || kind === 'choice') return '';
     const costs = isObj(scoring) && scoring.falseClaimsCost === true;
@@ -457,12 +485,12 @@ function shortfallLine(score, detail) {
     const signs = `so your signs scored ${per.flagPoints} of ${FULL_SIGN_POINTS}`;
     if (per.verdictPoints !== FULL_VERDICT_POINTS) {
         return wrong
-            ? `That is ${per.verdictPoints} of ${FULL_VERDICT_POINTS} for the choice and ${per.flagPoints} of ${FULL_SIGN_POINTS} for signs. You ticked ${wrongTicks(wrong, 'sign')}.`
+            ? `That is ${per.verdictPoints} of ${FULL_VERDICT_POINTS} for the choice and ${per.flagPoints} of ${FULL_SIGN_POINTS} for signs. You ticked ${wrongTicks(wrong, 'sign', fairTicks)}.`
             : '';
     }
-    if (!phish) return `The right choice earns ${FULL_VERDICT_POINTS}. You ticked ${wrongTicks(wrong, 'sign')}, ${signs}.`;
+    if (!phish) return `The right choice earns ${FULL_VERDICT_POINTS}. You ticked ${wrongTicks(wrong, 'sign', fairTicks)}, ${signs}.`;
     const lead = `The right choice earns ${FULL_VERDICT_POINTS}; the other ${FULL_SIGN_POINTS} is for ticking its signs`;
-    if (wrong) return `${lead}. You spotted ${ticked} of its ${total} and ticked ${wrongTicks(wrong)}, ${signs}.`;
+    if (wrong) return `${lead}. You spotted ${ticked} of its ${total} and ticked ${wrongTicks(wrong, '', fairTicks)}, ${signs}.`;
     if (ticked >= total || per.flagPoints !== Math.floor((FULL_SIGN_POINTS * ticked) / total + 0.5)) return '';
     return `${lead}, and you spotted ${ticked} of its ${total}.`;
 }

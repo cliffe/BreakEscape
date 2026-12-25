@@ -47,7 +47,14 @@ export function makeDispatcher() {
         emitted,
         on(name, cb) { listeners.set(name, [...(listeners.get(name) || []), cb]); },
         off(name, cb) { listeners.set(name, (listeners.get(name) || []).filter((f) => f !== cb)); },
-        emit(name, data) { emitted.push([name, data]); (listeners.get(name) || []).slice().forEach((cb) => cb(data)); },
+        // Exact listeners, then `prefix*` ones, as systems/npc-events.js does
+        emit(name, data) {
+            emitted.push([name, data]);
+            (listeners.get(name) || []).slice().forEach((cb) => cb(data));
+            for (const [key, cbs] of [...listeners]) {
+                if (key.endsWith('*') && name.startsWith(key.slice(0, -1))) cbs.slice().forEach((cb) => cb(data, name));
+            }
+        },
     };
 }
 

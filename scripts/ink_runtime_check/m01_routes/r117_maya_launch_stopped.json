@@ -10,8 +10,8 @@
   {"talk": "maya", "knot": "start", "picks": ["Tell me about Operation Shatter", "I have to go"]},
   {"said": ["there's still nothing"], "notSaid": ["alert", "went out, didn't it"]},
   {"talk": "kevin", "knot": "start", "picks": ["You weren't", "I have to go"]},
-  {"said": ["So I wasn't going crazy.", "Any time. I mean it."], "notSaid": ["Found anything interesting yet", "alerts", "I need to know I'm not going crazy"]},
+  {"said": ["So I wasn't going crazy.", "Any time. I mean it."], "notSaid": ["Found anything interesting yet", "My phone won't stop", "I need to know I'm not going crazy"]},
   {"talk": "kevin", "knot": "start", "picks": ["I have to go"]},
-  {"said": ["Hi again. What do you need?"], "notSaid": ["alerts", "I heard about Derek"]}
+  {"said": ["Hi again. What do you need?"], "notSaid": ["My phone won't stop", "I heard about Derek"]}
  ]
 }

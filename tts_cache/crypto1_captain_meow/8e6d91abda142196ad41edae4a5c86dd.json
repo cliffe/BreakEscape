@@ -1,0 +1,13 @@
+{
+  "key": "8e6d91abda142196ad41edae4a5c86dd",
+  "npc": "mrs_moo",
+  "text": "A salt, and something slower than MD5. I'll tell Raj in the morning.",
+  "voice": "Sulafat",
+  "style": "Warm, quick and plain, with a Northern English accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto1_captain_meow",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:56:13Z"
+}

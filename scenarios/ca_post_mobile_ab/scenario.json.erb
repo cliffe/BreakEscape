@@ -170,7 +170,7 @@
               "reportReply": "Thanks. Fatima didn't send it. Her address is on tarrowby.example, and HR never asks staff to buy vouchers.",
               "fairToNotice": {
                 "secrecy_or_bypass": "'Keep it quiet so it's a surprise' sounds friendly, but it stops you asking HR, who would say they never ask staff to buy vouchers.",
-                "urgencyCalibrated": "'On your card today' pushes too: codes bought in a hurry are spent before anyone spots the request was fake."
+                "urgencyCalibrated": "'On your card today' is pressure: codes bought in a hurry are spent before anyone spots the request was fake."
               }
             }
           },
@@ -201,7 +201,10 @@
                 "reply_stop_trick": "Replying STOP confirms the number is live and read. Don't reply; report it"
               },
               "ifTrusted": "The page would take your card details for a fine that was never issued.",
-              "reportReply": "Thanks. That isn't a real notice. We've blocked the number."
+              "reportReply": "Thanks. That isn't a real notice. We've blocked the number.",
+              "fairToNotice": {
+                "lookalike_domain": "The short link leads to kerbsettle.example, a site the text never mentions, so doubting it is fair. What gives this text away is the short link with its 24-hour deadline, and the STOP line."
+              }
             }
           },
           {
@@ -269,6 +272,9 @@
               "whyFine": {
                 "urgencyCalibrated": "There's a time, but it's a planned update and 'you don't need to do anything'.",
                 "default": "IT's real address, a planned change, no link and no code, and it tells you to use the app the way you always do."
+              },
+              "fairToNotice": {
+                "addressedTo": "'Hi all' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
               }
             }
           },

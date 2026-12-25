@@ -35,7 +35,7 @@ for (const rel of [
     'minigames/inbox-triage/header-panel.js',
     'minigames/mail-client/mail-reader.js', 'minigames/mail-client/mail-data.js',
     'minigames/framework/base-minigame.js', 'minigames/framework/social-overlay.js',
-    'utils/display-dashes.js', 'utils/escape-html.js', 'utils/author-html.js', 'ui/modal-stack.js', 'systems/phish-rules.js',
+    'utils/display-dashes.js', 'utils/scroll-cue.js', 'utils/escape-html.js', 'utils/author-html.js', 'ui/modal-stack.js', 'systems/phish-rules.js',
     'systems/global-writer.js', 'systems/social-influence.js', 'ui/influence-bar.js'
 ]) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
@@ -144,11 +144,11 @@ test('item 2: a fair-to-notice tick shows "Fair to notice:" once on the card and
     const row = cards[fairMsg.id].querySelector(`.tri-false-flag[data-flag="${fairId}"]`);
     assert.ok(row, 'the card shows the fair line');
     assert.equal(cards[fairMsg.id].querySelectorAll(`.tri-false-flag[data-flag="${fairId}"]`).length, 1);
-    assert.match(row.textContent, /^Fair to notice:/);
+    assert.match(row.textContent, /^Fair to notice, but it counts as a wrong tick here:/);
     assert.ok(row.textContent.includes(fairMsg.truth.fairToNotice[fairId]));
     const item = q(`.tri-item[data-message-id="${fairMsg.id}"] .tri-false-flag[data-flag="${fairId}"]`);
     assert.ok(item, "the result list shows it too");
-    assert.match(item.textContent, /^Fair to notice:/);
+    assert.match(item.textContent, /^Fair to notice, but it counts as a wrong tick here:/);
 });
 
 // ── item 3: one count line for real messages reported at Safe ───────────────────────────────────

@@ -123,7 +123,7 @@
             "to": "jobs@tarrowby.example",
             "subject": "Shortlisted candidates: travel bookings",
             "time": "10:15",
-            "body": "Hi Fatima,\nI'm booking travel for the shortlisted drivers. Could you reply with each one's home address and mobile number so I can send their tickets?\nThanks,\nRoseanne\nKettlewick Talent",
+            "body": "Hi Fatima,\nI'm booking travel for the shortlisted drivers. Could you reply with each one's home address and mobile number so I can send their tickets?\nThanks,\nRoseanne\nKettlewick Talent\nkettlewick.example",
             "auth": {
               "spf": "pass",
               "dkim": "pass",
@@ -145,7 +145,7 @@
               ],
               "perFlagNote": {
                 "senderTrust": "The name says Roseanne at Kettlewick, but the address is on kettlewick-talent.example, which isn't the agency's",
-                "lookalike_domain": "Kettlewick's real domain is kettlewick.example. kettlewick-talent.example adds a word with a hyphen, making a separate domain anyone can register, so don't assume it's theirs"
+                "lookalike_domain": "Her signature gives kettlewick.example, which is Kettlewick's real domain. kettlewick-talent.example adds a word with a hyphen, making a separate domain anyone can register, so don't assume it's theirs"
               },
               "ifTrusted": "Candidates' home addresses and phone numbers would go to a stranger, who could then ring them pretending to be Tarrowby.",
               "reportReply": "Thanks. Roseanne didn't send it, kettlewick-talent.example isn't the agency's, and Kettlewick doesn't book candidates' travel."
@@ -227,12 +227,12 @@
               ],
               "perFlagNote": {
                 "senderTrust": "Colin's name on a personal inbox at mailgrove.example, not tarrowby.example",
-                "urgencyCalibrated": "'Send them to this address before 3' and 'HR will only slow it down' rush you and steer you round the normal onboarding route"
+                "urgencyCalibrated": "'Before 3' and starters due on Monday rush you, so you send the scans before anyone can ask Colin"
               },
               "ifTrusted": "Two people's passport scans would go to a stranger, which is enough to open accounts in their names.",
               "reportReply": "Thanks. Colin has his laptop and didn't send this. Passport copies only ever go through the onboarding system.",
               "fairToNotice": {
-                "secrecy_or_bypass": "Right: 'keep it between us, HR will only slow it down' cuts out the people who would check. That's how the scans reach a stranger."
+                "secrecy_or_bypass": "'Keep it between us, HR will only slow it down' cuts out the people who would check. That's how the scans reach a stranger."
               }
             }
           },
@@ -282,7 +282,7 @@
             "links": [
               {
                 "id": "cv",
-                "text": "careers-tarrowby.example/cv/5520",
+                "text": "tarrowby.example/careers/cv/5520",
                 "destination": "https://careers-tarrowby.example/cv/5520"
               }
             ],
@@ -306,7 +306,7 @@
                 ]
               ],
               "perFlagNote": {
-                "lookalike_domain": "Read it slowly: careers-tarrowby.example isn't tarrowby.example. Tarrowby's own sites end in tarrowby.example; the added word with a hyphen makes a separate domain anyone can register, so don't assume it's theirs",
+                "lookalike_domain": "The link text says tarrowby.example, but it really goes to careers-tarrowby.example. Read it slowly: careers-tarrowby.example isn't tarrowby.example. Tarrowby's own sites end in tarrowby.example; the added word with a hyphen makes a separate domain anyone can register, so don't assume it's theirs",
                 "attachmentPlausible": "It says the CV is attached, but nothing is, and the link that replaces it wants you to sign in"
               },
               "ifTrusted": "The link opens a sign-in page that collects your Tarrowby password.",
@@ -372,7 +372,8 @@
               },
               "fairToNotice": {
                 "senderAuth": "A failed check is worth a look. The header shows an outside mailing service sent this for Tarrowby, which can happen with real mail, and the other checks passed."
-              }
+              },
+              "headerNote": "One check failed because an outside mailing service sent this for Tarrowby. That can happen with real mail."
             }
           },
           {
