@@ -18,6 +18,8 @@ VAR accused_nightshade = false
 // person-chat, once, before the naming). Synced scenario global; HaX's
 // mapping turns it into the tip-off.
 VAR locker_seen_picked = false
+// m08 fixes v2 (item 1): he has warned the player off (the first catch). No cost.
+VAR locker_warned = false
 // Phase 4 dialogue C1 (D8-2): the m03/m07 quiet flag. Every return from inside
 // the conversation and every exit comes through back, so the hub's re-entry
 // line (the old return_visit) plays only on a re-talk: a reopen lands on hub.
@@ -39,14 +41,16 @@ Off-Duty Agent: I'm sitting where I can see the door. You should too.
 
 // PASS 5 (puzzle chains C1, m6): the catch. Sets met so a later talk opens
 // on his return line; returns to the hub, so a reopen lands on a choice.
+// m08 fixes v2 (item 1): a warning only. Nothing has happened yet for him to
+// tell, so it sets locker_warned and no cost; a pick that then succeeds in
+// front of him sets locker_seen_picked (HaX's item_unlocked mapping).
 === on_locker_picked ===
 ~ met = true
-~ locker_seen_picked = true
-#set_global:locker_seen_picked:true
+~ locker_warned = true
+#set_global:locker_warned:true
 Narrator: The magazine comes down.
 Off-Duty Agent: Oi. That's not yours.
 Off-Duty Agent: You don't pick a locker with me sat right here.
-Off-Duty Agent: Don't worry. I didn't see anything. I'll be telling everyone I didn't see anything.
 -> back
 
 === back ===

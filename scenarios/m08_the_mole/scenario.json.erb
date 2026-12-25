@@ -1337,7 +1337,7 @@ CREDITS
               "onceOnly": true,
               "_comment": "Locker-pick breach: same rule as the server-room breach (M8-1). A warning now, the tip-off after a window (a mapping at the end of this list). Was an instant tip-off. PX R2 m1: only when the server-room clock is not already running; the same-clock text is a mapping at the end of this list.",
               "setGlobal": { "locker_breach_logged": true },
-              "sendTimedMessage": { "delay": 2500, "message": "The off-duty agent saw you at the lockers. You've about four minutes before it reaches the mole and he acts on it.", "urgent": true, "overMinigame": true }
+              "sendTimedMessage": { "delay": 2500, "message": "He saw you picking the lockers. He'll talk, and the mole will hear about it. You've about four minutes.", "urgent": true, "overMinigame": true }
             },
 <%# Puzzle chains C2 (N2): knocking the witness out skipped the catch for
     free (the gate ignores a KO'd watcher). A colleague out cold in the break
@@ -1514,7 +1514,7 @@ CREDITS
     the naming that would be the answer (the KO-text rule). Appended last (index rule). %>
             { "_comment": "PX M3: the tidy has happened. Points at the emptied locker. Silent once the mole is named, so a same-visit naming is not followed by a second next step.",
               "eventPattern": "global_variable_changed:nightshade_tidied",
-              "condition": "value === true && globalVars.mole_identified !== true",
+              "condition": "value === true && globalVars.mole_identified !== true && globalVars.tipoff_source !== 'locker'",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2500, "message": "One of the break-room lockers was opened in the last ten minutes, and not by you.", "waitUntilIdle": true } },
 <%# PX fix 1 (M4): the clean route. Four minutes after the logged breach, the
@@ -1607,7 +1607,7 @@ CREDITS
               "condition": "value === true && globalVars.mole_identified !== true && globalVars.nightshade_tipped_off !== true && globalVars.breach_logged === true && globalVars.route_log_pulled !== true",
               "onceOnly": true,
               "setGlobal": { "locker_breach_logged": true },
-              "sendTimedMessage": { "delay": 2500, "message": "The off-duty agent saw you at the lockers, and it will be round the floor. Same clock, it hasn't reset." } },
+              "sendTimedMessage": { "delay": 2500, "message": "He saw you picking the lockers, and it'll be round the floor. Same clock, it hasn't reset." } },
             { "_comment": "PX R3 m1: server room entered while the locker clock runs. Same clock: no latch, no second four minutes.",
               "eventPattern": "global_variable_changed:server_room_entered",
               "condition": "value === true && globalVars.locker_breach_logged === true && globalVars.mole_identified !== true && globalVars.nightshade_tipped_off !== true && globalVars.nightshade_ko !== true",
@@ -1652,7 +1652,16 @@ CREDITS
     ["globalVars.netherton_ko === true", "Give me the person."],
     ["globalVars.netherton_hostile === true && globalVars.netherton_ko !== true", "Give me the person."]].each do |who, msg|
      maps << { eventPattern: "global_variable_changed:all_flags_submitted", condition: "value === true && globalVars.mole_identified !== true && globalVars.found_badge_audit === true && #{who}", onceOnly: true, sendTimedMessage: { delay: 6000, message: msg, waitUntilIdle: true } }
-   end %>
+   end
+   # m08 fixes v2 (item 1): the off-duty agent's catch is a warning only (locker_warned).
+   # The cost starts when a locker pick then succeeds in front of him: he is up, not
+   # fighting, and nobody is named yet. Only the three staff lockers have "_locker" in
+   # their ids. A key (method 'key') costs nothing. The HaX text and the four-minute
+   # clock come from the locker_seen_picked mappings above.
+   maps << { eventPattern: "item_unlocked", condition: "data.method === 'lockpick' && data.itemId.includes('_locker') && globalVars.locker_warned === true && globalVars.locker_seen_picked !== true && globalVars.offduty_agent_ko !== true && globalVars.offduty_agent_hostile !== true && globalVars.mole_identified !== true", onceOnly: true, setGlobal: { locker_seen_picked: true } }
+   # m08 fixes v2 (item 1): the tidy after a locker tip-off ties the opened locker to the
+   # picking (the general tidy text above is silent for tipoff_source 'locker').
+   maps << { eventPattern: "global_variable_changed:nightshade_tidied", condition: "value === true && globalVars.mole_identified !== true && globalVars.tipoff_source === 'locker'", onceOnly: true, sendTimedMessage: { delay: 2500, message: "Someone's opened one of the break-room lockers. The mole heard you'd been seen picking them, and got there first.", waitUntilIdle: true } } %>
             <%= maps.map(&:to_json).join(",\n            ") %>
           ],
           "itemsHeld": [
@@ -3079,7 +3088,12 @@ CREDITS
               gate covers the key minigame's "Switch to Lockpicking" too). The gate
               can't tell which locker (the condition evaluator reads one level of
               data, and the gate passes no lockable), so it is any locker: being
-              seen at 0x47 is the loudest tip-off of all. The cost is the tip-off
+              seen at 0x47 is the loudest tip-off of all. m08 fixes v2 (item 1): the
+              catch is a warning only (locker_warned, nothing else). The cost
+              starts when a pick of a locker then succeeds while he is up and
+              before the naming (HaX's item_unlocked mapping, last in her list,
+              sets locker_seen_picked); a pick screen opened and closed, or a
+              failed pick, costs nothing. The cost is the tip-off
               (HaX's locker_seen_picked mapping), which empties 0x47 on the next
               entry to another room, so a player caught at 0x47 who picks it again
               at once still beats him. Fair warning: his sight is drawn (a 360
@@ -3646,6 +3660,7 @@ CREDITS
     "asked_recruit": false,
     "tipoff_source": "",
     "locker_seen_picked": false,
+    "locker_warned": false,
     "offduty_agent_ko": false,
     "analyst_ko": false,
     "athena_ko": false,
