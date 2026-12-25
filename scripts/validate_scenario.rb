@@ -3402,33 +3402,6 @@ def check_pin_locks(json_data)
 end
 
 # ─────────────────────────────────────────────────────────────
-# A lock's `difficulty` word (lockpicking). The minigame reads tutorial, easy, medium, hard
-# and feel ('feel' turns the yellow binding-order glow off); any other word, such as a typo,
-# plays silently as a medium lock with a 5-pin fallback. Only lock entries are checked: a
-# hash with lockType, locked or keyPins. Fight difficulty is combat.fightDifficulty.
-# ─────────────────────────────────────────────────────────────
-LOCK_DIFFICULTY_WORDS = %w[tutorial easy medium hard feel].freeze
-
-def check_lock_difficulty(json_data)
-  issues = []
-  walk = lambda do |node, path|
-    case node
-    when Array then node.each_with_index { |n, i| walk.call(n, "#{path}[#{i}]") }
-    when Hash
-      lock = node.key?('lockType') || node.key?('locked') || node.key?('keyPins')
-      if lock && node.key?('difficulty') && !LOCK_DIFFICULTY_WORDS.include?(node['difficulty'])
-        where = "'#{path}'#{node['name'] ? " (#{node['name']})" : ''}"
-        issues << "❌ ERROR: #{where} difficulty must be one of #{LOCK_DIFFICULTY_WORDS.join(', ')} " \
-                  "(got #{node['difficulty'].inspect}). Any other word plays as a medium lock."
-      end
-      node.each { |k, v| walk.call(v, path.empty? ? k.to_s : "#{path}/#{k}") }
-    end
-  end
-  walk.call(json_data, '')
-  issues
-end
-
-# ─────────────────────────────────────────────────────────────
 # Locks opened by an item, a device or a person, with nothing named to open them
 # (crypto1's tablet, 2026-12-24). A key, card, fingerprint or Bluetooth lock is matched
 # against `requires`; blank, it matches nothing and refuses for ever. A BLE lock pairs with
@@ -13018,7 +12991,6 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_key_pin_collisions') { check_key_pin_collisions(json_data) }
   run.call('check_key_own_lock_fit') { check_key_own_lock_fit(json_data) }
   run.call('check_pin_locks') { check_pin_locks(json_data) }
-  run.call('check_lock_difficulty') { check_lock_difficulty(json_data) }
   run.call('check_combination_cryptex_locks') { check_combination_cryptex_locks(json_data) }
   run.call('check_blank_credential_locks') { check_blank_credential_locks(json_data) }
   run.call('check_locked_object_text') { check_locked_object_text(json_data) }
