@@ -107,7 +107,7 @@ test('the table: seven kinds, each with returns, empty and start; unknown kinds 
 test('empty states: a kind with nothing to show says what to do; the scenario can word it', () => {
     const w = { inventory: { items: [] }, keyring: { latest: [] }, networkLinks: { list: () => [] }, rooms: {} };
     assert.match(apps.emptyText({ laptopApp: { kind: 'network-view' } }, w), /network jack/);
-    assert.match(apps.emptyText({ laptopApp: { kind: 'cracker' } }, w), /hashes/);
+    assert.equal(apps.emptyText({ laptopApp: { kind: 'cracker' } }, w), null, 'the cracker opens on its list, which says it is empty');
     assert.match(apps.emptyText({ laptopApp: { kind: 'rogue-ap' } }, w), /rogue access point/);
     assert.equal(apps.emptyText({ laptopApp: { kind: 'capture-log', emptyText: 'Nothing captured yet.' } }, w), 'Nothing captured yet.');
     assert.equal(apps.emptyText({ laptopApp: { kind: 'wifi-panel' } }, w), null, 'Wi-Fi always opens');
@@ -142,7 +142,7 @@ test('starts: each kind calls its own opener with the right target', async () =>
     assert.equal(apps.start({ id: 'os', laptopApp: { kind: 'osint-browser' } }, {}, w), true);
     assert.equal(apps.start({ id: 'wf', laptopApp: { kind: 'wifi-panel' } }, {}, w), true);
     await new Promise(r => setTimeout(r, 0));
-    assert.deepEqual(calls, [['net', 'jack1', 'function'], ['cap', 'cap1'], ['crack', 'h2'], ['crack', 'h1'], ['ap', 'twin'], ['page', 'lp1'], ['osint', 'os'], ['wifi', 'wf']]);
+    assert.deepEqual(calls, [['net', 'jack1', 'function'], ['cap', 'cap1'], ['crack', null], ['crack', 'h1'], ['ap', 'twin'], ['page', 'lp1'], ['osint', 'os'], ['wifi', 'wf']]);
     assert.equal(apps.start({ laptopApp: { kind: 'nope' } }, {}, w), false);
     assert.equal(apps.start({ laptopApp: { kind: 'osint-browser' } }, {}, { startOsintBrowserMinigame: () => { throw new Error('x'); } }), false, 'a throwing opener answers false');
 });

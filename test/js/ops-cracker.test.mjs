@@ -457,3 +457,28 @@ test('S7 R3-1: a feed post served while the scene is open (npc_posted) re-reads 
         m.cleanup();
     } finally { window.eventDispatcher = prev; }
 });
+
+test('opened without a hash: a list, newest first, with no password; a row opens it and Back returns', () => {
+    const other = { ...ROW, id: 'h2', status: 'cracked', gainedAt: 20, label: 'Desk PC', account: { npcId: 'eli', displayName: 'Eli' } };
+    const { m, host } = open({ row: { ...ROW, gainedAt: 10, label: 'Stored record' }, extra: [other], hashId: '' });
+    const rows = [...host.querySelectorAll('.ops-cracker-row')];
+    assert.deepEqual(rows.map((b) => b.dataset.hash), ['h2', 'h1']);
+    assert.deepEqual(rows.map((b) => b.textContent), ['EliDesk PCCracked', 'Dana KStored recordWaiting']);
+    assert.equal(host.querySelector('.ops-cracker-detail').hidden, true);
+    rows[1].click();
+    assert.equal(host.querySelector('.ops-cracker-detail').hidden, false);
+    assert.match(host.textContent, /N4L9-E9K3/);
+    host.querySelector('.ops-cracker-back').click();
+    assert.equal(host.querySelector('.ops-cracker-list').hidden, false);
+    m.cleanup();
+});
+
+test('opened without a hash with one held: straight to it, no Back; with none: says so', () => {
+    const one = open({ hashId: '' });
+    assert.equal(one.host.querySelector('.ops-cracker-detail').hidden, false);
+    assert.equal(one.host.querySelector('.ops-cracker-back').hidden, true);
+    one.m.cleanup();
+    const none = open({ row: { id: 'x', kind: 'password' }, hashId: '' });
+    assert.match(none.host.textContent, /No password hashes to crack yet/);
+    none.m.cleanup();
+});
