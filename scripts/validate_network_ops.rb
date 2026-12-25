@@ -368,6 +368,7 @@ def network_ops_check_techniques(json_data, err, warn)
   network_ops_check_card_items(registry, cards, err)
   network_ops_check_registry_use(registry, weaknesses, decoys, services, warn)
   network_ops_check_families(json_data, registry, weaknesses, decoys, err, warn)
+  network_ops_check_hint_fits(json_data, registry, weaknesses, decoys, warn)
 
   credentials = json_data['credentials'].is_a?(Hash) ? json_data['credentials'] : {}
   granted = {}
@@ -483,6 +484,28 @@ def network_ops_check_families(json_data, registry, weaknesses, decoys, err, war
       next if registry.values.any? { |tech| nm.technique_matches?(tech, rec[:service], entry) }
 
       warn.call("#{where}: no technique card fits its family, class, product and version")
+    end
+  end
+end
+
+# EH1: with `techniqueHints` the player may switch "Show techniques that fit" on. Every finding then
+# either marks a card or says one is missing, so an entry no technique card fits stays silent and
+# that silence gives it away (a decoy by having no line, a weakness likewise).
+def network_ops_check_hint_fits(json_data, registry, weaknesses, decoys, warn)
+  return unless %w[ask show].include?(json_data['techniqueHints'])
+
+  nm = BreakEscape::NetworkModel
+  knack = nm.knack_scenario?(json_data)
+  { 'weakness' => weaknesses, 'decoy' => decoys }.each do |kind, list|
+    list.each do |rec|
+      entry = rec[:entry]
+      next if registry.values.any? { |tech| nm.technique_matches?(tech, rec[:service], entry) }
+      # network_ops_check_families has already warned about this one.
+      next if knack && entry.key?('family') && !(kind == 'weakness' && entry['grants'].is_a?(Hash))
+
+      warn.call("host '#{rec[:host_id].to_s[0, 40]}' service '#{rec[:service_name].to_s[0, 40]}' #{kind} " \
+                "'#{rec[:id].to_s[0, 40]}': no technique card fits it, so with `techniqueHints` switched on " \
+                'it is the one finding with no mark and no missing line')
     end
   end
 end
