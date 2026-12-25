@@ -1,0 +1,13 @@
+{
+  "key": "2337686fae2ce8e1e718201fe659d7e2",
+  "npc": "leah",
+  "text": "Then it was Sam. I'm telling Sam I know.",
+  "voice": "Leda",
+  "style": "Young British woman, 20, London accent, consistent throughout. Quick and dry, upset tonight but holding it together.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:07:09Z"
+}

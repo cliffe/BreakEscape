@@ -350,9 +350,9 @@ No CyberChef yet? Patricia Wells, the manager they fired, was digging into Derek
 - cyberchef_guide_hint_given:
     The CyberChef guide has the steps.
 - else:
-    For the base64 one: drag "From Base64" into the recipe. Paste the text and it decodes instantly.
+    For the base64 one: add "From Base64" to the recipe. Paste the text and it decodes instantly.
 
-    For the one where the letters look scrambled but word lengths are right, that could be ROT13. Drag "ROT13" into the recipe.
+    For the one where the letters look scrambled but word lengths are right, that could be ROT13. Add "ROT13" to the recipe.
 }
 
 + [Got it]
@@ -503,6 +503,16 @@ Ask away.
     Report what the archive showed first, here in this thread. Then go after Derek.
 - entropy_reveal_read:
     You've got the proof. Confront Derek.
+// Server room open, no drop-site flag yet: the task bar is still on Derek's office (it opens on
+// "Unlock Derek's computer"), so she points there too. How to get in stays behind cabinet_help.
+// His computer's files read means he's past the computer: she no longer names it.
+- server_room_entered and not ssh_flag_submitted and not linux_flag_submitted and not sudo_flag_submitted:
+    {
+    - contingency_file_read or framing_evidence_seen:
+        Finish with Derek's office. Then the Kali terminal in the server room.
+    - else:
+        Search Derek's office first, starting with his computer. Then the Kali terminal in the server room.
+    }
 - server_room_entered:
     Read what's in that encrypted archive in the server room. That's what puts Derek away.
 - else:

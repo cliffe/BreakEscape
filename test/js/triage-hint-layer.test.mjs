@@ -353,7 +353,9 @@ test('mode always: the verdict row matches the snapshot captured from main', () 
     for (const c of snap.cases) {
         const s = start(open(c.set, { skin: undefined, ...c.params }));
         pick(s, c.set.messages[0].id);
-        assert.equal($(s, '.tri-actions').outerHTML, c.actionsHtml, c.name);
+        const row = $(s, '.tri-actions').cloneNode(true);
+        row.querySelector('.scroll-cue')?.remove(); // the pane's "More below" label, not part of the row
+        assert.equal(row.outerHTML, c.actionsHtml, c.name);
         assert.equal(s.sched.log.starts.length, 0, `${c.name}: no timer`);
     }
 });

@@ -1,0 +1,13 @@
+{
+  "key": "f13bad7a4e736857cd5bf6f35a46ec82",
+  "npc": "leah",
+  "text": "That shared PC in Lab 3. See what's on it.",
+  "voice": "Leda",
+  "style": "Young British woman, 20, London accent, consistent throughout. Quick and dry, upset tonight but holding it together.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "crypto4_encoding_encryption",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T08:06:44Z"
+}

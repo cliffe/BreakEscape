@@ -124,6 +124,8 @@ if ARGV.include?('--help') || ARGV.include?('-h')
   puts File.read(__FILE__).lines.take_while { |l| l.start_with?('#') }.map { |l| l.sub(/\A# ?/, '') }.join
   exit
 end
+require_relative 'lib/refuse_test_database'
+RefuseTestDatabase.check!
 require_relative 'lib/reward_keys'
 require_relative 'lib/flag_needs'
 require_relative 'lib/capture_seed'

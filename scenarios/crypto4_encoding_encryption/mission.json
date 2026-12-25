@@ -1,19 +1,21 @@
 {
-  "display_name": "The Great Cookie Heist - Encoding Challenge",
-  "description": "Your legendary cookie recipe has been stolen by mischievous squirrels led by Sir Acorn! Tracking them to their secret treehouse, the door slams shut behind you. A sign reads: 'Solve our riddles or forever be known as the Cookie Monster!' Crack challenges involving Base64 and hex encoding, and the Caesar, Vigenère and AES ciphers to reclaim your recipe!",
+  "display_name": "Mixed Messages: Encoding, Encryption and Hashing",
+  "description": "A private message from Leah has turned up on the uni's anonymous confessions page, and she wants to know how. Use CyberChef to read Base64 and hex that anyone could undo, see what a key changes, and test whether a hashed poster ID really hides who posted. Then decide what to do about it.",
   "difficulty_level": 1,
   "secgen_scenario": null,
   "collection": "escape_room",
+  "lab_sheet_url": "https://cliffe.github.io/HacktivityLabSheets/labs/cyber_security_landscape/mixed-messages-game/",
+  "scoring": "partial_then_complete",
   "cybok": [
     {
       "ka": "AC",
       "topic": "Algorithms, Schemes and Protocols",
-      "keywords": ["Encoding vs Cryptography", "Caesar cipher", "Vigenere cipher", "SYMMETRIC CRYPTOGRAPHY - AES (ADVANCED ENCRYPTION STANDARD)"]
+      "keywords": ["Encoding vs Cryptography", "SYMMETRIC CRYPTOGRAPHY - AES (ADVANCED ENCRYPTION STANDARD)", "Hash functions"]
     },
     {
       "ka": "F",
       "topic": "Artifact Analysis",
-      "keywords": ["Encoding and alternative data formats"]
+      "keywords": ["Encoding and alternative data formats", "cryptographic hashing"]
     },
     {
       "ka": "WAM",

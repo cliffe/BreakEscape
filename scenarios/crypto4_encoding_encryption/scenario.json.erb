@@ -1,43 +1,104 @@
 {
-    "scenario_brief": "Your legendary cookie recipe has been stolen by the mischievous squirrels led by Sir Acorn! Tracking them to their secret treehouse, the door slams shut behind you. A sign reads: 'Solve our riddles or forever be known as the Cookie Monster!' Crack the cryptographic challenges and reclaim your recipe!",
-    "startRoom": "room_reception",
+    "scenario_brief": "Thursday evening, the Digital Help drop-in in the School of Computing common room. You're the third-year on duty. Leah Costa, a second-year, has just walked in: something she wrote to her friend in their own secret code is up on the course's anonymous Confessions page.",
+    "startRoom": "room_common",
+    "disableAttacks": true,
+    "creditsTheme": "cyber",
+    "lighting": { "enabled": true, "defaultMode": "on", "ambient": "#b8bfce" },
+    "validSprites": [
+        "female_hacker_hood_v2",
+        "male_hacker_hood_v2",
+        "female_office_worker_v2",
+        "female_security_guard_v2",
+        "female_telecom_v2",
+        "female_scientist_v2",
+        "female_blowse_v2",
+        "male_security_guard_v2",
+        "male_telecom_v2",
+        "male_spy_v2",
+        "male_nerd_v2"
+    ],
+    "mutuallyExclusiveGlobals": [["choice_report", "choice_apology"]],
     "startItemsInInventory": [
         {
             "type": "workstation",
-            "name": "Crypto Analysis Station",
+            "name": "Drop-in laptop",
             "takeable": true,
-            "observations": "A powerful workstation for cryptographic analysis"
+            "observations": "The Digital Help laptop, with CyberChef on it.",
+            "decodeWatch": [
+                { "contains": "you left your charger behind the big monitor", "setVariable": "leah_line_read" },
+                { "contains": "for Leah C from Sam M", "setVariable": "sam_header_read" },
+                { "contains": "swear on Biscuit", "setVariable": "sam_line_read" },
+                { "contains": "b59621b2b432894316aab73972589e1b", "setVariable": "poster_matched" }
+            ]
+        },
+        {
+            "type": "phone",
+            "name": "Your phone",
+            "takeable": true,
+            "phoneId": "player_phone",
+            "npcIds": ["rashid"],
+            "observations": "Your phone. Sam and Dr Rashid have your number from the drop-in poster."
         }
     ],
 
     "globalVariables": {
-        "recipe_taken": false,
-        "recipe_recovered": false
+        "leah_line_read": false,
+        "j1_right": false,
+        "sam_header_read": false,
+        "j2_right": false,
+        "sam_line_read": false,
+        "key_back": false,
+        "josh_left": false,
+        "pc_open": false,
+        "second_post_up": false,
+        "poster_matched": false,
+        "j3_right": false,
+        "sam_hurt": 0,
+        "id_flaw_missed": false,
+        "choice_report": false,
+        "choice_apology": false,
+        "choice_made": false,
+        "mission_done": false
     },
 
     "music": {
         "events": [
             {
-                "trigger": "global_variable_changed:recipe_recovered",
+                "trigger": "global_variable_changed:mission_done",
                 "condition": "value === true",
                 "playlist": "victory",
                 "autoStop": true,
                 "fade": true,
-                "headerText": "EXERCISE COMPLETE // COOKIE HEIST",
+                "headerText": "EXERCISE COMPLETE // MIXED MESSAGES",
                 "credits": [
                     { "text": "EXERCISE COMPLETE", "style": "title" },
-                    { "text": "The cookie recipe is back with its owner", "style": "subtitle" },
+                    { "text": "Leah's message, read and judged", "style": "subtitle" },
                     { "section": "WHAT YOU DID", "lines": [
-                        { "text": "You got through two doors locked with encoded text, one Base64 and one hex." },
-                        { "text": "You got through two doors locked with classical ciphers, Caesar and Vigenère." },
-                        { "text": "You opened a vault whose password was encrypted with AES, then one that wanted an MD5 hash." },
-                        { "text": "You carried your recipe back out of Sir Acorn's office." }
+                        { "text": "You worked out that Leah's line never had a key." },
+                        { "text": "You found Sam's message needed a key, then opened it with Leah's." },
+                        { "text": "You read a hex notice to get onto the shared PC." },
+                        { "text": "You matched the poster ID by hashing usernames." }
+                    ] },
+                    { "section": "AFTERWARDS", "people": [
+                        { "name": "LEAH AND SAM", "clauses": [
+                            { "text": "Fine. Leah found out what each message really was before she said anything to Sam.", "condition": "globalVars.sam_hurt === 0" },
+                            { "text": "Fine, mostly. Leah has said sorry to Sam.", "condition": "globalVars.sam_hurt === 1" },
+                            { "text": "Fine, after an apology from Leah." }
+                        ] },
+                        { "name": "JOSH", "clauses": [
+                            { "text": "Reported to Dr Rashid, who took the posts down that night.", "condition": "globalVars.choice_report" },
+                            { "text": "Deleted both posts and said sorry to Leah and Sam himself. Leah told Dr Rashid too.", "condition": "globalVars.choice_apology" }
+                        ] },
+                        { "name": "THE CONFESSIONS PAGE", "clauses": [
+                            { "text": "Still makes poster IDs anyone with a class list can match, for now.", "condition": "globalVars.id_flaw_missed" },
+                            { "text": "Dr Rashid knows the IDs can be matched. They're being replaced." }
+                        ] }
                     ] },
                     { "section": "WORTH REMEMBERING", "lines": [
-                        { "text": "Base64 and hex are encodings: they change how data is written, not who can read it. Anyone can decode them, with no key." },
-                        { "text": "Caesar has only 25 useful shifts, so trying every one breaks it. Vigenère repeats a short key, and that repetition can be found and broken." },
-                        { "text": "AES is a modern symmetric cipher: the same secret key encrypts and decrypts. The IV does not need to be secret; the key does." },
-                        { "text": "A hash such as MD5 is one-way: the same input always gives the same hash, but you cannot work the input out from the hash, only guess inputs and compare. MD5 is broken (matching pairs of inputs can be made on purpose), so it should not be used for security." }
+                        { "text": "Encoding is not encryption. Base64 and hex change how text is written, and anyone can undo them with no key." },
+                        { "text": "Encryption is only as private as its key. Without it, decoding the wrapper gets you noise." },
+                        { "text": "A hash can't be turned back, but anyone with a list of names can hash each one and compare. The fix is random IDs kept on the server, or a keyed hash whose key only the site holds. A salt everyone can see doesn't help." },
+                        { "text": "MD5 is broken for security. Fine for a lab, not for anything that matters." }
                     ] }
                 ]
             }
@@ -47,48 +108,288 @@
     "objectives": [
         {
             "aimId": "recover_recipe",
-            "title": "Get your cookie recipe back",
+            "title": "Find out who posted Leah's message",
             "status": "active",
             "order": 0,
             "missionConclusion": true,
             "concludeRequires": {},
             "conclusionScreen": { "type": "bond_visualiser", "deferToMusic": true },
             "tasks": [
-                { "taskId": "enter_office", "title": "Get into the office", "type": "enter_room", "targetRoom": "room_office", "status": "active" },
-                { "taskId": "enter_servers", "title": "Get into the server room", "type": "enter_room", "targetRoom": "room_servers", "status": "active" },
-                { "taskId": "enter_closet", "title": "Get into the closet", "type": "enter_room", "targetRoom": "room_closet", "status": "active" },
-                { "taskId": "enter_ceo_office", "title": "Get into Sir Acorn's office", "type": "enter_room", "targetRoom": "room_ceo", "status": "active" },
-                { "taskId": "take_recipe", "title": "Recover your cookie recipe", "type": "collect_items",
-                  "targetItemIds": ["Recovered Cookie Recipe"], "targetCount": 1, "status": "active",
-                  "onComplete": { "setGlobal": { "recipe_taken": true }, "unlockTask": "leave_with_recipe" } },
-                { "taskId": "leave_with_recipe", "title": "Carry the recipe back out to the closet to finish", "type": "manual", "status": "locked",
-                  "onComplete": { "setGlobal": { "recipe_recovered": true } } }
+                { "taskId": "read_leah_line", "title": "Read Leah's line the way anyone could", "type": "manual", "status": "active" },
+                { "taskId": "tell_who_could_read", "title": "Tell Leah who could read it", "type": "manual", "status": "active" },
+                { "taskId": "judge_sam_message", "title": "Find out whether Sam's newest message is safe", "type": "manual", "status": "active" },
+                { "taskId": "read_sam_with_key", "title": "Read Sam's message with Leah's key", "type": "manual", "status": "locked" },
+                { "taskId": "enter_lab3", "title": "Get into Lab 3", "type": "enter_room", "targetRoom": "room_lab3", "status": "active" },
+                { "taskId": "open_shared_pc", "title": "Get onto the shared PC", "type": "unlock_object", "targetObject": "shared_pc", "status": "active",
+                  "onComplete": { "setGlobal": { "pc_open": true, "second_post_up": true } } },
+                { "taskId": "match_poster_id", "title": "Work out whose username made the poster ID", "type": "manual", "status": "active" },
+                { "taskId": "judge_poster_id", "title": "Tell Leah whether the poster ID is anonymous", "type": "manual", "status": "active" },
+                { "taskId": "settle_with_josh", "title": "Settle it with whoever posted it", "type": "manual", "status": "active",
+                  "onComplete": { "setGlobal": { "choice_made": true }, "unlockTask": "meet_in_foyer" } },
+                { "taskId": "meet_in_foyer", "title": "Meet Leah in the foyer", "type": "manual", "status": "locked",
+                  "onComplete": { "setGlobal": { "mission_done": true } } }
             ]
         }
     ],
 
     "rooms": {
-        "room_reception": {
-            "type": "room_reception",
+        "room_foyer": {
+            "type": "room_uni_foyer_night",
             "connections": {
-                "north": "room_office"
+                "north": "room_common"
+            },
+            "objects": [],
+            "npcs": [
+                {
+                    "id": "leah_foyer",
+                    "displayName": "Leah Costa",
+                    "npcType": "person",
+                    "position": { "x": 4, "y": 5 },
+                    "spriteSheet": "female_hacker_hood_down_v2",
+                    "spriteTalk": "assets/characters/female_hacker_hood_down_talk.png",
+                    "unlockableAvatar": false,
+                    "storyPath": "scenarios/crypto4_encoding_encryption/ink/leah_foyer.json",
+                    "currentKnot": "start",
+                    "voice": { "name": "Leda", "style": "Young British woman, 20, London accent, consistent throughout. Quick and dry, relieved now.", "language": "en-GB" },
+                    "spriteVisemes": "assets/characters/female_hacker_hood_down_v2_visemes.png",
+                    "hiddenIf": "!globalVars.choice_made",
+                    "eventMappings": [
+                        {
+                            "eventPattern": "npc_left:leah",
+                            "onceOnly": true,
+                            "fireOnlyWhenLoaded": true,
+                            "setVisible": true
+                        },
+                        {
+                            "eventPattern": "room_entered:room_foyer",
+                            "condition": "globalVars.choice_made === true && !globalVars.mission_done",
+                            "conversationMode": "person-chat",
+                            "targetKnot": "start"
+                        }
+                    ]
+                },
+                {
+                    "id": "sam_foyer",
+                    "displayName": "Sam Mehta",
+                    "npcType": "person",
+                    "position": { "x": 6, "y": 5 },
+                    "spriteSheet": "junior_analyst",
+                    "storyPath": "scenarios/crypto4_encoding_encryption/ink/sam_foyer.json",
+                    "currentKnot": "start",
+                    "voice": { "name": "Kore", "style": "Earnest young British student, 21, Leicester accent, consistent throughout. Warm, a little shy.", "language": "en-GB" },
+                    "spriteVisemes": "assets/characters/junior_analyst_visemes.png",
+                    "hiddenIf": "!globalVars.choice_made",
+                    "eventMappings": [
+                        {
+                            "eventPattern": "global_variable_changed:choice_made",
+                            "condition": "value === true",
+                            "onceOnly": true,
+                            "fireOnlyWhenLoaded": true,
+                            "setVisible": true
+                        }
+                    ]
+                }
+            ]
+        },
+
+        "room_common": {
+            "type": "room_uni_common_dropin",
+            "lighting": { "mode": "on", "emitters": { "office-misc-lamp": { "intensity": 0.6 }, "laptop": { "intensity": 0.4 } } },
+            "connections": {
+                "south": "room_foyer",
+                "north": "room_corridor"
             },
             "objects": [
                 {
-                    "type": "pc",
-                    "name": "Base64 Terminal",
+                    "id": "confessions_screen",
+                    "type": "uni_tv1",
+                    "name": "Confessions screen",
+                    "position": "as-type:uni_tv",
                     "takeable": false,
-                    "observations": "Decode this message to open the door: 'Y3VwIG9mIGZsb3Vy'"
+                    "readable": true,
+                    "readDisplay": "gameDisplay",
+                    "addToNotes": false,
+                    "observations": "The common-room screen, showing the course's anonymous Confessions page.",
+                    "text": "CONFESSIONS: School of Computing\nSay it here. Nobody knows it's you.\n\nPoster b59621b2b432, 18:42\n\"I'm properly thinking about switching to Games Design and my mum doesn't know yet\"\n\nAbout: every poster gets an ID made from their uni username, so nobody can tell who you are. Example: username ataylor92 gets ID a681914b8f07.",
+                    "textVariants": [
+                        {
+                            "condition": "globalVars.choice_apology && !globalVars.id_flaw_missed",
+                            "value": "CONFESSIONS: School of Computing\nSay it here. Nobody knows it's you.\n\n[Deleted by its author]\n[Deleted by its author] Sorry to the two people I posted about. That was out of order.\n\nNotice from the course team: poster IDs are being changed. The page is read-only until then."
+                        },
+                        {
+                            "condition": "globalVars.choice_apology",
+                            "value": "CONFESSIONS: School of Computing\nSay it here. Nobody knows it's you.\n\n[Deleted by its author]\n[Deleted by its author] Sorry to the two people I posted about. That was out of order.\n\nAbout: every poster gets an ID made from their uni username, so nobody can tell who you are. Example: username ataylor92 gets ID a681914b8f07."
+                        },
+                        {
+                            "condition": "globalVars.choice_report && !globalVars.id_flaw_missed",
+                            "value": "CONFESSIONS: School of Computing\nSay it here. Nobody knows it's you.\n\n[Removed by a moderator]\n[Removed by a moderator]\n\nNotice from the course team: poster IDs are being changed. The page is read-only until then."
+                        },
+                        {
+                            "condition": "globalVars.choice_report",
+                            "value": "CONFESSIONS: School of Computing\nSay it here. Nobody knows it's you.\n\n[Removed by a moderator]\n[Removed by a moderator]\n\nAbout: every poster gets an ID made from their uni username, so nobody can tell who you are. Example: username ataylor92 gets ID a681914b8f07."
+                        },
+                        {
+                            "condition": "globalVars.second_post_up",
+                            "value": "CONFESSIONS: School of Computing\nSay it here. Nobody knows it's you.\n\nPoster b59621b2b432, just now\nYear 2 think their secret code is secret. It isn't. More tomorrow.\n\nPoster b59621b2b432, 18:42\n\"I'm properly thinking about switching to Games Design and my mum doesn't know yet\"\n\nAbout: every poster gets an ID made from their uni username, so nobody can tell who you are. Example: username ataylor92 gets ID a681914b8f07."
+                        }
+                    ]
                 },
                 {
-                    "type": "notes",
-                    "name": "Recipe Note",
-                    "takeable": true,
-                    "readable": true,
-                    "text": "Cookies always start with the right ingredients! Step by step, you will gain an ingredient back from your recipe."
+                    "id": "drop_in_table",
+                    "type": "laptop1",
+                    "name": "Drop-in table",
+                    "position": "as-type:laptop",
+                    "takeable": false,
+                    "observations": "DIGITAL HELP DROP-IN. Thursdays, 6 to 8 pm. Bring your laptop and your questions."
+                },
+                {
+                    "id": "common_sofa",
+                    "type": "sofa1",
+                    "name": "Sofa",
+                    "position": "as-type:uni_sofa",
+                    "takeable": false,
+                    "observations": "A sagging common-room sofa."
                 }
             ],
             "npcs": [
+                {
+                    "id": "leah",
+                    "displayName": "Leah Costa",
+                    "npcType": "person",
+                    "position": { "x": 3.9, "y": 5.1 },
+                    "spriteSheet": "female_hacker_hood_down_v2",
+                    "spriteTalk": "assets/characters/female_hacker_hood_down_talk.png",
+                    "unlockableAvatar": false,
+                    "storyPath": "scenarios/crypto4_encoding_encryption/ink/leah.json",
+                    "currentKnot": "start",
+                    "voice": { "name": "Leda", "style": "Young British woman, 20, London accent, consistent throughout. Quick and dry, upset tonight but holding it together.", "language": "en-GB" },
+                    "spriteVisemes": "assets/characters/female_hacker_hood_down_v2_visemes.png",
+                    "hiddenIf": "globalVars.choice_made === true",
+                    "itemsHeld": [
+                        {
+                            "id": "chat_screenshot",
+                            "type": "notes",
+                            "name": "Year 2 chat screenshot",
+                            "takeable": true,
+                            "readable": true,
+                            "text": "YEAR 2 (all), Monday\nPriya: anyone got Tuesday's slides?\nDan: Moodle, week 9 folder\nLeah, to Sam:\nSSdtIHByb3Blcmx5IHRoaW5raW5nIGFib3V0IHN3aXRjaGluZyB0byBHYW1lcyBEZXNpZ24gYW5kIG15IG11bSBkb2Vzbid0IGtub3cgeWV0LiBQUyB5b3UgbGVmdCB5b3VyIGNoYXJnZXIgYmVoaW5kIHRoZSBiaWcgbW9uaXRvciBpbiBMYWIgMywgdGhlIGRvb3IgY29kZSB0aGlzIHdlZWsgaXMgN0REODlCLg==\nTom: is that Welsh\nPriya: it's their code thing, ignore them\n\nYEAR 2 (all), today, 17:55\nSam, to Leah:\nTmV3IG1lc3NhZ2UgZm9yIExlYWggQyBmcm9tIFNhbSBNIHwgVGh1cnNkYXkgZXZlbmluZw==\n2PCHCWgnXZgkBd1SapB5Gwd1BqNusZHWgq8nFHFAUy2axEVHaXyAamMBFlqUItcuNlZm15/NMoXbZgstqA4zCznuRF4N/GRMf/NToISb1uMXyeCxofflBTc06HAZt/7VFzvXeriBlL0Z7MIcH4hzTexPGqaepIekQ4mfuPUTHb1g4+TSJZTiyDPBW3iS+KnPSzqqLHSq7tjlz/xG8EtHYI0QOpXYxjw9I6Ms/h8201iUBLfdQ3vP8hRbGaTaaKguwJo3c0cOG3quNcewqJIVI3WoO1h9AU2Xuxj/GX6YjCjaaZzDsNxC7G463tabGfMqUoTQ4fErBKYhz2sU4KkRPvLUmueTeVxruWQYxz8YoC4=\nDan: here we go again"
+                        },
+                        {
+                            "id": "leah_key_note",
+                            "type": "notes",
+                            "name": "Leah's key for Sam's app",
+                            "takeable": true,
+                            "readable": true,
+                            "addToNotes": false,
+                            "text": "Sam's app: AES-128, CBC mode.\n\nKey:\n14db2e0abf1e605da7a1a95839c93f45\n\nIV for this message (not secret, a new one comes with each):\n0a8831c7bee3e9559fb68114a5a81698"
+                        }
+                    ],
+                    "eventMappings": [
+                        {
+                            "eventPattern": "global_variable_changed:choice_made",
+                            "condition": "value === true",
+                            "onceOnly": true,
+                            "walkOut": { "to": "room_foyer" }
+                        }
+                    ]
+                },
+                {
+                    "id": "josh_common",
+                    "displayName": "Josh Kendall",
+                    "npcType": "person",
+                    "position": { "x": 7, "y": 4 },
+                    "spriteSheet": "male_hacker_hood_down",
+                    "unlockableAvatar": false,
+                    "storyPath": "scenarios/crypto4_encoding_encryption/ink/josh.json",
+                    "currentKnot": "start",
+                    "voice": { "name": "Puck", "style": "Breezy young British man, 20, Bristol accent, consistent throughout. Deflecting.", "language": "en-GB" },
+                    "spriteVisemes": "assets/characters/male_hacker_hood_down_visemes.png",
+                    "hiddenIf": "!globalVars.josh_left",
+                    "eventMappings": [
+                        {
+                            "eventPattern": "npc_left:josh_lab",
+                            "onceOnly": true,
+                            "setVisible": true
+                        },
+                        {
+                            "eventPattern": "global_variable_changed:choice_made",
+                            "condition": "value === true",
+                            "onceOnly": true,
+                            "walkOut": { "to": "room_corridor" }
+                        }
+                    ]
+                },
+                {
+                    "id": "sam",
+                    "displayName": "Sam Mehta",
+                    "npcType": "phone",
+                    "phoneId": "player_phone",
+                    "avatar": "assets/characters/junior_analyst_headshot.png",
+                    "storyPath": "scenarios/crypto4_encoding_encryption/ink/sam_phone.json",
+                    "currentKnot": "hello",
+                    "timedMessages": [
+                        {
+                            "delay": 60000,
+                            "message": "Hi, it's Sam. Is Leah with you?",
+                            "targetKnot": "hello"
+                        }
+                    ],
+                    "eventMappings": [
+                        {
+                            "eventPattern": "global_variable_changed:sam_line_read",
+                            "condition": "value === true",
+                            "onceOnly": true,
+                            "sendTimedMessage": { "delay": 2000, "message": "You read it? Good. Now you know I meant it.", "targetKnot": "read_it" }
+                        },
+                        {
+                            "eventPattern": "item_unlocked",
+                            "condition": "data.itemId === 'shared_pc'",
+                            "onceOnly": true,
+                            "sendTimedMessage": { "delay": 4000, "message": "Have you seen the screen? Another post just went up.", "targetKnot": "second_post" }
+                        },
+                        {
+                            "eventPattern": "global_variable_changed:sam_hurt",
+                            "condition": "value === 1",
+                            "onceOnly": true,
+                            "sendTimedMessage": { "delay": 3000, "message": "Leah's just had a go at me. Is that what you told her?", "targetKnot": "hurt_1" }
+                        },
+                        {
+                            "eventPattern": "global_variable_changed:sam_hurt",
+                            "condition": "value === 2",
+                            "onceOnly": true,
+                            "sendTimedMessage": { "delay": 3000, "message": "Again? What did you tell her this time?", "targetKnot": "hurt_2" }
+                        },
+                        {
+                            "eventPattern": "global_variable_changed:choice_made",
+                            "condition": "value === true",
+                            "onceOnly": true,
+                            "sendTimedMessage": { "delay": 3000, "message": "Leah says it's sorted. We're in the foyer.", "targetKnot": "last" }
+                        }
+                    ]
+                },
+                {
+                    "id": "rashid",
+                    "displayName": "Dr Omar Rashid",
+                    "npcType": "phone",
+                    "phoneId": "player_phone",
+                    "avatar": "assets/characters/male_office_worker_headshot.png",
+                    "storyPath": "scenarios/crypto4_encoding_encryption/ink/rashid_phone.json",
+                    "currentKnot": "start",
+                    "eventMappings": [
+                        {
+                            "eventPattern": "global_variable_changed:choice_made",
+                            "condition": "value === true && globalVars.choice_report === true",
+                            "onceOnly": true,
+                            "sendTimedMessage": { "delay": 8000, "message": "Leah's told me what happened. Both posts are down, and I'll see Josh tomorrow.", "targetKnot": "reply_report" }
+                        },
+                        {
+                            "eventPattern": "global_variable_changed:choice_made",
+                            "condition": "value === true && globalVars.choice_apology === true",
+                            "onceOnly": true,
+                            "sendTimedMessage": { "delay": 8000, "message": "Leah's told me what happened, and that Josh has taken the posts down. I'll leave that between them. Thanks for helping her tonight.", "targetKnot": "reply_apology" }
+                        }
+                    ]
+                },
                 {
                     "id": "exercise_control",
                     "displayName": "",
@@ -98,144 +399,130 @@
                     "currentKnot": "start",
                     "eventMappings": [
                         {
-                            "eventPattern": "room_entered:room_closet",
-                            "condition": "globalVars.recipe_taken === true && !globalVars.recipe_recovered",
-                            "completeTask": "leave_with_recipe"
+                            "eventPattern": "global_variable_changed:leah_line_read",
+                            "condition": "value === true",
+                            "onceOnly": true,
+                            "completeTask": "read_leah_line"
+                        },
+                        {
+                            "eventPattern": "global_variable_changed:sam_line_read",
+                            "condition": "value === true",
+                            "onceOnly": true,
+                            "completeTask": "read_sam_with_key"
+                        },
+                        {
+                            "eventPattern": "global_variable_changed:key_back",
+                            "condition": "value === true",
+                            "onceOnly": true,
+                            "actions": [ { "type": "remove_item", "item": "leah_key_note" } ]
+                        },
+                        {
+                            "eventPattern": "item_unlocked",
+                            "condition": "data.itemId === 'shared_pc'",
+                            "onceOnly": true,
+                            "setGlobal": { "pc_open": true, "second_post_up": true }
+                        },
+                        {
+                            "eventPattern": "global_variable_changed:poster_matched",
+                            "condition": "value === true",
+                            "onceOnly": true,
+                            "completeTask": "match_poster_id"
                         }
                     ]
                 }
             ]
         },
 
-        "room_office": {
-            "type": "room_office",
+        "room_corridor": {
+            "type": "room_uni_corridor",
+            "lighting": { "mode": "motion", "offAfter": 75, "emitters": { "fire_alarm_point": { "intensity": 0 } } },
             "connections": {
-                "north": "room_servers",
-                "south": "room_reception"
+                "south": "room_common",
+                "north": "room_lab3"
             },
-            "locked": true,
-            "lockType": "password",
-            "requires": "cup of flour",
-            "objects": [
-                {
-                    "type": "pc",
-                    "name": "Caesar Cipher Terminal",
-                    "takeable": false,
-                    "observations": "Decrypt this message to open the door: 'zkgyvuut ul yamgx'"
-                },
-                {
-                    "type": "notes",
-                    "name": "Cipher Clue",
-                    "takeable": true,
-                    "readable": true,
-                    "text": "A squirrel’s trick is always shifting things around… every letter moves the same number of places along the alphabet. In CyberChef this is the ROT13 operation with its Amount changed (Caesar Box Cipher is a different cipher). Try amounts until the message makes sense, then type it into the door."
-                }
-            ]
+            "objects": []
         },
 
-        "room_servers": {
-            "type": "room_servers",
+        "room_lab3": {
+            "type": "room_uni_lab3",
+            "lighting": { "mode": "on", "emitters": { "pc": { "intensity": 0.4 }, "projector_screen": { "offsetY": 8 } } },
             "connections": {
-                "north": "room_closet",
-                "south": "room_office"
+                "south": "room_corridor"
             },
             "locked": true,
             "lockType": "password",
-            "requires": "teaspoon of sugar",
+            "requires": "7DD89B",
+            "lockedHint": "Year 2 code. Changed every Monday.",
             "objects": [
                 {
+                    "id": "shared_pc",
                     "type": "pc",
-                    "name": "Encoding Puzzle",
-                    "position": { "x": 4.41, "y": 5.19, "elevation": 30 },
-                    "takeable": false,
-                    "observations": "Decode this to text to open the door: '68 61 6c 66 20 61 20 63 75 70 20 6f 66 20 6d 69 6c 6b'"
-                },
-                {
-                    "type": "notes",
-                    "name": "Encoding Clue",
-                    "takeable": true,
-                    "readable": true,
-                    "text": "There are many ways to say the same thing… use the right format! Pairs made only of the digits 0-9 and the letters a-f are hexadecimal (hex)."
-                }
-            ]
-        },
-
-        "room_closet": {
-            "type": "room_closet",
-            "connections": {
-                "north": "room_ceo",
-                "south": "room_servers"
-            },
-            "locked": true,
-            "lockType": "password",
-            "requires": "half a cup of milk",
-            "objects": [
-                {
-                    "type": "pc",
-                    "name": "Vigenère Cipher Terminal",
-                    "takeable": false,
-                    "observations": "Decrypt this message to open the door: 'gqh dnlzw razk'"
-                },
-                {
-                    "type": "notes",
-                    "name": "Cipher Hint",
-                    "takeable": true,
-                    "readable": true,
-                    "text": "Squirrels love nuts. Use the word for what they love as the Vigenère key to unlock the next ingredient."
-                }
-            ]
-        },
-      
-        "room_ceo": {
-            "type": "room_ceo",
-            "connections": {
-                "south": "room_closet"
-            },
-            "locked": true,
-            "lockType": "password",
-            "requires": "two large eggs",
-            "objects": [
-                {
-                    "type": "pc",
-                    "name": "AES Encryption Safe",
-                    "takeable": false,
-                    "observations": "Decrypt this AES message for the First Recipe Vault: '11140d65bc38bb3ff222cf5fc39e1f92'\nKey: count from 1 to 16, each number as two digits (1 is 01, 10 stays 10). IV: count down from 16 to 1 the same way. CyberChef's AES Decrypt defaults are right: Key and IV on Hex, CBC, input Hex, output Raw.\nAES is symmetric, so the same key locks and unlocks, and an AES-128 key is exactly 16 bytes (here 32 hex digits). In CBC mode the IV is always 16 bytes, whatever the key size. It isn't secret."
-                },
-                {
-                    "type": "safe",
-                    "name": "First Recipe Vault",
+                    "name": "Shared PC",
                     "takeable": false,
                     "locked": true,
                     "lockType": "password",
-                    "requires": "a bunch of love",
-                    "observations": "The first of two recipe safes. The squirrels left a clue inside.",
+                    "requires": "sp5vnw6y",
+                    "lockedHint": "Shared PC. Year 2 password on the technician's notice.",
+                    "observations": "The shared PC by the door. Someone has left a browser open on it.",
                     "contents": [
                         {
-                            "type": "notes",
-                            "name": "Clue to the next safe",
+                            "id": "post_live_page",
+                            "type": "text_file",
+                            "name": "Confessions: your post is live",
                             "takeable": true,
                             "readable": true,
-                            "text": "These ingredients make 'love cookies'. To open the Second Recipe Vault, put that cookie name through CyberChef's MD5 exactly as written here: all lower case, one space, no quotes. Type the hash it gives you."
+                            "text": "CONFESSIONS: your post is live\n\nYour poster ID: b59621b2b432\nPosted: today, 18:42\n\nEvery poster gets an ID made from their uni username, so nobody can tell who you are. Example: username ataylor92 gets ID a681914b8f07.\n\n[Post another]"
+                        },
+                        {
+                            "id": "josh_draft",
+                            "type": "text_file",
+                            "name": "draft.txt",
+                            "takeable": true,
+                            "readable": true,
+                            "text": "year 2 think their secret code is secret. it isnt. more tmrw\n\n(post after 7, when the common room's busy)"
                         }
                     ]
                 },
                 {
-                    "id": "final_recipe_vault_2",
-                    "type": "safe1",
-                    "name": "Second Recipe Vault",
-                    "position": { "x": 8.0, "y": 2.38 },
+                    "id": "tech_notice",
+                    "type": "notice_board1",
+                    "name": "Technician's notice",
+                    "position": "as-type:qdc_it_notice",
                     "takeable": false,
-                    "locked": true,
-                    "lockType": "password",
-                    "requires": "2a4d3354d949c6d865c8c21a6340e7cf",
-                    "observations": " ",
-                    "contents": [
+                    "readable": true,
+                    "addToNotes": true,
+                    "text": "Shared PC, Year 2 only\n596561722032207368617265642050432070617373776f72642074686973207465726d3a20737035766e773679202d20706c65617365206c6f67206f6666207768656e20796f75206c656176652e2054656368207465616d\nProblems? Technician's office, room 2.14."
+                },
+                {
+                    "id": "signin_sheet",
+                    "type": "clipboard1",
+                    "name": "Lab 3 sign-in",
+                    "position": "as-type:clipboard",
+                    "takeable": false,
+                    "readable": true,
+                    "addToNotes": true,
+                    "text": "Lab 3 sign-in\nName, username, in, out\n\nSam Mehta, smehta32, 14:10, 15:20\nAisha Rahman, arahman76, 18:05, 18:55\nJosh Kendall, jkendall82, 18:20, -"
+                }
+            ],
+            "npcs": [
+                {
+                    "id": "josh_lab",
+                    "displayName": "Josh Kendall",
+                    "npcType": "person",
+                    "position": { "x": 7.2, "y": 6.4 },
+                    "spriteSheet": "male_hacker_hood_down",
+                    "unlockableAvatar": false,
+                    "storyPath": "scenarios/crypto4_encoding_encryption/ink/josh.json",
+                    "currentKnot": "lab_brush",
+                    "voice": { "name": "Puck", "style": "Breezy young British man, 20, Bristol accent, consistent throughout. In a hurry.", "language": "en-GB" },
+                    "spriteVisemes": "assets/characters/male_hacker_hood_down_visemes.png",
+                    "hiddenIf": "globalVars.josh_left === true",
+                    "eventMappings": [
                         {
-                            "type": "notes",
-                            "name": "Recovered Cookie Recipe",
-                            "takeable": true,
-                            "readable": true,
-                            "text": "Your stolen cookie recipe, in your own handwriting. Every ingredient on it is one you won back on the way in."
+                            "eventPattern": "room_entered:room_lab3",
+                            "onceOnly": true,
+                            "setGlobal": { "josh_left": true },
+                            "walkOut": { "to": "room_corridor" }
                         }
                     ]
                 }
@@ -243,4 +530,3 @@
         }
     }
 }
-
