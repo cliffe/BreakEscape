@@ -32,7 +32,8 @@
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
-    "exercise_control"
+    "exercise_control",
+    "night_guard"
    ]
   },
   "ca00_first_play": {
@@ -5550,6 +5551,14 @@
     "agent_vector"
    ]
   },
+  "test_caller_name": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "test_caller",
+    "test_relay"
+   ]
+  },
   "test_calm_after_leash": {
    "fightDifficulty": "standard",
    "hostile": {
@@ -6032,6 +6041,11 @@
    ]
   },
   "test_container_read": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
+  "test_container_reopen": {
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
@@ -6866,6 +6880,11 @@
    "defaultNpcs": []
   },
   "test_lodge_sound": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
+  "test_lost_task": {
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []

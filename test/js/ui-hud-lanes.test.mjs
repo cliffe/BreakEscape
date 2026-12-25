@@ -566,17 +566,19 @@ test('R1 m1: phone texts step aside one at a time, oldest first, and a hidden on
     rect(newer, { left: 0, top: 0, width: 300, height: 70 });
     rect(rig.toasts, { left: 0, top: 0, width: 300, height: 90 });
     L.applyLanes(document, window);
-    assert.ok(older.classList.contains('hud-lane-yield'), 'the older text stepped aside');
-    assert.ok(!newer.classList.contains('hud-lane-yield'), 'the newer still shows');
-    assert.equal(older._autoClosePaused, true, 'its countdown waits while hidden');
-    assert.equal(newer._autoClosePaused, undefined);
-    sys._resumeAutoClose(older);
-    assert.equal(older._autoClosePaused, true, 'a mouse leaving cannot restart it while hidden');
-    // the toast goes: the older text comes back and its countdown goes on
+    // Neither has been seen yet, so they come back in the order they came (sideways fix, step 3):
+    // the newer steps aside and the older shows
+    assert.ok(newer.classList.contains('hud-lane-yield'), 'the newer unseen text stepped aside');
+    assert.ok(!older.classList.contains('hud-lane-yield'), 'the older shows first');
+    assert.equal(newer._autoClosePaused, true, 'its countdown waits while hidden');
+    assert.equal(older._autoClosePaused, undefined);
+    sys._resumeAutoClose(newer);
+    assert.equal(newer._autoClosePaused, true, 'a mouse leaving cannot restart it while hidden');
+    // the toast goes: the newer text comes back and its countdown goes on
     rect(rig.toasts, { left: 0, top: 0, width: 0, height: 0 });
     L.applyLanes(document, window);
-    assert.ok(!older.classList.contains('hud-lane-yield'));
-    assert.equal(older._autoClosePaused, false, 'countdown running again');
+    assert.ok(!newer.classList.contains('hud-lane-yield'));
+    assert.equal(newer._autoClosePaused, false, 'countdown running again');
     for (const el of [older, newer]) clearTimeout(el._autoCloseTimer);
     assert.match(css('npc-barks.css'), /#npc-bark-container \.npc-bark\.hud-lane-yield \{\s*display: none;/);
     setWindow(1400, 1000);

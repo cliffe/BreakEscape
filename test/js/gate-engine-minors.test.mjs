@@ -321,6 +321,7 @@ const CAMPAIGN_ENDINGS = [
     ['m04_critical_failure', 'Voltage captured, Bank B vented', { attack_prevented: true, voltage_captured: true, racks_vented: true }, A],
     ['m04_critical_failure', 'Voltage captured, vented by his trigger', { attack_prevented: true, voltage_captured: true, racks_vented: true, vented_by_trigger: true }, A],
     ['m04_critical_failure', 'grid held, Voltage escaped', { attack_prevented: true, voltage_escaped: true }, A],
+    ['m04_critical_failure', 'grid held, player backed off and Voltage was never held', { attack_prevented: true, voltage_backed_off: true }, A],
     // m05: Torres's early push (escalation_fired) starts on entering the server room, so every
     // finished game has it. ACTIVE only where a rotation window was lost (BE0, 24 Dec).
     ...['turn_double_agent', 'arrest', 'combat_nonlethal', 'combat_lethal', 'public_exposure']
@@ -381,6 +382,33 @@ test('every campaign ending states its own THREAT outcome, never the ASSESSED de
         assert.ok(r.text !== 'ASSESSED', `${m} "${label}" states nothing, so THREAT falls to ASSESSED`);
         assert.equal(r.text, expected, `${m} "${label}"`);
     }
+});
+
+test('m04 names Voltage exactly once however it ends, and THREAT agrees', { skip: skipRuby }, () => {
+    const entries = endingEntries('m04_critical_failure');
+    // The button route removes him, so captured and escaped never happen together.
+    const fates = [{ voltage_captured: true }, { voltage_captured: true, voltage_ko: true, voltage_neutralised: true },
+        { voltage_escaped: true }, { voltage_backed_off: true }, { voltage_fight_started: true }, {}];
+    const racks = [{}, { racks_vented: true }, { racks_vented: true, vented_by_trigger: true }];
+    for (const fate of fates) for (const rack of racks) for (const blackout_named of [true, false]) {
+        const globals = { attack_prevented: true, blackout_named, ...fate, ...rack };
+        const lines = replayEndingEntry(entries, globals, (c, d) => evalIn(globals, d)(c))
+            .sequence.map(l => l.text || '').filter(t => /^VOLTAGE:/.test(t));
+        assert.equal(lines.length, 1, JSON.stringify(globals) + ' ' + JSON.stringify(lines));
+        assert.match(lines[0], fate.voltage_captured ? /CAPTURED/ : /ESCAPED/);
+        const expected = fate.voltage_captured && !rack.racks_vented ? C : A;
+        assert.equal(threatFor('m04_critical_failure', globals).text, expected, JSON.stringify(globals));
+    }
+});
+
+// The credits header prints OPERTN in every ending, wins included. Without a creditsOverlay it
+// falls back to the mission's title, so a player who won m04 read "CRITICAL FAILURE".
+test('m04 credits header names the site, never "Critical Failure"', { skip: skipRuby }, () => {
+    const rb = `require 'json'; require ARGV[0]; f = File.join(ARGV[1], 'scenarios', ARGV[2], 'scenario.json.erb');
+puts JSON.generate(JSON.parse(BreakEscape::ScenarioBinding.render(File.read(f), {})).slice('creditsOverlay'))`;
+    const r = rubySync(['-e', rb, join(root, 'lib/break_escape/scenario_binding'), root, 'm04_critical_failure'], { encoding: 'utf8' });
+    assert.ok(r.status === 0, 'ruby render of m04: ' + (r.stderr || '').slice(0, 200));
+    assert.equal(T.scenarioCreditsOverlay(JSON.parse(r.stdout), 'Critical Failure').operation, 'ALBION');
 });
 
 test('m01 casualty line: "Attack launched" when the player pressed launch, "not stopped in time" when the clock ran out', { skip: skipRuby }, () => {

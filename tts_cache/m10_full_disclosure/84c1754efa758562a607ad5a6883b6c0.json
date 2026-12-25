@@ -1,0 +1,13 @@
+{
+  "key": "84c1754efa758562a607ad5a6883b6c0",
+  "npc": "six_oclock",
+  "text": "Seattle's list got out, and some of the rest went after it.",
+  "voice": "Charon",
+  "style": "Cinematic thriller. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried. SAFETYNET's director, running a raid from a folding table in the Montana cold; he does not raise his voice and he does not soften anything, and under the control this one is personal.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T21:09:47Z"
+}

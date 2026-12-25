@@ -372,52 +372,25 @@
     .aw-debrief > .aw-band { margin-bottom: 8px; }
     .aw-debrief > .aw-heading { margin-bottom: 4px; }
 }
-/* Short landscape: the kiosk's first screen (the brief and its Start) is taller than the scroll area
-   (393px of panel in 282px at 844x390), so Start sat below the fold. Pin the brief's buttons to the
-   bottom of the scroll area. Behind each button a solid band in the screen colour with a 2px top line
-   (the look of the sticky Continue and Finish rows) runs edge to edge, so scrolled text never shows
-   around it. A sticky button is its own stacking context, so a ::before band at z-index -1 would paint
-   over the button's own fill: the button's fill and border move onto ::after (also at -1, later in
-   order, so on top of the band) and the button itself is transparent. The band overflows sideways, so
-   the short-height scroll area clips x. */
+/* Short landscape: a stage's launch button ("Make the choices", "Start" and the like) sits beside
+   the heading and text, so it is in view without a swipe (568x320). */
 @media (max-height: 500px) {
-    .epr-body { overflow-x: hidden; }
-    .epr-panel > .epr-start,
-    .epr-brief-card > .epr-next,
-    .epr-brief-card > .epr-back {
-        --epr-pin-fill: var(--aw-accent);
-        --epr-pin-line: var(--aw-accent);
-        position: sticky;
-        bottom: -2px;   /* the scroll area's 8px bottom padding counts, so the button rests 6px above its edge */
-        z-index: 2;
-        background: none;
-        border-color: transparent;
-    }
-    .epr-brief-card > .epr-back { --epr-pin-fill: #fff; --epr-pin-line: var(--aw-line); }
-    .epr-panel > .epr-start::before,
-    .epr-brief-card > .epr-next::before,
-    .epr-brief-card > .epr-back::before {
-        content: "";
-        position: absolute;
-        z-index: -1;
-        left: -100vw;
-        right: -100vw;
-        top: -8px;
-        bottom: -8px;
-        background: var(--aw-surface, #f6f8f7);
-        border-top: 2px solid var(--aw-line, #cfd8d4);
-    }
-    .epr-panel > .epr-start::after,
-    .epr-brief-card > .epr-next::after,
-    .epr-brief-card > .epr-back::after {
-        content: "";
-        position: absolute;
-        z-index: -1;
-        inset: -2px;
-        box-sizing: border-box;
-        background: var(--epr-pin-fill);
-        border: 2px solid var(--epr-pin-line);
-    }
+    .epr-panel:has(> .epr-launch:not(.epr-ring-again)) { display: grid; grid-template-columns: minmax(0, 1fr) max-content; column-gap: 12px; align-content: start; padding: 8px 12px; }
+    .epr-panel:has(> .epr-launch:not(.epr-ring-again)) > * { grid-column: 1; }
+    .epr-panel > .epr-launch:not(.epr-ring-again) { grid-column: 2; grid-row: 1 / span 2; align-self: start; margin-top: 0; }
+    .epr-panel > .epr-launch ~ .epr-back-research { grid-column: 2; grid-row: 3 / span 2; align-self: start; justify-self: stretch; }
+}
+/* Short landscape: the kiosk's brief, and the panels that send the learner into the room, are taller
+   than the scroll area. Their text scrolls in its own box with the "More below" cue and the buttons
+   sit beside it, in view at once and over no text. Elsewhere the box has no layout of its own. */
+.epr-scrollbox { display: contents; }
+@media (max-height: 500px) {
+    .epr-panel:has(> .epr-scrollbox) { box-sizing: border-box; height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) max-content; grid-template-rows: auto auto minmax(0, 1fr); column-gap: 12px; padding: 8px 12px; }
+    .epr-panel > .epr-scrollbox { display: block; grid-column: 1; grid-row: 1 / span 3; min-height: 0; overflow-y: auto; }
+    .epr-panel:has(> .epr-scrollbox) > .epr-button { grid-column: 2; justify-self: stretch; max-width: 180px; margin: 0 0 8px; }
+}
+@media (min-height: 501px) {
+    .epr-scrollbox > .scroll-cue-below { display: none !important; }
 }
 /* the runner focuses the debrief band by script (tabindex -1): no browser focus ring on it, the
    same convention as .epr-heading:focus (CSL R3 m3) */

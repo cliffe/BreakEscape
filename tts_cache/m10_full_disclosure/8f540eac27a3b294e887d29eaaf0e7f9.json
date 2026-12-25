@@ -1,0 +1,13 @@
+{
+  "key": "8f540eac27a3b294e887d29eaaf0e7f9",
+  "npc": "narrator",
+  "text": "Netherton turns to you with a tablet under his arm.",
+  "voice": "Algenib",
+  "style": "Cinematic thriller narrator. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, unhurried, grave. A Cold War bunker under Montana, and a man at a console who has been expecting you.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T20:35:28Z"
+}

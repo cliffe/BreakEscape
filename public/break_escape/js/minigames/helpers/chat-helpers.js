@@ -127,16 +127,23 @@ export function holdChoicesWhileAsking(box, on) {
 const DOUBLE_TAP_MS = 500;      // Two presses this close together, in one place, are one gesture
 const DOUBLE_TAP_PX = 48;
 const UNSEEN_CHOICES_MS = 250;  // Nobody reads a reply this fast: the press was for what stood there before
+const UNSEEN_CHOICES_TOUCH_MS = 500;   // A finger already on its way down takes longer to stop
 // On the very spot Skip has just left, a late press is still for Skip. Raise or lower these two if players complain.
 const OLD_SPOT_MS = 500;        // Mouse
 const OLD_SPOT_TOUCH_MS = 1000; // Finger or pen
 const OLD_SPOT_SLOP_PX = 8;
+const HABIT_GAP_MS = 900;       // Taps on the lines to hurry them on, one after another
+const HABIT_CAP_MS = 1500;      // ...and runs of quick taps, are ignored no longer than this after the replies appear
+// What a press can land on that is not the lines. The phone's Skip slot is a span whose tap area
+// reaches past its button; the two "more below" cues are divs that scroll when tapped
+const NOT_LINES = 'button, a[href], input, select, textarea, [role="button"], .phone-skip-slot, .choices-more-cue, .thread-more-cue';
 
 /**
  * Tells a tap meant for a reply from one meant for whatever the replies replaced. Skip sits where
  * the replies appear, so a double tap on it, or a tap just as a line runs on by itself, landed on a
  * reply the player had not seen. Times are milliseconds on one clock (event.timeStamp).
  * `spot` is where Skip is drawn now (null when it is not), `oldSpot` where it was as these replies came.
+ * A run of taps on the lines (not on a control) carries on onto the replies for a moment: habit.
  */
 export class ChoiceTapGuard {
     constructor() {
@@ -163,24 +170,34 @@ export class ChoiceTapGuard {
         if (this.shownText) this.shownAt = at;
     }
 
-    /** `outside`: the press landed on something over the chat (a question box, a call panel), not on the chat. */
-    press(x, y, at, outside = false, touch = false) {
+    /**
+     * `outside`: the press landed on something over the chat (a question box, a call panel), not on the chat.
+     * `touch`, `pen`: a finger, a pen; neither is a mouse. `lines`: it landed on the chat itself, not on a reply,
+     * Skip or any other control. `control`: a control that is not a reply, which ends a run of taps.
+     */
+    press(x, y, at, outside = false, { touch = false, pen = false, lines = false, control = false } = {}) {
         const before = this.last;
-        const sameGesture = !!before && at - before.at < DOUBLE_TAP_MS
-            && Math.hypot(x - before.x, y - before.y) <= DOUBLE_TAP_PX;
-        // A third and fourth quick tap belong to the gesture too
-        const carriesOn = sameGesture && (before.at < this.shownAt || before.outside || before.carriesOn);
+        const near = !!before && Math.hypot(x - before.x, y - before.y) <= DOUBLE_TAP_PX;
+        const sameGesture = near && at - before.at < DOUBLE_TAP_MS;
+        // A third and fourth quick tap belong to the gesture too, but not for ever: a player who keeps
+        // tapping a reply gets it HABIT_CAP_MS after the replies appeared (or after the press over them)
+        const starts = sameGesture && (before.at < this.shownAt || before.outside);
+        const from = starts ? Math.max(before.at, this.shownAt) : before?.from;
+        const carriesOn = starts || (sameGesture && before.carriesOn && at < from + HABIT_CAP_MS);
+        const habit = near && !control && (before.habit || (before.lines && before.at < this.shownAt))
+            && at - before.at < HABIT_GAP_MS && at < this.shownAt + HABIT_CAP_MS;
         const spot = this.oldSpot;
-        const onOldSpot = !!spot && at - this.drawnAt < (touch ? OLD_SPOT_TOUCH_MS : OLD_SPOT_MS)
+        const onOldSpot = !!spot && at - this.drawnAt < (touch || pen ? OLD_SPOT_TOUCH_MS : OLD_SPOT_MS)
             && x >= spot.left - OLD_SPOT_SLOP_PX && x <= spot.right + OLD_SPOT_SLOP_PX
             && y >= spot.top - OLD_SPOT_SLOP_PX && y <= spot.bottom + OLD_SPOT_SLOP_PX;
-        this.last = { x, y, at, outside, carriesOn, onOldSpot };
+        this.last = { x, y, at, outside, carriesOn, from, touch, lines, habit, onOldSpot };
     }
 
     /** Was the last press made for something other than the replies now showing? */
     isStray() {
         const p = this.last;
-        return !!p && (p.carriesOn || p.onOldSpot || p.at < this.shownAt + UNSEEN_CHOICES_MS);
+        const unseen = p?.touch ? UNSEEN_CHOICES_TOUCH_MS : UNSEEN_CHOICES_MS;
+        return !!p && (p.carriesOn || p.habit || p.onOldSpot || p.at < this.shownAt + unseen);
     }
 }
 
@@ -218,8 +235,15 @@ export function guardChoiceTaps(scene, box, buttonSelector, replaced = null) {
         // The stamp is when the finger landed, before any wait for a busy page; some engines stamp epoch time
         const stamped = Math.abs(now - e.timeStamp) < 60000;
         noteSpot();
-        guard.press(e.clientX, e.clientY, stamped ? e.timeStamp : now, !scene.container.contains(e.target),
-            e.pointerType !== 'mouse');
+        const outside = !scene.container.contains(e.target);
+        const onControl = !!e.target?.closest?.(NOT_LINES);
+        const onReply = !!e.target?.closest?.(buttonSelector) && box.contains(e.target);
+        guard.press(e.clientX, e.clientY, stamped ? e.timeStamp : now, outside, {
+            touch: e.pointerType === 'touch',
+            pen: e.pointerType === 'pen',
+            lines: !outside && !onControl,
+            control: onControl && !onReply
+        });
     }, { capture: true });
     const strayOn = (e) => !!e.target?.closest?.(buttonSelector) && box.contains(e.target) && guard.isStray();
     scene.addEventListener(scene.container, 'click', (e) => {
@@ -494,7 +518,8 @@ export async function processGameActionTags(tags, ui, options = {}) {
                         const npcId = window.currentConversationNPCId;
                         if (npcId && window.npcManager) {
                             const npc = window.npcManager.getNPC(npcId);
-                            const displayName = npc?.displayName || npc?.name || npcId;
+                            // A shownName contact is named as the player knows them until the story names them
+                            const displayName = (npc?.shownName && window.npcManager.contactShownName?.(npc)) || npc?.displayName || npc?.name || npcId;
                             result.success = true;
                             result.message = `+ Influence: ${displayName}`;
                             showInfluencePopup(displayName, 'increased');
@@ -508,7 +533,8 @@ export async function processGameActionTags(tags, ui, options = {}) {
                         const npcId = window.currentConversationNPCId;
                         if (npcId && window.npcManager) {
                             const npc = window.npcManager.getNPC(npcId);
-                            const displayName = npc?.displayName || npc?.name || npcId;
+                            // A shownName contact is named as the player knows them until the story names them
+                            const displayName = (npc?.shownName && window.npcManager.contactShownName?.(npc)) || npc?.displayName || npc?.name || npcId;
                             result.success = true;
                             result.message = `- Influence: ${displayName}`;
                             showInfluencePopup(displayName, 'decreased');
