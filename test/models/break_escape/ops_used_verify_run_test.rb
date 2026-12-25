@@ -64,6 +64,14 @@ module BreakEscape
       refute_includes sessions, 'not an id'
     end
 
+    test 'the knack record prints ids only, one technique after another' do
+      @game.player_state['opsKnack'] = { 'b_tech' => ['pc_b', 'pc_a', 'two words'], 'a_tech' => ['pc_a'], 'c_tech' => 'junk' }
+      @game.save!
+      out = run_script
+      assert_match(/opsKnack\s+2: a_tech pc_a; b_tech pc_a pc_b\z/, line(out, 'opsKnack').to_s)
+      refute_includes out, 'two words'
+    end
+
     test 'only the opsUsed key being set still prints the access section' do
       @game.player_state['opsUsed'] = ['a.web.one']
       @game.save!
