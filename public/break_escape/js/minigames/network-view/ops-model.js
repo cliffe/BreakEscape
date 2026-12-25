@@ -237,9 +237,23 @@ export function offersConfirm(row, finding) {
     return isHostRow(row) && row.responding !== false && finding?.status === 'unconfirmed';
 }
 
-/** A need's line text: "<label>: yes" or "<label>: no". */
+/**
+ * An unmet need as a sentence: "You need the printer manual first." A session need's label is the
+ * host's name; a label with its own article or a possessive takes no "the"; a capital that starts
+ * an acronym stays.
+ */
+function unmetSentence(need) {
+    const label = String(need?.label ?? '').trim();
+    if (!label) return 'You need something else first.';
+    if (need?.kind === 'session') return `You need a session on ${label} first.`;
+    if (/^\S+['\u2019]s\s/.test(label)) return `You need ${label} first.`;
+    const name = /^[A-Z](?![A-Z0-9])/.test(label) ? label[0].toLowerCase() + label.slice(1) : label;
+    return `You need ${/^(a|an|the)\s/.test(name) ? '' : 'the '}${name} first.`;
+}
+
+/** A need's line text: "<label>: yes" when met, else a sentence saying it is needed. */
 export function needLine(need) {
-    return `${String(need?.label ?? '')}: ${need?.met === true ? 'yes' : 'no'}`;
+    return need?.met === true ? `${String(need?.label ?? '')}: yes` : unmetSentence(need);
 }
 
 /** The needs of a confirmed finding, each `{ kind, label, met }`; none for any other status. */

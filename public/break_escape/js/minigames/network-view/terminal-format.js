@@ -265,13 +265,13 @@ function tableLines(head, rows, indent = '') {
 // Finding and service layouts
 // ---------------------------------------------------------------------------------------------
 
-/** One need as spans: its mark, its label and a yes or no of its own. */
+/** One need as spans: a met one is its mark, label and a yes of its own; an unmet one its mark and sentence. */
 function needSpans(need) {
+    if (!need.met) return [span(needMark(need), 'bad'), span(' '), span(needLine(need))];
     const tail = needLine(need).slice(String(need.label).length);
-    const word = need.met ? 'yes' : 'no';
     return [
-        span(needMark(need), need.met ? 'ok' : 'bad'), span(' '),
-        span(String(need.label)), span(tail.slice(0, tail.length - word.length)), span(word, need.met ? 'ok' : 'bad')
+        span(needMark(need), 'ok'), span(' '),
+        span(String(need.label)), span(tail.slice(0, -'yes'.length)), span('yes', 'ok')
     ];
 }
 
