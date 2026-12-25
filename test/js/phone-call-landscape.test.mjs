@@ -597,6 +597,46 @@ check('jsdom: on every screen the feedback card stays from the reply it judges u
         assert.equal(thread(choices, 'you', 't1', 't2', 'npc'), 't2', 'never two at once');
     }
 });
+check('once a card has been shown, height the replies do not need goes to the thread, and the replies lose nothing', () => {
+    const card = r => /:has\(\.pretext-tell\)/.test(r.selector);
+    const find = (media, end) => { const r = all.find(x => x.media === media && card(x) && x.selector.endsWith(end)); assert.ok(r, media + ' ' + end); return r; };
+    const THREAD = ' .messages-container', BOX = ' .choices-container';
+    // Taller than 500px: the thread grows from the cap it had
+    for (const [media, capMedia] of [[TALL_MEDIA, TALL_MEDIA], [MID_MEDIA, MID_MEDIA]]) {
+        const cap = px(all.find(r => r.media === capMedia && r.selector === CH + THREAD).body, 'max-height');
+        assert.equal(px(find(media, THREAD).body, 'min-height'), cap, 'never less than its old cap: ' + media);
+    }
+    assert.match(find(TALL_MEDIA, THREAD).body, /flex:\s*1 0 131px/);
+    assert.match(find(TALL_MEDIA, THREAD).body, /max-height:\s*none/);
+    assert.match(find(TALL_MEDIA, BOX).body, /flex:\s*0 1 auto/);
+    assert.match(find(SHORT_MEDIA, THREAD).body, /flex:\s*1 1 112px;\s*max-height:\s*none/);
+    assert.match(find(SHORT_MEDIA, BOX).body, /flex:\s*0 1000 auto/, 'the replies still give way first');
+    // Up to 500px: the heights already there become the floor, on touch with a third reply too
+    const shortRules = all.filter(r => /^@media \(max-height: 500px\)$/.test(r.media) && card(r));
+    const thread = shortRules.find(r => r.selector.endsWith(THREAD)), box = shortRules.find(r => /\.choices-container:not\(:empty\)$/.test(r.selector));
+    assert.ok(thread && box, 'the short-screen pair');
+    assert.match(thread.body, /flex-grow:\s*1/);
+    assert.match(thread.body, /max-height:\s*none/);
+    assert.doesNotMatch(thread.body, /(^|[\s;])(min-)?height:/, 'the floors are left alone');
+    assert.match(box.body, /flex:\s*0 1 auto/);
+    // They win over every other rule for the same box, wherever it sits (nested @media and @supports too)
+    const heads = [...css.matchAll(/([^{};]+)\{([^{}]*)\}/g)].map(m => ({ selector: m[1].trim().replace(/\s+/g, ' '), body: m[2], at: m.index }));
+    const wins = (rule, prop) => {
+        const mine = heads.find(h => h.selector === rule.selector);
+        const mySpec = spec(rule.selector);
+        for (const h of heads.filter(x => x !== mine && x.selector.split(' ').pop().split(':')[0] === rule.selector.split(' ').pop().split(':')[0] && prop.test(x.body) && /phone-call-mode/.test(x.selector) && !/:not\(\.phone-call-mode\)/.test(x.selector))) {
+            const s2 = spec(h.selector), d = mySpec.map((v, i) => v - s2[i]).find(v => v !== 0) || 0;
+            assert.ok(d > 0 || (d === 0 && mine.at > h.at), rule.selector + ' loses to ' + h.selector);
+        }
+    };
+    wins(thread, /(^|[\s;])max-height:/);
+    wins(box, /(^|[\s;])flex(-basis)?:/);
+    // Nothing here sizes a reply button, and only a call that has shown a card changes
+    for (const r of all.filter(card)) assert.doesNotMatch(r.selector, /choice-button/);
+    // The card is as tall as its words: the thread heights above allow 46px for two lines
+    const words = all.find(r => r.media === '' && r.selector === '.phone-call-mode .pretext-tell .message-text');
+    assert.ok(words && /margin:\s*0/.test(words.body), 'no blank line above and below the words');
+});
 check('cascade: the short-screen header and portrait rules come after the compact header block, so they win at 800x600', () => {
     const idx = (media, sel) => all.findIndex(r => r.media === media && r.selector.split(', ').includes(sel));
     const hdr = V + ':has(.se-chat-header) .conversation-header';

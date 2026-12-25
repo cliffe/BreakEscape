@@ -1365,6 +1365,25 @@
     .phone-call-mode #conversation-view.call-has-choices .messages-container { max-height: 160px; }
 }
 
+/* Once a call has shown a feedback card, height the replies do not need goes to the thread, not to an
+   empty band under them, so the card can be read whole above the contact's answer. The thread never gets
+   less than its cap above, and the replies never less than they had: they size to their words and
+   scroll only when they did before. */
+@media (min-height: 680.02px) {
+    .phone-call-mode #conversation-view.call-has-choices:has(.pretext-tell) .messages-container {
+        flex: 1 0 131px;
+        min-height: 131px;
+        max-height: none;
+    }
+    .phone-call-mode #conversation-view.call-has-choices:has(.pretext-tell) .choices-container { flex: 0 1 auto; }
+}
+@media (min-height: 680.02px) and (max-height: 820px) {
+    .phone-call-mode #conversation-view.call-has-choices:has(.pretext-tell) .messages-container {
+        flex-basis: 160px;
+        min-height: 160px;
+    }
+}
+
 /* Short screens (501 to 680 px: a 1366x768 laptop's browser, 800x600): the replies box, the "more
    choices" cue and the thread all have to share about 340px with the influence header, so
    - the thread gives way first, down to two lines (44px; 58px from 565px tall), and scrolls to the contact's line;
@@ -1393,6 +1412,13 @@
     .phone-call-mode #conversation-view.call-has-choices .messages-container {
         min-height: 58px;
     }
+}
+
+/* The same spare height on these screens. The replies still give way first, down to their floor, and only
+   then the thread, so nothing changes when the replies need the room. */
+@media (min-height: 500.02px) and (max-height: 680px) {
+    .phone-call-mode #conversation-view.call-has-choices:has(.pretext-tell) .messages-container { flex: 1 1 112px; max-height: none; }
+    .phone-call-mode #conversation-view.call-has-choices:has(.pretext-tell) .choices-container { flex: 0 1000 auto; }
 }
 
 /* Up to 820 px tall the three-line influence legend is one line (it wraps by whole items only when a reached threshold makes it too long): "Wary at -40 / Refuses at -50 / Reports at -70",
@@ -1828,6 +1854,13 @@
             }
         }
     }
+    /* Once a call has shown a feedback card, height the replies do not need goes to the thread (its heights
+       above become the least it gets), so the card can be read above the answer. */
+    .phone-messages-container.phone-call-mode:not(.phone-terminal-theme) #conversation-view#conversation-view.call-has-choices:has(.choices-container:not(:empty)):has(.pretext-tell) .messages-container {
+        flex-grow: 1;
+        max-height: none;
+    }
+    .phone-messages-container.phone-call-mode:not(.phone-terminal-theme) #conversation-view#conversation-view.call-has-choices:has(.pretext-tell) .choices-container:not(:empty) { flex: 0 1 auto; }
 }
 
 /* Render-only tell. Not part of the contact's saved history. */
@@ -2296,6 +2329,9 @@
    player's next line follows it. The two-newest-children rules above would dim it at the contact's
    first line and hide it at the second. */
 .phone-call-mode #conversation-view:has(.se-chat-header) .messages-container > .pretext-tell:not(:has(~ .pretext-tell)):not(:has(~ .call-subtitle.player)) { display: block; opacity: 1; }
+/* The card's words are a paragraph: without this the browser's own margins add a blank line above and
+   below them (74px for two lines, not the 46px at most that the thread heights allow for). */
+.phone-call-mode .pretext-tell .message-text { margin: 0; }
 
 /* Nobody types on a call */
 .phone-call-mode .typing-indicator {
