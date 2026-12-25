@@ -1,5 +1,5 @@
 import { MinigameScene } from '../framework/base-minigame.js';
-import { LOCK_SCOPE_REFUSAL_TEXT, lockScopeRefusal, lockScopeRefusalLine, unlockWithRouteRoomRetry } from '../../utils/lock-scope-refusal.js';
+import { LOCK_SCOPE_REFUSAL_TEXT, lockScopeRefusal, lockScopeRefusalLine, unlockWithRouteRoomRetry, unlockAnswerKind, SIGNED_OUT_LINE } from '../../utils/lock-scope-refusal.js';
 
 export class CryptexMinigame extends MinigameScene {
     // The X sits inside the frame (MinigameScene.closeInsideFrame)
@@ -277,7 +277,9 @@ export class CryptexMinigame extends MinigameScene {
     // The request never completed (R2 m4): not a wrong try. The wheels stay, no attempt
     // is counted and the word is not marked as tried, so Submit can send it again.
     _handleNetworkError() {
-        this._setStatus(`Network error: ${this._word()} was not checked. Press Submit to try again.`, 'wrong');
+        this._setStatus(this.networkError === 'signed_out'
+            ? `Signed out: ${this._word()} was not checked. Sign in and try again.`
+            : `Network error: ${this._word()} was not checked. Press Submit to try again.`, 'wrong');
         const submitBtn = this.gameContainer.querySelector('#cryptex-submit-btn');
         if (submitBtn) {
             submitBtn.disabled = false;
@@ -331,13 +333,15 @@ export class CryptexMinigame extends MinigameScene {
                 this.scopeRefusalLine = lockScopeRefusalLine(error);
                 return false;
             }
-            // A 5xx is a server fault, not a wrong answer (code review R3 n3): it takes the
-            // network path, so no attempt is counted and the entry stays sendable
-            if (error?.status && error.status < 500) {
+            // Only the server's wrong-code answer is a try. Anything else (no answer, a 5xx, a
+            // lost session, a 4xx that judged nothing) takes the network path: no attempt is
+            // counted and the entry stays sendable
+            const kind = unlockAnswerKind(error);
+            if (kind === 'wrong') {
                 return false;
             }
             console.error('Server validation error:', error);
-            this.networkError = true;
+            this.networkError = kind === 'signed_out' ? 'signed_out' : true;
             return false;
         }
     }
