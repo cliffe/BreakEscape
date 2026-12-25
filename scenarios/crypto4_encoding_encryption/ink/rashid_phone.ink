@@ -50,7 +50,7 @@ VAR asked_early = false
 // The page's IDs, by J3.
 === page_line ===
 {id_flaw_missed:
-    Leah first told me the page was sound, so the IDs stay for now. I'll look at her second message next week.
+    The page's IDs stay as they are for now. I'll look at them next week.
 - else:
     I gather the page's IDs can be traced. I've asked for them to be changed.
 }

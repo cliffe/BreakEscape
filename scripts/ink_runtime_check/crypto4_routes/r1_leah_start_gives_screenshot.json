@@ -5,7 +5,7 @@
     { "note": "Route 1: Leah's first talk, fresh globals. She hands over the chat screenshot, names her own line as the first job once, and repeats the next step only on a re-open." },
     { "talk": "leah", "picks": [] },
     { "inkVars": { "leah": { "met": true, "gave_shot": true } } },
-    { "said": ["#give_item:notes:chat_screenshot", "leah: Here's the chat. Start with my line, the long one in the middle."], "notSaid": ["Start with my line in the screenshot"] },
+    { "said": ["#give_item:notes:chat_screenshot", "leah: Here's the chat. It's in your Notes now. Start with my line, the long one in the middle."], "notSaid": ["Start with my line in the screenshot"] },
     { "choices": { "has": ["I'm stuck", "Give me a minute"], "lacks": ["Lab 3 code", "What about Josh"] } },
     { "talk": "leah", "picks": [] },
     { "said": ["leah: Start with my line in the screenshot."] },

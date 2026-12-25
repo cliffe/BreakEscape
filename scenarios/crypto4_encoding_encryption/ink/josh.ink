@@ -1,7 +1,7 @@
 // Josh Kendall. Two NPC ids share this file: josh_lab (Lab 3, opens at lab_brush)
 // and josh_common (common room, opens at start). Branch on globals only.
 // He deflects until the six globals are true, then folds on the hash match
-// and the sign-in sheet. Leah co-speaks in the confrontation.
+// and the sign-in sheet (which puts two people in Lab 3; only the hash says which). Leah co-speaks in the confrontation.
 // "quiet" is set before every exit, so the knot the chat rests in says nothing
 // more until the player opens it again.
 
@@ -112,10 +112,10 @@ VAR lab_left = false
     leah: It isn't, though. Anyone can hash a name and compare.
     ~ quiet = true
     -> confront
-+ {not shown_sheet} [You signed in on the shared PC tonight. The post came from it.]
++ {not shown_sheet} [You were in Lab 3 when it went up from the shared PC.]
     ~ shown_sheet = true
-    josh_common: Loads of people use that PC.
-    leah: You're the only one on the sheet tonight.
+    josh_common: So was Aisha. Loads of people use that PC.
+    leah: Two of you, then. And the hash says which.
     ~ quiet = true
     -> confront
 + [Give me a minute.]
@@ -162,7 +162,7 @@ josh_common: Sorry, Leah. It wasn't fair on you, or on Sam.
 {choice_apology and not id_flaw_missed:
     leah: I'll still tell Dr Rashid about those IDs.
 }
-leah: Sam's meeting me in the foyer. Come and find us.
+leah: Sam's meeting me in the foyer, through the door at the bottom of this room. Come and find us.
 #exit_conversation
 ~ quiet = true
 -> after

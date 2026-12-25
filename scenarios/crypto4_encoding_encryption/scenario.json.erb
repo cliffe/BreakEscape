@@ -2,6 +2,7 @@
     "scenario_brief": "Thursday evening, the Digital Help drop-in in the School of Computing common room. You're the third-year on duty. Leah Costa, a second-year, has just walked in: something she wrote to her friend in their own secret code is up on the course's anonymous Confessions page.",
     "startRoom": "room_common",
     "disableAttacks": true,
+    "creditsTheme": "cyber",
     "lighting": { "enabled": true, "defaultMode": "on", "ambient": "#b8bfce" },
     "validSprites": [
         "female_hacker_hood_v2",
@@ -81,15 +82,15 @@
                     { "section": "AFTERWARDS", "people": [
                         { "name": "LEAH AND SAM", "clauses": [
                             { "text": "Fine. Leah found out what each message really was before she said anything to Sam.", "condition": "globalVars.sam_hurt === 0" },
-                            { "text": "Fine, mostly. On the advice she got, Leah was hard on Sam. Checking what the message really was first would have spared Sam that.", "condition": "globalVars.sam_hurt === 1" },
-                            { "text": "Fine, after an apology. On the advice she got, Leah was hard on Sam twice. Checking what each message really was first would have spared Sam both times." }
+                            { "text": "Fine, mostly. Leah has said sorry to Sam.", "condition": "globalVars.sam_hurt === 1" },
+                            { "text": "Fine, after an apology from Leah." }
                         ] },
                         { "name": "JOSH", "clauses": [
                             { "text": "Reported to Dr Rashid, who took the posts down that night.", "condition": "globalVars.choice_report" },
                             { "text": "Deleted both posts and said sorry to Leah and Sam himself. Leah told Dr Rashid too.", "condition": "globalVars.choice_apology" }
                         ] },
                         { "name": "THE CONFESSIONS PAGE", "clauses": [
-                            { "text": "Still makes poster IDs anyone with a class list can match, for now. Telling Dr Rashid straight away that they can be matched would have got them changed that night.", "condition": "globalVars.id_flaw_missed" },
+                            { "text": "Still makes poster IDs anyone with a class list can match, for now.", "condition": "globalVars.id_flaw_missed" },
                             { "text": "Dr Rashid knows the IDs can be matched. They're being replaced." }
                         ] }
                     ] },
@@ -280,7 +281,7 @@
                             "takeable": true,
                             "readable": true,
                             "addToNotes": false,
-                            "text": "Key:\n14db2e0abf1e605da7a1a95839c93f45\n\nIV (not secret: Sam's app sends a new one with each message. I've copied this one out):\n0a8831c7bee3e9559fb68114a5a81698\n\nPaste the second line of Sam's message, not the first. In CyberChef: From Base64, then AES Decrypt. Put in the key and the IV, and change Input to Raw. Leave everything else as it is."
+                            "text": "Sam's app: AES-128, CBC mode.\n\nKey:\n14db2e0abf1e605da7a1a95839c93f45\n\nIV for this message (not secret, a new one comes with each):\n0a8831c7bee3e9559fb68114a5a81698"
                         }
                     ],
                     "eventMappings": [
@@ -462,7 +463,7 @@
                     "lockType": "password",
                     "requires": "sp5vnw6y",
                     "lockedHint": "Shared PC. Year 2 password on the technician's notice.",
-                    "observations": "The shared PC by the door. Whoever used it last left a browser open.",
+                    "observations": "The shared PC by the door. Someone has left a browser open on it.",
                     "contents": [
                         {
                             "id": "post_live_page",
@@ -495,12 +496,12 @@
                 {
                     "id": "signin_sheet",
                     "type": "clipboard1",
-                    "name": "Shared PC sign-in",
+                    "name": "Lab 3 sign-in",
                     "position": "as-type:clipboard",
                     "takeable": false,
                     "readable": true,
                     "addToNotes": true,
-                    "text": "Shared PC sign-in\nName, username, time in\n\nSam Mehta, smehta32, 14:10\nAisha Rahman, arahman76, 15:35\nJosh Kendall, jkendall82, 18:20"
+                    "text": "Lab 3 sign-in\nName, username, in, out\n\nSam Mehta, smehta32, 14:10, 15:20\nAisha Rahman, arahman76, 18:05, 18:55\nJosh Kendall, jkendall82, 18:20, -"
                 }
             ],
             "npcs": [

@@ -51,7 +51,7 @@ leah: Sam's sent me something since. It opens fine in my app, and I don't believ
 === give_shot ===
 ~ gave_shot = true
 #give_item:notes:chat_screenshot
-leah: Here's the chat. Start with my line, the long one in the middle. Sam's are the two at the bottom.
+leah: Here's the chat. It's in your Notes now. Start with my line, the long one in the middle. Sam's are the two at the bottom.
 ~ hub_quiet = true
 -> hub
 
@@ -138,14 +138,14 @@ leah: Hang on. You read it with no key at all, just on your laptop.
     leah: Try Sam's second line as well, not just the first.
 }
 leah: If our code was that easy, can anyone read Sam's new one?
-+ [No. Inside the Base64 it's encrypted.]
++ [No. It's encrypted. It needs a key.]
     ~ j2_right = true
     #complete_task:judge_sam_message
-    leah: So you'd need the key. I've got it.
+    leah: Then you'll want mine.
     -> hub
-+ [Yes. It's just Base64, I can read it.]
++ [Yes. It's only Base64. Anyone could.]
     -> j2_wrong(1)
-+ [No. It's a hash, nobody can read it.]
++ [No. It's hashed. Nobody ever could.]
     -> j2_wrong(2)
 + [Hang on, let me try the second line.]
     leah: Go on.
@@ -190,7 +190,7 @@ leah: The page says nobody can tell who posted. True?
     #complete_task:judge_poster_id
     leah: So anyone who posts on there can be traced.
     {id_flaw_missed:
-        leah: And I've just told Dr Rashid the page is sound. I'll put him right.
+        leah: I'll message Dr Rashid again and put him right.
     - else:
         leah: Dr Rashid needs to hear that.
     }
@@ -233,22 +233,23 @@ leah: The page says nobody can tell who posted. True?
     ~ hint_j2 = hint_j2 + 1
     {
     - hint_j2 == 1:
-        leah: Same as mine, both lines, one at a time. Use the laptop's own window, or it won't count.
+        leah: Same as mine, both lines, one at a time. Use the laptop's own window, so I can see it too.
     - hint_j2 == 2:
         leah: Base64 is only a wrapper. If what comes out isn't text, there's something else underneath.
     - else:
-        leah: From Base64 on each of Sam's lines, in the laptop's own window, and look at what comes out.
+        leah: From Base64 on each of Sam's lines, here on the laptop, and look at what comes out.
     }
 - not sam_line_read:
     ~ hint_k = hint_k + 1
     {
     - hint_k == 1:
-        leah: Second line only, and Input set to Raw. In the laptop's own window, so it counts.
+        leah: You've already taken one layer off Sam's second line. Look at what kind of text came out.
+        leah: Then find the box in AES Decrypt that asks what you're feeding it.
     - hint_k == 2:
-        leah: From Base64 first, then AES Decrypt, with the key and the IV off my note.
-        leah: Sam says if only the start comes out as junk, the IV's wrong. A wrong IV only spoils the first block.
+        leah: Second line only. From Base64 first, then AES Decrypt with my key and IV, and set its Input to Raw.
+        leah: Leave the rest alone, and do it in the laptop's own window so I can see.
     - else:
-        leah: Paste Sam's second line, add From Base64, then AES Decrypt. My key and IV, Input on Raw, leave the rest alone.
+        leah: Check the key and IV went in whole. Sam says if only the start comes out as junk, the IV's wrong.
     }
 - not josh_left:
     -> door_hint
@@ -258,7 +259,7 @@ leah: The page says nobody can tell who posted. True?
     - hint_lab == 1:
         leah: Text Sam. Sam's better at this than me.
     - else:
-        leah: Sam's on your phone. And do it in the laptop's own window, so it counts.
+        leah: Sam's on your phone. And use the laptop's own window, so I can see it too.
     }
 - else:
     leah: Nothing left but Josh.

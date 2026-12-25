@@ -4,7 +4,7 @@
   "locals": { "leah": { "met": true, "gave_shot": true } },
   "steps": [
     { "note": "Route 3: J2, both wrong picks, then the right one. Sam is hurt only once; Leah lends the key note." },
-    { "talk": "leah", "picks": ["just Base64", "It's a hash", "it's encrypted"] },
+    { "talk": "leah", "picks": ["only Base64", "It's hashed", "It's encrypted"] },
     { "expect": { "sam_hurt": 1, "j2_right": true } },
     { "taskCount": { "judge_sam_message": 1 } },
     { "saidCount": { "Try Sam's second line as well": 1, "Then Sam's app is a waste of time": 1, "comes out as junk": 1, "A hash never would": 1 } },
