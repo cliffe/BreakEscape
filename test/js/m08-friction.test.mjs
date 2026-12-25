@@ -42,9 +42,10 @@ test('the CyberChef station is takeable and watches for the decoded drop sender'
     assert.equal(scenario.globalVariables.usb_decoded, false);
 });
 
+// Offsets count from the end: the five m08 fixes v2 mappings are appended after everything here.
 test('HaX answers a decode once, with the next step, in the two mappings before the two blind-fix texts', { skip }, () => {
     const hax = npcs.find((n) => n.id === 'agent_0x99');
-    const last = hax.eventMappings.slice(-35, -33);
+    const last = hax.eventMappings.slice(-40, -38);
     for (const m of last) {
         assert.equal(m.eventPattern, 'global_variable_changed:usb_decoded');
         assert.equal(m.onceOnly, true);

@@ -17,7 +17,7 @@
 { "said": ["Back. Still boring, I promise."], "notSaid": ["You again"] },
 { "talk": "phantom", "picks": ["We'll talk"] },
 { "notSaid": ["Back again"] },
-{ "talk": "phantom", "picks": ["We'll talk"] },
+{ "talk": "phantom", "picks": ["I'll come back"] },
 { "said": ["Back again. Either you've cleared me"] },
 { "talk": "nightshade", "picks": ["We're done"] },
 { "notSaid": ["Back so soon", "[choice] I think it's you, Nightshade"] },

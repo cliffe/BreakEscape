@@ -3,8 +3,8 @@
 { "set": { "found_badge_audit": true } },
 { "talk": "phantom", "picks": ["Travel desk has you", "We'll talk again"] },
 { "said": ["Wheels up 10:09", "You've seen my morning. Now go and find out whose doesn't hold."], "notSaid": ["check my morning", "Check my morning"] },
-{ "talk": "phantom", "picks": ["We'll talk again"] },
+{ "talk": "phantom", "picks": ["I'll come back"] },
 { "said": ["You've seen my morning."], "notSaid": ["Check my morning"] },
-{ "talk": "phantom", "picks": ["I think it's you", "We'll talk again"] },
+{ "talk": "phantom", "picks": ["I think it's you", "I'll come back"] },
 { "said": ["thirty thousand feet over France", "You've seen my morning."], "notSaid": ["Pull the manifest", "Check my morning"] }
 ] }

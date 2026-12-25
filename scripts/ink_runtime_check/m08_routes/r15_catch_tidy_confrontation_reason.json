@@ -6,6 +6,7 @@
 { "enter": "cryptography_lab" }, { "enter": "break_room" },
 { "event": "lockpick_used_in_view", "data": { "npcId": "background_agent", "roomId": "break_room" } },
 { "talk": "offduty", "knot": "on_locker_picked", "picks": ["I'll leave you to it"] },
+{ "event": "item_unlocked", "data": { "itemId": "vector_locker", "method": "lockpick" } },
 { "event": "door_unlocked_by_pick", "data": { "objectId": "vector_locker" } },
 { "wait": true },
 { "enter": "cryptography_lab" }, { "enter": "main_lobby" },
