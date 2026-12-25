@@ -141,6 +141,7 @@ export function preload() {
     this.load.tilemapTiledJSON('room_office', 'rooms/room_office.json');
     this.load.tilemapTiledJSON('room_ceo', 'rooms/room_ceo.json');
     this.load.tilemapTiledJSON('room_closet', 'rooms/room_closet.json');
+    this.load.tilemapTiledJSON('room_bb_store', 'rooms/room_bb_store.json'); // Biometric Breach storage closet: room_m09_tape without its m09 sign, keypad, legend and reel deck, plus a wall safe spot
     this.load.tilemapTiledJSON('room_servers', 'rooms/room_servers.json');
 
     // Load new variable-sized rooms for grid system
