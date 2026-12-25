@@ -1,0 +1,1 @@
+{"inkVersion":21,"root":[[["done",{"#n":"g-0"}],null],"done",{"start":["#","^speaker:npc","/#","^I'm only here so you can compare heights.","\n",{"->":"hub"},null],"hub":[["ev","str","^Bye.","/str","/ev",{"*":".^.c-0","flg":4},{"c-0":["^ ","#","^exit_conversation","/#","\n",{"->":"hub"},null]}],null]}],"listDefs":{}}
