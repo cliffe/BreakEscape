@@ -3488,10 +3488,15 @@ CREDITS
       "slots": [
         { "id": "door", "label": "Crypto Lab door, D-2 morning", "perSuspect": "exactlyOne", "short": "Lab door" }
       ],
+<%# m08 fixes v2 (item 2): the count rows show each clue's label from the first
+    open, so the labels are neutral and alike: no time or conclusion shows until
+    the player holds the fact (the suspect's card then shows the fact's own
+    label, with the times). `clause` keeps the times for the verdict reasons,
+    which read only held clues. Scoring and earlyCollapse are unchanged. %>
       "clues": {
-        "lab_1015_1143": { "slot": "door", "label": "In 10:15, out 11:43", "count": 1, "short": "10:15 to 11:43" },
-        "lab_1024_1032": { "slot": "door", "label": "In 10:24, out 10:32, library 10:35", "count": 1, "short": "10:24 to 10:32" },
-        "flight_1009_1154": { "slot": "door", "label": "On a flight, wheels up 10:09, down 11:54", "count": 1, "short": "Flight" }
+        "lab_1015_1143": { "slot": "door", "label": "Door audit times", "clause": "In 10:15, out 11:43", "count": 1, "short": "10:15 to 11:43" },
+        "lab_1024_1032": { "slot": "door", "label": "Door audit times", "clause": "In 10:24, out 10:32, library 10:35", "count": 1, "short": "10:24 to 10:32" },
+        "flight_1009_1154": { "slot": "door", "label": "Door audit times", "clause": "On a flight, wheels up 10:09, down 11:54", "count": 1, "short": "Flight" }
       },
       "profiles": [
         {
