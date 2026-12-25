@@ -882,8 +882,8 @@
             },
             "cafe_call": {
               "read_it_out": "You read the alarm code and the room list out on a call you hadn't checked. It was Lorna this time, but anyone in earshot, or anyone using her name, could have had them. Merrin & Sallow changed the code the next day.",
-              "rang_back_cafe": "You rang Lorna back on the number you already had, so you knew who you were talking to. Then you read the alarm code and the room list out inside the café, where anyone in earshot could have had them. Merrin & Sallow changed the code the next day.",
-              "call_back": "You didn't give the code to the call as it came in. You rang Lorna back on the number you already had, out on the porch where no one could hear, and read it to her there. The cleaners got in, and the code went to her and nobody else.",
+              "rang_back_cafe": "You rang Lorna back on the number saved in your contacts, so you knew who you were talking to. Then you read the alarm code and the room list out inside the café, where anyone in earshot could have had them. Merrin & Sallow changed the code the next day.",
+              "call_back": "You didn't give the code to the call as it came in. You rang Lorna back on the number saved in your contacts, out on the porch where no one could hear, and read it to her there. The cleaners got in, and the code went to her and nobody else.",
               "unfinished": "Lorna's call went unfinished. You never read the code out, and the café day ran out before you rang her back on your own number. You gave nothing away, but the cleaners were still locked out, waiting on you."
             },
             "mind_laptop": {
@@ -3693,10 +3693,10 @@
                 "worldBeatTrapTime": "About 3 minutes",
                 "flipMontageByChoice": {
                   "cafe_call": {
-                    "call_back": "You didn't give the code to the call as it came in. You rang Lorna back on the number you already had, out on the porch where no one could hear, and read it to her there. The cleaners got in, and the code went to her and nobody else.",
+                    "call_back": "You didn't give the code to the call as it came in. You rang Lorna back on the number saved in your contacts, out on the porch where no one could hear, and read it to her there. The cleaners got in, and the code went to her and nobody else.",
                     "unfinished": "Lorna's call went unfinished. You never read the code out, and the café day ran out before you rang her back on your own number. You gave nothing away, but the cleaners were still locked out, waiting on you.",
                     "read_it_out": "You read the alarm code and the room list out on a call you hadn't checked. It was Lorna this time, but anyone in earshot, or anyone using her name, could have had them. Merrin & Sallow changed the code the next day.",
-                    "rang_back_cafe": "You rang Lorna back on the number you already had, so you knew who you were talking to. Then you read the alarm code and the room list out inside the café, where anyone in earshot could have had them. Merrin & Sallow changed the code the next day."
+                    "rang_back_cafe": "You rang Lorna back on the number saved in your contacts, so you knew who you were talking to. Then you read the alarm code and the room list out inside the café, where anyone in earshot could have had them. Merrin & Sallow changed the code the next day."
                   },
                   "cafe_wifi": {
                     "joined_copy": "You joined the copy, then closed its sign-in page without typing. It never got your work password. While you were on it, though, your traffic ran through the box in the plant in the corner. Next time, ask the staff which network is theirs, or use your phone's hotspot.",
@@ -6787,10 +6787,10 @@
                 "worldBeatTrapTime": "About 3 minutes",
                 "flipMontageByChoice": {
                   "cafe_call": {
-                    "call_back": "You didn't give the code to the call as it came in. You rang Lorna back on the number you already had, out on the porch where no one could hear, and read it to her there. The cleaners got in, and the code went to her and nobody else.",
+                    "call_back": "You didn't give the code to the call as it came in. You rang Lorna back on the number saved in your contacts, out on the porch where no one could hear, and read it to her there. The cleaners got in, and the code went to her and nobody else.",
                     "unfinished": "Lorna's call went unfinished. You never read the code out, and the café day ran out before you rang her back on your own number. You gave nothing away, but the cleaners were still locked out, waiting on you.",
                     "read_it_out": "You read the alarm code and the room list out on a call you hadn't checked. It was Lorna this time, but anyone in earshot, or anyone using her name, could have had them. Merrin & Sallow changed the code the next day.",
-                    "rang_back_cafe": "You rang Lorna back on the number you already had, so you knew who you were talking to. Then you read the alarm code and the room list out inside the café, where anyone in earshot could have had them. Merrin & Sallow changed the code the next day."
+                    "rang_back_cafe": "You rang Lorna back on the number saved in your contacts, so you knew who you were talking to. Then you read the alarm code and the room list out inside the café, where anyone in earshot could have had them. Merrin & Sallow changed the code the next day."
                   },
                   "cafe_wifi": {
                     "joined_copy": "You joined the copy, then closed its sign-in page without typing. It never got your work password. While you were on it, though, your traffic ran through the box in the plant in the corner. Next time, ask the staff which network is theirs, or use your phone's hotspot.",
