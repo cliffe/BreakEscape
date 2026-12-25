@@ -109,15 +109,15 @@ mrs_moo: Message me if you get stuck.
 + {ceo_open and not bark_hash_matched} [How do I match his password?]
     {
     - laptop_open:
-        mrs_moo: You've been in his laptop, so put that same password through your analysis station. Raj wants it on record.
+        mrs_moo: You've been in his laptop, so put that same password through your Crypto Analysis Station. Raj wants it on record.
     - not asked_match:
         ~ asked_match = true
         mrs_moo: Raj never stops moaning about it. Find his memo, then have a nosey at any writing on Bark's bits and bobs.
     - else:
-        mrs_moo: Try each name on your analysis station, one by one, capitals and all, till its MD5 matches his row.
+        mrs_moo: Try each name on your Crypto Analysis Station, one by one, capitals and all, till its MD5 matches his row.
     }
     -> hub_q
-+ {laptop_open and not carrier_found and not asked_email_early} [How did he use your email?]
++ {laptop_open and not carrier_found and not asked_email_early} [That courier booking was made in your name.]
     ~ asked_email_early = true
     mrs_moo: Find Captain Meow first. Then we'll work out how he did it.
     -> hub_q
@@ -146,6 +146,7 @@ mrs_moo: Message me if you get stuck.
 // ---------------------------------------------------------------- learning check
 === reunion ===
 ~ asked_q1 = true
+#set_global:cat_handed:true
 mrs_moo: Oh, look at you. You're frozen. Come here, Captain.
 mrs_moo: Now. How did he send that booking from my email? I've never told a soul my password.
 -> email_q
@@ -209,7 +210,7 @@ mrs_moo: Now. How did he send that booking from my email? I've never told a soul
 // ---------------------------------------------------------------- gate and point of no return
 === home_gate ===
 { not bark_hash_matched:
-    mrs_moo: Before you take her, match Bark's row on your analysis station. Raj's log is what the board will believe.
+    mrs_moo: Before you take her, match Bark's row on your Crypto Analysis Station. Raj's log is what the board will believe.
     -> hub_q
 }
 mrs_moo: Taking her home now? Once you go, that's the night done.
@@ -224,9 +225,10 @@ mrs_moo: Taking her home now? Once you go, that's the night done.
 
 === closing ===
 ~ went_home = true
-mrs_moo: Go on, get her somewhere warm. The courier can collect an empty room.
-mrs_moo: You cleared my name, and Raj has his proof.
+// The tags sit on the first line after the choice, so the task counts even if the chat is closed at
+// once. Keep this knot to one line: the credits open as soon as the task completes. The longer
+// farewell is on the closing card (scenario.json.erb, music).
 #complete_task:take_cat_home
 #exit_conversation
-mrs_moo: Night, Captain. Night, love. Thank you.
+mrs_moo: Go on, get her somewhere warm. Night, Captain. Night, love.
 -> hub_q

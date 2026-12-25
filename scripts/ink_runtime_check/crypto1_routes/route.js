@@ -7,6 +7,8 @@
 //       { "tags": ["complete_task:moo_talk"], "noTags": ["..."] }  tags seen so far (lines and picked choices)
 //       { "offers": ["choice text"], "lacks": ["..."] }  checked against the choices on screen now
 //       { "saidNow": ["..."] }                           checked against what the last talk/picks said
+//       { "firstTags": ["..."] }                         tags on the first line after the last talk/pick: all a
+//                                                        chat closed during the reply is sure to run
 //   ] }
 // "set" runs before "talk", as the engine syncs globals when a chat opens. A talk to "hub" stands
 // for opening the chat again after a goodbye. Each step also fails if the story is left with no
@@ -20,11 +22,13 @@ if (!['mrs_moo', 'mrs_moo_phone'].includes(route.ink)) { console.log('[FAIL: the
 const INK = path.join(REPO, 'scenarios/crypto1_captain_meow/ink', route.ink + '.json');
 const story = new inkjs.Story(fs.readFileSync(INK, 'utf8').replace(/^\uFEFF/, ''));
 story.onError = (m) => fail('ink: ' + m);
-const heard = []; const tags = []; let now = []; let fails = 0;
+const heard = []; const tags = []; let now = []; let first = []; let fails = 0;
 function fail(m) { console.log(`   [FAIL: ${m}]`); fails++; }
 function play() {
+  first = null;
   while (story.canContinue) {
     const l = story.Continue().trim();
+    if (first === null) first = (story.currentTags || []).map((t) => t.trim());
     for (const t of story.currentTags || []) { tags.push(t.trim()); console.log('   #' + t.trim()); }
     if (l) { console.log('   ' + l); heard.push(l); now.push(l); }
   }
@@ -54,6 +58,7 @@ for (const s of route.steps) {
   for (const t of s.notSaid || []) if (all.includes(t)) fail(`said: ${t}`);
   for (const t of s.saidNow || []) if (!recent.includes(t)) fail(`not said just now: ${t}`);
   for (const t of s.tags || []) if (!tags.includes(t)) fail(`no tag #${t}`);
+  for (const t of s.firstTags || []) if (!(first || []).includes(t)) fail(`not on the first line: ${t}`);
   for (const t of s.noTags || []) if (tags.includes(t)) fail(`tag fired: #${t}`);
   for (const t of s.offers || []) if (!choices().some((c) => c.includes(t))) fail(`not offered: ${t}`);
   for (const t of s.lacks || []) if (choices().some((c) => c.includes(t))) fail(`offered: ${t}`);

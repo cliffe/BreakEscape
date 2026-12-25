@@ -36,6 +36,7 @@
         "laptop_open": false,
         "server_open": false,
         "carrier_found": false,
+        "cat_handed": false,
         "email_explained": false,
         "cat_home": false
     },
@@ -44,6 +45,8 @@
         { "id": "station_match_notice", "startOnGlobal": "bark_hash_matched", "delayMs": 100,
           "actions": [ { "type": "hint", "tone": "warning", "immediate": true, "title": "Analysis station",
                          "message": "Match. That's pbark's row. Logged for the audit." } ] },
+        { "id": "cat_handed_over", "startOnGlobal": "cat_handed", "delayMs": 100,
+          "actions": [ { "type": "remove_item", "item": "captain_meow_carrier" } ] },
         { "id": "station_case_notice", "startOnGlobal": "hash_case_miss", "delayMs": 100,
           "condition": "!globalVars.bark_hash_matched",
           "actions": [ { "type": "hint", "tone": "warning", "immediate": true, "title": "Analysis station",
@@ -59,6 +62,9 @@
                 "autoStop": true,
                 "fade": true,
                 "headerText": "CAPTAIN MEOW // HOME SAFE",
+                "closingCard": { "lines": [
+                    { "text": "Mrs Moo: \"The courier can collect an empty room. Thank you, love.\"" }
+                ] },
                 "credits": [
                     { "text": "CAPTAIN MEOW IS HOME", "style": "title" },
                     { "text": "Mrs Moo keeps her job and reports Bark. The courier leaves with nothing. Raj has his proof.", "style": "subtitle" },
@@ -187,7 +193,7 @@
                 "eventPattern": "objective_task_completed:moo_talk",
                 "onceOnly": true,
                 "unlockTask": "match_hash",
-                "sendTimedMessage": { "delay": 1000, "message": "I've put your analysis station on our Wi-Fi, so Raj's audit log sees anything you check on it." }
+                "sendTimedMessage": { "delay": 1000, "message": "I've put your Crypto Analysis Station on our Wi-Fi, so Raj's audit log sees anything you check on it." }
               },
               {
                 "eventPattern": "objective_task_completed:moo_talk",
@@ -236,7 +242,7 @@
                 "eventPattern": "global_variable_changed:laptop_open",
                 "condition": "value === true && !globalVars.bark_hash_matched",
                 "onceOnly": true,
-                "sendTimedMessage": { "delay": 10000, "message": "In already? Raj still needs his proof. Match Bark's row on your analysis station." }
+                "sendTimedMessage": { "delay": 10000, "message": "In already? Raj still needs his proof. Match Bark's row on your Crypto Analysis Station." }
               }
             ]
           },
@@ -307,7 +313,7 @@
 
       "office3": {
         "type": "room_office",
-        "door_sign": "IT office",
+        "door_sign": "Raj's IT office",
         "connections": {
           "north": "server1",
           "south": "office1"
@@ -319,7 +325,7 @@
             "name": "Raj's audit memo",
             "takeable": true,
             "readable": true,
-            "text": "AUDIT. The old staff login list is still on the old PC; I printed it. Passwords stored as MD5, no salt. We must move to Argon2 with a salt, and the board won't pay until someone shows a row can be cracked. Do the check on an analysis station: they write to our audit log, and that's what the board will see. Prof B still uses names written on things in his own office as passwords: one word, spelled as it is there. Told him twice. Raj.",
+            "text": "AUDIT. The old staff login list is still on the old PC; I printed it. Passwords stored as MD5, no salt. We must move to Argon2 with a salt, and the board won't pay until someone shows a row can be cracked. Do the check on a Crypto Analysis Station: they write to our audit log, and that's what the board will see. Prof B still uses names written on things in his own office as passwords: one word, spelled as it is there. Told him twice. Raj.",
             "observations": "A memo from Raj in IT, headed AUDIT."
           },
           {
@@ -376,7 +382,7 @@
                 "id": "courier_booking_page",
                 "name": "Courier booking page",
                 "readable": true,
-                "text": "Pawcel Couriers. Signed in as M. Moo.\n\nBooking PC-K741. Collect from: server room, Bark & Co. Pet Foods. Time: 23:30 tonight. Parcel: one cat carrier, live animal, handle gently. Deliver to: Bark & Co. advert studio.\n\nSite access: server room door code <%= @c1_pin %>.",
+                "text": "Pawcel Couriers. Signed in as M. Moo.\n\nServer room door code: <%= @c1_pin %>.\n\nBooking PC-K741, 23:30 tonight: one cat carrier, live animal, from the server room to the advert studio.",
                 "observations": "A courier booking page, left open and signed in as Mrs Moo."
               }
             ]
@@ -446,7 +452,7 @@
           {
             "type": "lodge_wicker_basket1",
             "id": "captain_meow_carrier",
-            "name": "Cat carrier",
+            "name": "Captain Meow's carrier",
             "position": { "x": 3.4375, "y": 5.5 },
             "takeable": true,
             "observations": "A wicker cat carrier between the racks. Captain Meow is inside, cold, cross and very much alive. She glares at you, then starts to purr."

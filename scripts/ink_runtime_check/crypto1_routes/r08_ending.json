@@ -10,20 +10,28 @@
       },
       "talk": "start",
       "picks": [
-        "Here she is",
+        "Here she is"
+      ],
+      "firstTags": [
+        "set_global:cat_handed:true"
+      ]
+    },
+    {
+      "picks": [
         "Your row in Raj",
         "The two rows match",
         "Pick a long password",
         "Time to take her home"
       ],
-      "tags": [
-        "ending_check",
+      "firstTags": [
         "complete_task:take_cat_home",
         "exit_conversation"
       ],
-      "said": [
-        "You cleared my name",
-        "Night, Captain"
+      "tags": [
+        "ending_check"
+      ],
+      "saidNow": [
+        "Night, Captain. Night, love."
       ]
     },
     {

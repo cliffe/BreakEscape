@@ -76,7 +76,7 @@ flowchart TD
   lock_bark_laptop["Bark's laptop<br/>Password lock"]
   reception("Reception")
   office1("Open-plan office")
-  office3("IT office")
+  office3("Raj's IT office")
 
   door_ceo --> ceo
   door_server1 --> server1
@@ -149,7 +149,7 @@ flowchart TD
   lock_bark_laptop["Bark's laptop<br/>Password lock"]
   reception("Reception")
   office1("Open-plan office")
-  office3("IT office")
+  office3("Raj's IT office")
   aim_rescue_captain_meow{{"Rescue Captain Meow"}}
 
   door_ceo --> ceo
@@ -194,7 +194,7 @@ flowchart TD
 
   reception("Reception")
   office1("Open-plan office")
-  office3("IT office")
+  office3("Raj's IT office")
   ceo["Professor Bark's office<br/>(locked)"]
   server1["Server room<br/>(locked)"]
 
@@ -235,7 +235,7 @@ flowchart TD
 
   reception("Reception")
   office1("Open-plan office")
-  office3("IT office")
+  office3("Raj's IT office")
   ceo["Professor Bark's office<br/>(locked)"]
   server1["Server room<br/>(locked)"]
   rc_obj1_1{"Mrs Moo's computer"}
@@ -254,7 +254,7 @@ flowchart TD
   rc_keepsake_book_14{"Book"}
   rc_keepsake_certificate_15{"Framed certificate"}
   rc_keepsake_trophy_16{"Award plaque"}
-  rc_captain_meow_carrier_17{"Cat carrier"}
+  rc_captain_meow_carrier_17{"Captain Meow's carrier"}
 
   reception --> office1
   office1 --> ceo
