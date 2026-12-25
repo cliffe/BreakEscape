@@ -218,7 +218,9 @@ function groupCodedLines(rawLines) {
                 end = at + 1;
                 while (wraps(end) && isCodedLine(line(end)) && line(end).length === line(at).length) end++;
                 const full = lines.slice(at, end);
-                if (wraps(end) && line(end).length < line(at).length && isTail(end)) end++;
+                // A shorter line with another of its own length after it starts the next text
+                const startsNext = isCodedLine(line(end + 1)) && line(end + 1).length === line(end).length;
+                if (wraps(end) && line(end).length < line(at).length && !startsNext && isTail(end)) end++;
                 count = end - at;
                 block = count > 1 && !full.every(isHash) && lines.slice(at, end).some(hasCodedRun);
             }

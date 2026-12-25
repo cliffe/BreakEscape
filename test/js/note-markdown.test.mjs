@@ -106,6 +106,8 @@ test('coded lines that are items of a list keep a button each', () => {
     }
     assert.deepEqual(codedIn(md5.map(h => `- ${h}`)), md5);
     assert.deepEqual(codedIn([W[0], '', W[0]]), [W[0], W[0]]);
+    const hash = 'a1b2'.repeat(16), text = [...Array(3).fill('QWJj'.repeat(11)), 'MTIzZA=='];
+    assert.deepEqual(codedIn([hash, ...text]), [hash, text.join('\n')]);
 });
 
 test('a name, password or path straight after a coded text is not copied with it', () => {
