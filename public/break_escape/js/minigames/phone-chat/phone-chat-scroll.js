@@ -13,9 +13,15 @@
  *
  * A thread opened on unread messages is "held" on the first of them instead (openAt):
  * that row sits at the top, or the thread at its end when everything unread fits. The
- * hold survives the choices panel filling in, and ends when the player scrolls or a
- * new line arrives (pin). Until the newest line has been reached, onUnseen says whether
- * any of what the thread opened on is still below the fold.
+ * hold survives the choices panel filling in, and ends when the player scrolls or the
+ * thread is pinned to its end (pin). Until the newest line has been reached, onUnseen
+ * says whether any of what the thread opened on is still below the fold.
+ *
+ * A chat's live lines go through follow() instead of pin(): what arrived since the player
+ * last read to the end goes to the end when it all fits, else the thread holds at its
+ * first row with "▼ new" (a feedback card and the answer under it on a sideways phone).
+ * A line typing out or being spoken is never held above its start. The player's reply,
+ * and every line of a call, still pin to the end.
  */
 
 /** Slack for sub-pixel rounding when deciding the thread is at the bottom. */
@@ -43,7 +49,7 @@ export function isAtBottom(el) {
  * @param {Function} [opts.now] - clock, for tests
  * @param {Function} [opts.ResizeObserver] - for tests; defaults to the browser's
  * @param {Function} [opts.MutationObserver] - for tests; defaults to the browser's
- * @returns {{ pin: Function, openAt: Function, settle: Function, pageDown: Function, isPinned: Function, destroy: Function }}
+ * @returns {{ pin: Function, openAt: Function, follow: Function, markRead: Function, settle: Function, pageDown: Function, isPinned: Function, destroy: Function }}
  */
 export function createBottomPin(container, opts = {}) {
     const now = opts.now || (() => Date.now());
@@ -54,6 +60,23 @@ export function createBottomPin(container, opts = {}) {
     let held = null;      // the first unread row while the thread is held on it
     let heldTop = 0;      // where the hold last put the thread
     let unseen = false;   // opened on unread lines, and the last one not reached yet
+    let following = false; // live lines are judged (follow), so a resize judges again
+    let lastRow = null;    // the thread's last row when it was last judged
+    let runStart = null;   // the first row since the player's reply or last read to the end
+    let liveRow = null;    // the row typing out or being spoken: never held above it
+    let readAll = false;   // rows drawn since markRead() are history, already read
+    let userInput = false; // a wheel or touch since the thread last moved itself
+    let away = false;      // the player moved off where the thread put them
+
+    const rowTop = (row) => row.offsetParent === container
+        ? row.offsetTop : row.offsetTop - container.offsetTop;
+    // pretext-chrome leaves a following thread's scroll to this file
+    const setFollowing = (on) => {
+        following = on;
+        if (!container?.dataset) return;
+        if (on) container.dataset.pinFollow = '';
+        else delete container.dataset.pinFollow;
+    };
 
     const reportUnseen = () => {
         if (!unseen) return;
@@ -67,20 +90,79 @@ export function createBottomPin(container, opts = {}) {
     const applyHold = () => {
         if (held.isConnected === false) { releaseHold(); return; }   // the thread was redrawn
         // offsetTop, not a rect: the row's slide-in animation has it a few px low at first
-        const rowTop = held.offsetParent === container
-            ? held.offsetTop : held.offsetTop - container.offsetTop;
         const end = container.scrollHeight - container.clientHeight;
-        heldTop = Math.max(0, Math.min(end, rowTop - HOLD_MARGIN));
+        heldTop = Math.max(0, Math.min(end, rowTop(held) - HOLD_MARGIN));
         container.scrollTop = heldTop;
     };
-    const releaseHold = () => {
+    const releaseHold = (byPlayer = false) => {
         if (!held) return;
         held = null;
         pinned = isAtBottom(container);
+        if (byPlayer) playerMoved();
+    };
+    /** The player moved the thread: off the end it stays put; at the end all of it is read. */
+    const playerMoved = () => {
+        if (isAtBottom(container)) { away = false; runStart = null; }
+        else away = true;
+    };
+
+    const toEnd = (smooth) => {
+        held = null;
+        pinned = true;
+        userInput = false;
+        if (smooth && typeof container.scrollTo === 'function') {
+            ignoreScrollUntil = now() + SMOOTH_SCROLL_MS;
+            container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
+        } else {
+            ignoreScrollUntil = 0;
+            container.scrollTop = container.scrollHeight;
+        }
+        reportUnseen();
+    };
+    const holdAt = (row) => {
+        // A smooth scroll still under way would read as the player moving: stop it first
+        if (now() < ignoreScrollUntil) container.scrollTo?.({ top: container.scrollTop, behavior: 'instant' });
+        ignoreScrollUntil = 0;
+        pinned = false;
+        userInput = false;
+        if (held !== row) { held = row; unseen = true; }
+        applyHold();
+        reportUnseen();
+    };
+    /** The thread can show everything from `row` down at once. */
+    const fits = (row) => container.scrollHeight - container.clientHeight <= rowTop(row) - HOLD_MARGIN;
+
+    /** Judge what arrived since the player last read to the end: all in view, or held at its start. */
+    const decide = (smooth, live) => {
+        if (!container) return;
+        const last = container.lastElementChild || null;
+        if (readAll) { readAll = false; runStart = null; lastRow = last; }
+        if (live && last) liveRow = last;
+        if (last !== lastRow) {
+            // New rows after everything was read start the run (a redrawn thread counts as read)
+            if (runStart?.isConnected === false) runStart = null;
+            if (!runStart) {
+                runStart = !lastRow ? container.firstElementChild
+                    : (lastRow.isConnected === false ? null : lastRow.nextElementSibling);
+            }
+            lastRow = last;
+        }
+        // Scrolled away by the player: only "▼ new" changes
+        if (away) {
+            if (runStart && !unseen) unseen = true;
+            reportUnseen();
+            return;
+        }
+        let from = runStart;
+        // A line typing out or being spoken stays in view: held no higher than its start
+        if (from && liveRow && liveRow.isConnected !== false && rowTop(liveRow) > rowTop(from) && !fits(from)) from = liveRow;
+        if (!from || fits(from)) toEnd(smooth);
+        else holdAt(from);
     };
 
     const toBottom = () => {
-        if (held) applyHold();
+        if (following && (held || pinned)) decide(false);
+        else if (held) applyHold();
         else if (pinned && container) container.scrollTop = container.scrollHeight;
         reportUnseen();
     };
@@ -90,16 +172,17 @@ export function createBottomPin(container, opts = {}) {
             // Its own scroll, or the browser pulling the thread back when it got shorter
             const moved = container.scrollTop - heldTop;
             if (Math.abs(moved) <= AT_BOTTOM_SLACK || (moved < 0 && isAtBottom(container))) return;
-            releaseHold();
+            releaseHold(true);
             reportUnseen();
             return;
         }
         reportUnseen();
+        if (userInput) playerMoved();
         if (isAtBottom(container)) { pinned = true; return; }
         if (now() >= ignoreScrollUntil) pinned = false;
     };
     // The wheel or a touch is always the player, even mid smooth scroll
-    const onUserScroll = () => { ignoreScrollUntil = 0; releaseHold(); };
+    const onUserScroll = () => { ignoreScrollUntil = 0; userInput = true; releaseHold(true); };
 
     container?.addEventListener?.('scroll', onScroll, { passive: true });
     container?.addEventListener?.('wheel', onUserScroll, { passive: true });
@@ -120,10 +203,20 @@ export function createBottomPin(container, opts = {}) {
     mutationObserver?.observe(container, { childList: true });
 
     return {
-        /** Scroll to the last bubble and keep it there until the player scrolls up. */
-        pin(smooth = true) {
+        /**
+         * Scroll to the last bubble and keep it there until the player scrolls up. Everything
+         * shown counts as read; with opts.follow, live lines after it are judged (follow).
+         */
+        pin(smooth = true, { follow = false } = {}) {
             held = null;
             pinned = true;
+            away = false;
+            userInput = false;
+            setFollowing(follow);
+            runStart = null;
+            liveRow = null;
+            readAll = false;
+            lastRow = container?.lastElementChild || null;
             if (unseen) { unseen = false; opts.onUnseen?.(false); }
             if (!container) return;
             if (smooth && typeof container.scrollTo === 'function') {
@@ -141,9 +234,25 @@ export function createBottomPin(container, opts = {}) {
             pinned = false;
             held = row;
             unseen = true;
+            away = false;
+            userInput = false;
+            readAll = false;
+            runStart = row;
+            lastRow = container.lastElementChild || null;
             applyHold();
             reportUnseen();
         },
+        /**
+         * A live line in a chat: the end when everything since the player last read to it
+         * fits, else held at the first unread row. opts.live: the last row is typing out or
+         * being spoken, so it is never held above.
+         */
+        follow(smooth = true, { live = false } = {}) {
+            setFollowing(true);
+            decide(smooth, live);
+        },
+        /** Rows drawn before the next follow() are history, already read. */
+        markRead() { readAll = true; },
         /** The player asked for the next lines: about a screen of the thread further down. */
         pageDown() {
             if (!container) return;
@@ -151,9 +260,10 @@ export function createBottomPin(container, opts = {}) {
             const top = container.scrollTop + Math.max(PAGE_OVERLAP, container.clientHeight - PAGE_OVERLAP);
             container.scrollTo({ top, behavior: 'smooth' });
         },
-        /** The panels round the thread changed: keep a hold where it is, else go to the last bubble. */
+        /** The panels round the thread changed: a chat judges again, else a hold stays and the rest goes to the end. */
         settle() {
-            if (held) { applyHold(); reportUnseen(); }
+            if (following) decide(true);
+            else if (held) { applyHold(); reportUnseen(); }
             else this.pin();
         },
         isPinned: () => pinned,
@@ -162,6 +272,7 @@ export function createBottomPin(container, opts = {}) {
         _onScroll: onScroll,
         destroy() {
             held = null;
+            setFollowing(false);
             resizeObserver?.disconnect();
             mutationObserver?.disconnect();
             container?.removeEventListener?.('scroll', onScroll);

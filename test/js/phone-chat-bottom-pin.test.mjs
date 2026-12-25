@@ -301,3 +301,207 @@ test('the real addChoices settles the thread, so a hold survives the replies', (
     addChoices.call(ui(null), [{ text: 'Hi' }]);
     assert.deepEqual(log, ['settle', 'bottom']);
 });
+
+// A tall arrival in an open chat starts at its beginning (bl1 hold_tall): a sideways phone's
+// thread is 52-66 px and a feedback card about 101 px, so the card used to scroll off the top.
+// Rows laid out top to bottom; the thread's scrollHeight follows them.
+function chatThread(height = 60) {
+    const thread = fakeThread({ content: 0, height });
+    thread.offsetTop = 0;
+    thread.dataset = {};
+    const rows = [];
+    const layout = () => { let y = 0; for (const r of rows) { r.offsetTop = y; y += r.h; } thread.scrollHeight = y; };
+    Object.defineProperties(thread, {
+        lastElementChild: { get: () => rows.at(-1) || null },
+        firstElementChild: { get: () => rows[0] || null }
+    });
+    const add = (h) => {
+        const r = { nodeType: 1, isConnected: true, h, get nextElementSibling() { return rows[rows.indexOf(r) + 1] || null; } };
+        rows.push(r);
+        layout();
+        return r;
+    };
+    const grow = (r, h) => { r.h = h; layout(); };
+    let t = 0;
+    const { made, RO, MO } = fakeObservers();
+    const seen = [];
+    const pin = createBottomPin(thread, { ResizeObserver: RO, MutationObserver: MO, now: () => t, onUnseen: (b) => seen.push(b) });
+    const end = () => thread.scrollHeight - thread.clientHeight;
+    return { thread, rows, add, grow, pin, ro: made.ro[0], seen, end, at: (ms) => { t = ms; } };
+}
+/** The thread as the player last left it: some read lines, then the player's reply. */
+function afterReply(height) {
+    const c = chatThread(height);
+    c.add(200);                          // earlier, read
+    c.pin.pin(false);
+    c.add(30);                           // the player's reply
+    c.pin.pin(false, { follow: true });
+    return c;
+}
+
+test('a feedback card taller than the area holds at its start with "▼ new"; the dots, the answer and the replies leave it there', () => {
+    const c = afterReply(60);
+    const card = c.add(101);
+    c.ro.fire();                         // the new row's size observer (the card skips its own scroll)
+    assert.equal(c.thread.scrollTop, card.offsetTop - 6);
+    assert.equal(c.seen.at(-1), true, '"▼ new" shows');
+    c.pin.follow(true);                  // the typing dots
+    assert.equal(c.thread.scrollTop, card.offsetTop - 6);
+    c.add(40);                           // the answer
+    c.pin.follow(true);
+    assert.equal(c.thread.scrollTop, card.offsetTop - 6);
+    c.thread.clientHeight = 52;          // the replies fill in
+    c.pin.settle();
+    c.ro.fire();
+    assert.equal(c.thread.scrollTop, card.offsetTop - 6);
+    assert.equal(c.seen.at(-1), true);
+    assert.equal(c.thread._smoothTarget, undefined, 'never sent to the end');
+});
+
+test('a reply sent while held goes to the end and clears "▼ new"', () => {
+    const c = afterReply(60);
+    c.add(101);
+    c.add(40);
+    c.pin.follow(false);
+    assert.ok(c.thread.scrollTop < c.end());
+    c.add(30);                           // the player's next reply
+    c.pin.pin(false, { follow: true });
+    assert.equal(c.thread.scrollTop, c.end());
+    assert.equal(c.seen.at(-1), false);
+    c.add(20);                           // a short answer: the end, as now
+    c.pin.follow(false);
+    assert.equal(c.thread.scrollTop, c.end());
+});
+
+test('a burst that fits goes to the end as now; the replies shrinking the area then hold at its first row', () => {
+    const c = afterReply(200);
+    const card = c.add(101);
+    c.pin.follow(false);
+    assert.equal(c.thread.scrollTop, c.end());
+    c.add(40);
+    c.pin.follow(true);
+    assert.equal(c.thread._smoothTarget, c.thread.scrollHeight, 'smooth to the end, as before');
+    c.thread.scrollTop = c.end();        // the smooth scroll lands
+    assert.deepEqual(c.seen, [], 'no "▼ new" while it all fits');
+    c.thread.clientHeight = 60;          // the replies fill in: card and answer no longer fit
+    c.pin.settle();
+    assert.equal(c.thread.scrollTop, card.offsetTop - 6);
+    assert.equal(c.seen.at(-1), true);
+});
+
+test('a long typed line follows the typing, then holds its start once taller than the area, without flipping', () => {
+    const c = afterReply(60);
+    const line = c.add(16);
+    const tops = [];
+    for (let h = 16; h <= 160; h += 16) {
+        c.grow(line, h);
+        c.pin.follow(false, { live: true });   // a typing tick
+        tops.push(c.thread.scrollTop);
+    }
+    assert.equal(tops[0], c.end() - (160 - 16), 'first ticks follow the typing to the end');
+    const start = line.offsetTop - 6;
+    const firstHeld = tops.indexOf(start);
+    assert.ok(firstHeld > 0, 'holds once too tall');
+    assert.ok(tops.slice(firstHeld).every(t => t === start), 'stays on its start: no flip back to the end');
+    assert.ok(tops.slice(0, firstHeld).every((t, i) => i === 0 || t >= tops[i - 1]), 'follows down until then');
+});
+
+test('a typed or spoken line is never held above: after a tall card it goes to the line, the card stays only if both fit', () => {
+    const c = afterReply(60);
+    const card = c.add(101);
+    c.pin.follow(false);
+    assert.equal(c.thread.scrollTop, card.offsetTop - 6);
+    const line = c.add(20);              // a terminal line starts typing (and speaking)
+    c.pin.follow(false, { live: true });
+    assert.equal(c.thread.scrollTop, c.end(), 'the line being spoken is in view');
+    c.grow(line, 120);
+    c.pin.follow(false, { live: true });
+    assert.equal(c.thread.scrollTop, line.offsetTop - 6, 'taller than the area: its own start, not the card');
+    const two = c.add(20);               // line 2 speaks while held on line 1
+    c.pin.follow(false, { live: true });
+    assert.ok(c.thread.scrollTop + c.thread.clientHeight >= two.offsetTop + two.h, 'line 2 in view');
+    // Both fit: the card stays with the line
+    const d = afterReply(200);
+    const card2 = d.add(101);
+    d.pin.follow(false);
+    d.add(40);
+    d.pin.follow(false, { live: true });
+    assert.ok(d.thread.scrollTop <= card2.offsetTop, 'card and line both in view');
+});
+
+test('the player scrolling away is left there: a new line only updates "▼ new"; reaching the end starts a new run', () => {
+    const c = afterReply(60);
+    const card = c.add(101);
+    c.pin.follow(false);
+    c.thread.fire('touchstart');         // the player drags the thread up
+    c.thread.scrollTop = 100;
+    c.add(40);
+    c.pin.follow(false);
+    c.ro.fire();
+    c.pin.settle();
+    assert.equal(c.thread.scrollTop, 100, 'not moved');
+    assert.equal(c.seen.at(-1), true, '"▼ new" says there is more');
+    c.thread.fire('wheel');
+    c.thread.scrollTop = c.end();        // reads down to the end
+    assert.equal(c.seen.at(-1), false);
+    const next = c.add(101);             // the next arrival is the new start
+    c.pin.follow(false);
+    assert.equal(c.thread.scrollTop, next.offsetTop - 6);
+    assert.ok(next.offsetTop > card.offsetTop);
+    // A tap that does not scroll leaves the thread to follow
+    const d = afterReply(60);
+    d.thread.fire('touchstart');
+    d.add(20);
+    d.pin.follow(false);
+    assert.equal(d.thread.scrollTop, d.end());
+});
+
+test('"▼ new" pages down from a hold; the dots after it do not pull the thread back', () => {
+    const c = afterReply(60);
+    c.add(101);
+    c.add(40);
+    c.pin.follow(false);
+    const held = c.thread.scrollTop;
+    c.pin.pageDown();
+    c.thread.scrollTop = c.thread._smoothTarget;   // part way down
+    c.pin.follow(true);                  // dots
+    assert.equal(c.thread.scrollTop, held + 36);
+    assert.equal(c.thread._smoothTarget, held + 36, 'no new scroll aimed at the end');
+});
+
+test('history drawn with markRead opens on its end; a call pins every line to the end as before', () => {
+    const c = chatThread(60);
+    c.pin.pin(false);                    // the thread is drawn afresh
+    c.pin.markRead();
+    c.add(101); c.add(101);
+    c.pin.follow(false);
+    assert.equal(c.thread.scrollTop, c.end());
+    assert.deepEqual(c.seen, []);
+    const call = chatThread(60);
+    call.pin.pin(false);
+    call.add(101);
+    call.pin.pin(false);
+    call.ro.fire();
+    assert.equal(call.thread.scrollTop, call.end());
+    assert.equal(call.thread.dataset.pinFollow, undefined, 'pretext-chrome still scrolls a call');
+    call.pin.follow(false);
+    assert.equal(call.thread.dataset.pinFollow, '');
+    call.pin.destroy();
+    assert.equal(call.thread.dataset.pinFollow, undefined);
+});
+
+test('a hold that lands during a smooth scroll stops that scroll first, so its events do not end the hold', () => {
+    const c = afterReply(60);
+    c.at(0);
+    const first = c.add(20);
+    c.pin.follow(true);                  // smooth to the end, still under way
+    c.at(100);
+    c.thread._top = 200;                 // part way
+    c.add(101);
+    c.ro.fire();
+    assert.equal(c.thread._smoothTarget, 200, 'stopped where it was');
+    assert.equal(c.thread.scrollTop, first.offsetTop - 6, 'held on the first row since the reply');
+    c.thread.scrollTop = c.thread.scrollTop + 2;   // a late event of its own
+    c.ro.fire();
+    assert.equal(c.thread.scrollTop, first.offsetTop - 6, 'still held');
+});

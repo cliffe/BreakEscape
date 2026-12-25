@@ -1501,6 +1501,8 @@ export default class PhoneChatUI {
         if (!text || text.trim() === '') {
             return Promise.resolve();
         }
+        // Drawn without a scroll: history, already read (not a live arrival to hold on)
+        if (!scrollToBottom && !this.isCallMode) this._bottomPin?.markRead?.();
 
         // A "You: …" line is the player's bubble, prefix stripped (U3); the contact's own
         // "Name:" prefix is dropped from its lines (also before any voice: transcript)
@@ -1624,7 +1626,8 @@ export default class PhoneChatUI {
         this.elements.messagesContainer.appendChild(messageBubble);
         
         if (scrollToBottom) {
-            this.scrollToBottom();
+            // The player's own line ends any hold and starts a new turn
+            this.scrollToBottom(true, type === 'player' ? 'reply' : null);
         }
 
         return Promise.resolve();
@@ -1853,7 +1856,7 @@ export default class PhoneChatUI {
                 messageText.textContent = text;
                 messageText.classList.remove('terminal-typing');
                 cursor.remove();
-                if (scrollToBottom) this.scrollToBottom(false);
+                if (scrollToBottom) this.scrollToBottom(false, 'live');
                 resolve();
             };
             this._typewriterFinish = finish;
@@ -1871,7 +1874,7 @@ export default class PhoneChatUI {
                     const upTo = Math.min(chars.length, due);
                     messageText.textContent += chars.slice(i, upTo).join('');
                     i = upTo;
-                    if (scrollToBottom) this.scrollToBottom(false);
+                    if (scrollToBottom) this.scrollToBottom(false, 'live');
                     setTimeout(tick, charDelay);
                 } else {
                     if (this._typewriterRepace === repace) this._typewriterRepace = null;
@@ -2195,12 +2198,18 @@ export default class PhoneChatUI {
     /**
      * Scroll messages container to bottom
      * @param {boolean} smooth - Whether to use smooth scrolling
+     * @param {string} [how] - 'reply': the player's line, the end and a new turn;
+     *   'live': the last row is typing out, so it stays in view
      */
-    scrollToBottom(smooth = true) {
+    scrollToBottom(smooth = true, how = null) {
         const container = this.elements?.messagesContainer;
         if (!container) return;
         if (this._bottomPin) {
-            this._bottomPin.pin(smooth);
+            // A call follows the voice to its last line, as before. A chat holds a tall
+            // arrival at its start (follow); a voiced line is never held above.
+            if (this.isCallMode || !this._bottomPin.follow) this._bottomPin.pin(smooth);
+            else if (how === 'reply') this._bottomPin.pin(smooth, { follow: true });
+            else this._bottomPin.follow(smooth, { live: how === 'live' || this.params?.voiced === true });
             return;
         }
         container.scrollTo({
