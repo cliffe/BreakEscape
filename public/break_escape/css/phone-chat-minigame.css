@@ -1483,10 +1483,12 @@
        the status header, Close sits beside the frame). 390 tall: shell 350, screen 330 (was 273 / 253),
        so the thread keeps the latest message above the replies. Call mode does the same, further down. */
     /* A phone browser measures vh with its address bar hidden, so with the bar showing the foot of the
-       replies and the "more choices" cue were below the screen. dvh is the height you can see. */
+       replies and the "more choices" cue were below the screen. dvh is the height you can see.
+       Under 325px seen, the 20px above and below give way first: a chat with the cue needs a 285px frame
+       (20 margin, 38 status, 46 header, 52 thread, 104 replies, 25 cue). */
     .phone-messages-container:not(.phone-call-mode) {
         height: calc(100vh - 40px);
-        height: calc(100dvh - 40px);
+        height: max(100dvh - 40px, min(285px, 100dvh - 8px));
     }
     .phone-header { padding-top: 4px; padding-bottom: 4px; }
     .conversation-header { flex-wrap: wrap; padding: 4px 10px; row-gap: 4px; gap: 8px; }
@@ -1797,7 +1799,7 @@
        The id is repeated so this outranks the cue and tell rules above. */
     .phone-messages-container.phone-call-mode:not(.phone-terminal-theme) {
         height: calc(100vh - 40px);
-        height: calc(100dvh - 40px);
+        height: max(100dvh - 40px, min(285px, 100dvh - 8px));
     }
     .phone-messages-container.phone-call-mode:not(.phone-terminal-theme) #conversation-view#conversation-view:has(.choices-container:not(:empty)) .messages-container {
         height: max(44px, calc(100vh - 286px));

@@ -31,6 +31,8 @@ function rules(src, around = []) {
 const all = rules(css);
 const SUPPORTS = '@supports (height: 100dvh)';
 const sideways = all.filter(r => r.around.some(a => /max-height:\s*500px/.test(a)));
+// The frame also takes some of its 20px margins when under 325px is seen, so a chat with the cue fits
+const FRAME = 'height: max(100dvh - 40px, min(285px, 100dvh - 8px))';
 const usesVh = d => /\d+vh/.test(d);
 let pass = 0;
 function check(name, fn) {
@@ -43,13 +45,18 @@ check('sideways: every vh height has the same sum in dvh after it', () => {
     sideways.forEach(r => r.decls.forEach((d, i) => {
         if (!usesVh(d)) return;
         seen++;
-        const twin = d.replaceAll(/(\d)vh/g, '$1dvh');
+        const twin = d === 'height: calc(100vh - 40px)' ? FRAME : d.replaceAll(/(\d)vh/g, '$1dvh');
         if (!d.includes('var(')) return assert.equal(r.decls[i + 1], twin, r.selector);
         const at = all.indexOf(r);
         const later = all.slice(at + 1).find(x => x.selector === r.selector && x.around.join() === [...r.around, SUPPORTS].join());
         assert.ok(later && later.decls.includes(twin), 'in @supports after it: ' + r.selector + ' ' + d);
     }));
     assert.ok(seen >= 8, 'the text chat frame, the call frame and the call thread: ' + seen);
+});
+check('sideways: a dvh height outside @supports always has a vh line before it', () => {
+    for (const r of sideways.filter(x => !x.around.includes(SUPPORTS))) r.decls.forEach((d, i) => {
+        if (/\d+dvh/.test(d)) assert.ok(i > 0 && usesVh(r.decls[i - 1]) && r.decls[i - 1].split(':')[0] === d.split(':')[0], r.selector + ' ' + d);
+    });
 });
 check('a dvh height that has var() in it is always inside @supports', () => {
     for (const r of all) for (const d of r.decls) {
