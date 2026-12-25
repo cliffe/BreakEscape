@@ -180,7 +180,8 @@ function remindOnReturnFromTab() {
         if (!decodeStillToDo()) return;
         remindedThisVisit = true;
         // 'warning', because info toasts are held until the laptop is closed (notifications.js)
-        window.gameAlert?.("Only the laptop's own window counts here. Work in the other tab stays in that tab.", 'warning', 'CyberChef', 8000);
+        // No title and one short line: on a sideways phone the toast sits over CyberChef's headers
+        window.gameAlert?.("Work in the other tab doesn't count. Use the laptop's own window.", 'warning', '', 5000);
     };
     armed.timer = setTimeout(() => { if (returnReminder === armed) disarmReturnReminder(); }, TAB_LEAVE_WINDOW_MS);
     returnReminder = armed;
