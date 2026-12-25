@@ -1,7 +1,7 @@
 {
   "scenario_id": "test_eh_deduce",
   "scenario_name": "Test: worked out from evidence",
-  "scenario_brief": "Engine test for EH1. Pick up the staff rota and read the sign-in list on the terminal. A question then appears in the laptop's Notebook. Not a mission.",
+  "scenario_brief": "Engine test for EH1. Pick up the staff rota and read the sign-in list on the terminal. A question then appears in your laptop's Notebook (click the laptop in the tray). Not a mission.",
   "endGoal": "Engine test only.",
   "startRoom": "front_room",
   "startPosition": { "x": 5, "y": 6 },
@@ -50,7 +50,29 @@
   },
   "social": { "trackLogReads": true },
   "gameClock": { "start": "Tue 08:30", "rate": 1 },
-  "startItemsInInventory": [],
+  "startItemsInInventory": [
+    {
+      "type": "laptop",
+      "id": "eh_laptop",
+      "name": "Attack laptop",
+      "sprite": "laptop1",
+      "takeable": true,
+      "laptopDesktop": true,
+      "laptopWallpaper": "assets/backgrounds/rooms/eh_lodge_terrace.png",
+      "holds": { "items": true },
+      "observations": "Your laptop. Its apps are what you work with.",
+      "contents": [
+        {
+          "type": "text_file",
+          "id": "app_notebook",
+          "name": "Notebook",
+          "takeable": false,
+          "observations": "Notebook.",
+          "laptopApp": { "kind": "notebook", "badge": "techniques" }
+        }
+      ]
+    }
+  ],
   "rooms": {
     "front_room": {
       "type": "room_office",
