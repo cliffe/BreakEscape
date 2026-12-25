@@ -20,8 +20,8 @@ module BreakEscape
   #   playerRole         the chosen role id. Server-written only; kept by a Restart.
   #   roleBaseline       a digest of the globals and inventory as the game was created (or
   #                      restarted), so the pick can tell a changed setting or a picked-up item.
-  #   serverRoleGlobals  ['player_role']: memo for the sync's read-only list (sync_state's narrow
-  #                      load has no scenario_data).
+  #   serverRoleGlobals  'player_role' and every name a role's startGlobals sets: memo for the
+  #                      sync's read-only list (sync_state's narrow load has no scenario_data).
   module PlayerRoles
     extend ActiveSupport::Concern
 
@@ -31,6 +31,11 @@ module BreakEscape
     # The global the ink reads to know the role. Server-owned: a sync cannot write it.
     ROLE_GLOBAL = 'player_role'.freeze
     ROLE_ID_MAX = 40
+    # player_state sections a sync or a game action writes. They are part of the baseline, so a
+    # change to any of them since creation counts as progress.
+    ROLE_PROGRESS_KEYS = %w[notes triggeredEvents scenarioBriefShown room_states npc_given_items health
+                            biometricSamples phoneState mailState npcInkVariables npcStoryStates
+                            timedMessages npcVisibility npcHostility commandBoardLog].freeze
 
     # The roles in this game's own copy of the mission: entries that are objects with a
     # String id. Empty for a mission without the list, or a game made before it.
@@ -64,8 +69,8 @@ module BreakEscape
     end
 
     # Any sign the game has started: a finished task or aim, an unlocked object, a person met,
-    # a room open beyond the start room, a move out of it, a submitted flag, or a changed setting
-    # or inventory since creation. A game with no baseline (made before this code) counts as
+    # a room open beyond the start room, a move out of it, a submitted flag, or a changed setting,
+    # inventory or synced section (ROLE_PROGRESS_KEYS) since creation. A game with no baseline (made before this code) counts as
     # started, so it is never changed under the player.
     def role_progress?
       return true if tasks_completed.to_i.positive? || objectives_completed.to_i.positive?
@@ -75,7 +80,11 @@ module BreakEscape
       return true if Array(state['unlockedObjects']).any? || Array(state['encounteredNPCs']).any?
       return true if (Array(state['unlockedRooms']) - [start]).any?
       return true if state['currentRoom'].present? && state['currentRoom'] != start
-      return true if Array(state['submitted_flags']).any? || state['objectivesState'].present?
+      return true if Array(state['submitted_flags']).any?
+
+      # An empty skeleton ({ 'aims' => {}, 'tasks' => {} }) is not progress.
+      objectives = state['objectivesState']
+      return true if objectives.is_a?(Hash) && objectives.values.any?(&:present?)
 
       baseline = state[ROLE_BASELINE_KEY]
       !baseline.is_a?(String) || baseline != role_baseline_digest
@@ -113,7 +122,8 @@ module BreakEscape
       }
     end
 
-    # The sync's read-only list: ['player_role'] for a game whose copy has roles, else [].
+    # The sync's read-only list: player_role and the roles' starting settings for a game whose
+    # copy has roles, else [].
     def server_role_global_names
       names = player_state.is_a?(Hash) ? player_state[ROLE_GLOBALS_MEMO_KEY] : nil
       names.is_a?(Array) ? names.grep(String) : []
@@ -177,12 +187,20 @@ module BreakEscape
       globals[ROLE_GLOBAL] = role['id']
     end
 
+    # player_role and every declared name any role's startGlobals sets: all the roles', so one
+    # role's player cannot write another's setting. Mirrored in scripts/server_owned_globals.rb.
+    def role_owned_global_names
+      declared = scenario_data['globalVariables'].is_a?(Hash) ? scenario_data['globalVariables'] : {}
+      names = player_roles.flat_map { |r| r['startGlobals'].is_a?(Hash) ? r['startGlobals'].keys : [] }
+      [ROLE_GLOBAL] | names.select { |n| declared.key?(n) }
+    end
+
     # Called at the end of initialize_player_state: seed the memo and either the role's globals
     # (a Restart of a game with a role) or the baseline (a game still waiting for its pick).
     def seed_player_role_state!
       return unless player_roles?
 
-      player_state[ROLE_GLOBALS_MEMO_KEY] = [ROLE_GLOBAL]
+      player_state[ROLE_GLOBALS_MEMO_KEY] = role_owned_global_names
       if player_role_id
         apply_player_role_globals!
       else
@@ -193,7 +211,8 @@ module BreakEscape
     def role_baseline_digest
       state = player_state.is_a?(Hash) ? player_state : {}
       Digest::SHA256.hexdigest(JSON.generate(role_canonical('g' => state['globalVariables'] || {},
-                                                            'i' => state['inventory'] || [])))
+                                                            'i' => state['inventory'] || [],
+                                                            's' => state.slice(*ROLE_PROGRESS_KEYS))))
     end
 
     # Sorted keys at every depth: jsonb does not keep key order.

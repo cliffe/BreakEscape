@@ -718,7 +718,7 @@
           "summary": { "type": "string", "minLength": 1, "maxLength": 160, "description": "The one plain line on the role's card." },
           "icon": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,80}$", "description": "Object art name (assets/objects/<name>.png). Default: the first item's art." },
           "items": { "type": "array", "minItems": 1, "maxItems": 6, "items": { "$ref": "#/definitions/item" } },
-          "startGlobals": { "x-id-map": true, "type": "object", "additionalProperties": { "type": ["boolean", "number", "string"], "maxLength": 200 }, "description": "Declared globals this role starts with." },
+          "startGlobals": { "x-id-map": true, "type": "object", "additionalProperties": { "type": ["boolean", "number", "string"], "maxLength": 200 }, "description": "Declared globals this role starts with. Every name listed by any role is server-owned: ink, events and the browser can read it but not write it." },
           "_comment": { "type": "string" }
         },
         "additionalProperties": false
