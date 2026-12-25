@@ -157,18 +157,15 @@ test('answerVerdictPoints matches the scorer\'s choice points', () => {
     }
 });
 
-test('Q3: a fairToNotice tick is neither right nor wrong under the switch, and wrong without it', () => {
-    const m = { id: 'f', truth: { isPhish: true, flags: ['a', 'b'], fairToNotice: { z: 'True of it, not a sign.' } } };
-    const on = { choiceBands: true, falseClaimsCost: true };
-    const withFair = one(m, 'report', ['a', 'z'], on);
-    assert.equal(withFair.score, 80);
-    assert.deepEqual(withFair.falseClaims, []);
-    assert.deepEqual(withFair.caught, ['a']);
-    assert.equal(one(m, 'report', ['a'], on).score, withFair.score);
-    const off = one(m, 'report', ['a', 'z'], { falseClaimsCost: true });
-    assert.deepEqual(off.falseClaims, ['z'], 'unchanged without the switch');
-    const g = { id: 'g', truth: { isPhish: false, flags: [], fairToNotice: { z: 'line' } } };
-    assert.equal(one(g, 'trust', ['z'], on).score, 100);
+test('a fairToNotice tick is a wrong tick for the marks: the field only changes the line shown', () => {
+    const fair = { fairToNotice: { z: 'True of it, not a sign.' } };
+    const m = (extra) => ({ id: 'f', truth: { isPhish: true, flags: ['a', 'b'], ...extra } });
+    for (const scoring of [{ choiceBands: true, falseClaimsCost: true }, { falseClaimsCost: true }]) {
+        const got = one(m(fair), 'report', ['a', 'z'], scoring);
+        assert.equal(got.score, 60);
+        assert.deepEqual(got.falseClaims, ['z']);
+        assert.deepEqual(got, one(m({}), 'report', ['a', 'z'], scoring));
+    }
 });
 
 test('the analyst profile ignores the band defaults', () => {

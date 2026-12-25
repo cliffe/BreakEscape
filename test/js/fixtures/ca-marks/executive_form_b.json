@@ -8,5 +8,5 @@
 "executive_form_b/eb_planning_panel": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
 "executive_form_b/eb_travel_dates_spoof": {"trust":"0! 0! 0! 0!","report":"60 100 60 60","delete":"40 60 40 40","verify":"60 100 60 60"},
 "executive_form_b/eb_vm_sitevisit": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
-"executive_form_b/eb_travel_portal": {"trust":"0! 0! 0! 0!","report":"60 100 100 60","delete":"40 60 60 40","verify":"60 100 100 60"}
+"executive_form_b/eb_travel_portal": {"trust":"0! 0! 0! 0!","report":"60 100 60 60","delete":"40 60 40 40","verify":"60 100 60 60"}
 }

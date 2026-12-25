@@ -153,15 +153,14 @@ test('both reasons ticked together on a message with two entries: each line once
     }
 });
 
-test('wrong-tick list: a fair tick is left out on a phish, and on a genuine message under choice bands', () => {
+test('wrong-tick list: a fair tick on a phish is left out, one on a genuine message stays factual', () => {
     for (const e of ENTRIES) {
         // A phish beside it: the result screen draws its skill rows and wrong ticks only when some
         // message in the round has a scored sign.
         const partner = e.set.messages.find((x) => x.id !== e.m.id && x.truth.isPhish && !x.truth.fairToNotice && x.kind !== 'choice');
         const { wrongTicks } = play(e, [e.id], 'report', e.m, [partner]);
         const label = F.chipLabel(e.set, e.id);
-        // Under choiceBands a fair tick counts neither right nor wrong, on a genuine message too.
-        if (e.m.truth.isPhish || e.set.scoring?.choiceBands === true) assert.deepEqual(wrongTicks.filter((t) => t.includes(label)), [], `${e.m.id}.${e.id}`);
+        if (e.m.truth.isPhish) assert.deepEqual(wrongTicks.filter((t) => t.includes(label)), [], `${e.m.id}.${e.id}`);
         else {
             const hit = wrongTicks.filter((t) => t.includes(label));
             assert.equal(hit.length, 1, `${e.m.id}.${e.id}`);
