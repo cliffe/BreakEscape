@@ -24,7 +24,7 @@ function fakeThread({ content = 1000, height = 300 } = {}) {
         scrollTo({ top }) { this._smoothTarget = top; },   // a smooth scroll still under way
         addEventListener(t, fn) { listeners[t] = fn; },
         removeEventListener(t) { delete listeners[t]; },
-        fire(t) { listeners[t]?.(); },
+        fire(t, e) { listeners[t]?.(e); },
         listeners
     };
     return el;
@@ -594,4 +594,37 @@ test('a flick lifted before its scroll event is not undone, though a line arrive
         c.pin.follow(false);
         assert.equal(c.thread.scrollTop, top, 'a later line leaves it too');
     }
+});
+
+test('a tap while a line is still gliding in finishes the scroll, and later lines follow', () => {
+    const c = afterReply(100);
+    c.thread.scrollTop = c.end();
+    c.add(50);
+    c.pin.follow(true);                  // a smooth scroll starts
+    c.thread._top = c.end() - 20;        // and the tap would stop it here
+    c.thread.fire('touchstart');
+    c.thread.fire('scroll');
+    c.thread.fire('touchend');
+    assert.equal(c.thread.scrollTop, c.end());
+    const line = c.add(20);
+    c.pin.follow(false);
+    assert.ok(inView(c, line));
+});
+
+test('two fingers: the thread waits for the last to lift; a touch whose end is lost does not outlive a reply', () => {
+    const c = afterReply(60);
+    c.thread.fire('touchstart', { touches: [1] });
+    const line = c.add(20);
+    c.pin.follow(false);
+    const top = c.thread.scrollTop;
+    c.thread.fire('touchstart', { touches: [1, 2] });
+    c.thread.fire('touchend', { touches: [2] });
+    assert.equal(c.thread.scrollTop, top, 'one finger still down');
+    c.thread.fire('touchend', { touches: [] });
+    assert.ok(inView(c, line));
+    c.thread.fire('touchstart', { touches: [1] });
+    c.pin.pin(false, { follow: true });
+    const next = c.add(20);
+    c.pin.follow(false);
+    assert.ok(inView(c, next));
 });

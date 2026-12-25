@@ -199,8 +199,18 @@ export function createBottomPin(container, opts = {}) {
     // The wheel or a touch is always the player, even mid smooth scroll
     const onUserScroll = () => { ignoreScrollUntil = 0; userInput = true; releaseHold(true); };
     // A touch may be a tap: only a scroll that moves the thread ends a hold (onScroll)
-    const onTouch = () => { ignoreScrollUntil = 0; userInput = true; touching = true; waited = false; touchTop = container.scrollTop; };
-    const onTouchEnd = () => {
+    const onTouch = (e) => {
+        if (e?.touches?.length > 1) return;   // a second finger
+        // A tap can stop a scroll to the end part way: finish it, or it reads as the player leaving
+        if (pinned && now() < ignoreScrollUntil) container.scrollTop = container.scrollHeight;
+        ignoreScrollUntil = 0;
+        userInput = true;
+        touching = true;
+        waited = false;
+        touchTop = container.scrollTop;
+    };
+    const onTouchEnd = (e) => {
+        if (e?.touches?.length) return;       // another finger is still down
         touching = false;
         // A quick flick can lift before its scroll event: count the move first, so it isn't undone
         if (Math.abs(container.scrollTop - touchTop) > AT_BOTTOM_SLACK) onScroll();
@@ -238,6 +248,7 @@ export function createBottomPin(container, opts = {}) {
             pinned = true;
             away = false;
             userInput = false;
+            touching = false;
             setFollowing(follow);
             runStart = null;
             liveRow = null;
@@ -262,6 +273,7 @@ export function createBottomPin(container, opts = {}) {
             unseen = true;
             away = false;
             userInput = false;
+            touching = false;
             readAll = false;
             runStart = row;
             lastRow = container.lastElementChild || null;
