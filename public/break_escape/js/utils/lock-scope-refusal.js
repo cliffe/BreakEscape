@@ -52,9 +52,9 @@ export function lockScopeRefusalLine(error) {
 }
 
 // What a failed POST /unlock says about the code a pad sent. Only 'wrong' is a try: the server
-// checked the code and refused it, which games_controller.rb#unlock answers with 422 and a body
-// { success: false, ... }. Rails' CSRF failure is a 422 too, but its body is
-// { error: 'invalid_authenticity_token' } (application_controller.rb), with no `success` key.
+// checked the code and refused it, which games_controller.rb#unlock answers with 422. Rails'
+// CSRF failure is a 422 too, told apart by its body { error: 'invalid_authenticity_token' }
+// (application_controller.rb); a wrong code's body is { success: false, message: ... }.
 // It and a 401 or 419 mean the session is gone: 'signed_out'. Everything else (no answer, a
 // 5xx, or a 400, 403, 404, 409 or 429 that is not a scope refusal) checked nothing: 'unchecked'.
 // Callers ask lockScopeRefusal first.
@@ -62,9 +62,8 @@ export const SIGNED_OUT_LINE = 'Signed out. Sign in and try again.';
 export function unlockAnswerKind(error) {
     const status = error?.status;
     const body = error?.body;
-    if (status === 422 && body && body.success === false) return 'wrong';
+    if (status === 422) return body?.error === 'invalid_authenticity_token' ? 'signed_out' : 'wrong';
     if (status === 401 || status === 419) return 'signed_out';
-    if (status === 422 && body && body.error === 'invalid_authenticity_token') return 'signed_out';
     return 'unchecked';
 }
 
