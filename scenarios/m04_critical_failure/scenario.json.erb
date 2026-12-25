@@ -224,7 +224,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           { "text": "MISSION 4: CRITICAL FAILURE", "style": "subtitle" },
           { "text": "" },
           { "text": "ALBION ENERGY STORAGE: THERMAL RUNAWAY AVERTED, Emergency Shutdown engaged", "style": "entry", "condition": "globalVars.attack_prevented && !globalVars.racks_vented" },
-          { "text": "GRID HELD: 240,000 residents kept on supply", "style": "entry", "condition": "globalVars.attack_prevented && !globalVars.racks_vented" },
+          { "text": "GRID HELD: 240,000 residents kept on supply", "style": "entry", "condition": "globalVars.attack_prevented && !globalVars.racks_vented", "outcome": "contained" },
           <%# Pass 5 decision 1: eleven on the rota = the nine night crew, Vance and the
               gate guard; office life adds two off the rota (Ibrahim Diallo, Joanne Pell),
               so the count is thirteen. "Walked out" only when the crew got out (or never needed
@@ -234,8 +234,8 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           { "text": "TWELVE WALKED OUT. DEE OKAFOR CARRIED OUT BY THE TEAM", "style": "entry", "condition": "globalVars.attack_prevented && !globalVars.crew_lost && globalVars.crew_hurt && !globalVars.dee_freed && !globalVars.security_guard_ko && !globalVars.robert_vance_ko && !globalVars.ibrahim_ko && !globalVars.joanne_ko" },
           { "text": "EVERYONE ON SITE GOT OUT ALIVE: not all of them on their own feet", "style": "entry", "condition": "globalVars.attack_prevented && !globalVars.crew_lost && (globalVars.security_guard_ko || globalVars.robert_vance_ko || globalVars.ibrahim_ko || globalVars.joanne_ko)" },
           { "text": "NIGHT CREW: out of Hall 2 on Vance's alarm, and the cell heard it too", "style": "entry", "condition": "globalVars.crew_warned" },
-          { "text": "RACK BANK B LOST: banks A and C isolated in time", "style": "entry", "condition": "globalVars.racks_vented && !globalVars.vented_by_trigger" },
-          { "text": "RACK BANK B LOST: he reached the laptop before you stopped him", "style": "entry", "condition": "globalVars.vented_by_trigger" },
+          { "text": "RACK BANK B LOST: banks A and C isolated in time", "style": "entry", "condition": "globalVars.racks_vented && !globalVars.vented_by_trigger", "outcome": "active" },
+          { "text": "RACK BANK B LOST: he reached the laptop before you stopped him", "style": "entry", "condition": "globalVars.vented_by_trigger", "outcome": "active" },
           { "text": "CASUALTIES: the Hall 2 night crew, and the dropped feed", "style": "warning", "condition": "globalVars.crew_lost" },
           { "text": "CASUALTIES: deaths on the dropped feed. Hall 2 was empty when it went", "style": "warning", "condition": "globalVars.casualties_occurred && !globalVars.crew_lost" },
           { "text": "OFFICE STAFF: hurt, and that's on you", "style": "warning", "condition": "globalVars.ibrahim_ko || globalVars.joanne_ko" },
@@ -247,7 +247,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           <%# Post-rework playtest F11: the banner names Blackout only once the player has met the name. %>
           { "text": "VOLTAGE: CAPTURED, Blackout's field lead in custody", "style": "entry", "condition": "globalVars.voltage_captured && globalVars.blackout_named" },
           { "text": "VOLTAGE: CAPTURED, Critical Mass's field lead in custody", "style": "entry", "condition": "globalVars.voltage_captured && !globalVars.blackout_named" },
-          { "text": "VOLTAGE: ESCAPED, you took the button and let him reach the dock", "style": "entry", "condition": "globalVars.voltage_escaped" },
+          { "text": "VOLTAGE: ESCAPED, you took the button and let him reach the dock", "style": "entry", "condition": "globalVars.voltage_escaped", "outcome": "active" },
           { "text": "ROBERT VANCE: brought in, ran the desk while you ran the halls", "style": "entry", "condition": "globalVars.vance_is_ally" },
           <%# Blind m04: the debrief says he had the alarm on his desk when he was told and it was never sounded; the credits agree. %>
           { "text": "ROBERT VANCE: told the truth, but the evacuation alarm stayed on his desk", "style": "entry", "condition": "globalVars.vance_is_ally && !globalVars.crew_warned && !globalVars.crew_lost && !globalVars.robert_vance_ko && globalVars.attack_prevented" },
