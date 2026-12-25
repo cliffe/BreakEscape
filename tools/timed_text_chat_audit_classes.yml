@@ -2,6 +2,13 @@
 # a = may wait, b = needs urgent (acts inside an open chat or minigame), c = countdown, deadline,
 # alarm or fail-state warning (needs urgent). Never quote a message here.
 
+"biometric_breach":
+  "npc:night_guard:0": a
+  "npc:night_guard:1": a
+  "map:night_guard:3": { class: a, reason: "story beat on entering the closet; no clock (04:00 is story only)" }
+  "map:night_guard:9": a
+  "map:night_guard:10": { class: a, reason: "reports something that has already happened; lands once the container closes" }
+
 "ca20_remote_and_mobile_working":
   "map:lorna_easton:3": a
   "map:lorna_easton:4": { class: a, reason: "judged from its trigger: reports something that has already happened" }
