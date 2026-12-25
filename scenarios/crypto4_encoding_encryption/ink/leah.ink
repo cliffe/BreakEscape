@@ -26,6 +26,7 @@ VAR lent_key = false
 VAR hub_quiet = false
 VAR j1_missed = false
 VAR j2_missed = false
+VAR j2_trying = false
 VAR hint_line = 0
 VAR hint_j2 = 0
 VAR hint_k = 0
@@ -92,9 +93,9 @@ leah: Here's the chat. It's in your Notes now. Start with my line, the long one 
 - not (leah_line_read or josh_left):
     leah: Start with my line in the screenshot.
 - not sam_header_read:
-    leah: Now Sam's message, the two lines at the bottom. Use your laptop.
+    leah: Now Sam's message, the two lines at the bottom. Use the laptop's own window, so I can see it too.
 - not sam_line_read:
-    leah: You still haven't read Sam's message with my key.
+    leah: You still haven't read Sam's message with my key. Use the laptop's own window, so I can see it too.
 - not josh_left:
     leah: Lab 3 next. The code's in my line.
 - not pc_open:
@@ -134,7 +135,8 @@ leah: Hang on. You read it with no key at all, just on your laptop.
 
 // J2: can anyone read Sam's new message? Opens once the header decode is seen.
 === j2 ===
-{not j2_missed:
+// The game can't see the second line, so once the player has gone to try it, don't ask again.
+{not j2_missed and not j2_trying:
     leah: Try Sam's second line as well, not just the first.
 }
 leah: If our code was that easy, can anyone read Sam's new one?
@@ -149,6 +151,7 @@ leah: If our code was that easy, can anyone read Sam's new one?
     -> j2_wrong(2)
 + [Hang on, let me try the second line.]
     leah: Go on.
+    ~ j2_trying = true
     #exit_conversation
     ~ hub_quiet = true
     -> hub
@@ -227,13 +230,13 @@ leah: The page says nobody can tell who posted. True?
     - hint_line == 2:
         leah: Letters, digits, plus and slash, and an equals sign at the end. That's Base64. It only writes bytes as text, so there's no key.
     - else:
-        leah: Copy my line, paste it into CyberChef on your laptop, and add From Base64. On a touchscreen, double-tap an operation to add it.
+        leah: Copy my line, paste it into CyberChef on your laptop, and add From Base64.
     }
 - not sam_header_read:
     ~ hint_j2 = hint_j2 + 1
     {
     - hint_j2 == 1:
-        leah: Same as mine, both lines, one at a time. Use the laptop's own window, so I can see it too.
+        leah: Same as mine, both lines, one at a time.
     - hint_j2 == 2:
         leah: Base64 is only a wrapper. If what comes out isn't text, there's something else underneath.
     - else:
@@ -243,11 +246,11 @@ leah: The page says nobody can tell who posted. True?
     ~ hint_k = hint_k + 1
     {
     - hint_k == 1:
-        leah: From Base64 takes the outer layer off Sam's second line. Look at what comes out.
-        leah: Then find the box in AES Decrypt that asks what you're feeding it.
+        leah: From Base64 takes the outer layer off Sam's second line.
+        leah: What comes out is raw bytes, not hex, so check what AES Decrypt thinks it's being given.
     - hint_k == 2:
         leah: Second line only. From Base64 first, then AES Decrypt with my key and IV, and set its Input to Raw.
-        leah: Leave the rest alone, and do it in the laptop's own window so I can see.
+        leah: Leave the rest alone.
     - else:
         leah: Check the key and IV went in whole. Sam says if only the start comes out as junk, the IV's wrong.
         ~ hint_k = 1
@@ -265,6 +268,8 @@ leah: The page says nobody can tell who posted. True?
 - else:
     leah: Nothing left but Josh.
 }
+// Straight back to the choices: no reminder after a hint.
+~ hub_quiet = true
 -> hub
 
 === door_hint ===
@@ -275,6 +280,7 @@ leah: The page says nobody can tell who posted. True?
 - else:
     leah: The bit the page didn't quote. Type it exactly as it's written.
 }
+~ hub_quiet = true
 -> hub
 
 // Before Josh: name what's still missing.

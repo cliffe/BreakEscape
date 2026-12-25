@@ -3,8 +3,9 @@
   "globals": {},
   "locals": { "leah": { "met": true, "gave_shot": true } },
   "steps": [
-    { "note": "Route 10: three asks for help on Leah's line. The third layer says how to add an operation on a touchscreen." },
+    { "note": "Route 10: three asks for help on Leah's line. The third layer names the operation. A hint goes back to the choices with no reminder." },
     { "talk": "leah", "picks": ["I'm stuck", "I'm stuck", "I'm stuck"] },
-    { "said": ["Base64 often ends with an equals sign", "so there's no key", "On a touchscreen, double-tap"] }
+    { "saidCount": { "Start with my line in the screenshot": 1 } },
+    { "said": ["Base64 often ends with an equals sign", "so there's no key", "add From Base64"] }
   ]
 }

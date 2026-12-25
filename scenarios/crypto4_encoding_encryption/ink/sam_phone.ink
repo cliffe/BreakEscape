@@ -159,7 +159,7 @@ VAR hint_md5 = 0
     - hint_hex == 2:
         Only 0 to 9 and a to f, two per byte. That's hex. No key.
     - else:
-        Copy it into CyberChef and add From Hex (on a touchscreen, double-tap it). Then type the password it shows.
+        Copy it into CyberChef and add From Hex. Then type the password it shows.
     }
 - pc_open and not poster_matched:
     ~ hint_md5 = hint_md5 + 1

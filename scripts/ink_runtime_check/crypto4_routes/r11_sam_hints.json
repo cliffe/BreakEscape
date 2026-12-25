@@ -5,7 +5,7 @@
   "steps": [
     { "note": "Route 11: Sam's hint layers for the shared PC notice, then for the poster ID." },
     { "talk": "sam", "picks": ["I'm stuck", "I'm stuck", "I'm stuck"] },
-    { "said": ["Count the different characters", "That's hex", "add From Hex (on a touchscreen, double-tap it)"] },
+    { "said": ["Count the different characters", "That's hex", "add From Hex. Then"] },
     { "set": { "pc_open": true } },
     { "talk": "sam", "picks": ["I'm stuck", "I'm stuck", "I'm stuck"] },
     { "said": ["turn the example ID back", "You can't undo it", "MD5 in CyberChef, in the laptop's own window"] }
