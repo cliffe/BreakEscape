@@ -559,7 +559,8 @@ Eleanor Vance: Your mark for W-03, with that reasoning?
     - else:
         Eleanor Vance: W-09, the c.ellison account. Your checklist has no mark for it.
 }
-Eleanor Vance: Section 11 lets Albion off if the breach couldn't have raised the risk. Did that account make any difference?
+Eleanor Vance: Under Section 11 of the Insurance Act, we can't rely on this breach if Albion shows it couldn't have raised the risk of the loss as it happened.
+Eleanor Vance: Did that account make any difference?
 
 + [Yes, it was how they got onto the jump server]
     Eleanor Vance: The 01:47 session shows that. Albion will say they were already inside, on ALB-SRV-02, before it was used.
@@ -600,7 +601,8 @@ Eleanor Vance: c.ellison was a contractor, so the seven-day clock runs as well a
     - else:
         Eleanor Vance: W-12, CastleTech. Your checklist has no mark for it.
 }
-Eleanor Vance: Their service account had admin rights across Albion and Trent Water, and their SOC excluded OT. Is this a W-12 breach, a subrogation question against CastleTech, or both?
+Eleanor Vance: Their service account had admin rights across Albion and Trent Water, and their SOC excluded OT.
+Eleanor Vance: Is this a W-12 breach, or subrogation, where we pay Albion and then recover what we can from CastleTech? Or both?
 
 + [A W-12 breach: Albion had to hold its MSP to standard]
     Eleanor Vance: Then weigh what it added. The service account was a credential pivot, but CastleTech had no access to the SCADA side.
