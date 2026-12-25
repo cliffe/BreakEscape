@@ -974,12 +974,15 @@ export class InboxTriageMinigame extends SocialOverlayScene {
 
     /**
      * How far the reading pane's lowest text or control ends below what can be seen (the answer row's
-     * top, or the pane's inner foot). Padding, borders and card frames do not count. null: no layout.
+     * top, or the pane's inner foot). Padding, borders, card frames and the blank a line box leaves
+     * under its letters do not count. null: no layout.
      */
     _paneHidden(pane) {
         const view = pane.getBoundingClientRect();
         if (!view.height) return null;
         const row = pane.querySelector('.tri-actions-open');
+        const foot = row ? row.getBoundingClientRect().top : view.top + pane.clientTop + pane.clientHeight;
+        const pen = document.createElement('canvas').getContext?.('2d');
         let low = null;
         for (const node of pane.querySelectorAll('*')) {
             if (row?.contains(node) || node.classList.contains('scroll-cue')) continue;
@@ -989,11 +992,35 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             const r = node.getBoundingClientRect();
             if (!r.width || !r.height) continue;
             const cs = whole ? null : window.getComputedStyle(node);
-            const bottom = r.bottom - (parseFloat(cs?.paddingBottom) || 0) - (parseFloat(cs?.borderBottomWidth) || 0);
+            let bottom = r.bottom - (parseFloat(cs?.paddingBottom) || 0) - (parseFloat(cs?.borderBottomWidth) || 0);
+            const ink = whole ? null : this._lettersBottom(node, cs, pen);
+            if (ink !== null) {
+                bottom = Math.min(bottom, ink);
+                // any letter under the foot shows the label: add back the cue's 2 px of end slack
+                if (bottom - foot > 0.5) bottom += 2;
+            }
             if (low === null || bottom > low) low = bottom;
         }
-        if (low === null) return null;
-        return low - (row ? row.getBoundingClientRect().top : view.top + pane.clientTop + pane.clientHeight);
+        return low === null ? null : low - foot;
+    }
+
+    /** Where the lowest letter of an element's own text is drawn, descenders included. null: can't tell. */
+    _lettersBottom(node, cs, pen) {
+        if (!pen) return null;
+        pen.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+        const range = document.createRange();
+        let low = null;
+        for (const child of node.childNodes) {
+            if (child.nodeType !== 3 || !child.textContent.trim()) continue;
+            range.selectNodeContents(child);
+            const box = range.getBoundingClientRect?.(); // the font's ascent to descent, last line
+            const text = cs.textTransform === 'uppercase' ? child.textContent.toUpperCase() : child.textContent;
+            const m = pen.measureText(text);
+            const ink = box?.height ? box.bottom - m.fontBoundingBoxDescent + m.actualBoundingBoxDescent : NaN;
+            if (Number.isNaN(ink)) return null;
+            if (low === null || ink > low) low = ink;
+        }
+        return low;
     }
 
     /** Scroll just far enough to show the newest text of a thread, or its start if it is too tall. */

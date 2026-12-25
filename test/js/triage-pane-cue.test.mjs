@@ -33,6 +33,10 @@ class FakeResizeObserver {
 globalThis.ResizeObserver = window.ResizeObserver = FakeResizeObserver;
 const grow = (el) => { for (const o of [...observers]) if (o.els.includes(el)) o.cb(); };
 
+// jsdom has no canvas: no pen unless a test hands one in
+let pen = null;
+window.HTMLCanvasElement.prototype.getContext = () => pen;
+
 // Rects by class: the pane is 0 to 300, the pinned answer row starts at 200
 let bubbleRects = [];
 window.Element.prototype.getBoundingClientRect = function () {
@@ -202,4 +206,40 @@ test('Back on the verdict sheet returns focus without scrolling the pane', () =>
     scene.sheet = { el: document.createElement('div'), returnFocus: { focus: (o) => { asked = o; } } };
     scene._closeSheet(true);
     assert.deepEqual(asked, { preventScroll: true });
+});
+
+// The pane test's font: 15 px above the baseline, 3 below in the text box; a g, p or y is drawn 4 below
+const fakePen = { measureText: (t) => ({ fontBoundingBoxDescent: 3, actualBoundingBoxDescent: /[gpy]/.test(t) ? 4 : 0 }) };
+
+// The newest time's line box ends `under` px below the answer row, its text box 3 px higher than that
+async function rowAtFoot(under, words) {
+    const rangeProto = window.Range.prototype;
+    const had = rangeProto.getBoundingClientRect;
+    rangeProto.getBoundingClientRect = function () {
+        const host = this.startContainer.nodeType === 3 ? this.startContainer.parentElement : this.startContainer;
+        const box = host.getBoundingClientRect();
+        return host.matches('.tri-sms-time') ? { top: box.bottom - 21, bottom: box.bottom - 3, height: 18 } : { top: 0, bottom: 0, height: 0 };
+    };
+    const restore = await withText(200 + under, 'thread');
+    for (const t of pane.querySelectorAll('.tri-sms-time')) t.textContent = words;
+    window.dispatchEvent(new window.Event('resize'));
+    return () => { restore(); if (had) rangeProto.getBoundingClientRect = had; else delete rangeProto.getBoundingClientRect; };
+}
+
+test('the blank under the letters brings no label; a letter or its tail under the row does', async () => {
+    bubbleRects = [];
+    pen = fakePen;
+    let restore = await rowAtFoot(4, 'Device Mac'); // baseline 2 px above the row
+    assert.equal(cues()[0].style.display, 'none');
+    restore();
+    restore = await rowAtFoot(4, 'Laptop, typing'); // tails 2 px under the row
+    assert.ok(shown(), 'descenders');
+    restore();
+    restore = await rowAtFoot(7, 'Device Mac'); // the letters themselves 1 px under
+    assert.ok(shown(), 'letters');
+    restore();
+    pen = null;
+    restore = await rowAtFoot(4, 'Device Mac'); // no canvas: the line box decides
+    assert.ok(shown(), 'no measure');
+    restore();
 });
