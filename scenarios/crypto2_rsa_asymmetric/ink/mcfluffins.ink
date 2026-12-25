@@ -9,6 +9,7 @@ VAR c2_m2_servers = false
 VAR c2_m3_closet = false
 VAR c2_m4_office = false
 VAR c2_curse_broken = false
+VAR c2_safe_opened = false
 VAR c2_julie_read = false
 VAR c2_sig_checked = false
 // True here so a game made before this global existed keeps the old offer; new games set it false.
@@ -16,7 +17,7 @@ VAR c2_julie_msg_seen = true
 VAR c2_mayor_key_taken = false
 
 === function stage() ===
-{ c2_curse_broken:
+{ c2_curse_broken or c2_safe_opened:
     ~ return 6
 }
 { c2_m4_office:

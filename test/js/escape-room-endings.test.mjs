@@ -8,6 +8,9 @@
 // task is an unlock_object task that starts the credits itself, with nothing to carry out.
 // A room that ends on a choice made in conversation goes in ENDS_ON_TALK as well: its last task is
 // completed by the ink of a person standing in a room, and starts the credits the same way.
+// A room that ends on opening a locked container and then reading what was in it goes in
+// ENDS_ON_UNLOCK_WAIT: the prize task is the unlock_object task, and a timer on its global completes
+// the last task once the player is idle with no window open, so the credits never cover the prize.
 // Failure messages name ids only, never scenario text.
 // Run with: node test/js/escape-room-endings.test.mjs
 // One room only: ENDINGS_ROOM=<name> node test/js/escape-room-endings.test.mjs
@@ -36,9 +39,10 @@ assert.ok(ROOMS.length, 'ENDINGS_ROOM names no room in the list');
 // player closed it on the first text. Every other room must use the direct completer.
 const STAGED = new Set(['biometric_breach']);
 
-const ENDS_ON_UNLOCK = new Set(['crypto2_rsa_asymmetric']);
+const ENDS_ON_UNLOCK = new Set([]);
+const ENDS_ON_UNLOCK_WAIT = new Set(['crypto2_rsa_asymmetric']);
 const ENDS_ON_TALK = new Set(['crypto4_encoding_encryption']);
-const endingKind = (name) => ({ staged: STAGED.has(name), endsOnUnlock: ENDS_ON_UNLOCK.has(name), endsOnTalk: ENDS_ON_TALK.has(name) });
+const endingKind = (name) => ({ staged: STAGED.has(name), endsOnUnlock: ENDS_ON_UNLOCK.has(name), endsOnUnlockWait: ENDS_ON_UNLOCK_WAIT.has(name), endsOnTalk: ENDS_ON_TALK.has(name) });
 
 // The text of one knot (from its === line to the next knot), or '' when it is missing.
 function knotText(ink, knot) {
@@ -87,7 +91,7 @@ function endingTask(scenario, tasks) {
 }
 
 // Returns a list of failures, each naming ids only.
-export function checkEnding(scenario, { staged = false, endsOnUnlock = false, endsOnTalk = false, readInk = readInkFile } = {}) {
+export function checkEnding(scenario, { staged = false, endsOnUnlock = false, endsOnUnlockWait = false, endsOnTalk = false, readInk = readInkFile } = {}) {
     const fails = [];
     const aim = (scenario.objectives || []).find(a => a.missionConclusion);
     if (!aim) return ['no aim with missionConclusion'];
@@ -95,7 +99,7 @@ export function checkEnding(scenario, { staged = false, endsOnUnlock = false, en
     const last = endingTask(scenario, tasks);
     const prize = last && tasks.find(p => p.onComplete && p.onComplete.unlockTask === last.taskId);
     if (!prize) return [`${aim.aimId}: no locked last task that starts the credits and that another task unlocks`];
-    if (!endsOnUnlock && !endsOnTalk && (prize.type !== 'collect_items' || !(prize.targetItemIds || []).length)) fails.push(`${prize.taskId}: not a collect_items task with targetItemIds`);
+    if (!endsOnUnlock && !endsOnUnlockWait && !endsOnTalk && (prize.type !== 'collect_items' || !(prize.targetItemIds || []).length)) fails.push(`${prize.taskId}: not a collect_items task with targetItemIds`);
     const takenVars = Object.keys((prize.onComplete && prize.onComplete.setGlobal) || {}).filter(k => prize.onComplete.setGlobal[k] === true);
     if (takenVars.length !== 1) fails.push(`${prize.taskId}: should set exactly one global true`);
     const recVars = Object.keys((last.onComplete && last.onComplete.setGlobal) || {}).filter(k => last.onComplete.setGlobal[k] === true);
@@ -113,6 +117,7 @@ export function checkEnding(scenario, { staged = false, endsOnUnlock = false, en
     else if (creditsEvent.condition !== 'value === true') fails.push(`${recovered}: credits event condition is not value === true`);
 
     if (endsOnUnlock) return fails.concat(unlockEndingFails(scenario, last), flagFails(scenario, events));
+    if (endsOnUnlockWait) return fails.concat(unlockWaitEndingFails(scenario, prize, last, taken, recovered), flagFails(scenario, events));
     if (endsOnTalk) return fails.concat(talkEndingFails(scenario, last, readInk), flagFails(scenario, events));
 
     // The silent contact completes the last task next to the prize room, only while carrying it.
@@ -216,6 +221,28 @@ function unlockEndingFails(scenario, last) {
     return fails;
 }
 
+// The prize task ticks on opening a locked container away from the start room. One timer on its
+// global completes the last task once the player is idle and every window has closed, with no
+// countdown and only while the credits have not started; no mapping completes it.
+function unlockWaitEndingFails(scenario, prize, last, taken, recovered) {
+    const fails = unlockEndingFails(scenario, prize);
+    if (['unlock_object', 'collect_items', 'enter_room'].includes(last.type)) fails.push(`${last.taskId}: a ${last.type} task, so something other than the wait ticks it`);
+    for (const room of Object.values(scenario.rooms)) {
+        for (const npc of room.npcs || []) {
+            if ((npc.eventMappings || []).some(m => m.completeTask === last.taskId)) fails.push(`${npc.id}: completes ${last.taskId} without the wait`);
+        }
+    }
+    const timers = (scenario.timers || []).filter(t => (t.actions || []).some(a => a.type === 'complete_task' && a.taskId === last.taskId));
+    if (timers.length !== 1) return fails.concat(`${last.taskId}: needs exactly one timer that completes it`);
+    const [t] = timers;
+    if (t.startOnGlobal !== taken) fails.push(`${t.id}: does not start on ${taken}`);
+    if (t.waitUntilIdle !== true) fails.push(`${t.id}: not waitUntilIdle`);
+    if (t.waitForScreens !== true) fails.push(`${t.id}: not waitForScreens`);
+    if (t.showCountdown) fails.push(`${t.id}: shows a countdown`);
+    if (!String(t.condition || '').includes(`!globalVars.${recovered}`)) fails.push(`${t.id}: not gated on not ${recovered}`);
+    return fails;
+}
+
 function readInkFile(storyPath) {
     const file = join(root, storyPath);
     return existsSync(file) ? readFileSync(file, 'utf8') : '';
@@ -291,6 +318,31 @@ test('the check fails when the ending is missing or broken (altered copies in me
             Object.values(s.rooms)[0].npcs = [{ id: 'x', eventMappings: [{ completeTask: lastOf(s).taskId }] }];
         },
     });
+    else if (kind.endsOnUnlockWait) {
+        const prizeOf = (s) => aimOf(s).tasks.find(t => t.onComplete && t.onComplete.unlockTask === lastOf(s).taskId);
+        const waitTimer = (s) => (s.timers || []).find(t => (t.actions || []).some(a => a.type === 'complete_task' && a.taskId === lastOf(s).taskId));
+        const addContact = (s, taskId) => {
+            Object.values(s.rooms)[0].npcs = [...(Object.values(s.rooms)[0].npcs || []), { id: 'x', eventMappings: [{ completeTask: taskId }] }];
+        };
+        Object.assign(cases, {
+            'prize of another type': (s) => { prizeOf(s).type = 'enter_room'; },
+            'container missing': (s) => { prizeOf(s).targetObject = 'no_such_object'; },
+            'container open': (s) => { objectWithId(s, prizeOf(s).targetObject).object.locked = false; },
+            'container in the start room': (s) => { s.startRoom = objectWithId(s, prizeOf(s).targetObject).room; },
+            'prize completed by a contact': (s) => { addContact(s, prizeOf(s).taskId); },
+            'last task completed by a contact': (s) => { addContact(s, lastOf(s).taskId); },
+            'last task ticks on the unlock itself': (s) => {
+                const p = prizeOf(s); Object.assign(lastOf(s), { type: 'unlock_object', targetObject: p.targetObject });
+            },
+            'timer removed': (s) => { s.timers = s.timers.filter(t => t !== waitTimer(s)); },
+            'two timers complete it': (s) => { s.timers.push({ ...waitTimer(s), id: 'second' }); },
+            'timer without waitUntilIdle': (s) => { delete waitTimer(s).waitUntilIdle; },
+            'timer without waitForScreens': (s) => { delete waitTimer(s).waitForScreens; },
+            'timer shows a countdown': (s) => { waitTimer(s).showCountdown = true; },
+            'timer not gated on the finish': (s) => { waitTimer(s).condition = 'true'; },
+            'timer starts on another global': (s) => { waitTimer(s).startOnGlobal = 'something_else'; },
+        });
+    }
     else Object.assign(cases, {
         'no completer': (s) => {
             const gone = new Set(completers(s));

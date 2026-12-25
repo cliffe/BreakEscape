@@ -106,6 +106,7 @@
         "c2_m2_servers": false,
         "c2_m3_closet": false,
         "c2_m4_office": false,
+        "c2_safe_opened": false,
         "c2_curse_broken": false,
         "c2_julie_read": false,
         "c2_sig_checked": false,
@@ -123,8 +124,7 @@
                 "headerText": "CURSE BROKEN // BECKETT",
                 "closingCard": {
                     "lines": [
-                        { "text": "By order of Mayor McFluffins: the town hall is open." },
-                        { "text": "Every llama in Beckett is a person again, except the two who cast the curse." }
+                        { "text": "Two llamas in council lanyards were last seen heading for the duck pond." }
                     ]
                 },
                 "credits": [
@@ -168,7 +168,23 @@
                 { "taskId": "c2_enter_mayor", "title": "Get into the Mayor's office", "type": "enter_room", "targetRoom": "room_ceo", "status": "locked",
                   "onComplete": { "setGlobal": { "c2_m4_office": true }, "unlockTask": "c2_open_safe" } },
                 { "taskId": "c2_open_safe", "title": "Open the Mayor's safe", "type": "unlock_object", "targetObject": "c2_mayor_safe", "status": "locked",
+                  "onComplete": { "setGlobal": { "c2_safe_opened": true }, "unlockTask": "c2_town_restored" } },
+                { "taskId": "c2_town_restored", "title": "Read the counter-curse", "type": "custom", "status": "locked",
                   "onComplete": { "setGlobal": { "c2_curse_broken": true } } }
+            ]
+        }
+    ],
+    "timers": [
+        {
+            "id": "c2_t_ending",
+            "startOnGlobal": "c2_safe_opened",
+            "delayMs": 10000,
+            "waitUntilIdle": true,
+            "waitForScreens": true,
+            "settleMs": 8000,
+            "condition": "!globalVars.c2_curse_broken",
+            "actions": [
+                { "type": "complete_task", "taskId": "c2_town_restored" }
             ]
         }
     ],
@@ -206,7 +222,7 @@
                 "sendTimedMessage": { "delay": 1000, "skipIfGlobal": "c2_m4_office", "message": "That's my signature, made for this order. Tim had a hundred of my notices and still couldn't fake it. Now try the key cabinet." } },
               { "eventPattern": "global_variable_changed:c2_m4_office", "condition": "value === true", "onceOnly": true,
                 "sendTimedMessage": { "delay": 1000, "message": "The whole choir's back on two legs, and they're singing about it. The counter-curse is in my safe." } },
-              { "eventPattern": "global_variable_changed:c2_curse_broken", "condition": "value === true", "onceOnly": true,
+              { "eventPattern": "global_variable_changed:c2_safe_opened", "condition": "value === true", "onceOnly": true,
                 "sendTimedMessage": { "delay": 1000, "message": "The square's full of people again. Someone has already put the kettle on. Come out when you're ready." } }
             ]
           },
