@@ -1390,52 +1390,72 @@
 
 .laptop-news {
     display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 12px 12px 0;
+    align-items: stretch;
+    gap: 12px;
+    padding: 12px;
     font: 16px/20px 'GNF', monospace;
     color: #e9eef0;
+    background: #0f1b20;
+    border-bottom: 2px solid #4d6b70;
 }
 
-.laptop-news-head { display: flex; gap: 12px; flex-wrap: wrap; }
+.laptop-news-head {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    max-width: 144px;
+}
+
 .laptop-news-title { color: #d2a94c; }
 .laptop-news-count { color: #a9bcc0; }
 
 .laptop-news-cards {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
+    display: flex;
+    flex: 1 1 auto;
+    gap: 12px;
+    min-width: 0;
 }
 
 .laptop-card {
     display: flex;
-    align-items: flex-start;
+    flex: 1 1 0;
+    align-items: center;
     gap: 8px;
     min-width: 0;
     padding: 8px;
     background: #1f3239;
     border: 2px solid #4d6b70;
+    box-shadow: 3px 3px 0 #000;
 }
 
-.laptop-card-lead { border-color: #6fcf7a; }
+.laptop-card-lead {
+    flex-grow: 1.4;
+    background: #241c2c;
+    border-color: #8a6ab0;
+}
 
 .laptop-card-art {
     flex: 0 0 48px;
     width: 48px;
     height: 48px;
-    object-fit: contain;
+    box-sizing: border-box;
+    object-fit: none;
+    background: #0d1a1e;
+    border: 2px solid #000;
     image-rendering: pixelated;
 }
 
 .laptop-card-text {
     display: flex;
     flex-direction: column;
-    gap: 4px;
     flex: 1 1 auto;
     min-width: 0;
 }
 
 .laptop-card-kicker { color: #6fcf7a; }
+.laptop-card-lead .laptop-card-kicker { color: #d8c4ff; }
 .laptop-card-count .laptop-card-kicker { color: #ff9a8c; }
 .laptop-card-join .laptop-card-kicker { color: #9fd2ff; }
 
@@ -1456,20 +1476,18 @@
     box-sizing: border-box;
     min-width: 44px;
     min-height: 44px;
-    max-width: 100%;
+    flex: 0 0 auto;
     padding: 4px 8px;
-    overflow: hidden;
     white-space: nowrap;
-    text-overflow: ellipsis;
     font: 16px/20px 'GNF', monospace;
     color: #e9eef0;
-    background: #0f1b20;
+    background: #1f3239;
     border: 2px solid #4d6b70;
     cursor: pointer;
 }
 
-.laptop-card-open { align-self: flex-start; margin-top: auto; }
-.laptop-card-lead .laptop-card-open { color: #0d1417; background: #d2a94c; border-color: #f3d98a; }
+/* Red badge with a white edge, as drawn: a shape and a number, not colour alone */
+.laptop-home .desktop-icon .laptop-app-badge { color: #fff; background: #e25a4a; border-color: #fff; }
 
 .laptop-card-open:focus-visible,
 .laptop-news-arrow:focus-visible {
@@ -1493,6 +1511,8 @@
     align-items: center;
     gap: 8px;
     min-width: 0;
+    min-height: 44px;
+    box-sizing: border-box;
     padding: 2px 8px;
     font: 16px/20px 'GNF', monospace;
     color: #6fcf7a;
@@ -1506,11 +1526,11 @@
 /* A short screen (844x390): the cards in one row without headings or their lines, and narrow
    icons without state lines, so every icon and card button is on screen */
 @media (max-height: 450px) {
-    .laptop-news { padding: 4px 8px 0; }
+    .laptop-news { gap: 8px; padding: 6px 8px; }
     .laptop-news-head,
     .laptop-card-line,
     .laptop-app-state { display: none; }
-    .laptop-card { padding: 4px; }
+    .laptop-card { padding: 4px; gap: 4px; }
     .laptop-card-art { flex-basis: 32px; width: 32px; height: 32px; }
     .laptop-card-text { gap: 2px; }
     .pc-monitor .container-minigame.desktop-mode.pc-desktop.laptop-home .desktop-icons { padding: 8px; gap: 4px; }
@@ -1520,8 +1540,12 @@
 
 /* A narrow screen (390x844): one card at a time */
 @media (max-width: 500px) {
-    .laptop-news { padding: 8px 8px 0; }
-    .laptop-news-cards { grid-template-columns: minmax(0, 1fr); }
+    .laptop-news { flex-direction: column; gap: 8px; padding: 8px 10px; }
+    .laptop-news-head { flex-direction: row; justify-content: space-between; max-width: none; }
+    .laptop-news-cards { flex-direction: column; }
+    .laptop-card { flex: 0 0 auto; flex-wrap: wrap; }
+    .laptop-card-text { flex-basis: calc(100% - 64px); }
+    .laptop-card-open { flex: 1 1 100%; }
     .laptop-card:not([data-current="true"]) { display: none; }
     .laptop-news-pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #a9bcc0; }
     .pc-monitor .container-minigame.desktop-mode.pc-desktop.laptop-home .desktop-icons { padding: 8px; gap: 8px; }

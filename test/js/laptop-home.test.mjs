@@ -154,5 +154,6 @@ test('hostile names stay text, in cards, state lines and the bar', () => {
     assert.equal($('.laptop-net span').textContent, HOSTILE);
     assert.equal($('.laptop-app-state').textContent, `On ${HOSTILE}`);
     assert.ok($$('.laptop-card-name').some((n) => n.textContent === HOSTILE));
-    assert.equal($('.laptop-card-open').textContent, `Open ${HOSTILE}`);
+    assert.equal($('.laptop-card-open').textContent, 'Open it');
+    assert.equal($('.laptop-card-open').getAttribute('aria-label'), `Open ${HOSTILE}`);
 });

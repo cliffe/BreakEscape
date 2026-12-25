@@ -154,7 +154,7 @@ function buildStrip(scene, list, icons) {
     const strip = el('div', 'laptop-news');
     const head = el('div', 'laptop-news-head');
     head.appendChild(el('span', 'laptop-news-title', "What's new"));
-    head.appendChild(el('span', 'laptop-news-count', `${list.length} ${list.length === 1 ? 'thing' : 'things'} since you last looked`));
+    head.appendChild(el('span', 'laptop-news-count', `${list.length} since you last looked`));
     strip.appendChild(head);
     const row = el('div', 'laptop-news-cards');
     strip.appendChild(row);
@@ -168,7 +168,8 @@ function buildStrip(scene, list, icons) {
         body.appendChild(el('span', 'laptop-card-kicker', card.kicker));
         body.appendChild(el('span', 'laptop-card-name', card.name));
         body.appendChild(el('span', 'laptop-card-line', card.line));
-        const button = el('button', 'laptop-card-open', `Open ${card.app.name}`);
+        const button = el('button', 'laptop-card-open', 'Open it');
+        button.setAttribute('aria-label', `Open ${card.app.name}`);
         button.type = 'button';
         button.dataset.card = `${card.type}:${card.app.id}`;
         button.addEventListener('click', () => scene.openLaptopApp(card.app));
@@ -178,8 +179,8 @@ function buildStrip(scene, list, icons) {
             e.stopPropagation();
             if (!e.repeat) scene.openLaptopAppByKey(card.app, e.key);
         });
-        body.appendChild(button);
         box.appendChild(body);
+        box.appendChild(button);
         row.appendChild(box);
     });
     if (list.length > 1) strip.appendChild(buildPager(scene, row));
