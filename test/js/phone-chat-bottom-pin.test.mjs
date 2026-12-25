@@ -654,6 +654,41 @@ test('G5: a bubble a few px off the top after that tap still counts as on screen
     assert.ok(inView(d, next), 'the tall one is not pulled back to its top');
 });
 
+test('G5: after that tap, a text landing much later is the new start, never held under a bubble already read', () => {
+    const answer = () => {
+        const c = afterReply(151);
+        // 240 px in 151: after the tap the second bubble is 9 px off the top
+        [80, 80, 80].forEach((h, i) => { c.at(20000 + i * 1400); c.add(h); c.pin.follow(false); });
+        c.at(25000);
+        c.pin.pageDown();
+        c.thread.scrollTop = c.end();
+        c.thread.fire('scroll');
+        return c;
+    };
+    const c = answer();
+    c.at(90000);
+    const text = c.add(60);
+    c.pin.follow(false);
+    assert.ok(inView(c, text));
+    assert.equal(c.thread.scrollTop, c.end());
+    const d = answer();                  // a second answer's bubbles still hold at their own first
+    d.at(90000);
+    const one = d.add(100);
+    d.pin.follow(false);
+    d.at(91400);
+    d.add(100);
+    d.pin.follow(false);
+    assert.equal(d.thread.scrollTop, one.offsetTop - 6);
+    const e = answer();                  // reopened on an unread row: that row is not read by the earlier tap
+    const row = e.add(100);
+    e.add(100);
+    e.pin.openAt(row);
+    e.at(90000);
+    e.add(100);
+    e.pin.follow(false);
+    assert.ok(e.thread.scrollTop <= row.offsetTop + 100 - 6, 'nothing unread skipped');
+});
+
 test('G4: rows landing together after a quiet spell are never counted as read themselves', () => {
     const c = chatThread(300);
     c.pin.pin(false);

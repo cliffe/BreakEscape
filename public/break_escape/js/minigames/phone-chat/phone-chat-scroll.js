@@ -76,6 +76,7 @@ export function createBottomPin(container, opts = {}) {
     let waited = false;    // something arrived while it was down
     let touchTop = 0;      // where the thread was when it went down
     let lastArrival = 0;   // when a new row last landed
+    let caughtUp = false;  // the player has been at the end since then
 
     const rowTop = (row) => row.offsetParent === container
         ? row.offsetTop : row.offsetTop - container.offsetTop;
@@ -127,6 +128,7 @@ export function createBottomPin(container, opts = {}) {
     const playerMoved = () => {
         if (!isAtBottom(container)) { away = true; return; }
         away = false;
+        caughtUp = true;
         if (now() - lastArrival >= QUIET_MS) runStart = null;
         const top = container.scrollHeight - container.clientHeight - PAGE_OVERLAP;
         while (runStart && rowTop(runStart) < top) runStart = runStart.nextElementSibling;
@@ -167,6 +169,8 @@ export function createBottomPin(container, opts = {}) {
         if (last !== lastRow) {
             // New rows after everything was read start the run (a redrawn thread counts as read)
             if (runStart?.isConnected === false) runStart = null;
+            if (caughtUp && now() - lastArrival >= QUIET_MS) runStart = null;
+            caughtUp = false;
             if (!runStart) {
                 runStart = !lastRow ? container.firstElementChild
                     : (lastRow.isConnected === false ? null : lastRow.nextElementSibling);
@@ -301,6 +305,7 @@ export function createBottomPin(container, opts = {}) {
             touching = false;
             readAll = false;
             runStart = row;
+            caughtUp = false;
             lastRow = container.lastElementChild || null;
             lastArrival = now();
             applyHold();
