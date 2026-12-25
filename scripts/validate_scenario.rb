@@ -2252,9 +2252,10 @@ end
 #    item is missing readable: true or a non-empty text field.  interactions.js only enters
 #    the notes branch (which emits item_picked_up) when BOTH fields are present.  Without
 #    them the item is silently registered server-side but the task counter never increments.
-# lostWhenGlobal (a display-only "Too late" mark): an object of global name => short phrase, on an
-# optional task only (a required task marked lost would drop out of the pill while the mission still
-# needs it), and every named global declared, or the mark never shows.
+# lostWhenGlobal (a "Too late" mark that also raises a toast and keeps the finished aim open; no
+# status or score change): an object of global name => short phrase, on an optional task only (a
+# required task marked lost would drop out of the pill while the mission still needs it), and every
+# named global declared, or the mark never shows.
 def lost_when_global_issues(aim, task, declared_globals)
   path = "objectives/#{aim['aimId']}/tasks/#{task['taskId']}/lostWhenGlobal"
   map = task['lostWhenGlobal']

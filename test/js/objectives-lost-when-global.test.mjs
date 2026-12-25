@@ -398,3 +398,72 @@ test('phone: the pill blinks and a brief line reads "Too late: <title>"', async 
     assert.deepEqual(t.alerts, [['Too late: Warn the night guard', 'info', '', 5000, { brief: true, overEpisode: true }]]);
     assert.deepEqual(t.chimes, []);
 });
+
+// ---- Real manager and real panel together ----
+
+function wired({ phone = false } = {}) {
+    const h = makeHarness(() => ({ success: true }), { aims: aims() });
+    const chimes = [], folds = [];
+    window.gameLoadedAt = PLAYING();
+    window.playUISound = (n) => chimes.push(n);
+    const panel = Object.create(ObjectivesPanel.prototype);
+    Object.assign(panel, { content: { innerHTML: '', querySelector: () => null }, aimCollapsed: {}, aimStatus: {}, manager: h.m });
+    panel.escapeHtml = (s) => String(s);
+    panel.foldToast = (title) => { folds.push(title); return phone; };
+    window.objectivesPanel = panel;
+    h.m.addListener((list) => panel.render(list));
+    panel.render(h.m.getActiveAims());
+    const set = (name, value) => {
+        window.gameState.globalVariables[name] = value;
+        h.emit(`global_variable_changed:${name}`, { name, value });
+    };
+    const lostLines = () => h.alerts.filter((a) => /Too late/.test(`${a[0]} ${a[2]}`));
+    return { ...h, panel, chimes, set, lostLines };
+}
+
+test('real manager and panel: lost, then the aim completes at once: told, and the aim stays open', async () => {
+    for (const phone of [false, true]) {
+        const w = wired({ phone });
+        w.set('guard_gone', true);
+        await w.m.completeTask('main');
+        await tick(30);
+        assert.equal(w.m.aimIndex.a.status, 'completed');
+        assert.equal(w.panel.aimCollapsed.a, false);
+        assert.match(row(w.panel.content.innerHTML, 'side'), /Too late/);
+        assert.equal(w.lostLines().length, 1, `phone ${phone}`);
+        assert.ok(w.alerts.indexOf(w.lostLines()[0]) === 0, 'raised first, shown first');
+        w.stop();
+    }
+});
+
+test('real manager and panel: a global going false then true again stays silent', async () => {
+    for (const phone of [false, true]) {
+        const w = wired({ phone });
+        for (const value of [true, false, true]) {
+            w.set('guard_gone', value);
+            await tick(10);
+        }
+        assert.equal(w.lostLines().length, 1, `phone ${phone}`);
+        w.stop();
+    }
+});
+
+test('real manager and panel: the event that loses a task also completes it: no "Too late"', async () => {
+    for (const phone of [false, true]) {
+        const w = wired({ phone });
+        // Registered after the panel's own listener, as a mapping may be: the panel sees the loss first
+        w.dispatcher.on('global_variable_changed:guard_gone', () => { w.m.completeTask('side'); });
+        w.set('guard_gone', true);
+        await tick(30);
+        assert.equal(w.m.taskIndex.side.status, 'completed');
+        assert.deepEqual(w.lostLines(), [], `phone ${phone}`);
+        w.stop();
+    }
+});
+
+test('phone: a toast raised straight after the loss shows after the "Too late" line', () => {
+    const t = toasts(() => true);
+    t.m.showTaskLostNotification(t.tasks[1], 'Too late');
+    t.m.showAimCompleteNotification(t.aim);
+    assert.deepEqual(t.alerts.map((a) => a[0]), ['Too late: Warn the night guard', '🏆 Stop the leak']);
+});
