@@ -81,6 +81,29 @@ test('an upright phone with its keyboard up has room for both and does not chang
     assert.equal(row(), null);
 });
 
+test('upright, Submit and the field are brought into view when the keyboard opens and after a wrong answer', async () => {
+    const mg = open({ height: 786 });
+    await frame();
+    seen.length = 0;
+    visible(426);
+    await frame();
+    assert.deepEqual(seen, ['submit-password', 'password-field']);
+    seen.length = 0;
+    mg.showScreenMessage('Incorrect password. 2 attempts remaining.');
+    await frame();
+    assert.deepEqual(seen.slice(-3), ['password-message', 'submit-password', 'password-field']);
+    assert.equal(row(), null);
+});
+
+test('with no keyboard up nothing is scrolled', async () => {
+    open({ touch: false, height: 786 });
+    await frame();
+    seen.length = 0;
+    visible(780);
+    await frame();
+    assert.deepEqual(seen, []);
+});
+
 test('with no touch screen nothing changes, however short the window', () => {
     open({ touch: false });
     window.innerHeight = 71;
@@ -148,7 +171,7 @@ test('a message is brought into view, and the field after it so the field wins',
     seen.length = 0;
     mg.showScreenMessage('Incorrect password. 2 attempts remaining.');
     await frame();
-    assert.deepEqual(seen.slice(-2), ['password-message', 'password-field']);
+    assert.deepEqual(seen.slice(-3), ['password-message', 'submit-password', 'password-field']);
 });
 
 test('Enter on the keyboard submits once', () => {

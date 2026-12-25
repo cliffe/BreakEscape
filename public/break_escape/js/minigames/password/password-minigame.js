@@ -1841,9 +1841,11 @@ export class PasswordMinigame extends MinigameScene {
      * so Submit, under the field, was behind it. While the field has focus, a keyboard is up and less
      * than KEYBOARD_ROW_MAX_HEIGHT of the page can be seen, `soft-keyboard-open` puts Submit on the field's
      * own row and the message line above them (css/password-minigame.css). The browser keeps the
-     * focused field in view, so Submit is in view with it. An upright phone has room for both and
-     * does not change, nor does a short window with no touch screen. Losing focus alone does not put the
-     * layout back (a tap on Submit takes the focus first); the resize as the keyboard goes down does.
+     * focused field in view, so Submit is in view with it. An upright phone has room for the usual
+     * layout above its keyboard, but the browser can leave the page where all of it is hidden, most of
+     * all after a wrong answer, so there the message, Submit and the field are only brought into view.
+     * A window with no touch screen does not change. Losing focus alone does not put the layout
+     * back (a tap on Submit takes the focus first); the resize as the keyboard goes down does.
      */
     bindKeyboardRow() {
         const vv = window.visualViewport;
@@ -1851,19 +1853,23 @@ export class PasswordMinigame extends MinigameScene {
         const screen = this.submitBtn?.closest?.('.hint-controls')?.parentElement;
         if (!field || !screen || typeof vv?.addEventListener !== 'function') return;
         const touch = !!window.matchMedia?.('(any-pointer: coarse)')?.matches || window.navigator?.maxTouchPoints > 0;
+        const isCovered = () => vv.scale === 1 && window.innerHeight - vv.height > KEYBOARD_COVERS_AT_LEAST;
         const show = () => window.requestAnimationFrame(() => {
-            if (!field.isConnected || !screen.classList.contains('soft-keyboard-open')) return;
+            if (!field.isConnected || !(isCovered() || screen.classList.contains('soft-keyboard-open'))) return;
             const line = this.passwordMessageEl;
-            if (line && !line.hidden) line.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-            field.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            // the field last, so it wins when there is not room for all three
+            for (const el of [line?.hidden ? null : line, this.submitBtn, field]) {
+                el?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            }
         });
         const sync = () => {
-            const covered = window.innerHeight - vv.height > KEYBOARD_COVERS_AT_LEAST;
+            const covered = isCovered();
             // a pinch-zoom is not a keyboard
             const short = vv.scale === 1 && vv.height < KEYBOARD_ROW_MAX_HEIGHT && (covered || touch);
-            if (short && document.activeElement !== field) return;
+            const typing = document.activeElement === field;
+            if (short && !typing) return;
             screen.classList.toggle('soft-keyboard-open', short);
-            if (short) show();
+            if (typing && (short || covered)) show();
         };
         this.addEventListener(vv, 'resize', sync);
         this.addEventListener(field, 'focus', sync);
