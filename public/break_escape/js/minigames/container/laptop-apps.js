@@ -60,6 +60,12 @@ function wifiTwinSprite(app, w) {
 const asSprite = (app) => ({ scenarioData: app, name: app?.type, objectId: `laptop_app_${app?.id || 'x'}` });
 
 export const APP_KINDS = {
+    // One list of the networks joined and nearby (laptop-networks.js), then their machines
+    networks: {
+        returns: 'trip',
+        empty: (app, w) => (w.laptopNetworks?.isEmpty?.(w) ? w.laptopNetworks.EMPTY_TEXT : null),
+        start: (app, ctx, w) => !!w.laptopNetworks?.open?.(ctx.returnTo, w)
+    },
     'network-view': {
         returns: 'trip',
         empty: (app, w) => (footholdId(app, w) ? null : 'No network link yet. Plant a device on a network jack and it shows here.'),

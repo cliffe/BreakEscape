@@ -32,12 +32,15 @@ function captures(w) {
 }
 
 /** One short line per kind, or null. A kind with no row (cracker, Wi-Fi, ...) shows none. */
+const networkLine = (app, w) => {
+    const name = joinedNetwork(w);
+    if (name === undefined) return null;
+    return name ? `On ${name}` : 'Not joined';
+};
+
 export const STATE_LINES = {
-    'network-view': (app, w) => {
-        const name = joinedNetwork(w);
-        if (name === undefined) return null;
-        return name ? `On ${name}` : 'Not joined';
-    },
+    networks: networkLine,
+    'network-view': networkLine,
     'capture-log': (app, w) => {
         const fresh = w.laptopBadges?.count?.(app.laptopApp.badge) || 0;
         if (fresh) return `${fresh} new`;
@@ -80,7 +83,9 @@ function sourceLine(source, n, w) {
 }
 
 /** The app a joined network is seen in: the network view, else the Wi-Fi panel. */
-const networkApp = (list) => list.find((a) => a.laptopApp.kind === 'network-view')
+const NETWORK_KINDS = ['networks', 'network-view', 'wifi-panel'];
+const networkApp = (list) => list.find((a) => a.laptopApp.kind === 'networks')
+    || list.find((a) => a.laptopApp.kind === 'network-view')
     || list.find((a) => a.laptopApp.kind === 'wifi-panel');
 
 /** The strip's cards, newest first, one per app, at most three. */
@@ -116,7 +121,7 @@ export function cards(appItems, w = win()) {
 export function opened(app, w = win()) {
     if (!app?.laptopApp) return;
     w.laptopBadges?.dropNews?.(`app:${app.id}`);
-    if (app.laptopApp.kind === 'network-view' || app.laptopApp.kind === 'wifi-panel') w.laptopBadges?.dropNews?.('join');
+    if (NETWORK_KINDS.includes(app.laptopApp.kind)) w.laptopBadges?.dropNews?.('join');
     if (app.laptopApp.badge) w.laptopBadges?.clear?.(app.laptopApp.badge);
 }
 
