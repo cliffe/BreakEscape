@@ -12968,7 +12968,30 @@ def check_writable_cards(json_data)
     once ||= cards.keys.any? { |id| n['eventPattern'].to_s.include?(id) }
   end
   if once
-    issues << "⚠️  WARNING: a capture mapping on a writable card is onceOnly, so a second card is never looked at."
+    issues << "❌ ERROR: a capture mapping on a writable card is onceOnly, so a second card is never looked at."
+  end
+  issues.concat(writable_card_blank_issues(json_data, config, elsewhere, blank))
+  issues
+end
+
+# Blank adds are refused by the server, so a blank can only be had at the start or in a role kit.
+# A flawed page can spoil a card and the blank with it, so there must be another way to a card.
+def writable_card_blank_issues(json_data, config, elsewhere, blank)
+  issues = []
+  flawed = Array(config['pageVersions']).grep(Hash).any? { |v| !v['flaw'].to_s.empty? }
+  if flawed && config['giver'].nil? && config['printHost'].to_s.empty?
+    issues << "❌ ERROR: 'writableCards' has flawed pages but no 'giver' or 'printHost': a spoilt card could not be replaced."
+  end
+  return issues if blank.empty?
+
+  kits = Array(json_data['playerRoles']).grep(Hash).map { |r| r['items'] }
+  starts = ([json_data['startItemsInInventory']] + kits).flat_map { |list| Array(list) }
+  placed = 0
+  held = 0
+  each_hash_node(elsewhere) { |n| placed += 1 if n['id'] == blank && n['type'].is_a?(String) }
+  starts.grep(Hash).each { |item| held += 1 if item['id'] == blank && item['type'].is_a?(String) }
+  if placed > held
+    issues << "❌ ERROR: the blank item '#{blank}' is placed outside 'startItemsInInventory' and role kits, where it can never be picked up."
   end
   issues
 end

@@ -17,8 +17,8 @@ module BreakEscape
   #                  The keyring's technique_card proof reads it. Server-owned, never synced.
   #   opsKnack       { techniqueId => [hostId] } (EH1 knack): the different machines each technique card
   #                  has worked on (a new grant), each host once, at most KNACK_HOSTS_MAX a technique.
-  #                  Server-written only, never in a sync body, never sent whole. A game saved before it
-  #                  existed reads as an empty record.
+  #                  Server-written only, never in a sync body, never sent whole. Written only in a
+  #                  scenario that opts in to the knack; not seeded, so an absent key reads as empty.
   #
   # Discovery changes the view and nothing else (5.2): sign-in, the desktop, shares and the
   # keyring never read opsDiscovered.
@@ -291,9 +291,16 @@ module BreakEscape
       mode == 'show' || (mode == 'ask' && @ops_hint == finding_id)
     end
 
+    # Whether a settled finding's row carries `family`. In "ask" mode the family beside the cards'
+    # families would answer the question, so only the finding the hint asks about has it.
+    def ops_family_shown?(finding_id)
+      scenario_data['techniqueHints'] != 'ask' || @ops_hint == finding_id
+    end
+
     # The held technique ids that fit a held finding, by the rule a use applies. A decoy is matched
-    # like a weakness, so the list says nothing about which it is. The browser can't work this out:
-    # a finding's family is not sent to it.
+    # like a weakness, so the list says nothing about which it is. In "ask" mode the browser can't work
+    # this out: a finding's family is sent only with its hint or a wrong pick (ops_family_shown?), and
+    # the held cards say in words which families they work on.
     def ops_fitting_cards(found)
       service = NetworkModel.hosts_on_all(scenario_data).find { |rec| rec[:id] == found[:host_id] }
       service = service && service[:services].find { |svc| svc['name'] == found[:service_name] }
@@ -336,7 +343,7 @@ module BreakEscape
       end
       # EH1 knack: settled rows only, so an unconfirmed weakness and decoy keep the same keys. Only a
       # scenario that opts in has a `family` key on an entry.
-      family = letter == 'u' ? nil : ops_family(entry['family'])
+      family = letter != 'u' && ops_family_shown?(found[:finding_id]) ? ops_family(entry['family']) : nil
       row['family'] = family if family
       row
     end
@@ -593,7 +600,11 @@ module BreakEscape
 
       service = record[:services].find { |svc| svc['name'] == found[:service_name] }
       mismatch = ops_technique_mismatch(NetworkModel.techniques(scenario_data)[technique_id], service, entry)
-      return refuse.call(:unprocessable_entity, mismatch) if mismatch
+      if mismatch
+        refused = refuse.call(:unprocessable_entity, mismatch)
+        ops_add_refused_family!(refused[:body], entry) if %w[wrong_class wrong_family].include?(mismatch)
+        return refused
+      end
 
       unmet = ops_unmet_need(entry['needs'], record[:id])
       return refuse.call(:unprocessable_entity, 'need_unmet', unmet) if unmet
@@ -704,6 +715,18 @@ module BreakEscape
       { status: status, body: body }
     end
 
+    # "ask" mode: a wrong pick is told the finding's family ({ id, name, about? }), which its row
+    # does not carry until the hint.
+    def ops_add_refused_family!(body, entry)
+      return unless scenario_data['techniqueHints'] == 'ask'
+
+      family = ops_family(entry['family'])
+      return unless family
+
+      about = NetworkModel.family_abouts(scenario_data)[family['id']]
+      body[:family] = about ? family.merge('about' => about) : family
+    end
+
     # --- EH1: the knack (LAPTOP_PLAN.md section 4, Mastery) -------------------------------------
 
     # NetworkModel.knack_scenario? walks every weakness, so it is worked out once per scenario hash
@@ -729,7 +752,10 @@ module BreakEscape
 
     # A new grant: the host joins the technique's list once. The technique id is a registry key (the
     # route read it from the authored card), so the record has at most one key a registry entry.
+    # Only a scenario that opts in to the knack stores anything.
     def ops_record_knack!(technique_id, host_id)
+      return unless ops_knack_scenario?
+
       record = ops_knack_record
       list = record[technique_id] || []
       return if list.include?(host_id) || list.length >= KNACK_HOSTS_MAX
