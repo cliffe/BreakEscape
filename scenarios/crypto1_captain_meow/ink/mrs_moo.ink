@@ -229,10 +229,11 @@ mrs_moo: Taking her home now? Once you go, that's the night done.
 
 === closing ===
 ~ went_home = true
-// The tags sit on the first line after the choice, so the task counts even if the chat is closed at
-// once. Keep this knot to one line: the credits open as soon as the task completes. The longer
-// farewell is on the closing card (scenario.json.erb, music).
+// The credits open as soon as the task completes, so the tags are a step of their own after the line
+// and run when the player taps past it. The chat runs that step on an early close or a reopen too, as
+// long as it holds only tags and ends in DONE (never a line or a choice). The longer farewell is on
+// the closing card (scenario.json.erb, music).
+mrs_moo: Go on, get her somewhere warm. Night, Captain. Night, love.
 #complete_task:take_cat_home
 #exit_conversation
-mrs_moo: Go on, get her somewhere warm. Night, Captain. Night, love.
--> hub_q
+-> DONE
