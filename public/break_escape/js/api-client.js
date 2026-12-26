@@ -247,6 +247,17 @@ export class ApiClient {
     return this.post('/login', { ...rest, ...route, pc_id: pcId });
   }
 
+  // A POST whose answer may carry server-written globals (EH1 held-item flags): applied as
+  // /unlock applies them, with a clientTs taken at dispatch.
+  static async _postApplyingWrites(endpoint, data) {
+    const clientTs = typeof window !== 'undefined' ? window.stateSync?.nextClientTs?.() : undefined;
+    const answer = await this.post(endpoint, data);
+    if (answer && (answer.serverGlobals || answer.serverCompletedTasks || answer.serverMissionConcluded) && typeof window !== 'undefined') {
+      window.stateSync?.applyServerWrites?.(answer, clientTs);
+    }
+    return answer;
+  }
+
   // Networks (slice 9.3a, ACCESS_MODEL_SLICE_9_3_PLAN.md section 5). Only
   // systems/network-links.js calls these three.
   //
@@ -256,13 +267,13 @@ export class ApiClient {
   // "no_device") and err.body. `delta: true` opts into the added/removed inventory delta
   // (sync deltas P2); an old tab that omits it still gets the whole-inventory echo.
   static async networkPlant(jackId, deviceId = null) {
-    return this.post('/network/plant', { jack_id: jackId, delta: true, ...(deviceId ? { device_id: deviceId } : {}) });
+    return this._postApplyingWrites('/network/plant', { jack_id: jackId, delta: true, ...(deviceId ? { device_id: deviceId } : {}) });
   }
 
   // Take the device back out of a jack. Answers { success, endedPcIds, added, removed }; a
   // refusal throws (422 reason "not_planted", 403 reason "unreachable", 404).
   static async networkUnplug(jackId) {
-    return this.post('/network/unplug', { jack_id: jackId, delta: true });
+    return this._postApplyingWrites('/network/unplug', { jack_id: jackId, delta: true });
   }
 
   // A device in a PC (not a jack) grants a foothold (slice 9.3b sub-slice I). `shape` is
@@ -272,7 +283,7 @@ export class ApiClient {
   // { success, already: true, ... }); a refusal throws (404 reason "no_action", 422 reason
   // "not_ready" or "usb_refused"). `delta: true` opts into the added/removed delta (P2).
   static async networkImplant(pcId, shape, path = null) {
-    return this.post('/network/implant', { pc_id: pcId, shape, delta: true, ...(path ? { path } : {}) });
+    return this._postApplyingWrites('/network/implant', { pc_id: pcId, shape, delta: true, ...(path ? { path } : {}) });
   }
 
   // Join an in-game Wi-Fi network through an access point (slice 9.3b sub-slice W, 5.3).
@@ -282,7 +293,7 @@ export class ApiClient {
   // 403 reason "unreachable", 422 reason "wrong_key") and err.body. The key is never echoed.
   // `delta: true` opts into the added/removed delta (P2).
   static async networkJoin(apId, key = null) {
-    return this.post('/network/join', { ap_id: apId, delta: true, ...(key != null ? { key } : {}) });
+    return this._postApplyingWrites('/network/join', { ap_id: apId, delta: true, ...(key != null ? { key } : {}) });
   }
 
   // The ops loop's one route, for its two moves (ops core plan 6): a sweep sends `networkId`, a

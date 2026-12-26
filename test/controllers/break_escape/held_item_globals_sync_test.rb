@@ -42,6 +42,55 @@ module BreakEscape
       assert_equal true, stored['held_picks']
     end
 
+    # A deduction case with one blank card to write and one open Wi-Fi network to join.
+    ANSWER_SCENARIO = {
+      'startRoom' => 'a',
+      'social' => { 'deduction' => {} },
+      'networks' => { 'open' => { 'name' => 'Open', 'wifi' => { 'ssid' => 'Open-Net' } } },
+      'writableCards' => {
+        'blankItem' => 'blank_x',
+        'cards' => [{ 'member' => 'ann', 'name' => 'Ann', 'item' => { 'id' => 'card_ann', 'type' => 'qr_card', 'name' => 'Ann card' } }],
+        'pageVersions' => [{ 'id' => 'good', 'label' => 'Good' }]
+      },
+      'rooms' => { 'a' => { 'type' => 'room_reception', 'objects' => [
+        { 'id' => 'ap', 'type' => 'pc', 'name' => 'Access point', 'wifiAp' => true, 'network' => 'open' }
+      ] } },
+      'globalVariables' => { 'held_blank' => false, 'held_link' => false },
+      'heldItemGlobals' => { 'held_blank' => { 'id' => 'blank_x' }, 'held_link' => { 'id' => 'netlink_wifi_open' } }
+    }.freeze
+
+    def answer_game
+      create_access_game(
+        mission: break_escape_missions(:ceo_exfil), player: @player, scenario: ANSWER_SCENARIO,
+        player_state: { 'currentRoom' => 'a', 'unlockedRooms' => %w[a], 'encounteredNPCs' => %w[ann],
+                        'inventory' => [{ 'id' => 'blank_x', 'type' => 'blank_card', 'name' => 'Blank card' }],
+                        'globalVariables' => { 'held_blank' => true, 'held_link' => false } }
+      )
+    end
+
+    def answer(game, path, params)
+      post "/break_escape/games/#{game.id}/#{path}", params: params, as: :json
+      response.parsed_body
+    end
+
+    test 'writing a card from the last blank answers with the flag false' do
+      body = answer(answer_game, 'writable_cards', { mode: 'write', member: 'ann' })
+      assert_response :success, response.body
+      assert_equal false, body.dig('serverGlobals', 'held_blank'), body.inspect
+    end
+
+    test 'a refused card carries no server writes' do
+      body = answer(answer_game, 'writable_cards', { mode: 'write', member: 'nobody' })
+      assert_response :unprocessable_entity
+      assert_not body.key?('serverGlobals')
+    end
+
+    test 'joining a network answers with the changed flag' do
+      body = answer(answer_game, 'network/join', { ap_id: 'ap' })
+      assert_response :success, response.body
+      assert_equal true, body.dig('serverGlobals', 'held_link'), body.inspect
+    end
+
     test 'a sync still saves in a scenario without held flags' do
       assert_equal true, sync(new_game, 'met_gwen' => true)['met_gwen']
     end

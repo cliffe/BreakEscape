@@ -24,10 +24,18 @@ module BreakEscape
       result = with_game_lock do
         @game.make_writable_card!(mode: params[:mode], member: params[:member], version: params[:version])
       end
+      add_held_writes_to_result!(result) # EH1: held-item flags
       render json: result[:body], status: result[:status]
     end
 
     private
+
+    # A successful answer carries the globals this request wrote; an error answer is unchanged.
+    def add_held_writes_to_result!(result)
+      return unless result[:status] == :ok && @game.deduction_case?
+
+      @game.add_server_writes_to_answer!(result[:body])
+    end
 
     # POST inventory's answer to an add that names the blank card: the same as for an invented item.
     def render_blank_card_refused(item)

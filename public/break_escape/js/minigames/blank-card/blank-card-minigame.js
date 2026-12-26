@@ -242,6 +242,7 @@ export class BlankCardMinigame extends SocialOverlayScene {
         this._say(TEXT.working);
         const name = list(this.listing?.members).find((m) => m.id === this.member)?.name || '';
         let body;
+        const clientTs = win().stateSync?.nextClientTs?.();
         try {
             body = await this.api.post(ENDPOINT, {
                 mode: this.mode,
@@ -256,6 +257,10 @@ export class BlankCardMinigame extends SocialOverlayScene {
             return;
         }
         applyMadeCard(body);
+        // EH1: the last blank leaving the tray changes a held-item flag
+        if (body?.serverGlobals || body?.serverCompletedTasks || body?.serverMissionConcluded) {
+            win().stateSync?.applyServerWrites?.(body, clientTs);
+        }
         this.close();
         win().gameAlert?.(TEXT.done.replace('{name}', name), 'success', TEXT.doneTitle, 4000);
     }

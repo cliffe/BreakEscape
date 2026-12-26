@@ -1861,7 +1861,9 @@ module BreakEscape
           spot = params[:hidden_in] || params[:hiddenIn]
           result = @game.hide_device!((item.is_a?(Hash) || item.is_a?(ActionController::Parameters)) ? item['id'] : nil, spot)
           if result[:ok]
-            render json: { success: true, hidden: result[:hidden] }
+            answer = { success: true, hidden: result[:hidden] }
+            @game.add_server_writes_to_answer!(answer) if @game.deduction_case? # EH1: held-item flags
+            render json: answer
           else
             body = { success: false, reason: result[:reason], message: result[:message] }
             body[:hidden] = result[:hidden] if result[:hidden]
@@ -2299,6 +2301,7 @@ module BreakEscape
       return render json: { success: false, error: 'Missing jack_id' }, status: :bad_request if jack_id.empty?
 
       result = @game.plant_device!(jack_id, params[:device_id].presence&.to_s, delta: inventory_delta_opt_in?)
+      add_held_writes_to_result!(result) # EH1: held-item flags
       render json: result[:body], status: result[:status]
     end
 
@@ -2514,6 +2517,7 @@ module BreakEscape
       return render json: { success: false, error: 'Missing ap_id' }, status: :bad_request if ap_id.empty?
 
       result = @game.join_network!(ap_id, params[:key].presence&.to_s, delta: inventory_delta_opt_in?)
+      add_held_writes_to_result!(result) # EH1: held-item flags
       render json: result[:body], status: result[:status]
     end
 
@@ -2578,6 +2582,7 @@ module BreakEscape
       return render json: { success: false, error: 'Missing jack_id' }, status: :bad_request if jack_id.empty?
 
       result = @game.unplug_device!(jack_id, delta: inventory_delta_opt_in?)
+      add_held_writes_to_result!(result) # EH1: held-item flags
       render json: result[:body], status: result[:status]
     end
 
@@ -2594,6 +2599,7 @@ module BreakEscape
       return render json: { success: false, error: 'Missing shape' }, status: :bad_request unless %w[dropped session].include?(shape)
 
       result = @game.implant_foothold!(pc_id, shape, params[:path].presence&.to_s, delta: inventory_delta_opt_in?)
+      add_held_writes_to_result!(result) # EH1: held-item flags
       render json: result[:body], status: result[:status]
     end
 
