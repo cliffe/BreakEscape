@@ -128,7 +128,7 @@ module BreakEscape
 
         # Found by reading. Cards from Notebook deductions and talk are not counted.
         DeductionErrandFailureTest.read_cards(@scenario).any? do |global, card|
-          fits.call(card) && all.any? { |p| DeductionRoutes.writes_global?(p[:chain].last, global) && reach?(p, seen) }
+          fits.call(card) && all.any? { |p| p[:chain].last.dig('onRead', 'setVariable', global) == true && reach?(p, seen) }
         end
       end
 
