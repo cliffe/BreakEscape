@@ -213,6 +213,7 @@ test('art: the walker wears sleepwalker_pyjamas, the creature and its glimpse de
         for (const ext of ['png', 'json']) assert.ok(existsSync(join(root, `public/break_escape/assets/characters/${k}.${ext}`)), `${k}.${ext}`);
     }
     assert.ok(existsSync(join(root, 'public/break_escape', walker.spriteTalk)), walker.spriteTalk);
+    assert.ok(existsSync(join(root, 'public/break_escape', beast.spriteTalk)), beast.spriteTalk);
     assert.equal(walker.nonCombatant, true);
     assert.equal(walker.behavior.hostile, undefined);
 });

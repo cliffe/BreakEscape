@@ -68,6 +68,7 @@ walker = {
 
 beast = {
   "id": "sw_beast", "displayName": "Deep One", "npcType": "person", "position": {"x": 5, "y": 6}, "spriteSheet": BEAST_SPRITE,
+  "spriteTalk": "assets/characters/" + BEAST_SPRITE + "_headshot.png",
   "storyPath": "scenarios/ink/tide_sleepwalker.json", "currentKnot": "beast",
   "_why": "The lesser creature: the walker, changed (same pyjamas). Nobody's case (tideCreature), 16 HP, leashed to the foyer. Never up with the big one: each entry timer holds on the other's _up.",
   "tideCreature": True, "globalVarOnKO": "tide_sleeper_beast_down", "koLine": "Sea water, weed, and a torn scrap of striped pyjamas.",
