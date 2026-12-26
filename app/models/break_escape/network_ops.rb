@@ -49,6 +49,8 @@ module BreakEscape
       'cleartext' => 'Information may be sent without protection.'
     }.freeze
 
+    HIDDEN_SUMMARY = 'Something here looks out of place. Confirm it to see what.'.freeze
+
     # The most hosts the knack record keeps for one technique (the hosts with services are at most 64).
     KNACK_HOSTS_MAX = 64
 
@@ -341,7 +343,7 @@ module BreakEscape
       entry = found[:entry]
       row = { 'id' => found[:finding_id], 'alias' => "f#{number}", 'hostId' => found[:host_id],
               'service' => found[:service_name], 'class' => entry['class'], 'severity' => entry['severity'],
-              'summary' => ops_finding_summary(entry, letter), 'status' => FINDING_STATUS[letter] }
+              'summary' => ops_finding_summary(entry, letter, found[:finding_id]), 'status' => FINDING_STATUS[letter] }
       cli = ops_finding_cli(entry)
       row['cli'] = cli if cli
       if letter != 'f' && ops_fits_wanted?(found[:finding_id])
@@ -406,9 +408,11 @@ module BreakEscape
 
     # While a finding is unconfirmed, an entry with `unconfirmed` text sends that and never its
     # `summary`; a decoy the same way, so the two stay alike.
-    def ops_finding_summary(entry, letter)
+    def ops_finding_summary(entry, letter, finding_id)
       early = entry['unconfirmed']
       return early if letter == 'u' && early.is_a?(String) && !early.strip.empty?
+      # "ask" mode hides the kind until a confirm, a hint or a wrong pick, and a summary often names it.
+      return HIDDEN_SUMMARY if letter == 'u' && !ops_family_shown?(finding_id)
 
       text = entry['summary']
       text.is_a?(String) && !text.strip.empty? ? text : CLASS_SUMMARIES[entry['class']].to_s

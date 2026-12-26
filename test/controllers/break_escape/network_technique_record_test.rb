@@ -63,6 +63,20 @@ module BreakEscape
       assert_not_includes response.body, EARLY
     end
 
+    test 'ask mode hides a summary with no unconfirmed text until the confirm; show and unset send it' do
+      { 'ask' => NetworkOps::HIDDEN_SUMMARY, 'show' => FULL, nil => FULL }.each do |mode, first|
+        data = record_data
+        data['techniqueHints'] = mode if mode
+        data['hosts']['print_srv']['services'].first['weaknesses'] = [weak_record('summary' => FULL)]
+        hold_office_foothold({ 'unlockedRooms' => NetworkRequests::OPEN_ROOMS + %w[server_room] }, data)
+        sweep_and_scan('print_srv')
+        assert_equal first, checked['findings'].first['summary'], mode.inspect
+        assert_not_includes response.body, FULL if mode == 'ask'
+        ops_confirm(OFFICE, NOS::SPOOL)
+        assert_equal FULL, response.parsed_body.dig('finding', 'summary'), mode.inspect
+      end
+    end
+
     test 'a record grant writes the use and the knack, and opens nothing' do
       record_game
       checked
