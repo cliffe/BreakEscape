@@ -8838,23 +8838,23 @@ CREDITS
           "name": "settings_page", "label": "Settings page", "port": 80, "product": "Cardjet Printer", "version": "1.0",
           "weaknesses": [
             { "id": "maker_account", "class": "default_creds", "family": "default", "severity": "medium",
-              "unconfirmed": "Its settings page may still take the account it shipped with. Check: does the maker's account still sign in?",
-              "summary": "Its settings page still takes the account it was shipped with.",
+              "unconfirmed": "Nobody seems to have set up its settings page. Check: when its account was made.",
+              "summary": "Its only settings account was made months before the Society bought the printer.",
               "grants": { "record": true } },
             { "id": "team_account", "class": "weak_auth", "family": "shared", "severity": "medium",
-              "unconfirmed": "The raffle team account may be used on more than one machine. Check: where it has signed in from tonight.",
-              "summary": "One account, raffle team, signs in from three different machines tonight.",
+              "unconfirmed": "Its sign-ins tonight look too busy for one person. Check: where they came from.",
+              "summary": "The name 'raffle' signed in from three machines at the same moment tonight.",
               "grants": { "record": true } },
             { "id": "open_session", "class": "misconfig", "family": "leftover", "severity": "medium",
-              "unconfirmed": "Someone may have left a settings session open. Check: the list of open sessions.",
-              "summary": "The last person's settings session is still open.",
+              "unconfirmed": "Its settings page may open without asking for anything. Check: what it shows first.",
+              "summary": "Its settings page says 'Welcome back' to somebody who went home hours ago.",
               "grants": { "record": true } }
           ],
           "decoys": [
             { "id": "front_page_number", "class": "unpatched", "family": "fixed", "severity": "medium",
-              "unconfirmed": "Its front page shows an old version, so it may be missing a fix. Check: the version actually installed.",
+              "unconfirmed": "Its front page shows an old version number. Check: the version actually installed.",
               "summary": "The front page shows an old version number.",
-              "falseBecause": "Checked. The fix is installed; the front page just shows the old number." }
+              "falseBecause": "Checked. The newest version is installed; the front page just shows an old number." }
           ]
         }
       ]
