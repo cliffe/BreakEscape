@@ -13152,6 +13152,8 @@ def technique_evidence_issues(json_data, at, evidence, known)
     rest = json_data.reject { |key, _| key == 'techniqueDeductions' }
     !fact.empty? && JSON.generate(rest).include?(JSON.generate(fact)) ? [] : missing
   when 'capture'
+    return [] if BreakEscape::CaptureModel.client_target_ids(json_data).include?(id)
+
     id.split(':', 2).all? { |part| known[part] } && !id.empty? ? [] : missing
   when 'held'
     return [] if technique_holdable_ids(json_data)[id]
