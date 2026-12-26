@@ -310,7 +310,7 @@
           "observations": "Clips between a keyboard and its computer. Catches what's typed." },
         { "type": "pc", "id": "kit_dropbox", "name": "Drop box", "sprite": "drop_box1", "takeable": true, "rogueDevice": true,
           "observations": "Plug it into a network socket and it lets your laptop in." },
-        { "type": "technique_card", "id": "card_default", "name": "Technique: Default logins", "technique_card": "default_logins", "sprite": "key", "takeable": true, "observations": "Equipment often keeps the login it was sold with. Change it the day it's set up." },
+        { "type": "technique_card", "id": "card_default", "name": "Technique: Default logins", "technique_card": "default_logins", "sprite": "m09_box_taped1", "takeable": true, "observations": "Equipment often keeps the login it was sold with. Change it the day it's set up." },
         { "type": "technique_card", "id": "card_fixed", "name": "Technique: Missing updates", "technique_card": "missing_updates", "sprite": "wall_clock1", "takeable": true, "observations": "Known faults stay open until someone installs the fix. Install fixes as soon as they're out." },
         { "type": "technique_card", "id": "card_urgency", "name": "Technique: Urgency", "technique_card": "urgency", "sprite": "technique_icon_mark-exclamation", "takeable": true, "observations": "A deadline stops people checking. Check anyway, on a number you already hold." }
       ]
@@ -11528,7 +11528,7 @@ CREDITS
     <%# Oduya's trace notes (quest item lodge_q_trace): the player's own read of her trace post sets se_intel_oduya_trace (grantFact); 1 s later the notes reach the inventory and the hint shows. The quest step ticks on the same read. %>
     <%# Technique cards found by reading: the onRead global starts the timer, which gives the card once. lodge_read_update_page is set by the raffle printer's update page. %>
     { "id": "lodge_tech_default_t", "startOnGlobal": "lodge_read_quickstart", "delayMs": 400, "waitUntilIdle": true, "actions": [
-        { "type": "give_item", "item": { "type": "technique_card", "id": "card_default", "name": "Technique: Default logins", "technique_card": "default_logins", "sprite": "key", "takeable": true, "observations": "Equipment often keeps the login it was sold with. Change it the day it's set up." } } ] },
+        { "type": "give_item", "item": { "type": "technique_card", "id": "card_default", "name": "Technique: Default logins", "technique_card": "default_logins", "sprite": "m09_box_taped1", "takeable": true, "observations": "Equipment often keeps the login it was sold with. Change it the day it's set up." } } ] },
     { "id": "lodge_tech_urgency_t", "startOnGlobal": "lodge_read_invoice", "delayMs": 400, "waitUntilIdle": true, "actions": [
         { "type": "give_item", "item": { "type": "technique_card", "id": "card_urgency", "name": "Technique: Urgency", "technique_card": "urgency", "sprite": "technique_icon_mark-exclamation", "takeable": true, "observations": "A deadline stops people checking. Check anyway, on a number you already hold." } } ] },
     { "id": "lodge_tech_leftover_t", "startOnGlobal": "lodge_read_signins", "delayMs": 400, "waitUntilIdle": true, "actions": [
