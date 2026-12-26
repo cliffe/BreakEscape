@@ -2658,6 +2658,7 @@
           "description": "Personal quests slice 5, server-side only (never in the public view). Accusation by fight for a `quests` case: wrongKoTriggersFinale is the owner's open call Q3 (default false: one wrong KO does not end the evening); minFightMs is the wait between the fight-start record and a settle; onLost the list a lost fight runs; finaleRoom the room go below unlocks.",
           "properties": {
             "wrongKoTriggersFinale": {"type": "boolean"},
+            "searchBody": {"type": "boolean", "description": "KO rule: a member's KO settles nothing until the player searches the body (a Search spot on the torso; the settle carries search: true). Only a beaten cultist's search earns their cells; an innocent's gives none. Needs a quests case; checked by DL11."},
             "minFightMs": {"type": "integer", "minimum": 0},
             "onLost": {"$ref": "#/definitions/socialDeductionActions"},
             "finaleRoom": {"type": "string", "minLength": 1},

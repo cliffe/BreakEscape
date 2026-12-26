@@ -2430,9 +2430,10 @@ module BreakEscape
       render json: result[:body], status: result[:status]
     end
 
-    # POST /games/:id/deduction/settle { suspect, lost? } (personal quests S5): the fight's outcome
+    # POST /games/:id/deduction/settle { suspect, lost?, search?, auto? } (personal quests S5): the fight's outcome.
+    # `search` is the body search a searchBody case needs; `auto` marks one the browser made for the player.
     def deduction_settle
-      deduction_answer(:do_deduction_settle!, %w[suspect lost])
+      deduction_answer(:do_deduction_settle!, %w[suspect lost search auto])
     end
 
     # POST /games/:id/deduction/go_below (personal quests S5): the one-way finale stamp

@@ -620,6 +620,12 @@ module ValidateSocial
         issues << err("DL11: verdicts.knockouts is #{ko_mode.inspect}: use \"verdict\" (the default) or \"fight\"")
       end
       issues << warn_('DL11: note: verdicts.knockouts has no effect on a quests case (a knockout there only ends a fight)') if quests && KNOCKOUTS.include?(ko_mode)
+      search_body = d.ded.dig('accusation', 'searchBody')
+      if search_body == true && !quests
+        issues << err('DL11: accusation.searchBody needs a quests case: only an accusation fight leaves a body to search')
+      elsif search_body == true && attacks_off
+        issues << err('DL11: accusation.searchBody is on but disableAttacks is true: nobody can be knocked out to search')
+      end
       if d.allowed.include?('ko') && attacks_off
         issues << err("DL11: verdict kind 'ko' is allowed but disableAttacks is true: nobody can be knocked out")
       elsif d.allowed.include?('ko') && knockouts_fight?(d)

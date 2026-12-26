@@ -28,6 +28,10 @@ module BreakEscape
   #   accusation.minFightMs             the wait between the record and a settle (default 4000)
   #   accusation.onLost                 the action list a lost fight runs (the `lost_fight` tide source)
   #   accusation.finaleRoom             the room go below unlocks (the undercroft)
+  #   accusation.searchBody             false by default. When true a KO settles nothing: the record stays open until
+  #                                     the player searches the body (settle with `search: true`; a settle without it
+  #                                     is refused `not_searched`), the page-load settle is off, and only a beaten
+  #                                     member's settle earns their cells. Before the search nothing differs by role.
   #   quests.<member>.onBeaten / onWronged   the action lists of a settled cultist and a settled innocent
   module DeductionAccusation
     extend ActiveSupport::Concern
@@ -43,6 +47,18 @@ module BreakEscape
     def deduction_accusation_config
       cfg = deduction_config
       cfg.is_a?(Hash) && cfg['accusation'].is_a?(Hash) ? cfg['accusation'] : {}
+    end
+
+    # accusation.searchBody: the KO waits for a search of the body before it settles.
+    def deduction_search_body?
+      deduction_accusation_config['searchBody'] == true
+    end
+
+    # The cells a settled member's answer carries: the member's favour cells, or with searchBody only a beaten member's.
+    def deduction_settle_cells(suspect)
+      return [] if deduction_search_body? && deduction_accusations.dig(suspect, 'result') != 'beaten'
+
+      deduction_favour_cells(suspect)
     end
 
     # The fight-start records ({ suspect => { at, state, result? } }); {} without any.
@@ -100,6 +116,7 @@ module BreakEscape
       return accusation_refusal('no_accusation') unless current.is_a?(Hash)
 
       lost = params['lost'] == true || params['lost'].to_s == 'true'
+      search = params['search'] == true || params['search'].to_s == 'true'
       return settle_answer(s, current) if current['state'] == 'settled'
       return lost_repeat_answer(s, current) if lost && current['state'] == 'lost'
       # A `lost` that beat the member's KO sync to the server: the KO arrived after, so the beaten member still settles
@@ -108,6 +125,8 @@ module BreakEscape
       if lost && !npc_defeated?(s)
         apply_lost_fight!(s)
       else
+        # searchBody: only a search of the body settles a KO, so no older caller can learn the role at the knockout
+        return accusation_refusal('not_searched') if deduction_search_body? && !search
         return accusation_refusal('not_defeated') unless npc_defeated?(s)
         return accusation_refusal('too_soon') unless accusation_fight_long_enough?(current)
 
@@ -330,6 +349,7 @@ module BreakEscape
     # fight has lasted long enough. Reads only the loaded copy (the bootstrap check).
     def deduction_settle_due?
       return false unless deduction_quests_case? && !deduction_finale?
+      return false if deduction_search_body? # the KO waits for the player's search of the body
 
       deduction_accusations.any? do |s, a|
         a.is_a?(Hash) && SETTLEABLE_STATES.include?(a['state']) && npc_defeated?(s) && accusation_fight_long_enough?(a)
@@ -404,7 +424,7 @@ module BreakEscape
       status = solved && player_state.dig('objectivesState', 'tasks', solved, 'status')
       body[:completedTasks] = [solved] if status == 'completed'
       body[:skippedTasks] = [solved] if status == 'skipped'
-      cells = settled.flat_map { |s| deduction_favour_cells(s) }
+      cells = settled.flat_map { |s| deduction_settle_cells(s) }
       body.merge!(case: deduction_client_case, facts: deduction_cell_entries(cells)) if cells.any?
       { status: :ok, body: body }
     end
@@ -505,7 +525,7 @@ module BreakEscape
       guilty = deduction_guilty?(suspect)
       return nil unless accusation_move!(suspect, SETTLEABLE_STATES, 'settled', 'result' => guilty ? 'beaten' : 'wronged')
 
-      cells = deduction_favour_cells(suspect)
+      cells = deduction_settle_cells(suspect)
       earn_cells!(cells, fade_check: false) if cells.any?
       globals = { "pq_#{suspect}_#{guilty ? 'beaten' : 'wronged'}" => true }
       globals["pq_#{suspect}_revealed"] = true if guilty
@@ -525,7 +545,7 @@ module BreakEscape
     end
 
     def settle_answer(suspect, record)
-      cells = deduction_favour_cells(suspect)
+      cells = deduction_settle_cells(suspect)
       body = { ok: true, settled: true, case: deduction_client_case, facts: deduction_cell_entries(cells),
                effects: deduction_effects_for(settle_token(suspect)) }
       solved = deduction_config.dig('stakes', 'solvedTask').to_s
