@@ -7,11 +7,11 @@ import { join, dirname } from 'node:path';
 
 const jsRoot = join(dirname(fileURLToPath(import.meta.url)), '../../../public/break_escape/js');
 // A relative specifier ending in one of these, however many ./ and ../ lead it.
-const HELPERS = ['utils/phaser-alive.js', 'utils/note-read-on-open.js', 'utils/read-action.js', 'utils/parse-literal.js', 'systems/found-note-sprite.js'];
+const HELPERS = ['utils/phaser-alive.js', 'utils/note-read-on-open.js', 'utils/read-action.js', 'utils/parse-literal.js', 'systems/found-note-sprite.js', 'systems/talk-closed.js'];
 // Sibling imports from a utils/ file ('./parse-literal.js') lose the utils/ prefix.
 const UTILS_SIBLINGS = ['parse-literal.js'];
 // Sibling imports from a systems/ file ('./found-note-sprite.js', from inventory.js, item-drop.js).
-const SYSTEMS_SIBLINGS = ['found-note-sprite.js'];
+const SYSTEMS_SIBLINGS = ['found-note-sprite.js', 'talk-closed.js'];
 
 export async function resolve(specifier, context, nextResolve) {
     try {

@@ -648,6 +648,8 @@ class ScenarioTimerDispatcher {
         if (this._heldForKo.has(timer.id) && (window.missionBriefPending === true || this._playerBusy())) continue;
         const idleFor = Number(timer.idleForMs) > 0 ? Number(timer.idleForMs) : 0;
         if ((timer.waitUntilIdle || idleFor) && this._playerBusy()) continue;
+        // `waitOutCombat: true`: also hold while the player is in a fight (player-damage-interrupt.js playerInFight)
+        if (timer.waitOutCombat === true && this._playerInFight()) continue;
         // ...and under the "take the tutorial?" prompt, so a beat never lands behind the game's first question
         if (timer.waitUntilIdle && this._tutorialPromptUp()) continue;
         // `waitForScreens: true` (with waitUntilIdle): also hold while ANY minigame is open (a lock, container,
@@ -1076,6 +1078,11 @@ class ScenarioTimerDispatcher {
    * console ('backup-recovery') is deliberately not busy. Used by `waitUntilIdle` timers.
    * @returns {boolean}
    */
+  /** True while the player is in a fight (window.playerInFight); false when it is missing or throws. @private */
+  _playerInFight() {
+    try { return window.playerInFight?.() === true; } catch (e) { return false; }
+  }
+
   _playerBusy() {
     try {
       if (window.isVmContextActive?.()) return true;

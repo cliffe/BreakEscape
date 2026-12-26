@@ -21,6 +21,7 @@
  */
 
 import { isGone } from '../utils/phaser-alive.js';
+import { talkClosedByScene } from './talk-closed.js';
 
 /** Objects at least this tall (px) are reached at their footprint, not their top edge (reachY). */
 export const TALL_PROP_PX = 32;
@@ -1018,5 +1019,7 @@ export function npcTalkBlocked(sprite) {
     if (!sprite || !sprite.npcId) return false;
     const w = W();
     if (w.npcHostileSystem?.isNPCHostile?.(sprite.npcId)) return true;
+    // A scene closes talk (talk-closed.js): no icon; a tap still reaches the tap gate, which says the refusal
+    if (talkClosedByScene()) return true;
     return !!w.npcBehaviorManager?.isWalkingOut?.(sprite.npcId) || npcTalkMute(sprite.npcId);
 }

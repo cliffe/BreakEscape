@@ -736,6 +736,18 @@
       "pattern": "\\S",
       "description": "Opt-in (systems/lockpick-catch.js): the first time in a page load that a watcher would catch a lockpick, the pick is stopped and this text is shown instead, with {name} replaced by the watcher's displayName. lockpick_used_in_view is not emitted, so nothing is charged; every later catch is as usual. Plain text."
     },
+    "talkClosed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["whenGlobal", "line"],
+      "description": "T5 tide events (systems/talk-closed.js): while globalVars[whenGlobal] is true and globalVars[untilGlobal] (when named) is not, nobody in the world will talk. A tap on a person barks `line` and no talk opens; the talk icon is held back. Phone threads with the contacts in phoneMembers show the same line and do not open; other contacts and every call stay open. A talk already open finishes. Reads globals only, so it holds across a reload.",
+      "properties": {
+        "whenGlobal": { "type": "string", "minLength": 1, "description": "A declared global: talk closes while it is true." },
+        "untilGlobal": { "type": "string", "minLength": 1, "description": "A declared global: talk opens again once it is true." },
+        "line": { "type": "string", "minLength": 1, "maxLength": 120, "description": "The refusal, said by the person tapped (plain, short, voiced with their voice)." },
+        "phoneMembers": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true, "description": "NPC ids whose phone threads refuse while talk is closed." }
+      }
+    },
     "catchHint": {
       "oneOf": [
         { "type": "string" },
@@ -1636,6 +1648,10 @@
           "waitUntilIdle": {
             "type": "boolean",
             "description": "When due, the timer holds while the player is in the VM context (flag station, VM launcher, popped-out console), a person-chat, a phone chat or the notes screen (also a child opened from a chat), and fires on the first idle frame. An open modal (the modal stack or a game confirm) and the rite screen hold it too, in every scenario that uses it (m02 and m03 included). The backup-recovery console does not hold it. A visible timer that has been held for about half a second reads WAITING in the HUD."
+          },
+          "waitOutCombat": {
+            "type": "boolean",
+            "description": "When due, the timer also holds while the player is in a fight (player-damage-interrupt.js playerInFight: a hostile within its attack range, a chaser closing in or a hit taken a moment ago), and fires on the first frame out of it. Opt-in; a knockout holds every timer anyway."
           },
           "waitForScreens": {
             "type": "boolean",
@@ -7134,6 +7150,10 @@
         "globalVarOnKO": {
           "type": "string",
           "description": "Name of global variable to set to true when this NPC is knocked out. Must be defined in scenario.globalVariables."
+        },
+        "tideCreature": {
+          "type": "boolean",
+          "description": "T5 tide events: a creature that is nobody's case. A gun shot at it (systems/player-gun.js fireAt) sends no case members, so there is no room confirm, no accusation and no staff cooling. Never on a case member."
         },
         "taskOnKO": {
           "type": "string",

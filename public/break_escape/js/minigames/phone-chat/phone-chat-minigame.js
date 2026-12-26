@@ -697,6 +697,13 @@ export class PhoneChatMinigame extends MinigameScene {
             return;
         }
         
+        // A scene closes talk (systems/talk-closed.js, window.talkClosed): a listed contact's thread refuses; calls are left alone
+        const closed = window.talkClosed;
+        if (!this.params?.ringerCall && !this._outgoingConnected && closed?.phoneTalkClosed?.(npcId) === true) {
+            this.ui.showNotification(closed.talkClosedLine?.() || 'Not now.', 'info');
+            this.ui.showContactList(this.phoneId);
+            return;
+        }
         console.log(`💬 Opening conversation with ${npc.displayName || npcId}`);
         // Opened from the contact list, where toasts paint: the thread is now a chat (chatOpen), so
         // a toast just painted is pulled back and the waiting and deferred ones go into the hold,

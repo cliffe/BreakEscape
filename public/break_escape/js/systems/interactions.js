@@ -34,6 +34,7 @@ import { showPastTalkingToast } from './combat-input.js';
 import { shouldConsumeOnInteract, useConsumable } from './consumables.js';
 import { interactionLineClear } from './interaction-walls.js';
 import { reachX, reachYSeated, directionAngle, pickInteractable, seatedNpcReachDistSq, npcTalkBlocked, talkWithoutConversation } from './interaction-reach.js';
+import { refuseTalkIfClosed } from './talk-closed.js';
 import { displayDashes } from '../utils/display-dashes.js';
 import { escapeHtml } from '../utils/escape-html.js';
 import { firePendingRead, interactionWarningKey } from '../utils/read-action.js';
@@ -1045,6 +1046,9 @@ export function handleObjectInteraction(sprite) {
             showPastTalkingToast(sprite.npcId); // 7.1i: say why there's no conversation
             return;
         }
+
+        // A scene closes talk (talk-closed.js, scenario talkClosed): the person refuses with the scenario's line
+        if (refuseTalkIfClosed(sprite.npcId)) return;
 
         // SE social-engineering lockout on the person channel (00 §8, S10): a
         // social character who is locked out will not talk until it lifts.

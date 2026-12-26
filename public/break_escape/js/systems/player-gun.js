@@ -537,7 +537,9 @@ export function installPlayerGun(scene, deps = {}) {
         const finale = is.finale() === true;
         let loaded = rounds() > 0;
         if (loaded && !lineTo(npc)) { say(MSG.blocked); return 'blocked'; }
-        let members = loaded && !finale ? roomMembers() : [];
+        // T5: a tide creature (tideCreature: true) is no case member's business: no confirm, no accusation, no cooling
+        const tide = w.npcManager?.getNPC?.(npc?.npcId)?.tideCreature === true;
+        let members = loaded && !finale && !tide ? roomMembers() : [];
         // T4 4.3: any calm standing member in the room makes it an accusation: ask first, even mid-fight
         if (members.length) {
             try { deps.stopClickToMove?.(); } catch (e) { /* not walking */ }
@@ -565,7 +567,7 @@ export function installPlayerGun(scene, deps = {}) {
                 try { w.playerPoses?.fire?.(FIRE_POSE_MS); } catch (e) { /* cosmetic */ }
                 flash(npc);
                 playSound('revolver_shot');
-                if (!finale) coolStaff(npc.npcId);
+                if (!finale && !tide) coolStaff(npc.npcId);
                 // Holstered once nobody is left standing to fight; drawn through a fight (no re-draw per round)
                 roundHit(npc, sent).finally(() => { if (!attackerStanding()) handle.holster(); });
                 try { w.eventDispatcher?.emit?.(`npc_shot:${npc.npcId}`, { npcId: npc.npcId }); } catch (e) { /* cosmetic */ }

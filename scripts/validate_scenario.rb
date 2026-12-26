@@ -9291,6 +9291,30 @@ def check_engine_limits(json_data)
     issues << "❌ ERROR: 'objectivesFocus[#{i}]' needs exactly one of 'title' (the words the pill shows) or 'aimId' (the aim it names)."
   end
 
+  # talkClosed (systems/talk-closed.js): its globals must be declared, and phoneMembers must be NPCs of the scenario.
+  if json_data['talkClosed'].is_a?(Hash)
+    tc = json_data['talkClosed']
+    declared = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
+    %w[whenGlobal untilGlobal].each do |k|
+      next unless tc[k].is_a?(String) && !declared.key?(tc[k])
+
+      issues << "❌ ERROR: 'talkClosed/#{k}' names '#{tc[k]}', which is not in globalVariables. Declare it (false)."
+    end
+    if tc['phoneMembers'].is_a?(Array)
+      npc_ids = []
+      (json_data['rooms'] || {}).each_value { |r| Array(r.is_a?(Hash) ? r['npcs'] : nil).each { |n| npc_ids << n['id'] if n.is_a?(Hash) } }
+      Array(json_data['npcs']).each { |n| npc_ids << n['id'] if n.is_a?(Hash) }
+      (tc['phoneMembers'] - npc_ids).each do |id|
+        issues << "❌ ERROR: 'talkClosed/phoneMembers' names '#{id}', which is no NPC of the scenario."
+      end
+    end
+  end
+  Array(json_data['timers']).each_with_index do |t, i|
+    next unless t.is_a?(Hash) && t.key?('waitOutCombat') && ![true, false].include?(t['waitOutCombat'])
+
+    issues << "❌ ERROR: 'timers[#{i}]' waitOutCombat must be true or false."
+  end
+
   # Timer conditions and text/sprite/observation variants use the &&-only
   # evaluator in scenario-timer.js / conditional-text.js (no '||', no parens).
   Array(json_data['timers']).each_with_index do |t, i|
