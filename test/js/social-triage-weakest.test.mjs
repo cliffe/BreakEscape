@@ -258,3 +258,25 @@ test('weakest skill: the nudge says "it" for one skill and "them" for several ti
     assert.match(one, /^Weakest skill: /);
     assert.match(one, /Look for it in the next messages you get at work/);
 });
+
+test('skill breakdown: two signs with the same name share one row, and "Weakest skill" reads the same counts', () => {
+    const base = msgs();
+    base[1].truth = { isPhish: true, flags: ['senderTrust'], flagAlternatives: [['senderTrust', 'linkCredible']] };
+    base[2].truth = { isPhish: true, flags: ['senderTrust'] };
+    const run = (first, second) => {
+        const s = open(makeSet({ messages: base, skillNames: { senderTrust: 'Fake-page signs', linkCredible: 'Fake-page signs' } }));
+        click($(s, '.tri-start'));
+        verdict(s, 'm1_it', 'trust');
+        verdict(s, 'm2_payroll', 'report', first);
+        verdict(s, 'm3_parcel', 'report', second);
+        click($(s, '.tri-next'));
+        return { rows: [...s.container.querySelectorAll('.tri-skill')].map((n) => n.textContent), weak: $(s, '.tri-weakest')?.textContent || '' };
+    };
+    // Both accepted signs ticked on one message: one row, not the same words twice.
+    assert.deepEqual(run(['senderTrust', 'linkCredible'], ['senderTrust']).rows, ['Fake-page signs: caught 3 of 3']);
+    // The second sign ticked on one message, the shared name missed on another.
+    const r = run(['linkCredible'], ['addressedTo']);
+    assert.equal(r.rows.length, 1);
+    assert.match(r.rows[0], /^Fake-page signs: caught 1 of 2: missed on /);
+    assert.match(r.weak, /Weakest skill: Fake-page signs \(caught 1 of 2\)/);
+});

@@ -234,7 +234,7 @@ export function alsoTickedText(set, truth, id, firstId) {
     if (truth?.alternativesAreSeparateSigns === true) {
         const label = String(chipLabel(set, id) || '').trim().replace(/[.:;,]+$/, '');
         const named = chipNoteText(set, id, truth.perFlagNote?.[id]) || `${label}.`;
-        return `${named} This or '${chipLabel(set, firstId)}' was enough for full marks.`;
+        return `${named} Either one of these two was enough.`;
     }
     return `${chipLabel(set, id)}. This names the same tell as '${chipLabel(set, firstId)}', so it is covered by that tick and not counted twice.`;
 }
@@ -274,6 +274,39 @@ export function skillName(id, set = null) {
         if (label && label !== id) return label;
     }
     return SKILL_NAMES[id] || id;
+}
+
+/**
+ * The rows of the results "skill breakdown": one per name the learner reads. Two signs can share a
+ * name (a padlock and "press Windows+R" are both "Fake-page signs"), and two rows with the same
+ * words read as a mistake, so their counts are added up. `ids` keeps the signs behind each row.
+ */
+export function skillRows(perFactor, set = null, order = Object.keys(perFactor || {})) {
+    const rows = new Map();
+    for (const id of order) {
+        const c = perFactor?.[id];
+        if (!c) continue;
+        const name = skillName(id, set);
+        const row = rows.get(name) || { name, ids: [], caught: 0, missed: 0 };
+        row.ids.push(id);
+        row.caught += c.caught;
+        row.missed += c.missed;
+        rows.set(name, row);
+    }
+    return [...rows.values()];
+}
+
+/**
+ * The same counts keyed by sign, for "Weakest skill", so that line and the breakdown agree. Signs
+ * that share a name sit under the one missed most.
+ */
+export function skillCounts(perFactor, set = null) {
+    const out = {};
+    for (const { ids, caught, missed } of skillRows(perFactor, set)) {
+        const key = ids.reduce((a, b) => (perFactor[b].missed > perFactor[a].missed ? b : a));
+        out[key] = { caught, missed };
+    }
+    return out;
 }
 
 // ── Header panel wording (05 "The header panel"; concept level, fictional) ───────────
