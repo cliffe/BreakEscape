@@ -140,3 +140,29 @@ test('each technique deduction answers every option and can be met', () => {
         for (const e of d.evidence.filter((x) => x.kind === 'capture')) assert.ok(captured.includes(e.id), `${d.id}: ${e.id} is captured`);
     }
 });
+
+test('the raffle printer: a way in for each role\'s starting family, one red herring, and its two pages', () => {
+    const printer = object('lodge_foyer', 'lodge_raffle_printer');
+    assert.ok(printer, 'lodge_raffle_printer is in lodge_foyer');
+    assert.equal(printer.locked, false, 'lodge_raffle_printer: unlocked');
+    assertPicture(printer);
+    const host = sc.hosts?.raffle01;
+    assert.equal(host?.network, printer.network, 'raffle01: on the printer\'s network');
+    const service = host.services[0];
+    // Examiner, technician, con artist
+    for (const family of ['leftover', 'default', 'shared']) {
+        const mine = service.weaknesses.filter((w) => w.family === family);
+        assert.equal(mine.length, 1, `raffle01: one weakness for ${family}`);
+        assert.ok(mine[0].grants?.record === true, `${mine[0].id}: grants a record`);
+        const cards = Object.values(sc.techniques).filter((t) => t.worksOn.class === mine[0].class && t.worksOn.families?.includes(family));
+        assert.equal(cards.length, 1, `${mine[0].id}: a technique fits it`);
+    }
+    assert.deepEqual(service.decoys.map((d) => d.family), ['fixed'], 'raffle01: the red herring');
+    assert.ok(service.decoys[0].falseBecause, 'raffle01: the red herring says why');
+    for (const f of [...service.weaknesses, ...service.decoys]) assert.ok(f.unconfirmed && f.summary, `${f.id}: both texts`);
+    const update = inside('lodge_foyer', 'lodge_raffle_printer', 'lodge_printer_update');
+    assert.ok(inside('lodge_foyer', 'lodge_raffle_printer', 'lodge_printer_jobs'), 'raffle01: job list');
+    assert.ok(update?.onRead?.setVariable?.lodge_read_update_page === true, 'update page: read sets the timer global');
+    assert.ok((sc.timers || []).some((t) => t.startOnGlobal === 'lodge_read_update_page'), 'a timer waits for it');
+    assert.ok((sc.triggers || []).some((t) => t.where?.objectId === printer.id), 'first-open line');
+});
