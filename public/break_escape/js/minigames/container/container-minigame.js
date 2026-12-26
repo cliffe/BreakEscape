@@ -3412,18 +3412,21 @@ export class ContainerMinigame extends MinigameScene {
     laptopShownContents() {
         const apps = window.laptopApps;
         if (!apps) return this.contents;
+        // News added below says the badges changed; that redraw waits, or it would drop the NEW marks
+        this._drawingLaptop = true;
         // First, so a showWhen { hasContent } app that has just filled is announced (and heard) once
         window.laptopBadges?.noteContent?.(window, this.contents);
         const shown = this.contents.filter((it) => !apps.isApp(it) || apps.visible(it));
         const ids = shown.filter((it) => apps.isApp(it) && it.id).map((it) => it.id);
         const fresh = apps.noteShown(this.containerItem?.scenarioData?.id, ids);
         this._laptopFresh = new Set(fresh);
-        const unannounced = fresh.filter((id) => !window.laptopBadges?.newsFor?.(`app:${id}`));
+        const unannounced = fresh.filter((id) => !window.laptopBadges?.newsFor?.(`app:${id}`)?.content);
         unannounced.forEach((id) => window.laptopBadges?.addNews?.(`app:${id}`));
         // A quiet cue once for any app that has just appeared
         if (unannounced.length) {
             try { window.soundManager?.play?.('ui_notification_1', { volume: 0.15 }); } catch (e) { /* no sound */ }
         }
+        this._drawingLaptop = false;
         // The Notebook joins after the "new app" look: every laptop has it, so it is never news
         return apps.withNotebook ? apps.withNotebook(shown) : shown;
     }
@@ -3434,7 +3437,7 @@ export class ContainerMinigame extends MinigameScene {
         const d = window.eventDispatcher;
         if (!d?.on) return;
         const redraw = () => {
-            if (window.MinigameFramework?.currentMinigame !== this) return;
+            if (window.MinigameFramework?.currentMinigame !== this || this._drawingLaptop) return;
             this.populateDesktopIcons();
         };
         const events = ['inventory_changed', 'laptop_badges_changed', 'network_foothold_dropped',

@@ -438,3 +438,95 @@ test('rogue-ap: a running copied network is running, and opens on its Log; a sto
     apps.start(app, {}, w);
     assert.deepEqual(opened, [null, { tab: 'log' }]);
 });
+
+// ── showWhen { hasContent } ───────────────────────────────────────────────────
+
+put('systems/laptop-badges.js', readFileSync(join(js, 'systems/laptop-badges.js'), 'utf8'));
+const badges = await imp('systems/laptop-badges.js');
+
+const HAS = { hasContent: true };
+const CATCHES = { id: 'app_catches', type: 'notes', name: 'Catches', laptopApp: { kind: 'capture-log', badge: 'captures', showWhen: HAS } };
+const CRACK = { id: 'app_crack', type: 'notes', name: 'Cracker', laptopApp: { kind: 'cracker', showWhen: HAS } };
+const PAGES = { id: 'app_pages', type: 'notes', name: 'Page maker', laptopApp: { kind: 'page-builder', showWhen: HAS }, minigameData: { landingPageId: 'p1' } };
+
+/** A world with nothing in any app, and the real badge store, empty. */
+function emptyWorld(gameId) {
+    base();
+    apps.resetShown();
+    badges.resetForTests();
+    const kept = new Map(); // the page has no origin, so jsdom refuses its own localStorage
+    Object.defineProperty(window, 'localStorage', { configurable: true, value: { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)) } });
+    window.breakEscapeConfig = { gameId };
+    window.laptopApps = apps;
+    window.laptopBadges = badges.laptopBadges;
+    window.gameState = { globalVariables: {} };
+    window.keyring = { latest: [] };
+    window.captureLog = { rows: () => 0 };
+    window.gameScenario = { social: { landingPages: [{ id: 'p1', targets: { lord: {} } }], intelFacts: { lord_name: { subject: 'lord' } } } };
+}
+const tidy = () => { for (const k of ['laptopBadges', 'keyring', 'captureLog', 'gameScenario', 'gameState', 'laptopHome']) delete window[k]; };
+
+test('hasContent: each app is hidden while empty and shows once it holds something', () => {
+    emptyWorld(101);
+    window.inventory = { items: [{ scenarioData: { id: 'cap1', holds: { captures: true } } }] };
+    assert.deepEqual([CATCHES, CRACK, PAGES].map((a) => apps.visible(a)), [false, false, false]);
+    window.captureLog.rows = () => 1;
+    assert.equal(apps.visible(CATCHES), true);
+    window.keyring.latest = [{ kind: 'password', id: 'x' }];
+    assert.equal(apps.visible(CRACK), false, 'a saved password is nothing to crack');
+    window.keyring.latest = [{ kind: 'hash', id: 'h' }];
+    assert.equal(apps.visible(CRACK), true);
+    window.gameState.globalVariables.se_intel_lord_name = true;
+    assert.equal(apps.visible(PAGES), true);
+    tidy();
+});
+
+test('hasContent: announced once, kept after a reload and after the content goes, and lights the tray', () => {
+    emptyWorld(102);
+    const item = { scenarioData: { id: 'my_laptop', laptopDesktop: true, contents: [CRACK, PAGES] } };
+    window.inventory = { items: [item] };
+    badges.ensureListening();
+    assert.equal(badges.laptopTrayRule(item, []), null);
+    window.keyring.latest = [{ kind: 'hash', id: 'h' }];
+    window.eventDispatcher.emit('keyring_changed', {});
+    assert.ok(badges.newsFor('app:app_crack'));
+    assert.deepEqual(badges.laptopTrayRule(item, []), { badge: 1 });
+    assert.deepEqual(badges.noteContent(), [], 'once only');
+    window.keyring.latest = [];
+    badges.resetForTests();
+    assert.equal(apps.visible(CRACK), true, 'still shown after a reload with nothing left');
+    assert.equal(apps.visible(PAGES), false);
+    assert.deepEqual(badges.laptopTrayRule(item, []), { badge: 1 }, 'the news survives too');
+    badges.dropNews('app:app_crack');
+    assert.equal(badges.laptopTrayRule(item, []), null);
+    tidy();
+});
+
+test('hasContent: a new catch and its new app count once on the tray', () => {
+    emptyWorld(103);
+    const item = { scenarioData: { id: 'my_laptop', laptopDesktop: true, contents: [CATCHES], holds: { captures: true } } };
+    window.inventory = { items: [item] };
+    badges.ensureListening();
+    window.gameState.globalVariables.se_captures = { a: {} };
+    window.captureLog.rows = () => 1;
+    window.eventDispatcher.emit('global_variable_changed:se_captures', {});
+    assert.ok(badges.newsFor('app:app_catches'));
+    assert.deepEqual(badges.laptopTrayRule(item, []), { badge: 1 });
+    tidy();
+});
+
+test('hasContent: on the open laptop the new app has a What\'s new card with Open, and a NEW badge', async () => {
+    const { laptopHome } = await imp('minigames/container/laptop-home.js');
+    emptyWorld(104);
+    window.laptopHome = laptopHome;
+    await open(laptop(), { contents: [NET, CRACK] });
+    assert.equal(icon('cracker'), null);
+    window.keyring.latest = [{ kind: 'hash', id: 'h' }];
+    badges.noteContent();
+    await settle();
+    assert.ok(icon('cracker')?.querySelector('.laptop-app-newtag'), 'NEW on the icon');
+    const card = document.querySelector('.laptop-card-app');
+    assert.match(card?.textContent || '', /NEW APP.*Cracker/);
+    assert.equal(card.querySelector('.laptop-card-open').getAttribute('aria-label'), 'Open Cracker');
+    tidy();
+});
