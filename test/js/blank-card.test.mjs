@@ -137,7 +137,7 @@ test('the tray keeps the blank while the server still holds one, and an old copy
 });
 
 test('a refusal shows the server reason and confirm works again', async () => {
-    const { scene } = await open(listing({ versions: [] }), {
+    const { scene } = await open(listing({ versions: [], canGive: true }), {
         mode: 'give',
         post: () => { const e = new Error('x'); e.body = { error: 'You still have a card you were given.' }; throw e; }
     });
@@ -145,6 +145,13 @@ test('a refusal shows the server reason and confirm works again', async () => {
     await scene.make();
     assert.equal(scene.statusEl.textContent, 'You still have a card you were given.');
     assert.equal(scene.confirmButton.disabled, false);
+});
+
+test('give mode while a given card is held: says so up front and cannot confirm', async () => {
+    const { scene } = await open(listing({ versions: [] }), { mode: 'give' });
+    assert.match(scene.statusEl.textContent, /still have a card you were given/);
+    click(member(scene, 'm1'));
+    assert.equal(scene.confirmButton.disabled, true);
 });
 
 test('with no blank: print when a printer works, otherwise say so', async () => {

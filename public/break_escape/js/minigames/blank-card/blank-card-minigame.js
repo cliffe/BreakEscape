@@ -22,6 +22,7 @@ export const TEXT = Object.freeze({
     working: 'Making the card...',
     noNames: 'You have no names to put on a card yet.',
     noBlank: 'You have no blank cards left.',
+    holdsGiven: 'You still have a card you were given. Put that one to use before asking for another.',
     failed: 'That did not go through. Try again. If it keeps happening, reload the game.',
     done: 'The card for {name} is in your bag.',
     doneTitle: 'Card ready'
@@ -153,7 +154,9 @@ export class BlankCardMinigame extends SocialOverlayScene {
         // The giver chooses the page themselves (the server ignores one sent)
         const versions = this.mode === 'give' ? [] : list(listing.versions).slice(0, MAX_VERSIONS);
         this.needsVersion = versions.length > 1;
-        this.blocked = this.mode === 'write' && !(listing.blankHeld > 0);
+        // A giver hands out one at a time: say so up front, not after a name is picked
+        const holdsGiven = this.mode === 'give' && listing.canGive === false;
+        this.blocked = holdsGiven || (this.mode === 'write' && !(listing.blankHeld > 0));
 
         this.stageEl.textContent = '';
         this.memberButtons = [];
@@ -185,7 +188,7 @@ export class BlankCardMinigame extends SocialOverlayScene {
                 group.appendChild(button);
             }
         }
-        this._say(!members.length ? TEXT.noNames : this.blocked ? this._noBlankText() : '');
+        this._say(!members.length ? TEXT.noNames : this.blocked ? this._blockedText() : '');
         this._refresh();
     }
 
@@ -211,12 +214,16 @@ export class BlankCardMinigame extends SocialOverlayScene {
         this[kind] = id;
         const buttons = kind === 'member' ? this.memberButtons : this.versionButtons;
         for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.id === id));
-        this._say(this.blocked ? this._noBlankText() : '');
+        this._say(this.blocked ? this._blockedText() : '');
         this._refresh();
     }
 
     _refresh() {
         this.confirmButton.disabled = this._sending || this.blocked || !this.member || (this.needsVersion && !this.version);
+    }
+
+    _blockedText() {
+        return this.mode === 'give' ? TEXT.holdsGiven : this._noBlankText();
     }
 
     _noBlankText() {
