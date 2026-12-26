@@ -54,7 +54,7 @@ const STYLE = `
 .ops-cracker-msg[data-tone="warn"] { color: #f0c070; }
 .ops-cracker-msg[data-tone="good"] { color: #8fe08f; }
 /* The game's button, with the 2px border of the newer screens */
-.ops-cracker .ops-cracker-go { min-height: 44px; min-width: 44px; box-sizing: border-box; border-width: 2px; }
+.ops-cracker .ops-cracker-go { box-sizing: border-box; border-width: 2px; }
 .ops-cracker-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .ops-cracker .ops-cracker-row { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; width: 100%; min-height: 44px; box-sizing: border-box; border-width: 2px; text-align: left; }
 .ops-cracker-row-name { font-weight: bold; }
@@ -65,6 +65,7 @@ const STYLE = `
 /* Touch screens: fact chips are 40px (phone sweep, groups 7 and 9) */
 @media (pointer: coarse) {
     .ops-cracker-chip { min-height: 40px; min-width: 40px; box-sizing: border-box; }
+    .ops-cracker-go, .ops-cracker .ops-cracker-go { min-height: 44px; min-width: 44px; box-sizing: border-box; }
 }
 `;
 

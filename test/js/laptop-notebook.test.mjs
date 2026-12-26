@@ -157,6 +157,28 @@ test('replies: a wrong one sits by the open question; the right one stays with t
     assert.equal(v.container.querySelector('.nb-learned'), null);
 });
 
+test('where to look again: its own line under a wrong reply, as text', async () => {
+    const questions = [{ id: 'q', prompt: 'What?', solved: false, options: [{ id: 'no', label: 'No' }, { id: 'yes', label: 'Yes' }] }];
+    let look = HOSTILE;
+    let solved = false;
+    const v = await open({ deductions: () => ({ deductions: solved ? [] : questions }), post: async (path, body) => {
+        if (body.pick === 'no') throw Object.assign(new Error('x'), { status: 422, body: { error: 'No fit.', reply: 'Not that.', lookAgain: look } });
+        solved = true;
+        return { success: true, added: [card('z').scenarioData], lookAgain: 'Never shown' };
+    } });
+    const pick = async (i) => { v.container.querySelectorAll('.nb-option')[i].click(); await tick(); await tick(); await tick(); };
+    assert.equal(v.container.querySelector('.nb-look'), null);
+    await pick(0);
+    assert.deepEqual(v.all('.nb-look'), [HOSTILE]);
+    assert.equal(v.container.querySelector('.nb-look').parentNode.firstChild.textContent, 'Not that.');
+    assert.equal(v.container.querySelectorAll('img[src="x"]').length, 0);
+    look = '   ';
+    await pick(0);
+    assert.equal(v.container.querySelector('.nb-look'), null);
+    await pick(1);
+    assert.ok(!v.container.textContent.includes('Never shown'));
+});
+
 test('404: no section, no console error, asked once', async () => {
     const errors = [];
     const real = console.error;
