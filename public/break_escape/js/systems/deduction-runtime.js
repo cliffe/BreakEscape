@@ -548,7 +548,8 @@ export function installDeductionRuntime({
             out.push(s);
             // Quests case: a KO is a fight's end, never a verdict (S5). settleAfterKo ignores a member with no open
             // accusation and one already settling, so the sweep and onKO cannot settle twice.
-            if (Array.isArray(kase.quests)) { settleAfterKo(s); continue; }
+            // searchBody: the search settles it, never the sweep (the server refuses a plain settle as not_searched)
+            if (Array.isArray(kase.quests)) { if (bodySearch) bodySearch.place(s); else settleAfterKo(s); continue; }
             if (readG(`${PREFIX.pv}${s}`) === undefined) recordVerdict(s, 'guilty', 'ko', { source: 'ko' });
         }
         return out;
@@ -1445,7 +1446,7 @@ export function installDeductionRuntime({
     const settleDone = (s) => { openAccusations.delete(s); };
     /** A member was knocked out: settle once the server holds the KO and 4 s have passed; retry on too_soon. */
     async function settleAfterKo(s) {
-        if (!installed || !openAccusations.has(s) || settleBusy.has(s)) return;
+        if (!installed || bodySearch || !openAccusations.has(s) || settleBusy.has(s)) return; // searchBody: only a search settles a KO
         settleBusy.add(s);
         try {
             await koSyncConfirmed();

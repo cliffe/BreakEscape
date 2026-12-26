@@ -104,6 +104,8 @@ function setup({ searchBody = true, fighting = ['ded_a', 'ded_b'], koAtLoad = []
             const route = endpoint.split('/').pop();
             if (route !== 'settle') return {};
             posts.push(body);
+            // the server with searchBody on: a plain settle on a downed member is refused (deduction_accusation.rb)
+            if (searchBody && body.search !== true && body.lost !== true) throw refusal('not_searched');
             const queue = answers[body.suspect];
             const next = Array.isArray(queue) && queue.length ? queue.shift() : { ok: true, settled: true, facts: {} };
             if (next instanceof Error) throw next;
@@ -273,6 +275,43 @@ test('on: a reload in another room posts an auto search for each body, once each
     const sorted = [...t.posts].sort((x, y) => x.suspect.localeCompare(y.suspect));
     assert.deepEqual(sorted, [{ suspect: 'ded_a', search: true, auto: true }, { suspect: 'ded_b', search: true, auto: true }]);
     assert.equal(t.world.made.length, 0, 'no spot laid away from the player');
+    t.rt.uninstall();
+});
+
+// M1: room_entered runs the KO sweep; with searchBody on it must lay the spot, never post a plain settle (which the
+// server refuses as not_searched, and which used to drop the open entry so the spot went dead)
+const PAST_FIGHT_MS = 4400; // a plain settle waits out the 4 s minimum fight first
+test('on: walking into the room of a body downed elsewhere posts nothing; a later tap posts exactly one search', async () => {
+    const t = setup({ world: makeWorld({ bodies: { ded_a: 'study', ded_b: 'hall' }, playerRoom: 'hall' }) });
+    await load(t);
+    await knockOut(t, 'ded_a');
+    assert.ok(spotOf(t, 'ded_a'), 'the spot lies in the study');
+    window.currentPlayerRoom = 'study';
+    t.dispatcher.emit('room_entered', { roomId: 'study' });
+    await wait(PAST_FIGHT_MS);
+    await polls();
+    assert.deepEqual(t.posts, [], 'the sweep settles nothing');
+    assert.ok(spotOf(t, 'ded_a'), 'the spot is still there');
+    assert.equal(window.bodySearch.tap(spotOf(t, 'ded_a')), true);
+    await until(() => !spotOf(t, 'ded_a'), 'the spot to go');
+    await polls();
+    assert.deepEqual(t.posts, [{ suspect: 'ded_a', search: true }]);
+    t.rt.uninstall();
+});
+
+test('on: after a room_entered sweep, leaving the body\'s room still posts the auto search', async () => {
+    const t = setup({ world: makeWorld({ bodies: { ded_a: 'study', ded_b: 'hall' }, playerRoom: 'hall' }) });
+    await load(t);
+    await knockOut(t, 'ded_a');
+    window.currentPlayerRoom = 'study';
+    t.dispatcher.emit('room_entered', { roomId: 'study' });
+    await wait(PAST_FIGHT_MS);
+    await polls();
+    window.currentPlayerRoom = 'hall';
+    t.dispatcher.emit('room_exited', { roomId: 'study' });
+    await until(() => !spotOf(t, 'ded_a'), 'the spot to go');
+    await polls();
+    assert.deepEqual(t.posts, [{ suspect: 'ded_a', search: true, auto: true }]);
     t.rt.uninstall();
 });
 
