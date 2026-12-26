@@ -104,6 +104,7 @@ class ValidateTechniqueDeductionsTest < ActiveSupport::TestCase
     end
     assert_match(/WARNING.*talked evidence alone/, text)
     assert_match(/question would be bypassed/, issues { |s, d| s['rooms']['front_room']['objects'] << d['item'].dup })
+    refute_match(/question would be bypassed/, issues { |s, d| s['playerRoles'] = [{ 'id' => 'r', 'items' => [d['item'].dup] }] })
     assert_match(/card id 'card_shared_accounts' of another/, issues do |s, d|
       s['techniqueDeductions'] << d.deep_dup.merge('id' => 'two')
     end)

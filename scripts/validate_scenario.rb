@@ -13058,6 +13058,8 @@ def check_technique_deductions(json_data)
   return ["❌ ERROR: 'techniqueDeductions' must be an array."] unless list.is_a?(Array)
 
   known = technique_evidence_ids(json_data)
+  # A role may start with a reward card: the game then answers "You knew this one".
+  placed = technique_evidence_ids(json_data.reject { |key, _| key == 'playerRoles' })
   techniques = json_data['techniques'].is_a?(Hash) ? json_data['techniques'] : {}
   issues = []
   seen = {}
@@ -13102,7 +13104,7 @@ def check_technique_deductions(json_data)
     issues << "❌ ERROR: '#{at}/item' must not be droppable: once answered it is not given again." if item['droppable'] == true
     card = item['id'].to_s
     unless card.empty?
-      if known[card]
+      if placed[card]
         issues << "❌ ERROR: '#{at}/item' (#{card}) is also placed elsewhere; the question would be bypassed."
       end
       issues << "❌ ERROR: '#{at}/item' repeats the card id '#{card}' of another deduction." if seen_cards[card]
