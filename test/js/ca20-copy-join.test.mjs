@@ -95,7 +95,7 @@ test('nudge: the timer and the bark are quiet once any network is joined', { ski
 
 test('new pick mappings are appended last on Zainab, after the cap mappings', { skip }, () => {
     const z = npcsOf(scenario).find((n) => n.id === 'zainab_hussain').eventMappings;
-    assert.equal(z.length, 57, `Zainab mapping count (53 earlier mappings plus 4 kit slip-scene mappings), found ${z.length}`);
+    assert.equal(z.length, 59, `Zainab mapping count (53 earlier mappings plus 4 kit slip-scene mappings and 2 after-close laptop records), found ${z.length}`);
     assert.equal(z[42].setGlobal.ca20_wifi_pick, 'joined_copy_moved');
     assert.match(z[42].eventPattern, /ca20_hotspot_used$/);
     assert.equal(z[43].setGlobal.ca20_wifi_pick, 'joined_copy_moved');
@@ -198,5 +198,5 @@ test('the held nudge waits out a join in flight: wifi-panel pick() closes the pa
     await sim.set('wifi_panel_open', false);
     await sim.set('ca20_copy_closed', true);
     assert.equal(sim.globals.ca20_wifi_pick, 'joined_copy');
-    assert.equal(z.length, 57, `no mapping added or moved beyond the 4 kit slip-scene mappings, found ${z.length}`);
+    assert.equal(z.length, 59, `no mapping added or moved beyond the 4 kit slip-scene mappings and 2 after-close laptop records, found ${z.length}`);
 });

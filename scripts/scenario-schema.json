@@ -5080,9 +5080,10 @@
                   "situation": {"type": "string", "description": "The on-screen prompt for this everyday choice"},
                   "world": {
                     "type": "object",
-                    "description": "ca20 E3: the beat is played in the world, not as a card. optionGlobal names a declared global that the scenario sets to the chosen option id (a string); the sandbox leaves the beat out, and the montage and the debrief recap read the global. An unset or unknown value counts as unplayed",
-                    "properties": {"optionGlobal": {"type": "string"}},
+                    "description": "ca20 E3: the beat is played in the world, not as a card. optionGlobal names a declared global that the scenario sets to the chosen option id (a string); the sandbox leaves the beat out, and the montage and the debrief recap read the global. An unset or unknown value counts as unplayed, except that the montage card only (never the saved recap) shows fallbackOption (an option id of this beat) when the optional fallbackGlobal (a declared boolean global) is true",
+                    "properties": {"optionGlobal": {"type": "string"}, "fallbackGlobal": {"type": "string"}, "fallbackOption": {"type": "string"}},
                     "required": ["optionGlobal"],
+                    "dependencies": {"fallbackGlobal": ["fallbackOption"], "fallbackOption": ["fallbackGlobal"]},
                     "patternProperties": {"^_": {}},
                     "additionalProperties": false
                   },
