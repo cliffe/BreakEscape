@@ -550,6 +550,7 @@ export function fitBoard(wrap) {
     if (!wrap) return;
     sizeBoard(wrap);
     placeLegend(wrap);
+    placeQuests(wrap);
 }
 // A phone board opens on the suspects: the casebook legend goes inside the key sheet (the sticky bar opens it), and back
 // above the board when there is room. One node is moved, so the legend is never drawn twice.
@@ -563,6 +564,18 @@ function placeLegend(wrap) {
     } else if (legend.parentElement !== wrap) {
         wrap.insertBefore(legend, key.nextSibling);
     }
+}
+// A phone held sideways opens on the suspects: the quests block moves after the board (in the DOM, so reading and tab
+// order match what is seen), and back above it otherwise.
+export const SHORT_BOARD_QUERY = '(max-height: 500px) and (orientation: landscape)';
+const shortBoard = () => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia(SHORT_BOARD_QUERY).matches;
+function placeQuests(wrap) {
+    const quests = wrap.querySelector(':scope > .ded-quests');
+    const board = wrap.querySelector(':scope > .ded-board');
+    if (!quests || !board) return;
+    const after = wrap.classList.contains('ded-narrow') && shortBoard();
+    const ref = after ? board.nextSibling : board;
+    if (ref !== quests && (after ? board.nextSibling : quests.nextSibling) !== (after ? quests : board)) wrap.insertBefore(quests, ref);
 }
 function sizeBoard(wrap) {
     wrap.classList.remove('ded-narrow', 'ded-2x');
@@ -582,11 +595,11 @@ function sizeBoard(wrap) {
 function watchBoard(host, st) {
     if (host._dedWatchOff) return;
     const compact = () => typeof document !== 'undefined' && !!document.body && document.body.classList.contains('hud-compact');
-    let key = `${host.clientWidth}|${compact()}`;
+    let key = `${host.clientWidth}|${compact()}|${shortBoard()}`;
     let live = true;
     const refit = (force) => {
         if (!live) return;
-        const k = `${host.clientWidth}|${compact()}`;
+        const k = `${host.clientWidth}|${compact()}|${shortBoard()}`;
         if (k === key && !force) return;
         key = k;
         const wrap = host.querySelector(':scope > .ded-icons');

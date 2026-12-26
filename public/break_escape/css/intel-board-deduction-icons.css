@@ -584,3 +584,17 @@
 .ded-root .ded-icons.ded-narrow .ded-quests { padding: 4px; }
 .ded-root .ded-icons.ded-narrow .ded-quests.is-open .ded-qcontent { margin-top: 6px; }
 .ded-root .ded-icons.ded-narrow .ded-quests.is-open .ded-quests-title { display: none; }
+
+/* A phone held sideways: the suspects first. Toolbar and key bar share a line, each suspect is one line that wraps only if it
+   must, and the quests follow the board (moved in the DOM by placeQuests). */
+@media (max-height: 500px) and (orientation: landscape) {
+    .ded-root:has(.ded-icons) .ded-head { padding: 2px 8px; }
+    .ded-root .ded-icons.ded-narrow { display: flex; flex-direction: row; flex-wrap: wrap; align-items: flex-start; column-gap: 8px; }
+    .ded-root .ded-icons.ded-narrow > * { flex: 1 1 100%; min-width: 0; }
+    .ded-root .ded-icons.ded-narrow > .ded-iconbar { flex: 0 1 auto; }
+    .ded-root .ded-icons.ded-narrow > .ded-key { flex: 1 1 160px; margin: 0; }
+    .ded-root .ded-icons.ded-narrow .ded-cards.ded-cards-icons { gap: 4px; }
+    .ded-root .ded-icons.ded-narrow .ded-cards.ded-cards-icons .ded-card { padding-top: 4px; padding-bottom: 4px; margin-block: 0; }
+    .ded-root .ded-icons.ded-narrow .ded-icon-row .ded-card-head { flex: 0 0 176px; }
+    .ded-root .ded-icons.ded-narrow .ded-markcell { flex: 1 1 140px; flex-direction: row; flex-wrap: wrap; align-items: center; }
+}
