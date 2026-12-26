@@ -675,6 +675,7 @@
         },
         "labels": {
           "itemNoun": "visitor",
+          "callAfterLead": "What this visitor was after",
           "cardScore": "Points for this visitor: {score} of 100",
           "cardScoreNone": "No points for this visitor. The reason is above.",
           "kind": { "call": "Visitor" },
@@ -694,7 +695,7 @@
               "real": "That visitor was genuine. Reporting when you are unsure is safe, though it costs facilities a little time to check."
             },
             "delete": {
-              "phish": "Not let through. Reporting as well lets facilities or security look out for this visitor.",
+              "phish": "Not let through. That kept them out.",
               "real": "That one was genuine, so keeping them out was not needed. Letting them through or checking first would both have been fine."
             },
             "verify": {
@@ -862,19 +863,19 @@
               ],
               "perFlagNote": {
                 "uniform_pretext": "A hi-vis and a clipboard are easy to get; neither proves he's expected.",
-                "not_expected": "His paperwork names Redmarsh Fire Safety, but our maintenance contractor is Thornfield Facilities.",
+                "not_expected": "He said 'annual check', with nothing to show that anyone had booked one.",
                 "no_escort": "'I can let myself in' means roaming the studio with nobody alongside him.",
                 "secrecy_or_bypass": "'I can let myself in' asks to skip the escort."
               },
               "ifTrusted": "He'd be alone in the studio, with the open screens and the building's network.",
-              "reportReply": "Thanks, facilities confirmed no inspection was booked and the firm's name was wrong.", "reportReplyByVerdict": {"report": "Thanks, facilities confirmed no inspection was booked and the firm's name was wrong.", "verify": "Thanks for checking: no inspection was booked and the firm's name was wrong, so facilities have been told."}
+              "reportReply": "Thanks, facilities confirmed no inspection was booked.", "reportReplyByVerdict": {"report": "Thanks, facilities confirmed no inspection was booked.", "verify": "Thanks for checking: no inspection was booked, so facilities have been told."}
             },
             "factorStrings": {
               "uniform_pretext": {
                 "redFlag": "A hi-vis jacket, a clipboard or a job title used in place of being expected."
               },
               "not_expected": {
-                "redFlag": "The visitor is not on today's list and their paperwork does not match."
+                "redFlag": "The visitor is not on today's list."
               },
               "no_escort": {
                 "redFlag": "A visitor or contractor left to move around unescorted."

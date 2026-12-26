@@ -106,7 +106,30 @@ STRINGS_ERB_ONLY_OK.add('writeReloadNote');
 // triage-set-level keys allowed to exist only in the erb.
 const SET_ERB_ONLY_OK = new Set(['playerSentAuth']);
 
-const readJson = (p) => JSON.parse(readFileSync(join(root, p), 'utf8'));
+// ca12 full shell plays its defend stage in the room (desk mode): the player never sees a card's
+// "Today's list" line, and has already told Lorna about a visitor turned away. These paths are
+// worded for the desk in the erb only; the fragment (and the card-based defend twin) keep theirs.
+const DESK_ONLY = {
+  12: {
+    set: ['labels.verdictFeedback.delete.phish'],
+    messages: {
+      e12_call_fire_inspector: ['truth.perFlagNote.not_expected', 'truth.reportReply', 'truth.reportReplyByVerdict', 'factorStrings.not_expected.redFlag'],
+    },
+  },
+};
+// Blank each listed path that exists, so a missing or extra key still counts as drift.
+function blank(obj, paths) {
+  const out = JSON.parse(JSON.stringify(obj));
+  for (const path of paths) {
+    const parts = path.split('.');
+    const last = parts.pop();
+    const parent = parts.reduce((o, k) => o?.[k], out);
+    if (parent && last in parent) parent[last] = '(desk wording)';
+  }
+  return out;
+}
+
+const readJson = (p) =>JSON.parse(readFileSync(join(root, p), 'utf8'));
 const fragPath = (n) => `planning_notes/phishing_and_social_engineering/awareness/e${n}/defend.json`;
 const erbPath = (dir) => `scenarios/${dir}/scenario.json.erb`;
 
@@ -193,7 +216,8 @@ for (const { n, dir } of EPISODES) {
       if (inF && inE) {
         // outcome.messageGlobals and outcome.messageCaughtVerdicts are written into a kit shell by office_kit.py from its row (keyMessage, keyCaughtVerdicts), not by the fragment
         const noKit = (x) => { if (k !== 'outcome' || !x || typeof x !== 'object') return x; const { messageGlobals, messageCaughtVerdicts, ...rest } = x; return rest; };
-        if (!eq(noKit(stripNotes(fset[k])), noKit(stripNotes(eset[k])))) mismatches.push(`set[${setId}].${k} differs`);
+        const desk = (x) => blank({ [k]: x }, DESK_ONLY[n]?.set || [])[k];
+        if (!eq(desk(noKit(stripNotes(fset[k]))), desk(noKit(stripNotes(eset[k]))))) mismatches.push(`set[${setId}].${k} differs`);
       } else if (inE && !inF) {
         if (!SET_ERB_ONLY_OK.has(k)) mismatches.push(`set[${setId}].${k} present only in the erb (not allow-listed)`);
       } else if (inF && !inE) {
@@ -206,7 +230,8 @@ for (const { n, dir } of EPISODES) {
     const em = new Map((eset.messages || []).map((m) => [m.id, m]));
     for (const id of fm.keys()) {
       if (!em.has(id)) { mismatches.push(`message ${id} present only in the fragment`); continue; }
-      if (!eq(stripNotes(fm.get(id)), stripNotes(em.get(id)))) mismatches.push(`message ${id} content/truth differs`);
+      const paths = DESK_ONLY[n]?.messages?.[id] || [];
+      if (!eq(blank(stripNotes(fm.get(id)), paths), blank(stripNotes(em.get(id)), paths))) mismatches.push(`message ${id} content/truth differs`);
     }
     for (const id of em.keys()) if (!fm.has(id)) mismatches.push(`message ${id} present only in the erb`);
 

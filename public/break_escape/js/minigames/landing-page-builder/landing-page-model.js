@@ -98,6 +98,7 @@ export const DEFAULT_STRINGS = Object.freeze({
   // verdict must not call it convincing beside "doesn't use that service" (P4-4).
   verdictHighBrandFail: 'Close enough to pass a quick look, but {firstName} doesn’t use that service.',
   gateBrand: '{firstName} doesn’t use that service. They wouldn’t open it.',
+  gateBrandUnset: 'No service chosen yet. Pick the one {firstName} uses.',
   gateCareful: '{firstName} reads addresses carefully. This one isn’t close enough.',
 
   brandPass: '✓ Brand: this is the service {firstName} actually uses.',
@@ -545,7 +546,10 @@ export function scorePage(pageDef, choices, target) {
   const gates = [];
   if (cfg.brandGate !== false) {
     const passed = scored.brand.gateBrand === true;
-    gates.push({ id: 'brand', passed, line: passed ? null : fill(str(pageDef, 'gateBrand'), ctx) });
+    // A page that words gateBrand itself (and not gateBrandUnset) keeps its own line when nothing is chosen.
+    const own = (key) => isObj(pageDef?.strings) && typeof pageDef.strings[key] === 'string' && pageDef.strings[key] !== '';
+    const unset = scored.brand.variant === 'unset' && (own('gateBrandUnset') || !own('gateBrand'));
+    gates.push({ id: 'brand', passed, line: passed ? null : fill(str(pageDef, unset ? 'gateBrandUnset' : 'gateBrand'), ctx) });
   }
   const minTier = Number(cfg.minDomainTier);
   if (Number.isFinite(minTier) && minTier > 0) {

@@ -2,7 +2,7 @@
 
 # ca16_insider_risk — Scenario Graph Reference
 
-You're at Quayholt Insurance. Insider risk is harm that comes from people who already have access: mostly by accident, sometimes on purpose. A colleague is leaving on Friday and the office is talking. Your job is not to solve anything: keep your access to yourself, report what's offered to you, and pass on facts, not a verdict on anyone. First you make this week's calls and see where each led, then play the same week from the other side; after that, a fair way to raise a concern, and a short set of messages. Only the set is scored.
+You work at Quayholt Insurance. Insider risk is harm that comes from people who already have access: mostly by accident, sometimes on purpose. A colleague leaves on Friday and the office is talking. This week, client data and your colleagues are both at stake. First you make this week's calls and see where each led, then play the same week from the other side. After that, raise a concern and sort a short set of messages. Only the messages are scored.
 
 ## Scenario Statistics
 

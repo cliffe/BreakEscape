@@ -106,7 +106,7 @@ function debrief(set, result, extra = {}) {
 test('#3: under the episode trims the debrief names each sign with the label the review card used', () => {
     const set = mkSet();
     const { card, result } = play(set, true);
-    assert.equal(card.urgencyCalibrated, `${chipLabel(set, 'urgencyCalibrated')}. it says today or lose access`, 'card: tick-box label and note');
+    assert.equal(card.urgencyCalibrated, `${chipLabel(set, 'urgencyCalibrated')}. it says today or lose access.`, 'card: tick-box label and note');
     const rows = rowTexts([...debrief(set, result, { episodeTrims: true }).querySelectorAll('[data-message-id="ph"] .aw-flag[data-flag]')]);
     assert.equal(rows.urgencyCalibrated, card.urgencyCalibrated, 'the ticked sign reads the same in the debrief');
     assert.equal(rows.lookalike_domain, card.lookalike_domain, 'the missed sign reads the same in the debrief');

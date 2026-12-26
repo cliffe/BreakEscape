@@ -85,7 +85,7 @@ const GENERIC_ROUTE_HEADING = 'How to report here';
 
 const LINES = Object.freeze({
     phish: {
-        report: 'Reported. That warns everyone else.',
+        report: 'Right call: reported. A report warns everyone else.',
         verify: 'You checked first. That is a sound habit.',
         delete: 'Safe, but not reported. Deleting protects you; reporting warns everyone else.',
         trust: 'This one was built to look right. Here is what to look for next time.'
@@ -156,7 +156,7 @@ function baseTitleOf(msg, id) {
  * a call or sign-in prompt uses its action labels (Ring back, Escalate, Deny and report) and
  * its own review lines, not the email verdicts (D3).
  */
-function verdictWordAndLine(answer, msg, phish, labels = null, scoring = null) {
+function verdictWordAndLine(answer, msg, phish, labels = null, scoring = null, verifyOn = false) {
     const kind = kindOf(msg);
     // batch-13 item 3 (E17 C4 D2): a genuine item's own truth.trustLine / truth.deleteLine is its
     // review line on the inbox card (inbox-triage-minigame.js _verdictLine), so the debrief card
@@ -207,6 +207,11 @@ function verdictWordAndLine(answer, msg, phish, labels = null, scoring = null) {
     if (!reportLine && !phish && answer.verdict === 'report' && !fb && wrongVerdict(answer, msg, 'awareness', scoring)) {
         reportLine = isStr(labels?.reportScoredLess) ? labels.reportScoredLess
             : (bands ? CHOICE_BAND_LINES.genuineReportScoredLess : LINES.real.reportScoredLess);
+        // A web page has no reply button, so the built line says "trusting it"; it keeps "or checking
+        // first" where the set offers Check first (set.verifyVerdict, as actionsFor does).
+        if (kind === 'page' && !isStr(labels?.reportScoredLess)) {
+            reportLine = reportLine.replace('answering it or checking first', verifyOn ? 'trusting it or checking first' : 'trusting it');
+        }
     }
     // Under the switch the built lines follow the band where the old one would say otherwise: a
     // genuine Report the item scores at 60, a genuine Delete (Wrong), a rule-8 Delete (Wrong, not "Safe").
@@ -323,7 +328,7 @@ function buildCard(answer, msg, set = null, routeName = null, showScore = true, 
     const title = el('h3', 'aw-card-title', titleOf(msg, answer.id, episodeTrims === true ? set : null));
     title.tabIndex = -1;
     card.appendChild(title);
-    const { word, line } = verdictWordAndLine(answer, msg, phish, set?.labels, set?.scoring);
+    const { word, line } = verdictWordAndLine(answer, msg, phish, set?.labels, set?.scoring, set?.verifyVerdict === true);
     card.appendChild(el('p', 'aw-card-verdict', `You chose ${word}. ${line}`.trim()));
 
     // aw1 (WP-02): after a Report verdict (email Report, call Escalate, push Deny and report, all
@@ -435,7 +440,7 @@ function buildCard(answer, msg, set = null, routeName = null, showScore = true, 
                 && deletePts <= 0 && kind !== 'call' && kind !== 'push';
             const lead = verdict === 'trust' ? 'What could have happened'
                 : stillIn ? CHOICE_BAND_LINES.deleteStillIn
-                    : (kind === 'call' ? 'What this caller was after' : 'What this one was after');
+                    : (kind === 'call' ? (set?.labels?.callAfterLead || 'What this caller was after') : 'What this one was after');
             const said = verdict === 'delete' && isStr(truth.ifDeleted) ? truth.ifDeleted : truth.ifTrusted;
             card.appendChild(el('p', 'aw-if-trusted', `${lead}: ${said}`));
         }
@@ -621,9 +626,9 @@ function buildGenuine(set, answers, reviewedIds, profile, episodeTrims = false, 
     const fb = genuineFeedback({
         messages, answers, profile, scoring: set?.scoring, checkedLetIns,
         titleOf: (m) => titleOf(m, m.id, episodeTrims === true ? set : null),
-        actionLabel: (m, a) => verdictWordAndLine(a, m, false, set?.labels, set?.scoring).word,
+        actionLabel: (m, a) => verdictWordAndLine(a, m, false, set?.labels, set?.scoring, set?.verifyVerdict === true).word,
         actionPast: (m, a) => actionById(kindOf(m) === 'call' || kindOf(m) === 'push' ? kindOf(m) : 'email', a.action, a.verdict, set?.labels).past,
-        safeLine: (m, a) => verdictWordAndLine(a, m, false, set?.labels, set?.scoring).line
+        safeLine: (m, a) => verdictWordAndLine(a, m, false, set?.labels, set?.scoring, set?.verifyVerdict === true).line
     });
     const text = fb ? genuineFeedbackText(fb, { detail: true, strings: set?.genuineCopy, checkedFirst: checkedFirstWordingNow() }) : null;
     if (!text) return null;

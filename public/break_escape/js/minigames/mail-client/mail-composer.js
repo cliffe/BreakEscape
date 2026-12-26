@@ -1704,7 +1704,8 @@ export class MailComposer {
         } else if (!arr(data.advice).length) {
             const ok = el('p', 'mail-redflag-clean');
             ok.append(mark('mail-redflag-mark', '/break_escape/assets/icons/mark-tick.png'),
-                el('span', 'mail-redflag-text', 'No red flags right now: to the person reading it, this looks routine so far.'));
+                el('span', 'mail-redflag-text', 'No red flags right now: to the person reading it, this looks routine so far.'
+                    + (isStr(this.link) ? ' A closer check of the link or sender could still show signs.' : '')));
             panel.appendChild(ok);
         }
         // Advice (E6/E7 F1): the forged From is what makes the message land, shown as a note

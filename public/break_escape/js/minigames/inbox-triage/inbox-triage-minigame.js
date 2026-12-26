@@ -1800,7 +1800,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 && answerBand(m, ans, this.profile, this.set?.scoring) === 'safe';
         });
         const n = reported.length;
-        if (!n || this._summaryShowsCost()) return null;
+        if (!n || this._summaryShowsCost() || this._summaryCountsReports()) return null;
         const [one, many] = this._reportedNoun(reported);
         return n === 1
             ? `You reported a real ${one}. That's safe, but it takes a colleague's time to check.`
@@ -1822,6 +1822,14 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         if (this.params.debriefFollows === true) return false;
         const genuine = this._genuineFeedback();
         return !!(genuine && genuineFeedbackText(genuine, { detail: false, strings: this.set?.genuineCopy, checkedFirst: this.checkedFirst })?.cost);
+    }
+
+    /** Whether the result screen's genuine summary already says a real item was reported (_genuineSummary). */
+    _summaryCountsReports() {
+        if (this.feedbackMode === 'end') return false;
+        const genuine = this._genuineFeedback();
+        const text = genuine && genuineFeedbackText(genuine, { detail: false, strings: this.set?.genuineCopy, checkedFirst: this.checkedFirst });
+        return /just in case/.test(text?.flaggedLead || '');
     }
 
     /**
@@ -1976,7 +1984,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 && kindOf(rec) !== 'call' && kindOf(rec) !== 'push';
             const lead = ans.verdict === 'trust' ? 'What would have happened'
                 : stillIn ? CHOICE_BAND_LINES.deleteStillIn
-                    : (kindOf(rec) === 'call' ? 'What this caller was after' : 'What this one was after');
+                    : (kindOf(rec) === 'call' ? (this.labels?.callAfterLead || 'What this caller was after') : 'What this one was after');
             const said = ans.verdict === 'delete' && isStr(truth.ifDeleted) ? truth.ifDeleted : truth.ifTrusted;
             card.appendChild(el('p', 'tri-if-trusted', `${lead}: ${said}`));
         }

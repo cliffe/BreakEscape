@@ -222,7 +222,9 @@ export function chipNoteText(set, id, note) {
     if (!isStr(note)) return null;
     const label = String(chipLabel(set, id) || '').trim().replace(/[.:;,]+$/, '');
     if (!label) return null;
-    return `${label}${/[!?]$/.test(label) ? '' : '.'} ${note}`;
+    // Authored notes often leave off the final full stop (they also sit inside brackets).
+    const text = note.trimEnd();
+    return `${label}${/[!?]$/.test(label) ? '' : '.'} ${text}${/[.!?\u2026]['"\u2019\u201d)]*$/.test(text) ? '' : '.'}`;
 }
 
 /** How many signs share the either-tick group that `id` belongs to (0 when it is in none). */
