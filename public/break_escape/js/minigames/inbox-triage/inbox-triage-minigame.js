@@ -2267,8 +2267,9 @@ export class InboxTriageMinigame extends SocialOverlayScene {
      * The group's other sign, when the two are different signs and it was not ticked: always "Also
      * worth noticing:", since the one tick was enough. After a Trust with no sign question the row
      * sits under the one "What gave them away:" heading with the rest, and says nothing about ticks,
-     * because the learner was never asked for any. A sign the verdict earned adds no row. The "only
-     * need one" sentence prints once, on the last row; `saidBelow` leaves it to the "Also ticked:" rows.
+     * because the learner was never asked for any. Nor does a sign named in truth.alsoNotice, which
+     * keeps the row short. A sign the verdict earned adds no row. The "only need one" sentence prints
+     * once, on the last row; `saidBelow` leaves it to the "Also ticked:" rows.
      */
     _addSeparateSignRows(ul, rec, u, ans, saidBelow = false) {
         if (u.credited === true) return;
@@ -2277,7 +2278,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         for (const id of others) {
             const li = this._flagRow(rec, id, false, rec.truth.perFlagNote[id], gave ? 'gave' : true, gave);
             li.classList.add('tri-flag-separate');
-            if (!gave && !saidBelow && id === others[others.length - 1]) {
+            if (!gave && !saidBelow && rec.truth.alternativesAreSeparateSigns === true && id === others[others.length - 1]) {
                 li.lastChild.textContent = endSentence(li.lastChild.textContent);
                 li.lastChild.append(groupSize(rec.truth, id) > 2 ? ' You only need one of these signs.'
                     : ` You only need one of the two: this or '${chipLabel(this.set, u.shown || u.note)}'.`);

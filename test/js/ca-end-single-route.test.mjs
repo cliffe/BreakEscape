@@ -25,7 +25,11 @@ await imp('systems/episode-starter.js');   // installs the holds and window.epis
 const OVERLAY = '#ending-check-overlay';
 const overlays = () => document.querySelectorAll(OVERLAY).length;
 const overlay = () => document.querySelector(OVERLAY);
-const click = (id) => document.getElementById(id).click();
+// The conclusion screen ignores presses for its first 1.5 s: a click here comes after that, tapNow does not wait.
+const realNow = Date.now; let later = 0;
+Date.now = () => realNow() + later;
+const tapNow = (id) => document.getElementById(id).click();
+const click = (id) => { later += 2000; tapNow(id); };
 const tick = async () => { for (let i = 0; i < 6; i++) await new Promise((r) => setTimeout(r, 0)); };
 const syncDeps = () => ({ idleMs: 1000, pollMs: 250, schedule: (fn) => fn() });
 const FULL = { id: 'ca_t', variant: 'defendOnly', stages: ['brief', 'defend', 'debrief'] };
@@ -334,8 +338,64 @@ test('the conclusion screen puts the focus on the X, so a stray Enter or Space c
     assert.equal(nav, 0, 'a stray key does not navigate');
     window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
     assert.equal(document.activeElement.id, 'ca-episode-return', 'keyboard access to Return');
-    document.getElementById('ca-episode-return').click(); await tick();
+    click('ca-episode-return'); await tick();
     assert.equal(nav, 1);
+});
+
+// ── the double press. FAILS without the quiet time: the second press leaves the game, or closes the screen unread ──
+test('a double tap or double Enter on End the episode keeps the conclusion screen; both buttons work after 1.5 s', async () => {
+    const open = async () => {
+        setup(true, FULL, manager());
+        concluded();
+        const asked = E.confirmCaEpisodeEnd(); tapNow('ending-check-end'); await asked;
+    };
+    await open();
+    tapNow('ca-episode-return'); tapNow('ending-check-close'); await tick();
+    later += 1400;
+    tapNow('ca-episode-return'); tapNow('ending-check-close'); await tick();
+    assertConclusionScreen('early presses');
+    assert.equal(nav, 0, 'an early press does not leave');
+    assert.equal(document.getElementById('ca-episode-return').disabled, false);
+    later += 200;
+    tapNow('ca-episode-return'); await tick();
+    assert.equal(nav, 1, 'one press after the pause leaves');
+
+    await open();
+    later += 1600;
+    tapNow('ending-check-close'); await tick();
+    assert.equal(overlays(), 0, 'X closes after the pause');
+    assert.equal(E.hasHeldEnding(), true, 'and the panel keeps the way out');
+});
+
+test('Enter or Space held down never presses the conclusion screen; a fresh press is left alone; Esc works at once', async () => {
+    // Screens that earlier tests left open still listen for keys, and would stop the fresh press: close them first.
+    window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await tick();
+    setup(true, FULL, manager());
+    concluded();
+    const asked = E.confirmCaEpisodeEnd(); tapNow('ending-check-end'); await asked;
+    later += 5000;
+    const press = (key, repeat) => {
+        const e = new window.KeyboardEvent('keydown', { key, repeat, bubbles: true, cancelable: true });
+        document.activeElement.dispatchEvent(e);
+        return e.defaultPrevented;
+    };
+    for (const key of ['Enter', ' ']) {
+        assert.equal(press(key, true), true, 'a held key is stopped');
+        assert.equal(press(key, false), false, 'a new press reaches the button');
+    }
+    setup(true, FULL, manager());
+    concluded();
+    const again = E.confirmCaEpisodeEnd(); tapNow('ending-check-end'); await again;
+    press('Escape', false);
+    assert.equal(overlays(), 0, 'Esc is not held back');
+});
+
+test('the question itself answers at once: the pause is only for the conclusion screen', async () => {
+    setup(true, FULL, manager());
+    concluded();
+    const asked = E.confirmCaEpisodeEnd(); tapNow('ending-check-keep');
+    assert.equal(await asked, false);
+    assert.equal(overlays(), 0);
 });
 
 // ── m3: a failed leave. FAILS when the catch path leaves movement off or no way to retry ──

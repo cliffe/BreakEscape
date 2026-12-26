@@ -1,0 +1,29 @@
+{
+  "ink": "mrs_moo",
+  "steps": [
+    {
+      "note": "fresh story with the task already done on the server: no re-asking"
+    },
+    {
+      "set": {
+        "moo_briefed": true,
+        "laptop_open": true,
+        "carrier_found": true,
+        "email_explained": true,
+        "bark_hash_matched": true
+      },
+      "talk": "start",
+      "notSaid": [
+        "Is that her in the carrier?"
+      ],
+      "lacks": [
+        "Here she is",
+        "About your row in Raj's list."
+      ],
+      "offers": [
+        "About your password.",
+        "Let's get her home."
+      ]
+    }
+  ]
+}

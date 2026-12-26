@@ -822,7 +822,7 @@ test('no call rule hides an earlier subtitle; they are dimmed instead', () => {
     assert.ok(older.length >= 3, 'compact, choices and base rules exist');
     for (const r of older) {
         assert.doesNotMatch(r.body, /display:\s*none/, r.sel);
-        assert.match(r.body, /opacity:\s*0\.65/, r.sel);
+        assert.match(r.body, /opacity:\s*0\.(65|7);/, r.sel);   // dimmed; 0.7 is the 4.5:1 floor on the social skin
     }
 });
 

@@ -9,7 +9,7 @@ You are locked in Beckett Town Hall. Tim and Julie, the council's two clerks, ha
 | Metric | Value |
 |---|---|
 | Story aims | 1 |
-| Total tasks | 5 (0 optional) |
+| Total tasks | 6 (0 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 7 |
 | AND-gate convergences | 0 |
