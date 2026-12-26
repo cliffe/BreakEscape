@@ -190,7 +190,9 @@ module BreakEscape
                  .first['hosts'].flat_map { |host| host['findings'].to_a }
       assert_equal [['sam_pc.files.gated', { 'id' => 'leftover', 'name' => 'Left-behind accounts' }]],
                    rows.select { |row| row.key?('family') }.map { |row| row.values_at('id', 'family') }
-      assert_not_includes whole_get, '"family"'
+      later = JSON.parse(whole_get)['footholds'].first['hosts'].flat_map { |host| host['findings'].to_a }
+      assert_equal %w[sam_pc.files.gated], later.select { |row| row.key?('family') }.map { |row| row['id'] },
+                   'a hint stays open'
     end
 
     test 'ask mode: a second wrong pick is told the finding family, for wrong_family and wrong_class' do
