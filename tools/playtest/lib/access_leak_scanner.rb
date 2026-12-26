@@ -241,7 +241,7 @@ require_relative 'helpdesk_leak_rules'
 # - every POST /crack answer has exactly the keys of its status (a running answer carries nothing but the wait: no
 #   account, no credential id, no miss or hit word) and the refusal codes of the route with their HTTP status;
 # - a `source: "cracked"` keyring entry, and the password on it, only in a GET /keyring answer after a 200 POST /crack
-#   answer of the exact shape `{ success: true, status: "cracked", accountId, credentialIds }` named that account (the
+#   answer of the exact shape `{ success: true, status: "cracked", why?, accountId, credentialIds }` named that account (the
 #   account itself, or, in the same answer, another account with an equal password and a hash record of its own), the
 #   entry being `<npc>.cracked` with the keys of the server's row and that account's own password. The password is
 #   allowed at that one path and nowhere else. The earned set starts empty each scan and grows only from such answers.
@@ -4228,7 +4228,10 @@ class AccessLeakScanner
     when 'cracked'
       return keys == %w[status success] unless body.key?('accountId') || body.key?('credentialIds')
 
-      keys == %w[accountId credentialIds status success] && body['accountId'].is_a?(String) && !body['accountId'].empty? &&
+      # `why` (the kind of password that fell) may ride only on this answer, and only as one of three words
+      return false if body.key?('why') && !%w[common guessable reused].include?(body['why'])
+
+      (keys - %w[why]) == %w[accountId credentialIds status success] && body['accountId'].is_a?(String) && !body['accountId'].empty? &&
         body['credentialIds'].is_a?(Array) && body['credentialIds'].length.between?(1, 64) &&
         body['credentialIds'].all? { |c| c.is_a?(String) && c.end_with?('.cracked') && c.length > '.cracked'.length }
     when 'running'
