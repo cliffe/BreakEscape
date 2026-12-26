@@ -809,9 +809,9 @@ function damageNPC(npcId, amount) {
 
     // Note: Item drops are synced to server in dropNPCItems via RoomStateSync
 
-    // Play KO sounds: Wilhelm scream then body fall thud
+    // Play KO sounds: Wilhelm scream then body fall thud (a tide creature has no human scream: the thud only)
     if (window.soundManager) {
-      window.soundManager.play('wilhelm_scream');
+      if (window.npcManager?.getNPC?.(npcId)?.tideCreature !== true) window.soundManager.play('wilhelm_scream');
       window.soundManager.play('body_fall', { delay: 400 });
     }
 

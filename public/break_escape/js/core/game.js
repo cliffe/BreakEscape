@@ -3265,6 +3265,9 @@ export async function create() {
             return;
         }
 
+        // A downed body with a scenario koLine (a tide creature) says it when tapped; the walk below still happens
+        window.sayDownedLine?.(window.rooms?.[window.currentPlayerRoom]?.npcSprites, (n) => !isGone(n) && npcOnFigure(n));
+
         // No interactable objects found or player out of range - allow movement.
         // Begin hold-to-walk tracking: if the button stays held, the player will
         // continuously walk toward the live cursor position (see updateHoldWalk).

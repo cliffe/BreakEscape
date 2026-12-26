@@ -42,11 +42,18 @@ test('a downed creature gets its lost KO global back once; a downed ordinary NPC
 test('wired: game_loaded and room_entered repair a creature the hostile system has knocked out, and nobody else', () => {
     const sys = mod.initNPCHostileSystem();
     window.npcManager = { npcs: new Map([deep, clerk, calm].map((n) => [n.id, n])), getNPC: (id) => window.npcManager.npcs.get(id) };
+    const played = {};
+    let current;
+    window.soundManager = { play: (n) => (played[current] ||= []).push(n) };
     for (const id of ['dd_deep', 'clerk']) {
+        current = id;
         sys.setNPCHostile(id, true);
         sys.damageNPC(id, 100000);
         assert.equal(sys.isNPCKO(id), true, `${id} is down`);
     }
+    const ko = (id) => played[id].filter((n) => n === 'wilhelm_scream' || n === 'body_fall');
+    assert.deepEqual(ko('dd_deep'), ['body_fall'], 'a creature falls without a human scream');
+    assert.deepEqual(ko('clerk'), ['wilhelm_scream', 'body_fall']);
     for (const event of ['game_loaded', 'room_entered']) {
         Object.assign(window.gameState.globalVariables, { deep_down: false, clerk_down: false, calm_down: false });
         emitted.length = 0;

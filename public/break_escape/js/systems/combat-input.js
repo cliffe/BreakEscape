@@ -15,6 +15,7 @@
  * @param {object|null} npc - NPC entry from the NPC manager
  */
 export function pastTalkingMessage(npc) {
+  if (npc?.tideCreature === true) return "There's no talking to that."; // a creature, not a person
   return `${subjectContraction(npc)} past talking.`;
 }
 
@@ -153,6 +154,26 @@ export function showPastTalkingToast(npcId, deps = {}) {
   }
   return true;
 }
+
+/**
+ * A tap on a downed body that has a scenario koLine says the line. Bodies never take a tap (they lie on the floor and
+ * the player walks past them), so the caller goes on to its walk either way. Everyone without a koLine: nothing.
+ * @param {object[]} sprites  the NPC sprites of the player's room
+ * @param {(s: object) => boolean} onFigure  is the tap on this sprite's own figure
+ * @returns {boolean} true if a line was shown
+ */
+export function sayDownedLine(sprites, onFigure, deps = {}) {
+  const w = typeof window !== 'undefined' ? window : {};
+  const isKO = deps.isKO ?? ((id) => w.npcHostileSystem?.isNPCKO?.(id) === true);
+  const getNPC = deps.getNPC ?? ((id) => w.npcManager?.getNPC?.(id) ?? null);
+  const body = (Array.isArray(sprites) ? sprites : []).find((s) => {
+    if (!s?.npcId || s.visible === false || s.active === false || !isKO(s.npcId)) return false;
+    const line = getNPC(s.npcId)?.koLine;
+    return typeof line === 'string' && line.trim() !== '' && onFigure(s) === true;
+  });
+  return body ? showPastTalkingToast(body.npcId, { ...deps, npc: getNPC(body.npcId) }) : false;
+}
+if (typeof window !== 'undefined') window.sayDownedLine = sayDownedLine; // game.js tap handler
 
 /**
  * When an NPC turns hostile (ink #hostile tag, reveal_hostiles, social influence: 'npc_became_hostile';

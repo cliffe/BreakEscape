@@ -12,7 +12,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
 const dir = mkdtempSync(join(tmpdir(), 'combat-input-'));
 writeFileSync(join(dir, 'combat-input.mjs'), readFileSync(join(js, 'systems/combat-input.js'), 'utf8'));
-const { pastTalkingMessage, showPastTalkingToast, installCombatHintOnHostile, HINT_AFTER_QUIET_MS } =
+const { pastTalkingMessage, showPastTalkingToast, sayDownedLine, installCombatHintOnHostile, HINT_AFTER_QUIET_MS } =
     await import(pathToFileURL(join(dir, 'combat-input.mjs')).href);
 
 test('the toast uses the NPC gender, else the sprite sheet, else is neutral', () => {
@@ -23,6 +23,7 @@ test('the toast uses the NPC gender, else the sprite sheet, else is neutral', ()
     assert.equal(pastTalkingMessage({ spriteSheet: 'netherton' }), "They're past talking.");
     assert.equal(pastTalkingMessage({ gender: 'nonbinary' }), "They're past talking.");
     assert.equal(pastTalkingMessage(null), "They're past talking.");
+    assert.equal(pastTalkingMessage({ tideCreature: true }), "There's no talking to that.");
 });
 
 test('the toast shows at most once every 3 s', () => {
@@ -119,4 +120,25 @@ test('tap on a hostile: the toast keeps its own words, the hint shows in the cal
     assert.equal(shown(), true);
     showPastTalkingToast('g', { ...deps, now: 110_000 });
     assert.equal(hints.length, 1, 'once only');
+});
+
+test('sayDownedLine: only a downed, visible body with a koLine under the tap speaks', () => {
+    const said = [];
+    const npcs = { deep: { koLine: 'Sea water and weed.' }, plain: {} };
+    let t = 9e9;
+    const run = (sprites, on, ko) => {
+        t += 10000;
+        return sayDownedLine(sprites, (s) => on.includes(s.npcId), {
+            now: t, notify: (m) => said.push(m), getNPC: (id) => npcs[id] ?? null, isKO: (id) => ko.includes(id)
+        });
+    };
+    const deep = { npcId: 'deep' }, plain = { npcId: 'plain' };
+    assert.equal(run([plain, deep], ['plain', 'deep'], ['plain', 'deep']), true);
+    assert.deepEqual(said, ['Sea water and weed.']);
+    assert.equal(run([deep], ['deep'], []), false, 'standing');
+    assert.equal(run([deep], [], ['deep']), false, 'tap elsewhere');
+    assert.equal(run([plain], ['plain'], ['plain']), false, 'no line');
+    assert.equal(run([{ npcId: 'deep', visible: false }], ['deep'], ['deep']), false, 'hidden');
+    assert.equal(run(undefined, [], []), false);
+    assert.equal(said.length, 1);
 });
