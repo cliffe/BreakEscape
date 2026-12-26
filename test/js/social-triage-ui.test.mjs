@@ -537,10 +537,16 @@ test('show_result false hides the result percent; the default shows it', () => {
     assert.ok($(hidden, '.tri-result-title').textContent.length > 0, 'the headline still shows');
 });
 
-test('a check below the host pass mark shows the try-again line; at or above it, and with no mark, it does not', () => {
+test('a check says its pass mark on the result: below it, try again; at or above it, passed; no mark, neither', () => {
     const below = open(makeSet({ stage: 'post', scoringProfile: 'awareness' }),
         { stage: 'post', hostPassPercent: 70, storedResult: { percent: 50, reportRate: 0 } });
-    assert.match($(below, '.tri-below-pass').textContent, /try again from the course page/);
+    assert.equal($(below, '.tri-below-pass').textContent, 'Below the pass mark of 70%: you can try again from the course page.');
+    assert.equal($(below, '.tri-passed'), null, 'below the mark: never "passed"');
+    for (const percent of [70, 80]) {
+        const met = open(makeSet({ stage: 'post', scoringProfile: 'awareness' }),
+            { stage: 'post', hostPassPercent: 70, storedResult: { percent, reportRate: 1 } });
+        assert.equal($(met, '.tri-passed').textContent, 'You passed: the pass mark is 70%.', `${percent}`);
+    }
     const above = open(makeSet({ stage: 'post', scoringProfile: 'awareness' }),
         { stage: 'post', hostPassPercent: 70, storedResult: { percent: 80, reportRate: 1 } });
     assert.equal($(above, '.tri-below-pass'), null, 'at or above the mark: no line');
@@ -549,6 +555,10 @@ test('a check below the host pass mark shows the try-again line; at or above it,
     const noMark = open(makeSet({ stage: 'post', scoringProfile: 'awareness', outcome: { setGlobalPrefix: 'triage_{stage}_', passPercent: 0 } }),
         { stage: 'post', storedResult: { percent: 10, reportRate: 0 } });
     assert.equal($(noMark, '.tri-below-pass'), null, 'no pass mark: no line even at a low score');
+    assert.equal($(noMark, '.tri-passed'), null, 'no pass mark: no "passed" line');
+    const round = open(makeSet({ stage: 'mission', scoringProfile: 'awareness' }),
+        { stage: 'mission', hostPassPercent: 70, storedResult: { percent: 80, reportRate: 1 } });
+    assert.equal($(round, '.tri-passed'), null, 'an episode round is not a check');
 });
 
 test('the stage parameter overrides the set stage; an empty round cannot start', () => {

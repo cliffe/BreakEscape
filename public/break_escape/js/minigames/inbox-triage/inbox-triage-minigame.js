@@ -2485,10 +2485,12 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         // as Right is not counted), as one plain line. Not on a reopened result (no live answers).
         const realReports = stored ? null : this._realReportsLine();
         if (realReports) p.appendChild(el('p', 'tri-real-reports', realReports));
-        // A check below the pass mark: Hacktivity lets the learner retake it from the course page.
+        // A check with a pass mark says the mark and which side of it this is. Below: Hacktivity lets the learner retake it from the course page.
         const passMark = this.passPercent;
-        if (['pre', 'post'].includes(this.stage) && passMark > 0 && percent < passMark) {
-            p.appendChild(el('p', 'tri-below-pass', 'Below the pass mark: you can try again from the course page.'));
+        if (['pre', 'post'].includes(this.stage) && passMark > 0) {
+            p.appendChild(percent < passMark
+                ? el('p', 'tri-below-pass', `Below the pass mark of ${passMark}%: you can try again from the course page.`)
+                : el('p', 'tri-passed', `You passed: the pass mark is ${passMark}%.`));
         }
 
         const nums = el('dl', 'tri-numbers');
