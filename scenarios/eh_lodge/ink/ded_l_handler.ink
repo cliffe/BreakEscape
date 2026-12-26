@@ -85,7 +85,7 @@ VAR lodge_keylogger_held = false
 VAR lodge_card_copier_held = false
 VAR lodge_blank_held = false
 VAR fake_page_given = false // Handler-local: the Fake sign-in page card is handed over once
-// The gun warning (T4 2.1): the investigator hears it in the opening call. lodge_gun_told is set only on its last line,
+// The gun warning (T4 2.1): the Private Eye hears it in the opening call. lodge_gun_told is set only on its last line,
 // so a hang-up before then leaves it false and the text (scenario mappings, first draw) still comes.
 VAR player_role = "" // Synced scenario global: the role id, set by the role pick
 VAR lodge_gun_told = false // Synced scenario global: the gun warning has been given, by call or text
@@ -159,7 +159,7 @@ What you find goes on their row. Members ask for errands. Do one for a cultist a
 The tide isn't weather. The rite is waking Dagon, and the water rises with him.
 When you're sure, swing at a cultist and accuse them to their face. Beating them weakens the rite. The water drops, and Dagon weakens.
 Fight an honest member and the tide comes in fast. #delivery: slow, dry
-{ player_role == "investigator" and not lodge_gun_told:
+{ player_role == "private_eye" and not lodge_gun_told:
     You've got a revolver. Point it at anyone and you're calling out everyone in the room. They'll all come at you.
     Search whoever goes down. If they're one of them, you'll find what they carry.
     ~ lodge_gun_told = true

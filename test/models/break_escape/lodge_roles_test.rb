@@ -10,7 +10,7 @@ module BreakEscape
       'examiner' => %w[lockpick fingerprint_kit technique_card technique_card technique_card],
       'technician' => %w[entropy_drive_case1 entropy_drive_case1 pc technique_card technique_card technique_card],
       'con_artist' => %w[rfid_cloner blank_card blank_card technique_card technique_card technique_card],
-      'investigator' => %w[revolver fingerprint_kit technique_card technique_card technique_card]
+      'private_eye' => %w[revolver fingerprint_kit technique_card technique_card technique_card]
     }.freeze
 
     def new_game

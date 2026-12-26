@@ -1,6 +1,6 @@
 // eh_lodge gun warning (T4_FIREARMS 2.1, slice 4b): the player hears once what firing costs, before it can cost them.
-// The investigator hears it in the opening call (ded_l_handler.ink brief_call), which sets lodge_gun_told and then
-// lodge_gun_warned. Everyone else, and an investigator who hung up first, gets one text: on taking the founder's
+// The Private Eye hears it in the opening call (ded_l_handler.ink brief_call), which sets lodge_gun_told and then
+// lodge_gun_warned. Everyone else, and a Private Eye who hung up first, gets one text: on taking the founder's
 // revolver from the library case, or at the first draw (player-gun.js sets shot.warnGlobal), whichever comes first.
 // lodge_gun_told is the guard the two text mappings share. Conditions go through the real safeEvaluateCondition.
 // Run with: node test/js/lodge-gun-warning.test.mjs
@@ -102,13 +102,13 @@ test('globals, warnGlobal and the two text mappings, appended last', () => {
         assert.doesNotMatch(t.message, /Quayle|Menon|Oduya|Wrona|Hargreaves|Eddie|Gwen|Kwame|Siobhan/);
     }
     assert.equal(gunMaps[0].sendTimedMessage.message, gunMaps[1].sendTimedMessage.message, 'one warning, whichever fires');
-    assert.ok(sc.playerRoles.some((role) => role.id === 'investigator'));
+    assert.ok(sc.playerRoles.some((role) => role.id === 'private_eye'));
 });
 
 // ---- the call -----------------------------------------------------------------------------------------------------
-test('investigator: the call says it once, sets both globals, and no text ever follows', () => {
+test('Private Eye: the call says it once, sets both globals, and no text ever follows', () => {
     reset();
-    const g = game({ player_role: 'investigator' });
+    const g = game({ player_role: 'private_eye' });
     const said = gunLines(g.call());
     assert.equal(said.length, 3, said.join(' | '));
     for (const l of said) assert.ok(words(l) <= 25, `phone line of at most 25 words: ${l}`);
@@ -120,9 +120,9 @@ test('investigator: the call says it once, sets both globals, and no text ever f
     assert.equal(gunLines(g.call()).length, 0, 'a call back does not say it again');
 });
 
-test('investigator who hangs up before the warning ends: the first draw brings the text, once', () => {
+test('Private Eye who hangs up before the warning ends: the first draw brings the text, once', () => {
     reset();
-    const g = game({ player_role: 'investigator' });
+    const g = game({ player_role: 'private_eye' });
     const lines = g.call(['Go on'], 10); // cut after two of the three warning lines
     assert.equal(gunLines(lines).length, 2, lines.join(' | '));
     assert.equal(g.G.lodge_gun_told, false);
@@ -133,9 +133,9 @@ test('investigator who hangs up before the warning ends: the first draw brings t
     assert.equal(g.G.lodge_gun_told, true);
 });
 
-test('investigator: the kit revolver arriving sends nothing', () => {
+test('Private Eye: the kit revolver arriving sends nothing', () => {
     reset();
-    const g = game({ player_role: 'investigator' });
+    const g = game({ player_role: 'private_eye' });
     g.take('lodge_revolver_kit');
     assert.deepEqual(g.texts, []);
 });
