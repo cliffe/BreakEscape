@@ -86,7 +86,7 @@ test('item 1: deskAnswers marks an unanswered sign question as not asked under t
     assert.equal(deskAnswers(cfg, { g_v: 'report', g_f: '-' }, { scoring: ON }, msgs)[0].unflagged, true);
 });
 
-// ── item 2: a fair-to-notice tick shows its line on the card and the result ──
+// ── item 2: a fair-to-notice tick shows its line on the card and the result, counted neither way ──
 const click = (node) => node.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
 let current = null;
 function openSet(set) {
@@ -135,20 +135,29 @@ const fairMsg = fairSet.messages.find((m) => m.truth?.fairToNotice);
 const fairId = Object.keys(fairMsg.truth.fairToNotice)[0];
 const withScoring = (scoring) => ({ ...fairSet, messages: [fairMsg], scoring: { ...(fairSet.scoring || {}), ...scoring } });
 
-test('item 2: a fair-to-notice tick shows "Fair to notice:" once on the card and in the result', () => {
+test('item 2: under the switch a fair-to-notice tick shows "Fair to notice:" on the card and the result, and is not a false claim', () => {
     const verdict = fairMsg.truth.isPhish ? 'report' : 'trust';
     const { s, cards, q } = playRows(withScoring(ON), [[fairMsg.id, verdict, [fairId]]]);
     const per = s._scoreOne(fairMsg);
-    assert.deepEqual(per.falseClaims, [fairId], 'counted as a wrong tick');
+    assert.deepEqual(per.falseClaims, [], 'neither wrong');
     assert.ok(!per.caught.includes(fairId), 'nor right');
     const row = cards[fairMsg.id].querySelector(`.tri-false-flag[data-flag="${fairId}"]`);
     assert.ok(row, 'the card shows the fair line');
     assert.equal(cards[fairMsg.id].querySelectorAll(`.tri-false-flag[data-flag="${fairId}"]`).length, 1);
-    assert.match(row.textContent, /^Fair to notice, but it counts as a wrong tick here:/);
+    assert.match(row.textContent, /^Fair to notice:/);
     assert.ok(row.textContent.includes(fairMsg.truth.fairToNotice[fairId]));
     const item = q(`.tri-item[data-message-id="${fairMsg.id}"] .tri-false-flag[data-flag="${fairId}"]`);
     assert.ok(item, "the result list shows it too");
-    assert.match(item.textContent, /^Fair to notice, but it counts as a wrong tick here:/);
+    assert.match(item.textContent, /^Fair to notice:/);
+});
+
+test('item 2: the mark is the same with and without the fair tick under the switch; without the switch it shows once, as before', () => {
+    const verdict = fairMsg.truth.isPhish ? 'report' : 'trust';
+    const ticked = playRows(withScoring(ON), [[fairMsg.id, verdict, [fairId]]]).s._scoreOne(fairMsg).score;
+    const plain = playRows(withScoring(ON), [[fairMsg.id, verdict, []]]).s._scoreOne(fairMsg).score;
+    assert.equal(ticked, plain);
+    const off = playRows({ ...fairSet, messages: [fairMsg], scoring: { ...(fairSet.scoring || {}), choiceBands: false } }, [[fairMsg.id, verdict, [fairId]]]);
+    assert.equal(off.cards[fairMsg.id].querySelectorAll(`.tri-false-flag[data-flag="${fairId}"]`).length, 1);
 });
 
 // ── item 3: one count line for real messages reported at Safe ───────────────────────────────────

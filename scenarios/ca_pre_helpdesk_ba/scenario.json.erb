@@ -66,7 +66,7 @@
       {
         "id": "helpdesk_form_b",
         "title": "Service desk check",
-        "brief": "Ten items from the Quayholt IT service desk: calls, a voicemail, emails and a sign-in prompt on your phone. For each one, pick what you'd do, then tick what you noticed. Ring back or Verify means checking on a number already on file. You'll see how you did at the end. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
+        "brief": "Ten items from the Quayholt IT service desk: calls, a voicemail, emails and a sign-in prompt on your phone. For each one, pick what you'd do, then tick what you noticed. Ring back or Verify means checking on a number already on file. You'll see how you did at the end. Reporting or checking when you're unsure is always safe. On a real one it usually scores a little less, because it takes someone's time.",
         "stage": "pre",
         "scoringProfile": "awareness",
         "scoring": {
@@ -130,6 +130,9 @@
                 "linkCredible": "The link goes where it says, to Quayholt's own service desk site.",
                 "urgencyCalibrated": "Bookings open a week ahead, with no deadline pushing anyone.",
                 "default": "IT's real address, a planned rollout, and a line saying nobody needs to share a password."
+              },
+              "verdictPoints": {
+                "verify": 40
               }
             }
           },
@@ -150,7 +153,19 @@
               "envelopeFrom": "hastypost.example",
               "replyTo": "patrick.kerrigan.coo@hastypost.example"
             },
+            "factorStrings": {
+              "vish_callback_pressure": {
+                "redFlag": "The email puts you off ringing to check"
+              }
+            },
             "truth": {
+              "flagAlternatives": [
+                [
+                  "secrecy_or_bypass",
+                  "vish_callback_pressure"
+                ]
+              ],
+              "alternativesAreSeparateSigns": true,
               "isPhish": true,
               "flags": [
                 "senderTrust",
@@ -159,15 +174,15 @@
               ],
               "perFlagNote": {
                 "senderTrust": "The chief operating officer's name on a personal inbox at hastypost.example, not quayholt.example",
-                "secrecy_or_bypass": "'Keep it off the ticket system' and 'no need to ring me' remove the record and the check",
-                "urgencyCalibrated": "'Boarding in twenty minutes' leaves no time to ring him"
+                "secrecy_or_bypass": "'Keep it off the ticket system' means nobody else would see the request",
+                "urgencyCalibrated": "'Boarding in twenty minutes' leaves no time to ring him",
+                "vish_callback_pressure": "'No need to ring me' heads off the call that would reach the real Patrick"
               },
               "headerNote": "The automatic checks pass because the message really was sent from hastypost.example. A pass tells you which mail system sent it, not that it's Patrick.",
               "ifTrusted": "A new password would go to whoever owns that inbox, and they would be in Patrick's account.",
               "reportReply": "Thanks. Patrick didn't send it. His real address is on quayholt.example.",
               "fairToNotice": {
-                "borrowed_authority": "The address carries a chief operating officer's title, so saying no feels awkward. Being senior isn't a reason to skip the usual password reset steps.",
-                "vish_callback_pressure": "'No need to ring me' heads off the call back that would reach the real Patrick."
+                "borrowed_authority": "The address carries a chief operating officer's title, so saying no feels awkward. Being senior isn't a reason to skip the usual password reset steps."
               }
             }
           },
@@ -230,6 +245,9 @@
               "flags": [],
               "whyFine": {
                 "default": "HR's real address, hr@quayholt.example. The accounts go through tickets as normal, and nothing here asks you to skip a step or send anything back."
+              },
+              "verdictPoints": {
+                "verify": 40
               }
             }
           },
@@ -253,8 +271,12 @@
               "isPhish": false,
               "flags": [],
               "whyFine": {
-                "default": "He points you to the directory and isn't rushing you. Ring him back on the extension the directory lists, then help as usual."
-              }
+                "default": "He left his own extension, says it's in the directory, and isn't rushing you. You can help him as usual."
+              },
+              "verdictPoints": {
+                "verify": 40
+              },
+              "verifyLine": "Checking first was a sound choice, and a good habit when someone says they're locked out. Reuben gave his own extension and pointed you to the directory, so you could have gone ahead for full marks."
             }
           },
           {
@@ -343,7 +365,7 @@
             ],
             "truth": {
               "deleteLine": "That caller was genuine. A flickering monitor asks for nothing worth guarding, so hanging up just left them stuck.",
-              "verifyLine": "Right call. Ringing Darren back costs a minute and does no harm. A flickering monitor gives a caller nothing to misuse, so helping straight away would have been fine too.",
+              "verifyLine": "Safe. Ringing Darren back costs a minute and does no harm, but helping straight away earns full marks.",
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -351,7 +373,8 @@
               },
               "trustLine": "Right call. A flickering monitor gives a caller nothing to misuse, so helping straight away is fine. Save the ring-back for calls that ask for access, money or data.",
               "verdictPoints": {
-                "trust": 60
+                "trust": 60,
+                "verify": 40
               }
             }
           },
@@ -380,6 +403,9 @@
               },
               "fairToNotice": {
                 "addressedTo": "'Hi all' doesn't use your name. It went to the whole service desk, so a general greeting is what you'd expect."
+              },
+              "verdictPoints": {
+                "verify": 40
               }
             }
           },
