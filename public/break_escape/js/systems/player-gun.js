@@ -556,7 +556,7 @@ export function installPlayerGun(scene, deps = {}) {
                 lastShotAt = now();
                 try { w.playerPoses?.fire?.(FIRE_POSE_MS); } catch (e) { /* cosmetic */ }
                 flash(npc);
-                playSound('punch_swipe_cross');
+                playSound('revolver_shot');
                 if (!finale) coolStaff(npc.npcId);
                 // Holstered once nobody is left standing to fight; drawn through a fight (no re-draw per round)
                 roundHit(npc, sent).finally(() => { if (!attackerStanding()) handle.holster(); });
