@@ -112,7 +112,7 @@ module BreakEscape
       assert_response :success, response.body
 
       found = rows
-      assert_equal %w[card_factory_accounts], found[TRUE_WEB]['fits']
+      assert_equal %w[factory_accounts], found[TRUE_WEB]['fits']
       assert_equal found[TRUE_WEB]['fits'], found[DECOY]['fits']
       assert_equal found[TRUE_WEB].keys, found[DECOY].keys
       assert_equal 'unconfirmed', found[DECOY]['status']
@@ -122,7 +122,7 @@ module BreakEscape
                                              item: { type: 'technique_card', id: 'card_reviewing_settings',
                                                      name: 'Technique: Reviewing settings' } }, as: :json
       assert_response :success, response.body
-      assert_equal %w[card_reviewing_settings], rows[FOLDER]['fits']
+      assert_equal %w[reviewing_settings], rows[FOLDER]['fits']
     end
 
     test 'practice machine: each real weakness opens with its card' do
