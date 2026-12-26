@@ -36,21 +36,52 @@ const inkDir = join(root, 'scenarios/eh_lodge/ink');
 const inks = readdirSync(inkDir).filter((f) => f.endsWith('.ink')).map((f) => ({ file: f, text: readFileSync(join(inkDir, f), 'utf8') }));
 const code = (line) => line.replace(/\/\/.*$/, ''); // a comment line never grants
 
-// Each knot that says the Noted line, with the hearsay grants written before that line in the same knot
-const notedKnots = [];
+// The block openers ("{ cond:" lines) still open at line i of a knot: a one-line "{a: b}" is balanced and ignored
+function openersAt(lines, i) {
+    const stack = [];
+    for (let j = 0; j < i; j += 1) {
+        const l = code(lines[j]);
+        for (const ch of l) {
+            if (ch === '{') stack.push(l.trim());
+            else if (ch === '}') stack.pop();
+        }
+    }
+    return stack;
+}
+const underDealt = (openers) => openers.some((o) => /^\{\s*hearsay_dealt\s*:/.test(o));
+
+// Every knot, by name: its lines, and the grants in it with whether each sits under a "{ hearsay_dealt:" block
+const knots = {};
 for (const { file, text } of inks) {
-    const parts = text.split(/^(?====\s*\w+)/m);
-    for (const part of parts) {
+    for (const part of text.split(/^(?====\s*\w+)/m)) {
         const m = part.match(/^===\s*(\w+)/);
         if (!m) continue;
         const lines = part.split('\n');
+        const grants = [];
         lines.forEach((line, i) => {
-            if (!code(line).includes(NOTED)) return;
-            const before = lines.slice(0, i).map(code).join('\n');
-            const grants = [...before.matchAll(/#grant_fact:\s*([A-Za-z0-9_]+)/g)].map((g) => g[1]);
-            notedKnots.push({ where: `${file}:${m[1]}`, grants });
+            for (const g of code(line).matchAll(/#grant_fact:\s*([A-Za-z0-9_]+)/g)) grants.push({ id: g[1], dealt: underDealt(openersAt(lines, i)) });
         });
+        knots[m[1]] = { file, lines, grants };
     }
+}
+
+// Each "Noted" line, with the grants on its path: those before it in its own knot, and those of a tunnel it calls first
+// (-> knot ->) when the line and every grant in that tunnel sit under "{ hearsay_dealt:" (both said, or neither). A grant
+// in a tunnel that may say nothing never covers a "Noted" line that is always said.
+const notedKnots = [];
+for (const [name, k] of Object.entries(knots)) {
+    k.lines.forEach((line, i) => {
+        if (!code(line).includes(NOTED)) return;
+        const before = k.lines.slice(0, i).map(code).join('\n');
+        const grants = [...before.matchAll(/#grant_fact:\s*([A-Za-z0-9_]+)/g)].map((g) => g[1]);
+        const lineDealt = underDealt(openersAt(k.lines, i));
+        for (const t of before.matchAll(/->\s*(\w+)\s*->/g)) {
+            const callee = knots[t[1]];
+            if (!callee || callee.grants.length === 0) continue;
+            if (lineDealt && callee.grants.every((g) => g.dealt)) grants.push(...callee.grants.map((g) => g.id));
+        }
+        notedKnots.push({ where: `${k.file}:${name}`, grants });
+    });
 }
 
 test('the lists are not empty', () => {
@@ -58,7 +89,7 @@ test('the lists are not empty', () => {
     assert.ok(hearsayIds.length >= 12, `at least 12 hearsay facts (found ${hearsayIds.length})`);
 });
 
-test('every "Noted, unconfirmed" line follows a grant of a hearsay fact the scenario declares, in its own knot', () => {
+test('every "Noted, unconfirmed" line follows a grant of a hearsay fact the scenario declares, on its own path', () => {
     const bad = notedKnots.filter((k) => !k.grants.some((id) => hearsayIds.includes(id))).map((k) => k.where);
     assert.deepEqual(bad, [], 'knots that say Noted without granting a declared hearsay fact');
 });
