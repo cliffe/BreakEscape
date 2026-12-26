@@ -3465,6 +3465,7 @@ export class ContainerMinigame extends MinigameScene {
         this.exitReason = 'item';
         window.pendingContainerReturn = containerState;
         this.complete(false);
+        window.laptopHome?.markAppOpen?.();
         if (row.returns === 'trip') {
             if (window.pendingContainerReturn === containerState) window.pendingContainerReturn = null;
             const opened = apps.start(item, { returnTo: () => reopenNetworkScreen(containerState) });

@@ -333,12 +333,35 @@ function wallpaper(scene, background, w) {
     img.src = url;
 }
 
+const APP_OPEN = 'laptop-app-open';
+let appWatch = null;
+
+/** An app is up from the laptop: CSS draws its X bigger. Lifts when nothing is left open. */
+export function markAppOpen(w = win()) {
+    document.body.classList.add(APP_OPEN);
+    clearInterval(appWatch);
+    let idle = 0;
+    appWatch = setInterval(() => {
+        // a few quiet ticks, so the gap between one screen of an app and the next does not count
+        idle = w.MinigameFramework?.currentMinigame || w.pendingContainerReturn ? 0 : idle + 1;
+        if (idle >= 3) markAppClosed();
+    }, 500);
+    appWatch.unref?.();
+}
+
+export function markAppClosed() {
+    clearInterval(appWatch);
+    appWatch = null;
+    document.body.classList.remove(APP_OPEN);
+}
+
 /** After the desktop draws its icons (`shown`, in icon order). Safe to run again on a redraw. */
 export function decorate(scene, shown, w = win()) {
     const root = scene?.gameContainer?.querySelector?.('.container-minigame.desktop-mode');
     const background = root?.querySelector('.desktop-background');
     const grid = background?.querySelector('.desktop-icons');
     if (!grid) return;
+    markAppClosed();
     root.classList.add('laptop-home');
     wallpaper(scene, background, w);
     const active = document.activeElement;
@@ -396,6 +419,6 @@ function buildBar(scene, apps, w) {
     return bar;
 }
 
-export const laptopHome = { dressFrame, STATE_LINES, stateLine, joinedNetwork, cards, opened, decorate };
+export const laptopHome = { dressFrame, STATE_LINES, stateLine, joinedNetwork, cards, opened, decorate, markAppOpen, markAppClosed };
 
 if (typeof window !== 'undefined') window.laptopHome = laptopHome;

@@ -220,3 +220,11 @@ test('hostile names stay text, in cards, state lines and the bar', () => {
     assert.equal($('.laptop-card-open').textContent, 'Open it');
     assert.equal($('.laptop-card-open').getAttribute('aria-label'), `Open ${HOSTILE}`);
 });
+
+test('an app up from the laptop is marked on the body, and the desktop drawing again lifts it', () => {
+    const w = fakeWindow();
+    home.markAppOpen(w);
+    assert.ok(document.body.classList.contains('laptop-app-open'));
+    home.decorate(desktop(ALL), ALL, w);
+    assert.equal(document.body.classList.contains('laptop-app-open'), false);
+});
