@@ -136,6 +136,26 @@ module BreakEscape
       end
     end
 
+    test 'ask: an odd hint value opens and stores nothing' do
+      with_catalog do
+        check
+        [[WEB], [WEB, BANNER], { id: WEB }, 'x' * 5000, ' '].each do |odd|
+          assert_withheld(view(hint: odd), WEB, BANNER)
+        end
+        assert_nil stored['opsHinted']
+      end
+    end
+
+    test 'ask: two hint requests at once store the finding once' do
+      with_catalog do
+        check
+        first = Game.find(@game.id)
+        second = Game.find(@game.id)
+        [first, second].each { |game| game.send(:ops_record_hint!, WEB) }
+        assert_equal [WEB], stored['opsHinted']
+      end
+    end
+
     test 'ask: a state sync cannot open a kind' do
       with_catalog do
         check
