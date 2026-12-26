@@ -74,14 +74,14 @@ function makeWorld({ bodies = { ded_a: 'hall', ded_b: 'hall' }, playerRoom = 'ha
     return { made, rooms, npcs, ko, playerRoom, scene };
 }
 
-function setup({ searchBody = true, fighting = ['ded_a', 'ded_b'], koAtLoad = [], world = makeWorld(), answers = {}, goBelow = null } = {}) {
+function setup({ searchBody = true, fighting = ['ded_a', 'ded_b'], koAtLoad = [], world = makeWorld(), answers = {}, goBelow = null, strings = null } = {}) {
     const posts = [];
     const toasts = [];
     for (const s of koAtLoad) world.ko.add(s);
     const scenario = {
         social: {
             people: [{ id: 'ded_a', name: 'Ada' }, { id: 'ded_b', name: 'Bram' }],
-            deduction: { suspects: ['ded_a', 'ded_b'], slots: [{ id: 'access', label: 'Access' }], profiles: [], clues: {}, tiers: [{ at: 0, label: 'Quiet' }], quests: { a: { ask: 'x' } } }
+            deduction: { suspects: ['ded_a', 'ded_b'], slots: [{ id: 'access', label: 'Access' }], profiles: [], clues: {}, tiers: [{ at: 0, label: 'Quiet' }], quests: { a: { ask: 'x' } }, ...(strings ? { strings } : {}) }
         },
         deductionCase: { quests: [], fighting, ...(searchBody ? { searchBody: true } : {}) }
     };
@@ -388,6 +388,50 @@ test('on: a reload with a lost member down (the server lists him as fighting) br
     window.bodySearch.tap(spotOf(t, 'ded_a'));
     await until(() => !spotOf(t, 'ded_a'), 'the spot to go');
     assert.deepEqual(t.posts, [{ suspect: 'ded_a', search: true }]);
+    t.rt.uninstall();
+});
+
+// KO4 item 5: the line after a tap follows the settle's answer. An innocent (no facts) keeps searchNothing; a cultist
+// whose cards are all held already gets searchKnown; a cultist with new cards gets neither.
+const CULT_FACTS = { c1: { deduction: { suspect: 'ded_a' } } };
+async function tapAndSettle(t, s) {
+    window.bodySearch.tap(spotOf(t, s));
+    await until(() => !spotOf(t, s), 'the spot to go');
+    await polls();
+}
+test('on: a tap on a cultist whose cards are all held says searchKnown, not searchNothing', async () => {
+    const t = setup({ answers: { ded_a: [{ ok: true, settled: true, facts: CULT_FACTS }] } });
+    await load(t);
+    window.gameState.globalVariables.se_intel_c1 = true;
+    await knockOut(t, 'ded_a');
+    await tapAndSettle(t, 'ded_a');
+    assert.ok(t.toasts.includes('You already have everything on Ada.'), t.toasts.join(' | '));
+    assert.ok(!t.toasts.includes('Nothing on Ada.'));
+    t.rt.uninstall();
+});
+
+test('on: a tap on an innocent keeps searchNothing; a cultist with new cards gets neither line', async () => {
+    const t = setup({ answers: { ded_a: [{ ok: true, settled: true, facts: {} }], ded_b: [{ ok: true, settled: true, facts: { c2: { deduction: { suspect: 'ded_b' } } } }] } });
+    await load(t);
+    await knockOut(t, 'ded_a');
+    await knockOut(t, 'ded_b');
+    await tapAndSettle(t, 'ded_a');
+    await tapAndSettle(t, 'ded_b');
+    assert.ok(t.toasts.includes('Nothing on Ada.'));
+    assert.ok(!t.toasts.includes('You already have everything on Ada.'));
+    assert.ok(!t.toasts.includes('Nothing on Bram.'));
+    assert.ok(!t.toasts.includes('You already have everything on Bram.'));
+    assert.equal(window.gameState.globalVariables.se_intel_c2, true, 'the new card was granted');
+    t.rt.uninstall();
+});
+
+test('on: a mission\'s own searchKnown is used', async () => {
+    const t = setup({ strings: { searchKnown: 'Held: <name>.' }, answers: { ded_a: [{ ok: true, settled: true, facts: CULT_FACTS }] } });
+    await load(t);
+    window.gameState.globalVariables.se_intel_c1 = true;
+    await knockOut(t, 'ded_a');
+    await tapAndSettle(t, 'ded_a');
+    assert.ok(t.toasts.includes('Held: Ada.'), t.toasts.join(' | '));
     t.rt.uninstall();
 });
 

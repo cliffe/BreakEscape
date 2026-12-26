@@ -2749,6 +2749,7 @@
             "searching": {"type": "string", "minLength": 1, "description": "accusation.searchBody: shown while the search waits for the server; <name>"},
             "searchNothing": {"type": "string", "minLength": 1, "description": "accusation.searchBody: a search that found no clue; <name>"},
             "searchPockets": {"type": "string", "minLength": 1, "description": "accusation.searchBody: before the clue cards of a search made on the way out; <name>"},
+            "searchKnown": {"type": "string", "minLength": 1, "description": "accusation.searchBody: a tapped search of a cultist whose clues were all held already; <name>"},
             "footerReach": {"type": "string", "minLength": 1, "description": "The board footer count; <n>, <total>, <k>"},
             "alreadyInCasebook": {"type": "string", "minLength": 1, "description": "The tag on a lead whose cell is already held"},
             "leadsHeading": {"type": "string", "minLength": 1, "description": "The heading over the board leads"},

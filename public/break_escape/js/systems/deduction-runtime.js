@@ -1566,14 +1566,15 @@ export function installDeductionRuntime({
             if (opts.search && opts.auto) body.auto = true;
             const { answer, error } = await queued('settle', body);
             if (error || !answer) return { ok: false, error: error && isObj(error.body) && typeof error.body.reason === 'string' ? error.body.reason : 'request' };
-            if (opts.search) {
-                // searchBody: the answer is the first thing that differs by role. A cultist's cards come with the
-                // pockets line when the search was made for the player; a tap on an innocent says there was nothing.
-                const found = isObj(answer.facts) ? Object.keys(answer.facts).length : 0;
-                if (found > 0 && opts.auto) toast(fillString(S.searchPockets, { name: nameOf(s) }), { ms: 5000 });
-                if (found === 0 && !opts.auto) toast(fillString(S.searchNothing, { name: nameOf(s) }), { ms: 5000 });
-            }
-            grantFavourFacts(s, answer.facts, 'placeFight');
+            // searchBody: the answer is the first thing that differs by role. Only a beaten member's answer carries
+            // facts (all of his cells, held or not). A cultist's cards come with the pockets line when the search was
+            // made for the player; after a tap, an innocent's empty answer says there was nothing, and a cultist whose
+            // cells the player already held says so.
+            const found = opts.search && isObj(answer.facts) ? Object.keys(answer.facts).length : 0;
+            if (found > 0 && opts.auto) toast(fillString(S.searchPockets, { name: nameOf(s) }), { ms: 5000 });
+            if (opts.search && found === 0 && !opts.auto) toast(fillString(S.searchNothing, { name: nameOf(s) }), { ms: 5000 });
+            const fresh = grantFavourFacts(s, answer.facts, 'placeFight');
+            if (found > 0 && fresh === 0 && !opts.auto) toast(fillString(S.searchKnown, { name: nameOf(s) }), { ms: 5000 });
             // stakes.solvedTaskLost "verdict": the server closed the solved task on a wrong knockout; mirror it here
             for (const id of Array.isArray(answer.skippedTasks) ? answer.skippedTasks : []) {
                 try { await window.objectivesManager?.skipTask?.(id); } catch (e) { console.warn('[deduction] skipTask failed', id, e); }

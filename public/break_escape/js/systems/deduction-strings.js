@@ -45,7 +45,9 @@ export const OVERRIDABLE_KEYS = [
     // EH1: a cell that has lost a route (no number, no route named)
     'quietShort', 'tileQuiet', 'cellQuiet', 'cardQuiet',
     // KO rule: searching a knocked-out member (accusation.searchBody)
-    'searchLabel', 'searching', 'searchNothing', 'searchPockets'
+    'searchLabel', 'searching', 'searchNothing', 'searchPockets',
+    // KO4: a search of a cultist whose cells the player already holds
+    'searchKnown'
 ];
 
 const TABLE = {
@@ -194,6 +196,7 @@ const TABLE = {
     searching: 'Searching <name>...',
     searchNothing: 'Nothing on <name>.',
     searchPockets: "You went through <name>'s pockets on the way out.",
+    searchKnown: 'You already have everything on <name>.',
     // verdict words
     verdictLine: 'Verdict: <noun> (<kind word>)',
     notNamed: 'Not named',
