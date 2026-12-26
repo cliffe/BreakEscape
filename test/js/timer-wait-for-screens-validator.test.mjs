@@ -91,7 +91,8 @@ function tideIssues(extra) {
 }
 
 test('talkClosed: declared globals and NPC members pass; an undeclared global or unknown member is an error', { skip }, () => {
-    assert.deepEqual(tideIssues({ talkClosed: { whenGlobal: 'deep_in', untilGlobal: 'deep_clear', line: 'Not now.', phoneMembers: ['ann_phone', 'ann'] } }), []);
+    assert.deepEqual(tideIssues({ talkClosed: { whenGlobal: 'deep_in', untilGlobal: 'deep_clear', line: 'Not now.', phoneMembers: ['ann_phone', 'ann'] },
+        timers: [{ id: 'clear', delayMs: 1000, setGlobal: { deep_clear: true } }] }), []);
     const u = tideIssues({ talkClosed: { whenGlobal: 'deep_inn', line: 'Not now.' } });
     assert.ok(u.some((s) => s.startsWith('❌') && s.includes("'talkClosed/whenGlobal' names 'deep_inn'")), JSON.stringify(u));
     const v = tideIssues({ talkClosed: { whenGlobal: 'deep_in', untilGlobal: 'nope' } });

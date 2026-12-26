@@ -9307,6 +9307,18 @@ def check_engine_limits(json_data)
 
       issues << "❌ ERROR: 'talkClosed/#{k}' names '#{tc[k]}', which is not in globalVariables. Declare it (false)."
     end
+    # Talk closes and nothing can open it again: every write the scenario or its ink can make, except a plain false.
+    until_name = tc['untilGlobal']
+    if until_name.is_a?(String) && declared.key?(until_name)
+      repo = File.expand_path('..', __dir__)
+      writes = carry_over_json_writes(json_data).fetch(until_name, []) +
+               carry_over_ink_writes(carry_over_ink_files(json_data, repo), repo).fetch(until_name, [])
+      imported = Array(json_data['importGlobals']).any? { |e| carry_over_import_name(e) == until_name }
+      if !imported && writes.all? { |_where, value| [false, 'false'].include?(value) }
+        issues << "❌ ERROR: 'talkClosed/untilGlobal' is '#{until_name}', which nothing sets (no setGlobal, set_global, " \
+                  'globalVarOnKO or ink write), so talk never opens again.'
+      end
+    end
     if tc['phoneMembers'].is_a?(Array)
       npc_ids = []
       (json_data['rooms'] || {}).each_value { |r| Array(r.is_a?(Hash) ? r['npcs'] : nil).each { |n| npc_ids << n['id'] if n.is_a?(Hash) } }
