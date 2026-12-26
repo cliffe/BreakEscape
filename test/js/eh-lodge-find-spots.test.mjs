@@ -166,3 +166,21 @@ test('the raffle printer: a way in for each role\'s starting family, one red her
     assert.ok((sc.timers || []).some((t) => t.startOnGlobal === 'lodge_read_update_page'), 'a timer waits for it');
     assert.ok((sc.triggers || []).some((t) => t.where?.objectId === printer.id), 'first-open line');
 });
+
+// A recheck of a proven target can emit capture_confirmed:<target> again, so what listens must run once or only set flags.
+test('every capture_confirmed listener is safe to fire twice', () => {
+    const unsafe = [];
+    let found = 0;
+    const walk = (node, path) => {
+        if (!node || typeof node !== 'object') return;
+        if ([node.eventPattern, node.event].flat().some((e) => typeof e === 'string' && e.startsWith('capture_confirmed'))) {
+            found += 1;
+            const flagsOnly = Object.keys(node).every((k) => ['eventPattern', 'event', 'setGlobal', 'condition', '_comment'].includes(k));
+            if (!(node.onceOnly === true || node.once === true || flagsOnly)) unsafe.push(path);
+        }
+        for (const [k, v] of Object.entries(node)) walk(v, `${path}.${k}`);
+    };
+    walk(sc, 'sc');
+    console.log(`capture_confirmed listeners: ${found}`);
+    assert.deepEqual(unsafe, []);
+});
