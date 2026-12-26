@@ -7,7 +7,7 @@
 //   how to accuse, the tide. Ends #exit_conversation then -> DONE; never reaches the hub.
 // - start: the same brief as texts, for a player who opens the thread before answering; both set eh_briefing_done.
 // - hub: the safe choice first; "Go below" last once a way is open, and the handler asks before the rite starts; "Report in" once any member has been handed in or revealed (both public acts, so the
-//   menu leaks nothing); "How does the tide work?" (the gauge's marks and what moves it) until pq_finale; "Go below" only under pq_seal, pq_last_bell or pq_wrong_ko_finale. Once pq_finale is set the
+//   menu leaks nothing); "How does the tide work?" (the gauge's marks and what moves it) until pq_finale; "Go below" only under pq_seal, pq_last_bell or pq_wrong_ko_finale (also last on the kit menu, where a thread may be left). Once pq_finale is set the
 //   menu is gone: one line, then the thread ends.
 // - Report in: #report_in: then a three-way branch (line down, all unmasked, keep at it). "All unmasked" bumps rite_call.
 // - The seal and the last bell open the rite themselves (scenario triggers, open_rite auto) and send a text from this
@@ -480,6 +480,8 @@ Does it show the sign?
 + {not tool_raffle_text} [The raffle cards.] -> tool_raffle_text
 + {not tool_vestry_text} [The vestry reader.] -> tool_vestry_text
 + {not tool_office_text} [The secretary's office.] -> tool_office_text
+// A thread left on this menu reopens here: once the way down is open, Go below is here too, last, with its warning
++ { pq_seal or pq_last_bell or pq_wrong_ko_finale } [Go below] -> go_below
 
 === kit_after ===
 { tool_bags_text and tool_devices_text and tool_raffle_text and tool_vestry_text and tool_office_text:

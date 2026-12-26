@@ -387,3 +387,27 @@ test('a load with the lost cutscene open ends it within 5 seconds; in play nothi
     await ended.fire('game_loaded');
     assert.equal(ended.globals.lodge_fed_resumed, false);
 });
+
+// Build 9C: a thread last left on the kit menu reopens there (the phone re-runs the knot that owns the choices on
+// screen under today's globals). Once the way down is open, Go below is on that menu too, last, with its warning.
+test('the kit menu offers Go below, last, once the way down is open, and asks first', () => {
+    for (const g of ['pq_seal', 'pq_last_bell', 'pq_wrong_ko_finale']) {
+        const story = new Story(handlerJson);
+        story.variablesState.eh_briefing_done = true;
+        story.variablesState.rite_call = 0;
+        story.ChoosePathString('kit_menu');
+        while (story.canContinue) story.Continue();
+        assert.ok(!story.currentChoices.some((c) => c.text === 'Go below'), `${g}: not before the way opens`);
+        story.variablesState[g] = true;
+        story.ChoosePathString('kit_menu');
+        while (story.canContinue) story.Continue();
+        const menu = story.currentChoices.map((c) => c.text);
+        assert.equal(menu[0], "That's enough for now.", g);
+        assert.equal(menu[menu.length - 1], 'Go below', `${g}: last on the kit menu`);
+        story.ChooseChoiceIndex(menu.length - 1);
+        const lines = [];
+        while (story.canContinue) lines.push(story.Continue().trim());
+        assert.deepEqual(lines.filter(Boolean), ["Any cultist you haven't unmasked will be waiting down there. Go now?"], g);
+        assert.equal(story.variablesState.rite_call, 0, `${g}: nothing opens before yes`);
+    }
+});
