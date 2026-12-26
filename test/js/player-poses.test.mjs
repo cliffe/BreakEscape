@@ -601,10 +601,10 @@ const DIR_OF = { north: 'up', 'north-east': 'up-right', east: 'right', 'south-ea
 const MUZZLE_T = { north: [1, -9], 'north-east': [9, -8], east: [12, -3], 'south-east': [12, -2],
     south: [1, -1], 'south-west': [-11, -2], west: [-11, -3], 'north-west': [-8, -8] };
 
-function freeRig({ look = LOOK, anchors = REAL_ANCHORS, textures = [FIRE_TEXTURES.gun, FIRE_TEXTURES.flash, SCI_ATLAS], frames = SCI_FRAMES, ...opts } = {}) {
+function freeRig({ look = LOOK, anchors = REAL_ANCHORS, atlas = SCI_ATLAS, textures = [FIRE_TEXTURES.gun, FIRE_TEXTURES.flash, atlas], frames = SCI_FRAMES, ...opts } = {}) {
     const r = gunRig({ anchors, textures, ...opts });
     r.player.texture.key = look;
-    r.scene.textures.get = (k) => ({ has: (f) => (k === SCI_ATLAS ? frames.includes(f) : true) });
+    r.scene.textures.get = (k) => ({ has: (f) => (k === atlas ? frames.includes(f) : true) });
     r.player.setVisible = function (v) { this.visible = v; return this; };
     Object.assign(r.player, { originX: 0.5, originY: 0.5, scaleX: 1, scaleY: 1, alpha: 1 });
     r.scene.add.image = function (x, y, key, frame) {
@@ -685,6 +685,27 @@ test('scientist: every direction shows her gun-only frame over the hidden player
     }
     assert.equal(gunSpec(sci.north, 'north').pose, 'north-east');
     assert.equal(gunSpec(sci.north, 'north').gun, 'north');
+});
+
+test('guards and telecom: every direction shows the look\'s own gun-only frame; north borrows north-east', () => {
+    for (const look of ['female_security_guard_v2', 'male_security_guard_v2', 'male_telecom_v2']) {
+        const atlas = `gun_pose_${look}`;
+        const frames = Object.keys(JSON.parse(readFileSync(join(js, `../assets/characters/${atlas}.json`), 'utf8')).frames);
+        for (const [compass, direction] of Object.entries(DIR_OF)) {
+            const r = freeRig({ look, atlas, frames });
+            r.player.direction = direction;
+            assert.equal(r.poses.fire(), true, `${look} ${compass}`);
+            const [body, gun] = r.images;
+            const { hand } = REAL_ANCHORS[look][compass];
+            assert.deepEqual([body.key, body.frame], [atlas, compass === 'north' ? 'north-east' : compass], `${look} ${compass}`);
+            assert.deepEqual([gun.frame, gun.x, gun.y], [compass, ...at(hand)], `${look} ${compass}`);
+            assert.equal(r.player.visible, false);
+            r.scene.time.now = FIRE_MS;
+            r.poses.update();
+            assert.equal(r.player.visible, true);
+            assert.equal(r.player.anims.currentAnim.key, `idle-${direction}`);
+        }
+    }
 });
 
 test('scientist: walking off, a turn, a second shot and the scene closing all show the player again', () => {
