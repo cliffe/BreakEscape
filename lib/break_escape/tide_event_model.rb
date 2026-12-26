@@ -187,14 +187,17 @@ module BreakEscape
         close!(state, id, 'handled', active_ms)
       else
         active['warnedMs'] = active_ms if active['warnedMs'].nil? && str?(ev['warned']) && truthy?(globals, ev['warned'])
-        if active['warnedMs'].nil?
+        if finale && !active['warnedMs'].nil?
+          # nothing lands during the finale: a warned event closes with no cost (its due stays as it is)
+          close!(state, id, 'dropped', active_ms)
+        elsif active['warnedMs'].nil?
           # never warned: a drop global, the finale or the unwarned limit drops it, with no cost
           if finale || drop || active_ms - active['dueMs'].to_i >= cfg['unwarnedMinutes'] * 60_000
             writes[ev['due']] = false
             close!(state, id, 'dropped', active_ms)
           end
         elsif active_ms - active['warnedMs'] >= cfg['deadlineMinutes'] * 60_000
-          # warned: it runs to its end whatever happens meanwhile
+          # warned: it runs to its end whatever else happens (the finale aside, above)
           writes[ev['cost']] = true if str?(ev['cost'])
           close!(state, id, 'ignored', active_ms)
         end

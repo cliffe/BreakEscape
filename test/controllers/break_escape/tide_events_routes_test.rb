@@ -150,8 +150,21 @@ module BreakEscape
       assert_equal ['ev_1'], ps.dig('tideEvents', 'queue')
     end
 
+    test 'nothing is queued or released before the evening; an earlier rise counts once it starts' do
+      game = game_for
+      post doom_add_game_url(game), params: { source: 'wrong_call', n: 1 }, as: :json
+      assert_response :ok
+      assert_nil response.parsed_body.dig('serverGlobals', 'deep_due')
+      assert_equal [[], [], nil], stored(game)['tideEvents'].values_at('reached', 'queue', 'active')
+      refute stored(game).dig('globalVariables', 'deep_due')
+      start_drift(game)
+      assert_equal true, stored(game).dig('globalVariables', 'deep_due')
+      assert_equal 'deep', stored(game).dig('tideEvents', 'active', 'mark')
+    end
+
     test 'a doom/add that lifts the peak past a mark carries the due global' do
       game = game_for
+      start_drift(game)
       post doom_add_game_url(game), params: { source: 'wrong_call', n: 1 }, as: :json
       assert_response :ok
       assert_equal true, response.parsed_body.dig('serverGlobals', 'deep_due')

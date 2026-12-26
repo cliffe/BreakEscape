@@ -113,6 +113,19 @@ module BreakEscape
       assert_equal({ 'deep_due' => true }, step(st, ms: 4 * MIN + 90_000, globals: { 'robes' => true }))
     end
 
+    test 'a warned event closes in the finale with no cost, and nothing starts after it' do
+      st = state
+      step(st, peak: 30, ms: 0, globals: { 'deep_clear' => true })
+      step(st, ms: 0, globals: { 'deep_clear' => true }) # clears deep
+      step(st, ms: 2 * MIN) # releases ev_1 (b)
+      step(st, ms: 3 * MIN, globals: { 'b_warned' => true })
+      assert_equal({}, step(st, ms: 4 * MIN, globals: { 'b_warned' => true, 'finale' => true }))
+      assert_equal 'dropped', st['closed']['ev_1']
+      assert_equal({}, step(st, ms: 20 * MIN, globals: { 'b_warned' => true, 'finale' => true }))
+      assert_nil st['active']
+      assert_empty st['queue']
+    end
+
     test 'the finale drops the queue and an active fixed event' do
       st = state
       step(st, peak: 30, ms: 0)

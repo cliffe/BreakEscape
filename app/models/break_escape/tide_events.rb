@@ -51,9 +51,13 @@ module BreakEscape
     # replaces its hashes). Returns true when it wrote a global (the tick then answers 200 with serverGlobals).
     def tide_events_step!
       st = tide_events_state
+      return false unless st
+
       rec = doom_record
       config = doom_model_config
-      return false unless st && rec && config
+      return false unless rec && config
+      # Nothing is queued or released before the evening; the peak is read once it starts, so an early rise counts
+      return false if tide_evening_pending?(config, rec)
 
       globals = player_state['globalVariables'].is_a?(Hash) ? player_state['globalVariables'] : {}
       writes = TideEventModel.step(st, peak_rise: DoomModel.level_of(config, rec) - config['start'].to_i,
@@ -67,12 +71,19 @@ module BreakEscape
 
     private
 
+    def tide_drift_from?(config)
+      drift = config['drift']
+      drift.is_a?(Hash) && drift['from'].is_a?(String) && !drift['from'].empty?
+    end
+
+    # The drift waits for a `from` global that has not latched yet.
+    def tide_evening_pending?(config, rec)
+      tide_drift_from?(config) && rec['driftFromMs'].nil?
+    end
+
     # Active ms since the evening started: the doom drift's own clock (from its `from` global, else the run start).
     def tide_active_ms(config, rec)
-      drift = config['drift']
-      from = drift.is_a?(Hash) && drift['from'].is_a?(String) && !drift['from'].empty?
-      return rec['activeMs'].to_i unless from
-      return 0 if rec['driftFromMs'].nil?
+      return rec['activeMs'].to_i unless tide_drift_from?(config)
 
       [0, rec['activeMs'].to_i - rec['driftFromMs'].to_i].max
     end
