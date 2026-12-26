@@ -128,6 +128,22 @@ module BreakEscape
       end
     end
 
+    test 'ask: a confirmed finding with no authored summary gets a line that names no type' do
+      plain = data('ask')
+      sam = plain['rooms']['desk_room']['objects'].find { |o| o['id'] == 'sam_pc' }['services']
+      sam.find { |s| s['name'] == 'web' }['weaknesses'].each { |w| w.delete('summary') }
+      RealismCatalog.with_folder(CATALOG) do
+        hold_office_foothold({ 'inventory' => [card_entry('card_factory')],
+                               'unlockedRooms' => NetworkRequests::OPEN_ROOMS + %w[server_room] }, plain)
+        sweep_and_scan('sam_pc')
+        check
+        ops_confirm(OFFICE, WEB)
+        rows = view
+        assert_equal 'confirmed', rows.fetch(WEB)['status']
+        assert_equal NetworkOps::HIDDEN_CONFIRMED_SUMMARY, rows.fetch(WEB)['summary']
+      end
+    end
+
     test 'ask: a decoy confirmed false sends its type' do
       with_catalog do
         check

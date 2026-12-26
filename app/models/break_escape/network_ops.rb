@@ -54,6 +54,8 @@ module BreakEscape
     }.freeze
 
     HIDDEN_SUMMARY = 'Something here looks out of place. Confirm it to see what.'.freeze
+    # "ask" mode, confirmed, with no authored summary: the class lines above would name the kind.
+    HIDDEN_CONFIRMED_SUMMARY = 'The weakness is real. Work out which kind it is.'.freeze
 
     # The most hosts the knack record keeps for one technique (the hosts with services are at most 64).
     KNACK_HOSTS_MAX = 64
@@ -407,14 +409,15 @@ module BreakEscape
     # `falseBecause`.
     def ops_finding_row(found, letter, number)
       entry = found[:entry]
-      row = { 'id' => found[:finding_id], 'alias' => "f#{number}", 'hostId' => found[:host_id],
-              'service' => found[:service_name], 'class' => entry['class'], 'severity' => entry['severity'],
-              'summary' => ops_finding_summary(entry, letter, found[:finding_id]), 'status' => FINDING_STATUS[letter] }
       # "ask" mode: the type names the technique that fits, and the risk would set a decoy apart, so
       # neither is sent before the confirm. The type stays back after it as well, until a hint, a second
-      # wrong pick or a technique that worked. Every `cli` key names the type too.
+      # wrong pick or a technique that worked. Every `cli` key names the type too. An authored summary is
+      # sent on the confirm: it is the clue the player reasons from.
       kind_hidden = letter != 'f' && !ops_family_shown?(found[:finding_id]) &&
                     !(letter == 'c' && technique_finding_used?(found[:finding_id]))
+      row = { 'id' => found[:finding_id], 'alias' => "f#{number}", 'hostId' => found[:host_id],
+              'service' => found[:service_name], 'class' => entry['class'], 'severity' => entry['severity'],
+              'summary' => ops_finding_summary(entry, letter, found[:finding_id], kind_hidden), 'status' => FINDING_STATUS[letter] }
       if kind_hidden
         row.delete('class')
         row.delete('severity') if letter == 'u'
@@ -489,14 +492,17 @@ module BreakEscape
 
     # While a finding is unconfirmed, an entry with `unconfirmed` text sends that and never its
     # `summary`; a decoy the same way, so the two stay alike.
-    def ops_finding_summary(entry, letter, finding_id)
+    def ops_finding_summary(entry, letter, finding_id, kind_hidden)
       early = entry['unconfirmed']
       return early if letter == 'u' && early.is_a?(String) && !early.strip.empty?
       # "ask" mode hides the kind until a confirm, a hint or a wrong pick, and a summary often names it.
       return HIDDEN_SUMMARY if letter == 'u' && !ops_family_shown?(finding_id)
 
       text = entry['summary']
-      text.is_a?(String) && !text.strip.empty? ? text : CLASS_SUMMARIES[entry['class']].to_s
+      return text if text.is_a?(String) && !text.strip.empty?
+      return HIDDEN_CONFIRMED_SUMMARY if letter == 'c' && kind_hidden
+
+      CLASS_SUMMARIES[entry['class']].to_s
     end
 
     # --- S2: needs ----------------------------------------------------------------------------

@@ -106,6 +106,12 @@ module BreakEscape
       assert_equal [true, true], allowed.call
       assert_not game.send(:player_reached_room?, 'lodge_office'), 'the player never went into the office'
 
+      held = game.player_state['footholds']
+      game.player_state['footholds'] = {}
+      assert_equal [false, false], allowed.call, 'the drop box is out, so the session has no way in'
+      game.player_state['footholds'] = held
+      assert_equal [true, true], allowed.call
+
       game.player_state['sessions'] = {}
       assert_equal [false, false], allowed.call, 'the session has gone'
     end
