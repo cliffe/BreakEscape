@@ -38,6 +38,21 @@ function render(params, extra = {}) {
     return { fake, info: document.querySelector('.lockpicking-item-info') };
 }
 
+test('short and compact strips: the note stays in flow and takes its line from the observations, not the lock', () => {
+    const { info } = render({ noKeyFits: true, itemObservations: 'A heavy cage door' });
+    const sels = ['.lockpicking-item-info .lockpicking-key-note ~ p', '.lockpicking-compact .lockpicking-item-info .lockpicking-key-note ~ p'];
+    info.parentElement.classList.add('lockpicking-compact');
+    for (const sel of sels) {
+        assert.equal(document.querySelector(sel), info.querySelector('p'), sel);
+        const rule = css.slice(css.indexOf(sel + ' {'));
+        assert.match(rule.slice(0, rule.indexOf('}')), /-webkit-line-clamp\s*:\s*1\b/);
+    }
+    // never taken out of flow: an absolute or offset note could cover the lock
+    for (const m of css.matchAll(/\.lockpicking-key-note\s*\{([^}]*)\}/g)) {
+        assert.doesNotMatch(m[1], /position|margin[^;]*-\d|transform|top\s*:/);
+    }
+});
+
 test('noKeyFits: the exact line, a div with role=status, set as text', () => {
     const { info } = render({ noKeyFits: true, itemObservations: 'A heavy cage door' });
     const note = info.querySelector('.lockpicking-key-note');
@@ -110,7 +125,7 @@ test('the note survives switchToKeyMode() and the switch back', async () => {
 });
 
 test('CSS: one top-level GNF 16px rule on a 24px line; no radius, shadow, clamp or ellipsis', () => {
-    const all = [...css.matchAll(/\.lockpicking-key-note[^{}]*\{([^{}]*)\}/g)];
+    const all = [...css.matchAll(/\.lockpicking-key-note\s*\{([^{}]*)\}/g)];
     assert.equal(all.length, 1, 'one rule');
     const rule = all[0][1];
     assert.match(rule, /font-family: 'GNF'/);
