@@ -953,6 +953,48 @@
         }
       ]
     },
+<%# T5 slice 5 piece 5: the run-out and come-back when the Deep One is in (copied from test_tide_run_out's tide_maps; TIDE-S5-DECISIONS.md).
+    Every runner gets the same mapping set, appended last in its list, plus "globalVarOnKO": "<id>_down":
+      1 tide_deep_in: set <id>_fled, suspend needs, walk out to the slot's room (one shout per room, the first out, delay 0)
+      2 tide_deep_clear: walk back in from that room while <id>_fled
+      3 npc_arrived:<id>: clear <id>_fled and resume needs (on arrival, so a reload mid-return still finds <id>_fled)
+      4-7 repairs on game_loaded and room_entered:<home>: walk back when clear && fled, walk out when in && !clear.
+    A slot (exit room, delay, shout) is fixed by the room and the order within it, never by the deal, so all five suspects
+    differ only there (test/js/eh_lodge_tide_runners.test.js). Suspects also hold while revealed (pq_<id>_revealed: the
+    server takes a revealed member away). No openDoor: nobody opens a door the player has not (a shut door is a doorway fade).
+    Nobody runs to lodge_vestry. The secretary stays in the office (its one door is the foyer's) and has none of these. %>
+<%
+  tide_shout = "It's inside! Run!"
+  tide_maps = lambda do |id, home, exit_room, delay, shout, suspect|
+    # DL51: a member's record may not read pq_*_revealed or pq_finale. So a member is held by pq_<id>_seen (the server
+    # takes a member away once revealed and seen), and comes back only after a KO (tide_deep_down): a clear at the finale
+    # leaves fled members away, since the server sends standing members to the rite. Staff come back on any clear.
+    ok = "!globalVars.#{id}_down"
+    ok += " && !globalVars.pq_#{id}_seen" if suspect
+    back_if = suspect ? "globalVars.tide_deep_clear && globalVars.tide_deep_down" : "globalVars.tide_deep_clear"
+    # Room preload: a mapping may not mix agency (walk, bark) with a repeating state key (needs), so each step is a
+    # state half (setGlobal, needs) then an agency half, on the same event and condition.
+    slot = delay.positive? ? { "delayMs" => delay, "fireDuringMinigame" => true } : {}
+    base = { "onceOnly" => false, "cooldown" => 0 }
+    leave_if = { "condition" => "globalVars.tide_deep_in && !globalVars.tide_deep_clear && #{ok}" }.merge(base)
+    come_if = { "condition" => "#{back_if} && globalVars.#{id}_fled && #{ok}" }.merge(base)
+    loaded = { "fireOnlyWhenLoaded" => true }
+    leave = [leave_if.merge("setGlobal" => { "#{id}_fled" => true }, "needs" => "suspend"), leave_if.merge("walkOut" => { "to" => exit_room })]
+    come = [come_if.merge("needs" => "suspend"), come_if.merge("walkIn" => { "from" => exit_room, "arriveIfPresent" => true })]
+    on = ->(pattern, halves, extra = {}) { halves.map { |h| { "eventPattern" => pattern }.merge(extra).merge(h) } }
+    first = on.call("global_variable_changed:tide_deep_in", leave, slot)
+    first[1] = first[1].merge("bark" => tide_shout, "barkInRoomOnly" => true) if shout
+    first +
+      on.call("global_variable_changed:tide_deep_clear", come, slot) +
+      [{ "eventPattern" => "npc_arrived:#{id}", "condition" => "#{back_if} && globalVars.#{id}_fled",
+         "setGlobal" => { "#{id}_fled" => false }, "needs" => "resume" }.merge(base)] +
+      on.call("game_loaded", come, loaded) + on.call("game_loaded", leave, loaded) +
+      on.call("room_entered:#{home}", come) + on.call("room_entered:#{home}", leave)
+  end
+  tide_run = lambda do |id, home, exit_room, delay, shout, suspect = true|
+    tide_maps.call(id, home, exit_room, delay, shout, suspect).map(&:to_json).join(",\n            ")
+  end
+%>
     "lodge_foyer": {
       "ambientSound": "eh_house_tone",
       "ambientVolume": 0.5,
@@ -1188,8 +1230,10 @@
               "condition": "data.need === \"tea\"",
               "cooldown": 60000,
               "bark": "Kettle on, love. Won't be long."
-            }
-          ]
+            },
+            <%= tide_run.call('ded_l_steward', 'lodge_foyer', 'lodge_hall', 0, true, false) %>
+          ],
+          "globalVarOnKO": "ded_l_steward_down"
         },
         <%# T5 slice 5: the Deep One (tideEvents fixed.deep), copied from test_tide_deep's dd_deep. Its spot is the foyer's lower-right corner, clear of
             the four doors, Gwen's desk and the objects. Its own mappings show it (tide_deep_in) and clear the event (KO, finale), with repairs on load and
@@ -1973,8 +2017,10 @@
               "onceOnly": true,
               "cooldown": 0,
               "actions": [{ "type": "hint", "title": "Raffle card scanned", "message": "Ravi Menon's login is in Catches. It opens his AV laptop in the hall and his profile on the members' portal PC in the foyer." }]
-            }
-          ]
+            },
+            <%= tide_run.call('ded_l_menon', 'lodge_hall', 'lodge_library', 0, true) %>
+          ],
+          "globalVarOnKO": "ded_l_menon_down"
         }
       ],
       "objects": [
@@ -2428,8 +2474,10 @@
               "eventPattern": "npc_shrugged_off:ded_l_barman",
               "onceOnly": true,
               "bark": "I pour the drinks. Staff, not a member."
-            }
+            },
+            <%= tide_run.call('ded_l_barman', 'lodge_bar', 'lodge_terrace', 0, true, false) %>
           ],
+          "globalVarOnKO": "ded_l_barman_down",
           "needsHome": {
             "x": 2.9,
             "y": 3.9,
@@ -2669,8 +2717,10 @@
               "onceOnly": true,
               "cooldown": 0,
               "actions": [{ "type": "hint", "title": "Raffle card scanned", "message": "Delphine Oduya's login is in Catches. It opens her profile on the members' portal PC in the foyer." }]
-            }
-          ]
+            },
+            <%= tide_run.call('ded_l_oduya', 'lodge_bar', 'lodge_terrace', 1700, false) %>
+          ],
+          "globalVarOnKO": "ded_l_oduya_down"
         },
         {
           "id": "ded_l_wrona",
@@ -2833,8 +2883,10 @@
               "onceOnly": true,
               "cooldown": 0,
               "actions": [{ "type": "hint", "title": "Raffle card scanned", "message": "Tomasz Wrona's login is in Catches. It opens his profile on the members' portal PC in the foyer." }]
-            }
-          ]
+            },
+            <%= tide_run.call('ded_l_wrona', 'lodge_bar', 'lodge_terrace', 600, false) %>
+          ],
+          "globalVarOnKO": "ded_l_wrona_down"
         }
       ],
       "objects": [
@@ -3613,8 +3665,10 @@
               "onceOnly": true,
               "cooldown": 0,
               "actions": [{ "type": "hint", "title": "Raffle card scanned", "message": "Prof. Quayle's login is in Catches. It opens her profile on the members' portal PC in the foyer." }]
-            }
-          ]
+            },
+            <%= tide_run.call('ded_l_quayle', 'lodge_library', 'lodge_hall', 0, true) %>
+          ],
+          "globalVarOnKO": "ded_l_quayle_down"
         },
         {
           "id": "ded_l_hargreaves",
@@ -3764,7 +3818,9 @@
               "cooldown": 0,
               "actions": [{ "type": "hint", "title": "Raffle card scanned", "message": "Mei Lin Hargreaves's login is in Catches. It opens her profile on the members' portal PC in the foyer." }]
             }
-          ]
+            , <%= tide_run.call('ded_l_hargreaves', 'lodge_library', 'lodge_hall', 1100, false) %>
+          ],
+          "globalVarOnKO": "ded_l_hargreaves_down"
         }
       ],
       "objects": [
@@ -9623,7 +9679,7 @@ CREDITS
     "tide_deep_up": false,
     "tide_deep_down": false,
     "tide_deep_clear": false,
-<% %w[ded_l_quayle ded_l_menon ded_l_oduya ded_l_wrona ded_l_hargreaves ded_l_steward ded_l_barman ded_l_secretary].each do |tide_id| %>    "<%= tide_id %>_fled": false,
+<% %w[ded_l_quayle ded_l_menon ded_l_oduya ded_l_wrona ded_l_hargreaves ded_l_steward ded_l_barman].each do |tide_id| %>    "<%= tide_id %>_fled": false,
     "<%= tide_id %>_down": false,
 <% end %>    "lodge_brief_cut": false,
     "lodge_quay_glimpse_done": false,
