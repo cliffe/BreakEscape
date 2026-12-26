@@ -1,4 +1,4 @@
-// The player's phone light (systems/player-torch.js; docs/LIGHTING_SYSTEM.md, "The player's phone light"):
+// The player's phone light (systems/player-torch.js; README_scenario_design.md, "The player's phone light"):
 // shown only while lighting.js stamped the phone torch beam, never in a playerLantern room; hidden while
 // the hand is busy; raised into the use pose after RAISE_MS still; the beam starts at the light.
 // Lit rooms do no work. Run with: node test/js/player-torch.test.mjs

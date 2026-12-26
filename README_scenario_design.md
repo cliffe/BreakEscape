@@ -535,6 +535,32 @@ The continuous effects stay under one cycle a second (the fastest is the 0.83 Hz
 
 **The player's lighting setting.** The menu's Display page has "Room lighting": Full, Steady (no flicker) or Off. Steady behaves like `prefers-reduced-motion` (flicker, pulses, flames, fog and brownouts stop) and applies at once; reduced motion in the operating system still wins over Full. Off removes the lighting system from the next load (the flicker stops at once). `?lighting=off` still works, and `?lighting=on` overrides a stored "off" for tests and captures. So never make a puzzle or clue depend on a room being dark or a light flickering.
 
+**The player's phone light.** In a dark room the player holds a small light, walking and standing, and the torch beam starts from it. After standing still for 0.7 s the phone is held out in the use pose (in the lowered hand if the look has no usable pose). A chat, desk, minigame, drink, phone call, fight or knock-out takes the hand back and the light hides. It also hides behind furniture and people drawn in front.
+
+It shows only where the torch does (the room's lights are off) and never in a `playerLantern` room. There is nothing to add to a scenario, and it is visual only: sight and stealth don't read it. Code: `public/break_escape/js/systems/player-torch.js`.
+
+Hand positions, one per look and per walk or idle frame, are in `public/break_escape/assets/characters/torch_anchors.json`. `tools/torch_anchors.py` writes that file from the sprites, plus your fixes in `tools/torch_anchor_corrections.json`. Never edit the JSON by hand. The standing pose uses `gun_anchors.json`.
+
+*A new player look:*
+
+1. Add it to `AVAILABLE_SPRITES` in `app/models/break_escape/player_preference.rb`, with its atlas in `assets/characters/`.
+2. For the standing pose, give it an entry in `gun_anchors.json` (`tools/gun_anchors.py`).
+3. Run `python3 tools/torch_anchors.py`. Each look is fitted to a path shared by all of them, so check the diff for moved points on other looks too.
+4. Check by eye: `python3 tools/torch_anchors.py sheet --looks <look> --scale 4`. It draws one page a direction in `tmp/torch-anchors/`, with the light in magenta.
+5. Run `node test/js/torch-anchors-contract.test.mjs`.
+
+*Correcting a frame:* add it to the corrections file (points are pixels in the 80 x 80 frame), run steps 3 to 5.
+
+```json
+"male_spy_v2": {
+  "walk_east_frame_002": [44, 50],
+  "walk_north": { "offset": [0, -2] },
+  "breathing-idle_south": "hidden"
+}
+```
+
+A single frame takes `[x, y]` or `"hidden"` (no light; the beam still shows). `walk_<direction>` and `breathing-idle_<direction>` cover every frame of that cycle, and `offset` moves the shared walk path.
+
 ### Starting Inventory
 
 Use the `startItemsInInventory` array at scenario root level. Players have these items automatically at game start:

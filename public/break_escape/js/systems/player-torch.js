@@ -1,5 +1,5 @@
 /**
- * The player's phone light (docs/LIGHTING.md, "The player's phone light"): in a dark room the phone torch
+ * The player's phone light (README_scenario_design.md, "The player's phone light"): in a dark room the phone torch
  * beam (lighting.js stampTorch) leaves a small light the player visibly holds, walking and standing.
  *
  * Shown only while lighting.js stamped the beam on its last redraw (playerTorchOn: the player's room is below
