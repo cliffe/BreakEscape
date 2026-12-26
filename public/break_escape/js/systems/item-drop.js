@@ -581,6 +581,7 @@ export function dropInventoryItem(sprite) {
         worldData.id = `${data.id}__drop_${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
     }
     obj.scenarioData = worldData;
+    if (worldData.writtenFor) obj._droppedAt = Date.now();   // picked up again in one tap (interaction-reach.js)
     obj.objectId = worldData.id || `dropped_${data.type || 'item'}_${Date.now()}`;
     obj.name = worldData.name || worldData.type;
     obj.type = worldData.type;

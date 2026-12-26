@@ -12,7 +12,7 @@ import { initializeInventory, processInitialInventoryItems, registerTrayRule, re
 import { checkObjectInteractions, setGameInstance, isObjectInInteractionRange } from '../systems/interactions.js';
 import { wallClearFrom, findClearStandPoint, sameRoomFrom, playerFeet, roomIdOfTarget } from '../systems/interaction-walls.js';
 import { openDoorwayWalkThrough, canonicalDoorway, inDoorwayTapZone, personAgainst } from '../systems/path-doorways.js';
-import { sharedTwinYieldsToCurrentRoom, aimX, reachX, reachY, withoutChairsIfOthers, takeablesBeforeChairs, npcGivesWay, objectIdOf, withoutLeavingNpcsIfObjects, walkAwayTracker, occupantUnderTap, npcStandPoint, npcStandPointAllSides, npcTalkMute } from '../systems/interaction-reach.js';
+import { sharedTwinYieldsToCurrentRoom, aimX, reachX, reachY, withoutChairsIfOthers, takeablesBeforeChairs, npcGivesWay, objectIdOf, withoutLeavingNpcsIfObjects, walkAwayTracker, occupantUnderTap, npcStandPoint, npcStandPointAllSides, npcTalkMute, freshCardPick } from '../systems/interaction-reach.js';
 import '../systems/door-gaps.js'; // registers open-doorway lookup for combat reach
 import { backWallFoot } from '../systems/back-wall-tap.js';
 import { createInfoLabel, updateInfoLabel } from '../ui/info-label.js';
@@ -3055,6 +3055,8 @@ export async function create() {
                 if (walkToObjectThenUse(farSeat, { quietSeat: true })) return;   // no way onto it: today's pick below
             }
             const gathered = tapPickList(nearClick, farObjects, farNpcs);
+            const freshCard = freshCardPick(gathered);   // a written card just dropped is taken back in one tap
+            if (freshCard) { freshCard.onSelect(); return; }
             const deskSeat = seatTap.pick(gathered);   // an away worker's seat with its workstation beside it (seat-station.js)
             if (deskSeat) { deskSeat.onTap(); return; }
             if (seatsGiveWay(nearClick.filter(c => !c.hostile), farObjects)) farFirst = farObjects[0];   // D6

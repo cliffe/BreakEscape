@@ -783,3 +783,47 @@ test('written card put in a receptacle: the person will not find it there', () =
     assert.match(alerts[0][0], /^Put in .*\. Ada Byron won't find it in there\.$/);
     assert.equal(alerts[0][4].plainText, true);
 });
+
+// ---- picking a just-dropped written card up again: one tap, no "Interact with" menu ----
+const { freshCardPick, isFreshCard, pickInteractable, FRESH_CARD_MS } =
+    await import(pathToFileURL(join(js, 'systems/interaction-reach.js')).href);
+
+test('a written card is stamped when dropped, another item is not', async () => {
+    world(fakeScene(['icon_x']));
+    window.gameAlert = () => {};
+    dropInventoryItem(trayEl({ ...card('s1'), writtenFor: '<b onclick=x>' }));
+    dropInventoryItem(trayEl({ id: 's2', type: 'usb', name: 'Stick', sprite: 'icon_x', droppable: true }));
+    const { s1, s2 } = window.rooms.lab.objects;
+    await s1._dropSync; await s2._dropSync;
+    assert.equal(isFreshCard(s1), true);
+    assert.equal(isFreshCard(s1, s1._droppedAt + FRESH_CARD_MS), false);
+    assert.equal(isFreshCard(s2), false);
+});
+
+test('tap: a fresh card beats an object beside it, not one the tap is squarely on', () => {
+    const cand = (sprite, extra = {}) => ({ isObject: true, sprite, ...extra });
+    const fresh = { _droppedAt: 1000 };
+    const drum = cand({});
+    const on = { underTap: true, onObjectPixels: true };
+    assert.equal(freshCardPick([drum, cand(fresh)], 2000).sprite, fresh, 'tap near both');
+    assert.equal(freshCardPick([cand({}, on), cand(fresh, on)], 2000).sprite, fresh, 'overlapping');
+    assert.equal(freshCardPick([cand({}, on), cand(fresh)], 2000), null, 'on the drum');
+    assert.equal(freshCardPick([drum, cand(fresh)], 1000 + FRESH_CARD_MS), null, 'a minute on');
+    assert.equal(freshCardPick([drum], 2000), null);
+});
+
+test('E: a fresh card beats an object beside it, never a person', () => {
+    const obj = (x, y, extra = {}) => ({ x, y, displayWidth: 16, displayHeight: 16, active: true, visible: true, interactable: true, scenarioData: {}, ...extra });
+    const player = { x: 100, y: 100, direction: 'right' };
+    const drum = obj(130, 92);
+    const fresh = obj(92, 118, { _droppedAt: Date.now() });   // below; the player faces the drum
+    const deps = (npcSprites = []) => ({
+        rooms: { r: { objects: { drum, fresh }, npcSprites } },
+        range: 64, rangeSq: 64 * 64, lineClear: () => true, npcReachDistSq: (p, n, d) => d
+    });
+    assert.equal(pickInteractable(player, deps()).target, fresh);
+    const npc = { x: 130, y: 100, _isNPC: true, active: true, visible: true };
+    assert.equal(pickInteractable(player, deps([npc])).kind, 'npc');
+    fresh._droppedAt -= FRESH_CARD_MS;
+    assert.equal(pickInteractable(player, deps()).target, drum);
+});

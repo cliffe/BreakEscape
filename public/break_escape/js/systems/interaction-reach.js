@@ -587,6 +587,24 @@ export function sharedTwinYieldsToCurrentRoom(door, rooms, currentRoom) {
         && Math.abs(o.x - door.x) < 2 && Math.abs(o.y - door.y) < 2);
 }
 
+// A written card just put down is often put down in the wrong place: for a minute, taking it
+// back wins over another object beside it (a tap and E), with no "Interact with" menu.
+export const FRESH_CARD_MS = 60000;
+export function isFreshCard(obj, now = Date.now()) {
+    return !!obj?._droppedAt && now - obj._droppedAt < FRESH_CARD_MS;
+}
+
+/**
+ * The tap's one pick when a fresh card is among `candidates` (game.js gatherInteractablesNearClick), or
+ * null for the usual pick. A tap on something else, and not on the card, is left to that thing.
+ */
+export function freshCardPick(candidates, now = Date.now()) {
+    const card = candidates.find(c => c.isObject && isFreshCard(c.sprite, now));
+    if (!card) return null;
+    const onIt = (c) => !!(c.onObjectPixels || c.underTap);
+    return onIt(card) || !candidates.some(onIt) ? card : null;
+}
+
 export function pickInteractable(player, deps) {
     const { rooms, range, rangeSq: INTERACTION_RANGE_SQ, lineClear } = deps;
     const reachNpc = deps.npcReachDistSq;
@@ -612,6 +630,7 @@ export function pickInteractable(player, deps) {
     let bestFacedDoor = null;
     let bestNpc = null; // the best NPC apart: a better-aimed colleague beats the PC even when a mug scored best overall
     let bestNpcScore = Infinity;
+    let freshCard = null; // a written card just dropped (isFreshCard)
     const seatedOn = W().seating?.currentSeat?.() || null;
 
     // Ids of the objects in reach: an owner on the move from her own PC among them gives way (review R2 m1)
@@ -645,6 +664,7 @@ export function pickInteractable(player, deps) {
         if (isSeatedDeskPc(seatedOn, npcSprite ? null : target, aimAngle) && score < bestPcScore) { bestPcScore = score; bestPc = pick; }
         if (npcSprite && score < bestNpcScore) { bestNpcScore = score; bestNpc = pick; }
         if (score < bestScore) { bestScore = score; best = pick; }
+        if (kind === 'object' && isFreshCard(target) && (!freshCard || score < freshCard.score)) freshCard = pick;
     }
 
     // E/W side doors are centered on their tile but the player stands at floor level (tile bottom).
@@ -712,6 +732,8 @@ export function pickInteractable(player, deps) {
         && best.aimAngle > DOOR_OBJECT_AIMED_DEG
         && bestFacedDoor.dist <= best.dist + DOOR_NEARER_SLACK_PX
         && bestFacedDoor.aimAngle <= best.aimAngle + DOOR_AIM_MARGIN_DEG) best = bestFacedDoor;
+    // Over another object in reach only: a person or a door keeps E
+    if (freshCard && best?.kind === 'object') best = freshCard;
     return best;
 }
 
