@@ -1500,7 +1500,7 @@
                   "flagActionLabel": "Flag it",
                   "flagCue": true,
                   "instructionText": "Members open these links on the catalogue PC, the portal PC or the AV laptop. One was opened at a desk only staff use. Select that row, press Flag it, then press CONFIRM.",
-                  "flaggedNote": "Gwen is staff, not a member. Saved as a lead: Oduya posts to Tidings from the Taproom PC. Stay near Oduya, then read Tidings on the catalogue PC.",
+                  "flaggedNote": "Flagged. Saved as a lead. Tidings can be read on the catalogue PC.",
                   "sortByTime": true,
                   "wrongNotes": {
                     "named": "This row is in a member's own name. It doesn't show which computer they used.",
@@ -5311,7 +5311,7 @@
                   "flagActionLabel": "Flag it",
                   "flagCue": true,
                   "instructionText": "Members open these links on the catalogue PC, the portal PC or the AV laptop. One was opened at a desk only staff use. Select that row, press Flag it, then press CONFIRM.",
-                  "flaggedNote": "Gwen is staff, not a member. Saved as a lead: Oduya posts to Tidings from the Taproom PC. Stay near Oduya, then read Tidings on the catalogue PC.",
+                  "flaggedNote": "Flagged. Saved as a lead. Tidings can be read on the catalogue PC.",
                   "sortByTime": true,
                   "wrongNotes": {
                     "named": "This row is in a member's own name. It doesn't show which computer they used.",
@@ -5928,7 +5928,7 @@
               },
               "flagActionLabel": "Flag it",
               "instructionText": "Select the row that does not fit, press Flag it, then press CONFIRM.",
-              "flaggedNote": "Saved as a lead. Someone tried the vestry door who had no business there.",
+              "flaggedNote": "Flagged. Saved as a lead: a refused try at the vestry door.",
               "flagCue": true,
               "flagActions": [
                 {
@@ -31761,7 +31761,7 @@
                       "value": true
                     }
                   ],
-                  "flaggedNote": "Saved as a lead. Someone tried the vestry door who had no business there.",
+                  "flaggedNote": "Flagged. Saved as a lead: a refused try at the vestry door.",
                   "flagActionLabel": "Flag it",
                   "instructionText": "Select the row that does not fit, press Flag it, then press CONFIRM."
                 },
