@@ -85,6 +85,10 @@ module BreakEscape
       assert_equal false, reader.scenario_data['globalVariables']['held_factory']
       assert_equal 0, reader.scenario_data['globalVariables']['factory_machines']
       assert_equal false, reader.scenario_data['importedGlobals']['held_factory']['found']
+
+      finish(game)
+      later = Game.create!(mission: @reader, player: @player, scenario_data: reader_scenario)
+      assert_equal true, later.scenario_data['globalVariables']['held_factory']
     end
 
     test 'a browser write of a carried name is refused and never reaches the snapshot' do
@@ -136,6 +140,61 @@ module BreakEscape
       game.reload
       assert_equal before, snapshot(game).to_json
       assert_empty game.client_unwritable_global_names & NAMES
+
+      # The same play with the block does change the snapshot.
+      assert_equal EXPECTED, snapshot(finish(play!(source_game))).slice(*NAMES)
+    end
+
+    def snapshot_holding(inventory, upgrade: { 'id' => 'wrench_good' })
+      game = play!(source_game)
+      game.scenario_data['carriedRecord']['upgrades']['tension_wrench'] = upgrade
+      game.player_state['inventory'] = inventory
+      game.save!
+      snapshot(finish(game))
+    end
+
+    test 'a forged or wrongly typed technique card or upgrade is not held' do
+      forged = BreakEscape::ItemIdentity::CLIENT_ADDED_MARKER
+      [[card('card_factory').merge(forged => true), WRENCH.merge(forged => true)],
+       [card('card_factory').merge('type' => 'notes'), WRENCH.merge('type' => 'notes')]].each do |inventory|
+        snap = snapshot_holding(inventory)
+        assert_equal false, snap["#{PREFIX}_t_factory_accounts"]
+        assert_equal false, snap["#{PREFIX}_u_tension_wrench"]
+      end
+    end
+
+    test 'an upgrade by type needs an authored item of that type' do
+      by_type = { 'type' => 'tension_wrench' }
+      assert_equal true, snapshot_holding([WRENCH.dup], upgrade: by_type)["#{PREFIX}_u_tension_wrench"]
+      pretend = card('card_factory').merge('type' => 'tension_wrench')
+      assert_equal false, snapshot_holding([pretend], upgrade: by_type)["#{PREFIX}_u_tension_wrench"]
+    end
+
+    test 'a knack machine with no confirmed weakness is not counted' do
+      game = play!(source_game)
+      game.player_state['opsFindings'] = { 'sam_pc.web.factory_login' => 'c1', 'print_srv.queue.spool' => 'u2' }
+      game.save!
+      assert_equal 1, snapshot(finish(game))["#{PREFIX}_k_factory_accounts"]
+    end
+
+    test 'the task-completion ending writes the names' do
+      game = play!(source_game)
+      game.player_state['objectivesState'] = { 'tasks' => {}, 'aims' => {} }
+      game.player_state['globalVariables']['debrief_played'] = true
+      game.save!
+      assert game.complete_task!('done')[:success]
+      assert_equal EXPECTED, snapshot(game.reload).slice(*NAMES)
+    end
+
+    test 'a card handed over before the credits reads false; its machine count stays' do
+      game = finish(play!(source_game))
+      assert_equal true, snapshot(game)["#{PREFIX}_t_factory_accounts"]
+      game.player_state['inventory'].reject! { |item| item['id'] == 'card_factory' }
+      game.save!
+      game.conclude_mission!
+      snap = snapshot(game.reload)
+      assert_equal false, snap["#{PREFIX}_t_factory_accounts"]
+      assert_equal 2, snap["#{PREFIX}_k_factory_accounts"]
     end
 
     test 'Restart then finish again: the newest values' do

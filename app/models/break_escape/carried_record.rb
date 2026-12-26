@@ -44,10 +44,16 @@ module BreakEscape
         values["#{prefix}_k_#{tid}"] = ops_knack_machines(tid).length
       end
       (block['upgrades'].is_a?(Hash) ? block['upgrades'] : {}).each do |key, rule|
-        values["#{prefix}_u_#{key}"] = rule.is_a?(Hash) && held.any? { |item| held_item_matches?(item, rule) }
+        values["#{prefix}_u_#{key}"] = rule.is_a?(Hash) && carried_upgrade_held?(rule)
       end
       values["#{prefix}_role"] = player_role_id.to_s if block['role'] == true
       values
+    end
+
+    # Checked against the authored item definition, as a technique card is, never against the
+    # stored inventory copy's own id and type.
+    def carried_upgrade_held?(rule)
+      Array(rule['id']).any? { |id| ops_item_held?(id) } || Array(rule['type']).any? { |type| ops_item_type_held?(type) }
     end
   end
 end

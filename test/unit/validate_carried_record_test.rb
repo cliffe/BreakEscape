@@ -38,6 +38,35 @@ class ValidateCarriedRecordTest < ActiveSupport::TestCase
   end
 
   test 'no block, nothing checked' do
-    assert_empty check_carried_record({ 'globalVariables' => {} })
+    data = scenario.merge('globalVariables' => {})
+    assert_not_empty check_carried_record(data)
+    data.delete('carriedRecord')
+    assert_empty check_carried_record(data)
+  end
+
+  test 'a default of the wrong type is an error' do
+    data = scenario
+    data['globalVariables'] = { 'x_t_urgency' => 0, 'x_k_urgency' => false, 'x_u_wrench' => '', 'x_role' => false }
+    issues = check_carried_record(data)
+    { 'x_t_urgency' => 'true or false', 'x_k_urgency' => 'a whole number', 'x_u_wrench' => 'true or false',
+      'x_role' => 'text' }.each do |name, wanted|
+      assert(issues.any? { |i| i.include?("'#{name}' needs a default of #{wanted}") }, name)
+    end
+    data['globalVariables'] = scenario['globalVariables'].merge('x_k_urgency' => 1.5)
+    assert_equal 1, check_carried_record(data).length
+  end
+
+  test 'a carried name another writer uses is an error' do
+    {
+      'an importGlobals name' => { 'importGlobals' => [{ 'from' => 'm01_a', 'var' => 'v', 'as' => 'x_t_urgency' }] },
+      'a heldItemGlobals name' => { 'heldItemGlobals' => { 'x_u_wrench' => { 'id' => 'w' } } },
+      "set by a role's startGlobals" => { 'playerRoles' => [{ 'id' => 'r', 'startGlobals' => { 'x_role' => 'r' } }] }
+    }.each do |what, extra|
+      issues = check_carried_record(scenario.merge(extra))
+      assert(issues.any? { |i| i.include?("which is also #{what}") }, what)
+    end
+    data = scenario.merge('carriedRecord' => { 'prefix' => 'player', 'role' => true },
+                          'globalVariables' => { 'player_role' => '' })
+    assert(check_carried_record(data).any? { |i| i.include?("'player_role', which is also player_role") })
   end
 end

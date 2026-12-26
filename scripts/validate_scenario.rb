@@ -12843,7 +12843,49 @@ def check_carried_record(json_data)
   BreakEscape::CarriedRecordModel.all_names(block).reject { |n| declared.key?(n) }.each do |n|
     issues << "❌ ERROR: carriedRecord yields '#{n}', which is not declared in globalVariables."
   end
-  issues
+  issues + carried_record_type_issues(block, declared) + carried_record_clash_issues(json_data, block)
+end
+
+# A wrongly typed default reaches ink as the wrong kind of value, and a later mission's import of
+# the other type falls back to its default (CarryOver.same_json_type?).
+def carried_record_type_issues(block, declared)
+  prefix = block['prefix']
+  kinds = {}
+  Array(block['techniques']).grep(String).each do |t|
+    kinds["#{prefix}_t_#{t}"] = :flag
+    kinds["#{prefix}_k_#{t}"] = :count
+  end
+  (block['upgrades'].is_a?(Hash) ? block['upgrades'] : {}).each_key { |u| kinds["#{prefix}_u_#{u}"] = :flag }
+  kinds["#{prefix}_role"] = :text
+  BreakEscape::CarriedRecordModel.all_names(block).filter_map do |n|
+    next unless declared.key?(n)
+
+    value = declared[n]
+    ok, wanted =
+      case kinds[n]
+      when :flag then [value == true || value == false, 'true or false']
+      when :count then [value.is_a?(Integer), 'a whole number']
+      else [value.is_a?(String), 'text']
+      end
+    "❌ ERROR: carriedRecord name '#{n}' needs a default of #{wanted} in globalVariables." unless ok
+  end
+end
+
+# The server overwrites a carried name at the snapshot, so nothing else may write it.
+def carried_record_clash_issues(json_data, block)
+  writers = {
+    'an importGlobals name' => Array(json_data['importGlobals']).filter_map { |e| carry_over_import_name(e) },
+    'a heldItemGlobals name' => json_data['heldItemGlobals'].is_a?(Hash) ? json_data['heldItemGlobals'].keys : [],
+    'player_role' => ['player_role'],
+    "set by a role's startGlobals" => Array(json_data['playerRoles']).grep(Hash).flat_map do |role|
+      role['startGlobals'].is_a?(Hash) ? role['startGlobals'].keys : []
+    end
+  }
+  BreakEscape::CarriedRecordModel.all_names(block).flat_map do |n|
+    writers.filter_map do |what, names|
+      "❌ ERROR: carriedRecord yields '#{n}', which is also #{what}." if names.include?(n)
+    end
+  end
 end
 
 # EH1 playerRoles: what the schema cannot say (the schema has the shapes and size limits).
