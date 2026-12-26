@@ -828,7 +828,9 @@
                 }
               },
               {"_why": "Blind play 9D item 2: the player's laptop desktop opened (container-minigame.js laptop_desktop_opened). A browser global nothing scored reads; it stops the laptop text below. Appended last.", "eventPattern": "laptop_desktop_opened", "condition": "globalVars.lodge_laptop_opened !== true", "setGlobal": {"lodge_laptop_opened": true}},
-              {"_why": "Blind play 9D item 2: the one early laptop text (timer lodge_laptop_nudge_t). Says what the laptop does, never where evidence is. Dropped at delivery if the laptop was opened meanwhile. Appended last.", "eventPattern": "global_variable_changed:lodge_laptop_nudge", "condition": "value === true && !globalVars.lodge_laptop_opened && !globalVars.pq_finale", "onceOnly": true, "sendTimedMessage": {"delay": 1500, "message": "Your laptop can get into machines you can't walk up to. It needs a network first: open its Networks app and join the guest Wi-Fi.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_laptop_opened"}}
+              {"_why": "Blind play 9D item 2: the one early laptop text (timer lodge_laptop_nudge_t). Says what the laptop does, never where evidence is. Dropped at delivery if the laptop was opened meanwhile. Appended last.", "eventPattern": "global_variable_changed:lodge_laptop_nudge", "condition": "value === true && !globalVars.lodge_laptop_opened && !globalVars.pq_finale", "onceOnly": true, "sendTimedMessage": {"delay": 1500, "message": "Your laptop can get into machines you can't walk up to. It needs a network first: open its Networks app and join the guest Wi-Fi.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_laptop_opened"}},
+              {"_why": "Gun warning (T4 2.1), text half 1 of 2: the founder's revolver taken from the library case. lodge_gun_told is the guard both halves share: the investigator's opening call sets it when the warning is spoken, and whichever text fires first sets it, so only one ever sends. Appended last.", "eventPattern": "item_picked_up:revolver", "condition": "data.itemId === 'lodge_revolver_founder' && !globalVars.lodge_gun_told", "onceOnly": true, "setGlobal": {"lodge_gun_told": true}, "sendTimedMessage": {"delay": 1500, "message": "Point that at anyone and the whole room comes at you. Search whoever goes down. One of them? You'll find what they carry. If not, it'll cost you.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}},
+              {"_why": "Gun warning (T4 2.1), text half 2 of 2: the first draw (player-gun.js sets shot.warnGlobal lodge_gun_warned). Silent when the call or the pickup text already told the player (lodge_gun_told). Appended last.", "eventPattern": "global_variable_changed:lodge_gun_warned", "condition": "value === true && !globalVars.lodge_gun_told", "onceOnly": true, "setGlobal": {"lodge_gun_told": true}, "sendTimedMessage": {"delay": 1500, "message": "Point that at anyone and the whole room comes at you. Search whoever goes down. One of them? You'll find what they carry. If not, it'll cost you.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}}
           ]
         },
         {
@@ -7991,7 +7993,8 @@ CREDITS
         "rounds": 6,
         "noiseSource": "shot",
         "bossFraction": 0.2,
-        "staffCool": -20
+        "staffCool": -20,
+        "warnGlobal": "lodge_gun_warned"
       },
       "accusation": {
         "_why": "Slice 7b: server-side only. wrongKoTriggersFinale false is the plan's recommendation (a). 7e fills in the rest of the finale.",
@@ -9244,6 +9247,8 @@ CREDITS
     "eh_lodge_k_urgency": 0, "eh_lodge_k_cover_story": 0, "eh_lodge_k_borrowed_authority": 0, "eh_lodge_k_fake_page": 0,
     "eh_lodge_u_tension_wrench": false, "eh_lodge_role": "",
     "lodge_rounds": 6,
+    "lodge_gun_warned": false,
+    "lodge_gun_told": false,
     "rite_call": 0,
     "helpdesk_lodge_desk_result": "",
     "lodge_reset_burned": false,

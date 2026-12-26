@@ -64,7 +64,7 @@ for (const fed of [true, false]) {
         }
         assert.deepEqual(t.setGlobal, { lodge_laptop_nudge: true });
         const handler = Object.values(sc.rooms).flatMap((rm) => rm.npcs || []).find((n) => n.id === 'ded_l_handler');
-        const [opened, nudge] = handler.eventMappings.slice(-2);
+        const [opened, nudge] = handler.eventMappings.slice(-4, -2); // the gun warning pair follows it
         assert.equal(opened.eventPattern, 'laptop_desktop_opened');
         assert.deepEqual(opened.setGlobal, { lodge_laptop_opened: true });
         assert.equal(nudge.eventPattern, 'global_variable_changed:lodge_laptop_nudge');

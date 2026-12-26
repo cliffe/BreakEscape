@@ -86,9 +86,12 @@ test('the route mappings are one live and one on load per route then the tide pa
     // The handler's one text after the public clues (three entries) was appended after those
     const told = (m) => /^global_variable_changed:lodge_public_(mail|prints|coats)$/.test(m.eventPattern);
     // The laptop pair (9D item 2: laptop_desktop_opened sets lodge_laptop_opened, then the one laptop text) was appended after those
-    assert.deepEqual(handler.eventMappings.slice(-2).map((m) => m.eventPattern),
-        ['laptop_desktop_opened', 'global_variable_changed:lodge_laptop_nudge'], 'the laptop pair comes last');
-    const all = handler.eventMappings.slice(0, -2);
+    // The gun warning's two texts (pickup, first draw) were appended after the laptop pair
+    assert.deepEqual(handler.eventMappings.slice(-2).map((m) => m.eventPattern), ['item_picked_up:revolver', 'global_variable_changed:lodge_gun_warned'], 'the gun warning pair comes last');
+    const maps = handler.eventMappings.slice(0, -2);
+    assert.deepEqual(maps.slice(-2).map((m) => m.eventPattern),
+        ['laptop_desktop_opened', 'global_variable_changed:lodge_laptop_nudge'], 'the laptop pair comes just before it');
+    const all = maps.slice(0, -2);
     assert.ok(all.slice(-3).every(told), 'the public-clues text comes just before the laptop pair');
     const rows = all.slice(0, -3);
     const late = rows.slice(-4);
