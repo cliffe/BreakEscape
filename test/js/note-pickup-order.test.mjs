@@ -522,6 +522,21 @@ test('read once: a takeable text_file in a container emits once (takeItem route)
     assert.equal(varEmits('txt2_read'), 1);
 });
 
+test('a second one-per-type item in a container is never reported as added (lodge revolver)', async () => {
+    reset();
+    document.body.insertAdjacentHTML('beforeend', '<div id="inventory-container"><div id="inventory-container-slots"></div></div>');
+    const takeOne = async (id) => {
+        const mg = await openContainer([{ type: 'gadget', id, name: 'Gadget', takeable: true, onePerType: true }]);
+        const said = [];
+        mg.showMessage = (text) => said.push(text);
+        await mg.takeItem(mg.contents[0], slotEl());
+        await settle();
+        return said;
+    };
+    assert.deepEqual(await takeOne('g_one'), ['Added Gadget to inventory']);
+    assert.deepEqual(await takeOne('g_two'), []);
+});
+
 test('read once: a top-level minigameId item in a container emits its onRead once', async () => {
     reset();
     const mg = await openContainer([{ type: 'gadget', id: 'g1', name: 'Gadget', minigameId: 'some_game', takeable: false, ...SETVAR }]);

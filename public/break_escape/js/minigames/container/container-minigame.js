@@ -3671,7 +3671,8 @@ export class ContainerMinigame extends MinigameScene {
                 } else {
                     this.showMessage(displayDashes(window.noteAddedText?.(item.name) || `Added ${item.name} to your notes`), 'success');
                 }
-            } else {
+            } else if (!(addResult.reason === 'already' && item.onePerType === true)) {
+                // A second one-per-type item was not added: the inventory has said "You've already got one."
                 this.showMessage(fromSignIn ? `Moved ${displayDashes(item.name)} to inventory` : `Added ${displayDashes(item.name)} to inventory`, 'success');
             }
             
