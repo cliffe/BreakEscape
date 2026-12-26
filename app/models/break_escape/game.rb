@@ -39,6 +39,7 @@ module BreakEscape
     include TechniqueHints # EH1: the player's matching switch (no-op without techniqueHints)
     include WritableCards # EH1: blank cards written with a member's name (no-op without writableCards)
     include HeldItemGlobals # EH1: server-written "is it held" flags (no-op without heldItemGlobals)
+    include CarriedRecord # EH1 9A: techniques, knack counts, upgrades and role a finished run carries (no-op without carriedRecord)
     include TechniqueDeductions # EH1: a technique worked out from evidence (no-op without techniqueDeductions)
 
     # Associations
@@ -315,6 +316,7 @@ module BreakEscape
         server_helpdesk_burn_global_names + # a desk's onFailGlobal: set by the server when its tries are used up; [] without one
         server_reset_mail_global_names + # personal quests (slice 2): a desk reset's found-mailbox global; [] without one
         held_item_global_names + # EH1: heldItemGlobals, written only from the server's inventory
+        carried_record_global_names + # EH1 9A: carriedRecord, written only before a story snapshot
         server_role_global_names + # EH1 roles: player_role, set only by the role pick; [] without playerRoles
         self.class::SERVER_OWNED_GLOBAL_NAMES
     end

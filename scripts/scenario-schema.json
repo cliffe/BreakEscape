@@ -777,6 +777,31 @@
         "additionalProperties": false
       }
     },
+    "carriedRecord": {
+      "type": "object",
+      "description": "EH1 9A: what a finished run carries to the next mission. Just before each story snapshot the server writes <prefix>_t_<technique> (a card of it held), <prefix>_k_<technique> (machines it worked on), <prefix>_u_<upgrade> (the upgrade item held) and <prefix>_role (the picked role id, \"\" when none). Every name must be declared in globalVariables; none can be written by the browser. A mission without this block is unchanged.",
+      "required": ["prefix"],
+      "properties": {
+        "prefix": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,40}$" },
+        "techniques": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+        "upgrades": {
+          "type": "object",
+          "x-id-map": true,
+          "additionalProperties": {
+            "type": "object",
+            "minProperties": 1,
+            "properties": {
+              "id": { "oneOf": [ { "type": "string" }, { "type": "array", "items": { "type": "string" } } ] },
+              "type": { "oneOf": [ { "type": "string" }, { "type": "array", "items": { "type": "string" } } ] }
+            },
+            "additionalProperties": false
+          }
+        },
+        "role": { "type": "boolean" },
+        "_comment": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
     "techniqueDeductions": {
       "type": "array",
       "maxItems": 20,

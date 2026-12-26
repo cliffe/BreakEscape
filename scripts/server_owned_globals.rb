@@ -7,6 +7,7 @@
 require 'set'
 require_relative '../lib/break_escape/wearable_model'
 require_relative '../lib/break_escape/helpdesk_model'
+require_relative '../lib/break_escape/carried_record_model'
 require_relative 'validate_social/deduction'
 
 # The name an import is known by in this mission (Game CarryOver.import_name).
@@ -69,6 +70,8 @@ def scenario_server_owned_globals(json_data)
   if held.is_a?(Hash) && json_data['globalVariables'].is_a?(Hash)
     names += held.select { |n, rule| rule.is_a?(Hash) && json_data['globalVariables'].key?(n) }.keys
   end
+  # EH1 9A CarriedRecord#carried_record_global_names: the declared names carriedRecord yields.
+  names += BreakEscape::CarriedRecordModel.global_names(json_data['carriedRecord'], json_data['globalVariables'])
   # EH1 PlayerRoles#server_role_global_names: player_role, for a mission with playerRoles.
   roles = Array(json_data['playerRoles']).select { |r| r.is_a?(Hash) && r['id'].is_a?(String) && !r['id'].empty? }
   if roles.any?

@@ -5464,7 +5464,12 @@ CREDITS
     "operation": "MEMBERS' NIGHT",
     "ticker": ["HARBOUR SOCIETY INCIDENT REVIEW", "TIDE TABLES UNDER REVIEW", "NO FURTHER ACTION"]
   },
-  "exportGlobals": ["eh_lodge_wrong_calls", "eh_lodge_missed", "eh_lodge_solved", "eh_lodge_tide", "lodge_grade", "lodge_lost_ids"],
+  "exportGlobals": ["eh_lodge_wrong_calls", "eh_lodge_missed", "eh_lodge_solved", "eh_lodge_tide", "lodge_grade", "lodge_lost_ids",
+    "eh_lodge_t_default_logins", "eh_lodge_t_missing_updates", "eh_lodge_t_guessable_passwords", "eh_lodge_t_shared_accounts", "eh_lodge_t_leftover_accounts",
+    "eh_lodge_t_read_in_clear", "eh_lodge_t_urgency", "eh_lodge_t_cover_story", "eh_lodge_t_borrowed_authority", "eh_lodge_t_fake_page",
+    "eh_lodge_k_default_logins", "eh_lodge_k_missing_updates", "eh_lodge_k_guessable_passwords", "eh_lodge_k_shared_accounts", "eh_lodge_k_leftover_accounts",
+    "eh_lodge_k_read_in_clear", "eh_lodge_k_urgency", "eh_lodge_k_cover_story", "eh_lodge_k_borrowed_authority", "eh_lodge_k_fake_page",
+    "eh_lodge_u_tension_wrench", "eh_lodge_role"],
   "catchHint": false,
   "catchFirstWarning": "{name} can see you. Open it when they look away.",
   "music": {
@@ -9140,6 +9145,14 @@ CREDITS
       "con_artist": "Members scan raffle cards without thinking. Gwen hands them out, and you have blanks."
     }
   },
+  "carriedRecord": {
+    "_comment": "EH1 9A: written by the server just before each story snapshot, for the next mission to import. lodge_tension_wrench is Gwen's upgrade, not yet placed in the lodge, so it reads false until it is.",
+    "prefix": "eh_lodge",
+    "techniques": ["default_logins", "missing_updates", "guessable_passwords", "shared_accounts", "leftover_accounts",
+                   "read_in_clear", "urgency", "cover_story", "borrowed_authority", "fake_page"],
+    "upgrades": { "tension_wrench": { "id": "lodge_tension_wrench" } },
+    "role": true
+  },
   "heldItemGlobals": {
     "tech_urgency_held": { "id": "card_urgency" },
     "tech_cover_story_held": { "id": "card_cover_story" },
@@ -9150,6 +9163,13 @@ CREDITS
     "lodge_blank_held": { "id": "lodge_blank_card" }
   },
   "globalVariables": {
+    "eh_lodge_t_default_logins": false, "eh_lodge_t_missing_updates": false, "eh_lodge_t_guessable_passwords": false,
+    "eh_lodge_t_shared_accounts": false, "eh_lodge_t_leftover_accounts": false, "eh_lodge_t_read_in_clear": false,
+    "eh_lodge_t_urgency": false, "eh_lodge_t_cover_story": false, "eh_lodge_t_borrowed_authority": false, "eh_lodge_t_fake_page": false,
+    "eh_lodge_k_default_logins": 0, "eh_lodge_k_missing_updates": 0, "eh_lodge_k_guessable_passwords": 0,
+    "eh_lodge_k_shared_accounts": 0, "eh_lodge_k_leftover_accounts": 0, "eh_lodge_k_read_in_clear": 0,
+    "eh_lodge_k_urgency": 0, "eh_lodge_k_cover_story": 0, "eh_lodge_k_borrowed_authority": 0, "eh_lodge_k_fake_page": 0,
+    "eh_lodge_u_tension_wrench": false, "eh_lodge_role": "",
     "rite_call": 0,
     "helpdesk_lodge_desk_result": "",
     "lodge_reset_burned": false,

@@ -37,16 +37,18 @@ module BreakEscape
       rules.select { |name, rule| rule.is_a?(Hash) && declared.key?(name) }
     end
 
-    # [heldItemGlobals, globalVariables] of the scenario. sync_state locks a narrow row without
-    # scenario_data (SYNC_STATE_COLUMNS), so there only these two keys are read, once per request.
+    # [heldItemGlobals, globalVariables, carriedRecord] of the scenario. sync_state locks a narrow
+    # row without scenario_data (SYNC_STATE_COLUMNS), so there only these keys are read, in one
+    # query per request (CarriedRecord shares it).
     def held_item_global_sources
       if has_attribute?(:scenario_data)
-        return scenario_data.is_a?(Hash) ? scenario_data.values_at('heldItemGlobals', 'globalVariables') : []
+        return scenario_data.is_a?(Hash) ? scenario_data.values_at('heldItemGlobals', 'globalVariables', 'carriedRecord') : []
       end
 
       @held_item_global_sources ||= Array(
         self.class.where(id: id).pick(Arel.sql("scenario_data -> 'heldItemGlobals'"),
-                                      Arel.sql("scenario_data -> 'globalVariables'"))
+                                      Arel.sql("scenario_data -> 'globalVariables'"),
+                                      Arel.sql("scenario_data -> 'carriedRecord'"))
       )
     end
 

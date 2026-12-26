@@ -55,6 +55,7 @@ require_relative '../lib/break_escape/author_notes'
 require_relative '../lib/break_escape/schema_walk'
 require_relative '../lib/break_escape/format_upgrade'
 require_relative '../lib/break_escape/declared_grants'
+require_relative '../lib/break_escape/carried_record_model'
 require_relative '../lib/break_escape/server_evidence'
 require_relative '../lib/break_escape/access_identities'
 require_relative '../lib/break_escape/capture_model'
@@ -12828,6 +12829,23 @@ end
 
 # The body of a run. It never exits: every section prints, and ValidatorReport#finish decides
 # the exit code from the ❌ lines it counted.
+# EH1 9A carriedRecord: every technique id is in the techniques registry and every name the
+# block yields is declared in globalVariables (the server skips an undeclared one).
+def check_carried_record(json_data)
+  return [] unless json_data.is_a?(Hash) && json_data['carriedRecord'].is_a?(Hash)
+
+  block = json_data['carriedRecord']
+  registry = BreakEscape::NetworkModel.techniques(json_data)
+  declared = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
+  issues = Array(block['techniques']).grep(String).reject { |t| registry.key?(t) }.map do |t|
+    "❌ ERROR: carriedRecord.techniques: '#{t}' is not in the techniques registry."
+  end
+  BreakEscape::CarriedRecordModel.all_names(block).reject { |n| declared.key?(n) }.each do |n|
+    issues << "❌ ERROR: carriedRecord yields '#{n}', which is not declared in globalVariables."
+  end
+  issues
+end
+
 # EH1 playerRoles: what the schema cannot say (the schema has the shapes and size limits).
 # Unique role ids; a unique id on any role item that has one, against the shared start items too (a
 # game holds both); startGlobals names declared and never player_role, which the server writes.
@@ -13278,6 +13296,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   end
   role_reach_issues, role_reach_lines = role_reach || [[], []]
   player_role_issues += role_reach_issues
+  player_role_issues += report.run_check('common', 'check_carried_record') { check_carried_record(json_data) }
   # Only for the "is this item known" checks: any one role's kit may be in the game.
   report.run_check('common', 'fold_in_player_role_items', fallback: nil) { fold_in_player_role_items!(json_data) }
   writable_card_issues = report.run_check('common', 'check_writable_cards') { check_writable_cards(json_data) }
