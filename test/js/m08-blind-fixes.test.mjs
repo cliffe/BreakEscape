@@ -212,8 +212,13 @@ test('"Not yet" at the disposition returns to the disposition, not the top of th
 
 test('debrief "picked a locker" line only follows a seen lockpick, never a key', () => {
     const bg = read('ink/m08_background_agent.ink');
-    assert.match(bg, /~ locker_seen_picked = true/);
-    // the only trigger is the lockpick-in-view mapping; keys go to the key minigame, which never runs it
+    // m08 fixes v2: being caught only warns. No ink sets the seen-picked global; the one setter is the
+    // HaX mapping on a lock that a pick (never a key) has actually opened, after the warning.
+    assert.match(bg, /~ locker_warned = true/);
+    assert.doesNotMatch(bg, /~ locker_seen_picked = true|set_global:locker_seen_picked/);
+    assert.match(ERB, /eventPattern: "item_unlocked", condition: "data\.method === 'lockpick' &&[^"]*globalVars\.locker_warned === true[^"]*", onceOnly: true, setGlobal: \{ locker_seen_picked: true \}/);
+    assert.equal((ERB.match(/locker_seen_picked: true|"locker_seen_picked": true/g) || []).length, 1);
+    // the only catch trigger is the lockpick-in-view mapping; keys go to the key minigame, which never runs it
     const m = ERB.match(/"eventPattern": "lockpick_used_in_view",\s*"targetKnot": "on_locker_picked"/);
     assert.ok(m);
     assert.equal((ERB.match(/targetKnot": "on_locker_picked"/g) || []).length, 1);

@@ -119,12 +119,9 @@ test('M7: under the switch a Ring back to the caller\'s own number is not a righ
     assert.equal(show([impostor()], answer).box.querySelector('.aw-no-blame'), null, 'off: as before');
 });
 
-test('the debrief score line says a fair tick counts as wrong here, and a plain wrong tick was not there', () => {
+test('the debrief never says a fair tick took marks: it costs nothing, and a plain wrong tick still does', () => {
     const fair = { ...plainPhish(), truth: { isPhish: true, flags: ['senderTrust'], fairToNotice: { urgencyCalibrated: 'There is pressure here.' }, ifTrusted: 'They get your password.' } };
-    const line = (flags) => show([fair], [{ id: 'e_plain', verdict: 'report', flags }], ON).card('e_plain').querySelector('.aw-card-score').textContent;
-    const one = line(['senderTrust', 'urgencyCalibrated']);
-    assert.match(one, /ticked 1 that counts as wrong here/, one);
-    const wrong = line(['senderTrust', 'secrecy_or_bypass']);
-    assert.doesNotMatch(wrong, /wrong here/, wrong);
-    assert.match(wrong, /ticked 1 that wasn[’']t there/, wrong);
+    const text = (flags) => show([fair], [{ id: 'e_plain', verdict: 'report', flags }], ON).box.textContent;
+    assert.doesNotMatch(text(['senderTrust', 'urgencyCalibrated']), /counted here|as? wrong here|wasn[’']t there/);
+    assert.match(text(['senderTrust', 'secrecy_or_bypass']), /ticked 1 that wasn[’']t there/);
 });

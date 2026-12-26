@@ -47,7 +47,7 @@
 import { untickedSeparateSigns } from '../inbox-triage/triage-scoring.js';
 import { evaluateActionCondition, resolveCopyStrings } from '../../utils/global-condition.js';
 import { redFlagString, skillName, chipLabel, chipNoteText, alsoTickedText, messageScoreLine, fairTickCount } from '../inbox-triage/triage-flags.js';
-import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow, notCaughtText, notCaughtSentence, checkedFirstWordingNow, scoreTriage, criticalWhat, leftOutOfCaught, rangGivenCount, plainTeamLineNow, insteadOfActingLineNow, choiceBandsOn, answerBand, answerVerdictPoints, rangCallersOwnFirst } from '../inbox-triage/triage-scoring.js';
+import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow, notCaughtText, notCaughtSentence, checkedFirstWordingNow, scoreTriage, criticalWhat, leftOutOfCaught, rangGivenCount, plainTeamLineNow, insteadOfActingLineNow, choiceBandsOn, answerBand, answerVerdictPoints, rangCallersOwnFirst, genuineCheckSafe } from '../inbox-triage/triage-scoring.js';
 import { kindOf, isNonEmail, actionById, kindVerdictLine, defaultSubject, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride, itemNounOf, setNounOf, CHOICE_BAND_LINES } from '../inbox-triage/triage-kinds.js';
 
 /** What the debrief percentage measures. The stored mission score is completion, a different number. */
@@ -85,7 +85,7 @@ const GENERIC_ROUTE_HEADING = 'How to report here';
 
 const LINES = Object.freeze({
     phish: {
-        report: 'Reported. That warns everyone else.',
+        report: 'Right call: reported. A report warns everyone else.',
         verify: 'You checked first. That is a sound habit.',
         delete: 'Safe, but not reported. Deleting protects you; reporting warns everyone else.',
         trust: 'This one was built to look right. Here is what to look for next time.'
@@ -156,7 +156,7 @@ function baseTitleOf(msg, id) {
  * a call or sign-in prompt uses its action labels (Ring back, Escalate, Deny and report) and
  * its own review lines, not the email verdicts (D3).
  */
-function verdictWordAndLine(answer, msg, phish, labels = null, scoring = null) {
+function verdictWordAndLine(answer, msg, phish, labels = null, scoring = null, verifyOn = false) {
     const kind = kindOf(msg);
     // batch-13 item 3 (E17 C4 D2): a genuine item's own truth.trustLine / truth.deleteLine is its
     // review line on the inbox card (inbox-triage-minigame.js _verdictLine), so the debrief card
@@ -194,10 +194,8 @@ function verdictWordAndLine(answer, msg, phish, labels = null, scoring = null) {
     // as full praise above a half-credit score. The item's own truth.verifyLine (if any) is written
     // to the score — "half of the answer", "the right call was Report" — so it wins here, as the
     // in-game review card already uses it (inbox-triage verdictLine).
-    // n2: here verifyLine is read for phish only; the triage card (inbox-triage-minigame.js) uses it
-    // for any Verify verdict, genuine items included. No current item carries a verifyLine on a
-    // genuine message, so the two never disagree in play; if one is ever authored, align them.
-    const phishVerifyLine = phish && answer.verdict === 'verify' && isObj(msg?.truth) && isStr(msg.truth.verifyLine) ? msg.truth.verifyLine : null;
+    // n2: it wins on the email path for genuine items too, as on the triage card.
+    const ownVerifyLine = answer.verdict === 'verify' && isObj(msg?.truth) && isStr(msg.truth.verifyLine) ? msg.truth.verifyLine : null;
     // F-E10-2: name the verdict with the set's relabelled label (not the engine word "Delete"),
     // and let the set override the feedback line per verdict so it does not leak "Deleting".
     const word = actionById('email', answer.action, answer.verdict, labels).label || String(answer.verdict ?? '');
@@ -209,18 +207,24 @@ function verdictWordAndLine(answer, msg, phish, labels = null, scoring = null) {
     if (!reportLine && !phish && answer.verdict === 'report' && !fb && wrongVerdict(answer, msg, 'awareness', scoring)) {
         reportLine = isStr(labels?.reportScoredLess) ? labels.reportScoredLess
             : (bands ? CHOICE_BAND_LINES.genuineReportScoredLess : LINES.real.reportScoredLess);
+        // A web page has no reply button, so the built line says "trusting it"; it keeps "or checking
+        // first" where the set offers Check first (set.verifyVerdict, as actionsFor does).
+        if (kind === 'page' && !isStr(labels?.reportScoredLess)) {
+            reportLine = reportLine.replace('answering it or checking first', verifyOn ? 'trusting it or checking first' : 'trusting it');
+        }
     }
     // Under the switch the built lines follow the band where the old one would say otherwise: a
     // genuine Report the item scores at 60, a genuine Delete (Wrong), a rule-8 Delete (Wrong, not "Safe").
     let bandLine = null;
     if (bands && !fb && band) {
         if (!phish && answer.verdict === 'report' && band === 'right') bandLine = CHOICE_BAND_LINES.genuineReportRight;
+        else if (genuineCheckSafe(msg, answer, scoring)) bandLine = CHOICE_BAND_LINES.genuineVerifySafe;
         else if (!phish && answer.verdict === 'delete') bandLine = CHOICE_BAND_LINES.genuineDelete;
         else if (phish && answer.verdict === 'delete' && band === 'wrong') bandLine = CHOICE_BAND_LINES.phishDeleteWrong;
     }
     return { word,
         line: isStr(ownLine) ? ownLine : kindLine ? `${kindLine} Here is what to look for next time.`
-            : (phishVerifyLine || reportLine || bandLine || fb || LINES[phish ? 'phish' : 'real'][answer.verdict] || '') };
+            : (ownVerifyLine || reportLine || bandLine || fb || LINES[phish ? 'phish' : 'real'][answer.verdict] || '') };
 }
 
 /**
@@ -324,7 +328,7 @@ function buildCard(answer, msg, set = null, routeName = null, showScore = true, 
     const title = el('h3', 'aw-card-title', titleOf(msg, answer.id, episodeTrims === true ? set : null));
     title.tabIndex = -1;
     card.appendChild(title);
-    const { word, line } = verdictWordAndLine(answer, msg, phish, set?.labels, set?.scoring);
+    const { word, line } = verdictWordAndLine(answer, msg, phish, set?.labels, set?.scoring, set?.verifyVerdict === true);
     card.appendChild(el('p', 'aw-card-verdict', `You chose ${word}. ${line}`.trim()));
 
     // aw1 (WP-02): after a Report verdict (email Report, call Escalate, push Deny and report, all
@@ -350,7 +354,8 @@ function buildCard(answer, msg, set = null, routeName = null, showScore = true, 
             // player's own reads neutrally ("Also worth noticing:"), not "Spotted:", which claimed
             // the player named a sign they never ticked. Display only; the mark is unchanged.
             const neutralCredit = !hit && answer.tellsCredited === true;
-            const id = hit && unit.members.includes(hit) ? hit : unit.note;
+            // Different signs in one group (alternativesAreSeparateSigns): name the one they ticked.
+            const id = hit && (unit.members.includes(hit) || truth.alternativesAreSeparateSigns === true) ? hit : unit.note;
             const li = el('li', `aw-flag ${caught ? 'aw-flag-caught' : 'aw-flag-missed'}${neutralCredit ? ' aw-flag-soft' : ''}`);
             li.dataset.flag = id;
             const sentence = redFlagString(id, msg, set);
@@ -379,11 +384,12 @@ function buildCard(answer, msg, set = null, routeName = null, showScore = true, 
             }
             // A second tick from the same either-tick group is covered by the first: say so.
             if (caught) {
-                for (const extra of unitAccepts(unit).filter((m) => m !== hit && picked.has(m))) {
+                const also = unitAccepts(unit).filter((m) => m !== hit && picked.has(m));
+                for (const extra of also) {
                     const more = el('li', 'aw-flag aw-flag-caught aw-flag-also');
                     more.dataset.flag = extra;
                     more.append(el('span', 'aw-flag-word', 'Also ticked: '),
-                        el('span', 'aw-flag-text', alsoTickedText(set, truth, extra, id)));
+                        el('span', 'aw-flag-text', alsoTickedText(set, truth, extra, id, extra === also[also.length - 1])));
                     ul.appendChild(more);
                 }
             }
@@ -434,7 +440,7 @@ function buildCard(answer, msg, set = null, routeName = null, showScore = true, 
                 && deletePts <= 0 && kind !== 'call' && kind !== 'push';
             const lead = verdict === 'trust' ? 'What could have happened'
                 : stillIn ? CHOICE_BAND_LINES.deleteStillIn
-                    : (kind === 'call' ? 'What this caller was after' : 'What this one was after');
+                    : (kind === 'call' ? (set?.labels?.callAfterLead || 'What this caller was after') : 'What this one was after');
             const said = verdict === 'delete' && isStr(truth.ifDeleted) ? truth.ifDeleted : truth.ifTrusted;
             card.appendChild(el('p', 'aw-if-trusted', `${lead}: ${said}`));
         }
@@ -620,9 +626,9 @@ function buildGenuine(set, answers, reviewedIds, profile, episodeTrims = false, 
     const fb = genuineFeedback({
         messages, answers, profile, scoring: set?.scoring, checkedLetIns,
         titleOf: (m) => titleOf(m, m.id, episodeTrims === true ? set : null),
-        actionLabel: (m, a) => verdictWordAndLine(a, m, false, set?.labels, set?.scoring).word,
+        actionLabel: (m, a) => verdictWordAndLine(a, m, false, set?.labels, set?.scoring, set?.verifyVerdict === true).word,
         actionPast: (m, a) => actionById(kindOf(m) === 'call' || kindOf(m) === 'push' ? kindOf(m) : 'email', a.action, a.verdict, set?.labels).past,
-        safeLine: (m, a) => verdictWordAndLine(a, m, false, set?.labels, set?.scoring).line
+        safeLine: (m, a) => verdictWordAndLine(a, m, false, set?.labels, set?.scoring, set?.verifyVerdict === true).line
     });
     const text = fb ? genuineFeedbackText(fb, { detail: true, strings: set?.genuineCopy, checkedFirst: checkedFirstWordingNow() }) : null;
     if (!text) return null;
@@ -630,8 +636,10 @@ function buildGenuine(set, answers, reviewedIds, profile, episodeTrims = false, 
     box.setAttribute('aria-label', 'The real ones');
     if (text.trusted) box.appendChild(el('p', 'aw-genuine-trusted', text.trusted));
     for (const s of text.safer || []) {
-        // An item with a card above already shows its own line there.
-        if (!s.id || !reviewedIds.has(s.id)) box.appendChild(el('p', 'aw-genuine-safer', s.text));
+        // An item with a card above already shows its own line there; the joint line for the safe
+        // checks goes when every item it names has one.
+        const ids = s.id ? [s.id] : (s.ids || []);
+        if (!ids.length || ids.some((id) => !reviewedIds.has(id))) box.appendChild(el('p', 'aw-genuine-safer', s.text));
     }
     if (text.items.length) {
         const ul = el('ul', 'aw-genuine-list');

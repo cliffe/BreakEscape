@@ -9,7 +9,7 @@ class ValidateDeclaredFieldsTest < ActiveSupport::TestCase
 
   def validator_output(mission)
     out, = Open3.capture2e('ruby', File.join(ROOT, 'scripts/validate_scenario.rb'),
-                           File.join(ROOT, 'scenarios', mission, 'scenario.json.erb'), chdir: ROOT)
+                           File.join(ROOT, 'scenarios', mission, 'scenario.json.erb'), '--no-graph', chdir: ROOT)
     out
   end
 

@@ -188,7 +188,8 @@ test('ink: after a reload on the verdict line, a right Nightshade call goes to t
     net.ChooseChoiceIndex(0);
     const n = runOut(net);
     assert.equal(net.variablesState.mole_identified, true); assert.equal(net.variablesState.named_on_evidence, true);
-    assert.ok(n.some((l) => l.tags.includes('complete_task:name_the_mole')));
+    // m08 fixes v2 (8d): the naming ticks once the minute is answered, not at the name
+    assert.ok(!n.some((l) => l.tags.includes('complete_task:name_the_mole')));
     const hax = story('m08_phone_agent_0x99'); Object.assign(hax.variablesState, { deduction_outcome_agent_nightshade: 'right_guilty', deduction_closed: true });
     hax.ChoosePathString('hax_read_1');
     runOut(hax);

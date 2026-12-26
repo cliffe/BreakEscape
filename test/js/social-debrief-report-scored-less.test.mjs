@@ -62,11 +62,11 @@ const real = (id, subject, truth = {}) => ({
 });
 const DEFAULT = "Reporting when you're unsure is always fine. Here, answering it or checking first scored more.";
 
-function verdictLines(items, answers, labels) {
+function verdictLines(items, answers, labels, extra = {}) {
     document.body.innerHTML = '';
     const c = document.createElement('div');
     document.body.appendChild(c);
-    const set = { messages: items, ...(labels ? { labels } : {}) };
+    const set = { messages: items, ...(labels ? { labels } : {}), ...extra };
     renderDebrief(c, { result: { percent: 80, headline: 'ok', phishTotal: 0, phishCaught: 0, reportCount: answers.length, answers }, set });
     return [...c.querySelectorAll('.aw-card-verdict')].map((n) => n.textContent);
 }
@@ -90,6 +90,15 @@ test('a report scored at full marks never gets the scored-more sentence (it need
     const lines = verdictLines([real('r1', 'Invoice', { verdictPoints: { report: 60, trust: 60 } })],
         [{ id: 'r1', verdict: 'report', score: 100 }]);
     assert.ok(!lines.some((l) => l.includes(DEFAULT)), lines.join('|'));
+});
+
+test('a web page names Check first only where the set offers it', () => {
+    const page = () => [{ ...real('p1', 'Portal', { verdictPoints: { report: 40, trust: 60 } }), kind: 'page' }];
+    const answers = [{ id: 'p1', verdict: 'report', score: 70 }];
+    const off = verdictLines(page(), answers);
+    assert.ok(off[0].includes('Here, trusting it scored more.'), off[0]);
+    const on = verdictLines(page(), answers, null, { verifyVerdict: true });
+    assert.ok(on[0].includes('Here, trusting it or checking first scored more.'), on[0]);
 });
 
 // ── ca08 shape: the debrief cost line follows the marked-down report ──────────

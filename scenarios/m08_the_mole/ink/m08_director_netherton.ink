@@ -317,15 +317,15 @@ Director Magnus Netherton: The server room is east of the operations floor. The 
         // Route guard (23 Dec): one lab-door man down or hostile can't own his row, so
         // he sends the player to the other one only.
         { nightshade_ko or nightshade_hostile:
-            Director Magnus Netherton: Nightshade will not talk to you tonight. Take the printout to Vector on the operations floor and ask him about the lab door.
+            Director Magnus Netherton: Nightshade will not talk to you tonight. Take the printout to Vector on the operations floor and ask him about the lab door. #set_global:row_check_sent:true
             -> back
         }
         { vector_ko or vector_hostile:
-            Director Magnus Netherton: Vector will not talk to you tonight. Take the printout to Nightshade in the Crypto Lab and ask him about the lab door.
+            Director Magnus Netherton: Vector will not talk to you tonight. Take the printout to Nightshade in the Crypto Lab and ask him about the lab door. #set_global:row_check_sent:true
             -> back
         }
         { stopping:
-        - Director Magnus Netherton: Take it to Vector and Nightshade, the two men on that lab door. Come back when one of them has told you his row is right.
+        - Director Magnus Netherton: Take it to Vector and Nightshade, the two men on that lab door. Come back when one of them has told you his row is right. #set_global:row_check_sent:true
         - Director Magnus Netherton: Not yet. A row nobody has owned is only paper. Put the log in front of Vector or Nightshade.
         - Director Magnus Netherton: Still nothing from the lab door. Vector or Nightshade, Agent. One of them has to say "that row is mine" before I will weigh it.
         - Director Magnus Netherton: Take the printout to the men on it: Vector on the operations floor, Nightshade in the Crypto Lab. Ask each about the lab door. Then come back.
@@ -466,7 +466,7 @@ Director Magnus Netherton: Then give me the name.
 { suspect_theory == "":
     ~ suspect_theory = "nightshade"
 }
-#complete_task:name_the_mole
+// m08 fixes v2 (8d): name_the_mole ticks at the reading below, once the minute is answered.
 #set_global:named_on_evidence:true
 #set_global:mole_identified:true
 Director Magnus Netherton: When was the plan opened?{ not found_timeline: { found_access_logs or found_access_logs_hint: The server log has it.|HaX's timeline in the break room has it.}} #verdict_close
@@ -495,6 +495,8 @@ Director Magnus Netherton: When was the plan opened?{ not found_timeline: { foun
     -> when
 
 = reading
+// m08 fixes v2 (8d): the naming ticks here, once the minute is answered (backstops in HaX's maps).
+#complete_task:name_the_mole
 ~ heard_reading = true
 #set_global:heard_reading:true
 Director Magnus Netherton: He walked into his own lab twenty-three minutes before that plan opened, and out again eighteen minutes after it closed.
@@ -538,6 +540,9 @@ Director Magnus Netherton: {suite_code}. It is in your notes now, Agent. #give_i
 // PASS 5 (B1): the naming can now happen here, so the sign-off follows it.
 // m08 real-tap minor: once he has taken the audit back he no longer asks the agent for a name.
 {
+// m08 fixes v3: named, but his question about the time is not answered yet, so nobody is sent down.
+- named_on_evidence and not heard_reading:
+    Director Magnus Netherton: Go and check. I still need the time that plan was opened.
 // Endings continuity (23 Dec): once the chain is in he has already sent Nightshade down.
 - mole_identified and all_flags_submitted:
     Director Magnus Netherton: Go. He is waiting for you in the suite.

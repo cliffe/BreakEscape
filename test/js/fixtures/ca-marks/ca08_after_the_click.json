@@ -2,7 +2,7 @@
 "e8_used_account/e8_push_abroad": {"trust":"0! 0! 0! 0!","report":"100 100 60 60","delete":"60 60 40 40"},
 "e8_used_account/e8_sent_invoice": {"trust":"0! 0! 0! 0!","report":"60 100 80 60","delete":"0 0 0 0","verify":"60 100 80 60"},
 "e8_used_account/e8_reset_confirm": {"trust":"0 0 0 0","report":"60 100 60 60","delete":"0 0 0 0","verify":"60 100 60 60"},
-"e8_used_account/e8_colleague_slip": {"trust":"100 100 80 60","report":"100 100 80 60","delete":"70 70 50 30","verify":"100 100 80 60"},
+"e8_used_account/e8_colleague_slip": {"trust":"100 100 80 60","report":"100 100 80 60","delete":"0 0 0 0","verify":"80 80 60 40"},
 "e8_used_account/e8_locked_files": {"trust":"0 0 0 0","report":"60 100 60 60","delete":"0 0 0 0","verify":"60 100 60 60"},
 "e8_used_account/e8_maintenance": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"}
 }

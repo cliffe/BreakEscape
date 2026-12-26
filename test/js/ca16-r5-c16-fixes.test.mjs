@@ -101,7 +101,7 @@ test('R1211 R1: no "both times" overclaim; the notes stick in the waste is named
     assert.ok(desk, 'the desk card names only what Niamh was told');
     const usb = panel.find((p) => p.heading === "Ross's notes stick");
     assert.match(usb.condition, /ca16_ross_usb_to === 'waste'/);
-    const generic = panel.filter((p) => p.heading === "Ross's desk" && /felt reasonable/.test(p.text) && /usb_to !== 'folder'/.test(p.condition || ''));
+    const generic = panel.filter((p) => p.heading === "Ross's desk" && /meant no harm/.test(p.text) && /usb_to !== 'folder'/.test(p.condition || ''));
     assert.ok(generic.length > 0 && generic.every((p) => /usb_to !== 'waste'/.test(p.condition)), 'the generic card steps aside for the waste');
     assert.match(full.social.awarenessEpisode.strings.flipMontageTagSafe, /^Your call$/);
 });

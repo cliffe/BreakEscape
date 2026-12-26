@@ -1,5 +1,5 @@
-// truth.fairToNotice on the real Cyber Aware check rows: the "Fair to notice, but not counted ..." line on the review card and
-// in the result screen's sign list, and the data behind it (67 entries, the plainer greeting label).
+// truth.fairToNotice on the real Cyber Aware check rows: the "Fair to notice:" line on the review card and
+// in the result screen's sign list, and the data behind it (58 entries, the plainer greeting label).
 // Run with: node test/js/social-ca-fair-to-notice.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -107,7 +107,7 @@ function play({ set, m }, ticks, verdict = 'report', message = m, others = []) {
     };
 }
 
-const LEAD = 'Fair to notice, but it counts as a wrong tick here:';
+const LEAD = 'Fair to notice:';
 // Every sentence of every text leaf but the lead; one that comes up twice was printed twice.
 function repeated(node) {
     const leaves = [...node.querySelectorAll('*')].filter((n) => !n.children.length && n.textContent !== LEAD);
@@ -116,9 +116,9 @@ function repeated(node) {
 }
 const count = (node, text) => node.textContent.split(text).length - 1;
 
-test('the pre shells carry 67 entries on 56 messages', () => {
-    assert.equal(ENTRIES.length, 67);
-    assert.equal(ROWS.length, 56);
+test('the pre shells carry 58 entries on 50 messages', () => {
+    assert.equal(ENTRIES.length, 58);
+    assert.equal(ROWS.length, 50);
 });
 
 for (const verdict of ['report', 'verify', 'delete']) {
@@ -147,14 +147,14 @@ test('no line tells the learner they were right about a tick that takes marks', 
     for (const e of ENTRIES) assert.doesNotMatch(e.line, /^(yes|right|true|correct|well spotted|good)\b|was right\b/i, `${e.m.id}.${e.id}`);
 });
 
-test('the score line on the card says the tick counts as wrong here, never that it was not there', () => {
-    let n = 0;
+test('the score line on the card never names a fair tick: it costs nothing', () => {
     for (const e of ENTRIES) {
-        const text = play(e, [e.id]).card.querySelector('.tri-card-score').textContent;
-        assert.doesNotMatch(text, /wasn't there|weren't there/, `${e.m.id}.${e.id}`);
-        if (/You ticked|and ticked/.test(text)) { assert.match(text, /1( sign)? that counts as wrong here/, text); n += 1; }
+        const line = (ticks) => play(e, ticks).card.querySelector('.tri-card-score')?.textContent;
+        const text = line([e.id]);
+        assert.ok(text, `score line on ${e.m.id}`);
+        assert.equal(text, line([]), `${e.m.id}.${e.id}: same score line as with no tick`);
+        assert.doesNotMatch(text, /wasn't there|weren't there|isn't counted here|counts? as wrong here/, `${e.m.id}.${e.id}`);
     }
-    assert.ok(n >= 20, `${n} lines`);
 });
 
 test('both reasons ticked together on a message with two entries: each line once', () => {
@@ -168,14 +168,15 @@ test('both reasons ticked together on a message with two entries: each line once
     }
 });
 
-test('wrong-tick list: a fair tick on a phish is left out, one on a genuine message stays factual', () => {
+test('wrong-tick list: a fair tick is left out on a phish, and on a genuine message under choice bands', () => {
     for (const e of ENTRIES) {
         // A phish beside it: the result screen draws its skill rows and wrong ticks only when some
         // message in the round has a scored sign.
         const partner = e.set.messages.find((x) => x.id !== e.m.id && x.truth.isPhish && !x.truth.fairToNotice && x.kind !== 'choice');
         const { wrongTicks } = play(e, [e.id], 'report', e.m, [partner]);
         const label = F.chipLabel(e.set, e.id);
-        if (e.m.truth.isPhish) assert.deepEqual(wrongTicks.filter((t) => t.includes(label)), [], `${e.m.id}.${e.id}`);
+        // Under choiceBands a fair tick counts neither right nor wrong, on a genuine message too.
+        if (e.m.truth.isPhish || e.set.scoring?.choiceBands === true) assert.deepEqual(wrongTicks.filter((t) => t.includes(label)), [], `${e.m.id}.${e.id}`);
         else {
             const hit = wrongTicks.filter((t) => t.includes(label));
             assert.equal(hit.length, 1, `${e.m.id}.${e.id}`);
@@ -204,7 +205,7 @@ test('the same rows without the map render as before', () => {
     }
 });
 
-test('the 67 entries in all 28 shells equal the planning sources', () => {
+test('the 58 entries in all 28 shells equal the planning sources', () => {
     const seen = new Set();
     for (const name of SHELLS) {
         for (const set of shells[name]) {
@@ -219,7 +220,7 @@ test('the 67 entries in all 28 shells equal the planning sources', () => {
             }
         }
     }
-    assert.equal(seen.size, 67);
+    assert.equal(seen.size, 58);
 });
 
 test('no entry is for a scored sign', () => {

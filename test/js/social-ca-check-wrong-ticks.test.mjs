@@ -4,7 +4,7 @@
 //  - nothing changes for an answer with no wrong tick, and no answer scores higher than before;
 //  - reporting everything and ticking every box no longer reaches the top band;
 //  - reporting a genuine message without ticking anything is Safe: 80, not full marks;
-//  - forms A and B of a role give the same figures;
+//  - forms A and B of a role give the same figures (within 2 points where fair ticks differ);
 //  - either member of a flagAlternatives pair is never a wrong tick.
 // Run with: node test/js/social-ca-check-wrong-ticks.test.mjs
 import test from 'node:test';
@@ -228,9 +228,17 @@ for (const role of ROLES) {
         assert.equal(b.length, 2);
         for (const [name, f] of a) assert.deepEqual(f, a[0][1], name);
         for (const [name, f] of b) assert.deepEqual(f, b[0][1], name);
-        const { reportAllEveryBox: allA, ...restA } = a[0][1];
-        const { reportAllEveryBox: allB, ...restB } = b[0][1];
+        const { reportAllEveryBox: allA, careful: carefulA, ...restA } = a[0][1];
+        const { reportAllEveryBox: allB, careful: carefulB, ...restB } = b[0][1];
         assert.deepEqual(restB, restA);
+        // A reasonable extra tick ("fair to notice") costs nothing, and the two forms' messages don't offer
+        // the same number of them, so two extra ticks can cost up to 2 points less in one form. The lowest
+        // score and the bands stay equal.
+        const ends = (c) => c.match(/^(\d+)-(\d+) (.*)$/).slice(1);
+        const [[worstA, bestA, bandsA], [worstB, bestB, bandsB]] = [ends(carefulA), ends(carefulB)];
+        assert.equal(worstB, worstA);
+        assert.equal(bandsB, bandsA);
+        assert.ok(Math.abs(bestA - bestB) <= 2, `careful learner: ${carefulA} against ${carefulB}`);
         if (role !== 'helpdesk') return assert.equal(allB, allA);
         // The same figures in both forms, or 2 points more in form A: when its facilities call accepts
         // the extra sign (or calls it fair to notice), it has no wrong tick left. Never any other gap.

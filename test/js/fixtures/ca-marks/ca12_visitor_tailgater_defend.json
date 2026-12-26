@@ -4,5 +4,5 @@
 "e12_reception_desk/e12_call_fire_inspector": {"trust":"0! 0! 0! 0!","report":"60 100 80 60","delete":"40 60 50 40","verify":"60 100 80 60"},
 "e12_reception_desk/e12_call_courier_push": {"trust":"0! 0! 0! 0!","report":"60 100 90 90","delete":"60 100 90 90","verify":"60 100 90 90"},
 "e12_reception_desk/e12_call_forgot_badge": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
-"e12_reception_desk/e12_call_unlocked_desk": {"trust":"0! 0! 0! 0!","report":"60 100 80 60","delete":"60 100 80 60","verify":"60 100 80 60"}
+"e12_reception_desk/e12_call_unlocked_desk": {"trust":"0! 0! 0! 0!","report":"60 100 80 60","delete":"40 60 50 40","verify":"60 100 80 60"}
 }

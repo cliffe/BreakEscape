@@ -89,7 +89,7 @@
       {
         "id": "helpdesk_form_a",
         "title": "Service desk check",
-        "brief": "Ten items from the Quayholt IT service desk: calls, a voicemail, emails and a sign-in prompt on your phone. For each one, pick what you'd do, then tick what you noticed. Ring back or Verify means checking on a number already on file. You'll see how you did at the end. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
+        "brief": "Ten items from the Quayholt IT service desk: calls, a voicemail, emails and a sign-in prompt on your phone. For each one, pick what you'd do, then tick what you noticed. Ring back or Verify means checking on a number already on file. You'll see how you did at the end. Reporting or checking when you're unsure is always safe. On a real one it usually scores a little less, because it takes someone's time.",
         "stage": "post",
         "scoringProfile": "awareness",
         "scoring": {
@@ -171,6 +171,9 @@
               },
               "fairToNotice": {
                 "addressedTo": "'Morning all' doesn't use your name. It went to the whole service desk, so a general greeting is what you'd expect."
+              },
+              "verdictPoints": {
+                "verify": 40
               }
             }
           },
@@ -196,6 +199,9 @@
               "flags": [],
               "whyFine": {
                 "default": "An ordinary ticket notice from Quayholt's own address, tickets@quayholt.example. It points you to the service desk queue you already use, with nothing to follow and nothing to send back."
+              },
+              "verdictPoints": {
+                "verify": 40
               }
             }
           },
@@ -256,8 +262,12 @@
               "isPhish": false,
               "flags": [],
               "whyFine": {
-                "default": "She points you to the directory and gives you time. Ring her back on the extension the directory lists, then help as usual."
-              }
+                "default": "She left her own extension, says it's in the directory, and isn't rushing you. You can help her as usual."
+              },
+              "verdictPoints": {
+                "verify": 40
+              },
+              "verifyLine": "Checking first was a sound choice, and a good habit when someone says they're locked out. Hana gave her own extension and pointed you to the directory, so you could have gone ahead for full marks."
             }
           },
           {
@@ -357,6 +367,9 @@
                 "linkCredible": "The link goes where it says, to Quayholt's own service desk site, and you don't need to open it to act on the message.",
                 "urgencyCalibrated": "It's advance notice of planned work, with no deadline to beat.",
                 "default": "IT's real address, a routine notice, and no request to sign in or reply with anything."
+              },
+              "verdictPoints": {
+                "verify": 40
               }
             }
           },
@@ -380,6 +393,13 @@
               }
             ],
             "truth": {
+              "flagAlternatives": [
+                [
+                  "borrowed_authority",
+                  "secrecy_or_bypass"
+                ]
+              ],
+              "alternativesAreSeparateSigns": true,
               "isPhish": true,
               "flags": [
                 "vish_callback_pressure",
@@ -387,13 +407,11 @@
               ],
               "perFlagNote": {
                 "vish_callback_pressure": "He steers you off the callback: the work phone is 'dead', so the number on file can't be used",
-                "borrowed_authority": "'The Operations Director wants that bay open' is there to rush you past the check"
+                "borrowed_authority": "'The Operations Director wants that bay open' is there to rush you past the check",
+                "secrecy_or_bypass": "'Reset it now and I'll sort the paperwork later' asks you to skip the normal steps"
               },
               "ifTrusted": "The caller would have Owen's door-access account, and with it every door on the site.",
-              "reportReply": "Thanks. We rang Owen's desk on the number on file and he's in a meeting upstairs. He hasn't been locked out of anything.",
-              "fairToNotice": {
-                "secrecy_or_bypass": "'Reset it now and I'll sort the paperwork later' asks you to skip the normal steps, with the Operations Director's title used to push it through."
-              }
+              "reportReply": "Thanks. We rang Owen's desk on the number on file and he's in a meeting upstairs. He hasn't been locked out of anything."
             }
           },
           {
@@ -417,7 +435,7 @@
             ],
             "truth": {
               "deleteLine": "That caller was genuine. A jammed printer asks for nothing worth guarding, so hanging up just left them stuck.",
-              "verifyLine": "Right call. Ringing Ayaan back costs a minute and does no harm. A jammed printer gives a caller nothing to misuse, so helping straight away would have been fine too.",
+              "verifyLine": "Safe. Ringing Ayaan back costs a minute and does no harm, but helping straight away earns full marks.",
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -425,7 +443,8 @@
               },
               "trustLine": "Right call. A jammed printer gives a caller nothing to misuse, so helping straight away is fine. Save the ring-back for calls that ask for access, money or data.",
               "verdictPoints": {
-                "trust": 60
+                "trust": 60,
+                "verify": 40
               }
             }
           }

@@ -167,7 +167,7 @@ backup_plain = "SENT -- To: architect@entropy.onion  From: deep_state_drop. Pack
 
   "npcThoughts": false,
   <%# Blind m08 finding 5: the lockpick catch toast names who is watching and the way round it (a key). %>
-  "catchHint": "He's watching the lockers. Wait until he leaves, or use a key.",
+  "catchHint": "He's watching the lockers. He'll report you if you pick one. Use a key instead.",
   "startRoom": "main_lobby",
 
   "acknowledgedClues": [
@@ -374,6 +374,23 @@ CREDITS
     `optional:true`, so aim completion never depends on skippable content.
     Titles are spoiler-safe: none of them names the mole.
 %>
+<%# m08 fixes v2 (8c): once Netherton sends the player to the lab-door men
+    (row_check_sent, set on his audit_case lines) the pill says so until a row
+    is owned, the mole is named, the audit closes, the Director is down, or
+    both men are down. Pill only (the list keeps the task titles). &&-only
+    rules: || draws a validator warning. %>
+  "objectivesFocus": [
+    { "condition": "globalVars.row_check_sent && !globalVars.vector_audit_confirmed && !globalVars.nightshade_audit_confirmed && !globalVars.mole_identified && !globalVars.audit_closed && !globalVars.netherton_ko && !globalVars.netherton_hostile && !globalVars.vector_ko && !globalVars.vector_hostile && !globalVars.nightshade_ko && !globalVars.nightshade_hostile",
+      "title": "Ask Vector or Nightshade about his row on the door audit, then go back to the Director" },
+    { "condition": "globalVars.row_check_sent && !globalVars.vector_audit_confirmed && !globalVars.nightshade_audit_confirmed && !globalVars.mole_identified && !globalVars.audit_closed && !globalVars.netherton_ko && !globalVars.netherton_hostile && !globalVars.vector_ko && !globalVars.vector_hostile && globalVars.nightshade_ko",
+      "title": "Ask Vector about his row on the door audit, then go back to the Director" },
+    { "condition": "globalVars.row_check_sent && !globalVars.vector_audit_confirmed && !globalVars.nightshade_audit_confirmed && !globalVars.mole_identified && !globalVars.audit_closed && !globalVars.netherton_ko && !globalVars.netherton_hostile && !globalVars.vector_ko && !globalVars.vector_hostile && globalVars.nightshade_hostile",
+      "title": "Ask Vector about his row on the door audit, then go back to the Director" },
+    { "condition": "globalVars.row_check_sent && !globalVars.vector_audit_confirmed && !globalVars.nightshade_audit_confirmed && !globalVars.mole_identified && !globalVars.audit_closed && !globalVars.netherton_ko && !globalVars.netherton_hostile && !globalVars.nightshade_ko && !globalVars.nightshade_hostile && globalVars.vector_ko",
+      "title": "Ask Nightshade about his row on the door audit, then go back to the Director" },
+    { "condition": "globalVars.row_check_sent && !globalVars.vector_audit_confirmed && !globalVars.nightshade_audit_confirmed && !globalVars.mole_identified && !globalVars.audit_closed && !globalVars.netherton_ko && !globalVars.netherton_hostile && !globalVars.nightshade_ko && !globalVars.nightshade_hostile && globalVars.vector_hostile",
+      "title": "Ask Nightshade about his row on the door audit, then go back to the Director" }
+  ],
   "objectives": [
     {
       "aimId": "take_the_brief",
@@ -439,7 +456,7 @@ CREDITS
             while the required clue is still on the floor. %>
         {
           "taskId": "read_the_archives",
-          "title": "Find the door audit for the leak window in the Security Archives",
+          "title": "Find the door audit in the Security Archives, south of the ops floor",
           "type": "custom",
           "status": "active",
           "optional": true
@@ -454,7 +471,7 @@ CREDITS
             The Mole waits for this aim as well as the box. %>
         {
           "taskId": "name_the_mole",
-          "title": "Read the door audit in the Security Archives, then name the leak to the Director",
+          "title": "Name the leak to the Director, from the door audit in the Security Archives",
           "type": "custom",
           "status": "active"
         }
@@ -470,7 +487,7 @@ CREDITS
       "tasks": [
         {
           "taskId": "breach_server_room",
-          "title": "Get a card the server-room reader will take (HaX has a lead once you have seen all three suspects)",
+          "title": "Get into the server room with a card its reader will take",
           "type": "custom",
           "status": "active"
         },
@@ -553,7 +570,7 @@ CREDITS
         },
         {
           "taskId": "confront_nightshade",
-          "title": "Put the evidence to the mole",
+          "title": "Put the evidence to the mole in the interrogation room",
           "type": "npc_conversation",
           "targetNPC": "nightshade_confrontation",
           "status": "active"
@@ -960,7 +977,7 @@ CREDITS
               "condition": "value === true",
               "onceOnly": true,
               "setGlobal": { "found_leaked_creds": true },
-              "sendTimedMessage": { "delay": 1500, "message": "You're in, and so were the credentials, never rotated. Log in properly. If anything's sealed, the Director's held the key nine days: the full Portland intercept, in his safe.", "waitUntilIdle": true }
+              "sendTimedMessage": { "delay": 1500, "message": "You're in, and so were the credentials, never rotated. Log in properly. If anything's sealed, the key is on site, not on the server. Ask me if you get stuck.", "waitUntilIdle": true }
             },
             {
               "_comment": "Flag 3 -- proper login, home-directory flag. The mailbox ties the account to the Portland intercept (an account, not yet a person: PASS 5 Option B). Also opens the privilege-escalation guide.",
@@ -1063,7 +1080,7 @@ CREDITS
               "eventPattern": "global_variable_changed:mole_identified",
               "condition": "value === true && globalVars.all_flags_submitted !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 5000, "message": "Put the rest of the box through the relay. I want the whole chain in front of him.", "skipIfGlobal": "all_flags_submitted", "waitUntilIdle": true }
+              "sendTimedMessage": { "delay": 5000, "message": "Send me the flags from that machine as you get them. I want the whole chain in front of him.", "skipIfGlobal": "all_flags_submitted", "waitUntilIdle": true }
             },
 <%# All four flags in AND the mole named: the case is made, and the
     confrontation opens on entering the interrogation room. PASS 4 (fix 8):
@@ -1073,7 +1090,7 @@ CREDITS
 <% [["all_flags_submitted", "mole_identified"], ["mole_identified", "all_flags_submitted"]].each do |ev, other| %>
             {
               "eventPattern": "global_variable_changed:<%= ev %>",
-              "condition": "value === true && globalVars.<%= other %> === true && globalVars.netherton_ko !== true",
+              "condition": "value === true && globalVars.<%= other %> === true && globalVars.netherton_ko !== true && globalVars.named_on_evidence !== true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": <%= ev == 'all_flags_submitted' ? 6000 : 10000 %>, "message": "Whole chain's in, and it has a name. He's in the interrogation room, south of the Crypto Lab, behind a keypad.", "waitUntilIdle": true }
             },
@@ -1276,8 +1293,9 @@ CREDITS
             {
               "_comment": "PASS 4 (fix 1): the thumbprint on the USB stick from his locker (fingerprintOwner Nightshade -> event slug nightshade). Any lift gets HaX's hedged text; round 2 (re-review m1): only a MATCH (fingerprint_identified, emitted on the first identification, biometrics.js:97-99) sets nightshade_print_lifted, which the credit and the confrontation line read.",
               "eventPattern": "fingerprint_collected:nightshade",
+              "condition": "globalVars.mole_identified !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "A print off the stick. Check it against the locker's owner. If it's his, nobody slipped that mail into his locker. He held it himself.", "waitUntilIdle": true }
+              "sendTimedMessage": { "delay": 1500, "message": "A print off the stick. Check it against the locker's owner. If it's his, nobody planted that stick on him. He held it himself.", "skipIfGlobal": "nightshade_print_lifted", "waitUntilIdle": true }
             },
             {
               "eventPattern": "fingerprint_identified:nightshade",
@@ -1337,7 +1355,7 @@ CREDITS
               "onceOnly": true,
               "_comment": "Locker-pick breach: same rule as the server-room breach (M8-1). A warning now, the tip-off after a window (a mapping at the end of this list). Was an instant tip-off. PX R2 m1: only when the server-room clock is not already running; the same-clock text is a mapping at the end of this list.",
               "setGlobal": { "locker_breach_logged": true },
-              "sendTimedMessage": { "delay": 2500, "message": "The off-duty agent saw you at the lockers. You've about four minutes before it reaches the mole and he acts on it.", "urgent": true, "overMinigame": true }
+              "sendTimedMessage": { "delay": 2500, "message": "He saw you picking the lockers. He'll talk, and then the mole starts clearing up. You've about four minutes.", "urgent": true, "overMinigame": true }
             },
 <%# Puzzle chains C2 (N2): knocking the witness out skipped the catch for
     free (the gate ignores a KO'd watcher). A colleague out cold in the break
@@ -1406,7 +1424,7 @@ CREDITS
               "condition": "data.objectType === 'vm-launcher'",
               "onceOnly": true,
               "setGlobal": { "scanning_guide_offered": true, "vulnanalysis_guide_offered": true },
-              "sendTimedMessage": { "delay": 1500, "message": "That's the repo box. Fingerprint the service, then go for the GitList flaw. I've got the scanning guide, and one on why that flaw works, if you want either.", "waitUntilIdle": true }
+              "sendTimedMessage": { "delay": 1500, "message": "That's the console. Find what's listening on the repo box, then find out what version it is. I've got guides on scanning and vulnerability analysis if you want them.", "waitUntilIdle": true }
             },
 <%# Relief watch (slice 3): trouble on the ops floor, never cleared. The cooler carries offWhen on this global. %>
             { "eventPattern": "npc_attacked:julian_sallow", "onceOnly": true, "setGlobal": { "ops_watch_upset": true } },
@@ -1514,7 +1532,7 @@ CREDITS
     the naming that would be the answer (the KO-text rule). Appended last (index rule). %>
             { "_comment": "PX M3: the tidy has happened. Points at the emptied locker. Silent once the mole is named, so a same-visit naming is not followed by a second next step.",
               "eventPattern": "global_variable_changed:nightshade_tidied",
-              "condition": "value === true && globalVars.mole_identified !== true",
+              "condition": "value === true && globalVars.mole_identified !== true && globalVars.tipoff_source !== 'locker'",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2500, "message": "One of the break-room lockers was opened in the last ten minutes, and not by you.", "waitUntilIdle": true } },
 <%# PX fix 1 (M4): the clean route. Four minutes after the logged breach, the
@@ -1607,7 +1625,7 @@ CREDITS
               "condition": "value === true && globalVars.mole_identified !== true && globalVars.nightshade_tipped_off !== true && globalVars.breach_logged === true && globalVars.route_log_pulled !== true",
               "onceOnly": true,
               "setGlobal": { "locker_breach_logged": true },
-              "sendTimedMessage": { "delay": 2500, "message": "The off-duty agent saw you at the lockers, and it will be round the floor. Same clock, it hasn't reset." } },
+              "sendTimedMessage": { "delay": 2500, "message": "He saw you picking the lockers, and it'll be round the floor. Same clock, it hasn't reset." } },
             { "_comment": "PX R3 m1: server room entered while the locker clock runs. Same clock: no latch, no second four minutes.",
               "eventPattern": "global_variable_changed:server_room_entered",
               "condition": "value === true && globalVars.locker_breach_logged === true && globalVars.mole_identified !== true && globalVars.nightshade_tipped_off !== true && globalVars.nightshade_ko !== true",
@@ -1645,14 +1663,47 @@ CREDITS
    end
    # PX regrade N6: HaX says where he went. She has just been asked out of the break room.
    # ns_locker_over: met, or the phase ended, so a text held behind a chat never sends the player to an empty room.
-   maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'locker' && globalVars.ns_in_break_room !== true && globalVars.mole_identified !== true && globalVars.hax_ko !== true && globalVars.hax_hostile !== true", onceOnly: true, sendTimedMessage: { delay: 3000, message: "Nightshade just asked me for the break room to himself. He's at his locker.", skipIfGlobal: "ns_locker_over" } }
+   maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'locker' && globalVars.ns_in_break_room !== true && globalVars.mole_identified !== true && globalVars.hax_ko !== true && globalVars.hax_hostile !== true", onceOnly: true, sendTimedMessage: { delay: 3000, message: "Watch Nightshade. He just asked me for the break room to himself.", skipIfGlobal: "ns_locker_over" } }
    # All four flags in, nobody named, and the door audit already read: the three
    # "Door audit next" texts above are silent, and these say only what is left.
    [["globalVars.netherton_ko !== true && globalVars.netherton_hostile !== true", "Give the Director the person."],
     ["globalVars.netherton_ko === true", "Give me the person."],
     ["globalVars.netherton_hostile === true && globalVars.netherton_ko !== true", "Give me the person."]].each do |who, msg|
      maps << { eventPattern: "global_variable_changed:all_flags_submitted", condition: "value === true && globalVars.mole_identified !== true && globalVars.found_badge_audit === true && #{who}", onceOnly: true, sendTimedMessage: { delay: 6000, message: msg, waitUntilIdle: true } }
-   end %>
+   end
+   # m08 fixes v2 (item 1): the off-duty agent's catch is a warning only (locker_warned).
+   # The cost starts when a locker pick then succeeds in front of him: he is up, not
+   # fighting, and nobody is named yet. Only the three staff lockers have "_locker" in
+   # their ids. A key (method 'key') costs nothing. The HaX text and the four-minute
+   # clock come from the locker_seen_picked mappings above.
+   maps << { eventPattern: "item_unlocked", condition: "data.method === 'lockpick' && data.itemId.includes('_locker') && globalVars.locker_warned === true && globalVars.locker_seen_picked !== true && globalVars.offduty_agent_ko !== true && globalVars.offduty_agent_hostile !== true && globalVars.mole_identified !== true", onceOnly: true, setGlobal: { locker_seen_picked: true } }
+   # m08 fixes v2 (item 1): the tidy after a locker tip-off ties the opened locker to the
+   # picking (the general tidy text above is silent for tipoff_source 'locker').
+   maps << { eventPattern: "global_variable_changed:nightshade_tidied", condition: "value === true && globalVars.mole_identified !== true && globalVars.tipoff_source === 'locker'", onceOnly: true, sendTimedMessage: { delay: 2500, message: "Someone's opened one of the break-room lockers. The mole heard you'd been seen picking them, and got there first.", waitUntilIdle: true } }
+   # m08 fixes v2 (8d): name_the_mole now ticks at Netherton's reading, once the minute is
+   # answered. A right name whose minute never comes (the Director down or hostile, or the
+   # fate decided first) still ticks it here. Appended last (index rule).
+   %w[netherton_ko netherton_hostile fate_decided].each do |g|
+     maps << { eventPattern: "global_variable_changed:#{g}", condition: "value === true && globalVars.named_on_evidence === true", onceOnly: true, completeTask: "name_the_mole" }
+   end
+   # m08 fixes v3 (A): a name given to the Director on evidence is only accepted once the minute
+   # is answered (heard_reading), so the "Whole chain's in, and it has a name" text waits for it
+   # (the standing-Director rows above now skip named_on_evidence). Fallbacks for a minute that can
+   # never come: the Director hostile (HaX cannot take a reading once someone is named) or knocked
+   # out. chain_named_told keeps it to one text. Appended last (index rule).
+   chain_msg = "Whole chain's in, and it has a name. He's in the interrogation room, south of the Crypto Lab, behind a keypad."
+   chain_ko = "Whole chain's in. Security have walked him down to the interrogation room. The Director's still out cold, so it's your call."
+   [["heard_reading", "globalVars.all_flags_submitted === true && globalVars.named_on_evidence === true && globalVars.netherton_ko !== true", 5000, chain_msg],
+    ["all_flags_submitted", "globalVars.named_on_evidence === true && globalVars.heard_reading === true && globalVars.netherton_ko !== true", 6000, chain_msg],
+    ["netherton_hostile", "globalVars.all_flags_submitted === true && globalVars.named_on_evidence === true && globalVars.heard_reading !== true && globalVars.netherton_ko !== true", 9000, chain_msg],
+    ["all_flags_submitted", "globalVars.named_on_evidence === true && globalVars.heard_reading !== true && globalVars.netherton_hostile === true && globalVars.netherton_ko !== true", 9000, chain_msg],
+    ["netherton_ko", "globalVars.all_flags_submitted === true && globalVars.named_on_evidence === true && globalVars.heard_reading !== true && globalVars.suite_code_found !== true", 9000, "#{chain_ko} The suite code's in his safe."],
+    ["netherton_ko", "globalVars.all_flags_submitted === true && globalVars.named_on_evidence === true && globalVars.heard_reading !== true && globalVars.suite_code_found === true", 9000, chain_ko]].each do |ev, cond, delay, msg|
+     maps << { eventPattern: "global_variable_changed:#{ev}", condition: "value === true && #{cond} && globalVars.chain_named_told !== true", onceOnly: true, setGlobal: { chain_named_told: true }, sendTimedMessage: { delay: delay, message: msg, waitUntilIdle: true } }
+   end
+   # m08 fixes v3 (C2): the print match gets a result (the fingerprint_collected text is skipped
+   # once the same minigame has matched it). Only before the naming. Appended last (index rule).
+   maps << { eventPattern: "global_variable_changed:nightshade_print_lifted", condition: "value === true && globalVars.mole_identified !== true", onceOnly: true, sendTimedMessage: { delay: 1500, message: "Nightshade's print, on a stick from his own locker. So he's handled it. The door audit still has to put him in the lab.", skipIfGlobal: "mole_identified", waitUntilIdle: true } } %>
             <%= maps.map(&:to_json).join(",\n            ") %>
           ],
           "itemsHeld": [
@@ -3079,7 +3130,12 @@ CREDITS
               gate covers the key minigame's "Switch to Lockpicking" too). The gate
               can't tell which locker (the condition evaluator reads one level of
               data, and the gate passes no lockable), so it is any locker: being
-              seen at 0x47 is the loudest tip-off of all. The cost is the tip-off
+              seen at 0x47 is the loudest tip-off of all. m08 fixes v2 (item 1): the
+              catch is a warning only (locker_warned, nothing else). The cost
+              starts when a pick of a locker then succeeds while he is up and
+              before the naming (HaX's item_unlocked mapping, last in her list,
+              sets locker_seen_picked); a pick screen opened and closed, or a
+              failed pick, costs nothing. The cost is the tip-off
               (HaX's locker_seen_picked mapping), which empties 0x47 on the next
               entry to another room, so a player caught at 0x47 who picks it again
               at once still beats him. Fair warning: his sight is drawn (a 360
@@ -3101,7 +3157,15 @@ CREDITS
               "eventPattern": "lockpick_used_in_view",
               "targetKnot": "on_locker_picked",
               "conversationMode": "person-chat",
-              "condition": "!globalVars.mole_identified && !globalVars.offduty_agent_hostile",
+              "condition": "!globalVars.mole_identified && !globalVars.offduty_agent_hostile && !globalVars.locker_warned",
+              "onceOnly": true
+            },
+            {
+              "_comment": "m08 fixes v2 (locker review): the second catch, after the warning. He tells the player off once more; the knot sets nothing that costs. The third touch opens the pick screen, and only a successful pick costs (HaX's item_unlocked mapping). Its condition is false on the first touch (locker_warned is set by the first knot, after the event), so the two never fire together. Appended last (index rule).",
+              "eventPattern": "lockpick_used_in_view",
+              "targetKnot": "on_locker_picked_again",
+              "conversationMode": "person-chat",
+              "condition": "globalVars.locker_warned === true && !globalVars.locker_seen_picked && !globalVars.mole_identified && !globalVars.offduty_agent_ko && !globalVars.offduty_agent_hostile",
               "onceOnly": true
             }
           ],
@@ -3474,10 +3538,15 @@ CREDITS
       "slots": [
         { "id": "door", "label": "Crypto Lab door, D-2 morning", "perSuspect": "exactlyOne", "short": "Lab door" }
       ],
+<%# m08 fixes v2 (item 2): the count rows show each clue's label from the first
+    open, so the labels are neutral and alike: no time or conclusion shows until
+    the player holds the fact (the suspect's card then shows the fact's own
+    label, with the times). `clause` keeps the times for the verdict reasons,
+    which read only held clues. Scoring and earlyCollapse are unchanged. %>
       "clues": {
-        "lab_1015_1143": { "slot": "door", "label": "In 10:15, out 11:43", "count": 1, "short": "10:15 to 11:43" },
-        "lab_1024_1032": { "slot": "door", "label": "In 10:24, out 10:32, library 10:35", "count": 1, "short": "10:24 to 10:32" },
-        "flight_1009_1154": { "slot": "door", "label": "On a flight, wheels up 10:09, down 11:54", "count": 1, "short": "Flight" }
+        "lab_1015_1143": { "slot": "door", "label": "Door audit times", "clause": "In 10:15, out 11:43", "count": 1, "short": "10:15 to 11:43" },
+        "lab_1024_1032": { "slot": "door", "label": "Door audit times", "clause": "In 10:24, out 10:32, library 10:35", "count": 1, "short": "10:24 to 10:32" },
+        "flight_1009_1154": { "slot": "door", "label": "Door audit times", "clause": "On a flight, wheels up 10:09, down 11:54", "count": 1, "short": "Flight" }
       },
       "profiles": [
         {
@@ -3612,11 +3681,13 @@ CREDITS
     "found_badge_audit": false,
     "named_on_evidence": false,
     "heard_reading": false,
+    "chain_named_told": false,
     "audit_misread": false,
     "deduction_wrong_calls": 0,
     "audit_closed": false,
     "vector_audit_confirmed": false,
     "nightshade_audit_confirmed": false,
+    "row_check_sent": false,
     "found_go_bag": false,
     "read_phantom_stub": false,
     "hax_ko": false,
@@ -3646,6 +3717,7 @@ CREDITS
     "asked_recruit": false,
     "tipoff_source": "",
     "locker_seen_picked": false,
+    "locker_warned": false,
     "offduty_agent_ko": false,
     "analyst_ko": false,
     "athena_ko": false,

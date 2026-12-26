@@ -1,7 +1,7 @@
 {
-"e15_shortcuts_inbox/e15_posted_stick": {"trust":"0! 0! 0! 0!","report":"60 100 60 60","delete":"40 60 40 40","verify":"60 100 60 60"},
+"e15_shortcuts_inbox/e15_posted_stick": {"trust":"0! 0! 0! 0!","report":"60 100 60 60","delete":"40 60 40 40","verify":"40 60 40 40"},
 "e15_shortcuts_inbox/e15_free_transfer": {"trust":"0! 0! 0! 0!","report":"60 100 60 60","delete":"40 60 40 40","verify":"60 100 60 60"},
-"e15_shortcuts_inbox/e15_giveaway_stick": {"trust":"0! 0! 0! 0!","report":"60 100 60 60","delete":"40 60 40 40","verify":"60 100 60 60"},
+"e15_shortcuts_inbox/e15_giveaway_stick": {"trust":"0! 0! 0! 0!","report":"60 100 60 60","delete":"40 60 40 40","verify":"40 60 40 40"},
 "e15_shortcuts_inbox/e15_free_pdf_tool": {"trust":"0! 0! 0! 0!","report":"60 100 60 60","delete":"40 60 40 40","verify":"60 100 60 60"},
 "e15_shortcuts_inbox/e15_fileshare_notice": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
 "e15_shortcuts_inbox/e15_it_tool_reply": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"}

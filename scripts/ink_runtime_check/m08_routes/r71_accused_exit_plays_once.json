@@ -3,8 +3,8 @@
 { "set": { "briefing_played": true, "found_badge_audit": true } },
 { "talk": "phantom", "picks": ["I think it's you, Phantom", "We'll talk"] },
 { "said": ["Pull the manifest"] },
-{ "talk": "phantom", "picks": ["We'll talk"] },
-{ "said": ["You know where I am. Check my morning."], "notSaid": ["Pull the manifest"] },
+{ "talk": "phantom", "picks": ["I'll come back"] },
+{ "said": ["Fine. I'll be here."], "notSaid": ["Pull the manifest", "check my morning"] },
 { "talk": "nightshade", "picks": ["I think it's you, Nightshade", "We're done"] },
 { "said": ["Go on, then. Don't let me stop you."] }
 ] }

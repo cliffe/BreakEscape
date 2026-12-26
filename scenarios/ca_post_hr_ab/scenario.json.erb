@@ -165,6 +165,13 @@
               "replyTo": "deborah.haldane.hr@hastypost.example"
             },
             "truth": {
+              "flagAlternatives": [
+                [
+                  "urgencyCalibrated",
+                  "secrecy_or_bypass"
+                ]
+              ],
+              "alternativesAreSeparateSigns": true,
               "isPhish": true,
               "flags": [
                 "senderTrust",
@@ -172,13 +179,11 @@
               ],
               "perFlagNote": {
                 "senderTrust": "Deborah's name on a personal inbox at hastypost.example, not tarrowby.example",
-                "urgencyCalibrated": "'Needed today' and 'before 5' push you to send the details before you've had time to check"
+                "urgencyCalibrated": "'Needed today' and 'before 5' push you to send the details before you've had time to check",
+                "secrecy_or_bypass": "'Don't copy payroll in' keeps out the people who would notice a stranger asking for bank details"
               },
               "ifTrusted": "New starters' bank details would go to a stranger, who could use them to divert their first pay.",
-              "reportReply": "Thanks. Deborah didn't send this. Bank details only ever go to payroll, through the onboarding system.",
-              "fairToNotice": {
-                "secrecy_or_bypass": "'Don't copy payroll in' keeps out the very people who would notice a stranger asking for bank details."
-              }
+              "reportReply": "Thanks. Deborah didn't send this. Bank details only ever go to payroll, through the onboarding system."
             }
           },
           {

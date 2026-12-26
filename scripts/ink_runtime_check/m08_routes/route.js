@@ -98,7 +98,9 @@ if (route.imports) out(`   [imports: ${JSON.stringify(route.imports)}]`);
 // ---- conditions, as the engine evaluates them ----
 function evalCond(cond, ctx) {
   if (!cond) return true;
-  if (/\|\||[()]/.test(cond)) { out(`   [FAIL engine can't evaluate (&&-only): ${cond}]`); fail(); return false; }
+  // the engine does take <operand>.includes('text') (npc-manager.js safeEvaluateCondition), so it is set aside first
+  const bare = cond.replace(/\b(value|data(?:\.\w+)+|globalVars(?:\.\w+)+)\.includes\(['"][^'"]*['"]\)/g, 'x');
+  if (/\|\||[()]/.test(bare)) { out(`   [FAIL engine can't evaluate (&&-only): ${cond}]`); fail(); return false; }
   try { return !!(new Function('value', 'data', 'globalVars', 'isHostile', 'restored', `return (${cond});`))(ctx.value, ctx.data || {}, G, ctx.isHostile, ctx.restored); }
   catch (e) { out(`   [condition error: ${cond}]`); return false; }
 }

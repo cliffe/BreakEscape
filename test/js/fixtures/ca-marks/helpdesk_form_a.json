@@ -1,12 +1,12 @@
 {
 "helpdesk_form_a/ha_push_night": {"trust":"0! 0! - 0!","report":"100 100 - 100","delete":"60 60 - 60"},
-"helpdesk_form_a/ha_rota_weekend": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
-"helpdesk_form_a/ha_ticket_relay": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"helpdesk_form_a/ha_rota_weekend": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"80 80 60 40"},
+"helpdesk_form_a/ha_ticket_relay": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"80 80 60 40"},
 "helpdesk_form_a/ha_list_spoof": {"trust":"0! 0! 0! 0!","report":"60 100 60 60","delete":"40 60 40 40","verify":"60 100 60 60"},
-"helpdesk_form_a/ha_vm_locked": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"helpdesk_form_a/ha_vm_locked": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"80 80 60 40"},
 "helpdesk_form_a/ha_ceo_mfa_bypass": {"trust":"0! 0! 0! 0!","report":"60 100 87 60","delete":"40 60 53 40","verify":"60 100 87 60"},
 "helpdesk_form_a/ha_call_hr_awkward": {"trust":"0 0 0 0","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
-"helpdesk_form_a/ha_password_expiry": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
-"helpdesk_form_a/ha_call_facilities": {"trust":"0! 0! 0! 0!","report":"60 100 80 80","delete":"40 60 50 50","verify":"60 100 80 80"},
-"helpdesk_form_a/ha_call_printer": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"}
+"helpdesk_form_a/ha_password_expiry": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"80 80 60 40"},
+"helpdesk_form_a/ha_call_facilities": {"trust":"0! 0! - 0!","report":"60 100 - 100","delete":"40 60 - 60","verify":"60 100 - 100"},
+"helpdesk_form_a/ha_call_printer": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"80 80 60 40"}
 }

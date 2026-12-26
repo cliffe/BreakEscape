@@ -69,3 +69,15 @@ test('phish Verify card with no verifyLine keeps the existing line', () => {
     assert.match(t, /sound habit/, 'the default phish verify line still shows');
     assert.doesNotMatch(t, /half of the answer/);
 });
+
+test('genuine Verify card shows the item verifyLine too, as the triage card does', () => {
+    const own = 'Safe, but slower. It really was Reuben.';
+    document.body.textContent = '';
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const msg = { ...phishMsg(own), truth: { isPhish: false, flags: [], verifyLine: own } };
+    renderDebrief(host, { result, set: { messages: [msg] }, onFinish() {} });
+    const t = host.querySelector('.aw-card-verdict')?.textContent || '';
+    assert.match(t, /Safe, but slower\. It really was Reuben\./);
+    assert.doesNotMatch(t, /Checking first is fine/, 'the generic genuine line gives way');
+});
