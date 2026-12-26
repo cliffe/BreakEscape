@@ -344,6 +344,9 @@ module BreakEscape
       row = { 'id' => found[:finding_id], 'alias' => "f#{number}", 'hostId' => found[:host_id],
               'service' => found[:service_name], 'class' => entry['class'], 'severity' => entry['severity'],
               'summary' => ops_finding_summary(entry, letter, found[:finding_id]), 'status' => FINDING_STATUS[letter] }
+      # "ask" mode: the risk would set a decoy apart, so it waits as the family does, until the
+      # confirm, the hint or a wrong pick.
+      row.delete('severity') if letter == 'u' && !ops_family_shown?(found[:finding_id])
       cli = ops_finding_cli(entry)
       row['cli'] = cli if cli
       if letter != 'f' && ops_fits_wanted?(found[:finding_id])
@@ -743,11 +746,12 @@ module BreakEscape
       { status: status, body: body }
     end
 
-    # "ask" mode: a wrong pick is told the finding's family ({ id, name, about? }), which its row
-    # does not carry until the hint.
+    # "ask" mode: a wrong pick is told the finding's risk and family ({ id, name, about? }), which its
+    # row does not carry until the hint.
     def ops_add_refused_family!(body, entry)
       return unless technique_hints_mode == 'ask'
 
+      body[:severity] = entry['severity'] if entry['severity']
       family = ops_family(entry['family'])
       return unless family
 

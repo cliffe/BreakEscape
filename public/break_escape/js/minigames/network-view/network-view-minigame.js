@@ -413,7 +413,7 @@ export class NetworkViewMinigame extends MinigameScene {
             this.showHeader();
             return answer;
         }
-        this.view = keepKinds(answer.view, this.kinds);
+        this.view = keepKinds(answer.view, this.kinds, this.risks);
         this.status = 'ready';
         // Fetched after the sync's time limit (review R2 m3): say so, and fetch once more when
         // that sync lands, if this view is still open by then
@@ -533,7 +533,7 @@ export class NetworkViewMinigame extends MinigameScene {
                 return answer;
             }
             const stale = !!answer.stale;
-            keepKinds(answer.view, this.kinds);
+            keepKinds(answer.view, this.kinds, this.risks);
             if (JSON.stringify(answer.view) !== JSON.stringify(this.view) || stale !== this.stale) {
                 // A press is in progress in the list: keep the buttons under it. The view is
                 // left as it was, so the next tick sees the difference and draws it (R1 m1)
@@ -939,7 +939,7 @@ export class NetworkViewMinigame extends MinigameScene {
             const body = await this._api().network(this.footholdId, { hint: findingId });
             const entry = (body?.footholds || []).find(f => f?.id === this.footholdId);
             const hinted = entry && findFinding(entry, findingId)?.finding;
-            this.noteKind(findingId, hinted?.family);
+            this.noteKind(findingId, hinted?.family, hinted?.severity);
             const fits = hinted?.fits;
             return Array.isArray(fits) ? fits : null;
         } catch {
@@ -1010,7 +1010,7 @@ export class NetworkViewMinigame extends MinigameScene {
                 this.renderer.clearAskReason?.(target);
             }
             if (action === 'check' && Array.isArray(answer.findings)) this.renderer.noteCheck?.(target, answer.findings.length);
-            this.view = keepKinds(applyOpsAnswer(this.view, offer, answer), this.kinds);
+            this.view = keepKinds(applyOpsAnswer(this.view, offer, answer), this.kinds, this.risks);
             if (action === 'use') this.noteGrant(hostId, answer);
             if (action === 'check') this.noteKnack(answer);
             // A view that has closed is not drawn again (R1 m3)
@@ -1030,7 +1030,7 @@ export class NetworkViewMinigame extends MinigameScene {
         // A wrong pick opens that finding's kind (ask mode), however the pick was made
         if (action === 'use' && isWrongPick(answer)) {
             const id = parseUseTarget(target)?.finding;
-            this.noteKind(id, answer.family);
+            this.noteKind(id, answer.family, answer.severity);
             this.showKind(id);
         }
         this.showNotice(action === 'use' ? refusalLine(answer, this.view, target) : refusalText(answer ? answer.reason : 'no_answer'),
@@ -1041,11 +1041,12 @@ export class NetworkViewMinigame extends MinigameScene {
     }
 
     /** A finding's kind as the server said it (a refusal or a hinted row), kept while the window is open. */
-    noteKind(findingId, family) {
+    noteKind(findingId, family, severity) {
         const id = findFinding(this.view, findingId)?.finding.id;
-        if (!id || typeof family?.name !== 'string' || !family.name) return;
-        (this.kinds ??= new Map()).set(id, family);
-        keepKinds(this.view, this.kinds);
+        if (!id) return;
+        if (typeof severity === 'string' && severity) (this.risks ??= new Map()).set(id, severity);
+        if (typeof family?.name === 'string' && family.name) (this.kinds ??= new Map()).set(id, family);
+        keepKinds(this.view, this.kinds, this.risks);
     }
 
     /** Remember a finding whose kind may be drawn; true when it is new. */

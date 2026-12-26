@@ -547,9 +547,14 @@ export const isWrongPick = (answer) => answer?.success === false && WRONG_PICKS.
 
 /**
  * Puts the kinds learnt while the window is open (`kinds`: finding id to `{ id, name, about }`) back on
- * a view's findings that came without one. Returns the same view.
+ * a view's findings that came without one, and the risk words (`risks`: finding id to severity) with
+ * them. Returns the same view.
  */
-export function keepKinds(view, kinds) {
+export function keepKinds(view, kinds, risks = null) {
+    for (const [id, severity] of risks || []) {
+        const finding = findFinding(view, id)?.finding;
+        if (finding && !finding.severity) finding.severity = severity;
+    }
     for (const [id, family] of kinds || []) {
         const finding = findFinding(view, id)?.finding;
         if (finding && !finding.family) finding.family = family;

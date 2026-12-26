@@ -55,7 +55,7 @@ const PC = { id: 'desk_pc', kind: 'pc', name: 'Desk PC', host: 'LAB-01', sprite:
 
 const heldCopies = new Set();
 let serverHints = '';
-let calls, answer, events, scanImpl, checkImpl, confirmImpl, techImpl, jacks, opened, noted, keyringCalls, hintImpl, hintFamily;
+let calls, answer, events, scanImpl, checkImpl, confirmImpl, techImpl, jacks, opened, noted, keyringCalls, hintImpl, hintFamily, hintSeverity;
 const view = () => window.MinigameFramework.currentMinigame;
 const q = (sel) => document.querySelector(sel);
 const sweepBtn = () => q('[data-network-id] [data-action="sweep"]');
@@ -94,7 +94,7 @@ function framework() {
 function setup(entry = {}, { unplug = false } = {}) {
     const { techniques, ...entryFields } = entry;
     window.MinigameFramework?.endMinigame?.(false, null);
-    calls = []; events = []; scanImpl = null; checkImpl = null; confirmImpl = null; techImpl = null; opened = []; noted = []; keyringCalls = 0; hintImpl = null; hintFamily = null;
+    calls = []; events = []; scanImpl = null; checkImpl = null; confirmImpl = null; techImpl = null; opened = []; noted = []; keyringCalls = 0; hintImpl = null; hintFamily = null; hintSeverity = null;
     // `techniqueHints` is the server's, beside `footholds` (hintsTest sets the mode)
     answer = { footholds: [{ ...foothold, hosts: [], networks: [], ...entryFields }], ...(techniques ? { techniques } : {}), ...(serverHints ? { techniqueHints: serverHints } : {}) };
     assert.equal('techniques' in answer.footholds[0], false, 'the fixture is the server body shape: no techniques on the entry');
@@ -111,7 +111,7 @@ function setup(entry = {}, { unplug = false } = {}) {
             // The server's "ask" answer: `fits` on the hinted row only
             if (hint) {
                 const fits = hintImpl ? await hintImpl(hint) : [];
-                for (const h of body.footholds[0].hosts) for (const f of h.findings || []) if (f.id === hint) { f.fits = fits; if (hintFamily) f.family = hintFamily; }
+                for (const h of body.footholds[0].hosts) for (const f of h.findings || []) if (f.id === hint) { f.fits = fits; if (hintFamily) f.family = hintFamily; if (hintSeverity) f.severity = hintSeverity; }
             }
             return body;
         },
@@ -741,6 +741,17 @@ hintsTest('unset: nothing is added under a finding, even when the server lists w
     await mount(HINTED([F()]));
     assert.equal(q('.network-finding-known, .network-finding-ask, [data-known-use], [data-ask]'), null);
     assert.equal(q('.network-technique-mastery, .network-finding-glance'), null);
+});
+
+hintsTest('ask: a row with no severity draws no risk; the hint\'s risk is drawn and kept', 'ask', async () => {
+    await mount(HINTED([mkFinding({ severity: undefined })]));
+    const card = () => q('[data-finding="f1"]');
+    assert.equal(card().querySelector('.network-finding-severity'), null);
+    assert.ok(!/undefined|Low/.test(card().textContent), card().textContent);
+    hintSeverity = 'high';
+    await openList();
+    await press('[data-finding="f1"] [data-ask="hint"]');
+    assert.equal(card().querySelector('.network-finding-severity')?.textContent, 'High');
 });
 
 const picks = () => [...askBox().querySelectorAll('[data-ask="pick"]')].map(b => b.dataset.card);

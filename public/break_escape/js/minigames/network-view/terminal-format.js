@@ -301,7 +301,7 @@ export function findingList(row, serviceName, indent = '    ', keep = () => true
         const status = f.status === 'confirmed' || f.status === 'false' ? f.status : 'unconfirmed';
         const classText = findingClassWord(view, f, shown);
         out.push([span(indent), ...joinSpans([
-            span(str(f.alias ?? ''), 'head'), classText ? span(classText) : null, span(severityWord(f.severity)),
+            span(str(f.alias ?? ''), 'head'), classText ? span(classText) : null, f.severity ? span(severityWord(f.severity)) : null,
             span(statusWord(status), status === 'confirmed' ? 'ok' : (status === 'false' ? 'bad' : undefined)),
             isFixed(f) ? span(FIXED_TEXT, 'note') : null
         ])]);

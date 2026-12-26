@@ -118,6 +118,14 @@ test('the severity word stands alone', () => {
     assert.equal(M.findingLabel({ severity: 'high' }), 'High');
 });
 
+test('a finding with no severity has no risk line and no stand-in word', () => {
+    const view = { techniqueHints: 'ask', hosts: [{ id: 'web', services: [{ name: 'web', label: 'Admin page' }],
+        findings: [{ id: 'x1', alias: 'f1', service: 'web', status: 'unconfirmed', summary: 'Something.' }] }] };
+    const seen = M.maskKinds(view, new Set());
+    const out = [textOf(FW.info(seen, { prompt: 'msf', module: 'x1' })), textOf(F.formatListing(seen, { kindShown: new Set() }))].join('\n');
+    assert.ok(!/Risk:|undefined|\bLow\b/.test(out), out);
+});
+
 test('the title names the type and the risk line the severity, never the two together', () => {
     const view = { techniqueHints: 'ask', hosts: [{ id: 'web', services: [{ name: 'web', label: 'Admin page' }],
         findings: [{ id: 'x1', alias: 'f1', service: 'web', class: 'default_creds', severity: 'high', status: 'unconfirmed' }] }] };

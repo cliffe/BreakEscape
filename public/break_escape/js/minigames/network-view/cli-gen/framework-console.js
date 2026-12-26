@@ -119,7 +119,7 @@ export function info(view, mode) {
     lines.push(
         lineOf(span('Finding: ', 'head'), span(str(f.alias))),
         lineOf(span('Status: ', 'head'), span(statusWord(f.status))),
-        lineOf(span('Risk: ', 'head'), span(severityWord(f.severity))),
+        ...(f.severity ? [lineOf(span('Risk: ', 'head'), span(severityWord(f.severity)))] : []),
         lineOf(span('Summary: ', 'head'), span(findingSummary(f)))
     );
     const why = falseReason(f);

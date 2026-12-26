@@ -231,7 +231,7 @@ function checkResult(offer, answer, view) {
         for (const l of cli.output || []) out.push(line(span('|     ', 'note'), span(l)));
         out.push(line(span('|     ', 'note'), span('Finding: ', 'note'), span(word(f.alias))));
         out.push(line(span('|     ', 'note'), span('State: ', 'note'), span(isFixed(f) ? FIXED_TEXT : statusWord(f.status))));
-        out.push(line(span('|     ', 'note'), span('Risk: ', 'note'), span(severityWord(f.severity))));
+        if (f.severity) out.push(line(span('|     ', 'note'), span('Risk: ', 'note'), span(severityWord(f.severity))));
         out.push(line(span('|_    ', 'note'), span(findingSummary(f))));
     }
     out.push(plain('Nmap done: 1 IP address (1 host up) scanned'));

@@ -77,6 +77,31 @@ module BreakEscape
       end
     end
 
+    test 'ask mode sends no severity until the confirm or the hint; a mission without the setting sends it' do
+      severity = ->(view) { rows_of(view).find { |r| r['id'] == NOS::SPOOL }['severity'] }
+      { 'ask' => nil, nil => 'low' }.each do |mode, before|
+        data = record_data
+        data['techniqueHints'] = mode if mode
+        hold_office_foothold({ 'unlockedRooms' => NetworkRequests::OPEN_ROOMS + %w[server_room] }, data)
+        sweep_and_scan('print_srv')
+        first = checked['findings'].first
+        before ? assert_equal(before, first['severity']) : assert_not(first.key?('severity'))
+        get game_path('network'), params: { foothold: OFFICE, hint: NOS::SPOOL }, as: :json
+        assert_equal 'low', severity.call(response.parsed_body), mode.inspect
+        ops_confirm(OFFICE, NOS::SPOOL)
+        assert_equal 'low', response.parsed_body.dig('finding', 'severity'), mode.inspect
+        assert_equal 'low', severity.call(network_view(OFFICE)), mode.inspect
+      end
+    end
+
+    def rows_of(node)
+      case node
+      when Hash then node['alias'] && node['status'] ? [node] : node.values.flat_map { |v| rows_of(v) }
+      when Array then node.flat_map { |v| rows_of(v) }
+      else []
+      end
+    end
+
     test 'a record grant writes the use and the knack, and opens nothing' do
       record_game
       checked
