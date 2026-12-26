@@ -6508,6 +6508,7 @@
         "skipsOnComplete": { "type": "array", "items": { "type": "string", "x-ref": "task" }, "description": "Opt-in. Task ids the server skips (trusted skips, from the scenario only) as this task completes; the answer returns skippedTasks and the objectives panel mirrors them. Each must be a task in the scenario." },
         "endingCheck": { "type": "boolean", "description": "Opt-in. false: this task never counts as an open optional objective in the 'The mission can end now' warning." },
         "scored": { "type": "boolean", "description": "Opt-in. false: the task is out of total_tasks and never counts in tasks_completed (the score's task share)." },
+        "silent": { "type": "boolean", "description": "Opt-in. true: completing this task never raises a Task Complete toast or chime, nor an Aim Complete toast for the aim it closes (objectives-manager.js _completeTaskLocally, handleFlagTasksUpdated). For hidden bookkeeping tasks the player never sees, such as a tide event's fixedTask. Display only: the task, unlocks and score are unchanged." },
         "conclusionCredit": { "type": "boolean", "description": "Opt-in. false: once this task is completed, its aim never adds to objectives_completed (the score's aim share), by whichever path the aim completes." },
         "onComplete": {
           "type": "object",
