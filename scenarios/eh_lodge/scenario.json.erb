@@ -5560,9 +5560,10 @@ CREDITS
             { "text": "The tide went out the way it came in." },
             { "text": "Your handler: The circle is beaten, and no innocent member was knocked out.", "condition": "globalVars.lodge_grade === 'clean'" },
             { "text": "Your handler: One innocent member was knocked out tonight. The circle is beaten.", "condition": "globalVars.lodge_grade === 'costly' && globalVars.pq_wrong_kos === 1" },
-            { "text": "Your handler: One of the circle got away tonight. No innocent member was knocked out.", "condition": "globalVars.lodge_grade === 'costly' && globalVars.pq_wrong_kos === 0 && globalVars.pq_altar_waves === 0" },
+            { "text": "Your handler: One of the circle was still free when the rite began. No innocent member was knocked out.", "condition": "globalVars.lodge_grade === 'costly' && globalVars.pq_wrong_kos === 0 && globalVars.pq_altar_waves === 0" },
             { "text": "Your handler: You ran an errand for one of the circle tonight. No innocent member was knocked out.", "condition": "globalVars.lodge_grade === 'costly' && globalVars.pq_altar_waves === 1" },
-            { "text": "Your handler: You stopped the rite, but you got too many calls wrong tonight.", "condition": "globalVars.lodge_grade === 'grim'" }
+            { "text": "Your handler: You stopped the rite, but two of the circle were still free when it began. No innocent member was knocked out.", "condition": "globalVars.lodge_grade === 'grim' && globalVars.pq_wrong_kos === 0 && globalVars.pq_altar_waves === 0" },
+            { "text": "Your handler: You stopped the rite, but you got too many calls wrong tonight.", "condition": "globalVars.lodge_grade === 'grim' && globalVars.pq_wrong_kos !== 0 || globalVars.lodge_grade === 'grim' && globalVars.pq_altar_waves !== 0" }
           ]
         },
         "credits": [
