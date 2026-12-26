@@ -337,6 +337,13 @@ test('cover: fog, dust and rain hide nothing', async () => {
     assert.equal(await covers(inFront('veil'), 100), false, 'thin pixels');
     assert.equal(await covers(inFront('glass', { alpha: 0.7 }), 180), false, 'object x pixel alpha under the threshold');
     assert.ok(COVER_ALPHA > 0.5 && COVER_ALPHA <= 0.7);
+    // no readable mask (the box counts): a thin object still hides nothing
+    const r = await lit();
+    globalThis.document = { createElement: () => { throw new Error('no canvas'); } };
+    r.scene.children.list.push(inFront('unread', { alpha: 0.25 }));
+    r.t.update();
+    delete globalThis.document;
+    assert.equal(r.scene.images[1].visible, true, 'thin object with no mask');
 });
 
 test('cover: a floor shadow hides nothing, however dark it is set', async () => {
