@@ -12902,6 +12902,7 @@ def check_player_roles(json_data)
   shared_ids = Array(json_data['startItemsInInventory']).grep(Hash).filter_map { |i| i['id'] }
   seen_roles = {}
   seen_items = {}
+  seen_cards = {}
   # Names the server writes for some other reason: a role may not set them.
   server_owned = scenario_server_owned_globals(json_data.reject { |k, _| k == 'playerRoles' }).to_set
   roles.each_with_index do |role, idx|
@@ -12925,10 +12926,13 @@ def check_player_roles(json_data)
 
       # Blank cards are one id with a count (writableCards.blankItem), so one role may list it twice
       a_blank = item_id == json_data.dig('writableCards', 'blankItem') && seen_items[item_id] == at
-      if shared_ids.include?(item_id) || (seen_items[item_id] && !a_blank)
+      # Only one role is ever held, so two may list one technique card, word for word
+      a_shared_card = item['type'] == 'technique_card' && seen_cards[item_id] == item && seen_items[item_id] != at
+      if shared_ids.include?(item_id) || (seen_items[item_id] && !a_blank && !a_shared_card)
         issues << "❌ ERROR: '#{at}' repeats the item id '#{item_id}' (shared start items or another role)."
       end
       seen_items[item_id] = at
+      seen_cards[item_id] = item
     end
     start = role['startGlobals']
     next unless start.is_a?(Hash)

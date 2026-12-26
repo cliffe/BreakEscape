@@ -331,6 +331,21 @@
         { "type": "technique_card", "id": "card_shared", "name": "Technique: Shared accounts", "technique_card": "shared_accounts", "sprite": "key-ring", "takeable": true, "observations": "One login for a whole team, so nobody notices one more user. Give each person their own." },
         { "type": "technique_card", "id": "card_cover_story", "name": "Technique: Cover story", "technique_card": "cover_story", "sprite": "aes_hivis_hook1", "takeable": true, "observations": "A vest and a reason get you a long way. Ask who sent them, and ring to check." }
       ]
+    },
+    {
+      "id": "investigator",
+      "name": "Investigator",
+      "summary": "Reads the scene. Carries a revolver.",
+      "icon": "fingerprint_kit",
+      "items": [
+        { "type": "revolver", "id": "lodge_revolver_kit", "name": "Revolver (6 rounds)", "onePerType": true, "takeable": true,
+          "observations": "A six-shot revolver, loaded." },
+        { "type": "fingerprint_kit", "name": "Fingerprint kit", "takeable": true,
+          "observations": "Powder, brush and lifting tape. Lifts a print from glass or china." },
+        { "type": "technique_card", "id": "card_default", "name": "Technique: Default logins", "technique_card": "default_logins", "sprite": "m09_box_taped1", "takeable": true, "observations": "Equipment often keeps the login it was sold with. Change it the day it's set up." },
+        { "type": "technique_card", "id": "card_fixed", "name": "Technique: Missing updates", "technique_card": "missing_updates", "sprite": "wall_clock1", "takeable": true, "observations": "A known fault stays open on a machine until it is patched. Do that as soon as the update is out." },
+        { "type": "technique_card", "id": "card_authority", "name": "Technique: Borrowed authority", "technique_card": "borrowed_authority", "sprite": "id_badge", "takeable": true, "observations": "\"The manager asked me to\" gets things done unchecked. Check with the manager yourself." }
+      ]
     }
   ],
   "writableCards": {
@@ -1428,6 +1443,15 @@
               "saved_cards": [],
               "onPickup": { "setVariable": { "lodge_card_copier_held": true } },
               "observations": "Saltgate's spare card copier, for reissuing badges."
+            },
+            {
+              "type": "key",
+              "id": "lodge_revolver_case_key",
+              "name": "Display case key",
+              "opens_lock": "lodge_revolver_case_lock",
+              "keyPins": [45, 25, 60, 35],
+              "takeable": true,
+              "observations": "A small key tagged for the display case in the library."
             }
           ]
         },
@@ -4059,6 +4083,38 @@
               "takeable": true,
               "readable": true,
               "text": "RESTRICTED SHELF, LOAN REGISTER. Entries this term: 3 Oct, M. L. Hargreaves, thesis reading, returned. Nothing else has left the shelf."
+            }
+          ]
+        },
+        {
+          "type": "suitcase",
+          "id": "lodge_revolver_case",
+          "name": "Revolver display case",
+          "takeable": false,
+          "position": {
+            "x": 8.9,
+            "y": 2.4
+          },
+          "observations": "A locked glass display case holding the founder's service revolver.",
+          "sprite": "hce_display_case1",
+          "locked": true,
+          "lockType": "key",
+          "requires": "lodge_revolver_case_lock",
+          "keyPins": [
+            45,
+            25,
+            60,
+            35
+          ],
+          "difficulty": "easy",
+          "contents": [
+            {
+              "type": "revolver",
+              "id": "lodge_revolver_founder",
+              "name": "Service revolver",
+              "onePerType": true,
+              "takeable": true,
+              "observations": "An old service revolver, loaded, six rounds."
             }
           ]
         },
@@ -7929,6 +7985,14 @@ CREDITS
           "countsToGate": false
         }
       },
+      "shot": {
+        "_why": "EH1 revolver: six rounds, server-owned in lodge_rounds; a shot before the finale adds the shot noise.",
+        "roundsGlobal": "lodge_rounds",
+        "rounds": 6,
+        "noiseSource": "shot",
+        "bossFraction": 0.2,
+        "staffCool": -20
+      },
       "accusation": {
         "_why": "Slice 7b: server-side only. wrongKoTriggersFinale false is the plan's recommendation (a). 7e fills in the rest of the finale.",
         "wrongKoTriggersFinale": false,
@@ -8930,6 +8994,11 @@ CREDITS
         "repeat": 3,
         "reason": "You lost a fight, and the lodge heard it"
       },
+      "shot": {
+        "amount": 4,
+        "repeat": 6,
+        "reason": "A gunshot carries over the water"
+      },
       "word_out": { "amount": 3, "reason": "Kwame has been talking", "repeat": 1 }
     },
     "thresholds": [
@@ -9174,6 +9243,7 @@ CREDITS
     "eh_lodge_k_shared_accounts": 0, "eh_lodge_k_leftover_accounts": 0, "eh_lodge_k_read_in_clear": 0,
     "eh_lodge_k_urgency": 0, "eh_lodge_k_cover_story": 0, "eh_lodge_k_borrowed_authority": 0, "eh_lodge_k_fake_page": 0,
     "eh_lodge_u_tension_wrench": false, "eh_lodge_role": "",
+    "lodge_rounds": 6,
     "rite_call": 0,
     "helpdesk_lodge_desk_result": "",
     "lodge_reset_burned": false,

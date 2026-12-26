@@ -1,7 +1,7 @@
 require 'test_helper'
 
 module BreakEscape
-  # EH1 lodge slice 4: the three roles and their kits, the kit a game with no role plays with,
+  # EH1 lodge slice 4: the four roles and their kits, the kit a game with no role plays with,
   # and the laptop everyone carries. Drives the real eh_lodge scenario. Prints ids only.
   class LodgeRolesTest < ActiveSupport::TestCase
     SCENARIO_PATH = File.expand_path('../../../scenarios/eh_lodge/scenario.json.erb', __dir__)
@@ -9,7 +9,8 @@ module BreakEscape
     KITS = {
       'examiner' => %w[lockpick fingerprint_kit technique_card technique_card technique_card],
       'technician' => %w[entropy_drive_case1 entropy_drive_case1 pc technique_card technique_card technique_card],
-      'con_artist' => %w[rfid_cloner blank_card blank_card technique_card technique_card technique_card]
+      'con_artist' => %w[rfid_cloner blank_card blank_card technique_card technique_card technique_card],
+      'investigator' => %w[revolver fingerprint_kit technique_card technique_card technique_card]
     }.freeze
 
     def new_game

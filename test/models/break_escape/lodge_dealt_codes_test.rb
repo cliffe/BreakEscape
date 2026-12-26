@@ -132,6 +132,7 @@ module BreakEscape
         'lodge_portal_pc' => 403,
         'lodge_quayle_handbag' => 403,
         'lodge_relay_cabinet' => 403,
+        'lodge_revolver_case' => 403,
         'lodge_siobhan_pc' => 403,
         'lodge_till' => 403,
         'lodge_wrona_duffel' => 403,

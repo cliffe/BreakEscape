@@ -219,6 +219,12 @@
       "optional": false
     },
     {
+      "id": "lock_lodge_revolver_case",
+      "label": "Revolver display case<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "lock_lodge_forum_pc",
       "label": "Forum admin PC<br/>Sign-in",
       "kind": "lock",
@@ -884,6 +890,11 @@
     {
       "from": "lodge_library",
       "to": "lock_lodge_library_drawer",
+      "soft": false
+    },
+    {
+      "from": "lodge_library",
+      "to": "lock_lodge_revolver_case",
       "soft": false
     },
     {

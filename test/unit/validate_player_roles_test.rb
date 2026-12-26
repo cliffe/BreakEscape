@@ -48,6 +48,18 @@ class ValidatePlayerRolesTest < ActiveSupport::TestCase
     assert_match(/no 'type'/, text)
   end
 
+  test 'two roles may list one technique card identically, not differently' do
+    card = { 'type' => 'technique_card', 'id' => 'card_twin', 'technique_card' => 'urgency' }
+    twice = lambda do |second|
+      check_player_roles(scenario do |d|
+        d['playerRoles'][0]['items'] << card.dup
+        d['playerRoles'][1]['items'] << second
+      end).grep(/card_twin/)
+    end
+    assert_empty twice.call(card.dup)
+    assert_equal 1, twice.call(card.merge('technique_card' => 'cover_story')).size
+  end
+
   test 'startGlobals must be declared and never player_role' do
     issues = check_player_roles(scenario do |d|
       d['playerRoles'][0]['startGlobals'] = { 'player_role' => 'x', 'nope' => true }

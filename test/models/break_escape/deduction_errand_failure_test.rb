@@ -595,7 +595,7 @@ module BreakEscape
 
     # ---------------------------------------------------------------- roles (EH1 lodge slice 4)
 
-    ROLE_IDS = [nil, 'examiner', 'technician', 'con_artist'].freeze
+    ROLE_IDS = [nil, 'examiner', 'technician', 'con_artist', 'investigator'].freeze
     KEYLOGGERS = %w[lodge_keylogger_a lodge_keylogger_b lodge_kwame_keylogger].freeze
 
     # The lodge as a game of that role starts it (nil: no role picked).
@@ -675,7 +675,8 @@ module BreakEscape
     STARTING = {
       'examiner' => %w[leftover_accounts read_in_clear borrowed_authority],
       'technician' => %w[default_logins missing_updates urgency],
-      'con_artist' => %w[guessable_passwords shared_accounts cover_story]
+      'con_artist' => %w[guessable_passwords shared_accounts cover_story],
+      'investigator' => %w[default_logins missing_updates borrowed_authority]
     }.freeze
 
     test 'each role starts with its three techniques, one of them good on the printer' do
