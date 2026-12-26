@@ -415,8 +415,9 @@ class Crypto2RsaSolveTest < Minitest::Test
       words = by_id(s, 'c2_order_words')
       words['text'] = words['text'].sub('14', '15')
     }],
-    ['cabinet_answer_alone_in_a_note', 'genuine_prefix_only_on_its_slip', lambda { |s|
-      by_id(s, 'c2_key_policy_card')['text'] = by_id(s, 'c2_key_cabinet')['requires'].dup
+    # "answer:" keeps it a new word even if the answer equals a number the room always shows.
+    ['cabinet_answer_in_a_note', 'genuine_prefix_only_on_its_slip', lambda { |s|
+      by_id(s, 'c2_key_policy_card')['text'] = "answer:#{by_id(s, 'c2_key_cabinet')['requires']}"
     }],
     ['genuine_slip_start_quoted_in_a_note', 'genuine_prefix_only_on_its_slip', lambda { |s|
       card = by_id(s, 'c2_key_policy_card')
