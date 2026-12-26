@@ -181,6 +181,29 @@ module BreakEscape
       refute_includes response.body, '"dealt"'
     end
 
+    test 'ruling 1: a hidden fix task changes neither the score nor the aims, and its aim never shows open' do
+      data = JSON.parse(ScenarioBinding.render(File.read(Engine.root.join('scenarios/test_tide_queue/scenario.json.erb'))))
+      data['tideEvents']['dealt'] = { 'seed' => 1, 'slots' => { 'ev_1' => 'lights', 'ev_2' => 'caller' } }
+      game = DoomScenario.create(break_escape_missions(:ceo_exfil), @player, scenario: data)
+      game.send(:set_scoring_totals)
+      game.save!
+      totals = [game.total_tasks, game.total_aims]
+      %w[tq_lights_fixed tq_caller_fixed].each do |task|
+        post complete_task_game_url(game, task_id: task), params: {}, as: :json
+        assert_response :ok
+      end
+      game.reload
+      assert_equal [0, 0], [game.tasks_completed.to_i, game.objectives_completed.to_i]
+      assert_equal totals, [game.total_tasks, game.total_aims]
+      assert_equal [1, 1], totals, 'only the visible aim and task are counted'
+      get objectives_game_url(game)
+      aim = response.parsed_body.dig('aims', 'tq_aim_hidden')
+      refute_includes %w[active completed], aim&.dig('status'), "the hidden aim shows: #{aim.inspect}"
+      get scenario_game_url(game)
+      aim = response.parsed_body.dig('objectivesState', 'aims', 'tq_aim_hidden')
+      refute_includes %w[active completed], aim&.dig('status'), "the bootstrap shows the hidden aim: #{aim.inspect}"
+    end
+
     test 'Start over keeps the deal and resets the run' do
       game = game_for(scenario(doom_block: still_doom))
       start_drift(game)
