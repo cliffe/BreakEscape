@@ -23,19 +23,19 @@ for k in ["doom_threshold_robes", "tide_sleeper_due", "tide_sleeper_warned", "ti
 
 handler = {
   "id": "sw_handler", "displayName": "Priya Nair", "npcType": "phone", "avatar": "assets/characters/priya_raghavan_headshot.png",
-  "phoneId": "player_phone", "storyPath": "scenarios/ink/generic-npc.json", "currentKnot": "start",
+  "phoneId": "player_phone", "storyPath": "scenarios/ink/tide_sleepwalker.json", "currentKnot": "handler",
   "_why": "Texts the cost and what became of the walker. Holds the creature's reveal and repair mappings (a phone contact's mappings are always registered).",
   "eventMappings": [
     {"eventPattern": "global_variable_changed:tide_sleeper_cost", "onceOnly": True, "condition": "globalVars.tide_sleeper_cost && !globalVars.tide_sleeper_home",
      "sendTimedMessage": {"delay": 0, "message": "Someone just walked off the quay into the sea. Something is moving down there now. Keep clear of the water, or be ready for it."},
      "actions": [{"type": "play_sound", "sound": "body_fall"},
                  {"type": "glimpse", "room": "sw_quay", "texture": BEAST_SPRITE, "frame": "walk_south_frame_000", "tint": "#0b1418", "alpha": 0.85, "showPx": 30,
-                  "edgeY": 8.5, "xFromPlayer": 4, "xRange": [2, 19], "fadeMs": 250, "sinkMs": 1050, "ripple": True}]},
+                  "edgeY": 7.62, "xFromPlayer": 4, "xRange": [6, 10], "fadeMs": 250, "sinkMs": 1050, "ripple": True}]},
     {"eventPattern": "global_variable_changed:tide_sleeper_beast_in", "condition": UP, "setGlobal": {"tide_sleeper_beast_up": True},
      "actions": [{"type": "reveal_hostiles", "npcs": ["sw_beast"]}]},
     {"eventPattern": "global_variable_changed:tide_sleeper_beast_down", "onceOnly": True,
      "condition": "globalVars.tide_sleeper_beast_in && globalVars.tide_sleeper_beast_down", "setGlobal": {"tide_sleeper_beast_up": False},
-     "actions": [{"type": "hint", "message": "It is down. The lodge is quiet again."}],
+     "actions": [{"type": "hint", "title": "", "message": "It is down. The lodge is quiet again."}],
      "sendTimedMessage": {"delay": 6000, "message": "A boatman just rang. He found someone in striped pyjamas asleep on the quay steps. Soaked through, but breathing."}},
     {"eventPattern": "global_variable_changed:tide_finale_open", "condition": "globalVars.tide_sleeper_beast_in && !globalVars.tide_sleeper_beast_down",
      "setGlobal": {"tide_sleeper_beast_up": False}},
@@ -46,20 +46,20 @@ handler = {
 }
 
 walker = {
-  "id": "sw_walker", "displayName": "Sleepwalker", "npcType": "person", "position": {"x": 10, "y": 6}, "spriteSheet": WALKER_SPRITE,
+  "id": "sw_walker", "displayName": "Sleepwalker", "npcType": "person", "position": {"x": 8, "y": 7.2}, "spriteSheet": WALKER_SPRITE,
   "spriteTalk": "assets/characters/" + WALKER_SPRITE + "_headshot.png",
   "storyPath": "scenarios/ink/tide_sleepwalker.json", "currentKnot": "start",
   "_why": "A nameless extra in striped pyjamas: never a suspect. Walks in slowly to the water's edge on tide_sleeper_warned and stands there until talked home (tide_sleeper_home) or the server writes tide_sleeper_cost.",
   "nonCombatant": True,  # a punch passes through: never hostile, never knocked out (npc-hostile.js isNPCNonCombatant)
-  "behavior": {"initiallyHidden": True},
+  "behavior": {"initiallyHidden": True, "facePlayer": False},
   "eventMappings": [
     {"eventPattern": "global_variable_changed:tide_sleeper_warned", "condition": "globalVars.tide_sleeper_warned && !globalVars.tide_sleeper_cost && !globalVars.tide_sleeper_home",
-     "walkIn": {"from": "sw_foyer", "speed": 40, "timeoutMs": 30000}},
+     "walkIn": {"from": "sw_foyer", "speed": 40, "timeoutMs": 30000, "face": "south"}},
     {"eventPattern": "global_variable_changed:tide_sleeper_home", "condition": "globalVars.tide_sleeper_home",
      "walkOut": {"to": "sw_foyer", "openDoor": True, "speed": 60, "timeoutMs": 30000},
-     "actions": [{"type": "hint", "message": "They are awake now, and on their way home."}]},
+     "actions": [{"type": "hint", "title": "", "message": "They are awake now, and on their way home."}]},
     {"eventPattern": "global_variable_changed:tide_sleeper_cost", "condition": "globalVars.tide_sleeper_cost && !globalVars.tide_sleeper_home",
-     "walkOut": {"speed": 40, "timeoutMs": 30000}},
+     "walkOut": {"to": {"room": "sw_quay", "x": 8, "y": 7.2}, "stepOff": {"dx": 0, "dy": 24, "ms": 600}, "speed": 40, "timeoutMs": 15000}},
     {"eventPattern": "room_entered:sw_quay", "condition": "globalVars.tide_sleeper_warned && !globalVars.tide_sleeper_cost && !globalVars.tide_sleeper_home", "setVisible": True},
     {"eventPattern": "room_entered:sw_quay", "condition": "globalVars.tide_sleeper_cost", "setVisible": False},
     {"eventPattern": "room_entered:sw_quay", "condition": "globalVars.tide_sleeper_home", "setVisible": False}
@@ -67,8 +67,8 @@ walker = {
 }
 
 beast = {
-  "id": "sw_beast", "displayName": "Deep One", "npcType": "person", "position": {"x": 8, "y": 5}, "spriteSheet": BEAST_SPRITE,
-  "storyPath": "scenarios/ink/generic-npc.json", "currentKnot": "start",
+  "id": "sw_beast", "displayName": "Deep One", "npcType": "person", "position": {"x": 5, "y": 6}, "spriteSheet": BEAST_SPRITE,
+  "storyPath": "scenarios/ink/tide_sleepwalker.json", "currentKnot": "beast",
   "_why": "The lesser creature: the walker, changed (same pyjamas). Nobody's case (tideCreature), 16 HP, leashed to the foyer. Never up with the big one: each entry timer holds on the other's _up.",
   "tideCreature": True, "globalVarOnKO": "tide_sleeper_beast_down", "koLine": "Sea water, weed, and a torn scrap of striped pyjamas.",
   "behavior": {"initiallyHidden": True, "hostile": {"startHostile": True, "keepHostileOnRespawn": True, "leash": True, "chaseRange": 600,
@@ -81,10 +81,10 @@ beast = {
   ]
 }
 
-CARD = ("SLEEPWALKER TEST\n\nThe tide brings one event here: a sleepwalker. Pull the sluice lever to bring it now (or wait about a minute).\n\n"
+CARD = ("SLEEPWALKER TEST\n\nThe tide brings one event here: a sleepwalker. Pull the sluice lever to bring it now (or wait one to two minutes).\n\n"
   "You hear slow footsteps. Go south through the foyer to the quay: someone in striped pyjamas is standing at the water's edge.\n\n"
   "Dealt with: tap them and talk them back calmly. Grabbing or shouting only frightens them; try again. They wake and walk home.\n\n"
-  "Ignored: a minute or two after the footsteps they walk into the sea. About 20 seconds later something in the same pyjamas comes up into the foyer and fights you there. "
+  "Ignored: two to four minutes after the event starts, they walk into the sea. About 20 seconds later something in the same pyjamas comes up into the foyer and fights you there. "
   "Knock it down. Lose and you wake here, with it still hurt. Once it is down the handler texts what became of the walker.\n\n"
   "Stand-in switches: 'Big one up' holds the lesser creature back until 'Big one down'. 'Open the finale' calls it all off.")
 
@@ -114,21 +114,21 @@ d = {
          cancelOnGlobal="doom_threshold_robes", condition="globalVars.tide_sleeper_due && !globalVars.tide_finale_open",
          setGlobal={"tide_sleeper_warned": True},
          actions=[{"type": "play_sound", "sound": "footsteps"},
-                  {"type": "hint", "message": "Slow footsteps go past outside, towards the quay. Bare feet, by the sound of it."}]),
+                  {"type": "hint", "title": "", "message": "Slow footsteps go past outside, towards the quay. Bare feet, by the sound of it."}]),
     dict({"id": "sw_beast_t", "label": "Something in the water", "startOnGlobal": "tide_sleeper_cost", "delayMs": BEAST_DELAY_MS}, **HOLD,
          holdWhileGlobal="tide_deep_up", cancelOnGlobal="tide_finale_open",
          condition="globalVars.tide_sleeper_cost && !globalVars.tide_sleeper_home && !globalVars.tide_finale_open",
          setGlobal={"tide_sleeper_beast_in": True, "tide_sleeper_beast_up": True},
          actions=[{"type": "play_sound", "sound": "hit_impact", "volume": 0.6}, {"type": "screen_shake", "strength": 2, "durationMs": 400},
-                  {"type": "hint", "message": "A crash from the foyer. Something wet has come in off the quay."}])
+                  {"type": "hint", "title": "", "message": "A crash. Something wet has come up off the quay and into the foyer."}])
   ],
   "objectives": [
     {"aimId": "sw_aim", "title": "Mind the quay", "description": "Deal with what the tide brings, then open the finale.", "status": "active", "order": 0,
      "tasks": [{"taskId": "sw_task_end", "title": "Open the finale", "type": "manual", "status": "active"}]},
     {"aimId": "sw_aim_hidden", "title": "Tide events", "description": "Hidden: the fix task the server reads.", "status": "locked", "order": 1, "scored": False,
      "unlockCondition": {"globalVariable": "tide_never"},
-     "tasks": [{"taskId": "tide_sleeper_fixed", "requireServerGlobal": "tide_sleeper_due", "title": "Sleepwalker home", "type": "manual", "status": "locked", "scored": False},
-               {"taskId": "sw_never_task", "title": "Never completed: keeps the hidden aim open", "type": "manual", "status": "locked", "scored": False}]}
+     "tasks": [{"taskId": "tide_sleeper_fixed", "requireServerGlobal": "tide_sleeper_due", "title": "Sleepwalker home", "type": "manual", "status": "locked", "scored": False, "silent": True},
+               {"taskId": "sw_never_task", "title": "Never completed: keeps the hidden aim open", "type": "manual", "status": "locked", "scored": False, "silent": True}]}
   ],
   "rooms": {
     "sw_hall": {"type": "room_office", "door_sign": "Hall", "connections": {"south": "sw_foyer"}, "locked": False, "npcs": [handler], "objects": [
@@ -136,7 +136,7 @@ d = {
        "observations": "How to run this test.", "text": CARD},
       {"type": "pc", "id": "sw_sluice_lever", "name": "Sluice lever", "sprite": "aes_breaker_panel1", "position": {"x": 2, "y": 3}, "takeable": False,
        "interactable": True, "active": True, "observations": "Each pull lets ten more in.",
-       "triggerOnInteract": [{"type": "doom_add", "source": "surge"}, {"type": "hint", "message": "You pull the lever. The tide surges up ten."}]},
+       "triggerOnInteract": [{"type": "doom_add", "source": "surge"}, {"type": "hint", "title": "", "message": "You pull the lever. The tide surges up ten."}]},
       switch("sw_switch_deep_up", "Big one up", {"x": 7, "y": 7}, "Stand-in: the big creature is up (tide_deep_up). The lesser one waits until it is down.", "tide_deep_up", True),
       switch("sw_switch_deep_down", "Big one down", {"x": 9, "y": 7}, "Stand-in: the big creature is down (tide_deep_up false).", "tide_deep_up", False),
       switch("sw_switch_finale", "Open the finale", {"x": 9, "y": 3}, "The finale is open (tide_finale_open): nothing more comes, and the creature is called off.",

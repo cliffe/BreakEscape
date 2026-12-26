@@ -8,7 +8,7 @@ VAR woke = false
 
 === start ===
 {tide_sleeper_home or woke: -> gone}
-Narrator: Someone in striped pyjamas stands at the very edge of the quay. Bare feet, wet to the ankles. They are staring down at the water.
+Narrator: Someone in striped pyjamas is out on the quay, at or near the edge. Bare feet, wet to the ankles. They are staring down at the water.
 Sleepwalker: Have to go down. Someone is calling me from down there. #delivery:mumbled, half asleep, flat and far away
 -> choices
 
@@ -41,7 +41,7 @@ Sleepwalker: Cold. Yes. It is cold. #delivery:slow and sleepy, softer now
 
 === wake ===
 ~ woke = true
-Narrator: They let you lead them, one slow step at a time. At the door they blink and look down at their bare feet.
+Narrator: They let you lead them, one slow step at a time. Halfway back they blink and look down at their bare feet.
 Sleepwalker: Why am I outside? I was in bed. #delivery:waking up, confused and a little scared
 Sleepwalker: I'll go straight home. Thank you. #delivery:shaky but grateful #set_global:tide_sleeper_home:true #complete_task:tide_sleeper_fixed
 #exit_conversation
@@ -57,3 +57,17 @@ Sleepwalker: I'm going home now. Thank you again. #delivery:tired, grateful
 + [Goodnight.]
     #exit_conversation
     -> home
+
+// The handler's phone contact (test_tide_sleepwalker).
+=== handler ===
+Priya Nair: Quiet night so far. Shout if the tide brings anything.
++ [Will do.]
+    #exit_conversation
+    -> handler
+
+// The lesser creature does not speak.
+=== beast ===
+Narrator: It doesn't answer.
++ [Back away.]
+    #exit_conversation
+    -> beast
