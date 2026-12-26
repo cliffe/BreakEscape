@@ -158,7 +158,7 @@ Ravi Menon: Could you get the stick out? #set_global:pq_ded_l_menon_taken:true
 // Tide slice 5: said once, after the Deep One is gone (tide_deep_clear). The same line in every deal.
 { tide_deep_clear and not menon_tide_said and not menon_done() and not ded_l_menon_burned:
     ~ menon_tide_said = true
-    Ravi Menon: Sorry, my hands are still shaking. I'm fine, honestly. Just give me a minute.
+    Ravi Menon: Sorry, I'm a bit rattled. I do the website. I'm not built for monsters.
 }
 // Signature slice 2: the favour's thanks. A multi-line block, so the validator reads its gate (DL8 opening walk):
 // the grant is not an opening cell. Cold, Burned and done close it, the same as the casebook route.

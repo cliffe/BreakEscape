@@ -102,7 +102,7 @@ Kwame Mensah: Get me back into it and I'll go through lost property with you, an
 // Tide slice 5: said once, after the Deep One is gone (tide_deep_clear). The same line in every deal.
 { tide_deep_clear and not kwame_tide_said and not ded_l_barman_reported:
     ~ kwame_tide_said = true
-    Kwame Mensah: Never walked out on this bar before tonight. I'm making a pot of tea. You want one?
+    Kwame Mensah: Right. Kettle's on. Anyone who comes back in here tonight gets tea, not rum.
 }
 {
 - ded_l_barman_reported:

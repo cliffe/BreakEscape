@@ -163,7 +163,7 @@ Mei Lin Hargreaves: I always use a date that matters to me for the PIN, and I ca
 // Tide slice 5: said once, after the Deep One is gone (tide_deep_clear). The same line in every deal.
 { tide_deep_clear and not hargreaves_tide_said and not hargreaves_done() and not ded_l_hargreaves_burned:
     ~ hargreaves_tide_said = true
-    Mei Lin Hargreaves: Oh my God, I'm still shaking. I joined for the talks, not for running for my life!
+    Mei Lin Hargreaves: Oh my God! Three years writing about sea monsters, and when one actually turns up, I run!
 }
 {
 - hargreaves_done():

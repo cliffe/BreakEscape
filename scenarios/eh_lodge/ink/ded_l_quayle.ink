@@ -170,7 +170,7 @@ Prof. Harriet Quayle: I'm locked out. Siobhan only resets passwords over the pho
 // Tide slice 5: said once, after the Deep One is gone (tide_deep_clear). The same line in every deal.
 { tide_deep_clear and not quayle_tide_said and not quayle_done() and not ded_l_quayle_burned:
     ~ quayle_tide_said = true
-    Prof. Harriet Quayle: Well. That is not how I intended Members' Night to go. Is everyone in one piece?
+    Prof. Harriet Quayle: Well. Somebody had better count heads. Is everyone in one piece?
 }
 {
 - quayle_done():

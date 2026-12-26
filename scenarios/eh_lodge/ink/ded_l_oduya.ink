@@ -159,7 +159,7 @@ Delphine Oduya: Something's bothering me tonight. Someone's posting sale notices
 // Tide slice 5: said once, after the Deep One is gone (tide_deep_clear). The same line in every deal.
 { tide_deep_clear and not oduya_tide_said and not oduya_done() and not ded_l_oduya_burned:
     ~ oduya_tide_said = true
-    Delphine Oduya: I've never moved so fast in my life. My knees will tell me about it tomorrow.
+    Delphine Oduya: I haven't run since school. I'd rather not make a habit of it.
 }
 {
 - oduya_done():
