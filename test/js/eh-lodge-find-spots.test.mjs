@@ -131,7 +131,7 @@ test('each technique deduction answers every option and can be met', () => {
         .filter((a) => a.type === 'add_capture').map((a) => a.capture?.targetId);
     assert.equal((sc.techniqueDeductions || []).length, 2, 'two deductions');
     for (const d of sc.techniqueDeductions) {
-        assert.ok(d.because && d.lookAgain, `${d.id}: because and lookAgain`);
+        assert.ok(d.lookAgain, `${d.id}: lookAgain`);
         assert.ok(d.options.every((o) => o.reply), `${d.id}: every option has a reply`);
         const right = d.options.find((o) => o.id === d.answer);
         assert.ok(right, `${d.id}: the answer is an option`);

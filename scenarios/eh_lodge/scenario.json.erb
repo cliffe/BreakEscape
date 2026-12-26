@@ -8881,11 +8881,10 @@ CREDITS
       "evidence": [ { "kind": "capture", "id": "lodge_traffic_raffle" }, { "kind": "capture", "id": "lodge_traffic_bank" } ],
       "options": [
         { "id": "empty", "label": "The bank page sent nothing.", "reply": "It did send something. Compare the two lines in Catches." },
-        { "id": "protected", "label": "The raffle page sent it unprotected. The bank page scrambled it.", "reply": "Yes. Anyone listening could read one of those pages and not the other." },
+        { "id": "protected", "label": "The raffle page sent it unprotected. The bank page scrambled it.", "reply": "Yes. Both went over the same Wi-Fi, so the difference is how each page was sent. Anyone listening could read one and not the other." },
         { "id": "wifi", "label": "The Wi-Fi itself is broken.", "reply": "The Wi-Fi let you in and carried both pages. Only one of them could be read." }
       ],
       "answer": "protected",
-      "because": "Both lines came over the same Wi-Fi. The raffle sign-in arrived as plain text and the bank page arrived scrambled, so the difference is in how each page was sent.",
       "lookAgain": "Put the two lines in Catches side by side and see what differs between them.",
       "item": { "type": "technique_card", "id": "card_cleartext", "name": "Technique: Read in the clear", "technique_card": "read_in_clear", "sprite": "technique_icon_visible", "takeable": true, "observations": "Some machines send passwords unprotected, so anyone listening can read them. Only sign in where the page is protected." }
     },
@@ -8899,7 +8898,6 @@ CREDITS
         { "id": "shared", "label": "Several staff use one login.", "reply": "Yes. Two people counting two floats both show up under one name." }
       ],
       "answer": "shared",
-      "because": "The rota has two people each counting a float at close, and both counts are under the desk login. So more than one person uses it.",
       "lookAgain": "Set the sign-in list beside the rota: who was due to count what, and which name did each count go under?",
       "item": { "type": "technique_card", "id": "card_shared", "name": "Technique: Shared accounts", "technique_card": "shared_accounts", "sprite": "key-ring", "takeable": true, "observations": "One login for a whole team, so nobody notices one more user. Give each person their own." }
     }

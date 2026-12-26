@@ -818,7 +818,6 @@
             }
           },
           "answer": { "type": "string", "pattern": "^[a-z0-9_]{1,40}$", "description": "The id of the right option." },
-          "because": { "type": "string", "minLength": 1, "maxLength": 400, "description": "Why the evidence shows it, one or two plain sentences." },
           "lookAgain": { "type": "string", "minLength": 1, "maxLength": 239, "description": "Where to look after a wrong pick. Names no answer." },
           "item": { "$ref": "#/definitions/item", "description": "The technique_card given. Needs an id and a name; not droppable." },
           "_comment": { "type": "string" }
