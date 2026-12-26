@@ -43,7 +43,8 @@ import {
     SCAN_BAR_TEXT, REQUEST_FAILED_TEXT, SWEEPING_TEXT, SCANNING_TEXT, CHECKING_TEXT, CONFIRMING_TEXT, USING_TEXT, UNPLUGGING_TEXT,
     NEEDS_HEADING, TECHNIQUES_HEADING, PICK_HINT_TEXT, SWEEP_HINT_TEXT, SHARE_LOCKED_TEXT, STALE_TEXT,
     OWN_HEADING, sessionKeptText, sessionGrantText, pickedText, COMPROMISED_TEXT, lockBadgeLabel,
-    TRY_TECHNIQUE_TEXT, HINT_BUTTON_TEXT, HINT_MARK_TEXT, HINT_NONE_TEXT, FITS_THIS_TEXT, HINT_MISSING_TEXT, glanceText
+    TRY_TECHNIQUE_TEXT, HINT_BUTTON_TEXT, HINT_MARK_TEXT, HINT_NONE_TEXT, FITS_THIS_TEXT, HINT_MISSING_TEXT, glanceText,
+    checkedText
 } from './view-texts.js';
 import { CONTROLS, hostAction, resourceAction, downState, displayOrder } from './view-controls.js';
 
@@ -272,7 +273,10 @@ export class PanelsRenderer {
         const next = what === 'close' ? '[data-ask="open"]' : '[data-ask="pick"]';
         const el = this.findingElement(alias)?.querySelector?.(next);
         el?.focus?.();
-        this.scrollIntoViewSoft(this.findingElement(alias)?.querySelector?.('.network-finding-ask'));
+        const box = this.findingElement(alias)?.querySelector?.('.network-finding-ask');
+        // Opened, the list's top goes to the top, so the first cards are all on screen
+        if (what === 'open') box?.scrollIntoView?.({ block: 'start' });
+        else this.scrollIntoViewSoft(box);
     }
 
     /** "Need a hint?": the server is asked which held cards fit, and only then are they marked. */
@@ -656,7 +660,7 @@ export class PanelsRenderer {
             const named = !busy && rowServices(row).length > 1 ? `${text} ${escapeHtml(s.label || s.name)}` : text;
             check = `<button type="button" class="minigame-button network-row-action network-check" data-action="check"${busy ? ' disabled' : ''}>${named}</button>`;
         }
-        return `<li class="network-service${findings.length ? ' network-service-with-findings' : ''}" data-service="${escapeHtml(s.name)}"><span class="network-service-line">${escapeHtml(serviceLine(s))}</span>${check}${findings.length ? `<ul class="network-findings">${findings.map(f => this.findingHtml(row, f)).join('')}</ul>` : ''}</li>`;
+        return `<li class="network-service${findings.length ? ' network-service-with-findings' : ''}" data-service="${escapeHtml(s.name)}"><span class="network-service-line">${escapeHtml(serviceLine(s))}</span>${check}${this.checkedHtml(row, s)}${findings.length ? `<ul class="network-findings">${findings.map(f => this.findingHtml(row, f)).join('')}</ul>` : ''}</li>`;
     }
 
     /** One finding: alias, class, severity, status (Fixed on a confirmed one), the line, then Confirm, needs or the reason. */
@@ -698,6 +702,19 @@ export class PanelsRenderer {
     }
 
     /**
+     * The held card's own picture, from the item in the player's inventory (as the notebook
+     * draws it); '' with no such item. A picture that fails to load is taken out (paintBolts).
+     */
+    cardArtHtml(t) {
+        const items = typeof window !== 'undefined' ? window.inventory?.items : null;
+        const data = (Array.isArray(items) ? items : []).map(i => i?.scenarioData).find(d => d?.type === 'technique_card'
+            && ((d.technique_card || d.id) === t.id || (!!t.itemId && d.id === t.itemId)));
+        const file = data?.sprite || data?.type;
+        return typeof file === 'string' && SPRITE_NAME.test(file)
+            ? `<img class="network-card-art" src="/break_escape/assets/objects/${file}.png" alt="" width="32" height="32">` : '';
+    }
+
+    /**
      * One button, or the held cards. In ask mode none is marked until the hint is asked for, so
      * until then nothing in the page tells them apart. In show mode the server's `fits` cards come
      * first and are marked, and `missing` says one exists that the player doesn't hold.
@@ -715,9 +732,9 @@ export class PanelsRenderer {
         const mark = show
             ? `<span class="network-ask-fit network-ask-fit-shown"><img src="/break_escape/assets/icons/mark-tick.png" alt="" width="16" height="16"> ${FITS_THIS_TEXT}</span>`
             : `<span class="network-ask-fit">${HINT_MARK_TEXT}</span>`;
-        const items = cards.map(t => `<li${show && fits.includes(t.id) ? ' class="network-ask-fits"' : ''}><button type="button" class="minigame-button network-row-action network-ask-pick" data-ask="pick" data-card="${escapeHtml(t.id)}"${busy ? ' disabled' : ''}><span class="network-ask-name">${escapeHtml(t.name)}</span>`
+        const items = cards.map(t => `<li${fits.includes(t.id) ? ' class="network-ask-fits"' : ''}><button type="button" class="minigame-button network-row-action network-ask-pick" data-ask="pick" data-card="${escapeHtml(t.id)}"${busy ? ' disabled' : ''}><span class="network-ask-head">${this.cardArtHtml(t)}<span class="network-ask-name">${escapeHtml(t.name)}</span>${fits.includes(t.id) ? mark : ''}</span>`
             + (t.summary ? `<span class="network-ask-summary">${escapeHtml(t.summary)}</span>` : '')
-            + `</button>${fits.includes(t.id) ? mark : ''}${this.workedHtml(t.id, row.id)}</li>`).join('');
+            + `</button>${this.workedHtml(t.id, row.id)}</li>`).join('');
         const none = !show && this.ask.fits && !fits.length ? `<p class="network-ask-none">${HINT_NONE_TEXT}</p>` : '';
         const missing = show && f.missing === true ? `<p class="network-ask-missing">${HINT_MISSING_TEXT}</p>` : '';
         const hint = show || this.ask.fits ? '' : `<button type="button" class="minigame-button network-row-action" data-ask="hint">${HINT_BUTTON_TEXT}</button>`;
@@ -742,6 +759,24 @@ export class PanelsRenderer {
         return true;
     }
 
+    /** A confirmed finding's open list drops the refusal it was showing. */
+    clearAskReason(findingId) {
+        if (this.ask && findFinding(this.view, findingId)?.finding.alias === this.ask.alias) this.ask.reason = '';
+    }
+
+    /** The answer to a check, kept on its service tile while the window is open. */
+    noteCheck(target, found) {
+        const t = parseCheckTarget(target);
+        if (!t) return;
+        const key = `${t.hostId}\n${t.service}`;
+        (this.checked ??= new Map()).set(key, { found, again: this.checked.has(key) });
+    }
+
+    checkedHtml(row, s) {
+        const said = this.checked?.get(`${row.id}\n${s.name}`);
+        return said ? `<p class="network-service-checked" role="status">${escapeHtml(checkedText(said.found, said.again))}</p>` : '';
+    }
+
     /** Scroll a finding's technique buttons into view, when it has any. */
     scrollKnownIntoView(alias) {
         return this.scrollIntoViewSoft(this.findingElement(alias)?.querySelector?.('.network-finding-ask'));
@@ -762,6 +797,7 @@ export class PanelsRenderer {
     /** Draw the bolt canvas into each placeholder the last render made. */
     paintBolts() {
         if (typeof document === 'undefined') return;
+        for (const img of this.game?.querySelectorAll?.('.network-card-art') || []) img.addEventListener('error', () => img.remove(), { once: true });
         for (const spot of this.game?.querySelectorAll?.('.network-row-bolt') || []) {
             if (spot.firstChild) continue;
             const canvas = createBoltCanvas(document, 2);
@@ -781,7 +817,7 @@ export class PanelsRenderer {
         const list = cards.map(t => {
             const on = t.id === this.selectedTechnique;
             return `<li class="network-technique${on ? ' network-technique-selected' : ''}" data-technique="${escapeHtml(t.id)}" data-selected="${on ? 'true' : 'false'}" draggable="true">`
-                + `<button type="button" class="minigame-button network-row-action network-technique-select" data-action="select-technique" aria-pressed="${on ? 'true' : 'false'}">${escapeHtml(t.name)}</button>`
+                + `<button type="button" class="minigame-button network-row-action network-technique-select" data-action="select-technique" aria-pressed="${on ? 'true' : 'false'}">${this.cardArtHtml(t)}${escapeHtml(t.name)}</button>`
                 + (t.summary ? `<span class="network-technique-summary">${escapeHtml(t.summary)}</span>` : '')
                 + `<span class="network-technique-type">Type: ${escapeHtml(t.name)}</span>`
                 + (t.worksOn ? `<span class="network-technique-works">${escapeHtml(t.worksOn)}</span>` : '')

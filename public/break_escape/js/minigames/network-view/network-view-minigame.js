@@ -996,6 +996,14 @@ export class NetworkViewMinigame extends MinigameScene {
         const hostId = this.hostOfOffer(offer);
         if (answer && answer.success !== false) {
             this._opsEpoch++;
+            if (action === 'confirm') {
+                // The "confirm it first" line, wherever it was drawn, is out of date now
+                this.notice = '';
+                this.noticeRowId = null;
+                this.noticeKey = null;
+                this.renderer.clearAskReason?.(target);
+            }
+            if (action === 'check' && Array.isArray(answer.findings)) this.renderer.noteCheck?.(target, answer.findings.length);
             this.view = keepKinds(applyOpsAnswer(this.view, offer, answer), this.kinds);
             if (action === 'use') this.noteGrant(hostId, answer);
             if (action === 'check') this.noteKnack(answer);

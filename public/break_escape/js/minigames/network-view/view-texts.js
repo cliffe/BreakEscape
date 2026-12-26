@@ -65,3 +65,10 @@ export const HINT_MISSING_TEXT = 'There\u2019s a technique for this that you don
 export function glanceText(name) {
     return name ? `Checked by your knack: ${name}` : 'Checked by your knack.';
 }
+
+/** The line a check leaves on its service tile: what it found, and that a repeat was a new look. */
+export function checkedText(found, again = false) {
+    const word = again ? 'Checked again' : 'Checked';
+    if (!found) return `${word}: nothing found.`;
+    return `${word}: ${found === 1 ? 'one finding' : `${found} findings`}, listed below.`;
+}
