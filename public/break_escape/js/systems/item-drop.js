@@ -37,6 +37,7 @@ import { receptaclesInRange } from './receptacle-drop.js';
 import { snapToTable, spriteRect, savedPosition, placedDepth, tableUnder, edgeCell, TABLE_DEPTH_STEP } from './table-drop.js';
 import { isGone } from '../utils/phaser-alive.js';
 import { foundNotePictureKey } from './found-note-sprite.js';
+import { displayNameForOwner } from './biometric-samples.js';
 
 const TILE = 32;
 
@@ -505,6 +506,17 @@ export function returnToTray(w, data) {
  *  lost the credit). inventory-menu.js keeps a matching literal 3. */
 export const NEAR_RECEPTACLE_SNAP_TILES = 3;
 
+/**
+ * The person a written card is for, when they cannot notice it where `at` puts it ({ x, y,
+ * roomId }, or `into` a receptacle): { name, sameRoom }, else null. Null too when they cannot
+ * be named or have left the game (npc-needs.js itemNotice).
+ */
+function missedPerson(w, data, at) {
+    const notice = w.npcNeedsSystem?.itemNotice?.(data.needsTag, at);
+    if (!notice || (notice.sees && !at.into)) return null;
+    return { name: displayNameForOwner(notice.npcId), sameRoom: notice.sameRoom };
+}
+
 export function dropInventoryItem(sprite) {
     const w = window;
     const scene = w.game;
@@ -653,8 +665,13 @@ export function dropInventoryItem(sprite) {
             });
         });
     }
-    // A written card (blank cards): say it is out, for any page, so the line gives nothing away
-    if (data?.writtenFor) w.gameAlert?.(`${obj.name} is out. You'll hear if somebody scans it.`, 'info', '', 4000, { low: true, plainText: true });
+    // A written card (blank cards): say it is out, for any page, so the line gives nothing away.
+    // Where its person cannot notice it, say that instead (missedPerson).
+    const missed = data?.writtenFor ? missedPerson(w, data, payload) : null;
+    if (missed) {
+        const why = missed.sameRoom ? `${missed.name} can't see it from there.` : `${missed.name} isn't in here.`;
+        w.gameAlert?.(`${why} Pick it up and leave it near them.`, 'warning', '', 5000, { low: true, plainText: true });
+    } else if (data?.writtenFor) w.gameAlert?.(`${obj.name} is out. You'll hear if somebody scans it.`, 'info', '', 4000, { low: true, plainText: true });
     else w.gameAlert?.(`Dropped ${obj.name}`, 'info', '', 1500, { low: true });
     droppedToastShown = true;
     if (pendingNotice) w.gameAlert?.(pendingNotice, 'warning', '', 5000);
@@ -689,7 +706,10 @@ export function putInventoryItem(sprite, receptacleId, deps = {}) {
     if (itemId) w.sendInventoryRemove?.(itemId);
     try { w.playUISound?.('item'); } catch { /* sound is optional */ }
     const payload = { itemId, tag, roomId, into: target.id, x: Math.round(feet.x), y: Math.round(feet.y) };
-    w.gameAlert?.(`Put in ${target.label}.`, 'info', '', 1500, { low: true, plainText: true });
+    // A written card put away is never noticed, wherever its person is, and cannot be picked up
+    const missed = data.writtenFor ? missedPerson(w, data, { roomId, ...payload }) : null;
+    if (missed) w.gameAlert?.(`Put in ${target.label}. ${missed.name} won't find it in there.`, 'warning', '', 5000, { low: true, plainText: true });
+    else w.gameAlert?.(`Put in ${target.label}.`, 'info', '', 1500, { low: true, plainText: true });
     w.eventDispatcher?.emit(`item_dropped:${itemId}`, payload);
     return payload;
 }

@@ -1507,6 +1507,34 @@ export class NPCNeedsSystem {
      * (ACCESS_MODEL_PLAN.md 5.4). _tickNpc blocks on it; the workstation layer's presence test
      * uses it, so an owner removed from the scene, hidden, hostile or knocked out is not present.
      */
+    /**
+     * For item-drop.js, read only: would the person drawn to items tagged `tag` notice one lying
+     * at `at` { x, y, roomId }? The rooms and radius of _carryCandidate. A person who is elsewhere
+     * still notices one left in a room they watch once they are back in reach. Returns
+     * { npcId, sees, sameRoom }, or null when nobody can be named: no such interest, several who
+     * would all miss it, or the one is knocked out, hostile or has left.
+     */
+    itemNotice(tag, at) {
+        if (typeof tag !== 'string' || !at?.roomId) return null;
+        const found = [];
+        for (const s of this.states.values()) {
+            const it = Object.hasOwn(s.interests, tag) ? s.interests[tag] : null;
+            if (!it) continue;
+            const pos = this.world.npcPos(s.npcId);
+            const status = this.world.npcStatus(s.npcId) || {};
+            // `hidden` with no position is only a room not built yet
+            if (status.ko || status.hostile || (pos && status.hidden && !status.dormant)) continue;
+            const home = s.home?.roomId || this._homeRoom(s) || pos?.roomId;
+            if (!home && !pos) continue;
+            const sameRoom = (pos?.roomId || home) === at.roomId;
+            const watched = (it.noticeRooms || [home]).includes(at.roomId);
+            const near = !pos || pos.roomId !== at.roomId
+                || Math.hypot(at.x - pos.x, at.y - pos.y) <= (it.noticeRadius || NOTICE_RADIUS_TILES) * 32;
+            found.push({ npcId: s.npcId, sees: watched && near, sameRoom });
+        }
+        return found.find(f => f.sees) || (found.length === 1 ? found[0] : null);
+    }
+
     isAvailable(npcId) {
         if (!this.world.npcPos(npcId)) return false;
         const status = this.world.npcStatus(npcId) || {};

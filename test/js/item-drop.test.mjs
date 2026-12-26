@@ -702,3 +702,84 @@ test('dropping a written card says it is out, and claims nothing about it workin
     await window.rooms.lab.objects.wc._dropSync;
     assert.deepEqual(alerts, ["Raffle card: Ada is out. You'll hear if somebody scans it."]);
 });
+
+// ---- a written card left where its person cannot notice it: say so at once ----
+const { NPCNeedsSystem } = await import(pathToFileURL(join(js, 'systems/npc-needs.js')).href);
+const TAG = 'raffle_card_ada';
+// The real rule, over one person (home room `lab`) who stands at `pos`
+function needsWith({ pos = { x: 60, y: 60, roomId: 'lab' }, status = {}, interest = {}, npcs = true } = {}) {
+    return {
+        states: new Map(npcs ? [['ada', { npcId: 'ada', interests: { [TAG]: interest }, home: { roomId: 'lab' } }]] : []),
+        world: { npcPos: () => pos, npcStatus: () => status },
+        _homeRoom: () => null,
+        itemNotice: NPCNeedsSystem.prototype.itemNotice
+    };
+}
+const card = (id) => ({ id, type: 'qr_card', name: 'Raffle card: Ada', sprite: 'icon_x', droppable: true, writtenFor: 'Ada', needsTag: TAG, page: 'clone_flawed' });
+const TODAY = "Raffle card: Ada is out. You'll hear if somebody scans it.";
+async function dropCard(id, needs, displayName = 'Ada Byron') {
+    world(fakeScene(['icon_x']));
+    const alerts = [];
+    window.gameAlert = (...a) => alerts.push(a);
+    window.npcNeedsSystem = needs;
+    window.npcManager = { npcs: new Map([['ada', { displayName }]]) };
+    try {
+        dropInventoryItem(trayEl(card(id)));
+        await window.rooms.lab.objects[id]._dropSync;
+    } finally {
+        delete window.npcNeedsSystem;
+        delete window.npcManager;
+    }
+    return alerts;
+}
+
+test('written card: the person in the room and in reach keeps today\'s line', async () => {
+    assert.deepEqual((await dropCard('n1', needsWith())).map(a => a[0]), [TODAY]);
+});
+
+test('written card: the person in another room is named, with what to do', async () => {
+    const alerts = await dropCard('n2', needsWith({ pos: { x: 60, y: 60, roomId: 'office' }, interest: { noticeRooms: ['office'] } }));
+    assert.deepEqual(alerts.map(a => a[0]), ["Ada Byron isn't in here. Pick it up and leave it near them."]);
+    assert.equal(alerts[0][1], 'warning');
+    assert.equal(alerts[0][4].plainText, true);
+    assert.doesNotMatch(alerts[0][0], /page|flaw|clone|\b(he|she|his|her)\b/i);
+});
+
+test('written card: a room they watch keeps today\'s line while they are out of it', async () => {
+    assert.deepEqual((await dropCard('n3', needsWith({ pos: { x: 60, y: 60, roomId: 'office' } }))).map(a => a[0]), [TODAY]);
+});
+
+test('written card: the person in the room but too far off is said to be unable to see it', async () => {
+    const alerts = await dropCard('n4', needsWith({ pos: { x: 900, y: 900, roomId: 'lab' }, interest: { noticeRadius: 2 } }));
+    assert.deepEqual(alerts.map(a => a[0]), ["Ada Byron can't see it from there. Pick it up and leave it near them."]);
+});
+
+test('written card: nobody to find, or someone who has gone, keeps today\'s line', async () => {
+    const away = { x: 60, y: 60, roomId: 'office' };
+    const interest = { noticeRooms: ['office'] };
+    for (const [id, needs] of [
+        ['g1', undefined], ['g2', needsWith({ npcs: false })],
+        ['g3', needsWith({ pos: away, interest, status: { hidden: true } })],
+        ['g4', needsWith({ pos: away, interest, status: { ko: true } })]
+    ]) assert.deepEqual((await dropCard(id, needs)).map(a => a[0]), [TODAY], id);
+});
+
+test('written card: a hostile display name is shown as plain text', async () => {
+    const name = '<img src=x onerror=alert(1)>';
+    const alerts = await dropCard('h1', needsWith({ pos: { x: 60, y: 60, roomId: 'office' }, interest: { noticeRooms: ['office'] } }), name);
+    assert.equal(alerts[0][0], `${name} isn't in here. Pick it up and leave it near them.`);
+    assert.equal(alerts[0][4].plainText, true);
+});
+
+test('written card put in a receptacle: the person will not find it there', () => {
+    const { w, alerts } = putWorld();
+    w.npcNeedsSystem = needsWith({ pos: { x: 60, y: 60, roomId: 'r' } });
+    window.npcManager = { npcs: new Map([['ada', { displayName: 'Ada Byron' }]]) };
+    try {
+        putInventoryItem({ scenarioData: card('p1') }, 'box', { window: w });
+    } finally {
+        delete window.npcManager;
+    }
+    assert.match(alerts[0][0], /^Put in .*\. Ada Byron won't find it in there\.$/);
+    assert.equal(alerts[0][4].plainText, true);
+});
