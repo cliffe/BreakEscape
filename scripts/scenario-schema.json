@@ -2823,7 +2823,9 @@
             "clue": {"type": "string", "description": "A social.deduction.clues id: the claim is that the suspect has this clue."},
             "slot": {"type": "string", "description": "Optional: the clue's slot (a social.deduction.slots id), checked against the clue."},
             "source": {"type": "string", "description": "A social.people id: who said it. The text opens with their name."},
-            "said": {"type": "string", "description": "Optional: only what was said, short. The casebook tile shows it instead of the evidence icon (the dealer writes it from a roleSets.hearsay card)."}
+            "said": {"type": "string", "description": "Optional: only what was said, short. The casebook tile shows it instead of the evidence icon (the dealer writes it from a roleSets.hearsay card)."},
+            "says": {"type": "string", "enum": ["mark", "clean"], "description": "Optional, with markClue: the claim's stance on the slot's mark clue. \"clean\" claims the suspect does NOT hold markClue (the board inks it when the slot holds no mark). The dealer writes it on a roleSets.hearsay card's fact; a fixed (undealt) hearsay fact may author it, since it ships in the bootstrap and must read the same in every deal."},
+            "markClue": {"type": "string", "description": "Optional, with says: the slot's mark clue (a social.deduction.clues id in the same slot as clue) that the stance is read against."}
           },
           "patternProperties": {"^_": {}},
           "additionalProperties": false

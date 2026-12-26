@@ -369,8 +369,9 @@ Delphine Oduya: Hm. Very well. #delivery: reluctant
 -> oduya_gossip_grant
 
 === oduya_gossip_grant ===
-Delphine Oduya: Mei Lin Hargreaves has been showing everyone a photocopied leaf of the Codex. Restricted, you know. She showed me too, very proudly. #delivery: amused, a touch scandalised
-~ se_intel_lodge_hs_oduya_hargreaves_codex = true
+Delphine Oduya: Mei Lin Hargreaves has been showing everyone a photocopied leaf of the Codex. Restricted, you know. She showed me too, very proudly. #grant_fact:lodge_hs_oduya_hargreaves_codex #delivery: amused, a touch scandalised
+// No se_intel_lodge_hs_oduya_hargreaves_codex write here: the grant sets it, and a global already true makes the grant
+// skip (social-intel.js "held"; see d69f99bc55).
 // The dealt forum claim is an aside: with no stance known it is left out, the codex line still answers the question,
 // and the follow-up topic offers the aside on a later talk once the stance is known.
 -> oduya_forum_aside ->
