@@ -406,6 +406,21 @@ test('a session grant with no desktop to open keeps the view, says so, and draws
     assert.equal('access' in view().getTestState().grant, false);
 });
 
+test('a finding that gave a session names the machine and the Open button that uses it', async () => {
+    const worked = mkFinding({ workedWith: 'factory_defaults' });
+    const session = { npcId: 'sam', displayName: 'Sam', via: 'technique' };
+    const line = () => q('[data-finding="f1"] .network-finding-worked').textContent.trim();
+    const pc = { kind: 'pc', name: 'Desk PC', findings: [worked] };
+    setup(ENTRY({}, { ...pc, session }));
+    await open();
+    assert.ok(q('[data-host-id="print01"] [data-action="open"]'));
+    assert.equal(line(), "Factory defaults page worked. You're now signed in to Desk PC as Sam. Press Open (Sam) on its row.");
+    // a session the player signed in to with a password is not put down to the technique
+    setup(ENTRY({}, { ...pc, session: { npcId: 'sam', displayName: 'Sam' } }));
+    await open();
+    assert.equal(line(), 'Factory defaults page worked.');
+});
+
 test('a credential grant asks the keyring to refetch once and hands nothing over; a repeat that changed nothing does not', async () => {
     setup(ENTRY());
     await open();
@@ -1155,6 +1170,8 @@ test('a wrong pick says what the technique is for and what the machine shows, an
     const want = "Missing updates didn't fit. It's for machines missing a fix. This one: the admin page is as it left the factory.";
     assert.equal(say('one'), want);
     assert.equal(say('one', 'wrong_family'), want);
+    assert.equal(M.refusalLine({ reason: 'wrong_class' }, view_, 'one|x', { findingShown: true }),
+        "Missing updates didn't fit. It's for machines missing a fix.", 'the finding above already says the rest');
     assert.equal(say('two'), "Missing updates didn't fit. It's for one thing, or <b>another</b>. This one: the admin page is as it left the factory.");
     assert.equal(say('part'), M.REFUSAL_TEXT.wrong_class);
     assert.equal(say('part', 'wrong_family'), 'Missing updates works on: Aye, Bee. This one is: Left-behind accounts.');
