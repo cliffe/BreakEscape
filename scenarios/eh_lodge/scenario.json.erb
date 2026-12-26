@@ -8808,6 +8808,36 @@ CREDITS
     "authority": { "name": "Borrowed authority", "about": "talk: using a bigger name" },
     "fake_page": { "name": "Fake sign-in page", "about": "pages that copy a real one" }
   },
+  "techniqueDeductions": [
+    {
+      "id": "lodge_read_clear",
+      "prompt": "Why could you read the raffle sign-in but not the bank page?",
+      "evidence": [ { "kind": "capture", "id": "lodge_traffic_raffle" }, { "kind": "capture", "id": "lodge_traffic_bank" } ],
+      "options": [
+        { "id": "empty", "label": "The bank page sent nothing.", "reply": "It did send something. Compare the two lines in Catches." },
+        { "id": "protected", "label": "The raffle page sent it unprotected. The bank page scrambled it.", "reply": "Yes. Anyone listening could read one of those pages and not the other." },
+        { "id": "wifi", "label": "The Wi-Fi itself is broken.", "reply": "The Wi-Fi let you in and carried both pages. Only one of them could be read." }
+      ],
+      "answer": "protected",
+      "because": "Both lines came over the same Wi-Fi. The raffle sign-in arrived as plain text and the bank page arrived scrambled, so the difference is in how each page was sent.",
+      "lookAgain": "Put the two lines in Catches side by side and see what differs between them.",
+      "item": { "type": "technique_card", "id": "card_cleartext", "name": "Technique: Read in the clear", "technique_card": "read_in_clear", "sprite": "../icons/visible", "takeable": true, "observations": "Some machines send passwords unprotected, so anyone listening can read them. Only sign in where the page is protected." }
+    },
+    {
+      "id": "lodge_shared_login",
+      "prompt": "Last night the desk login signed in at the bar till and the front desk in the same minute. Why?",
+      "evidence": [ { "kind": "held", "id": "lodge_staff_rota" }, { "kind": "held", "id": "card_leftover" } ],
+      "options": [
+        { "id": "stolen", "label": "Someone stole the login.", "reply": "Gwen and Kwame each count a float at close, as the rota says. Nobody needed to steal it." },
+        { "id": "twice", "label": "One person signed in twice by mistake.", "reply": "One person can't count two floats in two rooms in the same minute." },
+        { "id": "shared", "label": "Several staff use one login.", "reply": "Yes. Two people counting two floats both show up under one name." }
+      ],
+      "answer": "shared",
+      "because": "The rota has two people each counting a float at close, and both counts are under the desk login. One person can't do both at once, so more than one person uses it.",
+      "lookAgain": "Set the sign-in list beside the rota: who was due to count what, and which name did each count go under?",
+      "item": { "type": "technique_card", "id": "card_shared", "name": "Technique: Shared accounts", "technique_card": "shared_accounts", "sprite": "key-ring", "takeable": true, "observations": "One login for a whole team, so nobody notices one more user. Give each person their own." }
+    }
+  ],
   "techniques": {
     "forum_module": {
       "name": "Forum reset module",
@@ -9490,6 +9520,14 @@ CREDITS
     }
   ],
   "triggers": [
+    {
+      "id": "t_lodge_guest_traffic",
+      "on": "network_joined:lodge_guest_ap",
+      "actions": [
+        { "type": "add_capture", "capture": { "targetId": "lodge_traffic_raffle", "kind": "traffic", "roleLabel": "A raffle volunteer's device", "note": "Raffle sign-in page, sent as plain text: user raffle-test and its password, readable. (A test account, switched off after setup.)" } },
+        { "type": "add_capture", "capture": { "targetId": "lodge_traffic_bank", "kind": "traffic", "roleLabel": "A raffle volunteer's device", "note": "Bank page: scrambled, nothing readable." } }
+      ]
+    },
     {
       "id": "t_lodge_wrona_warns_gwen",
       "_why": "slice 5: after a failed harbour-office pretext Tomasz walks to Gwen and warns her: -10 with Gwen, one stage at most, once, and nothing if she is already Cold or Burned. The kind check keeps an open_room trip out.",
