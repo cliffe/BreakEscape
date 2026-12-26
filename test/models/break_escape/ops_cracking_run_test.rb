@@ -163,6 +163,7 @@ module BreakEscape
       out = crack('lena_hash')
       assert_equal 'lena', out[:accountId]
       assert_equal %w[held lena], out[:credentialIds].map { |c| c.delete_suffix('.cracked') }.sort
+      assert_includes %w[common guessable reused], out[:why], 'a batch gives one reason, for the account that was run'
       assert_equal %w[held lena], @game.player_state['crackedAccounts'].sort
       assert_nil row('jake.cracked')
     end

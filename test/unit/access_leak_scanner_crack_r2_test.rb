@@ -209,6 +209,7 @@ class AccessLeakScannerCrackR2Test < ActiveSupport::TestCase
     end
     %w[common guessable reused].each { |w| assert shape.call(cracked.merge('why' => w)), w }
     assert shape.call(cracked)
+    assert shape.call(cracked.merge('why' => 'common', 'credentialIds' => %w[dana.cracked lee.cracked]))
     refute shape.call(cracked.merge('why' => 'strong'))
     refute shape.call(cracked.merge('why' => nil))
     refute shape.call('success' => true, 'status' => 'nomatch', 'why' => 'common')
