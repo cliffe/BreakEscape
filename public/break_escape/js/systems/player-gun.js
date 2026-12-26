@@ -31,9 +31,44 @@ export const MSG = {
     refused: {
         bad_target: "You can't shoot them. The round stays in the gun.",
         finale_calm: "They aren't fighting you. The round stays in the gun.",
-        busy: 'Not now. The round stays in the gun.'
+        busy: 'Not now. The round stays in the gun.',
+        not_now: 'Nothing to hit yet. The round stays in the gun.'
     }
 };
+
+/** A boss round's share of its scaled maximum health when the scenario's shot.bossFraction is absent (T4 4.4). */
+export const BOSS_FRACTION = 0.2;
+
+/**
+ * What one round takes (T4 4.4). Pure. Anyone but a boss: all their health (one round, one knockout). A boss:
+ * `fraction` (shot.bossFraction, else BOSS_FRACTION) of its scaled maximum health, rounded up, so five rounds
+ * empty a full stage; never more than the health it has left, so nothing carries into the next stage.
+ */
+export function roundDamage({ boss = false, fraction, maxHP, currentHP } = {}) {
+    const hp = Math.max(0, Number(currentHP) || 0);
+    if (!boss) return hp;
+    const f = typeof fraction === 'number' && fraction > 0 && fraction <= 1 ? fraction : BOSS_FRACTION;
+    const max = Number(maxHP) > 0 ? Number(maxHP) : hp;
+    // 0.2 * 85 is 17.000000000000004 in floats: the epsilon keeps a whole share whole
+    return Math.min(hp, Math.ceil(f * max - 1e-9));
+}
+
+/**
+ * Is this NPC a boss for a round (T4 4.4)? Read from the scenario only: listed in social.deduction.accusation
+ * .finaleBoss, or its hostile block draws a boss bar. Pure.
+ */
+export function isBossTarget(id, rec, deduction) {
+    if (!id) return false;
+    const listed = deduction?.accusation?.finaleBoss ?? deduction?.finaleBoss;
+    if (Array.isArray(listed) && listed.includes(id)) return true;
+    const h = rec?.behavior && typeof rec.behavior === 'object' ? rec.behavior.hostile : null;
+    return !!h && typeof h === 'object' && h.bossBar !== undefined && h.bossBar !== null && h.bossBar !== false;
+}
+
+/** Ids the scenario declares shootable while calm (shot.calmTargets, optional, default none). Pure. */
+export function calmTargetIds(shot) {
+    return Array.isArray(shot?.calmTargets) ? shot.calmTargets.filter(id => typeof id === 'string' && id) : [];
+}
 
 /** The rounds left: the saved global the server writes, else the config's full count (a game not yet seeded). Pure. */
 export function roundsLeft(shot, globals) {
@@ -76,11 +111,13 @@ export function tapBelowFeet(sprite, y) {
  * What a tap while drawn does (T4 4.2 priority table). Pure.
  * 1. a downed member's search spot searches; 2. staff, townsfolk or a nonCombatant: holster and talk; 3. a hostile is
  * shot (a hostile the server would refuse: holster, the tap goes on and the player punches); 4. a calm case member is
- * shot after the room confirm, refused in the finale; 5. a declared calm target (an authored fighter) is shot;
+ * shot after the room confirm, refused in the finale; 5. a declared calm target (shot.calmTargets, and an authored
+ * fighter so the server takes it) is shot; anyone else calm is talked to;
  * 6. the floor walks. A person wins over what is behind them; only people in the player's room count; a tap under a
- * person's feet with nothing else there is floor.
+ * person's feet with nothing else there is floor. A target that cannot be hurt at this moment (not yet revealed,
+ * held asleep, koImmune) is refused before anything is sent ('not_now'): nothing spent.
  * @param {object} tap - { drawn, spotUnderTap, people (figure holds the tap, nearest first), underFeet, thingUnderTap }
- * @param {object} is - { ko, hostile, member, nonCombatant, sameRoom, staff, fighter, eligible (n), finale () }
+ * @param {object} is - { ko, hostile, member, nonCombatant, sameRoom, staff, fighter, calmTarget, untouchable, eligible (n), finale () }
  * @returns {{ action: 'pass'|'walk'|'talk'|'punch'|'refuse'|'shoot', npc?: object, reason?: string }}
  */
 export function decideTap({ drawn, spotUnderTap = false, people = [], underFeet = false, thingUnderTap = false } = {}, is = {}) {
@@ -91,15 +128,16 @@ export function decideTap({ drawn, spotUnderTap = false, people = [], underFeet 
     if (!npc) return { action: underFeet && !thingUnderTap ? 'walk' : 'pass' };     // 6. floor, doors, objects
     if (is.nonCombatant?.(npc)) return { action: 'talk', npc };                    // 2. never a target
     const member = !!is.member?.(npc);
+    const shoot = () => (is.untouchable?.(npc) === true ? { action: 'refuse', npc, reason: 'not_now' } : { action: 'shoot', npc });
     if (is.hostile?.(npc)) {                                                       // 3. a hostile
-        return member || is.fighter?.(npc) ? { action: 'shoot', npc } : { action: 'punch', npc };
+        return member || is.fighter?.(npc) ? shoot() : { action: 'punch', npc };
     }
     if (member) {                                                                  // 4. a calm member
         if (is.finale?.() === true) return { action: 'refuse', npc, reason: 'finale_calm' };
-        return is.eligible?.(npc) === false ? { action: 'talk', npc } : { action: 'shoot', npc };
+        return is.eligible?.(npc) === false ? { action: 'talk', npc } : shoot();
     }
     if (is.staff?.(npc)) return { action: 'talk', npc };                           // 2. staff
-    if (is.fighter?.(npc)) return { action: 'shoot', npc };                        // 5. a declared calm target
+    if (is.calmTarget?.(npc) && is.fighter?.(npc)) return shoot();                 // 5. a declared calm target
     return { action: 'talk', npc };                                                // 2. townsfolk
 }
 
@@ -281,6 +319,15 @@ export function installPlayerGun(scene, deps = {}) {
         sameRoom: (n) => !!w.currentPlayerRoom && npcRoom(n) === w.currentPlayerRoom,
         staff: (n) => { try { return w.socialInfluence?.isSocialCharacter?.(n?.npcId) === true; } catch (e) { return false; } },
         fighter: (n) => isAuthoredFighter(w.npcManager?.getNPC?.(n?.npcId)),
+        calmTarget: (n) => !!n?.npcId && calmTargetIds(shotCfg()).includes(n.npcId),
+        // Not hurtable this moment (an intro before the reveal, a stage not yet up, held asleep, koImmune): the same
+        // tests a punch makes, so the shot is refused before it is sent and nothing is spent
+        untouchable: (n) => {
+            const id = n?.npcId;
+            if (!id) return false;
+            if (n.visible === false || n.active === false) return true;
+            return hostileSys()?.isNPCWakeHeld?.(id) === true || hostileSys()?.isNPCKOImmune?.(id) === true;
+        },
         // A calm member the room confirm would name (not settled, the case open): else she is talked to
         eligible: (n) => {
             const rt = w.deductionRuntime;
@@ -355,19 +402,35 @@ export function installPlayerGun(scene, deps = {}) {
         } catch (e) { /* cosmetic */ }
     }
 
-    /** The KO a finishing punch gives: landPunch turns a calm target hostile and takes its HP through applyDamage. */
-    async function knockOut(npc) {
+    const isBoss = (id) => isBossTarget(id, w.npcManager?.getNPC?.(id), w.gameScenario?.social?.deduction);
+    /** The target's stage as the shot is sent: a reply is applied only to the same stage (T4 4.4). */
+    function stageOf(npc) {
+        const st = hostileSys()?.getState?.(npc?.npcId);
+        return { ko: !!(st?.isKO || is.ko(npc)), phase: st?.phase ?? 1, maxHP: st?.maxHP };
+    }
+    /**
+     * What an accepted round does, through a finishing punch's path (landPunch: a calm target turns hostile, the
+     * stagger, the flash, the boss bar and HUD), with the exact damage roundDamage gives (no guard, glance or double).
+     * A target that went down, changed stage or turned unhurtable while the request was out takes nothing: the
+     * round never lands on the next stage.
+     */
+    async function roundHit(npc, sent) {
         const id = npc?.npcId;
         const hs = hostileSys();
         if (!id || !hs) return;
-        const hp = Math.max(1, Number(hs.getState?.(id)?.currentHP) || 100);
+        const st = hs.getState?.(id);
+        if (!st || st.isKO || hs.isNPCKO?.(id) || is.untouchable(npc)) return;
+        const boss = isBoss(id);
+        if (sent && (sent.ko || (boss && ((st.phase ?? 1) !== sent.phase || st.maxHP !== sent.maxHP)))) return;
+        const damage = roundDamage({ boss, fraction: shotCfg()?.bossFraction, maxHP: st.maxHP, currentHP: st.currentHP });
+        if (!(damage > 0)) return;
         try {
             const { landPunch } = await import('./player-combat.js');
-            if (w.playerCombat) landPunch(w.playerCombat, id, hp, undefined, npc, 'cross');
+            if (w.playerCombat) landPunch(w.playerCombat, id, damage, undefined, npc, 'cross', { exact: true });
         } catch (e) { console.warn('[gun] punch path failed', e); }
-        // A guard can take a share of a punch; a round knocks out outright (T4 4.4), by the same damageNPC
-        if (!hs.isNPCKO?.(id)) {
-            const left = Math.max(1, Number(hs.getState?.(id)?.currentHP) || hp);
+        // Anyone but a boss goes down to the one round, by the same damageNPC, whatever the punch path did
+        if (!boss && !hs.isNPCKO?.(id)) {
+            const left = Math.max(1, Number(hs.getState?.(id)?.currentHP) || damage);
             try { hs.damageNPC?.(id, left); } catch (e) { /* the punch path stands */ }
         }
     }
@@ -462,9 +525,11 @@ export function installPlayerGun(scene, deps = {}) {
 
     async function fireAt(npc) {
         if (gate.inFlight || confirming) return 'busy';
+        // T4 4.4: once the finale has begun no confirm, no accusation and no staff cooling: only the round
+        const finale = is.finale() === true;
         let loaded = rounds() > 0;
         if (loaded && !lineTo(npc)) { say(MSG.blocked); return 'blocked'; }
-        let members = loaded ? roomMembers() : [];
+        let members = loaded && !finale ? roomMembers() : [];
         // T4 4.3: any calm standing member in the room makes it an accusation: ask first, even mid-fight
         if (members.length) {
             try { deps.stopClickToMove?.(); } catch (e) { /* not walking */ }
@@ -477,7 +542,11 @@ export function installPlayerGun(scene, deps = {}) {
             loaded = rounds() > 0;
             if (loaded && !lineTo(npc)) { say(MSG.blocked); return 'blocked'; }
         }
+        if (is.ko(npc)) return 'gone';
+        // Unhurtable this moment (an intro, a stage change): refused before it is sent, nothing spent
+        if (loaded && is.untouchable(npc)) { say(MSG.refused.not_now); return 'not now'; }
         if (loaded) stopAndFace(npc);
+        const sent = stageOf(npc);
         const result = await gate.fire(npc.npcId, {
             body: shotBody(npc, members),
             onEmpty: () => { playSound('lockpick_click'); say(MSG.empty, 'info'); },
@@ -488,9 +557,9 @@ export function installPlayerGun(scene, deps = {}) {
                 try { w.playerPoses?.fire?.(FIRE_POSE_MS); } catch (e) { /* cosmetic */ }
                 flash(npc);
                 playSound('punch_swipe_cross');
-                coolStaff(npc.npcId);
+                if (!finale) coolStaff(npc.npcId);
                 // Holstered once nobody is left standing to fight; drawn through a fight (no re-draw per round)
-                knockOut(npc).finally(() => { if (!attackerStanding()) handle.holster(); });
+                roundHit(npc, sent).finally(() => { if (!attackerStanding()) handle.holster(); });
                 try { w.eventDispatcher?.emit?.(`npc_shot:${npc.npcId}`, { npcId: npc.npcId }); } catch (e) { /* cosmetic */ }
             }
         });
@@ -546,12 +615,13 @@ export function installPlayerGun(scene, deps = {}) {
             const sprites = roomSprites();
             const from = playerFrom();
             const target = fireKeyTarget(sprites, {
-                hostile: (n) => is.hostile(n) && shootable(n), ko: is.ko, clear: lineTo,
+                hostile: (n) => is.hostile(n) && shootable(n) && !is.untouchable(n), ko: is.ko, clear: lineTo,
                 distance: (n) => { const f = feetOf(n); return f && from ? Math.hypot(f.x - from.x, f.y - from.y) : Infinity; }
             });
             if (!target) {
                 if (rounds() <= 0) { playSound('lockpick_click'); say(MSG.empty, 'info'); return true; }
-                say(sprites.some(n => is.hostile(n) && shootable(n) && !is.ko(n)) ? MSG.blocked : MSG.noTarget);
+                const standing = sprites.filter(n => is.hostile(n) && shootable(n) && !is.ko(n));
+                say(standing.some(n => !is.untouchable(n)) ? MSG.blocked : standing.length ? MSG.refused.not_now : MSG.noTarget);
                 return true;
             }
             fireAt(target);

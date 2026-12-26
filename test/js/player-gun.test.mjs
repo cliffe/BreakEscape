@@ -19,8 +19,8 @@ for (const f of ['systems/player-gun.js', 'systems/path-avoid.js', 'systems/npc-
 }
 // The punch path, cut to what the gun uses of it
 writeFileSync(join(dir, 'systems/player-combat.js'), `
-export function landPunch(combat, npcId, damage) {
-    window.log.push(['punch', npcId, damage]);
+export function landPunch(combat, npcId, damage, wasHostile, sprite, kind, info) {
+    window.log.push(['punch', npcId, damage, info?.exact === true]);
     window.npcHostileSystem.setNPCHostile(npcId, true);
     window.npcHostileSystem.damageNPC(npcId, damage);
 }`);
@@ -85,6 +85,7 @@ test('clear line: a nonCombatant, a downed body and the target\'s own body do no
 const flags = {
     ko: (n) => !!n.ko, hostile: (n) => !!n.hostile, member: (n) => !!n.member, nonCombatant: (n) => !!n.nc,
     sameRoom: (n) => !n.away, staff: (n) => !!n.staff, fighter: (n) => !!n.fighter,
+    calmTarget: (n) => !!n.declared, untouchable: (n) => !!n.untouchable,
     eligible: (n) => !n.settled, finale: () => false
 };
 const tap = (people, extra = {}, is = flags) => decideTap({ drawn: true, people, ...extra }, is);
@@ -100,7 +101,10 @@ test('tap priority table', () => {
         ['a hostile the server would refuse: holster and punch', [{ hostile: true }], 'punch'],
         ['calm member is shot', [{ member: true }], 'shoot'],
         ['a settled calm member is talked to', [{ member: true, settled: true }], 'talk'],
-        ['a declared calm target is shot', [{ fighter: true }], 'shoot'],
+        ['a declared calm target is shot', [{ fighter: true, declared: true }], 'shoot'],
+        ['a calm fighter nobody declared is talked to', [{ fighter: true }], 'talk'],
+        ['a declared calm target the server would refuse is talked to', [{ declared: true }], 'talk'],
+        ['an unhurtable hostile is refused before sending', [{ hostile: true, fighter: true, untouchable: true }], 'refuse'],
         ['a downed person alone is not ours', [{ ko: true, member: true }], 'pass'],
         ['a person in another room is not ours', [{ away: true, member: true }], 'pass'],
         ['nobody: floor, door, object', [], 'pass']
@@ -238,7 +242,8 @@ function fakeRuntime(globals, suspects, angry, { answer = null } = {}) {
     };
 }
 
-function live({ hostile = [], sprites, suspects = [], requestShot, answer = null, rounds = ROUNDS, confirm = async () => true, staff = [], names = {}, fighters = hostile, finale = false, items = [] } = {}) {
+function live({ hostile = [], sprites, suspects = [], requestShot, answer = null, rounds = ROUNDS, confirm = async () => true, staff = [], names = {}, fighters = hostile, finale = false, items = [],
+    states = {}, held = [], finaleBoss = [], bossBars = [], shotExtra = {} } = {}) {
     const angry = new Set(hostile), down = new Set(), said = [];
     const globals = { bs_rounds: rounds };
     const rt = fakeRuntime(globals, suspects, angry, { answer });
@@ -254,21 +259,29 @@ function live({ hostile = [], sprites, suspects = [], requestShot, answer = null
         stateSync: { runStamp: () => ({ runId: 'run-1' }) },
         gameState: { globalVariables: globals },
         playerCombat: {},
-        gameScenario: { social: { deduction: { suspects, shot: { roundsGlobal: 'bs_rounds', rounds: 6 } } } },
+        gameScenario: { social: { deduction: { suspects, accusation: { finaleBoss }, shot: { roundsGlobal: 'bs_rounds', rounds: 6, ...shotExtra } } } },
         gameAlert: (text) => said.push(text),
         soundManager: { play: () => {} },
         inventory: { items },
         deductionStrings: undefined,
         npcManager: { getNPC: (id) => ({ ...(names[id] ? { displayName: names[id] } : {}),
-            ...(fighters.includes(id) ? { behavior: { hostile: { hp: 30 } } } : {}) }) },
+            ...(fighters.includes(id) ? { behavior: { hostile: { hp: 30, ...(bossBars.includes(id) ? { bossBar: true } : {}) } } } : {}) }) },
         socialInfluence: { isSocialCharacter: (id) => staff.includes(id) },
         npcHostileSystem: {
             isNPCKO: (id) => down.has(id),
             isNPCHostile: (id) => angry.has(id),
             isNPCNonCombatant: () => false,
             setNPCHostile: (id) => angry.add(id),
-            getState: () => ({ currentHP: 100 }),
-            damageNPC: (id) => down.add(id)
+            isNPCWakeHeld: (id) => held.includes(id),
+            getState: (id) => states[id] || ({ currentHP: 100 }),
+            damageNPC: (id, amount) => {
+                const st = states[id];
+                if (!st) { down.add(id); return true; }
+                if (st.isKO) return false;
+                st.currentHP = Math.max(0, st.currentHP - amount);
+                if (st.currentHP <= 0) { st.isKO = true; down.add(id); }
+                return true;
+            }
         }
     });
     return { handle: installPlayerGun({}, { requestShot, confirm }), down, said, rt, globals, angry };
@@ -574,4 +587,154 @@ test('Fire sends the named members; one who turned hostile meanwhile is dropped;
     const lone = live({ hostile: ['h'], sprites: [sprite('h', 200)], confirm: async () => assert.fail('asked') });
     lone.handle.draw();
     assert.equal(await lone.handle._fireAt(sprite('h', 200)), 'fired');
+});
+
+// ---- slice 5: bosses, the finale, declared calm targets -------------------
+
+test('roundDamage: a boss takes its fraction of the scaled maximum, rounded up, never past what it has left', () => {
+    const { roundDamage, BOSS_FRACTION } = gun;
+    assert.equal(BOSS_FRACTION, 0.2);
+    assert.equal(roundDamage({ boss: false, maxHP: 30, currentHP: 30 }), 30, 'anyone else: one round');
+    assert.equal(roundDamage({ boss: false, maxHP: 30, currentHP: 7 }), 7);
+    assert.equal(roundDamage({ boss: true, fraction: 0.2, maxHP: 100, currentHP: 100 }), 20);
+    assert.equal(roundDamage({ boss: true, fraction: 0.2, maxHP: 85, currentHP: 85 }), 17, '0.2 * 85 stays 17 in floats');
+    assert.equal(roundDamage({ boss: true, fraction: 0.2, maxHP: 83, currentHP: 83 }), 17, '16.6 rounds up');
+    assert.equal(roundDamage({ boss: true, fraction: 0.2, maxHP: 96, currentHP: 96 }), 20, 'scaled by one wrong KO (80 * 1.2)');
+    assert.equal(roundDamage({ boss: true, fraction: 0.2, maxHP: 100, currentHP: 9 }), 9, 'no leftover into the next stage');
+    assert.equal(roundDamage({ boss: true, maxHP: 100, currentHP: 100 }), 20, 'absent: 0.2');
+    assert.equal(roundDamage({ boss: true, fraction: 'x', maxHP: 100, currentHP: 100 }), 20, 'not a number: 0.2');
+    assert.equal(roundDamage({ boss: true, fraction: 0.25, maxHP: 100, currentHP: 100 }), 25, 'read from data');
+    for (const max of [80, 85, 96, 102, 117]) {
+        let hp = max, n = 0;
+        while (hp > 0) { hp -= roundDamage({ boss: true, fraction: 0.2, maxHP: max, currentHP: hp }); n++; }
+        assert.equal(n, 5, `five rounds empty a full ${max} stage`);
+    }
+});
+
+test('isBossTarget and calmTargetIds read only scenario data', () => {
+    const { isBossTarget, calmTargetIds } = gun;
+    const ded = { accusation: { finaleBoss: ['stage_a'] } };
+    assert.equal(isBossTarget('stage_a', {}, ded), true, 'listed');
+    assert.equal(isBossTarget('big', { behavior: { hostile: { bossBar: 'The Thing' } } }, {}), true, 'a boss bar');
+    assert.equal(isBossTarget('big', { behavior: { hostile: { bossBar: false } } }, {}), false);
+    assert.equal(isBossTarget('grunt', { behavior: { hostile: {} } }, ded), false);
+    assert.deepEqual(calmTargetIds({ calmTargets: ['a', 3, '', 'b'] }), ['a', 'b']);
+    assert.deepEqual(calmTargetIds({}), [], 'default none');
+});
+
+const bossState = (hp, max = hp, phase = 1) => ({ currentHP: hp, maxHP: max, phase, isKO: false });
+async function shootTimes(handle, n) { for (let i = 0; i < n; i++) { handle.fireKey(); await settle(); } }
+
+test('finale: five rounds empty a full boss stage, each exact with its stagger path; the bar reads the state', async () => {
+    const states = { stage_a: bossState(100) };
+    const { handle, down, rt, said } = live({ hostile: ['stage_a'], sprites: [sprite('stage_a', 200)], finale: true,
+        states, finaleBoss: ['stage_a'], shotExtra: { bossFraction: 0.2 } });
+    handle.draw();
+    await shootTimes(handle, 4);
+    assert.equal(states.stage_a.currentHP, 20);
+    assert.equal(down.size, 0);
+    await shootTimes(handle, 1);
+    assert.deepEqual([...down], ['stage_a']);
+    assert.deepEqual(window.log.filter(e => e[0] === 'punch').map(e => [e[2], e[3]]), Array(5).fill([20, true]));
+    assert.equal(rt.posts.length, 5);
+    assert.deepEqual(said, []);
+});
+
+test('a boss scaled by wrong knock-outs (96 max) takes 20 a round; one with a boss bar and no list counts too', async () => {
+    const states = { stage_b: bossState(96) };
+    const { handle, down } = live({ hostile: ['stage_b'], sprites: [sprite('stage_b', 200)], finale: true,
+        states, bossBars: ['stage_b'] });
+    handle.draw();
+    await shootTimes(handle, 5);
+    assert.deepEqual(window.log.filter(e => e[0] === 'punch').map(e => e[2]), [20, 20, 20, 20, 16]);
+    assert.deepEqual([...down], ['stage_b']);
+});
+
+test('a non-boss in the finale still goes down to one round', async () => {
+    const states = { deep: { currentHP: 39, maxHP: 39, isKO: false } };
+    const { handle, down } = live({ hostile: ['deep'], sprites: [sprite('deep', 200)], finale: true, states,
+        finaleBoss: ['stage_a'] });
+    handle.draw();
+    await shootTimes(handle, 1);
+    assert.deepEqual([...down], ['deep']);
+});
+
+test('finale: no confirm, no accusation, no staff cooling, even with a calm member and staff watching', async () => {
+    let asked = 0;
+    const acts = [];
+    const { handle, rt } = live({ hostile: ['deep'], suspects: ['member'], staff: ['cook'], finale: true,
+        sprites: [sprite('deep', 200), sprite('member', 100, 60), sprite('cook', 120, 200)],
+        confirm: async () => { asked++; return true; } });
+    window.applyActions = (list) => acts.push(...list);
+    handle.draw();
+    await shootTimes(handle, 1);
+    delete window.applyActions;
+    assert.equal(asked, 0);
+    assert.equal(rt.posts.length, 1);
+    assert.deepEqual(rt.posts[0].members, []);
+    assert.deepEqual(acts, []);
+});
+
+test('finale: a calm member tapped is refused and nothing is sent', async () => {
+    const { handle, rt, said } = live({ suspects: ['member'], finale: true, sprites: [sprite('member', 100)] });
+    handle.draw();
+    assert.equal(handle.handleTap(100, 120, { people: [sprite('member', 100)] }), true);
+    await settle();
+    assert.equal(rt.posts.length, 0);
+    assert.deepEqual(said, [MSG.refused.finale_calm]);
+    assert.equal(handle.rounds(), ROUNDS);
+});
+
+test('an intro or a held boss refuses before sending: nothing spent, a neutral line', async () => {
+    const hidden = { ...sprite('stage_a', 200), visible: false };
+    const a = live({ hostile: ['stage_a'], sprites: [hidden], finale: true, states: { stage_a: bossState(100) }, finaleBoss: ['stage_a'] });
+    a.handle.draw();
+    assert.equal(a.handle.handleTap(200, 120, { people: [hidden] }), true);
+    await settle();
+    assert.equal(a.rt.posts.length, 0);
+    assert.deepEqual(a.said, [MSG.refused.not_now]);
+    const b = live({ hostile: ['stage_a'], sprites: [sprite('stage_a', 200)], finale: true, held: ['stage_a'],
+        states: { stage_a: bossState(100) }, finaleBoss: ['stage_a'] });
+    b.handle.draw();
+    b.handle.fireKey();
+    await settle();
+    assert.equal(b.rt.posts.length, 0, 'F with only a held boss sends nothing');
+    assert.deepEqual(b.said, [MSG.refused.not_now]);
+    assert.equal(b.handle.rounds(), ROUNDS);
+});
+
+test('a reply that arrives after a stage change or a knock-out lands nothing, and never on the next stage', async () => {
+    const states = { stage_a: bossState(100, 100, 1), stage_b: bossState(100) };
+    let during = null;
+    const { handle, globals } = live({ hostile: ['stage_a', 'stage_b'], sprites: [sprite('stage_a', 200), sprite('stage_b', 260, 60)],
+        finale: true, states, finaleBoss: ['stage_a', 'stage_b'], answer: () => {
+            during?.();
+            globals.bs_rounds -= 1;
+            return { ok: true, rounds: globals.bs_rounds, serverGlobals: { bs_rounds: globals.bs_rounds } };
+        } });
+    handle.draw();
+    during = () => { states.stage_a.phase = 2; states.stage_a.currentHP = 49; };   // a punch crossed a phase mid-flight
+    await handle._fireAt(sprite('stage_a', 200));
+    await settle();
+    assert.equal(states.stage_a.currentHP, 49, 'the round does not land on the new phase');
+    during = () => { states.stage_a.currentHP = 0; states.stage_a.isKO = true; };    // the stage fell mid-flight
+    await handle._fireAt(sprite('stage_a', 200));
+    await settle();
+    assert.equal(states.stage_b.currentHP, 100, 'the next stage is untouched');
+    assert.equal(window.log.filter(e => e[0] === 'punch').length, 0);
+    assert.equal(handle.rounds(), ROUNDS - 2, 'the server spent both rounds');
+});
+
+test('declared calm targets: listed and a fighter is shot; any other calm fighter is talked to', async () => {
+    const talked = [];
+    const { handle, rt } = live({ fighters: ['decoy', 'guard'], sprites: [sprite('decoy', 200), sprite('guard', 100, 220)],
+        shotExtra: { calmTargets: ['decoy'] } });
+    handle.draw();
+    assert.equal(handle.handleTap(100, 220, { people: [sprite('guard', 100, 220)], talk: (n) => talked.push(n.npcId) }), true);
+    assert.deepEqual(talked, ['guard']);
+    handle.draw();
+    assert.equal(handle.handleTap(200, 120, { people: [sprite('decoy', 200)] }), true);
+    await settle();
+    assert.equal(rt.posts.length, 1);
+    assert.equal(rt.posts[0].target, 'decoy');
 });
