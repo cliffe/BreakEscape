@@ -620,8 +620,10 @@ function buildGenuine(set, answers, reviewedIds, profile, episodeTrims = false, 
     box.setAttribute('aria-label', 'The real ones');
     if (text.trusted) box.appendChild(el('p', 'aw-genuine-trusted', text.trusted));
     for (const s of text.safer || []) {
-        // An item with a card above already shows its own line there.
-        if (!s.id || !reviewedIds.has(s.id)) box.appendChild(el('p', 'aw-genuine-safer', s.text));
+        // An item with a card above already shows its own line there; the joint line for the safe
+        // checks goes when every item it names has one.
+        const ids = s.id ? [s.id] : (s.ids || []);
+        if (!ids.length || ids.some((id) => !reviewedIds.has(id))) box.appendChild(el('p', 'aw-genuine-safer', s.text));
     }
     if (text.items.length) {
         const ul = el('ul', 'aw-genuine-list');

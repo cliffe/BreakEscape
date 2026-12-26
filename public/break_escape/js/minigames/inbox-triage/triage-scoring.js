@@ -1039,7 +1039,7 @@ export function genuineFeedbackText(fb, { detail = false, strings = null, checke
         const safeChecks = safer.filter((f) => f.checkedSafe === true);
         const one = safeChecks.length === 1;
         out.safer = [
-            ...(safeChecks.length ? [{ text: `You checked ${these(safeChecks.length, false)} first: ${names(safeChecks)}. That's always safe. ${one ? 'It scores' : 'They score'} a little less because you could have trusted ${one ? 'it' : 'them'} straight away.` }] : []),
+            ...(safeChecks.length ? [{ ids: safeChecks.map((f) => f.id), text: `You checked ${these(safeChecks.length, false)} first: ${names(safeChecks)}. That's always safe. ${one ? 'It scores' : 'They score'} a little less because checking takes time and you could have trusted ${one ? 'it' : 'them'} straight away.` }] : []),
             ...(safer.some((f) => f.trustedWay === true) ? [{ text: TRUSTED_WAY_LINE }] : []),
             ...safer.filter((f) => f.trustedWay !== true && f.checkedSafe !== true && f.line)
                 .map((f) => ({ id: f.id, text: `${quoted(f.title)} (${f.action}): ${f.line}` }))

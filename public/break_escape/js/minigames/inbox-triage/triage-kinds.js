@@ -384,7 +384,7 @@ export const CHOICE_BAND_LINES = Object.freeze({
     genuineReportSafe: 'Reported, which is safe, though it costs a colleague a little time to check. For next time, here is why this one was fine.',
     genuineReportRight: 'Right call: reported. This one was real, and it still needed reporting.',
     // A check on a real item the set scores as Safe, where trusting it earns full marks.
-    genuineVerifySafe: "Checked first, which is always safe. This one was real, and it scores a little less because you could have trusted it straight away.",
+    genuineVerifySafe: "Checked first, which is always safe. This one was real, and it scores a little less because checking takes time and you could have trusted it straight away.",
     deleteStillIn: "Deleting it doesn't stop this",
     // Rule 8 fallback for an item with no deleteLine of its own: the Delete scored 0, so not "Safe".
     phishDeleteWrong: 'Not this time. This one shows something has already happened.',

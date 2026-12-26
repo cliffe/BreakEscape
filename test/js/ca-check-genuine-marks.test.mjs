@@ -13,6 +13,7 @@ import { readFileSync, writeFileSync, mkdtempSync, cpSync, rmSync } from 'node:f
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { JSDOM } from 'jsdom';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const dir = mkdtempSync(join(tmpdir(), 'ca-check-genuine-'));
@@ -23,6 +24,13 @@ const mod = (rel) => import(pathToFileURL(join(dir, 'minigames/inbox-triage', re
 const { scoreTriage, genuineCheckSafe, genuineFeedback, genuineFeedbackText } = await mod('triage-scoring.js');
 const { buildTriageMessages } = await mod('triage-messages.js');
 const { kindOf, CHOICE_BAND_LINES } = await mod('triage-kinds.js');
+
+const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
+globalThis.window = dom.window;
+globalThis.document = dom.window.document;
+window.gameState = { globalVariables: {} };
+const { InboxTriageMinigame } = await mod('inbox-triage-minigame.js');
+const { renderDebrief } = await mod('../episode-runner/debrief-view.js');
 
 const PASS = 80;
 const CHECK_TOPICS = ['finance', 'executive', 'helpdesk', 'mobile', 'data_conduct'];
@@ -91,6 +99,8 @@ test('Help desk: the locked-out voicemails say checking was a sound choice, and 
         const { truth } = load(name).messages.find((m) => m.id === id);
         assert.match(truth.verifyLine, /^Checking first was a sound choice/);
         assert.match(truth.verifyLine, /full marks\.$/);
+        // The card prints this list too: it must not recommend the choice that scores 80.
+        assert.doesNotMatch(truth.whyFine.default, /\bring/i);
     }
 });
 
@@ -102,10 +112,10 @@ test('the end summary puts the safe checks in one sentence, and an item with its
     assert.ok(plain.length >= 2);
     const one = textFor(plain.slice(0, 1));
     assert.equal(one.length, 1);
-    assert.match(one[0], /^You checked this real one first: .*That's always safe\. It scores a little less because you could have trusted it straight away\.$/);
+    assert.match(one[0], /^You checked this real one first: .*That's always safe\. It scores a little less because checking takes time and you could have trusted it straight away\.$/);
     const several = textFor([...plain, 'ha_vm_locked']);
     assert.equal(several.length, 2);
-    assert.match(several[0], /^You checked these real ones first: .*They score a little less because you could have trusted them straight away\.$/);
+    assert.match(several[0], /^You checked these real ones first: .*They score a little less because checking takes time and you could have trusted them straight away\.$/);
     assert.match(several[1], /Checking first was a sound choice/);
     assert.match(CHOICE_BAND_LINES.genuineVerifySafe, /^Checked first, which is always safe\./);
 });
@@ -135,4 +145,24 @@ test('the brief of each Check topic says a check of a real one scores a little l
         const { set } = load(`ca_${stage}_${topic}_${order}`);
         assert.ok(JSON.stringify(set).includes("Reporting or checking when you're unsure is always safe. On a real one it usually scores a little less"), `${topic} ${stage} ${order}`);
     }
+});
+
+const CARD_LINE = 'Checked first, which is always safe. This one was real, and it scores a little less because checking takes time and you could have trusted it straight away.';
+
+test('the inbox card and the debrief card both say why the check scored a little less', () => {
+    const { set, messages } = load('ca_pre_finance_ab');
+    const plain = genuine(messages).filter((m) => !m.truth.verifyLine);
+    assert.ok(plain.length >= 2);
+    const card = Object.create(InboxTriageMinigame.prototype);
+    card.set = set;
+    for (const m of plain) assert.equal(card._verdictLine(m, 'verify', { id: m.id, verdict: 'verify', flags: [] }), CARD_LINE, m.id);
+
+    const picks = plain.map((m) => ({ id: m.id, verdict: 'verify', flags: [] }));
+    const result = scoreTriage({ messages, answers: picks, profile: 'awareness', bands: set.bands, scoring: set.scoring });
+    const answers = picks.map((a) => ({ ...a, score: result.perMessage.find((p) => p.id === a.id).score }));
+    assert.ok(answers.every((a) => a.score === 80));
+    const box = document.createElement('div');
+    renderDebrief(box, { result: { ...result, answers }, set: { ...set, messages } });
+    assert.equal(box.textContent.split(CARD_LINE).length - 1, plain.length, 'one line on each card');
+    assert.equal(box.textContent.includes('You checked these real ones first'), false, 'and not again below the cards');
 });

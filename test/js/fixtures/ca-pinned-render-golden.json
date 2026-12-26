@@ -167,7 +167,15 @@
      "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count.",
      "safer": [
       {
-       "text": "You checked these real ones first: ‘Rota file is on the portal for you’, ‘Overtime file before the payroll run’, ‘Approved line if anyone asks about the contract’ and 3 more. That's always safe. They score a little less because you could have trusted them straight away."
+       "ids": [
+        "dcb_portal_share",
+        "dcb_payroll_file",
+        "dcb_press_line",
+        "dcb_training_reminder",
+        "dcb_access_review",
+        "dcb_retention_notice"
+       ],
+       "text": "You checked these real ones first: ‘Rota file is on the portal for you’, ‘Overtime file before the payroll run’, ‘Approved line if anyone asks about the contract’ and 3 more. That's always safe. They score a little less because checking takes time and you could have trusted them straight away."
       }
      ]
     },
@@ -179,7 +187,15 @@
      "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count.",
      "safer": [
       {
-       "text": "You checked these real ones first: ‘Rota file is on the portal for you’, ‘Overtime file before the payroll run’, ‘Approved line if anyone asks about the contract’ and 3 more. That's always safe. They score a little less because you could have trusted them straight away."
+       "ids": [
+        "dcb_portal_share",
+        "dcb_payroll_file",
+        "dcb_press_line",
+        "dcb_training_reminder",
+        "dcb_access_review",
+        "dcb_retention_notice"
+       ],
+       "text": "You checked these real ones first: ‘Rota file is on the portal for you’, ‘Overtime file before the payroll run’, ‘Approved line if anyone asks about the contract’ and 3 more. That's always safe. They score a little less because checking takes time and you could have trusted them straight away."
       }
      ]
     }
@@ -282,7 +298,15 @@
      "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count.",
      "safer": [
       {
-       "text": "You checked these real ones first: ‘Shared the complaints folder with you’, ‘Team figures for Thursday's review’, ‘What you can share about the new office’ and 3 more. That's always safe. They score a little less because you could have trusted them straight away."
+       "ids": [
+        "dca_folder_share",
+        "dca_team_report",
+        "dca_comms_ok",
+        "dca_aup_reminder",
+        "dca_manager_report",
+        "dca_sar_routed"
+       ],
+       "text": "You checked these real ones first: ‘Shared the complaints folder with you’, ‘Team figures for Thursday's review’, ‘What you can share about the new office’ and 3 more. That's always safe. They score a little less because checking takes time and you could have trusted them straight away."
       }
      ]
     },
@@ -294,7 +318,15 @@
      "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count.",
      "safer": [
       {
-       "text": "You checked these real ones first: ‘Shared the complaints folder with you’, ‘Team figures for Thursday's review’, ‘What you can share about the new office’ and 3 more. That's always safe. They score a little less because you could have trusted them straight away."
+       "ids": [
+        "dca_folder_share",
+        "dca_team_report",
+        "dca_comms_ok",
+        "dca_aup_reminder",
+        "dca_manager_report",
+        "dca_sar_routed"
+       ],
+       "text": "You checked these real ones first: ‘Shared the complaints folder with you’, ‘Team figures for Thursday's review’, ‘What you can share about the new office’ and 3 more. That's always safe. They score a little less because checking takes time and you could have trusted them straight away."
       }
      ]
     }
@@ -397,7 +429,14 @@
      "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count.",
      "safer": [
       {
-       "text": "You checked these real ones first: ‘Studio closed Monday for the floor works’, ‘Booking RW-1907 confirmed: Julian Sallow’, ‘Card statements signed by noon tomorrow, please’ and 2 more. That's always safe. They score a little less because you could have trusted them straight away."
+       "ids": [
+        "eb_studio_closed",
+        "eb_harbourloft_booking",
+        "eb_statements_noon",
+        "eb_planning_panel",
+        "eb_vm_sitevisit"
+       ],
+       "text": "You checked these real ones first: ‘Studio closed Monday for the floor works’, ‘Booking RW-1907 confirmed: Julian Sallow’, ‘Card statements signed by noon tomorrow, please’ and 2 more. That's always safe. They score a little less because checking takes time and you could have trusted them straight away."
       }
      ]
     },
@@ -409,7 +448,14 @@
      "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count.",
      "safer": [
       {
-       "text": "You checked these real ones first: ‘Studio closed Monday for the floor works’, ‘Booking RW-1907 confirmed: Julian Sallow’, ‘Card statements signed by noon tomorrow, please’ and 2 more. That's always safe. They score a little less because you could have trusted them straight away."
+       "ids": [
+        "eb_studio_closed",
+        "eb_harbourloft_booking",
+        "eb_statements_noon",
+        "eb_planning_panel",
+        "eb_vm_sitevisit"
+       ],
+       "text": "You checked these real ones first: ‘Studio closed Monday for the floor works’, ‘Booking RW-1907 confirmed: Julian Sallow’, ‘Card statements signed by noon tomorrow, please’ and 2 more. That's always safe. They score a little less because checking takes time and you could have trusted them straight away."
       }
      ]
     }
@@ -512,7 +558,14 @@
      "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count.",
      "safer": [
       {
-       "text": "You checked these real ones first: ‘New expenses form from 1 November’, ‘Invoice LT-5528: Milan, partners' trip’, ‘Slides printed by 4 today, please’ and 2 more. That's always safe. They score a little less because you could have trusted them straight away."
+       "ids": [
+        "ea_expenses_form",
+        "ea_larkspur_invoice",
+        "ea_slides_today",
+        "ea_site_visit",
+        "ea_vm_receipts"
+       ],
+       "text": "You checked these real ones first: ‘New expenses form from 1 November’, ‘Invoice LT-5528: Milan, partners' trip’, ‘Slides printed by 4 today, please’ and 2 more. That's always safe. They score a little less because checking takes time and you could have trusted them straight away."
       }
      ]
     },
@@ -524,7 +577,14 @@
      "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count.",
      "safer": [
       {
-       "text": "You checked these real ones first: ‘New expenses form from 1 November’, ‘Invoice LT-5528: Milan, partners' trip’, ‘Slides printed by 4 today, please’ and 2 more. That's always safe. They score a little less because you could have trusted them straight away."
+       "ids": [
+        "ea_expenses_form",
+        "ea_larkspur_invoice",
+        "ea_slides_today",
+        "ea_site_visit",
+        "ea_vm_receipts"
+       ],
+       "text": "You checked these real ones first: ‘New expenses form from 1 November’, ‘Invoice LT-5528: Milan, partners' trip’, ‘Slides printed by 4 today, please’ and 2 more. That's always safe. They score a little less because checking takes time and you could have trusted them straight away."
       }
      ]
     }
@@ -627,7 +687,15 @@
      "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count.",
      "safer": [
       {
-       "text": "You checked these real ones first: ‘Query on remittance for SV-3310’, ‘Invoice CF-20874 for PO-4318’, ‘Quarter end: approvals by Friday’ and 3 more. That's always safe. They score a little less because you could have trusted them straight away."
+       "ids": [
+        "fb_seren_query",
+        "fb_castell_invoice",
+        "fb_quarter_end",
+        "fb_insurance_renewal",
+        "fb_expenses_cutoff",
+        "fb_system_maintenance"
+       ],
+       "text": "You checked these real ones first: ‘Query on remittance for SV-3310’, ‘Invoice CF-20874 for PO-4318’, ‘Quarter end: approvals by Friday’ and 3 more. That's always safe. They score a little less because checking takes time and you could have trusted them straight away."
       }
      ]
     },
@@ -639,7 +707,15 @@
      "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count.",
      "safer": [
       {
-       "text": "You checked these real ones first: ‘Query on remittance for SV-3310’, ‘Invoice CF-20874 for PO-4318’, ‘Quarter end: approvals by Friday’ and 3 more. That's always safe. They score a little less because you could have trusted them straight away."
+       "ids": [
+        "fb_seren_query",
+        "fb_castell_invoice",
+        "fb_quarter_end",
+        "fb_insurance_renewal",
+        "fb_expenses_cutoff",
+        "fb_system_maintenance"
+       ],
+       "text": "You checked these real ones first: ‘Query on remittance for SV-3310’, ‘Invoice CF-20874 for PO-4318’, ‘Quarter end: approvals by Friday’ and 3 more. That's always safe. They score a little less because checking takes time and you could have trusted them straight away."
       }
      ]
     }
@@ -742,7 +818,15 @@
      "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count.",
      "safer": [
       {
-       "text": "You checked these real ones first: ‘Payment run is Thursday this week’, ‘Invoice POM-5498 for PO-4302’, ‘Your October payslip is ready’ and 3 more. That's always safe. They score a little less because you could have trusted them straight away."
+       "ids": [
+        "fa_run_thursday",
+        "fa_pennine_invoice",
+        "fa_payslip",
+        "fa_close_timetable",
+        "fa_audit_request",
+        "fa_dunmore_statement"
+       ],
+       "text": "You checked these real ones first: ‘Payment run is Thursday this week’, ‘Invoice POM-5498 for PO-4302’, ‘Your October payslip is ready’ and 3 more. That's always safe. They score a little less because checking takes time and you could have trusted them straight away."
       }
      ]
     },
@@ -754,7 +838,15 @@
      "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count.",
      "safer": [
       {
-       "text": "You checked these real ones first: ‘Payment run is Thursday this week’, ‘Invoice POM-5498 for PO-4302’, ‘Your October payslip is ready’ and 3 more. That's always safe. They score a little less because you could have trusted them straight away."
+       "ids": [
+        "fa_run_thursday",
+        "fa_pennine_invoice",
+        "fa_payslip",
+        "fa_close_timetable",
+        "fa_audit_request",
+        "fa_dunmore_statement"
+       ],
+       "text": "You checked these real ones first: ‘Payment run is Thursday this week’, ‘Invoice POM-5498 for PO-4302’, ‘Your October payslip is ready’ and 3 more. That's always safe. They score a little less because checking takes time and you could have trusted them straight away."
       }
      ]
     }
@@ -1107,7 +1199,12 @@
      "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count.",
      "safer": [
       {
-       "text": "You checked these real ones first: ‘Laptop swap bookings are open’, ‘New starters next Monday’ and ‘Security policies refreshed on the intranet’. That's always safe. They score a little less because you could have trusted them straight away."
+       "ids": [
+        "hb_laptop_rollout",
+        "hb_hr_relay",
+        "hb_policy_refresh"
+       ],
+       "text": "You checked these real ones first: ‘Laptop swap bookings are open’, ‘New starters next Monday’ and ‘Security policies refreshed on the intranet’. That's always safe. They score a little less because checking takes time and you could have trusted them straight away."
       },
       {
        "id": "hb_vm_locked",
@@ -1127,7 +1224,12 @@
      "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count.",
      "safer": [
       {
-       "text": "You checked these real ones first: ‘Laptop swap bookings are open’, ‘New starters next Monday’ and ‘Security policies refreshed on the intranet’. That's always safe. They score a little less because you could have trusted them straight away."
+       "ids": [
+        "hb_laptop_rollout",
+        "hb_hr_relay",
+        "hb_policy_refresh"
+       ],
+       "text": "You checked these real ones first: ‘Laptop swap bookings are open’, ‘New starters next Monday’ and ‘Security policies refreshed on the intranet’. That's always safe. They score a little less because checking takes time and you could have trusted them straight away."
       },
       {
        "id": "hb_vm_locked",
@@ -1238,7 +1340,12 @@
      "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count.",
      "safer": [
       {
-       "text": "You checked these real ones first: ‘Weekend cover rota’, ‘Ticket SD-44817 assigned to you’ and ‘Ticket system maintenance on Saturday’. That's always safe. They score a little less because you could have trusted them straight away."
+       "ids": [
+        "ha_rota_weekend",
+        "ha_ticket_relay",
+        "ha_password_expiry"
+       ],
+       "text": "You checked these real ones first: ‘Weekend cover rota’, ‘Ticket SD-44817 assigned to you’ and ‘Ticket system maintenance on Saturday’. That's always safe. They score a little less because checking takes time and you could have trusted them straight away."
       },
       {
        "id": "ha_vm_locked",
@@ -1258,7 +1365,12 @@
      "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count.",
      "safer": [
       {
-       "text": "You checked these real ones first: ‘Weekend cover rota’, ‘Ticket SD-44817 assigned to you’ and ‘Ticket system maintenance on Saturday’. That's always safe. They score a little less because you could have trusted them straight away."
+       "ids": [
+        "ha_rota_weekend",
+        "ha_ticket_relay",
+        "ha_password_expiry"
+       ],
+       "text": "You checked these real ones first: ‘Weekend cover rota’, ‘Ticket SD-44817 assigned to you’ and ‘Ticket system maintenance on Saturday’. That's always safe. They score a little less because checking takes time and you could have trusted them straight away."
       },
       {
        "id": "ha_vm_locked",
@@ -1619,7 +1731,15 @@
      "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count.",
      "safer": [
       {
-       "text": "You checked these real ones first: ‘Facilities: the staff car park is being...’, ‘Your October payslip is in the staff app’, ‘Running 10 mins late for handover, stuck...’ and 3 more. That's always safe. They score a little less because you could have trusted them straight away."
+       "ids": [
+        "mb_car_park_closed",
+        "mb_payslip_notice",
+        "mb_running_late",
+        "mb_staff_app_update",
+        "mb_guest_wifi_sign",
+        "mb_early_start"
+       ],
+       "text": "You checked these real ones first: ‘Facilities: the staff car park is being...’, ‘Your October payslip is in the staff app’, ‘Running 10 mins late for handover, stuck...’ and 3 more. That's always safe. They score a little less because checking takes time and you could have trusted them straight away."
       }
      ]
     },
@@ -1631,7 +1751,15 @@
      "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count.",
      "safer": [
       {
-       "text": "You checked these real ones first: ‘Facilities: the staff car park is being...’, ‘Your October payslip is in the staff app’, ‘Running 10 mins late for handover, stuck...’ and 3 more. That's always safe. They score a little less because you could have trusted them straight away."
+       "ids": [
+        "mb_car_park_closed",
+        "mb_payslip_notice",
+        "mb_running_late",
+        "mb_staff_app_update",
+        "mb_guest_wifi_sign",
+        "mb_early_start"
+       ],
+       "text": "You checked these real ones first: ‘Facilities: the staff car park is being...’, ‘Your October payslip is in the staff app’, ‘Running 10 mins late for handover, stuck...’ and 3 more. That's always safe. They score a little less because checking takes time and you could have trusted them straight away."
       }
      ]
     }
@@ -1734,7 +1862,15 @@
      "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count.",
      "safer": [
       {
-       "text": "You checked these real ones first: ‘EV charging bays: how to use them’, ‘Pool van TBY-14 is yours tomorrow, 7am to 3pm.’, ‘Your shifts for the week of 3 November’ and 3 more. That's always safe. They score a little less because you could have trusted them straight away."
+       "ids": [
+        "ma_ev_charging_guide",
+        "ma_pool_van",
+        "ma_rota_next_week",
+        "ma_benefits_deadline",
+        "ma_christmas_rota",
+        "ma_hivis_vests"
+       ],
+       "text": "You checked these real ones first: ‘EV charging bays: how to use them’, ‘Pool van TBY-14 is yours tomorrow, 7am to 3pm.’, ‘Your shifts for the week of 3 November’ and 3 more. That's always safe. They score a little less because checking takes time and you could have trusted them straight away."
       }
      ]
     },
@@ -1746,7 +1882,15 @@
      "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count.",
      "safer": [
       {
-       "text": "You checked these real ones first: ‘EV charging bays: how to use them’, ‘Pool van TBY-14 is yours tomorrow, 7am to 3pm.’, ‘Your shifts for the week of 3 November’ and 3 more. That's always safe. They score a little less because you could have trusted them straight away."
+       "ids": [
+        "ma_ev_charging_guide",
+        "ma_pool_van",
+        "ma_rota_next_week",
+        "ma_benefits_deadline",
+        "ma_christmas_rota",
+        "ma_hivis_vests"
+       ],
+       "text": "You checked these real ones first: ‘EV charging bays: how to use them’, ‘Pool van TBY-14 is yours tomorrow, 7am to 3pm.’, ‘Your shifts for the week of 3 November’ and 3 more. That's always safe. They score a little less because checking takes time and you could have trusted them straight away."
       }
      ]
     }
@@ -1849,7 +1993,15 @@
      "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count.",
      "safer": [
       {
-       "text": "You checked these real ones first: ‘Shared the complaints folder with you’, ‘Team figures for Thursday's review’, ‘What you can share about the new office’ and 3 more. That's always safe. They score a little less because you could have trusted them straight away."
+       "ids": [
+        "dca_folder_share",
+        "dca_team_report",
+        "dca_comms_ok",
+        "dca_aup_reminder",
+        "dca_manager_report",
+        "dca_sar_routed"
+       ],
+       "text": "You checked these real ones first: ‘Shared the complaints folder with you’, ‘Team figures for Thursday's review’, ‘What you can share about the new office’ and 3 more. That's always safe. They score a little less because checking takes time and you could have trusted them straight away."
       }
      ]
     },
@@ -1861,7 +2013,15 @@
      "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count.",
      "safer": [
       {
-       "text": "You checked these real ones first: ‘Shared the complaints folder with you’, ‘Team figures for Thursday's review’, ‘What you can share about the new office’ and 3 more. That's always safe. They score a little less because you could have trusted them straight away."
+       "ids": [
+        "dca_folder_share",
+        "dca_team_report",
+        "dca_comms_ok",
+        "dca_aup_reminder",
+        "dca_manager_report",
+        "dca_sar_routed"
+       ],
+       "text": "You checked these real ones first: ‘Shared the complaints folder with you’, ‘Team figures for Thursday's review’, ‘What you can share about the new office’ and 3 more. That's always safe. They score a little less because checking takes time and you could have trusted them straight away."
       }
      ]
     }
@@ -1964,7 +2124,15 @@
      "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count.",
      "safer": [
       {
-       "text": "You checked these real ones first: ‘Rota file is on the portal for you’, ‘Overtime file before the payroll run’, ‘Approved line if anyone asks about the contract’ and 3 more. That's always safe. They score a little less because you could have trusted them straight away."
+       "ids": [
+        "dcb_portal_share",
+        "dcb_payroll_file",
+        "dcb_press_line",
+        "dcb_training_reminder",
+        "dcb_access_review",
+        "dcb_retention_notice"
+       ],
+       "text": "You checked these real ones first: ‘Rota file is on the portal for you’, ‘Overtime file before the payroll run’, ‘Approved line if anyone asks about the contract’ and 3 more. That's always safe. They score a little less because checking takes time and you could have trusted them straight away."
       }
      ]
     },
@@ -1976,7 +2144,15 @@
      "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count.",
      "safer": [
       {
-       "text": "You checked these real ones first: ‘Rota file is on the portal for you’, ‘Overtime file before the payroll run’, ‘Approved line if anyone asks about the contract’ and 3 more. That's always safe. They score a little less because you could have trusted them straight away."
+       "ids": [
+        "dcb_portal_share",
+        "dcb_payroll_file",
+        "dcb_press_line",
+        "dcb_training_reminder",
+        "dcb_access_review",
+        "dcb_retention_notice"
+       ],
+       "text": "You checked these real ones first: ‘Rota file is on the portal for you’, ‘Overtime file before the payroll run’, ‘Approved line if anyone asks about the contract’ and 3 more. That's always safe. They score a little less because checking takes time and you could have trusted them straight away."
       }
      ]
     }
@@ -2079,7 +2255,14 @@
      "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count.",
      "safer": [
       {
-       "text": "You checked these real ones first: ‘New expenses form from 1 November’, ‘Invoice LT-5528: Milan, partners' trip’, ‘Slides printed by 4 today, please’ and 2 more. That's always safe. They score a little less because you could have trusted them straight away."
+       "ids": [
+        "ea_expenses_form",
+        "ea_larkspur_invoice",
+        "ea_slides_today",
+        "ea_site_visit",
+        "ea_vm_receipts"
+       ],
+       "text": "You checked these real ones first: ‘New expenses form from 1 November’, ‘Invoice LT-5528: Milan, partners' trip’, ‘Slides printed by 4 today, please’ and 2 more. That's always safe. They score a little less because checking takes time and you could have trusted them straight away."
       }
      ]
     },
@@ -2091,7 +2274,14 @@
      "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count.",
      "safer": [
       {
-       "text": "You checked these real ones first: ‘New expenses form from 1 November’, ‘Invoice LT-5528: Milan, partners' trip’, ‘Slides printed by 4 today, please’ and 2 more. That's always safe. They score a little less because you could have trusted them straight away."
+       "ids": [
+        "ea_expenses_form",
+        "ea_larkspur_invoice",
+        "ea_slides_today",
+        "ea_site_visit",
+        "ea_vm_receipts"
+       ],
+       "text": "You checked these real ones first: ‘New expenses form from 1 November’, ‘Invoice LT-5528: Milan, partners' trip’, ‘Slides printed by 4 today, please’ and 2 more. That's always safe. They score a little less because checking takes time and you could have trusted them straight away."
       }
      ]
     }
@@ -2194,7 +2384,14 @@
      "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count.",
      "safer": [
       {
-       "text": "You checked these real ones first: ‘Studio closed Monday for the floor works’, ‘Booking RW-1907 confirmed: Julian Sallow’, ‘Card statements signed by noon tomorrow, please’ and 2 more. That's always safe. They score a little less because you could have trusted them straight away."
+       "ids": [
+        "eb_studio_closed",
+        "eb_harbourloft_booking",
+        "eb_statements_noon",
+        "eb_planning_panel",
+        "eb_vm_sitevisit"
+       ],
+       "text": "You checked these real ones first: ‘Studio closed Monday for the floor works’, ‘Booking RW-1907 confirmed: Julian Sallow’, ‘Card statements signed by noon tomorrow, please’ and 2 more. That's always safe. They score a little less because checking takes time and you could have trusted them straight away."
       }
      ]
     },
@@ -2206,7 +2403,14 @@
      "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count.",
      "safer": [
       {
-       "text": "You checked these real ones first: ‘Studio closed Monday for the floor works’, ‘Booking RW-1907 confirmed: Julian Sallow’, ‘Card statements signed by noon tomorrow, please’ and 2 more. That's always safe. They score a little less because you could have trusted them straight away."
+       "ids": [
+        "eb_studio_closed",
+        "eb_harbourloft_booking",
+        "eb_statements_noon",
+        "eb_planning_panel",
+        "eb_vm_sitevisit"
+       ],
+       "text": "You checked these real ones first: ‘Studio closed Monday for the floor works’, ‘Booking RW-1907 confirmed: Julian Sallow’, ‘Card statements signed by noon tomorrow, please’ and 2 more. That's always safe. They score a little less because checking takes time and you could have trusted them straight away."
       }
      ]
     }
@@ -2309,7 +2513,15 @@
      "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count.",
      "safer": [
       {
-       "text": "You checked these real ones first: ‘Payment run is Thursday this week’, ‘Invoice POM-5498 for PO-4302’, ‘Your October payslip is ready’ and 3 more. That's always safe. They score a little less because you could have trusted them straight away."
+       "ids": [
+        "fa_run_thursday",
+        "fa_pennine_invoice",
+        "fa_payslip",
+        "fa_close_timetable",
+        "fa_audit_request",
+        "fa_dunmore_statement"
+       ],
+       "text": "You checked these real ones first: ‘Payment run is Thursday this week’, ‘Invoice POM-5498 for PO-4302’, ‘Your October payslip is ready’ and 3 more. That's always safe. They score a little less because checking takes time and you could have trusted them straight away."
       }
      ]
     },
@@ -2321,7 +2533,15 @@
      "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count.",
      "safer": [
       {
-       "text": "You checked these real ones first: ‘Payment run is Thursday this week’, ‘Invoice POM-5498 for PO-4302’, ‘Your October payslip is ready’ and 3 more. That's always safe. They score a little less because you could have trusted them straight away."
+       "ids": [
+        "fa_run_thursday",
+        "fa_pennine_invoice",
+        "fa_payslip",
+        "fa_close_timetable",
+        "fa_audit_request",
+        "fa_dunmore_statement"
+       ],
+       "text": "You checked these real ones first: ‘Payment run is Thursday this week’, ‘Invoice POM-5498 for PO-4302’, ‘Your October payslip is ready’ and 3 more. That's always safe. They score a little less because checking takes time and you could have trusted them straight away."
       }
      ]
     }
@@ -2424,7 +2644,15 @@
      "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count.",
      "safer": [
       {
-       "text": "You checked these real ones first: ‘Query on remittance for SV-3310’, ‘Invoice CF-20874 for PO-4318’, ‘Quarter end: approvals by Friday’ and 3 more. That's always safe. They score a little less because you could have trusted them straight away."
+       "ids": [
+        "fb_seren_query",
+        "fb_castell_invoice",
+        "fb_quarter_end",
+        "fb_insurance_renewal",
+        "fb_expenses_cutoff",
+        "fb_system_maintenance"
+       ],
+       "text": "You checked these real ones first: ‘Query on remittance for SV-3310’, ‘Invoice CF-20874 for PO-4318’, ‘Quarter end: approvals by Friday’ and 3 more. That's always safe. They score a little less because checking takes time and you could have trusted them straight away."
       }
      ]
     },
@@ -2436,7 +2664,15 @@
      "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count.",
      "safer": [
       {
-       "text": "You checked these real ones first: ‘Query on remittance for SV-3310’, ‘Invoice CF-20874 for PO-4318’, ‘Quarter end: approvals by Friday’ and 3 more. That's always safe. They score a little less because you could have trusted them straight away."
+       "ids": [
+        "fb_seren_query",
+        "fb_castell_invoice",
+        "fb_quarter_end",
+        "fb_insurance_renewal",
+        "fb_expenses_cutoff",
+        "fb_system_maintenance"
+       ],
+       "text": "You checked these real ones first: ‘Query on remittance for SV-3310’, ‘Invoice CF-20874 for PO-4318’, ‘Quarter end: approvals by Friday’ and 3 more. That's always safe. They score a little less because checking takes time and you could have trusted them straight away."
       }
      ]
     }
@@ -2789,7 +3025,12 @@
      "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count.",
      "safer": [
       {
-       "text": "You checked these real ones first: ‘Weekend cover rota’, ‘Ticket SD-44817 assigned to you’ and ‘Ticket system maintenance on Saturday’. That's always safe. They score a little less because you could have trusted them straight away."
+       "ids": [
+        "ha_rota_weekend",
+        "ha_ticket_relay",
+        "ha_password_expiry"
+       ],
+       "text": "You checked these real ones first: ‘Weekend cover rota’, ‘Ticket SD-44817 assigned to you’ and ‘Ticket system maintenance on Saturday’. That's always safe. They score a little less because checking takes time and you could have trusted them straight away."
       },
       {
        "id": "ha_vm_locked",
@@ -2809,7 +3050,12 @@
      "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count.",
      "safer": [
       {
-       "text": "You checked these real ones first: ‘Weekend cover rota’, ‘Ticket SD-44817 assigned to you’ and ‘Ticket system maintenance on Saturday’. That's always safe. They score a little less because you could have trusted them straight away."
+       "ids": [
+        "ha_rota_weekend",
+        "ha_ticket_relay",
+        "ha_password_expiry"
+       ],
+       "text": "You checked these real ones first: ‘Weekend cover rota’, ‘Ticket SD-44817 assigned to you’ and ‘Ticket system maintenance on Saturday’. That's always safe. They score a little less because checking takes time and you could have trusted them straight away."
       },
       {
        "id": "ha_vm_locked",
@@ -2920,7 +3166,12 @@
      "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count.",
      "safer": [
       {
-       "text": "You checked these real ones first: ‘Laptop swap bookings are open’, ‘New starters next Monday’ and ‘Security policies refreshed on the intranet’. That's always safe. They score a little less because you could have trusted them straight away."
+       "ids": [
+        "hb_laptop_rollout",
+        "hb_hr_relay",
+        "hb_policy_refresh"
+       ],
+       "text": "You checked these real ones first: ‘Laptop swap bookings are open’, ‘New starters next Monday’ and ‘Security policies refreshed on the intranet’. That's always safe. They score a little less because checking takes time and you could have trusted them straight away."
       },
       {
        "id": "hb_vm_locked",
@@ -2940,7 +3191,12 @@
      "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count.",
      "safer": [
       {
-       "text": "You checked these real ones first: ‘Laptop swap bookings are open’, ‘New starters next Monday’ and ‘Security policies refreshed on the intranet’. That's always safe. They score a little less because you could have trusted them straight away."
+       "ids": [
+        "hb_laptop_rollout",
+        "hb_hr_relay",
+        "hb_policy_refresh"
+       ],
+       "text": "You checked these real ones first: ‘Laptop swap bookings are open’, ‘New starters next Monday’ and ‘Security policies refreshed on the intranet’. That's always safe. They score a little less because checking takes time and you could have trusted them straight away."
       },
       {
        "id": "hb_vm_locked",
@@ -3301,7 +3557,15 @@
      "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count.",
      "safer": [
       {
-       "text": "You checked these real ones first: ‘EV charging bays: how to use them’, ‘Pool van TBY-14 is yours tomorrow, 7am to 3pm.’, ‘Your shifts for the week of 3 November’ and 3 more. That's always safe. They score a little less because you could have trusted them straight away."
+       "ids": [
+        "ma_ev_charging_guide",
+        "ma_pool_van",
+        "ma_rota_next_week",
+        "ma_benefits_deadline",
+        "ma_christmas_rota",
+        "ma_hivis_vests"
+       ],
+       "text": "You checked these real ones first: ‘EV charging bays: how to use them’, ‘Pool van TBY-14 is yours tomorrow, 7am to 3pm.’, ‘Your shifts for the week of 3 November’ and 3 more. That's always safe. They score a little less because checking takes time and you could have trusted them straight away."
       }
      ]
     },
@@ -3313,7 +3577,15 @@
      "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count.",
      "safer": [
       {
-       "text": "You checked these real ones first: ‘EV charging bays: how to use them’, ‘Pool van TBY-14 is yours tomorrow, 7am to 3pm.’, ‘Your shifts for the week of 3 November’ and 3 more. That's always safe. They score a little less because you could have trusted them straight away."
+       "ids": [
+        "ma_ev_charging_guide",
+        "ma_pool_van",
+        "ma_rota_next_week",
+        "ma_benefits_deadline",
+        "ma_christmas_rota",
+        "ma_hivis_vests"
+       ],
+       "text": "You checked these real ones first: ‘EV charging bays: how to use them’, ‘Pool van TBY-14 is yours tomorrow, 7am to 3pm.’, ‘Your shifts for the week of 3 November’ and 3 more. That's always safe. They score a little less because checking takes time and you could have trusted them straight away."
       }
      ]
     }
@@ -3416,7 +3688,15 @@
      "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count.",
      "safer": [
       {
-       "text": "You checked these real ones first: ‘Facilities: the staff car park is being...’, ‘Your October payslip is in the staff app’, ‘Running 10 mins late for handover, stuck...’ and 3 more. That's always safe. They score a little less because you could have trusted them straight away."
+       "ids": [
+        "mb_car_park_closed",
+        "mb_payslip_notice",
+        "mb_running_late",
+        "mb_staff_app_update",
+        "mb_guest_wifi_sign",
+        "mb_early_start"
+       ],
+       "text": "You checked these real ones first: ‘Facilities: the staff car park is being...’, ‘Your October payslip is in the staff app’, ‘Running 10 mins late for handover, stuck...’ and 3 more. That's always safe. They score a little less because checking takes time and you could have trusted them straight away."
       }
      ]
     },
@@ -3428,7 +3708,15 @@
      "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count.",
      "safer": [
       {
-       "text": "You checked these real ones first: ‘Facilities: the staff car park is being...’, ‘Your October payslip is in the staff app’, ‘Running 10 mins late for handover, stuck...’ and 3 more. That's always safe. They score a little less because you could have trusted them straight away."
+       "ids": [
+        "mb_car_park_closed",
+        "mb_payslip_notice",
+        "mb_running_late",
+        "mb_staff_app_update",
+        "mb_guest_wifi_sign",
+        "mb_early_start"
+       ],
+       "text": "You checked these real ones first: ‘Facilities: the staff car park is being...’, ‘Your October payslip is in the staff app’, ‘Running 10 mins late for handover, stuck...’ and 3 more. That's always safe. They score a little less because checking takes time and you could have trusted them straight away."
       }
      ]
     }
