@@ -129,6 +129,14 @@ export function showPastTalkingToast(npcId, deps = {}) {
   if (typeof notify !== 'function') return false;
   const npc = deps.npc ?? w.npcManager?.getNPC?.(npcId) ?? null;
   lastToastAt = now;
+  // A knocked-out NPC with a scenario koLine (a tide creature's body: "Sea water and weed.") says that line instead,
+  // with no combat hint: it is nobody's case, so no accusation or body search is involved.
+  const isKO = deps.isKO ?? ((id) => w.npcHostileSystem?.isNPCKO?.(id) === true);
+  const koLine = typeof npc?.koLine === 'string' && npc.koLine.trim() ? npc.koLine.trim() : null;
+  if (koLine && isKO(npcId)) {
+    try { notify(koLine, 'info', '', 3000); } catch (err) { console.warn('KO line failed:', err); }
+    return true;
+  }
   let message = pastTalkingMessage(npc);
   let ms = 2500;
   try {

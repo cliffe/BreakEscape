@@ -1,0 +1,6 @@
+{
+  "display_name": "Test: tide Deep One",
+  "description": "Engine check for the T5 Deep One tide event: a held warning, the creature 20 seconds later in a foyer, talk closed while it is up, a fight that can be lost and tried again from a checkpoint, a knockout that clears it, a gun shot at it that accuses nobody, and reload repairs. Not a mission.",
+  "difficulty_level": 1,
+  "collection": "testing"
+}

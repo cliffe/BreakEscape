@@ -7151,6 +7151,10 @@
           "type": "string",
           "description": "Name of global variable to set to true when this NPC is knocked out. Must be defined in scenario.globalVariables."
         },
+        "koLine": {
+          "type": "string",
+          "description": "One line shown when the player taps this NPC while it is knocked out, in place of \"They're past talking.\" (systems/combat-input.js showPastTalkingToast). Needs no accusation or body search; the T5 tide creature's body uses it."
+        },
         "tideCreature": {
           "type": "boolean",
           "description": "T5 tide events: a creature that is nobody's case. A gun shot at it (systems/player-gun.js fireAt) sends no case members, so there is no room confirm, no accusation and no staff cooling. Never on a case member."
