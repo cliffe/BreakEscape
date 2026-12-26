@@ -1207,7 +1207,8 @@
               "name": "Recent sign-ins",
               "takeable": false,
               "readable": true,
-              "text": "Desk login. Signed in now: front desk. Last night, float count: front desk. Last night, float count: bar till. Last night: guest PC."
+              "text": "Desk login. Signed in now: front desk. Last night, float count: front desk. Last night, float count: bar till. Last night: guest PC.",
+              "onRead": { "setVariable": { "lodge_read_signins": true } }
             },
             {
               "type": "ops_log_terminal",
@@ -1346,7 +1347,8 @@
             "y": 0.85
           },
           "readable": true,
-          "text": "STAFF. An invoice came in last week marked PAY TODAY OR LOSE THE BOOKING. It was nearly paid. It was fake. If anything says pay now, ring the treasurer first, on the number you already have. S. Doyle, Secretary."
+          "text": "STAFF. An invoice came in last week marked PAY TODAY OR LOSE THE BOOKING. It was nearly paid. It was fake. If anything says pay now, ring the treasurer first, on the number you already have. S. Doyle, Secretary.",
+          "onRead": { "setVariable": { "lodge_read_invoice": true } }
         },
         {
           "type": "notes",
@@ -1959,7 +1961,8 @@
             "elevation": 17
           },
           "readable": true,
-          "text": "Projector and speakers: switch on at the wall first. The mixer's settings page uses the login printed on the sticker underneath. Nobody has changed it since it came out of the box."
+          "text": "Projector and speakers: switch on at the wall first. The mixer's settings page uses the login printed on the sticker underneath. Nobody has changed it since it came out of the box.",
+          "onRead": { "setVariable": { "lodge_read_quickstart": true } }
         },
         {
           "type": "laptop",
@@ -8918,6 +8921,10 @@ CREDITS
     "helpdesk_lodge_desk_result": "",
     "lodge_reset_burned": false,
     "lodge_reset_tries_left": 3,
+    "lodge_read_quickstart": false,
+    "lodge_read_invoice": false,
+    "lodge_read_signins": false,
+    "lodge_read_update_page": false,
     "pq_report_failed": false,
     "pq_all_revealed": false,
     "pq_finale": false,
@@ -11373,6 +11380,15 @@ CREDITS
     { "id": "lodge_desk_wary_t2", "startOnGlobal": "lodge_desk_wary_2", "cancelOnGlobal": "lodge_desk_wary_3", "delayMs": 45000, "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] },
     { "id": "lodge_desk_wary_t3", "startOnGlobal": "lodge_desk_wary_3", "delayMs": 45000, "cancelOnGlobal": "lodge_desk_wary_4", "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] },
     <%# Oduya's trace notes (quest item lodge_q_trace): the player's own read of her trace post sets se_intel_oduya_trace (grantFact); 1 s later the notes reach the inventory and the hint shows. The quest step ticks on the same read. %>
+    <%# Technique cards found by reading: the onRead global starts the timer, which gives the card once. lodge_read_update_page is set by the raffle printer's update page. %>
+    { "id": "lodge_tech_default_t", "startOnGlobal": "lodge_read_quickstart", "delayMs": 400, "waitUntilIdle": true, "actions": [
+        { "type": "give_item", "item": { "type": "technique_card", "id": "card_default", "name": "Technique: Default logins", "technique_card": "default_logins", "sprite": "key", "takeable": true, "observations": "Equipment often keeps the login it was sold with. Change it the day it's set up." } } ] },
+    { "id": "lodge_tech_urgency_t", "startOnGlobal": "lodge_read_invoice", "delayMs": 400, "waitUntilIdle": true, "actions": [
+        { "type": "give_item", "item": { "type": "technique_card", "id": "card_urgency", "name": "Technique: Urgency", "technique_card": "urgency", "sprite": "../icons/mark-exclamation", "takeable": true, "observations": "A deadline stops people checking. Check anyway, on a number you already hold." } } ] },
+    { "id": "lodge_tech_leftover_t", "startOnGlobal": "lodge_read_signins", "delayMs": 400, "waitUntilIdle": true, "actions": [
+        { "type": "give_item", "item": { "type": "technique_card", "id": "card_leftover", "name": "Technique: Left-behind accounts", "technique_card": "leftover_accounts", "sprite": "../icons/pc-user-silhouette", "takeable": true, "observations": "A machine left signed in lets anyone at it act as that person. Sign out or lock the screen." } } ] },
+    { "id": "lodge_tech_fixed_t", "startOnGlobal": "lodge_read_update_page", "delayMs": 400, "waitUntilIdle": true, "actions": [
+        { "type": "give_item", "item": { "type": "technique_card", "id": "card_fixed", "name": "Technique: Missing updates", "technique_card": "missing_updates", "sprite": "wall_clock1", "takeable": true, "observations": "Known faults stay open until someone installs the fix. Install fixes as soon as they're out." } } ] },
     { "id": "lodge_trace_print_t", "startOnGlobal": "se_intel_oduya_trace", "delayMs": 1000, "actions": [
         { "type": "give_item", "item": { "type": "text_file", "id": "lodge_q_trace", "name": "Printout of the trace", "takeable": true, "readable": true, "text": "Delphine's trace sheet for the sale notices: the headers copied out, the sender's line left blank.", "observations": "Her trace sheet. She wants it back with the sender found." } }
       ,
