@@ -403,6 +403,21 @@ export function installPlayerGun(scene, deps = {}) {
         }
         return out;
     }
+    /**
+     * Staff who saw an accepted shot cool one step (T4 4.4): once per staff member per shot, never past cold
+     * (social-influence.js notPastCold). In the browser only, after ok.
+     */
+    function coolStaff(targetId) {
+        const cfg = shotCfg();
+        const delta = Number.isInteger(cfg?.staffCool) ? cfg.staffCool : -20;
+        if (delta === 0 || typeof w.applyActions !== 'function') return;
+        const ids = staffWatching().filter(id => id !== targetId);
+        if (!ids.length) return;
+        try {
+            w.applyActions(ids.map(id => ({ type: 'influence', npc: id, delta, reason: 'shot_seen', oneStage: true, notPastCold: true })),
+                { source: 'shot' });
+        } catch (e) { console.warn('[gun] staff cooling failed', e); }
+    }
     let confirming = false;
     /** Ask before a shot that accuses: true to fire. Attackers hold while it is open (npc-attack-guard.js). */
     async function askRoom(members) {
@@ -453,6 +468,7 @@ export function installPlayerGun(scene, deps = {}) {
                 try { w.playerPoses?.fire?.(FIRE_POSE_MS); } catch (e) { /* cosmetic */ }
                 flash(npc);
                 playSound('punch_swipe_cross');
+                coolStaff(npc.npcId);
                 // Holstered once nobody is left standing to fight; drawn through a fight (no re-draw per round)
                 knockOut(npc).finally(() => { if (!attackerStanding()) handle.holster(); });
                 try { w.eventDispatcher?.emit?.(`npc_shot:${npc.npcId}`, { npcId: npc.npcId }); } catch (e) { /* cosmetic */ }

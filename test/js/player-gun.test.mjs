@@ -466,6 +466,24 @@ test('holstered after a shot that leaves nobody standing to fight; drawn while o
     assert.equal(two.handle.isDrawn(), false);
 });
 
+test('staff who see an accepted shot cool one step each, once; a refused shot cools nobody', async () => {
+    let refuse = true;
+    const { handle, globals } = live({ hostile: ['h'], staff: ['clerk', 'cook'], sprites: [sprite('h', 200), sprite('clerk', 120, 60), sprite('cook', 120, 180)],
+        answer: () => { if (refuse) throw refusal('busy'); globals.bs_rounds -= 1; return { ok: true, rounds: globals.bs_rounds }; } });
+    const acts = [];
+    window.applyActions = (list) => acts.push(...list);
+    window.gameScenario.social.deduction.shot.staffCool = -15;
+    handle.draw();
+    handle.fireKey();
+    await settle();
+    assert.deepEqual(acts, []);
+    refuse = false;
+    handle.fireKey();
+    await settle();
+    assert.deepEqual(acts, ['clerk', 'cook'].map(npc => ({ type: 'influence', npc, delta: -15, reason: 'shot_seen', oneStage: true, notPastCold: true })));
+    delete window.applyActions;
+});
+
 // ---- the room confirm (T4 4.3) ---------------------------------------------
 
 test('joinNames and the confirm text: one line for the members, one for the staff', () => {
