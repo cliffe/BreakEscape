@@ -13323,12 +13323,19 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   end
   puts
 
-  print_issue_list(report, writable_card_issues, error_header: 'Writable card check failed with',
-                                                 warning_header: 'Found %d writable card warning(s):', ok_line: '✓ Writable cards valid')
-  print_issue_list(report, deduction_item_issues, error_header: 'Technique deduction check failed with',
-                                                  warning_header: 'Found %d technique deduction warning(s):', ok_line: '✓ Technique deductions valid')
-  print_issue_list(report, player_role_issues, error_header: 'Player role check failed with',
-                                               warning_header: 'Found %d player role warning(s):', ok_line: '✓ Player roles valid')
+  # Optional features: say nothing when the scenario does not use one. Findings always print.
+  if writable_card_issues.any? || json_data.key?('writableCards')
+    print_issue_list(report, writable_card_issues, error_header: 'Writable card check failed with',
+                                                   warning_header: 'Found %d writable card warning(s):', ok_line: '✓ Writable cards valid')
+  end
+  if deduction_item_issues.any? || json_data.key?('techniqueDeductions')
+    print_issue_list(report, deduction_item_issues, error_header: 'Technique deduction check failed with',
+                                                    warning_header: 'Found %d technique deduction warning(s):', ok_line: '✓ Technique deductions valid')
+  end
+  if player_role_issues.any? || json_data.key?('playerRoles')
+    print_issue_list(report, player_role_issues, error_header: 'Player role check failed with',
+                                                 warning_header: 'Found %d player role warning(s):', ok_line: '✓ Player roles valid')
+  end
   role_reach_lines.each { |line| puts line }
 
   puts "Checking desktop users (q94)..."
