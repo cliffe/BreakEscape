@@ -4372,17 +4372,19 @@
               "cooldown": 60000,
               "bark": "I'm parched. Back in a minute."
             },
-            <%# TIDE R1 M2: while the Deep One is in, Siobhan's routine stops (state halves only: no walk, no shout).
-                Away from her desk (lodge_away_ded_l_secretary, set by the npc_left_post / npc_returned_post triggers),
-                each suspend is followed by a resume, which is the needs code's own walk home (_goHome); she is held
-                again on npc_returned_post. Appended last so mapping indices stay stable. %>
-            { "eventPattern": "global_variable_changed:tide_deep_in", "condition": "globalVars.tide_deep_in && !globalVars.tide_deep_clear", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
-            { "eventPattern": "global_variable_changed:tide_deep_in", "condition": "globalVars.tide_deep_in && !globalVars.tide_deep_clear && globalVars.lodge_away_ded_l_secretary", "onceOnly": false, "cooldown": 0, "needs": "resume" },
-            { "eventPattern": "npc_returned_post:ded_l_secretary", "condition": "globalVars.tide_deep_in && !globalVars.tide_deep_clear", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
-            { "eventPattern": "game_loaded", "fireOnlyWhenLoaded": true, "condition": "globalVars.tide_deep_in && !globalVars.tide_deep_clear", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
-            { "eventPattern": "game_loaded", "fireOnlyWhenLoaded": true, "condition": "globalVars.tide_deep_in && !globalVars.tide_deep_clear && globalVars.lodge_away_ded_l_secretary", "onceOnly": false, "cooldown": 0, "needs": "resume" },
-            { "eventPattern": "room_entered:lodge_office", "condition": "globalVars.tide_deep_in && !globalVars.tide_deep_clear", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
-            { "eventPattern": "room_entered:lodge_office", "condition": "globalVars.tide_deep_in && !globalVars.tide_deep_clear && globalVars.lodge_away_ded_l_secretary", "onceOnly": false, "cooldown": 0, "needs": "resume" },
+            <%# TIDE R1 M2, S5F: while the Deep One is in, Siobhan stays at her desk (no shout). needs "suspend_at_post"
+                holds her at once at her desk; away, she walks home starting nothing on the way and is held on arrival.
+                The engine saves the hold (needs_hold_<id>) when it is asked for, so a reload holds her where she spawns,
+                her desk. game_loaded and room_entered:lodge_office ask again (her needs state may not exist when
+                tide_deep_in fires). The resume-if-away and npc_returned_post entries are spare, kept with a false
+                condition so no index in her list moves. Appended last. %>
+            { "eventPattern": "global_variable_changed:tide_deep_in", "condition": "globalVars.tide_deep_in && !globalVars.tide_deep_clear", "onceOnly": false, "cooldown": 0, "needs": "suspend_at_post" },
+            { "eventPattern": "global_variable_changed:tide_deep_in", "condition": "false", "onceOnly": false, "cooldown": 0, "needs": "resume" },
+            { "eventPattern": "npc_returned_post:ded_l_secretary", "condition": "false", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "game_loaded", "fireOnlyWhenLoaded": true, "condition": "globalVars.tide_deep_in && !globalVars.tide_deep_clear", "onceOnly": false, "cooldown": 0, "needs": "suspend_at_post" },
+            { "eventPattern": "game_loaded", "fireOnlyWhenLoaded": true, "condition": "false", "onceOnly": false, "cooldown": 0, "needs": "resume" },
+            { "eventPattern": "room_entered:lodge_office", "condition": "globalVars.tide_deep_in && !globalVars.tide_deep_clear", "onceOnly": false, "cooldown": 0, "needs": "suspend_at_post" },
+            { "eventPattern": "room_entered:lodge_office", "condition": "false", "onceOnly": false, "cooldown": 0, "needs": "resume" },
             { "eventPattern": "global_variable_changed:tide_deep_clear", "condition": "globalVars.tide_deep_clear", "onceOnly": false, "cooldown": 0, "needs": "resume" }
           ]
         }
