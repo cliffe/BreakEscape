@@ -633,14 +633,14 @@
               "weaknesses": [
                 {
                   "id": "shipped_login", "class": "default_creds", "family": "maker_account", "severity": "high",
-                  "summary": "The admin page still takes the account it was shipped with.",
+                  "summary": "The admin page accepted a sign-in nobody here set up.",
                   "grants": { "session": { "account": "ned", "access": "user" } }
                 }
               ],
               "decoys": [
                 {
                   "id": "starter_hint", "class": "default_creds", "family": "maker_account", "severity": "medium",
-                  "summary": "The sign-in page names a starter account.",
+                  "summary": "The sign-in page has a setup note left on it.",
                   "falseBecause": "The name is only text on the page. That account was removed when the box was set up."
                 }
               ]
@@ -662,7 +662,7 @@
           "id": "card_reviewing_settings",
           "name": "Technique: Reviewing settings",
           "technique_card": "reviewing_settings",
-          "sprite": "technique_icon_visible",
+          "sprite": "clipboard1",
           "position": { "x": 5, "y": 8 },
           "takeable": true,
           "observations": "Look for a setting somebody left open by mistake."

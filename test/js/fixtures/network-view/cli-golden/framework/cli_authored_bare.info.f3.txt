@@ -3,5 +3,5 @@
 [head|Target: ]files01 (10.20.0.10), port 445, filehold
 [head|Finding: ]f3
 [head|Status: ]Unconfirmed
-[head|Risk: ]Misconfigured Medium
+[head|Risk: ]Medium
 [head|Summary: ]A setting on the storage service was left open.
