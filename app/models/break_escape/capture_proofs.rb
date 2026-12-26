@@ -120,6 +120,7 @@ module BreakEscape
       record_collected_item!(held, create_state: true)
       player_state['inventory'].reject! { |e| e.equal?(held) }
       release_worn_unless_held!
+      sync_held_item_globals!
       save!
       { ok: true, hidden: { 'item' => item_id, 'on' => spot_id, 'room' => spot[:room] } }
     end
