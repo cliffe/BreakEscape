@@ -7,6 +7,7 @@ import { MinigameScene } from '../framework/base-minigame.js';
 import { MinigameFramework } from '../framework/minigame-manager.js';
 import { wifiRow } from '../inbox-triage/triage-kinds.js';
 import { renderLandingPage } from '../landing-page-builder/landing-page-render.js';
+import { attachMoreBelowCue } from '../../utils/scroll-cue.js';
 
 export const SCENE_TYPE = 'wifi-panel';
 export const EMPTY_TEXT = 'No networks in range.';
@@ -49,6 +50,7 @@ export class WifiPanelMinigame extends MinigameScene {
 
     cleanup() {
         win().wifiPanel?.setOpen?.(false);
+        this.moreBelow?.destroy();
         super.cleanup?.();
     }
 
@@ -74,6 +76,9 @@ export class WifiPanelMinigame extends MinigameScene {
         if (!rows.length) list.appendChild(el('li', 'wifi-panel-empty', EMPTY_TEXT));
         view.appendChild(list);
         this.pane.appendChild(view);
+        // Phone on its side: the last row and its "Joined" mark can sit under the fold, so say so.
+        this.moreBelow?.destroy();
+        this.moreBelow = attachMoreBelowCue(this.pane);
     }
 
     choose(row) {
