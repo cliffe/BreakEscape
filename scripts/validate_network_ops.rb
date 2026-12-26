@@ -630,7 +630,13 @@ def network_ops_check_weakness_grants(json_data, rec, registry, credentials, gra
     end
   else
     if have_cards
-      warn.call("#{where}: grants nothing, so a technique card used on it is refused with no_grant; fine for a finding that is only there to be read or reported")
+      # With technique hints the finding is marked as one a held card fits, so it must lead somewhere.
+      dead_end = "#{where}: grants nothing, so a technique card used on it is refused with no_grant"
+      if json_data.key?('techniqueHints')
+        err.call("#{dead_end}; with `techniqueHints` the player is told a card fits it, so give it `grants`")
+      else
+        warn.call("#{dead_end}; fine for a finding that is only there to be read or reported")
+      end
       warn.call("#{where}: has `needs` but grants nothing; the player is sent to fetch something that then opens nothing") unless needs.empty?
     end
   end

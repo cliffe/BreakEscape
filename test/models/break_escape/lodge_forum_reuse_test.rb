@@ -48,19 +48,42 @@ module BreakEscape
       assert_no_secret(menon['password'], result[:body])
     end
 
-    # R1 B3 expected a remote route from the hall jack. The forum PC sits on no network (its `forum01` host entry is
-    # not the PC's network), so no jack reaches it, for Menon or for Siobhan. Pinned so a change shows up here.
-    test 'the hall jack does not reach the forum PC, for Menon or Siobhan (no new remote route)' do
-      game = build(jack: true)
-      plant_jack(game)
+    # The forum PC is on the office network, so a drop box in the hall jack reaches it. Without the jack it is
+    # reached only from the office.
+    test 'the hall jack reaches the forum PC for Menon and Siobhan, and nothing reaches it without the jack' do
       %w[ded_l_menon ded_l_secretary].each do |npc_id|
+        game = build(jack: true)
         account = creds(game, npc_id)
+        refused = game.attempt_login!(FORUM, account['username'], account['password'], foothold: FOOTHOLD)
+        assert_equal :forbidden, refused[:status], npc_id
+        plant_jack(game)
         result = game.attempt_login!(FORUM, account['username'], account['password'], foothold: FOOTHOLD)
-        assert_equal :forbidden, result[:status], npc_id
-        assert_equal 'PC not reachable', result[:body][:message], npc_id
-        assert_no_secret(account['password'], result[:body])
+        assert_equal :ok, result[:status], npc_id
+        assert_no_secret(account['password'], refused[:body], result[:body])
       end
-      assert_not_includes game.signed_in_pcs, FORUM
+    end
+
+    # Each of the two office findings a card fits opens the PC that holds a log worth reading.
+    [[FORUM, 'forum_web', 'old_build'], [DOORCTL, 'door_admin', 'old_firmware']].each do |pc_id, service, weakness|
+      test "the missing updates card opens #{pc_id} through the hall jack, and only through it" do
+        game = build(jack: true)
+        card = CredentialModel.item_definition(game.scenario_data, 'card_fixed').deep_dup
+        game.player_state['inventory'] << card
+        finding = "#{pc_id}.#{service}.#{weakness}"
+        assert_equal :not_found, game.use_technique!(FOOTHOLD, finding, 'card_fixed')[:status], 'no jack planted'
+        plant_jack(game)
+        game.scan_network!(FOOTHOLD, 'office_lan')
+        game.scan_host!(FOOTHOLD, pc_id)
+        checked = game.check_service!(FOOTHOLD, pc_id, service)
+        assert_equal :ok, checked[:status], checked[:body].to_json
+        confirmed = game.confirm_finding!(FOOTHOLD, finding)
+        assert_equal :ok, confirmed[:status], confirmed[:body].to_json
+        result = game.use_technique!(FOOTHOLD, finding, 'card_fixed')
+        assert_equal true, result[:body][:success], result[:body].to_json
+        assert_equal 'session', result[:body][:grant]
+        assert_includes game.signed_in_pcs, pc_id
+        assert_no_secret(creds(game, 'ded_l_secretary')['password'], checked[:body], confirmed[:body], result[:body])
+      end
     end
 
     test 'Menon is still not permitted at the door controller (not "incorrect")' do

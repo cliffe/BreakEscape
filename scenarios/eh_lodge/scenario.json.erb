@@ -4188,7 +4188,16 @@
       "objects": [
         {
           "type": "pc", "id": "lodge_forum_pc", "name": "Forum admin PC", "host": "forum01", "sprite": "pc4", "position": { "x": 6.15, "y": 4.13, "elevation": 24 },
-          "takeable": false, "locked": true, "lockType": "login", "access": { "people": [ "ded_l_secretary", "ded_l_menon" ] },
+          "takeable": false, "network": "office_lan", "locked": true, "lockType": "login", "access": { "people": [ "ded_l_secretary", "ded_l_menon" ] },
+          "services": [
+            {
+              "name": "forum_web", "label": "Forum", "port": 443, "product": "Threadmill Forum", "version": "2.1",
+              "weaknesses": [
+                { "id": "old_build", "class": "unpatched", "severity": "high", "summary": "The forum is an old build with a published admin-reset fault.",
+                  "grants": { "session": { "account": "ded_l_secretary", "access": "user" } } }
+              ]
+            }
+          ],
           "observations": "The PC Siobhan runs the members' forum from.",
           "contents": [
             {
@@ -4224,6 +4233,15 @@
         {
           "type": "pc", "id": "lodge_doorctl_pc", "name": "Door controller PC", "host": "doorctl01", "sprite": "m09_door_controller1", "position": { "x": 1.8, "y": 2.0 },
           "takeable": false, "headless": true, "network": "office_lan", "locked": true, "lockType": "login", "access": { "people": [ "ded_l_secretary" ] },
+          "services": [
+            {
+              "name": "door_admin", "label": "Door admin", "port": 8080, "product": "Latchwell Controller", "version": "1.4",
+              "weaknesses": [
+                { "id": "old_firmware", "class": "unpatched", "severity": "medium", "summary": "The controller runs old firmware with a published login bypass.",
+                  "grants": { "session": { "account": "ded_l_secretary", "access": "user" } } }
+              ]
+            }
+          ],
           "observations": "A small box under the desk that runs the door cards. It takes commands only from a signed-in session on the lodge network.",
           "routeFacts": ["lodge_menon_w", "lodge_oduya_w"],
           "contents": [
@@ -8852,32 +8870,6 @@ CREDITS
     ["guest_wifi", "members_lan"]
   ],
   "hosts": {
-    "forum01": {
-      "name": "Members' forum",
-      "network": "office_lan",
-      "sprite": "network_rack1",
-      "services": [
-        {
-          "name": "forum_web", "label": "Forum", "port": 443, "product": "Threadmill Forum", "version": "2.1",
-          "weaknesses": [
-            { "id": "old_build", "class": "unpatched", "severity": "high", "summary": "The forum is an old build with a published admin-reset fault." }
-          ]
-        }
-      ]
-    },
-    "doorctl01": {
-      "name": "Door controller",
-      "network": "office_lan",
-      "sprite": "network_rack1",
-      "services": [
-        {
-          "name": "door_admin", "label": "Door admin", "port": 8080, "product": "Latchwell Controller", "version": "1.4",
-          "weaknesses": [
-            { "id": "old_firmware", "class": "unpatched", "severity": "medium", "summary": "The controller runs old firmware with a published login bypass." }
-          ]
-        }
-      ]
-    },
     "raffle01": {
       "name": "Raffle printer",
       "network": "guest_wifi",
