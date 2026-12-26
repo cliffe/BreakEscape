@@ -849,6 +849,11 @@ export function preload() {
     // Load new object sprites from Tiled map tileset
     // These are the key objects that appear in the new room_reception2.json
     this.load.image('fingerprint_kit', 'objects/fingerprint_kit.png');
+    this.load.image('revolver', 'objects/revolver.png');
+    // The revolver in the player's hand (player-poses.js FIRE_TEXTURES) and its hit spark (player-gun.js)
+    this.load.atlas('gun_revolver', 'characters/gun_revolver.png', 'characters/gun_revolver.json');
+    this.load.image('gun_muzzle_flash', 'objects/gun_muzzle_flash.png');
+    this.load.image('gun_hit_spark', 'objects/gun_hit_spark.png');
     this.load.image('pin-cracker', 'objects/pin-cracker.png');
     this.load.image('pin-cracker-large', 'objects/pin-cracker-large.png');
     this.load.image('bin11', 'objects/bin11.png');

@@ -54,10 +54,10 @@ const FALLBACK_HAND = Object.freeze({
     north: [53, 30], 'north-east': [58, 33], east: [58, 38], 'south-east': [60, 44],
     south: [32, 42], 'south-west': [19, 44], west: [21, 38], 'north-west': [21, 33]
 });
-// Muzzle from grip, in frame pixels (the placeholder shapes in tools/gun_anchors.py)
+// The flash's centre from the grip, in frame pixels: just past the barrel tip of each gun_revolver frame
 const MUZZLE = Object.freeze({
-    north: [0, -5], 'north-east': [7, -4], east: [9, -3], 'south-east': [7, 2],
-    south: [0, -3], 'south-west': [-7, 2], west: [-9, -3], 'north-west': [-7, -4]
+    north: [1, -9], 'north-east': [9, -8], east: [12, -3], 'south-east': [12, -2],
+    south: [1, -1], 'south-west': [-11, -2], west: [-11, -3], 'north-west': [-8, -8]
 });
 
 const isWalking = (p) => {

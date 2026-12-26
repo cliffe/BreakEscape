@@ -18,6 +18,8 @@ import { crossesAvoidRect } from './path-avoid.js';
 
 export const ROUNDS = 6;
 export const FIRE_POSE_MS = 400;
+/** The spark on the target of an accepted round (assets/objects/gun_hit_spark.png). */
+export const HIT_SPARK = 'gun_hit_spark';
 export const GUN_ITEM_TYPE = 'revolver';
 export const DRAWN_CLASS = 'tray-gun-drawn';
 export const RETRY_MS = [400, 1500];
@@ -397,13 +399,14 @@ export function installPlayerGun(scene, deps = {}) {
 
     function flash(npc) {
         try {
-            const p = w.player;
-            if (p && scene?.add?.rectangle) {
-                const r = scene.add.rectangle(p.x, p.y - 8, 10, 10, 0xffffff, 1);
-                r.setDepth?.(200000);
-                scene.time?.delayedCall?.(70, () => { try { r.destroy(); } catch (e) { /* gone */ } });
-            }
             if (npc) w.spriteEffects?.flashTint?.(npc, 0xffffff, 120);
+            // The muzzle flash is drawn with the fire pose (player-poses.js)
+            if (npc && scene?.textures?.exists?.(HIT_SPARK)) {
+                const s = scene.add.image(npc.x, npc.y - 8 * (npc.scaleY ?? 1), HIT_SPARK);
+                s.setScale?.(npc.scaleX ?? 1, npc.scaleY ?? 1);
+                s.setDepth?.((npc.depth || 0) + 1);
+                scene.time?.delayedCall?.(120, () => { try { s.destroy(); } catch (e) { /* gone */ } });
+            }
         } catch (e) { /* cosmetic */ }
     }
 
