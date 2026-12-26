@@ -66,7 +66,7 @@
       {
         "id": "finance_form_a",
         "title": "Payments inbox check",
-        "brief": "Ten messages from a Brightwell Foods payments inbox. Brightwell banks with Calderbrook Bank and only pays suppliers it already deals with. For each one, choose Trust, Report, Delete or Verify (ring someone on a number you already hold), then tick what you noticed. You'll see how you did at the end. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
+        "brief": "Ten messages from a Brightwell Foods payments inbox. Brightwell banks with Calderbrook Bank and only pays suppliers it already deals with. For each one, choose Trust, Report, Delete or Verify (ring someone on a number you already hold), then tick what you noticed. You'll see how you did at the end. Reporting or checking when you're unsure is always safe. On a real one it usually scores a little less, because it takes someone's time.",
         "stage": "pre",
         "scoringProfile": "awareness",
         "scoring": {
@@ -147,6 +147,9 @@
               "whyFine": {
                 "urgencyCalibrated": "There's a deadline, but it's the usual approval queue a day early. Nothing asks you to skip a step.",
                 "default": "Tom's real address, a date change with a plain reason, and the normal process kept."
+              },
+              "verdictPoints": {
+                "verify": 40
               }
             }
           },
@@ -179,6 +182,9 @@
               "whyFine": {
                 "attachmentPlausible": "An invoice PDF against a purchase order you raised is exactly what a supplier sends.",
                 "default": "Pennine's real address at pennineoatmills.example, a purchase order Brightwell raised, and no change to how you pay them."
+              },
+              "verdictPoints": {
+                "verify": 40
               }
             }
           },
@@ -250,6 +256,9 @@
               "whyFine": {
                 "linkCredible": "The link goes where it says, to the HR portal on Brightwell's own domain, and you could reach it from the intranet instead.",
                 "default": "A monthly notice from HR's real address, with no hurry and nothing to confirm."
+              },
+              "verdictPoints": {
+                "verify": 40
               }
             }
           },
@@ -319,6 +328,9 @@
               },
               "fairToNotice": {
                 "addressedTo": "'Morning all' doesn't use your name. It went to the whole payments team, so a general greeting is what you'd expect."
+              },
+              "verdictPoints": {
+                "verify": 40
               }
             }
           },
@@ -351,6 +363,9 @@
               "whyFine": {
                 "attachmentPlausible": "A spreadsheet request list is what auditors send, and it asks you to upload through the agreed route, not to reply with files.",
                 "default": "The auditors' real domain, a request Adaeze already knows about, and an agreed way to send things back."
+              },
+              "verdictPoints": {
+                "verify": 40
               }
             }
           },
@@ -430,6 +445,9 @@
               "flags": [],
               "whyFine": {
                 "default": "A supplier's real domain, a routine statement, no change to bank details and no pressure: 'no rush' is the opposite of the fake ones."
+              },
+              "verdictPoints": {
+                "verify": 40
               }
             }
           }

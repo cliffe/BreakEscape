@@ -194,7 +194,7 @@
       "id": "mobile_form_a",
       "_form": "Mobile parallel form A. Authored as pre; the BA check pair launches it as post (minigameData.stage). Item n here matches item n in mobile_form_b; the table is in _formPairing above.",
       "title": "Work phone check",
-      "brief": "Ten items from a Tarrowby Logistics work phone: texts, printed notices with QR codes, and emails. Tarrowby's own sites end in tarrowby.example. For each one, choose Trust, Report, Delete or Verify (check with the sender on a number or app you already use), then tick what you noticed. You'll see how you did at the end. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
+      "brief": "Ten items from a Tarrowby Logistics work phone: texts, printed notices with QR codes, and emails. Tarrowby's own sites end in tarrowby.example. For each one, choose Trust, Report, Delete or Verify (check with the sender on a number or app you already use), then tick what you noticed. You'll see how you did at the end. Reporting or checking when you're unsure is always safe. On a real one it usually scores a little less, because it takes someone's time.",
       "stage": "pre",
       "pairedWith": "mobile_form_b",
       "scoringProfile": "awareness",
@@ -218,6 +218,9 @@
             "flags": [],
             "whyFine": {
               "default": "A saved contact from health and safety, a routine reminder, and nothing to tap, pay or sign in to."
+            },
+            "verdictPoints": {
+              "verify": 40
             }
           }
         },
@@ -260,6 +263,9 @@
               "unexpected_qr": "The sign asks for no card and no password.",
               "lookalike_domain": "The code goes to facilities.tarrowby.example, a page on Tarrowby's own domain.",
               "default": "A fixed sign from Facilities with a named contact, and a guide rather than a payment."
+            },
+            "verdictPoints": {
+              "verify": 40
             }
           }
         },
@@ -272,17 +278,17 @@
           "body": "Are you on shift? I'm stuck with a customer and need a favour sorted before 12. Text me on my personal number, 07700 900871, not my work one, and keep it between us for now.\nColin",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "mailgrove.example", "replyTo": "colin.mather.tby@mailgrove.example" },
           "truth": {
+            "flagAlternatives": [["senderTrust", "secrecy_or_bypass", "urgencyCalibrated"]],
+            "alternativesAreSeparateSigns": true,
             "isPhish": true,
             "flags": ["senderTrust"],
             "perFlagNote": {
-              "senderTrust": "The warehouse manager's name on a personal inbox at mailgrove.example, not tarrowby.example"
+              "senderTrust": "The warehouse manager's name on a personal inbox at mailgrove.example, not tarrowby.example",
+              "secrecy_or_bypass": "'Keep it between us' and 'not my work one' move the chat somewhere nobody can check it's really Colin",
+              "urgencyCalibrated": "'Before 12' gets you texting before you think of ringing Colin's work number"
             },
             "ifTrusted": "Once you text that number, the 'favour' follows: usually gift cards or a payment, from someone who isn't Colin.",
-            "reportReply": "Thanks. Colin didn't send it. His only address is on tarrowby.example.",
-            "fairToNotice": {
-              "secrecy_or_bypass": "'Keep it between us' and 'not my work one' move the chat somewhere nobody can check it's really Colin.",
-              "urgencyCalibrated": "'Before 12' is real pressure, enough to get you texting before you think of ringing Colin's work number."
-            }
+            "reportReply": "Thanks. Colin didn't send it. His only address is on tarrowby.example."
           }
         },
         {
@@ -298,6 +304,9 @@
             "whyFine": {
               "smish_shortlink_urgency": "The link is written out in full and goes where it says, to hr.tarrowby.example. Friday is the normal deadline, and you can use the staff app instead.",
               "default": "A saved contact in HR, an honest link to Tarrowby's own domain, and a way to do it without the link at all."
+            },
+            "verdictPoints": {
+              "verify": 40
             }
           }
         },
@@ -329,18 +338,18 @@
           "body": "Telvoro: your last bill payment failed. Update your card within 24 hrs to avoid disconnection: {{link:pay}} Reply STOP to opt out",
           "links": [ { "id": "pay", "text": "shrtn.example/Tv8k2", "destination": "https://telvoro-billing.example/update" } ],
           "truth": {
+            "flagAlternatives": [["smish_shortlink_urgency", "lookalike_domain"]],
+            "alternativesAreSeparateSigns": true,
             "critical": true,
             "isPhish": true,
             "flags": ["smish_shortlink_urgency", "reply_stop_trick"],
             "perFlagNote": {
               "smish_shortlink_urgency": "A shortened link, a 24-hour deadline and a threat to cut you off. Your work phone's bill is paid by Tarrowby, so there's nothing of yours to fail",
-              "reply_stop_trick": "Replying STOP confirms the number is live and read. Don't reply; report it"
+              "reply_stop_trick": "Replying STOP confirms the number is live and read. Don't reply; report it",
+              "lookalike_domain": "The short link leads to telvoro-billing.example, made to look like Telvoro's own address"
             },
             "ifTrusted": "The page would take your card details for a bill you don't pay.",
-            "reportReply": "Thanks. Tarrowby phones aren't on Telvoro. We've blocked the number.",
-            "fairToNotice": {
-              "lookalike_domain": "The short link does lead to a look-alike address, telvoro-billing.example. What gives it away in the message itself is that link with its 24-hour threat, and the STOP line."
-            }
+            "reportReply": "Thanks. Tarrowby phones aren't on Telvoro. We've blocked the number."
           }
         },
         {
@@ -356,6 +365,9 @@
             "flags": [],
             "whyFine": {
               "default": "It comes from Tarrowby's own address, there's nothing to click, and it points you to the staff app and a person you know. A rota note like this asks you to do nothing but check your shifts."
+            },
+            "verdictPoints": {
+              "verify": 40
             }
           }
         },
@@ -370,6 +382,9 @@
             "flags": [],
             "whyFine": {
               "default": "A saved contact in the fleet team confirming a booking, with nothing to tap and nothing to send back."
+            },
+            "verdictPoints": {
+              "verify": 40
             }
           }
         },
@@ -390,6 +405,9 @@
             },
             "fairToNotice": {
               "addressedTo": "'Hi all' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
+            },
+            "verdictPoints": {
+              "verify": 40
             }
           }
         }
@@ -399,7 +417,7 @@
       "id": "mobile_form_b",
       "_form": "Mobile parallel form B. Authored as post; the BA check pair launches it as pre (minigameData.stage). Item n here matches item n in mobile_form_a; the table is in _formPairing above.",
       "title": "Work phone check",
-      "brief": "Ten items from a Tarrowby Logistics work phone: texts, printed notices with QR codes, and emails. Tarrowby's own sites end in tarrowby.example. For each one, choose Trust, Report, Delete or Verify (check with the sender on a number or app you already use), then tick what you noticed. You'll see how you did at the end. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
+      "brief": "Ten items from a Tarrowby Logistics work phone: texts, printed notices with QR codes, and emails. Tarrowby's own sites end in tarrowby.example. For each one, choose Trust, Report, Delete or Verify (check with the sender on a number or app you already use), then tick what you noticed. You'll see how you did at the end. Reporting or checking when you're unsure is always safe. On a real one it usually scores a little less, because it takes someone's time.",
       "stage": "post",
       "pairedWith": "mobile_form_a",
       "scoringProfile": "awareness",
@@ -423,6 +441,9 @@
             "flags": [],
             "whyFine": {
               "default": "A saved contact, your own manager, asking about a shift. There's no link, no money and no secret, and you can answer him in person."
+            },
+            "verdictPoints": {
+              "verify": 40
             }
           }
         },
@@ -465,6 +486,9 @@
               "unexpected_qr": "The code goes to guest.tarrowby.example, Tarrowby's own domain, and the page asks for nothing but a tick on the terms.",
               "lookalike_domain": "guest.tarrowby.example is a page on the real domain.",
               "default": "A framed sign on reception, a named contact in IT, and no password asked for."
+            },
+            "verdictPoints": {
+              "verify": 40
             }
           }
         },
@@ -477,17 +501,17 @@
           "body": "Are you free? I need six £50 shopping vouchers for the new drivers starting Monday. Could you buy them on your card today and text the codes to me on 07700 900790? I'll sort your expenses. Keep it quiet so it's a surprise.\nFatima",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "hastypost.example", "replyTo": "fatima.begum.hr@hastypost.example" },
           "truth": {
+            "flagAlternatives": [["senderTrust", "secrecy_or_bypass", "urgencyCalibrated"]],
+            "alternativesAreSeparateSigns": true,
             "isPhish": true,
             "flags": ["senderTrust"],
             "perFlagNote": {
-              "senderTrust": "The recruitment lead's name on a personal inbox at hastypost.example, not tarrowby.example"
+              "senderTrust": "The recruitment lead's name on a personal inbox at hastypost.example, not tarrowby.example",
+              "secrecy_or_bypass": "'Keep it quiet so it's a surprise' stops you asking HR, who would say they never ask staff to buy vouchers",
+              "urgencyCalibrated": "'On your card today' hurries you: codes bought in a rush are spent before anyone spots the fake"
             },
             "ifTrusted": "£300 of voucher codes would go to the sender, and vouchers can't be traced or clawed back.",
-            "reportReply": "Thanks. Fatima didn't send it. Her address is on tarrowby.example, and HR never asks staff to buy vouchers.",
-            "fairToNotice": {
-              "secrecy_or_bypass": "'Keep it quiet so it's a surprise' sounds friendly, but it stops you asking HR, who would say they never ask staff to buy vouchers.",
-              "urgencyCalibrated": "'On your card today' is pressure: codes bought in a hurry are spent before anyone spots the request was fake."
-            }
+            "reportReply": "Thanks. Fatima didn't send it. Her address is on tarrowby.example, and HR never asks staff to buy vouchers."
           }
         },
         {
@@ -503,6 +527,9 @@
             "whyFine": {
               "smish_shortlink_urgency": "The link is written out in full and goes where it says, to facilities.tarrowby.example, and it's only a map. Monday is notice, not pressure.",
               "default": "A saved contact in Facilities, an honest link to Tarrowby's own domain, and nothing to pay or sign in to."
+            },
+            "verdictPoints": {
+              "verify": 40
             }
           }
         },
@@ -544,7 +571,7 @@
             "ifTrusted": "The page would take your card details for a fine that was never issued.",
             "reportReply": "Thanks. That isn't a real notice. We've blocked the number.",
             "fairToNotice": {
-              "lookalike_domain": "The short link leads to kerbsettle.example, a site the text never mentions, so doubting it is fair. What gives this text away is the short link with its 24-hour deadline, and the STOP line."
+              "lookalike_domain": "The short link does lead to a site the text never names, but its address isn't dressed up as a real company's."
             }
           }
         },
@@ -561,6 +588,9 @@
             "flags": [],
             "whyFine": {
               "default": "It comes from Tarrowby's own address, there's nothing to click, and it points you to the staff app and a named person on an internal extension."
+            },
+            "verdictPoints": {
+              "verify": 40
             }
           }
         },
@@ -575,6 +605,9 @@
             "flags": [],
             "whyFine": {
               "default": "A saved contact telling you he's late. It asks for nothing."
+            },
+            "verdictPoints": {
+              "verify": 40
             }
           }
         },
@@ -595,6 +628,9 @@
             },
             "fairToNotice": {
               "addressedTo": "'Hi all' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
+            },
+            "verdictPoints": {
+              "verify": 40
             }
           }
         }

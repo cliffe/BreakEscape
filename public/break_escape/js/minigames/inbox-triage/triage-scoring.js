@@ -224,6 +224,16 @@ export function answerVerdictPoints(msg, answer, profile = 'awareness', scoring 
 }
 
 /**
+ * True when a check of a real item is Safe (truth.verdictPoints.verify) while trusting that item
+ * earns full marks, so the feedback can say the check was safe and why it scored a little less.
+ */
+export function genuineCheckSafe(msg, answer, scoring = null) {
+    if (answer?.verdict !== 'verify' || !isObj(msg?.truth) || msg.truth.isPhish || rangCallersOwnFirst(msg, answer, scoring)) return false;
+    return answerBand(msg, answer, 'awareness', scoring) === 'safe'
+        && answerBand(msg, { verdict: 'trust' }, 'awareness', scoring) === 'right';
+}
+
+/**
  * The band of one answer under the switch ('right' | 'safe' | 'wrong'), from answerVerdictPoints, so
  * a card's tone and the mark beside it come from the same figure. null without the switch (callers
  * keep their old tone rules) or when the answer cannot be scored.
@@ -596,7 +606,11 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
         let vPts = verdictPoints(profile, isPhish, verdict, kind, override);
         if (bandsOn && rangCallersOwnFirst(msg, a, scoring)) vPts = Math.min(vPts, SAFE_VERDICT_POINTS);
         const band = bandsOn ? choiceBand(vPts) : null;
-        const ticked = [...new Set(a.flags || [])].filter((f) => f !== NONE_CHIP);
+        // Q3 (under the switch): a tick on a truth.fairToNotice reason is neither a right tick nor a
+        // wrong one, so it is left out before anything is counted (marks and every count shown).
+        const fair = bandsOn && isObj(truth.fairToNotice) ? truth.fairToNotice : null;
+        const ticked = [...new Set(a.flags || [])].filter((f) => f !== NONE_CHIP)
+            .filter((f) => !fair || !Object.prototype.hasOwnProperty.call(fair, f) || authoredFlags.includes(f));
         const tickedSet = new Set(ticked);
         // Score by units, not raw flags: an alternatives group counts once (05 "Either tick
         // counts"). Without truth.flagAlternatives every flag is its own unit and this is
@@ -886,7 +900,9 @@ export function genuineFeedback({ messages, answers, profile = 'awareness', titl
         } else if (bands && a.verdict === 'verify' && choiceBand(pts) === 'safe') {
             // A check that is Safe only (e8's colleague slip): listed with the item's own verifyLine.
             const line = isStr(truth.verifyLine) ? truth.verifyLine : (typeof safeLine === 'function' ? safeLine(m, a) : null);
-            safer.push({ id: m.id, title: title(m), action: label(m, a), line: isStr(line) ? line : '' });
+            // With no line of its own, it joins the one checked-first sentence (genuineFeedbackText).
+            safer.push({ id: m.id, title: title(m), action: label(m, a), line: isStr(line) ? line : '',
+                ...(!isStr(truth.verifyLine) && genuineCheckSafe(m, a, scoring) ? { checkedSafe: true } : {}) });
         } else if (bands && a.verdict === 'delete' && choiceBand(pts) === 'safe') {
             // Going the trusted way (ca10's renamed Delete), or denying one's own prompt: not treated as a fake.
             const action = label(m, a);
@@ -1021,10 +1037,14 @@ export function genuineFeedbackText(fb, { detail = false, strings = null, checke
     out.trusted = sentences.join(' ');
     const safer = Array.isArray(fb.safer) ? fb.safer : [];
     if (safer.length) {
-        // The trusted-way line once, however many pages; every other one with its own line.
+        // The trusted-way line once, however many pages; the safe checks in one sentence; every other
+        // one with its own line.
+        const safeChecks = safer.filter((f) => f.checkedSafe === true);
+        const one = safeChecks.length === 1;
         out.safer = [
+            ...(safeChecks.length ? [{ ids: safeChecks.map((f) => f.id), text: `You checked ${these(safeChecks.length, false)} first: ${names(safeChecks)}. That's always safe. ${one ? 'It scores' : 'They score'} a little less because checking takes time and you could have trusted ${one ? 'it' : 'them'} straight away.` }] : []),
             ...(safer.some((f) => f.trustedWay === true) ? [{ text: TRUSTED_WAY_LINE }] : []),
-            ...safer.filter((f) => f.trustedWay !== true && f.line)
+            ...safer.filter((f) => f.trustedWay !== true && f.checkedSafe !== true && f.line)
                 .map((f) => ({ id: f.id, text: `${quoted(f.title)} (${f.action}): ${f.line}` }))
         ];
     }
