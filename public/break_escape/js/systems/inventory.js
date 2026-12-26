@@ -1374,7 +1374,8 @@ export async function addToInventory(sprite) {
             
             // Show notification to player
             if (window.gameAlert) {
-                window.gameAlert('Already in inventory', 'info', itemData.name || 'Item', 2000, { kind: 'feedback' });
+                const message = itemData.onePerType === true ? "You've already got one." : 'Already in inventory';
+                window.gameAlert(message, 'info', itemData.name || 'Item', 2000, { kind: 'feedback' });
             }
 
             // The player holds it, so a caller that owns the source is safe to
