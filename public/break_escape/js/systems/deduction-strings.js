@@ -43,7 +43,9 @@ export const OVERRIDABLE_KEYS = [
     // mistakes-cost plan 8: the mood pip, out-of-reach cells and counts, leads you already hold, the debrief's reach line
     'moodFriendly', 'moodCool', 'moodCold', 'moodBurned', 'moodWary', 'moodRefuses', 'moodReported', 'moodLabel', 'outOfReach', 'cardOutOfReach', 'footerReach', 'alreadyInCasebook', 'leadsHeading', 'witnessesHeading', 'debriefOutOfReach', 'tileOutOfReach',
     // EH1: a cell that has lost a route (no number, no route named)
-    'quietShort', 'tileQuiet', 'cellQuiet', 'cardQuiet'
+    'quietShort', 'tileQuiet', 'cellQuiet', 'cardQuiet',
+    // KO rule: searching a knocked-out member (accusation.searchBody)
+    'searchLabel', 'searching', 'searchNothing', 'searchPockets'
 ];
 
 const TABLE = {
@@ -187,6 +189,11 @@ const TABLE = {
     placeMail: 'your mail',
     placeFavour: "<name>'s favour",
     placeFight: 'the fight with <name>',
+    // accusation.searchBody: the spot on a knocked-out member, the wait, an empty search and a search made on the way out
+    searchLabel: 'Search <name>',
+    searching: 'Searching <name>...',
+    searchNothing: 'Nothing on <name>.',
+    searchPockets: "You went through <name>'s pockets on the way out.",
     // verdict words
     verdictLine: 'Verdict: <noun> (<kind word>)',
     notNamed: 'Not named',

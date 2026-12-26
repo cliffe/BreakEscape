@@ -974,6 +974,9 @@ export function handleObjectInteraction(sprite) {
     // A high object (high-objects.js): from the floor, one line and nothing else (no event, no pose)
     if (window.highObjects?.gate?.(sprite)) return;
 
+    // A knocked-out member's search spot (body-search.js; only exists with accusation.searchBody)
+    if (sprite.scenarioData?.type === 'body_search') { window.bodySearch?.tap?.(sprite); return; }
+
     // the info label latches off the object a minigame opens from (ui/info-label.js)
     window.noteInteractionSource?.(sprite);
 

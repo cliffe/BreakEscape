@@ -764,6 +764,8 @@ function damageNPC(npcId, amount) {
       });
     }
 
+    // accusation.searchBody: the search spot goes on the body first, so the drops keep clear of it (body-search.js)
+    window.bodySearch?.atKO?.(npcId);
     // Drop any items the NPC was holding
     dropNPCItems(npcId, koSynced);
     // A gated entry whose gate was already met drops now too: the KO sync answer named it
@@ -1055,7 +1057,7 @@ export function dropTextureFor(item, exists) {
 export const KO_DROP_MIN_GAP = 32;
 export const KO_DROP_RADII = [KO_DROP_MIN_GAP, KO_DROP_MIN_GAP * 1.5, KO_DROP_MIN_GAP * 2, KO_DROP_MIN_GAP * 3];
 const KO_DROP_ANGLES = [90, 45, 135, 0, 180, 270, 225, 315]; // below the body first, then round
-export function koDropSpots(feet, count, { reachable = null, obstacles = [], size = { w: 32, h: 32 } } = {}) {
+export function koDropSpots(feet, count, { reachable = null, obstacles = [], size = { w: 32, h: 32 }, skipAngles = null } = {}) {
   const gap = KO_DROP_MIN_GAP;
   const spots = [];
   const d2 = (p, q) => (p.x - q.x) ** 2 + (p.y - q.y) ** 2;
@@ -1078,6 +1080,7 @@ export function koDropSpots(feet, count, { reachable = null, obstacles = [], siz
   const candidates = [];
   for (const radius of KO_DROP_RADII) {
     for (const deg of KO_DROP_ANGLES) {
+      if (skipAngles && skipAngles.includes(deg)) continue; // body-search.js: the slot facing the torso spot
       const a = deg * Math.PI / 180;
       const raw = { x: feet.x + Math.cos(a) * radius, y: feet.y + Math.sin(a) * radius };
       let best = null, bestD = 12 * 12;
@@ -1266,7 +1269,7 @@ function dropNPCItems(npcId, afterSync = null, onlyIds = null) {
     inRoom: (x, y) => roomIdAtFeet(x, y, window.rooms, 0) === npcRoomId,
     floor
   });
-  const spots = koDropSpots(feet, plainDrop.length, { reachable, obstacles });
+  const spots = koDropSpots(feet, plainDrop.length, { reachable, obstacles, skipAngles: window.bodySearch?.dropSkipAngles?.(npcId) || null });
 
   plainDrop.forEach((item, index) => {
     // Create actual Phaser sprite for the dropped item, drawn as a reload draws it

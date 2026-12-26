@@ -160,6 +160,8 @@ module BreakEscape
           # PQ S7a: the open accusations (a reload mid-fight settles after the KO) and, once stamped, the credits
           view['fighting'] = deduction_accusations.select { |_s, a| a.is_a?(Hash) && a['state'] == 'open' }.keys.sort
           view['credits'] = Array(rec.dig('finale', 'credits')).map(&:deep_dup) if deduction_finale?
+          # KO rule: the browser lays a search spot on a knocked-out member (the same for either role)
+          view['searchBody'] = true if deduction_search_body?
         end
       end
     end

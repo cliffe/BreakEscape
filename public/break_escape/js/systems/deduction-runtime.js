@@ -20,6 +20,7 @@ import { deductionStrings, fillString, belowNowView, questActCounts, firstPunchN
 import { writeGlobal } from './global-writer.js';
 import { playerBusy } from './player-idle.js';
 import { grantFact as grantIntelFact, intelGlobal } from './social-intel.js';
+import { installBodySearch } from './body-search.js';
 
 export const PREFIX = {
     hint: 'ded_hint', mark: 'ded_mark:', seen: 'ded_seen:', tip: 'ded_tip:', saved: 'ded_saved:', ran: 'ded_ran:',
@@ -1337,7 +1338,11 @@ export function installDeductionRuntime({
     function onKO(data) {
         const s = data && data.npcId;
         if (!installed || !suspects.includes(s) || !koVerdicts()) return;
-        if (Array.isArray(kase.quests)) { settleAfterKo(s); return; } // a fight, not a verdict (S5)
+        if (Array.isArray(kase.quests)) { // a fight, not a verdict (S5)
+            if (bodySearch) bodySearch.place(s); // searchBody: the search settles it, never the KO
+            else settleAfterKo(s);
+            return;
+        }
         recordVerdict(s, 'guilty', 'ko', { source: 'ko' });
     }
     /** The first punch on a calm suspect: one warning per suspect (`ded_kow:<s>`), alert node, 10 s. */
@@ -1428,6 +1433,7 @@ export function installDeductionRuntime({
     // openAccusations: member -> when the accusation was made (memory only; a reload is settled by the server's
     // case-read sweep). The calls ride the existing events: npc_ko and player_ko. Nothing here reads a role.
     const openAccusations = new Map();
+    let bodySearch = null; // body-search.js handle while the case view has searchBody
     const settleBusy = new Set();
     const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     const MIN_FIGHT_MS = 4000;
@@ -1458,7 +1464,7 @@ export function installDeductionRuntime({
     async function loseFights() {
         for (const s of [...openAccusations.keys()]) {
             if (!installed || settleBusy.has(s) || !hostileNow(s)) continue;
-            if (koNow(s)) { settleAfterKo(s); continue; }
+            if (koNow(s)) { if (!bodySearch) settleAfterKo(s); continue; }
             settleBusy.add(s);
             let koLanded = false;
             try {
@@ -1467,6 +1473,9 @@ export function installDeductionRuntime({
                 if (out.ok) {
                     settleDone(s);
                     try { window.npcHostileSystem?.setNPCHostile?.(s, false); } catch (e) { /* calm is best effort */ }
+                } else if (out.error === 'not_searched') {
+                    // searchBody: the member's KO landed during the sync above; the body waits for the search
+                    if (bodySearch && koNow(s)) bodySearch.place(s);
                 } else if (out.error === 'too_soon') {
                     // The member's own KO landed during the sync above, so the server read this as a settle that came
                     // early. Keep the entry and let the KO settle it, after the 4 s.
@@ -1486,8 +1495,32 @@ export function installDeductionRuntime({
         for (const s of kase.fighting) {
             if (typeof s !== 'string' || !suspects.includes(s) || openAccusations.has(s)) continue;
             openAccusations.set(s, Date.now());
-            if (koNow(s)) settleAfterKo(s);
+            if (koNow(s)) { if (bodySearch) bodySearch.restore(s); else settleAfterKo(s); }
         }
+    }
+    // ---- searching the body (accusation.searchBody): the search is the settle ---------------------------
+    const searchBusy = new Set();
+    /**
+     * POST deduction/settle { search: true } for a knocked-out member, by a tap on the spot or for the player (`auto`:
+     * left the room, or a reload elsewhere). "Searching <name>..." is the same for both roles; too_soon is retried.
+     */
+    async function searchBody(s, { auto = false } = {}) {
+        if (!installed || !openAccusations.has(s) || searchBusy.has(s)) return { ok: false, error: 'busy' };
+        searchBusy.add(s);
+        try {
+            if (!auto) toast(fillString(S.searching, { name: nameOf(s) }), { ms: 3000 });
+            await koSyncConfirmed();
+            for (let attempt = 0; attempt < 8 && installed; attempt++) {
+                const out = await doSettle(s, { search: true, auto });
+                if (out.ok) { settleDone(s); bodySearch?.remove(s); return out; }
+                if (out.error !== 'too_soon' && out.error !== 'not_defeated' && out.error !== 'request') {
+                    if (out.error !== 'busy') { settleDone(s); bodySearch?.remove(s); }
+                    return out;
+                }
+                await sleep(1000);
+            }
+            return { ok: false, error: 'retry' }; // the spot stays; a later tap, leave or reload tries again
+        } finally { searchBusy.delete(s); }
     }
     /** Quests cases: confirm, then POST /deduction/accuse. { started: true } only when the server answered ok. */
     async function startAccusation(s, ask) {
@@ -1516,8 +1549,19 @@ export function installDeductionRuntime({
     function doSettle(s, opts = {}) {
         if (!installed || !s) return Promise.resolve({ ok: false, error: 'busy' });
         return (async () => {
-            const { answer, error } = await queued('settle', opts.lost ? { suspect: s, lost: true } : { suspect: s });
+            const body = { suspect: s };
+            if (opts.lost) body.lost = true;
+            if (opts.search) body.search = true;
+            if (opts.search && opts.auto) body.auto = true;
+            const { answer, error } = await queued('settle', body);
             if (error || !answer) return { ok: false, error: error && isObj(error.body) && typeof error.body.reason === 'string' ? error.body.reason : 'request' };
+            if (opts.search) {
+                // searchBody: the answer is the first thing that differs by role. A cultist's cards come with the
+                // pockets line when the search was made for the player; a tap on an innocent says there was nothing.
+                const found = isObj(answer.facts) ? Object.keys(answer.facts).length : 0;
+                if (found > 0 && opts.auto) toast(fillString(S.searchPockets, { name: nameOf(s) }), { ms: 5000 });
+                if (found === 0 && !opts.auto) toast(fillString(S.searchNothing, { name: nameOf(s) }), { ms: 5000 });
+            }
             grantFavourFacts(s, answer.facts, 'placeFight');
             // stakes.solvedTaskLost "verdict": the server closed the solved task on a wrong knockout; mirror it here
             for (const id of Array.isArray(answer.skippedTasks) ? answer.skippedTasks : []) {
@@ -2152,6 +2196,15 @@ export function installDeductionRuntime({
         }
     }
 
+    // searchBody: the spot module, only when the case view says so (else window.bodySearch stays undefined)
+    bodySearch = (kase.searchBody === true && Array.isArray(kase.quests)) ? installBodySearch({
+        isSearchable: (s) => installed && openAccusations.has(s) && koNow(s),
+        search: (s, opts) => searchBody(s, opts),
+        label: (s) => fillString(S.searchLabel, { name: nameOf(s) }),
+        bodyRoom: (s) => npcRoomNow(s),
+        events
+    }) : null;
+
     const runtime = {
         openRite,
         whenRiteMayOpen,
@@ -2179,6 +2232,7 @@ export function installDeductionRuntime({
         doFavour,
         doQuest,
         doSettle,
+        searchBody,
         doGoBelow,
         grantFact,
         setMark,
@@ -2215,6 +2269,7 @@ export function installDeductionRuntime({
         blockingInventory: false,
         uninstall() {
             installed = false;
+            if (bodySearch) { try { bodySearch.uninstall(); } catch (e) { /* gone */ } bodySearch = null; }
             window.endingCheck?.clearGate?.(endingGate);
             if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
             if (watchTimer) { clearInterval(watchTimer); watchTimer = null; }
