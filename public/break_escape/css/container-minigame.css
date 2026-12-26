@@ -1705,7 +1705,7 @@ button.laptop-net:focus-visible { outline: 2px solid #00ff00; outline-offset: 2p
     }
     .laptop-pad-title,
     .laptop-pad-art { display: none; }
-    .laptop-pad-line { min-height: 22px; font-size: 18px; line-height: 20px; }
+    .laptop-pad-line { min-height: 22px; font-size: 16px; line-height: 20px; }
     .laptop-pad-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
     .laptop-pad-tape-top { top: -16px; }
     .laptop-pad-tape-bottom { bottom: -16px; }
@@ -1737,30 +1737,4 @@ button.laptop-net:focus-visible { outline: 2px solid #00ff00; outline-offset: 2p
     image-rendering: pixelated;
 }
 
-.pc-monitor.pc-monitor-laptop .pc-monitor-bezel {
-    background: #0f1b20;
-    border-color: #4d6b70;
-    box-shadow: none;
-}
-
-.pc-monitor.pc-monitor-laptop .pc-monitor-cam { display: none; }
-
-.pc-monitor-laptop-art {
-    position: absolute;
-    top: calc((var(--pc-bezel-top, 38px) - 36px) / 2);
-    left: var(--pc-bezel-side, 20px);
-    width: 48px;
-    height: 36px;
-    object-fit: contain;
-    image-rendering: pixelated;
-    pointer-events: none;
-}
-
-.pc-monitor.pc-monitor-laptop .pc-monitor-name {
-    left: calc(var(--pc-bezel-side, 20px) + 56px);
-    top: calc(var(--pc-bezel-top, 38px) / 2 - 8px);
-    max-width: calc(100% - 2 * var(--pc-bezel-side, 20px) - 100px);
-    font-size: 16px;
-    line-height: 16px;
-    color: #d2a94c;
-}
+/* The frame's rules are in css/pc-monitor.css with the rest of the bezel. */

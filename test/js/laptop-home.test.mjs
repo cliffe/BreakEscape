@@ -116,12 +116,75 @@ function desktop(shown) {
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 
-test('no news: no strip, and no bar until a network is joined', () => {
+test('no news: no strip; the bar says how to open things and nothing the browser does not know', () => {
     const w = fakeWindow();
+    delete w.networkLinks;
     home.decorate(desktop(ALL), ALL, w);
     assert.equal($('.laptop-news'), null);
-    assert.equal($('.laptop-bar'), null);
+    assert.equal($('.laptop-bar-hint').textContent, 'Tap an app or the notebook to open it.');
+    assert.equal($('.laptop-net'), null, 'networks unknown: no chip');
+    assert.equal($('.laptop-clock'), null, 'no game clock: no time');
     assert.ok($('.container-minigame').classList.contains('laptop-home'));
+});
+
+test('the bottom bar: a clock only when the game keeps one, and the network joined or not', () => {
+    const w = fakeWindow();
+    w.gameClock = { configured: false, formatClock: () => '21:14' };
+    const scene = desktop(ALL);
+    home.decorate(scene, ALL, w);
+    assert.equal($('.laptop-clock'), null);
+    assert.equal($('.laptop-net').textContent, 'Not joined');
+    assert.ok($('.laptop-net').classList.contains('laptop-net-off'));
+    w.gameClock.configured = true;
+    w.join('Lodge Guest');
+    home.decorate(scene, ALL, w);
+    assert.equal($$('.laptop-bar').length, 1);
+    assert.equal($('.laptop-clock').textContent, '21:14');
+    assert.equal($('.laptop-net').textContent, 'Lodge Guest');
+    assert.equal($('.laptop-net').classList.contains('laptop-net-off'), false);
+    $('.laptop-net').click();
+    assert.deepEqual(scene.opens, ['Networks']);
+    w.gameClock.configured = false;
+    home.decorate(scene, ALL, w);
+});
+
+test('the notepad: four lines, or three and "and N more", and the NEW mark clears', () => {
+    const w = fakeWindow();
+    const BOOK = app('Notebook', 'notebook', { laptopApp: { badge: 'techniques' } });
+    let held = [];
+    let unread = [];
+    w.laptopNotebook = { heldTechniques: () => held };
+    w.laptopBadges.unread = () => unread;
+    const scene = desktop([BOOK]);
+    const lines = () => $$('.laptop-pad-line').map((l) => l.querySelector('.laptop-pad-name')?.textContent ?? l.textContent);
+    const give = (n) => { held = Array.from({ length: n }, (_, i) => ({ card: { id: `t${i}`, name: `Technique: T${i}` } })); };
+
+    home.decorate(scene, [BOOK], w);
+    assert.deepEqual(lines(), ['Nothing in here yet.']);
+    give(4);
+    unread = ['t3'];
+    home.decorate(scene, [BOOK], w);
+    assert.deepEqual(lines(), ['T3', 'T2', 'T1', 'T0']);
+    assert.equal($$('.laptop-pad-newtag').length, 1);
+    assert.ok($('.laptop-pad-line').classList.contains('laptop-pad-new'));
+    give(6);
+    unread = [];
+    home.decorate(scene, [BOOK], w);
+    assert.equal($$('.laptop-pad').length, 1);
+    assert.deepEqual(lines(), ['T5', 'T4', 'T3', 'and 3 more']);
+    assert.equal($$('.laptop-pad-newtag').length, 0, 'read: the mark goes');
+    assert.doesNotMatch($('.laptop-pad').getAttribute('aria-label'), /new/);
+});
+
+test('laptopWallpaper: a PNG under assets/, and anything else falls back to the plain desktop', () => {
+    assert.equal(home.wallpaperUrl({ laptopWallpaper: 'assets/backgrounds/a.png' }), '/break_escape/assets/backgrounds/a.png');
+    for (const p of [undefined, '', 'https://x/a.png', 'assets/../a.png', 'assets//a.png', 'assets/a.png");x', 7]) {
+        assert.equal(home.wallpaperUrl({ laptopWallpaper: p }), null, String(p));
+    }
+    const w = fakeWindow();
+    home.decorate(desktop(ALL), ALL, w);
+    assert.equal($('.desktop-background').classList.contains('laptop-wallpaper'), false);
+    assert.equal($('.desktop-background').style.backgroundImage, '');
 });
 
 test('strip before the icons, one button each, pager, key and click, redraw safe', () => {

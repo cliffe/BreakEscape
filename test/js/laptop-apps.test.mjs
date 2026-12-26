@@ -349,7 +349,9 @@ test('blank-card opens the card window in print mode, with its own picture', () 
     assert.deepEqual(calls, [[{}, { mode: 'print' }]]);
     assert.equal(apps.start(app, {}, {}), false);
     assert.equal(apps.iconFor(app), '/break_escape/assets/icons/card-copier.png');
-    assert.equal(apps.iconFor({ laptopApp: { kind: 'notebook' } }), null);
+    assert.equal(apps.iconFor({ laptopApp: { kind: 'notebook' } }), '/break_escape/assets/icons/deduction/book.png');
+    // A kind the laptop does not know gets no picture of anyone else's
+    assert.equal(apps.iconFor({ laptopApp: { kind: 'no-such-app' } }), null);
 });
 
 test('the Notebook is added once, only where it is loaded', () => {
