@@ -1,8 +1,8 @@
 """Builds scenarios/test_tide_sleepwalker (T5 tide events, slice 9). Run from the tree root: python3 tools/gen_test_tide_sleepwalker.py .
-Edit this, not the output. WIP: not yet validated; scenarios/ink/tide_sleepwalker.{ink,json} not written yet."""
+Edit this, not the output. The walker's ink is scenarios/ink/tide_sleepwalker.ink (compile to .json with bin/inklecate)."""
 import json, os, sys
 root = sys.argv[1]
-WALKER_SPRITE = "male_office_worker_v2"   # stand-in until sleepwalker_pyjamas lands: the ONE place the walker's sprite is set
+WALKER_SPRITE = "sleepwalker_pyjamas"     # the ONE place the walker's sprite is set
 BEAST_SPRITE = "deep_one_pyjamas"         # one word: "deep_one" to go back to the plain creature
 BEAST_DELAY_MS = 20000                    # demo: the lodge uses 60000 ("about a minute later")
 
@@ -29,7 +29,7 @@ handler = {
     {"eventPattern": "global_variable_changed:tide_sleeper_cost", "onceOnly": True, "condition": "globalVars.tide_sleeper_cost && !globalVars.tide_sleeper_home",
      "sendTimedMessage": {"delay": 0, "message": "Someone just walked off the quay into the sea. Something is moving down there now. Keep clear of the water, or be ready for it."},
      "actions": [{"type": "play_sound", "sound": "body_fall"},
-                 {"type": "glimpse", "room": "sw_quay", "texture": "deep_one", "frame": "walk_south_frame_000", "tint": "#0b1418", "alpha": 0.85, "showPx": 30,
+                 {"type": "glimpse", "room": "sw_quay", "texture": BEAST_SPRITE, "frame": "walk_south_frame_000", "tint": "#0b1418", "alpha": 0.85, "showPx": 30,
                   "edgeY": 8.5, "xFromPlayer": 4, "xRange": [2, 19], "fadeMs": 250, "sinkMs": 1050, "ripple": True}]},
     {"eventPattern": "global_variable_changed:tide_sleeper_beast_in", "condition": UP, "setGlobal": {"tide_sleeper_beast_up": True},
      "actions": [{"type": "reveal_hostiles", "npcs": ["sw_beast"]}]},
