@@ -170,7 +170,7 @@ test('P4-3: Trust on a phish email is a critical miss: the penalty, the band cap
     assert.doesNotMatch($(s, '.tri-result-title').textContent, /^Well done/);
 });
 
-test('P7-2: awareness caps at "Getting there" with two skills never caught, even at one tell each; analyst keeps the old cap', () => {
+test('P7-2: awareness caps below "Well done" with two skills never caught, even at one tell each; analyst keeps the old cap', () => {
     const tells = { id: 'ph', from: { name: 'CEO', address: 'ceo@brightwell.example' }, subject: 'Quick favour', body: 'Keep this between us.',
         truth: { isPhish: true, flags: ['urgencyCalibrated', 'secrecy_or_bypass'] } };
     const msgs = [tells, ...reals(9)];
@@ -178,7 +178,13 @@ test('P7-2: awareness caps at "Getting there" with two skills never caught, even
     const aw = scoreTriage({ messages: msgs, answers });
     assert.ok(aw.percent >= 85, `percent ${aw.percent}`);
     assert.equal(aw.zeroSkills.length, 2);
-    assert.match(aw.headline, /^Getting there/);
+    assert.match(aw.headline, /^Every call right, but some signs/);
+    assert.equal(aw.bandKey, '85z');
+    // One real mail deleted: a wrong call, so the capped headline points at the answers.
+    const short = scoreTriage({ messages: msgs, answers: answers.map((a, i) => (i === 1 ? { ...a, verdict: 'delete' } : a)) });
+    assert.ok(short.percent >= 85, `percent ${short.percent}`);
+    assert.match(short.headline, /^Getting there/);
+    assert.equal(short.bandKey, '60');
     // Analyst: Report, not Verify, and its real-mail Trust is the same 60, so the percent stays high.
     const an = scoreTriage({ messages: msgs, answers: [{ id: 'ph', verdict: 'report', flags: [] }, ...answers.slice(1)], profile: 'analyst' });
     assert.equal(an.zeroSkills.length, 2);
@@ -193,7 +199,7 @@ test('P4-9: three or more tells missed in never-caught skills keep a high round 
     const r = scoreTriage({ messages: msgs, answers: [{ id: 'ph', verdict: 'verify', flags: [] }, ...trustAll(msgs.slice(1))] });
     assert.ok(r.percent >= 85, `percent ${r.percent}`);
     assert.equal(r.zeroSkills.length, 3);
-    assert.match(r.headline, /^Getting there/);
+    assert.match(r.headline, /^Every call right, but some signs/);
 });
 
 test('N7: the report line counts a phish checked by another route as a catch', () => {

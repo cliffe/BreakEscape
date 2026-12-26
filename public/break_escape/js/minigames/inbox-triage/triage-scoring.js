@@ -78,9 +78,12 @@ export const DEFAULT_BANDS = [
  * The same bands in the awareness profile's words ("warning signs", not "tells"). The top band also
  * drops "caught the phish and knew why": the band starts at 85%, so it can be reached with a sign or
  * a fake missed, and the wording has to hold for the whole band (release play, MI3 shared #1).
+ * `everyCallRightHeadline` replaces the lower band's words when the top band was lost only because
+ * kinds of sign were never ticked and every item had the best answer: there is no answer to look at
+ * again. It is the profile's own zero-cap line, held to that stricter test (scoreTriage).
  */
 const AWARENESS_DEFAULT_BANDS = DEFAULT_BANDS.map((b) => {
-    if (b.min === 85) return { ...b, headline: 'Well done: you judged these messages well' };
+    if (b.min === 85) return { ...b, headline: 'Well done: you judged these messages well', everyCallRightHeadline: "Every call right, but some signs weren't picked out" };
     if (b.min === 60) return { ...b, headline: 'Getting there: a few answers to look at again' };
     return b;
 });
@@ -387,12 +390,12 @@ export function bandFor(percent, bands = DEFAULT_BANDS) {
 }
 
 // scoreTriage's bandKey: the shown band's min ("60"), or the top band's min plus this suffix when
-// its zeroCapHeadline was shown ("85z").
+// its zeroCapHeadline (a set's own) or everyCallRightHeadline (the default bands) was shown ("85z").
 const ZERO_CAP_KEY_SUFFIX = 'z';
 
 /**
  * The headline a bandKey names in `bands` (the set's, else the defaults), or null when the key is
- * not a string or names no band (or a zeroCapHeadline the band does not have). Read from the
+ * not a string or names no band (or a zero-cap line the band does not have). Read from the
  * current bands, so a copy edit reaches saved rounds too.
  */
 export function bandKeyHeadline(key, bands = DEFAULT_BANDS) {
@@ -400,8 +403,20 @@ export function bandKeyHeadline(key, bands = DEFAULT_BANDS) {
     const zeroCap = key.endsWith(ZERO_CAP_KEY_SUFFIX);
     const min = zeroCap ? key.slice(0, -ZERO_CAP_KEY_SUFFIX.length) : key;
     const band = (bands && bands.length ? bands : DEFAULT_BANDS).find((b) => b && String(b.min) === min);
-    const text = zeroCap ? band?.zeroCapHeadline : band?.headline;
+    const text = zeroCap ? (band?.zeroCapHeadline || band?.everyCallRightHeadline) : band?.headline;
     return typeof text === 'string' && text ? text : null;
+}
+
+/**
+ * Whether a saved headline is this round's: the same words, or the lower band's words saved before
+ * everyCallRightHeadline existed. `bandKey` and `headline` are the round's as scored now.
+ */
+export function savedHeadlineMatches(saved, headline, bandKey, bands = DEFAULT_BANDS) {
+    if (saved === headline) return true;
+    const sorted = [...(bands && bands.length ? bands : DEFAULT_BANDS)].sort((x, y) => y.min - x.min);
+    const top = sorted[0];
+    return sorted.length > 1 && !!top.everyCallRightHeadline && !top.zeroCapHeadline
+        && bandKey === `${top.min}${ZERO_CAP_KEY_SUFFIX}` && saved === sorted[1].headline;
 }
 
 /** The band key global beside <prefix>percent (triage-starter.js triageGlobalNames().band). */
@@ -535,7 +550,12 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
 
     const choiceIds = new Set(messages.filter((m) => m && m.kind === 'choice').map((m) => m.id));
     const perMessage = [];
+    // Two tallies per sign. `perFactor` (returned) is what the learner reads: a caught group counts
+    // under the sign or signs they ticked. `byMainSign` counts every group under its first member and
+    // only feeds the headline cap below, so the band never depends on which accepted sign was ticked.
     const perFactor = {};
+    const byMainSign = {};
+    const count = (tally, id, key) => { (tally[id] = tally[id] || { caught: 0, missed: 0 })[key] += 1; };
     const falseByFactor = {};
     const unanswered = [];
     const deleteNotCaught = isObj(scoring) && scoring.deleteCountsAsCaught === false;
@@ -630,10 +650,17 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
             critical,
         });
 
+        const credited = new Set(); // one tick that answers two clues on a message counts once
         for (const u of units) {
-            const f = u.note;
-            perFactor[f] = perFactor[f] || { caught: 0, missed: 0 };
-            perFactor[f][unitCaught(u) ? 'caught' : 'missed'] += 1;
+            const key = unitCaught(u) ? 'caught' : 'missed';
+            count(byMainSign, u.note, key);
+            // Missed, or caught by the verdict with nothing ticked: the main sign.
+            const named = unitAccepts(u).filter((m) => tickedSet.has(m));
+            for (const id of named.length ? named : [u.note]) {
+                if (credited.has(id)) continue;
+                if (key === 'caught') credited.add(id);
+                count(perFactor, id, key);
+            }
         }
         for (const f of falseClaims) falseByFactor[f] = (falseByFactor[f] || 0) + 1;
 
@@ -682,8 +709,8 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
     const useBands = bandsFor(bands, profile);
     let band = bandFor(percent, useBands);
     let bandKey = null;
-    const zeros = zeroSkills(perFactor);
-    const zeroMisses = zeros.reduce((n, id) => n + perFactor[id].missed, 0);
+    const zeros = zeroSkills(byMainSign);
+    const zeroMisses = zeros.reduce((n, id) => n + byMainSign[id].missed, 0);
     // P5-3 (E5-E7): a phish trusted of a kind that is not critical (a look-alike page, a
     // voicemail) still means a phish was not caught, so the top band ("you caught the phish")
     // is out of reach too.
@@ -706,8 +733,12 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
             // untrue (CA R1209, ca20: 96% with 3 of 3 caught). A top band may carry zeroCapHeadline
             // for that case; without one the lower band's headline stands, as before. The capped band
             // reaches the end card and the reopened result through bandKey (storedHeadline).
-            if (allPhishCaught && !criticalMisses.length && !phishTrusted && typeof top.zeroCapHeadline === 'string' && top.zeroCapHeadline) {
-                band = { ...band, headline: top.zeroCapHeadline };
+            // The default awareness bands have a line of their own for a stricter case: every item,
+            // genuine ones and choice cards included, given the best answer.
+            const everyCallRight = perMessage.every((m) => m.answered && m.handledRight);
+            const line = top.zeroCapHeadline || (everyCallRight ? top.everyCallRightHeadline : null);
+            if (allPhishCaught && !criticalMisses.length && !phishTrusted && typeof line === 'string' && line) {
+                band = { ...band, headline: line };
                 bandKey = `${top.min}${ZERO_CAP_KEY_SUFFIX}`;
             }
         }
