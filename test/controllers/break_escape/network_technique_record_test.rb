@@ -135,6 +135,76 @@ module BreakEscape
       assert_equal before, state_without_log
     end
 
+    # "ask" mode, with a family on the queue's weakness that no held card lists.
+    def ask_record_game(families: true)
+      data = record_data.merge('techniqueHints' => 'ask')
+      data['hosts']['print_srv']['services'].first['weaknesses'].first['family'] = 'leftover' if families
+      state = { 'inventory' => %w[card_factory card_listing card_build].map { |id| card_entry(id) },
+                'unlockedRooms' => NetworkRequests::OPEN_ROOMS + %w[server_room] }
+      hold_office_foothold(state, data)
+      sweep_and_scan('print_srv')
+      checked
+      ops_confirm(OFFICE, NOS::SPOOL)
+      assert_response :success, response.body
+    end
+
+    def spool_row
+      rows_of(network_view(OFFICE)).find { |r| r['id'] == NOS::SPOOL }
+    end
+
+    def assert_kind_withheld(body)
+      assert_equal %w[reason success], body.keys.sort
+      row = spool_row
+      assert_not row.key?('family'), row.inspect
+      assert_not row.key?('kindShown'), row.inspect
+      assert_not row.key?('fits'), row.inspect
+    end
+
+    test 'ask mode: the kind is named after a second different wrong technique, not the first or a repeat' do
+      ask_record_game
+      first = used('card_listing')
+      assert_equal 'wrong_class', first['reason']
+      assert_kind_withheld(first)
+      assert_kind_withheld(used('card_listing'))
+
+      second = used('card_build')
+      assert_equal true, second['kindShown'], second.inspect
+      assert_equal 'leftover', second.dig('family', 'id')
+      assert_equal 'low', second['severity']
+      row = spool_row
+      assert_equal true, row['kindShown']
+      assert_equal 'leftover', row.dig('family', 'id')
+    end
+
+    test 'ask mode: the wrong picks and what they opened hold over a fresh load' do
+      ask_record_game
+      used('card_listing')
+      @game = Game.find(@game.id)
+      assert_kind_withheld(used('card_listing'))
+      used('card_build')
+      assert_equal({ NOS::SPOOL => %w[build_flaw listing_flaw] },
+                   ops_state['opsWrong'].transform_values(&:sort))
+      assert_equal true, spool_row['kindShown']
+    end
+
+    test 'ask mode: a hint names the kind at once' do
+      ask_record_game
+      get game_path('network'), params: { foothold: OFFICE, hint: NOS::SPOOL }, as: :json
+      row = rows_of(response.parsed_body).find { |r| r['id'] == NOS::SPOOL }
+      assert_equal 'leftover', row.dig('family', 'id')
+    end
+
+    test 'show mode records no wrong picks' do
+      data = record_data.merge('techniqueHints' => 'show')
+      hold_office_foothold({ 'inventory' => [card_entry('card_listing')],
+                             'unlockedRooms' => NetworkRequests::OPEN_ROOMS + %w[server_room] }, data)
+      sweep_and_scan('print_srv')
+      checked
+      ops_confirm(OFFICE, NOS::SPOOL)
+      used('card_listing')
+      assert_nil ops_state['opsWrong']
+    end
+
     test 'an unconfirmed finding is refused' do
       record_game
       checked

@@ -19,6 +19,8 @@ module BreakEscape
   #                  has worked on (a new grant), each host once, at most KNACK_HOSTS_MAX a technique.
   #                  Server-written only, never in a sync body, never sent whole. Written only in a
   #                  scenario that opts in to the knack; not seeded, so an absent key reads as empty.
+  #   opsWrong       { findingId => [techniqueId] }: the different wrong techniques tried on a finding in
+  #                  "ask" mode, at most WRONG_PICKS_NAME_KIND each. Server-written only, not seeded.
   #
   # Discovery changes the view and nothing else (5.2): sign-in, the desktop, shares and the
   # keyring never read opsDiscovered.
@@ -53,6 +55,9 @@ module BreakEscape
 
     # The most hosts the knack record keeps for one technique (the hosts with services are at most 64).
     KNACK_HOSTS_MAX = 64
+
+    # "ask" mode: this many different wrong techniques on one finding name its kind (as a hint does).
+    WRONG_PICKS_NAME_KIND = 2
 
     # --- the checks ---------------------------------------------------------------------------
 
@@ -296,7 +301,28 @@ module BreakEscape
     # Whether a settled finding's row carries `family`. In "ask" mode the family beside the cards'
     # families would answer the question, so only the finding the hint asks about has it.
     def ops_family_shown?(finding_id)
-      technique_hints_mode != 'ask' || @ops_hint == finding_id
+      technique_hints_mode != 'ask' || @ops_hint == finding_id || ops_kind_opened?(finding_id)
+    end
+
+    # "ask" mode: whether wrong picks have opened this finding's kind.
+    def ops_kind_opened?(finding_id)
+      technique_hints_mode == 'ask' && ops_wrong_picks(finding_id).length >= WRONG_PICKS_NAME_KIND
+    end
+
+    def ops_wrong_picks(finding_id)
+      held = player_state.is_a?(Hash) ? player_state['opsWrong'] : nil
+      list = held.is_a?(Hash) ? held[finding_id] : nil
+      list.is_a?(Array) ? list.select { |tid| tid.is_a?(String) }.uniq : []
+    end
+
+    # Records a wrong technique on a finding; true when the state changed.
+    def ops_record_wrong_pick!(finding_id, technique_id)
+      list = ops_wrong_picks(finding_id)
+      return false if list.include?(technique_id) || list.length >= WRONG_PICKS_NAME_KIND
+
+      held = player_state['opsWrong'].is_a?(Hash) ? player_state['opsWrong'] : {}
+      player_state['opsWrong'] = held.merge(finding_id => list + [technique_id])
+      true
     end
 
     # The held technique ids that fit a held finding, by the rule a use applies. A decoy is matched
@@ -304,8 +330,7 @@ module BreakEscape
     # this out: a finding's family is sent only with its hint or a wrong pick (ops_family_shown?), and
     # the held cards say in words which families they work on.
     def ops_fitting_cards(found)
-      service = NetworkModel.hosts_on_all(scenario_data).find { |rec| rec[:id] == found[:host_id] }
-      service = service && service[:services].find { |svc| svc['name'] == found[:service_name] }
+      service = ops_finding_service(found)
       registry = NetworkModel.techniques(scenario_data)
       ops_held_techniques.keys.select { |tid| NetworkModel.technique_matches?(registry[tid], service, found[:entry]) }
     end
@@ -313,11 +338,15 @@ module BreakEscape
     # "show" mode, on a finding no held card fits: whether some card in the scenario does. Only the
     # yes is sent, never which card, how many or where.
     def ops_fit_missing?(found)
-      service = NetworkModel.hosts_on_all(scenario_data).find { |rec| rec[:id] == found[:host_id] }
-      service = service && service[:services].find { |svc| svc['name'] == found[:service_name] }
+      service = ops_finding_service(found)
       NetworkModel.techniques(scenario_data).values.any? do |technique|
         NetworkModel.technique_matches?(technique, service, found[:entry])
       end
+    end
+
+    def ops_finding_service(found)
+      host = NetworkModel.hosts_on_all(scenario_data).find { |rec| rec[:id] == found[:host_id] }
+      host && host[:services].find { |svc| svc['name'] == found[:service_name] }
     end
 
     # --- S2: the finding builder --------------------------------------------------------------
@@ -363,6 +392,9 @@ module BreakEscape
       # scenario that opts in has a `family` key on an entry.
       family = letter != 'u' && ops_family_shown?(found[:finding_id]) ? ops_family(entry['family']) : nil
       row['family'] = family if family
+      # "ask" mode: tells the browser that wrong picks have opened this kind (the row's `class` is
+      # always sent; the browser withholds it until then).
+      row['kindShown'] = true if ops_kind_opened?(found[:finding_id])
       row
     end
 
@@ -628,8 +660,12 @@ module BreakEscape
       service = record[:services].find { |svc| svc['name'] == found[:service_name] }
       mismatch = ops_technique_mismatch(NetworkModel.techniques(scenario_data)[technique_id], service, entry)
       if mismatch
+        # "ask" mode: the first wrong technique is told nothing about the finding's kind; a second,
+        # different one is told it.
+        stored = technique_hints_mode == 'ask' && ops_record_wrong_pick!(finding_id, technique_id)
         refused = refuse.call(:unprocessable_entity, mismatch)
-        ops_add_refused_family!(refused[:body], entry) if %w[wrong_class wrong_family].include?(mismatch)
+        save! if stored
+        ops_add_refused_kind!(refused[:body], entry) if ops_kind_opened?(finding_id)
         return refused
       end
 
@@ -746,11 +782,10 @@ module BreakEscape
       { status: status, body: body }
     end
 
-    # "ask" mode: a wrong pick is told the finding's risk and family ({ id, name, about? }), which its
-    # row does not carry until the hint.
-    def ops_add_refused_family!(body, entry)
-      return unless technique_hints_mode == 'ask'
-
+    # "ask" mode, a second wrong technique: the finding's risk and family ({ id, name, about? }), which
+    # its row does not carry before that or the hint.
+    def ops_add_refused_kind!(body, entry)
+      body[:kindShown] = true
       body[:severity] = entry['severity'] if entry['severity']
       family = ops_family(entry['family'])
       return unless family

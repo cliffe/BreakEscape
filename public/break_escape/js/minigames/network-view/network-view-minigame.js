@@ -88,7 +88,7 @@ import {
     pendingKey, refusalText, applyOpsAnswer, isOpsBlock, offersSweep, offersScan, rowServices,
     offersCheck, offersConfirm, rowFindings, findingSummary, falseReason, findingNeeds, isFixed,
     parseCheckTarget, findFinding, techniqueList, techniqueItemId, accessTag, isTechniqueSession,
-    parseUseTarget, findTechnique, refusalLine, isWrongPick, keepKinds, hintMode, sessionWho, unplugNoticeText, maskKinds, maskAnswer
+    parseUseTarget, findTechnique, refusalLine, isWrongPick, opensKind, keepKinds, hintMode, sessionWho, unplugNoticeText, maskKinds, maskAnswer
 } from './ops-model.js';
 import {
     NO_FINDINGS_TEXT, CREDENTIAL_GRANT_TEXT, RECORD_GRANT_TEXT, RECORD_GAINED_TEXT, PRINT_CARDS_TEXT, sessionGrantText, SKIN_LABELS, REQUEST_FAILED_TEXT
@@ -1055,11 +1055,11 @@ export class NetworkViewMinigame extends MinigameScene {
             }
             return;
         }
-        // A wrong pick opens that finding's kind (ask mode), however the pick was made
+        // A wrong pick may open that finding's kind (ask mode: the server says when), however it was made
         if (action === 'use' && isWrongPick(answer)) {
             const id = parseUseTarget(target)?.finding;
             this.noteKind(id, answer.family, answer.severity);
-            this.showKind(id);
+            if (opensKind(this.view, answer)) this.showKind(id);
         }
         this.showNotice(action === 'use' ? refusalLine(answer, this.view, target) : refusalText(answer ? answer.reason : 'no_answer'),
             action === 'scan' ? target : (hostId || null), key);

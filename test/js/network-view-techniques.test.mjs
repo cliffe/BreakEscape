@@ -1011,7 +1011,12 @@ hintsTest('ask: the kind is there after a wrong pick, and stays when the list cl
     techImpl = async () => ({ success: false, reason: 'need_unmet' });
     await press('[data-finding="f1"] [data-ask="pick"]');
     assert.ok(!shown().includes(KIND.name));
+    // The first wrong pick: the server sends nothing about the kind, so nothing opens
     techImpl = async () => ({ success: false, reason: 'wrong_class' });
+    await press('[data-finding="f1"] [data-ask="pick"]');
+    assert.ok(!shown().includes(KIND.name));
+    assert.equal(classTag(), null);
+    techImpl = async () => ({ success: false, reason: 'wrong_class', kindShown: true });
     await press('[data-finding="f1"] [data-ask="pick"]');
     await press('[data-finding="f1"] [data-ask="close"]');
     assert.equal(q('[data-finding="f1"] .network-finding-kind').textContent, `Kind: ${KIND.name}`);
@@ -1021,13 +1026,19 @@ hintsTest('ask: a row with no family takes it from the refusal and keeps it over
     const bare = () => ENTRY({ techniques: { factory_defaults: FAMILY_CARD } }, { findings: [mkFinding()] });
     await mount(bare());
     await press('[data-finding="f1"] [data-ask="open"]');
-    techImpl = async () => ({ success: false, reason: 'wrong_family', family: KIND });
+    techImpl = async () => ({ success: false, reason: 'wrong_family', family: KIND, kindShown: true });
     await press('[data-finding="f1"] [data-ask="pick"]');
     assert.ok(q('[data-finding="f1"] .network-ask-reason').textContent.includes(`This one is: ${KIND.name}.`), markup());
     assert.equal(q('[data-finding="f1"] .network-finding-kind').textContent, `Kind: ${KIND.name}`);
     const fresh = bare();
     M.keepKinds(fresh, view().kinds);
     assert.equal(M.findFinding(fresh, F1.id).finding.family.name, KIND.name);
+});
+
+hintsTest('ask: a row the server marks kindShown draws the kind and class with no pick in this window', 'ask', async () => {
+    await mount(ENTRY({ techniques: { factory_defaults: FAMILY_CARD } }, { findings: [mkFinding({ family: KIND, kindShown: true })] }));
+    assert.equal(q('[data-finding="f1"] .network-finding-kind').textContent, `Kind: ${KIND.name}`);
+    assert.equal(classTag().textContent, M.classWord(F1.class));
 });
 
 hintsTest('ask: a hinted row brings the family and the kind shows', 'ask', async () => {
@@ -1050,9 +1061,15 @@ test('the Terminal names the kind after a wrong pick in ask mode only', async ()
     const view_ = { hosts: [{ id: 'h', findings: [{ id: 'x', alias: 'f1', family: KIND }] }] };
     for (const askMode of [true, false]) {
         const log = F.logFor(`jack_kind_${askMode}`, { create: true });
-        F.recordResult(log, { action: 'use', target: { card: 'c', finding: 'x' } }, { success: false, reason: 'wrong_class' }, view_, { askMode });
+        view_.techniqueHints = askMode ? 'ask' : 'show';
+        F.recordResult(log, { action: 'use', target: { card: 'c', finding: 'x' } }, { success: false, reason: 'wrong_class', kindShown: true }, view_, { askMode });
         assert.equal(JSON.stringify(log).includes(`Kind: ${KIND.name}`), askMode);
     }
+    // The first wrong pick says no kind
+    const first = F.logFor('jack_kind_first', { create: true });
+    F.recordResult(first, { action: 'use', target: { card: 'c', finding: 'x' } }, { success: false, reason: 'wrong_class' },
+        { ...view_, techniqueHints: 'ask' }, { askMode: true });
+    assert.ok(!JSON.stringify(first).includes(KIND.name));
 });
 
 test('a wrong pick says what the technique is for and what the machine shows, and names no kind', () => {

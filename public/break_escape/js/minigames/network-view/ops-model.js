@@ -402,10 +402,11 @@ export function hintMode(view) {
 
 /**
  * The class word drawn beside a finding. In 'ask' mode it would name the technique that fits, so it
- * is '' until a wrong pick or a hint has opened that finding (`shown`, a Set of finding ids).
+ * is '' until a hint or wrong picks have opened that finding (`shown`, a Set of finding ids, or the
+ * server's `kindShown` on the row).
  */
 export function findingClassWord(view, finding, shown = null) {
-    if (hintMode(view) === 'ask' && !shown?.has?.(finding?.id)) return '';
+    if (hintMode(view) === 'ask' && !kindOpen(finding, shown)) return '';
     return classWord(finding?.class);
 }
 
@@ -414,7 +415,7 @@ export function findingClassWord(view, finding, shown = null) {
 const CLI_KIND_KEYS = ['title', 'module', 'script', 'advisories', 'output'];
 
 function maskFinding(f, shown) {
-    if (!f || typeof f !== 'object' || shown?.has?.(f.id)) return f;
+    if (!f || typeof f !== 'object' || kindOpen(f, shown)) return f;
     const out = { ...f, kindHidden: true };
     delete out.class;
     if (out.cli && typeof out.cli === 'object') {
@@ -561,6 +562,15 @@ export function keepKinds(view, kinds, risks = null) {
     }
     return view;
 }
+
+/** Ask mode: whether this finding's kind may be drawn, by what this window saw or the server's row. */
+export const kindOpen = (finding, shown = null) => finding?.kindShown === true || !!shown?.has?.(finding?.id);
+
+/**
+ * Whether a refusal opens the finding's kind: a wrong pick, and in ask mode only once the server says
+ * so (the second different wrong technique on it).
+ */
+export const opensKind = (view, answer) => isWrongPick(answer) && (hintMode(view) !== 'ask' || answer.kindShown === true);
 
 /** "Kind: B" for a finding whose family the server has sent, or ''. */
 export function kindLine(finding) {

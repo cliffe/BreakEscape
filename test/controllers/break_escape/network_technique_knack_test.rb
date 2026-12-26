@@ -193,22 +193,23 @@ module BreakEscape
       assert_not_includes whole_get, '"family"'
     end
 
-    test 'ask mode: a wrong pick is told the finding family, for wrong_family and wrong_class' do
+    test 'ask mode: a second wrong pick is told the finding family, for wrong_family and wrong_class' do
       data = family_data.merge('techniqueHints' => 'ask')
       sam = data['rooms']['desk_room']['objects'].find { |o| o['id'] == 'sam_pc' }['services']
       sam.find { |s| s['name'] == 'web' }['weaknesses'].find { |w| w['id'] == 'old_build' }['family'] = 'shared'
-      knack_game(data: data)
+      knack_game(data: data, cards: %w[card_factory card_listing])
       check('sam_pc', 'files')
       ops_confirm(OFFICE, 'sam_pc.files.gated')
       body = ops_technique(OFFICE, 'sam_pc.files.gated', 'card_factory')
       assert_equal 'wrong_family', body['reason']
+      assert_equal %w[reason success], body.keys.sort
+      body = ops_technique(OFFICE, 'sam_pc.files.gated', 'card_listing')
       about = BreakEscape::NetworkModel::FAMILY_ABOUTS['leftover']
       assert_equal({ 'id' => 'leftover', 'name' => 'Left-behind accounts', 'about' => about }, body['family'])
-      assert_not_includes whole_get, '"family"'
 
       ops_confirm(OFFICE, 'sam_pc.web.old_build')
-      body = ops_technique(OFFICE, 'sam_pc.web.old_build', 'card_factory')
-      assert_equal 'wrong_class', body['reason']
+      assert_equal %w[reason success], ops_technique(OFFICE, 'sam_pc.web.old_build', 'card_factory').keys.sort
+      body = ops_technique(OFFICE, 'sam_pc.web.old_build', 'card_listing')
       assert_equal 'shared', body['family']['id']
     end
 

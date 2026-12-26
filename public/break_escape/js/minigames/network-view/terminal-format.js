@@ -14,7 +14,7 @@
 import {
     isHostRow, isOpsBlock, offersSweep, rowServices, rowFindings, findingClassWord, severityWord, statusWord,
     findingSummary, falseReason, findingNeeds, needLine, needMark, isFixed, FIXED_TEXT, accessTag, isTechniqueSession,
-    techniqueList, openWho, refusalLine, isWrongPick, kindLine, parseUseTarget, findFinding, refusalText, unplugNoticeText, masteryLines
+    techniqueList, openWho, refusalLine, opensKind, kindLine, parseUseTarget, findFinding, refusalText, unplugNoticeText, masteryLines
 } from './ops-model.js';
 import {
     REQUEST_FAILED_TEXT, STALE_TEXT, OWN_HEADING, SWEEP_HINT_TEXT, SHARE_LOCKED_TEXT, SHARE_LOCKED_LABEL, HOST_LOCKED_LABEL,
@@ -192,8 +192,8 @@ export function recordResult(log, offer, answer, view, { askMode = false } = {})
         return;
     }
     appendLines(log, lines);
-    // Ask mode: a wrong pick opens the finding's kind here too
-    if (action === 'use' && isWrongPick(answer) && askMode) {
+    // Ask mode: when the server says a wrong pick has opened the finding's kind, it is said here too
+    if (action === 'use' && askMode && opensKind(view, answer)) {
         const kind = kindLine(findFinding(view, parseUseTarget(offer.target)?.finding)?.finding);
         if (kind) appendLine(log, note(kind));
     }

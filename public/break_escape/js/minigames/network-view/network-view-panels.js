@@ -37,7 +37,7 @@ import {
     findingClassWord, severityWord, statusWord, findingSummary, falseReason, severityClass, findingNeeds, needLine,
     needMark, isFixed, FIXED_TEXT, checkTarget, findFinding, techniqueList, accessTag, isTechniqueSession,
     useTarget, parseCheckTarget, parseUseTarget, openWho, fitsOf, canTryOn, hintMode, masteryLines,
-    refusalLine, refusalText, workedHere, WORKED_HERE_TEXT, isWrongPick, kindLine
+    refusalLine, refusalText, workedHere, WORKED_HERE_TEXT, kindLine, kindOpen, opensKind
 } from './ops-model.js';
 import {
     SCAN_BAR_TEXT, REQUEST_FAILED_TEXT, SWEEPING_TEXT, SCANNING_TEXT, CHECKING_TEXT, CONFIRMING_TEXT, USING_TEXT, UNPLUGGING_TEXT,
@@ -706,9 +706,9 @@ export class PanelsRenderer {
         return glance + this.kindHtml(f) + this.askHtml(row, f);
     }
 
-    /** Ask mode: the finding's kind, only after a wrong pick on it or a hint asked for it. */
+    /** Ask mode: the finding's kind, only after two wrong picks on it or a hint asked for it. */
     kindHtml(f) {
-        const line = this.scene?.kindShown?.has(f.id) ? kindLine(f) : '';
+        const line = kindOpen(f, this.scene?.kindShown) ? kindLine(f) : '';
         return line ? `<p class="network-finding-kind">${escapeHtml(line)}</p>` : '';
     }
 
@@ -766,7 +766,7 @@ export class PanelsRenderer {
         if (answer && answer.success !== false) { this.ask = null; this.redraw(); return false; }
         this.ask.reason = refusalLine(answer, this.view, offer.target);
         // The scene state this draw holds may be from before the pick was noted
-        if (isWrongPick(answer)) this.ctx?.showKind?.(use.finding);
+        if (opensKind(this.view, answer)) this.ctx?.showKind?.(use.finding);
         this.redraw();
         const el = this.findingElement(this.ask.alias);
         [...(el?.querySelectorAll?.('[data-ask="pick"]') || [])].find(b => b.dataset.card === use.card)?.focus?.();
