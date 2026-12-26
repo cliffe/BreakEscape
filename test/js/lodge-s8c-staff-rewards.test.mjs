@@ -50,8 +50,20 @@ test('Siobhan: the door log is a badge lock for her alone; the Lockpick no longe
     assert.notEqual(log.lockType, 'key', 'not a pin lock any more');
     assert.deepEqual(log.access, { people: ['ded_l_secretary'] });
     assert.match(log.observations, /staff badge/);
-    const pick = sc.startItemsInInventory.find((i) => i.type === 'lockpick');
-    assert.ok(!pick.puzzle_graph_unlocks.includes('lodge_door_log'), 'the Lockpick no longer lists it');
+    // Every Lockpick wherever it is now: a role kit, the find spot, or anywhere else.
+    const picks = [];
+    const walk = (o) => {
+        if (Array.isArray(o)) o.forEach(walk);
+        else if (o && typeof o === 'object') { if (o.type === 'lockpick') picks.push(o); Object.values(o).forEach(walk); }
+    };
+    walk(sc);
+    const kitPicks = [];
+    const before = picks.length;
+    walk(sc.playerRoles);
+    kitPicks.push(...picks.splice(before));
+    assert.ok(kitPicks.length >= 1, 'a role kit holds a Lockpick');
+    assert.ok(picks.length > kitPicks.length, 'and one can be found in play');
+    for (const p of picks) assert.ok(!(p.puzzle_graph_unlocks || []).includes('lodge_door_log'), 'no Lockpick lists it');
     assert.notEqual(log.puzzle_graph_pick_only, true);
     // CUT3: Siobhan has no personal quest, so no reward opens the log; her badge (behind her PC's password) is the way in
     assert.equal(quests.ded_l_secretary, undefined, 'Siobhan has no personal quest');
