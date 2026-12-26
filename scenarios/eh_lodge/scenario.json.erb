@@ -8893,9 +8893,21 @@ CREDITS
       }
     ]
   },
+  "tideEvents": {
+    "_why": "T5 tide events (plan sections 4 and 5), EH1 slice 5: only the Deep One for now, every game. The server sets tide_deep_due at the deep mark (peak rise 13 or 18 active minutes from lodge_evening_started); the scenario's timers, mappings and talkClosed do the rest. The dealt pool comes later: empty, no slots. Numbers are provisional until the owner has played it.",
+    "marks": [
+      { "id": "deep", "peakRise": 13, "minutes": 18, "fixed": "deep" }
+    ],
+    "fixed": { "deep": { "due": "tide_deep_due", "closedBy": "tide_deep_clear" } },
+    "pool": [],
+    "dropGlobals": ["doom_threshold_robes"],
+    "finaleGlobals": ["pq_finale", "pq_all_revealed", "doom_threshold_rite", "pq_seal", "pq_last_bell", "pq_wrong_ko_finale"]
+  },
   "combat": { "punchKnockbackPx": 24, "cleaveShare": 0.2, "holdWhileConfirm": true, "respawnCheckpoint": [
     { "room": "lodge_foyer", "x": 5.0, "y": 4.8, "whenGlobal": "lodge_inside" },
-    { "room": "lodge_vestry", "x": 7.6, "y": 3.0, "whenGlobal": "lodge_gone_below" }
+    { "room": "lodge_vestry", "x": 7.6, "y": 3.0, "whenGlobal": "lodge_gone_below" },
+    <%# T5: a fight lost to the tide's Deep One wakes the player in the hall, out of its leash (last match wins). %>
+    { "room": "lodge_hall", "x": 5.0, "y": 4.5, "whenGlobal": "tide_deep_up" }
   ] },
   "doom": {
     "_why": "L6 (EH_LODGE_PLAN 10.1, DOOM_BAR_DESIGN DB-I): the tide bar. Rises are named sources applied by the server (the quest and accusation outcome lists, such as wronged_<member> and helped_<member>: never in a client list) and by Kwame's client trigger (word_out). Every outcome-list doom_add, every handler line (a hint) and the rite's confirm carry the finale guard (checklist 18; probe P8): going below moves no tide and offers nothing after itself. Drift's own rise stops at 35, below the first mark (D18).",
@@ -9568,7 +9580,15 @@ CREDITS
     "ded_l_barman_kind_given": false,
     "eh_briefing_done": false,
     "lodge_evening_started": false,
-    "lodge_brief_cut": false,
+    "tide_deep_due": false,
+    "tide_deep_warned": false,
+    "tide_deep_in": false,
+    "tide_deep_up": false,
+    "tide_deep_down": false,
+    "tide_deep_clear": false,
+<% %w[ded_l_quayle ded_l_menon ded_l_oduya ded_l_wrona ded_l_hargreaves ded_l_steward ded_l_barman ded_l_secretary].each do |tide_id| %>    "<%= tide_id %>_fled": false,
+    "<%= tide_id %>_down": false,
+<% end %>    "lodge_brief_cut": false,
     "lodge_quay_glimpse_done": false,
     "lodge_lesson_on": false,
     "lodge_lesson_off": false,
