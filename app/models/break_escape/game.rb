@@ -38,6 +38,7 @@ module BreakEscape
     include PlayerRoles # EH1: a role picked once per game adds its kit (no-op without playerRoles)
     include TechniqueHints # EH1: the player's matching switch (no-op without techniqueHints)
     include WritableCards # EH1: blank cards written with a member's name (no-op without writableCards)
+    include HeldItemGlobals # EH1: server-written "is it held" flags (no-op without heldItemGlobals)
     include TechniqueDeductions # EH1: a technique worked out from evidence (no-op without techniqueDeductions)
 
     # Associations
@@ -313,6 +314,7 @@ module BreakEscape
         deduction_earned_fade_global_names + # P10-S: an earned cell cannot be faded; [] without a case
         server_helpdesk_burn_global_names + # a desk's onFailGlobal: set by the server when its tries are used up; [] without one
         server_reset_mail_global_names + # personal quests (slice 2): a desk reset's found-mailbox global; [] without one
+        held_item_global_names + # EH1: heldItemGlobals, written only from the server's inventory
         server_role_global_names + # EH1 roles: player_role, set only by the role pick; [] without playerRoles
         self.class::SERVER_OWNED_GLOBAL_NAMES
     end
@@ -1066,6 +1068,7 @@ module BreakEscape
         stamp_item_facts!(item) if fact_source
         # q35: an NPC's Friendface phone reaching the inventory is taken for good (review R1 m2)
         note_friendface_phone_taken!(item)
+        sync_held_item_globals!
         save!
       else
         Rails.logger.info "[BreakEscape] Item already in inventory, skipping: #{item['type']} / #{item['name']}"
@@ -1205,6 +1208,7 @@ module BreakEscape
       end
       # A worn item that leaves the inventory comes off (Wearables)
       release_worn_unless_held!
+      sync_held_item_globals!
       save!
     end
 
@@ -10685,6 +10689,7 @@ module BreakEscape
           Rails.logger.warn "[BreakEscape] startItemsInInventory is not an Array: #{start_items.class}"
         end
       end
+      sync_held_item_globals! # EH1: a start or role kit item counts as held
     end
 
     def set_started_at

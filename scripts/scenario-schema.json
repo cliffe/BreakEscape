@@ -754,6 +754,20 @@
         "additionalProperties": false
       }
     },
+    "heldItemGlobals": {
+      "type": "object",
+      "x-id-map": true,
+      "description": "EH1: declared globals that are true while the player holds a matching inventory item, written only by the server (ink and server gates read them). Keys are global names; each value matches by item id or type. A mission without this map is unchanged.",
+      "additionalProperties": {
+        "type": "object",
+        "minProperties": 1,
+        "properties": {
+          "id": { "oneOf": [ { "type": "string" }, { "type": "array", "items": { "type": "string" } } ] },
+          "type": { "oneOf": [ { "type": "string" }, { "type": "array", "items": { "type": "string" } } ] }
+        },
+        "additionalProperties": false
+      }
+    },
     "techniqueDeductions": {
       "type": "array",
       "maxItems": 20,

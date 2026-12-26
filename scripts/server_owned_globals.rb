@@ -64,6 +64,11 @@ def scenario_server_owned_globals(json_data)
   names += validator_reset_mail_global_names(json_data)
   names += BreakEscape::HelpdeskModel.on_fail_global_names(json_data) # HelpdeskAccess#server_helpdesk_burn_global_names
   names += GATED_SERVER_OWNED_GLOBALS
+  # EH1 HeldItemGlobals#held_item_global_names: the declared keys of heldItemGlobals.
+  held = json_data['heldItemGlobals']
+  if held.is_a?(Hash) && json_data['globalVariables'].is_a?(Hash)
+    names += held.select { |n, rule| rule.is_a?(Hash) && json_data['globalVariables'].key?(n) }.keys
+  end
   # EH1 PlayerRoles#server_role_global_names: player_role, for a mission with playerRoles.
   roles = Array(json_data['playerRoles']).select { |r| r.is_a?(Hash) && r['id'].is_a?(String) && !r['id'].empty? }
   if roles.any?
