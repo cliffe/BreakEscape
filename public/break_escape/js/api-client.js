@@ -314,7 +314,7 @@ export class ApiClient {
 
   // Use a technique card on a finding (ops core plan 6): `findingId` is the built id and `itemId`
   // the held card's item id (the `itemId` of the `techniques` entry), never the registry key.
-  // Answers { success, already?, grant: 'session' | 'credential', session?, endedPcIds?,
+  // Answers { success, already?, grant: 'session' | 'credential' | 'record', session?, endedPcIds?,
   // keyringChanged? }; a refusal throws with err.status (400, 403, 404, 422) and err.body
   // { success: false, reason, need? }. No retry.
   static async networkTechnique(footholdId, { findingId, itemId } = {}) {
