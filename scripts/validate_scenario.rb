@@ -1591,6 +1591,9 @@ def check_unknown_fields(json_data)
           if mapping.key?('barkInRoomOnly') && mapping['barkInRoomOnly'] != true && mapping['barkInRoomOnly'] != false
             warnings << "❌ ERROR: '#{mapping_path}/barkInRoomOnly' must be true or false."
           end
+          if mapping['barkInRoomOnly'] == true && mapping['applyOnShow'] == true
+            warnings << "❌ ERROR: '#{mapping_path}' has both barkInRoomOnly and applyOnShow: a dropped bark would never set its global. Put the setGlobal in a second mapping on the same event."
+          end
           # applyOnShow: the mapping's setGlobal applies when its bark is shown. Only a bark and a setGlobal may be
           # on the mapping, so a reload with the bark still held can fire it again safely (npc-manager.js _applyMappingSetGlobal)
           if mapping.key?('applyOnShow')

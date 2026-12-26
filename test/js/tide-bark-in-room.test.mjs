@@ -86,11 +86,11 @@ test('control: without the key, or with false, the off-room bark still reaches t
 
 const skip = rubySync(['--version']).status !== 0 && 'ruby not found';
 
-function validatorIssues(value) {
+function validatorIssues(value, extra = {}) {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
       puts JSON.generate(check_unknown_fields(JSON.parse(STDIN.read)))`;
     const sc = { startRoom: 'hall', rooms: { hall: { type: 'room_office', connections: {},
-        npcs: [{ id: 'ann', npcType: 'person', eventMappings: [{ eventPattern: 'ping', bark: LINE, barkInRoomOnly: value }] }] } } };
+        npcs: [{ id: 'ann', npcType: 'person', eventMappings: [{ eventPattern: 'ping', bark: LINE, barkInRoomOnly: value, ...extra }] }] } } };
     const r = rubySync(['-e', script], { input: JSON.stringify(sc), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout.trim().split('\n').pop()).filter((s) => s.includes('barkInRoomOnly'));
@@ -103,4 +103,12 @@ test('validator: true and false pass; any other barkInRoomOnly value is an error
         const out = validatorIssues(bad);
         assert.ok(out.some((s) => s.startsWith('❌') && s.includes('barkInRoomOnly\' must be true or false')), `${JSON.stringify(bad)} -> ${JSON.stringify(out)}`);
     }
+});
+
+test('validator: barkInRoomOnly with applyOnShow is an error (a dropped bark would never set its global)', { skip }, () => {
+    const both = (v, a) => validatorIssues(v, { applyOnShow: a, setGlobal: { ran: true } });
+    const out = both(true, true);
+    assert.ok(out.some((s) => s.startsWith('❌') && s.includes('both barkInRoomOnly and applyOnShow')), JSON.stringify(out));
+    assert.deepEqual(both(false, true), []);
+    assert.deepEqual(both(true, false), []);
 });

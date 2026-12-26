@@ -4030,12 +4030,6 @@ export default class NPCManager {
   }
 
   /**
-   * A presence bark (see presenceRoom) whose player has left the room by the time it is about to show is
-   * dropped unheard, not sent to an off-room toast: the line is given back (bark-only, applyOnShow) or
-   * owed (mixed), so it plays when the player is back. A player in a room joined by an open door can
-   * still hear it, so that counts as heard and the bark shows. True when the bark lapsed.
-   */
-  /**
    * `barkInRoomOnly: true` (T5 tide events: everyone runs, only those in the player's room shout): the bark shows
    * only while the NPC is in the room the player is in; otherwise it is dropped, never an off-room toast. The rest
    * of the mapping (setGlobal, walkOut) runs as ever. True when the bark was dropped.
@@ -4051,6 +4045,12 @@ export default class NPCManager {
     return true;
   }
 
+  /**
+   * A presence bark (see presenceRoom) whose player has left the room by the time it is about to show is
+   * dropped unheard, not sent to an off-room toast: the line is given back (bark-only, applyOnShow) or
+   * owed (mixed), so it plays when the player is back. A player in a room joined by an open door can
+   * still hear it, so that counts as heard and the bark shows. True when the bark lapsed.
+   */
   _presenceLapsed(npcId, presenceRoom, eventPattern, reaction, life) {
     if (!presenceRoom) return false;
     const w = typeof window !== 'undefined' ? window : {};
