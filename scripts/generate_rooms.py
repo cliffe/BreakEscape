@@ -1177,6 +1177,7 @@ WALL_MOUNTED_EXTRAS = {
     "m10_beacon_red",
     "lodge_notice_board",
     "lodge_tide_board",
+    "body_of_knowledge_chart",
 }
 
 

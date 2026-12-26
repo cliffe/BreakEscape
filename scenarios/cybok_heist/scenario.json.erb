@@ -1,12 +1,110 @@
 {
-    "scenario_brief": "You are a cyber security student tasked with recovering the Professor's backup of the CyBOK LaTeX source files for the CyBOK 1.1 release. According to legend, the HDD is stored in a safe in the Professor's office. Follow the clues scattered around the department office to find the safe code. Time to put your physical security skills to the test! Good luck, and try not to get caught... or expelled.",
-    "endGoal": "Recover the CyBOK LaTeX source HDD",
+    "scenario_brief": "It's 7pm, the night before the next CyBOK edition goes to the printers. Ransomware encrypted the department file server this afternoon. The only clean copy of the LaTeX source is the Professor's backup drive, locked in the safe in the Professor's office, and the Professor is on a flight. The Head of School has signed off a physical security test for tonight: you, a student from the security society, get the drive out the way an intruder would. Rosa, the release editor, gets her source and a report on how you did it.",
+    "endGoal": "Get the CyBOK source drive to Rosa in reception",
     "startRoom": "reception",
+    "show_scenario_brief": "once",
     "startItemsInInventory": [
     ],
     "globalVariables": {
         "cybok_hdd_taken": false,
-        "cybok_hdd_recovered": false
+        "cybok_hdd_recovered": false,
+        "rosa_briefed": false,
+        "drive_handed_over": false,
+        "findings_done": false,
+        "findings_percent": 0,
+        "rosa_ko": false,
+        "letter_taken": false,
+        "porter_read_letter": false,
+        "porter_lent_key": false,
+        "porter_caught_you": false,
+        "porter_ko": false,
+        "admin_open": false,
+        "prof_open": false,
+        "pc_open": false,
+        "safe_open": false
+    },
+    "catchHint": false,
+    "creditsTheme": "cyber",
+    "narrator": {
+        "id": "narrator",
+        "skipTextValidation": true,
+        "voice": {
+            "name": "Charon",
+            "style": "Calm, neutral narrator describing what happens. Speak with a consistent British accent throughout.",
+            "language": "en-GB"
+        }
+    },
+    "social": {
+        "exercises": [
+            {
+                "id": "cybok_findings",
+                "scene": "sort-drill",
+                "setGlobalPrefix": "findings_",
+                "description": "Rosa's findings report: the player puts each thing they used tonight under a CyBOK 1.1 knowledge area. Draft mapping, for the owner to confirm.",
+                "config": {
+                    "scored": true,
+                    "answerKeyProfile": "cybok_1_1_draft",
+                    "retryWrong": true,
+                    "bins": [
+                        { "id": "human_factors", "label": "Human Factors", "hint": "How people actually use security, and why they work round it." },
+                        { "id": "cryptography", "label": "Cryptography", "hint": "Protecting data with secrets such as keys: what encryption is and isn't." },
+                        { "id": "aaa", "label": "Authentication, Authorisation & Accountability", "hint": "Proving who someone is, and deciding what they may do." },
+                        { "id": "rmg", "label": "Risk Management & Governance", "hint": "Deciding which risks matter and which controls to pay for." }
+                    ],
+                    "cards": [
+                        {
+                            "id": "encoded_password",
+                            "situation": "The Professor used Base64 to hide a password.",
+                            "answer": "cryptography",
+                            "acceptable": ["human_factors"],
+                            "reason": "Base64 has no secret, so anyone can turn it back. Cryptography protects data with secrets an attacker doesn't have, such as keys. An encoding has none, so it protects nothing.",
+                            "wrongReasons": {
+                                "aaa": "This area is about checking who someone is. The weak spot here was how the password was disguised, not the login check.",
+                                "rmg": "Nobody weighed up a risk or chose a control here. The finding is about what Base64 does to the text."
+                            }
+                        },
+                        {
+                            "id": "safe_note",
+                            "situation": "A note on the Professor's PC said how to get the safe code.",
+                            "answer": "human_factors",
+                            "acceptable": ["aaa"],
+                            "reason": "People write down what they can't remember. Human Factors looks at security that people can live with, so they don't need notes like this.",
+                            "wrongReasons": {
+                                "cryptography": "Nothing here was encoded or encrypted. The note was in plain words.",
+                                "rmg": "Nobody weighed up a risk here. The Professor wrote down something they kept forgetting."
+                            }
+                        },
+                        {
+                            "id": "old_locks",
+                            "situation": "The office doors have old locks that can be picked. Nobody has decided whether to replace them.",
+                            "answer": "rmg",
+                            "acceptable": ["aaa"],
+                            "reason": "CyBOK has no area just for doors and locks. Deciding whether old locks are a risk worth paying to fix is risk management. A lock does decide who gets in, but Authentication, Authorisation & Accountability is mostly about people and accounts on computer systems.",
+                            "wrongReasons": {
+                                "human_factors": "Nobody found these locks hard to use. The trouble is that they're old and nobody replaced them.",
+                                "cryptography": "These are metal locks. No data was hidden or encrypted."
+                            }
+                        }
+                    ],
+                    "strings": {
+                        "title": "Findings report",
+                        "heading": "Your findings",
+                        "intro": "Each card is something you used tonight. Put it under the CyBOK area it belongs to.",
+                        "binsLabel": "CyBOK areas",
+                        "pickLabel": "Which area does this go under?",
+                        "binsBoardLabel": "Filed so far",
+                        "caution": "Close: that area fits too, but {bin} fits better.",
+                        "tryAgain": "Not this area. Choose again.",
+                        "finish": "See the report",
+                        "summaryHeading": "Your report",
+                        "summaryAcceptable": "Close. {bin} fits better.",
+                        "scoreLine": "You put {correct} of {total} under the best area.",
+                        "safeOne": "1 more was close.",
+                        "safeMany": "{n} more were close."
+                    }
+                }
+            }
+        ]
     },
     "music": {
         "events": [
@@ -21,9 +119,22 @@
                     { "text": "EXERCISE COMPLETE", "style": "title" },
                     { "text": "The CyBOK source drive is out of the Professor's office", "style": "subtitle" },
                     { "section": "WHAT YOU DID", "lines": [
-                        { "text": "You picked the lock on the admin office door." },
-                        { "text": "You got into the Professor's office." },
-                        { "text": "You opened the wall safe and walked out with the drive." }
+                        { "text": "You got past the admin office door." },
+                        { "text": "Winston signed the admin office key out to you in his key log.", "condition": "globalVars.porter_lent_key === true" },
+                        { "text": "Winston caught you at a lock and read your letter.", "condition": "globalVars.porter_read_letter === true" },
+                        { "text": "Winston caught you at a lock and let the test run.", "condition": "globalVars.porter_caught_you === true && !globalVars.porter_read_letter" },
+                        { "text": "You opened the Professor's safe and carried the drive out." },
+                        { "text": "You went through your findings with Rosa.", "condition": "globalVars.findings_done === true" }
+                    ] },
+                    { "section": "WHAT CHANGES", "lines": [
+                        { "text": "Your report goes to the Head, who decides whether to replace the old office locks.", "condition": "globalVars.findings_done === true && !globalVars.rosa_ko" },
+                        { "text": "The old office locks stay until someone decides to replace them.", "condition": "!globalVars.findings_done || globalVars.rosa_ko === true" },
+                        { "text": "The Professor's password goes in a password manager, not on a sticky note." },
+                        { "text": "Rosa sends the source to the printers on time.", "condition": "!globalVars.rosa_ko" },
+                        { "text": "Rosa was knocked out. The release went out late, and no report reached the Head.", "condition": "globalVars.rosa_ko === true && !globalVars.findings_done" },
+                        { "text": "Rosa was knocked out. The release went out late.", "condition": "globalVars.rosa_ko === true && globalVars.findings_done === true" },
+                        { "text": "Winston was knocked out. That goes in the report too.", "condition": "globalVars.porter_ko === true && !globalVars.rosa_ko" },
+                        { "text": "Winston was knocked out too.", "condition": "globalVars.porter_ko === true && globalVars.rosa_ko === true" }
                     ] },
                     { "section": "WORTH REMEMBERING", "lines": [
                         { "text": "A pin tumbler lock can be picked: it slows an intruder, it does not stop one." },
@@ -36,31 +147,42 @@
     },
     "objectives": [
         {
-            "aimId": "recover_cybok_source",
-            "title": "Recover the CyBOK source backup",
+            "aimId": "reach_the_safe",
+            "title": "Get to the Professor's safe",
             "status": "active",
             "order": 0,
-            "missionConclusion": true,
-            "concludeRequires": {},
-            "conclusionScreen": { "type": "bond_visualiser", "deferToMusic": true },
             "tasks": [
                 {
                     "taskId": "enter_admin_office",
-                    "title": "Get past the admin office lock",
+                    "title": "Get past the admin office door",
                     "type": "enter_room",
                     "targetRoom": "admin_office",
-                    "status": "active"
+                    "status": "active",
+                    "onComplete": { "setGlobal": { "admin_open": true } }
                 },
                 {
                     "taskId": "enter_professors_office",
                     "title": "Get into the Professor's office",
                     "type": "enter_room",
                     "targetRoom": "professors_office",
-                    "status": "active"
-                },
+                    "status": "active",
+                    "onComplete": { "setGlobal": { "prof_open": true } }
+                }
+            ]
+        },
+        {
+            "aimId": "recover_cybok_source",
+            "title": "Recover the CyBOK source",
+            "status": "locked",
+            "order": 1,
+            "unlockCondition": { "aimsCompleted": ["reach_the_safe"] },
+            "missionConclusion": true,
+            "concludeRequires": {},
+            "conclusionScreen": { "type": "bond_visualiser", "deferToMusic": true },
+            "tasks": [
                 {
                     "taskId": "take_cybok_hdd",
-                    "title": "Recover the CyBOK source drive",
+                    "title": "Take the source drive from the safe",
                     "type": "collect_items",
                     "targetItemIds": ["cybok_source_hdd"],
                     "targetCount": 1,
@@ -69,7 +191,14 @@
                 },
                 {
                     "taskId": "leave_with_cybok_hdd",
-                    "title": "Carry it back to the admin office to finish",
+                    "title": "Hand the drive to Rosa in reception",
+                    "type": "manual",
+                    "status": "locked",
+                    "onComplete": { "unlockTask": "file_findings" }
+                },
+                {
+                    "taskId": "file_findings",
+                    "title": "Go through your findings with Rosa",
                     "type": "manual",
                     "status": "locked",
                     "onComplete": { "setGlobal": { "cybok_hdd_recovered": true } }
@@ -81,7 +210,8 @@
         "reception": {
             "type": "room_reception",
             "connections": {
-                "north": "admin_office"
+                "north": "admin_office",
+                "east": "reading_room"
             },
             "npcs": [
                 {
@@ -93,53 +223,156 @@
                     "currentKnot": "start",
                     "eventMappings": [
                         {
-                            "eventPattern": "room_entered:admin_office",
-                            "condition": "globalVars.cybok_hdd_taken === true && !globalVars.cybok_hdd_recovered",
-                            "completeTask": "leave_with_cybok_hdd"
+                            "eventPattern": "room_entered:reception",
+                            "condition": "globalVars.rosa_ko === true && globalVars.cybok_hdd_taken === true && !globalVars.cybok_hdd_recovered",
+                            "completeTask": ["leave_with_cybok_hdd", "file_findings"]
+                        },
+                        {
+                            "eventPattern": "global_variable_changed:rosa_ko",
+                            "condition": "globalVars.rosa_ko === true && globalVars.cybok_hdd_taken === true && !globalVars.cybok_hdd_recovered",
+                            "completeTask": ["leave_with_cybok_hdd", "file_findings"]
+                        },
+                        {
+                            "eventPattern": "item_picked_up:notes",
+                            "condition": "data.itemId === 'head_letter'",
+                            "setGlobal": { "letter_taken": true }
+                        },
+                        {
+                            "eventPattern": "item_unlocked",
+                            "condition": "data.itemId === 'prof_pc'",
+                            "setGlobal": { "pc_open": true }
+                        },
+                        {
+                            "eventPattern": "item_unlocked",
+                            "condition": "data.itemId === 'prof_safe'",
+                            "setGlobal": { "safe_open": true }
                         }
                     ]
+                },
+                {
+                    "id": "winston_achebe",
+                    "displayName": "Winston Achebe",
+                    "npcType": "person",
+                    "position": { "x": 2, "y": 3 },
+                    "spriteSheet": "male_security_guard_v2",
+                    "spriteTalk": "assets/characters/male_security_guard_talk.png",
+                    "spriteVisemes": "assets/characters/male_security_guard_visemes.png",
+                    "avatar": "assets/characters/male_security_guard_v2_headshot.png",
+                    "storyPath": "scenarios/cybok_heist/ink/winston.json",
+                    "currentKnot": "start",
+                    "voice": {
+                        "name": "Algenib",
+                        "style": "An older university night porter, dry and unhurried, who has seen it all. Speak with a consistent London accent throughout. Use a low pitch.",
+                        "language": "en-GB"
+                    },
+                    "globalVarOnKO": "porter_ko",
+                    "itemsHeld": [
+                        {
+                            "type": "key",
+                            "id": "admin_office_key",
+                            "name": "Admin office key",
+                            "takeable": true,
+                            "opens_lock": "admin_office_key",
+                            "keyPins": [60, 50, 40, 30],
+                            "observations": "The porter's key to the admin office, on a tag marked 'Admin'"
+                        }
+                    ],
+                    "eventMappings": [
+                        {
+                            "eventPattern": "lockpick_used_in_view",
+                            "condition": "!globalVars.porter_caught_you",
+                            "setGlobal": { "porter_caught_you": true },
+                            "conversationMode": "person-chat",
+                            "targetKnot": "caught"
+                        }
+                    ]
+                },
+                {
+                    "id": "rosa_fenwick",
+                    "displayName": "Rosa Fenwick",
+                    "npcType": "person",
+                    "position": { "x": 4, "y": 3 },
+                    "spriteSheet": "female_scientist_v2",
+                    "spriteTalk": "assets/characters/female_scientist_talk.png",
+                    "spriteVisemes": "assets/characters/female_scientist_visemes.png",
+                    "avatar": "assets/characters/female_scientist_v2_headshot.png",
+                    "storyPath": "scenarios/cybok_heist/ink/rosa.json",
+                    "currentKnot": "start",
+                    "voice": {
+                        "name": "Kore",
+                        "style": "A tired university release editor in her forties, brisk and plain-spoken under deadline pressure. Speak with a consistent British accent throughout. Use a mid-range pitch.",
+                        "language": "en-GB"
+                    },
+                    "globalVarOnKO": "rosa_ko",
+                    "timedConversation": {
+                        "delay": 0,
+                        "targetKnot": "opening",
+                        "waitForEvent": "game_loaded",
+                        "skipIfGlobal": "rosa_briefed",
+                        "setGlobalOnStart": "rosa_briefed"
+                    }
                 }
             ],
             "objects": [
+                {
+                    "type": "notes",
+                    "id": "head_letter",
+                    "name": "Letter from the Head of School",
+                    "takeable": true,
+                    "readable": true,
+                    "position": { "x": 3.4, "y": 1.7 },
+                    "text": "SCHOOL OF COMPUTING: HEAD OF SCHOOL\n\nTo whom it may concern,\n\nThe bearer is carrying out a physical security test for the School tonight only, on my authority and at the request of Dr Rosa Fenwick.\n\nScope: the admin office and the Professor's office, by any means an intruder might use. Nothing is to be damaged or taken except the Professor's CyBOK backup drive, which goes straight to Dr Fenwick in reception.\n\nShow this if anyone stops you.\n\nSigned, Head of School",
+                    "observations": "A signed letter on Rosa's desk, addressed to whoever stops you"
+                },
+                {
+                    "type": "kettle",
+                    "id": "reception_kettle",
+                    "name": "Kettle",
+                    "sprite": "kettle1",
+                    "takeable": false,
+                    "position": { "x": 1, "y": 4 },
+                    "observations": "The porter's kettle, still warm"
+                },
                 {
                     "type": "phone",
                     "id": "reception_phone",
                     "name": "Reception Phone",
                     "takeable": false,
                     "readable": true,
-                    "voice": "Welcome to the Computer Science Department! The CyBOK backup is in the Professor's safe. The door through to the offices is also locked, so I guess it's safe for now.",
+                    "voice": "Rosa, it's me, I'm boarding. I'll be out of signal till Thursday. And please, don't let anyone touch my office.",
                     "ttsVoice": {
-                        "name": "Leda",
-                        "style": "Friendly receptionist leaving a voicemail. Speak with a consistent British Received Pronunciation accent throughout — do not shift to any other accent. Use a warm, mid-range pitch.",
+                        "name": "Iapetus",
+                        "style": "An older academic leaving a hurried voicemail at an airport gate. Speak with a consistent Scottish accent throughout — do not shift to any other accent. Use a low, slightly gravelly pitch.",
                         "language": "en-GB"
                     },
-                    "sender": "Receptionist",
-                    "timestamp": "Now",
-                    "observations": "The reception phone plays back a voicemail message"
+                    "sender": "The Professor",
+                    "timestamp": "4:52pm",
+                    "observations": "The reception phone has a voicemail for Rosa"
                 },
                 {
                     "type": "notes",
-                    "name": "Lockpicking Hint Notice",
+                    "name": "Porter's Notice",
                     "takeable": true,
                     "readable": true,
-                    "text": "DEPARTMENT NOTICE:\n\nMany doors use pin tumbler locks.\n\nTip: Using a lockpick set, apply tension to the lock while manipulating the pins with a pick.\n\nDo NOT attempt this in front of colleagues.",
-                    "observations": "A cautionary notice about lockpicking techniques"
+                    "text": "PORTER'S NOTICE\n\nThe office doors past reception still have their old pin tumbler locks. New locks have been asked for. No decision yet.\n\nLost or forgotten your key? Ask the night porter at reception, who signs keys out in the key log.",
+                    "observations": "A notice from the porter about the office doors"
                 },
                 {
                     "type": "bag",
-                    "name": "Heist Gear Backpack",
+                    "name": "Gear Bag",
                     "locked": false,
+                    "observations": "Your bag for tonight's test",
                     "contents": [
                         {
                             "type": "lockpick",
-                            "name": "Lock Pick Kit",
+                            "name": "Lock Pick Set",
                             "takeable": true
                         },
                         {
                             "type": "workstation",
-                            "name": "Crypto Analysis Station",
+                            "name": "CyberChef Laptop",
                             "takeable": true,
-                            "observations": "A powerful workstation for cryptographic analysis"
+                            "observations": "A laptop with CyberChef open, for encoding and decoding text"
                         }
                     ]
                 }
@@ -152,7 +385,7 @@
             "requires": "admin_office_key",
             "keyPins": [60,50,40,30],
             "difficulty": "medium",
-            "door_sign": "Admin Office - Authorized Personnel Only",
+            "door_sign": "Admin Office: staff only",
             "connections": {
                 "north": "professors_office",
                 "south": "reception"
@@ -163,16 +396,8 @@
                     "name": "Professor's briefcase",
                     "locked": true,
                     "takeable": false,
-                    "observations": "A worn briefcase sitting in the corner, partially open",
+                    "observations": "A worn briefcase sitting in the corner, shut and locked",
                     "contents": [
-                        {
-                            "type": "notes",
-                            "name": "CyBOK Reference",
-                            "takeable": true,
-                            "readable": true,
-                            "text": "CYBOK 1.1 KNOWLEDGE AREAS:\n\n# Introductory Concepts\nIntroduction to CyBOK\n\n# Human, Organisational & Regulatory Aspects\nRisk Management & Governance\nLaw & Regulation\nHuman Factors\nPrivacy & Online Rights\n\n# Attacks & Defences\nMalware & Attack Technologies\nAdversarial Behaviours\nSecurity Operations & Incident Management\nForensics\n\n# Systems Security\nCryptography\nOperating Systems & Virtualisation Security\nDistributed Systems Security\nFormal Methods for Security\nAuthentication, Authorisation & Accountability\n\n# Software and Platform Security\nSoftware Security\nWeb & Mobile Security\nSecure Software Lifecycle\n\n# Infrastructure Security\nApplied Cryptography\nNetwork Security\nHardware Security\nCyber Physical Systems\nPhysical Layer and Telecommunications Security",
-                            "observations": "A reference card with CyBOK categories and knowledge areas listed"
-                        },
                         {
                             "type": "key",
                             "name": "Professor's Office Key",
@@ -182,6 +407,15 @@
                             "observations": "A dusty key marked 'Professor'."
                         }
                     ]
+                },
+                {
+                    "type": "notes",
+                    "id": "admin_key_log",
+                    "name": "Key Log",
+                    "takeable": false,
+                    "readable": true,
+                    "text": "OFFICE KEY LOG (night porter)\n\nMon: admin office key out 18:10, back 18:40. W. Achebe\nTue: seminar room key out 08:05, back 08:20. W. Achebe\nWed: admin office key out 19:30, back 19:45. W. Achebe\n\nOffice keys stay with the porter, who writes each one in here. Bring it back when you're done.",
+                    "observations": "The porter's log of office keys signed out"
                 }
             ]
         },
@@ -195,10 +429,11 @@
             "requires": "prof_office_key",
             "keyPins": [40, 35, 38, 32],
             "difficulty": "medium",
-            "door_sign": "Professor's Office - Do Not Disturb!",
+            "door_sign": "Professor's Office",
             "objects": [
                 {
                     "type": "pc",
+                    "id": "prof_pc",
                     "name": "Professor's PC",
                     "takeable": false,
                     "lockType": "password",
@@ -208,33 +443,27 @@
                     "locked": true,
                     "postitNote": "Y3lib2syMDI1Cg==",
                     "showPostit": true,
-                    "observations": "The Professor's PC with a Base64-encoded password on a sticky note. This is an encoding challenge!",
+                    "observations": "A sticky note on the screen with a string of letters ending in = signs.",
                     "contents": [
                         {
                             "type": "text_file",
-                            "name": "Safe Code Hint - DECODED",
+                            "name": "Safe code note",
                             "takeable": false,
                             "readable": true,
-                            "text": "SAFE CODE DECODED:\n\nSafe PIN, 4 digits: the number of Knowledge Areas in CyBOK 1.1, with zeros in front to fill it. The introduction is not one.\n\nWritten down after I forgot it twice.\n"
+                            "text": "SAFE CODE\n\nSafe PIN, 4 digits: the number of Knowledge Areas in CyBOK 1.1, with zeros in front to fill it. The introduction is not one.\n\nWritten down after I forgot it twice.\n"
                         }
                     ]
                 },
                 {
-                    "type": "notes",
-                    "name": "Using Cyber Chef to Decode Base64",
-                    "takeable": true,
-                    "readable": true,
-                    "text": "CYBER CHEF TIPS:\n\nTo decode Base64 strings, use Cyber Chef's 'From Base64' operation.\n\nExample:\nInput: Y3lib2syMDI0\nOperation: From Base64\nOutput: cybok2024\n\nCyber Chef is a powerful tool for all your encoding and decoding needs!\n\nA good clue that a string is Base64 is if it ends with '=' or '==', though only some lengths need this padding.\n\nBase64 only changes how text looks: it keeps nothing secret, and anyone can turn it back.\n\nHappy decoding!",
-                    "observations": "A quick reference guide for using Cyber Chef to decode Base64"
-                },
-                {
                     "type": "safe",
+                    "id": "prof_safe",
                     "name": "Wall Safe",
                     "takeable": false,
                     "locked": true,
                     "lockType": "pin",
                     "requires": "0021",
                     "difficulty": "hard",
+                    "wrongPinHint": "The safe code note on the Professor's PC says what the number is.",
                     "observations": "A secure safe with a digital PIN lock",
                     "contents": [
                         {
@@ -243,17 +472,64 @@
                             "name": "CyBOK LaTeX Source HDD",
                             "takeable": true,
                             "readable": true,
-                            "observations": "The Professor's backup drive of the CyBOK LaTeX source. It is the only offline copy, and the next release depends on it."
-                        },
-                        {
-                            "type": "notes",
-                            "name": "CyBOK LaTeX Source Notes",
-                            "takeable": true,
-                            "readable": true,
-                            "text": "CYBOK 1.1 LATEX SOURCE BACKUP\n\nThis drive holds the LaTeX source of every CyBOK 1.1 Knowledge Area chapter: over 1,000 pages.\n\nIt is the only offline copy. Without it, the next release would have to be rebuilt from the published PDFs.",
-                    "observations": "A label on what the backup drive holds"
+                            "text": "A backup drive labelled 'CyBOK source'. It holds the LaTeX source of every knowledge area chapter: the only clean copy since ransomware locked the file server. Rosa needs it in reception tonight to send the edition to the printers.",
+                            "observations": "The Professor's backup drive."
                         }
                     ]
+                }
+            ]
+        },
+        "reading_room": {
+            "type": "room_library_1x2gu",
+            "connections": {
+                "west": "reception"
+            },
+            "door_sign": "CyBOK Reading Room",
+            "objects": [
+                {
+                    "type": "uni_poster",
+                    "id": "cybok_chart",
+                    "name": "CyBOK Knowledge Area Chart",
+                    "sprite": "body_of_knowledge_chart",
+                    "takeable": false,
+                    "readable": true,
+                    "readDisplay": "gameDisplay",
+                    "wallMounted": true,
+                    "position": { "x": 8.0, "y": 0.8 },
+                    "text": "CYBOK 1.1 KNOWLEDGE AREAS\n\nINTRODUCTORY CONCEPTS\nIntroduction to CyBOK\n\nHUMAN, ORGANISATIONAL & REGULATORY ASPECTS\nRisk Management & Governance\nLaw & Regulation\nHuman Factors\nPrivacy & Online Rights\n\nATTACKS & DEFENCES\nMalware & Attack Technologies\nAdversarial Behaviours\nSecurity Operations & Incident Management\nForensics\n\nSYSTEMS SECURITY\nCryptography\nOperating Systems & Virtualisation Security\nDistributed Systems Security\nFormal Methods for Security\nAuthentication, Authorisation & Accountability\n\nSOFTWARE AND PLATFORM SECURITY\nSoftware Security\nWeb & Mobile Security\nSecure Software Lifecycle\n\nINFRASTRUCTURE SECURITY\nApplied Cryptography\nNetwork Security\nHardware Security\nCyber Physical Systems\nPhysical Layer and Telecommunications Security",
+                    "observations": "A wall chart of the CyBOK 1.1 knowledge areas, grouped under headings"
+                },
+                {
+                    "type": "notes",
+                    "id": "cybok_areas_sheet",
+                    "name": "Four CyBOK Areas",
+                    "takeable": true,
+                    "readable": true,
+                    "position": { "x": 0.45, "y": 3.55 },
+                    "text": "FOUR CYBOK 1.1 AREAS IN BRIEF\n\nHuman Factors: how people actually use security, and why they work round it.\n\nCryptography: protecting data with secrets such as keys, and what encryption is and isn't.\n\nAuthentication, Authorisation & Accountability: proving who someone is, and deciding what they may do.\n\nRisk Management & Governance: deciding which risks matter and which controls to pay for.",
+                    "observations": "A printed sheet with a line each on four CyBOK areas"
+                },
+                {
+                    "type": "notes",
+                    "id": "cyberchef_howto",
+                    "name": "Decoding with CyberChef",
+                    "takeable": true,
+                    "readable": true,
+                    "position": { "x": 0.45, "y": 0.8 },
+                    "text": "DECODING WITH CYBERCHEF\n\nTo turn Base64 back into text, use CyberChef's 'From Base64' operation.\n\nExample:\nInput: aGVsbG8gd29ybGQ=\nOperation: From Base64\nOutput: hello world\n\nA string that ends in '=' or '==' is often Base64, though only some lengths need this padding.\n\nBase64 only changes how text looks: it keeps nothing secret, and anyone can turn it back.",
+                    "observations": "A how-to sheet on decoding Base64 with CyberChef"
+                },
+                {
+                    "type": "whiteboard",
+                    "id": "release_whiteboard",
+                    "name": "Release Checklist",
+                    "sprite": "clipboard_chart1",
+                    "takeable": false,
+                    "readable": true,
+                    "wallMounted": true,
+                    "position": { "x": 4.8, "y": 0.95 },
+                    "text": "CYBOK RELEASE: TONIGHT\n\n- Proof read: done\n- Index built: done\n- PDF to the printers by 9am: waiting on the source",
+                    "observations": "Rosa's release checklist on a clipboard"
                 }
             ]
         }

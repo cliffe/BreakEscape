@@ -1,0 +1,13 @@
+{
+  "key": "c180fb1b99ae5ac018da0fd41dbbc941",
+  "npc": "winston_achebe",
+  "text": "Mind how you go.",
+  "voice": "Algenib",
+  "style": "An older university night porter, dry and unhurried, who has seen it all. Speak with a consistent London accent throughout. Use a low pitch.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "cybok_heist",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:29:26Z"
+}

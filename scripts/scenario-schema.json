@@ -4024,6 +4024,7 @@
               "answer": {"oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}, "minItems": 1}], "description": "A bin id, or a list of bin ids that are all accepted"},
               "acceptable": {"type": "array", "items": {"type": "string", "minLength": 1}, "description": "Scored drills only: extra bin ids (not the answer) that score as a cautious choice, earning a point and shown neutrally in the summary (never marked red). Use for a safe/ask-first option the brief promises is never wrong. Overrides the drill-level sortDrill.acceptable for this card; an empty array switches it off here"},
               "reason": {"type": "string", "minLength": 1},
+              "wrongReasons": {"type": "object", "additionalProperties": {"type": "string", "minLength": 1}, "description": "retryWrong drills only: { <binId>: line } shown after a drop in that bin, saying why it does not fit without naming the right bin. Keys are bins that are not the answer"},
               "locked": {"type": "boolean", "description": "A deployment's overrides never change or drop this card"},
               "confirmed": {"type": "boolean", "description": "false: never drawn (an organisation has not confirmed the card). Default true"},
               "new": {"type": "boolean", "description": "Shown with a New badge, and first when drawRules.newFirst"}
@@ -4039,6 +4040,7 @@
           "additionalProperties": false
         },
         "drawCount": {"type": "integer", "minimum": 1, "description": "Draw this many cards from the confirmed bank (default: all of them)"},
+        "retryWrong": {"type": "boolean", "description": "Opt-in (default false): a drop that is neither an answer nor an acceptable bin does not settle the card. strings.tryAgain and the card's wrongReasons[bin] say why that bin does not fit, never which does; the bin is greyed for that card and the learner chooses again. Only the settling drop is scored"},
         "strings": {"type": "object", "description": "Wording over the drill's defaults (sort-drill-model.js DEFAULT_TEXT), keyed by line", "additionalProperties": {"type": "string"}}
       },
       "patternProperties": {"^_": {}},

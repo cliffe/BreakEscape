@@ -1,0 +1,13 @@
+{
+  "key": "e31da7a754bbb8a6f384e6f1b8492386",
+  "npc": "rosa_fenwick",
+  "text": "Copied. Here, keep hold of it till the Professor's back.",
+  "voice": "Kore",
+  "style": "A tired university release editor in her forties, brisk and plain-spoken under deadline pressure. Speak with a consistent British accent throughout. Use a mid-range pitch.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "cybok_heist",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:33:13Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "f1c7ee1d099c48039b17888b6414f089",
+  "npc": "rosa_fenwick",
+  "text": "Then put zeros in front to make four digits.",
+  "voice": "Kore",
+  "style": "A tired university release editor in her forties, brisk and plain-spoken under deadline pressure. Speak with a consistent British accent throughout. Use a mid-range pitch.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "cybok_heist",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:33:02Z"
+}

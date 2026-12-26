@@ -1,0 +1,13 @@
+{
+  "key": "6319140fa16f8cfca03fd98c0d68cefe",
+  "npc": "rosa_fenwick",
+  "text": "Look at how the note ends. Text that ends in equals signs is often encoded.",
+  "voice": "Kore",
+  "style": "A tired university release editor in her forties, brisk and plain-spoken under deadline pressure. Speak with a consistent British accent throughout. Use a mid-range pitch.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "cybok_heist",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:32:26Z"
+}

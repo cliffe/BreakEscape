@@ -1,0 +1,13 @@
+{
+  "key": "a4a4b566d81c564826915215f428e9df",
+  "npc": "rosa_fenwick",
+  "text": "Winston's out cold. I'll ring someone for him. The Head will hear about that.",
+  "voice": "Kore",
+  "style": "A tired university release editor in her forties, brisk and plain-spoken under deadline pressure. Speak with a consistent British accent throughout. Use a mid-range pitch.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "cybok_heist",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:31:09Z"
+}

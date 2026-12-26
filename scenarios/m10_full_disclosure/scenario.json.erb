@@ -1089,6 +1089,18 @@ credits_fragment = JSON.parse(<<~'JSON')
             }
           ]
         }
+      ],
+      "lines": [
+        {
+          "text": "SEATTLE",
+          "style": "section-header",
+          "condition": "globalVars.release_fired === true"
+        },
+        {
+          "text": "Hit when the count ran out. Hospital systems went first.",
+          "style": "warning",
+          "condition": "globalVars.release_fired === true"
+        }
       ]
     },
     "safetynet_join": {

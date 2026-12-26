@@ -43,7 +43,7 @@
                     ] },
                     { "section": "WHO WAS BEHIND IT", "lines": [
                         { "text": "The insider was Alex Morgan, the security consultant." },
-                        { "text": "The camera system login, the fingerprint report and an old job at Rivera Technologies all point to them." }
+                        { "text": "The print on the closet safe and the car in the south lot both point to them." }
                     ] },
                     { "section": "WORTH REMEMBERING", "lines": [
                         { "text": "People leave fingerprints on the things they touch, and those prints can be copied." },
@@ -236,7 +236,7 @@
                             "eventPattern": "global_variable_changed:empty_case_read",
                             "condition": "value === true && !globalVars.prototype_in_hand",
                             "onceOnly": true,
-                            "sendTimedMessage": { "delay": 1500, "message": "The camera log has the consultant's login at 03:41. Same minute that tracker last pinged." }
+                            "sendTimedMessage": { "delay": 1500, "message": "Empty? Then check where its tracker last pinged. Nothing's come past my gate." }
                         },
                         {
                             "eventPattern": "global_variable_changed:prototype_taken",
@@ -386,7 +386,7 @@
                     "position": { "x": 7.75, "y": 5.25, "elevation": 30 },
                     "takeable": true,
                     "readable": true,
-                    "text": "Night Shift (00:00-08:00):\n- John Reynolds: Front Entrance\n- Mark Stevens: Lab Wing (ON LEAVE)\n- Sarah Mensah: Server Room\n\nNOTE: Due to staffing shortage, server room checks reduced to hourly instead of every 30 minutes.\n\nStaff parking (south lot):\n- Dr Eleanor Chen: LK21 RTE\n- Dr Marcus Patel: BD19 XNM\n- Priya Nair: YS22 HLP\n- Alex Morgan (contractor): MA70 KVZ",
+                    "text": "Night Shift (00:00-08:00):\n- John Reynolds: Front Entrance\n- Mark Stevens: Lab Wing (ON LEAVE)\n- Sarah Mensah: Server Room and Loading Dock\n\nNOTE: Due to staffing shortage, server room checks reduced to hourly instead of every 30 minutes.\n\nStaff parking (south lot):\n- Dr Eleanor Chen: LK21 RTE\n- Dr Marcus Patel: BD19 XNM\n- Priya Nair: YS22 HLP\n- Alex Morgan (contractor): MA70 KVZ",
                     "observations": "The security guard rotation schedule for last night"
                 }
             ]
@@ -415,7 +415,7 @@
                     "name": "Access Log",
                     "takeable": true,
                     "readable": true,
-                    "text": "READER ENROLMENT LOG\n02:16 Server Room data safe: enrolled print changed. Account: admin.\n\nKEY REGISTER\nAlex Morgan (contractor): Server Room door key, issued, not returned.\n03:24 Director's cabinet key signed out: A. Morgan.",
+                    "text": "READER ENROLMENT LOG\n02:16 Server Room data safe: enrolled print changed. Account: admin.\n\nKEY REGISTER\nTemporary pass (holder not entered): Server Room door key, issued, not returned.\n03:24 Director's cabinet key signed out: initials A.M.",
                     "observations": "The lab's reader enrolment and key log"
                 },
                 {
@@ -423,7 +423,7 @@
                     "name": "Fingerprint Comparison Report",
                     "takeable": true,
                     "readable": true,
-                    "text": "Fingerprint Analysis:\nRecent unauthorised access shows fingerprints matching consultant Alex Morgan (74% confidence).\n\nNOTE: Further analysis needed for confirmation.",
+                    "text": "Fingerprint Analysis:\nPrints from the unauthorised access match none of the research team. One partial match to another pass holder (74% confidence).\n\nName withheld until the match is confirmed.",
                     "observations": "A report analysing fingerprints found on breached equipment"
                 }
             ]

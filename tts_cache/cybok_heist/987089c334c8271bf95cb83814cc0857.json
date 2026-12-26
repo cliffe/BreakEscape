@@ -1,0 +1,13 @@
+{
+  "key": "987089c334c8271bf95cb83814cc0857",
+  "npc": "winston_achebe",
+  "text": "I saw what happened to Rosa. Don't think I'll forget it.",
+  "voice": "Algenib",
+  "style": "An older university night porter, dry and unhurried, who has seen it all. Speak with a consistent London accent throughout. Use a low pitch.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "cybok_heist",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:29:11Z"
+}
