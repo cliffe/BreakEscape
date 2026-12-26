@@ -1,0 +1,8 @@
+{
+  "female_hacker_hood_down_v2": {"breathing-idle_south": [30, 49], "breathing-idle_north": [49, 46], "walk_south-east": {"offset": [0, 0]}},
+  "female_telecom_v2": {"breathing-idle_south-west": [47, 52]},
+  "male_hacker_hood_v2": {"walk_north": {"offset": [0, 0]}, "walk_south-west": {"offset": [0, 0]}, "walk_south": {"offset": [0, -2]}},
+  "male_office_worker_v2": {"breathing-idle_south": [31, 48]},
+  "male_security_guard_v2": {"walk_north": {"offset": [0, 0]}},
+  "male_spy_v2": {"walk_north": {"offset": [0, 0]}}
+}
