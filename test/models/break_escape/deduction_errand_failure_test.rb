@@ -30,13 +30,10 @@ module BreakEscape
       Source.new(needs, npc, closed_by)
     end
 
-    # The member scans a raffle card at the drum; or a keylogger records them at their own desk.
+    # The member scans a raffle card at the drum. The card is printed (every role can) or written on
+    # a blank. Keyloggers belong to one role or one errand, so no source here counts on one.
     def self.raffle(name)
-      from("lodge_raffle_card_#{name}", 'lodge_raffle_drum', npc: "ded_l_#{name}")
-    end
-
-    def self.keyloggers(dock, npc)
-      %w[lodge_keylogger_a lodge_keylogger_b].map { |logger| from(logger, dock, npc: npc) }
+      from('lodge_raffle_printer', 'lodge_raffle_drum', npc: "ded_l_#{name}")
     end
 
     # Object and room locks that are neither key nor login, by id. An empty list: nothing before the
@@ -52,20 +49,18 @@ module BreakEscape
       'wrona_tablet' => [from('lodge_item_58')],
       'lodge_oduya_phone' => [from('lodge_catalogue_pc')], # her date post
       'lodge_hargreaves_phone' => [from('lodge_catalogue_pc')], # her date post
-      'lodge_siobhan_pc' => [from('lodge_siobhan_postit'), from('lodge_siobhan_note'),
-                             *keyloggers('lodge_siobhan_dock', 'ded_l_secretary')],
+      'lodge_siobhan_pc' => [from('lodge_siobhan_postit'), from('lodge_siobhan_note')],
       'lodge_door_log' => [from('lodge_secretary_badge')]
     }.freeze
 
     # How each account holder's password can be had.
     CREDENTIALS = {
       'ded_l_quayle' => [raffle('quayle'), from('lodge_phone', closed_by: ['lodge_reset_burned'])],
-      'ded_l_menon' => [raffle('menon'), *keyloggers('lodge_av_dock', 'ded_l_menon')],
+      'ded_l_menon' => [raffle('menon')],
       'ded_l_oduya' => [raffle('oduya')],
       'ded_l_wrona' => [raffle('wrona')],
       'ded_l_hargreaves' => [raffle('hargreaves')],
-      'ded_l_secretary' => [from('lodge_siobhan_postit'), from('lodge_siobhan_note'),
-                            *keyloggers('lodge_siobhan_dock', 'ded_l_secretary')]
+      'ded_l_secretary' => [from('lodge_siobhan_postit'), from('lodge_siobhan_note')]
     }.freeze
 
     def self.key_lock?(item)
