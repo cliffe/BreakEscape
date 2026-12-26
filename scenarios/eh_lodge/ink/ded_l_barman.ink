@@ -89,6 +89,10 @@ VAR lodge_keylogger_held = false // server-written: any keylogger is held
 // A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
 { kwame_met: -> hub }
 ~ kwame_met = true
+// A first meeting after the scare: the after-the-scare line lapses (R1 m4)
+{ tide_deep_clear:
+    ~ kwame_tide_said = true
+}
 Kwame Mensah: Evening. Tea, coffee, or the Society's own rum? I'd take the tea. The rum has opinions.
 Kwame Mensah: Are you any good with tills? This one's thrown me out. Admin screen, a password I never set.
 Kwame Mensah: Get me back into it and I'll go through lost property with you, and tell you who was on the terrace at the bell. #set_global:pq_ded_l_barman_taken:true

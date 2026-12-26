@@ -78,6 +78,10 @@ VAR lodge_reset_burned = false // Synced scenario global: set on the desk line w
 Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen in the foyer. She'll point you.
 // A first meeting that follows a cascade goes straight to the greeting; otherwise straight to the topics.
 ~ siobhan_met = true
+// A first meeting after the scare: the after-the-scare line lapses (R1 m4)
+{ tide_deep_clear:
+    ~ siobhan_tide_said = true
+}
 { ded_l_secretary_cascade_heard and not siobhan_cascade_noted and not ded_l_secretary_burned:
     -> hub
 }
