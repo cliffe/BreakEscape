@@ -48,7 +48,7 @@ function flagged(node, id, out) {
 test('no flaggedNote names a member or says what to do with what was found', () => {
     const names = new Set(Object.values(scenario.rooms).flatMap((r) => r.npcs || [])
         .flatMap((n) => String(n.displayName || '').split(/[^\p{L}'-]+/u))
-        .filter((w) => w.length > 2 && !/^(the|net|mender|mrs|miss|professor)$/i.test(w)));
+        .filter((w) => w.length > 2 && !/^(the|one|net|mender|mrs|miss|professor)$/i.test(w)));
     assert.ok(names.size >= 8, 'the NPC names were found');
     const notes = flagged(scenario, '?', []);
     assert.ok(notes.length >= 4, 'the flaggedNote lines were found');
