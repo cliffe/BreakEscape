@@ -5,6 +5,7 @@
 VAR tg_guest_safe = false
 VAR tg_guest_left = false
 VAR tg_guest_cost = false
+VAR met = false
 VAR pushed = false
 VAR asked_alone = false
 VAR asked_rush = false
@@ -21,14 +22,20 @@ VAR asked_rush = false
     Mrs Penrose: I've not changed my mind. I'm going once I've got my breath back.
     -> choices
 }
+{ met:
+    Mrs Penrose: Still here. I can't make up my mind.
+    -> choices
+}
+~ met = true
 Mrs Penrose: Oh, you made me jump. Are you from the lodge?
-Mrs Penrose: I've had a note from the boatman. My sister's boat is in trouble.
-Narrator: She shows you the note. "Mrs Penrose. Your sister's boat is in trouble off the point. Come to the boathouse now. Come alone and tell nobody. J. Trevail, boatman."
+Mrs Penrose: I've had a note. Listen.
+Mrs Penrose: "Your sister's boat is in trouble off the point. Come to the boathouse now. Come alone and tell nobody."
+Mrs Penrose: It's signed J. Trevail, the boatman.
 -> choices
 
 === choices ===
 * [Who brought you the note?]
-    Mrs Penrose: A lad pushed it under my door. I didn't see his face.
+    Mrs Penrose: It was under my door. I never saw who left it.
     -> choices
 * [Why would a boatman want you on your own?]
     ~ asked_alone = true
@@ -37,16 +44,17 @@ Narrator: She shows you the note. "Mrs Penrose. Your sister's boat is in trouble
     -> choices
 * [If her boat's in trouble, why not ring the coastguard?]
     ~ asked_rush = true
-    Mrs Penrose: He says now. Not in an hour. Now.
-    Mrs Penrose: I suppose the coastguard would be quicker, if it were real.
+    Mrs Penrose: It said now, and I didn't stop to think.
+    Mrs Penrose: The coastguard would be far quicker than me, wouldn't they?
     -> choices
-+ {asked_alone && asked_rush} [Alone, in a rush, tell nobody. That's how someone gets you on your own. Ring your sister first.]
++ {asked_alone && asked_rush} [Alone, in a rush, tell nobody. That's a trap. Ring your sister.]
     -> talked_down
 + [Don't be daft. Get back inside.]
     -> pushed_back
 + [It's your sister. You'd better go.]
     -> let_go
 + [I'll leave you to think.]
+    Mrs Penrose: All right. Don't be long, though.
     -> END
 
 === talked_down ===
@@ -75,6 +83,5 @@ Mrs Penrose: My sister was at home all along. I should have rung her.
 -> END
 
 === townsman ===
-Townsman: Found her below the boathouse. She'll mend.
-Townsman: Whoever it was took her bag and ran off.
+Townsman: She'll mend. Get someone to sit with her.
 -> END

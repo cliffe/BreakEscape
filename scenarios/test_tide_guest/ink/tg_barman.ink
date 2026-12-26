@@ -2,6 +2,8 @@
 VAR tg_guest_warned = false
 VAR tg_guest_safe = false
 VAR tg_guest_carried = false
+VAR tg_guest_cost = false
+VAR tg_guest_left = false
 
 === start ===
 {
@@ -9,9 +11,11 @@ VAR tg_guest_carried = false
     Barman: You found Mrs Penrose? Good. She's warming up by the fire.
 - tg_guest_carried:
     Barman: Poor woman. I should have gone out after her myself.
+- tg_guest_left || tg_guest_cost:
+    Barman: She's not on the quay now? I don't like that.
 - tg_guest_warned:
-    Barman: Mrs Penrose went out for air an hour ago. She'll be on the quay, I'd think.
-    Barman: Would you have a look? I can't leave the bar.
+    Barman: Mrs Penrose still isn't back. Could you try the quay?
+    Barman: I can't leave the bar.
 - else:
     Barman: Quiet night so far.
 }
