@@ -177,7 +177,7 @@ module BreakEscape
       return shot_refusal('bad_target') unless shot_id.is_a?(String) && shot_id.match?(SHOT_ID_PATTERN)
 
       done = deduction_shot_repeat(shot_id)
-      return { status: :ok, body: { ok: true, rounds: done } } if done
+      return deduction_shot_repeat_answer(done) if done
 
       refusal = deduction_shot_refusal(shot, params['target'])
       return shot_refusal(refusal) if refusal
@@ -195,6 +195,15 @@ module BreakEscape
     end
 
     private
+
+    # A repeat's answer: the stored count and the tide as it stands now (the public view the first answer carried, so a
+    # browser whose first answer was lost can still draw the noise). No effects, nothing spent, nothing saved.
+    def deduction_shot_repeat_answer(left)
+      body = { ok: true, rounds: left }
+      view = doom_client_view
+      body[:doom] = view if view
+      { status: :ok, body: body }
+    end
 
     # The stored answer of a shot already spent under this id, or nil.
     def deduction_shot_repeat(shot_id)

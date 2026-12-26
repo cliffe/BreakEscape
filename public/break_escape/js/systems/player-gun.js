@@ -1,7 +1,7 @@
 /**
- * The revolver, grey box (GUN_BUILD slice 1; T4_FIREARMS 4.2 to 4.4). Stand-in art and sound, no server call.
+ * The revolver (GUN_BUILD slices 1 and 3; T4_FIREARMS 4.2 to 4.4).
  *
- * Inert unless the scenario sets `gunGreyBox: true` (installPlayerGun is only called then) and the revolver is drawn.
+ * Inert unless the scenario has `social.deduction.shot` (installPlayerGun is only called then) and the revolver is drawn.
  * Drawn, a tap on a person goes here first (core/game.js, one early call): a calm staff member, townsperson or
  * nonCombatant holsters and the tap goes on to talk; a hostile or a calm case member is shot. Floor, doors and objects
  * with nobody in front, and a downed member's search spot, are not ours: handleTap returns false and the tap works as
@@ -10,8 +10,9 @@
  * The decisions are pure functions with injected helpers (decideTap, clearShot, fireKeyTarget, ShotGate) so they can
  * be unit-tested in node; installPlayerGun wires them to the live game.
  *
- * Seams for the next slices: fire asks `requestShot(target)` (async; by default the deduction case's shotFight, else
- * { ok: true }) and only one shot may be in flight. Damage, pose and sound come only after ok. No room confirm yet.
+ * A shot is one POST deduction/shot (deductionRuntime.shot) with a fresh shotId; a network failure resends the SAME
+ * shotId, so the server spends one round however many copies arrive. One shot in flight. Damage, pose, flash and
+ * sound come only after ok. The rounds are the server's: the saved `shot.roundsGlobal`, never a browser count.
  */
 import { crossesAvoidRect } from './path-avoid.js';
 
@@ -19,11 +20,34 @@ export const ROUNDS = 6;
 export const FIRE_POSE_MS = 400;
 export const GUN_ITEM_TYPE = 'revolver';
 export const DRAWN_CLASS = 'tray-gun-drawn';
+export const RETRY_MS = [400, 1500];
 export const MSG = {
     blocked: "No clear shot. Something's in the way.",
     empty: 'Empty.',
-    noTarget: 'No one to shoot at.'
+    noTarget: 'No one to shoot at.',
+    lost: 'No answer from the game. Nothing fired; try again.',
+    refused: {
+        bad_target: "You can't shoot them. The round stays in the gun.",
+        finale_calm: "They aren't fighting you. The round stays in the gun.",
+        busy: 'Not now. The round stays in the gun.'
+    }
 };
+
+/** The rounds left: the saved global the server writes, else the config's full count (a game not yet seeded). Pure. */
+export function roundsLeft(shot, globals) {
+    const v = shot && globals ? globals[shot.roundsGlobal] : undefined;
+    if (Number.isInteger(v)) return Math.max(0, v);
+    return Number.isInteger(shot?.rounds) ? shot.rounds : ROUNDS;
+}
+
+/** A fresh shot id the server accepts (/\A[A-Za-z0-9_-]{1,64}\z/). */
+export function newShotId() {
+    const rnd = Math.random().toString(36).slice(2, 10) || '0';
+    return `shot-${Date.now().toString(36)}-${rnd}`;
+}
+
+/** No status (offline, aborted) or a 5xx: the request may not have been heard, so it is sent again unchanged. */
+export const isNetworkFailure = (e) => !!e && !(Number.isInteger(e.status) && e.status < 500);
 
 /**
  * What a tap while drawn does (T4 4.2 priority table). Pure.
@@ -87,25 +111,48 @@ export function eightWay(dx, dy) {
 }
 
 /**
- * Rounds and the one-shot-in-flight rule. `request(target)` is the server seam (resolves { ok }).
- * fire() resolves 'empty' | 'busy' | 'refused' | 'fired'; onHit runs only after ok.
+ * The one-shot-in-flight rule and the request. `request(body)` is the server seam: resolves the 2xx answer, throws
+ * ApiClient's error (`status`, `body`) otherwise. `rounds()` reads the server's count. fire() resolves
+ * 'busy' | 'empty' | 'refused' | 'stale' | 'lost' | 'fired'; onHit runs only after ok.
+ * A network failure is retried with the same shotId (RETRY_MS); if every try fails the id is kept, and the next shot
+ * at the same target sends it again, so a round the server spent unheard is never spent twice.
  */
 export class ShotGate {
-    constructor({ rounds = ROUNDS, request = async () => ({ ok: true }) } = {}) {
-        this.rounds = rounds;
+    constructor({ request = async () => ({ ok: true }), rounds = () => ROUNDS, retryMs = RETRY_MS,
+        wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)), newId = newShotId } = {}) {
         this.request = request;
+        this.rounds = rounds;
+        this.retryMs = retryMs;
+        this.wait = wait;
+        this.newId = newId;
         this.inFlight = false;
+        this.unsent = null; // { target, shotId } of a shot no answer came back for
     }
-    async fire(target, { onEmpty = () => {}, onHit = () => {} } = {}) {
+    async fire(target, { body = {}, onEmpty = () => {}, onHit = () => {}, onRefused = () => {}, onLost = () => {} } = {}) {
         if (this.inFlight) return 'busy';
-        if (this.rounds <= 0) { onEmpty(); return 'empty'; }
+        if (this.rounds() <= 0) { onEmpty(); return 'empty'; }
         this.inFlight = true;
         try {
-            let answer = null;
-            try { answer = await this.request(target); } catch (e) { answer = null; }
-            if (!answer || answer.ok !== true) return 'refused';
-            this.rounds -= 1;
-            onHit(target);
+            const key = body.target ?? target;
+            const shotId = this.unsent && this.unsent.target === key ? this.unsent.shotId : this.newId();
+            this.unsent = { target: key, shotId };
+            const payload = { ...body, shotId };
+            let answer = null, error = null;
+            for (let i = 0; ; i++) {
+                try { answer = await this.request(payload); error = null; break; } catch (e) { error = e || new Error('shot'); }
+                if (!isNetworkFailure(error) || i >= this.retryMs.length) break;
+                await this.wait(this.retryMs[i]);
+            }
+            if (error && isNetworkFailure(error)) { onLost(); return 'lost'; }
+            this.unsent = null;
+            if (error && error.status === 410) return 'stale'; // a shot from before a Start over: dropped quietly
+            const reason = (error ? error.body?.reason : answer?.reason) || 'refused';
+            if (error || !answer || answer.ok !== true) {
+                if (reason === 'empty') { onEmpty(); return 'empty'; }
+                onRefused(reason);
+                return 'refused';
+            }
+            onHit(target, answer);
             return 'fired';
         } finally {
             this.inFlight = false;
@@ -155,9 +202,15 @@ function standingBodyRects() {
 export function installPlayerGun(scene, deps = {}) {
     const w = win();
     let drawn = false;
-    // A case member's shot opens the accusation first (deduction-runtime.js); everyone else, and no case, is ok
-    const askCase = async (npc) => (await w.deductionRuntime?.shotFight?.(npc?.npcId)) ?? { ok: true };
-    const gate = new ShotGate({ request: deps.requestShot || askCase });
+    const shotCfg = () => w.gameScenario?.social?.deduction?.shot || null;
+    const rounds = () => roundsLeft(shotCfg(), w.gameState?.globalVariables);
+    // The case's shot route (deduction-runtime.js): it applies the server writes and doom, and mirrors the accusations
+    const askServer = (body) => {
+        const rt = w.deductionRuntime;
+        if (typeof rt?.shot !== 'function') return Promise.reject(Object.assign(new Error('no case'), { status: 404 }));
+        return rt.shot(body);
+    };
+    const gate = new ShotGate({ request: deps.requestShot || askServer, rounds, ...(deps.gate || {}) });
 
     const hostileSys = () => w.npcHostileSystem;
     const nonCombatantId = (id) => !!(id && hostileSys()?.isNPCNonCombatant?.(id));
@@ -202,7 +255,7 @@ export function installPlayerGun(scene, deps = {}) {
                 label.className = 'tray-gun-label';
                 slot.appendChild(label);
             }
-            if (label) label.textContent = `DRAWN ${gate.rounds}`;
+            if (label) label.textContent = `DRAWN ${rounds()}`;
         } else if (label) label.remove();
     }
     const decorate = () => gunItems().forEach(decorateSlot);
@@ -247,17 +300,41 @@ export function installPlayerGun(scene, deps = {}) {
         }
     }
 
+    /** The room's NPC sprites (the player's room). */
+    function roomSprites() {
+        const room = w.currentPlayerRoom;
+        return (room && w.rooms?.[room]?.npcSprites) || [];
+    }
+    /** Calm, standing, unsettled case members in the player's room: every one is sent, and the server accuses them. */
+    function roomMembers() {
+        const ids = roomSprites().filter(n => n?.npcId && npcRoom(n) === w.currentPlayerRoom && !is.ko(n)).map(n => n.npcId);
+        const rt = w.deductionRuntime;
+        if (typeof rt?.shotMembers === 'function') return rt.shotMembers(ids);
+        return [...new Set(ids)].filter(id => is.member({ npcId: id }) && !is.hostile({ npcId: id }));
+    }
+    function shotBody(npc, members) {
+        let run = null;
+        try { run = w.stateSync?.runStamp?.() || null; } catch (e) { run = null; }
+        return { target: npc.npcId, members, ...(run && typeof run === 'object' ? run : {}) };
+    }
+
     async function fireAt(npc) {
         if (gate.inFlight) return 'busy';
-        if (gate.rounds > 0 && !lineTo(npc)) { say(MSG.blocked); return 'blocked'; }
-        if (gate.rounds > 0) stopAndFace(npc);
-        const result = await gate.fire(npc, {
+        const loaded = rounds() > 0;
+        if (loaded && !lineTo(npc)) { say(MSG.blocked); return 'blocked'; }
+        if (loaded) stopAndFace(npc);
+        const members = loaded ? roomMembers() : [];
+        const result = await gate.fire(npc.npcId, {
+            body: shotBody(npc, members),
             onEmpty: () => { playSound('lockpick_click'); say(MSG.empty, 'info'); },
-            onHit: (t) => {
+            onRefused: (reason) => say(MSG.refused[reason] || MSG.refused.bad_target),
+            onLost: () => say(MSG.lost),
+            onHit: () => {
                 try { w.playerPoses?.fire?.(FIRE_POSE_MS); } catch (e) { /* cosmetic */ }
-                flash(t);
+                flash(npc);
                 playSound('punch_swipe_cross');
-                knockOut(t);
+                knockOut(npc);
+                try { w.eventDispatcher?.emit?.(`npc_shot:${npc.npcId}`, { npcId: npc.npcId }); } catch (e) { /* cosmetic */ }
             }
         });
         decorate();
@@ -265,7 +342,7 @@ export function installPlayerGun(scene, deps = {}) {
     }
 
     const handle = {
-        rounds: () => gate.rounds,
+        rounds,
         inFlight: () => gate.inFlight,
         isDrawn: () => drawn,
         ownsItem: (data) => data?.type === GUN_ITEM_TYPE,
@@ -288,15 +365,14 @@ export function installPlayerGun(scene, deps = {}) {
         fireKey() {
             if (!drawn) return false;
             if (gate.inFlight) return true;
-            const room = w.currentPlayerRoom;
-            const sprites = (room && w.rooms?.[room]?.npcSprites) || [];
+            const sprites = roomSprites();
             const from = playerFrom();
             const target = fireKeyTarget(sprites, {
                 hostile: is.hostile, ko: is.ko, clear: lineTo,
                 distance: (n) => { const f = feetOf(n); return f && from ? Math.hypot(f.x - from.x, f.y - from.y) : Infinity; }
             });
             if (!target) {
-                if (gate.rounds <= 0) { playSound('lockpick_click'); say(MSG.empty, 'info'); return true; }
+                if (rounds() <= 0) { playSound('lockpick_click'); say(MSG.empty, 'info'); return true; }
                 say(sprites.some(n => is.hostile(n) && !is.ko(n)) ? MSG.blocked : MSG.noTarget);
                 return true;
             }

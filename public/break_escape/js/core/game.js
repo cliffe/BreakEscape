@@ -2369,8 +2369,8 @@ export async function create() {
     installSeating(this);
     // Player poses (docs/achitechture/NPC_POSES.md): drink, use and phone frames when the player's atlas has them
     import('../systems/player-poses.js').then(m => m.installPlayerPoses(this)).catch(e => console.warn('player poses failed', e));
-    // The revolver, grey box (systems/player-gun.js): only for a scenario with gunGreyBox: true
-    if (window.gameScenario?.gunGreyBox === true) {
+    // The revolver (systems/player-gun.js): only for a scenario whose case declares social.deduction.shot
+    if (window.gameScenario?.social?.deduction?.shot) {
         import('../systems/player-gun.js').then(m => m.installPlayerGun(this, { facePlayerToward, stopClickToMove })).catch(e => console.warn('player gun failed', e));
     }
     installBehindWallFade(this);
@@ -2864,7 +2864,7 @@ export async function create() {
         // A new action ends a walk waiting for someone to move (player.js), so it cannot set off later
         if (window.isWalkWaiting?.()) stopClickToMove();
 
-        // The revolver drawn (systems/player-gun.js, gunGreyBox only): a person under the tap, picked by the same
+        // The revolver drawn (systems/player-gun.js, social.deduction.shot only): a person under the tap, picked by the same
         // figure test as below, is shot or (staff) holstered for and talked to. Floor, doors, objects with nobody
         // in front and a body's search spot return false and go on as today.
         if (window.playerGun?.isDrawn?.()) {

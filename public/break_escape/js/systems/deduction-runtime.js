@@ -1715,17 +1715,55 @@ export function installDeductionRuntime({
     }
 
     /**
-     * The revolver (player-gun.js): a shot at a calm member is what a confirmed punch is. { ok } says whether the shot
-     * may land. Quests cases accuse with no confirm and no first-punch warning (the body is searched afterwards);
-     * others go through startFight and its confirm, as a punch does.
+     * The revolver (player-gun.js, T4 4.3-4.4). The server's shot route opens the accusations itself (target and the
+     * named members that are suspects, before the finale), so nothing here posts accuse. The ids the room confirm names:
+     * calm, standing, unsettled suspects while the case is open and before the finale. Reads no role.
      */
-    async function shotFight(s) {
-        const gate = fightGate(s);
-        if (gate !== 'confirm') return { ok: gate === 'pass' };
-        if (!Array.isArray(kase.quests)) return { ok: (await startFight(s)).started === true };
-        const out = await startAccusation(s, async () => true);
-        if (out.started === true) writeState(`${PREFIX.kow}${s}`, true); // the warning is for a punch that starts a fight
-        return { ok: out.started === true };
+    function shotMembers(ids) {
+        if (!installed || kase.closed || kase.finale === true) return [];
+        const out = [];
+        for (const s of Array.isArray(ids) ? ids : []) {
+            if (typeof s !== 'string' || out.includes(s) || !suspects.includes(s)) continue;
+            if (isLocked(s) || hostileNow(s) || koNow(s)) continue;
+            out.push(s);
+        }
+        return out;
+    }
+    /**
+     * POST deduction/shot { target, members, shotId, runId }. Resolves the answer of a 2xx; throws ApiClient's error
+     * otherwise (the gun retries a network failure with the same shotId). request() applies the server writes and the
+     * doom view; a repeat's answer carries no serverGlobals, so the rounds are written from its count. On ok, before
+     * the finale, the accusations the server opened are mirrored: the target's is backdated as the server's is, the
+     * others turn hostile as a late fight does, with the first-punch warning marked shown.
+     */
+    async function shot(body) {
+        const answer = await request('shot', body);
+        if (!answer || answer.ok !== true) return answer;
+        const g = isObj(deduction.shot) ? deduction.shot.roundsGlobal : null;
+        if (typeof g === 'string' && g && !isObj(answer.serverGlobals) && Number.isInteger(answer.rounds)) {
+            try { window.stateSync?.applyServerWrites?.({ serverGlobals: { [g]: answer.rounds } }); } catch (e) { /* the next sync carries it */ }
+        }
+        if (kase.finale !== true && !kase.closed) shotAccused(body && body.target, body && body.members);
+        return answer;
+    }
+    function shotAccused(target, members) {
+        const named = [target, ...(Array.isArray(members) ? members : [])];
+        const done = new Set();
+        for (const s of named) {
+            if (typeof s !== 'string' || done.has(s) || !suspects.includes(s) || isLocked(s)) continue;
+            done.add(s);
+            const kow = `${PREFIX.kow}${s}`;
+            if (!truthy(kow)) writeState(kow, true); // the warning is for a punch that starts a fight
+            lostUnsearched.delete(s);
+            if (s === target) { openAccusations.set(s, Date.now() - MIN_FIGHT_MS); continue; } // the server backdated it
+            if (!openAccusations.has(s)) openAccusations.set(s, Date.now());
+            try {
+                if (!hostileNow(s) && !koNow(s)) {
+                    window.npcHostileSystem?.setNPCHostile?.(s, true);
+                    window.eventDispatcher?.emit?.(`npc_attacked:${s}`, { npcId: s, wasFriendly: true });
+                }
+            } catch (e) { /* the accusation stands either way */ }
+        }
     }
 
     // Tampering
@@ -2251,7 +2289,8 @@ export function installDeductionRuntime({
         fightGate,
         fightHeld,
         startFight,
-        shotFight,
+        shot,
+        shotMembers,
         claimCell,
         claimRoute,
         routeHeld,

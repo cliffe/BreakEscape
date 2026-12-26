@@ -382,7 +382,7 @@ export const MinigameFramework = {
         try { window.noteMinigameOpened?.(this.currentMinigame); } catch (e) { /* the hit close then treats it as opened in peace */ }
         // The player's phone pose for a phone-style minigame (systems/player-poses.js)
         try { window.playerPoses?.onMinigameStart?.(sceneType, params, this.currentMinigame); } catch (e) { /* cosmetic */ }
-        // Any minigame holsters the revolver (player-gun.js, gunGreyBox only)
+        // Any minigame holsters the revolver (player-gun.js, social.deduction.shot only)
         try { window.playerGun?.onMinigameStart?.(); } catch (e) { /* no gun */ }
         this._updateBarkLayer();
         this._installFocusTrap();

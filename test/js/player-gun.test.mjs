@@ -110,34 +110,73 @@ test('not drawn: every tap is untouched', () => {
 
 // ---- rounds and the shot in flight ----------------------------------------
 
-test('one shot in flight: a second is refused while the first waits', async () => {
+const netErr = (status) => Object.assign(new Error('net'), status ? { status } : {});
+const refusal = (reason, status = 422) => Object.assign(new Error('refused'), { status, body: { ok: false, reason } });
+const noWait = () => Promise.resolve();
+
+test('one shot in flight: a second is refused while the first waits; nothing lands before ok', async () => {
     let answer;
     const hits = [];
-    const gate = new ShotGate({ request: () => new Promise((resolve) => { answer = resolve; }) });
+    const gate = new ShotGate({ request: () => new Promise((resolve) => { answer = resolve; }), rounds: () => 6 });
     const first = gate.fire('a', { onHit: (t) => hits.push(t) });
     assert.equal(await gate.fire('b', { onHit: (t) => hits.push(t) }), 'busy');
     assert.deepEqual(hits, [], 'nothing before ok');
-    answer({ ok: true });
+    answer({ ok: true, rounds: 5 });
     assert.equal(await first, 'fired');
     assert.deepEqual(hits, ['a']);
-    assert.equal(gate.rounds, ROUNDS - 1);
 });
 
-test('a refused or failed request costs no round and hits nothing', async () => {
-    for (const request of [async () => ({ ok: false }), async () => { throw new Error('offline'); }]) {
-        const gate = new ShotGate({ request });
-        assert.equal(await gate.fire('a', { onHit: () => assert.fail('hit') }), 'refused');
-        assert.equal(gate.rounds, ROUNDS);
-        assert.equal(gate.inFlight, false);
-    }
+test('a network failure resends the same shotId; a 4xx is never resent', async () => {
+    const sent = [];
+    let fails = 2;
+    const gate = new ShotGate({ rounds: () => 6, wait: noWait,
+        request: async (body) => { sent.push(body.shotId); if (fails-- > 0) throw netErr(fails ? undefined : 502); return { ok: true, rounds: 5 }; } });
+    assert.equal(await gate.fire('a', { body: { target: 'a' } }), 'fired');
+    assert.equal(sent.length, 3);
+    assert.equal(new Set(sent).size, 1, 'one id for every copy');
+    assert.match(sent[0], /^[A-Za-z0-9_-]{1,64}$/);
+    sent.length = 0;
+    const g2 = new ShotGate({ rounds: () => 6, wait: noWait, request: async (body) => { sent.push(body.shotId); throw refusal('bad_target'); } });
+    const why = [];
+    assert.equal(await g2.fire('a', { onRefused: (r) => why.push(r), onHit: () => assert.fail('hit') }), 'refused');
+    assert.deepEqual([sent.length, why], [1, ['bad_target']]);
 });
 
-test('empty after six', async () => {
-    const gate = new ShotGate();
-    for (let i = 0; i < 6; i++) assert.equal(await gate.fire('a'), 'fired');
+test('no answer at all: nothing lands, and the next shot at that target reuses the id; another target gets a new one', async () => {
+    const sent = [];
+    let down = true;
+    const gate = new ShotGate({ rounds: () => 6, wait: noWait,
+        request: async (body) => { sent.push(body.shotId); if (down) throw netErr(); return { ok: true, rounds: 5 }; } });
+    let lost = 0;
+    assert.equal(await gate.fire('a', { body: { target: 'a' }, onLost: () => lost++, onHit: () => assert.fail('hit') }), 'lost');
+    assert.equal(lost, 1);
+    down = false;
+    assert.equal(await gate.fire('a', { body: { target: 'a' } }), 'fired');
+    assert.equal(new Set(sent).size, 1);
+    await gate.fire('b', { body: { target: 'b' } });
+    assert.equal(new Set(sent).size, 2);
+});
+
+test('empty: no request at 0, and the server saying empty clicks too; 410 drops quietly', async () => {
+    let asked = 0;
     let clicks = 0;
-    assert.equal(await gate.fire('a', { onEmpty: () => { clicks++; } }), 'empty');
-    assert.equal(clicks, 1);
+    const g0 = new ShotGate({ rounds: () => 0, request: async () => { asked++; return { ok: true }; } });
+    assert.equal(await g0.fire('a', { onEmpty: () => clicks++ }), 'empty');
+    assert.equal(asked, 0);
+    const g1 = new ShotGate({ rounds: () => 1, request: async () => { throw refusal('empty'); } });
+    assert.equal(await g1.fire('a', { onEmpty: () => clicks++ }), 'empty');
+    assert.equal(clicks, 2);
+    const said = [];
+    const g2 = new ShotGate({ rounds: () => 3, request: async () => { throw refusal('restarted', 410); } });
+    assert.equal(await g2.fire('a', { onRefused: (r) => said.push(r), onLost: () => said.push('lost'), onEmpty: () => said.push('e') }), 'stale');
+    assert.deepEqual(said, []);
+});
+
+test('roundsLeft reads the saved global, never a count of its own', () => {
+    const cfg = { roundsGlobal: 'bs_rounds', rounds: 6 };
+    assert.equal(gun.roundsLeft(cfg, { bs_rounds: 2 }), 2);
+    assert.equal(gun.roundsLeft(cfg, { bs_rounds: -1 }), 0);
+    assert.equal(gun.roundsLeft(cfg, {}), 6, 'not yet seeded: the config count');
 });
 
 // ---- the live wiring: F, holster on talk ----------------------------------
@@ -145,8 +184,25 @@ test('empty after six', async () => {
 const sprite = (npcId, x, y = 120) => ({ npcId, x, y, body: { enable: true, center: { x, y },
     left: x - 10, right: x + 10, top: y - 6, bottom: y + 6 } });
 
-function live({ hostile = [], sprites, suspects = [], requestShot } = {}) {
+/** The case's shot route, as deduction-runtime.js answers: the count from the saved global, every body logged. */
+function fakeRuntime(globals, suspects, angry, { answer = null } = {}) {
+    const posts = [];
+    return {
+        posts,
+        shot: async (body) => {
+            posts.push(body);
+            if (answer) return answer(body);
+            globals.bs_rounds -= 1;
+            return { ok: true, rounds: globals.bs_rounds, serverGlobals: { bs_rounds: globals.bs_rounds } };
+        },
+        shotMembers: (ids) => [...new Set(ids)].filter((id) => suspects.includes(id) && !angry.has(id))
+    };
+}
+
+function live({ hostile = [], sprites, suspects = [], requestShot, answer = null, rounds = ROUNDS } = {}) {
     const angry = new Set(hostile), down = new Set(), said = [];
+    const globals = { bs_rounds: rounds };
+    const rt = fakeRuntime(globals, suspects, angry, { answer });
     Object.assign(window, {
         log: [], said,
         player: { x: FROM.x, y: FROM.y, body: { center: { ...FROM }, setVelocity() {} } },
@@ -154,9 +210,11 @@ function live({ hostile = [], sprites, suspects = [], requestShot } = {}) {
         rooms: { hall: { npcSprites: sprites } },
         npcBehaviorManager: { getBehavior: () => ({ roomId: 'hall' }) },
         npcSightOcclusion: null,
-        deductionRuntime: null,
+        deductionRuntime: rt,
+        stateSync: { runStamp: () => ({ runId: 'run-1' }) },
+        gameState: { globalVariables: globals },
         playerCombat: {},
-        gameScenario: { social: { deduction: { suspects } } },
+        gameScenario: { social: { deduction: { suspects, shot: { roundsGlobal: 'bs_rounds', rounds: 6 } } } },
         gameAlert: (text) => said.push(text),
         soundManager: { play: () => {} },
         inventory: { items: [] },
@@ -169,7 +227,7 @@ function live({ hostile = [], sprites, suspects = [], requestShot } = {}) {
             damageNPC: (id) => down.add(id)
         }
     });
-    return { handle: installPlayerGun({}, { requestShot }), down, said };
+    return { handle: installPlayerGun({}, { requestShot }), down, said, rt, globals, angry };
 }
 const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
 
@@ -179,22 +237,26 @@ test('F does nothing holstered, so punching and talking keep it', () => {
     assert.equal(handle.handleTap(200, 120, { people: [sprite('h', 200)] }), false);
 });
 
-test('F drawn: the nearest hostile with a clear line, never a calm member', async () => {
-    const sprites = [sprite('member', 100), sprite('far', 260, 60), sprite('near', 180, 180)];
-    const { handle, down } = live({ hostile: ['far', 'near'], suspects: ['member'], sprites });
+test('F drawn: the nearest hostile with a clear line, never a calm member; the count is the server\'s', async () => {
+    const sprites = [sprite('far', 260, 60), sprite('near', 180, 180)];
+    const { handle, down, rt } = live({ hostile: ['far', 'near'], sprites });
     handle.draw();
     assert.equal(handle.fireKey(), true);
     await settle();
     assert.deepEqual([...down], ['near']);
     assert.equal(handle.rounds(), ROUNDS - 1);
+    assert.equal(rt.posts.length, 1);
+    const { shotId, ...rest } = rt.posts[0];
+    assert.deepEqual(rest, { target: 'near', members: [], runId: 'run-1' });
 });
 
 test('F drawn with only calm people: says so and keeps the round', () => {
-    const { handle, said } = live({ suspects: ['member'], sprites: [sprite('member', 100)] });
+    const { handle, said, rt } = live({ suspects: ['member'], sprites: [sprite('member', 100)] });
     handle.draw();
     assert.equal(handle.fireKey(), true);
     assert.deepEqual(said, [MSG.noTarget]);
     assert.equal(handle.rounds(), ROUNDS);
+    assert.equal(rt.posts.length, 0);
 });
 
 test('a tap on staff holsters and lets the tap go on; a minigame holsters', () => {
@@ -213,22 +275,34 @@ test('fireKeyTarget skips the blocked and the downed', () => {
     assert.equal(target.d, 3);
 });
 
-test('a shot at a case member waits for the case: refused costs nothing, ok then knocks out', async () => {
-    const asked = [];
+test('a refused shot costs nothing and lands nothing; ok then knocks out, and the rounds follow the saved global', async () => {
     let ok = false;
-    const { handle, down } = live({ suspects: ['member'], sprites: [sprite('member', 100)] });
-    window.deductionRuntime = { shotFight: async (id) => { asked.push(id); return { ok }; } };
+    const { handle, down, said, globals } = live({ suspects: ['member'], sprites: [sprite('member', 100)], answer: () => {
+        if (!ok) throw refusal('busy');
+        globals.bs_rounds = 3; // the server's count, whatever the browser thought
+        return { ok: true, rounds: 3 };
+    } });
     handle.draw();
+    handle._skipConfirm = true;
     assert.equal(handle.handleTap(100, 120, { people: [sprite('member', 100)] }), true);
     await settle();
     assert.equal(down.size, 0);
+    assert.deepEqual(said, [MSG.refused.busy]);
     assert.equal(handle.rounds(), ROUNDS);
     ok = true;
     handle.handleTap(100, 120, { people: [sprite('member', 100)] });
     await settle();
     assert.deepEqual([...down], ['member']);
-    assert.deepEqual(asked, ['member', 'member']);
-    assert.equal(handle.rounds(), ROUNDS - 1);
+    assert.equal(handle.rounds(), 3);
+});
+
+test('empty: a dry click and "Empty.", and no request', async () => {
+    const { handle, said, rt } = live({ hostile: ['h'], sprites: [sprite('h', 200)], rounds: 0 });
+    handle.draw();
+    handle.fireKey();
+    await settle();
+    assert.deepEqual(said, [MSG.empty]);
+    assert.equal(rt.posts.length, 0);
 });
 
 // ---- the tray redraw -------------------------------------------------------

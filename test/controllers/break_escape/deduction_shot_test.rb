@@ -175,12 +175,16 @@ module BreakEscape
       assert_not_includes state(game).to_json, 'zz_unknown'
     end
 
-    test 'the same shotId twice: the same count, one round, one noise, and the repeat answers bare' do
+    test 'the same shotId twice: the same count, one round, one noise, and the repeat carries only the tide' do
       game = game_for
-      assert_fired(shoot(game, VALE, id: 'shot-1'), 5)
+      first = shoot(game, VALE, id: 'shot-1')
+      assert_fired(first, 5)
       after_first = state(game).deep_dup
-      assert_equal({ 'ok' => true, 'rounds' => 5 }, shoot(game, VALE, id: 'shot-1'))
+      again = shoot(game, VALE, id: 'shot-1')
       assert_response :ok
+      assert_equal %w[doom ok rounds], again.keys.sort, 'no server writes and no effects on a repeat'
+      assert_equal [true, 5], again.values_at('ok', 'rounds')
+      assert_equal first['doom'], again['doom'], 'the same public doom view as the first answer'
       assert_equal after_first, state(game)
       assert_equal 5, rounds(game)
       assert_equal 1, noise_count(game)
@@ -190,8 +194,36 @@ module BreakEscape
       game = game_for
       set_rounds(game, 1)
       assert_fired(shoot(game, VALE, id: 'last'), 0)
-      assert_equal({ 'ok' => true, 'rounds' => 0 }, shoot(game, VALE, id: 'last'))
+      again = shoot(game, VALE, id: 'last')
       assert_response :ok
+      assert_equal [true, 0], again.values_at('ok', 'rounds')
+    end
+
+    test 'a repeat after more noise shows the tide as it is now, and writes nothing' do
+      game = game_for
+      first = shoot(game, VALE, id: 'r-1')
+      shoot(game, ROSS, id: 'r-2')
+      after = state(game).deep_dup
+      again = shoot(game, VALE, id: 'r-1')
+      assert_response :ok
+      assert_equal 5, again['rounds'], 'the first shot\'s count is kept'
+      assert_equal level(game), again.dig('doom', 'level')
+      assert_operator again.dig('doom', 'rev'), :>, first.dig('doom', 'rev')
+      assert_nil again['doomEffects']
+      assert_equal after, state(game)
+    end
+
+    test 'a repeat is role-blind: the same bytes for the cultist (A) and the innocent (B)' do
+      answers = travel_to(Time.utc(2026, 12, 26, 12, 0, 0)) do
+        %w[A B].map do |fixture|
+          game = game_for(scenario: shot_scenario(fixture: fixture))
+          get scenario_game_url(game), as: :json
+          shoot(game, VALE, members: [VALE], id: 'blind-r')
+          shoot(game, VALE, members: [VALE], id: 'blind-r')
+          response.body
+        end
+      end
+      assert_equal answers[0], answers[1]
     end
 
     test 'with more than eight rounds every shot id is remembered' do
@@ -202,7 +234,7 @@ module BreakEscape
       set_rounds(game, 12)
       10.times { |i| shoot(game, VALE, id: "s#{i}") }
       assert_equal 2, rounds(game)
-      assert_equal({ 'ok' => true, 'rounds' => 11 }, shoot(game, VALE, id: 's0'))
+      assert_equal [true, 11], shoot(game, VALE, id: 's0').values_at('ok', 'rounds')
       assert_equal 2, rounds(game)
     end
 
@@ -435,7 +467,8 @@ module BreakEscape
       first, second = two_shots(game, 'twin', 'twin')
       assert_equal 200, first[0]
       assert_fired(first[1], 5)
-      assert_equal [200, { 'ok' => true, 'rounds' => 5 }], second
+      assert_equal [200, true, 5], [second[0], *second[1].values_at('ok', 'rounds')]
+      assert_equal first[1]['doom'], second[1]['doom'], 'the twin carries the same tide'
       assert_equal 5, rounds(game)
       assert_equal 1, noise_count(game)
     end

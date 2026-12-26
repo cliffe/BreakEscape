@@ -269,27 +269,60 @@ test('the clues a settled fight hands over are named as from the fight, never as
     t.rt.uninstall();
 });
 
-// ---- the revolver (player-gun.js): a shot is the accusation a confirmed punch makes, with no confirm ----
-test('a shot at a calm member posts accuse with no confirm, and its KO brings no first-punch warning', async () => {
+// ---- the revolver (player-gun.js): the shot route accuses at the server; nothing here posts accuse ----
+test('a shot posts only shot, with no confirm; the named members turn hostile with no first-punch warning', async () => {
     const t = setup();
     const asked = confirmWith([]);
-    assert.deepEqual(await t.rt.shotFight('ded_x'), { ok: true });
+    const emitted = [];
+    window.eventDispatcher.on('npc_attacked:ded_y', (d) => emitted.push(d));
+    const out = await t.rt.shot({ target: 'ded_x', members: ['ded_x', 'ded_y', 'staff'], shotId: 's1' });
+    assert.equal(out.ok, true);
     assert.equal(asked.length, 0);
-    assert.deepEqual(t.log.map((l) => [l.route, l.body]), [['accuse', { suspect: 'ded_x' }]]);
-    // what the punch path emits when the round lands
+    assert.deepEqual(t.log.map((l) => l.route), ['shot']);
+    assert.deepEqual(t.calmed, ['ded_y'], 'only the other member is turned hostile; the round lands on the target');
+    assert.equal(emitted.length, 1);
+    // what the punch path emits when the round lands on the target
     window.eventDispatcher.emit('npc_attacked:ded_x', { npcId: 'ded_x', wasFriendly: true });
     await settle();
     assert.equal(t.toasts.length, 0);
     t.rt.uninstall();
 });
 
-test('a shot the server refuses may not land; someone who is no suspect needs no accusation', async () => {
-    const r = setup({ accuseAnswer: { ok: false, reason: 'not_available' } });
-    assert.deepEqual(await r.rt.shotFight('ded_x'), { ok: false });
-    assert.equal(r.toasts.length, 1);
-    assert.deepEqual(await r.rt.shotFight('some_staff'), { ok: true });
-    r.hostile.add('ded_x');
-    assert.deepEqual(await r.rt.shotFight('ded_x'), { ok: true });
-    assert.deepEqual(r.log.map((l) => l.route), ['accuse']);
-    r.rt.uninstall();
+test('the shot target settles at once after its KO (the server backdated the accusation)', async () => {
+    const t = setup({ settleAnswers: [{ ok: true, settled: true }] });
+    await t.rt.shot({ target: 'ded_x', members: ['ded_x'], shotId: 's1' });
+    t.hostile.add('ded_x');
+    window.eventDispatcher.emit('npc_ko', { npcId: 'ded_x' });
+    await new Promise((r) => setTimeout(r, 300));
+    assert.equal(t.log.filter((l) => l.route === 'settle').length, 1);
+    t.rt.uninstall();
 });
+
+test('a repeat answer with no server writes still sets the rounds from its count', async () => {
+    const r = setup(); // the window stubs
+    const writes = [];
+    window.stateSync.applyServerWrites = (a) => writes.push(a);
+    r.rt.uninstall();
+    // a runtime whose config names the rounds global, answering as a repeat does
+    const scenario = clone({ social: FIX.social, deductionCase: { quests: ['ded_x'], accused: [], finale: false } });
+    scenario.social.deduction.shot = { roundsGlobal: 'bs_rounds' };
+    const api = { async post() { return { ok: true, rounds: 4, doom: { level: 9 } }; } };
+    const rt = RT.installDeductionRuntime({ scenario, dispatcher: window.eventDispatcher, api, verdictLimitMs: 200 });
+    await rt.shot({ target: 'ded_x', members: [], shotId: 's1' });
+    assert.ok(writes.some((w) => w.serverGlobals?.bs_rounds === 4), JSON.stringify(writes));
+    assert.ok(writes.some((w) => w.doom?.level === 9), 'the tide is drawn from the repeat');
+    rt.uninstall();
+});
+
+test('shotMembers: calm, standing, unsettled suspects only, and none in the finale', async () => {
+    const t = setup();
+    t.hostile.add('ded_y');
+    assert.deepEqual(t.rt.shotMembers(['ded_x', 'ded_y', 'staff', 'ded_x']), ['ded_x']);
+    t.rt.uninstall();
+    const f = setup({ finale: true });
+    assert.deepEqual(f.rt.shotMembers(['ded_x']), []);
+    await f.rt.shot({ target: 'ded_x', members: ['ded_x'], shotId: 's2' });
+    assert.deepEqual(f.calmed, [], 'no accusations mirrored in the finale');
+    f.rt.uninstall();
+});
+

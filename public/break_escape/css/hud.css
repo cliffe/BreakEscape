@@ -1594,7 +1594,7 @@ body.hud-bar-strip #scenario-timer-display.scenario-timer--red {
     border: 2px solid #ffcc00;
 }
 
-/* The revolver drawn (systems/player-gun.js, gunGreyBox only): a red frame on its tray slot and a
+/* The revolver drawn (systems/player-gun.js, social.deduction.shot only): a red frame on its tray slot and a
    "DRAWN n" tag above it (n = rounds left), so a phone player sees the drawn state at a glance.
    2px borders, square corners, GNF at 16px. */
 .inventory-slot.tray-gun-drawn,

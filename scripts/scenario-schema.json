@@ -153,10 +153,6 @@
       "type": "boolean",
       "description": "When true the player cannot attack: no punching, no interact/attack mode toggle, and no combat tutorial step. For non-combat scenarios such as the SIS serious games."
     },
-    "gunGreyBox": {
-      "type": "boolean",
-      "description": "Grey-box trial of the revolver (systems/player-gun.js): a held item of type revolver can be drawn and fired. Stand-in art and sound; test scenarios only."
-    },
     "creditsTheme": {
       "type": "string",
       "enum": ["safetynet", "cyber"],
@@ -2197,6 +2193,7 @@
         "window": { "type": "number", "minimum": 1, "description": "influence: seconds; a counted change within this of the stored <base>_caught_at (Date.now()/1000) moves nothing." },
         "cap": { "type": "integer", "minimum": 1, "description": "influence: at most this many counted changes (stored <base>_caught_n)." },
         "oneStage": { "type": "boolean", "description": "influence: a drop passes at most one stage boundary." },
+        "notPastCold": { "type": "boolean", "description": "influence: a drop never takes the NPC below the stage just above the last one (the floor _cascade uses), e.g. a gunshot staff saw." },
         "doing": { "type": "string", "maxLength": 60, "description": "influence with reason caught: what the player was doing, for the catch cue (\"<name> saw you <doing>. Influence -N.\"), e.g. \"picking a lock\"." },
         "roomId": { "type": "string", "x-ref": "room" },
         "roomIds": { "type": "array", "items": { "type": "string", "x-ref": "room" }, "description": "remove_world_item: the rooms to take the dropped item back from (roomId for one)." },
@@ -2666,7 +2663,8 @@
             "rounds": {"type": "integer", "minimum": 1, "maximum": 20},
             "noiseSource": {"type": "string", "minLength": 1},
             "bossFraction": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
-            "staffCool": {"type": "integer", "minimum": -100, "maximum": 0}
+            "staffCool": {"type": "integer", "minimum": -100, "maximum": 0},
+            "warnGlobal": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$", "description": "A bool global the browser sets true once per game, on the first of role pick, finding the revolver or first draw; the scenario hangs the handler's gun warning on its change."}
           },
           "patternProperties": {"^_": {}},
           "additionalProperties": false

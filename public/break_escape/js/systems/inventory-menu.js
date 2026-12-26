@@ -173,7 +173,7 @@ function baseInventoryMenuFor(sprite, ctx = {}) {
 
     const items = ctx.inventoryItems ?? (typeof window !== 'undefined' ? window.inventory?.items : undefined);
     const ctxWindow = ctx.window ?? (typeof window !== 'undefined' ? window : {});
-    // The revolver (player-gun.js, gunGreyBox only): "Use" draws it; drawn, the entry reads "Holster"
+    // The revolver (player-gun.js, social.deduction.shot only): "Use" draws it; drawn, the entry reads "Holster"
     const gun = ctxWindow.playerGun;
     if (gun?.ownsItem?.(data)) return [{ id: 'gun', label: gun.isDrawn() ? 'Holster' : 'Use' }, { id: 'examine', label: 'Examine' }];
     const crack = crackMenuEntry(sprite, ctxWindow);
