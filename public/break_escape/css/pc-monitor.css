@@ -369,8 +369,8 @@
    inside the frame and never on the screen */
 .pc-monitor-bezel > .minigame-close-button.pc-monitor-close {
     position: absolute;
-    top: calc((var(--pc-bezel-top, 38px) - 32px) / 2) !important;
-    right: var(--pc-bezel-side, 20px) !important;
+    top: var(--pc-close-top, calc((var(--pc-bezel-top, 38px) - 32px) / 2)) !important;
+    right: var(--pc-close-right, var(--pc-bezel-side, 20px)) !important;
     left: auto;
     width: 32px;   /* a 32 px tap target; the shared X is 30; the strip is 36 to 38 so 2px stays clear */
     height: 32px;
@@ -1102,8 +1102,8 @@
 
 /* The X: 44px each way, on the laptop and on everything opened inside it */
 .pc-monitor.pc-monitor-laptop .pc-monitor-bezel > .minigame-close-button.pc-monitor-close {
-    top: 0 !important;
-    right: 2px !important;
+    --pc-close-top: 0px;
+    --pc-close-right: 2px;
     width: 44px;
     height: 44px;
 }
