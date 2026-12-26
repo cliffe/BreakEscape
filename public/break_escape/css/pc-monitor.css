@@ -1102,7 +1102,7 @@
 
 /* The X: 44px each way, on the laptop and on everything opened inside it */
 .pc-monitor.pc-monitor-laptop .pc-monitor-bezel > .minigame-close-button.pc-monitor-close {
-    top: -2px !important;
+    top: 0 !important;
     right: 2px !important;
     width: 44px;
     height: 44px;

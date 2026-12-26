@@ -249,8 +249,8 @@ export function postitNotebookEntry(pcName, note) {
 // The player's own laptop (laptopDesktop): thin edges and no chin band, and the screen takes
 // the room there is instead of holding 16:10
 export const PC_LAPTOP_BEZEL = Object.freeze({
-    full: Object.freeze({ side: 12, top: 38, chin: 8, gutter: 8, hang: 4 }),
-    compact: Object.freeze({ side: 6, top: 36, chin: 6, gutter: 4, hang: 2 })
+    full: Object.freeze({ side: 12, top: 44, chin: 8, gutter: 8, hang: 4 }),
+    compact: Object.freeze({ side: 6, top: 44, chin: 6, gutter: 4, hang: 2 })
 });
 
 export function pcMonitorMetrics(viewW, viewH, { postitHeight = 0, chinRoom = 0, laptop = false } = {}) {
