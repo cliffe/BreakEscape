@@ -523,3 +523,36 @@ test('module: removing a spot clears its highlight first, and its tap area is 44
     assert.equal(a.destroyed, true);
     h.uninstall();
 });
+
+// A tide creature is nobody's case: the server never lists it as fighting, so it has no spot and no auto search.
+const tideWorld = (playerRoom = 'hall') => makeWorld({ bodies: { ded_a: 'hall', dd_deep: 'hall' }, playerRoom });
+
+test('on: a downed tide creature gets no spot and is not searched on leaving; the accused suspect beside it is', async () => {
+    const t = setup({ fighting: ['ded_a'], world: tideWorld() });
+    await load(t);
+    await knockOut(t, 'ded_a');
+    await knockOut(t, 'dd_deep');
+    assert.ok(spotOf(t, 'ded_a'), 'the suspect has a spot');
+    assert.equal(spotOf(t, 'dd_deep'), undefined);
+    t.dispatcher.emit('room_exited', { roomId: 'hall' });
+    await until(() => !spotOf(t, 'ded_a'), 'the suspect\'s spot to go');
+    await polls();
+    assert.deepEqual(t.posts, [{ suspect: 'ded_a', search: true, auto: true }]);
+    t.rt.uninstall();
+});
+
+test('on: after a reload a downed tide creature gets no spot in its room and no search from another', async () => {
+    const here = setup({ fighting: ['ded_a'], koAtLoad: ['ded_a', 'dd_deep'], world: tideWorld() });
+    await load(here);
+    await until(() => spotOf(here, 'ded_a'), 'the suspect\'s spot');
+    await polls();
+    assert.equal(spotOf(here, 'dd_deep'), undefined);
+    assert.deepEqual(here.posts, []);
+    here.rt.uninstall();
+    const away = setup({ fighting: ['ded_a'], koAtLoad: ['ded_a', 'dd_deep'], world: tideWorld('study') });
+    await load(away);
+    await until(() => away.posts.length >= 1, 'the suspect\'s auto search');
+    await polls();
+    assert.deepEqual(away.posts, [{ suspect: 'ded_a', search: true, auto: true }]);
+    away.rt.uninstall();
+});
