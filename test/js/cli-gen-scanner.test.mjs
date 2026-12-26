@@ -193,7 +193,7 @@ test('a served finding cli supplies the script, title, advisories and output', (
     assert.ok(at > 0);
     assert.deepEqual(lines.slice(at, at + 9), [
         '| invented-script:', '|   Invented title', '| IDs: TRAIN-0000-0001 TRAIN-0000-0002', '|     first line', '|     second line',
-        '|     Finding: f1', '|     State: Unconfirmed', '|     Risk: Default login High', `|_    ${answer.findings[0].summary}`
+        '|     Finding: f1', '|     State: Unconfirmed', '|     Risk: High', `|_    ${answer.findings[0].summary}`
     ]);
     assert.ok(lines.includes('|     State: Fixed'));
 });

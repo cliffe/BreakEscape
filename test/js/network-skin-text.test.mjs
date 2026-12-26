@@ -249,7 +249,7 @@ export const TERMINAL_LAYOUTS = Object.freeze([
     /^[\w-]+ \(.+\)$/,                                       // a service name and its label
     /^\d+\/(tcp|udp) open \S+(?: .+)?$/,                     // the scanner's port row
     /^\d+$/,                                                // a port cell
-    new RegExp(`^${CHIP_RE} ${CHIP_RE}(?: on .+)?$`),        // class and severity, then the service
+    new RegExp(`^${CHIP_RE}(?: ${CHIP_RE})?(?: on .+)?$`),  // class and/or severity, then the service
     /^Nmap done: \d+ hosts? up$/,                            // the scanner's closing line
     /^\S+:\d+ - The target (?:appears to be vulnerable|is not vulnerable)\.$/,
     /^Session opened on \S+ as .+$/,

@@ -5,5 +5,5 @@
   TRN-0000-0131
 [head|Finding: ]f4
 [head|Status: ]Unconfirmed
-[head|Risk: ]Default login High
+[head|Risk: ]High
 [head|Summary: ]A factory account may still be accepted.

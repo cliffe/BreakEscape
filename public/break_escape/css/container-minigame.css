@@ -1396,9 +1396,14 @@
 .laptop-app-state {
     max-width: 100%;
     padding: 0 2px;
+    /* Two lines at most: a network's name wraps under "On" before anything is cut */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
     overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
+    text-align: center;
     font: 16px/18px 'GNF', monospace;
     color: #a9bcc0;
     background: #000;

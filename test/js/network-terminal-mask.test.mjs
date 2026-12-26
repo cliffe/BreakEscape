@@ -117,3 +117,14 @@ test("'show' mode and no mode hand back the same view and answer, and take no ex
 test('the severity word stands alone', () => {
     assert.equal(M.findingLabel({ severity: 'high' }), 'High');
 });
+
+test('the title names the type and the risk line the severity, never the two together', () => {
+    const view = { techniqueHints: 'ask', hosts: [{ id: 'web', services: [{ name: 'web', label: 'Admin page' }],
+        findings: [{ id: 'x1', alias: 'f1', service: 'web', class: 'default_creds', severity: 'high', status: 'unconfirmed' }] }] };
+    for (const [shown, title] of [[new Set(['x1']), 'Default login on Admin page'], [new Set(), 'Possible weakness on Admin page']]) {
+        const seen = M.maskKinds(view, shown);
+        const lines = textOf(FW.info(seen, { prompt: 'msf', module: 'x1' })).split('\n');
+        assert.ok(lines.includes(`Title: ${title}`), lines.join(' / '));
+        assert.ok(lines.includes('Risk: High'), lines.join(' / '));
+    }
+});

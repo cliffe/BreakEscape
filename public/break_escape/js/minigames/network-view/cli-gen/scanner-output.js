@@ -11,7 +11,7 @@
  * storage, clock or random source. Imports only ops-model.js, view-texts.js and defaults.js.
  */
 import {
-    refusalLine, isHostRow, sortFindings, findingLabel, findingSummary, statusWord, isFixed, FIXED_TEXT,
+    refusalLine, isHostRow, sortFindings, severityWord, findingSummary, statusWord, isFixed, FIXED_TEXT,
     accessTag, sessionWho
 } from '../ops-model.js';
 import {
@@ -231,7 +231,7 @@ function checkResult(offer, answer, view) {
         for (const l of cli.output || []) out.push(line(span('|     ', 'note'), span(l)));
         out.push(line(span('|     ', 'note'), span('Finding: ', 'note'), span(word(f.alias))));
         out.push(line(span('|     ', 'note'), span('State: ', 'note'), span(isFixed(f) ? FIXED_TEXT : statusWord(f.status))));
-        out.push(line(span('|     ', 'note'), span('Risk: ', 'note'), span(findingLabel(f))));
+        out.push(line(span('|     ', 'note'), span('Risk: ', 'note'), span(severityWord(f.severity))));
         out.push(line(span('|_    ', 'note'), span(findingSummary(f))));
     }
     out.push(plain('Nmap done: 1 IP address (1 host up) scanned'));
