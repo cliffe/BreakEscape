@@ -106,6 +106,15 @@ module BreakEscape
       refute @game.player_state['globalVariables'].key?('se_captures'), 'the legacy global is deleted'
     end
 
+    test 'captures_for_client keeps an unproven entry unless its card was flawed' do
+      @game.player_state['seCaptures'] = {
+        'waiting' => { 'targetId' => 'waiting', 'kind' => 'credential', 'address' => 'w.test', 'proven' => false },
+        'bad' => { 'targetId' => 'bad', 'kind' => 'credential', 'proven' => false, 'flawed' => true }
+      }
+      assert_equal({ 'waiting' => { 'targetId' => 'waiting', 'kind' => 'credential', 'address' => 'w.test' } },
+                   @game.captures_for_client)
+    end
+
     test 'captures_for_client carries no secret and no proven' do
       record('targetId' => 'len', 'kind' => 'credential')
       entry = @game.captures_for_client['len']

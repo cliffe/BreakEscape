@@ -1549,6 +1549,12 @@
 /* The notebook's own picture, a 16px notepad at a whole-number scale */
 .laptop-card-art.laptop-card-notepad { object-fit: contain; padding: 6px; }
 
+/* An item's picture: the padding leaves it a whole number of times its own size */
+.laptop-card-art.laptop-card-fit {
+    object-fit: fill;
+    padding: calc((44px - var(--art-h)) / 2) calc((44px - var(--art-w)) / 2);
+}
+
 /* Three cards side by side on a big screen: each button goes under its words */
 @media (min-width: 501px) and (min-height: 451px) {
     .laptop-news-cards:has(> :nth-child(3)) .laptop-card { flex-wrap: wrap; align-content: center; }
@@ -1605,13 +1611,17 @@ button.laptop-net:focus-visible { outline: 2px solid #00ff00; outline-offset: 2p
    icons without state lines, so every icon and card button is on screen */
 @media (max-height: 450px) {
     .laptop-news { gap: 8px; padding: 4px 8px; }
-    .laptop-news-cards:has(> :nth-child(3)) .laptop-card-art { display: none; }
+    /* Three in a row: less space between and no " it" on the buttons, so each keeps its picture */
+    .laptop-news-cards:has(> :nth-child(3)) { gap: 4px; }
+    .laptop-news-cards:has(> :nth-child(3)) .laptop-card-it { display: none; }
+    .laptop-news-cards:has(> :nth-child(3)) .laptop-card-name { -webkit-line-clamp: 2; }
     .laptop-home .laptop-app-state.laptop-app-state-keep { display: block; }
     .laptop-news-head,
     .laptop-card-line,
     .laptop-app-state { display: none; }
     .laptop-card { padding: 4px; gap: 4px; }
-    .laptop-card-art { flex-basis: 32px; width: 32px; height: 32px; }
+    .laptop-card-art { flex-basis: 36px; width: 36px; height: 36px; }
+    .laptop-card-art.laptop-card-fit { padding: calc((32px - var(--art-h-short)) / 2) calc((32px - var(--art-w-short)) / 2); }
     .laptop-card-text { gap: 2px; }
     .pc-monitor .container-minigame.desktop-mode.pc-desktop.laptop-home .desktop-icons {
         grid-template-columns: repeat(auto-fill, 96px);

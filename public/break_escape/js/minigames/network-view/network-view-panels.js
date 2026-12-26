@@ -745,8 +745,9 @@ export class PanelsRenderer {
         const none = !show && this.ask.fits && !fits.length ? `<p class="network-ask-none">${HINT_NONE_TEXT}</p>` : '';
         const missing = show && f.missing === true ? `<p class="network-ask-missing">${HINT_MISSING_TEXT}</p>` : '';
         const hint = show || this.ask.fits ? '' : `<button type="button" class="minigame-button network-row-action" data-ask="hint">${HINT_BUTTON_TEXT}</button>`;
-        return `<div class="network-finding-ask network-ask-open">${missing}<ul class="network-ask-list">${items}</ul>`
-            + `<p class="network-ask-reason" role="status">${escapeHtml(this.ask.reason)}</p>${none}`
+        // The refusal sits above the cards, so it and the finding's header fit a phone screen together
+        return `<div class="network-finding-ask network-ask-open">${missing}<p class="network-ask-reason" role="status">${escapeHtml(this.ask.reason)}</p>`
+            + `<ul class="network-ask-list">${items}</ul>${none}`
             + `<div class="network-ask-foot">${hint}<button type="button" class="minigame-button network-row-action" data-ask="close">Close</button></div></div>`;
     }
 
@@ -763,6 +764,8 @@ export class PanelsRenderer {
         const el = this.findingElement(this.ask.alias);
         [...(el?.querySelectorAll?.('[data-ask="pick"]') || [])].find(b => b.dataset.card === use.card)?.focus?.();
         this.scrollIntoViewSoft(el?.querySelector?.('.network-ask-reason'));
+        // The header last: where the pick left it above the screen, it comes back with the line under it
+        this.scrollIntoViewSoft(el?.querySelector?.('.network-finding-head'));
         return true;
     }
 

@@ -217,6 +217,39 @@ test('a repeat capture is sent only for a scenario that asks, and a flawed card 
     assert.doesNotMatch(alerts[1][0], /can make another/);
 });
 
+test('Catches holds a row only for a card that worked, and capture_confirmed waits for the server', () => {
+    let part;
+    const events = [];
+    window.gameState = { globalVariables: {} };
+    window.gameScenario = { captureRecheck: true };
+    window.gameAlert = () => {};
+    window.eventDispatcher = { emit: (name) => { if (name.startsWith('capture_confirmed:')) events.push(name); } };
+    const client = installCaptureClient({ sync: () => {}, registerPart: (n, p) => { part = p; } });
+    const input = { targetId: 't1', kind: 'credential', address: 'a.test' };
+    const rows = () => Object.keys(window.gameState.globalVariables.se_captures || {});
+    const entry = { ...input, at: 1 };
+
+    client.submitCapture(input);
+    assert.deepEqual(events, [], 'nothing before the answer');
+    part.onAnswer({ captures: { t1: entry }, capturesFlawed: { t1: 'The address was wrong.' } });
+    assert.deepEqual(rows(), []);
+    assert.deepEqual(events, []);
+    assert.equal(part.build(), undefined);
+
+    assert.equal(client.submitCapture(input), true);
+    part.onAnswer({ captures: { t1: entry } });
+    assert.deepEqual(rows(), ['t1']);
+    assert.deepEqual(events, ['capture_confirmed:t1']);
+    part.onAnswer({ captures: { t1: entry } });
+    assert.equal(events.length, 1, 'an answer already taken is not announced again');
+
+    client.submitCapture({ ...input, targetId: 't2' });
+    part.onAnswer({ capturesRefused: { t2: 'no_card' } });
+    assert.deepEqual(rows(), ['t1']);
+    assert.equal(events.length, 1);
+    delete window.eventDispatcher;
+});
+
 test('each page shows its own address and lines as text', async () => {
     const versions = [{ id: 'a', label: 'Page 1', address: 'a.example', lines: ['Name', '<i>Password</i>'] }, { id: 'b', label: 'Page 2' }];
     const { scene } = await open(listing({ versions }));

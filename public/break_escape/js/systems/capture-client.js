@@ -115,6 +115,7 @@ export function installCaptureClient(stateSync) {
     for (const [targetId, line] of Object.entries(flawed)) {
       pending.delete(targetId);
       rechecks.delete(targetId);
+      removeMirrorEntry(targetId); // nothing came of it, so no row in Catches
       if (typeof line !== 'string' || !line) continue;
       // With no blanks left, the next step is finding one
       const next = window.blankCardsHeld === 0 ? "You'll need another blank to try again." : 'You can make another.';

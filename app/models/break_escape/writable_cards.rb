@@ -59,9 +59,14 @@ module BreakEscape
       made = player_state[CARDS_MADE_KEY]
       return unless made.is_a?(Hash) && target_id.is_a?(String)
 
+      entry = player_state.dig('seCaptures', target_id)
       CaptureModel.target_capture_proofs(scenario, target_id).each do |proof|
         id = proof['dropped']
-        made[id]['scanned'] = true if made[id].is_a?(Hash) && Array(player_state['droppedItems']).include?(id)
+        next unless made[id].is_a?(Hash) && Array(player_state['droppedItems']).include?(id)
+
+        made[id]['scanned'] = true
+        # Kept on the entry, so the row stays out after the card is replaced (captures_for_client)
+        entry['flawed'] = true if made[id]['flaw'].present? && entry.is_a?(Hash) && entry['proven'] != true
       end
     end
 
