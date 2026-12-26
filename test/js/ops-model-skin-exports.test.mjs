@@ -67,6 +67,8 @@ test('useResultText says what the scene says after a use', () => {
     const view = { hosts: [{ id: 'h1', host: 'files01', name: 'Files' }, { id: 'h2', name: 'Printer' }] };
     const session = { displayName: 'Ana', username: 'ana' };
     assert.equal(M.useResultText({ success: true, grant: 'credential' }, view, 'h1'), T.CREDENTIAL_GRANT_TEXT);
+    assert.equal(M.useResultText({ success: true, grant: 'record' }, view, 'h1'), 'That worked on this machine.');
+    assert.equal(T.RECORD_GRANT_TEXT, 'That worked on this machine.');
     assert.equal(M.useResultText({ success: true, grant: 'session', session }, view, 'h1'), T.sessionGrantText('files01', 'Ana'));
     assert.equal(M.useResultText({ success: true, grant: 'session', session: { username: 'ana' } }, view, 'h1'), T.sessionGrantText('files01', 'ana'));
     assert.equal(M.useResultText({ success: true, grant: 'session', session, already: true }, view, 'h1'), T.sessionGrantText('files01', 'Ana'));

@@ -425,3 +425,16 @@ for (const route of ['app_nets', 'app_wifi', 'app_cap', 'laptop_notebook']) {
         delete window.laptopNotebook;
     });
 }
+
+test('rogue-ap: a running copied network is running, and opens on its Log; a stopped one opens as usual', () => {
+    const opened = [];
+    const twin = { scenarioData: { id: 'twin', wifiTwin: true, apScan: [{ ssid: 'Cafe', cloneGlobals: { copy_up: true } }] } };
+    const w = { gameState: { globalVariables: {} }, rooms: { r: { objects: { a: twin } } }, openWifiTwin: (s, o) => { opened.push(o ?? null); return true; } };
+    const app = { laptopApp: { kind: 'rogue-ap' } };
+    assert.equal(apps.isRunning(app, w), false);
+    apps.start(app, {}, w);
+    w.gameState.globalVariables.copy_up = true;
+    assert.equal(apps.isRunning(app, w), true);
+    apps.start(app, {}, w);
+    assert.deepEqual(opened, [null, { tab: 'log' }]);
+});
