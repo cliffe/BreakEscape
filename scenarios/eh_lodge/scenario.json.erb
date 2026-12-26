@@ -1190,6 +1190,33 @@
               "bark": "Kettle on, love. Won't be long."
             }
           ]
+        },
+        <%# T5 slice 5: the Deep One (tideEvents fixed.deep), copied from test_tide_deep's dd_deep. Its spot is the foyer's lower-right corner, clear of
+            the four doors, Gwen's desk and the objects. Its own mappings show it (tide_deep_in) and clear the event (KO, finale), with repairs on load and
+            on entering the foyer; timers tide_deep_down_clear_t and tide_deep_finale_clear_t back the clears when the foyer is not loaded after a reload. %>
+        {
+          "id": "ded_l_tide_deep", "displayName": "Deep One", "npcType": "person", "position": { "x": 8.8, "y": 7.3 }, "spriteSheet": "deep_one",
+          "storyPath": "scenarios/ink/generic-npc.json", "currentKnot": "start",
+          "_why": "T5 section 5: one creature, nobody's case (tideCreature), 24 HP, damage 4, slugger, leashed to the foyer. Shown by its own mappings on tide_deep_in; hidden again only by a clear without a fight.",
+          "tideCreature": true, "globalVarOnKO": "tide_deep_down", "koLine": "Sea water and weed. Nothing else.",
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "keepHostileOnRespawn": true, "leash": true, "chaseRange": 700,
+            "aggroDistance": 192, "fightStyle": "slugger", "maxHP": 24, "attackDamage": 4, "attackCooldown": 2500, "chaseSpeed": 85, "revealGraceMs": 1500 } },
+          "eventMappings": [
+            { "eventPattern": "global_variable_changed:tide_deep_clear", "condition": "globalVars.tide_deep_clear === true && globalVars.tide_deep_down !== true", "setVisible": false },
+            { "eventPattern": "game_loaded", "fireOnlyWhenLoaded": true, "condition": "globalVars.tide_deep_clear === true && globalVars.tide_deep_down !== true", "setVisible": false },
+            { "eventPattern": "room_entered:lodge_foyer", "condition": "globalVars.tide_deep_clear === true && globalVars.tide_deep_down !== true", "setVisible": false },
+            { "eventPattern": "global_variable_changed:tide_deep_in", "condition": "globalVars.tide_deep_in === true && globalVars.tide_deep_clear !== true && globalVars.tide_deep_down !== true && globalVars.pq_finale !== true", "setGlobal": { "tide_deep_up": true }, "actions": [ { "type": "reveal_hostiles", "npcs": ["ded_l_tide_deep"] } ] },
+            { "eventPattern": "global_variable_changed:tide_deep_in", "condition": "globalVars.tide_deep_in === true && globalVars.pq_finale === true && globalVars.tide_deep_clear !== true", "setGlobal": { "tide_deep_clear": true, "tide_deep_up": false } },
+            { "eventPattern": "global_variable_changed:tide_deep_in", "condition": "globalVars.tide_deep_in === true && globalVars.tide_deep_down === true && globalVars.tide_deep_clear !== true", "setGlobal": { "tide_deep_clear": true, "tide_deep_up": false } },
+            { "eventPattern": "global_variable_changed:tide_deep_down", "condition": "globalVars.tide_deep_in === true && globalVars.tide_deep_clear !== true", "setGlobal": { "tide_deep_clear": true, "tide_deep_up": false }, "actions": [ { "type": "hint", "title": "The Deep One", "message": "The lodge is safe again." } ] },
+            { "eventPattern": "global_variable_changed:pq_finale", "condition": "globalVars.tide_deep_in === true && globalVars.tide_deep_clear !== true", "setGlobal": { "tide_deep_clear": true, "tide_deep_up": false } },
+            { "eventPattern": "game_loaded", "fireOnlyWhenLoaded": true, "condition": "globalVars.tide_deep_in === true && globalVars.tide_deep_clear !== true && globalVars.tide_deep_down !== true && globalVars.pq_finale !== true", "setGlobal": { "tide_deep_up": true }, "actions": [ { "type": "reveal_hostiles", "npcs": ["ded_l_tide_deep"] } ] },
+            { "eventPattern": "room_entered:lodge_foyer", "condition": "globalVars.tide_deep_in === true && globalVars.tide_deep_clear !== true && globalVars.tide_deep_down !== true && globalVars.pq_finale !== true", "setGlobal": { "tide_deep_up": true }, "actions": [ { "type": "reveal_hostiles", "npcs": ["ded_l_tide_deep"] } ] },
+            { "eventPattern": "game_loaded", "fireOnlyWhenLoaded": true, "condition": "globalVars.tide_deep_in === true && globalVars.tide_deep_down === true && globalVars.tide_deep_clear !== true", "setGlobal": { "tide_deep_clear": true, "tide_deep_up": false } },
+            { "eventPattern": "room_entered:lodge_foyer", "condition": "globalVars.tide_deep_in === true && globalVars.tide_deep_down === true && globalVars.tide_deep_clear !== true", "setGlobal": { "tide_deep_clear": true, "tide_deep_up": false } },
+            { "eventPattern": "game_loaded", "fireOnlyWhenLoaded": true, "condition": "globalVars.tide_deep_in === true && globalVars.pq_finale === true && globalVars.tide_deep_clear !== true", "setGlobal": { "tide_deep_clear": true, "tide_deep_up": false } },
+            { "eventPattern": "room_entered:lodge_foyer", "condition": "globalVars.tide_deep_in === true && globalVars.pq_finale === true && globalVars.tide_deep_clear !== true", "setGlobal": { "tide_deep_clear": true, "tide_deep_up": false } }
+          ]
         }
       ],
       "objects": [
@@ -11808,6 +11835,9 @@ CREDITS
         text is the handler's own mapping on tide_deep_warned. %>
     { "id": "tide_deep_warn_t", "startOnGlobal": "tide_deep_due", "delayMs": 500, "waitUntilIdle": true, "waitForScreens": true, "waitOutCombat": true, "cancelOnGlobal": "pq_finale", "condition": "!globalVars.pq_finale && !globalVars.pq_all_revealed && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": { "tide_deep_warned": true }, "actions": [ { "type": "play_sound", "sound": "body_fall" }, { "type": "play_sound", "sound": "hit_impact", "volume": 0.6 }, { "type": "screen_shake", "strength": 2, "durationMs": 400 } ] },
     { "id": "tide_deep_enter_t", "startOnGlobal": "tide_deep_warned", "delayMs": 20000, "waitUntilIdle": true, "waitForScreens": true, "waitOutCombat": true, "cancelOnGlobal": "pq_finale", "condition": "!globalVars.pq_finale && !globalVars.pq_all_revealed && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": { "tide_deep_in": true, "tide_deep_up": true } },
+    <%# Backstops for the creature's own clears (decision 7): the KO happens in the foyer, but after a reload the foyer's NPCs register only on entry. %>
+    { "id": "tide_deep_down_clear_t", "startOnGlobal": "tide_deep_down", "delayMs": 1000, "condition": "globalVars.tide_deep_in === true && globalVars.tide_deep_clear !== true", "setGlobal": { "tide_deep_clear": true, "tide_deep_up": false } },
+    { "id": "tide_deep_finale_clear_t", "startOnGlobal": "pq_finale", "delayMs": 1000, "condition": "globalVars.tide_deep_in === true && globalVars.tide_deep_clear !== true", "setGlobal": { "tide_deep_clear": true, "tide_deep_up": false } },
     { "id": "pq_last_bell_t", "startOnGlobal": "lodge_evening_started", "delayMs": 3600000, "condition": "globalVars.pq_finale !== true", "setGlobal": { "pq_last_bell": true } },
     { "id": "lodge_evening_fallback_t", "delayMs": 180000, "waitUntilIdle": true, "condition": "!globalVars.lodge_evening_started", "setGlobal": { "lodge_evening_started": true } },
     { "id": "lodge_desk_wary_t1", "startOnGlobal": "lodge_desk_wary_1", "cancelOnGlobal": "lodge_desk_wary_2", "delayMs": 45000, "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] },
