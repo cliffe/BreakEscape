@@ -72,3 +72,71 @@ test('a tool the player already has is not handed out a second time', () => {
         assert.ok(found.find((i) => i.id === id)?.onePerType === true, `${id}: only one of its type can be held`);
     }
 });
+
+// Slice 3b: the ten techniques. The printer's update page is not built yet, so card_fixed's read global has
+// no setter; that one is listed here until the page sets it.
+const NOT_BUILT_YET = new Set(['lodge_read_update_page']);
+const TEN = {
+    default_logins: 'card_default', missing_updates: 'card_fixed', guessable_passwords: 'card_guessable',
+    shared_accounts: 'card_shared', leftover_accounts: 'card_leftover', read_in_clear: 'card_cleartext',
+    urgency: 'card_urgency', cover_story: 'card_cover_story', borrowed_authority: 'card_authority',
+    fake_page: 'card_fake_page'
+};
+
+function onReadGlobals(node, out = new Set()) {
+    if (Array.isArray(node)) node.forEach((n) => onReadGlobals(n, out));
+    else if (node && typeof node === 'object') {
+        Object.keys(node.onRead?.setVariable || {}).forEach((k) => out.add(k));
+        Object.values(node).forEach((n) => onReadGlobals(n, out));
+    }
+    return out;
+}
+
+function cardSources() {
+    const found = [];
+    const add = (item, source) => { if (item?.type === 'technique_card') found.push({ item, source }); };
+    const readSet = onReadGlobals(sc.rooms);
+    for (const room of Object.values(sc.rooms)) {
+        for (const npc of room.npcs || []) (npc.itemsHeld || []).forEach((i) => add(i, 'held'));
+        for (const o of room.objects || []) { add(o, 'found'); (o.contents || []).forEach((i) => add(i, 'found')); }
+    }
+    for (const t of sc.timers || []) {
+        for (const a of t.actions || []) {
+            if (a.type !== 'give_item' || a.item?.type !== 'technique_card') continue;
+            assert.ok(t.startOnGlobal in sc.globalVariables, `${t.id}: its global is declared`);
+            assert.ok(readSet.has(t.startOnGlobal) || NOT_BUILT_YET.has(t.startOnGlobal), `${t.id}: something read sets it`);
+            add(a.item, 'read');
+        }
+    }
+    for (const d of sc.techniqueDeductions || []) add(d.item, 'deduced');
+    return found;
+}
+
+test('ten techniques, each with a described family, one card and a source', () => {
+    const found = cardSources();
+    for (const [technique, card] of Object.entries(TEN)) {
+        const def = sc.techniques?.[technique];
+        assert.ok(def, `${technique} is declared`);
+        const families = def.worksOn?.families || [];
+        assert.ok(families.length && families.every((f) => sc.techniqueFamilies?.[f]?.about), `${technique}: its family has an about`);
+        const mine = found.filter((f) => f.item.technique_card === technique);
+        assert.equal(mine.length, 1, `${technique}: exactly one card item with a source`);
+        assert.equal(mine[0].item.id, card, `${technique}: card id`);
+        assertPicture(mine[0].item);
+    }
+});
+
+test('each technique deduction answers every option and can be met', () => {
+    const captured = (sc.triggers || []).flatMap((t) => t.actions || [])
+        .filter((a) => a.type === 'add_capture').map((a) => a.capture?.targetId);
+    assert.equal((sc.techniqueDeductions || []).length, 2, 'two deductions');
+    for (const d of sc.techniqueDeductions) {
+        assert.ok(d.because && d.lookAgain, `${d.id}: because and lookAgain`);
+        assert.ok(d.options.every((o) => o.reply), `${d.id}: every option has a reply`);
+        const right = d.options.find((o) => o.id === d.answer);
+        assert.ok(right, `${d.id}: the answer is an option`);
+        const hints = d.options.filter((o) => o !== right).map((o) => o.reply).concat(d.lookAgain);
+        assert.ok(hints.every((t) => !t.includes(right.label.replace(/\.$/, ''))), `${d.id}: no hint states the answer`);
+        for (const e of d.evidence.filter((x) => x.kind === 'capture')) assert.ok(captured.includes(e.id), `${d.id}: ${e.id} is captured`);
+    }
+});
