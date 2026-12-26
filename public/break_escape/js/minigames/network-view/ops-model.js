@@ -410,10 +410,11 @@ export function findingClassWord(view, finding, shown = null) {
 }
 
 /**
- * 'ask' mode: whether a finding's class may be drawn: a confirm has settled it, or a hint or wrong
- * picks have opened it (`shown`, a Set of finding ids, or the server's `kindShown` on the row).
+ * 'ask' mode: whether a finding's class may be drawn: a hint or wrong picks have opened it (`shown`,
+ * a Set of finding ids, or the server's `kindShown` on the row), or it is settled. A confirmed row
+ * carries `kindHidden` until a technique has worked on it.
  */
-const classOpen = (finding, shown) => finding?.status === 'confirmed' || finding?.status === 'false' || kindOpen(finding, shown);
+const classOpen = (finding, shown) => (finding?.status === 'confirmed' && finding.kindHidden !== true) || finding?.status === 'false' || kindOpen(finding, shown);
 
 // The Terminal's words for a finding name its class (module path, script, title, risk line). In 'ask'
 // mode that gives the technique away, so the Terminal is handed copies with the class withheld.

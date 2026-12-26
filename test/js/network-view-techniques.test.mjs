@@ -1029,15 +1029,21 @@ hintsTest('ask: the row an opening refusal carries is drawn at once', 'ask', asy
     assert.equal(classTag()?.textContent, M.classWord(F1.class));
 });
 
-hintsTest('ask: a confirm brings the class word', 'ask', async () => {
-    await unearnedMount();
-    confirmImpl = async () => {
-        answer.footholds[0].hosts.find(h => h.findings?.length).findings[0] = mkFinding(); // the next fetch too
-        return { success: true, finding: mkFinding() };
-    };
-    await press('[data-finding="f1"] [data-action="confirm"]');
-    assert.equal(classTag()?.textContent, M.classWord(F1.class));
-});
+for (const [name, over, word] of [
+    ['leaves the class word out while the server keeps the kind back', { class: undefined, kindHidden: true }, undefined],
+    ['draws the class word when the row carries it', {}, M.classWord(F1.class)]
+]) {
+    hintsTest(`ask: a confirm ${name}`, 'ask', async () => {
+        await unearnedMount();
+        confirmImpl = async () => {
+            answer.footholds[0].hosts.find(h => h.findings?.length).findings[0] = mkFinding(over); // the next fetch too
+            return { success: true, finding: mkFinding(over) };
+        };
+        await press('[data-finding="f1"] [data-action="confirm"]');
+        assert.equal(classTag()?.textContent, word);
+        assert.ok(!/undefined/.test(shown()), shown());
+    });
+}
 
 hintsTest('ask: a hint with no reply opens no kind', 'ask', async () => {
     await mount(KINDED());

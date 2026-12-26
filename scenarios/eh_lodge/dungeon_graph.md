@@ -18,7 +18,7 @@ Stakes: Help a member with their errand and their file fills in, but if they ser
 | Physical locks | 33 |
 | AND-gate convergences | 0 |
 | Rooms | 15 |
-| Puzzle graph nodes / edges | 112 / 140 |
+| Puzzle graph nodes / edges | 112 / 139 |
 | Story graph nodes / edges | 2 / 0 |
 
 ## Critical Path
@@ -311,7 +311,6 @@ flowchart TD
   cred_src_lodge_till_slip --> cred_till_hash
   cred_till_hash -->|crack (easy)| crackpw_ded_l_barman
   cred_src_card_forum --> tech_forum_module
-  tech_forum_module --> weak_lodge_doorctl_pc_door_admin_old_firmware
   tech_forum_module --> weak_lodge_forum_pc_forum_web_old_build
   cred_src_card_default --> tech_default_logins
   tech_default_logins --> weak_raffle01_settings_page_maker_account
@@ -632,7 +631,6 @@ flowchart TD
   cred_src_lodge_till_slip --> cred_till_hash
   cred_till_hash -->|crack (easy)| crackpw_ded_l_barman
   cred_src_card_forum --> tech_forum_module
-  tech_forum_module --> weak_lodge_doorctl_pc_door_admin_old_firmware
   tech_forum_module --> weak_lodge_forum_pc_forum_web_old_build
   cred_src_card_default --> tech_default_logins
   tech_default_logins --> weak_raffle01_settings_page_maker_account

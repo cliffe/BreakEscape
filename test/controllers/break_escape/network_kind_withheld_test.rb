@@ -108,15 +108,47 @@ module BreakEscape
       end
     end
 
-    test 'ask: a confirm sends the type, for that finding only' do
+    def assert_confirmed_without_type(rows)
+      row = rows.fetch(WEB)
+      assert_equal 'confirmed', row['status']
+      assert row['severity'], row.inspect
+      assert_equal [], row.keys & %w[class cli family], row.inspect
+      assert_equal true, row['kindHidden'], row.inspect
+      assert_no_cli_words
+    end
+
+    test 'ask: a confirm keeps the type back, on repeats and fresh loads too' do
       with_catalog do
         check
-        assert_sent(all_rows(ops_confirm(OFFICE, WEB)), WEB)
-        assert_sent(all_rows(ops_confirm(OFFICE, WEB)), WEB) # already confirmed
+        assert_confirmed_without_type(all_rows(ops_confirm(OFFICE, WEB)))
+        assert_confirmed_without_type(all_rows(ops_confirm(OFFICE, WEB))) # already confirmed
+        rows = view
+        assert_confirmed_without_type(rows)
+        assert_withheld(rows, BANNER)
+      end
+    end
+
+    test 'ask: a decoy confirmed false sends its type' do
+      with_catalog do
+        check
+        assert_sent(all_rows(ops_confirm(OFFICE, BANNER)), BANNER)
+      end
+    end
+
+    test 'ask: a hint, or a technique that worked, sends a confirmed finding\'s type' do
+      with_catalog do
+        check
+        ops_confirm(OFFICE, WEB)
+        assert_sent(view(hint: WEB), WEB)
+      end
+      with_catalog do
+        check
+        ops_confirm(OFFICE, WEB)
+        ops_technique(OFFICE, WEB, 'card_factory')
+        assert_response :success, response.body
         rows = view
         assert_sent(rows, WEB)
-        assert_withheld(rows, BANNER)
-        assert_no_cli_words('FX-TITLE-BANNER', 'example/fx/banner')
+        refute rows[WEB].key?('kindShown')
       end
     end
 

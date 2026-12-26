@@ -1298,11 +1298,6 @@
     },
     {
       "from": "tech_forum_module",
-      "to": "weak_lodge_doorctl_pc_door_admin_old_firmware",
-      "soft": false
-    },
-    {
-      "from": "tech_forum_module",
       "to": "weak_lodge_forum_pc_forum_web_old_build",
       "soft": false
     },

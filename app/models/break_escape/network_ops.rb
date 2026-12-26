@@ -411,11 +411,13 @@ module BreakEscape
               'service' => found[:service_name], 'class' => entry['class'], 'severity' => entry['severity'],
               'summary' => ops_finding_summary(entry, letter, found[:finding_id]), 'status' => FINDING_STATUS[letter] }
       # "ask" mode: the type names the technique that fits, and the risk would set a decoy apart, so
-      # neither is sent until the confirm or the hint. Every `cli` key names the type too.
-      kind_hidden = letter == 'u' && !ops_family_shown?(found[:finding_id])
+      # neither is sent before the confirm. The type stays back after it as well, until a hint, a second
+      # wrong pick or a technique that worked. Every `cli` key names the type too.
+      kind_hidden = letter != 'f' && !ops_family_shown?(found[:finding_id]) &&
+                    !(letter == 'c' && technique_finding_used?(found[:finding_id]))
       if kind_hidden
         row.delete('class')
-        row.delete('severity')
+        row.delete('severity') if letter == 'u'
         row['kindHidden'] = true
       end
       cli = ops_finding_cli(entry) unless kind_hidden
@@ -434,8 +436,8 @@ module BreakEscape
       # scenario that opts in has a `family` key on an entry.
       family = letter != 'u' && ops_family_shown?(found[:finding_id]) ? ops_family(entry['family']) : nil
       row['family'] = family if family
-      # "ask" mode: tells the browser that a hint or wrong picks have opened this kind (a confirmed
-      # row has its `class` either way; the browser draws the family and kind line on this).
+      # "ask" mode: tells the browser that a hint or wrong picks have opened this kind (the
+      # browser draws the family and kind line on this).
       row['kindShown'] = true if ops_kind_opened?(found[:finding_id])
       worked = ops_worked_with(found)
       row['workedWith'] = worked if worked
