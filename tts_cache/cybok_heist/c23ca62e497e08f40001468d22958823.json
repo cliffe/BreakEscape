@@ -1,0 +1,13 @@
+{
+  "key": "c23ca62e497e08f40001468d22958823",
+  "npc": "winston_achebe",
+  "text": "It was, till you turned up.",
+  "voice": "Algenib",
+  "style": "An older university night porter, dry and unhurried, who has seen it all. Speak with a consistent London accent throughout. Use a low pitch.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "cybok_heist",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:30:10Z"
+}

@@ -3926,6 +3926,8 @@ Five scenes the awareness episode runner uses can also stand alone in any missio
 
 `social.exercises` is a list of named configs: `{ "id", "scene", "config", "setGlobalPrefix"?, "description"? }`. The `config` is exactly the block the awareness episode carries for that scene: `sort-drill` = `sortDrill`, `concern-form` = `concernForm`, `privacy-panel` = `privacyPanel`, `assistant-chat` = `assistant`, `password-guesser` = `guess`. Their schemas (`socialSortDrill` and the others in `scripts/scenario-schema.json`) are shared by the episode and the exercise list, and the same lints run on both (the messages name the exercise or the object instead of the episode). The lints that only make sense inside an episode (a defend stage to host the block, the flip and debrief) do not apply to a station.
 
+**Sort drill retry (opt-in).** `"retryWrong": true` in a sort drill's config makes a wrong drop explain itself instead of locking the card: the drill shows `strings.tryAgain` and the card's `wrongReasons[<binId>]` (why that bin does not fit, never which bin does), greys that bin for the card, and lets the player choose again by tap or key. The card settles on an answer or acceptable bin, and only that drop is scored, so a scored drill finishes with no wrong placements. Close and Esc still abort. Without the key every drop settles, as before. The validator flags `wrongReasons` on a drill without `retryWrong`, on an answer bin, or naming the right bin's label.
+
 **What a finished run writes.** Through the shared writer, so ink and `global_variable_changed:` mappings see them:
 
 - `<prefix>done` is set to `true` and never cleared. Declare it in `globalVariables` (`false`); an undeclared name is not saved, and the validator errors.

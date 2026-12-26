@@ -1,0 +1,13 @@
+{
+  "key": "961babd1c912a5ac5eae6d9ebef239e7",
+  "npc": "rosa_fenwick",
+  "text": "The key's in the briefcase. Pick it open if you haven't already.",
+  "voice": "Kore",
+  "style": "A tired university release editor in her forties, brisk and plain-spoken under deadline pressure. Speak with a consistent British accent throughout. Use a mid-range pitch.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "cybok_heist",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:32:18Z"
+}

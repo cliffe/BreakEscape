@@ -1,0 +1,13 @@
+{
+  "key": "c37fc46a8411d8417d583fde7e124428",
+  "npc": "narrator",
+  "text": "Rosa plugs the drive into her laptop and copies the source.",
+  "voice": "Charon",
+  "style": "Calm, neutral narrator describing what happens. Speak with a consistent British accent throughout.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "cybok_heist",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:33:09Z"
+}

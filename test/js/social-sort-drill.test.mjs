@@ -470,6 +470,136 @@ test('an empty bank shows a line and still lets the host move on', () => {
     assert.equal($(s, '.sd-start'), null);
 });
 
+// ── retryWrong (opt-in): a wrong drop explains itself and the learner chooses again ──
+const retryConfig = (over = {}) => ({
+    bins: bins3(), scored: true, answerKeyProfile: 'house_rules', retryWrong: true,
+    strings: { tryAgain: 'Try another.' },
+    cards: [
+        card('A', 'keep', { wrongReasons: { bin: 'Bin it is for junk.', ask: 'Nobody to ask.', keep: 'ignored: an answer' } }),
+        card('B', 'bin', { acceptable: ['ask'] })
+    ],
+    ...over
+});
+const keyOn = (s, k) => $(s, '.sd-stage').dispatchEvent(new window.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+
+test('retryWrong model: off by default; wrongReasons keep real, non-answer bins; settles() decides', () => {
+    assert.equal(Model.normaliseConfig(scoredConfig()).retryWrong, false);
+    const cfg = Model.normaliseConfig(retryConfig());
+    assert.equal(cfg.retryWrong, true);
+    assert.deepEqual(cfg.cards[0].wrongReasons, { bin: 'Bin it is for junk.', ask: 'Nobody to ask.' });
+    assert.equal('wrongReasons' in cfg.cards[1], false);
+    const [a, b] = cfg.cards;
+    assert.equal(Model.settles(cfg, a, 'keep'), true);
+    assert.equal(Model.settles(cfg, a, 'bin'), false);
+    assert.equal(Model.settles(cfg, b, 'ask'), true, 'an acceptable bin settles the card');
+    const plain = Model.normaliseConfig(scoredConfig());
+    assert.equal(Model.settles(plain, plain.cards[1], 'keep'), true, 'without the key every drop settles');
+    assert.ok(Model.sortText('tryAgain', null) && !/\{bin\}/.test(Model.sortText('tryAgain', null)), 'the default never names a bin');
+});
+
+test('retryWrong overlay: a wrong drop says why that bin does not fit, greys it, and the card stays open', () => {
+    const s = open(retryConfig());
+    click($(s, '.sd-start'));
+    drop(s, 'bin');
+    assert.deepEqual(st(s).placements, [], 'nothing settled');
+    assert.deepEqual(st(s).tried, { A: ['bin'] });
+    assert.equal(st(s).feedbackTone, 'retry');
+    assert.equal($(s, '.sd-retry .sd-feedback-line').textContent, 'Try another.');
+    assert.equal($(s, '.sd-wrong-reason').textContent, 'Bin it is for junk.');
+    assert.doesNotMatch($(s, '.sd-retry').textContent, /Because A|Keep/, 'neither the right bin nor the card reason shows');
+    assert.equal($(s, '.sd-next'), null, 'no Next until the card settles');
+    const binBtn = $(s, '.sd-bin-btn[data-bin="bin"]');
+    assert.ok(binBtn.disabled && binBtn.classList.contains('sd-tried'));
+    assert.match(binBtn.getAttribute('aria-label'), /Bin it, already tried/);
+    assert.ok(!$(s, '.sd-bin-btn[data-bin="keep"]').disabled);
+    assert.equal(st(s).live, 'Try another. Bin it is for junk.', 'the live region says it for a screen reader');
+    assert.equal(document.activeElement, $(s, '.sd-retry'), 'focus lands on the explanation');
+    // keys: the tried bin is refused, another wrong bin explains itself, the right one settles
+    keyOn(s, '2');
+    assert.deepEqual(st(s).tried, { A: ['bin'] });
+    keyOn(s, '3');
+    assert.deepEqual(st(s).tried, { A: ['bin', 'ask'] });
+    assert.equal($(s, '.sd-wrong-reason').textContent, 'Nobody to ask.');
+    keyOn(s, '1');
+    assert.deepEqual(st(s).placements, [{ id: 'A', bin: 'keep' }]);
+    assert.equal(st(s).feedbackTone, 'right');
+    assert.match($(s, '.sd-reason').textContent, /Because A/);
+    next(s);
+    drop(s, 'keep'); // B: wrong, no wrongReasons: the line alone
+    assert.equal($(s, '.sd-wrong-reason'), null);
+    drop(s, 'ask'); // B: acceptable settles as caution
+    assert.equal(st(s).feedbackTone, 'caution');
+    next(s);
+    const r = st(s).result;
+    assert.deepEqual([r.correct, r.points, r.max], [1, 3, 4], 'only the settling drops count');
+    assert.equal(r.recap, undefined, 'nothing is ever in a wrong bin');
+    assert.equal($$(s, '.sd-miss').length, 0);
+});
+
+test('retryWrong: Close and Esc still abort mid-card; unscored drills retry until the card fits', () => {
+    const s = open(retryConfig());
+    click($(s, '.sd-start'));
+    drop(s, 'bin');
+    esc(); // a wrong try is progress: the keep-going check first
+    assert.equal(s.gameState.isActive, true);
+    s.requestClose(); // Close again leaves
+    assert.equal(s.gameState.isActive, false);
+    assert.deepEqual(s.gameResult, { aborted: true });
+    const t = open({ ...teachingConfig(), retryWrong: true });
+    click($(t, '.sd-start'));
+    drop(t, 'tweak'); // P1 is post
+    assert.equal(st(t).feedbackTone, 'retry');
+    drop(t, 'post');
+    assert.equal(st(t).feedbackTone, 'teach');
+});
+
+test('retryWrong: with only wrong tries made, the Close control asks before leaving', () => {
+    const s = open(retryConfig());
+    click($(s, '.sd-start'));
+    drop(s, 'bin');
+    assert.deepEqual(st(s).placements, []);
+    s.requestClose();
+    assert.equal(s.gameState.isActive, true, 'asked, still open');
+    assert.ok(s._closeAsk);
+    s.requestClose(); // Close again leaves
+    assert.equal(s.gameState.isActive, false);
+    assert.deepEqual(s.gameResult, { aborted: true });
+    const t = open(retryConfig()); // nothing tried: closes at once
+    click($(t, '.sd-start'));
+    t.requestClose();
+    assert.equal(t.gameState.isActive, false);
+});
+
+test('a Cyber Aware drill (episode-runner params, no retryWrong) behaves exactly as before', () => {
+    // Built the way the runner builds it: drillLaunchParams over an episode's sortDrill block.
+    const ep = { id: 'ca_shape', sortDrill: scoredConfig({ acceptable: ['ask'], strings: { heading: 'Sort these' } }) };
+    const params = EM.drillLaunchParams(ep, null);
+    assert.equal('retryWrong' in params.config, false);
+    const s = open(null, params);
+    click($(s, '.sd-start'));
+    drop(s, 'bin'); // A is keep: wrong, and the card locks at once
+    assert.equal(st(s).feedbackTone, 'wrong');
+    assert.equal($(s, '.sd-feedback-line').textContent, 'Not this one. It goes in Keep.');
+    assert.match($(s, '.sd-reason').textContent, /Because A/);
+    assert.ok($$(s, '.sd-bin-btn').every((b) => b.disabled), 'one drop locks the card');
+    assert.equal($(s, '.sd-tried'), null);
+    assert.equal($(s, '.sd-retry'), null);
+    assert.equal('retryWrong' in st(s), false, 'the test bridge carries no new keys');
+    assert.equal('tried' in st(s), false);
+    s._place('keep');
+    assert.deepEqual(st(s).placements, [{ id: 'A', bin: 'bin' }], 'the first drop stands');
+    next(s);
+    for (const b of ['bin', 'ask', 'bin']) { drop(s, b); next(s); }
+    assert.equal(st(s).step, 'summary');
+    const r = st(s).result;
+    const expected = Model.scoreDrill(Model.normaliseConfig(ep.sortDrill), s.cards,
+        [{ id: 'A', bin: 'bin' }, { id: 'B', bin: 'bin' }, { id: 'C', bin: 'ask' }, { id: 'D', bin: 'bin' }]);
+    for (const k of ['correct', 'points', 'max', 'percent', 'placements']) assert.deepEqual(r[k], expected[k], k);
+    assert.deepEqual(r.recap.map((x) => x.id), ['A']);
+    assert.deepEqual($$(s, '.sd-col-card').map((n) => `${n.dataset.cardId}:${n.dataset.mark}`).sort(),
+        ['A:wrong', 'B:right', 'C:right', 'D:right']);
+});
+
 // ── hosting in the episode runner's defend stage ────────────────────────────────────
 const stub = { triage: 0 };
 class StubOverlay extends SocialOverlayScene {

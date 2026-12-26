@@ -12,7 +12,10 @@
 //   skin        'awareness' picks up the neutral skin's colours (--aw-*)
 //
 // Steps: Intro, Sort (one card at a time: choose a bin, read the reason, Next), Summary (every
-// card in the bin it went to). Keys 1 to 4 choose the first to fourth bin. Close and Esc before
+// card in the bin it went to). With `retryWrong: true` in the config, a drop that is neither right
+// nor acceptable leaves the card open: a line says why that bin does not fit (the card's
+// wrongReasons[bin], never the right bin), that bin is greyed out for this card, and the learner
+// chooses again; only the settling drop counts. Keys 1 to 4 choose the first to fourth bin. Close and Esc before
 // the Summary end the run as { aborted: true } after one "keep going?" check (one Esc closes one
 // layer); on the Summary they are a normal exit with the result.
 //
@@ -25,7 +28,7 @@
 
 import { SocialOverlayScene } from '../framework/social-overlay.js';
 import {
-    normaliseConfig, drawCards, scoreCard, scoreDrill, sortText, answersOf
+    normaliseConfig, drawCards, scoreCard, scoreDrill, sortText, answersOf, settles
 } from './sort-drill-model.js';
 
 const NARROW_QUERY = '(max-width: 767px)';
@@ -48,6 +51,7 @@ export class SortDrillMinigame extends SocialOverlayScene {
         this.config = null;
         this.cards = [];
         this.placements = new Map(); // card id -> bin id
+        this.tried = new Map(); // retryWrong only: card id -> bin ids that did not settle it
         this.index = 0;
         this.step = 'intro';
         this.result = null;
@@ -166,6 +170,7 @@ export class SortDrillMinigame extends SocialOverlayScene {
     _renderSort() {
         const card = this.current;
         const placed = card ? this.placements.get(card.id) : null;
+        const tried = placed ? [] : (this.tried.get(card.id) || []);
         const p = el('section', 'sd-panel sd-sort');
         p.appendChild(el('p', 'sd-counter', this.text('counter', { n: this.index + 1, total: this.cards.length })));
 
@@ -174,7 +179,7 @@ export class SortDrillMinigame extends SocialOverlayScene {
         if (card.new) box.appendChild(el('span', 'sd-new', this.text('newBadge')));
         const sit = el('h3', 'sd-situation', card.situation);
         sit.tabIndex = -1;
-        if (!placed) sit.dataset.autofocus = '1';
+        if (!placed && !tried.length) sit.dataset.autofocus = '1';
         box.appendChild(sit);
         p.appendChild(box);
 
@@ -192,6 +197,11 @@ export class SortDrillMinigame extends SocialOverlayScene {
                 // The outline marks the pick; it takes the good or bad colour only in a scored drill,
                 // so a wrong pick never wears the right answer's colour. The line below says it in words.
                 if (placed === b.id) btn.classList.add('sd-chosen', `sd-chosen-${fb.dataset.tone}`);
+            } else if (tried.includes(b.id)) {
+                // retryWrong: a bin already refused for this card stays visible but cannot be chosen again.
+                btn.disabled = true;
+                btn.classList.add('sd-tried');
+                btn.setAttribute('aria-label', this.text('triedLabel', { bin: b.label }));
             } else {
                 this.addEventListener(btn, 'click', () => this._place(b.id));
             }
@@ -207,6 +217,8 @@ export class SortDrillMinigame extends SocialOverlayScene {
             next.dataset.autofocus = '1';
             this.addEventListener(next, 'click', () => this._advance());
             p.appendChild(next);
+        } else if (tried.length) {
+            p.appendChild(this._retryFeedback(card, tried[tried.length - 1]));
         }
         p.appendChild(this._board(false));
         this.stageEl.appendChild(p);
@@ -236,10 +248,35 @@ export class SortDrillMinigame extends SocialOverlayScene {
         return fb;
     }
 
+    /**
+     * retryWrong: the line after a drop that did not settle the card. It says why the chosen bin does
+     * not fit, never which bin does. Focus lands here so a screen reader reads it; the live region
+     * says it too.
+     */
+    _retryFeedback(card, binId) {
+        const fb = el('div', 'sd-feedback sd-retry');
+        fb.setAttribute('role', 'status');
+        fb.dataset.tone = 'retry';
+        fb.tabIndex = -1;
+        fb.dataset.autofocus = '1';
+        fb.appendChild(el('p', 'sd-feedback-line', this.text('tryAgain')));
+        const why = card.wrongReasons?.[binId];
+        if (why) fb.appendChild(el('p', 'sd-reason sd-wrong-reason', why));
+        return fb;
+    }
+
     _place(binId) {
         const card = this.current;
         if (this.step !== 'sort' || !card || this.placements.has(card.id)) return;
         if (!this.config.bins.some((b) => b.id === binId)) return;
+        if (!settles(this.config, card, binId)) {
+            const tried = this.tried.get(card.id) || [];
+            if (tried.includes(binId)) return;
+            this.tried.set(card.id, [...tried, binId]);
+            this._announce(`${this.text('tryAgain')} ${card.wrongReasons?.[binId] || ''}`.trim());
+            this._showStep('sort');
+            return;
+        }
         this.placements.set(card.id, binId);
         const fb = this._feedback(card, binId);
         this._announce(`${fb.querySelector('.sd-feedback-line')?.textContent || ''} ${card.reason}`.trim());
@@ -386,7 +423,8 @@ export class SortDrillMinigame extends SocialOverlayScene {
     }
 
     requestClose() {
-        if (this.closeMode === 'abort' && this.placements.size > 0) {
+        // tried is only filled by a retryWrong drill: wrong tries alone are progress too.
+        if (this.closeMode === 'abort' && (this.placements.size > 0 || this.tried.size > 0)) {
             if (this._closeAsk) { this._dropCloseAsk(); this.abort(); return; }
             this._askClose();
             return;
@@ -442,6 +480,7 @@ export class SortDrillMinigame extends SocialOverlayScene {
                 index: this.index,
                 currentId: this.current?.id ?? null,
                 placements: [...this.placements.entries()].map(([id, bin]) => ({ id, bin })),
+                ...(this.config?.retryWrong ? { retryWrong: true, tried: Object.fromEntries(this.tried) } : {}),
                 board: bins,
                 feedbackTone: this.stageEl?.querySelector?.('.sd-feedback')?.dataset.tone || null,
                 result: this.result ? JSON.parse(JSON.stringify(this.result)) : null,

@@ -1,0 +1,13 @@
+{
+  "key": "9e6adf66f45b7c3c3d432e9ff44e821a",
+  "npc": "rosa_fenwick",
+  "text": "You've got Winston's key. It's the door behind me.",
+  "voice": "Kore",
+  "style": "A tired university release editor in her forties, brisk and plain-spoken under deadline pressure. Speak with a consistent British accent throughout. Use a mid-range pitch.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "cybok_heist",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:31:46Z"
+}

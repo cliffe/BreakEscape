@@ -4,25 +4,25 @@
   "nodes": [
     {
       "id": "door_admin_office",
-      "label": "Admin Office - Authorized Personnel Only<br/>Key lock",
+      "label": "Admin Office: staff only<br/>Key lock",
       "kind": "lock",
       "optional": false
     },
     {
       "id": "admin_office",
-      "label": "Admin Office - Authorized Personnel Only",
+      "label": "Admin Office: staff only",
       "kind": "room",
       "optional": false
     },
     {
       "id": "door_professors_office",
-      "label": "Professor's Office - Do Not Disturb!<br/>Key lock",
+      "label": "Professor's Office<br/>Key lock",
       "kind": "lock",
       "optional": false
     },
     {
       "id": "professors_office",
-      "label": "Professor's Office - Do Not Disturb!",
+      "label": "Professor's Office",
       "kind": "room",
       "optional": false
     },
@@ -33,15 +33,27 @@
       "optional": false
     },
     {
-      "id": "lock_professor_s_pc",
+      "id": "lock_prof_pc",
       "label": "Professor's PC<br/>Password lock",
       "kind": "lock",
       "optional": false
     },
     {
-      "id": "lock_wall_safe",
+      "id": "lock_prof_safe",
       "label": "Wall Safe<br/>PIN lock",
       "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "reception",
+      "label": "Reception",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "reading_room",
+      "label": "CyBOK Reading Room",
+      "kind": "room",
       "optional": false
     }
   ],
@@ -63,12 +75,17 @@
     },
     {
       "from": "professors_office",
-      "to": "lock_professor_s_pc",
+      "to": "lock_prof_pc",
       "soft": false
     },
     {
       "from": "professors_office",
-      "to": "lock_wall_safe",
+      "to": "lock_prof_safe",
+      "soft": false
+    },
+    {
+      "from": "reception",
+      "to": "reading_room",
       "soft": false
     }
   ]

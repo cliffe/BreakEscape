@@ -1,0 +1,13 @@
+{
+  "key": "9ee6bc9b713ea0ae640a877a4c81dd4b",
+  "npc": "winston_achebe",
+  "text": "Head's signature. Go on, then. I'm putting the kettle on.",
+  "voice": "Algenib",
+  "style": "An older university night porter, dry and unhurried, who has seen it all. Speak with a consistent London accent throughout. Use a low pitch.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "cybok_heist",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:30:34Z"
+}

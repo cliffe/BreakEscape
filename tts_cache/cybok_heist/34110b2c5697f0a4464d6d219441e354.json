@@ -1,0 +1,13 @@
+{
+  "key": "34110b2c5697f0a4464d6d219441e354",
+  "npc": "rosa_fenwick",
+  "text": "Winston says he caught you at a lock and you showed him the letter.",
+  "voice": "Kore",
+  "style": "A tired university release editor in her forties, brisk and plain-spoken under deadline pressure. Speak with a consistent British accent throughout. Use a mid-range pitch.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "cybok_heist",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:31:30Z"
+}

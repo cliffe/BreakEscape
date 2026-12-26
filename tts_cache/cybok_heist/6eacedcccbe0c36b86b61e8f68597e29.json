@@ -1,0 +1,13 @@
+{
+  "key": "6eacedcccbe0c36b86b61e8f68597e29",
+  "npc": "rosa_fenwick",
+  "text": "Take the Head's letter from my desk in case anyone stops you. Your gear bag's over by the chairs.",
+  "voice": "Kore",
+  "style": "A tired university release editor in her forties, brisk and plain-spoken under deadline pressure. Speak with a consistent British accent throughout. Use a mid-range pitch.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "cybok_heist",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:30:56Z"
+}

@@ -2536,7 +2536,7 @@ def check_objectives_wiring(json_data, base_dir)
 
     scan_event_mappings = lambda do |mappings|
       Array(mappings).each do |m|
-        event_completed_tasks << m['completeTask'] if m.is_a?(Hash) && m['completeTask']
+        Array(m['completeTask']).each { |t| event_completed_tasks << t } if m.is_a?(Hash)
       end
     end
 

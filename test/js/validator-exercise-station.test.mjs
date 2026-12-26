@@ -36,6 +36,79 @@ const stationById = (j, id) => objs(j).find((o) => o.id === id);
 const exerciseById = (j, id) => j.social.exercises.find((e) => e.id === id);
 const reed = (j) => j.rooms.hall.npcs[0];
 
+// The sort drill's own lints on an inline config (no scenario file needed).
+function drillLint(config) {
+  const script = `require ${JSON.stringify(join(root, 'scripts/validate_social.rb'))}
+    d = JSON.parse(${JSON.stringify(JSON.stringify(config))})
+    puts JSON.generate(ValidateSocial::Awareness.sort_drill_config_checks(d))`;
+  const r = rubySync(['-e', script], { encoding: 'utf8', env });
+  assert.equal(r.status, 0, r.stderr);
+  return JSON.parse(r.stdout.trim().split('\n').pop());
+}
+const retryDrill = (over = {}) => ({
+  bins: [{ id: 'a', label: 'Alpha' }, { id: 'b', label: 'Beta' }], scored: true, answerKeyProfile: 'k', retryWrong: true,
+  cards: [{ id: 'c1', situation: 'S', answer: 'a', reason: 'R', wrongReasons: { b: 'Beta is for other things.' } }], ...over
+});
+
+test('retryWrong and wrongReasons: a clean drill passes; bad keys, answer bins and give-aways are flagged', { skip }, () => {
+  assert.deepEqual(drillLint(retryDrill()), []);
+  expectIn(drillLint(retryDrill({ retryWrong: 'yes' })), /retryWrong must be true or false/);
+  expectIn(drillLint(retryDrill({ retryWrong: false })), /wrongReasons is set but the drill has no retryWrong/);
+  const bad = (wr) => drillLint(retryDrill({ cards: [{ id: 'c1', situation: 'S', answer: 'a', reason: 'R', wrongReasons: wr }] }));
+  expectIn(bad('nope'), /wrongReasons must be an object/);
+  expectIn(bad({ z: 'x' }), /wrongReasons 'z' is not one of the bins/);
+  expectIn(bad({ a: 'x' }), /wrongReasons 'a' is an answer bin/);
+  expectIn(bad({ b: '' }), /wrongReasons 'b' must be a non-empty line/);
+  expectIn(bad({ b: 'Try Alpha instead.' }), /names the right bin \(Alpha\)/);
+  expectIn(bad({ b: 'That is about alphabets.' }), /names the right bin/, 0); // whole words only
+});
+
+test('a wrongReasons line on a bin that settles the card is flagged as never shown', { skip }, () => {
+  const bins = ['a', 'b', 'c'].map((id) => ({ id, label: `Bin ${id}` }));
+  const c = (extra = {}) => ({ id: 'c1', situation: 'S', answer: 'a', reason: 'R', wrongReasons: { b: 'No.' }, ...extra });
+  const settles = /settles the card/;
+  expectIn(drillLint(retryDrill({ bins, cards: [c()] })), settles, 0);
+  expectIn(drillLint(retryDrill({ bins, cards: [c({ acceptable: ['b'] })] })), settles);
+  expectIn(drillLint(retryDrill({ bins, cards: [c()], acceptable: ['b'] })), settles);
+  expectIn(drillLint(retryDrill({ bins, cards: [c({ acceptable: [] })], acceptable: ['b'] })), settles, 0); // card switches it off
+  expectIn(drillLint(retryDrill({ bins, cards: [c()], alwaysScoresBin: 'b' })), settles);
+});
+
+// check_objectives_wiring alone, on an inline scenario whose NPC ink completes a required task.
+test('knockout fallback: an eventMapping completeTask may be a list', { skip }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ko-fallback-'));
+  writeFileSync(join(dir, 'a.ink'), '# complete_task:t1\n# complete_task:t2\n');
+  const wiring = (completeTask) => {
+    const json = {
+      objectives: [{ aimId: 'aim', tasks: [{ taskId: 't1', type: 'custom' }, { taskId: 't2', type: 'custom' }] }],
+      rooms: { hall: { npcs: [
+        { id: 'talker', npcType: 'person', storyPath: 'a.ink' },
+        { id: 'phone', npcType: 'phone', eventMappings: completeTask ? [{ completeTask }] : [] }
+      ] } }
+    };
+    const script = `require 'json'
+      require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
+      puts JSON.generate(check_objectives_wiring(JSON.parse(${JSON.stringify(JSON.stringify(json))}), ${JSON.stringify(dir)}))`;
+    const r = rubySync(['-e', script], { encoding: 'utf8', env });
+    assert.equal(r.status, 0, r.stderr);
+    return JSON.parse(r.stdout.trim().split('\n').pop());
+  };
+  try {
+    expectIn(wiring(null), /knockout-safe fallback/, 2);
+    expectIn(wiring('t1'), /knockout-safe fallback/);
+    expectIn(wiring(['t1', 't2']), /knockout-safe fallback/, 0);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the schema knows retryWrong and wrongReasons on a sort drill', () => {
+  const schema = JSON.parse(readFileSync(join(root, 'scripts/scenario-schema.json'), 'utf8'));
+  const d = schema.definitions.socialSortDrill;
+  assert.equal(d.properties.retryWrong.type, 'boolean');
+  assert.equal(d.properties.cards.items.properties.wrongReasons.type, 'object');
+});
+
 test('the fixture scenario raises nothing from these lints', { skip }, () => {
   assert.deepEqual(mine(check(scenario())).filter((m) => m.startsWith('❌') || m.startsWith('⚠️')), []);
 });
