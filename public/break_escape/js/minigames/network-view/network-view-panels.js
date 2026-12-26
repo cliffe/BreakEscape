@@ -769,7 +769,8 @@ export class PanelsRenderer {
         const use = parseUseTarget(offer.target);
         if (findFinding(this.view, use?.finding)?.finding.alias !== this.ask.alias) return false;
         if (answer && answer.success !== false) { this.ask = null; this.redraw(); return false; }
-        this.ask.reason = refusalLine(answer, this.view, offer.target);
+        // The open list sits under the finding's sentence, so the reason leaves it out
+        this.ask.reason = refusalLine(answer, this.view, offer.target, { findingShown: true });
         // The scene state this draw holds may be from before the pick was noted
         if (opensKind(this.view, answer)) this.ctx?.showKind?.(use.finding);
         this.redraw();

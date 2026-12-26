@@ -541,14 +541,16 @@ function ownWords(finding) {
  * "X didn't fit. It's for A. This one: B." from the `about` of each of the card's families and the
  * finding's own words, or '' when either is missing. Names no family.
  */
-function whyLine(view, target) {
+function whyLine(view, target, findingShown = false) {
     const use = parseUseTarget(target);
     const card = use ? view?.techniques?.[use.card] : null;
     const families = Array.isArray(card?.families) ? card.families : [];
     const abouts = families.map(f => (typeof f?.about === 'string' ? f.about.trim().replace(/[.\s]+$/, '') : ''));
     const words = use ? ownWords(findFinding(view, use.finding)?.finding) : '';
     if (typeof card?.name !== 'string' || !card.name || !abouts.length || !abouts.every(Boolean) || !words) return '';
-    return `${card.name} didn't fit. It's for ${abouts.join(', or ')}. This one: ${words}.`;
+    const why = `${card.name} didn't fit. It's for ${abouts.join(', or ')}.`;
+    // With the finding's own sentence on screen beside it, saying it again teaches nothing
+    return findingShown ? why : `${why} This one: ${words}.`;
 }
 
 /** The refusals that say a technique was the wrong one for a finding. */
@@ -618,8 +620,8 @@ function familyLine(view, target) {
  * and the `use` target, why the card didn't fit (`whyLine`); failing that, for `wrong_family`, both
  * kinds by name when the view holds them. No other part of a body is drawn.
  */
-export function refusalLine(body, view = null, target = null) {
-    const why = body && (body.reason === 'wrong_class' || body.reason === 'wrong_family') ? whyLine(view, target) : '';
+export function refusalLine(body, view = null, target = null, { findingShown = false } = {}) {
+    const why = body && (body.reason === 'wrong_class' || body.reason === 'wrong_family') ? whyLine(view, target, findingShown) : '';
     if (why) return why;
     const kinds = body && body.reason === 'wrong_family' ? familyLine(view, target) : '';
     if (kinds) return kinds;
