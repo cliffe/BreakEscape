@@ -32,6 +32,43 @@ export function spotCentre(at) {
 /** How far the tap area reaches past each edge of the 32 px icon: 44 px across, a thumb's width. */
 export const TAP_MARGIN = 6;
 
+/** Drawn over furniture, drops and the dark, so a body behind a bench can still be found; under thought bubbles. */
+export const SPOT_DEPTH = 4900;
+/** The same sum as constants.js overlayDepth (over the light map where there is one); body-search.test.mjs keeps them equal. */
+export const spotDepth = () => (window.lightingSystem ? 100000 + 10 + SPOT_DEPTH / 100 : SPOT_DEPTH);
+/** The drops land just after the spot does: look again this much later, and step aside if one lies on it. */
+export const SETTLE_MS = 400;
+/** Where the spot may step to, nearest first. */
+export const NUDGES = [[0, 0], [0, -16], [-28, 0], [28, 0], [0, -28]];
+
+const HALF = 16; // half the 32 px icon
+
+/** An object's box on the floor, whatever its origin. Pure. */
+function boxOf(o) {
+    const w = o.displayWidth || o.width || 32, h = o.displayHeight || o.height || 32;
+    const left = o.x - w * (o.originX ?? 0), top = o.y - h * (o.originY ?? 0);
+    return { left, top, right: left + w, bottom: top + h };
+}
+
+const inPlay = (o) => !!o && o.active !== false && o.visible !== false && !!o.scenarioData;
+const isTakeable = (o) => inPlay(o) && !!(o.takeable || o.scenarioData.takeable);
+const isUsable = (o) => isTakeable(o) || (inPlay(o) && !!(o.interactable || o.scenarioData.interactable));
+
+/** The place near `at` that covers the least of the items that can be picked up; `at` itself on a tie. Pure. */
+export function clearestPlace(at, objects) {
+    const boxes = objects.filter(isTakeable).map(boxOf);
+    let best = null;
+    for (const [dx, dy] of NUDGES) {
+        const x = at.x + dx, y = at.y + dy;
+        const covered = boxes.reduce((sum, b) => sum
+            + Math.max(0, Math.min(b.right, x + HALF) - Math.max(b.left, x - HALF))
+            * Math.max(0, Math.min(b.bottom, y + HALF) - Math.max(b.top, y - HALF)), 0);
+        if (!best || covered < best.covered) best = { x, y, covered };
+        if (covered === 0) break;
+    }
+    return { x: best.x, y: best.y };
+}
+
 /**
  * Where the body lies. A body restored after a reload has its physics switched off before the first step, so its
  * `center` was never worked out: take it from the sprite's place, its size and the body's offset instead. The
@@ -121,14 +158,35 @@ export function installBodySearch({
         const m = TAP_MARGIN, w = (sprite.width || 32) + 2 * m, h = (sprite.height || 32) + 2 * m;
         sprite.setInteractive({
             hitArea: { x: -m, y: -m, width: w, height: h },
-            hitAreaCallback: (a, x, y) => x >= a.x && x <= a.x + a.width && y >= a.y && y <= a.y + a.height,
+            hitAreaCallback: (a, x, y) => {
+                if (x < a.x || x > a.x + a.width || y < a.y || y > a.y + a.height) return false;
+                if (x >= 0 && y >= 0 && x <= a.width - 2 * m && y <= a.height - 2 * m) return true;
+                // in the margin round the icon, a thing lying there keeps its own tap
+                const wx = sprite.x - (a.width / 2 - m) + x, wy = sprite.y - (a.height / 2 - m) + y;
+                return !neighbours(room, sprite).filter(isUsable).map(boxOf)
+                    .some((b) => wx >= b.left && wx <= b.right && wy >= b.top && wy <= b.bottom);
+            },
             useHandCursor: true
         });
-        sprite.setDepth((body.depth || 0) + 1);
+        sprite.setDepth(spotDepth());
         room.objects = room.objects || {};
         room.objects[data.id] = sprite;
         spots.set(s, { sprite, roomId });
+        later(() => stepAside(s, sprite, at), SETTLE_MS);
         return sprite;
+    }
+
+    const neighbours = (room, sprite) => Object.values(room?.objects || {}).filter((o) => o && o !== sprite);
+
+    /** Move the spot off a dropped item it covers. Drops are the same for a cultist and an innocent, so this tells nothing. */
+    function stepAside(s, sprite, at) {
+        const spot = spots.get(s);
+        if (!installed || !spot || spot.sprite !== sprite) return;
+        const to = clearestPlace(at, neighbours(window.rooms?.[spot.roomId], sprite));
+        if (to.x === sprite.x && to.y === sprite.y) return;
+        try { window.clearObjectHighlight?.(sprite); } catch (e) { /* gone */ }
+        sprite.x = to.x;
+        sprite.y = to.y;
     }
 
     /** Take the spot away (searched). */

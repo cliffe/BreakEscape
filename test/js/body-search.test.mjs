@@ -143,7 +143,7 @@ test('module: place makes one spot per member with the label, type and room; dro
     assert.equal(a.scenarioData.name, 'Search ded_a');
     assert.equal(a.scenarioData.suspect, 'ded_a');
     assert.equal(world.rooms.hall.objects.body_search_ded_a, a);
-    assert.ok(a.depth > 10, 'drawn over the body');
+    assert.equal(a.depth, BS.SPOT_DEPTH, 'over the body, the furniture and the drops');
     assert.deepEqual(h.dropSkipAngles('ded_a'), [BS.TORSO_ANGLE]);
     assert.equal(h.tap(a), true);
     assert.deepEqual(searched, [['ded_a', false]]);
@@ -460,6 +460,45 @@ test('module: a body restored after a reload (physics off, centre never worked o
     const restored = { ...live, originY: 0, body: { ...live.body, enable: false, center: { x: 137, y: 69 } } };
     assert.deepEqual(BS.spotCentre(BS.bodyCentre(restored)), BS.spotCentre(BS.bodyCentre(live)));
     assert.deepEqual(BS.bodyCentre({ x: 5, y: 6 }), { x: 5, y: 6 }, 'no body: the sprite');
+});
+
+test('module: a dropped item under the spot makes it step aside, the same way whoever lies there', () => {
+    const world = makeWorld();
+    world.ko.add('ded_a');
+    const queue = [];
+    globalThis.window = { rooms: world.rooms, npcManager: { getNPC: (id) => world.npcs[id] }, currentPlayerRoom: 'hall' };
+    const h = BS.installBodySearch({ isSearchable: (s) => world.ko.has(s), search() {}, label: (s) => s, later: (fn, ms) => queue.push([fn, ms]) });
+    const a = h.place('ded_a');
+    const base = { x: a.x, y: a.y };
+    const drop = { x: base.x - 10, y: base.y + 4, width: 20, height: 20, takeable: true, active: true, scenarioData: { takeable: true } };
+    world.rooms.hall.objects.drop = drop;
+    assert.equal(queue[0][1], BS.SETTLE_MS);
+    queue[0][0]();
+    assert.deepEqual({ x: a.x, y: a.y }, { x: base.x, y: base.y - 16 }, 'up, clear of the item');
+    // in the margin the item keeps its own tap; on the icon the spot does
+    drop.x = a.x - 10; drop.y = a.y + 16;
+    const { hitArea, hitAreaCallback } = a.input;
+    assert.equal(hitAreaCallback(hitArea, 16, 35), false);
+    assert.equal(hitAreaCallback(hitArea, 16, 30), true);
+    assert.equal(hitAreaCallback(hitArea, 16, -4), true, 'nothing lies above');
+    h.remove('ded_a');
+    assert.doesNotThrow(queue[0][0], 'a late look after the search does nothing');
+    h.uninstall();
+});
+
+test('module: the spot is drawn at the shared overlay depth, lit room or dark', async () => {
+    const { overlayDepth } = await import(dataUrl(read('utils/constants.js')));
+    for (const lightingSystem of [undefined, {}]) {
+        globalThis.window = { lightingSystem };
+        assert.equal(BS.spotDepth(), overlayDepth(BS.SPOT_DEPTH));
+    }
+});
+
+test('module: furniture and taken things never move the spot; with drops all round it takes the least covered place', () => {
+    const at = { x: 100, y: 100 };
+    const big = { x: 0, y: 0, width: 300, height: 300, scenarioData: {} };
+    assert.deepEqual(BS.clearestPlace(at, [big, { ...big, takeable: true, active: false }]), at);
+    assert.deepEqual(BS.clearestPlace(at, [{ ...big, takeable: true }]), at, 'a tie stays put');
 });
 
 test('module: removing a spot clears its highlight first, and its tap area is 44 px across', () => {
