@@ -97,6 +97,9 @@ def tide_fix_task_issues(event, aim, task)
   if task['requireServerGlobal'] != event['due']
     issues << "❌ ERROR: tideEvents fixedTask '#{name}' needs \"requireServerGlobal\": \"#{event['due']}\", or it can be done before the event."
   end
+  if task['silent'] != true
+    issues << "⚠️ WARNING: tideEvents fixedTask '#{name}' needs \"silent\": true, or the player gets a task toast for a hidden task."
+  end
   issues
 end
 
