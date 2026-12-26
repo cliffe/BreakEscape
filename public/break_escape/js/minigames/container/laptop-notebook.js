@@ -252,7 +252,8 @@ export class LaptopNotebookMinigame extends MinigameScene {
         const name = el('span', 'nb-tech-name', text(row?.name) || text(card.name) || 'Technique');
         if (this.fresh.has(key)) name.appendChild(el('span', 'nb-new', 'New'));
         body.appendChild(name);
-        const line = text(card.observations) || text(row?.summary);
+        // The registry's sentence first, so the notebook and the Network view describe a card alike
+        const line = text(row?.summary) || text(card.observations);
         if (line) body.appendChild(el('span', 'nb-tech-line', line));
         const progress = progressText(row);
         if (progress) body.appendChild(el('span', 'nb-tech-progress', progress));

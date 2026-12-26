@@ -311,8 +311,8 @@
         { "type": "pc", "id": "kit_dropbox", "name": "Drop box", "sprite": "drop_box1", "takeable": true, "rogueDevice": true,
           "observations": "Plug it into a network socket and it lets your laptop in." },
         { "type": "technique_card", "id": "card_default", "name": "Technique: Default logins", "technique_card": "default_logins", "sprite": "m09_box_taped1", "takeable": true, "observations": "Equipment often keeps the login it was sold with. Change it the day it's set up." },
-        { "type": "technique_card", "id": "card_fixed", "name": "Technique: Missing updates", "technique_card": "missing_updates", "sprite": "wall_clock1", "takeable": true, "observations": "Known faults stay open until someone installs the fix. Install fixes as soon as they're out." },
-        { "type": "technique_card", "id": "card_urgency", "name": "Technique: Urgency", "technique_card": "urgency", "sprite": "technique_icon_mark-exclamation", "takeable": true, "observations": "A deadline stops people checking. Check anyway, on a number you already hold." }
+        { "type": "technique_card", "id": "card_fixed", "name": "Technique: Missing updates", "technique_card": "missing_updates", "sprite": "wall_clock1", "takeable": true, "observations": "A known fault stays open on a machine until it is patched. Do that as soon as the update is out." },
+        { "type": "technique_card", "id": "card_urgency", "name": "Technique: Urgency", "technique_card": "urgency", "sprite": "technique_icon_mark-exclamation", "takeable": true, "observations": "A deadline hurries people past their usual questions. Ring back first, on a number you already hold." }
       ]
     },
     {
@@ -2390,7 +2390,7 @@
               "observations": "Kwame Mensah: Saltgate's engineer left a little plug on my till after the alarm test. Have it. It's no use to me."
             },
             { "type": "technique_card", "id": "card_guessable", "name": "Technique: Guessable passwords", "technique_card": "guessable_passwords", "sprite": "technique_icon_password", "takeable": true, "observations": "People pick passwords from their own lives. Use words nobody could learn by chatting to you." },
-            { "type": "technique_card", "id": "card_authority", "name": "Technique: Borrowed authority", "technique_card": "borrowed_authority", "sprite": "id_badge", "takeable": true, "observations": "\"The manager asked me to\" gets things done unchecked. Check with the manager yourself." },
+            { "type": "technique_card", "id": "card_authority", "name": "Technique: Borrowed authority", "technique_card": "borrowed_authority", "sprite": "id_badge", "takeable": true, "observations": "\"The manager asked me to\" gets things done without question. Find out from them directly before you act." },
             {
               "type": "notes",
               "id": "lodge_kwame_menon_card",
@@ -8973,7 +8973,7 @@ CREDITS
       ],
       "answer": "protected",
       "lookAgain": "Put the two lines in Catches side by side and see what differs between them.",
-      "item": { "type": "technique_card", "id": "card_cleartext", "name": "Technique: Read in the clear", "technique_card": "read_in_clear", "sprite": "technique_icon_visible", "takeable": true, "observations": "Some machines send passwords unprotected, so anyone listening can read them. Only sign in where the page is protected." }
+      "item": { "type": "technique_card", "id": "card_cleartext", "name": "Technique: Read in the clear", "technique_card": "read_in_clear", "sprite": "technique_icon_visible", "takeable": true, "observations": "Some machines send passwords unprotected, so anyone listening can read them. Only sign in over an encrypted connection." }
     },
     {
       "id": "lodge_shared_login",
@@ -9002,7 +9002,7 @@ CREDITS
     },
     "missing_updates": {
       "name": "Missing updates",
-      "summary": "Known faults stay open until someone installs the fix. Install fixes as soon as they're out.",
+      "summary": "A known fault stays open on a machine until it is patched. Do that as soon as the update is out.",
       "worksOn": { "class": "unpatched", "families": ["fixed"] }
     },
     "guessable_passwords": {
@@ -9022,12 +9022,12 @@ CREDITS
     },
     "read_in_clear": {
       "name": "Read in the clear",
-      "summary": "Some machines send passwords unprotected, so anyone listening can read them. Only sign in where the page is protected.",
+      "summary": "Some machines send passwords unprotected, so anyone listening can read them. Only sign in over an encrypted connection.",
       "worksOn": { "class": "cleartext", "families": ["cleartext"] }
     },
     "urgency": {
       "name": "Urgency",
-      "summary": "A deadline stops people checking. Check anyway, on a number you already hold.",
+      "summary": "A deadline hurries people past their usual questions. Ring back first, on a number you already hold.",
       "worksOn": { "class": "talk", "families": ["urgency"] }
     },
     "cover_story": {
@@ -9037,7 +9037,7 @@ CREDITS
     },
     "borrowed_authority": {
       "name": "Borrowed authority",
-      "summary": "\"The manager asked me to\" gets things done unchecked. Check with the manager yourself.",
+      "summary": "\"The manager asked me to\" gets things done without question. Find out from them directly before you act.",
       "worksOn": { "class": "talk", "families": ["authority"] }
     },
     "fake_page": {
@@ -11619,11 +11619,11 @@ CREDITS
     { "id": "lodge_tech_default_t", "startOnGlobal": "lodge_read_quickstart", "delayMs": 400, "waitUntilIdle": true, "actions": [
         { "type": "give_item", "item": { "type": "technique_card", "id": "card_default", "name": "Technique: Default logins", "technique_card": "default_logins", "sprite": "m09_box_taped1", "takeable": true, "observations": "Equipment often keeps the login it was sold with. Change it the day it's set up." } } ] },
     { "id": "lodge_tech_urgency_t", "startOnGlobal": "lodge_read_invoice", "delayMs": 400, "waitUntilIdle": true, "actions": [
-        { "type": "give_item", "item": { "type": "technique_card", "id": "card_urgency", "name": "Technique: Urgency", "technique_card": "urgency", "sprite": "technique_icon_mark-exclamation", "takeable": true, "observations": "A deadline stops people checking. Check anyway, on a number you already hold." } } ] },
+        { "type": "give_item", "item": { "type": "technique_card", "id": "card_urgency", "name": "Technique: Urgency", "technique_card": "urgency", "sprite": "technique_icon_mark-exclamation", "takeable": true, "observations": "A deadline hurries people past their usual questions. Ring back first, on a number you already hold." } } ] },
     { "id": "lodge_tech_leftover_t", "startOnGlobal": "lodge_read_signins", "delayMs": 400, "waitUntilIdle": true, "actions": [
         { "type": "give_item", "item": { "type": "technique_card", "id": "card_leftover", "name": "Technique: Left-behind accounts", "technique_card": "leftover_accounts", "sprite": "technique_icon_pc-user-silhouette", "takeable": true, "observations": "A machine left signed in lets anyone at it act as that person. Sign out or lock the screen." } } ] },
     { "id": "lodge_tech_fixed_t", "startOnGlobal": "lodge_read_update_page", "delayMs": 400, "waitUntilIdle": true, "actions": [
-        { "type": "give_item", "item": { "type": "technique_card", "id": "card_fixed", "name": "Technique: Missing updates", "technique_card": "missing_updates", "sprite": "wall_clock1", "takeable": true, "observations": "Known faults stay open until someone installs the fix. Install fixes as soon as they're out." } } ] },
+        { "type": "give_item", "item": { "type": "technique_card", "id": "card_fixed", "name": "Technique: Missing updates", "technique_card": "missing_updates", "sprite": "wall_clock1", "takeable": true, "observations": "A known fault stays open on a machine until it is patched. Do that as soon as the update is out." } } ] },
     { "id": "lodge_trace_print_t", "startOnGlobal": "se_intel_oduya_trace", "delayMs": 1000, "actions": [
         { "type": "give_item", "item": { "type": "text_file", "id": "lodge_q_trace", "name": "Printout of the trace", "takeable": true, "readable": true, "text": "Delphine's trace sheet for the sale notices: the headers copied out, the sender's line left blank.", "observations": "Her trace sheet. She wants it back with the sender found." } }
       ,
