@@ -10,7 +10,9 @@ module BreakEscape
   # * `deduction/settle { suspect }` applies the outcome once the server holds a claimable KO and 4 s have passed since
   #   the record; `{ suspect, lost: true }` ends a fight the player lost. Both move the accusation with one
   #   compare-and-set on its `state` under the game row lock, so one KO settles once and a settle and a `lost` never both
-  #   write.
+  #   write. The lock is the controller's with_game_lock (@game.with_lock, which re-reads the row FOR UPDATE), so a
+  #   second request that loaded the game before the first wrote still sees the settled record
+  #   (deduction_body_search_lock_test.rb).
   # * `deduction/go_below { }` stamps the finale when a trigger is true, and freezes the case.
   # * The old verdict, close, retry, favour and finish routes are shut for a `quests` case: one refusal body for every
   #   suspect, role and value.
