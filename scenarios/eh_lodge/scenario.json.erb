@@ -9836,7 +9836,7 @@ CREDITS
         { "taskId": "lodge_close_gate", "title": "Close the tide gate", "type": "manual", "status": "active"<% if cp_fed %>, "refuseWhenServerGlobal": "lodge_fed"<% end %> }<% if cp_fed %>,
         <%# CULT_PENALTY §4 (E-A1): the LOST path. Hidden (locked) unless the rite was fed; completed by t_lodge_fed_lost, which the server allows only
             with the server-written lodge_fed; it skips the gate tasks so the aim concludes with gaps, and neither counts it nor credits the aim. %>
-        { "taskId": "lodge_rite_lost", "title": "Too late: the rite was finished", "type": "manual", "status": "locked", "optional": true, "requireServerGlobal": "lodge_fed", "skipsOnComplete": ["lodge_find_gate", "lodge_close_gate"], "endingCheck": false, "scored": false, "conclusionCredit": false }<% end %>
+        { "taskId": "lodge_rite_lost", "title": "Too late: the rite was finished", "type": "manual", "status": "locked", "optional": true, "requireServerGlobal": "lodge_fed", "failedWhenGlobal": "lodge_fed", "skipsOnComplete": ["lodge_find_gate", "lodge_close_gate"], "endingCheck": false, "scored": false, "conclusionCredit": false }<% end %>
       ]
     }
   ],
