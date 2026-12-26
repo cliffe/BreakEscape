@@ -318,7 +318,11 @@ test('opening the tablet case before meeting Eddie brings one text pointing to h
     assert.deepEqual(later.filter(laptop).map((x) => x.eventPattern), ['laptop_desktop_opened', 'global_variable_changed:lodge_laptop_nudge']);
     // The gun warning's two texts (pickup, first draw), appended last
     const gun = (x) => x.eventPattern === 'item_picked_up:revolver' || x.eventPattern === 'global_variable_changed:lodge_gun_warned';
-    assert.ok(later.every((x) => (x.completeTask || x.skipTask) === 'lodge_ready_below' || told(x) || laptop(x) || gun(x)), 'only the go-below task entries, the public-clues text, the laptop text and the gun warning were appended after it, so older mapping indexes hold');
+    // The Deep One's warning text (tide slice 5), appended last, once
+    const tide = (x) => x.eventPattern === 'global_variable_changed:tide_deep_warned';
+    assert.deepEqual(later.slice(-1).map((x) => x.eventPattern), ['global_variable_changed:tide_deep_warned']);
+    assert.equal(later.filter(tide).length, 1);
+    assert.ok(later.every((x) => (x.completeTask || x.skipTask) === 'lodge_ready_below' || told(x) || laptop(x) || gun(x) || tide(x)), 'only the go-below task entries, the public-clues text, the laptop text, the gun warning and the tide warning were appended after it, so older mapping indexes hold');
     assert.equal(m.onceOnly, true);
     assert.equal(mappingHolds(m, { lodge_wrona_case_opened: true }), true, 'not met');
     assert.equal(mappingHolds(m, { lodge_wrona_case_opened: true, lodge_eddie_met: true }), false, 'met: the scene comes instead');

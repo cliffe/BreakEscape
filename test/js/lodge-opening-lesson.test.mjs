@@ -121,9 +121,11 @@ test('mappings: exactly two lesson mappings (who, what) then the 10 hearsay ones
     // 1be186da8e: the laptop text's pair (the desktop opened, then the nudge) is appended last, after the go-below entries
     const laptop = ['laptop_desktop_opened', 'global_variable_changed:lodge_laptop_nudge'];
     // The gun warning's two texts (pickup, first draw) are appended after the laptop pair
-    assert.deepEqual(handler.eventMappings.slice(-2).map((m) => m.eventPattern), ['item_picked_up:revolver', 'global_variable_changed:lodge_gun_warned'], 'the gun warning pair is last');
-    assert.deepEqual(handler.eventMappings.slice(-4, -2).map((m) => m.eventPattern), laptop, 'the laptop pair comes just before it');
-    assert.ok(handler.eventMappings.slice(at + 3, -4).every(below), 'only go-below entries come between them and the laptop pair');
+    // The Deep One's warning text (tide slice 5) is appended after the gun warning pair
+    assert.deepEqual(handler.eventMappings.slice(-1).map((m) => m.eventPattern), ['global_variable_changed:tide_deep_warned'], 'the tide warning is last');
+    assert.deepEqual(handler.eventMappings.slice(-3, -1).map((m) => m.eventPattern), ['item_picked_up:revolver', 'global_variable_changed:lodge_gun_warned'], 'the gun warning pair comes just before it');
+    assert.deepEqual(handler.eventMappings.slice(-5, -3).map((m) => m.eventPattern), laptop, 'the laptop pair comes just before that');
+    assert.ok(handler.eventMappings.slice(at + 3, -5).every(below), 'only go-below entries come between them and the laptop pair');
     const tail = handler.eventMappings.slice(at - 12, at);
     assert.deepEqual(tail, [...lessonMaps, ...hearsayMaps], 'appended last, lesson pair first');
     // DL32: no handler mapping reads a cell earn global

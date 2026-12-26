@@ -64,7 +64,10 @@ for (const fed of [true, false]) {
         }
         assert.deepEqual(t.setGlobal, { lodge_laptop_nudge: true });
         const handler = Object.values(sc.rooms).flatMap((rm) => rm.npcs || []).find((n) => n.id === 'ded_l_handler');
-        const [opened, nudge] = handler.eventMappings.slice(-4, -2); // the gun warning pair follows it
+        // The gun warning pair follows it, then the Deep One's warning text (tide slice 5).
+        const [opened, nudge] = handler.eventMappings.slice(-5, -3);
+        assert.deepEqual(handler.eventMappings.slice(-3).map((m) => m.eventPattern),
+            ['item_picked_up:revolver', 'global_variable_changed:lodge_gun_warned', 'global_variable_changed:tide_deep_warned']);
         assert.equal(opened.eventPattern, 'laptop_desktop_opened');
         assert.deepEqual(opened.setGlobal, { lodge_laptop_opened: true });
         assert.equal(nudge.eventPattern, 'global_variable_changed:lodge_laptop_nudge');

@@ -59,5 +59,11 @@ test('the warning mapping follows every older mapping; only the known later one 
     const list = menon().eventMappings;
     const at = list.indexOf(warning());
     assert.ok(at >= 0, 'the warning mapping is in his list');
-    assert.deepEqual(list.slice(at + 1).map((m) => m.eventPattern), ['capture_confirmed:ded_l_menon']);
+    // Then tide slice 5's run-out set (the Deep One in the lodge), appended last
+    assert.deepEqual(list.slice(at + 1).map((m) => m.eventPattern), ['capture_confirmed:ded_l_menon',
+        'global_variable_changed:tide_deep_in', 'global_variable_changed:tide_deep_in',
+        'global_variable_changed:tide_deep_clear', 'global_variable_changed:tide_deep_clear',
+        'npc_arrived:ded_l_menon',
+        'game_loaded', 'game_loaded', 'game_loaded', 'game_loaded',
+        'room_entered:lodge_hall', 'room_entered:lodge_hall', 'room_entered:lodge_hall', 'room_entered:lodge_hall']);
 });

@@ -92,7 +92,8 @@ test('globals, warnGlobal and the two text mappings, appended last', () => {
     assert.equal(sc.globalVariables.lodge_gun_told, false);
     assert.equal(sc.globalVariables.player_role, '');
     assert.equal(sc.social.deduction.shot.warnGlobal, 'lodge_gun_warned');
-    assert.deepEqual(handler.eventMappings.slice(-2).map((m) => m.eventPattern), GUN);
+    // Only the Deep One's warning text (tide slice 5) was appended after the pair.
+    assert.deepEqual(handler.eventMappings.slice(-3).map((m) => m.eventPattern), [...GUN, 'global_variable_changed:tide_deep_warned']);
     for (const m of gunMaps) {
         assert.equal(m.onceOnly, true);
         assert.deepEqual(m.setGlobal, { lodge_gun_told: true });
