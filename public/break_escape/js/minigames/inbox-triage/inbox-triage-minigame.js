@@ -828,7 +828,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         const isCheck = ['pre', 'post'].includes(this.stage);
         const passMark = isCheck ? this.passPercent : 0;
         const passLine = passMark > 0
-            ? `You need ${passMark}% to pass this check. If you fall short, you can try again from the course page.` : '';
+            ? `You need ${passMark}% to pass this check. If you fall short, you can try again from the course page while the check is open to you.` : '';
         // With no pass mark a pre/post check is completion-scored (finishing it is what counts; the
         // breakdown is formative feedback). Either way the "right call is most of the score" weighting
         // belongs to a scored round (a training round or an episode's defend phase), not the checks.
@@ -2489,7 +2489,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         const passMark = this.passPercent;
         if (['pre', 'post'].includes(this.stage) && passMark > 0) {
             p.appendChild(percent < passMark
-                ? el('p', 'tri-below-pass', `Below the pass mark of ${passMark}%: you can try again from the course page.`)
+                ? el('p', 'tri-below-pass', `Below the pass mark of ${passMark}%: you can try again from the course page while the check is open to you.`)
                 : el('p', 'tri-passed', `You passed: the pass mark is ${passMark}%.`));
         }
 

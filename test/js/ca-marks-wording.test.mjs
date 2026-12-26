@@ -165,7 +165,7 @@ test('brief: analyst checks, sets with their own points and scored rounds keep t
 });
 
 test('brief: a check with a pass mark says so before Start, and never that finishing is what counts', () => {
-    const passBrief = (n) => `You need ${n}% to pass this check. If you fall short, you can try again from the course page.`;
+    const passBrief = (n) => `You need ${n}% to pass this check. If you fall short, you can try again from the course page while the check is open to you.`;
     const text = (s) => s.container.querySelector('.tri-brief').textContent;
     const split = NEW_BRIEF('message').slice(PLAIN_BRIEF.length);
     const own = { setGlobalPrefix: 'chk_', passPercent: 70 };

@@ -540,7 +540,7 @@ test('show_result false hides the result percent; the default shows it', () => {
 test('a check says its pass mark on the result: below it, try again; at or above it, passed; no mark, neither', () => {
     const below = open(makeSet({ stage: 'post', scoringProfile: 'awareness' }),
         { stage: 'post', hostPassPercent: 70, storedResult: { percent: 50, reportRate: 0 } });
-    assert.equal($(below, '.tri-below-pass').textContent, 'Below the pass mark of 70%: you can try again from the course page.');
+    assert.equal($(below, '.tri-below-pass').textContent, 'Below the pass mark of 70%: you can try again from the course page while the check is open to you.');
     assert.equal($(below, '.tri-passed'), null, 'below the mark: never "passed"');
     for (const percent of [70, 80]) {
         const met = open(makeSet({ stage: 'post', scoringProfile: 'awareness' }),
