@@ -934,6 +934,7 @@ export class NPCNeedsSystem {
         s.mode = 'idle';
         s.prevMode = null;
         s.scriptSuspended = true;
+        s.holdPending = false;   // held by the script now: a later "resume" must free it
         s.atPost = false;
         s.caughtEmitted = true;   // the walk back from a scripted move is not a return to be caught at
         this._arrivals.delete(npcId);
@@ -1361,7 +1362,11 @@ export class NPCNeedsSystem {
      */
     control(npcId, cmd, opts = {}) {
         const s = this.states.get(npcId);
-        if (!s) return false;
+        if (!s) {
+            // A "resume" before the NPC's room has loaded: clear the saved hold, or register puts it back
+            if (cmd === 'resume') this._saveHold(npcId, false);
+            return false;
+        }
         if (cmd === 'suspend_at_post') {
             this._saveHold(npcId, !opts.walks);
             if (s.scriptSuspended) {
@@ -1387,6 +1392,7 @@ export class NPCNeedsSystem {
             return true;
         }
         if (cmd === 'suspend') {
+            if (s.holdPending) this.world.cancelMove(npcId);   // on the walk home: stop where it is
             s.holdPending = false;
             if (s.job) this._abortJob(s, 'suspend', { cancel: true });
             s.mode = 'idle';
@@ -4218,7 +4224,6 @@ export class NPCNeedsSystem {
                 s.atPost = true;
                 this._log(id, 'returned_post');
                 this._emit(`npc_returned_post:${id}`, { npcId: id, ...this._playerProximity(id) });
-                if (s.holdPending) { this._finishHold(s, 'at_post'); return; }
             }
             // A print errand completes on arrival, without `using` (no post stop, no chair fetch)
             if (job.errand) { this._completeJob(s); return; }

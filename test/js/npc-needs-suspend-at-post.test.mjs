@@ -281,3 +281,36 @@ test('NPCs without the command run as before (same decisions with or without ana
     };
     assert.deepEqual(run(true), run(false));
 });
+
+test('a scripted walk while pending ends the pending hold; "resume" then really resumes', () => {
+    const a = session();
+    awayAtMachine(a);
+    a.say('tide_deep_in');
+    a.sys.onExternalMove('ana', 'patrol');
+    assert.equal(a.st('ana').holdPending, false);
+    assert.equal(a.held('ana'), true);
+    a.say('tide_deep_clear');
+    assert.equal(a.held('ana'), false);
+    assert.equal(a.st('ana').mode, 'returning');
+    assert.equal(a.saved('ana'), false);
+});
+
+test('a plain "suspend" while pending cancels the walk home', () => {
+    const a = session();
+    awayAtMachine(a);
+    a.say('tide_deep_in');
+    const cancelled = [];
+    const cancelMove = a.w.world.cancelMove;
+    a.w.world.cancelMove = id => { cancelled.push(id); return cancelMove(id); };
+    a.sys.control('ana', 'suspend');
+    assert.deepEqual(cancelled, ['ana']);
+});
+
+test('"resume" before her room has loaded clears the saved hold', () => {
+    const a = session({ saved: { triggers: {}, globals: { [needsHoldGlobal('ana')]: true } } });
+    a.sys.states.delete('ana');             // not registered yet
+    assert.equal(a.sys.control('ana', 'resume'), false);
+    assert.equal(a.saved('ana'), false);
+    a.sys.register('ana');
+    assert.equal(a.held('ana'), false);
+});
