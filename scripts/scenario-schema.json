@@ -7302,10 +7302,6 @@
           "enum": ["male", "female", "m", "f"],
           "description": "Optional. Picks the pronoun in the engine's hostile-NPC toast (\"He's / She's past talking.\", combat-input.js pastTalkingMessage). Without it the engine uses a male_/female_ sprite-sheet prefix, else \"They're\"."
         },
-        "tideCreature": {
-          "type": "boolean",
-          "description": "T5: a tide creature. A revolver shot at it opens no accusation (the round and the noise still count)."
-        },
         "globalVarOnKO": {
           "type": "string",
           "description": "Name of global variable to set to true when this NPC is knocked out. Must be defined in scenario.globalVariables."
