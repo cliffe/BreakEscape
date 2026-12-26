@@ -1,0 +1,13 @@
+{
+  "key": "5b77f1d2e398d451f1237acef3091ad7",
+  "npc": "rosa_fenwick",
+  "text": "There's a pick set in your gear bag. Or show Winston the Head's letter, and he can sign the key out to you.",
+  "voice": "Kore",
+  "style": "A tired university release editor in her forties, brisk and plain-spoken under deadline pressure. Speak with a consistent British accent throughout. Use a mid-range pitch.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "cybok_heist",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:31:59Z"
+}

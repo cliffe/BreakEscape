@@ -434,7 +434,7 @@ def step_away_defaults(piece):
     `whenPerceivable` (it waits until no minigame is open and the colleague is on camera or in the
     player's room, so the clock starts when the ask can be noticed); the colleague's ask bark
     mapping on the same event waits with it. Both need a delayMs to wait on, so at least 1 ms.
-    Optional piece keys: `heldAskAware` (true, or the name of the global that arms the ask; the backstop also needs `there` not true, and an unconditional `_t_done_late` follows HELD_ASK_FALLBACK_MS after out), `noBackstop` (no `_t_done_out`: the beat ends only from the ask), `lateKeys` (keys of mappings added after the shell shipped: they and their re-arm copies go after everything, reminders included, so no landed index moves), `noRearmKeys` (ask mappings that get no game_loaded re-arm: ca07's trust-path copy, whose reload ask is the plain one's), `leadInNoDone`, `tailFromChoice`, and `rearmBarkGuard` (ANDed onto the game_loaded re-asked mappings that carry a bark, not the asked setter or the cue; ca14 and ca18 use it so the clean bark is not re-spoken in a slip run), and `rearmGuard` (ANDed onto every game_loaded re-arm; ca06 uses it to
+    Optional piece keys: `heldAskAware` (true, or the name of the global that arms the ask; the backstop also needs `there` not true, and an unconditional `_t_done_late` follows HELD_ASK_FALLBACK_MS after out), `noBackstop` (no `_t_done_out`: the beat ends only from the ask), `lateKeys` (keys of mappings added after the shell shipped: they and their re-arm copies go after everything, reminders included, so no landed index moves), `lastKeys` (staff mappings moved to the very end of their list, after the late keys and the clones), `noRearmKeys` (ask mappings that get no game_loaded re-arm: ca07's trust-path copy, whose reload ask is the plain one's), `leadInNoDone`, `tailFromChoice`, and `rearmBarkGuard` (ANDed onto the game_loaded re-asked mappings that carry a bark, not the asked setter or the cue; ca14 and ca18 use it so the clean bark is not re-spoken in a slip run), and `rearmGuard` (ANDed onto every game_loaded re-arm; ca06 uses it to
     stop re-asking after the debrief), and `holdUntilAway` (true, or {"px": N} for the walk-away range in px; ca05: the reply window is `replyMs`, a long backstop, and the
     ask's marker stays until the player answers or has walked away from the colleague; the engine then sets the
     piece's `*_away` global and a `_t_away` timer lapses the choice 1.5 s later, so a slow reader is never cut off at 45 s), and
@@ -632,6 +632,15 @@ def step_away_defaults(piece):
             raise ValueError('clockAfterClose needs a step-away piece with visitSetsHeard and an X-close mapping')
         (asked_key,) = asked
         _clock_after_close(piece, choice_key, done_key, out_key, asked_key, talked_key, heard_key)   # last: it edits what is above
+    # `lastKeys` (ca16 give-up bark): staff mappings added after every clone above had shipped. They move to the
+    # very end of their list, after the late keys and the visit/clock clones, so no landed index moves.
+    last_keys = piece.get('lastKeys') or []
+    if last_keys:
+        for r in (piece.get('staff') or {}).values():
+            ms = r.get('eventMappings') if isinstance(r, dict) else None
+            if ms:
+                ms[:] = ([m for m in ms if m.get(KEY) not in last_keys]
+                         + sorted((m for m in ms if m.get(KEY) in last_keys), key=lambda m: last_keys.index(m.get(KEY))))
     return piece
 
 

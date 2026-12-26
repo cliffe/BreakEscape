@@ -4,13 +4,13 @@ What the mission states as fact, so new lines stay consistent. Sources: Sarah's 
 
 ## People
 - **Sarah Mensah**, night guard. Reaches the player by phone text only. She rang the theft in and stays on the loading-dock gate. Her server room rounds were cut to hourly. She fears the theft will land on her.
-- **Alex Morgan**, the security consultant. A contractor with their own server room key. Referred to as "they". The thief.
+- **Alex Morgan**, the security consultant. A contractor. Holds a server room door key on a temporary pass, which the key register leaves unnamed. Referred to as "they". The thief. Nobody names them before the player opens the closet safe with their print; the logs give only initials and clues.
 - **A buyer**, unnamed. The police are after them next.
 
 ## Timeline (night of the break-in)
 - 02:16: an admin account changed who the server room safe lets in.
 - The cabinet key was signed out two minutes before the 03:26 alarm on the prototype's case.
-- 03:41: the prototype's tracker moved; the camera log has the consultant's login in the same minute.
+- 03:41: the prototype's tracker last pinged. The camera log names the consultant's login but gives no time for it.
 - During the mission a car parks in the south lot, its plate on the staff parking list. The driver tries the dock door, finds it bolted and drives off.
 
 ## Outcome (one route; Sarah texts it after the player steps out of the server room, before the credits)

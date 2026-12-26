@@ -1,0 +1,13 @@
+{
+  "key": "b0a3bddaa2ce1cfc0f36a08c451b51af",
+  "npc": "winston_achebe",
+  "text": "Head's signature. Go on, then. I'm ringing someone for Rosa.",
+  "voice": "Algenib",
+  "style": "An older university night porter, dry and unhurried, who has seen it all. Speak with a consistent London accent throughout. Use a low pitch.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "cybok_heist",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:30:30Z"
+}

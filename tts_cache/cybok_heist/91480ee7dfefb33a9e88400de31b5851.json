@@ -1,0 +1,13 @@
+{
+  "key": "91480ee7dfefb33a9e88400de31b5851",
+  "npc": "rosa_fenwick",
+  "text": "Good night. Thank you.",
+  "voice": "Kore",
+  "style": "A tired university release editor in her forties, brisk and plain-spoken under deadline pressure. Speak with a consistent British accent throughout. Use a mid-range pitch.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "cybok_heist",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:33:28Z"
+}

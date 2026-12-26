@@ -1081,6 +1081,9 @@ export function mistakeBeats(episode) {
         id: b.id,
         // ca20 E3: a beat played in the world names the global its chosen option id is written to
         ...(isObj(b.world) && isStr(b.world.optionGlobal) ? { optionGlobal: b.world.optionGlobal } : {}),
+        // opt-in: a boolean global that stands for one option while the option global holds no option id
+        ...(isObj(b.world) && isStr(b.world.fallbackGlobal) && isStr(b.world.fallbackOption)
+            ? { fallbackGlobal: b.world.fallbackGlobal, fallbackOption: b.world.fallbackOption } : {}),
         situation: isStr(b.situation) ? b.situation : '',
         options: (Array.isArray(b.options) ? b.options : []).filter((o) => isObj(o) && isStr(o.id)).map((o) => ({
             id: o.id, label: isStr(o.label) ? o.label : o.id, safe: o.safe === true, approvedRoute: o.approvedRoute === true,
@@ -1140,6 +1143,19 @@ export function worldChoices(episode, globals) {
         if (!beat.optionGlobal) continue;
         const v = g[beat.optionGlobal];
         if (isStr(v) && beat.options.some((o) => o.id === v)) out[beat.id] = v;
+    }
+    return out;
+}
+
+/**
+ * For the montage card only, never saved: a world beat with no choice whose fallbackGlobal is
+ * true shows its fallbackOption.
+ */
+function cardFallbacks(episode, globals, chosen) {
+    const out = {};
+    for (const b of mistakeBeats(episode)) {
+        if (b.fallbackGlobal && !chosen[b.id] && globals?.[b.fallbackGlobal] === true
+            && b.options.some((o) => o.id === b.fallbackOption)) out[b.id] = b.fallbackOption;
     }
     return out;
 }
@@ -1213,7 +1229,8 @@ export function montageProps(episode, choices = null, third = null) {
     const evaluate = optionsForm && typeof third.evaluate === 'function' ? third.evaluate : null;
     const byChoice = isObj(episode?.strings?.flipMontageByChoice) ? episode.strings.flipMontageByChoice : {};
     const unplayedBy = episode?.strings?.flipMontageUnplayed;
-    const picked = { ...(isObj(choices) ? choices : {}), ...worldChoices(episode, globals) };
+    const world = worldChoices(episode, globals);
+    const picked = { ...(isObj(choices) ? choices : {}), ...world, ...cardFallbacks(episode, globals, world) };
     const beats = mistakeBeats(episode).map((beat) => {
         const lines = isObj(byChoice[beat.id]) ? byChoice[beat.id] : {};
         const own = beat.options.find((o) => o.id === picked[beat.id]);

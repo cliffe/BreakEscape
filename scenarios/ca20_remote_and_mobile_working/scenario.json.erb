@@ -665,7 +665,7 @@
           {
             "id": "mind_laptop",
             "situation": "You got up from your laptop in the café.",
-            "world": { "optionGlobal": "ca20_laptop_pick" },
+            "world": { "optionGlobal": "ca20_laptop_pick", "fallbackGlobal": "ca20_laptop_left_lit", "fallbackOption": "leave_it" },
             "options": [
               {
                 "id": "take_it",
@@ -1011,9 +1011,9 @@
             {"eventPattern": "global_variable_changed:ca20_venue_accepted", "condition": "value === true && globalVars.ca20_cafe_open === true && !globalVars.ca20_copy_signed_in && !globalVars.ca20_copy_closed", "setGlobal": {"ca20_wifi_pick": "venue_or_hotspot"}},
             {"eventPattern": "global_variable_changed:ca20_hotspot_used", "condition": "value === true && globalVars.ca20_cafe_open === true && !globalVars.ca20_copy_signed_in && !globalVars.ca20_copy_closed", "setGlobal": {"ca20_wifi_pick": "venue_or_hotspot"}},
             {"eventPattern": "global_variable_changed:ca20_copy_closed", "condition": "value === true && globalVars.ca20_cafe_open === true && !globalVars.ca20_copy_signed_in", "setGlobal": {"ca20_wifi_pick": "joined_copy"}},
-            {"eventPattern": "workstation_owner_left:player_laptop", "condition": "data.screenLocked === false && globalVars.ca20_cafe_open === true && !globalVars.ca20_cafe_done && globalVars.ca20_laptop_pick === ''", "setGlobal": {"ca20_laptop_left_lit": true}, "cooldown": 0},
-            {"eventPattern": "workstation_owner_left:player_laptop", "condition": "data.screenLocked === true && globalVars.ca20_cafe_open === true && !globalVars.ca20_cafe_done && globalVars.ca20_laptop_pick === ''", "setGlobal": {"ca20_laptop_pick": "take_it"}, "cooldown": 0},
-            {"eventPattern": "item_picked_up:laptop", "condition": "data.itemId === 'player_laptop' && globalVars.ca20_cafe_open === true && !globalVars.ca20_cafe_done && globalVars.ca20_laptop_pick === ''", "setGlobal": {"ca20_laptop_pick": "take_it"}, "cooldown": 0},
+            {"eventPattern": "workstation_owner_left:player_laptop", "condition": "data.screenLocked === false && globalVars.ca20_cafe_open === true && globalVars.ca20_laptop_pick === ''", "setGlobal": {"ca20_laptop_left_lit": true}, "cooldown": 0},
+            {"eventPattern": "workstation_owner_left:player_laptop", "condition": "data.screenLocked === true && globalVars.ca20_cafe_open === true && globalVars.ca20_laptop_pick === '' && !globalVars.ca20_cafe_done", "setGlobal": {"ca20_laptop_pick": "take_it"}, "cooldown": 0},
+            {"eventPattern": "item_picked_up:laptop", "condition": "data.itemId === 'player_laptop' && globalVars.ca20_cafe_open === true && globalVars.ca20_laptop_pick === '' && !globalVars.ca20_cafe_done", "setGlobal": {"ca20_laptop_pick": "take_it"}, "cooldown": 0},
             {"eventPattern": "room_entered:cafe_porch", "setGlobal": {"ca20_outside": true, "ca20_in_cafe": false}, "cooldown": 0},
             {"eventPattern": "room_entered:cafe", "setGlobal": {"ca20_outside": false, "ca20_in_cafe": true}, "cooldown": 0},
             {"eventPattern": "room_entered:training_room", "setGlobal": {"ca20_outside": false, "ca20_in_cafe": false}, "cooldown": 0},
@@ -1073,7 +1073,9 @@
               "condition": "value === true && globalVars.kit_ca20_out === true",
               "onceOnly": true,
               "completeTask": "see_login_ca20"
-            }
+            },
+            {"_comment": "The same two records after the day has closed, but only for a laptop never left unlocked: the Later that day card must not call a left laptop locked or taken.", "eventPattern": "workstation_owner_left:player_laptop", "condition": "data.screenLocked === true && globalVars.ca20_cafe_open === true && globalVars.ca20_laptop_pick === '' && globalVars.ca20_cafe_done === true && !globalVars.ca20_laptop_left_lit", "setGlobal": {"ca20_laptop_pick": "take_it"}, "cooldown": 0},
+            {"eventPattern": "item_picked_up:laptop", "condition": "data.itemId === 'player_laptop' && globalVars.ca20_cafe_open === true && globalVars.ca20_laptop_pick === '' && globalVars.ca20_cafe_done === true && !globalVars.ca20_laptop_left_lit", "setGlobal": {"ca20_laptop_pick": "take_it"}, "cooldown": 0}
           ]
         },
         {

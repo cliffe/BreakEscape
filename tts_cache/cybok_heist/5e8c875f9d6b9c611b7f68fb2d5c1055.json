@@ -1,0 +1,13 @@
+{
+  "key": "5e8c875f9d6b9c611b7f68fb2d5c1055",
+  "npc": "rosa_fenwick",
+  "text": "There's a pick set in your gear bag. And Winston had the key on him when he went down.",
+  "voice": "Kore",
+  "style": "A tired university release editor in her forties, brisk and plain-spoken under deadline pressure. Speak with a consistent British accent throughout. Use a mid-range pitch.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "cybok_heist",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:31:54Z"
+}

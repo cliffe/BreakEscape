@@ -2,7 +2,7 @@
   "scenario_id": "ca16_insider_risk",
   "scenario_name": "Insider risk: a leaver's week",
   "titleScreenName": "Insider risk",
-  "scenario_brief": "You're at Quayholt Insurance. Insider risk is harm that comes from people who already have access: mostly by accident, sometimes on purpose. A colleague is leaving on Friday and the office is talking. Your job is not to solve anything: keep your access to yourself, report what's offered to you, and pass on facts, not a verdict on anyone. First you make this week's calls and see where each led, then take the seat of whoever sent the offer; after that, a fair way to raise a concern, and a short set of messages. Only the set is scored.",
+  "scenario_brief": "You work at Quayholt Insurance. Insider risk is harm that comes from people who already have access: mostly by accident, sometimes on purpose. A colleague leaves on Friday and the office is talking. This week, client data and your colleagues are both at stake. First you make this week's calls and see where each led, then play the same week from the other side. After that, raise a concern and sort a short set of messages. Only the messages are scored.",
   "endGoal": "Play out the week, then raise a concern fairly and sort the messages at the training kiosk.",
   "version": "1.0",
   "closedToastOnSkip": true,
@@ -258,7 +258,7 @@
         {
           "type": "hint",
           "title": "The copier",
-          "message": "Someone will be along to the copier before long. That printout is still sitting there."
+          "message": "Someone will be along to the copier before long."
         }
       ]
     },
@@ -272,7 +272,7 @@
         {
           "type": "hint",
           "title": "The copier",
-          "message": "Someone is nearly at the copier. Do something with that printout now."
+          "message": "Someone is heading for the copier."
         }
       ]
     },
@@ -748,7 +748,7 @@
               },
               {
                 "id": "route",
-                "label": "Suggest he takes it to security or his manager",
+                "label": "Tell him to raise it with his manager",
                 "safe": true,
                 "approvedRoute": true
               }
@@ -1034,7 +1034,7 @@
         },
         "weakestTells": "The signs most often missed: {names} ({counts} each).",
         "weakestTell": "The sign most often missed: {names} ({counts}).",
-        "brief": "You're at Quayholt Insurance with Anjali Rao from information security. A colleague leaves on Friday and the office is talking. Insider risk is harm from people who already have access, mostly by accident. Your job isn't to solve anything: keep your access to yourself, report what's offered to you, and pass on facts, not a verdict. You'll make this week's calls, take the sender's seat, raise a concern, then sort a short set of messages. Only the sorting is scored.",
+        "brief": "You work at Quayholt Insurance, and Anjali Rao from information security runs this session. A colleague leaves on Friday and the office is talking. Insider risk is harm from people who already have access, mostly by accident. This week, client data and your colleagues are both at stake. You'll make this week's calls, see them from the other side, raise a concern, then sort a short set of messages. Only the sorting is scored.",
         "flipHeading": "A week later",
         "allRight": "You handled every one of these the right way. Nothing to pick over here.",
         "allPhishRight": "Every risk was raised, with every sign named.",
@@ -1120,12 +1120,12 @@
           },
           {
             "heading": "At the cooler",
-            "text": "You added to Craig's theory at the cooler. HR can't discuss anyone's situation, 'I can't say' is not a yes, and the theory was wrong.",
+            "text": "Agreeing felt like small talk, but it gave Craig's theory one more voice, and he went off to dig for more. HR can't discuss anyone's situation, so 'I can't say' is not a yes, and the theory was wrong.",
             "condition": "globalVars.ca16_w2_seen === true && globalVars.ca16_craig_choice === 'join'"
           },
           {
             "heading": "At the cooler",
-            "text": "You changed the subject. It didn't spread through you, though pointing Craig to his manager would have stopped it.",
+            "text": "Changing the subject kept you out of it, but Craig went off to ask around anyway. Pointing him to his manager would have given his worry somewhere useful to go, and stopped it there.",
             "condition": "globalVars.ca16_w2_seen === true && globalVars.ca16_craig_choice === 'change'"
           },
           {
@@ -1145,17 +1145,17 @@
           },
           {
             "heading": "The printout",
-            "text": "Sofia found the client list on the copier and put it with Ross's handover. A client list left on a copier is for anyone who walks past.",
+            "text": "Sofia found the client list on the copier and put it with Ross's handover. Until then, anyone walking past could have read it or picked it up.",
             "condition": "globalVars.ca16_w2_seen === true && globalVars.ca16_list_to === 'found'"
           },
           {
             "heading": "The printout",
-            "text": "You still had the client list when the moment passed. A client list belongs with its owner's manager or in confidential waste, never in your bag.",
+            "text": "You held on to the client list to pass back later. Until then client details sat in your bag, and Ross leaves on Friday, so his clients belong to whoever takes over. The list goes in the handover folder or the confidential waste.",
             "condition": "globalVars.ca16_w2_seen === true && globalVars.ca16_list_to === 'kept'"
           },
           {
             "heading": "The printout",
-            "text": "The client list was still lying about when the moment passed. A client list belongs with its owner's manager or in confidential waste.",
+            "text": "You left the client list out for whoever printed it. Anyone walking past could have read it or picked it up. It belongs in the handover folder or the confidential waste.",
             "condition": "globalVars.ca16_w2_seen === true && globalVars.ca16_list_to === 'left'"
           },
           {
@@ -1169,32 +1169,32 @@
           },
           {
             "heading": "Keeping your login",
-            "text": "Reuben's request came through the sort before Niamh's, and when Niamh asked you sent her to the service desk: the safe answer to a request to share a login. They reset her own login in minutes, and everything she did is logged under her name.",
+            "text": "In the message sort, you reported or checked Reuben's request to borrow your login. Then Niamh asked for the same thing, and you sent her to the service desk. They reset her own login in minutes, and everything she did is logged under her name.",
             "condition": "globalVars.kit_ca16_signin_choice === 'desk' && globalVars.kit_key_caught === true"
           },
           {
             "heading": "Keeping your login",
-            "text": "You didn't report or check Reuben's request when it came in, but you sent Niamh to the service desk when it came up face to face. They reset her own login in minutes. Reuben and Niamh asked for the same thing, and the desk was the answer for both.",
+            "text": "In the message sort, you didn't flag or check Reuben's request to borrow your login. Then Niamh asked for the same thing, and you sent her to the service desk. They reset her own login in minutes. It was the same request both times, and neither should get your login.",
             "condition": "globalVars.kit_ca16_signin_choice === 'desk' && globalVars.kit_key_caught !== true"
           },
           {
             "heading": "Keeping your login",
-            "text": "Reuben's request came through the sort before Niamh's, but Niamh heard nothing from you, and she rang the service desk herself in the end. A reply helps: a colleague who hears nothing is left guessing.",
+            "text": "In the message sort, you reported or checked Reuben's request to borrow your login. Then Niamh asked for help with her sign-in, heard nothing back from you, and rang the service desk herself. A reply helps: a colleague who hears nothing is left guessing.",
             "condition": "globalVars.kit_ca16_signin_choice === 'silent' && globalVars.kit_key_caught === true"
           },
           {
             "heading": "Keeping your login",
-            "text": "You didn't report or check Reuben's request when it came in, and Niamh heard nothing from you either. She rang the service desk herself in the end. A clear no helps: a borrowed login is never the quick favour it looks like.",
+            "text": "In the message sort, you didn't flag or check Reuben's request to borrow your login. Then Niamh asked for help with her sign-in, heard nothing back from you, and rang the service desk herself. A clear no helps: a borrowed login is never the quick favour it looks like.",
             "condition": "globalVars.kit_ca16_signin_choice === 'silent' && globalVars.kit_key_caught !== true"
           },
           {
             "heading": "A borrowed login",
-            "text": "Reuben's request came through the sort before Niamh's, then she worked the afternoon under your sign-in anyway. Whatever she opened, sent or deleted is logged as you. A colleague in front of you is harder than a card on a screen, but it is the same request.",
+            "text": "In the message sort, you reported or checked Reuben's request to borrow your login. Then Niamh asked for the same thing, and you let her use your sign-in. Whatever she opened, sent or deleted is logged as you. A colleague in front of you is harder to turn down than a message, but it is the same request.",
             "condition": "globalVars.kit_ca16_signin_choice === 'lend' && globalVars.kit_key_caught === true"
           },
           {
             "heading": "A borrowed login",
-            "text": "You didn't report or check Reuben's request when it came in, and then Niamh worked the afternoon under your sign-in: the same request, twice in one week. Whatever she opened, sent or deleted is logged as you, so the record points at the wrong person.",
+            "text": "In the message sort, you didn't flag or check Reuben's request to borrow your login. Then Niamh asked for the same thing, and you let her use your sign-in. Whatever she opened, sent or deleted is logged as you, so the record points at the wrong person.",
             "condition": "globalVars.kit_ca16_signin_choice === 'lend' && globalVars.kit_key_caught !== true"
           }
         ],
@@ -1351,7 +1351,7 @@
             "kind": "A kind word, and nothing more: Something private was going on at home, and she told you when she was ready. Nobody was accused, and she got support from the people she chose. That is what good looks like."
           }
         },
-        "defendIntro": [{"condition": "globalVars.ca16_w1_seen === true || globalVars.ca16_w2_seen === true", "text": "That's where this week's choices led. Now a fair way to raise a concern, facts, not a verdict on anyone, and then a short set of messages. Take them at your own pace."}, {"text": "That's where your choices at the kiosk led. Now a fair way to raise a concern, facts, not a verdict on anyone, and then a short set of messages. Take them at your own pace."}]
+        "defendIntro": [{"condition": "globalVars.ca16_w1_seen === true || globalVars.ca16_w2_seen === true", "text": "That's where this week's choices led. Now raise a concern, then sort a short set of messages. Take them at your own pace."}, {"text": "That's where your choices at the kiosk led. Now raise a concern, then sort a short set of messages. Take them at your own pace."}]
       },
       "debrief": {
         "mondayCard": "slot:customer_report_route",
@@ -2708,6 +2708,20 @@
               "setGlobal": {
                 "kit_ca16_done": true
               }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca16_signin_choice",
+              "condition": "value === 'silent' && globalVars.kit_ca16_out === true && !globalVars.kit_ca16_done",
+              "onceOnly": true,
+              "delayMs": 2000,
+              "bark": "Never mind. I'll ring the service desk myself."
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca16_signin_choice",
+              "condition": "value === 'silent' && globalVars.kit_ca16_out === true && globalVars.kit_ca16_done === true",
+              "onceOnly": true,
+              "delayMs": 2000,
+              "bark": "Never mind. I'll ring the service desk myself."
             }
           ]
         },
@@ -3558,7 +3572,7 @@
           "droppable": true,
           "needsTag": "ca16_printout",
           "revealOnGlobal": "ca16_list_show",
-          "observations": "A spare printout of the client list, left on the copier tray. Whoever comes to the copier next will see it. You could take it with you.",
+          "observations": "A spare printout of Ross's client list on the copier tray. Whoever printed it may come back for it, or you could hand it to Ross later.",
           "position": {
             "x": 16.45,
             "y": 6.3,

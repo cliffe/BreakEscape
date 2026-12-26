@@ -93,7 +93,7 @@ test('ca16 silent cards (shell and defend twin) say Niamh heard nothing and give
         const cards = cardsOf(parse(dir)).filter((c) => /kit_ca16_signin_choice === 'silent'/.test(c.condition));
         assert.equal(cards.length, 2, dir);
         for (const c of cards) {
-            assert.match(c.text, /Niamh heard nothing from you/);
+            assert.match(c.text, /Niamh .*heard nothing back from you/);
             assert.ok(!/Saying (it|no) out loud helps/.test(c.text), `${dir}: the old advice sentence is gone`);
         }
     }
@@ -204,7 +204,8 @@ for (const shell of [...CLONE_SHELLS, ...HAND_WRITTEN]) {
         const list = npcsOf(scenario).find((n) => n.id === npc).eventMappings;
         // ca16 (clockAfterClose) appends its own mappings after the clone
         const later = shell.startsWith('ca16_') ? list.filter((x) => x.setGlobal && (x.eventPattern === 'game_loaded' && !x.bark && ('kit_ca16_signin_talked' in x.setGlobal || 'kit_ca16_done' in x.setGlobal)
-            || /^conversation_closed:/.test(x.eventPattern) && Object.keys(x.setGlobal).join() === 'kit_ca16_signin_talked')) : [];
+            || /^conversation_closed:/.test(x.eventPattern) && Object.keys(x.setGlobal).join() === 'kit_ca16_signin_talked')
+            || x.bark && /value === 'silent'/.test(x.condition || '')) : [];   // and Niamh's give-up bark (lastKeys) after those
         if (!HAND_WRITTEN.includes(shell)) assert.equal(list[list.length - 1 - later.length], m, 'appended last, so no landed index moves');
         const ep = m.eventPattern.match(/kit_(ca\d+)_done/)[1];
         const choice = Object.keys(m.setGlobal)[0];

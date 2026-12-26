@@ -619,7 +619,7 @@ const mvC = await L.page.evaluate(() => window.__test.moveToNear('ca16_op_cooler
 step('g3-0-player-to-cooler', mvC?.ok ?? null, { cooler: coolerObj, mv: mvC?.ok ?? mvC?.reason });
 await toastStep('w2-warn1', 'ca16_w2_t_warn1', 60000, /Someone will be along to the copier[^|]*/);
 await sleep(2500);
-await toastStep('w2-warn2', 'ca16_w2_t_warn2', 80000, /Someone is nearly at the copier[^|]*/);
+await toastStep('w2-warn2', 'ca16_w2_t_warn2', 80000, /Someone is heading for the copier[^|]*/);
 const tEnter2 = Date.now();
 const pos2 = [];
 let exchangeSeen = null, askSeen = null;
