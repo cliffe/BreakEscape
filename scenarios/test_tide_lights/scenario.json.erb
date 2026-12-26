@@ -4,8 +4,11 @@
   # are small so a tester sees both outcomes in a few minutes; the lodge recipe is TIDE_SLICE6_NOTES.md.
   # The dim variant is the same in every room: dark mode with a raised dark ambient (never fully dark),
   # no panels, no flicker, a steady player lantern; the phone torch shows as in any dark room.
+  # Two fixes end it, whichever comes first: the player resets the board in the dark (tide_lights_reset)
+  # or the town's fix a minute after the cost (tide_lights_back). The back timer checks !reset, so only
+  # one of them ever happens and only one is announced, also after a reload.
   DIM = {
-    "condition" => "globalVars.tide_lights_cost && !globalVars.tide_lights_back",
+    "condition" => "globalVars.tide_lights_cost && !globalVars.tide_lights_back && !globalVars.tide_lights_reset",
     "mode" => "dark",
     "darkAmbient" => "#5e5a6e",
     "flicker" => false,
@@ -34,7 +37,8 @@
     "tide_lights_back": false,
     "tide_lights_reset": false,
     "tide_lights_dip2": false,
-    "tl_key_given": false
+    "tl_key_given": false,
+    "tl_card_read": false
   },
   "doom": {
     "label": "Tide",
@@ -75,7 +79,7 @@
       "setGlobal": { "tide_lights_warned": true },
       "actions": [
         { "type": "lighting_dip", "level": 0.5, "ms": 1600 },
-        { "type": "hint", "message": "The lights dip for a moment, then come back." }
+        { "type": "hint", "title": "", "message": "The lights dip for a moment, then come back." }
       ]
     },
     {
@@ -95,7 +99,7 @@
       "label": "Lights back",
       "startOnGlobal": "tide_lights_cost",
       "delayMs": 60000,
-      "condition": "globalVars.tide_lights_cost && !globalVars.tide_lights_back",
+      "condition": "globalVars.tide_lights_cost && !globalVars.tide_lights_back && !globalVars.tide_lights_reset",
       "setGlobal": { "tide_lights_back": true }
     }
   ],
@@ -105,7 +109,7 @@
       "on": "global_variable_changed:tide_lights_cost",
       "where": { "value": true },
       "actions": [
-        { "type": "hint", "message": "The main fuse blows. The lodge drops to its emergency lamps." }
+        { "type": "hint", "title": "", "message": "The main fuse blows. The lodge drops to its emergency lamps." }
       ]
     },
     {
@@ -113,7 +117,15 @@
       "on": "global_variable_changed:tide_lights_back",
       "where": { "value": true },
       "actions": [
-        { "type": "hint", "message": "Someone from the town has fixed the fuse. The lights are back." }
+        { "type": "hint", "title": "", "message": "Someone from the town has fixed the fuse. The lights are back." }
+      ]
+    },
+    {
+      "id": "t_tl_card_read",
+      "on": "global_variable_changed:tl_card_read",
+      "where": { "value": true },
+      "actions": [
+        { "type": "complete_task", "taskId": "tl_task_card" }
       ]
     }
   ],
@@ -191,10 +203,8 @@
           "takeable": false,
           "readable": true,
           "observations": "How to run this test.",
-          "text": "TIDE EVENT TEST: LIGHTS FAIL\n\nAbout a minute in, the lights dip. About 20 seconds later they dip again and the steward says the main fuse is going.\n\nFix it: talk to the steward. 'Give me your keys' gets a no. Offer to reset the board and he lends you the key. Go through the east door to the staff corridor and use the fuse board. The steward thanks you, and no task toast shows.\n\nIgnore it: do nothing for a minute or two after the first dip. The fuse blows and every room goes dim, with a lamp round you. Walk all three rooms: people, the leaflet, the notice board and these cards must all show and take taps. Reload while it is dim: still dim. About a minute later the lights come back, after a reload too.",
-          "triggerOnInteract": [
-            { "type": "complete_task", "taskId": "tl_task_card" }
-          ]
+          "text": "TIDE EVENT TEST: LIGHTS FAIL\n\nAbout a minute in, the lights dip. About 20 seconds later they dip again and the steward says the main fuse is going.\n\nFix it before the blackout: talk to the steward. 'Give me your keys' gets a no. Offer to reset the board and he lends you the key. Go through the east door to the staff corridor and use the fuse board. The steward thanks you, and no task toast shows.\n\nIgnore it: do nothing after the first dip. About 2 to 3 minutes later the fuse blows and every room goes dim, with a lamp round you. Walk all three rooms: people, the leaflet, the notice board and this card must all show and take taps. Reload while it is dim: still dim. About a minute later the town fixes it and the lights come back, after a reload too.\n\nFix it in the dark: once it is dim, get the key from the steward (or use it if you have it) and use the fuse board. The lights come back at once, and the town's fix never follows.",
+          "onRead": { "setVariable": { "tl_card_read": true } }
         }
       ]
     },
@@ -213,7 +223,7 @@
           "spriteSheet": "abena_asante",
           "spriteTalk": "assets/characters/abena_asante_talk.png",
           "spriteVisemes": "assets/characters/abena_asante_visemes.png",
-          "storyPath": "scenarios/ink/generic-npc.json",
+          "storyPath": "scenarios/test_tide_lights/ink/tl_guest.json",
           "currentKnot": "start"
         }
       ],
@@ -261,18 +271,18 @@
           "interactable": true,
           "active": true,
           "observations": "The lodge's main fuse board.",
+          "_why": "Actions run in order, each against the globals as they stand, so set_global comes last. The reset works before the blackout (the event is handled: the silent fix task) and in the dark (lights back at once; the event is already closed as ignored, so no task). Once the town has fixed it (back), the board has nothing to do.",
           "triggerOnInteract": [
-            { "type": "hint", "message": "The fuses look fine.", "condition": "globalVars.tide_lights_reset" },
-            { "type": "hint", "message": "The fuses look fine.", "condition": "!globalVars.tide_lights_warned" },
-            { "type": "hint", "message": "The fuses look fine.", "condition": "globalVars.tide_lights_back" },
-            { "type": "hint", "message": "The main fuse has blown. Nothing to do here but wait for help.",
-              "condition": "globalVars.tide_lights_cost && !globalVars.tide_lights_back" },
-            { "type": "hint", "message": "You reset the main fuse. The lights steady.",
+            { "type": "hint", "title": "Fuse board", "message": "The fuses look fine.",
+              "condition": "globalVars.tide_lights_reset || globalVars.tide_lights_back || !globalVars.tide_lights_warned" },
+            { "type": "hint", "title": "Fuse board", "message": "You reset the main fuse. The lights steady.",
               "condition": "globalVars.tide_lights_warned && !globalVars.tide_lights_cost && !globalVars.tide_lights_reset" },
+            { "type": "hint", "title": "Fuse board", "message": "You reset the main fuse. The lights come back on.",
+              "condition": "globalVars.tide_lights_cost && !globalVars.tide_lights_back && !globalVars.tide_lights_reset" },
             { "type": "complete_task", "taskId": "tide_lights_fixed",
               "condition": "globalVars.tide_lights_warned && !globalVars.tide_lights_cost && !globalVars.tide_lights_reset" },
             { "type": "set_global", "key": "tide_lights_reset", "value": true,
-              "condition": "globalVars.tide_lights_warned && !globalVars.tide_lights_cost && !globalVars.tide_lights_reset" }
+              "condition": "globalVars.tide_lights_warned && !globalVars.tide_lights_back && !globalVars.tide_lights_reset" }
           ]
         }
       ]
