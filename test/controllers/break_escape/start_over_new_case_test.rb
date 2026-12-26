@@ -202,6 +202,28 @@ module BreakEscape
       assert game.scenario_data == before[0], 'and the object in memory holds the old copy'
     end
 
+    test 'a failure after the new deal is in place still puts the old copy and totals back' do
+      game = create_game
+      play_a_little(game)
+      before = snapshot(game)
+      dealt_first = false
+      late = lambda do |*|
+        dealt_first = game.scenario_data.is_a?(Hash) && game.scenario_data != before[0]
+        game.total_tasks = 999
+        raise 'totals broke'
+      end
+      DeductionDeal.stub(:new_seed, @seed_b) do
+        game.stub(:set_scoring_totals, late) do
+          assert_raises(Game::NewCaseRenderFailed) { game.reset_player_state!(new_case: true) }
+        end
+      end
+      assert dealt_first, 'it failed with the new case already in memory'
+      assert game.scenario_data == before[0], 'the object holds the old copy again'
+      assert_equal before[3], game.total_tasks
+      assert snapshot(game) == before, 'the stored game is untouched'
+      assert solution(game) == before[0].dig('social', 'deduction', 'solution')
+    end
+
     test 'refused on a finished game whose score a host owns' do
       game = create_game
       game.update!(status: 'completed', mission_concluded_at: Time.current)
@@ -237,6 +259,16 @@ module BreakEscape
       play_a_little(game)
       before = snapshot(game)
       new_case_post(game)
+      assert_response :unprocessable_entity
+      assert_equal 'one_case', JSON.parse(response.body)['reason']
+      assert snapshot(game) == before, 'nothing changed'
+    end
+
+    test 'POST /reset newCase inside a host is refused and changes nothing' do
+      game = create_game
+      play_a_little(game)
+      before = snapshot(game)
+      Mission.stub(:hacktivity_mode?, true) { new_case_post(game) }
       assert_response :unprocessable_entity
       assert_equal 'one_case', JSON.parse(response.body)['reason']
       assert snapshot(game) == before, 'nothing changed'

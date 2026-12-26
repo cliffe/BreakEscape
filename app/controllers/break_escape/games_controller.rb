@@ -300,7 +300,12 @@ module BreakEscape
       # anything else restarts as before, with no run id. It picks between those two only.
       # newCase: true only from the confirm's "New mystery" (deduction cases): the model decides
       # whether this game may re-deal and refuses otherwise. The reply never describes the deal.
-      @game.reset_player_state!(run_ids: params[:runIds] == true, new_case: params[:newCase] == true)
+      # A hosted player restarts from the host's own button, which keeps the case, so a hand-made
+      # newCase is refused there too (the page never offers it: show.html.erb newCaseOffered).
+      new_case = params[:newCase] == true
+      raise Game::NewCaseRefused if new_case && BreakEscape::Mission.hacktivity_mode?
+
+      @game.reset_player_state!(run_ids: params[:runIds] == true, new_case: new_case)
       render json: { success: true }
     rescue Pundit::NotAuthorizedError
       raise

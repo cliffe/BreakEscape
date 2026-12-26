@@ -257,7 +257,7 @@
       hasProgress: <%= @game.has_progress? ? 'true' : 'false' %>,
       hasSiblings: <%= @save_list.total > 1 ? 'true' : 'false' %>,
       // true when Start over may deal a new case (Game#new_case_offered?: a deduction case); the confirm then offers Same mystery or New mystery
-      newCaseOffered: <%= @game.new_case_offered? ? 'true' : 'false' %>,
+      newCaseOffered: <%= !BreakEscape::Mission.hacktivity_mode? && @game.new_case_offered? ? 'true' : 'false' %>,
       // Plain string: none | live | released. A released set gets no panel, widget or activate URL.
       vmSetState: '<%= _vm_set_state %>',
       vmPanelUrl: '<%= BreakEscape::Mission.hacktivity_mode? && _vm_set_state != 'released' ? vm_panel_game_path(@game) : '' %>',

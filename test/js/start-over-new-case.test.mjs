@@ -200,7 +200,7 @@ test('a second tap while the request is out sends nothing more', async () => {
 
 test('the view passes newCaseOffered from Game#new_case_offered? to the confirm', () => {
   const erb = readFileSync(join(here, '../../app/views/break_escape/games/show.html.erb'), 'utf8');
-  assert.match(erb, /newCaseOffered: <%= @game\.new_case_offered\? \? 'true' : 'false' %>/);
+  assert.match(erb, /newCaseOffered: <%= !BreakEscape::Mission\.hacktivity_mode\? && @game\.new_case_offered\? \? 'true' : 'false' %>/);
   assert.match(erb, /newCaseOffered: window\.breakEscapeConfig\.newCaseOffered === true/);
 });
 
@@ -210,4 +210,39 @@ test('themes: both choices carry the danger rule', () => {
   assert.ok(m);
   assert.match(m[1], /border: 2px solid var\(--ui-danger\)/);
   assert.match(m[1], /border-image: none/);
+});
+
+test('a new case clears what this browser kept about the old one, for this game only', () => {
+  const store = new JSDOM('', { url: 'http://localhost/' }).window.localStorage;
+  const keep = ['breakEscape.dusting.70.mug', 'be:restline:70:gwen', 'be_laptop_badges:70', 'be_display_settings'];
+  const go = ['breakEscape.dusting.7.mug', 'be:restline:7:gwen', 'be_laptop_badges:7'];
+  [...keep, ...go].forEach((k) => store.setItem(k, '{}'));
+  store.setItem('breakEscape.dusting.index', JSON.stringify([keep[0], go[0]]));
+  mod.clearCaseLeftovers(7, store);
+  keep.forEach((k) => assert.equal(store.getItem(k), '{}', `${k} is kept`));
+  go.forEach((k) => assert.equal(store.getItem(k), null, `${k} is gone`));
+  assert.deepEqual(JSON.parse(store.getItem('breakEscape.dusting.index')), [keep[0]]);
+  mod.clearCaseLeftovers(7, { get length() { throw new Error('blocked'); } }); // never stops the reload
+});
+
+test('only New mystery clears them, and only once the server has said yes', async () => {
+  const store = new JSDOM('', { url: 'http://localhost/' }).window.localStorage;
+  const key = 'be_laptop_badges:7';
+  const had = globalThis.window;
+  globalThis.window = { addEventListener() {}, breakEscapeConfig: { gameId: 7 }, localStorage: store };
+  try {
+    const labelled = (d, text) => [...d.querySelectorAll('button')].find((b) => b.textContent.includes(text));
+    const run = async (label, success) => {
+      store.setItem(key, '{}');
+      const o = overlay({ fetchFn: () => Promise.resolve({ json: () => Promise.resolve({ success }) }) });
+      o.open();
+      labelled(o.d, label).click();
+      await tick();
+      assert.equal(o.reloads(), success ? 1 : 0);
+      return store.getItem(key);
+    };
+    assert.equal(await run(SAME_CASE_LABEL, true), '{}');
+    assert.equal(await run(NEW_CASE_LABEL, false), '{}');
+    assert.equal(await run(NEW_CASE_LABEL, true), null);
+  } finally { globalThis.window = had; }
 });

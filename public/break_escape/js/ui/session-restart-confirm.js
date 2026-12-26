@@ -129,6 +129,26 @@ export function applyReleasedState({ doc = globalThis.document, released = false
   return true;
 }
 
+// What this browser keeps per game id that belongs to the old case: part-dusted prints
+// (dusting-model.js progressKey and its index), the line above a chat's choices
+// (person-chat-reopen.js) and the laptop's new-item badges (laptop-badges.js). The same case keeps them.
+export function clearCaseLeftovers(gameId = globalThis.window?.breakEscapeConfig?.gameId, storage) {
+  try {
+    const store = storage || globalThis.window?.localStorage;
+    if (!store || gameId == null) return;
+    const dusting = `breakEscape.dusting.${gameId}.`;
+    const restLine = `be:restline:${gameId}:`;
+    const keys = [];
+    for (let i = 0; i < store.length; i++) keys.push(store.key(i));
+    keys.filter((k) => k && (k.startsWith(dusting) || k.startsWith(restLine) || k === `be_laptop_badges:${gameId}`))
+      .forEach((k) => store.removeItem(k));
+    const index = JSON.parse(store.getItem('breakEscape.dusting.index') || 'null');
+    if (Array.isArray(index)) {
+      store.setItem('breakEscape.dusting.index', JSON.stringify(index.filter((k) => !String(k).startsWith(dusting))));
+    }
+  } catch (e) { /* no storage: nothing was kept */ }
+}
+
 /**
  * Forget this game's mid-round triage saves (systems/triage-starter.js, triageResumeFor: keys
  * TRIAGE_PROGRESS_PREFIX + "<gameId>.", listed in its index). Inline rather than imported, to keep
@@ -246,6 +266,7 @@ export function installRestartConfirm({
         if (data && data.success) {
           clearBossWake();   // same game id, same tab: the new run starts with every boss asleep
           clearTriageRounds(); // and no workstation triage round resumes from the old run
+          if (newCase) clearCaseLeftovers(); // nor does anything this browser kept about the old case
           // No queued task completion is re-posted, and no leave-page prompt holds the reload.
           win?.objectivesManager?.abandonForRestart?.();
           reload();
