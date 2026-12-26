@@ -198,6 +198,7 @@ function createHostileState(npcId, config = {}) {
  * A KO the server kept but whose globalVarOnKO never synced (the tab closed between the KO record and the debounced
  * global sync) would leave that global false for good: set it now, with the same broadcast and event as the KO did.
  * Run at game_loaded and every room_entered (a room's KO records arrive with its load). Returns the globals it set.
+ * Only NPCs with `tideCreature: true`.
  */
 export function reassertKOGlobals(deps = {}) {
   const w = typeof window !== 'undefined' ? window : {};
@@ -208,7 +209,8 @@ export function reassertKOGlobals(deps = {}) {
   if (!globals) return [];
   const set = [];
   for (const npc of npcs) {
-    const name = npc?.globalVarOnKO;
+    if (npc?.tideCreature !== true) continue; // every other NPC, in every mission, is left as it was
+    const name = npc.globalVarOnKO;
     if (typeof name !== 'string' || !name || globals[name] === true || !npc.id || !isKO(npc.id)) continue;
     const oldValue = globals[name];
     globals[name] = true;
