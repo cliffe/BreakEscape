@@ -18,7 +18,7 @@ Stakes: Help a member with their errand and their file fills in, but if they ser
 | Physical locks | 33 |
 | AND-gate convergences | 0 |
 | Rooms | 15 |
-| Puzzle graph nodes / edges | 113 / 136 |
+| Puzzle graph nodes / edges | 112 / 140 |
 | Story graph nodes / edges | 2 / 0 |
 
 ## Critical Path
@@ -144,14 +144,13 @@ flowchart TD
   weak_raffle01_settings_page_team_account["Raffle printer<br/>Settings page :80<br/>weak_auth / medium"]
   net_members_lan("Members' network<br/>Network")
   resource_lodge_files[["Lodge-Files<br/>(file share)"]]
-  host_doorctl01[["Door controller<br/>(device)"]]
-  host_forum01[["Members' forum<br/>(device)"]]
-  weak_doorctl01_door_admin_old_firmware["Door controller<br/>Door admin :8080<br/>unpatched / medium<br/>(report only)"]
-  weak_forum01_forum_web_old_build["Members' forum<br/>Forum :443<br/>unpatched / high<br/>(report only)"]
+  weak_lodge_doorctl_pc_door_admin_old_firmware["Door controller PC<br/>Door admin :8080<br/>unpatched / medium"]
+  weak_lodge_forum_pc_forum_web_old_build["Forum admin PC<br/>Forum :443<br/>unpatched / high"]
   wifiap_lodge_guest_ap["Guest Wi-Fi router<br/>Wi-Fi access point"]
   wifikey_guest_wifi{"Wi-Fi key<br/>(Lodge-Guest)"}
   clue_lodge_wifi_card{"Wi-Fi card"}
   pivot_lodge_doorctl_pc((" + "))
+  pivot_lodge_forum_pc((" + "))
   lodge_porch("Porch")
   lodge_terrace("Terrace")
   log_forum_signins[("Forum sign-in log<br/>signin_*, session_*")]
@@ -272,11 +271,10 @@ flowchart TD
   host_raffle01 --> weak_raffle01_settings_page_open_session
   host_raffle01 --> weak_raffle01_settings_page_team_account
   net_members_lan -->|exposes| resource_lodge_files
-  net_office_lan -->|exposes| host_doorctl01
-  net_office_lan -->|exposes| host_forum01
   net_office_lan -->|exposes| lock_lodge_doorctl_pc
-  host_doorctl01 --> weak_doorctl01_door_admin_old_firmware
-  host_forum01 --> weak_forum01_forum_web_old_build
+  net_office_lan -->|exposes| lock_lodge_forum_pc
+  net_office_lan -->|door_admin| weak_lodge_doorctl_pc_door_admin_old_firmware
+  net_office_lan -->|forum_web| weak_lodge_forum_pc_forum_web_old_build
   net_members_lan -.-|link| net_office_lan
   net_guest_wifi -.-|link| net_members_lan
   lodge_foyer --> wifiap_lodge_guest_ap
@@ -287,6 +285,9 @@ flowchart TD
   net_office_lan --> pivot_lodge_doorctl_pc
   lock_lodge_doorctl_pc --> pivot_lodge_doorctl_pc
   pivot_lodge_doorctl_pc -->|pivot| net_members_lan
+  net_office_lan --> pivot_lodge_forum_pc
+  lock_lodge_forum_pc --> pivot_lodge_forum_pc
+  pivot_lodge_forum_pc -->|pivot| net_members_lan
   lodge_quay --> lodge_porch
   lodge_porch --> lodge_foyer
   lodge_foyer --> lodge_hall
@@ -310,13 +311,13 @@ flowchart TD
   cred_src_lodge_till_slip --> cred_till_hash
   cred_till_hash -->|crack (easy)| crackpw_ded_l_barman
   cred_src_card_forum --> tech_forum_module
-  tech_forum_module --> weak_doorctl01_door_admin_old_firmware
-  tech_forum_module --> weak_forum01_forum_web_old_build
+  tech_forum_module --> weak_lodge_doorctl_pc_door_admin_old_firmware
+  tech_forum_module --> weak_lodge_forum_pc_forum_web_old_build
   cred_src_card_default --> tech_default_logins
   tech_default_logins --> weak_raffle01_settings_page_maker_account
   cred_src_card_fixed --> tech_missing_updates
-  tech_missing_updates --> weak_doorctl01_door_admin_old_firmware
-  tech_missing_updates --> weak_forum01_forum_web_old_build
+  tech_missing_updates --> weak_lodge_doorctl_pc_door_admin_old_firmware
+  tech_missing_updates --> weak_lodge_forum_pc_forum_web_old_build
   cred_src_card_guessable --> tech_guessable_passwords
   cred_src_card_shared --> tech_shared_accounts
   tech_shared_accounts --> weak_raffle01_settings_page_team_account
@@ -327,15 +328,17 @@ flowchart TD
   cred_src_card_cover_story --> tech_cover_story
   cred_src_card_authority --> tech_borrowed_authority
   cred_src_card_fake_page --> tech_fake_page
+  weak_lodge_doorctl_pc_door_admin_old_firmware -->|grants session| lock_lodge_doorctl_pc
+  weak_lodge_forum_pc_forum_web_old_build -->|grants session| lock_lodge_forum_pc
   lodge_quay --> desk_lodge_desk_ded_l_quayle_password
   desk_lodge_desk_ded_l_quayle_password -->|password reset| lock_lodge_portal_pc
 
-  class door_lodge_office,door_lodge_cloakroom,door_lodge_vestry,door_lodge_sea_steps,door_lodge_undercroft,lock_lodge_menon_bag,lock_lodge_oduya_briefcase,lock_lodge_wrona_duffel,lock_lodge_quayle_handbag,lock_lodge_hargreaves_tote,lock_lodge_menon_flightcase,lock_lodge_library_drawer,lock_wrona_tablet_case,lock_lodge_relay_cabinet,lock_lectern_laptop,lock_lodge_portal_pc,lock_lodge_key_safe,lock_lodge_av_laptop,lock_lodge_till,lock_wrona_tablet,lock_lodge_oduya_phone,lock_lodge_hargreaves_phone,lock_lodge_forum_pc,lock_lodge_doorctl_pc,lock_lodge_siobhan_pc,lock_lodge_door_log,jack_lodge_hall_jack,weak_raffle01_settings_page_maker_account,weak_raffle01_settings_page_open_session,weak_raffle01_settings_page_team_account,weak_doorctl01_door_admin_old_firmware,weak_forum01_forum_web_old_build,wifiap_lodge_guest_ap lock
+  class door_lodge_office,door_lodge_cloakroom,door_lodge_vestry,door_lodge_sea_steps,door_lodge_undercroft,lock_lodge_menon_bag,lock_lodge_oduya_briefcase,lock_lodge_wrona_duffel,lock_lodge_quayle_handbag,lock_lodge_hargreaves_tote,lock_lodge_menon_flightcase,lock_lodge_library_drawer,lock_wrona_tablet_case,lock_lodge_relay_cabinet,lock_lectern_laptop,lock_lodge_portal_pc,lock_lodge_key_safe,lock_lodge_av_laptop,lock_lodge_till,lock_wrona_tablet,lock_lodge_oduya_phone,lock_lodge_hargreaves_phone,lock_lodge_forum_pc,lock_lodge_doorctl_pc,lock_lodge_siobhan_pc,lock_lodge_door_log,jack_lodge_hall_jack,weak_raffle01_settings_page_maker_account,weak_raffle01_settings_page_open_session,weak_raffle01_settings_page_team_account,weak_lodge_doorctl_pc_door_admin_old_firmware,weak_lodge_forum_pc_forum_web_old_build,wifiap_lodge_guest_ap lock
   class lodge_office,lodge_cloakroom,lodge_vestry,lodge_sea_steps,lodge_undercroft,lodge_quay,lodge_foyer,lodge_hall,lodge_bar,lodge_library,net_office_lan,net_guest_wifi,net_members_lan,lodge_porch,lodge_terrace room
   class casebook,key_safe,coffee_cup,sherry_glass,mug,grant_card_default,grant_card_urgency,grant_card_leftover,grant_card_fixed,grant_lodge_q_trace,clue_lodge_wifi_card,reader_lodge_relay_log,reader_lodge_proxy_log,reader_lodge_forum_log,reader_lodge_forum_mail_log,reader_lodge_doorctl_log,reader_lodge_door_log,reader_lodge_vestry_reader,cred_src_lodge_till_slip,cred_src_card_forum,cred_src_card_default,cred_src_card_fixed,cred_src_card_guessable,cred_src_card_shared,cred_src_card_leftover,cred_src_card_cleartext,cred_src_card_urgency,cred_src_card_cover_story,cred_src_card_authority,cred_src_card_fake_page item
   class lock_picks_forensic_examiner_only,card_lodge_secretary_card,signin_ded_l_menon,signin_ded_l_oduya,signin_ded_l_wrona,signin_ded_l_quayle,signin_ded_l_hargreaves,signin_ded_l_secretary,device_lodge_travel_router,device_kit_dropbox,wifikey_guest_wifi,cred_till_hash,crackpw_ded_l_barman,tech_forum_module,tech_default_logins,tech_missing_updates,tech_guessable_passwords,tech_shared_accounts,tech_leftover_accounts,tech_read_in_clear,tech_urgency,tech_cover_story,tech_borrowed_authority,tech_fake_page,desk_lodge_desk_ded_l_quayle_password key
-  class host_raffle01,resource_lodge_files,host_doorctl01,host_forum01 container
-  class pivot_lodge_doorctl_pc gate
+  class host_raffle01,resource_lodge_files container
+  class pivot_lodge_doorctl_pc,pivot_lodge_forum_pc gate
   class log_forum_signins,log_door_controller,log_vestry_reader,log_members_proxy,log_oduya_mail_relay note
   class node_start start
 ```
@@ -460,14 +463,13 @@ flowchart TD
   weak_raffle01_settings_page_team_account["Raffle printer<br/>Settings page :80<br/>weak_auth / medium"]
   net_members_lan("Members' network<br/>Network")
   resource_lodge_files[["Lodge-Files<br/>(file share)"]]
-  host_doorctl01[["Door controller<br/>(device)"]]
-  host_forum01[["Members' forum<br/>(device)"]]
-  weak_doorctl01_door_admin_old_firmware["Door controller<br/>Door admin :8080<br/>unpatched / medium<br/>(report only)"]
-  weak_forum01_forum_web_old_build["Members' forum<br/>Forum :443<br/>unpatched / high<br/>(report only)"]
+  weak_lodge_doorctl_pc_door_admin_old_firmware["Door controller PC<br/>Door admin :8080<br/>unpatched / medium"]
+  weak_lodge_forum_pc_forum_web_old_build["Forum admin PC<br/>Forum :443<br/>unpatched / high"]
   wifiap_lodge_guest_ap["Guest Wi-Fi router<br/>Wi-Fi access point"]
   wifikey_guest_wifi{"Wi-Fi key<br/>(Lodge-Guest)"}
   clue_lodge_wifi_card{"Wi-Fi card"}
   pivot_lodge_doorctl_pc((" + "))
+  pivot_lodge_forum_pc((" + "))
   lodge_porch("Porch")
   lodge_terrace("Terrace")
   log_forum_signins[("Forum sign-in log<br/>signin_*, session_*")]
@@ -590,11 +592,10 @@ flowchart TD
   host_raffle01 --> weak_raffle01_settings_page_open_session
   host_raffle01 --> weak_raffle01_settings_page_team_account
   net_members_lan -->|exposes| resource_lodge_files
-  net_office_lan -->|exposes| host_doorctl01
-  net_office_lan -->|exposes| host_forum01
   net_office_lan -->|exposes| lock_lodge_doorctl_pc
-  host_doorctl01 --> weak_doorctl01_door_admin_old_firmware
-  host_forum01 --> weak_forum01_forum_web_old_build
+  net_office_lan -->|exposes| lock_lodge_forum_pc
+  net_office_lan -->|door_admin| weak_lodge_doorctl_pc_door_admin_old_firmware
+  net_office_lan -->|forum_web| weak_lodge_forum_pc_forum_web_old_build
   net_members_lan -.-|link| net_office_lan
   net_guest_wifi -.-|link| net_members_lan
   lodge_foyer --> wifiap_lodge_guest_ap
@@ -605,6 +606,9 @@ flowchart TD
   net_office_lan --> pivot_lodge_doorctl_pc
   lock_lodge_doorctl_pc --> pivot_lodge_doorctl_pc
   pivot_lodge_doorctl_pc -->|pivot| net_members_lan
+  net_office_lan --> pivot_lodge_forum_pc
+  lock_lodge_forum_pc --> pivot_lodge_forum_pc
+  pivot_lodge_forum_pc -->|pivot| net_members_lan
   lodge_quay --> lodge_porch
   lodge_porch --> lodge_foyer
   lodge_foyer --> lodge_hall
@@ -628,13 +632,13 @@ flowchart TD
   cred_src_lodge_till_slip --> cred_till_hash
   cred_till_hash -->|crack (easy)| crackpw_ded_l_barman
   cred_src_card_forum --> tech_forum_module
-  tech_forum_module --> weak_doorctl01_door_admin_old_firmware
-  tech_forum_module --> weak_forum01_forum_web_old_build
+  tech_forum_module --> weak_lodge_doorctl_pc_door_admin_old_firmware
+  tech_forum_module --> weak_lodge_forum_pc_forum_web_old_build
   cred_src_card_default --> tech_default_logins
   tech_default_logins --> weak_raffle01_settings_page_maker_account
   cred_src_card_fixed --> tech_missing_updates
-  tech_missing_updates --> weak_doorctl01_door_admin_old_firmware
-  tech_missing_updates --> weak_forum01_forum_web_old_build
+  tech_missing_updates --> weak_lodge_doorctl_pc_door_admin_old_firmware
+  tech_missing_updates --> weak_lodge_forum_pc_forum_web_old_build
   cred_src_card_guessable --> tech_guessable_passwords
   cred_src_card_shared --> tech_shared_accounts
   tech_shared_accounts --> weak_raffle01_settings_page_team_account
@@ -645,16 +649,18 @@ flowchart TD
   cred_src_card_cover_story --> tech_cover_story
   cred_src_card_authority --> tech_borrowed_authority
   cred_src_card_fake_page --> tech_fake_page
+  weak_lodge_doorctl_pc_door_admin_old_firmware -->|grants session| lock_lodge_doorctl_pc
+  weak_lodge_forum_pc_forum_web_old_build -->|grants session| lock_lodge_forum_pc
   lodge_quay --> desk_lodge_desk_ded_l_quayle_password
   desk_lodge_desk_ded_l_quayle_password -->|password reset| lock_lodge_portal_pc
   door_lodge_undercroft -.-> aim_lodge_stop_the_rite
 
-  class door_lodge_office,door_lodge_cloakroom,door_lodge_vestry,door_lodge_sea_steps,door_lodge_undercroft,lock_lodge_menon_bag,lock_lodge_oduya_briefcase,lock_lodge_wrona_duffel,lock_lodge_quayle_handbag,lock_lodge_hargreaves_tote,lock_lodge_menon_flightcase,lock_lodge_library_drawer,lock_wrona_tablet_case,lock_lodge_relay_cabinet,lock_lectern_laptop,lock_lodge_portal_pc,lock_lodge_key_safe,lock_lodge_av_laptop,lock_lodge_till,lock_wrona_tablet,lock_lodge_oduya_phone,lock_lodge_hargreaves_phone,lock_lodge_forum_pc,lock_lodge_doorctl_pc,lock_lodge_siobhan_pc,lock_lodge_door_log,jack_lodge_hall_jack,weak_raffle01_settings_page_maker_account,weak_raffle01_settings_page_open_session,weak_raffle01_settings_page_team_account,weak_doorctl01_door_admin_old_firmware,weak_forum01_forum_web_old_build,wifiap_lodge_guest_ap lock
+  class door_lodge_office,door_lodge_cloakroom,door_lodge_vestry,door_lodge_sea_steps,door_lodge_undercroft,lock_lodge_menon_bag,lock_lodge_oduya_briefcase,lock_lodge_wrona_duffel,lock_lodge_quayle_handbag,lock_lodge_hargreaves_tote,lock_lodge_menon_flightcase,lock_lodge_library_drawer,lock_wrona_tablet_case,lock_lodge_relay_cabinet,lock_lectern_laptop,lock_lodge_portal_pc,lock_lodge_key_safe,lock_lodge_av_laptop,lock_lodge_till,lock_wrona_tablet,lock_lodge_oduya_phone,lock_lodge_hargreaves_phone,lock_lodge_forum_pc,lock_lodge_doorctl_pc,lock_lodge_siobhan_pc,lock_lodge_door_log,jack_lodge_hall_jack,weak_raffle01_settings_page_maker_account,weak_raffle01_settings_page_open_session,weak_raffle01_settings_page_team_account,weak_lodge_doorctl_pc_door_admin_old_firmware,weak_lodge_forum_pc_forum_web_old_build,wifiap_lodge_guest_ap lock
   class lodge_office,lodge_cloakroom,lodge_vestry,lodge_sea_steps,lodge_undercroft,lodge_quay,lodge_foyer,lodge_hall,lodge_bar,lodge_library,net_office_lan,net_guest_wifi,net_members_lan,lodge_porch,lodge_terrace room
   class casebook,key_safe,coffee_cup,sherry_glass,mug,grant_card_default,grant_card_urgency,grant_card_leftover,grant_card_fixed,grant_lodge_q_trace,clue_lodge_wifi_card,reader_lodge_relay_log,reader_lodge_proxy_log,reader_lodge_forum_log,reader_lodge_forum_mail_log,reader_lodge_doorctl_log,reader_lodge_door_log,reader_lodge_vestry_reader,cred_src_lodge_till_slip,cred_src_card_forum,cred_src_card_default,cred_src_card_fixed,cred_src_card_guessable,cred_src_card_shared,cred_src_card_leftover,cred_src_card_cleartext,cred_src_card_urgency,cred_src_card_cover_story,cred_src_card_authority,cred_src_card_fake_page item
   class lock_picks_forensic_examiner_only,card_lodge_secretary_card,signin_ded_l_menon,signin_ded_l_oduya,signin_ded_l_wrona,signin_ded_l_quayle,signin_ded_l_hargreaves,signin_ded_l_secretary,device_lodge_travel_router,device_kit_dropbox,wifikey_guest_wifi,cred_till_hash,crackpw_ded_l_barman,tech_forum_module,tech_default_logins,tech_missing_updates,tech_guessable_passwords,tech_shared_accounts,tech_leftover_accounts,tech_read_in_clear,tech_urgency,tech_cover_story,tech_borrowed_authority,tech_fake_page,desk_lodge_desk_ded_l_quayle_password key
-  class host_raffle01,resource_lodge_files,host_doorctl01,host_forum01 container
-  class pivot_lodge_doorctl_pc gate
+  class host_raffle01,resource_lodge_files container
+  class pivot_lodge_doorctl_pc,pivot_lodge_forum_pc gate
   class log_forum_signins,log_door_controller,log_vestry_reader,log_members_proxy,log_oduya_mail_relay note
   class aim_lodge_members_night,aim_lodge_stop_the_rite aim
   class node_start start

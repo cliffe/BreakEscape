@@ -393,26 +393,14 @@
       "optional": false
     },
     {
-      "id": "host_doorctl01",
-      "label": "Door controller<br/>(device)",
-      "kind": "container",
-      "optional": false
-    },
-    {
-      "id": "host_forum01",
-      "label": "Members' forum<br/>(device)",
-      "kind": "container",
-      "optional": false
-    },
-    {
-      "id": "weak_doorctl01_door_admin_old_firmware",
-      "label": "Door controller<br/>Door admin :8080<br/>unpatched / medium<br/>(report only)",
+      "id": "weak_lodge_doorctl_pc_door_admin_old_firmware",
+      "label": "Door controller PC<br/>Door admin :8080<br/>unpatched / medium",
       "kind": "lock",
       "optional": false
     },
     {
-      "id": "weak_forum01_forum_web_old_build",
-      "label": "Members' forum<br/>Forum :443<br/>unpatched / high<br/>(report only)",
+      "id": "weak_lodge_forum_pc_forum_web_old_build",
+      "label": "Forum admin PC<br/>Forum :443<br/>unpatched / high",
       "kind": "lock",
       "optional": false
     },
@@ -436,6 +424,12 @@
     },
     {
       "id": "pivot_lodge_doorctl_pc",
+      "label": "+",
+      "kind": "gate",
+      "optional": false
+    },
+    {
+      "id": "pivot_lodge_forum_pc",
       "label": "+",
       "kind": "gate",
       "optional": false
@@ -1086,31 +1080,27 @@
     },
     {
       "from": "net_office_lan",
-      "to": "host_doorctl01",
-      "soft": false,
-      "label": "exposes"
-    },
-    {
-      "from": "net_office_lan",
-      "to": "host_forum01",
-      "soft": false,
-      "label": "exposes"
-    },
-    {
-      "from": "net_office_lan",
       "to": "lock_lodge_doorctl_pc",
       "soft": false,
       "label": "exposes"
     },
     {
-      "from": "host_doorctl01",
-      "to": "weak_doorctl01_door_admin_old_firmware",
-      "soft": false
+      "from": "net_office_lan",
+      "to": "lock_lodge_forum_pc",
+      "soft": false,
+      "label": "exposes"
     },
     {
-      "from": "host_forum01",
-      "to": "weak_forum01_forum_web_old_build",
-      "soft": false
+      "from": "net_office_lan",
+      "to": "weak_lodge_doorctl_pc_door_admin_old_firmware",
+      "soft": false,
+      "label": "door_admin"
+    },
+    {
+      "from": "net_office_lan",
+      "to": "weak_lodge_forum_pc_forum_web_old_build",
+      "soft": false,
+      "label": "forum_web"
     },
     {
       "from": "net_members_lan",
@@ -1163,6 +1153,22 @@
     },
     {
       "from": "pivot_lodge_doorctl_pc",
+      "to": "net_members_lan",
+      "soft": false,
+      "label": "pivot"
+    },
+    {
+      "from": "net_office_lan",
+      "to": "pivot_lodge_forum_pc",
+      "soft": false
+    },
+    {
+      "from": "lock_lodge_forum_pc",
+      "to": "pivot_lodge_forum_pc",
+      "soft": false
+    },
+    {
+      "from": "pivot_lodge_forum_pc",
       "to": "net_members_lan",
       "soft": false,
       "label": "pivot"
@@ -1292,12 +1298,12 @@
     },
     {
       "from": "tech_forum_module",
-      "to": "weak_doorctl01_door_admin_old_firmware",
+      "to": "weak_lodge_doorctl_pc_door_admin_old_firmware",
       "soft": false
     },
     {
       "from": "tech_forum_module",
-      "to": "weak_forum01_forum_web_old_build",
+      "to": "weak_lodge_forum_pc_forum_web_old_build",
       "soft": false
     },
     {
@@ -1317,12 +1323,12 @@
     },
     {
       "from": "tech_missing_updates",
-      "to": "weak_doorctl01_door_admin_old_firmware",
+      "to": "weak_lodge_doorctl_pc_door_admin_old_firmware",
       "soft": false
     },
     {
       "from": "tech_missing_updates",
-      "to": "weak_forum01_forum_web_old_build",
+      "to": "weak_lodge_forum_pc_forum_web_old_build",
       "soft": false
     },
     {
@@ -1374,6 +1380,18 @@
       "from": "cred_src_card_fake_page",
       "to": "tech_fake_page",
       "soft": false
+    },
+    {
+      "from": "weak_lodge_doorctl_pc_door_admin_old_firmware",
+      "to": "lock_lodge_doorctl_pc",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
+      "from": "weak_lodge_forum_pc_forum_web_old_build",
+      "to": "lock_lodge_forum_pc",
+      "soft": false,
+      "label": "grants session"
     },
     {
       "from": "lodge_quay",

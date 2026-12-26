@@ -80,14 +80,25 @@ class ValidateTechniqueFamiliesTest < ActiveSupport::TestCase
     assert_equal [], family_issues(data)
   end
 
+  # The setting's own messages: the fixture's quiet_leak grants nothing on purpose, which is its own rule.
+  def hint_setting_issues(scenario)
+    check_network_ops(scenario).grep(/techniqueHints/).grep_v(/grants nothing/)
+  end
+
   test 'techniqueHints takes only ask and show' do
     %w[ask show].each do |value|
-      assert_empty check_network_ops(data.merge('techniqueHints' => value)).grep(/techniqueHints/)
+      assert_empty hint_setting_issues(data.merge('techniqueHints' => value))
     end
     ['always', '', nil, true].each do |value|
-      assert_equal 1, check_network_ops(data.merge('techniqueHints' => value)).grep(/techniqueHints/).length, value.inspect
+      assert_equal 1, hint_setting_issues(data.merge('techniqueHints' => value)).length, value.inspect
     end
-    assert_equal 1, check_network_ops({ 'techniqueHints' => 'on' }).grep(/techniqueHints/).length
+    assert_equal 1, hint_setting_issues({ 'techniqueHints' => 'on' }).length
+  end
+
+  test 'a weakness that grants nothing warns, and is an error once techniqueHints is set' do
+    nothing = ->(s) { check_network_ops(s).grep(/'quiet_leak': grants nothing/) }
+    assert_equal [true], (nothing.call(data).map { |line| line.include?('WARNING') })
+    assert_equal [true], (nothing.call(data.merge('techniqueHints' => 'ask')).map { |line| line.include?('ERROR') })
   end
 
   def silent(scenario)
