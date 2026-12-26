@@ -174,7 +174,7 @@ test('cell names carry the worn label and the badge count', () => {
     p.close();
 });
 
-test('a tray rule's badge says "new", not "unread"', () => {
+test('a badge drawn by a tray rule says "new", not "unread"', () => {
     const [bag] = freshTray(['Capture log']);
     const badge = document.createElement('span');
     badge.className = 'tray-badge';
