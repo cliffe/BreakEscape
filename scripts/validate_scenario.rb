@@ -12932,6 +12932,9 @@ def check_writable_cards(json_data)
     issues << "❌ ERROR: 'writableCards/printHost' names '#{host}', which 'hosts' does not declare."
   end
 
+  # A card may carry a needsTag only when something is there to take it to (affordance/accepts)
+  accepted_tags = []
+  each_hash_node(elsewhere) { |n| accepted_tags.concat(Array(n['affordance']['accepts'])) if n['affordance'].is_a?(Hash) }
   members = {}
   cards = {}
   Array(config['cards']).each_with_index do |card, idx|
@@ -12954,7 +12957,9 @@ def check_writable_cards(json_data)
     cards[id] = true
     issues << "❌ ERROR: '#{at}/item' (#{id}) is also placed elsewhere; a writable card exists only once made." if item_ids.key?(id)
     issues << "❌ ERROR: '#{at}/item' (#{id}) needs droppable: true." unless item['droppable'] == true
-    issues << "❌ ERROR: '#{at}/item' (#{id}) must not have needsTag: an NPC could carry the card off." if item.key?('needsTag')
+    if item.key?('needsTag') && !accepted_tags.include?(item['needsTag'])
+      issues << "❌ ERROR: '#{at}/item' (#{id}) has a needsTag no receptacle accepts: an NPC could carry the card off."
+    end
   end
 
   versions = Array(config['pageVersions']).grep(Hash)

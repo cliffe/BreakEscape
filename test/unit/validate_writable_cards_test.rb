@@ -51,6 +51,14 @@ class ValidateWritableCardsTest < ActiveSupport::TestCase
     assert_empty issues.grep(/WARNING/)
   end
 
+  test 'a needsTag is allowed when a receptacle in a room accepts it' do
+    issues = check_writable_cards(scenario do |d|
+      d['writableCards']['cards'][0]['item']['needsTag'] = 'x'
+      (d['rooms']['front_room']['objects'] ||= []) << { 'type' => 'sideboard', 'id' => 'drum', 'affordance' => { 'accepts' => ['x'] } }
+    end)
+    assert_empty issues.grep(/needsTag/)
+  end
+
   test 'a blank placed outside the start items and role kits is an error' do
     issues = check_writable_cards(scenario do |d|
       d['rooms']['front_room']['objects'] ||= []

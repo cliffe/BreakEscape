@@ -325,7 +325,7 @@
     }
   ],
   "writableCards": {
-    "_comment": "cards is filled when the five raffle cards leave the foyer (slice 4 part B).",
+    "_comment": "The five raffle cards exist only once written or printed. needsTag: the member takes a dropped card to the drum.",
     "blankItem": "lodge_blank_card",
     "noBlankLine": "No blank cards left. You can print more once a technique has worked on the raffle printer.",
     "printHost": "raffle01",
@@ -339,7 +339,33 @@
         "lines": ["Members' Night raffle.", "Enter your Society login and your bank card number."],
         "flaw": "It asked for bank details. A raffle doesn't need those." }
     ],
-    "cards": []
+    "cards": [
+      { "member": "ded_l_quayle", "name": "Prof. H. Quayle", "item": {
+          "type": "hq_poster_postit", "id": "lodge_raffle_card_quayle", "noticeStyle": "paper",
+          "name": "Raffle card: Prof. H. Quayle", "sprite": "qr_card", "takeable": true, "droppable": true,
+          "needsTag": "lodge_raffle_quayle",
+          "observations": "A raffle card with a code on it, made out to Prof. H. Quayle." } },
+      { "member": "ded_l_menon", "name": "R. Menon", "item": {
+          "type": "hq_poster_postit", "id": "lodge_raffle_card_menon", "noticeStyle": "paper",
+          "name": "Raffle card: R. Menon", "sprite": "qr_card", "takeable": true, "droppable": true,
+          "needsTag": "lodge_raffle_menon",
+          "observations": "A raffle card with a code on it, made out to R. Menon." } },
+      { "member": "ded_l_oduya", "name": "D. Oduya", "item": {
+          "type": "hq_poster_postit", "id": "lodge_raffle_card_oduya", "noticeStyle": "paper",
+          "name": "Raffle card: D. Oduya", "sprite": "qr_card", "takeable": true, "droppable": true,
+          "needsTag": "lodge_raffle_oduya",
+          "observations": "A raffle card with a code on it, made out to D. Oduya." } },
+      { "member": "ded_l_wrona", "name": "T. Wrona", "item": {
+          "type": "hq_poster_postit", "id": "lodge_raffle_card_wrona", "noticeStyle": "paper",
+          "name": "Raffle card: T. Wrona", "sprite": "qr_card", "takeable": true, "droppable": true,
+          "needsTag": "lodge_raffle_wrona",
+          "observations": "A raffle card with a code on it, made out to T. Wrona." } },
+      { "member": "ded_l_hargreaves", "name": "M. L. Hargreaves", "item": {
+          "type": "hq_poster_postit", "id": "lodge_raffle_card_hargreaves", "noticeStyle": "paper",
+          "name": "Raffle card: M. L. Hargreaves", "sprite": "qr_card", "takeable": true, "droppable": true,
+          "needsTag": "lodge_raffle_hargreaves",
+          "observations": "A raffle card with a code on it, made out to M. L. Hargreaves." } }
+    ]
   },
   "rooms": {
     "lodge_quay": {
@@ -1560,76 +1586,6 @@
           "observations": "A copy of the speaker's book, left for Mei Lin Hargreaves to have signed. It goes on the signing table, and stays there once she has put it down. Put it down well inside the library, near her, never in a doorway."
         },
         {
-          "type": "hq_poster_postit",
-          "id": "lodge_raffle_card_quayle", "noticeStyle": "paper",
-          "name": "Raffle card: Prof. H. Quayle",
-          "sprite": "qr_card",
-          "position": {
-            "x": 1.31,
-            "y": 3.85
-          },
-          "takeable": true,
-          "droppable": true,
-          "needsTag": "lodge_raffle_quayle",
-          "observations": "A Members' Night raffle card with a QR code, made out to Prof. H. Quayle. Scan to win a signed first edition. Put it down well inside the room where they are sitting, near them, never in a doorway; they will take it to the drum by the front desk and scan it."
-        },
-        {
-          "type": "hq_poster_postit",
-          "id": "lodge_raffle_card_menon", "noticeStyle": "paper",
-          "name": "Raffle card: R. Menon",
-          "sprite": "qr_card",
-          "position": {
-            "x": 2.31,
-            "y": 3.85
-          },
-          "takeable": true,
-          "droppable": true,
-          "needsTag": "lodge_raffle_menon",
-          "observations": "A Members' Night raffle card with a QR code, made out to R. Menon. Scan to win a signed first edition. Put it down well inside the room where they are sitting, near them, never in a doorway; they will take it to the drum by the front desk and scan it."
-        },
-        {
-          "type": "hq_poster_postit",
-          "id": "lodge_raffle_card_oduya", "noticeStyle": "paper",
-          "name": "Raffle card: D. Oduya",
-          "sprite": "qr_card",
-          "position": {
-            "x": 3.31,
-            "y": 3.85
-          },
-          "takeable": true,
-          "droppable": true,
-          "needsTag": "lodge_raffle_oduya",
-          "observations": "A Members' Night raffle card with a QR code, made out to D. Oduya. Scan to win a signed first edition. Put it down well inside the room where they are sitting, near them, never in a doorway; they will take it to the drum by the front desk and scan it."
-        },
-        {
-          "type": "hq_poster_postit",
-          "id": "lodge_raffle_card_wrona", "noticeStyle": "paper",
-          "name": "Raffle card: T. Wrona",
-          "sprite": "qr_card",
-          "position": {
-            "x": 1.81,
-            "y": 4.85
-          },
-          "takeable": true,
-          "droppable": true,
-          "needsTag": "lodge_raffle_wrona",
-          "observations": "A Members' Night raffle card with a QR code, made out to T. Wrona. Scan to win a signed first edition. Put it down well inside the room where they are sitting, near them, never in a doorway; they will take it to the drum by the front desk and scan it."
-        },
-        {
-          "type": "hq_poster_postit",
-          "id": "lodge_raffle_card_hargreaves", "noticeStyle": "paper",
-          "name": "Raffle card: M. L. Hargreaves",
-          "sprite": "qr_card",
-          "position": {
-            "x": 2.81,
-            "y": 4.85
-          },
-          "takeable": true,
-          "droppable": true,
-          "needsTag": "lodge_raffle_hargreaves",
-          "observations": "A Members' Night raffle card with a QR code, made out to M. L. Hargreaves. Scan to win a signed first edition. Put it down well inside the room where they are sitting, near them, never in a doorway; they will take it to the drum by the front desk and scan it."
-        },
-        {
           "_comment": "S8 tea: Gwen's only tea source was lodge_bar_kettle, two rooms away, so her tea parked no_source until the bar loaded. A kettle on the front desk loads with her. Between the front-desk PC and the phone; clear floor in front.",
           "type": "kettle",
           "id": "lodge_foyer_kettle",
@@ -1839,7 +1795,6 @@
             {
               "eventPattern": "npc_used:lodge_raffle_drum",
               "condition": "data.npcId === \"ded_l_menon\" && data.tag === \"lodge_raffle_menon\"",
-              "onceOnly": true,
               "cooldown": 0,
               "addCapture": {
                 "targetId": "ded_l_menon",
@@ -2565,7 +2520,6 @@
             {
               "eventPattern": "npc_used:lodge_raffle_drum",
               "condition": "data.npcId === \"ded_l_oduya\" && data.tag === \"lodge_raffle_oduya\"",
-              "onceOnly": true,
               "cooldown": 0,
               "addCapture": {
                 "targetId": "ded_l_oduya",
@@ -2691,7 +2645,6 @@
             {
               "eventPattern": "npc_used:lodge_raffle_drum",
               "condition": "data.npcId === \"ded_l_wrona\" && data.tag === \"lodge_raffle_wrona\"",
-              "onceOnly": true,
               "cooldown": 0,
               "addCapture": {
                 "targetId": "ded_l_wrona",
@@ -3488,7 +3441,6 @@
             {
               "eventPattern": "npc_used:lodge_raffle_drum",
               "condition": "data.npcId === \"ded_l_quayle\" && data.tag === \"lodge_raffle_quayle\"",
-              "onceOnly": true,
               "cooldown": 0,
               "addCapture": {
                 "targetId": "ded_l_quayle",
@@ -3633,7 +3585,6 @@
             {
               "eventPattern": "npc_used:lodge_raffle_drum",
               "condition": "data.npcId === \"ded_l_hargreaves\" && data.tag === \"lodge_raffle_hargreaves\"",
-              "onceOnly": true,
               "cooldown": 0,
               "addCapture": {
                 "targetId": "ded_l_hargreaves",
@@ -10242,8 +10193,8 @@ CREDITS
     },
     {
       "id": "t_lodge_raffle_toast_quayle",
-      "on": "npc_used:lodge_raffle_drum",
-      "where": { "npcId": "ded_l_quayle", "tag": "lodge_raffle_quayle" },
+      "on": "capture_confirmed:ded_l_quayle",
+      "where": { "host": "Members' Night raffle page" },
       "once": true,
       "condition": "globalVars.pq_finale !== true",
       "_why": "P5 / F-090: the first time this member's raffle sign-in lands in the capture log, one line says so. Written alike for all five.",
@@ -10251,8 +10202,8 @@ CREDITS
     },
     {
       "id": "t_lodge_raffle_toast_menon",
-      "on": "npc_used:lodge_raffle_drum",
-      "where": { "npcId": "ded_l_menon", "tag": "lodge_raffle_menon" },
+      "on": "capture_confirmed:ded_l_menon",
+      "where": { "host": "Members' Night raffle page" },
       "once": true,
       "condition": "globalVars.pq_finale !== true",
       "_why": "P5 / F-090: the first time this member's raffle sign-in lands in the capture log, one line says so. Written alike for all five.",
@@ -10260,8 +10211,8 @@ CREDITS
     },
     {
       "id": "t_lodge_raffle_toast_oduya",
-      "on": "npc_used:lodge_raffle_drum",
-      "where": { "npcId": "ded_l_oduya", "tag": "lodge_raffle_oduya" },
+      "on": "capture_confirmed:ded_l_oduya",
+      "where": { "host": "Members' Night raffle page" },
       "once": true,
       "condition": "globalVars.pq_finale !== true",
       "_why": "P5 / F-090: the first time this member's raffle sign-in lands in the capture log, one line says so. Written alike for all five.",
@@ -10269,8 +10220,8 @@ CREDITS
     },
     {
       "id": "t_lodge_raffle_toast_wrona",
-      "on": "npc_used:lodge_raffle_drum",
-      "where": { "npcId": "ded_l_wrona", "tag": "lodge_raffle_wrona" },
+      "on": "capture_confirmed:ded_l_wrona",
+      "where": { "host": "Members' Night raffle page" },
       "once": true,
       "condition": "globalVars.pq_finale !== true",
       "_why": "P5 / F-090: the first time this member's raffle sign-in lands in the capture log, one line says so. Written alike for all five.",
@@ -10278,8 +10229,8 @@ CREDITS
     },
     {
       "id": "t_lodge_raffle_toast_hargreaves",
-      "on": "npc_used:lodge_raffle_drum",
-      "where": { "npcId": "ded_l_hargreaves", "tag": "lodge_raffle_hargreaves" },
+      "on": "capture_confirmed:ded_l_hargreaves",
+      "where": { "host": "Members' Night raffle page" },
       "once": true,
       "condition": "globalVars.pq_finale !== true",
       "_why": "P5 / F-090: the first time this member's raffle sign-in lands in the capture log, one line says so. Written alike for all five.",
@@ -11233,7 +11184,7 @@ CREDITS
     },
     {
       "id": "t_lodge_taught_raffle",
-      "on": "item_picked_up:hq_poster_postit",
+      "on": "item_dropped:lodge_raffle_card_*",
       "once": true,
       "actions": [
         {
