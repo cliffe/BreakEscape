@@ -30,17 +30,21 @@ module BreakEscape
       Source.new(needs, npc, closed_by)
     end
 
-    # The member scans a raffle card at the drum. The card is printed (every role can) or written on
-    # a blank. Keyloggers belong to one role or one errand, so no source here counts on one.
+    # The member scans a raffle card at the drum. Printing and writing cards, and reading what they
+    # catch, are laptop apps. The card is written on a blank, or printed once a technique has worked on
+    # the printer ('raffle_card', Walk#raffle_card?). Keyloggers belong to one role or one errand, so no
+    # source here counts on one.
     def self.raffle(name)
-      from('lodge_raffle_printer', 'lodge_raffle_drum', npc: "ded_l_#{name}")
+      from('lodge_attack_laptop', 'raffle_card', 'lodge_raffle_printer', 'lodge_raffle_drum', npc: "ded_l_#{name}")
     end
+
+    # A need is a placed thing's id, 'type:<item type>' (any reachable item of that type) or 'raffle_card'.
 
     # Object and room locks that are neither key nor login, by id. An empty list: nothing before the
     # finale opens it.
     LOCK_SOURCES = {
       'lodge_office' => [from('lodge_spare_card')],
-      'lodge_vestry' => [from('lodge_sherry_glass'), from('lodge_tea_mug')],
+      'lodge_vestry' => [from('lodge_sherry_glass', 'type:fingerprint_kit'), from('lodge_tea_mug', 'type:fingerprint_kit')],
       'lodge_sea_steps' => [],
       'lodge_undercroft' => [],
       'lodge_key_safe' => [from('lodge_phone')], # the desk line
@@ -50,7 +54,7 @@ module BreakEscape
       'lodge_oduya_phone' => [from('lodge_catalogue_pc')], # her date post
       'lodge_hargreaves_phone' => [from('lodge_catalogue_pc')], # her date post
       'lodge_siobhan_pc' => [from('lodge_siobhan_postit'), from('lodge_siobhan_note')],
-      'lodge_door_log' => [from('lodge_secretary_badge')]
+      'lodge_door_log' => [from('lodge_secretary_badge', 'type:rfid_cloner')]
     }.freeze
 
     # How each account holder's password can be had.
@@ -102,13 +106,40 @@ module BreakEscape
         return false if failed && source.npc == failed
         return false unless (source.closed_by & closed).empty?
 
-        source.needs.all? { |id| all.any? { |p| p[:chain].last['id'] == id && reach?(p, seen) } }
+        source.needs.all? { |need| need?(need, seen) }
+      end
+
+      def need?(need, seen = [])
+        return raffle_card?(seen) if need == 'raffle_card'
+
+        type = need[/\Atype:(.+)\z/, 1]
+        all.any? { |p| p[:chain].last[type ? 'type' : 'id'] == (type || need) && reach?(p, seen) }
+      end
+
+      # A blank to write on, or a reachable technique that works on something the printer shows.
+      def raffle_card?(seen = [])
+        return true if need?('type:blank_card', seen)
+
+        families = DeductionErrandFailureTest.printer_families(@scenario)
+        all.any? do |p|
+          card = p[:chain].last
+          next false unless card['type'] == 'technique_card'
+
+          works = Array(@scenario.dig('techniques', card['technique_card'], 'worksOn', 'families'))
+          !(works & families).empty? && reach?(p, seen)
+        end
       end
 
       def reach?(placement, seen = [])
         return false if failed && placement[:npc] == failed
 
-        placement[:chain].all? { |node| node['room'] ? room?(node['id'], seen) : open?(node, seen) }
+        placement[:chain].all? { |node| node['room'] ? room?(node['id'], seen) : open?(node, seen) && fitted?(node, seen) }
+      end
+
+      # A dock does nothing until one of the items it takes is in it.
+      def fitted?(node, seen = [])
+        wanted = Array(node['requiresItem'])
+        wanted.empty? || wanted.any? { |id| !seen.include?(id) && need?(id, seen + [id]) }
       end
 
       # A way from startRoom through rooms whose own locks open.
@@ -138,6 +169,21 @@ module BreakEscape
             p[:chain].none? { |n| n['locked'] && DeductionErrandFailureTest.key_lock?(n) }
         end
       end
+    end
+
+    # The weakness families of the raffle printer.
+    def self.printer_families(scenario)
+      found = []
+      walk = lambda do |node|
+        case node
+        when Hash
+          found.concat(Array(node.dig('raffle01', 'weaknesses')).filter_map { |w| w['family'] })
+          node.each_value { |v| walk.call(v) }
+        when Array then node.each { |v| walk.call(v) }
+        end
+      end
+      walk.call(scenario)
+      found.uniq
     end
 
     def self.lodge
@@ -531,8 +577,94 @@ module BreakEscape
 
     test 'every declared clue source names things that are in the scenario' do
       placed = placements(lodge).map { |p| p[:chain].last['id'] }
-      missing = (LOCK_SOURCES.values + CREDENTIALS.values).flatten.flat_map(&:needs).uniq - placed
+      needs = (LOCK_SOURCES.values + CREDENTIALS.values).flatten.flat_map(&:needs).uniq
+      missing = needs.reject { |need| need == 'raffle_card' || need.start_with?('type:') } - placed
       assert missing.empty?, "declared clue sources that are not placed: #{missing.join(', ')}"
+    end
+
+    # ---------------------------------------------------------------- roles (EH1 lodge slice 4)
+
+    ROLE_IDS = [nil, 'examiner', 'technician', 'con_artist'].freeze
+    KEYLOGGERS = %w[lodge_keylogger_a lodge_keylogger_b lodge_kwame_keylogger].freeze
+
+    # The lodge as a game of that role starts it (nil: no role picked).
+    def as_role(role, scenario = lodge)
+      return scenario unless role
+
+      kit = scenario.fetch('playerRoles').find { |r| r['id'] == role }
+      assert kit, "no such role: #{role}"
+      scenario['startItemsInInventory'] += R.list(kit['items'])
+      scenario
+    end
+
+    def remove_items(scenario, ids)
+      strip = lambda do |node|
+        case node
+        when Hash then node.each_value { |v| strip.call(v) }
+        when Array
+          node.reject! { |v| v.is_a?(Hash) && ids.include?(v['id']) }
+          node.each { |v| strip.call(v) }
+        end
+      end
+      strip.call(scenario)
+      scenario
+    end
+
+    # Guests settled in every deal, with each errand failed and with none, plus the vestry.
+    def role_faults(label, scenario)
+      found = dead_ends(scenario)
+      revealed = revealed_after(scenario, nil)
+      model = D.model(scenario)
+      self.class.deals.each do |deal|
+        stuck = D.rows(model, deal, revealed).reject { |_member, row| row[:circle] || row[:cleared] }.keys
+        found << "no errand failed: #{stuck.join(', ')} cannot be settled" if stuck.any?
+        break if stuck.any?
+      end
+      ([nil] + quests(scenario).keys).each do |errand|
+        found << "errand #{errand || 'none'} failed: the vestry stays shut" unless walk_after(scenario, errand).room?('lodge_vestry')
+      end
+      found.map { |line| "#{label}: #{line}" }
+    end
+
+    ROLE_IDS.each do |role|
+      label = role || 'no role'
+
+      test "#{label}: every guest can be settled, whichever errand fails" do
+        found = role_faults(label, as_role(role))
+        assert found.empty?, found.join("\n")
+      end
+
+      test "#{label}: every guest can be settled with no keylogger anywhere" do
+        scenario = remove_items(as_role(role), KEYLOGGERS)
+        assert placements(scenario).none? { |p| KEYLOGGERS.include?(p[:chain].last['id']) }
+        found = role_faults(label, scenario)
+        assert found.empty?, found.join("\n")
+      end
+
+      test "#{label}: every guest can be settled without ever opening the laptop" do
+        scenario = remove_items(as_role(role), ['lodge_attack_laptop'])
+        assert placements(scenario).none? { |p| p[:chain].last['id'] == 'lodge_attack_laptop' }
+        found = role_faults(label, scenario)
+        assert found.empty?, found.join("\n")
+      end
+
+      test "#{label}: a raffle card can be had, so the members' logins stay open" do
+        walk = walk_after(as_role(role), nil)
+        shut = CREDENTIALS.keys.reject { |person| walk.password?(person) }
+        assert shut.empty?, "#{label}: no way to the login of #{shut.join(', ')}"
+      end
+    end
+
+    test 'no lock or login counts on a keylogger' do
+      needs = (LOCK_SOURCES.values + CREDENTIALS.values).flatten.flat_map(&:needs)
+      assert_empty needs & KEYLOGGERS
+    end
+
+    test 'the raffle card check fails with no blank and no technique that fits the printer' do
+      scenario = lodge
+      scenario['techniques'].each_value { |t| t['worksOn']['families'] = [] if t.dig('worksOn', 'families') }
+      refute walk_after(scenario, nil).raffle_card?
+      assert walk_after(as_role('con_artist', scenario), nil).raffle_card?
     end
 
     test 'a new lock with no declared source is reported' do
