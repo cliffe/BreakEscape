@@ -1,4 +1,4 @@
-// eh_lodge last bell (PERSONAL_QUESTS_PLAN section 3, trigger 4): the timer pq_last_bell_t starts on eh_briefing_done, sets
+// eh_lodge last bell (PERSONAL_QUESTS_PLAN section 3, trigger 4): the timer pq_last_bell_t starts on lodge_evening_started, sets
 // pq_last_bell after 60 minutes of game time, and does nothing once the finale has started. It is in the timers array of
 // both the cp_fed and the pre-penalty renders; the four lodge_fed_* timers come only with cp_fed.
 // Run with: node test/js/lodge-last-bell.test.mjs
@@ -26,7 +26,7 @@ for (const fed of [true, false]) {
         assert.ok(Array.isArray(sc.timers), 'timers array is always emitted');
         const t = sc.timers.find((x) => x.id === 'pq_last_bell_t');
         assert.ok(t, 'pq_last_bell_t exists');
-        assert.equal(t.startOnGlobal, 'eh_briefing_done');
+        assert.equal(t.startOnGlobal, 'lodge_evening_started');
         assert.equal(t.delayMs, 60 * 60 * 1000);
         assert.deepEqual(t.setGlobal, { pq_last_bell: true });
         assert.match(t.condition, /pq_finale !== true/);

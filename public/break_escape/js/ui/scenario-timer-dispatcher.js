@@ -648,6 +648,8 @@ class ScenarioTimerDispatcher {
         if (this._heldForKo.has(timer.id) && (window.missionBriefPending === true || this._playerBusy())) continue;
         const idleFor = Number(timer.idleForMs) > 0 ? Number(timer.idleForMs) : 0;
         if ((timer.waitUntilIdle || idleFor) && this._playerBusy()) continue;
+        // ...and under the "take the tutorial?" prompt, so a beat never lands behind the game's first question
+        if (timer.waitUntilIdle && this._tutorialPromptUp()) continue;
         // `waitForScreens: true` (with waitUntilIdle): also hold while ANY minigame is open (a lock, container,
         // reader), then `settleMs` (0-10 s, default 0) after the last one closes, so the beat plays in sight.
         if (timer.waitUntilIdle && timer.waitForScreens === true) {
@@ -693,6 +695,11 @@ class ScenarioTimerDispatcher {
     return !!timer && !!this._bars?.has(timer.id);
   }
 
+  /** The "take the tutorial?" prompt is up: a plain overlay, not on the modal stack (systems/tutorial-manager.js). @private */
+  _tutorialPromptUp() {
+    return typeof document !== 'undefined' && !!document.querySelector?.('.tutorial-prompt-overlay');
+  }
+
   /** True while the NPC a bar watches is knocked out (a restored KO included). @private */
   _barNpcDown(timer) {
     const npcId = timer.progressBar?.npc;
@@ -708,8 +715,7 @@ class ScenarioTimerDispatcher {
   _barHeld() {
     if (window.missionBriefPending === true || this._playerDown() || this._playerBusy()) return true;
     if (typeof document !== 'undefined' && document.hidden === true) return true;
-    // The "take the tutorial?" prompt is a plain overlay, not on the modal stack (systems/tutorial-manager.js)
-    if (typeof document !== 'undefined' && document.querySelector?.('.tutorial-prompt-overlay')) return true;
+    if (this._tutorialPromptUp()) return true;
     try {
       const cur = window.MinigameFramework?.currentMinigame;
       if (cur && !cur._ending) return true;

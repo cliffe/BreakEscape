@@ -16,7 +16,8 @@
 //   (L4 wiring: lodge_taught_<topic>, lodge_vestry_print, eh_circle_warned); each reads pq_finale first.
 // - old_case: every entry knot but the call goes here first in a case started before the quests. Report in can't work there
 //   (the server has no quests for it), so the thread says what to do instead.
-VAR eh_briefing_done = false
+VAR eh_briefing_done = false // The whole briefing heard (the call ran to its end). The clocks run from lodge_evening_started.
+VAR lodge_brief_cut = false // Synced scenario global: the opening call was hung up before its end (t_lodge_evening_hung_up)
 VAR pq_report_failed = false
 VAR pq_all_revealed = false
 VAR pq_finale = false
@@ -171,11 +172,14 @@ Go below on a high tide and he's stronger. You've about an hour before the last 
     #set_global:lodge_lesson_quiet:true
     Fine. It's all in your casebook. Call me if you're stuck. #set_global:lodge_lesson_off:true
 - ~ eh_briefing_done = true
+// lodge_evening_started starts the evening's clocks (tide drift, last bell, quay glimpse, laptop text). Heard to the end,
+// it comes on here with the briefing, as eh_briefing_done always did. Cut short, the hang-up trigger sets it; never
+// answered, the porch or the fallback timer does (scenario triggers t_lodge_evening_*, timer lodge_evening_fallback_t).
 {
 - lodge_inside:
-    Open your casebook and get to work. Call me when you're ready. #set_global:eh_briefing_done:true
+    Open your casebook and get to work. Call me when you're ready. #set_global:eh_briefing_done:true #set_global:lodge_evening_started:true
 - else:
-    Open your casebook, go north through the porch into the foyer. The door bolts behind you, so finish outside first. Call me when you're ready. #set_global:eh_briefing_done:true
+    Open your casebook, go north through the porch into the foyer. The door bolts behind you, so finish outside first. Call me when you're ready. #set_global:eh_briefing_done:true #set_global:lodge_evening_started:true
 }
 #exit_conversation
 -> DONE
@@ -205,7 +209,12 @@ Go below on a high tide and he's stronger. You've about an hour before the last 
 }
 // Before the call is answered: a pointer only. It does not set eh_briefing_done, so the call keeps ringing
 // (untilAnswered, callback on a miss, and a hang-up mid-call leaves Call back), and the lesson offer stays reachable.
-Answer my call. I'll explain the job there.
+// lodge_brief_cut (set by the hang-up trigger): the call is no longer ringing, so the line points at Call back.
+{ lodge_brief_cut:
+    Call me back. I'll go through the job there.
+- else:
+    Answer my call. I'll explain the job there.
+}
 #exit_conversation
 -> hub
 

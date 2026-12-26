@@ -55,7 +55,7 @@ for (const fed of [true, false]) {
         assert.equal(sc.globalVariables.lodge_laptop_nudge, false);
         const t = sc.timers.find((x) => x.id === 'lodge_laptop_nudge_t');
         assert.ok(t, 'timer exists in both renders');
-        assert.equal(t.startOnGlobal, 'eh_briefing_done');
+        assert.equal(t.startOnGlobal, 'lodge_evening_started');
         assert.ok(t.delayMs >= 3 * 60 * 1000 && t.delayMs <= 8 * 60 * 1000, 'a few minutes in, inside the first ten');
         assert.equal(t.waitUntilIdle, true);
         assert.equal(t.cancelOnGlobal, 'lodge_laptop_opened');

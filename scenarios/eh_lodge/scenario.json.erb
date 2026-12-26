@@ -583,7 +583,7 @@
             {
               "_why": "Playtest fix 6: the clicker lure worked but nothing said so. The first errand item any member carries off tells the player the owner is away. npc_picked_up data carries itemId (npc-needs.js).",
               "eventPattern": "npc_picked_up:*",
-              "condition": "data.itemId.includes('lodge_lv_') && globalVars.eh_briefing_done === true && globalVars.pq_finale !== true",
+              "condition": "data.itemId.includes('lodge_lv_') && globalVars.lodge_evening_started === true && globalVars.pq_finale !== true",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
@@ -8831,9 +8831,9 @@ CREDITS
     "icon": "wave",
     "max": 100,
     "start": <%= doom_start %>,
-    "showWhen": "eh_briefing_done",
+    "showWhen": "lodge_evening_started",
     "display": { "format": "unit", "unit": "ft", "scale": 0.05, "decimals": 1 },
-    "drift": { "perMinute": 0.5, "from": "eh_briefing_done", "until": 35, "pauseIn": ["vm", "conversation", "minigame"] },
+    "drift": { "perMinute": 0.5, "from": "lodge_evening_started", "until": 35, "pauseIn": ["vm", "conversation", "minigame"] },
     "driftBelowMarks": true,
     "expectMinutes": 45,
     "sources": {
@@ -9484,6 +9484,8 @@ CREDITS
     "ded_l_barman_questions": 0,
     "ded_l_barman_kind_given": false,
     "eh_briefing_done": false,
+    "lodge_evening_started": false,
+    "lodge_brief_cut": false,
     "lodge_quay_glimpse_done": false,
     "lodge_lesson_on": false,
     "lodge_lesson_off": false,
@@ -11089,6 +11091,25 @@ CREDITS
       "actions": [ { "type": "complete_task", "taskId": "lodge_answer_handler" } ]
     },
     {
+      "id": "t_lodge_evening_hung_up",
+      "_why": "The opening call hung up before its end (phone-ringer emits phone_call_hung_up for an answered call or callback cut short by the player): the evening's clocks start now, as they would have at the call's end, and the thread points at Call back. eh_briefing_done stays false, so the call is still owed.",
+      "on": "phone_call_hung_up:ded_l_handler",
+      "once": false,
+      "condition": "!globalVars.eh_briefing_done",
+      "actions": [
+        { "type": "set_global", "key": "lodge_brief_cut", "value": true },
+        { "type": "set_global", "key": "lodge_evening_started", "value": true, "syncSoon": true }
+      ]
+    },
+    {
+      "id": "t_lodge_evening_porch",
+      "_why": "The player walked on without answering the call: the evening starts at the porch. A finished or cut-short call has already set the flag, so this does nothing then.",
+      "on": "room_entered:lodge_porch",
+      "once": true,
+      "condition": "!globalVars.lodge_evening_started",
+      "actions": [ { "type": "set_global", "key": "lodge_evening_started", "value": true, "syncSoon": true } ]
+    },
+    {
       "id": "t_lodge_board_read",
       "on": "object_interacted",
       "where": { "objectType": "case-file" },
@@ -11667,12 +11688,18 @@ CREDITS
   <%# PQ S8 L1: Siobhan's desk line. A refusal sets lodge_desk_wary and the ink counts the refusals from the lodge_desk_wary_1 to _3 globals, each setting the next so that
       one of these one-shot timers (they cannot re-arm) clears the wary flag 45 s later; a later refusal cancels the earlier timer (cancelOnGlobal) so every wait is a full 45 s; a fourth refusal sets lodge_desk_wary_4 and waits for a room change (t_lodge_desk_wary_clear).
       The timers use `actions`, not `setGlobal`, because a timer whose setGlobal keys already hold their target is dropped at init. %>
-  <%# PQ S7e, the last bell (PERSONAL_QUESTS_PLAN section 3, trigger 4; the time is PROVISIONAL): 60 minutes of game time after the briefing,
+  <%# The evening's clocks (the quay glimpse, the last bell, the laptop text, and the tide's showWhen and drift.from) all start on
+      lodge_evening_started, set once by whichever comes first: the opening call heard to its end (the ink tags it with eh_briefing_done, so
+      the finished-call timing is unchanged), the call hung up early (t_lodge_evening_hung_up), the porch (t_lodge_evening_porch), or
+      lodge_evening_fallback_t, 3 minutes of game time with neither (held while the player is busy: a call in progress or the tutorial prompt).
+      eh_briefing_done still means the whole briefing was heard: the call keeps ringing and the handler's hub opens only on it. %>
+  <%# PQ S7e, the last bell (PERSONAL_QUESTS_PLAN section 3, trigger 4; the time is PROVISIONAL): 60 minutes of game time after the evening starts,
       pq_last_bell is set (trigger t_pq_last_bell opens the rite; the handler's text and Go below follow). Nothing happens once the finale has
       started. No penalty. The timers array is always emitted; the fed timers below are added only with cp_fed. %>
   "timers": [
-    { "id": "lodge_quay_glimpse_t", "startOnGlobal": "eh_briefing_done", "delayMs": 700, "waitUntilIdle": true, "cancelOnGlobal": "lodge_inside", "setGlobal": { "lodge_quay_glimpse_done": true }, "actions": [ { "type": "glimpse", "room": "lodge_quay", "texture": "deep_one", "frame": "walk_south_frame_000", "tint": "#0b1418", "alpha": 0.85, "showPx": 30, "edgeY": 8.5, "xFromPlayer": 5, "xRange": [2, 19], "fadeMs": 100, "settleMs": 0, "sinkMs": 1050, "ripple": true } ] },
-    { "id": "pq_last_bell_t", "startOnGlobal": "eh_briefing_done", "delayMs": 3600000, "condition": "globalVars.pq_finale !== true", "setGlobal": { "pq_last_bell": true } },
+    { "id": "lodge_quay_glimpse_t", "startOnGlobal": "lodge_evening_started", "delayMs": 700, "waitUntilIdle": true, "cancelOnGlobal": "lodge_inside", "setGlobal": { "lodge_quay_glimpse_done": true }, "actions": [ { "type": "glimpse", "room": "lodge_quay", "texture": "deep_one", "frame": "walk_south_frame_000", "tint": "#0b1418", "alpha": 0.85, "showPx": 30, "edgeY": 8.5, "xFromPlayer": 5, "xRange": [2, 19], "fadeMs": 100, "settleMs": 0, "sinkMs": 1050, "ripple": true } ] },
+    { "id": "pq_last_bell_t", "startOnGlobal": "lodge_evening_started", "delayMs": 3600000, "condition": "globalVars.pq_finale !== true", "setGlobal": { "pq_last_bell": true } },
+    { "id": "lodge_evening_fallback_t", "delayMs": 180000, "waitUntilIdle": true, "condition": "!globalVars.lodge_evening_started", "setGlobal": { "lodge_evening_started": true } },
     { "id": "lodge_desk_wary_t1", "startOnGlobal": "lodge_desk_wary_1", "cancelOnGlobal": "lodge_desk_wary_2", "delayMs": 45000, "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] },
     { "id": "lodge_desk_wary_t2", "startOnGlobal": "lodge_desk_wary_2", "cancelOnGlobal": "lodge_desk_wary_3", "delayMs": 45000, "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] },
     { "id": "lodge_desk_wary_t3", "startOnGlobal": "lodge_desk_wary_3", "delayMs": 45000, "cancelOnGlobal": "lodge_desk_wary_4", "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] },
@@ -11691,7 +11718,7 @@ CREDITS
       ,
         { "type": "hint", "title": "The trace", "message": "You print the trace." }
       ] },
-    {"id": "lodge_laptop_nudge_t", "_why": "Blind play 9D item 2: the attack laptop stayed shut for 27 minutes. Six minutes after the briefing, if the laptop has never been opened (laptop_desktop_opened sets lodge_laptop_opened, which the server keeps over a reload) and no scripted fight or the finale has begun, the handler sends one text on what the laptop is for. Held while the player is busy and for 4 s after.", "startOnGlobal": "eh_briefing_done", "delayMs": 360000, "waitUntilIdle": true, "idleForMs": 4000, "idleMaxWaitMs": 120000, "cancelOnGlobal": "lodge_laptop_opened", "condition": "!globalVars.lodge_laptop_opened && !globalVars.lodge_deep_a_line && !globalVars.lodge_deep_b_seen && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": {"lodge_laptop_nudge": true}}<% if cp_fed %>,
+    {"id": "lodge_laptop_nudge_t", "_why": "Blind play 9D item 2: the attack laptop stayed shut for 27 minutes. Six minutes after the briefing, if the laptop has never been opened (laptop_desktop_opened sets lodge_laptop_opened, which the server keeps over a reload) and no scripted fight or the finale has begun, the handler sends one text on what the laptop is for. Held while the player is busy and for 4 s after.", "startOnGlobal": "lodge_evening_started", "delayMs": 360000, "waitUntilIdle": true, "idleForMs": 4000, "idleMaxWaitMs": 120000, "cancelOnGlobal": "lodge_laptop_opened", "condition": "!globalVars.lodge_laptop_opened && !globalVars.lodge_deep_a_line && !globalVars.lodge_deep_b_seen && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": {"lodge_laptop_nudge": true}}<% if cp_fed %>,
     <%# The fed cutscene's clocks (CULT_PENALTY §3; LODGE_REDRESS_PLAN rev 6 "framing and timing"), all from lodge_fed_below. The rise is held 6 s
         so the player sees Dagon before the chat covers the room. The 45 s fallback ends LOST only if the chat never opened (the fed knot's first
         line sets lodge_fed_chat_open, and the fallback is cancelled by it, so it cannot cut a voiced chat off); the backstop runs from lodge_fed_chat_open
