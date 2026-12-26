@@ -324,6 +324,11 @@ export function installPlayerGun(scene, deps = {}) {
         } else if (label) label.remove();
     }
     const decorate = () => gunItems().forEach(decorateSlot);
+    /** Anyone hostile still standing in the player's room. */
+    function attackerStanding() {
+        const room = w.currentPlayerRoom;
+        return !!room && roomSprites().some(n => n?.npcId && npcRoom(n) === room && is.hostile(n) && !is.ko(n));
+    }
 
     function stopAndFace(npc) {
         try { w.endWaitingWalk?.(); } catch (e) { /* none waiting */ }
@@ -448,7 +453,8 @@ export function installPlayerGun(scene, deps = {}) {
                 try { w.playerPoses?.fire?.(FIRE_POSE_MS); } catch (e) { /* cosmetic */ }
                 flash(npc);
                 playSound('punch_swipe_cross');
-                knockOut(npc);
+                // Holstered once nobody is left standing to fight; drawn through a fight (no re-draw per round)
+                knockOut(npc).finally(() => { if (!attackerStanding()) handle.holster(); });
                 try { w.eventDispatcher?.emit?.(`npc_shot:${npc.npcId}`, { npcId: npc.npcId }); } catch (e) { /* cosmetic */ }
             }
         });
@@ -517,6 +523,15 @@ export function installPlayerGun(scene, deps = {}) {
         _gate: gate
     };
     w.playerGun = handle;
+    // The tray tells the truth from the start: a fresh install (a reload, a Start over) is holstered, so a frame or tag
+    // left on a slot goes; a room change and the server's rounds refresh the tag
+    decorate();
+    try {
+        const bus = w.eventDispatcher;
+        bus?.on?.('room_entered', decorate);
+        const g = shotCfg()?.roundsGlobal;
+        if (typeof g === 'string' && g) bus?.on?.(`global_variable_changed:${g}`, decorate);
+    } catch (e) { /* no dispatcher in a test */ }
     return handle;
 }
 

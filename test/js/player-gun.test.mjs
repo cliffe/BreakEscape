@@ -238,7 +238,7 @@ function fakeRuntime(globals, suspects, angry, { answer = null } = {}) {
     };
 }
 
-function live({ hostile = [], sprites, suspects = [], requestShot, answer = null, rounds = ROUNDS, confirm = async () => true, staff = [], names = {}, fighters = hostile, finale = false } = {}) {
+function live({ hostile = [], sprites, suspects = [], requestShot, answer = null, rounds = ROUNDS, confirm = async () => true, staff = [], names = {}, fighters = hostile, finale = false, items = [] } = {}) {
     const angry = new Set(hostile), down = new Set(), said = [];
     const globals = { bs_rounds: rounds };
     const rt = fakeRuntime(globals, suspects, angry, { answer });
@@ -257,7 +257,7 @@ function live({ hostile = [], sprites, suspects = [], requestShot, answer = null
         gameScenario: { social: { deduction: { suspects, shot: { roundsGlobal: 'bs_rounds', rounds: 6 } } } },
         gameAlert: (text) => said.push(text),
         soundManager: { play: () => {} },
-        inventory: { items: [] },
+        inventory: { items },
         deductionStrings: undefined,
         npcManager: { getNPC: (id) => ({ ...(names[id] ? { displayName: names[id] } : {}),
             ...(fighters.includes(id) ? { behavior: { hostile: { hp: 30 } } } : {}) }) },
@@ -432,6 +432,38 @@ test('a tray redraw keeps the DRAWN tag and frame on a rebuilt slot', async () =
     assert.equal(slot.classList.contains('tray-gun-drawn'), false);
     assert.equal(slot.querySelector('.tray-gun-label'), null);
     delete globalThis.document;
+});
+
+test('a fresh install (reload, Start over) clears a DRAWN frame left on the slot', () => {
+    const { document } = new JSDOM('<div id="tray"><div class="inventory-slot tray-gun-drawn"><img><span class="tray-gun-label">DRAWN 4</span></div></div>').window;
+    globalThis.document = document;
+    const img = document.querySelector('img');
+    img.scenarioData = { id: 'bs_revolver', type: 'revolver' };
+    const { handle } = live({ sprites: [], items: [img] });
+    const slot = document.querySelector('.inventory-slot');
+    assert.equal(handle.isDrawn(), false);
+    assert.equal(slot.classList.contains('tray-gun-drawn'), false);
+    assert.equal(slot.querySelector('.tray-gun-label'), null);
+    delete globalThis.document;
+});
+
+test('holstered after a shot that leaves nobody standing to fight; drawn while one is', async () => {
+    const one = live({ hostile: ['h'], sprites: [sprite('h', 200)] });
+    one.handle.draw();
+    one.handle.fireKey();
+    await settle();
+    assert.deepEqual([...one.down], ['h']);
+    assert.equal(one.handle.isDrawn(), false);
+    const two = live({ hostile: ['a', 'b'], sprites: [sprite('a', 160), sprite('b', 240, 60)] });
+    two.handle.draw();
+    two.handle.fireKey();
+    await settle();
+    assert.equal(two.down.size, 1);
+    assert.equal(two.handle.isDrawn(), true, 'the fight goes on');
+    two.handle.fireKey();
+    await settle();
+    assert.equal(two.down.size, 2);
+    assert.equal(two.handle.isDrawn(), false);
 });
 
 // ---- the room confirm (T4 4.3) ---------------------------------------------
