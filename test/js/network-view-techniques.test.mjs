@@ -1039,3 +1039,49 @@ test('a wrong pick says what the technique is for and what the machine shows, an
     assert.equal(say('one', 'wrong_version'), M.REFUSAL_TEXT.wrong_version);
 });
 
+
+// EH1 layout: the card's picture and "Fits this" inside the button, the wider row, the old refusal, the check's answer
+hintsTest('ask: after the hint the fitting card carries the class and the mark inside its button; a held card shows its picture', 'ask', async () => {
+    hintImpl = null;
+    await mount(HINTED([mkFinding()]));
+    window.inventory.items = [{ scenarioData: { type: 'technique_card', technique_card: 'factory_defaults', sprite: 'notes1' } }];
+    hintImpl = async () => ['factory_defaults'];
+    await openList();
+    assert.equal(askBox().querySelector('.network-ask-fits, .network-ask-fit'), null);
+    assert.match(pickBtn('factory_defaults').querySelector('img.network-card-art').getAttribute('src'), /objects\/notes1\.png$/);
+    assert.equal(pickBtn('old_firmware').querySelector('img'), null);
+    await press('[data-finding="f1"] [data-ask="hint"]');
+    assert.ok(pickBtn('factory_defaults').closest('li').classList.contains('network-ask-fits'));
+    assert.ok(pickBtn('factory_defaults').querySelector('.network-ask-fit'));
+    assert.equal(pickBtn('old_firmware').closest('li').classList.contains('network-ask-fits'), false);
+});
+
+test('a row with a finding is picked out by the rule that gives it the grid\'s width', async () => {
+    const css = readFileSync(join(js, '../css/network-view-minigame.css'), 'utf8');
+    assert.match(css, /\.network-view-rows > \.network-row:has\(\.network-finding\) \{\s*grid-column: 1 \/ -1;/);
+    await mount(ENTRY({}, { findings: [F1] }));
+    assert.ok(q('[data-host-id="print01"].network-row'));
+    assert.ok(q('[data-host-id="print01"] .network-finding'));
+});
+
+hintsTest('confirming a finding clears the refusal its list and the notice were showing', 'ask', async () => {
+    await mount(HINTED([mkFinding({ status: 'unconfirmed', needs: undefined })]));
+    techImpl = async () => ({ success: false, reason: 'not_confirmed' });
+    await openList();
+    await press('[data-finding="f1"] [data-ask="pick"]');
+    assert.ok(askBox().querySelector('.network-ask-reason').textContent);
+    assert.ok(q('.network-view-notice').textContent);
+    confirmImpl = async () => ({ success: true, finding: { id: F1.id, status: 'confirmed' } });
+    await press('[data-finding="f1"] [data-action="confirm"]');
+    assert.equal(askBox().querySelector('.network-ask-reason').textContent, '');
+    assert.equal(q('.network-view-notice').textContent, '');
+});
+
+test('a check that finds nothing says so on its tile, and says it again on a repeat', async () => {
+    await mount(ENTRY({}, {}));
+    checkImpl = async () => ({ success: true, findings: [] });
+    await press('[data-host-id="print01"] [data-action="check"]');
+    assert.equal(q('[data-host-id="print01"] .network-service-checked').textContent, 'Checked: nothing found.');
+    await press('[data-host-id="print01"] [data-action="check"]');
+    assert.equal(q('[data-host-id="print01"] .network-service-checked').textContent, 'Checked again: nothing found.');
+});
