@@ -394,6 +394,15 @@
     "imported": "2026-12-09",
     "canvas": "auto"
   },
+  "deep_one_pyjamas": {
+    "character_id": "f06dbbcc-deb0-4828-876b-c44d0a8e3eb8",
+    "name": "An adult townsperson who has just changed into a f...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-26"
+  },
   "delphine_arvanitis": {
     "character_id": "50493701-fdae-49b5-9190-db9ffeaefd5c",
     "name": "Make portrait for Delphine Arvanitis\nA Greek-Briti...",
@@ -1725,6 +1734,15 @@
       "phone": "298c4d3f-1bcb-45d9-8aa9-8e2518cf0878",
       "use": "b4744162-c29c-4dd7-9b91-c50b8e5c6098"
     }
+  },
+  "robed_cultist": {
+    "character_id": "2da987d3-3e52-49ca-904a-ab1db290327e",
+    "name": "Robed cultist (EH art hold)",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-26"
   },
   "robert_vance": {
     "character_id": "6edbd770-785c-4f56-91ea-45953f7d1594",
