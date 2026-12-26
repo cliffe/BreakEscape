@@ -188,7 +188,8 @@
   door_lodge_undercroft["Undercroft<br/>RFID lock"]
   lodge_undercroft("Undercroft")
   lodge_quay("Quay")
-  lockpick{"Lockpick"}
+  casebook{"Casebook"}
+  lock_picks_forensic_examiner_only{"Lock picks (Forensic examiner only)"}
   lock_lodge_menon_bag["Lodge Menon Bag"]
   lock_lodge_oduya_briefcase["Lodge Oduya Briefcase"]
   lock_lodge_wrona_duffel["Lodge Wrona Duffel"]
@@ -199,7 +200,6 @@
   lock_wrona_tablet_case["Wrona Tablet Case"]
   lock_lodge_relay_cabinet["Lodge Relay Cabinet"]
   lock_lectern_laptop["Lectern Laptop"]
-  casebook{"Casebook"}
   lodge_foyer("Foyer")
   lock_lodge_portal_pc["Members' portal PC<br/>Sign-in"]
   lock_lodge_key_safe["Key safe<br/>PIN lock"]
@@ -232,7 +232,7 @@
   signin_ded_l_hargreaves{"Mei Lin Hargreaves sign-in<br/>(m.hargreaves)"}
   signin_ded_l_secretary{"Siobhan Doyle sign-in<br/>(s.doyle)"}
   device_lodge_travel_router{"Travel router<br/>(rogue device)"}
-  device_kit_dropbox{"Network drop box<br/>(rogue device)"}
+  device_kit_dropbox{"Drop box (Technician only)<br/>(rogue device)"}
   jack_lodge_hall_jack["Spare wall port<br/>Network jack"]
   net_office_lan("Lodge office LAN<br/>Network<br/>(sweep to list)")
   net_guest_wifi("Lodge guest Wi-Fi<br/>Network")
@@ -294,20 +294,20 @@
   door_lodge_vestry --> lodge_vestry
   door_lodge_sea_steps --> lodge_sea_steps
   door_lodge_undercroft --> lodge_undercroft
-  lodge_quay --> lockpick
-  lockpick --> door_lodge_cloakroom
-  lockpick --> lock_lodge_menon_bag
-  lockpick --> lock_lodge_oduya_briefcase
-  lockpick --> lock_lodge_wrona_duffel
-  lockpick --> lock_lodge_quayle_handbag
-  lockpick --> lock_lodge_hargreaves_tote
-  lockpick --> lock_lodge_menon_flightcase
-  lockpick --> lock_lodge_library_drawer
-  lockpick --> lock_wrona_tablet_case
-  lockpick --> lock_lodge_relay_cabinet
-  lockpick --> lock_lectern_laptop
   lodge_quay --> casebook
   casebook --> door_lodge_undercroft
+  lodge_quay --> lock_picks_forensic_examiner_only
+  lock_picks_forensic_examiner_only --> door_lodge_cloakroom
+  lock_picks_forensic_examiner_only --> lock_lodge_menon_bag
+  lock_picks_forensic_examiner_only --> lock_lodge_oduya_briefcase
+  lock_picks_forensic_examiner_only --> lock_lodge_wrona_duffel
+  lock_picks_forensic_examiner_only --> lock_lodge_quayle_handbag
+  lock_picks_forensic_examiner_only --> lock_lodge_hargreaves_tote
+  lock_picks_forensic_examiner_only --> lock_lodge_menon_flightcase
+  lock_picks_forensic_examiner_only --> lock_lodge_library_drawer
+  lock_picks_forensic_examiner_only --> lock_wrona_tablet_case
+  lock_picks_forensic_examiner_only --> lock_lodge_relay_cabinet
+  lock_picks_forensic_examiner_only --> lock_lectern_laptop
   lodge_foyer --> lock_lodge_portal_pc
   lodge_foyer --> lock_lodge_relay_cabinet
   lodge_foyer --> lock_lodge_key_safe
@@ -426,8 +426,8 @@
 
   class door_lodge_office,door_lodge_cloakroom,door_lodge_vestry,door_lodge_sea_steps,door_lodge_undercroft,lock_lodge_menon_bag,lock_lodge_oduya_briefcase,lock_lodge_wrona_duffel,lock_lodge_quayle_handbag,lock_lodge_hargreaves_tote,lock_lodge_menon_flightcase,lock_lodge_library_drawer,lock_wrona_tablet_case,lock_lodge_relay_cabinet,lock_lectern_laptop,lock_lodge_portal_pc,lock_lodge_key_safe,lock_lodge_av_laptop,lock_lodge_till,lock_wrona_tablet,lock_lodge_oduya_phone,lock_lodge_hargreaves_phone,lock_lodge_forum_pc,lock_lodge_doorctl_pc,lock_lodge_siobhan_pc,lock_lodge_door_log,jack_lodge_hall_jack,weak_raffle01_settings_page_maker_account,weak_raffle01_settings_page_open_session,weak_raffle01_settings_page_team_account,weak_doorctl01_door_admin_old_firmware,weak_forum01_forum_web_old_build,wifiap_lodge_guest_ap lock
   class lodge_office,lodge_cloakroom,lodge_vestry,lodge_sea_steps,lodge_undercroft,lodge_quay,lodge_foyer,lodge_hall,lodge_bar,lodge_library,net_office_lan,net_guest_wifi,net_members_lan,lodge_porch,lodge_terrace room
-  class lockpick,card_lodge_secretary_card,signin_ded_l_menon,signin_ded_l_oduya,signin_ded_l_wrona,signin_ded_l_quayle,signin_ded_l_hargreaves,signin_ded_l_secretary,device_lodge_travel_router,device_kit_dropbox,wifikey_guest_wifi,cred_till_hash,crackpw_ded_l_barman,tech_forum_module,tech_default_logins,tech_missing_updates,tech_guessable_passwords,tech_shared_accounts,tech_leftover_accounts,tech_read_in_clear,tech_urgency,tech_cover_story,tech_borrowed_authority,tech_fake_page,desk_lodge_desk_ded_l_quayle_password key
   class casebook,key_safe,coffee_cup,sherry_glass,mug,grant_card_default,grant_card_urgency,grant_card_leftover,grant_card_fixed,grant_lodge_q_trace,clue_lodge_wifi_card,reader_lodge_relay_log,reader_lodge_proxy_log,reader_lodge_forum_log,reader_lodge_forum_mail_log,reader_lodge_doorctl_log,reader_lodge_door_log,reader_lodge_vestry_reader,cred_src_lodge_till_slip,cred_src_card_forum,cred_src_card_default,cred_src_card_fixed,cred_src_card_guessable,cred_src_card_leftover,cred_src_card_urgency,cred_src_card_cover_story,cred_src_card_authority,cred_src_card_fake_page item
+  class lock_picks_forensic_examiner_only,card_lodge_secretary_card,signin_ded_l_menon,signin_ded_l_oduya,signin_ded_l_wrona,signin_ded_l_quayle,signin_ded_l_hargreaves,signin_ded_l_secretary,device_lodge_travel_router,device_kit_dropbox,wifikey_guest_wifi,cred_till_hash,crackpw_ded_l_barman,tech_forum_module,tech_default_logins,tech_missing_updates,tech_guessable_passwords,tech_shared_accounts,tech_leftover_accounts,tech_read_in_clear,tech_urgency,tech_cover_story,tech_borrowed_authority,tech_fake_page,desk_lodge_desk_ded_l_quayle_password key
   class host_raffle01,resource_lodge_files,host_doorctl01,host_forum01 container
   class pivot_lodge_doorctl_pc gate
   class log_forum_signins,log_door_controller,log_vestry_reader,log_members_proxy,log_oduya_mail_relay note
@@ -486,7 +486,8 @@
   door_lodge_undercroft["Undercroft<br/>RFID lock"]
   lodge_undercroft("Undercroft")
   lodge_quay("Quay")
-  lockpick{"Lockpick"}
+  casebook{"Casebook"}
+  lock_picks_forensic_examiner_only{"Lock picks (Forensic examiner only)"}
   lock_lodge_menon_bag["Lodge Menon Bag"]
   lock_lodge_oduya_briefcase["Lodge Oduya Briefcase"]
   lock_lodge_wrona_duffel["Lodge Wrona Duffel"]
@@ -497,7 +498,6 @@
   lock_wrona_tablet_case["Wrona Tablet Case"]
   lock_lodge_relay_cabinet["Lodge Relay Cabinet"]
   lock_lectern_laptop["Lectern Laptop"]
-  casebook{"Casebook"}
   lodge_foyer("Foyer")
   lock_lodge_portal_pc["Members' portal PC<br/>Sign-in"]
   lock_lodge_key_safe["Key safe<br/>PIN lock"]
@@ -530,7 +530,7 @@
   signin_ded_l_hargreaves{"Mei Lin Hargreaves sign-in<br/>(m.hargreaves)"}
   signin_ded_l_secretary{"Siobhan Doyle sign-in<br/>(s.doyle)"}
   device_lodge_travel_router{"Travel router<br/>(rogue device)"}
-  device_kit_dropbox{"Network drop box<br/>(rogue device)"}
+  device_kit_dropbox{"Drop box (Technician only)<br/>(rogue device)"}
   jack_lodge_hall_jack["Spare wall port<br/>Network jack"]
   net_office_lan("Lodge office LAN<br/>Network<br/>(sweep to list)")
   net_guest_wifi("Lodge guest Wi-Fi<br/>Network")
@@ -594,20 +594,20 @@
   door_lodge_vestry --> lodge_vestry
   door_lodge_sea_steps --> lodge_sea_steps
   door_lodge_undercroft --> lodge_undercroft
-  lodge_quay --> lockpick
-  lockpick --> door_lodge_cloakroom
-  lockpick --> lock_lodge_menon_bag
-  lockpick --> lock_lodge_oduya_briefcase
-  lockpick --> lock_lodge_wrona_duffel
-  lockpick --> lock_lodge_quayle_handbag
-  lockpick --> lock_lodge_hargreaves_tote
-  lockpick --> lock_lodge_menon_flightcase
-  lockpick --> lock_lodge_library_drawer
-  lockpick --> lock_wrona_tablet_case
-  lockpick --> lock_lodge_relay_cabinet
-  lockpick --> lock_lectern_laptop
   lodge_quay --> casebook
   casebook --> door_lodge_undercroft
+  lodge_quay --> lock_picks_forensic_examiner_only
+  lock_picks_forensic_examiner_only --> door_lodge_cloakroom
+  lock_picks_forensic_examiner_only --> lock_lodge_menon_bag
+  lock_picks_forensic_examiner_only --> lock_lodge_oduya_briefcase
+  lock_picks_forensic_examiner_only --> lock_lodge_wrona_duffel
+  lock_picks_forensic_examiner_only --> lock_lodge_quayle_handbag
+  lock_picks_forensic_examiner_only --> lock_lodge_hargreaves_tote
+  lock_picks_forensic_examiner_only --> lock_lodge_menon_flightcase
+  lock_picks_forensic_examiner_only --> lock_lodge_library_drawer
+  lock_picks_forensic_examiner_only --> lock_wrona_tablet_case
+  lock_picks_forensic_examiner_only --> lock_lodge_relay_cabinet
+  lock_picks_forensic_examiner_only --> lock_lectern_laptop
   lodge_foyer --> lock_lodge_portal_pc
   lodge_foyer --> lock_lodge_relay_cabinet
   lodge_foyer --> lock_lodge_key_safe
@@ -727,8 +727,8 @@
 
   class door_lodge_office,door_lodge_cloakroom,door_lodge_vestry,door_lodge_sea_steps,door_lodge_undercroft,lock_lodge_menon_bag,lock_lodge_oduya_briefcase,lock_lodge_wrona_duffel,lock_lodge_quayle_handbag,lock_lodge_hargreaves_tote,lock_lodge_menon_flightcase,lock_lodge_library_drawer,lock_wrona_tablet_case,lock_lodge_relay_cabinet,lock_lectern_laptop,lock_lodge_portal_pc,lock_lodge_key_safe,lock_lodge_av_laptop,lock_lodge_till,lock_wrona_tablet,lock_lodge_oduya_phone,lock_lodge_hargreaves_phone,lock_lodge_forum_pc,lock_lodge_doorctl_pc,lock_lodge_siobhan_pc,lock_lodge_door_log,jack_lodge_hall_jack,weak_raffle01_settings_page_maker_account,weak_raffle01_settings_page_open_session,weak_raffle01_settings_page_team_account,weak_doorctl01_door_admin_old_firmware,weak_forum01_forum_web_old_build,wifiap_lodge_guest_ap lock
   class lodge_office,lodge_cloakroom,lodge_vestry,lodge_sea_steps,lodge_undercroft,lodge_quay,lodge_foyer,lodge_hall,lodge_bar,lodge_library,net_office_lan,net_guest_wifi,net_members_lan,lodge_porch,lodge_terrace room
-  class lockpick,card_lodge_secretary_card,signin_ded_l_menon,signin_ded_l_oduya,signin_ded_l_wrona,signin_ded_l_quayle,signin_ded_l_hargreaves,signin_ded_l_secretary,device_lodge_travel_router,device_kit_dropbox,wifikey_guest_wifi,cred_till_hash,crackpw_ded_l_barman,tech_forum_module,tech_default_logins,tech_missing_updates,tech_guessable_passwords,tech_shared_accounts,tech_leftover_accounts,tech_read_in_clear,tech_urgency,tech_cover_story,tech_borrowed_authority,tech_fake_page,desk_lodge_desk_ded_l_quayle_password key
   class casebook,key_safe,coffee_cup,sherry_glass,mug,grant_card_default,grant_card_urgency,grant_card_leftover,grant_card_fixed,grant_lodge_q_trace,clue_lodge_wifi_card,reader_lodge_relay_log,reader_lodge_proxy_log,reader_lodge_forum_log,reader_lodge_forum_mail_log,reader_lodge_doorctl_log,reader_lodge_door_log,reader_lodge_vestry_reader,cred_src_lodge_till_slip,cred_src_card_forum,cred_src_card_default,cred_src_card_fixed,cred_src_card_guessable,cred_src_card_leftover,cred_src_card_urgency,cred_src_card_cover_story,cred_src_card_authority,cred_src_card_fake_page item
+  class lock_picks_forensic_examiner_only,card_lodge_secretary_card,signin_ded_l_menon,signin_ded_l_oduya,signin_ded_l_wrona,signin_ded_l_quayle,signin_ded_l_hargreaves,signin_ded_l_secretary,device_lodge_travel_router,device_kit_dropbox,wifikey_guest_wifi,cred_till_hash,crackpw_ded_l_barman,tech_forum_module,tech_default_logins,tech_missing_updates,tech_guessable_passwords,tech_shared_accounts,tech_leftover_accounts,tech_read_in_clear,tech_urgency,tech_cover_story,tech_borrowed_authority,tech_fake_page,desk_lodge_desk_ded_l_quayle_password key
   class host_raffle01,resource_lodge_files,host_doorctl01,host_forum01 container
   class pivot_lodge_doorctl_pc gate
   class log_forum_signins,log_door_controller,log_vestry_reader,log_members_proxy,log_oduya_mail_relay note

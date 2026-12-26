@@ -69,8 +69,14 @@
       "optional": false
     },
     {
-      "id": "lockpick",
-      "label": "Lockpick",
+      "id": "casebook",
+      "label": "Casebook",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "lock_picks_forensic_examiner_only",
+      "label": "Lock picks (Forensic examiner only)",
       "kind": "key",
       "optional": false
     },
@@ -132,12 +138,6 @@
       "id": "lock_lectern_laptop",
       "label": "Lectern Laptop",
       "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "casebook",
-      "label": "Casebook",
-      "kind": "item",
       "optional": false
     },
     {
@@ -334,7 +334,7 @@
     },
     {
       "id": "device_kit_dropbox",
-      "label": "Network drop box<br/>(rogue device)",
+      "label": "Drop box (Technician only)<br/>(rogue device)",
       "kind": "key",
       "optional": false
     },
@@ -697,72 +697,72 @@
     },
     {
       "from": "lodge_quay",
-      "to": "lockpick",
-      "soft": false
-    },
-    {
-      "from": "lockpick",
-      "to": "door_lodge_cloakroom",
-      "soft": false
-    },
-    {
-      "from": "lockpick",
-      "to": "lock_lodge_menon_bag",
-      "soft": false
-    },
-    {
-      "from": "lockpick",
-      "to": "lock_lodge_oduya_briefcase",
-      "soft": false
-    },
-    {
-      "from": "lockpick",
-      "to": "lock_lodge_wrona_duffel",
-      "soft": false
-    },
-    {
-      "from": "lockpick",
-      "to": "lock_lodge_quayle_handbag",
-      "soft": false
-    },
-    {
-      "from": "lockpick",
-      "to": "lock_lodge_hargreaves_tote",
-      "soft": false
-    },
-    {
-      "from": "lockpick",
-      "to": "lock_lodge_menon_flightcase",
-      "soft": false
-    },
-    {
-      "from": "lockpick",
-      "to": "lock_lodge_library_drawer",
-      "soft": false
-    },
-    {
-      "from": "lockpick",
-      "to": "lock_wrona_tablet_case",
-      "soft": false
-    },
-    {
-      "from": "lockpick",
-      "to": "lock_lodge_relay_cabinet",
-      "soft": false
-    },
-    {
-      "from": "lockpick",
-      "to": "lock_lectern_laptop",
-      "soft": false
-    },
-    {
-      "from": "lodge_quay",
       "to": "casebook",
       "soft": false
     },
     {
       "from": "casebook",
       "to": "door_lodge_undercroft",
+      "soft": false
+    },
+    {
+      "from": "lodge_quay",
+      "to": "lock_picks_forensic_examiner_only",
+      "soft": false
+    },
+    {
+      "from": "lock_picks_forensic_examiner_only",
+      "to": "door_lodge_cloakroom",
+      "soft": false
+    },
+    {
+      "from": "lock_picks_forensic_examiner_only",
+      "to": "lock_lodge_menon_bag",
+      "soft": false
+    },
+    {
+      "from": "lock_picks_forensic_examiner_only",
+      "to": "lock_lodge_oduya_briefcase",
+      "soft": false
+    },
+    {
+      "from": "lock_picks_forensic_examiner_only",
+      "to": "lock_lodge_wrona_duffel",
+      "soft": false
+    },
+    {
+      "from": "lock_picks_forensic_examiner_only",
+      "to": "lock_lodge_quayle_handbag",
+      "soft": false
+    },
+    {
+      "from": "lock_picks_forensic_examiner_only",
+      "to": "lock_lodge_hargreaves_tote",
+      "soft": false
+    },
+    {
+      "from": "lock_picks_forensic_examiner_only",
+      "to": "lock_lodge_menon_flightcase",
+      "soft": false
+    },
+    {
+      "from": "lock_picks_forensic_examiner_only",
+      "to": "lock_lodge_library_drawer",
+      "soft": false
+    },
+    {
+      "from": "lock_picks_forensic_examiner_only",
+      "to": "lock_wrona_tablet_case",
+      "soft": false
+    },
+    {
+      "from": "lock_picks_forensic_examiner_only",
+      "to": "lock_lodge_relay_cabinet",
+      "soft": false
+    },
+    {
+      "from": "lock_picks_forensic_examiner_only",
+      "to": "lock_lectern_laptop",
       "soft": false
     },
     {
