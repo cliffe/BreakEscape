@@ -70,8 +70,6 @@ const URGENT = [
   ["sis02_energy","helen_marsh_phone","Hydrogen alarm in Hall 1, from the hall",2,2],
   ["sis02_energy","helen_marsh_phone","Trace of hydrogen on the Hall 1 sensor. ",1,1],
   ["sis02_energy","helen_marsh_phone","Gas alarm in Hall 1. The dial was right.",1,1],
-  ["eh_lodge","ded_l_handler","They've gone to put it away. Their thing",1,1],
-  ["eh_lodge","ded_l_handler","One honest member trusts you now. The ri",1,1],
 ];
 
 // [scenario, contact, text fragment, global, rows marked, rows with that text]
@@ -84,6 +82,9 @@ const SKIP = [
   ["m04_critical_failure","agent_0x99","The sixty-one degrees is on record, and ","attack_prevented",3,3],
   ["m04_critical_failure","agent_0x99","He's out through the dock. Let him go; t","attack_prevented",3,3],
   ["m07_architects_gambit","agent_0x99","If you're moving them, now's the time.","redirect_window_closed",1,1],
+  // eh_lodge errand and seal texts: no longer urgent (2b11a7556a: every live handler text waits until idle); dropped at the finale
+  ["eh_lodge","ded_l_handler","They've gone to put it away. Their thing","pq_finale",1,1],
+  ["eh_lodge","ded_l_handler","One honest member trusts you now. The ri","pq_finale",1,1]
 ];
 
 const cache = new Map();

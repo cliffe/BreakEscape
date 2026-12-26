@@ -118,7 +118,10 @@ test('mappings: exactly two lesson mappings (who, what) then the 10 hearsay ones
     const below = (m) => /lodge_(gone_below|ready_below|fed_resumed)/.test(JSON.stringify(m));
     const at = handler.eventMappings.findIndex(early);
     assert.ok(handler.eventMappings.slice(at, at + 3).every(early), 'the three early-fight entries sit together');
-    assert.ok(handler.eventMappings.slice(at + 3).every(below), 'only go-below entries come after them');
+    // 1be186da8e: the laptop text's pair (the desktop opened, then the nudge) is appended last, after the go-below entries
+    const laptop = ['laptop_desktop_opened', 'global_variable_changed:lodge_laptop_nudge'];
+    assert.deepEqual(handler.eventMappings.slice(-2).map((m) => m.eventPattern), laptop, 'the laptop pair is last');
+    assert.ok(handler.eventMappings.slice(at + 3, -2).every(below), 'only go-below entries come between them and the laptop pair');
     const tail = handler.eventMappings.slice(at - 12, at);
     assert.deepEqual(tail, [...lessonMaps, ...hearsayMaps], 'appended last, lesson pair first');
     // DL32: no handler mapping reads a cell earn global

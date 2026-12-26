@@ -111,7 +111,9 @@ test('(c) [check] the door log tap fires the trigger and no other office object 
     const emit = src.indexOf("emit('object_interacted'");
     assert.ok(emit > 0);
     const fn = src.slice(src.indexOf('function handleObjectInteraction'), emit);
-    assert.equal((fn.match(/\breturn;/g) || []).length, 5, 'only the bad-sprite guard, the firstEntry block, the high-object gate, the interactionWarning gate and the repeat-tap guard return before the emit');
+    assert.equal((fn.match(/\breturn;/g) || []).length, 6, 'only the bad-sprite guard, the firstEntry block, the high-object gate, the body-search spot, the interactionWarning gate and the repeat-tap guard return before the emit');
+    // the body-search spot (body-search.js, 54b6d4d7b3) returns only for its own client-made type; the door log is not one
+    assert.ok(/if \(sprite\.scenarioData\?\.type === 'body_search'\) \{ window\.bodySearch\?\.tap\?\.\(sprite\); return; \}/.test(fn) && door.type !== 'body_search', 'the body-search return never applies to the door log');
     // the high-object gate (high-objects.js) only stops an object marked high: true; the door log is not
     assert.ok(/highObjects\?\.gate\?\.\(sprite\)\) return;/.test(fn) && !door.high, 'the high-object gate never applies to the door log');
     assert.ok(/firstEntry\?\.blocksSprite\?\.\(sprite\)\) return;/.test(fn) && /maybeInteractionWarning\(sprite\)\) return;/.test(fn));

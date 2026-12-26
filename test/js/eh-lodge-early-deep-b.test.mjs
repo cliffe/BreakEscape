@@ -313,7 +313,10 @@ test('opening the tablet case before meeting Eddie brings one text pointing to h
     const [m] = nudges;
     const later = all.slice(all.indexOf(m) + 1);
     const told = (x) => /^global_variable_changed:lodge_public_(mail|prints|coats)$/.test(x.eventPattern);
-    assert.ok(later.every((x) => (x.completeTask || x.skipTask) === 'lodge_ready_below' || told(x)), 'only the go-below task entries and the public-clues text were appended after it, so older mapping indexes hold');
+    // 1be186da8e: the laptop text's pair (the desktop opened, then the nudge), appended last
+    const laptop = (x) => x.eventPattern === 'laptop_desktop_opened' || x.eventPattern === 'global_variable_changed:lodge_laptop_nudge';
+    assert.deepEqual(later.filter(laptop).map((x) => x.eventPattern), ['laptop_desktop_opened', 'global_variable_changed:lodge_laptop_nudge']);
+    assert.ok(later.every((x) => (x.completeTask || x.skipTask) === 'lodge_ready_below' || told(x) || laptop(x)), 'only the go-below task entries, the public-clues text and the laptop text were appended after it, so older mapping indexes hold');
     assert.equal(m.onceOnly, true);
     assert.equal(mappingHolds(m, { lodge_wrona_case_opened: true }), true, 'not met');
     assert.equal(mappingHolds(m, { lodge_wrona_case_opened: true, lodge_eddie_met: true }), false, 'met: the scene comes instead');
