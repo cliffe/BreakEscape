@@ -87,7 +87,7 @@ function tideIssues(extra) {
         npcs: [{ id: 'ann_phone', npcType: 'phone' }], globalVariables: { deep_in: false, deep_clear: false }, ...extra };
     const r = rubySync(['-e', script], { input: JSON.stringify(sc), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stderr);
-    return JSON.parse(r.stdout.trim().split('\n').pop()).filter((s) => s.includes('talkClosed') || s.includes('waitOutCombat'));
+    return JSON.parse(r.stdout.trim().split('\n').pop()).filter((s) => s.includes('talkClosed') || s.includes('waitOutCombat') || s.includes('holdWhileGlobal'));
 }
 
 test('talkClosed: declared globals and NPC members pass; an undeclared global or unknown member is an error', { skip }, () => {
@@ -106,4 +106,11 @@ test('waitOutCombat: true or false pass; anything else is an error', { skip }, (
     assert.deepEqual(t(true), []);
     assert.deepEqual(t(false), []);
     for (const bad of ['yes', 1]) assert.ok(t(bad).some((s) => s.startsWith('❌') && s.includes('waitOutCombat must be true or false')), String(bad));
+});
+
+test('holdWhileGlobal: a declared global passes; an undeclared one or a non-string is an error', { skip }, () => {
+    const t = (v) => tideIssues({ timers: [{ id: 't', delayMs: 1000, setGlobal: { deep_in: true }, holdWhileGlobal: v }] });
+    assert.deepEqual(t('deep_clear'), []);
+    assert.ok(t('nope').some((s) => s.startsWith('❌') && s.includes("holdWhileGlobal names 'nope'")));
+    for (const bad of [true, '']) assert.ok(t(bad).some((s) => s.startsWith('❌') && s.includes("holdWhileGlobal must be a global's name")), String(bad));
 });

@@ -1808,6 +1808,10 @@
             "type": "boolean",
             "description": "When due, the timer also holds while the player is in a fight (player-damage-interrupt.js playerInFight: a hostile within its attack range, a chaser closing in or a hit taken a moment ago), and fires on the first frame out of it. Opt-in; a knockout holds every timer anyway."
           },
+          "holdWhileGlobal": {
+            "type": "string",
+            "description": "When due, the timer also holds (it is not dropped) while this global is true, and fires on the first frame it is not. Tide creatures use it so two are never up together: each entry timer holds on the other's _up global. The global must be declared."
+          },
           "waitForScreens": {
             "type": "boolean",
             "description": "Only with waitUntilIdle: true. When due, the timer also holds while ANY minigame window is open and not closing (a lock, keypad, container, reader such as a text file or mail client), not only the chats, notes, VM and modals waitUntilIdle reads, and fires once it closes (after settleMs). Knockout holds as for every timer. Memory only: a reload re-reads it."

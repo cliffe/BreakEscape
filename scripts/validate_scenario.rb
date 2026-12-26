@@ -9333,6 +9333,16 @@ def check_engine_limits(json_data)
 
     issues << "❌ ERROR: 'timers[#{i}]' waitOutCombat must be true or false."
   end
+  Array(json_data['timers']).each_with_index do |t, i|
+    next unless t.is_a?(Hash) && t.key?('holdWhileGlobal')
+
+    hg = t['holdWhileGlobal']
+    if !hg.is_a?(String) || hg.empty?
+      issues << "❌ ERROR: 'timers[#{i}]' holdWhileGlobal must be a global's name."
+    elsif !(json_data['globalVariables'] || {}).key?(hg)
+      issues << "❌ ERROR: 'timers[#{i}]' holdWhileGlobal names '#{hg}', which is not in globalVariables."
+    end
+  end
 
   # Timer conditions and text/sprite/observation variants use the &&-only
   # evaluator in scenario-timer.js / conditional-text.js (no '||', no parens).
