@@ -103,7 +103,9 @@ test('dropX takes the X and the Esc close from an open screen, which then closes
   const handle = open('wrong_ko', { onGoBelow: async () => ({ ok: true }) });
   assert.ok(doc.querySelector('.rite-close'));
   assert.equal(handle.hasX(), true);
+  assert.equal(doc.querySelector('.rite-note').textContent, RITE_STRINGS.later, 'an X says how to come back');
   assert.equal(handle.dropX(), true);
+  assert.equal(doc.querySelector('.rite-note').textContent, '', 'no X, nothing to come back to');
   assert.equal(doc.querySelector('.rite-close'), null, 'the X is gone');
   assert.equal(handle.hasX(), false);
   assert.equal(handle.dropX(), false, 'a second drop does nothing');
@@ -113,6 +115,24 @@ test('dropX takes the X and the Esc close from an open screen, which then closes
   await tick(); await tick();
   assert.equal(doc.querySelector('.rite-overlay'), null, 'Go below still closes it');
   assert.equal(handle.dropX(), false, 'nothing to drop once closed');
+});
+
+test('only a screen with an X says how to reopen it, and a refusal replaces that line', async () => {
+  for (const trigger of ['seal', 'last_bell', 'wrong_ko']) {
+    const h = open(trigger, { onGoBelow: async () => ({ ok: false }) });
+    const note = doc.querySelector('.rite-note');
+    assert.equal(note.textContent, RITE_STRINGS.later, trigger);
+    assert.match(note.textContent, /choose Go below in your handler's messages/);
+    assert.ok(note.classList.contains('rite-later'));
+    doc.querySelector('.rite-go').click();
+    await tick();
+    assert.equal(note.textContent, RITE_STRINGS.notYet);
+    assert.ok(!note.classList.contains('rite-later'));
+    h.close();
+  }
+  const noX = open('tide');
+  assert.equal(doc.querySelector('.rite-note').textContent, '');
+  noX.close();
 });
 
 test('Go below posts once, closes on ok, and shows "Not yet." and re-enables on a refusal', async () => {
