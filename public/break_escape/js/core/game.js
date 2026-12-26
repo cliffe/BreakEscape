@@ -2369,6 +2369,10 @@ export async function create() {
     installSeating(this);
     // Player poses (docs/achitechture/NPC_POSES.md): drink, use and phone frames when the player's atlas has them
     import('../systems/player-poses.js').then(m => m.installPlayerPoses(this)).catch(e => console.warn('player poses failed', e));
+    // The revolver, grey box (systems/player-gun.js): only for a scenario with gunGreyBox: true
+    if (window.gameScenario?.gunGreyBox === true) {
+        import('../systems/player-gun.js').then(m => m.installPlayerGun(this, { facePlayerToward, stopClickToMove })).catch(e => console.warn('player gun failed', e));
+    }
     installBehindWallFade(this);
 
     // Store player globally for access from other modules
@@ -2859,6 +2863,15 @@ export async function create() {
 
         // A new action ends a walk waiting for someone to move (player.js), so it cannot set off later
         if (window.isWalkWaiting?.()) stopClickToMove();
+
+        // The revolver drawn (systems/player-gun.js, gunGreyBox only): a person under the tap, picked by the same
+        // figure test as below, is shot or (staff) holstered for and talked to. Floor, doors, objects with nobody
+        // in front and a body's search spot return false and go on as today.
+        if (window.playerGun?.isDrawn?.()) {
+            const gunAlpha = tapAlphaAt(this);
+            const people = findNPCsAtPosition(worldX, worldY).filter(n => opaqueNear(n, worldX, worldY, gunAlpha));
+            if (window.playerGun.handleTap(worldX, worldY, { people, objects: findObjectsAtPosition(worldX, worldY) })) return;
+        }
 
         // A tap on anything else while still getting on a seat drops the sit (m01 touch): a cup tapped
         // just after a chair must not end sitting down. A tap on that same seat is left to trySit.

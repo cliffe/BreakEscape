@@ -28,6 +28,8 @@ import { updateBreath, endBreath } from './sprite-breath.js';
 import { isGone } from '../utils/phaser-alive.js';
 
 export const USE_MS = 500;
+/** The revolver's fire pose (player-gun.js). */
+export const FIRE_MS = 400;
 export const DRINK_MS = 1600;
 export const PHONE_CLOSE_MS = 600;
 export const PHONE_LEAD_MS = 300;       // the phone pose shows this long before a player-opened phone minigame
@@ -92,18 +94,19 @@ export class PlayerPoses {
         return (anims?.get?.(playerPoseKey(name, p.direction || 'down'))?.frames?.length || 0) > 0;
     }
 
-    /** Why no pose may start now (a string), or null. */
-    blocked() {
+    /** Why no pose may start now (a string), or null. `fire` (the revolver) skips the walking and chase refusals. */
+    blocked({ fire = false } = {}) {
         const w = win();
         const p = this._player();
         if (!p) return 'no player';
         if (w.gameScenario?.officeVisuals === false) return 'office visuals off';
         if (w.seating?.isSeated?.()) return 'seated';
         const v = p.body?.velocity;
-        if (p.isMoving || (v && (Math.abs(v.x) > 1 || Math.abs(v.y) > 1))) return 'walking';
+        if (!fire && (p.isMoving || (v && (Math.abs(v.x) > 1 || Math.abs(v.y) > 1)))) return 'walking';
         if (w.playerIsKnockedOut?.() || w.playerHealth?.isKO?.()) return 'knocked out';
         const cur = p.anims?.currentAnim?.key || '';
         if (FIGHT_ANIM_RE.test(cur) && p.anims?.isPlaying) return 'fighting';
+        if (fire) return null;
         // The same chase test as the combat hold (player-damage-interrupt.js): one place decides
         if (typeof w.playerHasChaser === 'function') {
             if (w.playerHasChaser()) return 'fighting';
@@ -117,12 +120,12 @@ export class PlayerPoses {
     }
 
     /** Show a pose for ms (hold: until released). Returns true when it shows. */
-    show(name, ms, { hold = false } = {}) {
+    show(name, ms, { hold = false, fire = false } = {}) {
         const p = this._player();
-        if (!p || this.blocked() || !this.has(name)) return false;
+        if (!p || this.blocked({ fire }) || !this.has(name)) return false;
         const key = playerPoseKey(name, p.direction || 'down');
         if (p.anims?.currentAnim?.key !== key) p.anims.play(key, true);
-        this.cur = { name, key, until: this._now() + ms, hold };
+        this.cur = { name, key, until: this._now() + ms, hold, fire };
         this._note(name);
         return true;
     }
@@ -139,6 +142,15 @@ export class PlayerPoses {
     }
 
     drink() { return this.show('drink', DRINK_MS); }
+
+    /**
+     * The revolver's shot (player-gun.js): the use pose for FIRE_MS, past the walking and chase refusals (the gun
+     * stops the walk itself). A stand-in until the fire overlay (GUN_BUILD slice 6).
+     */
+    fire(ms = FIRE_MS) {
+        if (win().MinigameFramework?.currentMinigame || this.cur?.hold) return false;
+        return this.show('use', ms, { fire: true });
+    }
 
     /** A world object interaction (not an inventory item, NPC, seat or container sprite): a short use. */
     use(sprite) {
@@ -226,7 +238,7 @@ export class PlayerPoses {
         const p = this._player();
         if (!p) { this.cur = null; return; }
         // Replaced (walking, a turn, a fight, sitting): the pose is over, the new animation stays
-        if (p.anims?.currentAnim?.key !== cur.key || this.blocked()) {
+        if (p.anims?.currentAnim?.key !== cur.key || this.blocked({ fire: !!cur.fire })) {
             this.cur = null;
             endBreath(this.holder, p);
             this._note(null);

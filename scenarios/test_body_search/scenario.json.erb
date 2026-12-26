@@ -13,6 +13,7 @@
     "spriteSheet": "female_hacker_hood_v2"
   },
   "disableAttacks": false,
+  "gunGreyBox": true,
   "narrator": {
     "id": "narrator",
     "skipTextValidation": true,
@@ -33,6 +34,14 @@
         "ded_pq_handler"
       ],
       "observations": "Your work phone."
+    },
+    {
+      "type": "revolver",
+      "name": "Revolver",
+      "id": "bs_revolver",
+      "sprite": "lockpick",
+      "takeable": true,
+      "observations": "A six-shot revolver (grey box: stand-in picture)."
     }
   ],
   "policies": {
@@ -273,6 +282,19 @@
               "targetKnot": "reveal_replay"
             }
           ]
+        },
+        {
+          "id": "bs_steward",
+          "displayName": "Abena Asante",
+          "npcType": "person",
+          "_why": "Gun grey box: a calm staff member (not a suspect). Drawn, a tap on her holsters and talks.",
+          "position": {
+            "x": 2,
+            "y": 6
+          },
+          "spriteSheet": "abena_asante",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start"
         },
         {
           "id": "ded_pq_handler",
@@ -575,6 +597,11 @@
         "id": "ded_pq_handler",
         "name": "Priya Nair",
         "role": "Handler"
+      },
+      {
+        "id": "bs_steward",
+        "name": "Abena Asante",
+        "role": "Steward"
       }
     ],
     "intelFacts": {
