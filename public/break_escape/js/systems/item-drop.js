@@ -441,6 +441,8 @@ export async function persistDrop(w, roomId, room, obj, worldData, at, position)
             body: JSON.stringify({ action_type: 'remove', item: { id: worldData.heldId || worldData.id } })
         });
         const result = await resp.json();
+        // EH1: a removal can change server-written globals (heldItemGlobals)
+        if (result.serverGlobals) window.stateSync?.applyServerWrites?.(result, window.stateSync.nextClientTs?.());
         // The server evicted its own oldest copies (and servings) on the add; the sprites go too
         if (worldData.heldId) evictOldDrops(w, room);
         return !!result.success;

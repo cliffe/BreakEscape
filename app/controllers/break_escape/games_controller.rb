@@ -1851,7 +1851,9 @@ module BreakEscape
           end
           @game.record_planted_item!(item['id'], used_on) if used_on.present?
           @game.remove_inventory_item!(item['id'], item.to_unsafe_h)
-          render json: { success: true }
+          answer = { success: true }
+          @game.add_server_writes_to_answer!(answer) if @game.deduction_case? # EH1: held-item flags
+          render json: answer
 
         when 'hide'
           # Hide a device in a plant (plant-hiding plan, section 7): its own branch, because a

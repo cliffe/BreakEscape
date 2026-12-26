@@ -55,7 +55,14 @@ export async function sendInventoryRemove(id, { usedOn = null, gameId = null, wi
                 },
                 body: JSON.stringify(body)
             });
-            if (resp?.ok !== false) return true;
+            if (resp?.ok !== false) {
+                // EH1: a removal can change server-written globals (heldItemGlobals)
+                if (window.deductionRuntime) {
+                    const clientTs = window.stateSync?.nextClientTs?.();
+                    try { window.stateSync?.applyServerWrites?.(await resp.json(), clientTs); } catch (e) { /* no body */ }
+                }
+                return true;
+            }
             if (resp.status >= 500 && attempt === 1) continue;
             console.warn('[applyActions] the server refused an inventory remove:', id, resp.status);
             if (withBody && resp.status < 500) {
