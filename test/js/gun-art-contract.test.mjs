@@ -18,4 +18,26 @@ for (const key of [FIRE_TEXTURES.flash, HIT_SPARK, 'revolver']) {
     assert.ok(game.includes(`this.load.image('${key}', 'objects/${key}.png')`), `${key} is loaded`);
     assert.ok(existsSync(new URL(`assets/objects/${key}.png`, root)), `${key}.png exists`);
 }
+// Every gun-only atlas a free pose names is preloaded and has the frames it names (tools/gun_anchors.py pack)
+const anchors = JSON.parse(readFileSync(new URL('assets/characters/gun_anchors.json', root), 'utf8'));
+const named = new Set();
+for (const [look, byDir] of Object.entries(anchors)) {
+    for (const [compass, entry] of Object.entries(byDir)) {
+        if (!entry?.atlas) continue;
+        named.add(entry.atlas);
+        const frames = JSON.parse(readFileSync(new URL(`assets/characters/${entry.atlas}.json`, root), 'utf8')).frames;
+        assert.ok(frames[entry.pose ?? compass], `${look} ${compass}: ${entry.atlas} has ${entry.pose ?? compass}`);
+        for (const f of Object.values(frames)) assert.deepEqual([f.frame.w, f.frame.h], [80, 80], `${entry.atlas} frames are 80 x 80`);
+    }
+}
+assert.deepEqual([...named], ['gun_pose_female_scientist_v2']);
+for (const key of named) {
+    assert.ok(game.includes(`this.load.atlas('${key}', 'characters/${key}.png', 'characters/${key}.json')`), `${key} is preloaded`);
+    assert.ok(existsSync(new URL(`assets/characters/${key}.png`, root)), `${key}.png exists`);
+}
+// The scientist's own atlas keeps its everyday use frames
+const sci = JSON.parse(readFileSync(new URL('assets/characters/female_scientist_v2.json', root), 'utf8')).frames;
+for (const dir of ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west']) {
+    assert.ok(sci[`pose_use_${dir}_frame_000`], `female_scientist_v2 pose_use_${dir}`);
+}
 console.log('gun-art-contract: ok');

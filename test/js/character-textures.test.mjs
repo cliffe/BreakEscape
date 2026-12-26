@@ -187,10 +187,11 @@ test('ensureCharacterTextures waits for every key', async () => {
 
 test('game.js preloads no character atlases but keeps the frame-based sheets', () => {
     const game = readFileSync(join(js, 'core/game.js'), 'utf8');
-    // The revolver is a prop with eight small frames, not a character
+    // The revolver is a prop with eight small frames, not a character; a gun-only pose atlas
+    // (tools/gun_anchors.py pack) is a few shot frames, not a look's walk atlas
     const atlases = [...game.matchAll(/this\.load\.atlas\('([^']*)'?/g)].map(m => m[1]);
-    assert.deepEqual(atlases, ['gun_revolver']);
-    assert.equal((game.match(/this\.load\.atlas\(/g) || []).length, 1);
+    assert.deepEqual(atlases, ['gun_revolver', 'gun_pose_female_scientist_v2']);
+    assert.equal((game.match(/this\.load\.atlas\(/g) || []).length, 2);
     for (const key of ['hacker', 'hacker-red', 'bed2', 'bed_mr_pryce', 'bed_ms_chen']) {
         assert.match(game, new RegExp(`this\\.load\\.spritesheet\\('${key}'`), key);
     }

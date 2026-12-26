@@ -21,6 +21,10 @@
  * hand and a muzzle flash. The hand points come from assets/characters/gun_anchors.json
  * (tools/gun_anchors.py), fetched only for a scenario with social.deduction.shot. A look or direction
  * marked unsuitable, or with no pose, shows the idle and the flash only. A missing picture draws nothing.
+ * A free pose, { hand, pose, gun, atlas }, borrows another direction's use pose (`pose`) and revolver frame
+ * (`gun`); with `atlas` the pose is that gun-only atlas's frame, drawn over the hidden player (so the
+ * look's own atlas, its everyday use pose and the HUD avatar stay as they are). The flash follows the gun
+ * frame; the facing never changes, so the idle after the shot is the real one.
  *
  * Client only: nothing is synced or stored in player_state.
  * Breathing: a held pose breathes like an NPC's (systems/sprite-breath.js).
@@ -60,6 +64,21 @@ const MUZZLE = Object.freeze({
     south: [1, -1], 'south-west': [-11, -2], west: [-11, -3], 'north-west': [-8, -8]
 });
 
+const COMPASS_NAMES = new Set(Object.values(COMPASS));
+
+/**
+ * The shot for one anchor entry at a facing: { hand, pose, gun, atlas } or null (no gun: unsuitable, none,
+ * or a malformed entry). A plain [x, y] is the facing's own pose and gun frame.
+ */
+export function gunSpec(entry, compass) {
+    const point = (v) => Array.isArray(v) && v.length === 2 && v.every(Number.isFinite);
+    if (point(entry)) return { hand: entry, pose: compass, gun: compass, atlas: null };
+    if (!entry || typeof entry !== 'object' || !point(entry.hand)) return null;
+    const pose = entry.pose ?? compass, gun = entry.gun ?? compass;
+    if (!COMPASS_NAMES.has(pose) || !COMPASS_NAMES.has(gun)) return null;
+    return { hand: entry.hand, pose, gun, atlas: typeof entry.atlas === 'string' ? entry.atlas : null };
+}
+
 const isWalking = (p) => {
     const v = p.body?.velocity;
     return !!(p.isMoving || (v && (Math.abs(v.x) > 1 || Math.abs(v.y) > 1)));
@@ -96,6 +115,7 @@ export class PlayerPoses {
         this.anchors = null;    // gun_anchors.json, once loadAnchors has it
         this.anchorsWanted = null;
         this.overlay = [];      // the revolver and flash images: { img, until }
+        this.hidPlayer = null;  // the player hidden under a gun-only pose frame
     }
 
     /** Fetch the hand points, once, and only for a mission with a revolver. A failure is silent. */
@@ -115,6 +135,12 @@ export class PlayerPoses {
     clearOverlay() {
         const items = this.overlay;
         this.overlay = [];
+        const hid = this.hidPlayer;
+        this.hidPlayer = null;
+        // Shown again unless seating hid it since (it hides the player for a seat of its own)
+        if (hid && !isGone(hid) && hid.visible === false && !win().seating?.isSeated?.()) {
+            try { hid.setVisible(true); } catch (e) { /* cosmetic */ }
+        }
         for (const { img } of items) {
             try { img.destroy(); } catch (e) { /* the scene took it */ }
         }
@@ -133,6 +159,34 @@ export class PlayerPoses {
             img.setDepth?.((p.depth || 0) + above);
             this.overlay.push({ img, until });
         } catch (e) { /* cosmetic */ }
+    }
+
+    /** A gun-only pose frame drawn exactly over the player, who is hidden while it shows. False when it cannot. */
+    _drawPose(p, key, frame) {
+        try {
+            const textures = this.scene?.textures;
+            if (!textures?.exists?.(key) || !textures.get(key)?.has?.(frame)) return false;
+            const img = this.scene.add.image(p.x, p.y, key, frame);
+            img.setOrigin?.(p.originX ?? 0.5, p.originY ?? 0.5);
+            img.setScale?.(p.scaleX ?? 1, p.scaleY ?? 1);
+            img.setAlpha?.(p.alpha ?? 1);
+            if (p.isTinted) img.setTint?.(p.tintTopLeft, p.tintTopRight, p.tintBottomLeft, p.tintBottomRight);
+            img.setDepth?.(p.depth || 0);
+            this.overlay.push({ img, until: Infinity });
+            if (p.visible !== false) {
+                p.setVisible(false);
+                this.hidPlayer = p;
+            }
+            return true;
+        } catch (e) { return false; }
+    }
+
+    /** Play key and hold it as the fire pose for ms. */
+    _holdFire(p, key, name, ms) {
+        this.clearOverlay();
+        if (p.anims?.currentAnim?.key !== key) p.anims.play(key, true);
+        this.cur = { name, key, until: this._now() + ms, hold: false, fire: true };
+        this._note(name);
     }
 
     _now() {
@@ -218,25 +272,42 @@ export class PlayerPoses {
         if (!p || this.blocked({ fire: true })) return false;
         const direction = p.direction || 'down';
         const compass = COMPASS[direction] || 'south';
-        const hand = this.anchors?.[p.texture?.key]?.[compass];
+        const spec = gunSpec(this.anchors?.[p.texture?.key]?.[compass], compass);
         endBreath(this.holder, p);
         const flashUntil = this._now() + FLASH_MS;
-        // With the hand points loaded, a look or direction without one has no pose to hold a gun in
-        if (this.has('use') && (!this.anchors || Array.isArray(hand))) {
-            if (!this.show('use', ms, { fire: true })) return false;
-            if (Array.isArray(hand)) {
-                const [mx, my] = MUZZLE[compass];
-                this._draw(p, hand, FIRE_TEXTURES.gun, compass, 0.5);
-                this._draw(p, [hand[0] + mx, hand[1] + my], FIRE_TEXTURES.flash, undefined, 0.6, flashUntil);
+        const anims = this.scene?.anims || p.scene?.anims;
+        const gunAt = () => {
+            const [mx, my] = MUZZLE[spec.gun];
+            this._draw(p, spec.hand, FIRE_TEXTURES.gun, spec.gun, 0.5);
+            this._draw(p, [spec.hand[0] + mx, spec.hand[1] + my], FIRE_TEXTURES.flash, undefined, 0.6, flashUntil);
+        };
+        if (spec?.atlas) {
+            // A gun-only frame over the hidden player, who holds the idle of the real facing underneath
+            const textures = this.scene?.textures;
+            if (textures?.exists?.(spec.atlas) && textures.get(spec.atlas)?.has?.(spec.pose)) {
+                this._holdFire(p, `idle-${direction}`, 'fire', ms);
+                if (this._drawPose(p, spec.atlas, spec.pose)) {
+                    gunAt();
+                    return true;
+                }
             }
+        } else if (spec && spec.pose !== compass) {
+            // Another direction's use pose: the facing stays, so the idle after is the real one
+            const key = `pose_use_${spec.pose}`;
+            if ((anims?.get?.(key)?.frames?.length || 0) > 0) {
+                this._holdFire(p, key, 'use', ms);
+                gunAt();
+                return true;
+            }
+        } else if (this.has('use') && (!this.anchors || spec)) {
+            // With the hand points loaded, a look or direction without one has no pose to hold a gun in
+            if (!this.show('use', ms, { fire: true })) return false;
+            if (spec) gunAt();
             return true;
         }
         if (!this.anchors) return false;
         const key = `idle-${direction}`;
-        this.clearOverlay();
-        if (p.anims?.currentAnim?.key !== key) p.anims.play(key, true);
-        this.cur = { name: 'fire', key, until: this._now() + ms, hold: false, fire: true };
-        this._note('fire');
+        this._holdFire(p, key, 'fire', ms);
         const k = (p.frame?.width || ANCHOR_FRAME) / ANCHOR_FRAME;
         const [fx, fy] = FALLBACK_HAND[compass];
         this._draw(p, [fx * k, fy * k], FIRE_TEXTURES.flash, undefined, 0.6, flashUntil);

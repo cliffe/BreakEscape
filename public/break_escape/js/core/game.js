@@ -852,6 +852,8 @@ export function preload() {
     this.load.image('revolver', 'objects/revolver.png');
     // The revolver in the player's hand (player-poses.js FIRE_TEXTURES) and its hit spark (player-gun.js)
     this.load.atlas('gun_revolver', 'characters/gun_revolver.png', 'characters/gun_revolver.json');
+    // Gun-only pose frames a look's free pose names in gun_anchors.json ("atlas"; tools/gun_anchors.py pack)
+    this.load.atlas('gun_pose_female_scientist_v2', 'characters/gun_pose_female_scientist_v2.png', 'characters/gun_pose_female_scientist_v2.json');
     this.load.image('gun_muzzle_flash', 'objects/gun_muzzle_flash.png');
     this.load.image('gun_hit_spark', 'objects/gun_hit_spark.png');
     this.load.image('pin-cracker', 'objects/pin-cracker.png');

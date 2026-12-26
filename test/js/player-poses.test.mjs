@@ -18,7 +18,7 @@ globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 const imp = (rel) => import(pathToFileURL(join(js, rel)).href);
 const { PlayerPoses, installPlayerPoses, isPhoneScene, playerPoseKey, USE_MS, DRINK_MS, PHONE_CLOSE_MS, PHONE_LEAD_MS,
-    FIRE_MS, FLASH_MS, FIRE_TEXTURES } = await imp('systems/player-poses.js');
+    FIRE_MS, FLASH_MS, FIRE_TEXTURES, gunSpec } = await imp('systems/player-poses.js');
 
 const ALL = ['drink', 'use', 'phone'].flatMap(n => ['south', 'north', 'east', 'west', 'north-east', 'north-west', 'south-east', 'south-west'].map(d => `pose_${n}_${d}`));
 
@@ -589,4 +589,166 @@ test('the hand points are fetched only for a mission with a revolver', async () 
     await off.poses.loadAnchors();
     assert.equal(off.poses.anchors, null);
     delete window.fetch;
+});
+
+// ---- free gun poses: another direction's pose and gun frame, or a gun-only atlas frame ----
+
+const REAL_ANCHORS = JSON.parse(readFileSync(join(js, '../assets/characters/gun_anchors.json'), 'utf8'));
+const SCI_ATLAS = 'gun_pose_female_scientist_v2';
+const SCI_FRAMES = Object.keys(JSON.parse(readFileSync(join(js, `../assets/characters/${SCI_ATLAS}.json`), 'utf8')).frames);
+const DIR_OF = { north: 'up', 'north-east': 'up-right', east: 'right', 'south-east': 'down-right',
+    south: 'down', 'south-west': 'down-left', west: 'left', 'north-west': 'up-left' };
+const MUZZLE_T = { north: [1, -9], 'north-east': [9, -8], east: [12, -3], 'south-east': [12, -2],
+    south: [1, -1], 'south-west': [-11, -2], west: [-11, -3], 'north-west': [-8, -8] };
+
+function freeRig({ look = LOOK, anchors = REAL_ANCHORS, textures = [FIRE_TEXTURES.gun, FIRE_TEXTURES.flash, SCI_ATLAS], frames = SCI_FRAMES, ...opts } = {}) {
+    const r = gunRig({ anchors, textures, ...opts });
+    r.player.texture.key = look;
+    r.scene.textures.get = (k) => ({ has: (f) => (k === SCI_ATLAS ? frames.includes(f) : true) });
+    r.player.setVisible = function (v) { this.visible = v; return this; };
+    Object.assign(r.player, { originX: 0.5, originY: 0.5, scaleX: 1, scaleY: 1, alpha: 1 });
+    r.scene.add.image = function (x, y, key, frame) {
+        const img = { x, y, key, frame, gone: false, setDepth(d) { this.depth = d; }, setScale() {}, setOrigin(ox, oy) { this.origin = [ox, oy]; },
+            setAlpha() {}, setTint() {}, destroy() { this.gone = true; } };
+        r.images.push(img);
+        return img;
+    };
+    return r;
+}
+// The picture's place for a frame point, as _draw puts it (player at 100,200, origin 40,40)
+const at = ([x, y]) => [100 + x - 40, 200 + y - 40];
+
+test('gunSpec: plain point, unsuitable, malformed, and the free form with its defaults', () => {
+    assert.deepEqual(gunSpec([1, 2], 'east'), { hand: [1, 2], pose: 'east', gun: 'east', atlas: null });
+    assert.equal(gunSpec('unsuitable', 'east'), null);
+    assert.equal(gunSpec(undefined, 'east'), null);
+    assert.equal(gunSpec({ pose: 'east' }, 'east'), null);
+    assert.equal(gunSpec({ hand: [1, 2], pose: 'sideways' }, 'east'), null);
+    assert.deepEqual(gunSpec({ hand: [1, 2], pose: 'east', gun: 'east' }, 'south-east'), { hand: [1, 2], pose: 'east', gun: 'east', atlas: null });
+    assert.deepEqual(gunSpec({ hand: [1, 2], atlas: 'a' }, 'south'), { hand: [1, 2], pose: 'south', gun: 'south', atlas: 'a' });
+});
+
+test('free pose: another direction\'s use pose and gun frame; the flash follows the gun; the facing and idle stay', () => {
+    const cases = [
+        ['male_hacker_hood_down_v2', 'down-right', 'pose_use_east', 'east', [54, 40]],
+        ['male_hacker_hood_down_v2', 'down-left', 'pose_use_west', 'west', [23, 38]],
+        ['male_office_worker_v2', 'up', 'pose_use_north-east', 'north', [56, 37]]
+    ];
+    for (const [look, direction, anim, gunFrame, hand] of cases) {
+        const r = freeRig({ look });
+        r.player.direction = direction;
+        assert.equal(r.poses.fire(), true, look);
+        assert.equal(r.player.anims.currentAnim.key, anim, look);
+        assert.equal(r.player.direction, direction, look);
+        const [gun, flash] = r.images;
+        assert.deepEqual([gun.key, gun.frame, gun.x, gun.y], [FIRE_TEXTURES.gun, gunFrame, ...at(hand)], look);
+        const m = MUZZLE_T[gunFrame];
+        assert.deepEqual([flash.key, flash.x, flash.y], [FIRE_TEXTURES.flash, ...at([hand[0] + m[0], hand[1] + m[1]])], look);
+        assert.equal(r.player.visible, true, look);
+        r.scene.time.now = FIRE_MS;
+        r.poses.update();
+        assert.deepEqual(r.live(), [], look);
+        assert.equal(r.player.anims.currentAnim.key, `idle-${direction}`, look);
+    }
+});
+
+test('free pose: no frames for the borrowed direction shows the idle and the flash only', () => {
+    const r = freeRig({ look: 'male_office_worker_v2', poseKeys: ALL.filter((k) => k !== 'pose_use_north-east') });
+    r.player.direction = 'up';
+    assert.equal(r.poses.fire(), true);
+    assert.equal(r.player.anims.currentAnim.key, 'idle-up');
+    assert.deepEqual(r.images.map((i) => i.key), [FIRE_TEXTURES.flash]);
+});
+
+test('scientist: every direction shows her gun-only frame over the hidden player, then the real idle', () => {
+    const sci = REAL_ANCHORS.female_scientist_v2;
+    for (const [compass, direction] of Object.entries(DIR_OF)) {
+        const r = freeRig({ look: 'female_scientist_v2' });
+        r.player.direction = direction;
+        const { hand, pose, gun: gunFrame } = gunSpec(sci[compass], compass);
+        assert.equal(r.poses.fire(), true, compass);
+        assert.equal(r.player.anims.currentAnim.key, `idle-${direction}`, compass);
+        assert.equal(r.player.texture.key, 'female_scientist_v2', compass);   // the look's atlas is never swapped
+        assert.equal(r.player.visible, false, compass);
+        const [body, gun, flash] = r.images;
+        assert.deepEqual([body.key, body.frame, body.x, body.y, body.origin], [SCI_ATLAS, pose, 100, 200, [0.5, 0.5]], compass);
+        assert.deepEqual([gun.frame, gun.x, gun.y], [gunFrame, ...at(hand)], compass);
+        const m = MUZZLE_T[gunFrame];
+        assert.deepEqual([flash.x, flash.y], at([hand[0] + m[0], hand[1] + m[1]]), compass);
+        assert.ok(body.depth < gun.depth, compass);
+        r.scene.time.now = FIRE_MS;
+        r.poses.update();
+        assert.deepEqual(r.live(), [], compass);
+        assert.equal(r.player.visible, true, compass);
+        assert.equal(r.player.anims.currentAnim.key, `idle-${direction}`, compass);
+        assert.equal(r.player.direction, direction, compass);
+    }
+    assert.equal(gunSpec(sci.north, 'north').pose, 'north-east');
+    assert.equal(gunSpec(sci.north, 'north').gun, 'north');
+});
+
+test('scientist: walking off, a turn, a second shot and the scene closing all show the player again', () => {
+    let r = freeRig({ look: 'female_scientist_v2' });
+    r.poses.fire();
+    r.player.body.velocity.x = 80;
+    r.poses.update();
+    assert.equal(r.player.visible, true);
+    assert.deepEqual(r.live(), []);
+    r = freeRig({ look: 'female_scientist_v2' });
+    r.poses.fire();
+    r.player.anims.play('idle-left');
+    r.poses.update();
+    assert.equal(r.player.visible, true);
+    r = freeRig({ look: 'female_scientist_v2' });
+    r.poses.fire();
+    r.scene.time.now = 50;
+    r.poses.fire();
+    assert.equal(r.player.visible, false);
+    assert.equal(r.live().filter((k) => k === SCI_ATLAS).length, 1);
+    r.scene.time.now = 50 + FIRE_MS;
+    r.poses.update();
+    assert.equal(r.player.visible, true);
+    // Seating hid the player for its own proxy: the pose ends and leaves it hidden
+    r = freeRig({ look: 'female_scientist_v2' });
+    r.poses.fire();
+    window.seating = { isSeated: () => true };
+    r.poses.update();
+    assert.equal(r.player.visible, false);
+    assert.deepEqual(r.live(), []);
+});
+
+test('scientist: no gun-only atlas loaded (or no frame) shows the idle and the flash only, player visible', () => {
+    for (const opts of [{ textures: [FIRE_TEXTURES.gun, FIRE_TEXTURES.flash] }, { frames: [] }]) {
+        const r = freeRig({ look: 'female_scientist_v2', ...opts });
+        assert.equal(r.poses.fire(), true);
+        assert.equal(r.player.anims.currentAnim.key, 'idle-down');
+        assert.deepEqual(r.images.map((i) => i.key), [FIRE_TEXTURES.flash]);
+        assert.equal(r.player.visible, true);
+    }
+});
+
+test('scientist: her everyday use pose is untouched (her own frames, no overlay, still visible)', () => {
+    const r = freeRig({ look: 'female_scientist_v2' });
+    r.player.direction = 'right';
+    assert.equal(r.poses.use({ objectId: 'desk' }), true);
+    assert.equal(r.player.anims.currentAnim.key, 'pose_use_east');
+    assert.equal(r.images.length, 0);
+    assert.equal(r.player.visible, true);
+});
+
+test('looks without a free pose fire exactly as before: own pose, own gun frame, own muzzle', () => {
+    for (const [look, byDir] of Object.entries(REAL_ANCHORS)) {
+        for (const [compass, entry] of Object.entries(byDir)) {
+            if (!Array.isArray(entry)) continue;
+            const r = freeRig({ look });
+            r.player.direction = DIR_OF[compass];
+            assert.equal(r.poses.fire(), true, `${look} ${compass}`);
+            assert.equal(r.player.anims.currentAnim.key, `pose_use_${compass}`, `${look} ${compass}`);
+            const m = MUZZLE_T[compass];
+            assert.deepEqual(r.images.map((i) => [i.key, i.frame, i.x, i.y]), [
+                [FIRE_TEXTURES.gun, compass, ...at(entry)],
+                [FIRE_TEXTURES.flash, undefined, ...at([entry[0] + m[0], entry[1] + m[1]])]
+            ], `${look} ${compass}`);
+        }
+    }
 });
