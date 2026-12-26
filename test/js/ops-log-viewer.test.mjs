@@ -1376,3 +1376,29 @@ test('sortByTime: rows show in time order, off by default, and a flag on a row t
     const dated = rows.sortRowsByTime([seed('a', 'Tue 00:10'), seed('b', 'Mon 23:58'), { id: 'c' }], null);
     assert.deepEqual(dated.map(r => r.id), ['b', 'a', 'c']);
 });
+
+test('flag: under FLAGGED a task-completing flag says so, the same whichever row is the target', async () => {
+    const useLine = (m) => root(m).querySelector('[data-ops-log="flag-use"]');
+    const said = [];
+    for (const [rowId, i] of [['s1', 0], ['s2', 1]]) {
+        hooks();
+        const m = await openFlaggable({ data: { anomaly: { rowId }, flagActions: [] } });
+        pick(m, i === 0 ? 1 : 0); // the wrong row first
+        assert.equal(flagNote(m).textContent, 'NOT THIS ONE');
+        assert.equal(useLine(m), null, 'a wrong row is not flagged, so nothing is claimed');
+        pick(m, i);
+        said.push(useLine(m).textContent);
+        unhook();
+    }
+    assert.deepEqual(said, Array(2).fill('The flag marked a task done. See your objectives.'));
+});
+
+test('flag: no extra line when the flag completes no task, or the reader has its own note', async () => {
+    for (const data of [{ completionActions: [] }, { flaggedNote: 'Logged.' }]) {
+        hooks();
+        const m = await openFlaggable({ data });
+        pick(m, 1);
+        assert.equal(root(m).querySelector('[data-ops-log="flag-use"]'), null, JSON.stringify(data));
+        unhook();
+    }
+});
