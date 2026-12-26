@@ -11,7 +11,7 @@ import { SocialOverlayScene } from '../framework/social-overlay.js';
 
 export const ENDPOINT = '/writable_cards';
 export const MAX_VERSIONS = 3;
-export const STATE_WORDS = Object.freeze({ held: 'made', waiting: 'out', spent: 'spent', flawed: 'flawed' });
+export const STATE_WORDS = Object.freeze({ held: 'made', waiting: 'out', spent: 'scanned', flawed: 'flawed' });
 const PICKABLE = new Set(['ready', 'flawed']);
 export const TEXT = Object.freeze({
     titles: { write: 'Write a card', print: 'Print a card', give: 'Ask for a card' },

@@ -145,7 +145,12 @@ export function cards(appItems, w = win()) {
     const app = join && networkApp(list);
     // The network card stands beside the app's own card: it is a different thing that arrived
     if (app) out.push({ app, type: 'join', seq: join.seq, kicker: 'JOINED', name: String(join.name || ''), line: 'This laptop is on it now.' });
-    return out.sort((a, b) => b.seq - a.seq).slice(0, MAX_CARDS);
+    out.sort((a, b) => b.seq - a.seq);
+    const shown = out.slice(0, MAX_CARDS);
+    // A run of new techniques must not hide that an app has just appeared
+    const appeared = out.find((c) => c.type === 'app');
+    if (appeared && !shown.some((c) => c.type === 'app')) shown[MAX_CARDS - 1] = appeared;
+    return shown;
 }
 
 const FIRST_LINE_READ = 'first-line-read';

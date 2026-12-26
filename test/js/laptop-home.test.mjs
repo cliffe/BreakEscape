@@ -83,6 +83,19 @@ test('an app that appears with something already in it says NEW APP, whichever c
     }
 });
 
+test('a run of new techniques does not hide an app that has just appeared', () => {
+    const w = fakeWindow();
+    const NOTES = app('Notebook', 'notebook', { laptopApp: { badge: 'techniques' } });
+    const cards = ['one', 'two', 'three', 'four'].map((id) => ({ scenarioData: { type: 'technique_card', id, name: `Technique: ${id}` } }));
+    badges.noteTechniques(w); // the first look is the baseline
+    badges.addNews(`app:${CATCH.id}`, { content: true, badge: 'captures' }, w);
+    w.inventory.items.push(...cards);
+    badges.noteTechniques(w);
+    const list = kickers(home.cards([NOTES, CATCH], w));
+    assert.equal(list.length, 3);
+    assert.ok(list.includes('NEW APP Catches'), list.join(' | '));
+});
+
 test('each new technique gets its own card, cleared together by the notebook', () => {
     const w = fakeWindow();
     const NOTES = app('Notebook', 'notebook', { laptopApp: { badge: 'techniques' } });

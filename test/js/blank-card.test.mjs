@@ -89,7 +89,7 @@ test('states are words, names are text, and only ready and flawed can be picked'
     assert.equal(member(scene, 'm1').textContent, '<b>Ada</b>');
     assert.equal(member(scene, 'm2').textContent, 'Beamade');
     assert.equal(member(scene, 'm3').textContent, 'Cyout');
-    assert.equal(member(scene, 'm4').textContent, 'Dispent');
+    assert.equal(member(scene, 'm4').textContent, 'Discanned');
     assert.equal(member(scene, 'm5').textContent, 'EdflawedThe address was wrong.');
     assert.deepEqual(scene.memberButtons.map((b) => b.disabled), [false, true, true, true, false]);
 });
