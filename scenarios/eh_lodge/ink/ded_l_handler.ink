@@ -6,7 +6,7 @@
 //   (a callback or a slow answer prefixes it, it adds no line), who you are, the five and the case board, errands,
 //   how to accuse, the tide. Ends #exit_conversation then -> DONE; never reaches the hub.
 // - start: the same brief as texts, for a player who opens the thread before answering; both set eh_briefing_done.
-// - hub: "Go below" first once a way is open, otherwise the safe choice first; "Report in" once any member has been handed in or revealed (both public acts, so the
+// - hub: the safe choice first; "Go below" last once a way is open, and the handler asks before the rite starts; "Report in" once any member has been handed in or revealed (both public acts, so the
 //   menu leaks nothing); "How does the tide work?" (the gauge's marks and what moves it) until pq_finale; "Go below" only under pq_seal, pq_last_bell or pq_wrong_ko_finale. Once pq_finale is set the
 //   menu is gone: one line, then the thread ends.
 // - Report in: #report_in: then a three-way branch (line down, all unmasked, keep at it). "All unmasked" bumps rite_call.
@@ -229,7 +229,6 @@ Answer my call. I'll explain the job there.
 { is_old_case():
     -> old_case
 }
-+ { pq_seal or pq_last_bell or pq_wrong_ko_finale } [Go below] -> go_below
 + [Nothing for now.] -> hub_wait
 + { any_public() } [Report in] -> report_in
 + { not (pq_seal or pq_last_bell or pq_wrong_ko_finale) } [I'm ready to go below.] -> ready_below
@@ -237,6 +236,7 @@ Answer my call. I'll explain the job there.
 + [Where do I start?] -> tips
 + { not pq_finale } [How does the tide work?] -> tide_how
 + { not (tool_bags_text and tool_devices_text and tool_raffle_text and tool_vestry_text and tool_office_text) } [How does the kit work?] -> kit_menu
++ { pq_seal or pq_last_bell or pq_wrong_ko_finale } [Go below] -> go_below
 
 = late_opt_in
 // Same writes as accepting in the call. A clue already waiting is taught at once, through the hub.
@@ -321,6 +321,14 @@ Checking the board. #report_in:
 -> hub.choices
 
 === go_below ===
+// Asked every time, in the same words, so it never says whether anyone is still hidden.
+Any cultist you haven't unmasked will be waiting down there. Go now?
++ [Yes. I'm going down.] -> go_below_now
++ [Not yet.]
+    Fine. The way down stays open.
+    -> hub.choices
+
+=== go_below_now ===
 Opening the way down. Go when you're ready, and not before.
 ~ rite_call = rite_call + 1
 -> END
