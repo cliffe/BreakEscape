@@ -44,7 +44,7 @@ module BreakEscape
 
     def shoot(game, target = VALE, members: [], id: SecureRandom.hex(6))
       post deduction_shot_game_url(game), params: body_params(target, members, id), as: :json
-      response.parsed_body
+      response.body.blank? ? nil : response.parsed_body # the 404 has no body
     end
 
     def state(game)
