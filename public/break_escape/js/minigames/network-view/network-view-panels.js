@@ -769,12 +769,13 @@ export class PanelsRenderer {
         const t = parseCheckTarget(target);
         if (!t) return;
         const key = `${t.hostId}\n${t.service}`;
-        (this.checked ??= new Map()).set(key, { found, again: this.checked.has(key) });
+        (this.checked ??= new Map()).set(key, { found, again: this.checked.has(key), before: this.checked.get(key)?.found ?? null });
     }
 
     checkedHtml(row, s) {
         const said = this.checked?.get(`${row.id}\n${s.name}`);
-        return said ? `<p class="network-service-checked" role="status">${escapeHtml(checkedText(said.found, said.again))}</p>` : '';
+        const line = said ? checkedText(said.found, said.again, said.before) : '';
+        return line ? `<p class="network-service-checked" role="status">${escapeHtml(line)}</p>` : '';
     }
 
     /** Scroll a finding's technique buttons into view, when it has any. */

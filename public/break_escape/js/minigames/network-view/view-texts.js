@@ -66,9 +66,11 @@ export function glanceText(name) {
     return name ? `Checked by your knack: ${name}` : 'Checked by your knack.';
 }
 
-/** The line a check leaves on its service tile: what it found, and that a repeat was a new look. */
-export function checkedText(found, again = false) {
-    const word = again ? 'Checked again' : 'Checked';
-    if (!found) return `${word}: nothing found.`;
-    return `${word}: ${found === 1 ? 'one finding' : `${found} findings`}, listed below.`;
+/**
+ * The line a check leaves on its service tile, or '' when the findings it has just listed are the
+ * answer. `again` is a repeat on the same service; `before` is what the last one found.
+ */
+export function checkedText(found, again = false, before = null) {
+    if (!found) return again ? `Checked again. ${NO_FINDINGS_TEXT}` : NO_FINDINGS_TEXT;
+    return again && found === before ? 'Checked again: nothing new.' : '';
 }

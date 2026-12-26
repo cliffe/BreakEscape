@@ -1081,7 +1081,7 @@ test('a check that finds nothing says so on its tile, and says it again on a rep
     await mount(ENTRY({}, {}));
     checkImpl = async () => ({ success: true, findings: [] });
     await press('[data-host-id="print01"] [data-action="check"]');
-    assert.equal(q('[data-host-id="print01"] .network-service-checked').textContent, 'Checked: nothing found.');
+    assert.equal(q('[data-host-id="print01"] .network-service-checked').textContent, 'Nothing was found on that service.');
     await press('[data-host-id="print01"] [data-action="check"]');
-    assert.equal(q('[data-host-id="print01"] .network-service-checked').textContent, 'Checked again: nothing found.');
+    assert.equal(q('[data-host-id="print01"] .network-service-checked').textContent, 'Checked again. Nothing was found on that service.');
 });
