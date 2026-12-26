@@ -29,6 +29,26 @@ export function spotCentre(at) {
     return { x: Math.round(at.x), y: Math.round(at.y - TORSO_LIFT) };
 }
 
+/** How far the tap area reaches past each edge of the 32 px icon: 44 px across, a thumb's width. */
+export const TAP_MARGIN = 6;
+
+/**
+ * Where the body lies. A body restored after a reload has its physics switched off before the first step, so its
+ * `center` was never worked out: take it from the sprite's place, its size and the body's offset instead. The
+ * sprite's origin is not used, because the fall animation lowers it. Pure.
+ */
+export function bodyCentre(sprite) {
+    const b = sprite.body;
+    if (b && b.enable === false && b.offset && sprite.width > 0 && sprite.height > 0) {
+        const sx = sprite.scaleX || 1, sy = sprite.scaleY || 1;
+        return {
+            x: sprite.x + sx * (b.offset.x - sprite.width / 2) + (b.width || 0) / 2,
+            y: sprite.y + sy * (b.offset.y - sprite.height / 2) + (b.height || 0) / 2
+        };
+    }
+    return b?.center || { x: sprite.x, y: sprite.y };
+}
+
 /**
  * @param {Object} deps
  * @param {(s: string) => boolean} deps.isSearchable  the member has an open accusation and is knocked out
@@ -86,7 +106,7 @@ export function installBodySearch({
         const roomId = roomOfBody(s, body);
         const room = roomId ? window.rooms?.[roomId] : null;
         if (!room) return null;
-        const at = spotCentre(body.body?.center || { x: body.x, y: body.y });
+        const at = spotCentre(bodyCentre(body));
         const sprite = scene.add.sprite(at.x, at.y, BODY_SEARCH_TEXTURE);
         sprite.setOrigin(0.5, 0.5);
         const name = label(s);
@@ -98,7 +118,12 @@ export function installBodySearch({
         sprite.interactable = true;
         sprite.takeable = false;
         sprite.roomId = roomId;
-        sprite.setInteractive({ useHandCursor: true });
+        const m = TAP_MARGIN, w = (sprite.width || 32) + 2 * m, h = (sprite.height || 32) + 2 * m;
+        sprite.setInteractive({
+            hitArea: { x: -m, y: -m, width: w, height: h },
+            hitAreaCallback: (a, x, y) => x >= a.x && x <= a.x + a.width && y >= a.y && y <= a.y + a.height,
+            useHandCursor: true
+        });
         sprite.setDepth((body.depth || 0) + 1);
         room.objects = room.objects || {};
         room.objects[data.id] = sprite;
@@ -113,6 +138,8 @@ export function installBodySearch({
         spots.delete(s);
         const room = window.rooms?.[spot.roomId];
         if (room?.objects && room.objects[spotId(s)] === spot.sprite) delete room.objects[spotId(s)];
+        // its highlight (magnifier, ghost) is a set of separate sprites that would stay on the floor
+        try { window.clearObjectHighlight?.(spot.sprite); } catch (e) { /* gone */ }
         try { spot.sprite.destroy?.(); } catch (e) { /* gone */ }
     }
 

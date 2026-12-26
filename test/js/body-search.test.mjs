@@ -53,7 +53,7 @@ function makeWorld({ bodies = { ded_a: 'hall', ded_b: 'hall' }, playerRoom = 'ha
         textures: { exists: () => true },
         add: {
             sprite(x, y, tex) {
-                const s = { x, y, tex, depth: 0, destroyed: false, setOrigin() { return s; }, setInteractive() { return s; }, setDepth(d) { s.depth = d; return s; }, destroy() { s.destroyed = true; } };
+                const s = { x, y, tex, depth: 0, destroyed: false, setOrigin() { return s; }, setInteractive(o) { s.input = o; return s; }, setDepth(d) { s.depth = d; return s; }, destroy() { s.destroyed = true; } };
                 made.push(s);
                 return s;
             }
@@ -453,4 +453,32 @@ test('on: uninstall takes the spots and window.bodySearch away', async () => {
     t.rt.uninstall();
     assert.equal(spot.destroyed, true);
     assert.equal(window.bodySearch, undefined);
+});
+
+test('module: a body restored after a reload (physics off, centre never worked out) gives the same place as the live one', () => {
+    const live = { x: 160, y: 73, width: 64, height: 64, scaleX: 1, scaleY: 1, body: { enable: true, offset: { x: 23, y: 50 }, width: 18, height: 10, center: { x: 160, y: 96 } } };
+    const restored = { ...live, originY: 0, body: { ...live.body, enable: false, center: { x: 137, y: 69 } } };
+    assert.deepEqual(BS.spotCentre(BS.bodyCentre(restored)), BS.spotCentre(BS.bodyCentre(live)));
+    assert.deepEqual(BS.bodyCentre({ x: 5, y: 6 }), { x: 5, y: 6 }, 'no body: the sprite');
+});
+
+test('module: removing a spot clears its highlight first, and its tap area is 44 px across', () => {
+    const world = makeWorld();
+    world.ko.add('ded_a');
+    const cleared = [];
+    globalThis.window = {
+        rooms: world.rooms, npcManager: { getNPC: (id) => world.npcs[id] }, currentPlayerRoom: 'hall',
+        clearObjectHighlight: (o) => cleared.push([o, o.destroyed])
+    };
+    const h = BS.installBodySearch({ isSearchable: (s) => world.ko.has(s), search() {}, label: (s) => s });
+    const a = h.place('ded_a');
+    const { hitArea, hitAreaCallback, useHandCursor } = a.input;
+    assert.equal(useHandCursor, true);
+    assert.deepEqual([hitArea.width, hitArea.height], [44, 44]);
+    assert.equal(hitAreaCallback(hitArea, -5, 37), true);
+    assert.equal(hitAreaCallback(hitArea, -7, 16), false);
+    h.remove('ded_a');
+    assert.deepEqual(cleared, [[a, false]], 'cleared while the sprite is still there');
+    assert.equal(a.destroyed, true);
+    h.uninstall();
 });
