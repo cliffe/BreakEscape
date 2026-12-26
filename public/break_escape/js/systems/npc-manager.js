@@ -2642,6 +2642,7 @@ export default class NPCManager {
         overMinigame: mapping.overMinigame === true,   // a bark shown over an open minigame instead of held (npc-barks.js)
         applyOnShow: mapping.applyOnShow === true,     // bark mapping: setGlobal applies when the bark is shown, not when it fires (_applyMappingSetGlobal)
         barkOffRoom: mapping.barkOffRoom === true,     // room_entered bark: still shown as an off-room toast when the player has left (presenceRoom)
+        barkInRoomOnly: mapping.barkInRoomOnly === true,   // the bark shows only while the NPC is in the player's room (_barkOutOfRoom)
         maxTriggers: mapping.maxTriggers,  // Add max trigger limit
         conversationMode: mapping.conversationMode,  // Add conversation mode (e.g., 'person-chat')
         changeStoryPath: mapping.changeStoryPath,  // Change the NPC's story file
@@ -4034,6 +4035,22 @@ export default class NPCManager {
    * owed (mixed), so it plays when the player is back. A player in a room joined by an open door can
    * still hear it, so that counts as heard and the bark shows. True when the bark lapsed.
    */
+  /**
+   * `barkInRoomOnly: true` (T5 tide events: everyone runs, only those in the player's room shout): the bark shows
+   * only while the NPC is in the room the player is in; otherwise it is dropped, never an off-room toast. The rest
+   * of the mapping (setGlobal, walkOut) runs as ever. True when the bark was dropped.
+   */
+  _barkOutOfRoom(npcId, npc, config, eventPattern, reaction, life) {
+    if (config?.barkInRoomOnly !== true) return false;
+    const w = typeof window !== 'undefined' ? window : {};
+    const npcRoom = w.npcBehaviorManager?.getBehavior?.(npcId)?.roomId ?? npc?.roomId ?? null;
+    if (npcRoom && NPCManager.playerStillInRoom(npcRoom)) return false;
+    console.log(`⏭️ Bark of ${eventPattern} for ${npcId} dropped: barkInRoomOnly and the player is not in ${npcRoom || 'its room'}`);
+    reaction?.settle('lapse');
+    life?.onDropped?.();
+    return true;
+  }
+
   _presenceLapsed(npcId, presenceRoom, eventPattern, reaction, life) {
     if (!presenceRoom) return false;
     const w = typeof window !== 'undefined' ? window : {};
@@ -4310,6 +4327,7 @@ export default class NPCManager {
       const answered = (!delayed && hasText) ? this._markAnsweredInView(npcId, eventData) : null;
 
       const fireBark = (stillValid) => {
+        if (this._barkOutOfRoom(npcId, npc, config, eventPattern, reaction, life)) return;
         if (this._presenceLapsed(npcId, presenceRoom, eventPattern, reaction, life)) return;
         if (this._presenceSpeakerGone(npcId, npc, eventPattern, config, reaction, life, presenceRoom)) return;
         // Same room, but the player cannot see or hear the speaker (off camera or beyond chatter's far radius):

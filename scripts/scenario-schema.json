@@ -7516,6 +7516,10 @@
           "type": "boolean",
           "description": "On a room_entered:<room> bark of a person NPC standing in that room: still show it as an off-room toast if the player has left. Absent: the bark is dropped unheard when the player has left, and plays again when they come back."
         },
+        "barkInRoomOnly": {
+          "type": "boolean",
+          "description": "The mapping's bark shows only while the NPC is in the room the player is in; otherwise it is dropped (never an off-room toast). The rest of the mapping runs as ever. For a crowd that leaves at once (tide events: everyone runs, only those beside the player shout)."
+        },
         "fireOnlyWhenLoaded": {
           "type": "boolean",
           "description": "Validator opt-out, no effect in the game. An NPC outside the start room only listens once its room has loaded, so a global change, pickup, KO or objective event that fires earlier passes unheard, and the validator warns. Set true when missing the event is acceptable (a reaction that only matters if the player is in the room)."
