@@ -518,7 +518,7 @@ test('a reload after the stamp seeds nothing', async () => {
     const t = setup({ fighting: ['ded_x'], finale: true });
     globalThis.window.npcHostileSystem = { isNPCKO: () => true };
     await load(t);
-    await wait(300);
+    await wait(4600); // longer than the 4 s the engine waits before a seeded settle
     assert.deepEqual(t.order.filter((r) => r === 'settle'), []);
 });
 
