@@ -434,7 +434,7 @@ function buildCard(answer, msg, set = null, routeName = null, showScore = true, 
                 && deletePts <= 0 && kind !== 'call' && kind !== 'push';
             const lead = verdict === 'trust' ? 'What could have happened'
                 : stillIn ? CHOICE_BAND_LINES.deleteStillIn
-                    : (kind === 'call' ? 'What this caller was after' : 'What this one was after');
+                    : (kind === 'call' ? (set?.labels?.callAfterLead || 'What this caller was after') : 'What this one was after');
             const said = verdict === 'delete' && isStr(truth.ifDeleted) ? truth.ifDeleted : truth.ifTrusted;
             card.appendChild(el('p', 'aw-if-trusted', `${lead}: ${said}`));
         }

@@ -1954,7 +1954,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 && kindOf(rec) !== 'call' && kindOf(rec) !== 'push';
             const lead = ans.verdict === 'trust' ? 'What would have happened'
                 : stillIn ? CHOICE_BAND_LINES.deleteStillIn
-                    : (kindOf(rec) === 'call' ? 'What this caller was after' : 'What this one was after');
+                    : (kindOf(rec) === 'call' ? (this.labels?.callAfterLead || 'What this caller was after') : 'What this one was after');
             const said = ans.verdict === 'delete' && isStr(truth.ifDeleted) ? truth.ifDeleted : truth.ifTrusted;
             card.appendChild(el('p', 'tri-if-trusted', `${lead}: ${said}`));
         }
