@@ -1799,6 +1799,9 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             const label = isStr(ec.heldLabel?.()) ? ec.heldLabel() : 'End the episode';
             this._button(panel, label, () => { ec.endHeld(); this.close(); }, 'epr-end-episode');
         }
+        // Phone on its side: the replay line and links can sit under the fold, so say there is more.
+        this._panelCue?.destroy();
+        this._panelCue = attachMoreBelowCue(this.body);
     }
 
     /** A finished check can show its result again, read only. Not on a shared (facilitated) screen. */

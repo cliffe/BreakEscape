@@ -171,7 +171,7 @@ test('A2: a tell row with a note prints the chip label then the note; without tr
     const lookalike = rowsT.find((t) => /extra e/.test(t));
     assert.ok(lookalike, 'the note shows');
     assert.doesNotMatch(lookalike, /\(tarrowbey, with an extra e\)/, 'no bracketed note');
-    assert.match(lookalike, /\. tarrowbey, with an extra e$/, 'chip label, full stop, then the note');
+    assert.match(lookalike, /\. tarrowbey, with an extra e\.$/, 'chip label, full stop, then the note');
     const plain = open(awareSet([phishMail, realMail]), {});
     click($(plain, '.tri-start'));
     act(plain, 'phish_mail', 'report', ['urgencyCalibrated']);
@@ -184,7 +184,7 @@ test('A2: a tell row with a note prints the chip label then the note; without tr
     const own = { ...phishMail, id: 'own', factorStrings: { lookalike_domain: { redFlag: 'Own sentence.' } } };
     assert.equal(p3._flagRowText(own, 'lookalike_domain', 'a note'), 'Own sentence. (a note)');
     assert.doesNotMatch(t3._flagRowText(own, 'lookalike_domain', 'a note'), /Own sentence/);
-    assert.match(t3._flagRowText(own, 'lookalike_domain', 'a note'), /\. a note$/);
+    assert.match(t3._flagRowText(own, 'lookalike_domain', 'a note'), /\. a note\.$/);
 });
 
 // ── A1: fold ───────────────────────────────────────────────────────────────────

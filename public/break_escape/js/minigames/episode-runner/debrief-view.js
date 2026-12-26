@@ -85,7 +85,7 @@ const GENERIC_ROUTE_HEADING = 'How to report here';
 
 const LINES = Object.freeze({
     phish: {
-        report: 'Reported. That warns everyone else.',
+        report: 'Right call: reported. A report warns everyone else.',
         verify: 'You checked first. That is a sound habit.',
         delete: 'Safe, but not reported. Deleting protects you; reporting warns everyone else.',
         trust: 'This one was built to look right. Here is what to look for next time.'
@@ -209,6 +209,8 @@ function verdictWordAndLine(answer, msg, phish, labels = null, scoring = null) {
     if (!reportLine && !phish && answer.verdict === 'report' && !fb && wrongVerdict(answer, msg, 'awareness', scoring)) {
         reportLine = isStr(labels?.reportScoredLess) ? labels.reportScoredLess
             : (bands ? CHOICE_BAND_LINES.genuineReportScoredLess : LINES.real.reportScoredLess);
+        // A web page has no reply or verify button, so the built line names the button that scored more.
+        if (kind === 'page' && !isStr(labels?.reportScoredLess)) reportLine = reportLine.replace('answering it or checking first', 'trusting it');
     }
     // Under the switch the built lines follow the band where the old one would say otherwise: a
     // genuine Report the item scores at 60, a genuine Delete (Wrong), a rule-8 Delete (Wrong, not "Safe").
