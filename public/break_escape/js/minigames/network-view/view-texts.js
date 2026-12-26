@@ -43,6 +43,8 @@ export const PICK_HINT_TEXT = 'Pick a finding, then a card.';
 export const CREDENTIAL_GRANT_TEXT = 'That gave you a saved sign-in. It is in your keyring.';
 export const RECORD_GRANT_TEXT = 'That worked on this machine.';
 export const sessionGrantText = (host, who) => `You now hold a session on ${host || 'that host'}${who ? ` as ${who}` : ''}.`;
+// In the finding, where the machine's row offers its Open button: the names are the row's own
+export const signedInText = (host, who, button) => `You're now signed in to ${host}${who ? ` as ${who}` : ''}. Press ${button} (${who || 'session'}) on its row.`;
 // In the finding a technique has just worked on (the Terminal keeps RECORD_GRANT_TEXT)
 export const WORKED_TAG_TEXT = 'WORKED';
 export const RECORD_GAINED_TEXT = "You're into this machine's settings.";

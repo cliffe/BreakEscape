@@ -37,14 +37,14 @@ import {
     findingClassWord, severityWord, statusWord, findingSummary, falseReason, severityClass, findingNeeds, needLine,
     needMark, isFixed, FIXED_TEXT, checkTarget, findFinding, techniqueList, accessTag, isTechniqueSession,
     useTarget, parseCheckTarget, parseUseTarget, openWho, fitsOf, canTryOn, hintMode, masteryLines, TALK_WORKS_TEXT,
-    refusalLine, refusalText, workedHere, WORKED_HERE_TEXT, kindLine, kindOpen, opensKind, workedOn
+    refusalLine, refusalText, workedHere, WORKED_HERE_TEXT, kindLine, kindOpen, opensKind, workedOn, sessionWho
 } from './ops-model.js';
 import {
     SCAN_BAR_TEXT, REQUEST_FAILED_TEXT, SWEEPING_TEXT, SCANNING_TEXT, CHECKING_TEXT, CONFIRMING_TEXT, USING_TEXT, UNPLUGGING_TEXT,
     NEEDS_HEADING, TECHNIQUES_HEADING, PICK_HINT_TEXT, SWEEP_HINT_TEXT, SHARE_LOCKED_TEXT, STALE_TEXT,
     OWN_HEADING, sessionKeptText, sessionGrantText, pickedText, COMPROMISED_TEXT, lockBadgeLabel,
     TRY_TECHNIQUE_TEXT, HINT_BUTTON_TEXT, HINT_MARK_TEXT, HINT_NONE_TEXT, FITS_THIS_TEXT, HINT_MISSING_TEXT, glanceText,
-    checkedText, WORKED_TAG_TEXT, workedText
+    checkedText, WORKED_TAG_TEXT, workedText, signedInText
 } from './view-texts.js';
 import { CONTROLS, hostAction, resourceAction, downState, displayOrder } from './view-controls.js';
 
@@ -685,7 +685,12 @@ export class PanelsRenderer {
         if (reason) body += `<p class="network-finding-reason">${escapeHtml(reason)}</p>`;
         const worked = workedOn(this.view, f, this.scene?.workedBy);
         const workedTag = worked ? ` <span class="network-finding-worked-tag">${WORKED_TAG_TEXT}</span>` : '';
-        if (worked) body += `<p class="network-finding-worked" role="status"><span>${escapeHtml(workedText(worked.name))}</span> ${worked.gain ? `<span>${escapeHtml(worked.gain)}</span> ` : ''}${worked.also ? `<span>${escapeHtml(worked.also)}</span> ` : ''}${this.accessTagHtml({ access: worked.access })}</p>`;
+        // A session this machine's Open button now uses is said by name. A finding redrawn from the server
+        // carries no gain, so it says so only where the row's session came from a technique.
+        const opens = worked?.grant === 'session' && row.kind === 'pc' && hostAction(row) === 'open' && !downState(row).down
+            && (!!worked.gain || isTechniqueSession(row.session));
+        const gain = opens ? signedInText(row.name || row.host || row.id, sessionWho(row.session), CONTROLS.open.label) : worked?.gain;
+        if (worked) body += `<p class="network-finding-worked" role="status"><span>${escapeHtml(workedText(worked.name))}</span> ${gain ? `<span>${escapeHtml(gain)}</span> ` : ''}${worked.also ? `<span>${escapeHtml(worked.also)}</span> ` : ''}${this.accessTagHtml({ access: worked.access })}</p>`;
         const picked = this.selectedFinding === f.id;
         const classText = findingClassWord(this.view, f, this.scene?.kindShown);
         const classHtml = classText ? `<span class="network-finding-class">${escapeHtml(classText)}</span> ` : '';
