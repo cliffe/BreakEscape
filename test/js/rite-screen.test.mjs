@@ -117,16 +117,16 @@ test('dropX takes the X and the Esc close from an open screen, which then closes
   assert.equal(handle.dropX(), false, 'nothing to drop once closed');
 });
 
-test('only a screen with an X says how to reopen it, and a refusal replaces that line', async () => {
+test('only a screen with an X says how to reopen it, and a refusal says it again after the reason', async () => {
   for (const trigger of ['seal', 'last_bell', 'wrong_ko']) {
     const h = open(trigger, { onGoBelow: async () => ({ ok: false }) });
     const note = doc.querySelector('.rite-note');
     assert.equal(note.textContent, RITE_STRINGS.later, trigger);
-    assert.match(note.textContent, /choose Go below in your handler's messages/);
+    assert.match(note.textContent, /Go below is in your handler's messages/);
     assert.ok(note.classList.contains('rite-later'));
     doc.querySelector('.rite-go').click();
     await tick();
-    assert.equal(note.textContent, RITE_STRINGS.notYet);
+    assert.equal(note.textContent, `${RITE_STRINGS.notYet} ${RITE_STRINGS.later}`);
     assert.ok(!note.classList.contains('rite-later'));
     h.close();
   }
@@ -142,7 +142,7 @@ test('Go below posts once, closes on ok, and shows "Not yet." and re-enables on 
   doc.querySelector('.rite-go').click();
   await tick();
   assert.equal(calls, 1);
-  assert.equal(doc.querySelector('.rite-note').textContent, RITE_STRINGS.notYet);
+  assert.ok(doc.querySelector('.rite-note').textContent.startsWith(RITE_STRINGS.notYet));
   assert.equal(doc.querySelector('.rite-go').disabled, false);
   answer = { ok: true, trigger: 'seal' };
   doc.querySelector('.rite-go').click();
@@ -235,7 +235,7 @@ test('Go below shows busy text while it waits, "No signal" on a network error an
   assert.ok(goBtn.disabled);
   release({ ok: false, error: 'request' });
   await tick(); await tick();
-  assert.equal(doc.querySelector('.rite-note').textContent, RITE_STRINGS.offline);
+  assert.ok(doc.querySelector('.rite-note').textContent.startsWith(RITE_STRINGS.offline));
   handle.close();
 });
 

@@ -17,6 +17,7 @@
 // - old_case: every entry knot but the call goes here first in a case started before the quests. Report in can't work there
 //   (the server has no quests for it), so the thread says what to do instead.
 VAR eh_briefing_done = false // The whole briefing heard (the call ran to its end). The clocks run from lodge_evening_started.
+VAR lodge_evening_started = false // Synced scenario global: the clocks are running (a call back can come long after)
 VAR lodge_brief_cut = false // Synced scenario global: the opening call was hung up before its end (t_lodge_evening_hung_up)
 VAR pq_report_failed = false
 VAR pq_all_revealed = false
@@ -154,7 +155,10 @@ What you find goes on their row. Members ask for errands. Do one for a cultist a
 The tide isn't weather. The rite is waking Dagon, and the water rises with him.
 When you're sure, swing at a cultist and accuse them to their face. Beating them weakens the rite. The water drops, and Dagon weakens.
 Fight an honest member and the tide comes in fast. #delivery: slow, dry
-Go below on a high tide and he's stronger. You've about an hour before the last bell.
+{
+- lodge_evening_started: Go below on a high tide and he's stronger. You've under an hour now before the last bell.
+- else: Go below on a high tide and he's stronger. You've about an hour before the last bell.
+}
 + [Talk me through the first few clues.]
     ~ lodge_lesson_on = true
     Fine. Yes, this is the tutorial. I'll keep it short. #set_global:lodge_lesson_on:true
@@ -207,13 +211,17 @@ Go below on a high tide and he's stronger. You've about an hour before the last 
 { eh_briefing_done:
     -> hub
 }
+// The way below opens without the briefing too: the last bell rings for a player who never heard it, and Go below is on the hub
+{ pq_seal or pq_last_bell or pq_wrong_ko_finale:
+    -> hub
+}
 // Before the call is answered: a pointer only. It does not set eh_briefing_done, so the call keeps ringing
 // (untilAnswered, callback on a miss, and a hang-up mid-call leaves Call back), and the lesson offer stays reachable.
 // lodge_brief_cut (set by the hang-up trigger): the call is no longer ringing, so the line points at Call back.
 { lodge_brief_cut:
     Call me back. I'll go through the job there.
 - else:
-    Answer my call. I'll explain the job there.
+    Answer my call, or call me back. I'll explain the job there.
 }
 #exit_conversation
 -> hub

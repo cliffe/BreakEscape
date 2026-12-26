@@ -167,13 +167,29 @@ test('the finished call sets the evening on the same line as the briefing, insid
 
 test('the thread before the briefing: answer the call, or call back once it was cut short; neither assumes the briefing', () => {
     const before = talk('start', []).map((l) => l.text).join(' ');
-    assert.match(before, /^Answer my call\./);
+    assert.match(before, /^Answer my call, or call me back\./);
     const cut = talk('start', [], { lodge_brief_cut: true }).map((l) => l.text).join(' ');
     assert.match(cut, /^Call me back\./);
     assert.doesNotMatch(cut, /casebook|tide|cultist/i);
     // Heard to the end: the hub, whatever lodge_brief_cut says
     const after = talk('start', [], { eh_briefing_done: true, lodge_brief_cut: true });
     assert.doesNotMatch(after.map((l) => l.text).join(' '), /Call me back|Answer my call/);
+});
+
+test('the way below opens for a player who never heard the briefing: the thread goes to the hub, where Go below is', () => {
+    for (const open of ['pq_last_bell', 'pq_seal', 'pq_wrong_ko_finale']) {
+        const lines = talk('start', [], { lodge_brief_cut: true, [open]: true });
+        assert.doesNotMatch(lines.map((l) => l.text).join(' '), /Call me back|Answer my call/, open);
+        assert.ok(!lines.some((l) => l.tags.includes('exit_conversation')), `${open}: the thread stays open`);
+    }
+});
+
+test('a call back after the clocks started does not promise a full hour', () => {
+    const hour = (globals) => talk('brief_call', ['Go on'], globals).map((l) => l.text).join(' ');
+    assert.match(hour({}), /You've about an hour before the last bell\./);
+    const late = hour({ call_is_callback: true, lodge_brief_cut: true, [EVENING]: true });
+    assert.match(late, /You've under an hour now before the last bell\./);
+    assert.doesNotMatch(late, /about an hour/);
 });
 
 // ---- the clocks ---------------------------------------------------------------------------------------------------------
@@ -264,6 +280,8 @@ test('reload before the call or while it rings: the fallback keeps its game time
     assert.equal(g2.G[EVENING], true, 'due at 3 minutes of game time, not 3 minutes after the reload');
 });
 
+// A reload mid-call emits phone_call_missed, which no trigger reads: the porch or the fallback starts the evening, or the
+// player calls back and hangs up or finishes
 test('reload mid-call (nothing set yet): the evening has not started and starts by any of the three ways after', () => {
     const g = game();
     openScene = 'phone-chat';

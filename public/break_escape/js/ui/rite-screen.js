@@ -30,7 +30,7 @@ export const RITE_STRINGS = Object.freeze({
     restart: 'RESTART THE EVENING',
     restartAsk: 'Start the evening again? Everything you found tonight is lost, and the suspects change.',
     restartYes: 'Start again',
-    later: 'Close this to carry on. When you are ready, choose Go below in your handler\'s messages.',
+    later: 'Close this to carry on. Go below is in your handler\'s messages.',
     notYet: 'Not yet.',
     more: '\u25bc more below',
     offline: 'No signal. Try again.',
@@ -255,7 +255,8 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
         let res = null;
         try { res = typeof onGoBelow === 'function' ? await onGoBelow() : null; } catch (e) { res = null; }
         if (res && res.ok === true) { close(); return; }
-        say(res && res.error === 'request' ? R.offline : R.notYet);
+        // Refused: the X is still there, so the way back is said again after the reason
+        say((res && res.error === 'request' ? R.offline : R.notYet) + (view.hasX ? ` ${R.later}` : ''));
         setBusy(false);
     });
     restart.addEventListener('click', async () => {
