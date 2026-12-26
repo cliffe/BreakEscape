@@ -174,6 +174,18 @@ test('cell names carry the worn label and the badge count', () => {
     p.close();
 });
 
+test('a container with items filed inside it says "inside", not "unread"', () => {
+    const [bag] = freshTray(['Bag']);
+    const badge = document.createElement('span');
+    badge.className = 'tray-badge';
+    badge.textContent = '2';
+    bag.appendChild(badge);
+    const p = freshPanel();
+    p.open();
+    assert.equal(cells()[0].getAttribute('aria-label'), 'Bag, 2 inside');
+    p.close();
+});
+
 test('the grid takes as many columns as its items need, up to what fits; height is capped', () => {
     const { innerWidth, innerHeight } = window;
     window.innerWidth = 844;

@@ -150,9 +150,12 @@ export function createTrayPanel(doc = document, win = window) {
             cell.className = 'tray-panel-item';
             cell.dataset.key = cellKey(slot);
             const name = itemName(item);
-            const badge = slot.querySelector(BADGES)?.textContent || '';
+            const badgeEl = slot.querySelector(BADGES);
+            const badge = badgeEl?.textContent || '';
+            // The phone's badge counts unread messages; a container's counts the items filed in it
+            const counted = badgeEl?.classList.contains('phone-badge') ? 'unread' : 'inside';
             // alt carries "(worn)" for a worn wearable (wearables.js)
-            cell.setAttribute('aria-label', `${item.alt || name}${badge ? `, ${badge} unread` : ''}`);
+            cell.setAttribute('aria-label', `${item.alt || name}${badge ? `, ${badge} ${counted}` : ''}`);
             const img = doc.createElement('img');
             img.src = item.src || '';
             img.alt = '';
