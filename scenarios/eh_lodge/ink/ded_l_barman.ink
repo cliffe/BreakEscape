@@ -74,6 +74,7 @@ VAR pq_ded_l_hargreaves_beaten = false // Synced scenario global, server-written
 VAR kwame_regulars_heard = false
 VAR kwame_tryon_heard = false
 VAR kwame_keylogger_given = false // either route (till errand or Cover story) closes the other
+VAR kwame_offer_passed = false // the Cover story option was waved off on this visit to the bar topic
 VAR tech_cover_story_held = false // server-written: the Cover story card is held
 VAR lodge_keylogger_held = false // server-written: any keylogger is held
 
@@ -149,14 +150,21 @@ Kwame Mensah: The till admin record. I print it when the shift changes. The pass
     Kwame Mensah: The fridge is full, too. Gwen's orders.
     Kwame Mensah: I know every regular's drink, and what they carry in with them. Nobody gets the wrong glass at my bar.
 }
-{ tech_cover_story_held and not kwame_keylogger_given and not lodge_keylogger_held:
+{ tech_cover_story_held and not kwame_keylogger_given and not lodge_keylogger_held and not kwame_offer_passed:
     -> kwame_bar_offer
 }
--> kwame_bar_after
+~ kwame_offer_passed = false
+// The card trick sits here, not on the hub (a twelfth choice would crowd it). It needs the tab slip and a first meeting with Ravi, who has the bag.
+{ lodge_bar_tabs_read and pq_ded_l_menon_taken and not barman_trick_done and not barman_trick_won and not ded_l_barman_reported and ded_l_barman_influence > -40 and not se_intel_lodge_menon_b:
+    -> kwame_glasses_more
+}
+-> hub.topics
 
 === kwame_bar_offer ===
 + [(Cover story) I'm from the alarm firm. Did our engineer leave anything behind after the test?] -> kwame_cover_story
-+ [Just a drink, thanks.] -> kwame_bar_after
++ [Just a drink, thanks.]
+    ~ kwame_offer_passed = true
+    -> kwame_talk_bar
 
 === kwame_cover_story ===
 ~ kwame_keylogger_given = true
@@ -173,13 +181,6 @@ Kwame Mensah: One told me his bank password was his boat. Then he told me what t
 ~ kwame_tryon_heard = true
 Kwame Mensah: A man came in last month. Said the chairman had sent him to take the takings to the bank.
 Kwame Mensah: I'd zipped the bag before I thought to ring the chairman. He'd never heard of the man. #give_item:technique_card:card_authority
--> hub.topics
-
-=== kwame_bar_after ===
-// The card trick sits here, not on the hub (a twelfth choice would crowd it). It needs the tab slip and a first meeting with Ravi, who has the bag.
-{ lodge_bar_tabs_read and pq_ded_l_menon_taken and not barman_trick_done and not barman_trick_won and not ded_l_barman_reported and ded_l_barman_influence > -40 and not se_intel_lodge_menon_b:
-    -> kwame_glasses_more
-}
 -> hub.topics
 
 === kwame_terrace ===
