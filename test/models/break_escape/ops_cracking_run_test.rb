@@ -128,7 +128,9 @@ module BreakEscape
     test 'a row held from any source reads cracked, and a run answers cracked with no change' do
       @game.player_state['crackedAccounts'] = ['sam']
       assert_equal 'cracked', row('strong_hash')['status']
-      assert_equal 'cracked', crack('strong_hash')[:status]
+      out = crack('strong_hash')
+      assert_equal 'cracked', out[:status]
+      refute out.key?(:why), 'an already held password gives no reason'
       assert_empty @game.player_state['crackRuns']
     end
 
