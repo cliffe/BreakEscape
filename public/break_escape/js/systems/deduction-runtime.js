@@ -549,7 +549,7 @@ export function installDeductionRuntime({
             // Quests case: a KO is a fight's end, never a verdict (S5). settleAfterKo ignores a member with no open
             // accusation and one already settling, so the sweep and onKO cannot settle twice.
             // searchBody: the search settles it, never the sweep (the server refuses a plain settle as not_searched)
-            if (Array.isArray(kase.quests)) { if (bodySearch) bodySearch.place(s); else settleAfterKo(s); continue; }
+            if (Array.isArray(kase.quests)) { if (bodySearch) placeSpot(s); else settleAfterKo(s); continue; }
             if (readG(`${PREFIX.pv}${s}`) === undefined) recordVerdict(s, 'guilty', 'ko', { source: 'ko' });
         }
         return out;
@@ -1340,7 +1340,7 @@ export function installDeductionRuntime({
         const s = data && data.npcId;
         if (!installed || !suspects.includes(s) || !koVerdicts()) return;
         if (Array.isArray(kase.quests)) { // a fight, not a verdict (S5)
-            if (bodySearch) bodySearch.place(s); // searchBody: the search settles it, never the KO
+            if (bodySearch) placeSpot(s); // searchBody: the search settles it, never the KO
             else settleAfterKo(s);
             return;
         }
@@ -1444,6 +1444,14 @@ export function installDeductionRuntime({
         try { await window.stateSync?.syncConfirmed?.(); } catch (e) { /* the retry below covers a late sync */ }
     }
     const settleDone = (s) => { openAccusations.delete(s); };
+    // searchBody: a fight the player lost (member -> when accused). The server still settles that member when his body
+    // is searched after a later KO, so the KO reopens the entry and lays the spot.
+    const lostUnsearched = new Map();
+    function placeSpot(s) {
+        if (!bodySearch) return;
+        if (!openAccusations.has(s) && lostUnsearched.has(s)) { openAccusations.set(s, lostUnsearched.get(s)); lostUnsearched.delete(s); }
+        bodySearch.place(s);
+    }
     /** A member was knocked out: settle once the server holds the KO and 4 s have passed; retry on too_soon. */
     async function settleAfterKo(s) {
         if (!installed || bodySearch || !openAccusations.has(s) || settleBusy.has(s)) return; // searchBody: only a search settles a KO
@@ -1472,7 +1480,9 @@ export function installDeductionRuntime({
                 await koSyncConfirmed();
                 const out = await doSettle(s, { lost: true });
                 if (out.ok) {
+                    const at = openAccusations.get(s);
                     settleDone(s);
+                    if (bodySearch && out.lost) lostUnsearched.set(s, at || 0);
                     try { window.npcHostileSystem?.setNPCHostile?.(s, false); } catch (e) { /* calm is best effort */ }
                 } else if (out.error === 'not_searched') {
                     // searchBody: the member's KO landed during the sync above; the body waits for the search
@@ -1539,7 +1549,7 @@ export function installDeductionRuntime({
             fightPending.add(s);
             let answer = null;
             try { answer = await request('accuse', { suspect: s }); } catch (e) { answer = null; } finally { fightPending.delete(s); }
-            if (answer && answer.ok === true) { openAccusations.set(s, Date.now()); return { started: true }; }
+            if (answer && answer.ok === true) { lostUnsearched.delete(s); openAccusations.set(s, Date.now()); return { started: true }; }
             warn(S.fightRefused);
             return { started: false, reason: 'refused' };
         } finally {
@@ -1625,6 +1635,7 @@ export function installDeductionRuntime({
                     kase.finale = true; // the rite is entered: a late openRite must not reopen it (S6c R2 m2)
                     // The server settled every downed member and closed the rest: no open accusation, spot or search is left
                     for (const s of [...openAccusations.keys()]) { settleDone(s); bodySearch?.remove(s); }
+                    lostUnsearched.clear();
                     for (const s of bodySearch?.members?.() || []) bodySearch.remove(s);
                     if (Array.isArray(answer.credits)) kase.credits = clone(answer.credits);
                     evictFinaleRoomCache();

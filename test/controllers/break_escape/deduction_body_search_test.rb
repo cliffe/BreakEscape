@@ -198,6 +198,65 @@ module BreakEscape
       assert_equal 'wronged', call(game, :settle, suspect: ROSS, search: true) && acc(game, ROSS)['result']
     end
 
+    # KO4 item 4: a member whose fight was lost and who is knocked out later. The case view lists him as fighting (so a
+    # reload lays the spot), one search settles him, and each penalty lands once.
+    def lose_then_ko(game, who)
+      call(game, :accuse, suspect: who)
+      assert call(game, :settle, suspect: who, lost: true)['lost']
+      game.reload.player_state['npcHostility'] = (game.player_state['npcHostility'] || {}).merge(who => { 'ko' => true })
+      game.player_state['deduction']['accusations'][who]['at'] -= OLD
+      game.save!
+    end
+
+    def fighting(game)
+      get scenario_game_url(game), as: :json
+      assert_response :ok
+      Array(response.parsed_body.dig('deductionCase', 'fighting'))
+    end
+
+    test 'a lost fight, then a KO: listed as fighting for the reload; one search beats a cultist, once' do
+      game = game_for
+      lose_then_ko(game, VALE)
+      after_lost = level(game)
+      assert_includes fighting(game), VALE
+      assert_equal 'lost', acc(game, VALE)['state'], 'the reload settles nothing'
+      assert_equal 4, call(game, :settle, suspect: VALE, search: true)['facts'].size
+      assert_equal %w[settled beaten], acc(game, VALE).values_at('state', 'result')
+      assert_equal after_lost - 12, level(game)
+      again = call(game, :settle, suspect: VALE, search: true)
+      assert_equal 4, again['facts'].size
+      assert_equal after_lost - 12, level(game)
+      assert_equal 1, game.reload.player_state.dig('doom', 'applied', "beat_#{VALE}").to_i
+      assert_not_includes fighting(game), VALE
+    end
+
+    test 'a lost fight, then a KO: one search wrongs an innocent; the penalty lands once' do
+      game = game_for
+      lose_then_ko(game, ROSS)
+      after_lost = level(game)
+      assert_includes fighting(game), ROSS
+      assert_equal({}, call(game, :settle, suspect: ROSS, search: true)['facts'])
+      assert_equal %w[settled wronged], acc(game, ROSS).values_at('state', 'result')
+      assert_equal after_lost + 25, level(game)
+      call(game, :settle, suspect: ROSS, search: true)
+      call(game, :settle, suspect: ROSS, lost: true)
+      assert_equal after_lost + 25, level(game)
+      assert_equal 'settled', acc(game, ROSS)['state']
+    end
+
+    test 'a lost fight still standing is not fighting; with the option off a lost KO is not listed either' do
+      game = game_for
+      call(game, :accuse, suspect: ROSS)
+      call(game, :settle, suspect: ROSS, lost: true)
+      assert_not_includes fighting(game), ROSS
+      off = game_for(search: false)
+      call(off, :accuse, suspect: ROSS)
+      call(off, :settle, suspect: ROSS, lost: true)
+      off.reload.player_state['npcHostility'] = { ROSS => { 'ko' => true } }
+      off.save!
+      assert_not_includes fighting(off), ROSS
+    end
+
     # Go below on the seal with an unsearched cultist and an unsearched innocent down: both settle there, only the
     # cultist's cells come back, and the finale record (grades, tier, altar) is what the option-off game records.
     test 'go below settles every unsearched KO; only the cultist gives cells; the finale matches option off' do

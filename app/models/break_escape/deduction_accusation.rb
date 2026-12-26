@@ -407,6 +407,15 @@ module BreakEscape
       end
     end
 
+    # The case view's `fighting`: the open accusations, and with searchBody a lost fight whose member is down (his body
+    # still waits for its search, so a reload lays the spot). Neither depends on the role.
+    def deduction_fighting_members
+      search = deduction_search_body?
+      deduction_accusations.select do |s, a|
+        a.is_a?(Hash) && (a['state'] == 'open' || (search && a['state'] == 'lost' && npc_defeated?(s)))
+      end.keys.sort
+    end
+
     # True while deduction_settle_before_end! runs (check_mission_conclusion waits for the outer call).
     def deduction_settling_before_end?
       @deduction_settling_before_end == true

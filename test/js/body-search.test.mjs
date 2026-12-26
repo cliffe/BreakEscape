@@ -95,7 +95,7 @@ function setup({ searchBody = true, fighting = ['ded_a', 'ded_b'], koAtLoad = []
         applyActions: async () => {},
         gameAlert: (text) => toasts.push(text),
         questLeaveHoldSize: () => 0,
-        npcHostileSystem: { isNPCKO: (id) => world.ko.has(id) },
+        npcHostileSystem: { isNPCKO: (id) => world.ko.has(id), isNPCHostile: (id) => !!world.hostile?.has(id), setNPCHostile: (id, on) => { if (!on) world.hostile?.delete(id); } },
         npcManager: { getNPC: (id) => world.npcs[id] || null },
         stateSync: { nextClientTs() { return 1; }, applyServerWrites() {}, sync() {}, async syncConfirmed() { return true; } }
     };
@@ -107,6 +107,7 @@ function setup({ searchBody = true, fighting = ['ded_a', 'ded_b'], koAtLoad = []
             posts.push(body);
             // the server with searchBody on: a plain settle on a downed member is refused (deduction_accusation.rb)
             if (searchBody && body.search !== true && body.lost !== true) throw refusal('not_searched');
+            if (body.lost === true && !(Array.isArray(answers[body.suspect]) && answers[body.suspect].length)) return { ok: true, lost: true };
             const queue = answers[body.suspect];
             const next = Array.isArray(queue) && queue.length ? queue.shift() : { ok: true, settled: true, facts: {} };
             if (next instanceof Error) throw next;
@@ -344,6 +345,49 @@ test('on: a refused go below leaves the spots', async () => {
     await knockOut(t, 'ded_a');
     await t.rt.doGoBelow();
     assert.ok(spotOf(t, 'ded_a'));
+    t.rt.uninstall();
+});
+
+// m3: a fight the player lost, then the member's KO: the spot comes, live and after a reload, and one search settles him
+test('on: a lost fight, then the member\'s KO: the spot comes and one tap posts one search', async () => {
+    const t = setup();
+    await load(t);
+    t.world.hostile = new Set(['ded_a']);
+    t.dispatcher.emit('player_ko', {});
+    await until(() => t.posts.length >= 1, 'the lost settle');
+    await polls();
+    assert.deepEqual(t.posts, [{ suspect: 'ded_a', lost: true }]);
+    await knockOut(t, 'ded_a');
+    const spot = spotOf(t, 'ded_a');
+    assert.ok(spot, 'the spot lies on the body');
+    window.bodySearch.tap(spot);
+    await until(() => !spotOf(t, 'ded_a'), 'the spot to go');
+    await polls();
+    assert.deepEqual(t.posts, [{ suspect: 'ded_a', lost: true }, { suspect: 'ded_a', search: true }]);
+    t.rt.uninstall();
+});
+
+test('on: a lost fight, then a KO the sweep finds on room_entered: the spot comes, nothing is posted', async () => {
+    const t = setup();
+    await load(t);
+    t.world.hostile = new Set(['ded_a']);
+    t.dispatcher.emit('player_ko', {});
+    await until(() => t.posts.length >= 1, 'the lost settle');
+    t.world.ko.add('ded_a');
+    t.dispatcher.emit('room_entered', { roomId: 'hall' });
+    await polls();
+    assert.ok(spotOf(t, 'ded_a'));
+    assert.equal(t.posts.length, 1);
+    t.rt.uninstall();
+});
+
+test('on: a reload with a lost member down (the server lists him as fighting) brings the spot back', async () => {
+    const t = setup({ fighting: ['ded_a'], koAtLoad: ['ded_a'] });
+    await load(t);
+    await until(() => spotOf(t, 'ded_a'), 'the spot');
+    window.bodySearch.tap(spotOf(t, 'ded_a'));
+    await until(() => !spotOf(t, 'ded_a'), 'the spot to go');
+    assert.deepEqual(t.posts, [{ suspect: 'ded_a', search: true }]);
     t.rt.uninstall();
 });
 
