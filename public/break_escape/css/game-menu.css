@@ -151,6 +151,7 @@
 }
 
 /* "Show techniques that fit": the whole row is the touch target */
+.game-menu-technique-hints:empty { display: none; }
 .game-menu-technique-hints-row { min-height: 44px; }
 .game-menu-technique-hints .game-menu-note { margin: 0 0 8px; }
 .game-menu-technique-hints .game-menu-note:empty { display: none; }

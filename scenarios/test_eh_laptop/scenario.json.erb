@@ -18,7 +18,24 @@
   },
   "techniqueHints": "ask",
   "knackMachines": 2,
+  "techniqueFamilies": {
+    "maker_account": { "name": "Maker's accounts", "about": "accounts a device was shipped with" },
+    "open_folders": { "name": "Open folders", "about": "folders left readable by anyone" }
+  },
+  "policies": {
+    "managed": { "remote": "allowed" }
+  },
   "techniques": {
+    "factory_accounts": {
+      "name": "Factory accounts",
+      "summary": "Devices often ship with a published account that nobody changes.",
+      "worksOn": { "class": "default_creds", "families": ["maker_account"] }
+    },
+    "reviewing_settings": {
+      "name": "Reviewing settings",
+      "summary": "Look for a setting somebody left open by mistake.",
+      "worksOn": { "class": "misconfig", "families": ["open_folders"] }
+    },
     "urgency": {
       "name": "Urgency",
       "summary": "People in a hurry check less.",
@@ -36,9 +53,9 @@
       "prompt": "What does the shift note show?",
       "evidence": [ { "kind": "held", "id": "shift_note" } ],
       "options": [
-        { "id": "late", "label": "Someone works late" },
-        { "id": "shared", "label": "Two people use one account" },
-        { "id": "weak", "label": "The password is too short" }
+        { "id": "late", "label": "Someone works late", "reply": "The note covers mornings and afternoons, nothing later." },
+        { "id": "shared", "label": "Two people use one account", "reply": "Ned and Dana both sign in as frontdesk. An account that people share is rarely locked down." },
+        { "id": "weak", "label": "The password is too short", "reply": "The note does not say what the password is." }
       ],
       "answer": "shared",
       "item": {
@@ -422,6 +439,23 @@
   "startItemsInInventory": [
     {
       "type": "technique_card",
+      "id": "card_factory_accounts",
+      "name": "Technique: Factory accounts",
+      "technique_card": "factory_accounts",
+      "takeable": true,
+      "observations": "Devices often ship with a published account that nobody changes."
+    },
+    {
+      "type": "pc",
+      "id": "kit_pocket_ap",
+      "name": "Pocket access point",
+      "sprite": "rogue_ap_planted",
+      "takeable": true,
+      "rogueDevice": true,
+      "observations": "A pocket access point. It plugs into a wall port."
+    },
+    {
+      "type": "technique_card",
       "id": "card_urgency",
       "name": "Technique: Urgency",
       "technique_card": "urgency",
@@ -435,6 +469,7 @@
       "sprite": "laptop1",
       "takeable": true,
       "laptopDesktop": true,
+      "laptopWallpaper": "assets/backgrounds/rooms/eh_lodge_terrace.png",
       "holds": {
         "captures": true,
         "items": true
@@ -546,7 +581,61 @@
           "readDisplay": "gameDisplay",
           "addToNotes": false,
           "observations": "Sign: start.",
-          "text": "Click the laptop in the tray. It opens as a desktop. X on any app brings you back to it.\n\nNetworks lists the guest Wi-Fi nearby. Plug the drop box into the wall port and the office network is listed too."
+          "text": "Click the laptop in the tray. It opens as a desktop. X on any app brings you back to it.\n\nNetworks lists the guest Wi-Fi nearby. Plug your pocket access point into the office wall port and the office network is listed too.\n\nSweep it, scan the Records box and check its two services. Try your techniques on what you find. Another technique card is lying in this room."
+        },
+        {
+          "type": "pc",
+          "id": "records_box",
+          "name": "Records box",
+          "host": "RECORDS01",
+          "sprite": "pc_desktop",
+          "position": { "x": 6, "y": 3 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "login",
+          "headless": true,
+          "network": "office_lan",
+          "access": { "people": ["ned"] },
+          "policy": "managed",
+          "observations": "A small server with no screen or keyboard. It is managed over the network.",
+          "services": [
+            {
+              "name": "admin_page", "label": "Admin page", "port": 80, "product": "Tallowmere DeskPanel", "version": "1.3",
+              "weaknesses": [
+                {
+                  "id": "shipped_login", "class": "default_creds", "family": "maker_account", "severity": "high",
+                  "summary": "The admin page still takes the account it was shipped with.",
+                  "grants": { "session": { "account": "ned", "access": "user" } }
+                }
+              ],
+              "decoys": [
+                {
+                  "id": "starter_hint", "class": "default_creds", "family": "maker_account", "severity": "medium",
+                  "summary": "The sign-in page names a starter account.",
+                  "falseBecause": "The name is only text on the page. That account was removed when the box was set up."
+                }
+              ]
+            },
+            {
+              "name": "files", "label": "File share", "port": 445, "product": "Tallowmere FileShare", "version": "2.1",
+              "weaknesses": [
+                {
+                  "id": "open_folder", "class": "misconfig", "family": "open_folders", "severity": "medium",
+                  "summary": "A folder on the box can be read by anyone on the network.",
+                  "grants": { "session": { "account": "ned", "access": "user" } }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "technique_card",
+          "id": "card_reviewing_settings",
+          "name": "Technique: Reviewing settings",
+          "technique_card": "reviewing_settings",
+          "position": { "x": 5, "y": 8 },
+          "takeable": true,
+          "observations": "Look for a setting somebody left open by mistake."
         },
         {
           "type": "notes",

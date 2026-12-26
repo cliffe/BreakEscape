@@ -39,7 +39,8 @@ export async function mountTechniqueHintsSetting(host) {
             window.dispatchEvent(new window.CustomEvent(CHANGED_EVENT));
         } catch (e) {
             console.warn('[technique-hints] not saved', e);
-            box.checked = !on;
+            // The tick goes back to what the server has; if it can't say, to how it was
+            box.checked = await window.ApiClient.get('/technique_hints').then((a) => a?.on === true, () => !on);
             error.textContent = SAVE_FAILED_TEXT;
         }
         box.disabled = false;

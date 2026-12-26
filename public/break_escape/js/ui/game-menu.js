@@ -204,7 +204,6 @@ export class GameMenu {
         const page = this.overlay.querySelector('.game-menu-page[data-page="display"]');
         page.innerHTML = `
             <h3>Display</h3>
-            <div class="game-menu-technique-hints"></div>
             <label class="game-menu-field">
                 <span>Interface theme</span>
                 <select data-setting="theme">${optionList(themeOptions, s.theme || '')}</select>
@@ -240,6 +239,7 @@ export class GameMenu {
             <div class="game-menu-atmosphere-rows"></div>
             <p class="game-menu-note">Saved in this browser. Auto sizes follow the window. Story mode applies from the next room or respawn. Room lighting Off shows every room fully lit; turning it off or back on applies when the game next loads.</p>
             <button type="button" class="game-menu-reset">Reset to defaults</button>
+            <div class="game-menu-technique-hints"></div>
         `;
         this._renderAtmosphereRows(page, s);
         mountTechniqueHintsSetting(page.querySelector('.game-menu-technique-hints'));   // only with `techniqueHints`

@@ -41,7 +41,7 @@ export const START_TEXT = 'Start';
 /** The Log tab's label once something has been caught while another tab was showing. */
 export const LOG_NEW_TEXT = 'Log (new)';
 export const EMPTY_LOG_TEXT = 'Nothing logged yet.';
-export const CLONE_NOTE_TEXT = 'The copy carries the café\'s exact name, so a laptop that has used the café Wi-Fi before can connect to it on its own, with no password needed, and this page is what it gets.';
+export const CLONE_NOTE_TEXT = 'The copy carries the network\'s exact name, so a laptop that has used that network before can connect to it on its own, with no password needed, and this page is what it gets.';
 
 const win = () => (typeof window !== 'undefined' ? window : {});
 const globals = () => win().gameState?.globalVariables || {};
@@ -450,6 +450,7 @@ export function startRogueApMinigame(obj, options = {}) {
     };
     if (typeof options?.onComplete === 'function') params.onComplete = options.onComplete;
     if (options?.ImageCtor) params.ImageCtor = options.ImageCtor;
+    if (options?.tab) params.tab = options.tab;
     return MinigameFramework.startMinigame(SCENE_TYPE, null, params);
 }
 

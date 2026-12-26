@@ -120,6 +120,30 @@ test('a wrong pick keeps the question open; the right one adds the card', async 
     assert.deepEqual(window.sounds, ['item']);
 });
 
+test('replies: a wrong one sits by the open question; the right one stays with the card until closed', async () => {
+    const questions = [{ id: 'q', prompt: 'What?', solved: false, options: [{ id: 'no', label: 'No' }, { id: 'yes', label: 'Yes' }] }];
+    let solved = false;
+    const v = await open({ deductions: () => ({ deductions: solved ? [] : questions }), post: async (path, body) => {
+        if (body.pick === 'no') throw Object.assign(new Error('x'), { status: 422, body: { error: 'No fit.', reply: HOSTILE } });
+        solved = true;
+        return { success: true, added: [card('z').scenarioData], reply: 'Because of the rota.' };
+    } });
+    v.container.querySelectorAll('.nb-option')[0].click();
+    await tick(); await tick();
+    assert.deepEqual(v.all('.nb-wrong span:last-child'), [HOSTILE]);
+    assert.equal(v.container.querySelectorAll('img[src="x"]').length, 0);
+    assert.deepEqual(v.all('.nb-prompt'), ['What?']);
+    assert.equal(v.container.querySelector('.nb-learned'), null);
+    v.container.querySelectorAll('.nb-option')[1].click();
+    await tick(); await tick(); await tick();
+    assert.deepEqual(v.all('.nb-prompt'), []);
+    assert.deepEqual(v.all('.nb-learned-text span'), ['Technique: z', 'Because of the rota.']);
+    v.scene.redraw();
+    assert.equal(v.all('.nb-learned').length, 1);
+    v.container.querySelector('.nb-learned-close').click();
+    assert.equal(v.container.querySelector('.nb-learned'), null);
+});
+
 test('404: no section, no console error, asked once', async () => {
     const errors = [];
     const real = console.error;

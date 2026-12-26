@@ -37,6 +37,7 @@ function load(w = win()) {
         if (parsed && typeof parsed === 'object') {
             for (const k of ['counts', 'arrived', 'shown', 'at', 'news']) if (parsed[k] && typeof parsed[k] === 'object') state[k] = parsed[k];
             if (Number.isFinite(parsed.seq)) state.seq = parsed.seq;
+            if (Array.isArray(parsed.unread)) state.unread = parsed.unread;
             if (parsed.seen && typeof parsed.seen === 'object') state.seen = { ...state.seen, ...parsed.seen };
         }
     } catch (e) { /* a broken store starts clean */ }
@@ -53,6 +54,7 @@ function changed(w = win()) {
     try { w.refreshInventoryTray?.(); } catch (e) { /* no tray */ }
 }
 
+const TECHNIQUES = 'techniques';
 const validSource = (s) => typeof s === 'string' && s.length > 0 && s.length <= 64;
 
 export function raise(source, n = 1, w = win()) {
@@ -70,17 +72,32 @@ export function raise(source, n = 1, w = win()) {
 export function clear(source, w = win()) {
     if (!validSource(source)) return;
     const s = load(w);
-    if (!s.counts[source]) return;
+    const hadUnread = source === TECHNIQUES && !!s.unread?.length;
+    if (hadUnread) delete s.unread;
+    if (!s.counts[source]) { if (hadUnread) changed(w); return; }
     delete s.counts[source];
     changed(w);
 }
 
+/*
+ * Captures the Catches app would still mark New. Its seen marks are saved with the game, so this
+ * holds after a reload even where this browser has no record of the badge.
+ */
+function unseenCaptures(w) {
+    const holder = heldItems(w).find((it) => it?.scenarioData?.laptopDesktop === true && it.scenarioData.holds?.captures === true);
+    if (!holder) return 0;
+    try { return w.captureLog?.unseen?.(holder) || 0; } catch (e) { return 0; }
+}
+
 export function count(source, w = win()) {
-    return validSource(source) ? (load(w).counts[source] || 0) : 0;
+    if (!validSource(source)) return 0;
+    const stored = load(w).counts[source] || 0;
+    return source === 'captures' ? Math.max(stored, unseenCaptures(w)) : stored;
 }
 
 export function hasArrived(source, w = win()) {
-    return validSource(source) && load(w).arrived[source] === true;
+    if (!validSource(source)) return false;
+    return load(w).arrived[source] === true || (source === 'captures' && unseenCaptures(w) > 0);
 }
 
 /*
@@ -145,6 +162,11 @@ export function noteCaptures(w = win()) {
     return fresh;
 }
 
+/** The ids of technique cards not yet looked at (the Notebook, or its pad on the desktop). */
+export function unread(w = win()) {
+    return [...(load(w).unread || [])];
+}
+
 /** Technique cards newly held since the last look: raise 'techniques' by how many. */
 export function noteTechniques(w = win()) {
     const ids = heldItems(w).map((it) => it?.scenarioData).filter((d) => d?.type === TECHNIQUE_TYPE && d.id).map((d) => d.id);
@@ -152,9 +174,12 @@ export function noteTechniques(w = win()) {
     const before = Array.isArray(s.seen.techniques) ? new Set(s.seen.techniques) : null;
     s.seen.techniques = [...new Set([...(s.seen.techniques || []), ...ids])];
     if (!before) { save(w); return 0; }
-    const fresh = ids.filter((id) => !before.has(id)).length;
-    if (fresh) raise('techniques', fresh, w); else save(w);
-    return fresh;
+    const fresh = ids.filter((id) => !before.has(id));
+    if (fresh.length) {
+        s.unread = [...(s.unread || []), ...fresh];
+        raise(TECHNIQUES, fresh.length, w);
+    } else save(w);
+    return fresh.length;
 }
 
 /**
@@ -213,9 +238,9 @@ export function laptopTrayRule(item, list, w = win()) {
         sources = d.contents.filter((it) => it?.laptopApp?.badge && (!apps?.visible || apps.visible(it, w))).map((it) => it.laptopApp.badge);
         if (w.laptopNotebook) sources.push('techniques'); // the Notebook, on every laptop unauthored
     } else {
-        sources = Object.keys(s.counts); // contents not on the held item: every badge counts
+        sources = [...Object.keys(s.counts), 'captures']; // contents not on the held item: every badge counts
     }
-    const total = [...new Set(sources)].reduce((sum, src) => sum + (s.counts[src] || 0), 0);
+    const total = [...new Set(sources)].reduce((sum, src) => sum + count(src, w), 0);
     return total > 0 ? { badge: total } : null;
 }
 
@@ -225,7 +250,7 @@ export function resetForTests() {
     clearTimeout(questionTimer); questionTimer = null;
 }
 
-export const laptopBadges = { raise, clear, count, hasArrived, shownApps, saveShownApps, addNews, newsFor, dropNews, arrivedAt, noteJoin, noteCaptures, noteTechniques, noteQuestions, ensureListening, laptopTrayRule };
+export const laptopBadges = { unread, raise, clear, count, hasArrived, shownApps, saveShownApps, addNews, newsFor, dropNews, arrivedAt, noteJoin, noteCaptures, noteTechniques, noteQuestions, ensureListening, laptopTrayRule };
 
 if (typeof window !== 'undefined') {
     window.laptopBadges = laptopBadges;

@@ -788,7 +788,8 @@
               "required": ["id", "label"],
               "properties": {
                 "id": { "type": "string", "pattern": "^[a-z0-9_]{1,40}$" },
-                "label": { "type": "string", "minLength": 1, "maxLength": 100 }
+                "label": { "type": "string", "minLength": 1, "maxLength": 100 },
+                "reply": { "type": "string", "minLength": 1, "maxLength": 239, "description": "One or two plain sentences: why this option does or does not fit. Sent only in the answer to a pick of it. The right option should have one." }
               },
               "additionalProperties": false
             }
@@ -806,6 +807,7 @@
       "required": ["blankItem", "cards", "pageVersions"],
       "properties": {
         "blankItem": { "type": "string", "minLength": 1, "description": "Id of the blank card item. One is used up by each written card." },
+        "noBlankLine": { "type": "string", "minLength": 1, "maxLength": 160, "description": "Said in the card window when no blank is left: where more come from. Omit if there is nowhere." },
         "printHost": { "type": "string", "description": "Network host id. Once a technique has worked on it, cards can be printed without a blank." },
         "giver": {
           "type": "object",
@@ -844,7 +846,9 @@
             "required": ["id", "label"],
             "properties": {
               "id": { "type": "string", "pattern": "^[a-z0-9_]{1,40}$" },
-              "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+              "label": { "type": "string", "minLength": 1, "maxLength": 80, "description": "A neutral name ('Page 1'): it must not say which page is good." },
+              "address": { "type": "string", "minLength": 1, "maxLength": 60, "description": "The address shown for this page, so the player can read what is off." },
+              "lines": { "type": "array", "maxItems": 4, "items": { "type": "string", "minLength": 1, "maxLength": 60 }, "description": "What the page says, a line each." },
               "flaw": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Said when a card with this page is looked at; the card then gives nothing." }
             },
             "additionalProperties": false
@@ -8246,6 +8250,7 @@
         "playerLeaveRadius": { "type": "number", "description": "ca20 E2: tiles from a playerOwned object inside which the player counts as present (default 4)." },
         "wifiTwin": { "type": "boolean", "description": "Physical pentest A1 (4.3): true marks the planted rogue access point. Its click opens the rogue-ap console minigame (Recon, Clone, Log) through the minigame registry. It is not a jack, an access point to join or a lock." },
         "laptopDesktop": { "type": "boolean", "description": "EH1 laptop plan s3: true on a held laptop makes its desktop a desktop of apps (laptop-apps.js). No Take Container; never droppable, and never a capture log holder (holds) itself." },
+        "laptopWallpaper": { "type": "string", "pattern": "\\.png$", "description": "EH1: on a laptopDesktop laptop, the picture behind its apps: a .png under assets/ that exists." },
         "laptopApp": { "type": "object", "description": "EH1 laptop plan s3: on an item inside a laptopDesktop laptop, makes it an app icon that opens the screen its kind names and returns to the laptop.", "required": ["kind"], "additionalProperties": false, "patternProperties": { "^_": {} }, "properties": {
           "kind": { "type": "string", "enum": ["networks", "network-view", "wifi-panel", "capture-log", "cracker", "rogue-ap", "page-builder", "osint-browser", "blank-card", "notebook"], "description": "Which screen the app opens (APP_KINDS in laptop-apps.js). networks is the one list of networks joined and nearby; network-view and wifi-panel open those screens alone." },
           "target": { "type": "string", "minLength": 1, "description": "Optional: the foothold, capture log holder, hash or rogue access point id to open; default the first (newest hash)." },

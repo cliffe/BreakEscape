@@ -104,3 +104,34 @@ test('the store survives a reload, per game; shown apps are kept', () => {
     store.set('be_laptop_badges:42', '{not json');
     assert.equal(mod.count('captures', fakeWindow(store)), 0, 'a broken store starts clean');
 });
+
+test('after a reload the tray shows what Catches still marks New, with or without the stored badge', () => {
+    const laptop = { scenarioData: { id: 'lt', laptopDesktop: true, holds: { captures: true }, contents: [{ laptopApp: { kind: 'capture-log', badge: 'captures' } }] } };
+    let unseen = 1;
+    const load = (store) => {
+        mod.resetForTests();
+        const w = fakeWindow(store);
+        w.gameState.globalVariables.se_captures = { a: {} };
+        w.inventory.items.push(laptop);
+        w.captureLog = { unseen: () => unseen };
+        return w;
+    };
+    // the same browser: the stored count and the unseen capture are one badge, not two
+    const store = new Map();
+    let w = load(store);
+    mod.raise('captures', 1, w);
+    w = load(store);
+    assert.deepEqual(mod.laptopTrayRule(laptop, w.inventory.items, w), { badge: 1 });
+    // a browser with no record of it: the unseen capture still badges
+    w = load(new Map());
+    assert.deepEqual(mod.laptopTrayRule(laptop, w.inventory.items, w), { badge: 1 });
+    assert.equal(mod.count('captures', w), 1);
+    assert.equal(mod.hasArrived('captures', w), true);
+    // opened: the log has marked it seen and the app's badge is cleared
+    w = load(store);
+    unseen = 0;
+    mod.clear('captures', w);
+    assert.equal(mod.laptopTrayRule(laptop, w.inventory.items, w), null);
+    w = load(store);
+    assert.equal(mod.laptopTrayRule(laptop, w.inventory.items, w), null, 'and stays gone after a reload');
+});

@@ -413,6 +413,7 @@ export class CaptureLogMinigame extends MinigameScene {
             // One key per new row (R3): the legacy whole-list is never written again.
             for (const k of unseen) writeGlobal(SEEN_PREFIX + k, true, { openChat: false });
             refreshInventoryTray();
+            window.stateSync?.sync?.(); // saved now, so a reload straight after keeps them seen
         }
     }
 
@@ -506,5 +507,12 @@ MinigameFramework.registerScene(SCENE_TYPE, CaptureLogMinigame);
 registerMinigameStarter(HOLDER_TYPE, { start: startCaptureLog, unavailable: 'Capture log unavailable.' });
 // After the module graph has evaluated, so inventory.js is ready whatever the import order.
 // Registering runs a refresh, which files what is already held.
+/** The captures this device would list as New (the laptop's captures badge, laptop-badges.js). */
+export function unseenCaptures(holder) {
+    const sections = sectionsFor(holder);
+    const fresh = new Set(newKeys(sections, readSeen(globals())));
+    return allRows(sections).filter((r) => r.captures?.length && fresh.has(r.key)).length;
+}
+
 queueMicrotask(() => registerTrayRule(captureLogTrayRule));
-if (typeof window !== 'undefined') window.captureLog = { open: reopenCaptureLog, armed: returnArmed };
+if (typeof window !== 'undefined') window.captureLog = { open: reopenCaptureLog, armed: returnArmed, unseen: unseenCaptures };

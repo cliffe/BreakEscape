@@ -624,6 +624,24 @@ body.hud-compact #hud-info-label.hud-caption-wide.hud-info-closable.visible::aft
     pointer-events: none;
 }
 
+/* A written card's initial (blank-card-minigame.js): bottom left, clear of the count badge */
+.inventory-slot > .tray-mark {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    min-width: 16px;
+    padding: 0 2px;
+    background: #fff;
+    color: #000;
+    border: 2px solid #000;
+    font-family: 'GNF', monospace;
+    font-size: 16px;
+    line-height: 16px;
+    text-align: center;
+    pointer-events: none;
+    z-index: 10;
+}
+
 /* A filed item's slot (systems/inventory.js refreshInventoryTray): hidden, but its
    element stays in window.inventory.items so "does the player hold X" still finds it */
 .inventory-slot.tray-hidden {

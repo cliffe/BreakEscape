@@ -38,7 +38,7 @@ window.resumeKeyboardInput = () => {};
 
 const load = (rel) => import(pathToFileURL(join(dir, rel)).href);
 const { MinigameFramework: FW } = await load('minigames/framework/minigame-manager.js');
-const { BlankCardMinigame, applyMadeCard, TEXT } = await load('minigames/blank-card/blank-card-minigame.js');
+const { BlankCardMinigame, applyMadeCard, blankCardTrayRule, TEXT } = await load('minigames/blank-card/blank-card-minigame.js');
 const registry = await load('systems/minigame-registry.js');
 const { installCaptureClient } = await load('systems/capture-client.js');
 window.MinigameFramework = FW;
@@ -156,6 +156,19 @@ test('with no blank: print when a printer works, otherwise say so', async () => 
     click(page(none.scene, 'a'));
     assert.equal(none.scene.confirmButton.disabled, true);
     assert.equal(none.scene.statusEl.textContent, TEXT.noBlank);
+    const where = await open(listing({ blankHeld: 0, noBlankLine: 'The desk keeps <b>spares</b>.' }));
+    click(member(where.scene, 'm1'));
+    assert.equal(where.scene.statusEl.textContent, `${TEXT.noBlank} The desk keeps <b>spares</b>.`);
+});
+
+test('the tray counts a stack of blanks and marks a written card with its member initial', () => {
+    const blank = { scenarioData: { id: 'b', type: 'blank_card' } };
+    const w = { gameScenario: { playerInventory: [{ id: 'b' }, { id: 'b' }, { id: 'other' }] } };
+    assert.deepEqual(blankCardTrayRule(blank, w), { badge: 2 });
+    applyMadeCard({ added: [], removed: ['b'], blanksLeft: 1 }, w);
+    assert.equal(blankCardTrayRule(blank, w), null, 'one blank needs no count');
+    assert.deepEqual(blankCardTrayRule({ scenarioData: { id: 'c', type: 'qr_card', writtenFor: 'ada' } }, w), { mark: 'A' });
+    assert.equal(blankCardTrayRule({ scenarioData: { id: 'c', type: 'qr_card' } }, w), null);
 });
 
 test('a repeat capture is sent only for a scenario that asks, and a flawed card is a notice', () => {
@@ -187,4 +200,14 @@ test('a repeat capture is sent only for a scenario that asks, and a flawed card 
     assert.match(alerts[0][0], /card was at fault.*make another/);
     assert.equal(alerts[0][1], 'info');
     assert.equal(part.build(), undefined);
+});
+
+test('each page shows its own address and lines as text', async () => {
+    const versions = [{ id: 'a', label: 'Page 1', address: 'a.example', lines: ['Name', '<i>Password</i>'] }, { id: 'b', label: 'Page 2' }];
+    const { scene } = await open(listing({ versions }));
+    const [one, two] = scene.versionButtons;
+    assert.equal(one.querySelector('.bc-address').textContent, 'a.example');
+    assert.deepEqual([...one.querySelectorAll('.bc-line')].map((n) => n.textContent), ['Name', '<i>Password</i>']);
+    assert.equal(one.querySelector('i'), null);
+    assert.equal(two.querySelector('.bc-line'), null);
 });

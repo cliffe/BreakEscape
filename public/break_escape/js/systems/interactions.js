@@ -929,8 +929,8 @@ export function examineHeldItem(sprite) {
  * plant-hiding.js draws on a plant). Shared so the hosting tap does not go back through
  * handleObjectInteraction, which would emit object_interacted a second time.
  */
-export function openWifiTwin(sprite) {
-    return startRegisteredMinigame('rogue-ap', sprite);
+export function openWifiTwin(sprite, options) {
+    return startRegisteredMinigame('rogue-ap', sprite, options);
 }
 if (typeof window !== 'undefined') window.openWifiTwin = openWifiTwin;
 

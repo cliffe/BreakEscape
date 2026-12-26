@@ -83,6 +83,7 @@ export class LaptopNotebookMinigame extends MinigameScene {
         this.questions = [];
         this.wrong = new Map();
         this.fresh = new Set();
+        this.learned = [];
         this.busy = null;
         this.closed = false;
     }
@@ -156,17 +157,44 @@ export class LaptopNotebookMinigame extends MinigameScene {
                 if (added.length) win().playUISound?.('item');
                 this.questions = this.questions.filter((q) => q.id !== question.id);
                 this.said = added.length ? null : text(res.message);
+                const why = text(res.reply);
+                if (why) {
+                    const name = text(added[0]?.card?.name) || 'Worked out';
+                    this.learned = [...this.learned.filter((l) => l.id !== question.id), { id: question.id, name, why }];
+                    this.scrollToLearned = true;
+                }
             } else {
-                this.wrong.set(question.id, text(res?.error) || FAILED_TEXT);
+                this.wrong.set(question.id, text(res?.reply) || text(res?.error) || FAILED_TEXT);
             }
         } catch (e) {
-            this.wrong.set(question.id, (e?.status === 422 && text(e.body?.error)) || FAILED_TEXT);
+            const said = e?.status === 422 ? text(e.body?.reply) || text(e.body?.error) : null;
+            this.wrong.set(question.id, said || FAILED_TEXT);
         }
         this.busy = null;
         if (this.closed) return;
         this.seen();
         this.redraw();
+        // On a short screen the reply can land out of view
+        Array.from(this.root?.querySelectorAll('.nb-wrong') || [])
+            .find((p) => p.dataset.reply === question.id)?.scrollIntoView?.({ block: 'nearest' });
         this.load();
+    }
+
+    /** The right pick's reason, with the technique it gave; stays until closed. */
+    learnedCard({ id, name, why }) {
+        const box = el('div', 'nb-learned');
+        const body = el('div', 'nb-learned-text');
+        body.setAttribute('role', 'status');
+        body.append(el('span', 'nb-learned-name', name), el('span', '', why));
+        const close = el('button', 'nb-option nb-learned-close', 'Close');
+        close.type = 'button';
+        close.dataset.focus = `learned:${id}`;
+        close.addEventListener('click', () => {
+            this.learned = this.learned.filter((l) => l.id !== id);
+            this.redraw();
+        });
+        box.append(body, close);
+        return box;
     }
 
     redraw() {
@@ -177,6 +205,7 @@ export class LaptopNotebookMinigame extends MinigameScene {
         this.root.textContent = '';
         const held = heldTechniques();
 
+        this.learned.forEach((l) => this.root.appendChild(this.learnedCard(l)));
         if (this.said) this.root.appendChild(el('p', 'nb-said', this.said));
         const columns = el('div', `nb-columns${this.questions.length ? ' nb-two' : ''}`);
         const list = el('section', 'nb-techniques');
@@ -196,7 +225,8 @@ export class LaptopNotebookMinigame extends MinigameScene {
             columns.appendChild(work);
         }
         this.root.appendChild(columns);
-        this.root.scrollTop = top;
+        this.root.scrollTop = this.scrollToLearned ? 0 : top;
+        this.scrollToLearned = false;
 
         // A disabled button cannot hold the focus: it is remembered until the answer is in
         this.lostFocus = null;
@@ -245,6 +275,7 @@ export class LaptopNotebookMinigame extends MinigameScene {
         if (wrong) {
             const p = el('p', 'nb-wrong');
             p.setAttribute('role', 'alert');
+            p.dataset.reply = q.id;
             p.append(el('span', 'nb-cross', 'X'), el('span', '', wrong));
             box.appendChild(p);
         }

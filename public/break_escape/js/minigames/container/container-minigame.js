@@ -1123,6 +1123,8 @@ export class ContainerMinigame extends MinigameScene {
         const note = raw ? escapeHtmlKeepWords(displayDashes(raw), { joinPunctuation: true }) : '';
         this.pcMonitor = mountPcMonitor(this, { name: displayDashes(this.monitorName()), postitHtml: note, pcId: this.monitorPcId(), device: this.monitorDevice() });
         if (this.pcMonitor?.postit) makeDraggable(this.pcMonitor.postit);
+        // The laptop's own title: its picture and name (laptop-home.js)
+        if (this.laptopDesktop) window.laptopHome?.dressFrame?.(this, this.pcMonitor);
         // A technique session's screen is a remote view: the red frame (core plan 5.4)
         if (this.isRemoteView(window.pcSessions?.get?.(this.monitorPcId()))) this.pcMonitor?.screen?.classList?.add('desktop-frame--remote-view');
     }
@@ -1303,6 +1305,12 @@ export class ContainerMinigame extends MinigameScene {
         return mentionsComputer(`${containerName} ${containerType} ${containerImage}`);
     }
 
+    /** A laptop desktop whose app list is on the held item, so nothing is fetched for it. */
+    ownsAppList() {
+        const d = this.containerItem?.scenarioData;
+        return !!this.laptopDesktop && d?.locked !== true && Array.isArray(d?.contents);
+    }
+
     async loadContainerContents() {
         // Try multiple sources for gameId
         const gameId = window.gameId || window.breakEscapeConfig?.gameId;
@@ -1313,6 +1321,13 @@ export class ContainerMinigame extends MinigameScene {
         if (!gameId) {
             console.error('No gameId available for container loading. Checked window.gameId and window.breakEscapeConfig?.gameId');
             return [];
+        }
+
+        // The player's own laptop: its app list came with the item (interactions.js opens it the
+        // same way) and GET /container refuses a laptop with no authored `locked`
+        if (this.ownsAppList()) {
+            this._loadStatus = 200;
+            return [...this.containerItem.scenarioData.contents];
         }
 
         console.log(`Loading contents for container: ${containerId} (gameId: ${gameId})`);
@@ -1832,7 +1847,7 @@ export class ContainerMinigame extends MinigameScene {
             const loaded = await this.loadLoginDesktop();
             if (loaded === null || this.screenGone()) return;
             this.contents = loaded;
-        } else if (gameId && this.containerItem.scenarioData.locked === false) {
+        } else if (gameId && (this.containerItem.scenarioData.locked === false || this.ownsAppList())) {
             console.log('Reloading container contents from server to get latest state');
             const contents = await this.loadContainerContents();
             // Closed (or replaced) while the contents were on their way: build no UI, start no
@@ -2500,7 +2515,9 @@ export class ContainerMinigame extends MinigameScene {
             // A whole-number scale in the icon's 56px box (48 plus its 4px padding): a 16px
             // glyph at x3 as before, the 26x18 share folder at x2 (it was 1.85x; UX slice 2a
             // R2 m2). The padding takes up what the picture leaves, so the box keeps its size.
-            fitWholeScale(iconImg, 56, { pad: true, onlyIfFits: true });
+            // A laptop's apps are drawn about twice as big (48px on a short screen)
+            const laptopBox = this.laptopDesktop ? (window.innerHeight <= 450 ? 48 : 64) : 0;
+            fitWholeScale(iconImg, laptopBox || 56, { pad: true, onlyIfFits: true, ...(laptopBox ? { maxScale: 4 } : {}) });
 
             // Keyboard: the icon is a button named by the whole file name; Enter or Space opens
             // it as a click does, and a clipped name shows in full while it is hovered or focused
@@ -2597,6 +2614,8 @@ export class ContainerMinigame extends MinigameScene {
                 return;
             }
         }
+        // An icon the laptop's notepad stands in for hands its focus to the notepad
+        if (icon?.hidden) icon = grid.closest?.('.desktop-background')?.querySelector('.laptop-pad');
         if (!icon) return;
         icon._keyReturn = true;
         icon.focus?.({ preventScroll: true });
@@ -3446,6 +3465,7 @@ export class ContainerMinigame extends MinigameScene {
         this.exitReason = 'item';
         window.pendingContainerReturn = containerState;
         this.complete(false);
+        window.laptopHome?.markAppOpen?.();
         if (row.returns === 'trip') {
             if (window.pendingContainerReturn === containerState) window.pendingContainerReturn = null;
             const opened = apps.start(item, { returnTo: () => reopenNetworkScreen(containerState) });

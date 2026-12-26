@@ -121,6 +121,7 @@ module BreakEscape
       assert_response :success, response.body
       assert_equal ['test_blank'], body['removed']
       assert_equal [ADA], body['added'].map { |i| i['id'] }
+      assert_equal 'Ada', body['added'].first['writtenFor']
       assert_equal ['test_blank', ADA], held
       assert_equal({ 'version' => 'plain', 'flaw' => nil }, state.dig('writableCardsMade', ADA))
       assert_equal 'held', row['state']
