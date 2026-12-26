@@ -49,6 +49,7 @@
   "globalVariables": {
     "doom_level": 23,
     "bs_rounds": 6,
+    "bs_gun_warned": false,
     "doom_threshold_waking": false,
     "doom_threshold_risen": false,
     "doom_threshold_rite": false,
@@ -310,7 +311,18 @@
             "waitForEvent": "game_loaded",
             "skipIfGlobal": "pq_briefed",
             "setGlobalOnStart": "pq_briefed"
-          }
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:bs_gun_warned",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 0,
+                "message": "Point that at anyone and you're calling out everyone in the room. They'll all come at you. Search whoever goes down. If they're innocent, it will cost you."
+              }
+            }
+          ]
         }
       ],
       "objects": [
@@ -1486,7 +1498,8 @@
         "rounds": 6,
         "noiseSource": "shot",
         "bossFraction": 0.2,
-        "staffCool": -20
+        "staffCool": -20,
+        "warnGlobal": "bs_gun_warned"
       },
       "accusation": {
         "_why": "test_pq_quests' block with searchBody on: a KO settles nothing until the body is searched.",

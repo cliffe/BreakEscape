@@ -518,6 +518,25 @@ test('hud.css: the DRAWN tag is 16px GNF with a 2px border and no radius, and si
     assert.match(css, upright, 'never above the strip, where the Block caption is');
 });
 
+test('the first draw sets shot.warnGlobal once; a set global is left alone', () => {
+    const { handle, globals } = live({ sprites: [] });
+    window.gameScenario.social.deduction.shot.warnGlobal = 'bs_gun_warned';
+    const acts = [];
+    window.applyActions = (list) => { for (const a of list) { acts.push(a); globals[a.key] = a.value; } };
+    globals.bs_gun_warned = false;
+    handle.draw();
+    handle.holster();
+    handle.draw();
+    assert.deepEqual(acts, [{ type: 'set_global', key: 'bs_gun_warned', value: true }]);
+    const again = live({ sprites: [] });
+    window.gameScenario.social.deduction.shot.warnGlobal = 'bs_gun_warned';
+    window.applyActions = (list) => acts.push(...list);
+    again.globals.bs_gun_warned = true;   // remembered in the saved game
+    again.handle.draw();
+    assert.equal(acts.length, 1);
+    delete window.applyActions;
+});
+
 // ---- the room confirm (T4 4.3) ---------------------------------------------
 
 test('joinNames and the confirm text: one line for the members, one for the staff', () => {

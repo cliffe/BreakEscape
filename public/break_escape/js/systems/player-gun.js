@@ -420,6 +420,21 @@ export function installPlayerGun(scene, deps = {}) {
                 { source: 'shot' });
         } catch (e) { console.warn('[gun] staff cooling failed', e); }
     }
+    /**
+     * The handler's gun warning (T4 2.1): the first draw sets `shot.warnGlobal` true, once per game (the saved global
+     * remembers it). The words live in the scenario, on that global's change; nothing is said here.
+     */
+    function warnOnce() {
+        const g = shotCfg()?.warnGlobal;
+        const globals = w.gameState?.globalVariables;
+        if (typeof g !== 'string' || !g || !globals || globals[g] === true) return;
+        try {
+            if (typeof w.applyActions === 'function') { w.applyActions([{ type: 'set_global', key: g, value: true }], { source: 'shot' }); return; }
+            const old = globals[g];
+            globals[g] = true;
+            w.eventDispatcher?.emit?.(`global_variable_changed:${g}`, { name: g, value: true, oldValue: old });
+        } catch (e) { console.warn('[gun] warning global failed', e); }
+    }
     let confirming = false;
     let lastShotAt = -Infinity;
     const now = deps.now || (() => Date.now());
@@ -494,7 +509,7 @@ export function installPlayerGun(scene, deps = {}) {
         ownsItem: (data) => data?.type === GUN_ITEM_TYPE,
         tapBelowFeet,
         decorateSlot,
-        draw() { if (drawn) return; drawn = true; decorate(); },
+        draw() { if (drawn) return; drawn = true; warnOnce(); decorate(); },
         holster() { if (!drawn) return; drawn = false; decorate(); },
         toggle() { if (drawn) handle.holster(); else handle.draw(); },
         onMinigameStart() { handle.holster(); },
