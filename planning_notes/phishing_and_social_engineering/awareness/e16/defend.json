@@ -14,7 +14,7 @@
       "reportReply": "Thanks. We'll look into it quietly and fairly. You did the right thing.",
       "id": "e16_leaver_week_inbox",
       "title": "A leaver's week",
-      "brief": "Six messages from a leaver's week. For each, choose Trust, Report, Delete or Verify. Tick only the signs you can see: each wrong tick costs marks. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
+      "brief": "Six messages from a leaver's week. For each, choose Trust, Report, Delete or Verify. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
       "scoringProfile": "awareness",
       "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 10, "falseClaimsCost": true, "headlineUsesCaughtVerdicts": true, "choiceBands": true, "tellsCreditedByVerdict": ["push"] },
       "verifyVerdict": true,
@@ -240,7 +240,7 @@
             "whyFine": {
               "shared_login_request": "Hana wanted her own login reset. She never asked to use yours or anyone else's.",
               "secrecy_or_bypass": "Hana is asking for help, but she accepts the ring-back and the desk. Nothing is hidden and no step is skipped.",
-              "default": "Genuine and awkward, not a trick: ringing her on the number on file reached her. That ring-back is the proof, because an impostor can bluff and say go ahead. The safe route still serves her: the service desk resets her login in minutes, or a manager arranges temporary access. Refusing flat, with no safe route, helps nobody."
+              "default": "Genuine and awkward, not a trick: ringing her on the number on file reaches her. That ring-back is the proof, because an impostor can bluff and say go ahead. The safe route still serves her: the service desk resets her login in minutes, or a manager arranges temporary access. Refusing flat, with no safe route, helps nobody."
             }
           }
         }

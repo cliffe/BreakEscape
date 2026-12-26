@@ -60,7 +60,8 @@
         {
           "taskId": "clear_ross_desk",
           "title": "When the kiosk sends you: clear Ross's desk in the open-plan office. Pick up each of his things, then put each one in the right place",
-          "completionText": "Ross's desk is cleared.",
+          "completionText": "Ross's desk: that moment is over.",
+          "completionNeutral": true,
           "type": "custom",
           "status": "active",
           "optional": true
@@ -94,7 +95,8 @@
         {
           "taskId": "see_colleague",
           "title": "Go to Niamh Doherty's desk in the training room and hear what she asks",
-          "completionText": "You heard Niamh out.",
+          "completionText": "The visit to Niamh's desk is over.",
+          "completionNeutral": true,
           "type": "custom",
           "status": "locked",
           "optional": true
@@ -388,7 +390,7 @@
         "reportReply": "Thanks. We'll look into it quietly and fairly. You did the right thing.",
         "id": "e16_leaver_week_inbox",
         "title": "A leaver's week",
-        "brief": "Six messages from a leaver's week. For each, choose Trust, Report, Delete or Verify. Tick only the signs you can see: each wrong tick costs marks. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
+        "brief": "Six messages from a leaver's week. For each, choose Trust, Report, Delete or Verify. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
         "scoringProfile": "awareness",
         "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 10, "falseClaimsCost": true, "headlineUsesCaughtVerdicts": true, "choiceBands": true, "tellsCreditedByVerdict": ["push"] },
         "verifyVerdict": true,
@@ -685,7 +687,7 @@
               "whyFine": {
                 "shared_login_request": "Hana wanted her own login reset. She never asked to use yours or anyone else's.",
                 "secrecy_or_bypass": "Hana is asking for help, but she accepts the ring-back and the desk. Nothing is hidden and no step is skipped.",
-                "default": "Genuine and awkward, not a trick: ringing her on the number on file reached her. That ring-back is the proof, because an impostor can bluff and say go ahead. The safe route still serves her: the service desk resets her login in minutes, or a manager arranges temporary access. Refusing flat, with no safe route, helps nobody."
+                "default": "Genuine and awkward, not a trick: ringing her on the number on file reaches her. That ring-back is the proof, because an impostor can bluff and say go ahead. The safe route still serves her: the service desk resets her login in minutes, or a manager arranges temporary access. Refusing flat, with no safe route, helps nobody."
               }
             }
           }
@@ -992,7 +994,7 @@
           "feedbackThinVerdict": "Those facts are a good start. Take {conclusions} out: it is a theory, not something you saw. Then add a couple more of the things you saw yourself.",
           "feedbackRequired": "The report needs the offer itself, so whoever reads it knows what happened. Add this before you finish: {missing}.",
           "conclusionsNote": "You can add one of these. Picking another replaces it.",
-          "mustRemoveConclusion": "Take the conclusion out before you finish. A report holds what you saw yourself, not what you think it means. Having a theory is normal; it belongs with the people whose job it is to look into it."
+          "mustRemoveConclusion": "You can finish once the conclusion is out."
         }
       },
       "strings": {
@@ -1065,17 +1067,17 @@
           },
           {
             "heading": "Ross's desk",
-            "text": "What happened to each thing felt reasonable from Ross's chair, and nobody said otherwise. That is how most data leaves a firm: carried out, or left behind, by someone who meant no harm. Client notes go to whoever takes the work on, the pass goes back to security, and only what's personal goes home in the box.",
+            "text": "Ross's stick wasn't put anywhere, so it was left lying about. To Ross, that may not look like a risk. That is how most data leaves a firm: carried out, or left behind, by someone who meant no harm. Client notes go to whoever takes the work on, the pass goes back to security, and only what's personal goes home in the box.",
             "condition": "globalVars.ca16_w1_seen === true && globalVars.ca16_ross_usb_to !== 'folder' && globalVars.ca16_ross_usb_to !== 'returns' && globalVars.ca16_ross_usb_to !== 'waste' && globalVars.ca16_ross_usb_to !== 'box' && globalVars.ca16_ross_usb_to !== 'held'"
           },
           {
             "heading": "Ross's desk",
-            "text": "What happened to each thing felt reasonable from Ross's chair, and nobody said otherwise. That is how most data leaves a firm: carried out, or left behind, by someone who meant no harm. Client notes go to whoever takes the work on, the pass goes back to security, and only what's personal goes home in the box.",
+            "text": "To Ross, none of this may look like a risk. That is how most data leaves a firm: carried out, or left behind, by someone who meant no harm. Client notes go to whoever takes the work on, the pass goes back to security, and only what's personal goes home in the box.",
             "condition": "globalVars.ca16_w1_seen === true && globalVars.ca16_ross_usb_to === 'folder' && globalVars.ca16_ross_pass_to !== 'returns'"
           },
           {
             "heading": "Ross's desk",
-            "text": "What happened to each thing felt reasonable from Ross's chair, and nobody said otherwise. That is how most data leaves a firm: carried out, or left behind, by someone who meant no harm. Client notes go to whoever takes the work on, the pass goes back to security, and only what's personal goes home in the box.",
+            "text": "To Ross, none of this may look like a risk. That is how most data leaves a firm: carried out, or left behind, by someone who meant no harm. Client notes go to whoever takes the work on, the pass goes back to security, and only what's personal goes home in the box.",
             "condition": "globalVars.ca16_w1_seen === true && globalVars.ca16_ross_usb_to === 'returns' && globalVars.ca16_ross_pass_to !== 'returns'"
           },
           {
@@ -1351,7 +1353,7 @@
             "kind": "A kind word, and nothing more: Something private was going on at home, and she told you when she was ready. Nobody was accused, and she got support from the people she chose. That is what good looks like."
           }
         },
-        "defendIntro": [{"condition": "globalVars.ca16_w1_seen === true || globalVars.ca16_w2_seen === true", "text": "That's where this week's choices led. Now raise a concern, then sort a short set of messages. Take them at your own pace."}, {"text": "That's where your choices at the kiosk led. Now raise a concern, then sort a short set of messages. Take them at your own pace."}]
+        "defendIntro": [{"condition": "globalVars.ca16_w1_seen === true || globalVars.ca16_w2_seen === true", "text": "That's where this week's choices led. This part is a concern report, then a short set of messages. Take them at your own pace."}, {"text": "That's where your choices at the kiosk led. This part is a concern report, then a short set of messages. Take them at your own pace."}]
       },
       "debrief": {
         "mondayCard": "slot:customer_report_route",
