@@ -18,7 +18,6 @@ module BreakEscape
       'vm_ips' => { 'desktop' => '10.0.0.5' },
       'standalone_flags' => ['flag{kept}'],
       AvatarUnlocks::STATE_KEY => ['kept_avatar'],
-      PlayerRoles::ROLE_STATE_KEY => 'kept_role',
       TechniqueHints::CHOICE_KEY => 'kept_choice'
     }.freeze
 
@@ -160,6 +159,37 @@ module BreakEscape
       refute_includes state['unlockedRooms'], 'somewhere'
       assert_match Game::RUN_ID_FORMAT, state[Game::RUN_ID_KEY]
       assert_equal 0, Game.find(game.id).tasks_completed
+    end
+
+    # The role's kit is written into the case's own copy when it is picked, so a fresh copy has none.
+    test 'a new case asks for the role again and gives the picked kit once; the same case keeps both' do
+      lodge = Mission.find_or_create_by!(name: 'eh_lodge') do |m|
+        m.display_name = 'Lodge'
+        m.published = true
+        m.difficulty_level = 1
+      end
+      game = create_game(mission: lodge)
+      kit = ->(g) { g.player_state['inventory'].map { |i| i['id'] || i['name'] }.sort }
+      first, second = game.player_roles.first(2).map { |r| r['id'] }
+      bare = kit.call(game)
+      assert_equal :ok, game.choose_player_role!(first)[:status]
+      first_kit = kit.call(game)
+      assert first_kit.size > bare.size, 'the role brings something'
+
+      game.reset_player_state!(run_ids: true)
+      game = Game.find(game.id)
+      assert_equal first, game.player_role_id
+      assert kit.call(game) == first_kit, 'the same case keeps the role and its kit'
+
+      game.reset_player_state!(new_case: true)
+      game = Game.find(game.id)
+      assert_nil game.player_role_id
+      assert game.role_choice_needed?, 'the role page comes up again'
+      assert kit.call(game) == bare, 'no kit before the pick'
+      assert_equal :ok, game.choose_player_role!(second)[:status]
+      game = Game.find(game.id)
+      assert_equal second, game.player_role_id
+      assert_equal bare.size + game.player_role['items'].size, kit.call(game).size, 'one kit, not two'
     end
 
     test 'a pinned test sprite and ttsScenario are carried into the new copy' do

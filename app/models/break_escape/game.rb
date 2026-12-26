@@ -254,6 +254,9 @@ module BreakEscape
         raise NewCaseRefused, 'This mission has one case only.' unless new_case_offered?
 
         rerender_for_new_case!
+        # The role's kit was written into the old copy (PlayerRoles#apply_player_role!), so the role
+        # goes with it: a kept role would mean no kit and no pick. The role page asks again.
+        player_state.delete(PlayerRoles::ROLE_STATE_KEY)
         clear_run_state!(run_ids: true)
       end
     end

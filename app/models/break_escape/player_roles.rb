@@ -17,7 +17,7 @@ module BreakEscape
   # kit; a New session makes a new copy from the template and asks again.
   #
   # player_state keys (only for a scenario with playerRoles):
-  #   playerRole         the chosen role id. Server-written only; kept by a Restart.
+  #   playerRole         the chosen role id. Server-written only; kept by a Restart, asked again for a new case.
   #   roleBaseline       a digest of the globals and inventory as the game was created (or
   #                      restarted), so the pick can tell a changed setting or a picked-up item.
   #   serverRoleGlobals  'player_role' and every name a role's startGlobals sets: memo for the
