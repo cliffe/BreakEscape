@@ -23,6 +23,7 @@ const HIDDEN_CLASS = 'tray-hidden';      // inventory.js TRAY_HIDDEN_CLASS
 const BADGES = '.tray-badge, .phone-badge';
 const POLL_MS = 250;
 const SHADE_WAIT_MS = 400;               // longest the shade waits for a dismissing tap's click
+const SHADE_HOLD_MS = 5000;     // safety: a press whose release never comes
 // Sizes in CSS px, as in inventory.css #tray-panel
 const CELL = 60;
 const MIN_CELL = 44;
@@ -83,6 +84,12 @@ export function createTrayPanel(doc = document, win = window) {
         if (shade) shade.hidden = true;
     }
 
+    function waitShade(ms) {
+        clearTimeout(shadeTimer);
+        shadeTimer = setTimeout(hideShade, ms);
+        shadeTimer?.unref?.();
+    }
+
     function buildShade() {
         shade = doc.createElement('div');
         shade.id = TRAY_SHADE_ID;
@@ -93,10 +100,10 @@ export function createTrayPanel(doc = document, win = window) {
             shadePressed = true;
             // The shade stays for this tap's click: without it the click lands on what is beneath
             close({ keepShade: true });
-            clearTimeout(shadeTimer);
-            shadeTimer = setTimeout(hideShade, SHADE_WAIT_MS);
-            shadeTimer?.unref?.();
+            waitShade(SHADE_HOLD_MS);
         });
+        // The wait for the click counts from the release, so a slow press keeps the shade
+        shade.addEventListener('pointerup', () => { if (shadePressed) waitShade(SHADE_WAIT_MS); });
         shade.addEventListener('mousedown', swallow);
         shade.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
         // A release of a press that began elsewhere (a walk held on the canvas) must get through

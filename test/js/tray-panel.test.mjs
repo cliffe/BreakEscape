@@ -314,12 +314,15 @@ test('a release of a press that began elsewhere gets through the shade', () => {
     }
 });
 
-test('the shade goes after 400 ms with no click, on pointercancel, and at once on every other close', (t) => {
+test('the shade goes 400 ms after the release with no click, on pointercancel, and at once on every other close', (t) => {
     freshTray(['Key']);
     const p = freshPanel();
     t.mock.timers.enable({ apis: ['setTimeout'] });
     p.open();
     fire(shade(), 'pointerdown');
+    t.mock.timers.tick(1500);
+    assert.ok(shadeUp(), 'a slow press keeps the shade');
+    fire(shade(), 'pointerup');
     t.mock.timers.tick(399);
     assert.ok(shadeUp());
     t.mock.timers.tick(1);
@@ -347,6 +350,7 @@ test('the shade goes after 400 ms with no click, on pointercancel, and at once o
     // Reopened while the last shade still waits: its timer does not take the new one
     p.open();
     fire(shade(), 'pointerdown');
+    fire(shade(), 'pointerup');
     p.open();
     t.mock.timers.tick(400);
     assert.ok(shadeUp());
