@@ -70,6 +70,9 @@ const CARDS = {
         clean: 'I do not read email. The professor does, and she left that link alone. So she says.'
     }
 };
+// The two fixed hearsay entries (H2 Kwame, H9 Delphine): granted on one line in every deal, no stance, no hearsay_dealt
+// gate. Kept apart from the dealt cards above.
+const FIXED = { lodge_hs_kwame_wrona_terrace: 'barman', lodge_hs_oduya_hargreaves_codex: 'oduya' };
 const stanceVar = (id) => id.replace(/^lodge_hs_/, 'lodge_hs_mark_');
 
 // Topics that hold only dealt claims: hidden until hearsay_dealt. Delphine's aside keeps its topic.
@@ -119,10 +122,15 @@ function choose(story, text) {
 
 test('the table covers every dealt grant in the lodge ink, and every stance VAR and hearsay_dealt default to false', () => {
     const inInk = new Set();
+    const fixedIn = {};
     for (const f of readdirSync(inkDir).filter((f) => /^ded_l_.*\.ink$/.test(f))) {
-        for (const m of readFileSync(join(inkDir, f), 'utf8').matchAll(/#grant_fact:(lodge_hs_\w+)/g)) inInk.add(m[1]);
+        for (const m of readFileSync(join(inkDir, f), 'utf8').matchAll(/#grant_fact:(lodge_hs_\w+)/g)) {
+            if (m[1] in FIXED) (fixedIn[m[1]] = fixedIn[m[1]] || []).push(f);
+            else inInk.add(m[1]);
+        }
     }
-    assert.deepEqual([...inInk].sort(), Object.keys(CARDS).sort());
+    assert.deepEqual([...inInk].sort(), Object.keys(CARDS).sort(), 'the dealt grants are the ten cards');
+    for (const [id, ink] of Object.entries(FIXED)) assert.deepEqual(fixedIn[id], [`ded_l_${ink}.ink`], `${id}: one fixed grant, in ded_l_${ink}.ink`);
     for (const [id, c] of Object.entries(CARDS)) {
         const story = load(c.ink);
         assert.equal(story.variablesState[stanceVar(id)], false, `${id}: stance VAR declared, default false`);
@@ -150,7 +158,9 @@ test('not dealt: no claim line, no grant, se_intel_ stays false, whatever the st
             const story = load(c.ink);
             const { lines, tags } = run(story, c.knot, { ...(c.pre || {}), hearsay_dealt: false, [stanceVar(id)]: mark });
             assert.ok(!spoke(lines, c.mark) && !spoke(lines, c.clean), `${id}: no claim\n${lines.join('\n')}`);
-            assert.equal(tags.filter((t) => t.startsWith('grant_fact:lodge_hs_')).length, 0, `${id}: no hearsay grant`);
+            const dealtTags = tags.filter((t) => t.startsWith('grant_fact:lodge_hs_') && !(t.slice('grant_fact:'.length) in FIXED));
+            assert.equal(dealtTags.length, 0, `${id}: no dealt hearsay grant`);
+            for (const fixed of Object.keys(FIXED)) assert.ok(grantsOf(tags, fixed) <= 1, `${id}: the fixed ${fixed} at most once`);
             assert.equal(story.variablesState[`se_intel_${id}`], false, `${id}: se_intel_ untouched`);
         }
     }
