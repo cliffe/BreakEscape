@@ -617,7 +617,8 @@ test('reminder: every step-away shell has exactly one per ask, appended last, 2/
             const asked = t.id.replace(/_t_tail$/, '_asked');
             const npc = Object.values(sc.rooms).flatMap(r => r.npcs || []).find(x => (x.eventMappings || []).some(m => m.setGlobal && asked in m.setGlobal && m.askCue));
             // A3a slip scenes: the slip request twins (gated on kit_key_caught !== true) are late mappings after the reminder
-            const maps = npc.eventMappings.filter(m => !(/kit_key_caught !== true/.test(m.condition || '') && (m.targetKnot || m.patrolOverride || m.bark)) && !(m.setGlobal && Object.values(m.setGlobal).includes('silent') && /(_talked === true|_choice === 'asked')/.test(m.condition || '')) && !(m.setGlobal && /_heard === true/.test(m.condition || '') && /_done$/.test(m.eventPattern || '')));
+            // ca16's two give-up barks on 'silent' are lastKeys mappings, added after the shell shipped
+            const maps = npc.eventMappings.filter(m => !(/^ca16_/.test(name) && m.bark && /^value === 'silent'/.test(m.condition || '')) && !(/kit_key_caught !== true/.test(m.condition || '') && (m.targetKnot || m.patrolOverride || m.bark)) && !(m.setGlobal && Object.values(m.setGlobal).includes('silent') && /(_talked === true|_choice === 'asked')/.test(m.condition || '')) && !(m.setGlobal && /_heard === true/.test(m.condition || '') && /_done$/.test(m.eventPattern || '')));
             const rem = reminderOf(maps, asked);
             if (/ca06_/.test(name)) {
                 // ca06 counts its reply window from the question being put, but the beat still closes at _t_done after the ask

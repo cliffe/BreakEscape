@@ -212,7 +212,8 @@ class DoneClone(unittest.TestCase):
             clones = [(lst, m) for lst, m in done_writers(p) if str(m[ok.KEY]).endswith('~visit')]
             self.assertEqual(len(clones), 1, name)
             lst, clone = clones[0]
-            later = 4 if name.startswith('ca16_') else 0   # clockAfterClose appends its own four after the clone
+            # clockAfterClose appends its own four after the clone; ca16's lastKeys (the two give-up barks) two more
+            later = 6 if name.startswith('ca16_') else 0
             self.assertIs(lst[-1 - later], clone, f'{name}: the clone is the last mapping of its list')
             orig = next(m for m in lst if m[ok.KEY] + '~visit' == clone[ok.KEY])
             self.assertIn(f"globalVars.{ck} === 'asked'", orig['condition'])
