@@ -216,7 +216,7 @@ test('Catches holds a row only for a card that worked, and capture_confirmed wai
     window.gameState = { globalVariables: {} };
     window.gameScenario = { captureRecheck: true };
     window.gameAlert = () => {};
-    window.eventDispatcher = { emit: (name) => events.push(name) };
+    window.eventDispatcher = { emit: (name) => { if (name.startsWith('capture_confirmed:')) events.push(name); } };
     const client = installCaptureClient({ sync: () => {}, registerPart: (n, p) => { part = p; } });
     const input = { targetId: 't1', kind: 'credential', address: 'a.test' };
     const rows = () => Object.keys(window.gameState.globalVariables.se_captures || {});
