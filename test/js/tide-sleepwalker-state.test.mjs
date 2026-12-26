@@ -321,3 +321,98 @@ test('finale before it comes: it never comes; high water before the footsteps ca
     h.wait();
     assert.deepEqual([h.globals.tide_sleeper_warned, h.log.footsteps], [false, 0]);
 });
+
+// ---- the step-off, the reloads round the splash, silent tasks, hints, greetings ----
+const mapping = (npc, pattern) => npc.eventMappings.find((m) => m.eventPattern === pattern);
+
+test('cost: the walker goes to its home tile and steps south off the quay, facing the sea until then', () => {
+    const out = mapping(walker, 'global_variable_changed:tide_sleeper_cost').walkOut;
+    assert.deepEqual(out.to, { room: 'sw_quay', ...walker.position });
+    assert.deepEqual(out.stepOff, { dx: 0, dy: 24, ms: 600 });
+    assert.equal(out.openDoor, undefined, 'never leaves by a door');
+    assert.deepEqual(walker.position, { x: 8, y: 7.2 });
+    assert.equal(mapping(walker, 'global_variable_changed:tide_sleeper_warned').walkIn.face, 'south');
+    assert.equal(walker.behavior.facePlayer, false);
+});
+
+test('cost with the quay never loaded: the splash and text still play once, and the walker is not there later', () => {
+    const g = warned({ onQuay: false });
+    g.set('tide_sleeper_cost', true);
+    assert.deepEqual([g.log.walkOuts, g.log.falls, g.log.texts], [0, 1, 1]);
+    g.enterQuay();
+    assert.equal(g.walkerShown(), false);
+});
+
+test('a reload before the splash: it still plays once; a reload after it: not again', () => {
+    const g = warned();
+    g.reload();
+    g.enterQuay();
+    assert.deepEqual([g.walkerShown(), g.log.falls], [true, 0]);
+    g.set('tide_sleeper_cost', true);
+    assert.deepEqual([g.walkerShown(), g.log.walkOuts, g.log.falls, g.log.texts], [false, 1, 1, 1]);
+    g.reload();
+    g.enterQuay();
+    assert.deepEqual([g.walkerShown(), g.log.walkOuts, g.log.falls, g.log.texts], [false, 1, 1, 1]);
+});
+
+test('the hidden tasks are silent, and no event hint has a heading', () => {
+    const hidden = scenario.objectives.find((a) => a.aimId === 'sw_aim_hidden').tasks;
+    assert.deepEqual(hidden.map((t) => [t.taskId, t.silent]), [['tide_sleeper_fixed', true], ['sw_never_task', true]]);
+    const npcs = Object.values(scenario.rooms).flatMap((r) => r.npcs || []);
+    const hints = [...npcs.flatMap((n) => n.eventMappings), ...scenario.timers]
+        .flatMap((m) => m.actions || []).filter((a) => a.type === 'hint');
+    assert.equal(hints.length, 4);
+    for (const h of hints) assert.equal(h.title, '', h.message);
+    assert.ok(JSON.stringify(scenario.rooms).includes('two to four minutes after the event starts'));
+});
+
+test('the handler and the creature have their own knots; the creature does not speak', () => {
+    for (const [npc, knot, first, choice] of [[handler, 'handler', 'Priya Nair: Quiet night so far.', 'Will do.'],
+        [beast, 'beast', 'Narrator: It doesn\'t answer.', 'Back away.']]) {
+        assert.equal(npc.storyPath, 'scenarios/ink/tide_sleepwalker.json');
+        assert.equal(npc.currentKnot, knot);
+        const story = new Story(compiled);
+        story.ChoosePathString(knot);
+        let r = run(story);
+        assert.ok(r.lines.length === 1 && r.lines[0].startsWith(first), r.lines.join(' / '));
+        assert.deepEqual(r.choices, [choice]);
+        r = pick(story, choice);
+        assert.deepEqual([r.tags.includes('exit_conversation'), r.choices], [true, [choice]]);
+    }
+});
+
+// The creature's spot on room_office's real walls and tables: the engine's 8 px grid and 18 x 10 body (the model of
+// lodge-art-walkability.test.mjs, sprite centre 26 px above the body centre).
+test('the creature stands on clear floor between the desks, with a way to both foyer doors', () => {
+    const map = JSON.parse(readFileSync(join(root, 'public/break_escape/assets/rooms/room_office.json'), 'utf8'));
+    const layer = (n) => map.layers.find((l) => l.name === n);
+    const W = map.width, H = map.height, TILE = 32, STEP = 8, BODY = [18, 10], DY = 26, LIP = 2 * TILE + 8;
+    const blocked = [[0, 0, W * TILE, LIP]];
+    layer('walls').data.forEach((v, i) => { if (v) blocked.push([(i % W) * TILE, Math.floor(i / W) * TILE, TILE, TILE]); });
+    for (const o of layer('tables').objects) blocked.push([o.x, o.y - o.height, o.width, o.height]);   // tile objects: y is the bottom
+    assert.equal(blocked.filter((b) => b[2] > TILE).length, 5, 'the back wall strip and four tables');
+    const doors = [[32, 0, 32, LIP], [32, (H - 1) * TILE, 32, TILE]];   // north and south gaps
+    const free = (i, j) => {
+        const x = i * STEP - BODY[0] / 2, y = j * STEP + DY - BODY[1] / 2;
+        if (x < 0 || y < 0 || x + BODY[0] > W * TILE || y + BODY[1] > H * TILE) return false;
+        const hit = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
+        const body = [x, y, BODY[0], BODY[1]];
+        // a wall tile is open where the body is in a door gap
+        return blocked.every((b) => !hit(body, b)
+            || doors.some((d) => x >= d[0] && x + BODY[0] <= d[0] + d[2] && y >= d[1] && y + BODY[1] <= d[1] + d[3])
+            || doors.some((d) => hit(body, d) && hit(b, d) && b[2] === TILE && b[3] === TILE));
+    };
+    const start = [beast.position.x * TILE / STEP, beast.position.y * TILE / STEP];
+    assert.ok(free(...start), 'the creature stands inside furniture or a wall');
+    const seen = new Set([start.join()]);
+    const queue = [start];
+    while (queue.length) {
+        const [i, j] = queue.pop();
+        for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) {
+            if (!seen.has(`${a},${b}`) && free(a, b)) { seen.add(`${a},${b}`); queue.push([a, b]); }
+        }
+    }
+    for (const [name, x, y] of [['north', 48, 84], ['south', 48, H * TILE - 44]]) {
+        assert.ok(seen.has(`${x / STEP},${Math.round(y / STEP)}`) || seen.has(`${x / STEP},${Math.floor(y / STEP)}`), `no way to the ${name} door`);
+    }
+});
