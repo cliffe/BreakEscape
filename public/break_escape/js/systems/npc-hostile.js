@@ -198,7 +198,9 @@ function createHostileState(npcId, config = {}) {
  * A KO the server kept but whose globalVarOnKO never synced (the tab closed between the KO record and the debounced
  * global sync) would leave that global false for good: set it now, with the same broadcast and event as the KO did.
  * Run at game_loaded and every room_entered (a room's KO records arrive with its load). Returns the globals it set.
- * Only NPCs with `tideCreature: true`.
+ * NPCs with `tideCreature: true`; in a scenario with a `talkClosed` block, every NPC with a globalVarOnKO (a knocked-out
+ * person must not be walked out by a repair mapping, npc-walk.js). Its listeners are added at init, before any NPC
+ * registers its own, so the globals are set before those game_loaded / room_entered conditions are read.
  */
 export function reassertKOGlobals(deps = {}) {
   const w = typeof window !== 'undefined' ? window : {};
@@ -207,9 +209,10 @@ export function reassertKOGlobals(deps = {}) {
   const isKO = deps.isKO ?? ((id) => isNPCKO(id));
   const emit = deps.emit ?? ((name, data) => w.eventDispatcher?.emit?.(name, data));
   if (!globals) return [];
+  const everyone = !!(deps.scenario ?? w.gameScenario)?.talkClosed;
   const set = [];
   for (const npc of npcs) {
-    if (npc?.tideCreature !== true) continue; // every other NPC, in every mission, is left as it was
+    if (!npc || (!everyone && npc.tideCreature !== true)) continue; // without talkClosed, other NPCs are left as they were
     const name = npc.globalVarOnKO;
     if (typeof name !== 'string' || !name || globals[name] === true || !npc.id || !isKO(npc.id)) continue;
     const oldValue = globals[name];
