@@ -329,8 +329,10 @@ const isDoneSilentBark = (m) => m.eventPattern === 'global_variable_changed:kit_
 // ca01's pre-attack cue (the existing room_entered bark Agnieszka speaks before the attack half) is not part of the
 // look-up chain: it fires before kit_ca01_out exists, so the chain gates (kit_quiet, out) do not apply to it.
 const isPreAttackCue = (m, sc) => sc.globalVariables.kit_ep === 'ca01' && !!m.bark && m.eventPattern === 'room_entered:training_room';
+// ca16's second give-up bark: the paths where the done mappings themselves write 'silent', so done is already true
+const isCa16DoneSilentBark = (m) => m.eventPattern === 'global_variable_changed:kit_ca16_signin_choice' && !!m.bark && m.condition === "value === 'silent' && globalVars.kit_ca16_out === true && globalVars.kit_ca16_done === true";
 const barkGateOk = (m, sc) => {
-  if (isPreAttackCue(m, sc)) return true;
+  if (isPreAttackCue(m, sc) || isCa16DoneSilentBark(m)) return true;
   const c = m.condition || '';
   if (m.targetKnot && hasBackstop(sc)) {
     const ep = (c.match(/kit_(ca\d+)_/) || [])[1];
@@ -477,7 +479,7 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
     const complementary = (g) => g.length === 2 && g.filter((x) => /globalVars\.\w+ !== true/.test(noTalked(x.m.condition))).length === 1 && g.filter((x) => noTalked(x.m.condition) === flipKey(x).split('|').slice(2).join('|')).length === 1;
     const barks = [...groups.values()].flatMap((g) => (complementary(g) ? [g[0]] : g));
     // ca11 (CA0 B1, 27 Nov): the two long printout barks are split into four short ones so each fits one bubble page
-    const barkCap = (name === 'ca11_misdirected_data' ? 4 : row && row.tier === 'E' ? 3 : 2) + (hasAsk ? 1 : 0) + ((name === 'ca14_social_media' || name === 'ca18_credential_attacks_at_scale') ? 1 : 0);   // A3d: +1 for the slip game_loaded pair (not collapsed: both carry asked !== true). Every end-to-end row: ca12, ca06, ca09, ca15, ca16 (and the fixture, which is not a chain shell)
+    const barkCap = (name === 'ca11_misdirected_data' ? 4 : row && row.tier === 'E' ? 3 : 2) + (hasAsk ? 1 : 0) + ((name === 'ca14_social_media' || name === 'ca18_credential_attacks_at_scale') ? 1 : 0) + (name.startsWith('ca16_insider_risk') ? 2 : 0);   // ca16: +2 for Niamh's give-up barks on 'silent' (lastKeys: before and after done). A3d: +1 for the slip game_loaded pair (not collapsed: both carry asked !== true). Every end-to-end row: ca12, ca06, ca09, ca15, ca16 (and the fixture, which is not a chain shell)
     // a slipOnly shell with no pre-attack cue (ca04) has no practice-view chain bark at all: its slip barks are filtered out above
     assert.ok(barks.length >= (isSlipOnlyShell(sc) && !barkRows.length ? 0 : 1) && barks.length <= barkCap, where(`${isSlipOnlyShell(sc) && !barkRows.length ? 0 : 1} to ${barkCap} chain barks (including the re-arm; a complementary === true / !== true pair counts once), found ${barks.length}`));
     for (const { m, who } of barkRows) {
@@ -1007,7 +1009,7 @@ const W4 = {
   ca06_texts_and_qr: { ep: 'ca06', company: 'tarrowby_logistics', setPiece: 'ca06_notice', visit: 'ca06_visit', walker: 'kit_zainab_hussain', partner: 'kit_fatima_begum', hostId: 'chidi_okeke', there: 'kit_ca06_there', choice: 'kit_ca06_notice_choice', silent: 'silent', knot: 'ca06_notice', stub: 'zainab_hussain', staffBarks: 2, verdicts: ['report', 'verify'], values: ['check', 'fine', 'silent'], panelEntries: 5, extraReads: ['kit_key_caught', 'kit_ca06_out'], arrayWrap: true },
   ca09_passwords: { ep: 'ca09', company: 'tarrowby_logistics', setPiece: 'ca09_note_on_screen', walker: 'kit_chidi_okeke', partner: 'kit_fatima_begum', hostId: 'nilesh_solanki', there: 'kit_ca09_note_up', choice: 'kit_ca09_note_choice', silent: 'silent', knot: 'ca09_note', visit: 'ca09_visit', stub: 'chidi_okeke', staffBarks: 2, verdicts: undefined, values: ['mention', 'fine', 'silent'], panelEntries: 2, arrayWrap: false },
   ca15_shadow_it: { ep: 'ca15', company: 'tarrowby_logistics', setPiece: 'ca15_found_stick', visit: 'ca15_visit', walker: 'kit_fatima_begum', partner: 'kit_chidi_okeke', hostId: 'nilesh_solanki', there: 'kit_ca15_there', choice: 'kit_ca15_stick_choice', silent: 'leave', knot: 'ca15_stick', stub: 'fatima_begum', staffBarks: 3, verdicts: ['report', 'verify'], values: ['handin', 'lost', 'leave'], panelEntries: 3, arrayWrap: true },
-  ca16_insider_risk: { ep: 'ca16', company: 'quayholt_insurance', setPiece: 'ca16_borrowed_login', walker: 'kit_niamh_doherty', partner: 'kit_darren_price', hostId: 'anjali_rao', there: 'kit_ca16_there', choice: 'kit_ca16_signin_choice', silent: 'silent', knot: 'ca16_signin', visit: 'ca16_visit', stub: 'niamh_doherty', staffBarks: 2, verdicts: ['report', 'verify'], values: ['desk', 'lend', 'silent'], panelEntries: 6, extraReads: ['kit_key_caught'], arrayWrap: false },
+  ca16_insider_risk: { ep: 'ca16', company: 'quayholt_insurance', setPiece: 'ca16_borrowed_login', walker: 'kit_niamh_doherty', partner: 'kit_darren_price', hostId: 'anjali_rao', there: 'kit_ca16_there', choice: 'kit_ca16_signin_choice', silent: 'silent', knot: 'ca16_signin', visit: 'ca16_visit', stub: 'niamh_doherty', staffBarks: 4, verdicts: ['report', 'verify'], values: ['desk', 'lend', 'silent'], panelEntries: 6, extraReads: ['kit_key_caught'], arrayWrap: false },
 };
 const W34 = { ...W3, ...W4 };
 // Wave 5 (WAVE5_BUILD.md s12): ca13, ca14, ca05 and ca02 are colleague requests with a follow-through. The map is EMPTY
@@ -1702,7 +1704,9 @@ test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked
     // come after the reminder with the other late keys
     // ca07/ca13: the done-after-X-close mapping (done writes silent for a player who X-closed and walked off) is the very last mapping
     const isDoneSilent = (m) => (ep === 'ca07' || ep === 'ca13') && /^global_variable_changed:kit_ca\d+_done$/.test(m.eventPattern || '') && Object.values(m.setGlobal || {}).includes('silent') && /_talked === true/.test(m.condition || '');
-    const isLateSlip = (m) => ((ep === 'ca14' || ep === 'ca18') && (isSlipMap(m) || isSlipReload(m))) || isDoneSilent(m) || isHeardClone(m) || isClockMap(m);
+    // ca16: Niamh's give-up bark on 'silent' (a lastKeys mapping) is the very last of her list
+    const isGiveUpBark = (m) => ep === 'ca16' && !!m.bark && m.eventPattern === `global_variable_changed:${w.choice}` && /value === 'silent'/.test(m.condition || '');
+    const isLateSlip = (m) => ((ep === 'ca14' || ep === 'ca18') && (isSlipMap(m) || isSlipReload(m))) || isDoneSilent(m) || isHeardClone(m) || isClockMap(m) || isGiveUpBark(m);
     const cmR = cm.filter((m) => !isReminderMap(m) && !isSlipWalk(m) && !isLateSlip(m));
     assert.ok(cm.slice(cmR.length).every((m) => isReminderMap(m) || isSlipWalk(m) || isLateSlip(m)), `${name}: only reminder cues, the A3a slip walk and the late slip keys follow the tail keys`);
     assert.ok(cmR.slice(cmR.length - tailN).every((m) => m.eventPattern !== 'game_loaded' || isSlipReload(m)), `${name}: the ${tailN} tail mapping(s) are not re-arms`);
