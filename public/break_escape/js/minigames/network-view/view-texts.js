@@ -46,6 +46,7 @@ export const sessionGrantText = (host, who) => `You now hold a session on ${host
 // In the finding a technique has just worked on (the Terminal keeps RECORD_GRANT_TEXT)
 export const WORKED_TAG_TEXT = 'WORKED';
 export const RECORD_GAINED_TEXT = "You're into this machine's settings.";
+export const PRINT_CARDS_TEXT = 'You can print blank cards at it.';
 export const workedText = (name) => (name ? `${name} worked.` : 'That worked.');
 export const pickedText = (alias, name) => `Finding ${alias} with ${name}`;
 export const COMPROMISED_TEXT = 'Compromised';

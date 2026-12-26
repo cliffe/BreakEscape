@@ -91,7 +91,7 @@ import {
     parseUseTarget, findTechnique, refusalLine, isWrongPick, keepKinds, hintMode, sessionWho, unplugNoticeText, maskKinds, maskAnswer
 } from './ops-model.js';
 import {
-    NO_FINDINGS_TEXT, CREDENTIAL_GRANT_TEXT, RECORD_GRANT_TEXT, RECORD_GAINED_TEXT, sessionGrantText, SKIN_LABELS, REQUEST_FAILED_TEXT
+    NO_FINDINGS_TEXT, CREDENTIAL_GRANT_TEXT, RECORD_GRANT_TEXT, RECORD_GAINED_TEXT, PRINT_CARDS_TEXT, sessionGrantText, SKIN_LABELS, REQUEST_FAILED_TEXT
 } from './view-texts.js';
 import { offers, hostAction, resourceAction, downState, shareLockable, LOCAL_ACTIONS } from './view-controls.js';
 import { PanelsRenderer } from './network-view-panels.js';
@@ -295,6 +295,27 @@ export class NetworkViewMinigame extends MinigameScene {
         this.showHeader();
         this.bindDelegates();
         this.loaded = this.load();
+    }
+
+    /** Whether the server says a card can be printed now; null when it gives no answer. */
+    async readCanPrint() {
+        try {
+            const body = await this._api().get('/writable_cards');
+            return typeof body?.canPrint === 'boolean' ? body.canPrint : null;
+        } catch {
+            return null;
+        }
+    }
+
+    /** The answer names no print host: `canPrint` turning true with a use is what says this machine is it. */
+    async notePrinter(findingId) {
+        if (this._printBefore?.get(findingId) !== false) return;
+        const worked = await this.readCanPrint() === true && this.workedBy?.get(findingId);
+        if (!worked) return;
+        worked.also = PRINT_CARDS_TEXT;
+        this.redraw();
+        const alias = findFinding(this.view, findingId)?.finding.alias;
+        this.renderer.scrollIntoViewSoft?.(this.renderer.findingElement?.(alias)?.querySelector?.('.network-finding-worked'));
     }
 
     /**
@@ -960,6 +981,8 @@ export class NetworkViewMinigame extends MinigameScene {
             if (action === 'confirm') return await this._api().networkConfirm(this.footholdId, { findingId: target });
             if (action === 'use') {
                 const t = parseUseTarget(target);
+                // Only a scenario with blank cards asks: read before the use, to compare with after it
+                if (window.gameScenario?.captureRecheck) (this._printBefore ??= new Map()).set(t.finding, await this.readCanPrint());
                 return await this._api().networkTechnique(this.footholdId, { findingId: t.finding, itemId: techniqueItemId(this.view, t.card) });
             }
             return await this._api().networkScan(this.footholdId, { [action === 'sweep' ? 'networkId' : 'hostId']: target });
@@ -1083,6 +1106,7 @@ export class NetworkViewMinigame extends MinigameScene {
         (this.workedBy ??= new Map()).set(finding, {
             name: findTechnique(this.view, card)?.name || '', grant, gain, access: this.lastGrant?.access
         });
+        this.printerNoted = this.notePrinter(finding);
     }
 
     /** What a session grant leaves in the Techniques panel: the host, the account and the access level. */

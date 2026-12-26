@@ -1139,3 +1139,32 @@ test('a record grant shows in the finding: tag, line, no Try button, nothing in 
         assert.ok(q('[data-finding="f1"] .network-finding-worked'), 'a redraw keeps it');
     } finally { serverHints = ''; }
 });
+
+test('the print host is named in the finding only when the use is what lets a card be printed', async () => {
+    const line = () => q('[data-finding="f1"] .network-finding-worked').textContent.trim();
+    const PRINT = 'You can print blank cards at it.';
+    try {
+        for (const [reads, said] of [[[false, true], true], [[false, false], false], [[true, true], false]]) {
+            setup(ENTRY());
+            window.gameScenario = { captureRecheck: true };
+            const left = [...reads];
+            window.ApiClient.get = async (path) => { calls.push(['get', path]); return { canPrint: left.shift() }; };
+            await open();
+            techImpl = async () => ({ success: true, grant: 'record' });
+            await pick('f1', 'factory_defaults');
+            useBtn().click();
+            await settle();
+            assert.equal(line().endsWith(`settings. ${PRINT}`), said, String(reads));
+            assert.ok(calls.some(c => c[0] === 'get' && c[1] === '/writable_cards'));
+        }
+        setup(ENTRY());
+        window.gameScenario = {};
+        window.ApiClient.get = async () => { throw new Error('not asked without blank cards'); };
+        await open();
+        techImpl = async () => ({ success: true, grant: 'record' });
+        await pick('f1', 'factory_defaults');
+        useBtn().click();
+        await settle();
+        assert.ok(!line().includes(PRINT));
+    } finally { delete window.gameScenario; }
+});
