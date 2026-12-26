@@ -4228,7 +4228,16 @@
             {
               "type": "ops_log_terminal", "id": "lodge_doorctl_log", "name": "Reader log", "takeable": false,
               "observations": "The door controller's reader log.",
-              "minigameData": { "logSource": "door_controller" }
+              "_comment": "Payoff audit: the same log as the office panel (lodge_door_log), reached over the network. Same row, same done-global, so whichever is flagged first lands menon_w and oduya_w once (t_lodge_02/03 are once) and the other shows it flagged.",
+              "routeFacts": ["lodge_menon_w", "lodge_oduya_w"],
+              "minigameData": {
+                "logSource": "door_controller",
+                "anomaly": { "rowId": "s7" },
+                "flagActionLabel": "Flag it",
+                "instructionText": "Hall, terrace, vestry: members' cards. Sea steps: no cards enrolled. Select the row that does not fit, press Flag it, then press CONFIRM.",
+                "flagCue": true,
+                "flagActions": [ { "type": "set_global", "key": "lodge_door_log_done", "value": true } ]
+              }
             }
           ]
         },
