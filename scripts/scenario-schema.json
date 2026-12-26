@@ -153,6 +153,10 @@
       "type": "boolean",
       "description": "When true the player cannot attack: no punching, no interact/attack mode toggle, and no combat tutorial step. For non-combat scenarios such as the SIS serious games."
     },
+    "gunGreyBox": {
+      "type": "boolean",
+      "description": "Grey-box trial of the revolver (systems/player-gun.js): a held item of type revolver can be drawn and fired. Stand-in art and sound; test scenarios only."
+    },
     "creditsTheme": {
       "type": "string",
       "enum": ["safetynet", "cyber"],
