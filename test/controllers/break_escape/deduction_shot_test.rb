@@ -47,6 +47,14 @@ module BreakEscape
       response.body.blank? ? nil : response.parsed_body # the 404 has no body
     end
 
+    # An accepted shot's full answer: ok, the rounds, the server writes (the count among them) and, when the noise
+    # landed, the doom view.
+    def assert_fired(body, left, noise: true)
+      assert_equal(noise ? %w[doom doomEffects ok rounds serverGlobals] : %w[ok rounds serverGlobals], body.keys.sort)
+      assert_equal [true, left], body.values_at('ok', 'rounds')
+      assert_equal left, body['serverGlobals'][ROUNDS]
+    end
+
     def state(game)
       game.reload.player_state
     end
@@ -93,7 +101,7 @@ module BreakEscape
       before = level(game)
       body = shoot(game, VALE, members: [ROSS])
       assert_response :ok
-      assert_equal({ 'ok' => true, 'rounds' => 5 }, body)
+      assert_fired(body, 5)
       assert_equal 5, rounds(game)
       assert_equal [ROSS, VALE], accusations(game).keys.sort
       assert_equal %w[open open], accusations(game).values.map { |a| a['state'] }
@@ -121,7 +129,7 @@ module BreakEscape
       game.save!
       assert_refused(game, 'finale_calm', VALE)
       before = level(game)
-      assert_equal({ 'ok' => true, 'rounds' => 5 }, shoot(game, ROSS, members: [VALE, ROSS]))
+      assert_fired(shoot(game, ROSS, members: [VALE, ROSS]), 5, noise: false)
       assert_equal({}, accusations(game))
       assert_equal 0, noise_count(game)
       assert_equal before, level(game)
@@ -161,21 +169,18 @@ module BreakEscape
       game = game_for
       body = shoot(game, VALE, members: ['zz_unknown', STEWARD, HANDLER, 7, nil, ROSS])
       assert_response :ok
-      assert_equal({ 'ok' => true, 'rounds' => 5 }, body)
+      assert_fired(body, 5)
       assert_equal [ROSS, VALE], accusations(game).keys.sort
       assert_not_includes response.body, 'zz_unknown'
       assert_not_includes state(game).to_json, 'zz_unknown'
     end
 
-    test 'the same shotId twice: the same answer, one round, one noise' do
+    test 'the same shotId twice: the same count, one round, one noise, and the repeat answers bare' do
       game = game_for
-      first = shoot(game, VALE, id: 'shot-1')
-      first_body = response.body
+      assert_fired(shoot(game, VALE, id: 'shot-1'), 5)
       after_first = state(game).deep_dup
-      second = shoot(game, VALE, id: 'shot-1')
+      assert_equal({ 'ok' => true, 'rounds' => 5 }, shoot(game, VALE, id: 'shot-1'))
       assert_response :ok
-      assert_equal first, second
-      assert_equal first_body, response.body
       assert_equal after_first, state(game)
       assert_equal 5, rounds(game)
       assert_equal 1, noise_count(game)
@@ -184,9 +189,59 @@ module BreakEscape
     test 'a repeat of the last round answers ok, not empty' do
       game = game_for
       set_rounds(game, 1)
-      assert_equal({ 'ok' => true, 'rounds' => 0 }, shoot(game, VALE, id: 'last'))
+      assert_fired(shoot(game, VALE, id: 'last'), 0)
       assert_equal({ 'ok' => true, 'rounds' => 0 }, shoot(game, VALE, id: 'last'))
       assert_response :ok
+    end
+
+    test 'with more than eight rounds every shot id is remembered' do
+      sc = shot_scenario
+      sc['social']['deduction']['shot']['rounds'] = 12
+      sc['globalVariables'][ROUNDS] = 12
+      game = game_for(scenario: sc)
+      set_rounds(game, 12)
+      10.times { |i| shoot(game, VALE, id: "s#{i}") }
+      assert_equal 2, rounds(game)
+      assert_equal({ 'ok' => true, 'rounds' => 11 }, shoot(game, VALE, id: 's0'))
+      assert_equal 2, rounds(game)
+    end
+
+    test 'a shot from before a Start over is 410 and spends nothing' do
+      game = body_search_game
+      post reset_game_url(game), params: { runIds: true }, as: :json
+      old_run = game.reload.run_id
+      post reset_game_url(game), params: { runIds: true }, as: :json
+      assert_not_equal old_run, game.reload.run_id
+      before = state(game).deep_dup
+      post deduction_shot_game_url(game), params: body_params(VALE, [VALE], 'stale').merge(runId: old_run), as: :json
+      assert_response :gone
+      assert_equal before, state(game)
+      post deduction_shot_game_url(game), params: body_params(VALE, [VALE], 'live').merge(runId: game.run_id), as: :json
+      assert_response :ok
+      assert_fired(response.parsed_body, 5)
+    end
+
+    test 'the shot target can be searched at once; a member named beside them keeps the normal time' do
+      game = game_for
+      shoot(game, VALE, members: [ROSS])
+      assert_equal 4000, accusations(game)[ROSS]['at'] - accusations(game)[VALE]['at']
+      game.reload.player_state['npcHostility'] = { VALE => { 'ko' => true }, ROSS => { 'ko' => true } }
+      game.save!
+      post deduction_settle_game_url(game), params: { suspect: ROSS, search: true }, as: :json
+      assert_equal 'too_soon', response.parsed_body['reason']
+      post deduction_settle_game_url(game), params: { suspect: VALE, search: true }, as: :json
+      assert_response :ok
+      assert response.parsed_body['settled']
+    end
+
+    test 'a shot at a member already accused backdates that accusation too' do
+      travel_to(Time.utc(2026, 12, 26, 12, 0, 0)) do
+        game = game_for
+        post deduction_accuse_game_url(game), params: { suspect: VALE }, as: :json
+        spoken = accusations(game)[VALE]['at']
+        shoot(game, VALE)
+        assert_equal spoken - 4000, accusations(game)[VALE]['at']
+      end
     end
 
     test 'a malformed shotId is refused and changes nothing' do
@@ -198,10 +253,12 @@ module BreakEscape
       assert_response :ok
     end
 
-    test 'the shot is role-blind: the same bytes for the cultist (A) and the innocent (B) before any search' do
-      seen = travel_to(Time.utc(2026, 12, 26, 12, 0, 0)) do
+    def shot_views(tide_start: nil)
+      travel_to(Time.utc(2026, 12, 26, 12, 0, 0)) do
         %w[A B].map do |fixture|
-          game = game_for(fixture: fixture)
+          sc = shot_scenario(fixture: fixture)
+          sc['doom']['start'] = sc['globalVariables']['doom_level'] = tide_start if tide_start
+          game = game_for(scenario: sc)
           get scenario_game_url(game), as: :json # settle any first-load writes before the baseline
           before = state(game).deep_dup
           shoot(game, VALE, members: [VALE], id: 'blind')
@@ -226,6 +283,18 @@ module BreakEscape
           out
         end
       end
+    end
+
+    test 'the shot is role-blind: the same bytes for the cultist (A) and the innocent (B) before any search' do
+      seen = shot_views
+      seen[0].each_key { |k| assert seen[0][k] == seen[1][k], "#{k} differs by role" }
+    end
+
+    test 'a shot whose noise crosses a threshold answers with it, the same bytes for either role' do
+      seen = shot_views(tide_start: 97)
+      body = JSON.parse(seen[0][:answer])
+      assert_equal true, body.dig('serverGlobals', 'doom_threshold_rite'), 'the crossing is in this answer'
+      assert_includes body['doomEffects'].to_json, 'open_rite'
       seen[0].each_key { |k| assert seen[0][k] == seen[1][k], "#{k} differs by role" }
     end
 
@@ -266,7 +335,7 @@ module BreakEscape
         get scenario_game_url(game), as: :json
         assert_equal 6, response.parsed_body.dig('savedGlobalVariables', ROUNDS)
         # the old run's shotId is forgotten with the run: it spends again
-        assert_equal({ 'ok' => true, 'rounds' => 5 }, shoot(game, VALE, id: 'before-reset'))
+        assert_fired(shoot(game, VALE, id: 'before-reset'), 5)
       end
     end
 
@@ -278,8 +347,9 @@ module BreakEscape
         spoken = game_for
         post deduction_accuse_game_url(spoken), params: { suspect: VALE }, as: :json
         assert_response :ok
-        assert_equal accusations(spoken), accusations(shot)
-        assert_equal %w[at state], accusations(shot)[VALE].keys.sort
+        said = accusations(spoken)[VALE]
+        assert_equal({ VALE => said.merge('at' => said['at'] - 4000) }, accusations(shot), 'all but the backdated time')
+        assert_equal %w[at state], said.keys.sort
       end
     end
   end
@@ -353,7 +423,8 @@ module BreakEscape
       game = made_game
       set_rounds(game, 1)
       first, second = two_shots(game, 'thread-a', 'thread-b')
-      assert_equal [200, { 'ok' => true, 'rounds' => 0 }], first
+      assert_equal 200, first[0]
+      assert_fired(first[1], 0)
       assert_equal [422, { 'ok' => false, 'reason' => 'empty' }], second
       assert_equal 0, rounds(game)
       assert_equal 1, noise_count(game)
@@ -362,8 +433,9 @@ module BreakEscape
     test 'the same shot sent twice at once spends one round' do
       game = made_game
       first, second = two_shots(game, 'twin', 'twin')
-      assert_equal [200, { 'ok' => true, 'rounds' => 5 }], first
-      assert_equal first, second
+      assert_equal 200, first[0]
+      assert_fired(first[1], 5)
+      assert_equal [200, { 'ok' => true, 'rounds' => 5 }], second
       assert_equal 5, rounds(game)
       assert_equal 1, noise_count(game)
     end
