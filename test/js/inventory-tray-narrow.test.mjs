@@ -1,6 +1,6 @@
 // UX slice 4 R1 (M3, m2): the inventory strip at phone width and its hover label.
 // - the strip shows a "more" cue at its right edge while slots are out of view, which
-//   scrolls a page on (or back to the start at the end); a slot added for a take is
+//   opens the All items panel (TRAY_PLAN.md, 26 Dec); a slot added for a take is
 //   scrolled into view; the strip's scrollbar is the shared pixel-art .pixel-scroll;
 // - a change while the pointer rests on a tray item (a wearable put on or taken off)
 //   sets the hover label again, so it never reads "(worn)" for an item taken off.
@@ -67,7 +67,7 @@ test('trayOverflowSide: none when everything fits, right while more is to the ri
     assert.equal(inv.trayOverflowSide({ scrollWidth: 504, clientWidth: 390, scrollLeft: 114 }), 'left');
 });
 
-test('the "more" cue shows while slots are out of view, and a tap scrolls on, then back', () => {
+test('the "more" cue shows while slots are out of view; a tap opens the All items panel and leaves the strip where it was', () => {
     const c = strip({ scrollWidth: 390, clientWidth: 390 });
     assert.equal(inv.updateTrayOverflow(), null);
     let btn = document.getElementById('inventory-more');
@@ -80,17 +80,31 @@ test('the "more" cue shows while slots are out of view, and a tap scrolls on, th
     btn = document.getElementById('inventory-more');
     assert.equal(btn.hidden, false);
     assert.equal(btn.dataset.side, 'right');
-    assert.equal(btn.getAttribute('aria-label'), 'More items');
+    assert.equal(btn.getAttribute('aria-label'), 'All items');
+    assert.equal(btn.getAttribute('aria-controls'), 'tray-panel');
+    assert.equal(btn.getAttribute('aria-expanded'), 'false');
     assert.equal(btn.tagName, 'BUTTON', 'a real button, so a tap or Enter works');
     assert.ok(c.classList.contains(inv.TRAY_OVERFLOW_CLASS), 'room at the end so the last slot clears the cue');
 
-    btn.click();
-    assert.equal(c.scrollLeft, 114, 'one tap scrolls on to the end here');
-    assert.equal(btn.dataset.side, 'left');
-    assert.equal(btn.getAttribute('aria-label'), 'Back to the first items');
-    btn.click();
-    assert.equal(c.scrollLeft, 0, 'and back to the start');
-    assert.equal(btn.dataset.side, 'right');
+    // The tap goes to the panel (ui/tray-panel.js); the strip does not scroll
+    const calls = [];
+    window.trayPanel = { toggle: (o) => calls.push(o) };
+    try {
+        btn.click();
+        assert.equal(calls.length, 1, 'one toggle per tap');
+        assert.equal(c.scrollLeft, 0, 'the strip stays put');
+    } finally {
+        delete window.trayPanel;
+    }
+    assert.doesNotThrow(() => btn.click(), 'no panel installed: nothing happens');
+});
+
+test('trayHiddenCount: the scrolling slots beyond those that fit', () => {
+    assert.equal(inv.trayHiddenCount(null), 0);
+    assert.equal(inv.trayHiddenCount({ overflow: false, k: 4, jMax: 0 }), 0);
+    const layout = inv.trayLayoutSnap({ fullWidth: 844, pinnedRight: 252, slotStart: 252, pitch: 70, slotBox: 60, count: 17, minGutter: 48 });
+    assert.equal(layout.overflow, true);
+    assert.equal(inv.trayHiddenCount(layout), 17 - layout.k);
 });
 
 test('a slot added at the end is scrolled fully into view', () => {

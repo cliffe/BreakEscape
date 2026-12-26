@@ -131,3 +131,127 @@
     z-index: 10;
     border-radius: 0; /* Maintain pixel-art aesthetic */
 } 
+
+/* The tray's "more" cue with a count of the slots out of view ("+14", inventory.js
+   updateTrayOverflow): the count replaces the chevron (ui-themes.css #inventory-more) */
+#inventory-more[data-count]::before {
+    display: none;
+}
+
+#inventory-more .tray-more-count {
+    font-family: 'GNF', monospace;
+    font-size: calc(16px * var(--hud-zoom, 1));
+    line-height: 1;
+    color: #fff;
+    pointer-events: none;
+}
+
+/* The "All items" panel (ui/tray-panel.js): every carried item above the tray.
+   inline style sets right, bottom, max-width and max-height from the tray */
+#tray-panel {
+    position: fixed;
+    z-index: 1002;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    border: 2px solid #fff;
+    border-radius: 0;
+    background: rgb(20 22 40 / 94%);
+    font-family: 'GNF', monospace;
+    font-size: 16px;
+    color: #fff;
+    touch-action: manipulation;
+}
+
+#tray-panel[hidden] {
+    display: none;
+}
+
+#tray-panel .tray-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-left: 8px;
+    border-bottom: 2px solid rgba(255, 255, 255, 0.5);
+}
+
+#tray-panel .tray-panel-title {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+#tray-panel .tray-panel-close {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-left: 2px solid rgba(255, 255, 255, 0.5);
+    border-radius: 0;
+    background: none;
+    color: #fff;
+    font-family: 'GNF', monospace;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+#tray-panel .tray-panel-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, 60px);
+    gap: 4px;
+    padding: 6px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+#tray-panel .tray-panel-item {
+    position: relative;
+    width: 60px;
+    height: 60px;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid rgba(255, 255, 255, 0.5);
+    border-radius: 0;
+    background: rgb(149 157 216 / 80%);
+    cursor: pointer;
+}
+
+#tray-panel .tray-panel-item img {
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+    image-rendering: pixelated;
+    pointer-events: none;
+}
+
+#tray-panel .tray-panel-item:hover,
+#tray-panel .tray-panel-item:focus-visible,
+#tray-panel .tray-panel-close:hover,
+#tray-panel .tray-panel-close:focus-visible {
+    border-color: #fff;
+    outline: none;
+}
+
+/* Gained since the panel was last open */
+#tray-panel .tray-panel-item.tray-panel-new {
+    border-color: #ffd400;
+}
+
+#tray-panel .tray-panel-badge {
+    position: absolute;
+    top: 0;
+    right: 0;
+    min-width: 16px;
+    padding: 0 2px;
+    background: #c0392b;
+    font-size: 16px;
+    line-height: 16px;
+    text-align: center;
+    pointer-events: none;
+}

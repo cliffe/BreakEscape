@@ -222,9 +222,9 @@ function refreshHoveredLabel(items) {
 
 // ---------------------------------------------------------------------------
 // The tray at narrow widths (UX slice 4 R1 M3): when the slots run past the
-// strip's end, a "more" cue sits at its right edge. Tapping it scrolls one page
-// on, or back to the start once at the end. A slot added for a take is scrolled
-// into view, so a fresh take is never off screen.
+// strip's end, a "more" cue sits at its right edge, showing how many slots are out
+// of view ("+14"). Tapping it opens the "All items" panel (ui/tray-panel.js). A slot
+// added for a take is scrolled into view, so a fresh take is never off screen.
 // ---------------------------------------------------------------------------
 
 export const TRAY_OVERFLOW_CLASS = 'tray-overflows';
@@ -580,6 +580,13 @@ function trayPinnedWidth(container) {
     return Math.max(0, group.getBoundingClientRect().right - container.getBoundingClientRect().left);
 }
 
+/** Slots out of the strip's view (pure): the scrolling slots beyond the k that fit (count - k). 0 when all fit. */
+export function trayHiddenCount(layout) {
+    return layout?.overflow ? Math.max(0, layout.jMax || 0) : 0;
+}
+
+export const TRAY_MORE_LABEL = 'All items';
+
 function trayMoreButton(container) {
     let btn = document.getElementById(TRAY_MORE_ID);
     if (btn || !container?.parentNode) return btn;
@@ -587,17 +594,16 @@ function trayMoreButton(container) {
     btn.id = TRAY_MORE_ID;
     btn.type = 'button';
     btn.hidden = true;
-    btn.setAttribute('aria-label', 'More items');
+    btn.setAttribute('aria-label', TRAY_MORE_LABEL);
+    btn.setAttribute('aria-controls', 'tray-panel');
+    btn.setAttribute('aria-expanded', 'false');
+    const count = document.createElement('span');
+    count.className = 'tray-more-count';
+    btn.appendChild(count);
+    // The panel (ui/tray-panel.js, window.trayPanel) owns aria-expanded. detail 0: Enter or Space
     btn.addEventListener('click', (e) => {
         e.stopPropagation();
-        const side = trayOverflowSide(container);
-        const layout = trayMeasure(container);
-        if (layout?.overflow) {
-            const j = traySnapWindow(layout, container.scrollLeft);
-            container.scrollLeft = traySnapScroll(layout, side === 'right' ? j + Math.max(1, layout.k - 1) : 0);
-        } else if (side === 'right') container.scrollBy({ left: Math.max(68, container.clientWidth - trayPinnedWidth(container) - 140), behavior: 'auto' });
-        else if (side === 'left') container.scrollTo({ left: 0, behavior: 'auto' });
-        updateTrayOverflow();
+        window.trayPanel?.toggle?.({ keyboard: e.detail === 0 });
     });
     btn.addEventListener('mouseenter', () => setHudLabel(btn.getAttribute('aria-label')));
     btn.addEventListener('mouseleave', () => clearHudLabel());
@@ -642,7 +648,12 @@ export function updateTrayOverflow() {
     btn.hidden = !side;
     if (side) {
         btn.dataset.side = side;
-        btn.setAttribute('aria-label', side === 'right' ? 'More items' : 'Back to the first items');
+        // "+N" out of view; with no layout to read (no count) the chevron shows instead
+        const n = trayHiddenCount(layout);
+        const count = btn.querySelector('.tray-more-count');
+        const text = n > 0 ? `+${n}` : '';
+        if (count && count.textContent !== text) count.textContent = text;
+        if (n > 0) btn.dataset.count = String(n); else delete btn.dataset.count;
         // As tall as a slot and level with the slots, at the strip's right end
         const r = container.getBoundingClientRect();
         const slotBox = container.querySelector('.inventory-slot')?.getBoundingClientRect();
@@ -2204,7 +2215,7 @@ window.removeFromInventory = removeFromInventory;
 window.addNotepadToInventory = addNotepadToInventory;
 window.createItemIdentifier = createItemIdentifier;
 window.handleKeyRingInteraction = handleKeyRingInteraction;
-window.updatePhoneBadge = updatePhoneBadge; window.refreshInventoryTray = refreshInventoryTray; window.updateTrayOverflow = updateTrayOverflow;
+window.updatePhoneBadge = updatePhoneBadge; window.refreshInventoryTray = refreshInventoryTray; window.updateTrayOverflow = updateTrayOverflow; window.revealTraySlot = revealTraySlot;
 window.registerTrayRule = registerTrayRule;
 window.showServerItem = showServerItem;
 window.syncInventoryFromServer = syncInventoryFromServer;
