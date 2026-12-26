@@ -43,9 +43,9 @@ const fresh = async (globals = {}) => {
     return sim;
 };
 
-test('there are three staff lockers, and the new HaX mappings are the last five', () => {
+test('there are three staff lockers, and the five v2 HaX mappings sit just before the seven v3 texts', () => {
     assert.equal(new Set(lockers).size, 3);
-    const [open, tidy, ...ticks] = hax.slice(-5);
+    const [open, tidy, ...ticks] = hax.slice(-12, -7);
     assert.equal(open.eventPattern, 'item_unlocked');
     assert.equal(tidy.eventPattern, 'global_variable_changed:nightshade_tidied');
     assert.deepEqual(ticks.map((m) => m.completeTask), ['name_the_mole', 'name_the_mole', 'name_the_mole']);

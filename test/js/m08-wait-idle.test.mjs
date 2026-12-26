@@ -38,7 +38,8 @@ const FLAGGED = [
     21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 59, 60, 61, 62, 63, 64, 65,
     70, 74, 78, 79, 80, 81, 83, 84, 85, 86, 87, 88, 89, 96, 97, 115, 116, 117,
     118, 119, 121, 122, 123, 124, 130, 131, 132, 133, 138, 139, 144, 145, 147, 148, 149,
-    151 // m08 fixes v2: the locker-source tidy text
+    151, // m08 fixes v2: the locker-source tidy text
+    155, 156, 157, 158, 159, 160, 161 // m08 fixes v3: the chain texts and the print result
 ];
 
 // Bursts that can co-fire or follow within a few seconds of the same step.
@@ -54,7 +55,7 @@ const SEQUENCES = [
 
 test('each flagged m08 story text has waitUntilIdle: true', { skip }, () => {
     const maps = hax().eventMappings;
-    assert.equal(maps.length, 155, 'HaX mapping count (index key)');
+    assert.equal(maps.length, 162, 'HaX mapping count (index key)');
     // m08 fixes v2: 150 and 152-154 are state-only mappings, with no text to flag
     for (const i of [150, 152, 153, 154]) assert.equal(maps[i].sendTimedMessage, undefined, `mapping ${i}`);
     for (const i of FLAGGED) {
