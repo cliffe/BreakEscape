@@ -744,7 +744,7 @@
       "properties": {
         "whenGlobal": { "type": "string", "minLength": 1, "description": "A declared global: talk closes while it is true." },
         "untilGlobal": { "type": "string", "minLength": 1, "description": "A declared global: talk opens again once it is true." },
-        "line": { "type": "string", "minLength": 1, "maxLength": 120, "description": "The refusal, said by the person tapped (plain, short, voiced with their voice)." },
+        "line": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "\\S", "description": "The refusal, said by the person tapped (plain, short, voiced with their voice)." },
         "phoneMembers": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true, "description": "NPC ids whose phone threads refuse while talk is closed." }
       }
     },
