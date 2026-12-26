@@ -199,7 +199,7 @@ function fakeRuntime(globals, suspects, angry, { answer = null } = {}) {
     };
 }
 
-function live({ hostile = [], sprites, suspects = [], requestShot, answer = null, rounds = ROUNDS } = {}) {
+function live({ hostile = [], sprites, suspects = [], requestShot, answer = null, rounds = ROUNDS, confirm = async () => true, staff = [], names = {} } = {}) {
     const angry = new Set(hostile), down = new Set(), said = [];
     const globals = { bs_rounds: rounds };
     const rt = fakeRuntime(globals, suspects, angry, { answer });
@@ -218,6 +218,9 @@ function live({ hostile = [], sprites, suspects = [], requestShot, answer = null
         gameAlert: (text) => said.push(text),
         soundManager: { play: () => {} },
         inventory: { items: [] },
+        deductionStrings: undefined,
+        npcManager: { getNPC: (id) => (names[id] ? { displayName: names[id] } : null) },
+        socialInfluence: { isSocialCharacter: (id) => staff.includes(id) },
         npcHostileSystem: {
             isNPCKO: (id) => down.has(id),
             isNPCHostile: (id) => angry.has(id),
@@ -227,7 +230,7 @@ function live({ hostile = [], sprites, suspects = [], requestShot, answer = null
             damageNPC: (id) => down.add(id)
         }
     });
-    return { handle: installPlayerGun({}, { requestShot }), down, said, rt, globals, angry };
+    return { handle: installPlayerGun({}, { requestShot, confirm }), down, said, rt, globals, angry };
 }
 const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
 
@@ -283,7 +286,6 @@ test('a refused shot costs nothing and lands nothing; ok then knocks out, and th
         return { ok: true, rounds: 3 };
     } });
     handle.draw();
-    handle._skipConfirm = true;
     assert.equal(handle.handleTap(100, 120, { people: [sprite('member', 100)] }), true);
     await settle();
     assert.equal(down.size, 0);
@@ -349,4 +351,43 @@ test('a tray redraw keeps the DRAWN tag and frame on a rebuilt slot', async () =
     assert.equal(slot.classList.contains('tray-gun-drawn'), false);
     assert.equal(slot.querySelector('.tray-gun-label'), null);
     delete globalThis.document;
+});
+
+// ---- the room confirm (T4 4.3) ---------------------------------------------
+
+test('joinNames and the confirm text: one line for the members, one for the staff', () => {
+    assert.equal(gun.joinNames(['Ana']), 'Ana');
+    assert.equal(gun.joinNames(['Ana', 'Bram']), 'Ana and Bram');
+    assert.equal(gun.joinNames(['Ana', 'Bram', 'Cole']), 'Ana, Bram and Cole');
+    assert.equal(gun.confirmText(gun.CONFIRM_DEFAULTS, ['Ana', 'Bram', 'Cole'], ['Gwen', 'Kwame']),
+        'Fire here? Ana, Bram and Cole will each take it as an accusation.\nGwen and Kwame will see it.');
+    assert.equal(gun.confirmText(gun.CONFIRM_DEFAULTS, ['Ana']), 'Fire here? Ana will each take it as an accusation.');
+});
+
+test('a shot with calm members in the room asks first, "Not yet" first and no X; every calm member is sent', async () => {
+    const asked = [];
+    let held = null;
+    const sprites = [sprite('ana', 100, 40), sprite('bram', 140, 60), sprite('gwen', 60, 200), sprite('h', 200, 180)];
+    const { handle, rt } = live({ suspects: ['ana', 'bram'], hostile: ['h'], staff: ['gwen'], sprites,
+        names: { ana: 'Ana', bram: 'Bram', gwen: 'Gwen' },
+        confirm: async (...a) => { asked.push(a); held = window.playerGun.holdsAttacks(); return false; } });
+    handle.draw();
+    assert.equal(await handle._fireAt(sprites[3]), 'not yet', 'a hostile target still asks while calm members stand');
+    assert.equal(held, true, 'attackers hold while it is open');
+    assert.equal(handle.holdsAttacks(), false);
+    assert.equal(rt.posts.length, 0, 'Not yet spends nothing');
+    assert.deepEqual(asked[0], ['Fire here? Ana and Bram will each take it as an accusation.\nGwen will see it.', 'Fire', 'Not yet', { safeFirst: true }]);
+});
+
+test('Fire sends the named members; one who turned hostile meanwhile is dropped; nobody calm means no confirm', async () => {
+    const sprites = [sprite('ana', 100), sprite('bram', 140, 60)];
+    let angry;
+    const { handle, rt, angry: a } = live({ suspects: ['ana', 'bram'], sprites, confirm: async () => { angry.add('bram'); return true; } });
+    angry = a;
+    handle.draw();
+    assert.equal(await handle._fireAt(sprites[0]), 'fired');
+    assert.deepEqual(rt.posts[0].members, ['ana']);
+    const lone = live({ hostile: ['h'], sprites: [sprite('h', 200)], confirm: async () => assert.fail('asked') });
+    lone.handle.draw();
+    assert.equal(await lone.handle._fireAt(sprite('h', 200)), 'fired');
 });

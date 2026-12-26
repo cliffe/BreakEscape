@@ -102,6 +102,27 @@ export function fireKeyTarget(candidates, { hostile, ko, distance, clear }) {
     return null;
 }
 
+/** Names joined for a line: "A", "A and B", "A, B and C". Pure. */
+export function joinNames(names) {
+    const list = (names || []).filter(n => typeof n === 'string' && n);
+    if (list.length <= 1) return list[0] || '';
+    return `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`;
+}
+
+/** The room confirm's text: the members it names, then one line for any staff who will see. Pure. */
+export function confirmText(S, memberNames, staffNames = []) {
+    const fill = (t, names) => String(t).replace(/<names>/g, joinNames(names));
+    const lines = [fill(S.shotConfirm, memberNames)];
+    if (staffNames.length) lines.push(fill(S.shotWitnesses, staffNames));
+    return lines.join('\n');
+}
+export const CONFIRM_DEFAULTS = {
+    shotConfirm: 'Fire here? <names> will each take it as an accusation.',
+    shotConfirmYes: 'Fire',
+    shotWitnesses: '<names> will see it.',
+    fightConfirmNotYet: 'Not yet'
+};
+
 /** The nearest of eight facing names for a vector (atlas names, as player.js uses). Pure. */
 export function eightWay(dx, dy) {
     const ang = Math.atan2(dy, dx);   // y grows down
@@ -312,6 +333,44 @@ export function installPlayerGun(scene, deps = {}) {
         if (typeof rt?.shotMembers === 'function') return rt.shotMembers(ids);
         return [...new Set(ids)].filter(id => is.member({ npcId: id }) && !is.hostile({ npcId: id }));
     }
+    const nameOf = (id) => {
+        const n = w.npcManager?.getNPC?.(id);
+        return n?.displayName || n?.name || id;
+    };
+    /** Staff (an influence character who is no case member) standing in the room with a clear line to the player. */
+    function staffWatching() {
+        const from = playerFrom();
+        const sight = w.npcSightOcclusion;
+        const out = [];
+        for (const n of roomSprites()) {
+            const id = n?.npcId;
+            if (!id || out.includes(id) || is.member(n) || is.ko(n) || npcRoom(n) !== w.currentPlayerRoom) continue;
+            let social = false;
+            try { social = w.socialInfluence?.isSocialCharacter?.(id) === true; } catch (e) { social = false; }
+            if (!social) continue;
+            const feet = feetOf(n);
+            if (from && feet && typeof sight?.isClearBetween === 'function' && !sight.isClearBetween(feet, from)) continue;
+            out.push(id);
+        }
+        return out;
+    }
+    let confirming = false;
+    /** Ask before a shot that accuses: true to fire. Attackers hold while it is open (npc-attack-guard.js). */
+    async function askRoom(members) {
+        const S = { ...CONFIRM_DEFAULTS, ...(w.deductionStrings || {}) };
+        const text = confirmText(S, members.map(nameOf), staffWatching().map(nameOf));
+        const ask = deps.confirm || w.gameConfirm;
+        if (typeof ask !== 'function') return false;
+        confirming = true;
+        try {
+            return (await ask(text, S.shotConfirmYes, S.fightConfirmNotYet, { safeFirst: true })) === true;
+        } catch (e) {
+            return false;
+        } finally {
+            confirming = false;
+        }
+    }
+
     function shotBody(npc, members) {
         let run = null;
         try { run = w.stateSync?.runStamp?.() || null; } catch (e) { run = null; }
@@ -319,11 +378,23 @@ export function installPlayerGun(scene, deps = {}) {
     }
 
     async function fireAt(npc) {
-        if (gate.inFlight) return 'busy';
-        const loaded = rounds() > 0;
+        if (gate.inFlight || confirming) return 'busy';
+        let loaded = rounds() > 0;
         if (loaded && !lineTo(npc)) { say(MSG.blocked); return 'blocked'; }
+        let members = loaded ? roomMembers() : [];
+        // T4 4.3: any calm standing member in the room makes it an accusation: ask first, even mid-fight
+        if (members.length) {
+            try { deps.stopClickToMove?.(); } catch (e) { /* not walking */ }
+            if (!(await askRoom(members))) return 'not yet';
+            if (gate.inFlight) return 'busy';
+            // Only names the confirm showed are sent; whoever has since left, gone down or turned is dropped
+            const now = roomMembers();
+            members = members.filter(id => now.includes(id));
+            if (is.ko(npc)) return 'gone';
+            loaded = rounds() > 0;
+            if (loaded && !lineTo(npc)) { say(MSG.blocked); return 'blocked'; }
+        }
         if (loaded) stopAndFace(npc);
-        const members = loaded ? roomMembers() : [];
         const result = await gate.fire(npc.npcId, {
             body: shotBody(npc, members),
             onEmpty: () => { playSound('lockpick_click'); say(MSG.empty, 'info'); },
@@ -344,6 +415,8 @@ export function installPlayerGun(scene, deps = {}) {
     const handle = {
         rounds,
         inFlight: () => gate.inFlight,
+        /** True while the room confirm is open: hostiles hold their attacks (npc-attack-guard.js). */
+        holdsAttacks: () => confirming,
         isDrawn: () => drawn,
         ownsItem: (data) => data?.type === GUN_ITEM_TYPE,
         decorateSlot,

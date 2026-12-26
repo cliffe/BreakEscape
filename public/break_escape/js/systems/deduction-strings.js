@@ -18,6 +18,8 @@ export const OVERRIDABLE_KEYS = [
     'retryBody', 'noBlameMissedClue', 'noBlameRuleMisread', 'noBlameAllRight', 'noBlameWorkedOut', 'notesHow',
     // EP1 (lodge plan §8.1, d17): the first-punch confirm, its two buttons and the debrief's line
     'fightConfirm', 'fightConfirmFight', 'fightConfirmNotYet', 'accuseConfirm', 'accuseConfirmYes', 'debriefNamedByFight',
+    // EH1 revolver (T4 4.3): the room confirm, its button and the staff line (<names> joined "A, B and C")
+    'shotConfirm', 'shotConfirmYes', 'shotWitnesses',
     // BF-E2 (showcase fixes E2-a): a mission can rename the two call buttons
     'makeCall', 'confirmCall', 'clueAlreadyHeld',
     // the errand page's line about the talk meter: a mission can name the meter as its casebook does
@@ -140,6 +142,10 @@ const TABLE = {
     fightConfirmFight: 'Fight',
     fightConfirmNotYet: 'Not yet',
     fightRefused: "You can't start that now.",
+    // EH1 revolver (T4 4.3): "Not yet" (fightConfirmNotYet) comes first
+    shotConfirm: 'Fire here? <names> will each take it as an accusation.',
+    shotConfirmYes: 'Fire',
+    shotWitnesses: '<names> will see it.',
     fightSlow: 'No answer yet. If it goes through, the fight starts.',
     fightWaiting: 'Waiting for an answer.',
     debriefNamedByFight: 'Named by starting a fight.',
