@@ -572,6 +572,20 @@ export const kindOpen = (finding, shown = null) => finding?.kindShown === true |
  */
 export const opensKind = (view, answer) => isWrongPick(answer) && (hintMode(view) !== 'ask' || answer.kindShown === true);
 
+/**
+ * What to draw as worked on a finding: this window's own record of the use (`workedBy`), else the
+ * server's `workedWith`, which carries the card only. null when nothing has worked.
+ */
+export function workedOn(view, finding, workedBy = null) {
+    const here = workedBy?.get?.(finding?.id);
+    if (here) return here;
+    const id = finding?.workedWith;
+    if (typeof id !== 'string' || !id) return null;
+    const name = findTechnique(view, id)?.name;
+    // `session`: a card may be tried again unless the row holds its technique session
+    return { name: typeof name === 'string' ? name : '', grant: 'session', gain: '' };
+}
+
 /** "Kind: B" for a finding whose family the server has sent, or ''. */
 export function kindLine(finding) {
     const name = finding?.family?.name;

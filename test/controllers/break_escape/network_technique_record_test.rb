@@ -205,6 +205,31 @@ module BreakEscape
       assert_nil ops_state['opsWrong']
     end
 
+    test 'a finding says what worked on it only after the use, and still says so on a fresh load' do
+      record_game(cards: %w[card_factory card_listing])
+      checked
+      assert_not spool_row.key?('workedWith'), 'before it is opened'
+      ops_confirm(OFFICE, NOS::SPOOL)
+      used('card_listing')
+      assert_not spool_row.key?('workedWith'), 'after a wrong try'
+      used
+      assert_response :success, response.body
+      assert_equal 'factory_accounts', spool_row['workedWith']
+      @game = Game.find(@game.id)
+      assert_equal 'factory_accounts', spool_row['workedWith']
+    end
+
+    test 'a used finding with no knack record of this machine leaves workedWith out' do
+      record_game
+      checked
+      ops_confirm(OFFICE, NOS::SPOOL)
+      used
+      @game.reload
+      @game.player_state.delete('opsKnack')
+      @game.save!
+      assert_not spool_row.key?('workedWith')
+    end
+
     test 'an unconfirmed finding is refused' do
       record_game
       checked

@@ -2765,7 +2765,7 @@ class AccessLeakScanner
 
   # The keys a finding row may carry before its confirm (ops_finding_row: the unconfirmed set, plus `cli`
   # from the check).
-  # `kindShown` may come before the confirm too.
+  # `kindShown` may come before the confirm too; `workedWith` never does.
   OPS_UNCONFIRMED_KEYS = %w[id alias hostId service class severity summary status cli].freeze
 
   def scan_ops_never_keys(body, add)
@@ -2790,7 +2790,7 @@ class AccessLeakScanner
       early = !@ops_earned.include?("confirm:#{id}")
       add.call('ops_string', owner, '$.finding') if early && ops_row_settled?(hash.reject { |k, _| k.to_s == 'kindShown' })
       add.call('ops_string', owner, '$.finding') if ops_row_names_global?(hash)
-      add.call('ops_string', owner, '$.finding') if ops_row_technique?(hash) || ops_row_shape_bad?(hash)
+      add.call('ops_string', owner, '$.finding') if ops_row_technique?(hash.reject { |k, _| k.to_s == 'workedWith' }) || ops_row_shape_bad?(hash)
       add.call('ops_string', owner, '$.finding.family') if hash.key?('family') && !ops_row_family_ok?(id, hash['family'], early)
     end
   end
@@ -2856,7 +2856,7 @@ class AccessLeakScanner
   OPS_TECHNIQUE_REFUSAL_KEYS = %w[success reason need].freeze
   OPS_NEED_ROW_KEYS = %w[kind label met].freeze
   OPS_NEED_KINDS = %w[credential item itemType session global].freeze
-  OPS_FINDING_ROW_KEYS = (OPS_UNCONFIRMED_KEYS + %w[needs fixed falseBecause family fits kindShown]).freeze
+  OPS_FINDING_ROW_KEYS = (OPS_UNCONFIRMED_KEYS + %w[needs fixed falseBecause family fits kindShown workedWith]).freeze
   # A session answer (login_session_answer): no `technique` (the finding id) and no foothold's name.
   OPS_SESSION_KEYS = %w[npcId username displayName via portrait avatar access remote footholdId host].freeze
   # The entry of the held-card map in GET /network (ops_held_techniques).

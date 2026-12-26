@@ -349,6 +349,21 @@ module BreakEscape
       host && host[:services].find { |svc| svc['name'] == found[:service_name] }
     end
 
+    # The technique that worked on a used finding, from what is already stored: it fits the finding and
+    # its knack record has this machine. nil unless exactly one does (the record is kept only in a
+    # scenario that opts in to the knack).
+    def ops_worked_with(found)
+      return nil unless technique_finding_used?(found[:finding_id])
+
+      service = ops_finding_service(found)
+      registry = NetworkModel.techniques(scenario_data)
+      worked = ops_knack_record.select do |tid, hosts|
+        hosts.include?(found[:host_id]) && registry.key?(tid) &&
+          NetworkModel.technique_matches?(registry[tid], service, found[:entry])
+      end.keys
+      worked.length == 1 ? worked.first : nil
+    end
+
     # --- S2: the finding builder --------------------------------------------------------------
 
     # The findings the player holds on one service, built by the one builder, in finding id order.
@@ -395,6 +410,8 @@ module BreakEscape
       # "ask" mode: tells the browser that wrong picks have opened this kind (the row's `class` is
       # always sent; the browser withholds it until then).
       row['kindShown'] = true if ops_kind_opened?(found[:finding_id])
+      worked = ops_worked_with(found)
+      row['workedWith'] = worked if worked
       row
     end
 

@@ -1041,6 +1041,18 @@ hintsTest('ask: a row the server marks kindShown draws the kind and class with n
     assert.equal(classTag().textContent, M.classWord(F1.class));
 });
 
+hintsTest('a row with workedWith shows the WORKED tag and line with no use in this window', 'ask', async () => {
+    await mount(ENTRY({ techniques: { factory_defaults: FAMILY_CARD } }, { findings: [mkFinding({ status: 'confirmed', workedWith: 'factory_defaults' })] }));
+    assert.ok(q('[data-finding="f1"] .network-finding-worked-tag'), markup());
+    assert.equal(q('[data-finding="f1"] .network-finding-worked').textContent.trim(), `${FAMILY_CARD.name} worked.`);
+    assert.equal(classTag(), null, 'a worked finding does not open the kind');
+});
+
+hintsTest('a row with workedWith for a card no longer held says that it worked', 'ask', async () => {
+    await mount(ENTRY({}, { findings: [mkFinding({ status: 'confirmed', workedWith: 'gone' })] }));
+    assert.equal(q('[data-finding="f1"] .network-finding-worked').textContent.trim(), 'That worked.');
+});
+
 hintsTest('ask: a hinted row brings the family and the kind shows', 'ask', async () => {
     await mount(ENTRY({ techniques: { factory_defaults: FAMILY_CARD } }, { findings: [mkFinding()] }));
     await press('[data-finding="f1"] [data-ask="open"]');

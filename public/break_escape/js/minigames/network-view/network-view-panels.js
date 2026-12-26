@@ -37,7 +37,7 @@ import {
     findingClassWord, severityWord, statusWord, findingSummary, falseReason, severityClass, findingNeeds, needLine,
     needMark, isFixed, FIXED_TEXT, checkTarget, findFinding, techniqueList, accessTag, isTechniqueSession,
     useTarget, parseCheckTarget, parseUseTarget, openWho, fitsOf, canTryOn, hintMode, masteryLines,
-    refusalLine, refusalText, workedHere, WORKED_HERE_TEXT, kindLine, kindOpen, opensKind
+    refusalLine, refusalText, workedHere, WORKED_HERE_TEXT, kindLine, kindOpen, opensKind, workedOn
 } from './ops-model.js';
 import {
     SCAN_BAR_TEXT, REQUEST_FAILED_TEXT, SWEEPING_TEXT, SCANNING_TEXT, CHECKING_TEXT, CONFIRMING_TEXT, USING_TEXT, UNPLUGGING_TEXT,
@@ -683,9 +683,9 @@ export class PanelsRenderer {
         body += this.knownHtml(row, f);
         const reason = falseReason(f);
         if (reason) body += `<p class="network-finding-reason">${escapeHtml(reason)}</p>`;
-        const worked = this.scene?.workedBy?.get(f.id);
+        const worked = workedOn(this.view, f, this.scene?.workedBy);
         const workedTag = worked ? ` <span class="network-finding-worked-tag">${WORKED_TAG_TEXT}</span>` : '';
-        if (worked) body += `<p class="network-finding-worked" role="status"><span>${escapeHtml(workedText(worked.name))}</span> <span>${escapeHtml(worked.gain)}</span> ${worked.also ? `<span>${escapeHtml(worked.also)}</span> ` : ''}${this.accessTagHtml({ access: worked.access })}</p>`;
+        if (worked) body += `<p class="network-finding-worked" role="status"><span>${escapeHtml(workedText(worked.name))}</span> ${worked.gain ? `<span>${escapeHtml(worked.gain)}</span> ` : ''}${worked.also ? `<span>${escapeHtml(worked.also)}</span> ` : ''}${this.accessTagHtml({ access: worked.access })}</p>`;
         const picked = this.selectedFinding === f.id;
         const classText = findingClassWord(this.view, f, this.scene?.kindShown);
         const classHtml = classText ? `<span class="network-finding-class">${escapeHtml(classText)}</span> ` : '';
@@ -733,7 +733,7 @@ export class PanelsRenderer {
     askHtml(row, f) {
         if (!canTryOn(this.view, row, f)) return '';
         // Nothing more to try once it has worked; a session that has since ended can be got again
-        const worked = this.scene?.workedBy?.get(f.id);
+        const worked = workedOn(this.view, f, this.scene?.workedBy);
         if (worked && (worked.grant !== 'session' || isTechniqueSession(row.session))) return '';
         if (this.ask?.alias !== f.alias) {
             return `<div class="network-finding-ask"><button type="button" class="minigame-button network-row-action" data-ask="open">${TRY_TECHNIQUE_TEXT}</button></div>`;
