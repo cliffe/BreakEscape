@@ -484,6 +484,40 @@ test('staff who see an accepted shot cool one step each, once; a refused shot co
     delete window.applyActions;
 });
 
+test('shotRecently: true for two seconds after an accepted shot, never after a refused one', async () => {
+    const sprites = [sprite('h', 200)];
+    let t = 1000;
+    window.log = [];
+    const { handle } = live({ hostile: ['h'], sprites });
+    const h2 = installPlayerGun({}, { now: () => t, requestShot: async () => { throw refusal('busy'); } });
+    h2.draw();
+    h2.fireKey();
+    await settle();
+    assert.equal(h2.shotRecently(), false);
+    const h3 = installPlayerGun({}, { now: () => t });
+    assert.equal(h3.shotRecently(), false);
+    h3.draw();
+    h3.fireKey();
+    await settle();
+    assert.equal(h3.shotRecently(), true);
+    t += 1999;
+    assert.equal(h3.shotRecently(), true);
+    t += 1;
+    assert.equal(h3.shotRecently(), false);
+    assert.ok(handle);
+});
+
+test('hud.css: the DRAWN tag is 16px GNF with a 2px border and no radius, and sits inside the slot on an upright phone', () => {
+    const css = readFileSync(join(root, '../css/hud.css'), 'utf8');
+    const base = css.slice(css.indexOf('.inventory-slot .tray-gun-label {'));
+    const rule = base.slice(0, base.indexOf('}'));
+    assert.match(rule, /font-size: 16px/);
+    assert.match(rule, /border: 2px solid/);
+    assert.match(rule, /border-radius: 0/);
+    const upright = /@media \(max-width: 899\.98px\) and \(orientation: portrait\),\s*\(max-width: 899\.98px\) and \(min-height: 500\.02px\) \{\s*\.inventory-slot \.tray-gun-label \{\s*top: auto;\s*bottom: 0;/;
+    assert.match(css, upright, 'never above the strip, where the Block caption is');
+});
+
 // ---- the room confirm (T4 4.3) ---------------------------------------------
 
 test('joinNames and the confirm text: one line for the members, one for the staff', () => {

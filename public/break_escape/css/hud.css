@@ -1620,3 +1620,12 @@ body.hud-bar-strip #scenario-timer-display.scenario-timer--red {
     z-index: 10;
     border-radius: 0;
 }
+/* Phones held upright: Punch and Block sit just above the strip, and a tag above the slot covered the Block
+   caption (390x844). The tag sits inside the slot along its foot there instead, over the item, never above the strip. */
+@media (max-width: 899.98px) and (orientation: portrait),
+       (max-width: 899.98px) and (min-height: 500.02px) {
+  .inventory-slot .tray-gun-label {
+    top: auto;
+    bottom: 0;
+  }
+}

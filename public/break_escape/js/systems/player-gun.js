@@ -21,6 +21,8 @@ export const FIRE_POSE_MS = 400;
 export const GUN_ITEM_TYPE = 'revolver';
 export const DRAWN_CLASS = 'tray-gun-drawn';
 export const RETRY_MS = [400, 1500];
+/** How long after a shot the "Tap Punch" tip stays owed (combat-input.js): a gunshot is not the moment to teach fists. */
+export const SHOT_QUIET_MS = 2000;
 export const MSG = {
     blocked: "No clear shot. Something's in the way.",
     empty: 'Empty.',
@@ -419,6 +421,8 @@ export function installPlayerGun(scene, deps = {}) {
         } catch (e) { console.warn('[gun] staff cooling failed', e); }
     }
     let confirming = false;
+    let lastShotAt = -Infinity;
+    const now = deps.now || (() => Date.now());
     /** Ask before a shot that accuses: true to fire. Attackers hold while it is open (npc-attack-guard.js). */
     async function askRoom(members) {
         const S = { ...CONFIRM_DEFAULTS, ...(w.deductionStrings || {}) };
@@ -465,6 +469,7 @@ export function installPlayerGun(scene, deps = {}) {
             onRefused: (reason) => say(MSG.refused[reason] || MSG.refused.bad_target),
             onLost: () => say(MSG.lost),
             onHit: () => {
+                lastShotAt = now();
                 try { w.playerPoses?.fire?.(FIRE_POSE_MS); } catch (e) { /* cosmetic */ }
                 flash(npc);
                 playSound('punch_swipe_cross');
@@ -483,6 +488,8 @@ export function installPlayerGun(scene, deps = {}) {
         inFlight: () => gate.inFlight,
         /** True while the room confirm is open: hostiles hold their attacks (npc-attack-guard.js). */
         holdsAttacks: () => confirming,
+        /** True for SHOT_QUIET_MS after an accepted shot: the punch tip waits (combat-input.js). */
+        shotRecently: () => now() - lastShotAt < SHOT_QUIET_MS,
         isDrawn: () => drawn,
         ownsItem: (data) => data?.type === GUN_ITEM_TYPE,
         tapBelowFeet,

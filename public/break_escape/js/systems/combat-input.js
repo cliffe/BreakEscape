@@ -116,6 +116,11 @@ const TOAST_GAP_MS = 3000;
  * callout by the buttons (ui/combat-hint-callout.js), or in the toast when that is missing.
  * @returns {boolean} true if shown
  */
+/** An accepted gunshot in the last two seconds (player-gun.js shotRecently): the punch tip stays owed. */
+function shotJustNow(w, deps) {
+  try { return (deps.shotRecently ?? (() => w.playerGun?.shotRecently?.() === true))() === true; } catch (e) { return false; }
+}
+
 export function showPastTalkingToast(npcId, deps = {}) {
   const now = typeof deps.now === 'number' ? deps.now : Date.now();
   if (now - lastToastAt < TOAST_GAP_MS) return false;
@@ -128,7 +133,7 @@ export function showPastTalkingToast(npcId, deps = {}) {
   let ms = 2500;
   try {
     // In a quiet moment the tap is answered, but the hint stays owed (installCombatHintOnHostile shows it after)
-    const hint = quietLeftMs(w, deps) > 0 ? null : peekCombatHint(deps);
+    const hint = quietLeftMs(w, deps) > 0 || shotJustNow(w, deps) ? null : peekCombatHint(deps);
     const showHint = hint ? deps.showHint ?? w.showCombatHint : null;
     if (hint && !showHint) { message += ` ${hint}`; ms = 5000; }
     notify(message, 'warning', '', ms);
@@ -169,6 +174,8 @@ export function installCombatHintOnHostile(deps = {}) {
     // Nobody can act on it under the KO screen or an ending overlay: leave it owed
     if (w.playerIsKnockedOut?.() === true || w.__objectivesPanelHideWanted) return;
     if (!peekCombatHint(deps)) return;
+    // Just after a gunshot (player-gun.js): no "Tap Punch" tip; it stays owed for the next turn
+    if (shotJustNow(w, deps)) return;
     // A scenario quiet moment (the reveal of a hostile, timer quietMs): wait until it ends, then show it short
     const left = quietLeftMs(w, deps);
     if (left > 0) {
