@@ -801,6 +801,10 @@ export function preload() {
     this.load.image('charging_cable', 'objects/charging_cable.png');
     this.load.image('qr_card', 'objects/qr_card.png');
     this.load.image('technique_card', 'objects/technique_card.png');
+    this.load.image('technique_icon_password', 'objects/technique_icon_password.png');
+    this.load.image('technique_icon_mark-exclamation', 'objects/technique_icon_mark-exclamation.png');
+    this.load.image('technique_icon_pc-user-silhouette', 'objects/technique_icon_pc-user-silhouette.png');
+    this.load.image('technique_icon_visible', 'objects/technique_icon_visible.png');
     this.load.image('icon_deviceB', 'objects/icon_deviceB.png');
     this.load.image('nfc-waves', 'icons/nfc-waves.png');
 
