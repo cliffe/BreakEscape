@@ -33,7 +33,9 @@ const collapse = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 
 // Text only Panels draw: section headings the Terminal replaces with table headers and group lines, and the bar
 export const PANELS_ONLY_TEXT = Object.freeze([
-    'Computers', 'Devices', 'File shares', 'Printers and devices', 'Phones', 'Other devices', 'Scanning', 'Needs'
+    'Computers', 'Devices', 'File shares', 'Printers and devices', 'Phones', 'Other devices', 'Scanning', 'Needs',
+    // A finding a technique has just worked on; the Terminal says so in its own result line
+    'WORKED'
 ]);
 
 // ---------------------------------------------------------------------------------------------
@@ -235,7 +237,7 @@ const FRAGMENTS = [...FMT.TERMINAL_ONLY_TEXT].map(s => String(s)).filter(s => s.
 const TEMPLATE_RES = FRAGMENTS.map(s => new RegExp(`^${escapeRe(s.trim()).replace(/<[^>]*>/g, '.*')}$`));
 
 // Text of a Panels control that explains a Panels gesture the Terminal does not have
-const PANELS_GESTURE_TEXT = Object.freeze(['Pick a finding, then a card.', /^Finding \S+ with /]);
+const PANELS_GESTURE_TEXT = Object.freeze(['Pick a finding, then a card.', /^Finding \S+ with /, / worked\.$/, 'That gave you a saved sign-in. It is in your keyring.']);
 
 
 // The only places where the two skins lay one fact out differently. Anything else must match a Panels piece whole.

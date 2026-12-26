@@ -680,7 +680,8 @@
 .network-finding-class,
 .network-finding-severity,
 .network-finding-status,
-.network-finding-fixed {
+.network-finding-fixed,
+.network-finding-worked-tag {
     padding: 0 4px;
     border: 2px solid #2d3a44;
     background: #131b22;
@@ -692,6 +693,8 @@
 .network-severity-high { border-color: #a24b4b; }
 .network-severity-medium { border-color: #a58a3c; }
 .network-finding-fixed { border-color: #3f7d4e; }
+.network-finding-worked-tag { border-color: #3f7d4e; background: #1d4a2c; color: #b9f5c6; }
+.network-finding-worked { margin: 4px 0 0; color: #9fe8ae; overflow-wrap: anywhere; }
 
 .network-finding-summary,
 .network-finding-reason {

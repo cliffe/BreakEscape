@@ -230,8 +230,8 @@ test('hostile card names, summaries, works-on products and grant names are shown
     await pick('f1', 'evil_card');
     useBtn().click();
     await settle();
-    assert.equal(q('.network-technique-grant img'), null);
-    assert.ok(q('.network-technique-grant').textContent.includes(evil));
+    assert.equal(q('.network-finding-worked img'), null);
+    assert.ok(q('.network-finding-worked').textContent.startsWith(`${evil} worked. `));
     assert.equal(q('.network-view-notice img'), null);
 });
 
@@ -394,14 +394,15 @@ test('a session grant with no desktop to open keeps the view, says so, and draws
     useBtn().click();
     await settle();
     assert.equal(view().exitReason, 'close');
-    assert.equal(q('.network-technique-grant .network-access-tag').textContent, 'admin');
-    assert.ok(q('.network-technique-grant').textContent.startsWith('You now hold a session on'));
+    assert.equal(q('.network-finding-worked .network-access-tag').textContent, 'admin');
+    assert.ok(q('.network-finding-worked').textContent.startsWith('Factory defaults page worked. You now hold a session on'));
+    assert.equal(q('.network-technique-grant'), null, 'the Use box does not say it again');
     assert.deepEqual(view().getTestState().grant, { hostId: 'print01', who: 'Sam', access: 'admin' });
     // a user-level grant draws no tag
     techImpl = async () => ({ success: true, grant: 'session', session: { npcId: 'sam', displayName: 'Sam', via: 'technique' } });
     useBtn().click();
     await settle();
-    assert.equal(q('.network-technique-grant .network-access-tag'), null);
+    assert.equal(q('.network-finding-worked .network-access-tag'), null);
     assert.equal('access' in view().getTestState().grant, false);
 });
 
@@ -414,7 +415,8 @@ test('a credential grant asks the keyring to refetch once and hands nothing over
     await settle();
     assert.equal(keyringCalls, 1);
     assert.deepEqual(opened, []);
-    assert.equal(view().getTestState().notice, V.CREDENTIAL_GRANT_TEXT);
+    assert.equal(q('[data-finding="f1"] .network-finding-worked').textContent.trim(), `Factory defaults page worked. ${V.CREDENTIAL_GRANT_TEXT}`);
+    assert.equal(view().getTestState().notice || '', '', 'not said a second time');
     techImpl = async () => ({ success: true, already: true, grant: 'credential', keyringChanged: false });
     useBtn().click();
     await settle();
@@ -709,8 +711,9 @@ test('phone width: the message after Use (a grant and a refusal) and after a sca
     techImpl = async () => ({ success: true, grant: 'credential', keyringChanged: true });
     useBtn().click();
     await settle();
-    assert.ok(notice().textContent, 'the grant is worded');
-    assert.ok(log.some(([el, o]) => el === notice() && o.block === 'nearest'), 'grant message');
+    const line = q('[data-finding="f1"] .network-finding-worked');
+    assert.ok(line.textContent, 'the grant is worded');
+    assert.ok(log.some(([el, o]) => el === line && o.block === 'nearest'), 'grant message');
     log.length = 0;
     techImpl = async () => { throw Object.assign(new Error('x'), { status: 422, body: { success: false, reason: 'not_found' } }); };
     useBtn().click();
@@ -1114,4 +1117,25 @@ test('a check that finds nothing says so on its tile, and says it again on a rep
     assert.equal(q('[data-host-id="print01"] .network-service-checked').textContent, 'Nothing was found on that service.');
     await press('[data-host-id="print01"] [data-action="check"]');
     assert.equal(q('[data-host-id="print01"] .network-service-checked').textContent, 'Checked again. Nothing was found on that service.');
+});
+
+test('a record grant shows in the finding: tag, line, no Try button, nothing in the Use box, kept across a redraw', async () => {
+    serverHints = 'ask';
+    try {
+        setup(ENTRY());
+        await open();
+        assert.ok(q('[data-finding="f1"] [data-ask="open"]'));
+        techImpl = async () => ({ success: true, grant: 'record' });
+        q('[data-finding="f1"] [data-ask="open"]').click();
+        q('[data-finding="f1"] [data-ask="pick"][data-card="factory_defaults"]').click();
+        await settle();
+        const li = q('[data-finding="f1"]');
+        assert.equal(li.querySelector('.network-finding-head .network-finding-worked-tag').textContent, 'WORKED');
+        assert.equal(li.querySelector('.network-finding-worked').textContent.trim(), "Factory defaults page worked. You're into this machine's settings.");
+        assert.equal(li.querySelector('.network-finding-ask'), null, 'no Try a technique, no open list');
+        assert.equal(view().getTestState().notice || '', '');
+        assert.ok(!q('.network-view').textContent.includes('That worked on this machine.'));
+        view().redraw();
+        assert.ok(q('[data-finding="f1"] .network-finding-worked'), 'a redraw keeps it');
+    } finally { serverHints = ''; }
 });

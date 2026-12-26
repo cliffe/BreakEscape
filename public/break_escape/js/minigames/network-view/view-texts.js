@@ -43,6 +43,10 @@ export const PICK_HINT_TEXT = 'Pick a finding, then a card.';
 export const CREDENTIAL_GRANT_TEXT = 'That gave you a saved sign-in. It is in your keyring.';
 export const RECORD_GRANT_TEXT = 'That worked on this machine.';
 export const sessionGrantText = (host, who) => `You now hold a session on ${host || 'that host'}${who ? ` as ${who}` : ''}.`;
+// In the finding a technique has just worked on (the Terminal keeps RECORD_GRANT_TEXT)
+export const WORKED_TAG_TEXT = 'WORKED';
+export const RECORD_GAINED_TEXT = "You're into this machine's settings.";
+export const workedText = (name) => (name ? `${name} worked.` : 'That worked.');
 export const pickedText = (alias, name) => `Finding ${alias} with ${name}`;
 export const COMPROMISED_TEXT = 'Compromised';
 export const NEEDS_HEADING = 'Needs';

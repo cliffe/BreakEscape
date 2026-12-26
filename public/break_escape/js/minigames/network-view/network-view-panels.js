@@ -44,7 +44,7 @@ import {
     NEEDS_HEADING, TECHNIQUES_HEADING, PICK_HINT_TEXT, SWEEP_HINT_TEXT, SHARE_LOCKED_TEXT, STALE_TEXT,
     OWN_HEADING, sessionKeptText, sessionGrantText, pickedText, COMPROMISED_TEXT, lockBadgeLabel,
     TRY_TECHNIQUE_TEXT, HINT_BUTTON_TEXT, HINT_MARK_TEXT, HINT_NONE_TEXT, FITS_THIS_TEXT, HINT_MISSING_TEXT, glanceText,
-    checkedText
+    checkedText, WORKED_TAG_TEXT, workedText
 } from './view-texts.js';
 import { CONTROLS, hostAction, resourceAction, downState, displayOrder } from './view-controls.js';
 
@@ -683,6 +683,9 @@ export class PanelsRenderer {
         body += this.knownHtml(row, f);
         const reason = falseReason(f);
         if (reason) body += `<p class="network-finding-reason">${escapeHtml(reason)}</p>`;
+        const worked = this.scene?.workedBy?.get(f.id);
+        const workedTag = worked ? ` <span class="network-finding-worked-tag">${WORKED_TAG_TEXT}</span>` : '';
+        if (worked) body += `<p class="network-finding-worked" role="status"><span>${escapeHtml(workedText(worked.name))}</span> <span>${escapeHtml(worked.gain)}</span> ${this.accessTagHtml({ access: worked.access })}</p>`;
         const picked = this.selectedFinding === f.id;
         const classText = findingClassWord(this.view, f, this.scene?.kindShown);
         const classHtml = classText ? `<span class="network-finding-class">${escapeHtml(classText)}</span> ` : '';
@@ -691,7 +694,7 @@ export class PanelsRenderer {
         const aliasHtml = techniqueList(this.view).length
             ? `<button type="button" class="network-finding-alias network-finding-select" data-action="select-finding" aria-pressed="${picked ? 'true' : 'false'}">${escapeHtml(f.alias ?? '')}</button>`
             : `<span class="network-finding-alias">${escapeHtml(f.alias ?? '')}</span>`;
-        return `<li class="network-finding network-finding-${status}${picked ? ' network-finding-selected' : ''}" data-finding="${escapeHtml(f.alias ?? '')}" data-status="${status}" data-selected="${picked ? 'true' : 'false'}"><span class="network-finding-head">${aliasHtml} ${classHtml}${riskHtml}<span class="network-finding-status">${escapeHtml(statusWord(status))}</span>${isFixed(f) ? ` <span class="network-finding-fixed">${FIXED_TEXT}</span>` : ''}</span><span class="network-finding-summary">${escapeHtml(findingSummary(f))}</span>${body}</li>`;
+        return `<li class="network-finding network-finding-${status}${picked ? ' network-finding-selected' : ''}" data-finding="${escapeHtml(f.alias ?? '')}" data-status="${status}" data-selected="${picked ? 'true' : 'false'}"><span class="network-finding-head">${aliasHtml} ${classHtml}${riskHtml}<span class="network-finding-status">${escapeHtml(statusWord(status))}</span>${isFixed(f) ? ` <span class="network-finding-fixed">${FIXED_TEXT}</span>` : ''}${workedTag}</span><span class="network-finding-summary">${escapeHtml(findingSummary(f))}</span>${body}</li>`;
     }
 
     /** Under a finding: the knack's note, then what the scenario's `techniqueHints` setting offers. */
@@ -729,6 +732,9 @@ export class PanelsRenderer {
      */
     askHtml(row, f) {
         if (!canTryOn(this.view, row, f)) return '';
+        // Nothing more to try once it has worked; a session that has since ended can be got again
+        const worked = this.scene?.workedBy?.get(f.id);
+        if (worked && (worked.grant !== 'session' || isTechniqueSession(row.session))) return '';
         if (this.ask?.alias !== f.alias) {
             return `<div class="network-finding-ask"><button type="button" class="minigame-button network-row-action" data-ask="open">${TRY_TECHNIQUE_TEXT}</button></div>`;
         }
@@ -838,7 +844,8 @@ export class PanelsRenderer {
                 + '</li>';
         }).join('');
         const g = this.scene?.lastGrant;
-        const grant = g
+        // Said in the finding where it is listed; here only when it is not
+        const grant = g && !findFinding(this.view, g.findingId)
             ? `<p class="network-technique-grant" data-host="${escapeHtml(g.hostId)}">${escapeHtml(sessionGrantText(g.host, g.who))} ${this.accessTagHtml({ access: g.access })}</p>` : '';
         return `<div class="network-block network-techniques" data-techniques><h5 class="network-block-title">${TECHNIQUES_HEADING}</h5>`
             + `<ul class="network-technique-list">${list}</ul>`
@@ -944,6 +951,12 @@ export class PanelsRenderer {
         if (this._hadFocus && ['sweep', 'scan', 'check', 'confirm', 'use'].includes(action)) this.focusAfterOps(offer, answer);
         // A finding just confirmed: its technique button is brought on screen
         if (action === 'confirm') this.scrollKnownIntoView(findFinding(this.view, offer.target)?.finding.alias);
+        // A technique that worked: its line, then the finding's header, stay on screen
+        if (action === 'use') {
+            const el = this.findingElement(findFinding(this.view, parseUseTarget(offer.target)?.finding)?.finding.alias);
+            this.scrollIntoViewSoft(el?.querySelector?.('.network-finding-worked'));
+            this.scrollIntoViewSoft(el?.querySelector?.('.network-finding-head'));
+        }
     }
 
     /** A line under the control's row (a request that got no reply); the next draw of the list clears it. */

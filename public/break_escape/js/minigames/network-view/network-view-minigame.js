@@ -88,10 +88,10 @@ import {
     pendingKey, refusalText, applyOpsAnswer, isOpsBlock, offersSweep, offersScan, rowServices,
     offersCheck, offersConfirm, rowFindings, findingSummary, falseReason, findingNeeds, isFixed,
     parseCheckTarget, findFinding, techniqueList, techniqueItemId, accessTag, isTechniqueSession,
-    parseUseTarget, refusalLine, isWrongPick, keepKinds, hintMode, sessionWho, unplugNoticeText, maskKinds, maskAnswer
+    parseUseTarget, findTechnique, refusalLine, isWrongPick, keepKinds, hintMode, sessionWho, unplugNoticeText, maskKinds, maskAnswer
 } from './ops-model.js';
 import {
-    NO_FINDINGS_TEXT, CREDENTIAL_GRANT_TEXT, RECORD_GRANT_TEXT, sessionGrantText, SKIN_LABELS, REQUEST_FAILED_TEXT
+    NO_FINDINGS_TEXT, CREDENTIAL_GRANT_TEXT, RECORD_GRANT_TEXT, RECORD_GAINED_TEXT, sessionGrantText, SKIN_LABELS, REQUEST_FAILED_TEXT
 } from './view-texts.js';
 import { offers, hostAction, resourceAction, downState, shareLockable, LOCAL_ACTIONS } from './view-controls.js';
 import { PanelsRenderer } from './network-view-panels.js';
@@ -641,6 +641,8 @@ export class NetworkViewMinigame extends MinigameScene {
     sceneState() {
         return {
             knackBy: this.knackBy,
+            // What worked on which finding, while this screen is open (the server sends no such mark)
+            workedBy: (this.workedBy ??= new Map()),
             // One set for the view's life, so a renderer's kept scene sees later additions
             kindShown: (this.kindShown ??= new Set()),
             notice: this.notice,
@@ -1011,7 +1013,7 @@ export class NetworkViewMinigame extends MinigameScene {
             }
             if (action === 'check' && Array.isArray(answer.findings)) this.renderer.noteCheck?.(target, answer.findings.length);
             this.view = keepKinds(applyOpsAnswer(this.view, offer, answer), this.kinds, this.risks);
-            if (action === 'use') this.noteGrant(hostId, answer);
+            if (action === 'use') { this.noteGrant(hostId, answer); this.noteWorked(target, answer); }
             if (action === 'check') this.noteKnack(answer);
             // A view that has closed is not drawn again (R1 m3)
             if (this._reported || this._ending) return;
@@ -1022,8 +1024,11 @@ export class NetworkViewMinigame extends MinigameScene {
             // A check that held nothing says so; the view records no "checked" mark of its own
             if (action === 'check' && Array.isArray(answer.findings) && !answer.findings.length) this.showNotice(NO_FINDINGS_TEXT, hostId, key);
             if (action === 'use') {
+                // The finding says it; the screen's notice only where that finding is no longer listed
+                const listed = !!findFinding(this.view, parseUseTarget(target)?.finding);
                 const said = { credential: CREDENTIAL_GRANT_TEXT, record: RECORD_GRANT_TEXT }[answer.grant];
-                this.showNotice(said ?? sessionGrantText(this.lastGrant?.host, this.lastGrant?.who), hostId);
+                this.noticeKey = null;
+                this.showNotice(listed ? null : said ?? sessionGrantText(this.lastGrant?.host, this.lastGrant?.who), hostId);
             }
             return;
         }
@@ -1065,6 +1070,19 @@ export class NetworkViewMinigame extends MinigameScene {
             const status = (Array.isArray(answer.findings) ? answer.findings : []).find(f => f?.id === id)?.status ?? null;
             (this._knackToAnnounce ??= []).push({ findingId: id, status });
         }
+    }
+
+    /** What the finding shows once a technique has worked on it: the card's name and what it gave. */
+    noteWorked(target, answer) {
+        const { card, finding } = parseUseTarget(target) || {};
+        if (!finding) return;
+        const grant = answer.grant;
+        const gain = grant === 'credential' ? CREDENTIAL_GRANT_TEXT : grant === 'record' ? RECORD_GAINED_TEXT
+            : sessionGrantText(this.lastGrant?.host, this.lastGrant?.who);
+        if (this.lastGrant) this.lastGrant.findingId = finding;
+        (this.workedBy ??= new Map()).set(finding, {
+            name: findTechnique(this.view, card)?.name || '', grant, gain, access: this.lastGrant?.access
+        });
     }
 
     /** What a session grant leaves in the Techniques panel: the host, the account and the access level. */
