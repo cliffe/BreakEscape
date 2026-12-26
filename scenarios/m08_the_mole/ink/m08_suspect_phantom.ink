@@ -141,7 +141,10 @@ Agent 0x88 'Phantom': And yes, I put myself there too. Charmed?
 // Phase 4 dialogue C1 (D8-16): once said, it isn't on offer again.
 // Blind m08 m4: offered only once the door audit is in hand, so a skimmer cannot accuse blind.
 + { found_badge_audit and not mole_identified and not accused_phantom } [I think it's you, Phantom. (Out loud. The whole floor will hear.)] -> accuse
-+ [We'll talk again.] -> leave
+// m08 touch play (24 Dec, item 7): a second visit with no name yet leaves on a plain answer
+// to his "Which is it?", and he answers it short, with no second "check my morning".
++ { not left_before or mole_identified } [We'll talk again.] -> leave
++ { left_before and not mole_identified } [I'll come back when I've got more.] -> leave
 
 === accuse ===
 ~ accused_phantom = true
@@ -172,7 +175,7 @@ Agent 0x88 'Phantom': And yes, I put myself there too. Charmed?
 - asked_audit and not mole_identified:
     Agent 0x88 'Phantom': You've seen my morning. Now go and find out whose doesn't hold.
 - accused_phantom and left_before:
-    Agent 0x88 'Phantom': You know where I am. Check my morning.
+    Agent 0x88 'Phantom': Fine. I'll be here.
 - accused_phantom:
     Agent 0x88 'Phantom': Pull the manifest. Then come and apologise, or come and cuff me. Not both.
 // Phase 4 dialogue C1 (D8-15): never accused, and the naming is done.
@@ -180,7 +183,7 @@ Agent 0x88 'Phantom': And yes, I put myself there too. Charmed?
     Agent 0x88 'Phantom': Not my collar, then. Tell the Director I was right to look.
     ~ named_exit_heard = true
 - left_before:
-    Agent 0x88 'Phantom': You know where I am. Check my morning.
+    Agent 0x88 'Phantom': Fine. I'll be here.
 - else:
     Agent 0x88 'Phantom': Go and check my morning. When it backs me, tell the Director I was right to look.
 }

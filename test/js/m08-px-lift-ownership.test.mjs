@@ -388,7 +388,7 @@ test('N6: HaX texts where he went, once, and not to a player already there or wh
         w.tick(6000);
         w.set('ns_move', 'lobby');
         w.set('ns_move', 'locker');
-        return texts.filter(t => /at his locker/.test(t.text ?? t.message));
+        return texts.filter(t => /Watch Nightshade\. He just asked me for the break room/.test(t.text ?? t.message));
     };
     const [one, ...rest] = sent({});
     assert.ok(one);
@@ -404,13 +404,13 @@ test('N6: the locker text arrives on time, and one still queued when the phase e
         w.m.registerNPC(structuredClone(hax));
         w.m.gameStartTime = Date.now();
         w.set('ns_move', 'locker');
-        const queued = w.m.timedMessages.find(t => /at his locker/.test(t.text));
+        const queued = w.m.timedMessages.find(t => /Watch Nightshade\. He just asked me for the break room/.test(t.text));
         assert.ok(queued, 'queued');
         during(w);
         w.tick(4000);
         w.m._checkTimedMessages();
         assert.equal(queued.delivered, true, 'no longer queued');
-        return w.barks.filter(b => /at his locker/.test(b)).length;
+        return w.barks.filter(b => /Watch Nightshade\. He just asked me for the break room/.test(b)).length;
     };
     assert.equal(run(() => {}), 1);
     assert.equal(run(w => { w.enter('break_room'); w.emit('npc_arrived:nightshade_clearout'); }), 0);
