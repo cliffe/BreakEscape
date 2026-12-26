@@ -74,7 +74,7 @@ function makeWorld({ bodies = { ded_a: 'hall', ded_b: 'hall' }, playerRoom = 'ha
     return { made, rooms, npcs, ko, playerRoom, scene };
 }
 
-function setup({ searchBody = true, fighting = ['ded_a', 'ded_b'], koAtLoad = [], world = makeWorld(), answers = {} } = {}) {
+function setup({ searchBody = true, fighting = ['ded_a', 'ded_b'], koAtLoad = [], world = makeWorld(), answers = {}, goBelow = null } = {}) {
     const posts = [];
     const toasts = [];
     for (const s of koAtLoad) world.ko.add(s);
@@ -102,6 +102,7 @@ function setup({ searchBody = true, fighting = ['ded_a', 'ded_b'], koAtLoad = []
     const api = {
         async post(endpoint, body) {
             const route = endpoint.split('/').pop();
+            if (route === 'go_below') { posts.push({ route }); return goBelow || { ok: true, finale: true, effects: [] }; }
             if (route !== 'settle') return {};
             posts.push(body);
             // the server with searchBody on: a plain settle on a downed member is refused (deduction_accusation.rb)
@@ -312,6 +313,37 @@ test('on: after a room_entered sweep, leaving the body\'s room still posts the a
     await until(() => !spotOf(t, 'ded_a'), 'the spot to go');
     await polls();
     assert.deepEqual(t.posts, [{ suspect: 'ded_a', search: true, auto: true }]);
+    t.rt.uninstall();
+});
+
+// m2: go below settles every downed member (and closes the rest); their spots and open entries go with the answer
+test('on: a go-below answer takes every spot and open entry away; a later tap or leave posts nothing', async () => {
+    const t = setup();
+    await load(t);
+    await knockOut(t, 'ded_a');
+    await knockOut(t, 'ded_b');
+    const a = spotOf(t, 'ded_a');
+    assert.ok(a && spotOf(t, 'ded_b'));
+    const out = await t.rt.doGoBelow();
+    assert.equal(out.ok, true);
+    assert.equal(spotOf(t, 'ded_a'), undefined);
+    assert.equal(spotOf(t, 'ded_b'), undefined);
+    assert.equal(a.destroyed, true);
+    assert.deepEqual(window.bodySearch.members(), []);
+    assert.equal(window.bodySearch.tap(a), false);
+    t.dispatcher.emit('room_exited', { roomId: 'hall' });
+    await polls();
+    assert.deepEqual(t.posts.filter((p) => p.route !== 'go_below'), [], 'no settle after go below');
+    assert.ok(!t.toasts.includes('Searching Ada...'));
+    t.rt.uninstall();
+});
+
+test('on: a refused go below leaves the spots', async () => {
+    const t = setup({ goBelow: { ok: false } });
+    await load(t);
+    await knockOut(t, 'ded_a');
+    await t.rt.doGoBelow();
+    assert.ok(spotOf(t, 'ded_a'));
     t.rt.uninstall();
 });
 

@@ -1623,6 +1623,9 @@ export function installDeductionRuntime({
                 if (error || !answer) return { ok: false, error: error && isObj(error.body) && typeof error.body.reason === 'string' ? error.body.reason : 'request' };
                 if (answer.ok === true) {
                     kase.finale = true; // the rite is entered: a late openRite must not reopen it (S6c R2 m2)
+                    // The server settled every downed member and closed the rest: no open accusation, spot or search is left
+                    for (const s of [...openAccusations.keys()]) { settleDone(s); bodySearch?.remove(s); }
+                    for (const s of bodySearch?.members?.() || []) bodySearch.remove(s);
                     if (Array.isArray(answer.credits)) kase.credits = clone(answer.credits);
                     evictFinaleRoomCache();
                     const list = Array.isArray(answer.effects) ? answer.effects : [];
