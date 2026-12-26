@@ -514,6 +514,33 @@ test('quest_reveal waits while a scene has closed talk, then opens the chat once
     } finally { clock.restore(); delete window.talkClosed; }
 });
 
+test('quest_reveal waits while the member is hidden or gone, then opens the chat once they are back (tide R1 m5)', async () => {
+    const { applyActions } = await import(url('apply-actions.mjs'));
+    const r = revealSetup('ded_away_npc', 'ded_away_q');
+    const rec = { isVisible: false, _sprite: { visible: false, scene: {} } };
+    let hiddenByMapping = true;
+    window.npcManager = { getNPC: () => rec, isHiddenByMapping: () => hiddenByMapping };
+    const clock = fakeTimers();
+    try {
+        await applyActions([{ type: 'quest_reveal', npc: 'ded_away_npc', quest: 'ded_away_q' }, { type: 'lose_ally', npc: 'ded_away_npc', leave: true }]);
+        clock.fire();
+        clock.fire();
+        assert.deepEqual(r.emitted, [], 'hidden: no chat opens with someone who is not there');
+        assert.deepEqual(r.walked, [], 'the 4 s fallback does not walk her out unheard');
+        hiddenByMapping = false;
+        rec.isVisible = true;
+        clock.fire();
+        assert.deepEqual(r.emitted, [], 'record visible but the sprite still hidden: held');
+        rec._sprite = { visible: true, scene: null };
+        clock.fire();
+        assert.deepEqual(r.emitted, [], 'a destroyed sprite is gone: held');
+        rec._sprite = { visible: true, scene: {} };
+        clock.fire();
+        assert.deepEqual(r.emitted, ['quest_reveal:ded_away_npc', 'quest_reveal'], 'the chat opens once she is back');
+        assert.notEqual(r.g.pq_ded_away_q_seen, true);
+    } finally { clock.restore(); }
+});
+
 test('a reveal chat ended by another minigame stays pending: no seen, no walk-out, and it opens again', async () => {
     const { applyActions } = await import(url('apply-actions.mjs'));
     const r = revealSetup('ded_pre_npc', 'ded_pre_q');
