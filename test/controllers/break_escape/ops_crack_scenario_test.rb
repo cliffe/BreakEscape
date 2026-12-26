@@ -86,7 +86,7 @@ module BreakEscape
     # ---- the scenario's shape --------------------------------------------------------------
 
     test 'the validator reports no error, and the only warning is the grant_fact stand-in notice' do
-      out, status = Open3.capture2e('ruby', 'scripts/validate_scenario.rb', SCENARIO_PATH, chdir: ROOT)
+      out, status = Open3.capture2e('ruby', 'scripts/validate_scenario.rb', SCENARIO_PATH, '--no-graph', chdir: ROOT)
       assert status.success?, out.last(2000)
       assert_match(/Result: 0 errors/, out)
       warnings = out.lines.grep(/WARNING|⚠️ SOCIAL/)
