@@ -1,0 +1,8 @@
+{
+  "display_name": "Test: search a knocked-out member",
+  "description": "Engine test for accusation.searchBody: three dealt members in one hall, one of them a cultist. Knock a member out, then search the body to learn what they carried. Not a mission.",
+  "difficulty_level": 1,
+  "scoring": "completion",
+  "secgen_scenario": null,
+  "collection": "testing"
+}
