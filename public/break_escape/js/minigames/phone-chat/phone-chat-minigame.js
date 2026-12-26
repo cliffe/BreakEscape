@@ -700,7 +700,7 @@ export class PhoneChatMinigame extends MinigameScene {
         // A scene closes talk (systems/talk-closed.js, window.talkClosed): a listed contact's thread refuses; calls are left alone
         const closed = window.talkClosed;
         if (!this.params?.ringerCall && !this._outgoingConnected && closed?.phoneTalkClosed?.(npcId) === true) {
-            this.ui.showNotification(closed.talkClosedLine?.() || 'Not now.', 'info');
+            this.ui.showNotification(closed.talkClosedLine?.() || 'Not now.', 'info', 4000);
             this.ui.showContactList(this.phoneId);
             return;
         }
