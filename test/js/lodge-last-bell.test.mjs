@@ -83,12 +83,16 @@ test('the route mappings are one live and one on load per route then the tide pa
     // The nudge towards Eddie after an early tablet case is appended after everything else
     const nudge = (m) => m.eventPattern === 'global_variable_changed:lodge_wrona_case_opened';
     // The tide's go-below pairs (skip untold, complete with everyone unmasked) were appended after the nudge
-    const late = handler.eventMappings.slice(-4);
+    // The handler's one text after the public clues (three entries) was appended after those
+    const told = (m) => /^global_variable_changed:lodge_public_(mail|prints|coats)$/.test(m.eventPattern);
+    assert.ok(handler.eventMappings.slice(-3).every(told), 'the public-clues text comes last');
+    const rows = handler.eventMappings.slice(0, -3);
+    const late = rows.slice(-4);
     assert.deepEqual(late.map((m) => [m.eventPattern === 'game_loaded', m.skipTask || m.completeTask, m.skipTask ? 'skip' : 'complete']),
         [[false, READY, 'skip'], [true, READY, 'skip'], [false, READY, 'complete'], [true, READY, 'complete']]);
     assert.ok(late.every((m) => m.condition.includes('globalVars.rite_call < 1 && globalVars.doom_threshold_rite === true')));
-    assert.ok(nudge(handler.eventMappings.at(-5)), 'the Eddie nudge comes just before them');
-    const mappings = handler.eventMappings.slice(0, -4).filter((m) => !nudge(m));
+    assert.ok(nudge(rows.at(-5)), 'the Eddie nudge comes just before them');
+    const mappings = rows.slice(0, -4).filter((m) => !nudge(m));
     // The opening lesson's 12 mappings (who/what nudges, hearsay) come after these ten
     const forced = (m) => /lodge_(ready_below|fed_resumed)/.test(JSON.stringify(m)) && !m.unlockTask;
     const lesson = (m) => Object.keys(m.setGlobal || {}).some((k) => k.startsWith('lodge_lesson_'));
