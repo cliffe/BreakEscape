@@ -21,6 +21,8 @@ module BreakEscape
   #                  scenario that opts in to the knack; not seeded, so an absent key reads as empty.
   #   opsWrong       { findingId => [techniqueId] }: the different wrong techniques tried on a finding in
   #                  "ask" mode, at most WRONG_PICKS_NAME_KIND each. Server-written only, not seeded.
+  #   opsHinted      [findingId]: the findings asked about with "Need a hint?" in "ask" mode, each once.
+  #                  Server-written only, not seeded.
   #
   # Discovery changes the view and nothing else (5.2): sign-in, the desktop, shares and the
   # keyring never read opsDiscovered.
@@ -304,9 +306,29 @@ module BreakEscape
       technique_hints_mode != 'ask' || @ops_hint == finding_id || ops_kind_opened?(finding_id)
     end
 
-    # "ask" mode: whether wrong picks have opened this finding's kind.
+    # "ask" mode: whether a hint or wrong picks have opened this finding's kind.
     def ops_kind_opened?(finding_id)
-      technique_hints_mode == 'ask' && ops_wrong_picks(finding_id).length >= WRONG_PICKS_NAME_KIND
+      technique_hints_mode == 'ask' &&
+        (ops_hinted.include?(finding_id) || ops_wrong_picks(finding_id).length >= WRONG_PICKS_NAME_KIND)
+    end
+
+    def ops_hinted
+      list = player_state.is_a?(Hash) ? player_state['opsHinted'] : nil
+      list.is_a?(Array) ? list : []
+    end
+
+    # "ask" mode: keeps a finding the player asked a hint about open, for later answers and a reload.
+    # Held findings only, once each. GET /network is not under the game lock, so it takes it here.
+    def ops_record_hint!(finding_id)
+      return unless technique_hints_mode == 'ask' && ops_held_finding(finding_id)
+      return if ops_hinted.include?(finding_id)
+
+      with_lock do
+        next if ops_hinted.include?(finding_id)
+
+        player_state['opsHinted'] = ops_hinted + [finding_id]
+        save!
+      end
     end
 
     def ops_wrong_picks(finding_id)
@@ -388,10 +410,15 @@ module BreakEscape
       row = { 'id' => found[:finding_id], 'alias' => "f#{number}", 'hostId' => found[:host_id],
               'service' => found[:service_name], 'class' => entry['class'], 'severity' => entry['severity'],
               'summary' => ops_finding_summary(entry, letter, found[:finding_id]), 'status' => FINDING_STATUS[letter] }
-      # "ask" mode: the risk would set a decoy apart, so it waits as the family does, until the
-      # confirm, the hint or a wrong pick.
-      row.delete('severity') if letter == 'u' && !ops_family_shown?(found[:finding_id])
-      cli = ops_finding_cli(entry)
+      # "ask" mode: the type names the technique that fits, and the risk would set a decoy apart, so
+      # neither is sent until the confirm or the hint. Every `cli` key names the type too.
+      kind_hidden = letter == 'u' && !ops_family_shown?(found[:finding_id])
+      if kind_hidden
+        row.delete('class')
+        row.delete('severity')
+        row['kindHidden'] = true
+      end
+      cli = ops_finding_cli(entry) unless kind_hidden
       row['cli'] = cli if cli
       if letter != 'f' && ops_fits_wanted?(found[:finding_id])
         row['fits'] = ops_fitting_cards(found)
@@ -407,8 +434,8 @@ module BreakEscape
       # scenario that opts in has a `family` key on an entry.
       family = letter != 'u' && ops_family_shown?(found[:finding_id]) ? ops_family(entry['family']) : nil
       row['family'] = family if family
-      # "ask" mode: tells the browser that wrong picks have opened this kind (the row's `class` is
-      # always sent; the browser withholds it until then).
+      # "ask" mode: tells the browser that a hint or wrong picks have opened this kind (a confirmed
+      # row has its `class` either way; the browser draws the family and kind line on this).
       row['kindShown'] = true if ops_kind_opened?(found[:finding_id])
       worked = ops_worked_with(found)
       row['workedWith'] = worked if worked
@@ -586,6 +613,7 @@ module BreakEscape
     # NetworkAccess, so this wraps its builder.
     # `hint` is a finding id the player asked "Need a hint?" about (ops_fits_wanted?).
     def network_view(foothold_id = nil, hint: nil)
+      ops_record_hint!(hint) if hint
       @ops_hint = hint
       result = super(foothold_id)
       if result[:status] == :ok && result[:body].is_a?(Hash)
@@ -682,7 +710,10 @@ module BreakEscape
         stored = technique_hints_mode == 'ask' && ops_record_wrong_pick!(finding_id, technique_id)
         refused = refuse.call(:unprocessable_entity, mismatch)
         save! if stored
-        ops_add_refused_kind!(refused[:body], entry) if ops_kind_opened?(finding_id)
+        if ops_kind_opened?(finding_id)
+          ops_add_refused_kind!(refused[:body], entry)
+          refused[:body][:finding] = ops_finding_row(found, letter, number)
+        end
         return refused
       end
 

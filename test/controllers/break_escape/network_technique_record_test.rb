@@ -171,7 +171,10 @@ module BreakEscape
       assert_equal true, second['kindShown'], second.inspect
       assert_equal 'leftover', second.dig('family', 'id')
       assert_equal 'low', second['severity']
+      assert_equal 'default_creds', second.dig('finding', 'class')
+      assert_equal true, second.dig('finding', 'kindShown')
       row = spool_row
+      assert_equal row, second['finding']
       assert_equal true, row['kindShown']
       assert_equal 'leftover', row.dig('family', 'id')
     end
