@@ -2563,7 +2563,12 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 (result.phishVerified ? `, and ${result.phishVerified} more ${verifiedWords}` : ''), 'reported');
             const handledRightLabel = isStr(rc.handledRightLabel) && rc.handledRightLabel.trim()
                 ? rc.handledRightLabel.split('{real}').join(info.real) : `${info.real} handled right`;
-            addNum(handledRightLabel, `${result.realHandledRight} of ${result.realTotal}`, 'realTrusted');
+            // A check that scores Safe on a real item is not a slip: name it beside the count, as the
+            // report line does for phish checked by another route.
+            const safeChecks = this.profile !== 'awareness' ? 0 : (result.answers || []).filter((a) =>
+                genuineCheckSafe(this.messages.find((m) => m.id === a.id), a, this.set?.scoring)).length;
+            addNum(handledRightLabel, `${result.realHandledRight} of ${result.realTotal}` +
+                (safeChecks ? `, and ${safeChecks} more safely checked first` : ''), 'realTrusted');
             if (this.profile === 'analyst') addNum('False alarms', String(result.falseAlarms), 'falseAlarms');
             // E11 m4: this row sits beside "reported ... and N more checked by another route", which
             // counts phish checked (phishVerified). Count the same thing here so the two agree; a

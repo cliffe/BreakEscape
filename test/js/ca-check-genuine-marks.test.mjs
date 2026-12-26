@@ -166,3 +166,33 @@ test('the inbox card and the debrief card both say why the check scored a little
     assert.equal(box.textContent.split(CARD_LINE).length - 1, plain.length, 'one line on each card');
     assert.equal(box.textContent.includes('You checked these real ones first'), false, 'and not again below the cards');
 });
+
+/** The "handled right" line of the real results card, after the given verdict on every genuine item. */
+const handledRightLine = (set, verdict) => {
+    document.body.innerHTML = '';
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const own = { ...set, confirmPrompt: false };
+    const scene = new InboxTriageMinigame(container, { set: own, social: { triageSets: [own] } });
+    scene._sceneType = 'inbox-triage';
+    window.MinigameFramework = { currentMinigame: scene };
+    scene.init(); scene.start();
+    const answers = scene.messages.map((m) => ({ id: m.id, verdict: m.truth.isPhish ? 'report' : kindOf(m) === 'prompt' ? 'trust' : verdict, flags: [] }));
+    for (const a of answers) scene.answers.set(a.id, a);
+    scene._renderResult();
+    const text = container.querySelector('.tri-numbers [data-number="realTrusted"]').textContent;
+    const safe = answers.filter((a) => genuineCheckSafe(scene.messages.find((m) => m.id === a.id), a, set.scoring)).length;
+    const total = scene.messages.filter((m) => !m.truth.isPhish).length;
+    scene.cleanup?.();
+    return { text, safe, total };
+};
+
+test('the results summary names safe checks beside "handled right", and adds nothing without one', () => {
+    for (const topic of CHECK_TOPICS) for (const order of ['ab', 'ba']) {
+        const { set } = load(`ca_pre_${topic}_${order}`);
+        const all = handledRightLine(set, 'verify');
+        assert.ok(all.safe >= 2, `${topic} ${order}`);
+        assert.equal(all.text, `${all.total - all.safe} of ${all.total}, and ${all.safe} more safely checked first`, `${topic} ${order}`);
+        assert.match(handledRightLine(set, 'trust').text, /^\d+ of \d+$/, `${topic} ${order}`);
+    }
+});
