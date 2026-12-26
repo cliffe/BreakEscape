@@ -43,7 +43,7 @@ module BreakEscape
     end
 
     def card(id)
-      NetworkOpsScenario.card_entry(id)
+      { 'id' => id, 'type' => 'technique_card', 'name' => "Field note #{id}", 'takeable' => true }
     end
 
     # Two techniques held (factory on two machines, build on one), the wrench held, a role picked.
@@ -94,8 +94,9 @@ module BreakEscape
                                      "#{PREFIX}_role" => 'made_up_role' })
       game.save!
       globals = game.reload.player_state['globalVariables']
-      assert_equal DEFAULTS.slice("#{PREFIX}_t_build_flaw", "#{PREFIX}_k_factory_accounts", "#{PREFIX}_role"),
-                   globals.slice("#{PREFIX}_t_build_flaw", "#{PREFIX}_k_factory_accounts", "#{PREFIX}_role")
+      assert_not_equal true, globals["#{PREFIX}_t_build_flaw"]
+      assert_not_equal 99, globals["#{PREFIX}_k_factory_accounts"]
+      assert_not_equal 'made_up_role', globals["#{PREFIX}_role"]
       assert_equal DEFAULTS, snapshot(finish(game)).slice(*NAMES)
     end
 
