@@ -96,7 +96,12 @@ test('the "more" cue shows while slots are out of view; a tap opens the All item
     } finally {
         delete window.trayPanel;
     }
-    assert.doesNotThrow(() => btn.click(), 'no panel installed: nothing happens');
+
+    // No panel installed (not loaded yet, or it failed): the old page scroll, on and back
+    btn.click();
+    assert.equal(c.scrollLeft, 114, 'one tap scrolls on to the end here');
+    btn.click();
+    assert.equal(c.scrollLeft, 0, 'and back to the start');
 });
 
 test('trayHiddenCount: the scrolling slots beyond those that fit', () => {

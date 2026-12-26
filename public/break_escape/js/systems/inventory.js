@@ -587,6 +587,18 @@ export function trayHiddenCount(layout) {
 
 export const TRAY_MORE_LABEL = 'All items';
 
+/** Scroll the strip one page on, or back to the start once at the end. */
+function trayScrollPage(container) {
+    const side = trayOverflowSide(container);
+    const layout = trayMeasure(container);
+    if (layout?.overflow) {
+        const j = traySnapWindow(layout, container.scrollLeft);
+        container.scrollLeft = traySnapScroll(layout, side === 'right' ? j + Math.max(1, layout.k - 1) : 0);
+    } else if (side === 'right') container.scrollBy({ left: Math.max(68, container.clientWidth - trayPinnedWidth(container) - 140), behavior: 'auto' });
+    else if (side === 'left') container.scrollTo({ left: 0, behavior: 'auto' });
+    updateTrayOverflow();
+}
+
 function trayMoreButton(container) {
     let btn = document.getElementById(TRAY_MORE_ID);
     if (btn || !container?.parentNode) return btn;
@@ -603,7 +615,8 @@ function trayMoreButton(container) {
     // The panel (ui/tray-panel.js, window.trayPanel) owns aria-expanded. detail 0: Enter or Space
     btn.addEventListener('click', (e) => {
         e.stopPropagation();
-        window.trayPanel?.toggle?.({ keyboard: e.detail === 0 });
+        if (window.trayPanel?.toggle) window.trayPanel.toggle({ keyboard: e.detail === 0 });
+        else trayScrollPage(container); // the panel not loaded: scroll the strip instead
     });
     btn.addEventListener('mouseenter', () => setHudLabel(btn.getAttribute('aria-label')));
     btn.addEventListener('mouseleave', () => clearHudLabel());
@@ -654,6 +667,8 @@ export function updateTrayOverflow() {
         const text = n > 0 ? `+${n}` : '';
         if (count && count.textContent !== text) count.textContent = text;
         if (n > 0) btn.dataset.count = String(n); else delete btn.dataset.count;
+        // The accessible name includes the visible "+N"
+        btn.setAttribute('aria-label', n > 0 ? `${TRAY_MORE_LABEL}, ${n} more` : TRAY_MORE_LABEL);
         // As tall as a slot and level with the slots, at the strip's right end
         const r = container.getBoundingClientRect();
         const slotBox = container.querySelector('.inventory-slot')?.getBoundingClientRect();

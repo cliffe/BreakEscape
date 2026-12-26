@@ -14,7 +14,7 @@
 /** The HUD's own roots: the objectives panel, the doom bar and its card, the menu, avatar and combat buttons, the inventory tray and its All items panel. */
 export const HUD_ROOTS = [
     '#objectives-panel', '#doom-bar', '#doom-card', '#hud-menu-button',
-    '#player-hud-buttons', '#combat-buttons', '#inventory-container', '#inventory-more', '#tray-panel'
+    '#player-hud-buttons', '#combat-buttons', '#inventory-container', '#inventory-more', '#tray-panel', '#tray-panel-shade'
 ].join(', ');
 
 /** What a press would focus: buttons, links and anything given a tabindex. */

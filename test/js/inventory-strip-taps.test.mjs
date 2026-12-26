@@ -237,7 +237,7 @@ test('the "more" cue counts the slots out of view ("+5"), and shows no count onc
     // 9 slots, 4 fit beside the portrait group (trayLayoutSnap): 5 out of view, whatever the scroll
     assert.equal(more.dataset.count, '5');
     assert.equal(more.querySelector('.tray-more-count').textContent, '+5');
-    assert.equal(more.getAttribute('aria-label'), 'All items');
+    assert.equal(more.getAttribute('aria-label'), 'All items, 5 more', 'the name includes the visible count');
     c.scrollLeft = 72 * 5;
     inv.updateTrayOverflow();
     assert.equal(more.dataset.count, '5', 'the count does not change with the scroll');
