@@ -138,6 +138,28 @@ module BreakEscape
       assert_includes response.parsed_body['deductionCase']['fighting'], ROSS
     end
 
+    # Step 4, server half: two members down at once, neither searched, then a reload. Both stay fighting and open; the
+    # bootstrap settles neither; each search settles only its own member.
+    test 'two members down and a reload: both open and fighting, and each search settles only its own' do
+      game = game_for
+      accuse_and_ko(game, VALE)
+      accuse_and_ko(game, ROSS)
+      assert_not game.reload.deduction_settle_due?
+      get scenario_game_url(game), as: :json
+      assert_response :ok
+      assert_equal [ROSS, VALE], (response.parsed_body['deductionCase']['fighting'] & [ROSS, VALE]).sort
+      assert_equal %w[open open], [acc(game, VALE)['state'], acc(game, ROSS)['state']]
+      assert_equal 23, level(game)
+      assert_equal 4, call(game, :settle, suspect: VALE, search: true)['facts'].size
+      assert_equal 'open', acc(game, ROSS)['state'], 'searching one body settles only that member'
+      assert_equal 23 - 12, level(game)
+      get scenario_game_url(game), as: :json
+      assert_equal [ROSS], response.parsed_body['deductionCase']['fighting'] & [ROSS, VALE]
+      assert_equal({}, call(game, :settle, suspect: ROSS, search: true)['facts'])
+      assert_equal %w[settled settled], [acc(game, VALE)['state'], acc(game, ROSS)['state']]
+      assert_equal 23 - 12 + 25, level(game)
+    end
+
     test 'a repeat search answers the same and applies nothing more' do
       game = game_for
       accuse_and_ko(game, VALE)
