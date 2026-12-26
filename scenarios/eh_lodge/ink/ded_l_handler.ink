@@ -77,6 +77,12 @@ VAR ded_l_quayle_cold = false // Synced scenario global
 VAR ded_l_hargreaves_show_refused = false // Synced scenario global
 VAR ded_l_hargreaves_cold = false // Synced scenario global
 VAR lodge_inside = false // Synced scenario global
+VAR lodge_picks_held = false // Server-written from the inventory (heldItemGlobals), as are the four below
+VAR lodge_print_kit_held = false
+VAR lodge_keylogger_held = false
+VAR lodge_card_copier_held = false
+VAR lodge_blank_held = false
+VAR fake_page_given = false // Handler-local: the Fake sign-in page card is handed over once
 // Written by the engine on every call (README_ink_best_practices "How the call came about")
 VAR call_answer_seconds = 0
 VAR call_is_callback = false
@@ -484,7 +490,11 @@ Does it show the sign?
 -> tool_bags_text
 
 === tool_bags_text ===
-Luggage locks. Your picks will do, but not with the owner sitting right there.
+{ lodge_picks_held:
+    Luggage locks. Your picks will do, but not with the owner sitting right there.
+- else:
+    Luggage locks. A pick set will do, but not with the owner sitting right there. Gwen keeps one at the front desk.
+}
 Leave something of theirs well inside their room, not in a doorway, and step back.
 They'll walk off to put it away. While they're gone, the bag is yours.
 Gwen and Kwame keep the lost and found if you need another go.
@@ -503,8 +513,16 @@ Or leave some of Kwame's fridge food near them. That draws them away for a minut
 === tool_devices_text ===
 Phones want a PIN, and people use dates: a birthday, an anniversary, a day that matters to them.
 Some members post their dates on Tidings, on the library catalogue PC.
-The print kit shows which keys get pressed.
-For a machine, your keylogger clips behind the keyboard while the owner's away, and catches the password when they come back.
+{ lodge_print_kit_held:
+    The print kit shows which keys get pressed.
+- else:
+    A fingerprint kit shows which keys get pressed.
+}
+{ lodge_keylogger_held:
+    For a machine, your keylogger clips behind the keyboard while the owner's away, and catches the password when they come back.
+- else:
+    For a machine, a keylogger clips behind the keyboard while the owner's away. Kwame's got one behind the bar.
+}
 -> kit_after
 
 === tool_raffle ===
@@ -517,8 +535,17 @@ For a machine, your keylogger clips behind the keyboard while the owner's away, 
 -> tool_raffle_text
 
 === tool_raffle_text ===
-A raffle card with a code on it. Leave one well inside a member's room, not in a doorway.
-They'll take it to the drum, scan it and sign in. Your capture log does the rest.
+{ lodge_blank_held:
+    You've got blank cards for this: put a member's name on one. Gwen will do one too, or print your own once your laptop's into the raffle printer.
+- else:
+    A raffle card with a code on it. Gwen will put a member's name on one, or print your own once your laptop's into the raffle printer.
+}
+Leave it well inside that member's room, not in a doorway.
+They'll take it to the drum and scan it. It opens a page that looks like the raffle's, and most people sign in without checking whose it is. Your laptop catches the rest.
+{ not fake_page_given:
+    ~ fake_page_given = true
+    #give_item:technique_card:card_fake_page
+}
 -> kit_after
 
 === tool_vestry ===
@@ -531,7 +558,11 @@ They'll take it to the drum, scan it and sign in. Your capture log does the rest
 -> tool_vestry_text
 
 === tool_vestry_text ===
-The vestry reader wants a print. Your kit lifts one from a glass or a cup. Somebody enrolled has to have touched it.
+{ lodge_print_kit_held:
+    The vestry reader wants a print. Your kit lifts one from a glass or a cup. Somebody enrolled has to have touched it.
+- else:
+    The vestry reader wants a print. A fingerprint kit lifts one from a glass or a cup, and somebody enrolled has to have touched it. Try the unclaimed box in the cloakroom.
+}
 -> kit_after
 
 === tool_office ===
@@ -545,7 +576,9 @@ The vestry reader wants a print. Your kit lifts one from a glass or a cup. Someb
 
 === tool_office_text ===
 The office takes a staff card, and there's a spare in the key safe. Siobhan set its code.
-The card copier in your kit reads a staff badge held close for a few seconds.
+{ lodge_card_copier_held:
+    The card copier in your kit reads a staff badge held close for a few seconds.
+}
 People do tell callers things. Contractors leave their names on everything. Try the notice board.
 -> kit_after
 
