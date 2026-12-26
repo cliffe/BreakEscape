@@ -460,6 +460,8 @@ export function cleanRecapList(raw) {
         // caepfix: the sandbox beat id, so the play stage can name the unsafe beats. Written only when
         // it is a string, so the assistant recap (no beat) gains no empty key and synced state does not grow.
         if (isStr(r.beat)) entry.beat = r.beat;
+        // ca20: kept so the saved recap still knows this beat was not a choice. Written only when true.
+        if (r.unfinished === true) entry.unfinished = true;
         return entry;
     });
     return list.length ? list : null;

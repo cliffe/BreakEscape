@@ -996,7 +996,9 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
             li.appendChild(el('p', `${cls}-situation`, r.situation));
             if (isStr(r.chosen) && r.chosen && isStr(r.right) && r.right) {
                 // Unfinished is not something the learner chose, so it is not worded as "You chose".
-                const tmpl = r.unfinished === true ? 'You left this unfinished. The safer move was ‘{right}’.' : moveTmpl;
+                const tmpl = r.unfinished !== true ? moveTmpl
+                    : isObj(strings) && isStr(strings[`${moveKey}Unfinished`]) ? strings[`${moveKey}Unfinished`]
+                    : 'Left unfinished. The safer move was ‘{right}’.';
                 li.appendChild(el('p', `${cls}-move`, tmpl.split('{chosen}').join(r.chosen).split('{right}').join(r.right)));
             }
             if (isStr(r.reason) && r.reason && !(noReason && isObj(strings) && strings[noReason] === false)) li.appendChild(el('p', `${cls}-reason`, r.reason));
