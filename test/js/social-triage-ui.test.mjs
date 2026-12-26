@@ -125,13 +125,15 @@ test('brief first: stage wording, three buttons explained, Start moves to Sort',
     assert.match($(s, '.tri-brief').textContent, /Right call is most of the score/);
     click($(s, '.tri-start'));
     assert.equal(state(s).step, 'sort');
-    const pre = open(makeSet({ stage: 'pre', feedbackMode: 'end' }));
+    // Real checks have no pass mark of their own (passPercent 0); a check with one is in ca-marks-wording.
+    const noMark = { setGlobalPrefix: 'triage_{stage}_', passPercent: 0 };
+    const pre = open(makeSet({ stage: 'pre', feedbackMode: 'end', outcome: noMark }));
     assert.match($(pre, '.tri-brief').textContent, /just to see where you are/);
     // A completion-scored check must not claim the right call is "most of the score" (check forms):
     // that weighting is only true of a scored round (mission/training), not a pre/post check.
     assert.doesNotMatch($(pre, '.tri-brief').textContent, /Right call is most of the score/);
     assert.match($(pre, '.tri-brief').textContent, /Finishing the check is what counts/);
-    const post = open(makeSet({ stage: 'post', feedbackMode: 'end' }));
+    const post = open(makeSet({ stage: 'post', feedbackMode: 'end', outcome: noMark }));
     assert.doesNotMatch($(post, '.tri-brief').textContent, /Right call is most of the score/);
     assert.match($(post, '.tri-brief').textContent, /Finishing the check is what counts/);
 });

@@ -164,6 +164,32 @@ test('brief: analyst checks, sets with their own points and scored rounds keep t
     assert.equal(briefScore(open(checkSet({ compactBrief: true }))), null);
 });
 
+test('brief: a check with a pass mark says so before Start, and never that finishing is what counts', () => {
+    const passBrief = (n) => `You need ${n}% to pass this check. If you fall short, you can try again from the course page.`;
+    const text = (s) => s.container.querySelector('.tri-brief').textContent;
+    const split = NEW_BRIEF('message').slice(PLAIN_BRIEF.length);
+    const own = { setGlobalPrefix: 'chk_', passPercent: 70 };
+    for (const stage of ['pre', 'post']) {
+        for (const mark of [80, 65]) {
+            const s = open(checkSet({ stage }), { hostPassPercent: mark });
+            assert.equal(briefScore(s), passBrief(mark) + split, `${stage} ${mark}`);
+            assert.doesNotMatch(text(s), /what counts here|just to see where you are/, `${stage} ${mark}`);
+            assert.match(text(s), /You'll see what you got right and wrong at the end\./, `${stage} ${mark}`);
+        }
+        assert.equal(briefScore(open(checkSet({ stage, outcome: own }))), passBrief(70) + split, 'the set has its own mark');
+        assert.equal(briefScore(open(checkSet({ stage, outcome: own }), { hostPassPercent: 80 })), passBrief(80) + split, 'the host mark wins');
+        assert.equal(briefScore(open(checkSet({ stage, compactBrief: true }), { hostPassPercent: 80 })), passBrief(80), 'compact');
+        for (const none of [null, undefined, 0]) {
+            const s = open(checkSet({ stage }), { hostPassPercent: none });
+            assert.equal(briefScore(s), NEW_BRIEF('message'), `${stage} ${none}`);
+            assert.doesNotMatch(text(s), /to pass this check/);
+        }
+    }
+    assert.match(text(open(checkSet({ stage: 'pre' }))), /just to see where you are/, 'no mark: the pre check keeps its line');
+    const round = open(checkSet({ stage: 'mission' }), { hostPassPercent: 80 });
+    assert.doesNotMatch(text(round), /to pass this check/, 'an episode round is not a check');
+});
+
 test('brief: every real ca_pre_*/ca_post_* set states the split with the wrong-tick wording', () => {
     const fs = readFileSync;
     const ids = ['data_conduct', 'executive', 'finance', 'general_v2', 'helpdesk', 'hr', 'mobile'];

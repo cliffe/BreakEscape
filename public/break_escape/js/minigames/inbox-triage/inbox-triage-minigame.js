@@ -823,12 +823,19 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             p.appendChild(el('p', 'tri-brief-kind tri-brief-choice', choiceText('brief', this.labels)));
         }
 
-        // A pre/post check is completion-scored (finishing it is what counts; the breakdown is
-        // formative feedback), so the "right call is most of the score" weighting is only true of a
-        // scored round (a training round or an episode's defend phase), not the checks (N: checks).
+        // A check with a pass mark says so before Start (compact or not): the result step's "Below
+        // the pass mark" must not be the first the learner hears of it.
+        const isCheck = ['pre', 'post'].includes(this.stage);
+        const passMark = isCheck ? this.passPercent : 0;
+        const passLine = passMark > 0
+            ? `You need ${passMark}% to pass this check. If you fall short, you can try again from the course page.` : '';
+        // With no pass mark a pre/post check is completion-scored (finishing it is what counts; the
+        // breakdown is formative feedback). Either way the "right call is most of the score" weighting
+        // belongs to a scored round (a training round or an episode's defend phase), not the checks.
         if (compact) {
-            // no score line: the Result step explains the weighting
-        } else if (['pre', 'post'].includes(this.stage)) {
+            // no weighting line: the Result step explains it
+            if (passLine) p.appendChild(el('p', 'tri-brief-score', passLine));
+        } else if (isCheck) {
             // Cyber Aware (MI3): the check is completion-scored, but the item figures shown at the end
             // follow the 60/40 split, so say so when this set really marks every item that way.
             const costs = this.set.scoring?.falseClaimsCost === true;
@@ -840,7 +847,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                     ? `${split}. A real one keeps the ${FULL_SIGN_POINTS} if you tick nothing${this._bandsOn() ? ', unless the choice is wrong' : ''}.`
                     : `${split}, which you earn on a scam by ticking the ones you spotted (a real one gets the ${FULL_SIGN_POINTS} anyway).`;
             }
-            p.appendChild(el('p', 'tri-brief-score', `Finishing the check is what counts here.${marks}`));
+            p.appendChild(el('p', 'tri-brief-score', `${passLine || 'Finishing the check is what counts here.'}${marks}`));
         } else {
             // labels.scoreLine (optional) overrides this, for a set where "flags" collides with the
             // compose meter's "Red flags" (weak-line #5). Absent, the default reads as before.
@@ -860,7 +867,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         const endLine = "You'll see what you got right and wrong at the end.";
         const noun = info.item[0];
         let when;
-        if (this.stage === 'pre') when = briefSaysEnd ? 'This one is just to see where you are.' : `This one is just to see where you are. ${endLine}`;
+        // "Just to see where you are" isn't true of a check that has a pass mark.
+        if (this.stage === 'pre' && !passLine) when = briefSaysEnd ? 'This one is just to see where you are.' : `This one is just to see where you are. ${endLine}`;
         else if (this.feedbackMode === 'end') when = briefSaysEnd ? '' : endLine;
         else when = `You'll get feedback after each ${noun}.`;
         if (when) p.appendChild(el('p', 'tri-brief-when', when));

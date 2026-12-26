@@ -267,7 +267,8 @@ test('item 4: the pre/post brief says a real one loses the 40 on a wrong choice,
         const s = open({}, { stage: 'pre', feedbackMode: 'end', scoring, messages: [plainPhish(), real] });
         return $(s, '.tri-brief-score')?.textContent ?? null;
     };
-    const base = 'Finishing the check is what counts here. Each message is marked out of 100: 60 for the right choice and 40 for the signs. A real one keeps the 40 if you tick nothing';
+    // This made-up set has its own pass mark of 60, so the brief opens with that.
+    const base = 'You need 60% to pass this check. If you fall short, you can try again from the course page. Each message is marked out of 100: 60 for the right choice and 40 for the signs. A real one keeps the 40 if you tick nothing';
     assert.equal(brief({ falseClaimsCost: true }), `${base}.`);
     assert.equal(brief(BANDS.scoring), `${base}, unless the choice is wrong.`);
 });
