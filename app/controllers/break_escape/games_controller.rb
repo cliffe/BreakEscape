@@ -2450,10 +2450,19 @@ module BreakEscape
     # social.deduction.shot answers 404 with no body, as if the route did not exist.
     def deduction_shot
       authorize @game, :show? if defined?(Pundit)
+      # Under with_game_lock: a shot fired before a Start over spends nothing in the new run.
+      return render_other_run if @game.other_run?(request_run_id, named: request_names_run?)
+
       result = @game.do_deduction_shot!(request.request_parameters.slice('target', 'members', 'shotId'))
       return head :not_found if result[:status] == :not_found
 
-      render json: result[:body], status: result[:status]
+      body = result[:body]
+      if result[:status] == :ok
+        # As doom_add: the rounds, and whatever the noise moved (tide, a crossed threshold's effects)
+        @game.add_server_writes_to_answer!(body)
+        body[:doom][:applied] = @game.doom_client_applied if body[:doom]
+      end
+      render json: body, status: result[:status]
     end
 
     # POST /games/:id/deduction/settle { suspect, lost?, search?, auto? } (personal quests S5): the fight's outcome.

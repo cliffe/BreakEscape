@@ -184,12 +184,12 @@ module BreakEscape
 
       finale = deduction_finale?
       left = deduction_shot_rounds_left(shot) - 1
-      (player_state['globalVariables'] ||= {})[DeductionAccusation.shot_rounds_global(shot)] = left
+      write_server_globals!(DeductionAccusation.shot_rounds_global(shot) => left) # the answer carries the count
       deduction_shot_accuse!(params['target'].to_s, params['members']) unless finale
       noise = shot['noiseSource']
       apply_doom_source!(noise, server: true) if !finale && noise.is_a?(String) && !noise.empty?
       rec = deduction_record!
-      rec['shots'] = (Array(rec['shots']).select { |e| e.is_a?(Array) } + [[shot_id, left]]).last(SHOT_IDS_KEPT)
+      rec['shots'] = (Array(rec['shots']).select { |e| e.is_a?(Array) } + [[shot_id, left]]).last([SHOT_IDS_KEPT, deduction_shot_max_rounds(shot)].max) # every round's id
       save!
       { status: :ok, body: { ok: true, rounds: left } }
     end
@@ -243,7 +243,17 @@ module BreakEscape
     def deduction_shot_accuse!(target, members)
       named = Array(members).first(SHOT_MEMBERS_MAX).grep(String)
       named << target
-      (named.uniq & deduction_suspects).sort.each { |s| open_deduction_accusation!(s) }
+      (named.uniq & deduction_suspects).sort.each do |s|
+        outcome = open_deduction_accusation!(s)
+        backdate_shot_accusation!(s) if s == target && !outcome.is_a?(String)
+      end
+    end
+
+    # The shot's own target goes down at once, so its accusation counts as minFightMs old and the search that
+    # follows isn't too_soon. The round is the cost. The same for either role.
+    def backdate_shot_accusation!(target)
+      record = deduction_record!['accusations'][target]
+      record['at'] = [record['at'].to_i, accusation_now_ms - accusation_min_fight_ms].min
     end
 
     def shot_refusal(reason)

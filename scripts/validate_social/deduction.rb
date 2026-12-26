@@ -127,6 +127,7 @@ module ValidateSocial
       issues.concat(dl55(d))
       issues.concat(dl56(d))
       issues.concat(dl57(d))
+      issues.concat(dl58(d))
       issues
     end
 
@@ -517,6 +518,20 @@ module ValidateSocial
 
         out << err("DL57: quest '#{id}' has a log_read step, but social.trackLogReads is not true; the browser never reports the read, so the step can never be done")
       end
+    end
+
+    # DL58: the game keeps an authored value of the revolver's rounds global (initialize_player_state seeds only a
+    # missing one), so a declared value other than shot.rounds starts the player with the wrong count.
+    def self.dl58(d)
+      shot = d.ded['shot']
+      name = shot.is_a?(Hash) ? shot['roundsGlobal'] : nil
+      return [] unless name.is_a?(String) && d.declared?(name)
+
+      rounds = shot['rounds'].is_a?(Integer) && shot['rounds'].between?(1, 20) ? shot['rounds'] : 6
+      value = d.ctx.own_globals[name]
+      return [] if value.is_a?(Integer) && value == rounds
+
+      [err("DL58: globalVariables.#{name} must be #{rounds}, the same as social.deduction.shot.rounds (or left undeclared)")]
     end
 
     def self.dl2(d)
