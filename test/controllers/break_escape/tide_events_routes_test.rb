@@ -3,6 +3,7 @@
 require 'test_helper'
 require_relative '../../support/deduction_case_scenario'
 require_relative '../../support/doom_scenario'
+require_relative '../../support/pq_deal_scan'
 
 # T5 tide events, server half (T5_TIDE_EVENTS.md section 7): the step on the tick and on an apply, the server-only
 # globals, a crossing's complete_task during the step, and every serving route keeping the deal to itself.
@@ -236,6 +237,84 @@ module BreakEscape
       st = stored(game)['tideEvents']
       assert_equal({ 'ev_1' => 'b', 'ev_2' => 'a' }, st['dealt'])
       assert_equal [0, [], [], nil], st.values_at('peakRise', 'reached', 'queue', 'active')
+    end
+
+    # A case with role sets (test_pq_deal) plus the tide block and bar, rendered by the real creation path. Each
+    # render is a fresh copy. Dealt case values are never printed: compare with assert(a == b, 'words').
+    def case_template
+      data = PqDealScan.scenario
+      data['doom'] = DoomScenario.doom('drift' => { 'perMinute' => 1, 'until' => 1 })
+      data['tideEvents'] = tide_block.except('dealt')
+      %w[a_due a_warned a_cost b_due b_warned b_cost deep_due deep_clear robes finale].each { |g| data['globalVariables'][g] = false }
+      data
+    end
+
+    def rendering(render)
+      original = Mission.instance_method(:generate_scenario_data)
+      Mission.send(:define_method, :generate_scenario_data) { |*| render.call }
+      yield
+    ensure
+      Mission.send(:define_method, :generate_scenario_data, original)
+    end
+
+    def game_for_new_case_mission
+      mission = Mission.find_or_create_by!(name: 'test_pq_deal') do |m|
+        m.display_name = 'PQ deal'
+        m.published = true
+        m.difficulty_level = 1
+      end
+      rendering(-> { case_template }) { Game.create!(mission: mission, player: @player) }
+    end
+
+    test 'Start over with a new mystery deals the events again and resets the run; the same mystery keeps the deal' do
+      game = game_for_new_case_mission
+      (0..90).step(30) { |s| at(s) { tick(game) } }
+      first = Game.find(game.id).scenario_data['tideEvents']['dealt']
+      refute_nil first['seed']
+      active = stored(game).dig('tideEvents', 'active', 'mark')
+      assert_equal 'ev_1', active
+      old_due = "#{first['slots']['ev_1']}_due"
+      assert_equal true, stored(game).dig('globalVariables', old_due)
+
+      rendering(-> { case_template }) { post reset_game_url(game), params: { newCase: true }, as: :json }
+      assert_response :ok
+      data = Game.find(game.id).scenario_data
+      refute_equal first['seed'], data['tideEvents']['dealt']['seed'], 'a new seed'
+      st = stored(game)['tideEvents']
+      assert_equal data['tideEvents']['dealt']['slots'], st['dealt'], 'the run follows the new deal'
+      assert_equal [0, [], [], nil, {}], st.values_at('peakRise', 'reached', 'queue', 'active', 'closed')
+      refute stored(game).dig('globalVariables', old_due), 'the old due is gone'
+      # a re-deal can match the old slots by chance, so check the slots come from the new seed
+      assert_equal TideEventModel.deal(TideEventModel.config_in(data), data['tideEvents']['dealt']['seed']), st['dealt']
+      get scenario_game_url(game)
+      refute_includes response.body, '"dealt"'
+      assert_nil response.parsed_body['tideEvents']
+
+      post reset_game_url(game), params: {}, as: :json # same mystery
+      assert_response :ok
+      assert_equal data['tideEvents']['dealt'], Game.find(game.id).scenario_data['tideEvents']['dealt']
+    end
+
+    test 'a failed new-case render keeps the old deal and the run' do
+      game = game_for_new_case_mission
+      (0..90).step(30) { |s| at(s) { tick(game) } }
+      before = [Game.find(game.id).scenario_data['tideEvents']['dealt'], stored(game)['tideEvents']]
+      rendering(-> { raise 'boom' }) { post reset_game_url(game), params: { newCase: true }, as: :json }
+      assert_response :internal_server_error
+      assert_equal before, [Game.find(game.id).scenario_data['tideEvents']['dealt'], stored(game)['tideEvents']]
+    end
+
+    test 'the same event seed deals the same events whoever the cultists are' do
+      deal = lambda do |case_seed|
+        game = Game.new(scenario_data: case_template)
+        game.deal_deduction_case!(seed: case_seed)
+        game.deal_tide_events!(seed: 7)
+        [game.scenario_data.dig('social', 'deduction', 'solution'), game.scenario_data['tideEvents']['dealt']]
+      end
+      solution, events = deal.call(1)
+      other = (2..60).lazy.map { |s| deal.call(s) }.find { |sol, _| sol != solution }
+      assert other, 'some seed in 2..60 deals another solution'
+      assert_equal events, other.last
     end
   end
 end

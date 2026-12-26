@@ -57,6 +57,17 @@ module BreakEscape
       assert_equal({}, TideEventModel.deal(TideEventModel.config_in('tideEvents' => block.merge('pool' => block['pool'].first(1))), 1))
     end
 
+    test 'per-slot shares over 2,000 seeds are even across the valid deals' do
+      shares = { 'ev_1' => Hash.new(0), 'ev_2' => Hash.new(0) }
+      2000.times { |seed| TideEventModel.deal(cfg, seed).each { |slot, id| shares[slot][id] += 1 } }
+      # 9 valid deals (a never first): ev_1 is b, c or d in 3 each; ev_2 is a in 3 and each other in 2
+      expected = { 'ev_1' => { 'b' => 3, 'c' => 3, 'd' => 3 }, 'ev_2' => { 'a' => 3, 'b' => 2, 'c' => 2, 'd' => 2 } }
+      expected.each do |slot, ninths|
+        assert_equal ninths.keys, shares[slot].keys.sort
+        ninths.each { |id, n| assert_in_delta n / 9.0, shares[slot][id] / 2000.0, 0.035, "#{slot} #{id}" }
+      end
+    end
+
     test 'reached by peak rise or by minutes' do
       mark = cfg['marks'].first
       assert TideEventModel.reached?(mark, 6, 0)
