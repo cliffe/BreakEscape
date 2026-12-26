@@ -184,6 +184,27 @@ module BreakEscape
       assert_equal before, level(game)
     end
 
+    test 'a robed figure at the rite is a target only in the finale, and only for a member still standing' do
+      data = shot_scenario
+      data['social']['deduction']['accusation'] =
+        (data['social']['deduction']['accusation'] || {}).merge('riteMembers' => { VALE => 'rite_vale', ROSS => 'rite_ross' })
+      %w[rite_vale rite_ross].each do |id|
+        data['rooms']['pq_hall']['npcs'] << { 'id' => id, 'displayName' => id, 'npcType' => 'person', 'position' => { 'x' => 2, 'y' => 2 },
+                                              'behavior' => { 'pushable' => false } }
+      end
+      game = game_for(scenario: data)
+      assert_refused(game, 'bad_target', 'rite_ross')
+      figures = ->(g) { g.reload.filtered_room_data('pq_hall')['npcs'].select { |n| n['id'].start_with?('rite_') } }
+      assert_empty figures.call(game)
+
+      game.reload.player_state['deduction'] = (game.player_state['deduction'] || {}).merge('finale' => { 'standing' => [ROSS] })
+      game.save!
+      assert_equal([['rite_ross', true]], figures.call(game).map { |n| n.values_at('id', 'riteFigure') })
+      assert_refused(game, 'bad_target', 'rite_vale')
+      assert_fired(shoot(game, 'rite_ross'), 5, noise: false)
+      assert_equal({}, accusations(game))
+    end
+
     test 'a closed case answers busy and changes nothing' do
       game = game_for
       game.reload.player_state['deduction'] = (game.player_state['deduction'] || {}).merge('closed' => true)

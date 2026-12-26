@@ -4308,6 +4308,9 @@ module BreakEscape
       room['objects'].reject! { |o| o.is_a?(Hash) && altar.value?(o['id']) && !keep_altar.include?(o['id']) } if room['objects'].is_a?(Array)
       return unless finale && room['npcs'].is_a?(Array)
 
+      # A figure still standing is a fair target for the revolver once hostile (deduction_rite_figure_standing?)
+      room['npcs'].each { |n| n['riteFigure'] = true if n.is_a?(Hash) && keep_figures.include?(n['id']) }
+
       boss_mult = 1 + (cfg['bossPerWrongKo'] || 0.2).to_f * Array(finale['wronged']).length
       tier_waves = [finale['tierIndex'].to_i, 3].min
       over = [tier_waves + Array(finale['altar']).length - 3, 0].max

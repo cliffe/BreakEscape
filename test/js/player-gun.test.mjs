@@ -242,7 +242,7 @@ function fakeRuntime(globals, suspects, angry, { answer = null } = {}) {
     };
 }
 
-function live({ hostile = [], sprites, suspects = [], requestShot, answer = null, rounds = ROUNDS, confirm = async () => true, staff = [], names = {}, fighters = hostile, finale = false, items = [],
+function live({ hostile = [], sprites, suspects = [], requestShot, answer = null, rounds = ROUNDS, confirm = async () => true, staff = [], names = {}, fighters = hostile, riteFigures = [], finale = false, items = [],
     states = {}, held = [], finaleBoss = [], bossBars = [], shotExtra = {} } = {}) {
     const angry = new Set(hostile), down = new Set(), said = [];
     const globals = { bs_rounds: rounds };
@@ -264,7 +264,7 @@ function live({ hostile = [], sprites, suspects = [], requestShot, answer = null
         soundManager: { play: () => {} },
         inventory: { items },
         deductionStrings: undefined,
-        npcManager: { getNPC: (id) => ({ ...(names[id] ? { displayName: names[id] } : {}),
+        npcManager: { getNPC: (id) => ({ ...(names[id] ? { displayName: names[id] } : {}), ...(riteFigures.includes(id) ? { riteFigure: true } : {}),
             ...(fighters.includes(id) ? { behavior: { hostile: { hp: 30, ...(bossBars.includes(id) ? { bossBar: true } : {}) } } } : {}) }) },
         socialInfluence: { isSocialCharacter: (id) => staff.includes(id) },
         npcHostileSystem: {
@@ -350,6 +350,22 @@ test('a hostile the server would refuse: holstered, the tap goes on, nothing sen
     assert.equal(handle.fireKey(), true);
     await settle();
     assert.deepEqual(said, [MSG.noTarget]);
+    assert.equal(rt.posts.length, 0);
+});
+
+test('a robed figure at the rite: shot once hostile, by a tap or F; talked to while calm', async () => {
+    for (const fire of ['tap', 'key']) {
+        const { handle, rt } = live({ hostile: ['robed'], fighters: [], riteFigures: ['robed'], sprites: [sprite('robed', 100)], finale: true });
+        handle.draw();
+        if (fire === 'tap') handle.handleTap(100, 120, { people: [sprite('robed', 100)] });
+        else handle.fireKey();
+        await settle();
+        assert.equal(rt.posts.length, 1, fire);
+    }
+    const { handle, rt } = live({ fighters: [], riteFigures: ['robed'], sprites: [sprite('robed', 100)], finale: true });
+    handle.draw();
+    assert.equal(handle.handleTap(100, 120, { people: [sprite('robed', 100)] }), false);
+    await settle();
     assert.equal(rt.posts.length, 0);
 });
 

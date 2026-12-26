@@ -225,7 +225,20 @@ module BreakEscape
 
         return nil
       end
+      return nil if deduction_rite_figure_standing?(target)
+
       deduction_shot_fighter?(target) ? nil : 'bad_target'
+    end
+
+    # A robed copy at the rite (accusation.riteMembers): a target only once the finale is stamped and only for a member
+    # still standing, the same rule that serves the figure to the browser (apply_finale_payload!). Any other copy
+    # answers 'bad_target' like an unknown id, so the refusal tells nobody who is at the rite.
+    def deduction_rite_figure_standing?(npc_id)
+      return false unless deduction_finale?
+
+      rite = deduction_accusation_config['riteMembers']
+      member = rite.is_a?(Hash) ? rite.key(npc_id) : nil
+      !member.nil? && Array(deduction_record.dig('finale', 'standing')).include?(member)
     end
 
     # A non-member target: a room NPC with an authored hostile block (not a bystander), never nonCombatant, never a

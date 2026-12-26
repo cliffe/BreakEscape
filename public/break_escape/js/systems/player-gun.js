@@ -318,7 +318,12 @@ export function installPlayerGun(scene, deps = {}) {
         nonCombatant: (n) => nonCombatantId(n?.npcId),
         sameRoom: (n) => !!w.currentPlayerRoom && npcRoom(n) === w.currentPlayerRoom,
         staff: (n) => { try { return w.socialInfluence?.isSocialCharacter?.(n?.npcId) === true; } catch (e) { return false; } },
-        fighter: (n) => isAuthoredFighter(w.npcManager?.getNPC?.(n?.npcId)),
+        // Or a robed figure at the rite: it has no fight block, and turns hostile when punched or accused. The server
+        // marks the ones it takes (riteFigure, apply_finale_payload!), only once the finale has begun
+        fighter: (n) => {
+            const rec = w.npcManager?.getNPC?.(n?.npcId);
+            return isAuthoredFighter(rec) || (rec?.riteFigure === true && rec.nonCombatant !== true);
+        },
         calmTarget: (n) => !!n?.npcId && calmTargetIds(shotCfg()).includes(n.npcId),
         // Not hurtable this moment (an intro before the reveal, a stage not yet up, held asleep, koImmune): the same
         // tests a punch makes, so the shot is refused before it is sent and nothing is spent
@@ -335,7 +340,7 @@ export function installPlayerGun(scene, deps = {}) {
         },
         finale: () => w.deductionRuntime?.inFinale?.() === true
     };
-    /** A target the server takes: a case member, or a hostile authored fighter. */
+    /** A target the server takes: a case member, an authored fighter, or a robed figure at the rite. */
     const shootable = (n) => is.member(n) || is.fighter(n);
     const playerFrom = () => {
         const p = w.player;
