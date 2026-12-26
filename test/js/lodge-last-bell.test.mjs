@@ -135,6 +135,16 @@ test('hidden from the start; the evening opens with a task the player can do', a
     assert.equal(sim.status(READY), 'locked');
 });
 
+test('a call ended early still leaves both opening tasks doable: the pick-up line and any casebook opening tick them', () => {
+    const board = lodge.triggers.find((t) => t.id === 't_lodge_board_read');
+    assert.equal(board.condition, undefined);
+    const ink = readFileSync(new URL('../../scenarios/eh_lodge/ink/ded_l_handler.ink', import.meta.url), 'utf8');
+    const opening = ink.split('=== brief_call ===')[1].split('+ [')[0];
+    const lines = opening.split('\n').filter((l) => /vestry door open/.test(l));
+    assert.equal(lines.length, 3);
+    for (const l of lines) assert.match(l, /#complete_task:lodge_answer_handler$/);
+});
+
 for (const g of ROUTES) {
     test(`${g} shows the task live`, async () => {
         const sim = await makeSim(lodge);

@@ -317,3 +317,15 @@ test('the Networks row says None in reach with none nearby, Not joined with one'
     empty = false;
     assert.equal(home.stateLine(row, w), 'Not joined');
 });
+
+test('None in reach stays on a short screen, where the other state lines are hidden', () => {
+    const w = fakeWindow();
+    const row = app('Nets', 'networks');
+    let empty = true;
+    w.laptopNetworks = { isEmpty: () => empty, panelConfig: () => null };
+    home.decorate(desktop([row]), [row], w);
+    assert.ok($('.laptop-app-state').classList.contains('laptop-app-state-keep'));
+    empty = false;
+    home.decorate(desktop([row]), [row], w);
+    assert.equal([...document.querySelectorAll('.laptop-app-state')].at(-1).classList.contains('laptop-app-state-keep'), false);
+});

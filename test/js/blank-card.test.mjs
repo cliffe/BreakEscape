@@ -296,8 +296,9 @@ test('a short screen: MORE BELOW while pages are out of view, the pages inside t
     }
 });
 
-test('a held blank offers the laptop page maker; pressing it opens the laptop at that app', async () => {
-    const BUILDER = { id: 'app_pages', name: 'Page maker', laptopApp: { kind: 'page-builder' } };
+// The lodge's Page maker is an app of kind 'blank-card'
+for (const kind of ['page-builder', 'blank-card']) test(`a held blank offers the laptop page maker (${kind}); pressing it opens the laptop at that app`, async () => {
+    const BUILDER = { id: 'app_pages', name: 'Page maker', laptopApp: { kind } };
     const laptop = { scenarioData: { id: 'lap', laptopDesktop: true, contents: [BUILDER] } };
     const starts = [];
     window.inventory = { items: [laptop] };

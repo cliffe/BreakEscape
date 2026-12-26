@@ -65,7 +65,8 @@ export function blankCardTrayRule(item, w = win()) {
 }
 
 /**
- * The page maker on a held laptop (an app of kind 'page-builder' that shows on its desktop now),
+ * The page maker on a held laptop (an app of kind 'page-builder', or of kind 'blank-card', which
+ * prints page cards, as the lodge's "Page maker" does) that shows on its desktop now,
  * as { laptop, app }, or null. The card window offers it so a written card has a page to go to.
  */
 export function pageMakerOnLaptop(w = win()) {
@@ -74,8 +75,11 @@ export function pageMakerOnLaptop(w = win()) {
     for (const held of list(w.inventory?.items)) {
         const d = held.scenarioData;
         if (d?.laptopDesktop !== true || d.locked === true || !Array.isArray(d.contents)) continue;
-        const app = d.contents.find((a) => a?.laptopApp?.kind === 'page-builder' && typeof a.id === 'string');
-        if (app && apps.visible(app, w)) return { laptop: held, app };
+        for (const kind of ['page-builder', 'blank-card']) {
+            const app = d.contents.find((a) => a?.laptopApp?.kind === kind && typeof a.id === 'string'
+                && apps.visible(a, w));
+            if (app) return { laptop: held, app };
+        }
     }
     return null;
 }

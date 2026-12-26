@@ -212,8 +212,8 @@ function decorateIcons(icons, w) {
         }
         const line = stateLine(item, w);
         if (line) {
-            // A saved draft is work waiting: its line stays on a short screen
-            const keep = line === 'Draft saved' ? ' laptop-app-state-keep' : '';
+            // A short screen keeps the lines that say what to do next: a saved draft, no network here
+            const keep = line === 'Draft saved' || line === 'None in reach' ? ' laptop-app-state-keep' : '';
             icon.appendChild(el('div', `laptop-app-state${keep}`, line));
             label.push(line);
         }

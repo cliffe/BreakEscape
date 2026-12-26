@@ -139,9 +139,9 @@ This case's progress won't carry over. Start over won't help.
 === brief_call ===
 // lint: call-knot
 {
-- call_is_callback: You called back. Good. The tide bell rang at nine-thirteen, and my sensor saw the vestry door open.
-- call_answer_seconds > 10: Took your sweet time. The tide bell didn't. It rang at nine-thirteen, and my sensor saw the vestry door open.
-- else: The tide bell rang at nine-thirteen. The same minute, my sensor saw the vestry door open.
+- call_is_callback: You called back. Good. The tide bell rang at nine-thirteen, and my sensor saw the vestry door open. #complete_task:lodge_answer_handler
+- call_answer_seconds > 10: Took your sweet time. The tide bell didn't. It rang at nine-thirteen, and my sensor saw the vestry door open. #complete_task:lodge_answer_handler
+- else: The tide bell rang at nine-thirteen. The same minute, my sensor saw the vestry door open. #complete_task:lodge_answer_handler
 }
 + [Who opened it?]
     Nobody's badge was used. The sensor only saw the door move, and the bell rang with it. That's what you're there to find out.
