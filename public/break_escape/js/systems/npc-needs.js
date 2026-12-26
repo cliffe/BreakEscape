@@ -1876,7 +1876,12 @@ export class NPCNeedsSystem {
         }
 
         // Walking home and not getting anywhere (stopped to face the player): carry on
-        if (s.mode === 'returning' && !s.atPost) this._watchReturn(s, pos);
+        if (s.mode === 'returning' && !s.atPost) {
+            const pending = s.holdPending;
+            this._watchReturn(s, pos);
+            // A final return_abandoned held a pending "suspend_at_post" here: nothing more this tick
+            if (pending && s.scriptSuspended) return;
+        }
 
         if (s.mode === 'job' && s.job?.windupUntil) {
             if (this.clockMs < s.job.windupUntil) return;

@@ -8,31 +8,9 @@
 // The lodge wiring (eh_lodge, ded_l_secretary) is copied in NEW; OLD is the S5E wiring it replaced, used to
 // show the two faults.
 // Run with: node test/js/npc-needs-suspend-at-post.test.mjs
-import './helpers/phaser-alive-fs.mjs';
-import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import { dirname, join } from 'node:path';
-import { tmpdir } from 'node:os';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { NPCNeedsSystem, needsHoldGlobal } from '../../public/break_escape/js/systems/npc-needs.js';
-import { makeOpenRoomWorld, secs } from './fixtures/needs-open-room-world.mjs';
-
-const here = dirname(fileURLToPath(import.meta.url));
-const sysDir = join(here, '../../public/break_escape/js/systems');
-const dir = mkdtempSync(join(tmpdir(), 'npc-needs-hold-post-'));
-writeFileSync(join(dir, 'npc-los.mjs'), readFileSync(join(sysDir, 'npc-los.js'), 'utf8'));
-writeFileSync(join(dir, 'talk-busy.mjs'), readFileSync(join(sysDir, 'talk-busy.js'), 'utf8'));
-writeFileSync(join(dir, 'timed-text-hold.mjs'), readFileSync(join(sysDir, 'timed-text-hold.js'), 'utf8'));
-writeFileSync(join(dir, 'phone-chat-speaker.mjs'),
-    readFileSync(join(sysDir, '../minigames/phone-chat/phone-chat-speaker.js'), 'utf8'));
-writeFileSync(join(dir, 'npc-manager.mjs'),
-    readFileSync(join(sysDir, 'npc-manager.js'), 'utf8').replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'").replace("'./timed-text-hold.js'", "'./timed-text-hold.mjs'")
-        .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'")
-        .replace("'../utils/parse-literal.js'", JSON.stringify(new URL('../../public/break_escape/js/utils/parse-literal.js', import.meta.url).href)));
-globalThis.window = { gameState: { globalVariables: {} } };
-const { default: NPCManager } = await import(pathToFileURL(join(dir, 'npc-manager.mjs')).href);
-const quiet = (fn) => { const s = [console.log, console.warn]; console.log = console.warn = () => {}; try { return fn(); } finally { [console.log, console.warn] = s; } };
+import { session as baseSession, awayAtMachine, secs, needsHoldGlobal } from './fixtures/needs-hold-session.mjs';
 
 const IN = 'globalVars.tide_deep_in && !globalVars.tide_deep_clear';
 const base = { onceOnly: false, cooldown: 0 };
@@ -59,82 +37,7 @@ const OLD = [
     { ...base, eventPattern: 'global_variable_changed:tide_deep_clear', condition: 'globalVars.tide_deep_clear', needs: 'resume' }
 ];
 
-function makeDispatcher() {
-    const listeners = new Map();
-    return {
-        on(n, cb) { listeners.set(n, [...(listeners.get(n) || []), cb]); },
-        off(n, cb) { listeners.set(n, (listeners.get(n) || []).filter(f => f !== cb)); },
-        emit(n, d) { (listeners.get(n) || []).slice().forEach(cb => cb(d)); }
-    };
-}
-
-/**
- * A session: ana carries `wiring` (ben and cara carry nothing). Hunger is urgent for ana (40 < 50) and the
- * snack machine is on, so she leaves for it. manual: walks wait for finish(id).
- */
-function session({ wiring = NEW, saved = { triggers: {}, globals: {} }, hunger } = {}) {
-    const gs = { globalVariables: JSON.parse(JSON.stringify(saved.globals)) };
-    window.gameState = gs;
-    window.npcBehaviorManager = { goToAndStay() {} };
-    const disp = makeDispatcher();
-    const m = new NPCManager(disp, null);
-    const npc = { id: 'ana', npcType: 'person', currentKnot: 'start', eventMappings: JSON.parse(JSON.stringify(wiring)) };
-    m.npcs.set('ana', npc);
-    quiet(() => m._setupEventMappings('ana', npc.eventMappings));
-    m.restoreTriggeredEvents(JSON.parse(JSON.stringify(saved.triggers)));
-    const w = makeOpenRoomWorld({ snackOff: false, ...(hunger ? { hunger } : {}) });
-    w.world.getGlobal = name => gs.globalVariables[name];
-    w.world.setGlobal = (name, v) => { gs.globalVariables[name] = v; };
-    const status = {};
-    w.world.npcStatus = id => status[id] || {};
-    const pendingMove = {};
-    let manual = false;
-    const moveTo = w.world.moveTo;
-    w.world.moveTo = (id, x, y, speed, opts) => {
-        if (!manual) return moveTo(id, x, y, speed, opts);
-        w.calls.moves.push({ id, x, y, moveId: opts.moveId });
-        pendingMove[id] = { x, y, moveId: opts.moveId };
-        return {};
-    };
-    const emit = w.world.emit;
-    w.world.emit = (name, data) => { const r = emit(name, data); quiet(() => disp.emit(name, data)); return r; };
-    const sys = w.start(NPCNeedsSystem);
-    window.npcNeedsSystem = sys;
-    const api = {
-        m, sys, w, disp, status, gs,
-        activate() { window.gameState = gs; window.npcNeedsSystem = sys; },
-        manual(v = true) { manual = v; },
-        say(name, value = true) { api.activate(); gs.globalVariables[name] = value; quiet(() => disp.emit(`global_variable_changed:${name}`, { name, value })); },
-        event(name, data = {}) { api.activate(); quiet(() => disp.emit(name, data)); },
-        /** The walk issued last for id arrives. */
-        finish(id) {
-            const p = pendingMove[id];
-            assert.ok(p, `a walk is pending for ${id}`);
-            delete pendingMove[id];
-            w.pos[id].x = p.x; w.pos[id].y = p.y;
-            sys.onArrived(id, 'needs', { x: p.x, y: p.y, moveId: p.moveId });
-        },
-        hasWalk: id => !!pendingMove[id],
-        step(n = 1) { api.activate(); quiet(() => w.step(sys, n)); },
-        st: id => sys.getState(id),
-        held: id => sys.getState(id).scriptSuspended,
-        saved: id => gs.globalVariables[needsHoldGlobal(id)] === true,
-        evs: (id, from = 0) => sys.getLog().slice(from).filter(e => e.npc === id).map(e => e.ev),
-        logLen: () => sys.getLog().length,
-        save: () => ({ triggers: m.exportTriggeredEvents(), globals: JSON.parse(JSON.stringify(gs.globalVariables)) })
-    };
-    return api;
-}
-
-/** ana leaves her desk for the snack machine and is using it; walks from now on wait for finish(). */
-function awayAtMachine(a) {
-    a.step(secs(3));
-    const s = a.st('ana');
-    assert.equal(s.atPost, false, 'away from her desk');
-    assert.equal(s.mode, 'job');
-    assert.equal(s.job?.targetId, 'snack_machine');
-    a.manual();
-}
+const session = (o = {}) => baseSession({ wiring: NEW, ...o });
 
 test('at her post: held at once, as "suspend", and saved', () => {
     const a = session({ hunger: { ana: 90 } });
@@ -209,7 +112,7 @@ test('a visit command and a phone-style job offered on the way do not start; the
     assert.equal(a.st('ana').visits.length, 1, 'the visit is still queued, for after the resume');
 });
 
-test('a rerouted walk stays pending; a walk that finally gives up holds her where it stopped', { todo: 'S5F: job_start count 2 vs 1, not yet diagnosed' }, () => {
+test('a rerouted walk stays pending; a walk that finally gives up holds her where it stopped', () => {
     const a = session();
     awayAtMachine(a);
     a.say('tide_deep_in');
@@ -257,13 +160,13 @@ test('asked during a conversation: the walk home starts when it ends', () => {
     assert.equal(a.held('ana'), true);
 });
 
-test('a knock-out on the way: blocked while down, then home and held (not held where she fell)', { todo: 'S5F: an assertion fails, not yet diagnosed' }, () => {
+test('a knock-out on the way: blocked while down, then home and held (not held where she fell)', () => {
     const a = session();
     awayAtMachine(a);
     a.say('tide_deep_in');
     a.status.ana = { ko: true };
     a.step(4);
-    assert.equal(a.st('ana').blocked, true);
+    assert.equal(a.sys.states.get('ana').blocked, true, 'blocked while down (getState does not carry blocked)');
     assert.equal(a.held('ana'), false, 'not held where she fell');
     assert.equal(a.st('ana').holdPending, true);
     a.status.ana = {};
@@ -304,7 +207,7 @@ test('fault 2: a stale away flag after a reload resumes her under the old wiring
     assert.equal(neu.held('ana'), true);
 });
 
-test('resume while pending: the hold is dropped and she carries on normally', { todo: 'S5F: chooses-again assertion fails, not yet diagnosed' }, () => {
+test('resume while pending: the hold is dropped and she carries on normally', () => {
     const a = session();
     awayAtMachine(a);
     a.say('tide_deep_in');
@@ -312,13 +215,13 @@ test('resume while pending: the hold is dropped and she carries on normally', { 
     assert.equal(a.st('ana').holdPending, false);
     assert.equal(a.saved('ana'), false);
     assert.equal(a.st('ana').mode, 'returning', 'still on her way home');
+    // Still hungry (urgent): she chooses on the arrival tick itself, so count from before it
+    const from = a.logLen();
     a.finish('ana'); a.step(1);
     assert.equal(a.held('ana'), false, 'not held on arrival');
-    a.st('ana').levels.hunger = 5;
-    a.manual(false);
-    const from = a.logLen();
-    a.step(secs(3));
+    assert.ok(a.evs('ana', from).includes('returned_post'));
     assert.ok(a.evs('ana', from).includes('job_start'), 'chooses again');
+    assert.equal(a.st('ana').job?.targetId, 'snack_machine');
 });
 
 test('resume after the hold: free, walks home, saved flag cleared', () => {
