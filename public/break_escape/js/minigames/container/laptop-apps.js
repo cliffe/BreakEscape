@@ -74,7 +74,21 @@ function hiddenTwin(app, w) {
     return null;
 }
 
-const openTwin = (data, device, w) => { w.openWifiTwin({ scenarioData: data, objectId: device }); };
+/** Whether an in-scope copy on this device holds now (rogue-ap-model's activeClone). */
+function cloneUp(data, w) {
+    const g = w.gameState?.globalVariables || {};
+    return (Array.isArray(data?.apScan) ? data.apScan : []).some((row) => {
+        const wanted = Object.entries(row?.cloneGlobals || {});
+        return row.inScope !== false && wanted.length > 0 && wanted.every(([k, v]) => g[k] === v);
+    });
+}
+
+/** A running copy opens on the Log, where it is shown; nothing running takes the usual first tab. */
+function openTwinSprite(sprite, w) {
+    return cloneUp(sprite.scenarioData, w) ? w.openWifiTwin(sprite, { tab: 'log' }) : w.openWifiTwin(sprite);
+}
+
+const openTwin = (data, device, w) => { openTwinSprite({ scenarioData: data, objectId: device }, w); };
 
 /** Ask for the room once for the device's console fields, then open it. */
 async function fetchTwin(twin, w) {
@@ -143,10 +157,11 @@ export const APP_KINDS = {
         icon: '/break_escape/assets/objects/rogue_ap.png',
         returns: 'minigame',
         empty: (app, w) => (wifiTwinSprite(app, w) || hiddenTwin(app, w) ? null : NO_TWIN_TEXT),
+        running: (app, w) => cloneUp(wifiTwinSprite(app, w)?.scenarioData || hiddenTwin(app, w)?.data, w),
         start: (app, ctx, w) => {
             if (typeof w.openWifiTwin !== 'function') return false;
             const sprite = wifiTwinSprite(app, w);
-            if (sprite) return !!(w.openWifiTwin(sprite) ?? true);
+            if (sprite) return !!(openTwinSprite(sprite, w) ?? true);
             const twin = hiddenTwin(app, w);
             if (!twin) return false;
             if (twin.data) { openTwin(twin.data, twin.device, w); return true; }
@@ -236,6 +251,11 @@ export function kindOf(app) {
 
 export function isApp(app) {
     return !!kindOf(app);
+}
+
+/** Whether something of the app's is up and running now (a copied network and its page). */
+export function isRunning(app, w = win()) {
+    try { return !!kindOf(app)?.running?.(app, w); } catch (e) { return false; }
 }
 
 /** What the app says when it has nothing yet, or null when it can open. */
@@ -328,6 +348,6 @@ export function noteShown(laptopId, appIds, w = win()) {
 
 export function resetShown() { shownByLaptop.clear(); }
 
-export const laptopApps = { APP_KINDS, KIND_NAMES, isLaptopDesktop, kindOf, isApp, emptyText, start, visible, watchedGlobals, noteShown, resetShown, withNotebook, iconFor };
+export const laptopApps = { APP_KINDS, KIND_NAMES, isLaptopDesktop, kindOf, isApp, isRunning, emptyText, start, visible, watchedGlobals, noteShown, resetShown, withNotebook, iconFor };
 
 if (typeof window !== 'undefined') window.laptopApps = laptopApps;

@@ -1394,6 +1394,31 @@
     background: #000;
 }
 
+/* A copied network or page that is up: said in words, with a pixel "play" mark, and it stays
+   on a phone, where the other state lines go (hence the two-class selector) */
+.laptop-home .laptop-app-running-line {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    color: #8ff09a;
+}
+
+.laptop-app-running-mark {
+    flex: 0 0 auto;
+    width: 8px;
+    height: 10px;
+    background: currentColor;
+    clip-path: polygon(0 0, 2px 0, 2px 2px, 4px 2px, 4px 4px, 8px 4px, 8px 6px, 4px 6px, 4px 8px, 2px 8px, 2px 10px, 0 10px);
+}
+
+/* The focused icon: a plain 2px pixel outline around the whole of it */
+.pc-monitor .container-minigame.desktop-mode.pc-desktop.laptop-home .desktop-icon:focus-visible,
+.laptop-home .desktop-icon:focus-visible {
+    outline: 2px solid #00ff00;
+    outline-offset: -2px;
+    border-radius: 0;
+}
+
 .laptop-news {
     display: flex;
     align-items: stretch;

@@ -158,6 +158,16 @@ function decorateIcons(icons, w) {
             icon.appendChild(el('span', 'laptop-app-newtag', 'NEW'));
             label.push('new app');
         }
+        if (w.laptopApps?.isRunning?.(item, w)) {
+            icon.classList.add('laptop-app-running');
+            const up = el('div', 'laptop-app-state laptop-app-running-line');
+            const mark = el('span', 'laptop-app-running-mark');
+            mark.setAttribute('aria-hidden', 'true');
+            up.appendChild(mark);
+            up.appendChild(el('span', '', 'Running'));
+            icon.appendChild(up);
+            label.push('Running');
+        }
         const line = stateLine(item, w);
         if (line) {
             icon.appendChild(el('div', 'laptop-app-state', line));
