@@ -2,6 +2,7 @@
 
 require 'test_helper'
 require 'timeout'
+require 'minitest/mock'
 require_relative '../../support/player_roles_scenario'
 
 # EH1 "What do you bring?": the pick is made once, by the player, before play, and the server owns
@@ -62,6 +63,21 @@ module BreakEscape
       assert_select '#role-pick-message[role=alert]'
       assert_select '#role-pick-confirm'
       assert_select '#role-pick-final', 'You keep this kit for the whole game, even if you start over.'
+    end
+
+    test 'where Start over can deal a new mystery, both role page notes say so, and a host keeps the old words' do
+      game = new_game
+      data = game.scenario_data.deep_dup
+      ((data['social'] ||= {})['deduction'] ||= {})['roleSets'] = {}
+      game.update_column(:scenario_data, data)
+      kept = 'You keep this kit for the whole game, even if you start over.'
+      get role_page_game_url(game)
+      assert_select '#role-pick-final', 'You keep this kit until you start over with a new mystery.'
+      Mission.stub(:hacktivity_mode?, true) { get role_page_game_url(game) }
+      assert_select '#role-pick-final', kept
+      pick(game)
+      get role_page_game_url(game)
+      assert_select '.role-pick-fixed', 'You can only change your role by starting over with a new mystery.'
     end
 
     test 'a pick adds the kit to the shared items and sets player_role' do

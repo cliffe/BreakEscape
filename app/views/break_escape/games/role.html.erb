@@ -44,7 +44,7 @@
           <% end %>
         </fieldset>
         <div class="role-pick-bar">
-          <p id="role-pick-final" class="role-pick-final">You keep this kit for the whole game, even if you start over.</p>
+          <p id="role-pick-final" class="role-pick-final"><%= !BreakEscape::Mission.hacktivity_mode? && @game.new_case_offered? ? 'You keep this kit until you start over with a new mystery.' : 'You keep this kit for the whole game, even if you start over.' %></p>
           <p id="role-pick-message" class="role-pick-message" role="alert" aria-live="assertive"></p>
           <button type="submit" id="role-pick-confirm" class="btn btn-primary role-pick-confirm" aria-describedby="role-pick-final">Take this kit</button>
           <a id="role-pick-continue" class="btn btn-secondary role-pick-continue" href="<%= @game_url %>" hidden>Go to the game</a>
@@ -62,7 +62,7 @@
             <% end %>
           </span>
         </div>
-        <p class="role-pick-note role-pick-fixed">Your role can't be changed, even if you start over.</p>
+        <p class="role-pick-note role-pick-fixed"><%= !BreakEscape::Mission.hacktivity_mode? && @game.new_case_offered? ? 'You can only change your role by starting over with a new mystery.' : "Your role can't be changed, even if you start over." %></p>
       <% elsif @choice_pending %>
         <p class="role-pick-note">No role chosen yet. The player chooses before the game starts.</p>
       <% else %>
