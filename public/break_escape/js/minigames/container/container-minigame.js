@@ -1121,7 +1121,7 @@ export class ContainerMinigame extends MinigameScene {
     mountMonitor() {
         const raw = this.monitorPostit();
         const note = raw ? escapeHtmlKeepWords(displayDashes(raw), { joinPunctuation: true }) : '';
-        this.pcMonitor = mountPcMonitor(this, { name: displayDashes(this.monitorName()), postitHtml: note, pcId: this.monitorPcId(), device: this.monitorDevice() });
+        this.pcMonitor = mountPcMonitor(this, { name: displayDashes(this.monitorName()), postitHtml: note, pcId: this.monitorPcId(), device: this.monitorDevice(), laptop: !!this.laptopDesktop });
         if (this.pcMonitor?.postit) makeDraggable(this.pcMonitor.postit);
         // The laptop's own title: its picture and name (laptop-home.js)
         if (this.laptopDesktop) window.laptopHome?.dressFrame?.(this, this.pcMonitor);
@@ -2457,6 +2457,7 @@ export class ContainerMinigame extends MinigameScene {
         if (shown.length === 0) {
             desktopIcons.innerHTML = '<div class="empty-desktop">Desktop is empty</div>';
             if (this.laptopDesktop) desktopIcons.firstChild.textContent = 'No apps yet.';
+            else if (this.remote) desktopIcons.firstChild.textContent = 'Desktop is empty. Close it and try another machine on the network.';
             // A note read from the last icon: the desktop itself takes the focus back
             this.focusReturnedIcon(desktopIcons);
             return;

@@ -15,6 +15,7 @@ import { wallpaperScale } from '../../utils/pc-monitor.js';
 const win = () => (typeof window !== 'undefined' ? window : {});
 const MAX_CARDS = 3;
 const NETWORK_ICON = '/break_escape/assets/icons/wifi.png';
+const NOTEPAD_ICON = '/break_escape/assets/icons/notes.png';
 const text = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 const globalsOf = (w) => w.gameState?.globalVariables || null;
 
@@ -87,9 +88,6 @@ function sourceLine(source, n, w) {
         // The newest thing was a question, not a card: the card's name would mislead
         const asked = w.laptopBadges?.newsFor?.('question');
         if (asked && asked.seq > (w.laptopBadges?.arrivedAt?.(source) || 0)) return 'A new question.';
-        const cards = (w.inventory?.items || []).map((it) => it?.scenarioData).filter((d) => d?.type === 'technique_card');
-        const name = text(cards[cards.length - 1]?.name);
-        if (name) return name;
     }
     return `${n} new since you last looked.`;
 }
@@ -100,7 +98,17 @@ const networkApp = (list) => list.find((a) => a.laptopApp.kind === 'networks')
     || list.find((a) => a.laptopApp.kind === 'network-view')
     || list.find((a) => a.laptopApp.kind === 'wifi-panel');
 
-/** The strip's cards, newest first, one per app, at most three. */
+const techniqueName = (card) => String(card.name || 'Technique').replace(/^Technique:\s*/i, '');
+
+/** The techniques not yet looked at, newest first. */
+function freshTechniques(w) {
+    const unread = new Set(w.laptopBadges?.unread?.(w) || []);
+    if (!unread.size) return [];
+    return (w.inventory?.items || []).map((it) => it?.scenarioData)
+        .filter((d) => d?.type === 'technique_card' && unread.has(d.id)).reverse();
+}
+
+/** The strip's cards, newest first, at most three: one per app, and one per new technique. */
 export function cards(appItems, w = win()) {
     const badges = w.laptopBadges;
     const list = (appItems || []).filter((a) => a?.laptopApp);
@@ -111,6 +119,7 @@ export function cards(appItems, w = win()) {
         if (!held || card.seq > held.seq) byApp.set(app.id, { app, name: String(app.name || ''), ...card });
     };
     const sourced = new Set();
+    const techniques = [];
     for (const app of list) {
         const fresh = badges.newsFor?.(`app:${app.id}`);
         if (fresh) add(app, { type: 'app', seq: fresh.seq, kicker: 'NEW APP', line: 'Now on this laptop.' });
@@ -118,10 +127,18 @@ export function cards(appItems, w = win()) {
         const n = source && !sourced.has(source) ? (badges.count?.(source) || 0) : 0;
         if (n > 0) {
             sourced.add(source);
-            add(app, { type: 'count', seq: badges.arrivedAt?.(source) || 0, kicker: `${n} NEW`, line: sourceLine(source, n, w) });
+            const fresh = source === 'techniques' ? freshTechniques(w) : [];
+            const seq = badges.arrivedAt?.(source) || 0;
+            for (const card of fresh) {
+                techniques.push({ app, type: 'technique', key: String(card.id), seq, kicker: 'NOTEBOOK +1', name: techniqueName(card), line: 'In your notebook now.' });
+            }
+            // A question to work out is its own thing, beside any new technique
+            const asked = fresh.length ? badges.newsFor?.('question') : null;
+            if (asked) techniques.push({ app, type: 'technique', key: 'question', seq: asked.seq, kicker: 'NOTEBOOK', name: String(app.name || ''), line: 'A new question.' });
+            if (!fresh.length) add(app, { type: 'count', seq: badges.arrivedAt?.(source) || 0, kicker: `${n} NEW`, line: sourceLine(source, n, w) });
         }
     }
-    const out = [...byApp.values()];
+    const out = [...byApp.values(), ...techniques];
     const join = badges.newsFor?.('join');
     const app = join && networkApp(list);
     // The network card stands beside the app's own card: it is a different thing that arrived
@@ -170,7 +187,9 @@ function decorateIcons(icons, w) {
         }
         const line = stateLine(item, w);
         if (line) {
-            icon.appendChild(el('div', 'laptop-app-state', line));
+            // A saved draft is work waiting: its line stays on a short screen
+            const keep = line === 'Draft saved' ? ' laptop-app-state-keep' : '';
+            icon.appendChild(el('div', `laptop-app-state${keep}`, line));
             label.push(line);
         }
         icon.setAttribute('aria-label', label.join(', '));
@@ -189,7 +208,9 @@ function buildStrip(scene, list, icons) {
         const box = el('div', `laptop-card laptop-card-${card.type}${i === 0 ? ' laptop-card-lead' : ''}`);
         const art = el('img', 'laptop-card-art');
         art.alt = '';
-        art.src = card.type === 'join' ? NETWORK_ICON : (icons.get(card.app)?.querySelector('img')?.src || '');
+        const book = card.app.laptopApp.kind === 'notebook';
+        if (book) art.classList.add('laptop-card-notepad');
+        art.src = card.type === 'join' ? NETWORK_ICON : book ? NOTEPAD_ICON : (icons.get(card.app)?.querySelector('img')?.src || '');
         box.appendChild(art);
         const body = el('div', 'laptop-card-text');
         body.appendChild(el('span', 'laptop-card-kicker', card.kicker));
@@ -197,7 +218,7 @@ function buildStrip(scene, list, icons) {
         body.appendChild(el('span', 'laptop-card-line', card.line));
         const button = el('button', 'laptop-card-open', 'Open it');
         button.setAttribute('aria-label', `Open ${card.app.name}`);
-        button.dataset.card = `${card.type}:${card.app.id}`;
+        button.dataset.card = [card.type, card.app.id, card.key].filter(Boolean).join(':');
         opensApp(button, scene, card.app);
         box.appendChild(body);
         box.appendChild(button);
@@ -222,6 +243,20 @@ function opensApp(button, scene, app) {
 
 const PAD_LINES = 4;
 
+/** Draw a small picture at the largest whole-number scale that fits its box. */
+function wholeScale(img, box) {
+    img.addEventListener('load', () => {
+        const size = Math.max(img.naturalWidth, img.naturalHeight);
+        const k = size > 0 ? Math.floor(box / size) : 0;
+        if (!k) return;
+        img.style.objectFit = 'fill';
+        img.style.width = `${img.naturalWidth * k}px`;
+        img.style.height = `${img.naturalHeight * k}px`;
+        img.style.flexBasis = `${img.naturalWidth * k}px`;
+        img.style.margin = `${(box - img.naturalHeight * k) / 2}px ${(box - img.naturalWidth * k) / 2}px`;
+    });
+}
+
 /** The Notebook as a paper pad on the desktop: the techniques held, newest first. */
 function buildPad(scene, app, w) {
     const pad = el('button', 'laptop-pad');
@@ -231,15 +266,16 @@ function buildPad(scene, app, w) {
     pad.appendChild(el('span', 'laptop-pad-title', 'Techniques'));
     const held = [...(w.laptopNotebook?.heldTechniques?.(w) || [])].reverse();
     const unread = new Set(w.laptopBadges?.unread?.(w) || []);
-    const shown = held.length > PAD_LINES ? held.slice(0, PAD_LINES - 1) : held;
+    const shown = held.slice(0, PAD_LINES);
     const said = [];
     let marked = 0;
     for (const { card } of shown) {
-        const name = String(card.name || 'Technique').replace(/^Technique:\s*/i, '');
+        const name = techniqueName(card);
         const isNew = unread.has(card.id);
         const line = el('span', `laptop-pad-line${isNew ? ' laptop-pad-new' : ''}`);
         const img = el('img', 'laptop-pad-art');
         img.alt = '';
+        wholeScale(img, 32);
         img.src = objectIconUrl(card);
         onIconError(img, card);
         line.appendChild(img);

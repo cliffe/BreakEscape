@@ -9,7 +9,7 @@
     border: 2px solid rgba(120, 100, 50, 0.55); }
 .nb-tape-top { top: -30px; right: 8px; }
 .nb-tape-bottom { bottom: -30px; right: -12px; }
-.nb-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 8px; text-shadow: none; }
+.nb-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 8px 8px; text-shadow: none; scroll-padding-block: 8px; }
 .nb-columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
 .nb-columns.nb-two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .nb-heading { margin: 0 0 8px; font-size: 24px; color: #7a2a20; }

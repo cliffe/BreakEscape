@@ -148,7 +148,7 @@ test('the bottom bar: a clock only when the game keeps one, and the network join
     home.decorate(scene, ALL, w);
 });
 
-test('the notepad: four lines, or three and "and N more", and the NEW mark clears', () => {
+test('the notepad: four lines, then "and N more", and the NEW mark clears', () => {
     const w = fakeWindow();
     const BOOK = app('Notebook', 'notebook', { laptopApp: { badge: 'techniques' } });
     let held = [];
@@ -171,7 +171,7 @@ test('the notepad: four lines, or three and "and N more", and the NEW mark clear
     unread = [];
     home.decorate(scene, [BOOK], w);
     assert.equal($$('.laptop-pad').length, 1);
-    assert.deepEqual(lines(), ['T5', 'T4', 'T3', 'and 3 more']);
+    assert.deepEqual(lines(), ['T5', 'T4', 'T3', 'T2', 'and 2 more']);
     assert.equal($$('.laptop-pad-newtag').length, 0, 'read: the mark goes');
     assert.doesNotMatch($('.laptop-pad').getAttribute('aria-label'), /new/);
 });

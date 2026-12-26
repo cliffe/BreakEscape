@@ -65,3 +65,12 @@ export const HINT_MISSING_TEXT = 'There\u2019s a technique for this that you don
 export function glanceText(name) {
     return name ? `Checked by your knack: ${name}` : 'Checked by your knack.';
 }
+
+/**
+ * The line a check leaves on its service tile, or '' when the findings it has just listed are the
+ * answer. `again` is a repeat on the same service; `before` is what the last one found.
+ */
+export function checkedText(found, again = false, before = null) {
+    if (!found) return again ? `Checked again. ${NO_FINDINGS_TEXT}` : NO_FINDINGS_TEXT;
+    return again && found === before ? 'Checked again: nothing new.' : '';
+}
