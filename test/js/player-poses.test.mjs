@@ -609,7 +609,7 @@ function freeRig({ look = LOOK, anchors = REAL_ANCHORS, atlas = SCI_ATLAS, textu
     Object.assign(r.player, { originX: 0.5, originY: 0.5, scaleX: 1, scaleY: 1, alpha: 1 });
     r.scene.add.image = function (x, y, key, frame) {
         const img = { x, y, key, frame, gone: false, setDepth(d) { this.depth = d; }, setScale() {}, setOrigin(ox, oy) { this.origin = [ox, oy]; },
-            setAlpha() {}, setTint() {}, destroy() { this.gone = true; } };
+            setAlpha(a) { this.alpha = a; }, setTint(...c) { this.tint = c; }, destroy() { this.gone = true; } };
         r.images.push(img);
         return img;
     };
@@ -708,7 +708,48 @@ test('guards and telecom: every direction shows the look\'s own gun-only frame; 
     }
 });
 
-test('scientist: walking off, a turn, a second shot and the scene closing all show the player again', () => {
+test('gun-only pose frame: the player\'s tint, alpha and depth are copied; no tint when the player has none', () => {
+    const r = freeRig({ look: 'female_scientist_v2' });
+    Object.assign(r.player, { alpha: 0.5, isTinted: true, tintTopLeft: 1, tintTopRight: 2, tintBottomLeft: 3, tintBottomRight: 4 });
+    r.poses.fire();
+    const [body] = r.images;
+    assert.deepEqual([body.alpha, body.tint, body.depth], [0.5, [1, 2, 3, 4], 5]);
+    const plain = freeRig({ look: 'female_scientist_v2' });
+    plain.poses.fire();
+    assert.equal(plain.images[0].tint, undefined);
+});
+
+test('scientist: a knock out or a minigame opening mid-pose shows the player again', () => {
+    const cases = [
+        ['knocked out', (r) => { window.playerIsKnockedOut = () => true; r.poses.update(); }],
+        ['minigame', (r) => r.poses.onMinigameStart('notes', {}, {})],
+        ['phone minigame', (r) => r.poses.onMinigameStart('phone-chat', {}, {})]
+    ];
+    for (const [name, act] of cases) {
+        const r = freeRig({ look: 'female_scientist_v2' });
+        r.poses.fire();
+        assert.deepEqual([r.player.visible, r.player.hiddenForPose], [false, true], name);
+        act(r);
+        assert.deepEqual([r.player.visible, r.player.hiddenForPose], [true, false], name);
+        assert.ok(!r.live().includes(SCI_ATLAS), name);
+    }
+});
+
+test('scientist: a scene shutdown mid-pose clears the frame and shows the player', () => {
+    const r = freeRig({ look: 'female_scientist_v2' });
+    const handlers = {};
+    r.scene.events = { once: (n, f) => { (handlers[n] ||= []).push(f); }, on() {} };
+    delete window.playerPoses;
+    const inst = installPlayerPoses(r.scene);
+    inst.anchors = REAL_ANCHORS;
+    inst.fire();
+    assert.equal(r.player.hiddenForPose, true);
+    handlers.shutdown.forEach((f) => f());
+    assert.deepEqual([r.player.visible, r.player.hiddenForPose], [true, false]);
+    assert.deepEqual(r.live(), []);
+});
+
+test('scientist: walking off, a turn and a second shot all show the player again', () => {
     let r = freeRig({ look: 'female_scientist_v2' });
     r.poses.fire();
     r.player.body.velocity.x = 80;
@@ -735,6 +776,7 @@ test('scientist: walking off, a turn, a second shot and the scene closing all sh
     window.seating = { isSeated: () => true };
     r.poses.update();
     assert.equal(r.player.visible, false);
+    assert.equal(r.player.hiddenForPose, false);
     assert.deepEqual(r.live(), []);
 });
 

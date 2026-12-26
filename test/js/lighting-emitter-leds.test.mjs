@@ -179,3 +179,18 @@ test('behindWallK halves the flame tongue alpha, outside the clamp', () => {
   drawn(r);
   r.e.flames.forEach((f, i) => assert.ok(Math.abs(f.img.alpha - full[i] * 0.5) < 1e-9, `flame ${i}`));
 });
+
+test('collectFigures: the player hidden under a gun-only pose frame still masks LEDs; other hidden sprites do not', () => {
+  const sp = (o) => ({ active: true, visible: true, x: 100, y: 100, displayWidth: 80, displayHeight: 80, originX: 0.5, originY: 0.5, depth: 7, ...o });
+  const count = (player, npc) => {
+    globalThis.window.player = player;
+    globalThis.window.npcManager = { npcs: new Map(npc ? [['n', { _sprite: npc }]] : []) };
+    return Object.create(LightingSystem.prototype).collectFigures().length;
+  };
+  assert.equal(count(sp({ visible: false, hiddenForPose: true })), 1);
+  assert.equal(count(sp({ visible: false, hiddenForPose: false })), 0);
+  assert.equal(count(sp({ visible: false })), 0);
+  assert.equal(count(null, sp({ visible: false })), 0);
+  delete globalThis.window.npcManager;
+  globalThis.window.player = null;
+});

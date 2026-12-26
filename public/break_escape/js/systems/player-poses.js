@@ -137,6 +137,7 @@ export class PlayerPoses {
         this.overlay = [];
         const hid = this.hidPlayer;
         this.hidPlayer = null;
+        if (hid) hid.hiddenForPose = false;
         // Shown again unless seating hid it since (it hides the player for a seat of its own)
         if (hid && !isGone(hid) && hid.visible === false && !win().seating?.isSeated?.()) {
             try { hid.setVisible(true); } catch (e) { /* cosmetic */ }
@@ -175,6 +176,7 @@ export class PlayerPoses {
             this.overlay.push({ img, until: Infinity });
             if (p.visible !== false) {
                 p.setVisible(false);
+                p.hiddenForPose = true;   // still on screen to atmosphere/shadows.js and lighting.js
                 this.hidPlayer = p;
             }
             return true;

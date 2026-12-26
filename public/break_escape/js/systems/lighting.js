@@ -2413,7 +2413,8 @@ export class LightingSystem {
     const out = this.figures || (this.figures = []);
     out.length = 0;
     const add = (sp, padBottom) => {
-      if (!sp?.active || !sp.visible) return;
+      // hiddenForPose: the player under a gun-only pose frame (player-poses.js) still stands there
+      if (!sp?.active || (!sp.visible && !sp.hiddenForPose)) return;
       const w = sp.displayWidth, h = sp.displayHeight;
       const left = sp.x - w * sp.originX, top = sp.y - h * sp.originY;
       out.push({ x0: left + w * 0.2, x1: left + w * 0.8, y0: top + h * 0.1, y1: top + h - padBottom, depth: sp.depth });
