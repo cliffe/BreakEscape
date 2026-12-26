@@ -407,6 +407,11 @@ module BreakEscape
       end
     end
 
+    # True while deduction_settle_before_end! runs (check_mission_conclusion waits for the outer call).
+    def deduction_settling_before_end?
+      @deduction_settling_before_end == true
+    end
+
     # For a repeat go below, after the stamp: the answer that carried a member's settle may have been lost.
     def deduction_settled_members
       deduction_accusations.keys.sort.select { |s| deduction_accusations[s].is_a?(Hash) && deduction_accusations[s]['state'] == 'settled' }

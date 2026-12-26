@@ -9568,8 +9568,9 @@ module BreakEscape
       # The column is the host's record and survives a reset; only a restarted run may conclude again.
       return if mission_concluded_at.present? && !run_restarted?
 
-      # accusation.searchBody: a downed member nobody searched settles before the ending counts anything
-      deduction_settle_before_end!
+      # accusation.searchBody: a settle running for an ending (below) may complete a task and land here again; the outer
+      # call concludes once every member is settled
+      return false if deduction_settling_before_end?
 
       # The ending is withheld only for the technical work the scenario declares
       # in concludeRequires (the mandatory flag nodes from its dungeon graph).
@@ -9578,6 +9579,11 @@ module BreakEscape
       # because one gate task had a single completion route. A scenario that
       # declares no concludeRequires is trusted outright.
       return false if unmet_conclude_requirements(aim).any?  # gate blocked
+
+      # accusation.searchBody: the gate has passed, so the ending stands; a downed member nobody searched settles now,
+      # before anything is counted. The gate is not read again: a settle can skip or complete tasks, and neither may
+      # decide whether the mission ends.
+      deduction_settle_before_end!
 
       player_state[RUN_RESTARTED_KEY] = false
       if mission_concluded_at.nil?
@@ -10954,10 +10960,12 @@ module BreakEscape
         return { concluded: true, already: true, missing: [] }
       end
 
-      # accusation.searchBody: a downed member nobody searched settles before the score is counted
-      deduction_settle_before_end!
       missing = unmet_conclude_requirements(aim)
       return { concluded: false, already: false, missing: missing } if missing.any?
+
+      # accusation.searchBody: only once the gate has passed (a refused conclude settles nobody), and before the score
+      # is counted. The gate is not read again: the settle alone never decides the ending.
+      deduction_settle_before_end!
 
       now = Time.current
       self.mission_concluded_at = now

@@ -30,13 +30,17 @@ module BreakEscape
       end
     end
 
-    def game_for(search:)
+    GATED = 'ko4_gate'.freeze
+
+    def game_for(search:, gate: false)
       data = JSON.parse(BreakEscape::ScenarioBinding.render(File.read(PATH)))
       game = Game.new(scenario_data: data)
       game.deal_deduction_case!(seed: nil, fixture: 'A')
       s = game.scenario_data
       s['social']['deduction']['accusation']['searchBody'] = true if search
-      s['objectives'] = Array(s['objectives']).reject { |a| a.is_a?(Hash) && a['missionConclusion'] } + [END_AIM.deep_dup]
+      aim = END_AIM.deep_dup
+      aim['concludeRequires'] = { 'globals' => [GATED] } if gate
+      s['objectives'] = Array(s['objectives']).reject { |a| a.is_a?(Hash) && a['missionConclusion'] } + [aim]
       state = { 'encounteredNPCs' => [VALE, ROSS, NKEM, HANDLER], 'inventory' => [] }
       DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player, state: state, scenario: s)
     end
@@ -91,6 +95,40 @@ module BreakEscape
         assert_equal 'open', acc(game, ROSS)['state']
         assert_equal 23, doom(game)
       end
+    end
+
+    # KO4 item 2: the settle waits for the ending's own gate. A refused /conclude, or a last task whose aim cannot
+    # conclude yet, settles nobody; once the gate is met the ending settles first and then counts.
+    ENDINGS.each do |way, finish|
+      test "a #{way} ending held by its gate settles nobody; the body stays open" do
+        game = game_for(search: true, gate: true)
+        accuse_and_ko(game, VALE)
+        accuse_and_ko(game, ROSS)
+        finish.call(self, game)
+        assert_response :success
+        assert_not_equal 'completed', game.reload.status
+        assert_nil game.mission_concluded_at
+        assert_equal 'open', acc(game, VALE)['state']
+        assert_equal 'open', acc(game, ROSS)['state']
+        assert_equal [], earned(game) & (VALE_CELLS + ROSS_CELLS)
+        assert_equal 23, doom(game)
+      end
+    end
+
+    test 'a conclude refused by its gate settles nobody; met later, the same ending settles first' do
+      game = game_for(search: true, gate: true)
+      accuse_and_ko(game, VALE)
+      post conclude_game_url(game), as: :json
+      assert_response :success
+      assert_equal false, response.parsed_body['success']
+      assert_equal ["global:#{GATED}"], response.parsed_body['missing']
+      assert_equal 'open', acc(game, VALE)['state']
+      game.reload.player_state['globalVariables'] = (game.player_state['globalVariables'] || {}).merge(GATED => true)
+      game.save!
+      post conclude_game_url(game), as: :json
+      assert_equal true, response.parsed_body['success'], response.body
+      assert_equal %w[settled beaten], acc(game, VALE).values_at('state', 'result')
+      assert_equal VALE_CELLS.sort, (earned(game) & VALE_CELLS).sort
     end
 
     test 'a second end call after the settle applies nothing more' do
