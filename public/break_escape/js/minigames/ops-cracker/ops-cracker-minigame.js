@@ -65,7 +65,7 @@ const STYLE = `
 /* Touch screens: fact chips are 40px (phone sweep, groups 7 and 9) */
 @media (pointer: coarse) {
     .ops-cracker-chip { min-height: 40px; min-width: 40px; box-sizing: border-box; }
-    .ops-cracker .ops-cracker-go { min-height: 44px; min-width: 44px; box-sizing: border-box; }
+    .ops-cracker-go, .ops-cracker .ops-cracker-go { min-height: 44px; min-width: 44px; box-sizing: border-box; }
 }
 `;
 
