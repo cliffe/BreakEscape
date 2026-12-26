@@ -51,12 +51,11 @@ function boxOf(o) {
 }
 
 const inPlay = (o) => !!o && o.active !== false && o.visible !== false && !!o.scenarioData;
-const isTakeable = (o) => inPlay(o) && !!(o.takeable || o.scenarioData.takeable);
-const isUsable = (o) => isTakeable(o) || (inPlay(o) && !!(o.interactable || o.scenarioData.interactable));
+const isUsable = (o) => inPlay(o) && !!(o.takeable || o.scenarioData.takeable || o.interactable || o.scenarioData.interactable);
 
-/** The place near `at` that covers the least of the items that can be picked up; `at` itself on a tie. Pure. */
+/** The place near `at` that covers the least of the things that can be used or picked up; `at` itself on a tie. Pure. */
 export function clearestPlace(at, objects) {
-    const boxes = objects.filter(isTakeable).map(boxOf);
+    const boxes = objects.filter(isUsable).map(boxOf);
     let best = null;
     for (const [dx, dy] of NUDGES) {
         const x = at.x + dx, y = at.y + dy;

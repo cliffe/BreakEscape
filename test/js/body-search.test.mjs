@@ -499,6 +499,8 @@ test('module: furniture and taken things never move the spot; with drops all rou
     const big = { x: 0, y: 0, width: 300, height: 300, scenarioData: {} };
     assert.deepEqual(BS.clearestPlace(at, [big, { ...big, takeable: true, active: false }]), at);
     assert.deepEqual(BS.clearestPlace(at, [{ ...big, takeable: true }]), at, 'a tie stays put');
+    const tablet = { x: 103, y: 112, width: 32, height: 32, interactable: true, takeable: false, scenarioData: {} };
+    assert.deepEqual(BS.clearestPlace(at, [tablet]), { x: 100, y: 84 }, 'a tablet read where it lies counts too');
 });
 
 test('module: removing a spot clears its highlight first, and its tap area is 44 px across', () => {
