@@ -536,12 +536,15 @@ Some members post their dates on Tidings, on the library catalogue PC.
 
 === tool_raffle_text ===
 { lodge_blank_held:
-    You've got blank cards for this: put a member's name on one. Gwen will do one too, or print your own once your laptop's into the raffle printer.
+    You've got blank cards for this: put a member's name on one.
+    Gwen will do one too, or print your own once your laptop's into the raffle printer.
 - else:
-    A raffle card with a code on it. Gwen will put a member's name on one, or print your own once your laptop's into the raffle printer.
+    A raffle card with a code on it.
+    Gwen will put a member's name on one, or print your own once your laptop's into the raffle printer.
 }
 Leave it well inside that member's room, not in a doorway.
-They'll take it to the drum and scan it. It opens a page that looks like the raffle's, and most people sign in without checking whose it is. Your laptop catches the rest.
+They'll take it to the drum and scan it. It opens a page that looks like the raffle's.
+Most people sign in without checking whose it is. Your laptop catches the rest.
 { not fake_page_given:
     ~ fake_page_given = true
     #give_item:technique_card:card_fake_page
@@ -561,7 +564,8 @@ They'll take it to the drum and scan it. It opens a page that looks like the raf
 { lodge_print_kit_held:
     The vestry reader wants a print. Your kit lifts one from a glass or a cup. Somebody enrolled has to have touched it.
 - else:
-    The vestry reader wants a print. A fingerprint kit lifts one from a glass or a cup, and somebody enrolled has to have touched it. Try the unclaimed box in the cloakroom.
+    The vestry reader wants a print. A fingerprint kit lifts one from a glass or a cup.
+    Somebody enrolled has to have touched it. Try the unclaimed box in the cloakroom.
 }
 -> kit_after
 

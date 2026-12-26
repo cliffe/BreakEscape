@@ -212,7 +212,8 @@ Gwen Pryce: Love, the office mailed me about new hatch cards and I can't follow 
 -> topics
 
 = topics
-+ {(not gwen_night_heard or gwen_tech_usable()) and not ded_l_steward_cold and not gwen_went_cold} [How's the night going?] -> gwen_talk_night
++ {not gwen_night_heard and not ded_l_steward_cold and not gwen_went_cold} [How's the night going?] -> gwen_talk_night
++ {gwen_night_heard and gwen_tech_usable() and not ded_l_steward_cold and not gwen_went_cold} [How's the night going?] -> gwen_favours
 + {gwen_night_heard and not gwen_visitors_heard and not ded_l_steward_burned} [Do you get many visitors you don't know?] -> gwen_visitors
 + {not ded_l_steward_burned} [Have you got a raffle card going?] -> gwen_raffle
 + {hearsay_dealt and not se_intel_lodge_hs_gwen_hargreaves_vestry and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_witness_refused} [Did anyone slip out during the lecture?] -> gwen_witness
@@ -248,15 +249,17 @@ Gwen Pryce: What was that noise in the cloakroom?
     -> hub.topics
 
 === gwen_talk_night ===
-{ not gwen_night_heard:
-    ~ gwen_night_heard = true
-    { not ded_l_steward_cold and not gwen_went_cold:
-        ~ se_influence(5, "talk")
-    }
-    Gwen Pryce: Busy! Full house, one speaker, and a cloak hatch that sticks if you look at it wrong.
-    Gwen Pryce: No ticket, no coat. Show me a ticket and I'll fetch whatever's on it.
-    Gwen Pryce: And the tide bell went at thirteen minutes past nine. My nan said it rang for Old Father Dagon. Gives me the shivers. #delivery: cheerful, a little spooked
+~ gwen_night_heard = true
+{ not ded_l_steward_cold and not gwen_went_cold:
+    ~ se_influence(5, "talk")
 }
+Gwen Pryce: Busy! Full house, one speaker, and a cloak hatch that sticks if you look at it wrong.
+Gwen Pryce: No ticket, no coat. Show me a ticket and I'll fetch whatever's on it.
+Gwen Pryce: And the tide bell went at thirteen minutes past nine. My nan said it rang for Old Father Dagon. Gives me the shivers. #delivery: cheerful, a little spooked
+-> gwen_favours
+
+// The talk technique options: after her news, and from the same hub question while one is usable.
+=== gwen_favours ===
 { not gwen_tech_usable():
     -> hub.topics
 }
