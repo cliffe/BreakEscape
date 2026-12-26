@@ -828,3 +828,52 @@ test('prefilled: closing untouched gives no confirm; removing one gives it; remo
         assert.equal(askShown(s), true, 'an added chip asks');
     });
 });
+
+// ── leaveOut and guidanceOnIntro (opt-ins) ──────────────────────────────────────
+const leaveCfg = () => config({
+    factChips: [
+        ...config().factChips,
+        { id: 'f_off1', kind: 'what', label: 'The mop was wet', leaveOut: true, feedback: 'Tell the cleaning lead instead.' },
+        { id: 'f_off2', kind: 'who', label: 'The mop had no sign', leaveOut: true, feedback: 'Tell the cleaning lead instead.' }
+    ]
+});
+
+test('leaveOut: Done is held and finish() refuses, the reason shows once, then removal lets it through', () => {
+    const s = open(leaveCfg());
+    begin(s);
+    pick(s, 'f_what', 'f_when', 'f_off1', 'f_off2');
+    check(s);
+    assert.equal(tone(s), 'facts_left_in');
+    assert.deepEqual($$(s, '.cf-must-remove').map((n) => n.textContent), ['Tell the cleaning lead instead.']);
+    assert.equal($$(s, '.cf-chip-note').length, 0, 'chipNotes skips leaveOut chips');
+    assert.equal($(s, '.cf-finish'), null);
+    s.finish();
+    assert.ok(!s.gameResult, 'finish() refuses');
+    pick(s, 'f_off1', 'f_off2');
+    check(s);
+    assert.equal(tone(s), 'facts');
+    assert.equal($(s, '.cf-must-remove'), null);
+    assert.ok($(s, '.cf-finish'));
+    s.finish();
+    assert.ok(s.gameResult);
+});
+
+test('leaveOut: the report is marked the same once the fact is out', () => {
+    const marked = Model.normaliseConfig(leaveCfg());
+    const plain = Model.normaliseConfig({ ...leaveCfg(), factChips: leaveCfg().factChips.map(({ leaveOut, ...c }) => c) });
+    const picks = ['f_what', 'f_when'];
+    assert.deepEqual(Model.assessReport(marked, picks), Model.assessReport(plain, picks));
+    const held = Model.assessReport(marked, [...picks, 'f_off1']);
+    assert.equal(held.tone, 'facts', 'the mark itself is not changed, only what is shown');
+    assert.equal(Model.shownTone(held), 'facts_left_in');
+    assert.deepEqual(Model.chipNotes(held), []);
+});
+
+test('guidanceOnIntro: false keeps guidance off the intro and shows it under the feedback', () => {
+    const s = open(config({ guidanceOnIntro: false }));
+    assert.equal($(s, '.cf-guidance'), null);
+    begin(s);
+    pick(s, 'f_what', 'f_when');
+    check(s);
+    assert.match($(s, '.cf-guidance').textContent, /site manager/);
+});

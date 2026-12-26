@@ -439,6 +439,9 @@ module ValidateSocial
       if aw.key?('plainTeamLine') && ![true, false].include?(aw['plainTeamLine'])
         issues << Mail.err("social.awareness.plainTeamLine is #{aw['plainTeamLine'].inspect}; it must be true or false (true corrects the debrief team line and the team badge so neither claims a report kept phish from the team)")
       end
+      if aw.key?('insteadOfActingLine') && ![true, false].include?(aw['insteadOfActingLine'])
+        issues << Mail.err("social.awareness.insteadOfActingLine is #{aw['insteadOfActingLine'].inspect}; it must be true or false (true gives the checks' own debrief line)")
+      end
       issues
     end
 

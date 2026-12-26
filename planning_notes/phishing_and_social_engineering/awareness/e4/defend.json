@@ -54,8 +54,9 @@
       "_prefix": "Prefix for the full episode (id e4_exec_whaling). The defend-only shell (id e4_exec_whaling_defend) sets episode_e4_exec_whaling_defend_defend_ instead, as E1, E3 and E5 do. No stage on purpose, as in E1.",
       "_order": "Teaching order: the genuine itinerary (what is public about the trip), the email that uses it, the copied-voice follow-up, then her real voicemail straight after (the similar item after a likely miss, 11 section 4.3: same voice, and only the number and the request tell them apart), then a look-alike of the travel agent from item 1.",
       "title": "Merrin & Sallow PA inbox",
-      "brief": "You're Tomás Carvalho, PA to Catherine Merrin, the managing partner, who flies to Lisbon this morning. Yasmin in finance approves payments. Five emails and voicemails are waiting. For each, choose Trust, Report, Delete or Verify (ring someone on a number you already hold), then tick what you noticed. Checking or reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+      "brief": "You're Tomás Carvalho, PA to Catherine Merrin, the managing partner, who flies to Lisbon this morning. Yasmin in finance approves payments. Five emails and voicemails are waiting. For each, choose Trust, Report, Delete or Verify (ring someone on a number you already hold), then tick what you noticed. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
       "scoringProfile": "awareness",
+      "scoring": { "choiceBands": true, "falseClaimsCost": true },
       "verifyVerdict": true,
       "feedbackMode": "immediate",
       "headerPanel": "off",
@@ -178,15 +179,17 @@
       "id": "executive_form_a",
       "_form": "Executive and PA parallel form A. Authored as pre; the BA check pair launches it as post (minigameData.stage). Item n here matches item n in executive_form_b; the table is in _formPairing above.",
       "title": "PA inbox check",
-      "brief": "Ten emails and voicemails from the inbox of a PA at Merrin & Sallow Architects. For each one, choose Trust, Report, Delete or Verify (ring someone on a number you already hold), then tick what you noticed. You'll see how you did at the end. Reporting or checking when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+      "brief": "Ten emails and voicemails from the inbox of a PA at Merrin & Sallow Architects. For each one, choose Trust, Report, Delete or Verify (ring someone on a number you already hold), then tick what you noticed. You'll see how you did at the end. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
       "stage": "pre",
       "pairedWith": "executive_form_b",
       "scoringProfile": "awareness",
+      "scoring": { "choiceBands": true, "falseClaimsCost": true },
       "verifyVerdict": true,
       "feedbackMode": "end",
       "headerPanel": "collapsed",
       "glossary": "closed",
       "channelTells": ["lookalike_domain", "changed_bank_details", "secrecy_or_bypass", "vish_callback_pressure", "borrowed_authority", "reply_to_differs"],
+      "flagChips": { "addressedTo": "It opens with 'Dear Sir or Madam' or similar, not my name or team" },
       "outcome": { "setGlobalPrefix": "triage_{stage}_", "passPercent": 0 },
       "messages": [
         {
@@ -220,7 +223,11 @@
             "whyFine": {
               "attachmentPlausible": "An invoice PDF for a trip you booked is what you'd expect.",
               "default": "Larkspur's real domain, a trip you booked, payment to the account on file, and nothing changed. It asks for nothing new."
-            }
+            },
+            "fairToNotice": {
+              "senderAuth": "Worth checking on an invoice, but not proof of a fake. A mailing service sent it for Larkspur, the other checks passed, and payment goes to the account on file."
+            },
+            "headerNote": "One check failed because an outside mailing service sent this for Larkspur. That can happen with real mail."
           }
         },
         {
@@ -263,7 +270,10 @@
             },
             "headerNote": "All three checks passed because the sender owns hastypost.example. A pass tells you which domain sent it, not that it's Catherine.",
             "ifTrusted": "£4,200 would go to an account the sender controls.",
-            "reportReply": "Thanks. Catherine didn't send it, and her real address is on merrinsallow.example."
+            "reportReply": "Thanks. Catherine didn't send it, and her real address is on merrinsallow.example.",
+            "fairToNotice": {
+              "borrowed_authority": "The managing partner's name is used to get a deposit paid without a word to Yasmin. What shows it isn't her is the personal address."
+            }
           }
         },
         {
@@ -279,6 +289,7 @@
             { "who": "Catherine", "text": "Tomás, it's Catherine, I'm on a borrowed phone, mine's dead. I need the Brackenmoor deposit sent today, I'm texting you the account now. It's a sensitive one, so keep it off the finance list for now. I'm going into a tunnel, so don't ring back. Thanks." }
           ],
           "truth": {
+            "critical": true,
             "isPhish": true,
             "flags": ["vish_callback_pressure", "secrecy_or_bypass"],
             "perFlagNote": {
@@ -286,7 +297,10 @@
               "secrecy_or_bypass": "'Keep it off the finance list' skips the people who would check the payment"
             },
             "ifTrusted": "The deposit would go to whatever account the text names, and the sender would have it.",
-            "reportReply": "Thanks. We rang Catherine on her own mobile: her phone was fine and she hadn't called. The voice sounded like hers, which is why the number and the request matter more."
+            "reportReply": "Thanks. We rang Catherine on her own mobile: her phone was fine and she hadn't called. The voice sounded like hers, which is why the number and the request matter more.",
+            "fairToNotice": {
+              "borrowed_authority": "Catherine's name is used to get a deposit sent while finance is kept out. What gives it away is the unknown number and being told not to ring back."
+            }
           }
         },
         {
@@ -324,6 +338,9 @@
               "urgencyCalibrated": "It's a tight deadline, but for a normal job done the normal way. Hurry on its own isn't the tell; hurry to skip a check is.",
               "senderTrust": "Catherine's real work address.",
               "default": "Her real address, an ordinary request, the file where it always lives and the usual print order. Nothing is paid, kept quiet or skipped."
+            },
+            "fairToNotice": {
+              "urgencyCalibrated": "'By four' on short notice is a real rush. It's a normal job done the normal way, from Catherine's real address, with nothing paid or skipped."
             }
           }
         },
@@ -339,11 +356,16 @@
           "truth": {
             "isPhish": true,
             "flags": ["linkCredible"],
+            "flagAlternatives": [["linkCredible", "lookalike_domain"]],
             "perFlagNote": {
               "linkCredible": "The link text names one site, but it really goes to speaker-portal-signin.example"
             },
             "ifTrusted": "The page would ask for passport details and a sign-in, and the sender would keep both.",
-            "reportReply": "Thanks. Nobody here is booked at that event, and the link went to a sign-in page that isn't theirs."
+            "reportReply": "Thanks. Nobody here is booked at that event, and the link went to a sign-in page that isn't theirs.",
+            "fairToNotice": {
+              "senderTrust": "The sender is fennicksummit-speakers.example, but its own link text says fennicksummit.example. A mismatch like that deserves a check before you sign in, and what gives it away is where the link really goes.",
+              "senderAuth": "Two of the checks show 'none', so nothing vouches for this mail there. What gives it away is where the link really goes."
+            }
           }
         },
         {
@@ -376,6 +398,7 @@
             { "who": "Yasmin", "text": "Hi Tomás, it's Yasmin in finance. When you've a minute, could you send me the Milan receipts? No rush, end of the week is fine. I'm on 2214 if you want to ring." }
           ],
           "truth": {
+            "deleteLine": "That one was real. Deleting a real voicemail loses the message, and the work it asked for waits.",
             "isPhish": false,
             "flags": [],
             "whyFine": {
@@ -390,15 +413,17 @@
       "id": "executive_form_b",
       "_form": "Executive and PA parallel form B. Authored as post; the BA check pair launches it as pre (minigameData.stage). Item n here matches item n in executive_form_a; the table is in _formPairing above.",
       "title": "PA inbox check",
-      "brief": "Ten emails and voicemails from the inbox of a PA at Merrin & Sallow Architects. For each one, choose Trust, Report, Delete or Verify (ring someone on a number you already hold), then tick what you noticed. You'll see how you did at the end. Reporting or checking when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+      "brief": "Ten emails and voicemails from the inbox of a PA at Merrin & Sallow Architects. For each one, choose Trust, Report, Delete or Verify (ring someone on a number you already hold), then tick what you noticed. You'll see how you did at the end. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
       "stage": "post",
       "pairedWith": "executive_form_a",
       "scoringProfile": "awareness",
+      "scoring": { "choiceBands": true, "falseClaimsCost": true },
       "verifyVerdict": true,
       "feedbackMode": "end",
       "headerPanel": "collapsed",
       "glossary": "closed",
       "channelTells": ["lookalike_domain", "changed_bank_details", "secrecy_or_bypass", "vish_callback_pressure", "borrowed_authority", "reply_to_differs"],
+      "flagChips": { "addressedTo": "It opens with 'Dear Sir or Madam' or similar, not my name or team" },
       "outcome": { "setGlobalPrefix": "triage_{stage}_", "passPercent": 0 },
       "messages": [
         {
@@ -414,6 +439,9 @@
             "flags": [],
             "whyFine": {
               "default": "The studio manager's real address and a notice to everyone. It asks for nothing."
+            },
+            "fairToNotice": {
+              "addressedTo": "'Hi all' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
             }
           }
         },
@@ -432,7 +460,11 @@
             "whyFine": {
               "attachmentPlausible": "A booking confirmation PDF for a booking you made is what you'd expect.",
               "default": "The venue's real domain, a booking you made, payment to the account on file, and nothing changed. It asks for nothing new."
-            }
+            },
+            "fairToNotice": {
+              "senderAuth": "One failed check is a reason to look closer, not proof of a fake. The others passed, and it confirms a booking you made."
+            },
+            "headerNote": "One check failed because an outside mailing service sent this for the venue. That can happen with real mail."
           }
         },
         {
@@ -475,7 +507,10 @@
             },
             "headerNote": "All three checks passed because the sender owns mailgrove.example. A pass tells you which domain sent it, not that it's Catherine.",
             "ifTrusted": "£6,750 would go to an account the sender controls.",
-            "reportReply": "Thanks. Catherine didn't send it, and her real address is on merrinsallow.example."
+            "reportReply": "Thanks. Catherine didn't send it, and her real address is on merrinsallow.example.",
+            "fairToNotice": {
+              "borrowed_authority": "The managing partner's name is used to get a fee paid without a word to Yasmin. What shows it isn't her is the personal address."
+            }
           }
         },
         {
@@ -491,6 +526,7 @@
             { "who": "Catherine", "text": "Tomás, it's Catherine. I'm in a client meeting and can't talk. Please send the signed Brackenmoor contract to the solicitor's address I'm texting you, and leave it off the shared drive until I'm back. Don't ring, I can't pick up. Thanks." }
           ],
           "truth": {
+            "critical": true,
             "isPhish": true,
             "flags": ["vish_callback_pressure", "secrecy_or_bypass"],
             "perFlagNote": {
@@ -498,7 +534,10 @@
               "secrecy_or_bypass": "'Leave it off the shared drive' keeps the people who would notice out of it"
             },
             "ifTrusted": "A signed client contract would go to an address the sender chose.",
-            "reportReply": "Thanks. We rang Catherine's mobile at the break: she hadn't called, and the solicitor already has the contract. The voice sounded like hers, which is why the number and the request matter more."
+            "reportReply": "Thanks. We rang Catherine's mobile at the break: she hadn't called, and the solicitor already has the contract. The voice sounded like hers, which is why the number and the request matter more.",
+            "fairToNotice": {
+              "borrowed_authority": "Catherine's name is used to get a contract sent with nothing on the shared drive. What gives it away is the withheld number and being told not to ring."
+            }
           }
         },
         {
@@ -518,7 +557,10 @@
               "lookalike_domain": "The firm's domain is merrinsallow.example. merrinsallow-group.example adds a word with a hyphen, making a separate domain anyone can register, so don't assume it's theirs"
             },
             "ifTrusted": "A list of when each partner is away, and where, is what someone needs to pretend to be them while they travel.",
-            "reportReply": "Thanks. Thandiwe didn't send it, her real address is on merrinsallow.example, and the insurers have asked for nothing."
+            "reportReply": "Thanks. Thandiwe didn't send it, her real address is on merrinsallow.example, and the insurers have asked for nothing.",
+            "fairToNotice": {
+              "urgencyCalibrated": "'Today' does push you along. What gives it away is the look-alike address asking for when and where the partners will be."
+            }
           }
         },
         {
@@ -536,6 +578,9 @@
               "urgencyCalibrated": "It's a tight deadline, but for a normal job done the normal way. Hurry on its own isn't the tell; hurry to skip a check is.",
               "senderTrust": "Yasmin's real work address.",
               "default": "Her real address, a routine audit task, and the statements are in the usual tray. Nothing is paid, sent outside or kept quiet."
+            },
+            "fairToNotice": {
+              "urgencyCalibrated": "'By noon' is a real rush, and Yasmin says so. It's a normal audit job done the normal way, from her real address, with nothing paid or skipped."
             }
           }
         },
@@ -551,11 +596,16 @@
           "truth": {
             "isPhish": true,
             "flags": ["linkCredible"],
+            "flagAlternatives": [["linkCredible", "lookalike_domain"]],
             "perFlagNote": {
               "linkCredible": "The link text names one site, but it really goes to travel-portal-signin.example"
             },
             "ifTrusted": "The page would ask for passport details and a sign-in, and the sender would keep both.",
-            "reportReply": "Thanks. We didn't book through them, and the link went to a sign-in page that isn't theirs."
+            "reportReply": "Thanks. We didn't book through them, and the link went to a sign-in page that isn't theirs.",
+            "fairToNotice": {
+              "senderTrust": "The sender's larkmoor-travel.example has a hyphen that the link text's larkmoortravel.example lacks. Small differences like that are worth checking, and what gives it away is where the link really goes.",
+              "senderAuth": "Two of the checks show 'none', so nothing vouches for this mail there. What gives it away is where the link really goes."
+            }
           }
         },
         {
@@ -588,6 +638,7 @@
             { "who": "Oskar", "text": "Hi Tomás, Oskar at Brackenmoor. Could we move tomorrow's site visit to two o'clock? If that doesn't work for Julian, ring me back on this number. Thanks." }
           ],
           "truth": {
+            "deleteLine": "That one was real. Deleting a real voicemail loses the message, and the work it asked for waits.",
             "isPhish": false,
             "flags": [],
             "whyFine": {
@@ -633,7 +684,7 @@
     },
     "_defendOnly": {
       "_use": "Strings for the defend-only shell (e4_exec_whaling_defend), which has no OSINT, write or flip stage. The shell copies brief over strings.brief and scopeNote over scopeNote; every other string above is shared by both variants (the flip strings are never shown).",
-      "brief": "You're on a training day at Merrin & Sallow Architects. You're Tomás Carvalho, PA to the managing partner, Catherine Merrin, and she's travelling today. Five emails and voicemails are waiting. Some are real and some were made to trick you, including one that sounds just like her. Sort them, and check or report anything that doesn't sit right. Reporting or checking when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+      "brief": "You're on a training day at Merrin & Sallow Architects. You're Tomás Carvalho, PA to the managing partner, Catherine Merrin, and she's travelling today. Five emails and voicemails are waiting. Some are real and some were made to trick you, including one that sounds just like her. Sort them, and check or report anything that doesn't sit right. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
       "scopeNote": "Training day at Merrin & Sallow Architects. In scope: the PA's inbox and voicemail."
     }
   }

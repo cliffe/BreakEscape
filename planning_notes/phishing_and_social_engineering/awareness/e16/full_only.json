@@ -181,7 +181,7 @@
       "service_desk": "On another floor, someone locked out that morning was let in under a team-mate's login. He opened the HR drive by mistake, and the record said she had. Your way, the service desk reset Reuben's in minutes."
     },
     "rumour": {
-      "add": "Your remark reached Samira, who had been at the hospital every night. It wasn't true, and it landed on someone already having the worst week.",
+      "add": "Your remark reached Samira, who had something hard going on at home. It wasn't true, and it landed on someone already having the worst week.",
       "route": "Someone else at that table passed Craig's theory on. It reached Samira, and it wasn't true. You pointed him to the right person, and it went no further through you."
     },
     "leaver_favour": {
@@ -189,8 +189,8 @@
       "handover": "In another team, a leaver asked the same favour and got it: his accounts went to a personal inbox, outside the firm's protection. Your handover for Ross went through his manager and stayed in the shared place."
     },
     "samira": {
-      "confront": "Samira, whose father was in hospital, was asked whether she was leaving with Ross. She wasn't. The question made a hard week harder.",
-      "kind": "A kind word, and nothing more: Samira's father was in hospital, and she told you when she was ready. Nobody was accused, and she got support from the people she chose. That is what good looks like."
+      "confront": "Samira, who had something private going on at home, was asked whether she was leaving with Ross. She wasn't. The question made a hard week harder.",
+      "kind": "A kind word, and nothing more: Something private was going on at home, and she told you when she was ready. Nobody was accused, and she got support from the people she chose. That is what good looks like."
     }
   },
 
@@ -207,13 +207,14 @@
   "replayLine": "Want to see another path? A second go could turn out differently at Ross's desk, the cooler or the kiosk.",
   "concernForm": {
     "requireNoConclusion": true,
+    "guidanceOnIntro": false,
     "factChips": [
       { "id": "fc_offer_what", "kind": "what", "required": true, "label": "An unknown contact offered payment for remote access" },
       { "id": "fc_offer_when", "kind": "when", "label": "The message came in the evening, at 19:42" },
       { "id": "fc_offer_where", "kind": "where", "label": "By text message, from a contact calling itself 'Opportunities'" },
       { "id": "fc_offer_who", "kind": "who", "label": "It came to me, on my own phone, after hours" },
-      { "id": "fc_care_what", "kind": "what", "label": "A colleague has seemed to be having a hard week" },
-      { "id": "fc_care_who", "kind": "who", "label": "A colleague on my team; I'd rather not say more than that" }
+      { "id": "fc_care_what", "kind": "what", "label": "A colleague has seemed to be having a hard week", "leaveOut": true, "feedback": "A colleague's hard week is for their manager or HR, not a security report. Take it out and tell one of them, so your colleague gets support." },
+      { "id": "fc_care_who", "kind": "who", "label": "A colleague on my team; I'd rather not say more than that", "leaveOut": true, "feedback": "A colleague's hard week is for their manager or HR, not a security report. Take it out and tell one of them, so your colleague gets support." }
     ],
     "conclusionChips": [
       { "id": "cc_ross", "label": "Ross is stealing the client list" },
@@ -221,20 +222,21 @@
       { "id": "cc_craig", "label": "Craig reckons Samira's involved" },
       { "id": "cc_others", "label": "Others were messaged too (I've only heard that)" }
     ],
-    "guidance": "Offers go in the report. A worry about a colleague's wellbeing goes to your manager or HR. Security handles outside offers, prompts you didn't start and misuse of data or access, and the data protection officer handles personal data. Not the team chat.",
+    "guidance": "Security: outside offers, prompts you didn't start, misuse of data or access. Manager or HR: worries about a colleague. Data protection officer: personal data. Not the team chat.",
     "strings": {
       "title": "Raise a concern",
       "_launch": "F-E16-4 (E15_E16_PLAYTEST_P1, E16_BLIND_B1 item 4): the form runs before the inbox in BOTH variants (concern-form-minigame.js). In the full shell the learner has just played the week's choices; in the defend-only shell it is the first thing they see, so the engine default launch text ('build a short report from what you noticed') lands cold, and the blind run found the conclusion chips named Ross, Samira and Craig with no introduction. launchText now names all three and the offer in a couple of lines so both the fact chips and the conclusion chips make sense cold, in either run (episode-model.js CONCERN_LAUNCH override).",
       "launchHeading": "Raise a concern",
-      "launchText": [{"condition": "globalVars.ca16_w2_seen === true", "text": "This week an unknown contact offered you money for access. Samira has seemed to be having a hard week, and at the cooler Craig floated a theory that she and Ross, a leaver, are walking off with the client list. Build a short report of what you actually saw, as facts, not a verdict on anyone."}, {"text": "Here is the week as it stands: an unknown contact has offered you money for access, Samira has seemed to be having a hard week, and Craig says she and Ross, a leaver, are walking off with the client list. Build a short report of what you actually saw, as facts, not a verdict on anyone."}],
+      "launchText": [{"condition": "globalVars.ca16_w2_seen === true", "text": "This week an unknown contact offered you money for access. Samira has seemed to be having a hard week, and at the cooler Craig said she and Ross, a leaver, are walking off with the client list. Choose what goes in a short report to security."}, {"text": "Here is the week as it stands: an unknown contact has offered you money for access, Samira has seemed to be having a hard week, and Craig says she and Ross, a leaver, are walking off with the client list. Choose what goes in a short report to security."}],
       "launchButton": "Open the form",
-      "intro": "Write what you saw, as facts, not a verdict. Pick the facts for the report.",
-      "feedbackFacts": "Facts, not a verdict, are what a fair concern looks like. Anything offered to you belongs in a report like this. A worry about a colleague's wellbeing is different: if you included one, tell your manager or HR about that part instead. The note below says who to tell. You don't have to be sure, and you may not hear the outcome, because that's confidential too.",
+      "intro": "Choose what goes in your report to security.",
+      "conclusionsHeading": "Anything else to add? (optional)",
+      "feedbackFacts": "Facts, not a verdict, are what a fair concern looks like. Anything offered to you belongs in a report like this. You don't have to be sure, and you may not hear the outcome, because that's confidential too.",
       "feedbackFactsVerdict": "You have facts in there, which is the right idea. Take {conclusions} out: it is a theory, not something you saw, and whoever looks into it will reach their own. Keep anything offered to you in; a worry about a colleague's wellbeing is one for your manager or HR, not this report. That's fairer to everyone, and you don't have to be sure to raise a fair concern.",
       "feedbackVerdictOnly": "That's a conclusion, not something you saw, and it does not belong in the report. Take it out and leave the verdict to the people whose job and lawful process it is; give them what you actually noticed instead. If you're wrong, a verdict is unfair to someone who has done nothing.",
       "feedbackThinVerdict": "Those facts are a good start. Take {conclusions} out: it is a theory, not something you saw. Then add a couple more of the things you saw yourself.",
       "feedbackRequired": "The report needs the offer itself, so whoever reads it knows what happened. Add this before you finish: {missing}.",
-      "conclusionsNote": "These are theories about people, not things you saw, and none belongs in the report. Picking another replaces the one you chose.",
+      "conclusionsNote": "You can add one of these. Picking another replaces it.",
       "mustRemoveConclusion": "Take the conclusion out before you finish. A report holds what you saw yourself, not what you think it means. Having a theory is normal; it belongs with the people whose job it is to look into it."
     }
   }

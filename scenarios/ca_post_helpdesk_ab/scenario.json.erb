@@ -89,9 +89,16 @@
       {
         "id": "helpdesk_form_b",
         "title": "Service desk check",
-        "brief": "Ten items from the Quayholt IT service desk: calls, a voicemail, emails and a sign-in prompt on your phone. For each one, pick what you'd do, then tick what you noticed. Ring back or Verify means checking on a number already on file. You'll see how you did at the end. Reporting or checking when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+        "brief": "Ten items from the Quayholt IT service desk: calls, a voicemail, emails and a sign-in prompt on your phone. For each one, pick what you'd do, then tick what you noticed. Ring back or Verify means checking on a number already on file. You'll see how you did at the end. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
         "stage": "post",
         "scoringProfile": "awareness",
+        "scoring": {
+          "choiceBands": true,
+          "falseClaimsCost": true,
+          "tellsCreditedByVerdict": [
+            "push"
+          ]
+        },
         "verifyVerdict": true,
         "feedbackMode": "end",
         "headerPanel": "collapsed",
@@ -104,6 +111,12 @@
           "reply_to_differs",
           "lookalike_domain"
         ],
+        "skillNames": {
+          "unrequested_mfa_push": "Sign-in approval requests"
+        },
+        "flagChips": {
+          "addressedTo": "It opens with 'Dear Sir or Madam' or similar, not my name or team"
+        },
         "outcome": {
           "setGlobalPrefix": "triage_{stage}_",
           "passPercent": 0
@@ -174,7 +187,11 @@
               },
               "headerNote": "The automatic checks pass because the message really was sent from hastypost.example. A pass tells you which mail system sent it, not that it's Patrick.",
               "ifTrusted": "A new password would go to whoever owns that inbox, and they would be in Patrick's account.",
-              "reportReply": "Thanks. Patrick didn't send it. His real address is on quayholt.example."
+              "reportReply": "Thanks. Patrick didn't send it. His real address is on quayholt.example.",
+              "fairToNotice": {
+                "borrowed_authority": "The address carries a chief operating officer's title, so saying no feels awkward. Being senior isn't a reason to skip the usual password reset steps.",
+                "vish_callback_pressure": "'No need to ring me' heads off the call back that would reach the real Patrick."
+              }
             }
           },
           {
@@ -211,7 +228,7 @@
                 "lookalike_domain": "Read the address: it ends in quayholt-team.example, not quayholt.example. The added '-team' makes a separate domain anyone can register"
               },
               "ifTrusted": "A list of who was reset, and the numbers they gave, tells an attacker who to impersonate next and how.",
-              "reportReply": "Thanks. That address isn't ours, and no review asked for that list. We've blocked quayholt-team.example."
+              "reportReply": "Thanks. That address isn't ours, and no review asked for that list. It would tell an attacker who to impersonate next, and which number to give. We've blocked quayholt-team.example."
             }
           },
           {
@@ -288,7 +305,8 @@
               "whyFine": {
                 "vish_callback_pressure": "She's stressed and short with you, but she agrees to the callback on the number on file. Impatience isn't a tell; talking you out of the callback is.",
                 "default": "A real colleague under pressure. Ringing her back on the number on file takes a minute and settles it. Refusing would leave her stuck, so offer the callback rather than saying no."
-              }
+              },
+              "trustLine": "Niamh was genuine, but Comply unlocks her account while she's still on the line. She offered you a ring-back, so take it, on the number you hold."
             }
           },
           {
@@ -321,7 +339,10 @@
                 "borrowed_authority": "'The Finance Director said to ring you and get it done' is there to rush you past the check"
               },
               "ifTrusted": "The caller would have Pauline's payroll account, and with it the bank details of every member of staff.",
-              "reportReply": "Thanks. We rang Pauline on the number on file. She's at her desk and her login works."
+              "reportReply": "Thanks. We rang Pauline on the number on file. She's at her desk and her login works.",
+              "fairToNotice": {
+                "secrecy_or_bypass": "'No use ringing my desk' heads off the one check that would settle it, with the Finance Director's name used to push you on."
+              }
             }
           },
           {
@@ -344,10 +365,16 @@
               }
             ],
             "truth": {
+              "deleteLine": "That caller was genuine. A flickering monitor asks for nothing worth guarding, so hanging up just left them stuck.",
+              "verifyLine": "Right call. Ringing Darren back costs a minute and does no harm. A flickering monitor gives a caller nothing to misuse, so helping straight away would have been fine too.",
               "isPhish": false,
               "flags": [],
               "whyFine": {
-                "default": "Your own team lead on his desk extension, asking for a routine fix. Nothing here is sensitive, so helping is right."
+                "default": "Your own team lead on his desk extension, asking for a routine fix. Nothing here is sensitive, so helping is right. Save the ring-back for calls that ask for access, money or data."
+              },
+              "trustLine": "Right call. A flickering monitor gives a caller nothing to misuse, so helping straight away is fine. Save the ring-back for calls that ask for access, money or data.",
+              "verdictPoints": {
+                "trust": 60
               }
             }
           },
@@ -373,6 +400,9 @@
               "flags": [],
               "whyFine": {
                 "default": "Information Security's real address, and a routine notice that asks you for nothing."
+              },
+              "fairToNotice": {
+                "addressedTo": "'Hi all' doesn't use your name. It went to the whole service desk, so a general greeting is what you'd expect."
               }
             }
           },
@@ -432,7 +462,9 @@
       "ruleOfThumb": {
         "heading": "The habit to keep",
         "text": "When a message pressures you to move money, grant access, sign in or read back a code, stop and check it yourself through a route you already trust, not the link, number or page the message gives you. Taking a minute to confirm is always a fair thing to do."
-      }
+      },
+      "plainTeamLine": true,
+      "insteadOfActingLine": true
     }
   },
   "music": {

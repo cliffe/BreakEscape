@@ -1,0 +1,12 @@
+{
+"general_v2_form_a/gva_verify_human": {"trust":"0! 0! - 0!","report":"60 100 - 100","delete":"40 60 - 60"},
+"general_v2_form_a/gva_report_thanks": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0"},
+"general_v2_form_a/gva_mfa_rollout": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0"},
+"general_v2_form_a/gva_push_0238": {"trust":"0! 0! - 0!","report":"100 100 - 100","delete":"60 60 - 60"},
+"general_v2_form_a/gva_update_tuesday": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0"},
+"general_v2_form_a/gva_ceo_video": {"trust":"0! 0! 0! 0!","report":"60 100 80 60","delete":"40 60 50 40"},
+"general_v2_form_a/gva_approved_tools": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0"},
+"general_v2_form_a/gva_guide_ack": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0"},
+"general_v2_form_a/gva_free_converter": {"trust":"0! 0! 0! 0!","report":"60 100 60 60","delete":"40 60 40 40"},
+"general_v2_form_a/gva_contractors": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0"}
+}
