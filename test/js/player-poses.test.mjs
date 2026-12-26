@@ -752,3 +752,76 @@ test('looks without a free pose fire exactly as before: own pose, own gun frame,
         }
     }
 });
+
+// The phone light held out (torchHold, called by player-torch.js in a dark room)
+test('torchHold: the use pose at the gun hand point, held with no limit and no breathing', () => {
+    const { poses, player, scene } = rig();
+    assert.equal(poses.torchHold([44, 50]), true);
+    assert.equal(player.anims.currentAnim.key, 'pose_use_south');
+    assert.deepEqual({ ...poses.cur, key: undefined }, { name: 'torch', key: undefined, until: Infinity, hold: true, torch: true, hand: [44, 50], compass: 'south' });
+    scene.time.now = 600000;
+    poses.update();
+    assert.equal(player.anims.currentAnim.key, 'pose_use_south', 'still held');
+    assert.equal(poses.holder.breath ?? null, null, 'no breathing: the light at the hand stays put');
+});
+
+test('torchHold: a borrowed pose uses the gun frame compass; unsuitable, none and gun-only atlas entries refuse', () => {
+    const { poses, player } = rig();
+    assert.equal(poses.torchHold({ hand: [30, 40], pose: 'north-east', gun: 'east' }), true);
+    assert.equal(player.anims.currentAnim.key, 'pose_use_north-east');
+    assert.equal(poses.cur.compass, 'east');
+    for (const entry of ['unsuitable', null, undefined, { hand: [30, 40], atlas: 'gun_only_x', pose: 'south' }]) {
+        const r = rig();
+        assert.equal(r.poses.torchHold(entry), false, JSON.stringify(entry));
+        assert.equal(r.played.length, 0);
+    }
+});
+
+test('torchHold: refused over another pose, a minigame, walking, seated, KO or a fight', () => {
+    const cases = [
+        ['another pose', (r) => { r.poses.drink(); }],
+        ['minigame', () => { window.MinigameFramework = { currentMinigame: {} }; }],
+        ['walking', (r) => { r.player.body.velocity.x = 80; }],
+        ['seated', () => { window.seating.isSeated = () => true; }],
+        ['knocked out', () => { window.playerIsKnockedOut = () => true; }],
+        ['fighting', (r) => { r.player.anims.currentAnim = { key: 'lead-jab_south' }; }]
+    ];
+    for (const [label, set] of cases) {
+        const r = rig();
+        set(r);
+        const before = r.poses.cur;
+        assert.equal(r.poses.torchHold([44, 50]), false, label);
+        assert.equal(r.poses.cur, before, label);
+        delete window.MinigameFramework;
+    }
+});
+
+test('torchHold gives way: use, drink, the revolver, a phone call, any minigame, walking off', () => {
+    let r = rig();
+    r.poses.torchHold([44, 50]);
+    assert.equal(r.poses.use({ scenarioData: {} }), true, 'use replaces it');
+    assert.equal(r.poses.cur.name, 'use');
+    r = rig();
+    r.poses.torchHold([44, 50]);
+    assert.equal(r.poses.drink(), true);
+    r = rig();
+    r.poses.anchors = { male_office_worker_v2: { south: [40, 50] } };
+    r.poses.torchHold([44, 50]);
+    assert.equal(r.poses.fire(), true, 'the revolver wins');
+    assert.equal(r.poses.cur.torch, undefined);
+    r = rig();
+    r.poses.torchHold([44, 50]);
+    assert.equal(r.poses.onMinigameStart('phone-chat', {}, {}), true, 'the phone pose takes over');
+    assert.equal(r.poses.cur.name, 'phone');
+    r = rig();
+    r.poses.torchHold([44, 50]);
+    r.poses.onMinigameStart('pin', {}, {});
+    assert.equal(r.poses.cur, null, 'a non-phone minigame drops it');
+    assert.equal(r.player.anims.currentAnim.key, 'idle-down');
+    r = rig();
+    r.poses.torchHold([44, 50]);
+    r.player.body.velocity.x = 80;
+    r.player.anims.currentAnim = { key: 'walk-down' };
+    r.poses.update();
+    assert.equal(r.poses.cur, null, 'walking ends it');
+});
