@@ -8785,11 +8785,75 @@ CREDITS
       ]
     }
   },
+  "techniqueHints": "ask",
+  "knackMachines": 2,
+  "techniqueFamilies": {
+    "default": { "name": "Default logins", "about": "machines still on the maker's login" },
+    "fixed": { "name": "Missing updates", "about": "machines missing a fix" },
+    "guessable": { "name": "Guessable passwords", "about": "passwords made from a person's life" },
+    "shared": { "name": "Shared accounts", "about": "one login, many people" },
+    "leftover": { "name": "Left-behind accounts", "about": "machines still signed in" },
+    "cleartext": { "name": "Read in the clear", "about": "machines that send sign-ins unprotected" },
+    "urgency": { "name": "Urgency", "about": "talk: hurrying them" },
+    "cover_story": { "name": "Cover story", "about": "talk: looking like you belong" },
+    "authority": { "name": "Borrowed authority", "about": "talk: using a bigger name" },
+    "fake_page": { "name": "Fake sign-in page", "about": "pages that copy a real one" }
+  },
   "techniques": {
     "forum_module": {
       "name": "Forum reset module",
       "summary": "A published module for old forum builds.",
       "worksOn": { "class": "unpatched" }
+    },
+    "default_logins": {
+      "name": "Default logins",
+      "summary": "Equipment often keeps the login it was sold with. Change it the day it's set up.",
+      "worksOn": { "class": "default_creds", "families": ["default"] }
+    },
+    "missing_updates": {
+      "name": "Missing updates",
+      "summary": "Known faults stay open until someone installs the fix. Install fixes as soon as they're out.",
+      "worksOn": { "class": "unpatched", "families": ["fixed"] }
+    },
+    "guessable_passwords": {
+      "name": "Guessable passwords",
+      "summary": "People pick passwords from their own lives. Use words nobody could learn by chatting to you.",
+      "worksOn": { "class": "weak_auth", "families": ["guessable"] }
+    },
+    "shared_accounts": {
+      "name": "Shared accounts",
+      "summary": "One login for a whole team, so nobody notices one more user. Give each person their own.",
+      "worksOn": { "class": "weak_auth", "families": ["shared"] }
+    },
+    "leftover_accounts": {
+      "name": "Left-behind accounts",
+      "summary": "A machine left signed in lets anyone at it act as that person. Sign out or lock the screen.",
+      "worksOn": { "class": "misconfig", "families": ["leftover"] }
+    },
+    "read_in_clear": {
+      "name": "Read in the clear",
+      "summary": "Some machines send passwords unprotected, so anyone listening can read them. Only sign in where the page is protected.",
+      "worksOn": { "class": "cleartext", "families": ["cleartext"] }
+    },
+    "urgency": {
+      "name": "Urgency",
+      "summary": "A deadline stops people checking. Check anyway, on a number you already hold.",
+      "worksOn": { "class": "talk", "families": ["urgency"] }
+    },
+    "cover_story": {
+      "name": "Cover story",
+      "summary": "A vest and a reason get you a long way. Ask who sent them, and ring to check.",
+      "worksOn": { "class": "talk", "families": ["cover_story"] }
+    },
+    "borrowed_authority": {
+      "name": "Borrowed authority",
+      "summary": "\"The manager asked me to\" gets things done unchecked. Check with the manager yourself.",
+      "worksOn": { "class": "talk", "families": ["authority"] }
+    },
+    "fake_page": {
+      "name": "Fake sign-in page",
+      "summary": "A familiar page can belong to someone else. Read the address before you sign in.",
+      "worksOn": { "class": "talk", "families": ["fake_page"] }
     }
   },
   "resources": {
