@@ -15,9 +15,11 @@
  *
  * Drawn as two images on one script-made texture (made once): a very dark phone under the light map, so it
  * darkens with the player, and the light itself just above the light map (LIGHT_DEPTH + 1), so it stays
- * bright. The light hides when something drawn in front of the player covers its pixel (furniture, a wall
- * layer, a person in front). Whole pixels, no scaling. Visual only: the beam's start moves to the light;
- * sight, stealth and NPCs read nothing here. Client only, nothing synced.
+ * bright. The light hides when something solid drawn in front of the player covers its pixel (furniture, a
+ * wall layer, a person in front); fog, rain, dust, glows, floor shadows and faded walls do not count (covered).
+ * During a hop or jump (player-effects.js) the phone and light go with the copy sprite (player.hopCopy).
+ * Whole pixels, no scaling. Visual only: the beam's start moves to the light, easing between hand and body
+ * over EASE_MS; sight, stealth and NPCs read nothing here. Client only, nothing synced.
  *
  * One static import, utils/constants.js (no imports of its own): a test harness that copies this file must
  * copy that one too. core/game.js imports this module dynamically.
@@ -27,6 +29,11 @@ import { LIGHT_DEPTH } from '../utils/constants.js';
 
 export const TORCH_TEXTURE = 'player_phone_light';
 export const RAISE_MS = 700;   // still this long before the phone comes up: a short stop never flickers the pose
+export const EASE_MS = 120;    // the beam's start moves between hand and body over this long
+export const COVER_ALPHA = 0.6;   // thinner than this (object x tile or layer x pixel alpha) hides nothing
+const SNAP_PX = 32;            // the player moved further than this in one frame: a teleport, no easing
+const BODY_DY = 4;             // the beam's start with no light in the hand (lighting.js stampTorch)
+const SHADOW_KEY = 'atmo_shadow_';   // atmosphere/shadows.js textures
 const ANCHOR_FRAME = 80;
 const LIGHT_RGB = [255, 250, 226];
 const PHONE_RGB = [14, 14, 20];
@@ -136,7 +143,11 @@ export class PlayerTorch {
         this.light = null;        // the light (just above it)
         this.shown = false;
         this.stillSince = null;
-        this.origin = { x: 0, y: 0, on: false };   // the beam's start, world px (beamOrigin)
+        this.origin = { dx: 0, dy: 0, on: false };   // the beam's start, from the player's position (beamOrigin)
+        this.handX = 0; this.handY = 0;   // the light's last offset from the player
+        this.blend = 0;                   // 0: the beam starts at the body, 1: at the hand
+        this.seen = false;                // the last frame's time, place and room are good to ease from
+        this.lastTime = 0; this.lastX = 0; this.lastY = 0; this.lastRoom = null;
         this.masks = new Map();   // texture frame -> alpha mask, read once, for the cover test
         this.maskCanvas = null;
         this.dead = false;
@@ -157,17 +168,42 @@ export class PlayerTorch {
         else get('gun_anchors.json').then((d) => { this.gun = d && typeof d === 'object' ? d : null; });
     }
 
-    /** The beam's start (lighting.js stampTorch), or null for the old start at the player. */
+    /**
+     * The beam's start as an offset from the player, so lighting.js stampTorch adds this frame's position;
+     * null for the old start at the player.
+     */
     beamOrigin() {
-        return this.shown && this.origin.on ? this.origin : null;
+        return this.origin.on ? this.origin : null;
     }
 
     hide() {
         if (!this.shown) return;
         this.shown = false;
-        this.origin.on = false;
         this.body?.setVisible?.(false);
         this.light?.setVisible?.(false);
+    }
+
+    /** No phone and no hand origin, at once (lit room, lantern room, a hop with no copy). */
+    reset() {
+        this.hide();
+        this.origin.on = false;
+        this.blend = 0;
+        this.seen = false;
+    }
+
+    /** Move the beam's start towards the hand or the body; a new start, teleport or room change snaps. */
+    ease(p, now, toHand) {
+        const room = win().currentPlayerRoom;
+        const snap = !this.seen || room !== this.lastRoom
+            || Math.abs(p.x - this.lastX) > SNAP_PX || Math.abs(p.y - this.lastY) > SNAP_PX;
+        const step = snap ? 1 : Math.max(0, now - this.lastTime) / EASE_MS;
+        this.blend = toHand ? Math.min(1, this.blend + step) : Math.max(0, this.blend - step);
+        this.seen = true;
+        this.lastTime = now; this.lastX = p.x; this.lastY = p.y; this.lastRoom = room;
+        const o = this.origin, b = this.blend;
+        o.on = b > 0;
+        o.dx = this.handX * b;
+        o.dy = BODY_DY + (this.handY - BODY_DY) * b;
     }
 
     /** The texture, made once: one cell a compass for the phone and one for the light. */
@@ -210,7 +246,7 @@ export class PlayerTorch {
         if (this.dead || !ls?.playerTorchOn || !p || p.active === false) {
             if (w.playerPoses?.cur?.torch) w.playerPoses.release();
             this.stillSince = null;
-            this.hide();
+            this.reset();
             return;
         }
         this.load();
@@ -220,56 +256,75 @@ export class PlayerTorch {
         if (moving) this.stillSince = null;
         else if (this.stillSince === null) this.stillSince = now;
         const poses = w.playerPoses;
+        // A hop or jump hides the player and moves a copy sprite (player-effects.js): the hand is the copy's
+        let v = p;
+        if (p.alpha < 0.5) {
+            const copy = p.hopCopy;
+            if (!copy || copy.active === false || !copy.frame) { this.reset(); return; }
+            v = copy;
+        }
         const compass = COMPASS[p.direction] || 'south';
         const look = p.texture?.key;
         const ctx = this.ctx;
         ctx.beamOn = true; ctx.lantern = !!ls.playerTorchLantern;
-        ctx.anchors = this.anchors[look] || null; ctx.frameName = p.frame?.name; ctx.flipX = !!p.flipX;
+        ctx.anchors = this.anchors[look] || null; ctx.frameName = v.frame?.name; ctx.flipX = !!v.flipX;
         ctx.pose = poses?.cur || null; ctx.moving = moving; ctx.stillMs = this.stillSince === null ? 0 : now - this.stillSince;
         ctx.gunEntry = this.gun ? this.gun[look]?.[compass] ?? null : undefined;
-        ctx.blocked = !poses || !!poses.blocked?.() || !!w.MinigameFramework?.currentMinigame;
+        ctx.blocked = v !== p || !poses || !!poses.blocked?.() || !!w.MinigameFramework?.currentMinigame;
         let d = decideLight(ctx, this.out);
         if (d.raise && poses.torchHold?.(ctx.gunEntry)) { ctx.pose = poses.cur; d = decideLight(ctx, this.out); }
-        if (!d.show || (p.visible === false && !d.held)) {
-            if (ctx.lantern && poses?.cur?.torch) poses.release();
+        if (ctx.lantern) {
+            if (poses?.cur?.torch) poses.release();
+            this.reset();
+            return;
+        }
+        if (!d.show || (v === p && p.visible === false && !d.held)) {
             this.hide();
+            this.ease(p, now, false);
             return;
         }
         if (!this.ensureTexture()) return;
-        this.place(p, d, ls.playerTorchK ?? 1);
+        this.place(p, v, d, ls.playerTorchK ?? 1);
+        this.ease(p, now, true);
     }
 
-    place(p, d, k) {
+    /** Draw at v's hand: the player, or the copy sprite of a hop. */
+    place(p, v, d, k) {
         const shape = SHAPES[d.compass];
-        const sx = p.scaleX ?? 1, sy = p.scaleY ?? 1;
-        const x = p.x + (d.hx - shape.grip[0] - (p.displayOriginX ?? ANCHOR_FRAME / 2)) * sx;
-        const y = p.y + (d.hy - shape.grip[1] - (p.displayOriginY ?? ANCHOR_FRAME / 2)) * sy;
-        const depth = p.depth || 0;
-        this.body.setFrame(`${d.compass}:phone`).setPosition(x, y).setScale(sx, sy).setDepth(depth + 0.4).setVisible(true);
+        const sx = v.scaleX ?? 1, sy = v.scaleY ?? 1;
+        const x = v.x + (d.hx - shape.grip[0] - (v.displayOriginX ?? ANCHOR_FRAME / 2)) * sx;
+        const y = v.y + (d.hy - shape.grip[1] - (v.displayOriginY ?? ANCHOR_FRAME / 2)) * sy;
+        this.body.setFrame(`${d.compass}:phone`).setPosition(x, y).setScale(sx, sy).setDepth((v.depth || 0) + 0.4).setVisible(true);
         const ox = x + shape.cx * sx, oy = y + shape.cy * sy;
-        this.origin.x = ox; this.origin.y = oy; this.origin.on = true;
-        const covered = this.covered(ox, oy, depth);
+        this.handX = ox - p.x; this.handY = oy - p.y;
+        const covered = this.covered(ox, oy, p.depth || 0, v);
         this.light.setFrame(`${d.compass}:light`).setPosition(x, y).setScale(sx, sy)
             .setAlpha(Math.min(1, 2 * Math.max(0, k))).setVisible(!covered);
         this.shown = true;
     }
 
-    /** Is the world point (x, y) under something drawn in front of the player (depth above it, below the light map)? */
-    covered(x, y, depth) {
+    /**
+     * Is the world point (x, y) under something solid drawn in front of the player? Atmosphere layers (depth
+     * LIGHT_DEPTH - 1 and up), blended sprites, floor shadows and anything under COVER_ALPHA do not count.
+     */
+    covered(x, y, depth, self) {
         const list = this.scene?.children?.list;
         if (!list) return false;
         for (let i = 0; i < list.length; i++) {
             const o = list[i];
-            if (!o || o === this.body || o === this.light || o.visible === false || o.alpha === 0) continue;
-            if (!(o.depth > depth + 0.5) || o.depth >= LIGHT_DEPTH) continue;
+            if (!o || o === this.body || o === this.light || o === self || o.visible === false) continue;
+            if (!(o.depth > depth + 0.5) || o.depth >= LIGHT_DEPTH - 1) continue;
+            const alpha = o.alpha ?? 1;
+            if (alpha < COVER_ALPHA || o.blendMode > 0) continue;   // NORMAL is 0 (SKIP_CHECK, -1, inherits it)
             if (o.scrollFactorX !== undefined && o.scrollFactorX !== 1) continue;   // HUD
             if (o.type === 'TilemapLayer') {
                 const t = o.getTileAtWorldXY?.(x, y);
-                if (t && t.index > 0) return true;
+                if (t && t.index > 0 && t.visible !== false && (t.alpha ?? 1) * alpha >= COVER_ALPHA) return true;
                 continue;
             }
             const f = o.frame;
             if (!f || !o.texture || typeof o.displayOriginX !== 'number') continue;
+            if (o.texture.key?.startsWith(SHADOW_KEY)) continue;
             const sx = o.scaleX || 1, sy = o.scaleY || 1;
             // displayOrigin is measured on the untrimmed size (realWidth), so test against that
             const fw = f.realWidth || f.width, fh = f.realHeight || f.height;
@@ -278,13 +333,13 @@ export class PlayerTorch {
             if (lx < 0 || ly < 0 || lx >= fw || ly >= fh) continue;
             if (o.flipX) lx = fw - 1 - lx;
             if (o.flipY) ly = fh - 1 - ly;
-            if (this.opaqueAt(o.texture, f, lx, ly)) return true;
+            if (this.opaqueAt(o.texture, f, lx, ly, COVER_ALPHA * 255 / alpha)) return true;
         }
         return false;
     }
 
-    /** One alpha read, from a mask made the first time this frame is tested. Unreadable: covered by its box. */
-    opaqueAt(texture, f, x, y) {
+    /** Is the pixel's alpha at least min? From a mask made the first time this frame is tested. Unreadable: covered by its box. */
+    opaqueAt(texture, f, x, y, min = COVER_ALPHA * 255) {
         const id = `${texture.key}\u0000${f.name}`;
         let m = this.masks.get(id);
         if (m === undefined) {
@@ -309,12 +364,12 @@ export class PlayerTorch {
         if (!m) return true;
         const ix = x - m.ox, iy = y - m.oy;
         if (ix < 0 || iy < 0 || ix >= m.w || iy >= m.h) return false;
-        return m.a[iy * m.w + ix] > 0;
+        return m.a[iy * m.w + ix] >= min;
     }
 
     destroy() {
         this.dead = true;
-        this.hide();
+        this.reset();
         try { this.body?.destroy(); this.light?.destroy(); } catch (e) { /* the scene took them */ }
         this.body = this.light = null;
     }
@@ -333,7 +388,7 @@ export function installPlayerTorch(scene) {
             same.dead = false;
             same.shown = false;
             same.stillSince = null;
-            same.origin.on = false;
+            same.reset();
             same.masks.clear();
             live(same);
         }

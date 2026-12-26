@@ -3002,7 +3002,7 @@ export class LightingSystem {
     // The beam starts at the phone light in the player's hand when one shows, else at the player as before.
     // The pool stays round the player. Visual only: sight and stealth never read this.
     const o = !here.lantern && window.playerTorch?.beamOrigin?.();
-    const px = o ? o.x : player.x, py = o ? o.y : player.y + 4;
+    const px = o ? player.x + o.dx : player.x, py = o ? player.y + o.dy : player.y + 4;
     const rad = Phaser.Math.DegToRad(this.torchAngle);
     const dx = Math.cos(rad), dy = Math.sin(rad);
     let reach = Infinity;
