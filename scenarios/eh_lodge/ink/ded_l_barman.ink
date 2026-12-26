@@ -71,6 +71,12 @@ VAR pq_ded_l_wrona_beaten = false // Synced scenario global, server-written: thi
 VAR pq_ded_l_hargreaves_wronged = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
 VAR pq_ded_l_hargreaves_beaten = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
 
+VAR kwame_regulars_heard = false
+VAR kwame_tryon_heard = false
+VAR kwame_keylogger_given = false // either route (till errand or Cover story) closes the other
+VAR tech_cover_story_held = false // server-written: the Cover story card is held
+VAR lodge_keylogger_held = false // server-written: any keylogger is held
+
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
 ~ return 0
@@ -110,7 +116,9 @@ Kwame Mensah: Get me back into it and I'll go through lost property with you, an
 -> topics
 
 = topics
-+ {not kwame_talk_bar_done or (lodge_bar_tabs_read and pq_ded_l_menon_taken and not barman_trick_done and not barman_trick_won and not ded_l_barman_reported and ded_l_barman_influence > -40 and not se_intel_lodge_menon_b)} [Busy night?] -> kwame_talk_bar
++ {not kwame_talk_bar_done or (tech_cover_story_held and not kwame_keylogger_given and not lodge_keylogger_held) or (lodge_bar_tabs_read and pq_ded_l_menon_taken and not barman_trick_done and not barman_trick_won and not ded_l_barman_reported and ded_l_barman_influence > -40 and not se_intel_lodge_menon_b)} [Busy night?] -> kwame_talk_bar
++ {kwame_talk_bar_done and not kwame_regulars_heard} [You must hear a lot behind the bar.] -> kwame_regulars
++ {kwame_regulars_heard and not kwame_tryon_heard} [Anyone ever try it on with you?] -> kwame_tryon
 + {(pq_ded_l_barman_tool or pq_ded_l_barman_handed) and not se_intel_lodge_hs_kwame_wrona_terrace} [Who was on the terrace when the tide bell went?] -> kwame_terrace
 + [Anything here worth a closer look?] -> kwame_glasses
 + {not kwame_till_asked} [What about the till?] -> kwame_till
@@ -141,6 +149,33 @@ Kwame Mensah: The till admin record. I print it when the shift changes. The pass
     Kwame Mensah: The fridge is full, too. Gwen's orders.
     Kwame Mensah: I know every regular's drink, and what they carry in with them. Nobody gets the wrong glass at my bar.
 }
+{ tech_cover_story_held and not kwame_keylogger_given and not lodge_keylogger_held:
+    -> kwame_bar_offer
+}
+-> kwame_bar_after
+
+=== kwame_bar_offer ===
++ [(Cover story) I'm from the alarm firm. Did our engineer leave anything behind after the test?] -> kwame_cover_story
++ [Just a drink, thanks.] -> kwame_bar_after
+
+=== kwame_cover_story ===
+~ kwame_keylogger_given = true
+Kwame Mensah: That plug on the till? Take it. I keep catching my sleeve on it. #give_item:usb:lodge_kwame_keylogger
+-> hub.topics
+
+=== kwame_regulars ===
+~ kwame_regulars_heard = true
+Kwame Mensah: By the second pint the regulars tell me everything. The dog's name, the boat's name, the grandchildren's.
+Kwame Mensah: One told me his bank password was his boat. Then he told me what the boat's called. #give_item:technique_card:card_guessable
+-> hub.topics
+
+=== kwame_tryon ===
+~ kwame_tryon_heard = true
+Kwame Mensah: A man came in last month. Said the chairman had sent him to take the takings to the bank.
+Kwame Mensah: I'd zipped the bag before I thought to ring the chairman. He'd never heard of the man. #give_item:technique_card:card_authority
+-> hub.topics
+
+=== kwame_bar_after ===
 // The card trick sits here, not on the hub (a twelfth choice would crowd it). It needs the tab slip and a first meeting with Ravi, who has the bag.
 { lodge_bar_tabs_read and pq_ded_l_menon_taken and not barman_trick_done and not barman_trick_won and not ded_l_barman_reported and ded_l_barman_influence > -40 and not se_intel_lodge_menon_b:
     -> kwame_glasses_more
@@ -349,6 +384,10 @@ Narrator: You show Kwame the till is open. #quest:ded_l_barman
 }
 Kwame Mensah: Drawer, float, the lot. You're a wonder.
 Kwame Mensah: Lost property's yours to go through. And ask me who was on the terrace at the bell.
+{ not kwame_keylogger_given and not lodge_keylogger_held:
+    ~ kwame_keylogger_given = true
+    Kwame Mensah: Saltgate's engineer left a little plug on my till after the alarm test. Have it. It's no use to me. #give_item:usb:lodge_kwame_keylogger
+}
 -> hub.topics
 
 === kwame_quest_refused ===

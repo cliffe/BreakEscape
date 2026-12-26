@@ -27,7 +27,7 @@ module BreakEscape
     test 'a start item sets its flag, and an undeclared name is ignored' do
       game = new_game
       assert_equal true, global(game, 'held_picks')
-      assert_equal false, global(game, 'held_card')
+      assert_not global(game, 'held_card')
       assert_not game.player_state['globalVariables'].key?('undeclared_flag')
       assert_not_includes game.held_item_global_names, 'undeclared_flag'
     end
@@ -37,7 +37,7 @@ module BreakEscape
       game.add_inventory_item!({ 'type' => 'technique_card', 'id' => 'card_b', 'name' => 'Card' })
       assert_equal true, global(game, 'held_card')
       game.remove_inventory_item!('card_b')
-      assert_equal false, global(game, 'held_card')
+      assert_not global(game, 'held_card')
       assert_equal true, global(game, 'held_picks')
     end
 
@@ -54,7 +54,7 @@ module BreakEscape
     test 'a browser write is refused' do
       game = new_game
       game.merge_global_variables!({ 'held_card' => true, 'held_picks' => false })
-      assert_equal false, game.player_state['globalVariables']['held_card']
+      assert_not game.player_state['globalVariables']['held_card']
       assert_equal true, game.player_state['globalVariables']['held_picks']
     end
   end
