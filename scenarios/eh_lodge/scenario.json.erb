@@ -769,7 +769,49 @@
               {"eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true && globalVars.rite_call < 1 && globalVars.doom_threshold_rite === true && globalVars.pq_all_revealed !== true", "skipTask": "lodge_ready_below"},
               {"eventPattern": "game_loaded", "condition": "globalVars.lodge_gone_below === true && globalVars.rite_call < 1 && globalVars.doom_threshold_rite === true && globalVars.pq_all_revealed !== true", "skipTask": "lodge_ready_below"},
               {"eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true && globalVars.rite_call < 1 && globalVars.doom_threshold_rite === true && globalVars.pq_all_revealed === true", "completeTask": "lodge_ready_below"},
-              {"eventPattern": "game_loaded", "condition": "globalVars.lodge_gone_below === true && globalVars.rite_call < 1 && globalVars.doom_threshold_rite === true && globalVars.pq_all_revealed === true", "completeTask": "lodge_ready_below"}
+              {"eventPattern": "game_loaded", "condition": "globalVars.lodge_gone_below === true && globalVars.rite_call < 1 && globalVars.doom_threshold_rite === true && globalVars.pq_all_revealed === true", "completeTask": "lodge_ready_below"},
+              {
+                "eventPattern": "global_variable_changed:se_intel_lodge_wrona_m",
+                "condition": "data.value === true && globalVars.se_intel_lodge_wrona_m && globalVars.se_intel_lodge_wrona_o && globalVars.se_intel_lodge_oduya_b && !globalVars.lodge_public_told && !globalVars.lodge_gone_below && !globalVars.deduction_closed && !globalVars.pq_finale",
+                "onceOnly": true,
+                "setGlobal": {
+                  "lodge_public_told": true
+                },
+                "sendTimedMessage": {
+                  "delay": 9000,
+                  "message": "You've seen what they leave lying about. Now try what they lock away, and what they carry on them.",
+                  "targetKnot": "hub",
+                  "waitUntilIdle": true
+                }
+              },
+              {
+                "eventPattern": "global_variable_changed:se_intel_lodge_wrona_o",
+                "condition": "data.value === true && globalVars.se_intel_lodge_wrona_m && globalVars.se_intel_lodge_wrona_o && globalVars.se_intel_lodge_oduya_b && !globalVars.lodge_public_told && !globalVars.lodge_gone_below && !globalVars.deduction_closed && !globalVars.pq_finale",
+                "onceOnly": true,
+                "setGlobal": {
+                  "lodge_public_told": true
+                },
+                "sendTimedMessage": {
+                  "delay": 9000,
+                  "message": "You've seen what they leave lying about. Now try what they lock away, and what they carry on them.",
+                  "targetKnot": "hub",
+                  "waitUntilIdle": true
+                }
+              },
+              {
+                "eventPattern": "global_variable_changed:se_intel_lodge_oduya_b",
+                "condition": "data.value === true && globalVars.se_intel_lodge_wrona_m && globalVars.se_intel_lodge_wrona_o && globalVars.se_intel_lodge_oduya_b && !globalVars.lodge_public_told && !globalVars.lodge_gone_below && !globalVars.deduction_closed && !globalVars.pq_finale",
+                "onceOnly": true,
+                "setGlobal": {
+                  "lodge_public_told": true
+                },
+                "sendTimedMessage": {
+                  "delay": 9000,
+                  "message": "You've seen what they leave lying about. Now try what they lock away, and what they carry on them.",
+                  "targetKnot": "hub",
+                  "waitUntilIdle": true
+                }
+              }
           ]
         },
         {
@@ -7172,8 +7214,8 @@ CREDITS
           {"id": "lodge_item_46", "field": "text", "member": "ded_l_hargreaves", "slot": "O", "mark": "Photo info, zoomed: her one shot of the door, stamped 20:30.\n\nUploaded from the forum app, under a handle.", "clean": {"own_name": "Photo info, zoomed: her one shot of the door, stamped 20:30.\n\nUploaded from the forum app as Mei Lin Hargreaves.", "not_on_forum": "Photo info, zoomed: her one shot of the door, stamped 20:30.\n\nUploaded to Tidings only. No forum account is signed in."}},
           {"id": "lodge_item_18", "field": "text", "member": "ded_l_hargreaves", "slot": "W", "mark": "\"creepy door!!\" A dark door with a brass plate, stamped 20:30.\n\nLocation history, 21:13: the vestry reader.", "clean": {"in_library": "\"creepy door!!\" A dark door with a brass plate, stamped 20:30.\n\nLocation history, 21:13: the library."}},
           {"id": "lodge_item_50", "field": "text", "member": "ded_l_quayle", "slot": "W", "mark": "Prof. Quayle's calendar for Friday. 21:13, the vestry, for the tide bell.", "clean": {"in_library": "Prof. Quayle's calendar for Friday. 21:13, the library desk, lecture notes."}},
-          {"id": "lodge_item_30", "field": "text", "member": "ded_l_quayle", "slot": "O", "mark": "Members' portal. Profile for H. Quayle.\n\nForum name: a handle.\nSubscription paid to December. Member since 1987.", "clean": {"own_name": "Members' portal. Profile for H. Quayle.\n\nForum name: Prof. H. Quayle.\nSubscription paid to December. Member since 1987."}},
-          {"id": "lodge_item_33", "field": "text", "member": "ded_l_wrona", "slot": "O", "mark": "Members' portal. Profile for T. Wrona.\n\nForum name: a handle.\nSubscription paid to June. Member since 1998.", "clean": {"not_on_forum": "Members' portal. Profile for T. Wrona.\n\nForum name: none.\nSubscription paid to June. Member since 1998."}},
+          {"id": "lodge_item_30", "field": "text", "member": "ded_l_quayle", "slot": "O", "mark": "Members' portal. Profile for H. Quayle.\n\nForum name: a handle.\nSubscription paid to December. Member since 1987.\nDevices on file: a laptop for talks, kept in the lectern cupboard in the library.", "clean": {"own_name": "Members' portal. Profile for H. Quayle.\n\nForum name: Prof. H. Quayle.\nSubscription paid to December. Member since 1987.\nDevices on file: a laptop for talks, kept in the lectern cupboard in the library."}},
+          {"id": "lodge_item_33", "field": "text", "member": "ded_l_wrona", "slot": "O", "mark": "Members' portal. Profile for T. Wrona.\n\nForum name: a handle.\nSubscription paid to June. Member since 1998.\nDevices on file: a tablet, kept in its case on the terrace.", "clean": {"not_on_forum": "Members' portal. Profile for T. Wrona.\n\nForum name: none.\nSubscription paid to June. Member since 1998.\nDevices on file: a tablet, kept in its case on the terrace."}},
           {"id": "lodge_hatch_printout", "field": "text", "member": "ded_l_oduya", "slot": "O", "mark": "Printed from the forum app: a sale notice by Delphine Oduya, posted under a handle, on the Below board.", "clean": {"own_name": "Printed from the forum app: a sale notice by Delphine Oduya, posted under her own name."}},
           {"id": "lodge_kwame_menon_card", "field": "text", "member": "ded_l_menon", "slot": "B", "mark": "R. Menon. Coffee, black. Seen when he pays: a Codex leaf, folded small, in his laptop bag.", "clean": {"hip_flask": "R. Menon. Coffee, black. Seen when he pays: a hip flask in his laptop bag."}}
         ],
@@ -9472,6 +9514,7 @@ CREDITS
     "lodge_eddie_badge": false,
     "lodge_eddie_badge_read": false,
     "lodge_eddie_family_told": false,
+    "lodge_public_told": false,
     "lodge_deep_b_seen": false,
     "lodge_ko_deep_b": false
   },
@@ -9494,7 +9537,7 @@ CREDITS
               "lodge_portal_quayle": true
             }
           },
-          "text": "Members' portal. Profile for H. Quayle.\n\nForum name: see the forum records.\nSubscription paid to December. Member since 1987."
+          "text": "Members' portal. Profile for H. Quayle.\n\nForum name: see the forum records.\nSubscription paid to December. Member since 1987.\nDevices on file: a laptop for talks, kept in the lectern cupboard in the library."
         }
       ]
     },
@@ -9560,7 +9603,7 @@ CREDITS
               "lodge_portal_wrona": true
             }
           },
-          "text": "Members' portal. Profile for T. Wrona.\n\nForum name: see the forum records.\nSubscription paid to June. Member since 1998."
+          "text": "Members' portal. Profile for T. Wrona.\n\nForum name: see the forum records.\nSubscription paid to June. Member since 1998.\nDevices on file: a tablet, kept in its case on the terrace."
         }
       ]
     },
