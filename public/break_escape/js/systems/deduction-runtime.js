@@ -1714,6 +1714,20 @@ export function installDeductionRuntime({
         }
     }
 
+    /**
+     * The revolver (player-gun.js): a shot at a calm member is what a confirmed punch is. { ok } says whether the shot
+     * may land. Quests cases accuse with no confirm and no first-punch warning (the body is searched afterwards);
+     * others go through startFight and its confirm, as a punch does.
+     */
+    async function shotFight(s) {
+        const gate = fightGate(s);
+        if (gate !== 'confirm') return { ok: gate === 'pass' };
+        if (!Array.isArray(kase.quests)) return { ok: (await startFight(s)).started === true };
+        const out = await startAccusation(s, async () => true);
+        if (out.started === true) writeState(`${PREFIX.kow}${s}`, true); // the warning is for a punch that starts a fight
+        return { ok: out.started === true };
+    }
+
     // Tampering
     const isHeld = (f) => globals()[intelGlobal(f)] === true;
     const isFaded = (f) => truthy(`${PREFIX.faded}${f}`) || truthy(`${FADED}${f}`);
@@ -2237,6 +2251,7 @@ export function installDeductionRuntime({
         fightGate,
         fightHeld,
         startFight,
+        shotFight,
         claimCell,
         claimRoute,
         routeHeld,

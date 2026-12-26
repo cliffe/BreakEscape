@@ -213,6 +213,24 @@ test('fireKeyTarget skips the blocked and the downed', () => {
     assert.equal(target.d, 3);
 });
 
+test('a shot at a case member waits for the case: refused costs nothing, ok then knocks out', async () => {
+    const asked = [];
+    let ok = false;
+    const { handle, down } = live({ suspects: ['member'], sprites: [sprite('member', 100)] });
+    window.deductionRuntime = { shotFight: async (id) => { asked.push(id); return { ok }; } };
+    handle.draw();
+    assert.equal(handle.handleTap(100, 120, { people: [sprite('member', 100)] }), true);
+    await settle();
+    assert.equal(down.size, 0);
+    assert.equal(handle.rounds(), ROUNDS);
+    ok = true;
+    handle.handleTap(100, 120, { people: [sprite('member', 100)] });
+    await settle();
+    assert.deepEqual([...down], ['member']);
+    assert.deepEqual(asked, ['member', 'member']);
+    assert.equal(handle.rounds(), ROUNDS - 1);
+});
+
 // ---- the tray redraw -------------------------------------------------------
 
 test('a tray redraw keeps the DRAWN tag and frame on a rebuilt slot', async () => {

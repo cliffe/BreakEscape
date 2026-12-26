@@ -268,3 +268,28 @@ test('the clues a settled fight hands over are named as from the fight, never as
     assert.doesNotMatch(said[0], /favour/);
     t.rt.uninstall();
 });
+
+// ---- the revolver (player-gun.js): a shot is the accusation a confirmed punch makes, with no confirm ----
+test('a shot at a calm member posts accuse with no confirm, and its KO brings no first-punch warning', async () => {
+    const t = setup();
+    const asked = confirmWith([]);
+    assert.deepEqual(await t.rt.shotFight('ded_x'), { ok: true });
+    assert.equal(asked.length, 0);
+    assert.deepEqual(t.log.map((l) => [l.route, l.body]), [['accuse', { suspect: 'ded_x' }]]);
+    // what the punch path emits when the round lands
+    window.eventDispatcher.emit('npc_attacked:ded_x', { npcId: 'ded_x', wasFriendly: true });
+    await settle();
+    assert.equal(t.toasts.length, 0);
+    t.rt.uninstall();
+});
+
+test('a shot the server refuses may not land; someone who is no suspect needs no accusation', async () => {
+    const r = setup({ accuseAnswer: { ok: false, reason: 'not_available' } });
+    assert.deepEqual(await r.rt.shotFight('ded_x'), { ok: false });
+    assert.equal(r.toasts.length, 1);
+    assert.deepEqual(await r.rt.shotFight('some_staff'), { ok: true });
+    r.hostile.add('ded_x');
+    assert.deepEqual(await r.rt.shotFight('ded_x'), { ok: true });
+    assert.deepEqual(r.log.map((l) => l.route), ['accuse']);
+    r.rt.uninstall();
+});

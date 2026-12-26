@@ -10,8 +10,8 @@
  * The decisions are pure functions with injected helpers (decideTap, clearShot, fireKeyTarget, ShotGate) so they can
  * be unit-tested in node; installPlayerGun wires them to the live game.
  *
- * Seams for the next slices: fire asks `requestShot(target)` (async; resolves { ok: true } in the grey box) and only
- * one shot may be in flight. Damage, pose and sound come only after ok. No room confirm yet.
+ * Seams for the next slices: fire asks `requestShot(target)` (async; by default the deduction case's shotFight, else
+ * { ok: true }) and only one shot may be in flight. Damage, pose and sound come only after ok. No room confirm yet.
  */
 import { crossesAvoidRect } from './path-avoid.js';
 
@@ -155,7 +155,9 @@ function standingBodyRects() {
 export function installPlayerGun(scene, deps = {}) {
     const w = win();
     let drawn = false;
-    const gate = new ShotGate({ request: deps.requestShot || (async () => ({ ok: true })) });
+    // A case member's shot opens the accusation first (deduction-runtime.js); everyone else, and no case, is ok
+    const askCase = async (npc) => (await w.deductionRuntime?.shotFight?.(npc?.npcId)) ?? { ok: true };
+    const gate = new ShotGate({ request: deps.requestShot || askCase });
 
     const hostileSys = () => w.npcHostileSystem;
     const nonCombatantId = (id) => !!(id && hostileSys()?.isNPCNonCombatant?.(id));
