@@ -11,17 +11,17 @@ Two minutes, and I can have everyone covered tonight.
 -> choose
 
 === choose ===
-+ {not tc_caller_asked_who} [Who did you say you were?]
++ {not tc_caller_asked_who} [Who is this again?]
     ~ tc_caller_asked_who = true
     Gordon Pryce, Marine Mutual. Very wise to ask. Now, who's first?
     -> choose
-+ [Sorry, I can't give that out over the phone.]
++ [Sorry, not over the phone.]
     No, of course. I'd just hate to see anyone go uncovered. Night, then. #set_global:tc_caller_refused:true
     -> handled
-+ [I'll ring Marine Mutual back on the number we have.]
++ [I'll ring back on the number we have.]
     Oh, no need for all that! I'll give you my direct line.
     -> his_number
-+ [All right. I'll read it out.]
++ [All right, here's the list.]
     Lovely. Fire away, I've got a pen. #set_global:tc_caller_gave:true
     That's the lot? Marvellous. You've been so helpful. #set_global:tc_caller_done:true
     #exit_conversation
@@ -31,8 +31,8 @@ Two minutes, and I can have everyone covered tonight.
 + [No thanks. I'll use the number we have.]
     Ah. Well, it can probably wait until morning. Night! #set_global:tc_caller_checked:true
     -> handled
-+ [All right. I'll ring you on that with the names.]
-    Perfect. It comes straight to me. Don't be long! #set_global:tc_caller_gave:true
++ [All right, I'll read it to you on that line.]
+    Perfect. It comes straight to me. #set_global:tc_caller_gave:true
     #set_global:tc_caller_done:true
     #exit_conversation
     -> DONE

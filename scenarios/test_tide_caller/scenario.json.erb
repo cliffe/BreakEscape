@@ -1,6 +1,6 @@
 <%# T5 tide events, slice 8 demo: the cold caller (T5_TIDE_EVENTS.md section 6). One dealt event, always the caller.
     The desk phone rings; tapping it opens a voiced call on the desk phone (a phone NPC on its own phoneId, never the
-    player's phone). Refuse, or ring back on the number the lodge holds: handled. Read the list out, ring back on his number,
+    player's phone). Refuse, or ring back on the number the lodge holds: handled. Read the list out, read it to him on his line,
     or leave the phone: the list goes out.
     Not part of the campaign. %>
 <%
@@ -140,8 +140,8 @@
       "scored": false,
       "unlockCondition": { "globalVariable": "tc_never" },
       "tasks": [
-        { "taskId": "tc_caller_fixed", "requireServerGlobal": "tc_caller_due", "title": "Fix caller", "type": "manual", "status": "locked", "scored": false },
-        { "taskId": "tc_never_task", "title": "Never completed: keeps the hidden aim open", "type": "manual", "status": "locked", "scored": false }
+        { "taskId": "tc_caller_fixed", "requireServerGlobal": "tc_caller_due", "title": "Fix caller", "type": "manual", "status": "locked", "scored": false, "silent": true },
+        { "taskId": "tc_never_task", "title": "Never completed: keeps the hidden aim open", "type": "manual", "status": "locked", "scored": false, "silent": true }
       ]
     }
   ],
@@ -226,7 +226,7 @@
           "takeable": false,
           "readable": true,
           "observations": "How to run this test.",
-          "text": "TIDE EVENT TEST: COLD CALLER\n\nThe caller comes at tide 2 or after about a minute (the tide moves on a minute tick, so allow a little more). To hurry it, pull the sluice lever in the hall once.\n\nA. Dealt with: when the desk phone rings, tap it. Refuse, or ring back on the number we have. A toast says you stopped the list going out.\nB. Given away: tap the phone and read the list out, or agree to ring him on his own number. A toast says it has gone out.\nC. Ignored: walk into the hall and leave the phone. It rings again after 30 seconds. About two minutes after the first ring the steward picks up and reads the list out.\n\nReload once while the phone is ringing and once in the middle of the call. Ring the end bell in the hall to see the debrief line."
+          "text": "TIDE EVENT TEST: COLD CALLER\n\nThe caller comes at tide 2 or after about a minute (the tide moves on a minute tick, so allow a little more). To hurry it, pull the sluice lever in the hall once.\n\nA. Dealt with: when the desk phone rings, tap it. Refuse, or ring back on the number we have. A toast says you stopped the list going out.\nB. Given away: tap the phone and read the list out, or agree to read it to him on his own line. A toast says it has gone out.\nC. Ignored: walk into the hall and leave the phone. It rings again after 30 seconds. About two minutes after the first ring the steward picks up and reads the list out.\n\nReload once while the phone is ringing and once in the middle of the call. Ring the end bell in the hall to see the debrief line."
         }
       ]
     },
