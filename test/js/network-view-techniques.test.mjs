@@ -964,6 +964,25 @@ hintsTest('ask: the kind is nowhere in the page before a wrong pick or a hint, a
     assert.equal(q('[data-finding="f1"] .network-finding-kind').textContent, `Kind: ${KIND.name}`);
 });
 
+const classTag = () => q('[data-finding="f1"] .network-finding-class');
+
+hintsTest('ask: the class word is left out until a wrong pick or a hint', 'ask', async () => {
+    await mount(KINDED());
+    assert.equal(classTag(), null);
+    await press('[data-finding="f1"] [data-ask="open"]');
+    assert.equal(classTag(), null);
+    hintImpl = async () => [];
+    await press('[data-finding="f1"] [data-ask="hint"]');
+    assert.equal(classTag().textContent, M.classWord(F1.class));
+});
+
+for (const mode of ['show', '']) {
+    hintsTest(`${mode || 'unset'}: the class word is there from the start`, mode, async () => {
+        await mount(KINDED());
+        assert.equal(classTag().textContent, M.classWord(F1.class));
+    });
+}
+
 hintsTest('ask: a hint with no reply opens no kind', 'ask', async () => {
     await mount(KINDED());
     hintImpl = async () => null;

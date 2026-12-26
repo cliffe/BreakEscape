@@ -387,6 +387,16 @@
     gap: 10px;
 }
 
+.empty-desktop.empty-desktop-remote {
+    width: min(480px, 80%);
+    box-sizing: border-box;
+    padding: 12px;
+    color: #fff;
+    line-height: 1.5;
+    background: #0d1a1e;
+    border: 2px solid #000;
+}
+
 .empty-desktop {
     position: absolute;
     top: 50%;
