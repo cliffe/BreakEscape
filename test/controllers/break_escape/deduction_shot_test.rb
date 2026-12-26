@@ -1,0 +1,371 @@
+# frozen_string_literal: true
+
+require 'test_helper'
+require 'timeout'
+require_relative '../../support/deduction_case_scenario'
+
+# POST deduction/shot (EH1, the revolver): server-owned rounds, the accusations, the noise. test_body_search, which
+# starts with the revolver and six rounds. In fixture A ded_pq_vale is the cultist, in fixture B innocent.
+module BreakEscape
+  module DeductionShotHelpers
+    PATH = Engine.root.join('scenarios/test_body_search/scenario.json.erb')
+    VALE = 'ded_pq_vale'
+    ROSS = 'ded_pq_ross'
+    NKEM = 'ded_pq_nkem'
+    HANDLER = 'ded_pq_handler' # phone staff
+    STEWARD = 'bs_steward' # room staff
+    ROUNDS = 'bs_rounds'
+
+    def setup_player
+      @player = break_escape_demo_users(:test_user)
+      PlayerPreference.find_or_create_by!(player: @player) do |pref|
+        pref.selected_sprite = 'female_hacker_hood_v2'
+        pref.in_game_name    = 'TestAgent'
+      end
+    end
+
+    def shot_scenario(fixture: 'A')
+      data = JSON.parse(BreakEscape::ScenarioBinding.render(File.read(PATH)))
+      game = Game.new(scenario_data: data)
+      game.deal_deduction_case!(seed: nil, fixture: fixture)
+      game.scenario_data
+    end
+
+    def game_for(fixture: 'A', scenario: nil)
+      state = { 'currentRoom' => 'pq_hall', 'unlockedRooms' => ['pq_hall'], 'unlockedObjects' => [],
+                'encounteredNPCs' => [VALE, ROSS, NKEM, HANDLER, STEWARD] }
+      DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player,
+                                   state: state, scenario: scenario || shot_scenario(fixture: fixture))
+    end
+
+    def body_params(target, members, shot_id)
+      { target: target, members: members, shotId: shot_id }
+    end
+
+    def shoot(game, target = VALE, members: [], id: SecureRandom.hex(6))
+      post deduction_shot_game_url(game), params: body_params(target, members, id), as: :json
+      response.parsed_body
+    end
+
+    def state(game)
+      game.reload.player_state
+    end
+
+    def rounds(game)
+      state(game).dig('globalVariables', ROUNDS)
+    end
+
+    def set_rounds(game, n)
+      game.reload.player_state['globalVariables'][ROUNDS] = n
+      game.save!
+    end
+
+    def accusations(game)
+      state(game).dig('deduction', 'accusations') || {}
+    end
+
+    def noise_count(game)
+      state(game).dig('doom', 'applied', 'shot').to_i
+    end
+
+    def level(game)
+      Game.new(scenario_data: game.scenario_data, player_state: state(game)).doom_level
+    end
+  end
+
+  class DeductionShotTest < ActionDispatch::IntegrationTest
+    include Engine.routes.url_helpers
+    include DeductionShotHelpers
+
+    setup { setup_player }
+
+    def assert_refused(game, reason, target = VALE, members: [VALE, ROSS], id: SecureRandom.hex(6))
+      before = state(game).deep_dup
+      body = shoot(game, target, members: members, id: id)
+      assert_response :unprocessable_entity, "#{reason}: #{target.inspect}"
+      assert_equal({ 'ok' => false, 'reason' => reason }, body, "target #{target.inspect}")
+      assert_equal before, state(game), "#{reason} wrote to the game"
+    end
+
+    test 'an accepted shot at a calm member answers ok and rounds, accuses, and makes noise once' do
+      game = game_for
+      assert_equal 6, rounds(game)
+      before = level(game)
+      body = shoot(game, VALE, members: [ROSS])
+      assert_response :ok
+      assert_equal({ 'ok' => true, 'rounds' => 5 }, body)
+      assert_equal 5, rounds(game)
+      assert_equal [ROSS, VALE], accusations(game).keys.sort
+      assert_equal %w[open open], accusations(game).values.map { |a| a['state'] }
+      assert_equal 1, noise_count(game)
+      assert_equal before + 4, level(game)
+    end
+
+    test 'empty is refused and changes nothing' do
+      game = game_for
+      set_rounds(game, 0)
+      assert_refused(game, 'empty')
+    end
+
+    test 'bad targets are refused: unknown, missing, not a string, staff, and a knocked-out member' do
+      game = game_for
+      ['nobody', '', nil, 7, [VALE], HANDLER, STEWARD].each { |t| assert_refused(game, 'bad_target', t) }
+      game.reload.player_state['npcHostility'] = { VALE => { 'ko' => true } }
+      game.save!
+      assert_refused(game, 'bad_target', VALE)
+    end
+
+    test 'in the finale a calm member is refused, and a standing one costs a round but no noise or accusation' do
+      game = game_for
+      game.reload.player_state['deduction'] = (game.player_state['deduction'] || {}).merge('finale' => { 'standing' => [ROSS] })
+      game.save!
+      assert_refused(game, 'finale_calm', VALE)
+      before = level(game)
+      assert_equal({ 'ok' => true, 'rounds' => 5 }, shoot(game, ROSS, members: [VALE, ROSS]))
+      assert_equal({}, accusations(game))
+      assert_equal 0, noise_count(game)
+      assert_equal before, level(game)
+    end
+
+    test 'a closed case answers busy and changes nothing' do
+      game = game_for
+      game.reload.player_state['deduction'] = (game.player_state['deduction'] || {}).merge('closed' => true)
+      game.save!
+      assert_refused(game, 'busy')
+    end
+
+    test 'no revolver held, or only a client-added one, is bad_target' do
+      game = game_for
+      revolver = game.reload.player_state['inventory'].find { |i| i.to_json.include?('revolver') }
+      assert revolver, 'the scenario starts the player with the revolver'
+      game.player_state['inventory'] -= [revolver]
+      game.save!
+      assert_refused(game, 'bad_target')
+      game.reload.player_state['inventory'] << revolver.merge(BreakEscape::ItemIdentity::CLIENT_ADDED_MARKER => true)
+      game.save!
+      assert_refused(game, 'bad_target')
+    end
+
+    test 'a scenario with no shot config is 404 and writes nothing' do
+      sc = shot_scenario
+      sc['social']['deduction'].delete('shot')
+      game = game_for(scenario: sc)
+      before = state(game).deep_dup
+      shoot(game, VALE)
+      assert_response :not_found
+      assert response.body.blank?
+      assert_equal before, state(game)
+    end
+
+    test 'unknown ids and staff ids in members are dropped and never echoed' do
+      game = game_for
+      body = shoot(game, VALE, members: ['zz_unknown', STEWARD, HANDLER, 7, nil, ROSS])
+      assert_response :ok
+      assert_equal({ 'ok' => true, 'rounds' => 5 }, body)
+      assert_equal [ROSS, VALE], accusations(game).keys.sort
+      assert_not_includes response.body, 'zz_unknown'
+      assert_not_includes state(game).to_json, 'zz_unknown'
+    end
+
+    test 'the same shotId twice: the same answer, one round, one noise' do
+      game = game_for
+      first = shoot(game, VALE, id: 'shot-1')
+      first_body = response.body
+      after_first = state(game).deep_dup
+      second = shoot(game, VALE, id: 'shot-1')
+      assert_response :ok
+      assert_equal first, second
+      assert_equal first_body, response.body
+      assert_equal after_first, state(game)
+      assert_equal 5, rounds(game)
+      assert_equal 1, noise_count(game)
+    end
+
+    test 'a repeat of the last round answers ok, not empty' do
+      game = game_for
+      set_rounds(game, 1)
+      assert_equal({ 'ok' => true, 'rounds' => 0 }, shoot(game, VALE, id: 'last'))
+      assert_equal({ 'ok' => true, 'rounds' => 0 }, shoot(game, VALE, id: 'last'))
+      assert_response :ok
+    end
+
+    test 'a malformed shotId is refused and changes nothing' do
+      game = game_for
+      ['', 'a b', 'x' * 65, "ok\n", '../etc', 12, nil, ['a']].each do |id|
+        assert_refused(game, 'bad_target', VALE, id: id)
+      end
+      shoot(game, VALE, id: 'x' * 64)
+      assert_response :ok
+    end
+
+    test 'the shot is role-blind: the same bytes for the cultist (A) and the innocent (B) before any search' do
+      seen = travel_to(Time.utc(2026, 12, 26, 12, 0, 0)) do
+        %w[A B].map do |fixture|
+          game = game_for(fixture: fixture)
+          get scenario_game_url(game), as: :json # settle any first-load writes before the baseline
+          before = state(game).deep_dup
+          shoot(game, VALE, members: [VALE], id: 'blind')
+          assert_response :ok
+          out = { answer: response.body }
+          after = state(game)
+          changed = (before.keys | after.keys).reject { |k| before[k] == after[k] }
+          out[:changed] = changed.sort.to_h { |k| [k, after[k]] }.to_json
+          out[:accusation] = accusations(game).to_json
+          out[:doom] = after['doom'].to_json
+          get scenario_game_url(game), as: :json
+          assert_response :ok
+          boot = response.parsed_body
+          out[:boot_case] = boot['deductionCase'].to_json
+          out[:boot_globals] = boot['savedGlobalVariables'].to_json
+          get room_game_url(game, room_id: 'pq_hall'), as: :json
+          assert_response :ok
+          npcs = response.parsed_body.dig('room', 'npcs') || response.parsed_body['npcs']
+          member = Array(npcs).find { |n| n['id'] == VALE }
+          assert member, 'the room serves the member'
+          out[:room_member] = member.to_json
+          out
+        end
+      end
+      seen[0].each_key { |k| assert seen[0][k] == seen[1][k], "#{k} differs by role" }
+    end
+
+    test 'the browser cannot write the rounds, and the bootstrap carries the spent count after a reload' do
+      game = game_for
+      shoot(game, VALE)
+      assert_equal 5, rounds(game)
+      [6, 20, 0].each do |forged|
+        put sync_state_game_url(game), params: { globalVariables: { ROUNDS => forged } }, as: :json
+        assert_response :ok
+        assert_equal 5, rounds(game), "sync wrote the rounds (#{forged})"
+      end
+      get scenario_game_url(game), as: :json
+      assert_response :ok
+      assert_equal 5, response.parsed_body.dig('savedGlobalVariables', ROUNDS)
+      assert_equal 5, rounds(game)
+    end
+
+    def body_search_game
+      mission = Mission.find_or_create_by!(name: 'test_body_search') do |m|
+        m.display_name = 'Body search'
+        m.published = true
+        m.difficulty_level = 1
+      end
+      Game.create!(mission: mission, player: @player)
+    end
+
+    [['the same mystery', false], ['a new mystery', true]].each do |label, new_case|
+      test "Start over with #{label} puts the rounds back to 6" do
+        game = body_search_game
+        assert_equal 6, rounds(game)
+        shoot(game, VALE, id: 'before-reset')
+        assert_response :ok
+        assert_equal 5, rounds(game)
+        post reset_game_url(game), params: { runIds: true, newCase: new_case }, as: :json
+        assert_response :ok
+        assert_equal 6, rounds(game)
+        get scenario_game_url(game), as: :json
+        assert_equal 6, response.parsed_body.dig('savedGlobalVariables', ROUNDS)
+        # the old run's shotId is forgotten with the run: it spends again
+        assert_equal({ 'ok' => true, 'rounds' => 5 }, shoot(game, VALE, id: 'before-reset'))
+      end
+    end
+
+    test 'the accusation a shot makes is the one the accuse route makes' do
+      travel_to(Time.utc(2026, 12, 26, 12, 0, 0)) do
+        shot = game_for
+        shoot(shot, VALE)
+        assert_response :ok
+        spoken = game_for
+        post deduction_accuse_game_url(spoken), params: { suspect: VALE }, as: :json
+        assert_response :ok
+        assert_equal accusations(spoken), accusations(shot)
+        assert_equal %w[at state], accusations(shot)[VALE].keys.sort
+      end
+    end
+  end
+
+  # Threads need real commits, so this class is not transactional and removes only the games it makes.
+  class DeductionShotLockTest < ActionDispatch::IntegrationTest
+    include Engine.routes.url_helpers
+    include DeductionShotHelpers
+    self.use_transactional_tests = false
+
+    # Holds the first shot inside its lock until released, after the game row has been re-read.
+    module Pause
+      def do_deduction_shot!(params)
+        gate = Thread.current[:shot_pause]
+        if gate
+          Thread.current[:shot_pause] = nil
+          gate[:inside].push(true)
+          gate[:release].pop
+        end
+        super
+      end
+    end
+
+    setup do
+      setup_player
+      @games = []
+      BreakEscape::Game.prepend(Pause) unless BreakEscape::Game < Pause
+    end
+
+    teardown do
+      BreakEscape::Game.where(id: @games.map(&:id)).delete_all
+    end
+
+    def made_game
+      game = game_for
+      @games << game
+      game
+    end
+
+    # The first shot stops inside the lock; the second loads the game (before the first writes) and must wait.
+    def two_shots(game, first_id, second_id)
+      gate = { inside: Queue.new, release: Queue.new }
+      results = []
+      second_done = Queue.new
+      path = deduction_shot_game_path(game)
+      send_shot = lambda do |slot, id|
+        ActiveRecord::Base.connection_pool.with_connection do
+          s = open_session
+          s.post path, params: body_params(VALE, [VALE], id), as: :json
+          results[slot] = [s.response.status, s.response.parsed_body]
+        end
+      end
+      one = Thread.new do
+        Thread.current[:shot_pause] = gate
+        send_shot.call(0, first_id)
+      end
+      assert Timeout.timeout(10) { gate[:inside].pop }, 'the first shot never reached its lock'
+      two = Thread.new do
+        send_shot.call(1, second_id)
+        second_done.push(true)
+      end
+      sleep 0.7
+      assert second_done.empty?, 'the second shot ran while the first held the game lock'
+      gate[:release].push(true)
+      one.join(15)
+      two.join(15)
+      results
+    end
+
+    test 'two different shots at once with one round left: one fires, one finds it empty' do
+      game = made_game
+      set_rounds(game, 1)
+      first, second = two_shots(game, 'thread-a', 'thread-b')
+      assert_equal [200, { 'ok' => true, 'rounds' => 0 }], first
+      assert_equal [422, { 'ok' => false, 'reason' => 'empty' }], second
+      assert_equal 0, rounds(game)
+      assert_equal 1, noise_count(game)
+    end
+
+    test 'the same shot sent twice at once spends one round' do
+      game = made_game
+      first, second = two_shots(game, 'twin', 'twin')
+      assert_equal [200, { 'ok' => true, 'rounds' => 5 }], first
+      assert_equal first, second
+      assert_equal 5, rounds(game)
+      assert_equal 1, noise_count(game)
+    end
+  end
+end
