@@ -456,7 +456,7 @@ CREDITS
             while the required clue is still on the floor. %>
         {
           "taskId": "read_the_archives",
-          "title": "Find the door audit for the leak window in the Security Archives",
+          "title": "Find the door audit in the Security Archives, south of the ops floor",
           "type": "custom",
           "status": "active",
           "optional": true
@@ -487,7 +487,7 @@ CREDITS
       "tasks": [
         {
           "taskId": "breach_server_room",
-          "title": "Get into the server room with a card its reader will take (HaX has a lead once you have seen all three suspects)",
+          "title": "Get into the server room with a card its reader will take",
           "type": "custom",
           "status": "active"
         },
@@ -570,7 +570,7 @@ CREDITS
         },
         {
           "taskId": "confront_nightshade",
-          "title": "Put the evidence to the mole",
+          "title": "Put the evidence to the mole in the interrogation room",
           "type": "npc_conversation",
           "targetNPC": "nightshade_confrontation",
           "status": "active"
@@ -1090,7 +1090,7 @@ CREDITS
 <% [["all_flags_submitted", "mole_identified"], ["mole_identified", "all_flags_submitted"]].each do |ev, other| %>
             {
               "eventPattern": "global_variable_changed:<%= ev %>",
-              "condition": "value === true && globalVars.<%= other %> === true && globalVars.netherton_ko !== true",
+              "condition": "value === true && globalVars.<%= other %> === true && globalVars.netherton_ko !== true && globalVars.named_on_evidence !== true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": <%= ev == 'all_flags_submitted' ? 6000 : 10000 %>, "message": "Whole chain's in, and it has a name. He's in the interrogation room, south of the Crypto Lab, behind a keypad.", "waitUntilIdle": true }
             },
@@ -1294,7 +1294,7 @@ CREDITS
               "_comment": "PASS 4 (fix 1): the thumbprint on the USB stick from his locker (fingerprintOwner Nightshade -> event slug nightshade). Any lift gets HaX's hedged text; round 2 (re-review m1): only a MATCH (fingerprint_identified, emitted on the first identification, biometrics.js:97-99) sets nightshade_print_lifted, which the credit and the confrontation line read.",
               "eventPattern": "fingerprint_collected:nightshade",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "A print off the stick. Check it against the locker's owner. If it's his, nobody slipped that mail into his locker. He held it himself.", "waitUntilIdle": true }
+              "sendTimedMessage": { "delay": 1500, "message": "A print off the stick. Check it against the locker's owner. If it's his, nobody planted that stick on him. He held it himself.", "skipIfGlobal": "nightshade_print_lifted", "waitUntilIdle": true }
             },
             {
               "eventPattern": "fingerprint_identified:nightshade",
@@ -1423,7 +1423,7 @@ CREDITS
               "condition": "data.objectType === 'vm-launcher'",
               "onceOnly": true,
               "setGlobal": { "scanning_guide_offered": true, "vulnanalysis_guide_offered": true },
-              "sendTimedMessage": { "delay": 1500, "message": "That's the repo box. Fingerprint the service, then go for the GitList flaw. I've got the scanning guide, and one on why that flaw works, if you want either.", "waitUntilIdle": true }
+              "sendTimedMessage": { "delay": 1500, "message": "That's the console. Find what's listening on the repo box, then find out what version it is. I've got the scanning guide, and one on vulnerability analysis, if you want either.", "waitUntilIdle": true }
             },
 <%# Relief watch (slice 3): trouble on the ops floor, never cleared. The cooler carries offWhen on this global. %>
             { "eventPattern": "npc_attacked:julian_sallow", "onceOnly": true, "setGlobal": { "ops_watch_upset": true } },
@@ -1684,7 +1684,25 @@ CREDITS
    # fate decided first) still ticks it here. Appended last (index rule).
    %w[netherton_ko netherton_hostile fate_decided].each do |g|
      maps << { eventPattern: "global_variable_changed:#{g}", condition: "value === true && globalVars.named_on_evidence === true", onceOnly: true, completeTask: "name_the_mole" }
-   end %>
+   end
+   # m08 fixes v3 (A): a name given to the Director on evidence is only accepted once the minute
+   # is answered (heard_reading), so the "Whole chain's in, and it has a name" text waits for it
+   # (the standing-Director rows above now skip named_on_evidence). Fallbacks for a minute that can
+   # never come: the Director hostile (HaX cannot take a reading once someone is named) or knocked
+   # out. chain_named_told keeps it to one text. Appended last (index rule).
+   chain_msg = "Whole chain's in, and it has a name. He's in the interrogation room, south of the Crypto Lab, behind a keypad."
+   chain_ko = "Whole chain's in. Security have walked him down to the interrogation room. The Director's still out cold, so it's your call."
+   [["heard_reading", "globalVars.all_flags_submitted === true && globalVars.named_on_evidence === true && globalVars.netherton_ko !== true", 5000, chain_msg],
+    ["all_flags_submitted", "globalVars.named_on_evidence === true && globalVars.heard_reading === true && globalVars.netherton_ko !== true", 6000, chain_msg],
+    ["netherton_hostile", "globalVars.all_flags_submitted === true && globalVars.named_on_evidence === true && globalVars.heard_reading !== true && globalVars.netherton_ko !== true", 9000, chain_msg],
+    ["all_flags_submitted", "globalVars.named_on_evidence === true && globalVars.heard_reading !== true && globalVars.netherton_hostile === true && globalVars.netherton_ko !== true", 9000, chain_msg],
+    ["netherton_ko", "globalVars.all_flags_submitted === true && globalVars.named_on_evidence === true && globalVars.heard_reading !== true && globalVars.suite_code_found !== true", 9000, "#{chain_ko} The suite code's in his safe."],
+    ["netherton_ko", "globalVars.all_flags_submitted === true && globalVars.named_on_evidence === true && globalVars.heard_reading !== true && globalVars.suite_code_found === true", 9000, chain_ko]].each do |ev, cond, delay, msg|
+     maps << { eventPattern: "global_variable_changed:#{ev}", condition: "value === true && #{cond} && globalVars.chain_named_told !== true", onceOnly: true, setGlobal: { chain_named_told: true }, sendTimedMessage: { delay: delay, message: msg, waitUntilIdle: true } }
+   end
+   # m08 fixes v3 (C2): the print match gets a result (the fingerprint_collected text is skipped
+   # once the same minigame has matched it). Only before the naming. Appended last (index rule).
+   maps << { eventPattern: "global_variable_changed:nightshade_print_lifted", condition: "value === true && globalVars.mole_identified !== true", onceOnly: true, sendTimedMessage: { delay: 1500, message: "Nightshade's print, on a stick from his own locker. So he's handled it. The door audit still has to put him in the lab.", skipIfGlobal: "mole_identified", waitUntilIdle: true } } %>
             <%= maps.map(&:to_json).join(",\n            ") %>
           ],
           "itemsHeld": [
@@ -3662,6 +3680,7 @@ CREDITS
     "found_badge_audit": false,
     "named_on_evidence": false,
     "heard_reading": false,
+    "chain_named_told": false,
     "audit_misread": false,
     "deduction_wrong_calls": 0,
     "audit_closed": false,
