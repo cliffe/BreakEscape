@@ -1,12 +1,12 @@
 {
-"helpdesk_form_b/hb_laptop_rollout": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"helpdesk_form_b/hb_laptop_rollout": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"80 80 60 40"},
 "helpdesk_form_b/hb_coo_reset_bypass": {"trust":"0! 0! 0! 0!","report":"60 100 87 60","delete":"40 60 53 40","verify":"60 100 87 60"},
 "helpdesk_form_b/hb_resets_spoof": {"trust":"0! 0! 0! 0!","report":"60 100 60 60","delete":"40 60 40 40","verify":"60 100 60 60"},
-"helpdesk_form_b/hb_hr_relay": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
-"helpdesk_form_b/hb_vm_locked": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"helpdesk_form_b/hb_hr_relay": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"80 80 60 40"},
+"helpdesk_form_b/hb_vm_locked": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"80 80 60 40"},
 "helpdesk_form_b/hb_call_comms_awkward": {"trust":"0 0 0 0","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
 "helpdesk_form_b/hb_call_payroll": {"trust":"0! 0! 0! 0!","report":"60 100 100 100","delete":"40 60 60 60","verify":"60 100 100 100"},
-"helpdesk_form_b/hb_call_monitor": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
-"helpdesk_form_b/hb_policy_refresh": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"helpdesk_form_b/hb_call_monitor": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"80 80 60 40"},
+"helpdesk_form_b/hb_policy_refresh": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"80 80 60 40"},
 "helpdesk_form_b/hb_push_weekend": {"trust":"0! 0! - 0!","report":"100 100 - 100","delete":"60 60 - 60"}
 }

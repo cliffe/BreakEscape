@@ -46,7 +46,7 @@
 
 import { evaluateActionCondition, resolveCopyStrings } from '../../utils/global-condition.js';
 import { redFlagString, skillName, chipLabel, chipNoteText, alsoTickedText, messageScoreLine, fairTickCount } from '../inbox-triage/triage-flags.js';
-import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow, notCaughtText, notCaughtSentence, checkedFirstWordingNow, scoreTriage, criticalWhat, leftOutOfCaught, rangGivenCount, plainTeamLineNow, insteadOfActingLineNow, choiceBandsOn, answerBand, answerVerdictPoints, rangCallersOwnFirst } from '../inbox-triage/triage-scoring.js';
+import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow, notCaughtText, notCaughtSentence, checkedFirstWordingNow, scoreTriage, criticalWhat, leftOutOfCaught, rangGivenCount, plainTeamLineNow, insteadOfActingLineNow, choiceBandsOn, answerBand, answerVerdictPoints, rangCallersOwnFirst, genuineCheckSafe } from '../inbox-triage/triage-scoring.js';
 import { kindOf, isNonEmail, actionById, kindVerdictLine, defaultSubject, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride, itemNounOf, setNounOf, CHOICE_BAND_LINES } from '../inbox-triage/triage-kinds.js';
 
 /** What the debrief percentage measures. The stored mission score is completion, a different number. */
@@ -212,6 +212,7 @@ function verdictWordAndLine(answer, msg, phish, labels = null, scoring = null) {
     let bandLine = null;
     if (bands && !fb && band) {
         if (!phish && answer.verdict === 'report' && band === 'right') bandLine = CHOICE_BAND_LINES.genuineReportRight;
+        else if (genuineCheckSafe(msg, answer, scoring)) bandLine = CHOICE_BAND_LINES.genuineVerifySafe;
         else if (!phish && answer.verdict === 'delete') bandLine = CHOICE_BAND_LINES.genuineDelete;
         else if (phish && answer.verdict === 'delete' && band === 'wrong') bandLine = CHOICE_BAND_LINES.phishDeleteWrong;
     }

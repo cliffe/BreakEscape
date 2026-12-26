@@ -1,4 +1,4 @@
-// The eight check messages where a second sign also counts (Q3): the feedback names the sign the learner
+// The seven check messages where a second sign also counts (Q3): the feedback names the sign the learner
 // ticked, with a note of its own, and gives the others under "Also worth noticing". Marks don't change.
 // Run with: node test/js/social-ca-separate-signs-named.test.mjs
 import test from 'node:test';
@@ -54,7 +54,7 @@ const ROLES = {
     helpdesk: ['e3', { ha_call_facilities: ['secrecy_or_bypass'], hb_coo_reset_bypass: ['vish_callback_pressure'] }],
     mobile: ['e6', {
         ma_colin_personal_number: ['secrecy_or_bypass', 'urgencyCalibrated'], ma_phone_bill_failed: ['lookalike_domain'],
-        mb_fatima_vouchers: ['secrecy_or_bypass', 'urgencyCalibrated'], mb_parking_charge: ['lookalike_domain'],
+        mb_fatima_vouchers: ['secrecy_or_bypass', 'urgencyCalibrated'],
     }],
 };
 const ROWS = Object.entries(ROLES).flatMap(([role, [src, ids]]) => ['pre', 'post'].flatMap((p) => ['ab', 'ba'].flatMap((o) => {
@@ -116,9 +116,9 @@ function play({ set, m }, ticks, verdict = 'report', message = m, others = []) {
 }
 
 
-test('eight messages, each in one pre and one post shell, word for word as in the source', () => {
-    assert.equal(ROWS.length, 16);
-    assert.equal(new Set(ROWS.map((r) => r.m.id)).size, 8);
+test('seven messages, each in one pre and one post shell, word for word as in the source', () => {
+    assert.equal(ROWS.length, 14);
+    assert.equal(new Set(ROWS.map((r) => r.m.id)).size, 7);
     for (const r of ROWS) {
         const src = setsOf(readJson(`${AW}/${r.src}/defend.json`)).flatMap((s) => s.messages).find((m) => m.id === r.m.id);
         assert.deepEqual(r.m.truth, src.truth, r.name);

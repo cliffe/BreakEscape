@@ -89,7 +89,7 @@
       {
         "id": "mobile_form_a",
         "title": "Work phone check",
-        "brief": "Ten items from a Tarrowby Logistics work phone: texts, printed notices with QR codes, and emails. Tarrowby's own sites end in tarrowby.example. For each one, choose Trust, Report, Delete or Verify (check with the sender on a number or app you already use), then tick what you noticed. You'll see how you did at the end. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
+        "brief": "Ten items from a Tarrowby Logistics work phone: texts, printed notices with QR codes, and emails. Tarrowby's own sites end in tarrowby.example. For each one, choose Trust, Report, Delete or Verify (check with the sender on a number or app you already use), then tick what you noticed. You'll see how you did at the end. Reporting or checking when you're unsure is always safe. On a real one it usually scores a little less, because it takes someone's time.",
         "stage": "post",
         "scoringProfile": "awareness",
         "scoring": {
@@ -158,6 +158,9 @@
                 "unexpected_qr": "The sign asks for no card and no password.",
                 "lookalike_domain": "The code goes to facilities.tarrowby.example, a page on Tarrowby's own domain.",
                 "default": "A fixed sign from Facilities with a named contact, and a guide rather than a payment."
+              },
+              "verdictPoints": {
+                "verify": 40
               }
             }
           },
@@ -175,6 +178,9 @@
               "flags": [],
               "whyFine": {
                 "default": "A saved contact in the fleet team confirming a booking, with nothing to tap and nothing to send back."
+              },
+              "verdictPoints": {
+                "verify": 40
               }
             }
           },
@@ -238,6 +244,9 @@
               "flags": [],
               "whyFine": {
                 "default": "It comes from Tarrowby's own address, there's nothing to click, and it points you to the staff app and a person you know. A rota note like this asks you to do nothing but check your shifts."
+              },
+              "verdictPoints": {
+                "verify": 40
               }
             }
           },
@@ -300,6 +309,9 @@
               "whyFine": {
                 "smish_shortlink_urgency": "The link is written out in full and goes where it says, to hr.tarrowby.example. Friday is the normal deadline, and you can use the staff app instead.",
                 "default": "A saved contact in HR, an honest link to Tarrowby's own domain, and a way to do it without the link at all."
+              },
+              "verdictPoints": {
+                "verify": 40
               }
             }
           },
@@ -329,6 +341,9 @@
               },
               "fairToNotice": {
                 "addressedTo": "'Hi all' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
+              },
+              "verdictPoints": {
+                "verify": 40
               }
             }
           },
@@ -385,6 +400,9 @@
               "flags": [],
               "whyFine": {
                 "default": "A saved contact from health and safety, a routine reminder, and nothing to tap, pay or sign in to."
+              },
+              "verdictPoints": {
+                "verify": 40
               }
             }
           }

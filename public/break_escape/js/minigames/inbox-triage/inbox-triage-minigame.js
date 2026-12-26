@@ -43,7 +43,7 @@ import { SocialOverlayScene } from '../framework/social-overlay.js';
 import { MailReader } from '../mail-client/mail-reader.js';
 import { scoreTriage, weakestFactor, bandFor, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, FULL_SIGN_POINTS, CRITICAL_PENALTY, criticalWhat,
     genuineFeedback, genuineFeedbackText, dedupeSentences, missedPhishText, bandsFor, wrongTickEntries, caughtHow, rangGivenCount, notCaughtText, notCaughtSentence, checkedFirstWordingOf, plainTeamLineOf, verdictRow, leftOutOfCaught,
-    choiceBandsOn, answerBand, answerVerdictPoints, rangCallersOwnFirst, savedHeadlineMatches } from './triage-scoring.js';
+    choiceBandsOn, answerBand, answerVerdictPoints, rangCallersOwnFirst, genuineCheckSafe, savedHeadlineMatches } from './triage-scoring.js';
 import { buildTriageMessages, resolveTruth } from './triage-messages.js';
 import { buildHeaderPanel } from './header-panel.js';
 import { untickedSeparateSigns } from './triage-scoring.js';
@@ -1607,7 +1607,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
      * verdict. Any of those and the split is not stated. A cost for wrong ticks keeps the split (the
      * brief words the signs differently). Per-message
      * verdictPoints keep the split only on a genuine item where each one gives the full 60 (one more
-     * right choice).
+     * right choice) or marks a check Safe.
      */
     _checkMarksSplit() {
         if (this.profile !== 'awareness' || !this.messages.length) return false;
@@ -1615,7 +1615,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         if (isObj(sc.kindPoints) || (Array.isArray(sc.tellsCreditedByVerdict) && sc.tellsCreditedByVerdict.length)) return false;
         return this.messages.every((m) => kindOf(m) !== 'choice'
             && (!isObj(m?.truth?.verdictPoints)
-                || (m.truth.isPhish !== true && Object.values(m.truth.verdictPoints).every((p) => p === FULL_VERDICT_POINTS))));
+                || (m.truth.isPhish !== true && Object.entries(m.truth.verdictPoints).every(([v, p]) => p === FULL_VERDICT_POINTS
+                    || (v === 'verify' && genuineCheckSafe(m, { verdict: 'verify' }, sc))))));
     }
 
     _scoreOne(rec) {
@@ -1694,6 +1695,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                     ? CHOICE_BAND_LINES.genuineReportRight : CHOICE_BAND_LINES.genuineReportSafe;
             }
             if (verdict === 'delete') return CHOICE_BAND_LINES.genuineDelete;
+            if (genuineCheckSafe(rec, { verdict }, this.set?.scoring)) return CHOICE_BAND_LINES.genuineVerifySafe;
         }
         return fb || {
             trust: 'Right call. This one was real.',
