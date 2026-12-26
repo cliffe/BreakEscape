@@ -960,7 +960,7 @@
       3 npc_arrived:<id>: clear <id>_fled and resume needs (on arrival, so a reload mid-return still finds <id>_fled)
       4-7 repairs on game_loaded and room_entered:<home>: walk back when clear && fled, walk out when in && !clear.
     A slot (exit room, delay, shout) is fixed by the room and the order within it, never by the deal, so all five suspects
-    differ only there (test/js/eh_lodge_tide_runners.test.js). Suspects also hold while revealed (pq_<id>_revealed: the
+    differ only there (test/js/eh-lodge-tide-runners.test.mjs). Suspects also hold while revealed (pq_<id>_revealed: the
     server takes a revealed member away). No openDoor: nobody opens a door the player has not (a shut door is a doorway fade).
     Nobody runs to lodge_vestry. The secretary stays in the office (its one door is the foyer's) and has none of these. %>
 <%
