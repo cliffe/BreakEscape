@@ -546,7 +546,10 @@ export function scorePage(pageDef, choices, target) {
   const gates = [];
   if (cfg.brandGate !== false) {
     const passed = scored.brand.gateBrand === true;
-    gates.push({ id: 'brand', passed, line: passed ? null : fill(str(pageDef, scored.brand.variant === 'unset' ? 'gateBrandUnset' : 'gateBrand'), ctx) });
+    // A page that words gateBrand itself (and not gateBrandUnset) keeps its own line when nothing is chosen.
+    const own = (key) => isObj(pageDef?.strings) && typeof pageDef.strings[key] === 'string' && pageDef.strings[key] !== '';
+    const unset = scored.brand.variant === 'unset' && (own('gateBrandUnset') || !own('gateBrand'));
+    gates.push({ id: 'brand', passed, line: passed ? null : fill(str(pageDef, unset ? 'gateBrandUnset' : 'gateBrand'), ctx) });
   }
   const minTier = Number(cfg.minDomainTier);
   if (Number.isFinite(minTier) && minTier > 0) {

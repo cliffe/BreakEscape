@@ -450,6 +450,18 @@ test('red-flag meter: on by meterDefault, lists the draft red flags and clears t
     assert.ok(host.querySelector('.mail-redflag-item') === null);
 });
 
+test('red-flag meter: the clean line mentions the link only when a link kit is attached', () => {
+    const { composer, host } = composerFor('hampshire', 'Chris Hampshire', grant('hampshire_careers'), { meterDefault: true });
+    composer.chooseTemplate('pretext', 'pretext_apply');
+    composer.setAttachment('kit_cv');
+    const clean = () => host.querySelector('.mail-redflag-clean')?.textContent ?? '';
+    assert.match(clean(), /looks routine so far\./);
+    assert.doesNotMatch(clean(), /closer check/);
+    composer.link = 'kit_payroll_page';
+    composer.render();
+    assert.match(clean(), /A closer check of the link or sender could still show signs\./);
+});
+
 test('red-flag meter: off when neither the target nor the default turns it on, and the per-target flag overrides the default', () => {
     // Default off, no per-target flag: no meter.
     const a = composerFor('hampshire', 'Chris Hampshire', grant('hampshire_careers'), { meterDefault: false });
