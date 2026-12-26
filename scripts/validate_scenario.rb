@@ -4401,7 +4401,7 @@ ACTION_LIST_KEY_NAMES = %w[actions triggerOnInteract onConfirm onProceed onDecli
 
 # Sound keys SoundManager can play (systems/sound-manager.js `soundNames`, which become `sm.sounds`),
 # read from the source so the validator holds no second copy. A key that is only `load.audio`'d
-# (today `desk_phone_ring`) is not in that list. nil when the file is not there.
+# is not in that list. nil when the file is not there.
 SOUND_MANAGER_JS = File.expand_path('../public/break_escape/js/systems/sound-manager.js', __dir__)
 def preloaded_sound_keys
   return @preloaded_sound_keys if defined?(@preloaded_sound_keys)
