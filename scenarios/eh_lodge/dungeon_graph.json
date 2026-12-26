@@ -351,6 +351,36 @@
       "optional": false
     },
     {
+      "id": "net_guest_wifi",
+      "label": "Lodge guest Wi-Fi<br/>Network",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "host_raffle01",
+      "label": "Raffle printer<br/>(device)",
+      "kind": "container",
+      "optional": false
+    },
+    {
+      "id": "weak_raffle01_settings_page_maker_account",
+      "label": "Raffle printer<br/>Settings page :80<br/>default_creds / medium",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "weak_raffle01_settings_page_open_session",
+      "label": "Raffle printer<br/>Settings page :80<br/>misconfig / medium",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "weak_raffle01_settings_page_team_account",
+      "label": "Raffle printer<br/>Settings page :80<br/>weak_auth / medium",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "net_members_lan",
       "label": "Members' network<br/>Network",
       "kind": "room",
@@ -384,12 +414,6 @@
       "id": "weak_forum01_forum_web_old_build",
       "label": "Members' forum<br/>Forum :443<br/>unpatched / high<br/>(report only)",
       "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "net_guest_wifi",
-      "label": "Lodge guest Wi-Fi<br/>Network",
-      "kind": "room",
       "optional": false
     },
     {
@@ -1022,6 +1046,27 @@
       "soft": false
     },
     {
+      "from": "net_guest_wifi",
+      "to": "host_raffle01",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "host_raffle01",
+      "to": "weak_raffle01_settings_page_maker_account",
+      "soft": false
+    },
+    {
+      "from": "host_raffle01",
+      "to": "weak_raffle01_settings_page_open_session",
+      "soft": false
+    },
+    {
+      "from": "host_raffle01",
+      "to": "weak_raffle01_settings_page_team_account",
+      "soft": false
+    },
+    {
       "from": "net_members_lan",
       "to": "resource_lodge_files",
       "soft": false,
@@ -1249,6 +1294,11 @@
       "soft": false
     },
     {
+      "from": "tech_default_logins",
+      "to": "weak_raffle01_settings_page_maker_account",
+      "soft": false
+    },
+    {
       "from": "cred_src_card_fixed",
       "to": "tech_missing_updates",
       "soft": false
@@ -1269,8 +1319,18 @@
       "soft": false
     },
     {
+      "from": "tech_shared_accounts",
+      "to": "weak_raffle01_settings_page_team_account",
+      "soft": false
+    },
+    {
       "from": "cred_src_card_leftover",
       "to": "tech_leftover_accounts",
+      "soft": false
+    },
+    {
+      "from": "tech_leftover_accounts",
+      "to": "weak_raffle01_settings_page_open_session",
       "soft": false
     },
     {
