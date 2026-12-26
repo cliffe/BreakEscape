@@ -249,6 +249,30 @@
       "optional": false
     },
     {
+      "id": "grant_card_default",
+      "label": "Technique: Default logins<br/>(granted)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "grant_card_urgency",
+      "label": "Technique: Urgency<br/>(granted)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "grant_card_leftover",
+      "label": "Technique: Left-behind accounts<br/>(granted)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "grant_card_fixed",
+      "label": "Technique: Missing updates<br/>(granted)",
+      "kind": "item",
+      "optional": false
+    },
+    {
       "id": "grant_lodge_q_trace",
       "label": "Printout of the trace<br/>(granted)",
       "kind": "item",
@@ -507,6 +531,114 @@
       "optional": false
     },
     {
+      "id": "tech_default_logins",
+      "label": "Default logins",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_default",
+      "label": "Technique: Default logins",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_missing_updates",
+      "label": "Missing updates",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_fixed",
+      "label": "Technique: Missing updates",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_guessable_passwords",
+      "label": "Guessable passwords",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_guessable",
+      "label": "Technique: Guessable passwords",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_shared_accounts",
+      "label": "Shared accounts",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "tech_leftover_accounts",
+      "label": "Left-behind accounts",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_leftover",
+      "label": "Technique: Left-behind accounts",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_read_in_clear",
+      "label": "Read in the clear",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "tech_urgency",
+      "label": "Urgency",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_urgency",
+      "label": "Technique: Urgency",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_cover_story",
+      "label": "Cover story",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_cover_story",
+      "label": "Technique: Cover story",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_borrowed_authority",
+      "label": "Borrowed authority",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_authority",
+      "label": "Technique: Borrowed authority",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_fake_page",
+      "label": "Fake sign-in page",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_fake_page",
+      "label": "Technique: Fake sign-in page",
+      "kind": "item",
+      "optional": false
+    },
+    {
       "id": "desk_lodge_desk_ded_l_quayle_password",
       "label": "Siobhan's desk line<br/>resets password",
       "kind": "key",
@@ -748,6 +880,30 @@
       "from": "lodge_office",
       "to": "lock_lodge_door_log",
       "soft": false
+    },
+    {
+      "from": "lodge_quay",
+      "to": "grant_card_default",
+      "soft": true,
+      "label": "lodge_read_quickstart"
+    },
+    {
+      "from": "lodge_quay",
+      "to": "grant_card_urgency",
+      "soft": true,
+      "label": "lodge_read_invoice"
+    },
+    {
+      "from": "lodge_quay",
+      "to": "grant_card_leftover",
+      "soft": true,
+      "label": "lodge_read_signins"
+    },
+    {
+      "from": "lodge_quay",
+      "to": "grant_card_fixed",
+      "soft": true,
+      "label": "lodge_read_update_page"
     },
     {
       "from": "lodge_quay",
@@ -1085,6 +1241,56 @@
     {
       "from": "tech_forum_module",
       "to": "weak_forum01_forum_web_old_build",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_default",
+      "to": "tech_default_logins",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_fixed",
+      "to": "tech_missing_updates",
+      "soft": false
+    },
+    {
+      "from": "tech_missing_updates",
+      "to": "weak_doorctl01_door_admin_old_firmware",
+      "soft": false
+    },
+    {
+      "from": "tech_missing_updates",
+      "to": "weak_forum01_forum_web_old_build",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_guessable",
+      "to": "tech_guessable_passwords",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_leftover",
+      "to": "tech_leftover_accounts",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_urgency",
+      "to": "tech_urgency",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_cover_story",
+      "to": "tech_cover_story",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_authority",
+      "to": "tech_borrowed_authority",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_fake_page",
+      "to": "tech_fake_page",
       "soft": false
     },
     {
