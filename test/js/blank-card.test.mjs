@@ -194,12 +194,20 @@ test('a repeat capture is sent only for a scenario that asks, and a flawed card 
     part.onAnswer({ capturesRefused: { t1: 'no_card' } });
     assert.equal(JSON.stringify(window.gameState.globalVariables), kept);
 
+    window.blankCardsHeld = 2;
     client.submitCapture(input);
     part.onAnswer({ capturesFlawed: { t1: 'The address was wrong.' } });
     assert.equal(alerts.length, 1);
     assert.match(alerts[0][0], /card was at fault.*make another/);
     assert.equal(alerts[0][1], 'info');
     assert.equal(part.build(), undefined);
+
+    // No blanks left: the notice doesn't offer a card the player can't make
+    window.blankCardsHeld = 0;
+    client.submitCapture(input);
+    part.onAnswer({ capturesFlawed: { t1: 'The address was wrong.' } });
+    assert.match(alerts[1][0], /need another blank/);
+    assert.doesNotMatch(alerts[1][0], /can make another/);
 });
 
 test('each page shows its own address and lines as text', async () => {
