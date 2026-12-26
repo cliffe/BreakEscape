@@ -811,7 +811,9 @@
                   "targetKnot": "hub",
                   "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
                 }
-              }
+              },
+              {"_why": "Blind play 9D item 2: the player's laptop desktop opened (container-minigame.js laptop_desktop_opened). A browser global nothing scored reads; it stops the laptop text below. Appended last.", "eventPattern": "laptop_desktop_opened", "condition": "globalVars.lodge_laptop_opened !== true", "setGlobal": {"lodge_laptop_opened": true}},
+              {"_why": "Blind play 9D item 2: the one early laptop text (timer lodge_laptop_nudge_t). Says what the laptop does, never where evidence is. Dropped at delivery if the laptop was opened meanwhile. Appended last.", "eventPattern": "global_variable_changed:lodge_laptop_nudge", "condition": "value === true && !globalVars.lodge_laptop_opened && !globalVars.pq_finale", "onceOnly": true, "sendTimedMessage": {"delay": 1500, "message": "Your laptop can get into machines you can't walk up to. It needs a network first: open its Networks app and join the guest Wi-Fi.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_laptop_opened"}}
           ]
         },
         {
@@ -9580,7 +9582,9 @@ CREDITS
     "lodge_public_prints": false,
     "lodge_public_coats": false,
     "lodge_deep_b_seen": false,
-    "lodge_ko_deep_b": false
+    "lodge_ko_deep_b": false,
+    "lodge_laptop_opened": false,
+    "lodge_laptop_nudge": false
   },
   "accountProfiles": {
     "lodge_portal_quayle": {
@@ -11685,7 +11689,8 @@ CREDITS
         { "type": "give_item", "item": { "type": "text_file", "id": "lodge_q_trace", "name": "Printout of the trace", "takeable": true, "readable": true, "text": "Delphine's trace sheet for the sale notices: the headers copied out, the sender's line left blank.", "observations": "Her trace sheet. She wants it back with the sender found." } }
       ,
         { "type": "hint", "title": "The trace", "message": "You print the trace." }
-      ] }<% if cp_fed %>,
+      ] },
+    {"id": "lodge_laptop_nudge_t", "_why": "Blind play 9D item 2: the attack laptop stayed shut for 27 minutes. Six minutes after the briefing, if the laptop has never been opened (laptop_desktop_opened sets lodge_laptop_opened, which the server keeps over a reload) and no scripted fight or the finale has begun, the handler sends one text on what the laptop is for. Held while the player is busy and for 4 s after.", "startOnGlobal": "eh_briefing_done", "delayMs": 360000, "waitUntilIdle": true, "idleForMs": 4000, "idleMaxWaitMs": 120000, "cancelOnGlobal": "lodge_laptop_opened", "condition": "!globalVars.lodge_laptop_opened && !globalVars.lodge_deep_a_line && !globalVars.lodge_deep_b_seen && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": {"lodge_laptop_nudge": true}}<% if cp_fed %>,
     <%# The fed cutscene's clocks (CULT_PENALTY §3; LODGE_REDRESS_PLAN rev 6 "framing and timing"), all from lodge_fed_below. The rise is held 6 s
         so the player sees Dagon before the chat covers the room. The 45 s fallback ends LOST only if the chat never opened (the fed knot's first
         line sets lodge_fed_chat_open, and the fallback is cancelled by it, so it cannot cut a voiced chat off); the backstop runs from lodge_fed_chat_open

@@ -1754,6 +1754,11 @@ export class ContainerMinigame extends MinigameScene {
         // Call parent init first
         super.init();
         if (this.pcView) this.mountMonitor();
+        // The player's own laptop is open: a scenario can tell it has been used (eh_lodge stops its
+        // laptop text on this). laptopDesktop containers only; every other container sends nothing.
+        if (this.laptopDesktop) {
+            window.eventDispatcher?.emit?.('laptop_desktop_opened', { id: this.containerItem?.scenarioData?.id || null });
+        }
         // Back from reading a note taken from here: say so in the window, as a key take does
         // (a toast would wait for this window to close). Any mode, so before the layouts.
         if (this.params?.fromReturn && typeof this.params.notice === 'string' && this.params.notice) {

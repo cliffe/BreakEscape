@@ -615,3 +615,16 @@ test('openApp: the laptop opens at the app asked for, its close comes back to th
     assert.equal(opened.length, 0);
     assert.equal(window.MinigameFramework.currentMinigame, stay);
 });
+
+test('laptop_desktop_opened: opening the laptop desktop sends it with the laptop id; a plain PC sends nothing', async () => {
+    base();
+    const seen = [];
+    window.eventDispatcher.on('laptop_desktop_opened', (d) => seen.push(d));
+    await open(laptop());
+    assert.deepEqual(seen, [{ id: 'my_laptop' }]);
+    base();
+    const none = [];
+    window.eventDispatcher.on('laptop_desktop_opened', (d) => none.push(d));
+    await open(plainPc(), { contents: [] });
+    assert.deepEqual(none, [], 'a PC that is not a laptop desktop sends nothing');
+});

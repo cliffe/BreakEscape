@@ -85,8 +85,12 @@ test('the route mappings are one live and one on load per route then the tide pa
     // The tide's go-below pairs (skip untold, complete with everyone unmasked) were appended after the nudge
     // The handler's one text after the public clues (three entries) was appended after those
     const told = (m) => /^global_variable_changed:lodge_public_(mail|prints|coats)$/.test(m.eventPattern);
-    assert.ok(handler.eventMappings.slice(-3).every(told), 'the public-clues text comes last');
-    const rows = handler.eventMappings.slice(0, -3);
+    // The laptop pair (9D item 2: laptop_desktop_opened sets lodge_laptop_opened, then the one laptop text) was appended after those
+    assert.deepEqual(handler.eventMappings.slice(-2).map((m) => m.eventPattern),
+        ['laptop_desktop_opened', 'global_variable_changed:lodge_laptop_nudge'], 'the laptop pair comes last');
+    const all = handler.eventMappings.slice(0, -2);
+    assert.ok(all.slice(-3).every(told), 'the public-clues text comes just before the laptop pair');
+    const rows = all.slice(0, -3);
     const late = rows.slice(-4);
     assert.deepEqual(late.map((m) => [m.eventPattern === 'game_loaded', m.skipTask || m.completeTask, m.skipTask ? 'skip' : 'complete']),
         [[false, READY, 'skip'], [true, READY, 'skip'], [false, READY, 'complete'], [true, READY, 'complete']]);

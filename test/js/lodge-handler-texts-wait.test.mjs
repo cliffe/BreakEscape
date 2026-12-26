@@ -43,3 +43,35 @@ for (const fed of [true, false]) {
         assert.ok(errand && seal, 'the errand and seal texts are live');
     });
 }
+
+// Blind play 9D item 2: one early laptop text, once, only if the laptop was never opened, never once a scripted fight
+// or the finale has begun. The laptop is in the shared start kit, so every role holds it.
+for (const fed of [true, false]) {
+    test(`the early laptop text, cp_fed ${fed}`, () => {
+        const sc = render(fed);
+        assert.ok((sc.startItemsInInventory || []).some((i) => i.laptopDesktop === true), 'the laptop is in the shared start kit');
+        assert.ok(sc.playerRoles.every((r) => !(r.items || []).some((i) => i?.laptopDesktop)), 'no role carries a laptop of its own');
+        assert.equal(sc.globalVariables.lodge_laptop_opened, false);
+        assert.equal(sc.globalVariables.lodge_laptop_nudge, false);
+        const t = sc.timers.find((x) => x.id === 'lodge_laptop_nudge_t');
+        assert.ok(t, 'timer exists in both renders');
+        assert.equal(t.startOnGlobal, 'eh_briefing_done');
+        assert.ok(t.delayMs >= 3 * 60 * 1000 && t.delayMs <= 8 * 60 * 1000, 'a few minutes in, inside the first ten');
+        assert.equal(t.waitUntilIdle, true);
+        assert.equal(t.cancelOnGlobal, 'lodge_laptop_opened');
+        for (const g of ['lodge_laptop_opened', 'lodge_deep_a_line', 'lodge_deep_b_seen', 'pq_seal', 'pq_last_bell', 'pq_wrong_ko_finale', 'pq_finale', 'lodge_gone_below']) {
+            assert.ok(t.condition.includes(`!globalVars.${g}`), `timer skips on ${g}`);
+        }
+        assert.deepEqual(t.setGlobal, { lodge_laptop_nudge: true });
+        const handler = Object.values(sc.rooms).flatMap((rm) => rm.npcs || []).find((n) => n.id === 'ded_l_handler');
+        const [opened, nudge] = handler.eventMappings.slice(-2);
+        assert.equal(opened.eventPattern, 'laptop_desktop_opened');
+        assert.deepEqual(opened.setGlobal, { lodge_laptop_opened: true });
+        assert.equal(nudge.eventPattern, 'global_variable_changed:lodge_laptop_nudge');
+        assert.equal(nudge.onceOnly, true);
+        assert.match(nudge.condition, /!globalVars\.lodge_laptop_opened/);
+        assert.equal(nudge.sendTimedMessage.skipIfGlobal, 'lodge_laptop_opened');
+        assert.equal(nudge.sendTimedMessage.message,
+            "Your laptop can get into machines you can't walk up to. It needs a network first: open its Networks app and join the guest Wi-Fi.");
+    });
+}
