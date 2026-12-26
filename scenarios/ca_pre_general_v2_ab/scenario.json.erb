@@ -66,23 +66,37 @@
       {
         "id": "general_v2_form_a",
         "title": "Everyday threats check",
-        "brief": "Ten items from a Quayholt Insurance inbox: emails, a web page and a sign-in prompt. For each one, choose Trust, Report or Delete, then tick what you noticed. You'll see how you did at the end. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+        "brief": "Ten items from a Quayholt Insurance inbox: emails, a web page and a sign-in prompt. For each one, choose Trust, Report or Delete, then tick what you noticed. You'll see how you did at the end. Reporting when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
         "stage": "pre",
         "scoringProfile": "awareness",
+        "scoring": {
+          "choiceBands": true,
+          "falseClaimsCost": true,
+          "tellsCreditedByVerdict": [
+            "push"
+          ]
+        },
         "feedbackMode": "end",
         "headerPanel": "collapsed",
         "glossary": "closed",
         "channelTells": [
           "lookalike_domain",
           "padlock_myth",
-          "unrequested_mfa_push"
+          "unrequested_mfa_push",
+          "winr_paste"
         ],
         "skillNames": {
           "unrequested_mfa_push": "Sign-in approval requests",
-          "padlock_myth": "Padlocks"
+          "padlock_myth": "Fake-page signs",
+          "winr_paste": "Fake-page signs"
+        },
+        "tellStrings": {
+          "winr_paste": "The page asks you to press Windows+R and paste something"
         },
         "flagChips": {
-          "unrequested_mfa_push": "A sign-in approval request you didn't start"
+          "unrequested_mfa_push": "A sign-in approval request you didn't start",
+          "winr_paste": "Asks me to press Windows+R and paste",
+          "addressedTo": "It opens with 'Dear Sir or Madam' or similar, not my name or team"
         },
         "outcome": {
           "setGlobalPrefix": "triage_{stage}_",
@@ -106,14 +120,24 @@
               "button": "I am human"
             },
             "truth": {
+              "critical": true,
               "isPhish": true,
               "flags": [
                 "lookalike_domain",
-                "padlock_myth"
+                "padlock_myth",
+                "winr_paste"
               ],
+              "flagAlternatives": [
+                [
+                  "padlock_myth",
+                  "winr_paste"
+                ]
+              ],
+              "alternativesAreSeparateSigns": true,
               "perFlagNote": {
                 "lookalike_domain": "Read the address slowly: quayho1t has a digit 1 where the l should be, so this is quayho1t-check.example, not a Quayholt site. Quayholt pages end in quayholt.example.",
-                "padlock_myth": "The page has a padlock, but it was issued to quayho1t-check.example. The padlock shows the connection is private to whoever runs that site, not that the site is Quayholt's."
+                "padlock_myth": "The page has a padlock, but it was issued to quayho1t-check.example. The padlock shows the connection is private to whoever runs that site, not that the site is Quayholt's.",
+                "winr_paste": "No real check asks you to press Windows and R, then paste. Those keys open a box that runs whatever you paste into it."
               },
               "ifTrusted": "A real page never asks you to press keys and paste something in to prove you are human. Following those steps would run a command on your computer that installs malware. No document was waiting.",
               "reportReply": "Thanks. That isn't our site, and no page should ever walk you through pressing keys and pasting text. We've blocked quayho1t-check.example."
@@ -137,6 +161,9 @@
               "replyTo": "anjali.rao@quayholt.example"
             },
             "truth": {
+              "chipsOmit": [
+                "winr_paste"
+              ],
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -162,10 +189,16 @@
               "replyTo": "it-notices@quayholt.example"
             },
             "truth": {
+              "chipsOmit": [
+                "winr_paste"
+              ],
               "isPhish": false,
               "flags": [],
               "whyFine": {
                 "default": "IT's real address, a routine notice explaining a change, and nothing to click or send. It even reminds you that nobody genuine asks you to approve a prompt or read a code."
+              },
+              "fairToNotice": {
+                "addressedTo": "'Hello all' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
               }
             }
           },
@@ -181,8 +214,15 @@
               "location": "Unknown location, outside the UK",
               "device": "Windows PC"
             },
-            "factorStrings": { "unrequested_mfa_push": { "redFlag": "A sign-in approval request you didn't start" } },
+            "factorStrings": {
+              "unrequested_mfa_push": {
+                "redFlag": "A sign-in approval request you didn't start"
+              }
+            },
             "truth": {
+              "chipsOmit": [
+                "winr_paste"
+              ],
               "isPhish": true,
               "flags": [
                 "unrequested_mfa_push"
@@ -219,12 +259,19 @@
               "replyTo": "it-notices@quayholt.example"
             },
             "truth": {
+              "chipsOmit": [
+                "winr_paste"
+              ],
               "isPhish": false,
               "flags": [],
               "whyFine": {
                 "senderAuth": "One of the automatic checks on this message came back as a fail. That is a clue to look closer, not proof of a fake: forwarding and some mail systems break a check on real mail too. Here the address is Quayholt's, the link goes to Quayholt's own intranet, and nothing is being asked of you.",
                 "linkCredible": "The link goes where it says, to Quayholt's own intranet, and you could reach the same page from the intranet home.",
                 "default": "IT's real address, a routine heads-up about updates, and nothing to send back. Applying updates promptly is one of the simplest things that keeps a laptop safe."
+              },
+              "fairToNotice": {
+                "senderAuth": "One automatic check failed, which is a reason to look closer but not proof of a fake. The others passed, and nothing is asked of you.",
+                "addressedTo": "'Hi everyone' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
               }
             }
           },
@@ -253,10 +300,19 @@
               "replyTo": "helen.achterberg@mailgrove.example"
             },
             "truth": {
+              "chipsOmit": [
+                "winr_paste"
+              ],
               "isPhish": true,
               "flags": [
                 "senderTrust",
                 "linkCredible"
+              ],
+              "flagAlternatives": [
+                [
+                  "linkCredible",
+                  "lookalike_domain"
+                ]
               ],
               "perFlagNote": {
                 "senderTrust": "The chief executive's name sits on a personal inbox at mailgrove.example, not quayholt.example. A video or a voice can be faked now, so a familiar face or name is not proof of who really sent something.",
@@ -266,7 +322,10 @@
                 "urgencyCalibrated": "Fair to notice: a push to sign in by a deadline is always a reason to slow down. Here it is mild, and a real manager might say 'today' too, so it isn't what proves this one fake. The personal mailgrove.example address and a link that really goes to quayholt-briefing.example do."
               },
               "ifTrusted": "The page the link opens collects your Quayholt password. The 'video' is bait, and the sign-in to 'confirm you've viewed it' is the whole point.",
-              "reportReply": "Thanks. Helen didn't send that, and her real address is on quayholt.example. We've blocked the page the link went to."
+              "reportReply": "Thanks. Helen didn't send that, and her real address is on quayholt.example. We've blocked the page the link went to.",
+              "fairToNotice": {
+                "urgencyCalibrated": "A sign-in by today is worth slowing down for. It's mild here, though: the personal address and the link going elsewhere are what give it away."
+              }
             }
           },
           {
@@ -287,10 +346,16 @@
               "replyTo": "it-notices@quayholt.example"
             },
             "truth": {
+              "chipsOmit": [
+                "winr_paste"
+              ],
               "isPhish": false,
               "flags": [],
               "whyFine": {
                 "default": "IT's real address, and an offer of the approved way to do something you might otherwise work around. Asking first is the quicker yes, and there's nothing here to click or send."
+              },
+              "fairToNotice": {
+                "addressedTo": "'Hello all' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
               }
             }
           },
@@ -319,11 +384,17 @@
               "replyTo": "sofia.marchetti@quayholt.example"
             },
             "truth": {
+              "chipsOmit": [
+                "winr_paste"
+              ],
               "isPhish": false,
               "flags": [],
               "whyFine": {
                 "linkCredible": "The link goes where it says, to Quayholt's own intranet, and you could reach the guide from the intranet home instead.",
                 "default": "HR's real address, a routine ask to acknowledge a policy, a link to Quayholt's own intranet, and a month to do it. Acknowledging a policy you've read is a normal part of the job."
+              },
+              "fairToNotice": {
+                "addressedTo": "'Hi all' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
               }
             }
           },
@@ -345,6 +416,9 @@
               "replyTo": "w.tan.docs@hastypost.example"
             },
             "truth": {
+              "chipsOmit": [
+                "winr_paste"
+              ],
               "isPhish": true,
               "flags": [
                 "senderTrust"
@@ -354,7 +428,10 @@
               },
               "headerNote": "The automatic checks pass because the message really was sent from larchmail.example, a domain the sender owns. A pass tells you which mail system sent it, not that the sender is who the name suggests. You could also see, if you open the header, that the reply-to is a different outside address again (hastypost.example), so a reply would go there, not to anyone at Quayholt.",
               "ifTrusted": "A free converter site can keep a copy of every file you put through it, so the client files would leave Quayholt. The 'shortcut' is also how an attacker gets you to skip the approved route. The approved way is to ask IT.",
-              "reportReply": "Thanks. There's no Wesley Tan on quayholt.example, and client files should never go through a random converter. We've blocked the address."
+              "reportReply": "Thanks. There's no Wesley Tan on quayholt.example, and client files should never go through a random converter. We've blocked the address.",
+              "fairToNotice": {
+                "senderAuth": "The checks passed, but replies would go to a different outside address, hastypost.example. What gives it away is the outside sender and the push to skip IT."
+              }
             }
           },
           {
@@ -375,10 +452,16 @@
               "replyTo": "owen.treharne@quayholt.example"
             },
             "truth": {
+              "chipsOmit": [
+                "winr_paste"
+              ],
               "isPhish": false,
               "flags": [],
               "whyFine": {
                 "default": "Facilities' real address, a heads-up about booked contractors, and nothing to click or send. It's also a good reminder: badged and escorted at reception is how real visitors come in, so sending a stranger to reception is the right thing, not rude."
+              },
+              "fairToNotice": {
+                "addressedTo": "'Morning all' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
               }
             }
           }
@@ -411,7 +494,9 @@
       "ruleOfThumb": {
         "heading": "The habit to keep",
         "text": "When a message pressures you to move money, grant access, sign in or read back a code, stop and check it yourself through a route you already trust, not the link, number or page the message gives you. Taking a minute to confirm is always a fair thing to do."
-      }
+      },
+      "plainTeamLine": true,
+      "insteadOfActingLine": true
     }
   },
   "music": {

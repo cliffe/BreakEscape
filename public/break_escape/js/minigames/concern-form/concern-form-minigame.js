@@ -152,7 +152,7 @@ export class ConcernFormMinigame extends SocialOverlayScene {
             intro.dataset.autofocus = '1';
         }
         p.appendChild(intro);
-        if (this.config.guidance) p.appendChild(el('p', 'cf-guidance', this.config.guidance));
+        if (this.config.guidance && this.config.guidanceOnIntro) p.appendChild(el('p', 'cf-guidance', this.config.guidance));
         // The form keeps no state across a close or reload, so a reopen starts the picks again. Say so
         // on the Start card, as the sort drill does (E16 F-E16-8). strings.reloadNote: '' suppresses it.
         const reload = this.config.strings?.reloadNote === '' ? '' : this.text('reloadNote');
@@ -236,7 +236,8 @@ export class ConcernFormMinigame extends SocialOverlayScene {
             // batch-12 item 15: a report missing a `required` fact cannot be finished either. Opt-in
             // per chip; with none required the list is empty and Done appears as before.
             const missingRequired = Array.isArray(assess.missingRequired) ? assess.missingRequired : [];
-            if (this.checked !== 'empty' && !heldByConclusion && !missingRequired.length) {
+            const leftIn = assess.leftIn || [];
+            if (this.checked !== 'empty' && !heldByConclusion && !missingRequired.length && !leftIn.length) {
                 const done = el('button', 'cf-finish cf-button minigame-button', this.text('done'));
                 done.type = 'button';
                 this.addEventListener(done, 'click', () => this.finish());
@@ -245,6 +246,12 @@ export class ConcernFormMinigame extends SocialOverlayScene {
                 if (heldByConclusion) {
                     // R3-6.2: a picked conclusion's own `feedback` stands in for the generic line
                     const note = el('p', 'cf-must-remove', conclusionHold(this.config, assess));
+                    note.setAttribute('role', 'status');
+                    p.appendChild(note);
+                }
+                // each distinct reason once: two chips about the same worry may share one line
+                for (const text of new Set(leftIn.map((c) => c.feedback).filter(Boolean))) {
+                    const note = el('p', 'cf-must-remove', text);
                     note.setAttribute('role', 'status');
                     p.appendChild(note);
                 }
@@ -359,6 +366,7 @@ export class ConcernFormMinigame extends SocialOverlayScene {
         const assess = assessReport(this.config, [...this.picks]);
         if (this.config.requireNoConclusion && assess.conclusions.length > 0) return;
         if (Array.isArray(assess.missingRequired) && assess.missingRequired.length) return;
+        if (assess.leftIn?.length) return;
         this.gameResult = this.buildResult();
         this.complete(true);
     }

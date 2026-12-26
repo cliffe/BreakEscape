@@ -1,0 +1,12 @@
+{
+"finance_form_b/fb_seren_query": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"finance_form_b/fb_castell_bank": {"trust":"0! 0! 0! 0!","report":"60 100 80 60","delete":"40 60 50 40","verify":"60 100 80 60"},
+"finance_form_b/fb_bank_portal": {"trust":"0! 0! 0! 0!","report":"60 100 80 60","delete":"40 60 50 40","verify":"60 100 80 60"},
+"finance_form_b/fb_castell_invoice": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"finance_form_b/fb_quarter_end": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"finance_form_b/fb_insurance_renewal": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"finance_form_b/fb_creditors_spoof": {"trust":"0! 0! 0! 0!","report":"60 100 60 60","delete":"40 60 40 40","verify":"60 100 60 60"},
+"finance_form_b/fb_expenses_cutoff": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"finance_form_b/fb_system_maintenance": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"finance_form_b/fb_fd_vouchers": {"trust":"0! 0! 0! 0!","report":"60 100 87 60","delete":"40 60 53 40","verify":"60 100 87 60"}
+}

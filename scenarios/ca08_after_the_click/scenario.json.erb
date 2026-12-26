@@ -187,7 +187,7 @@
         "title": "Ayaan's inbox after the click",
         "brief": "You're covering Ayaan's inbox after the click. Six things have turned up. For each one, choose Trust, Report, Delete or Verify (ring the service desk or Anjali on a number you already hold), then tick what you noticed. A sign-in prompt has its own buttons. Reporting when you're unsure is always fine, but on a routine item, such as a maintenance notice, a report scores less than answering it or checking first. Ayaan clicked, so a message that seems to come from his account may not be his. Not everything here is part of the attack, so judge each message on its own.",
         "scoringProfile": "awareness",
-        "scoring": { "criticalPenalty": 10, "deleteCountsAsCaught": false },
+        "scoring": { "criticalPenalty": 10, "deleteCountsAsCaught": false, "choiceBands": true, "falseClaimsCost": true, "tellsCreditedByVerdict": ["push"] },
         "verifyVerdict": true,
         "feedbackMode": "immediate",
         "headerPanel": "off",
@@ -293,9 +293,10 @@
               }
             },
             "truth": {
+              "verdictPoints": {"delete": 0},
               "isPhish": true,
-              "kindLine": "This really did leave Ayaan's mailbox, but he did not write it, so someone is signed in as him. Report it straight away.",
-              "deleteLine": "Deleting this hides it, but whoever sent it is still signed in as Ayaan. Report it, so security can sign them out, change the password and warn the client.",
+              "kindLine": "This really did leave Ayaan's mailbox, but he did not write it, so someone is signed in as him. Report it straight away, or ring the service desk.",
+              "deleteLine": "Not this time. Deleting this hides it, but whoever sent it is still signed in as Ayaan. Report it, so security can sign them out, change the password and warn the client.",
               "missLabel": "leaving a message the attacker sent from Ayaan's account",
               "flags": [
                 "unexpected_sent_item",
@@ -334,9 +335,10 @@
               }
             },
             "truth": {
+              "verdictPoints": {"delete": 0},
               "isPhish": true,
               "kindLine": "This notice is genuine, but Ayaan did not reset his password, so someone else did. Report it, or ring the service desk.",
-              "deleteLine": "Deleting this only removes the notice. Someone else still has the new password. Report it, so security can reset it again and sign them out.",
+              "deleteLine": "Not this time. Deleting this only removes the notice. Someone else still has the new password. Report it, so security can reset it again and sign them out.",
               "missLabel": "ignoring a password reset Ayaan didn't ask for",
               "flags": [
                 "unrequested_reset"
@@ -368,6 +370,7 @@
               "replyTo": "reuben.ofori@quayholt.example"
             },
             "truth": {
+              "verdictPoints": {"report": 60, "delete": 30},
               "isPhish": false,
               "flags": [],
               "reportLine": "Reported, and that is a fair call here. A claims file sent to the wrong client is a data incident, so passing it to security costs a colleague only a minute and puts the right people on it.",
@@ -394,9 +397,11 @@
               }
             },
             "truth": {
+              "verdictPoints": {"delete": 0},
+              "verifyLine": "Ringing the service desk is right: a ransom note needs them at once. Leave the device as it is and don't try to open the files again.",
               "isPhish": true,
               "kindLine": "This is a ransom note. Report it at once and leave the device as it is.",
-              "deleteLine": "Deleting the note doesn't unlock anything, and security may need to see it. Report it at once and leave the device as it is.",
+              "deleteLine": "Not this time. Deleting the note doesn't unlock anything, and security may need to see it. Report it at once and leave the device as it is.",
               "flags": [
                 "ransomware_note"
               ],
@@ -426,7 +431,6 @@
               "replyTo": "it-servicedesk@quayholt.example"
             },
             "truth": {
-              "verdictPoints": { "report": 30 },
               "isPhish": false,
               "flags": [],
               "whyFine": {

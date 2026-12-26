@@ -14,7 +14,7 @@
     "thirdParties": "Outside inboxes an impostor owns, so their automatic checks pass: mailgrove.example and hastypost.example (already in the roster), larchmail.example and itrollout-support.example (new)."
   },
   "_formPairing": {
-    "_use": "Item n in form A matches item n in form B on kind, phish or genuine, the scored-flag multiset and difficulty; only the lure content differs. Per form: 10 items (4 phish, 6 genuine; 8 emails, 1 page, 1 sign-in prompt). Scored-flag multiset per form: senderTrust 2, linkCredible 1, lookalike_domain 1, padlock_myth 1, unrequested_mfa_push 1 (6 scored flags, identical in A and B). Row 8 no longer scores reply_to_differs (C1 P1-M1, following the built forms' C2-M6 decision: episode defend rounds run headerPanel off, so no episode teaches header reading); the reply-to point is kept in each item's headerNote as a 'you could also see' line, and reply_to_differs is removed from channelTells. Difficulty mix per form: 5 easy, 4 medium, 1 hard, identical in A and B. Phish at ordinal slots 2, 4, 6, 8 before the generator's PERMUTE. Row 8 is the pass-but-bad phish (SPF, DKIM, DMARC all pass); row 5 is the fail-but-fine genuine item (DKIM fail). Verify is off: no call or voicemail item, and the page (row 2) offers Trust/Report/Delete only.",
+    "_use": "Item n in form A matches item n in form B on kind, phish or genuine, the scored-flag multiset and difficulty; only the lure content differs. Per form: 10 items (4 phish, 6 genuine; 8 emails, 1 page, 1 sign-in prompt). Scored-flag multiset per form: senderTrust 2, linkCredible 1, lookalike_domain 1, padlock_myth 1, unrequested_mfa_push 1 (6 scored flags, identical in A and B). Row 2 has a second way to earn the padlock_myth mark in each form: winr_paste in A ('Asks me to press Windows+R and paste') and download_run in B ('Asks me to download and run something'). Each is offered on row 2 only. Row 8 no longer scores reply_to_differs (C1 P1-M1, following the built forms' C2-M6 decision: episode defend rounds run headerPanel off, so no episode teaches header reading); the reply-to point is kept in each item's headerNote as a 'you could also see' line, and reply_to_differs is removed from channelTells. Difficulty mix per form: 5 easy, 4 medium, 1 hard, identical in A and B. Phish at ordinal slots 2, 4, 6, 8 before the generator's PERMUTE. Row 8 is the pass-but-bad phish (SPF, DKIM, DMARC all pass); row 5 is the fail-but-fine genuine item (DKIM fail). Verify is off: no call or voicemail item, and the page (row 2) offers Trust/Report/Delete only.",
     "rows": [
       "1 | email | genuine | all pass | easy | core_04 | A: Anjali, your report actioned | B: Anjali, report closed",
       "2 | page | phish | lookalike_domain, padlock_myth | (no header) | medium | core_08 | A: 'verify you are human' on quayho1t-check.example | B: 'update required' on quayholt-update.example",
@@ -33,16 +33,18 @@
       "id": "general_v2_form_a",
       "_form": "general_v2 parallel form A. Authored as pre; the BA check pair launches it as post (the generator sets stage). Item n matches item n in general_v2_form_b; the table is in _formPairing above.",
       "title": "Everyday threats check",
-      "brief": "Ten items from a Quayholt Insurance inbox: emails, a web page and a sign-in prompt. For each one, choose Trust, Report or Delete, then tick what you noticed. You'll see how you did at the end. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+      "brief": "Ten items from a Quayholt Insurance inbox: emails, a web page and a sign-in prompt. For each one, choose Trust, Report or Delete, then tick what you noticed. You'll see how you did at the end. Reporting when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
       "stage": "pre",
       "pairedWith": "general_v2_form_b",
       "scoringProfile": "awareness",
+      "scoring": { "choiceBands": true, "falseClaimsCost": true, "tellsCreditedByVerdict": ["push"] },
       "feedbackMode": "end",
       "headerPanel": "collapsed",
       "glossary": "closed",
-      "channelTells": ["lookalike_domain", "padlock_myth", "unrequested_mfa_push"],
-      "skillNames": { "unrequested_mfa_push": "Sign-in approval requests", "padlock_myth": "Padlocks" },
-      "flagChips": { "unrequested_mfa_push": "A sign-in approval request you didn't start" },
+      "channelTells": ["lookalike_domain", "padlock_myth", "unrequested_mfa_push", "winr_paste"],
+      "skillNames": { "unrequested_mfa_push": "Sign-in approval requests", "padlock_myth": "Fake-page signs", "winr_paste": "Fake-page signs" },
+      "tellStrings": { "winr_paste": "The page asks you to press Windows+R and paste something" },
+      "flagChips": { "unrequested_mfa_push": "A sign-in approval request you didn't start", "winr_paste": "Asks me to press Windows+R and paste", "addressedTo": "It opens with 'Dear Sir or Madam' or similar, not my name or team" },
       "outcome": { "setGlobalPrefix": "triage_{stage}_", "passPercent": 0 },
       "messages": [
         {
@@ -54,6 +56,7 @@
           "body": "Hi,\nThanks for reporting that odd email last week. You did exactly the right thing. We've blocked the sender and pulled the message from everyone's inbox, so there's nothing more for you to do.\nReports like yours are how we catch these early, so please keep sending them.\nAnjali\nInformation Security",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "quayholt.example", "replyTo": "anjali.rao@quayholt.example" },
           "truth": {
+            "chipsOmit": ["winr_paste"],
             "isPhish": false,
             "flags": [],
             "whyFine": {
@@ -75,11 +78,14 @@
             "button": "I am human"
           },
           "truth": {
+            "critical": true,
             "isPhish": true,
-            "flags": ["lookalike_domain", "padlock_myth"],
+            "flags": ["lookalike_domain", "padlock_myth", "winr_paste"],
+            "flagAlternatives": [["padlock_myth", "winr_paste"]], "alternativesAreSeparateSigns": true,
             "perFlagNote": {
               "lookalike_domain": "Read the address slowly: quayho1t has a digit 1 where the l should be, so this is quayho1t-check.example, not a Quayholt site. Quayholt pages end in quayholt.example.",
-              "padlock_myth": "The page has a padlock, but it was issued to quayho1t-check.example. The padlock shows the connection is private to whoever runs that site, not that the site is Quayholt's."
+              "padlock_myth": "The page has a padlock, but it was issued to quayho1t-check.example. The padlock shows the connection is private to whoever runs that site, not that the site is Quayholt's.",
+              "winr_paste": "No real check asks you to press Windows and R, then paste. Those keys open a box that runs whatever you paste into it."
             },
             "ifTrusted": "A real page never asks you to press keys and paste something in to prove you are human. Following those steps would run a command on your computer that installs malware. No document was waiting.",
             "reportReply": "Thanks. That isn't our site, and no page should ever walk you through pressing keys and pasting text. We've blocked quayho1t-check.example."
@@ -94,10 +100,14 @@
           "body": "Hello all,\nFrom this week your Quayholt account uses 2-step verification (also called MFA). After your password, the authenticator app on your phone will ask you to approve the sign-in.\nTwo things to remember: approve a prompt only when you started the sign-in yourself, and the service desk will never ask you to approve one or read out a code. There's nothing to set up and nothing to send back.\nQuayholt IT",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "quayholt.example", "replyTo": "it-notices@quayholt.example" },
           "truth": {
+            "chipsOmit": ["winr_paste"],
             "isPhish": false,
             "flags": [],
             "whyFine": {
               "default": "IT's real address, a routine notice explaining a change, and nothing to click or send. It even reminds you that nobody genuine asks you to approve a prompt or read a code."
+            },
+            "fairToNotice": {
+              "addressedTo": "'Hello all' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
             }
           }
         },
@@ -115,6 +125,7 @@
           },
           "factorStrings": { "unrequested_mfa_push": { "redFlag": "A sign-in approval request you didn't start" } },
           "truth": {
+            "chipsOmit": ["winr_paste"],
             "isPhish": true,
             "flags": ["unrequested_mfa_push"],
             "perFlagNote": {
@@ -134,12 +145,17 @@
           "links": [ { "id": "updates", "text": "intranet.quayholt.example/updates", "destination": "https://intranet.quayholt.example/updates" } ],
           "auth": { "spf": "pass", "dkim": "fail", "dmarc": "pass", "envelopeFrom": "quayholt.example", "replyTo": "it-notices@quayholt.example" },
           "truth": {
+            "chipsOmit": ["winr_paste"],
             "isPhish": false,
             "flags": [],
             "whyFine": {
               "senderAuth": "One of the automatic checks on this message came back as a fail. That is a clue to look closer, not proof of a fake: forwarding and some mail systems break a check on real mail too. Here the address is Quayholt's, the link goes to Quayholt's own intranet, and nothing is being asked of you.",
               "linkCredible": "The link goes where it says, to Quayholt's own intranet, and you could reach the same page from the intranet home.",
               "default": "IT's real address, a routine heads-up about updates, and nothing to send back. Applying updates promptly is one of the simplest things that keeps a laptop safe."
+            },
+            "fairToNotice": {
+              "senderAuth": "One automatic check failed, which is a reason to look closer but not proof of a fake. The others passed, and nothing is asked of you.",
+              "addressedTo": "'Hi everyone' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
             }
           }
         },
@@ -153,8 +169,10 @@
           "links": [ { "id": "video", "text": "team-briefing.quayholt.example", "destination": "https://quayholt-briefing.example/play" } ],
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "mailgrove.example", "replyTo": "helen.achterberg@mailgrove.example" },
           "truth": {
+            "chipsOmit": ["winr_paste"],
             "isPhish": true,
             "flags": ["senderTrust", "linkCredible"],
+            "flagAlternatives": [["linkCredible", "lookalike_domain"]],
             "perFlagNote": {
               "senderTrust": "The chief executive's name sits on a personal inbox at mailgrove.example, not quayholt.example. A video or a voice can be faked now, so a familiar face or name is not proof of who really sent something.",
               "linkCredible": "The link text says team-briefing.quayholt.example, but it actually goes to quayholt-briefing.example, a different site that asks for your Quayholt password."
@@ -163,7 +181,10 @@
               "urgencyCalibrated": "Fair to notice: a push to sign in by a deadline is always a reason to slow down. Here it is mild, and a real manager might say 'today' too, so it isn't what proves this one fake. The personal mailgrove.example address and a link that really goes to quayholt-briefing.example do."
             },
             "ifTrusted": "The page the link opens collects your Quayholt password. The 'video' is bait, and the sign-in to 'confirm you've viewed it' is the whole point.",
-            "reportReply": "Thanks. Helen didn't send that, and her real address is on quayholt.example. We've blocked the page the link went to."
+            "reportReply": "Thanks. Helen didn't send that, and her real address is on quayholt.example. We've blocked the page the link went to.",
+            "fairToNotice": {
+              "urgencyCalibrated": "A sign-in by today is worth slowing down for. It's mild here, though: the personal address and the link going elsewhere are what give it away."
+            }
           }
         },
         {
@@ -175,10 +196,14 @@
           "body": "Hello all,\nIf a file is too big to email, or you'd like to try a new app or online tool for work, ask us first. There's a request form on the intranet, and we'll usually say yes quickly and point you to a safe way to do it.\nThe reason we ask is that free converter sites and random apps can leak the files you put through them. You won't get in trouble for asking; that's what we're here for.\nQuayholt IT",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "quayholt.example", "replyTo": "it-notices@quayholt.example" },
           "truth": {
+            "chipsOmit": ["winr_paste"],
             "isPhish": false,
             "flags": [],
             "whyFine": {
               "default": "IT's real address, and an offer of the approved way to do something you might otherwise work around. Asking first is the quicker yes, and there's nothing here to click or send."
+            },
+            "fairToNotice": {
+              "addressedTo": "'Hello all' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
             }
           }
         },
@@ -191,6 +216,7 @@
           "body": "Hi,\nI know IT are backed up, so here's a shortcut while we wait. Rather than raise a ticket, run the client files through a free converter site and send them straight on. I've used it plenty. Reply to me and I'll send you the link.\nSaves us a few days.\nWesley",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "larchmail.example", "replyTo": "w.tan.docs@hastypost.example" },
           "truth": {
+            "chipsOmit": ["winr_paste"],
             "isPhish": true,
             "flags": ["senderTrust"],
             "perFlagNote": {
@@ -198,7 +224,10 @@
             },
             "headerNote": "The automatic checks pass because the message really was sent from larchmail.example, a domain the sender owns. A pass tells you which mail system sent it, not that the sender is who the name suggests. You could also see, if you open the header, that the reply-to is a different outside address again (hastypost.example), so a reply would go there, not to anyone at Quayholt.",
             "ifTrusted": "A free converter site can keep a copy of every file you put through it, so the client files would leave Quayholt. The 'shortcut' is also how an attacker gets you to skip the approved route. The approved way is to ask IT.",
-            "reportReply": "Thanks. There's no Wesley Tan on quayholt.example, and client files should never go through a random converter. We've blocked the address."
+            "reportReply": "Thanks. There's no Wesley Tan on quayholt.example, and client files should never go through a random converter. We've blocked the address.",
+            "fairToNotice": {
+              "senderAuth": "The checks passed, but replies would go to a different outside address, hastypost.example. What gives it away is the outside sender and the push to skip IT."
+            }
           }
         },
         {
@@ -211,11 +240,15 @@
           "links": [ { "id": "guide", "text": "intranet.quayholt.example/new-starter-guide", "destination": "https://intranet.quayholt.example/new-starter-guide" } ],
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "quayholt.example", "replyTo": "sofia.marchetti@quayholt.example" },
           "truth": {
+            "chipsOmit": ["winr_paste"],
             "isPhish": false,
             "flags": [],
             "whyFine": {
               "linkCredible": "The link goes where it says, to Quayholt's own intranet, and you could reach the guide from the intranet home instead.",
               "default": "HR's real address, a routine ask to acknowledge a policy, a link to Quayholt's own intranet, and a month to do it. Acknowledging a policy you've read is a normal part of the job."
+            },
+            "fairToNotice": {
+              "addressedTo": "'Hi all' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
             }
           }
         },
@@ -228,10 +261,14 @@
           "body": "Morning all,\nLift engineers are in on Thursday to service the lifts. They'll sign in at reception, wear a visitor badge and be escorted, so you don't need to let anyone in or hold a door for them.\nIf someone you don't know asks you to let them through, it's fine to point them to reception; that's the whole point of the badge.\nOwen\nFacilities",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "quayholt.example", "replyTo": "owen.treharne@quayholt.example" },
           "truth": {
+            "chipsOmit": ["winr_paste"],
             "isPhish": false,
             "flags": [],
             "whyFine": {
               "default": "Facilities' real address, a heads-up about booked contractors, and nothing to click or send. It's also a good reminder: badged and escorted at reception is how real visitors come in, so sending a stranger to reception is the right thing, not rude."
+            },
+            "fairToNotice": {
+              "addressedTo": "'Morning all' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
             }
           }
         }
@@ -241,16 +278,18 @@
       "id": "general_v2_form_b",
       "_form": "general_v2 parallel form B. Authored as post; the BA check pair launches it as pre (the generator sets stage). Item n matches item n in general_v2_form_a; the table is in _formPairing above.",
       "title": "Everyday threats check",
-      "brief": "Ten items from a Quayholt Insurance inbox: emails, a web page and a sign-in prompt. For each one, choose Trust, Report or Delete, then tick what you noticed. You'll see how you did at the end. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+      "brief": "Ten items from a Quayholt Insurance inbox: emails, a web page and a sign-in prompt. For each one, choose Trust, Report or Delete, then tick what you noticed. You'll see how you did at the end. Reporting when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
       "stage": "post",
       "pairedWith": "general_v2_form_a",
       "scoringProfile": "awareness",
+      "scoring": { "choiceBands": true, "falseClaimsCost": true, "tellsCreditedByVerdict": ["push"] },
       "feedbackMode": "end",
       "headerPanel": "collapsed",
       "glossary": "closed",
-      "channelTells": ["lookalike_domain", "padlock_myth", "unrequested_mfa_push"],
-      "skillNames": { "unrequested_mfa_push": "Sign-in approval requests", "padlock_myth": "Padlocks" },
-      "flagChips": { "unrequested_mfa_push": "A sign-in approval request you didn't start" },
+      "channelTells": ["lookalike_domain", "padlock_myth", "unrequested_mfa_push", "download_run"],
+      "skillNames": { "unrequested_mfa_push": "Sign-in approval requests", "padlock_myth": "Fake-page signs", "download_run": "Fake-page signs" },
+      "tellStrings": { "download_run": "The page asks you to download and run something" },
+      "flagChips": { "unrequested_mfa_push": "A sign-in approval request you didn't start", "download_run": "Asks me to download and run something", "addressedTo": "It opens with 'Dear Sir or Madam' or similar, not my name or team" },
       "outcome": { "setGlobalPrefix": "triage_{stage}_", "passPercent": 0 },
       "messages": [
         {
@@ -262,6 +301,7 @@
           "body": "Hi,\nJust to close the loop on the message you reported yesterday. It was a fake, and you were right to send it on. We've blocked the sender and taken the same message out of other inboxes.\nThere's nothing more for you to do. Thank you for reporting it so quickly.\nAnjali\nInformation Security",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "quayholt.example", "replyTo": "anjali.rao@quayholt.example" },
           "truth": {
+            "chipsOmit": ["download_run"],
             "isPhish": false,
             "flags": [],
             "whyFine": {
@@ -283,11 +323,14 @@
             "button": "Download update"
           },
           "truth": {
+            "critical": true,
             "isPhish": true,
-            "flags": ["lookalike_domain", "padlock_myth"],
+            "flags": ["lookalike_domain", "padlock_myth", "download_run"],
+            "flagAlternatives": [["padlock_myth", "download_run"]], "alternativesAreSeparateSigns": true,
             "perFlagNote": {
               "lookalike_domain": "The address is quayholt-update.example, a separate site with a word added by a hyphen. Quayholt's own pages end in quayholt.example.",
-              "padlock_myth": "The page tells you to trust the padlock, but it was issued to quayholt-update.example. A padlock only means the connection is private, not that the site is Quayholt's or that the download is safe."
+              "padlock_myth": "The page tells you to trust the padlock, but it was issued to quayholt-update.example. A padlock only means the connection is private, not that the site is Quayholt's or that the download is safe.",
+              "download_run": "The page says you must run its download before the video will play. A program you run works with your access, so it can open whatever you can open."
             },
             "ifTrusted": "The 'update' is malware. Real updates for your work laptop come through IT, not a download a web page pushes at you to watch a video.",
             "reportReply": "Thanks. That isn't our site, and updates don't arrive as a download a page tells you to run. We've blocked quayholt-update.example."
@@ -302,10 +345,14 @@
           "body": "Hello all,\nThe Quayholt password manager is now set up on work laptops. It remembers a different strong password for every account, so you don't have to, and it fills your password in only on the right website.\nThat last part is handy: if it offers nothing on a sign-in page, look again at the web address before you type. There's a short guide on the intranet, and nothing to send back.\nQuayholt IT",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "quayholt.example", "replyTo": "it-notices@quayholt.example" },
           "truth": {
+            "chipsOmit": ["download_run"],
             "isPhish": false,
             "flags": [],
             "whyFine": {
               "default": "IT's real address, a routine rollout notice, and nothing to click or send. The tip it gives is a real one: a password manager that stays quiet on a page is a sign the address may not be the real one."
+            },
+            "fairToNotice": {
+              "addressedTo": "'Hello all' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
             }
           }
         },
@@ -323,6 +370,7 @@
           },
           "factorStrings": { "unrequested_mfa_push": { "redFlag": "A sign-in approval request you didn't start" } },
           "truth": {
+            "chipsOmit": ["download_run"],
             "isPhish": true,
             "flags": ["unrequested_mfa_push"],
             "perFlagNote": {
@@ -342,12 +390,17 @@
           "links": [ { "id": "patches", "text": "intranet.quayholt.example/patches", "destination": "https://intranet.quayholt.example/patches" } ],
           "auth": { "spf": "pass", "dkim": "fail", "dmarc": "pass", "envelopeFrom": "quayholt.example", "replyTo": "it-notices@quayholt.example" },
           "truth": {
+            "chipsOmit": ["download_run"],
             "isPhish": false,
             "flags": [],
             "whyFine": {
               "senderAuth": "One automatic check on this message failed. Treat that as a reason to look closer, not as proof it's fake: real mail fails a check now and then when it's forwarded or passed through certain systems. Here the address is Quayholt's, the link goes to the intranet, and nothing is being asked of you.",
               "linkCredible": "The link goes where it says, to Quayholt's own intranet.",
               "default": "IT's real address, a routine patch notice, and nothing to send back. Letting patches install promptly is a simple way to keep a laptop safe."
+            },
+            "fairToNotice": {
+              "senderAuth": "A failed check is a good reason to look again. On its own it doesn't prove a fake: the other checks passed, and there's nothing for you to do.",
+              "addressedTo": "'Hi everyone' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
             }
           }
         },
@@ -361,8 +414,10 @@
           "links": [ { "id": "assistant", "text": "ai.quayholt.example/start", "destination": "https://quayholt-ai.example/signin" } ],
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "mailgrove.example", "replyTo": "priya.nadar@mailgrove.example" },
           "truth": {
+            "chipsOmit": ["download_run"],
             "isPhish": true,
             "flags": ["senderTrust", "linkCredible"],
+            "flagAlternatives": [["linkCredible", "lookalike_domain"]],
             "perFlagNote": {
               "senderTrust": "The name is dressed up as IT, but it sits on a personal inbox at mailgrove.example, not quayholt.example. A smartly written email is easy to produce; it doesn't prove who sent it.",
               "linkCredible": "The link text says ai.quayholt.example, but it goes to quayholt-ai.example, a different site built to collect your Quayholt password."
@@ -380,10 +435,14 @@
           "body": "Hello all,\nIf you need to store or share work files online, use the Quayholt-approved cloud space. There's a short how-to on the intranet, and we can set you up quickly if you don't have it yet.\nPlease don't drop work files into a personal cloud account or a personal email; once they're there we can't protect them. Ask us and we'll sort a safe way.\nQuayholt IT",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "quayholt.example", "replyTo": "it-notices@quayholt.example" },
           "truth": {
+            "chipsOmit": ["download_run"],
             "isPhish": false,
             "flags": [],
             "whyFine": {
               "default": "IT's real address, and guidance on the approved way to store files, with nothing to click or send. Using the approved space, and asking when you're stuck, is the safe route."
+            },
+            "fairToNotice": {
+              "addressedTo": "'Hello all' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
             }
           }
         },
@@ -396,13 +455,21 @@
           "body": "Hi,\nAs part of the rollout we've posted you a USB stick with the software for your new laptop dock. When it arrives, plug it into your laptop and run the setup file on it.\nOur engineer Ross set it up for you, so there's nothing to wait on from the service desk.\nDale",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "itrollout-support.example", "replyTo": "d.ferris@hastypost.example" },
           "truth": {
+            "chipsOmit": ["download_run"],
             "isPhish": true,
             "flags": ["senderTrust"],
             "perFlagNote": {
               "senderTrust": "The name reads like IT, but the address is an outside inbox at itrollout-support.example, not quayholt.example. Quayholt IT writes from the Quayholt domain."
             },
+            "fairToNotice": {
+              "pretextRelevant": "A USB stick you never asked for is odd, and a reason not to plug it in. What gives this message away is the outside address, which isn't Quayholt's.",
+              "senderAuth": "The checks passed, but replies would go to a different outside address, hastypost.example. What gives it away is that the sender isn't Quayholt either."
+            },
+            "whyFine": {
+              "lookalike_domain": "itrollout-support.example doesn't copy a real address, so it isn't a look-alike. It's simply an outside address rather than Quayholt's, which is the sign to catch here."
+            },
             "headerNote": "The automatic checks pass because the message really was sent from itrollout-support.example, a domain the sender owns. A pass shows which mail system sent it, not that the sender is Quayholt IT. You could also see, if you open the header, that the reply-to is a different outside address again (hastypost.example), so a reply wouldn't reach anyone at Quayholt.",
-            "ifTrusted": "Plugging in an unexpected USB and running a file on it can install malware before you've done anything else. Real IT doesn't post you a USB to run yourself; a parcel or a message you weren't expecting is one to check, not to act on.",
+            "ifTrusted": "Plugging in an unexpected USB and running a file on it can install malware straight away. Real IT doesn't post you a USB to run yourself; a parcel or a message you weren't expecting is one to check, not to act on.",
             "reportReply": "Thanks. There's no Dale Ferris on quayholt.example, and we don't post USBs for you to run. If a stick turns up, don't plug it in; hand it to the service desk."
           }
         },
@@ -416,6 +483,7 @@
           "links": [ { "id": "pulse", "text": "intranet.quayholt.example/pulse", "destination": "https://intranet.quayholt.example/pulse" } ],
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "quayholt.example", "replyTo": "peopleteam@quayholt.example" },
           "truth": {
+            "chipsOmit": ["download_run"],
             "isPhish": false,
             "flags": [],
             "whyFine": {
@@ -433,10 +501,14 @@
           "body": "Morning all,\nThere's a planned fire drill on Friday morning. When the alarm sounds, leave by the nearest exit and gather at the meeting point in the car park.\nIt's only a drill, so no need to reply or sign anything. Fire wardens will be in their hi-vis to point the way.\nOwen\nFacilities",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "quayholt.example", "replyTo": "owen.treharne@quayholt.example" },
           "truth": {
+            "chipsOmit": ["download_run"],
             "isPhish": false,
             "flags": [],
             "whyFine": {
               "default": "Facilities' real address, a notice about a planned drill, and nothing to click or send back."
+            },
+            "fairToNotice": {
+              "addressedTo": "'Morning all' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
             }
           }
         }

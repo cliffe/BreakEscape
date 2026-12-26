@@ -1,0 +1,9 @@
+{
+"e2_recruitment_inbox/e2_agency_shortlist": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0"},
+"e2_recruitment_inbox/e2_portfolio_lookalike": {"trust":"0! 0! 0! 0!","report":"60 100 60 60","delete":"40 60 40 40"},
+"e2_recruitment_inbox/e2_cv_pdf": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0"},
+"e2_recruitment_inbox/e2_enable_content": {"trust":"0! 0! 0! 0!","report":"60 100 60 60","delete":"40 60 40 40"},
+"e2_recruitment_inbox/e2_cv_docx": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0"},
+"e2_recruitment_inbox/e2_cv_password_zip": {"trust":"0! 0! 0! 0!","report":"60 100 60 60","delete":"40 60 40 40"},
+"e2_recruitment_inbox/e2_colin_interviews": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0"}
+}
