@@ -1104,6 +1104,18 @@ hintsTest('ask: a hinted row brings the family and the kind shows', 'ask', async
     assert.equal(q('[data-finding="f1"] .network-finding-kind').textContent, `Kind: ${KIND.name}`);
 });
 
+hintsTest('a hinted card does not repeat its own name, and a talk card says who it is for', 'ask', async () => {
+    const at = (id, cls) => [...document.querySelectorAll(`[data-technique="${id}"] ${cls}`)].map(e => e.textContent);
+    const card = { ...CARD_A, families: [{ id: 'own', name: CARD_A.name }], knackAt: 2, knack: false, machines: [] };
+    const talk = { ...CARD_B, families: [{ id: 'other', name: 'Something else' }], worksOn: { class: 'talk' } };
+    await mount(ENTRY({ techniqueHints: 'ask', techniques: { factory_defaults: card, old_firmware: talk } }));
+    assert.deepEqual(at('factory_defaults', '.network-technique-type'), []);
+    assert.deepEqual(at('factory_defaults', '.network-technique-mastery'), ['Worked on 0 of 2 machines']);
+    assert.deepEqual(at('factory_defaults', '.network-technique-works'), ['Default login']);
+    assert.deepEqual(at('old_firmware', '.network-technique-works'), ['For talking to people']);
+    assert.deepEqual(at('old_firmware', '.network-technique-mastery'), ['Families: Something else']);
+});
+
 hintsTest('a talk technique shows no machines count', 'ask', async () => {
     const at = (cls) => M.masteryLines({ techniques: { t: { knackAt: 2, machines: [], worksOn: { class: cls } } } }, 't');
     assert.deepEqual(at('talk'), []);

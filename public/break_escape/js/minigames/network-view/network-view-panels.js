@@ -36,7 +36,7 @@ import {
     pendingKey, isOpsBlock, offersSweep, offersScan, rowServices, serviceLine, offersCheck, offersConfirm, rowFindings,
     findingClassWord, severityWord, statusWord, findingSummary, falseReason, severityClass, findingNeeds, needLine,
     needMark, isFixed, FIXED_TEXT, checkTarget, findFinding, techniqueList, accessTag, isTechniqueSession,
-    useTarget, parseCheckTarget, parseUseTarget, openWho, fitsOf, canTryOn, hintMode, masteryLines,
+    useTarget, parseCheckTarget, parseUseTarget, openWho, fitsOf, canTryOn, hintMode, masteryLines, TALK_WORKS_TEXT,
     refusalLine, refusalText, workedHere, WORKED_HERE_TEXT, kindLine, kindOpen, opensKind, workedOn
 } from './ops-model.js';
 import {
@@ -832,13 +832,15 @@ export class PanelsRenderer {
         const ready = !!hit && !!card;
         const use = ready ? this.controlText('use', useTarget(card.id, hit.finding.id)) : { busy: false, text: CONTROLS.use.label };
         const busy = ready && use.busy;
+        // A talk technique never works on a machine: say so in place of the bare class word
+        const works = (t) => (hintMode(this.view) && this.view.techniques[t.id].worksOn?.class === 'talk' ? TALK_WORKS_TEXT : t.worksOn);
         const list = cards.map(t => {
             const on = t.id === this.selectedTechnique;
             return `<li class="network-technique${on ? ' network-technique-selected' : ''}" data-technique="${escapeHtml(t.id)}" data-selected="${on ? 'true' : 'false'}" draggable="true">`
                 + `<button type="button" class="minigame-button network-row-action network-technique-select" data-action="select-technique" aria-pressed="${on ? 'true' : 'false'}">${this.cardArtHtml(t)}${escapeHtml(t.name)}</button>`
                 + (t.summary ? `<span class="network-technique-summary">${escapeHtml(t.summary)}</span>` : '')
-                + `<span class="network-technique-type">Type: ${escapeHtml(t.name)}</span>`
-                + (t.worksOn ? `<span class="network-technique-works">${escapeHtml(t.worksOn)}</span>` : '')
+                + (hintMode(this.view) ? '' : `<span class="network-technique-type">Type: ${escapeHtml(t.name)}</span>`)
+                + (works(t) ? `<span class="network-technique-works">${escapeHtml(works(t))}</span>` : '')
                 + (hit ? this.workedHtml(t.id, hit.row.id) : '')
                 + masteryLines(this.view, t.id).map(l => `<span class="network-technique-mastery">${escapeHtml(l)}</span>`).join('')
                 + '</li>';

@@ -475,6 +475,7 @@ export function canTryOn(view, row, finding) {
 }
 
 const KNACK_EARNED_TEXT = 'Knack: a check now settles what this fits.';
+export const TALK_WORKS_TEXT = 'For talking to people';
 export const WORKED_HERE_TEXT = 'Already worked here';
 
 /** A held card's mastery lines, from the fields the server sends for it (none otherwise). */
@@ -482,7 +483,8 @@ export function masteryLines(view, id) {
     const t = view?.techniques?.[id];
     const names = (list) => (Array.isArray(list) ? list : []).map(x => x?.name).filter(n => typeof n === 'string' && n);
     const out = [];
-    const families = names(t?.families);
+    // In a hinted scenario a single family named after its card would only repeat the title
+    const families = names(t?.families).filter((f, _i, all) => !(hintMode(view) && all.length === 1 && f === t.name));
     if (families.length) out.push(`Families: ${families.join(', ')}`);
     const machines = names(t?.machines);
     const worked = machines.length ? `: ${machines.join(', ')}` : '';
