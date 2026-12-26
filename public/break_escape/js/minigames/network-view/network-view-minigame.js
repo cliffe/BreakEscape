@@ -85,7 +85,7 @@ import { escapeHtml } from '../../utils/escape-html.js';
 import { MORE_BELOW_TEXT } from '../../utils/more-below.js';
 import { scrollOnWhenTapped } from '../../utils/scroll-cue.js';
 import {
-    pendingKey, refusalText, applyOpsAnswer, isOpsBlock, offersSweep, offersScan, rowServices,
+    pendingKey, refusalText, applyOpsAnswer, applyConfirmAnswer, isOpsBlock, offersSweep, offersScan, rowServices,
     offersCheck, offersConfirm, rowFindings, findingSummary, falseReason, findingNeeds, isFixed,
     parseCheckTarget, findFinding, techniqueList, techniqueItemId, accessTag, isTechniqueSession,
     parseUseTarget, findTechnique, refusalLine, isWrongPick, opensKind, keepKinds, hintMode, sessionWho, unplugNoticeText, maskKinds, maskAnswer
@@ -964,6 +964,7 @@ export class NetworkViewMinigame extends MinigameScene {
             const entry = (body?.footholds || []).find(f => f?.id === this.footholdId);
             const hinted = entry && findFinding(entry, findingId)?.finding;
             this.noteKind(findingId, hinted?.family, hinted?.severity);
+            this.noteRow(hinted);
             const fits = hinted?.fits;
             return Array.isArray(fits) ? fits : null;
         } catch {
@@ -1061,12 +1062,25 @@ export class NetworkViewMinigame extends MinigameScene {
             const id = parseUseTarget(target)?.finding;
             this.noteKind(id, answer.family, answer.severity);
             if (opensKind(this.view, answer)) this.showKind(id);
+            this.noteRow(answer.finding);
         }
         this.showNotice(action === 'use' ? refusalLine(answer, this.view, target) : refusalText(answer ? answer.reason : 'no_answer'),
             action === 'scan' ? target : (hostId || null), key);
         this.rowNotice = !answer && ['sweep', 'scan'].includes(action) ? REQUEST_FAILED_TEXT : '';
         // A request with no reply is said on its row too (and a refusal redraws the Terminal's log)
         if (!this._reported && !this._ending) this.renderer.showResult(offer, answer, this.sceneState());
+    }
+
+    /**
+     * The finding row a hint or an opening refusal sent (with its class and cli), drawn at once.
+     * `fits` and `missing` are the hint's own answer, not part of the row the next fetch brings.
+     */
+    noteRow(finding) {
+        if (!finding || !findFinding(this.view, finding.id)) return;
+        const { fits, missing, ...row } = finding;
+        this._opsEpoch++;
+        this.view = keepKinds(applyConfirmAnswer(this.view, { finding: row }), this.kinds, this.risks);
+        this.redraw();
     }
 
     /** A finding's kind as the server said it (a refusal or a hinted row), kept while the window is open. */
