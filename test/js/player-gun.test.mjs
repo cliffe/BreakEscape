@@ -243,7 +243,7 @@ function fakeRuntime(globals, suspects, angry, { answer = null } = {}) {
 }
 
 function live({ hostile = [], sprites, suspects = [], requestShot, answer = null, rounds = ROUNDS, confirm = async () => true, staff = [], names = {}, fighters = hostile, riteFigures = [], finale = false, items = [],
-    states = {}, held = [], finaleBoss = [], bossBars = [], shotExtra = {} } = {}) {
+    states = {}, held = [], finaleBoss = [], bossBars = [], shotExtra = {}, tide = [] } = {}) {
     const angry = new Set(hostile), down = new Set(), said = [];
     const globals = { bs_rounds: rounds };
     const rt = fakeRuntime(globals, suspects, angry, { answer });
@@ -265,6 +265,7 @@ function live({ hostile = [], sprites, suspects = [], requestShot, answer = null
         inventory: { items },
         deductionStrings: undefined,
         npcManager: { getNPC: (id) => ({ ...(names[id] ? { displayName: names[id] } : {}), ...(riteFigures.includes(id) ? { riteFigure: true } : {}),
+            ...(tide.includes(id) ? { tideCreature: true } : {}),
             ...(fighters.includes(id) ? { behavior: { hostile: { hp: 30, ...(bossBars.includes(id) ? { bossBar: true } : {}) } } } : {}) }) },
         socialInfluence: { isSocialCharacter: (id) => staff.includes(id) },
         npcHostileSystem: {
@@ -623,6 +624,23 @@ test('Fire sends the named members; one who turned hostile meanwhile is dropped;
     const lone = live({ hostile: ['h'], sprites: [sprite('h', 200)], confirm: async () => assert.fail('asked') });
     lone.handle.draw();
     assert.equal(await lone.handle._fireAt(sprite('h', 200)), 'fired');
+});
+
+test('tide creature: a shot with calm members and staff by it asks nothing, accuses nobody and cools no staff', async () => {
+    const sprites = [sprite('ana', 100, 40), sprite('bram', 140, 60), sprite('gwen', 60, 200), sprite('deep', 200, 180)];
+    const { handle, rt, angry } = live({ suspects: ['ana', 'bram'], hostile: ['deep'], staff: ['gwen'], tide: ['deep'], sprites,
+        names: { ana: 'Ana', bram: 'Bram', gwen: 'Gwen' }, confirm: async () => assert.fail('asked') });
+    const acts = [];
+    window.applyActions = (list) => acts.push(...list);
+    window.gameScenario.social.deduction.shot.staffCool = -15;
+    handle.draw();
+    assert.equal(await handle._fireAt(sprites[3]), 'fired');
+    await settle();
+    assert.equal(rt.posts.length, 1);
+    assert.deepEqual(rt.posts[0].members, [], 'nobody is sent as accused');
+    assert.deepEqual(acts, [], 'no staff cooled');
+    assert.equal(angry.has('ana') || angry.has('bram'), false, 'no suspect turned hostile');
+    delete window.applyActions;
 });
 
 // ---- slice 5: bosses, the finale, declared calm targets -------------------
