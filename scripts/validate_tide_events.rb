@@ -14,10 +14,15 @@ def check_tide_events(json_data)
 
   issues = []
   issues << "❌ ERROR: 'tideEvents' needs a 'doom' block: marks are measured on the tide." unless json_data['doom'].is_a?(Hash)
+  if json_data['doom'].is_a?(Hash) && !json_data['doom']['drift'].is_a?(Hash)
+    issues << "❌ ERROR: 'tideEvents' needs 'doom.drift': without it the browser never ticks, so no time passes."
+  end
   issues << "❌ ERROR: 'tideEvents.dealt' is written by the server at game creation; do not author it." if block.key?('dealt')
   issues.concat(tide_mark_issues(cfg))
   issues.concat(tide_global_issues(cfg, json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}))
+  issues.concat(tide_fixed_issues(cfg))
   issues.concat(tide_task_issues(cfg, json_data['objectives']))
+  issues.concat(tide_creature_issues(json_data))
   slots = BreakEscape::TideEventModel.slots(cfg)
   if slots.any? && BreakEscape::TideEventModel.deal(cfg, 1).empty?
     issues << "❌ ERROR: 'tideEvents.pool' cannot fill the slots #{slots.join(', ')} (one different event each, honouring notSlots)."
@@ -62,19 +67,51 @@ def tide_global_issues(cfg, declared)
   issues
 end
 
-def tide_task_issues(cfg, objectives)
-  issues = []
-  aims = Array(objectives).grep(Hash)
-  cfg['pool'].each do |p|
-    task = p['fixedTask']
-    next unless task.is_a?(String) && !task.empty?
+def tide_fixed_issues(cfg)
+  cfg['fixed'].reject { |_, f| BreakEscape::TideEventModel.str?(f['closedBy']) }.keys.map do |id|
+    "❌ ERROR: tideEvents fixed event '#{id}' needs a closedBy: without it no later event ever starts."
+  end
+end
 
-    aim = aims.find { |a| Array(a['tasks']).grep(Hash).any? { |t| t['taskId'] == task } }
-    if aim.nil?
-      issues << "❌ ERROR: tideEvents pool event '#{p['id']}' fixedTask '#{task}' is not a task in objectives."
-    elsif aim['scored'] != false
-      issues << "❌ ERROR: tideEvents fixedTask '#{task}' must sit in an aim with \"scored\": false (aim '#{aim['aimId']}')."
-    end
+def tide_task_issues(cfg, objectives)
+  aims = Array(objectives).grep(Hash)
+  cfg['pool'].flat_map do |p|
+    name = p['fixedTask']
+    next [] unless BreakEscape::TideEventModel.str?(name)
+
+    aim = aims.find { |a| Array(a['tasks']).grep(Hash).any? { |t| t['taskId'] == name } }
+    next ["❌ ERROR: tideEvents pool event '#{p['id']}' fixedTask '#{name}' is not a task in objectives."] unless aim
+
+    tide_fix_task_issues(p, aim, Array(aim['tasks']).grep(Hash).find { |t| t['taskId'] == name })
+  end
+end
+
+# A hidden fix task: outside the score (the aim's flag alone does not do that), in an aim that never shows open,
+# and refused until its event is due.
+def tide_fix_task_issues(event, aim, task)
+  name = task['taskId']
+  issues = []
+  issues << "❌ ERROR: tideEvents fixedTask '#{name}' must sit in an aim with \"scored\": false (aim '#{aim['aimId']}')." if aim['scored'] != false
+  issues << "❌ ERROR: tideEvents fixedTask '#{name}' needs its own \"scored\": false, or it counts in the score." if task['scored'] != false
+  issues << "❌ ERROR: tideEvents fixedTask '#{name}': its aim '#{aim['aimId']}' needs an unlockCondition, so it stays hidden." unless aim['unlockCondition'].is_a?(Hash)
+  if task['requireServerGlobal'] != event['due']
+    issues << "❌ ERROR: tideEvents fixedTask '#{name}' needs \"requireServerGlobal\": \"#{event['due']}\", or it can be done before the event."
   end
   issues
+end
+
+# A tide creature opens no accusation when shot, so it must not be anyone the case can accuse.
+def tide_creature_issues(json_data)
+  deduction = json_data['social'].is_a?(Hash) ? json_data['social']['deduction'] : nil
+  return [] unless deduction.is_a?(Hash)
+
+  rite = deduction['accusation'].is_a?(Hash) ? deduction['accusation']['riteMembers'] : nil
+  cast = Array(deduction['suspects']).flat_map { |s| s.is_a?(Hash) ? [s['id'], s['npc']] : [s] }
+  cast += rite.to_a.flatten if rite.is_a?(Hash)
+
+  rooms = json_data['rooms'].is_a?(Hash) ? json_data['rooms'].values.grep(Hash) : []
+  npcs = Array(json_data['npcs']) + rooms.flat_map { |r| Array(r['npcs']) }
+  npcs.grep(Hash).select { |n| n['tideCreature'] == true && cast.include?(n['id']) }.map do |n|
+    "❌ ERROR: NPC '#{n['id']}' is a deduction suspect or rite member, so it cannot have \"tideCreature\": true."
+  end
 end

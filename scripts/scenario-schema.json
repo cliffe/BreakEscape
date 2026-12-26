@@ -1493,7 +1493,8 @@
           "additionalProperties": {
             "type": "object",
             "required": [
-              "due"
+              "due",
+              "closedBy"
             ],
             "patternProperties": {
               "^_": {}

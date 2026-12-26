@@ -128,7 +128,7 @@ module BreakEscape
       data = shot_scenario
       flagged = 0
       ([data['npcs']] + data['rooms'].values.map { |r| r['npcs'] }).compact.flatten.each do |npc|
-        next unless npc.is_a?(Hash) && npc['id'] == VALE
+        next unless npc.is_a?(Hash) && npc['id'] == 'bs_bruiser'
 
         npc['tideCreature'] = true
         flagged += 1
@@ -136,7 +136,8 @@ module BreakEscape
       assert flagged.positive?
       game = game_for(scenario: data)
       before = level(game)
-      assert_fired(shoot(game, VALE), 5)
+      # a named member would be accused by a shot at an ordinary fighter; at a creature nobody is
+      assert_fired(shoot(game, 'bs_bruiser', members: [VALE]), 5)
       assert_equal({}, accusations(game))
       assert_equal 1, noise_count(game)
       assert_equal before + 4, level(game)

@@ -203,6 +203,15 @@ module BreakEscape
       totals = [game.total_tasks, game.total_aims]
       %w[tq_lights_fixed tq_caller_fixed].each do |task|
         post complete_task_game_url(game, task_id: task), params: {}, as: :json
+        assert_response :unprocessable_entity, 'refused before its event is due'
+        assert_includes response.body, 'Not available yet'
+      end
+      game.reload
+      refute_equal 'completed', game.player_state.dig('objectivesState', 'tasks', 'tq_lights_fixed', 'status')
+      game.player_state['globalVariables'].merge!('tq_lights_due' => true, 'tq_caller_due' => true) # as the server's step does
+      game.save!
+      %w[tq_lights_fixed tq_caller_fixed].each do |task|
+        post complete_task_game_url(game, task_id: task), params: {}, as: :json
         assert_response :ok
       end
       game.reload

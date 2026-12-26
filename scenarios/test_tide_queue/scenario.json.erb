@@ -218,6 +218,7 @@
       "tasks": [
         {
           "taskId": "tq_lights_fixed",
+          "requireServerGlobal": "tq_lights_due",
           "title": "Fix lights",
           "type": "manual",
           "status": "locked",
@@ -225,6 +226,7 @@
         },
         {
           "taskId": "tq_caller_fixed",
+          "requireServerGlobal": "tq_caller_due",
           "title": "Fix caller",
           "type": "manual",
           "status": "locked",
@@ -265,6 +267,7 @@
             {
               "type": "complete_task",
               "taskId": "tq_lights_fixed",
+              "requireServerGlobal": "tq_lights_due",
               "condition": "globalVars.tq_lights_warned && !globalVars.tq_lights_cost"
             },
             {
@@ -296,6 +299,7 @@
             {
               "type": "complete_task",
               "taskId": "tq_caller_fixed",
+              "requireServerGlobal": "tq_caller_due",
               "condition": "globalVars.tq_caller_warned && !globalVars.tq_caller_cost"
             },
             {
