@@ -1070,6 +1070,11 @@ class ScenarioTimerDispatcher {
     return false;
   }
 
+  /** True while the player is in a fight (window.playerInFight); false when it is missing or throws. @private */
+  _playerInFight() {
+    try { return window.playerInFight?.() === true; } catch (e) { return false; }
+  }
+
   /**
    * True while the player is away from the game or in a screen that a timed event
    * should not interrupt: the VM context (flag station, VM launcher, VM controls, a hidden
@@ -1078,11 +1083,6 @@ class ScenarioTimerDispatcher {
    * console ('backup-recovery') is deliberately not busy. Used by `waitUntilIdle` timers.
    * @returns {boolean}
    */
-  /** True while the player is in a fight (window.playerInFight); false when it is missing or throws. @private */
-  _playerInFight() {
-    try { return window.playerInFight?.() === true; } catch (e) { return false; }
-  }
-
   _playerBusy() {
     try {
       if (window.isVmContextActive?.()) return true;
