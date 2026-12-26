@@ -495,6 +495,25 @@ test('quest_reveal waits for the Resume card and an open title-screen minigame, 
     } finally { clock.restore(); delete window.breakEscapeSessionOverlayShowing; }
 });
 
+test('quest_reveal waits while a scene has closed talk, then opens the chat once talk is back', async () => {
+    const { applyActions } = await import(url('apply-actions.mjs'));
+    const r = revealSetup('ded_shut_npc', 'ded_shut_q');
+    let closed = true;
+    window.talkClosed = { talkClosedByScene: () => closed };
+    const clock = fakeTimers();
+    try {
+        await applyActions([{ type: 'quest_reveal', npc: 'ded_shut_npc', quest: 'ded_shut_q' }, { type: 'lose_ally', npc: 'ded_shut_npc', leave: true }]);
+        clock.fire();
+        clock.fire();
+        assert.deepEqual(r.emitted, [], 'talk is closed: the chat is held, however long it takes');
+        assert.deepEqual(r.walked, [], 'the 4 s fallback does not walk her out unheard');
+        assert.notEqual(r.g.pq_ded_shut_q_seen, true);
+        closed = false;
+        clock.fire();
+        assert.deepEqual(r.emitted, ['quest_reveal:ded_shut_npc', 'quest_reveal'], 'the chat opens when talk is back');
+    } finally { clock.restore(); delete window.talkClosed; }
+});
+
 test('a reveal chat ended by another minigame stays pending: no seen, no walk-out, and it opens again', async () => {
     const { applyActions } = await import(url('apply-actions.mjs'));
     const r = revealSetup('ded_pre_npc', 'ded_pre_q');

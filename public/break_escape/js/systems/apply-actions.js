@@ -1336,7 +1336,9 @@ export function applyActions(actions, options = {}) {
                     return !!m && !m._ending && m.npcId !== npcId;
                 };
                 const blocked = () => window.breakEscapeSessionOverlayShowing === true
-                    || window.missionBriefPending === true || window.riteScreenOpen === true || otherOpen();
+                    || window.missionBriefPending === true || window.riteScreenOpen === true || otherOpen()
+                    // Talk is closed by a scene (talk-closed.js, e.g. something loose in the building): the chat waits until it opens
+                    || window.talkClosed?.talkClosedByScene?.() === true;
                 // One watcher per member: a second dispatch while the hold is set would leave two sets of listeners
                 if (questLeaveHold.has(npcId)) break;
                 questLeaveHold.add(npcId);
