@@ -47,6 +47,7 @@ handler = {
 
 walker = {
   "id": "sw_walker", "displayName": "Sleepwalker", "npcType": "person", "position": {"x": 10, "y": 6}, "spriteSheet": WALKER_SPRITE,
+  "spriteTalk": "assets/characters/" + WALKER_SPRITE + "_headshot.png",
   "storyPath": "scenarios/ink/tide_sleepwalker.json", "currentKnot": "start",
   "_why": "A nameless extra in striped pyjamas: never a suspect. Walks in slowly to the water's edge on tide_sleeper_warned and stands there until talked home (tide_sleeper_home) or the server writes tide_sleeper_cost.",
   "behavior": {"initiallyHidden": True},
