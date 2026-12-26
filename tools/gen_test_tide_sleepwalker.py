@@ -50,6 +50,7 @@ walker = {
   "spriteTalk": "assets/characters/" + WALKER_SPRITE + "_headshot.png",
   "storyPath": "scenarios/ink/tide_sleepwalker.json", "currentKnot": "start",
   "_why": "A nameless extra in striped pyjamas: never a suspect. Walks in slowly to the water's edge on tide_sleeper_warned and stands there until talked home (tide_sleeper_home) or the server writes tide_sleeper_cost.",
+  "nonCombatant": True,  # a punch passes through: never hostile, never knocked out (npc-hostile.js isNPCNonCombatant)
   "behavior": {"initiallyHidden": True},
   "eventMappings": [
     {"eventPattern": "global_variable_changed:tide_sleeper_warned", "condition": "globalVars.tide_sleeper_warned && !globalVars.tide_sleeper_cost && !globalVars.tide_sleeper_home",
