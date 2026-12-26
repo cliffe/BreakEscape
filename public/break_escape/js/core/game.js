@@ -3089,7 +3089,8 @@ export async function create() {
                 if (use !== farSeat) { useObjectInReachOrWalk(use); return; }
                 if (walkToObjectThenUse(farSeat, { quietSeat: true })) return;   // no way onto it: today's pick below
             }
-            const gathered = tapPickList(nearClick, farObjects, farNpcs);
+            const gathered = tapPickList(nearClick, farObjects, farNpcs,
+                npcsUnderTap.some(n => yieldDeps.hostile(n) && sameRoomAsPlayer(n) && npcOnFigure(n)));
             const freshCard = freshCardPick(gathered);   // a written card just dropped is taken back in one tap
             if (freshCard) { freshCard.onSelect(); return; }
             const deskSeat = seatTap.pick(gathered);   // an away worker's seat with its workstation beside it (seat-station.js)
@@ -4697,7 +4698,8 @@ function openCoverArrivalMenu(cover, obj) {
     const seatTakenByNpc = (o) => !!occupantUnderTap(o, npcsUnderTap, { npcOnFigure: npcOnFigure, isKo: (n) => !!(koSys && n.npcId && koSys.isNPCKO(n.npcId)) });
     const tapTests = { onPixels: onPixels, onPixelsNear: npcOnFigure, npcOnFigure: npcOnFigure, seatTakenByNpc: seatTakenByNpc, npcCovered: (npc) => npcYieldsToObject(npc, farObjectsUnderTap, yieldDeps) };
     const nearClick = gatherInteractablesNearClick(tapX, tapY, tapObjectIds, tapTests);
-    const nearbyInteractables = withoutLeavingNpcsIfObjects(withoutChairsIfOthers(tapPickList(nearClick, farObjects, farNpcs)));
+    const nearbyInteractables = withoutLeavingNpcsIfObjects(withoutChairsIfOthers(tapPickList(nearClick, farObjects, farNpcs,
+        npcsUnderTap.some(n => yieldDeps.hostile(n) && sameRoomAsPlayer(n) && npcOnFigure(n)))));
     if (nearbyInteractables.length > 1) {
         showTapMenu(nearbyInteractables, arrivalPointer(cover), { fight: roomHasActiveHostile(), scene: arrivalScene });
         return;

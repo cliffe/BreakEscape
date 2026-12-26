@@ -239,6 +239,18 @@ test('tapPickList: an in-reach NPC on her figure under the tap wins, far objects
     assert.deepEqual(tapPickList([sarah, pc], [{ id: 'directory' }]).map(c => c.label), ['sarah', 'pc']);
 });
 
+test("tapPickList: a tap on a hostile's own figure never opens the person beside her", () => {
+    const wrona = { label: 'wrona', isNpc: true, hostile: true, underTap: true };
+    const kwame = { label: 'kwame', isNpc: true, underTap: false };
+    const glass = { label: 'glass', isObject: true, underTap: true, onObjectPixels: true };
+    assert.deepEqual(tapPickList([wrona, kwame], [], [], true), [], 'in reach');
+    assert.deepEqual(tapPickList([kwame], [], [], true), [], 'she is out of reach, so not a candidate');
+    assert.deepEqual(tapPickList([kwame, glass], [], [], true), [glass], 'what is under the tap still takes it');
+    const both = { ...kwame, underTap: true };
+    assert.deepEqual(tapPickList([wrona, both], [], [], true), [both], 'his figure is under the tap too');
+    assert.deepEqual(tapPickList([kwame], []), [kwame], 'no hostile: as before');
+});
+
 test('tapPickList: a hostile near the tap is dropped (overlap plan D12)', () => {
     const thug = { label: 'thug', isNpc: true, hostile: true };   // not even on his figure
     assert.deepEqual(tapPickList([thug], [{ id: 'pc' }]), []);
@@ -351,7 +363,7 @@ test('game.js: pointerdown builds the far lists with farUnderTap and the pick li
     const src = readFileSync(join(js, 'core/game.js'), 'utf8');
     assert.match(src, /import \{ tapWorldPoint, drawnAbove, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, objectWalkOpts, createPendingTapUse, pixelHits, soleHit, objectOverNpcs, seatedNpcOverObject, overlapStandPoint, overlapRetryTarget, seatsGiveWay, smallObjectSlopPoint, keepsTapNpc, ownSeatPick, farSeatUnderTap \} from '\.\.\/systems\/tap-pick\.js'/);
     assert.match(src, /const nearClick = gatherInteractablesNearClick\(worldX, worldY, tapObjectIds, tapTests\)\.filter\(c => !\(bossAtTap && c\.isChair\)\);/, 'a chair under a boss gives way');
-    assert.match(src, /tapPickList\(nearClick, farObjects, farNpcs\)/);
+    assert.equal((src.match(/tapPickList\(nearClick, farObjects, farNpcs,\s+npcsUnderTap\.some\(n => yieldDeps\.hostile\(n\) && sameRoomAsPlayer\(n\) && npcOnFigure\(n\)\)\)/g) || []).length, 2, 'the tap and the arrival both say when a hostile is on the tap');
     assert.doesNotMatch(src, /farObjectCandidate/, 'no walk entries (overlap plan D5)');
     assert.match(src, /withoutLeavingNpcsIfObjects\(withoutChairsIfOthers\(gathered\)\)/);
     assert.match(src, /pendingTapUse\.clear\(\)/);
