@@ -4836,6 +4836,7 @@
             "drillRecapHeading": {"type": "string", "description": "batch-10 (E17 B2): the heading over the debrief's sort-drill recap of cards placed in a wrong bin; default 'Cards to look at again'"},
             "sandboxRecapHeading": {"type": "string", "description": "batch-11: heading over the debrief recap of wrong everyday choices; default Choices worth a second look"},
             "sandboxRecapMove": {"type": "string", "description": "batch-11: line per recapped choice; {chosen} and {right} placeholders"},
+            "sandboxRecapMoveUnfinished": {"type": "string", "description": "Line for a recapped beat the learner left unfinished (option.unfinished); {right} placeholder"},
             "sandboxTallyLine": {"type": "string", "description": "ca19: the debrief's afternoon count with {shut}, {partly} and {open}; only with mistake.reveal. When absent the debrief reads strings.sandbox.tally, so the sentence lives in one place"},
             "assistantRecapHeading": {"type": "string", "description": "batch-11: heading over the debrief recap of assistant-stage mistakes"},
             "assistantRecapMove": {"type": "string", "description": "batch-11: line per recapped assistant mistake; {chosen} and {right} placeholders"},
@@ -5099,6 +5100,7 @@
                         "label": {"type": "string"},
                         "safe": {"type": "boolean", "description": "True for the approved route; exactly one per beat, or with mistake.reveal at least one (every shut option), exactly one of them approvedRoute"},
                         "approvedRoute": {"type": "boolean", "description": "Marks the single modelled best move (a safe option)"},
+                        "unfinished": {"type": "boolean", "description": "The beat ran out before the learner chose: the flip card says Left unfinished and the debrief does not say You chose"},
                         "mark": {"type": "string", "enum": ["shut", "partly", "open"], "description": "ca19 (mistake.reveal): how shut the door is; shut if and only if safe"},
                         "why": {"type": "string", "description": "ca19 (mistake.reveal): one or two sentences shown after the check: the mechanism, nothing the learner has not seen"}
                       },

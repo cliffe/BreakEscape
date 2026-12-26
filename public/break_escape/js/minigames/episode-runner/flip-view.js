@@ -72,6 +72,7 @@ const DEFAULTS = Object.freeze({
     flipMontageTagSafe: 'Your call: the safe route',
     flipMontageTagUnsafe: 'Your call: the less safe route',
     flipMontageTagUnplayed: 'Not reached',
+    flipMontageTagUnfinished: 'Left unfinished',
     flipNoSend: 'You did not send a message this time, so there is nothing to flip. On to the next step.',
     flipMissed: 'Your attempt did not land this time, so there is nothing to show from the other side. The defence is the same either way. On to the next step.',
     flipMissedHeading: 'Nothing to replay this time',
@@ -232,14 +233,17 @@ function renderMontage(root, container, { beats, flipBeat, strings, haul, global
         // learner took also carries a words-not-colour tag; a stand-in line (not taken) stays neutral.
         // When both tags read the same ("Your call"), the episode does not judge the route in words,
         // so the card does not judge it in colour either: neutral for every beat, no safe/unsafe cue.
-        if (neutralTags) item.classList.add('aw-montage-neutral');
+        // An unfinished beat was not a call the learner made, so it is not judged either.
+        const unfinished = b.taken && b.unfinished === true;
+        if (neutralTags || unfinished) item.classList.add('aw-montage-neutral');
         else item.classList.add(b.safe === true ? 'aw-montage-safe' : 'aw-montage-unsafe');
         // A beat the learner never reached: tagged in words, never as their own call.
         if (b.unplayed === true) {
             item.classList.add('aw-montage-unplayed');
             item.appendChild(el('p', 'aw-montage-tag', str(strings, 'flipMontageTagUnplayed')));
         }
-        if (b.taken) item.appendChild(el('p', 'aw-montage-tag', str(strings, b.safe === true ? 'flipMontageTagSafe' : 'flipMontageTagUnsafe')));
+        const takenTag = unfinished ? 'flipMontageTagUnfinished' : b.safe === true ? 'flipMontageTagSafe' : 'flipMontageTagUnsafe';
+        if (b.taken) item.appendChild(el('p', 'aw-montage-tag', str(strings, takenTag)));
         if (isStr(b.optionId)) item.dataset.option = b.optionId;
         if (isStr(b.situation)) item.appendChild(el('p', 'aw-montage-situation', b.situation));
         if (isStr(b.line)) item.appendChild(el('p', 'aw-montage-line', b.line));

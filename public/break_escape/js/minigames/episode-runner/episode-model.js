@@ -460,6 +460,8 @@ export function cleanRecapList(raw) {
         // caepfix: the sandbox beat id, so the play stage can name the unsafe beats. Written only when
         // it is a string, so the assistant recap (no beat) gains no empty key and synced state does not grow.
         if (isStr(r.beat)) entry.beat = r.beat;
+        // ca20: kept so the saved recap still knows this beat was not a choice. Written only when true.
+        if (r.unfinished === true) entry.unfinished = true;
         return entry;
     });
     return list.length ? list : null;
@@ -524,6 +526,7 @@ export function sandboxRecap(episode, choices) {
             beat: beat.id,
             situation: beat.situation,
             chosen: chosen.label,
+            ...(chosen.unfinished ? { unfinished: true } : {}),
             right: safe ? safe.label : '',
             reason: isStr(lines[chosen.id]) ? lines[chosen.id] : ''
         });
@@ -1087,6 +1090,8 @@ export function mistakeBeats(episode) {
         situation: isStr(b.situation) ? b.situation : '',
         options: (Array.isArray(b.options) ? b.options : []).filter((o) => isObj(o) && isStr(o.id)).map((o) => ({
             id: o.id, label: isStr(o.label) ? o.label : o.id, safe: o.safe === true, approvedRoute: o.approvedRoute === true,
+            // not a choice the learner made: the beat ran out (ca20's unfinished call)
+            ...(o.unfinished === true ? { unfinished: true } : {}),
             // per-beat reveal (ca19): how shut the door is, and why. Default mark follows `safe`.
             mark: MARKS.includes(o.mark) ? o.mark : (o.safe === true ? 'shut' : 'open'),
             why: isStr(o.why) ? o.why : ''
@@ -1246,6 +1251,7 @@ export function montageProps(episode, choices = null, third = null) {
         return {
             id: beat.id, situation: montageSituation(beat.situation),
             optionId: shown?.id ?? null, taken: !!own && shown?.id === own.id, safe: shown?.safe === true,
+            ...(useOwn && own.unfinished ? { unfinished: true } : {}),
             line: shown && isStr(lines[shown.id]) ? lines[shown.id] : ''
         };
     });
