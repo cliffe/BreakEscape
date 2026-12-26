@@ -21,9 +21,9 @@
    {"k": null, "h": "b2ef8301"},
    {"k": null, "h": "9bf525a0"},
    {"k": null, "h": "b2d2c0d2"},
-   {"k": null, "h": "81225467"},
-   {"k": null, "h": "d2a51ba6"},
-   {"k": null, "h": "6fcd3255"},
+   {"k": null, "h": "902ad033"},
+   {"k": null, "h": "05894dfc"},
+   {"k": null, "h": "55096189"},
    {"k": null, "h": "4eb3dfac"},
    {"k": null, "h": "b6ecf1a0"},
    {"k": null, "h": "db9357ba"},
@@ -58,7 +58,9 @@
    {"k": "quiet_off_debrief_seen", "h": "2130f001"},
    {"k": "step_away", "h": "1e8ff3b4"},
    {"k": "step_away_unlocks_see_login_ca20", "h": "ad3f33b4"},
-   {"k": "chg_ca20_done_completes_see_login_ca20", "h": "23624d6f"}
+   {"k": "chg_ca20_done_completes_see_login_ca20", "h": "23624d6f"},
+   {"k": null, "h": "54c0187d"},
+   {"k": null, "h": "36cdf3cc"}
   ],
   "npc:kit_chidi_okeke": [
    {"k": "chg_ca20_out", "h": "99c1055d"},
