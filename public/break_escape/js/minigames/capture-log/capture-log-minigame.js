@@ -515,4 +515,4 @@ export function unseenCaptures(holder) {
 }
 
 queueMicrotask(() => registerTrayRule(captureLogTrayRule));
-if (typeof window !== 'undefined') window.captureLog = { open: reopenCaptureLog, armed: returnArmed, unseen: unseenCaptures };
+if (typeof window !== 'undefined') window.captureLog = { open: reopenCaptureLog, armed: returnArmed, unseen: unseenCaptures, rows: (holder) => allRows(sectionsFor(holder)).length };

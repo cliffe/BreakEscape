@@ -7,7 +7,9 @@
 # sits inside a laptopDesktop laptop, and has at most one showWhen condition.
 
 LAPTOP_APP_KINDS = %w[networks network-view wifi-panel capture-log cracker rogue-ap page-builder osint-browser blank-card notebook].freeze
-LAPTOP_SHOW_WHEN_KEYS = %w[global item itemType arrived].freeze
+LAPTOP_SHOW_WHEN_KEYS = %w[global item itemType arrived hasContent].freeze
+# The kinds with a content test (laptop-apps.js), the only ones hasContent can show
+LAPTOP_CONTENT_KINDS = %w[capture-log cracker page-builder].freeze
 
 def laptop_apps_walk(node, path, inside_laptop, &block)
   case node
@@ -37,6 +39,13 @@ def laptop_app_issues(app, where, err)
     if keys.size != 1
       err.call("#{where}: laptopApp.showWhen needs exactly one of #{LAPTOP_SHOW_WHEN_KEYS.join(', ')} " \
                '(an unknown condition keeps the app hidden)')
+    end
+    if show.is_a?(Hash) && show.key?('hasContent')
+      err.call("#{where}: laptopApp.showWhen.hasContent must be true") unless show['hasContent'] == true
+      unless LAPTOP_CONTENT_KINDS.include?(kind)
+        err.call("#{where}: laptopApp.showWhen.hasContent works only on #{LAPTOP_CONTENT_KINDS.join(', ')} " \
+                 "(a #{kind} app would never show)")
+      end
     end
   end
   badge = app['badge']

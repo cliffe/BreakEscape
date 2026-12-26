@@ -16,7 +16,7 @@ const win = () => (typeof window !== 'undefined' ? window : {});
 const CAPTURES_KEY = 'se_captures';
 const TECHNIQUE_TYPE = 'technique_card';
 
-const blank = () => ({ counts: {}, arrived: {}, shown: {}, at: {}, news: {}, seq: 0, seen: { captures: null, techniques: null } });
+const blank = () => ({ counts: {}, arrived: {}, shown: {}, at: {}, news: {}, had: {}, seq: 0, seen: { captures: null, techniques: null } });
 let state = null;
 let stateKey = null;
 let listeningOn = null;
@@ -35,7 +35,7 @@ function load(w = win()) {
         const raw = w.localStorage?.getItem(key);
         const parsed = raw ? JSON.parse(raw) : null;
         if (parsed && typeof parsed === 'object') {
-            for (const k of ['counts', 'arrived', 'shown', 'at', 'news']) if (parsed[k] && typeof parsed[k] === 'object') state[k] = parsed[k];
+            for (const k of ['counts', 'arrived', 'shown', 'at', 'news', 'had']) if (parsed[k] && typeof parsed[k] === 'object') state[k] = parsed[k];
             if (Number.isFinite(parsed.seq)) state.seq = parsed.seq;
             if (Array.isArray(parsed.unread)) state.unread = parsed.unread;
             if (parsed.seen && typeof parsed.seen === 'object') state.seen = { ...state.seen, ...parsed.seen };
@@ -149,6 +149,39 @@ export function saveShownApps(laptopId, ids, w = win()) {
 
 const heldItems = (w) => (Array.isArray(w.inventory?.items) ? w.inventory.items : []);
 
+/** Whether a showWhen { hasContent } app has ever had something in it. */
+export function hadContent(appKey, w = win()) {
+    return Object.prototype.hasOwnProperty.call(load(w).had, appKey);
+}
+
+// Contents a laptop was opened with, for a held item that does not carry its own
+let openedContents = [];
+
+/**
+ * Notice showWhen { hasContent } apps that now hold something: remember each, and make it news
+ * once. `contents` is the open laptop's; without it, the held laptops' are looked at.
+ */
+export function noteContent(w = win(), contents = null) {
+    const apps = w.laptopApps;
+    if (!apps?.hasContent) return [];
+    if (contents) openedContents = contents;
+    const held = heldItems(w).map((it) => it?.scenarioData).filter((d) => d?.laptopDesktop === true)
+        .flatMap((d) => (Array.isArray(d.contents) ? d.contents : []));
+    const fresh = [];
+    for (const app of [...held, ...openedContents]) {
+        if (app?.laptopApp?.showWhen?.hasContent !== true) continue;
+        const key = apps.appKey(app);
+        if (!key || hadContent(key, w) || !apps.hasContent(app, w)) continue;
+        load(w).had[key] = true;
+        addNews(`app:${key}`, { content: true, badge: app.laptopApp.badge || null }, w);
+        fresh.push(key);
+    }
+    if (fresh.length) {
+        try { w.soundManager?.play?.('ui_notification_1', { volume: 0.15 }); } catch (e) { /* no sound */ }
+    }
+    return fresh;
+}
+
 /** New se_captures keys since the last look: raise 'captures' by how many. */
 export function noteCaptures(w = win()) {
     const map = w.gameState?.globalVariables?.[CAPTURES_KEY];
@@ -219,9 +252,13 @@ export function ensureListening(w = win()) {
     // What a question waits on: something picked up, read, or looked at in another screen
     for (const ev of ['inventory_changed', 'note_added', 'minigame_completed', 'minigame_failed']) d.on(ev, () => askSoon(w));
     d.on('network_joined', (data) => noteJoin(data, w));
+    // Something an app can hold: a catch, a hash, a fact with a name (registered after noteCaptures)
+    for (const ev of [`global_variable_changed:${CAPTURES_KEY}`, 'global_variable_changed:se_intel_*',
+        'inventory_changed', 'keyring_changed', 'minigame_completed']) d.on(ev, () => noteContent(w));
     // Seed what is there now (silent on a first look, counted after a reload)
     noteCaptures(w);
     noteTechniques(w);
+    noteContent(w);
     askSoon(w);
     return true;
 }
@@ -240,7 +277,9 @@ export function laptopTrayRule(item, list, w = win()) {
     } else {
         sources = [...Object.keys(s.counts), 'captures']; // contents not on the held item: every badge counts
     }
-    const total = [...new Set(sources)].reduce((sum, src) => sum + count(src, w), 0);
+    // A newly filled app counts one, unless its own badge is already counting what filled it
+    const newApps = Object.values(s.news).filter((n) => n?.content && !(n.badge && count(n.badge, w))).length;
+    const total = newApps + [...new Set(sources)].reduce((sum, src) => sum + count(src, w), 0);
     return total > 0 ? { badge: total } : null;
 }
 
@@ -248,9 +287,10 @@ export function laptopTrayRule(item, list, w = win()) {
 export function resetForTests() {
     state = null; stateKey = null; listeningOn = null;
     clearTimeout(questionTimer); questionTimer = null;
+    openedContents = [];
 }
 
-export const laptopBadges = { unread, raise, clear, count, hasArrived, shownApps, saveShownApps, addNews, newsFor, dropNews, arrivedAt, noteJoin, noteCaptures, noteTechniques, noteQuestions, ensureListening, laptopTrayRule };
+export const laptopBadges = { unread, raise, clear, count, hasArrived, shownApps, saveShownApps, addNews, newsFor, dropNews, arrivedAt, noteJoin, noteCaptures, noteTechniques, noteQuestions, hadContent, noteContent, ensureListening, laptopTrayRule };
 
 if (typeof window !== 'undefined') {
     window.laptopBadges = laptopBadges;

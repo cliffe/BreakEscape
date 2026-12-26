@@ -34,6 +34,27 @@ function crackerHashId(app, w) {
     return want && latest.some((e) => e && e.kind === 'hash' && e.id === want) ? want : null;
 }
 
+/**
+ * Whether the player has a name to put on the app's page: a held fact about one of the page's
+ * targets (the naming rule of social-intel.js), or work already saved for the page. A target no
+ * fact is about, outside a deduction mission, needs no finding out.
+ */
+function pageHasName(app, w) {
+    const social = w.gameScenario?.social;
+    const page = (social?.landingPages || []).find((p) => p?.id === app.minigameData?.landingPageId);
+    if (!page) return false;
+    const g = w.gameState?.globalVariables || {};
+    if (g.se_landing_pages?.[page.id] || g.se_landing_drafts?.[page.id]) return true;
+    const targets = app.minigameData?.targetId ? [app.minigameData.targetId] : Object.keys(page.targets || {});
+    const facts = Object.entries(social.intelFacts || {});
+    return targets.some((target) => {
+        const about = facts.filter(([, f]) => f?.subject === target || (Array.isArray(f?.provides)
+            && f.provides.some((p) => p?.type === 'name' && String(p.value).startsWith(`${target}_`))));
+        if (!about.length) return !social.deduction;
+        return about.some(([id]) => g[`se_intel_${id}`] === true);
+    });
+}
+
 /** A foothold for the network view: the target, or the first one held. */
 function footholdId(app, w) {
     let list = [];
@@ -135,6 +156,11 @@ export const APP_KINDS = {
         icon: '/break_escape/assets/icons/deduction/keyring.png',
         returns: 'minigame',
         empty: (app, w) => (captureHolderId(app, w) ? null : 'No capture log yet. Pick up a capture device and its log shows here.'),
+        content: (app, w) => {
+            const id = captureHolderId(app, w);
+            const holder = id && heldItems(w).find((it) => it?.scenarioData?.id === id);
+            return !!holder && (w.captureLog?.rows?.(holder) || 0) > 0;
+        },
         start: (app, ctx, w) => {
             const id = captureHolderId(app, w);
             return !!(id && w.captureLog?.open?.(id));
@@ -145,6 +171,7 @@ export const APP_KINDS = {
         returns: 'minigame',
         // no hash yet: the cracker opens on its list, which says so
         empty: () => null,
+        content: (app, w) => Array.isArray(w.keyring?.latest) && w.keyring.latest.some((e) => e?.kind === 'hash'),
         start: (app, ctx, w) => {
             const id = crackerHashId(app, w);
             if (typeof w.keyring?.openCracker !== 'function') return false;
@@ -179,6 +206,7 @@ export const APP_KINDS = {
         icon: '/break_escape/assets/objects/qr_card.png',
         returns: 'minigame',
         empty: () => null,
+        content: pageHasName,
         start: (app, ctx, w) => {
             if (typeof w.startLandingPageBuilder !== 'function') return false;
             w.startLandingPageBuilder(asSprite(app));
@@ -290,10 +318,13 @@ export function start(app, ctx = {}, w = win()) {
  *   { item }            an item with this id is held
  *   { itemType }        an item of this type is held
  *   { arrived }         something came in for this badge source (laptop-badges.js)
+ *   { hasContent: true } the app has held something (capture-log: a row; cracker: a hash;
+ *                       page-builder: a name for its page); shown from then on, also after a reload
  */
 export function visible(app, w = win()) {
     const when = app?.laptopApp?.showWhen;
     if (!when || typeof when !== 'object') return true;
+    if (when.hasContent === true) return !!w.laptopBadges?.hadContent?.(appKey(app), w) || hasContent(app, w);
     if (typeof when.global === 'string') {
         const v = w.gameState?.globalVariables?.[when.global];
         return Object.prototype.hasOwnProperty.call(when, 'value') ? Object.is(v, when.value) : !!v;
@@ -304,6 +335,16 @@ export function visible(app, w = win()) {
         try { return !!w.laptopBadges?.hasArrived?.(when.arrived); } catch (e) { return false; }
     }
     return false; // a condition this build does not know: hidden rather than shown early
+}
+
+/** What an app is remembered and announced by. */
+export function appKey(app) {
+    return String(app?.id || app?.laptopApp?.kind || '');
+}
+
+/** Whether the app has something in it now, from what the browser already holds. */
+export function hasContent(app, w = win()) {
+    try { return !!kindOf(app)?.content?.(app, w); } catch (e) { return false; }
 }
 
 /** The globals the laptop's apps wait on, so the desktop can listen for each while it is open. */
@@ -348,6 +389,6 @@ export function noteShown(laptopId, appIds, w = win()) {
 
 export function resetShown() { shownByLaptop.clear(); }
 
-export const laptopApps = { APP_KINDS, KIND_NAMES, isLaptopDesktop, kindOf, isApp, isRunning, emptyText, start, visible, watchedGlobals, noteShown, resetShown, withNotebook, iconFor };
+export const laptopApps = { APP_KINDS, KIND_NAMES, isLaptopDesktop, kindOf, isApp, isRunning, emptyText, start, visible, appKey, hasContent, watchedGlobals, noteShown, resetShown, withNotebook, iconFor };
 
 if (typeof window !== 'undefined') window.laptopApps = laptopApps;
