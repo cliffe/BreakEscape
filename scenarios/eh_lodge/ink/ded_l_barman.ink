@@ -14,6 +14,8 @@
 // push he warns plainly (influence <= -40); after it his greeting owns the report. The kind word
 // gives +20 once (the recovery). Once he has reported, the press choice leaves the hub (dialog R1 E2). Resting point: hub.topics.
 EXTERNAL se_influence(delta, reason)
+VAR tide_deep_clear = false // Synced scenario global (tide slice 5: the Deep One is gone)
+VAR kwame_tide_said = false // NPC-local, saved with their variables: the after-the-scare line was said
 VAR ded_l_barman_influence = 0
 VAR ded_l_barman_questions = 0
 VAR kwame_stirs_noted = false
@@ -96,6 +98,11 @@ Kwame Mensah: Get me back into it and I'll go through lost property with you, an
 { ded_hs_struck and not lodge_nar_hs_struck:
     ~ lodge_nar_hs_struck = true
     Narrator: What you'd been told didn't match what you'd found. Someone had been wrong, or lying.
+}
+// Tide slice 5: said once, after the Deep One is gone (tide_deep_clear). The same line in every deal.
+{ tide_deep_clear and not kwame_tide_said and not ded_l_barman_reported:
+    ~ kwame_tide_said = true
+    Kwame Mensah: Never walked out on this bar before tonight. I'm making a pot of tea. You want one?
 }
 {
 - ded_l_barman_reported:

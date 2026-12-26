@@ -15,6 +15,8 @@
 // oduya_reveal_replay is opened by a scenario eventMapping.
 // own lure; the other three hear of the forum lure from Siobhan), same shape in all five.
 EXTERNAL se_influence(delta, reason)
+VAR tide_deep_clear = false // Synced scenario global (tide slice 5: the Deep One is gone)
+VAR oduya_tide_said = false // NPC-local, saved with their variables: the after-the-scare line was said
 VAR pq_finale = false
 VAR doom_threshold_stirs = false // Synced scenario global: the tide has crossed the wave (c3r1 J1)
 VAR oduya_tide_noted = false
@@ -154,6 +156,11 @@ Delphine Oduya: Something's bothering me tonight. Someone's posting sale notices
 }
 ~ oduya_went_cold = false
 ~ oduya_push_owed = false
+// Tide slice 5: said once, after the Deep One is gone (tide_deep_clear). The same line in every deal.
+{ tide_deep_clear and not oduya_tide_said and not oduya_done() and not ded_l_oduya_burned:
+    ~ oduya_tide_said = true
+    Delphine Oduya: I've never moved so fast in my life. My knees will tell me about it tomorrow.
+}
 {
 - oduya_done():
     {

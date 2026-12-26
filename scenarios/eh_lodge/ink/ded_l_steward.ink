@@ -13,6 +13,8 @@
 // call's cost, §10.1; DL9 reads this gate). The keys and the lost-property items live in her itemsHeld
 // (lost property from L5, lodge_lv_<owner>_2); the keys' give sits in a has_key branch. Resting point: hub.topics.
 EXTERNAL se_influence(delta, reason)
+VAR tide_deep_clear = false // Synced scenario global (tide slice 5: the Deep One is gone)
+VAR gwen_tide_said = false // NPC-local, saved with their variables: the after-the-scare line was said
 VAR eh_circle_warned = false
 VAR ded_l_steward_influence = 0 // Synced scenario global (MCI: the one influence number; se_influence moves it)
 VAR ded_l_steward_wary = false
@@ -128,6 +130,11 @@ Gwen Pryce: Love, the office mailed me about new hatch cards and I can't follow 
 ~ gwen_went_cold = false
 ~ gwen_push_owed = false
 ~ gwen_aside_now = false
+// Tide slice 5: said once, after the Deep One is gone (tide_deep_clear). The same line in every deal.
+{ tide_deep_clear and not gwen_tide_said and not ded_l_steward_burned:
+    ~ gwen_tide_said = true
+    Gwen Pryce: Oh, love, my heart's still pounding. And I'll be mopping sea water off that foyer floor till midnight.
+}
 {
 - ded_l_steward_burned:
     { not gwen_burned_noted:

@@ -16,6 +16,8 @@
 // P5 (S2): one once-only greeting line reads a lure's landing global and decides nothing (Menon and Oduya their
 // own lure; the other three hear of the forum lure from Siobhan), same shape in all five.
 EXTERNAL se_influence(delta, reason)
+VAR tide_deep_clear = false // Synced scenario global (tide slice 5: the Deep One is gone)
+VAR wrona_tide_said = false // NPC-local, saved with their variables: the after-the-scare line was said
 VAR pq_finale = false
 VAR doom_threshold_stirs = false // Synced scenario global: the tide has crossed the wave (c3r1 J1)
 VAR wrona_tide_noted = false
@@ -154,6 +156,11 @@ Tomasz Wrona: I need tonight's tide off it. Can you get me in? #set_global:pq_de
 }
 ~ wrona_went_cold = false
 ~ wrona_push_owed = false
+// Tide slice 5: said once, after the Deep One is gone (tide_deep_clear). The same line in every deal.
+{ tide_deep_clear and not wrona_tide_said and not wrona_done() and not ded_l_wrona_burned:
+    ~ wrona_tide_said = true
+    Tomasz Wrona: Thirty years on the water and I have never run from anything. Tonight I ran.
+}
 {
 - wrona_done():
     {

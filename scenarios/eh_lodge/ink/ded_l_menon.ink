@@ -14,6 +14,8 @@
 // P5 (S2): one once-only greeting line reads a lure's landing global and decides nothing (Menon and Oduya their
 // own lure; the other three hear of the forum lure from Siobhan), same shape in all five.
 EXTERNAL se_influence(delta, reason)
+VAR tide_deep_clear = false // Synced scenario global (tide slice 5: the Deep One is gone)
+VAR menon_tide_said = false // NPC-local, saved with their variables: the after-the-scare line was said
 VAR pq_finale = false
 VAR doom_threshold_stirs = false // Synced scenario global: the tide has crossed the wave (c3r1 J1)
 VAR menon_tide_noted = false
@@ -153,6 +155,11 @@ Ravi Menon: Could you get the stick out? #set_global:pq_ded_l_menon_taken:true
 }
 ~ menon_went_cold = false
 ~ menon_push_owed = false
+// Tide slice 5: said once, after the Deep One is gone (tide_deep_clear). The same line in every deal.
+{ tide_deep_clear and not menon_tide_said and not menon_done() and not ded_l_menon_burned:
+    ~ menon_tide_said = true
+    Ravi Menon: Sorry, my hands are still shaking. I'm fine, honestly. Just give me a minute.
+}
 // Signature slice 2: the favour's thanks. A multi-line block, so the validator reads its gate (DL8 opening walk):
 // the grant is not an opening cell. Cold, Burned and done close it, the same as the casebook route.
 { lodge_menon_qpq and not menon_qpq_seen and not ded_l_menon_cold and not ded_l_menon_burned and not menon_done():

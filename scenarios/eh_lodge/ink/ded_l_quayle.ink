@@ -26,6 +26,8 @@ EXTERNAL se_influence(delta, reason)
 // Personal quest (PQ S7d): the slides. The server answers through pq_ded_l_quayle_handed / _revealed / _beaten /
 // _wronged (synced scenario globals); the client writes pq_ded_l_quayle_refused ("" when the hand-in landed, else the
 // refusal code). The #quest tag sits on a Narrator line, so the branch below is read only after the answer is in.
+VAR tide_deep_clear = false // Synced scenario global (tide slice 5: the Deep One is gone)
+VAR quayle_tide_said = false // NPC-local, saved with their variables: the after-the-scare line was said
 VAR helpdesk_lodge_desk_result = "" // Synced scenario global (written by the browser when the lodge desk form closes)
 VAR quayle_login_noted = false
 VAR pq_ded_l_quayle_handed = false // server-written (hand-in landed)
@@ -165,6 +167,11 @@ Prof. Harriet Quayle: I'm locked out. Siobhan only resets passwords over the pho
 }
 ~ quayle_went_cold = false
 ~ quayle_push_owed = false
+// Tide slice 5: said once, after the Deep One is gone (tide_deep_clear). The same line in every deal.
+{ tide_deep_clear and not quayle_tide_said and not quayle_done() and not ded_l_quayle_burned:
+    ~ quayle_tide_said = true
+    Prof. Harriet Quayle: Well. That is not how I intended Members' Night to go. Is everyone in one piece?
+}
 {
 - quayle_done():
     {

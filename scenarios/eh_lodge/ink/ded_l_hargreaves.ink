@@ -22,6 +22,8 @@ EXTERNAL se_influence(delta, reason)
 // _beaten / _wronged (synced scenario globals); the client writes pq_ded_l_hargreaves_refused ("" when the
 // hand-in landed, else the refusal code). The #quest tag sits on a Narrator line, so the branch below is read
 // only after the answer is in (L7).
+VAR tide_deep_clear = false // Synced scenario global (tide slice 5: the Deep One is gone)
+VAR hargreaves_tide_said = false // NPC-local, saved with their variables: the after-the-scare line was said
 VAR pq_ded_l_hargreaves_handed = false // server-written (hand-in landed)
 VAR hargreaves_ready_noted = false // the one-line acknowledgement once both steps are ticked and the hand-in is open
 VAR pq_ded_l_hargreaves_ready = false // Synced scenario global: both quest steps ticked and the item held (set before the chat opens)
@@ -158,6 +160,11 @@ Mei Lin Hargreaves: I always use a date that matters to me for the PIN, and I ca
 }
 ~ hargreaves_went_cold = false
 ~ hargreaves_push_owed = false
+// Tide slice 5: said once, after the Deep One is gone (tide_deep_clear). The same line in every deal.
+{ tide_deep_clear and not hargreaves_tide_said and not hargreaves_done() and not ded_l_hargreaves_burned:
+    ~ hargreaves_tide_said = true
+    Mei Lin Hargreaves: Oh my God, I'm still shaking. I joined for the talks, not for running for my life!
+}
 {
 - hargreaves_done():
     {

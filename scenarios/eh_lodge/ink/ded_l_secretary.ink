@@ -9,6 +9,8 @@
 // (set by the band on crossing -20, never by a mapping); a Cool thaw clears it.
 // Resting point: hub.topics.
 EXTERNAL se_influence(delta, reason)
+VAR tide_deep_clear = false // Synced scenario global (tide slice 5: the Deep One is gone)
+VAR siobhan_tide_said = false // NPC-local, saved with their variables: the after-the-scare line was said
 VAR ded_l_secretary_wary = false
 VAR ded_l_secretary_influence = 0 // Synced scenario global (MCI: the one influence number; se_influence moves it)
 VAR ded_l_secretary_caught_n = 0 // Synced scenario global (counted catches, 0..2: the catch-only greeting needs one)
@@ -97,6 +99,11 @@ Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen in the foye
 }
 ~ siobhan_went_cold = false
 ~ siobhan_push_owed = false
+// Tide slice 5: said once, after the Deep One is gone (tide_deep_clear). The same line in every deal.
+{ tide_deep_clear and not siobhan_tide_said and not ded_l_secretary_burned:
+    ~ siobhan_tide_said = true
+    Siobhan Doyle: I heard it out in the foyer. I sat very still and kept well away from that door.
+}
 {
 - ded_l_secretary_burned:
     { not siobhan_burned_noted:
