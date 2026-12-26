@@ -10781,6 +10781,7 @@ module BreakEscape
         seed_helpdesk_burn_globals!(scenario_data) # a desk's onFailGlobal, only when a desk names one
         seed_quest_closed_by_globals!(scenario_data) # a personal quest's closedBy (sticky-true on sync), only when one names it
         seed_hearsay_stance_vars!(scenario_data) # hearsay deal: the engine-set stance ink VARs a sync must refuse
+        seed_shot_rounds! # EH1 revolver: the full rounds count, only with social.deduction.shot (both Start overs land here)
       end
       # EH1 roles, last so the baseline sees every global seeded above (no-op without playerRoles)
       seed_player_role_state!

@@ -45,6 +45,7 @@ module BreakEscape
                                         :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour, :deduction_quest, :deduction_quest_steps, :deduction_reach, # P10-S2; quest: personal quests S4; quest_steps: S6b read-only
                                         :deduction_finish, # P10-S3
                                         :deduction_accuse, :deduction_settle, :deduction_go_below, :deduction_report_in, :deduction_rite, # personal quests S5; rite: S6c read-only
+                                        :deduction_shot, # EH1: the revolver's shot (T4 4.4)
                                         :doom_add, # doom bar (doom_tick takes the narrow row, below)
                                         :role_page, :choose_role, # EH1: choose a role
                                         :writable_cards, :make_writable_card, # EH1: blank cards
@@ -132,6 +133,7 @@ module BreakEscape
                                           :npc_frustration, :npc_workaround, :feed_post, :wear, :pin_dust, :se_landing_page, :se_phish_send, :se_lure_send, :dispense,
                                           :deduction_fact, :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour, :deduction_quest,
                                           :deduction_finish, :deduction_accuse, :deduction_settle, :deduction_go_below, :deduction_report_in, :log_read,
+                                          :deduction_shot,
                                           :choose_role]
 
     # GET /games/new?mission_id=:id
@@ -2439,6 +2441,18 @@ module BreakEscape
     def deduction_accuse
       authorize @game, :show? if defined?(Pundit)
       result = @game.do_deduction_accuse!(request.request_parameters.slice('suspect'))
+      render json: result[:body], status: result[:status]
+    end
+
+    # POST /games/:id/deduction/shot { target, members, shotId } (EH1, T4 4.4): one revolver round, under the game lock.
+    # Accepted: `{ ok: true, rounds: n }` for every deal, with no server writes added (nothing role-dependent rides it).
+    # Refused: `{ ok: false, reason }` with empty, bad_target, finale_calm or busy, and nothing spent. A scenario without
+    # social.deduction.shot answers 404 with no body, as if the route did not exist.
+    def deduction_shot
+      authorize @game, :show? if defined?(Pundit)
+      result = @game.do_deduction_shot!(request.request_parameters.slice('target', 'members', 'shotId'))
+      return head :not_found if result[:status] == :not_found
+
       render json: result[:body], status: result[:status]
     end
 

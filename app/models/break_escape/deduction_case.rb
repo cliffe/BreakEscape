@@ -24,7 +24,7 @@ module BreakEscape
     # §4.1 "Kept as authored"; everything else in social.deduction stays on the server.
     PUBLIC_KEYS = %w[title verdictNoun suspects slots clues profiles guiltyCount brief verdicts closeHint closeRoute
                      tamperText nudge strings showMarked markedLabel earlyCollapse countsView verdictBeat boardView countTip witnesses cluePopup skin
-                     cultists gate gates tiers holdDebriefUntil].freeze
+                     cultists gate gates tiers holdDebriefUntil shot].freeze
     PUBLIC_STAKES_KEYS = %w[rigidity disclosure briefText scoreLine retry solvedTask].freeze
     PUBLIC_FAVOUR_KEYS = %w[unlockFact room item].freeze
     PUBLIC_QUEST_KEYS = %w[title want unlockFact room item stepLabels closedBy closedText].freeze # personal quests (S4): the rest stays on the server
@@ -623,6 +623,9 @@ module BreakEscape
           config['quests'].each_key { |s| names.push("pq_#{s}_beaten", "pq_#{s}_wronged") }
         end
         deduction_actions_of_type(config, 'set_global').each { |a| names << a['key'].to_s if a['key'].present? }
+        # EH1 revolver: the rounds count, written only by the shot route and the run's seed
+        rounds = BreakEscape::DeductionAccusation.shot_rounds_global(config['shot'])
+        names << rounds if rounds
         names.uniq.sort
       end
 

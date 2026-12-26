@@ -2657,6 +2657,20 @@
             "additionalProperties": false
           }
         },
+        "shot": {
+          "type": "object",
+          "description": "EH1 revolver (T4 4.4, GUN_BUILD slice 2). Needs a quests case. Public (the browser reads bossFraction and staffCool). roundsGlobal is server-owned: only POST deduction/shot lowers it; every new run and both Start overs seed it to rounds. noiseSource names a doom source the shot applies before the finale (server-only). Without this object the shot route answers 404.",
+          "required": ["roundsGlobal"],
+          "properties": {
+            "roundsGlobal": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"},
+            "rounds": {"type": "integer", "minimum": 1, "maximum": 20},
+            "noiseSource": {"type": "string", "minLength": 1},
+            "bossFraction": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+            "staffCool": {"type": "integer", "minimum": -100, "maximum": 0}
+          },
+          "patternProperties": {"^_": {}},
+          "additionalProperties": false
+        },
         "accusation": {
           "type": "object",
           "description": "Personal quests slice 5, server-side only (never in the public view). Accusation by fight for a `quests` case: wrongKoTriggersFinale is the owner's open call Q3 (default false: one wrong KO does not end the evening); minFightMs is the wait between the fight-start record and a settle; onLost the list a lost fight runs; finaleRoom the room go below unlocks.",

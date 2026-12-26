@@ -40,7 +40,11 @@ module BreakEscape
         config = data.dig('social', 'deduction')
         return [] unless config.is_a?(Hash)
 
-        deduction_actions_of_type(config, 'doom_add').map { |a| a['source'].to_s }.reject(&:empty?).uniq.sort
+        names = deduction_actions_of_type(config, 'doom_add').map { |a| a['source'].to_s }
+        # EH1 revolver: the shot's noise, applied only by the shot route
+        noise = config['shot'].is_a?(Hash) ? config['shot']['noiseSource'] : nil
+        names << noise if noise.is_a?(String)
+        names.reject(&:empty?).uniq.sort
       end
 
       # `player_state['serverDoom']`: start, max, drift config, thresholds, serverOnly ids and each

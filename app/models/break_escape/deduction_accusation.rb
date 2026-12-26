@@ -93,17 +93,164 @@ module BreakEscape
       return accusation_refusal('not_accusable') unless deduction_suspects.include?(s)
       return accusation_refusal('finale') if deduction_finale?
 
-      accusations = (deduction_record!['accusations'] ||= {})
-      current = accusations[s]
-      return { status: :ok, body: { ok: true } } if current.is_a?(Hash) && current['state'] == 'open'
-      return accusation_refusal('not_available') if current.is_a?(Hash) && current['state'] == 'settled'
-      return accusation_refusal('not_available') if deduction_member_revealed?(s)
-      return accusation_refusal('defeated') if npc_defeated?(s)
+      outcome = open_deduction_accusation!(s)
+      return accusation_refusal(outcome) if outcome.is_a?(String)
 
-      accusations[s] = { 'at' => accusation_now_ms, 'state' => 'open' }
-      save!
+      save! if outcome == :opened
       { status: :ok, body: { ok: true } }
     end
+
+    # The one place an accusation opens (accuse and the revolver's shot). Does not save. Returns :open (already open),
+    # :opened (written now) or a refusal reason. Reads nothing that depends on the role: `revealed` and `settled` follow
+    # only the player's own public acts, and the KO record is the browser's.
+    def open_deduction_accusation!(suspect)
+      accusations = (deduction_record!['accusations'] ||= {})
+      current = accusations[suspect]
+      return :open if current.is_a?(Hash) && current['state'] == 'open'
+      return 'not_available' if current.is_a?(Hash) && current['state'] == 'settled'
+      return 'not_available' if deduction_member_revealed?(suspect)
+      return 'defeated' if npc_defeated?(suspect)
+
+      accusations[suspect] = { 'at' => accusation_now_ms, 'state' => 'open' }
+      :opened
+    end
+
+    # --- The revolver's shot (EH1, T4 4.4; GUN_BUILD security points 1-8) -------------------------------------------
+    #
+    # social.deduction.shot { roundsGlobal, rounds, noiseSource, bossFraction, staffCool }. The rounds are a server-owned
+    # global (client_unwritable_global_names through deduction_global_names_in), seeded by initialize_player_state, so
+    # both Start over paths (clear_run_state!) put them back. POST deduction/shot { target, members, shotId } does, in
+    # order under the game lock: the shotId repeat check, eligibility, the spend, the accusations (before the finale,
+    # through open_deduction_accusation!), the noise (before the finale), the answer. It never settles, never reads the
+    # truth or a cell, and answers `{ ok: true, rounds: n }` for every deal. Staff ids are never read.
+    SHOT_REFUSALS = %w[empty bad_target finale_calm busy].freeze
+    SHOT_ID_PATTERN = /\A[A-Za-z0-9_-]{1,64}\z/.freeze
+    SHOT_IDS_KEPT = 8
+    SHOT_MEMBERS_MAX = 32
+    SHOT_DEFAULT_ROUNDS = 6
+    GUN_ITEM_TYPE = 'revolver'
+
+    # The rounds global a shot config names, or nil. Shared with DeductionCase.deduction_global_names_in.
+    def self.shot_rounds_global(shot)
+      name = shot.is_a?(Hash) ? shot['roundsGlobal'] : nil
+      name.is_a?(String) && name.match?(/\A[A-Za-z][A-Za-z0-9_]{0,63}\z/) ? name : nil
+    end
+
+    # The config of a quests case that declares the shot, else nil (the route then answers 404).
+    def deduction_shot_config
+      return nil unless deduction_quests_case?
+
+      shot = deduction_config['shot']
+      DeductionAccusation.shot_rounds_global(shot) ? shot : nil
+    end
+
+    def deduction_shot_max_rounds(shot)
+      n = shot['rounds']
+      n.is_a?(Integer) && n.between?(1, 20) ? n : SHOT_DEFAULT_ROUNDS
+    end
+
+    # Rounds left: the stored global, clamped; a game seeded before the config has the full count.
+    def deduction_shot_rounds_left(shot)
+      max = deduction_shot_max_rounds(shot)
+      g = player_state['globalVariables'].is_a?(Hash) ? player_state['globalVariables'] : {}
+      v = g[DeductionAccusation.shot_rounds_global(shot)]
+      v.is_a?(Integer) ? v.clamp(0, max) : max
+    end
+
+    # initialize_player_state: a fresh run (creation, either Start over) starts with the full count. A value already
+    # stored is kept, since initialize_player_state also runs on a live game.
+    def seed_shot_rounds!
+      shot = deduction_shot_config if scenario_data.is_a?(Hash)
+      return unless shot
+
+      g = (player_state['globalVariables'] ||= {})
+      name = DeductionAccusation.shot_rounds_global(shot)
+      g[name] = deduction_shot_max_rounds(shot) unless g[name].is_a?(Integer)
+    end
+
+    # POST deduction/shot. See the block comment above.
+    def do_deduction_shot!(params)
+      shot = deduction_shot_config
+      return { status: :not_found, body: nil } unless shot
+
+      shot_id = params['shotId']
+      return shot_refusal('bad_target') unless shot_id.is_a?(String) && shot_id.match?(SHOT_ID_PATTERN)
+
+      done = deduction_shot_repeat(shot_id)
+      return { status: :ok, body: { ok: true, rounds: done } } if done
+
+      refusal = deduction_shot_refusal(shot, params['target'])
+      return shot_refusal(refusal) if refusal
+
+      finale = deduction_finale?
+      left = deduction_shot_rounds_left(shot) - 1
+      (player_state['globalVariables'] ||= {})[DeductionAccusation.shot_rounds_global(shot)] = left
+      deduction_shot_accuse!(params['target'].to_s, params['members']) unless finale
+      noise = shot['noiseSource']
+      apply_doom_source!(noise, server: true) if !finale && noise.is_a?(String) && !noise.empty?
+      rec = deduction_record!
+      rec['shots'] = (Array(rec['shots']).select { |e| e.is_a?(Array) } + [[shot_id, left]]).last(SHOT_IDS_KEPT)
+      save!
+      { status: :ok, body: { ok: true, rounds: left } }
+    end
+
+    private
+
+    # The stored answer of a shot already spent under this id, or nil.
+    def deduction_shot_repeat(shot_id)
+      entry = Array(deduction_record&.dig('shots')).find { |e| e.is_a?(Array) && e[0] == shot_id }
+      entry && entry[1].is_a?(Integer) ? entry[1] : nil
+    end
+
+    # The first refusal that applies, or nil. Reads nothing role-dependent: the inventory, the rounds, the scenario's
+    # member and fighter lists, the browser's KO record and (in the finale) the stamped record's public standing list.
+    def deduction_shot_refusal(shot, target)
+      return 'busy' if deduction_record&.dig('closed') == true
+      return 'bad_target' unless deduction_revolver_held?
+      return 'empty' unless deduction_shot_rounds_left(shot).positive?
+      return 'bad_target' unless target.is_a?(String) && !target.empty? && !npc_defeated?(target)
+
+      if deduction_suspects.include?(target)
+        # In the finale a member is a target only while standing at the rite (public once stamped); calm ones refuse
+        return 'finale_calm' if deduction_finale? && !Array(deduction_record.dig('finale', 'standing')).include?(target)
+
+        return nil
+      end
+      deduction_shot_fighter?(target) ? nil : 'bad_target'
+    end
+
+    # A non-member target: a room NPC with an authored hostile block (not a bystander), never nonCombatant, never a
+    # phone or account-only record. Staff and townsfolk have no such block, so they refuse. Members' roles never enter.
+    def deduction_shot_fighter?(npc_id)
+      npc = find_npc_in_scenario(npc_id)
+      return false unless npc.is_a?(Hash) && npc['nonCombatant'] != true && npc['npcType'] != 'phone'
+      return false if AccessIdentities.account_only?(npc)
+
+      authored_fighter?(npc)
+    end
+
+    def deduction_revolver_held?
+      Array(player_state['inventory']).any? do |item|
+        next false unless item.is_a?(Hash)
+        next false if BreakEscape::ItemIdentity.client_forged?(item)
+
+        item['type'] == GUN_ITEM_TYPE || item['scenarioData']&.dig('type') == GUN_ITEM_TYPE
+      end
+    end
+
+    # Before the finale: an accusation on every named member (and a member target), in a fixed order. Unknown or
+    # ineligible ids are dropped silently; nothing is echoed.
+    def deduction_shot_accuse!(target, members)
+      named = Array(members).first(SHOT_MEMBERS_MAX).grep(String)
+      named << target
+      (named.uniq & deduction_suspects).sort.each { |s| open_deduction_accusation!(s) }
+    end
+
+    def shot_refusal(reason)
+      { status: :unprocessable_entity, body: { ok: false, reason: SHOT_REFUSALS.include?(reason) ? reason : 'bad_target' } }
+    end
+
+    public
 
     # POST deduction/settle { suspect, lost? }. Applies the outcome once; a repeat answers the stored effects.
     def do_deduction_settle!(params)

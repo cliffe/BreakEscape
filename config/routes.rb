@@ -48,6 +48,7 @@ BreakEscape::Engine.routes.draw do
       post 'deduction/quest', to: 'games#deduction_quest', as: 'deduction_quest'      # A personal quest's hand-in (PQ S4)
       post 'deduction/accuse', to: 'games#deduction_accuse', as: 'deduction_accuse'    # Accuse a member to their face (PQ S5)
       post 'deduction/settle', to: 'games#deduction_settle', as: 'deduction_settle'    # Settle a fight's outcome (PQ S5)
+      post 'deduction/shot', to: 'games#deduction_shot', as: 'deduction_shot'          # One revolver round (EH1, T4 4.4)
       post 'deduction/go_below', to: 'games#deduction_go_below', as: 'deduction_go_below' # Go below: the finale stamp (PQ S5)
       post 'deduction/report_in', to: 'games#deduction_report_in', as: 'deduction_report_in' # Report in: the player's opt-in (PQ S7a)
       post 'deduction/rite', to: 'games#deduction_rite', as: 'deduction_rite' # The rite screen's tide causes (PQ S6c, read-only)

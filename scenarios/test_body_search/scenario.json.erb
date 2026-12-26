@@ -49,6 +49,7 @@
   },
   "globalVariables": {
     "doom_level": 23,
+    "bs_rounds": 6,
     "doom_threshold_waking": false,
     "doom_threshold_risen": false,
     "doom_threshold_rite": false,
@@ -1480,6 +1481,14 @@
       "strings": {
         "searchNothing": "Nothing on <name> about the cult."
       },
+      "shot": {
+        "_why": "EH1 revolver demo (GUN_BUILD slice 2): six rounds, server-owned in bs_rounds; a shot before the finale adds the shot noise.",
+        "roundsGlobal": "bs_rounds",
+        "rounds": 6,
+        "noiseSource": "shot",
+        "bossFraction": 0.2,
+        "staffCool": -20
+      },
       "accusation": {
         "_why": "test_pq_quests' block with searchBody on: a KO settles nothing until the body is searched.",
         "wrongKoTriggersFinale": false,
@@ -1783,6 +1792,11 @@
         "amount": <%= pq_tide[:lostFight] %>,
         "repeat": 3,
         "reason": "You lost a fight, and the lodge heard it"
+      },
+      "shot": {
+        "amount": 4,
+        "repeat": 6,
+        "reason": "A shot rang out, and the lodge heard it"
       },
       "helped_ded_pq_handler": {
         "amount": <%= pq_tide[:staff] %>,

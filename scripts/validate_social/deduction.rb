@@ -2233,6 +2233,9 @@ module ValidateSocial
         quests.each_key { |s| globals.push("pq_#{s}_beaten", "pq_#{s}_wronged") }
       end
       actions.each { |a| globals << a['key'] if a['type'] == 'set_global' && text?(a['key']) }
+      # EH1 revolver (DeductionAccusation.shot_rounds_global): the rounds count, written only by the shot route
+      rounds = config['shot'].is_a?(Hash) ? config['shot']['roundsGlobal'] : nil
+      globals << rounds if rounds.is_a?(String) && rounds.match?(/\A[A-Za-z][A-Za-z0-9_]{0,63}\z/)
       tasks = actions.filter_map { |a| a['taskId'] if a['type'] == 'complete_task' && text?(a['taskId']) }
       solved = config['stakes'].is_a?(Hash) ? config['stakes']['solvedTask'] : nil
       tasks << solved if text?(solved)
