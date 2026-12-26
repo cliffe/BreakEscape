@@ -110,7 +110,7 @@
               "fact": "quayholt_it_desk" } ] },
           { "id": "news", "title": "Company news", "blocks": [
             { "id": "blk_news", "kind": "p",
-              "text": "We are upgrading single sign-on this month. You may be asked to sign in again while the move completes.",
+              "text": "We are moving single sign-on to a new provider this month. You may be asked to sign in again while the move completes.",
               "fact": "quayholt_sso_migration" } ] } ] },
 
       { "id": "quayholt_social", "name": "Friendface", "url": "friendface.example", "type": "social",

@@ -1,5 +1,5 @@
 {
-  "_note": "m10 group A (stage 7). Two credits sections in the committed F14 section format, for stage 9 to place in each music entry after ELSEWHERE and before the production credits (CONTRACT.md §5.9). 'safetynet' goes in E1 to E5; 'safetynet_join' replaces it in E6; 'in_memory' goes in all six. Conditions use globalVars, !, ===, !== and && only. Clauses state an outcome and repeat no IN THIS OPERATION line. The player is 0x00.",
+  "_note": "m10 group A (stage 7). Two credits sections in the committed F14 section format, for stage 9 to place in each music entry after ELSEWHERE and before the production credits (CONTRACT.md §5.9). 'safetynet' goes in E1 to E5; 'safetynet_join' replaces it in E6; 'in_memory' goes in all six. Conditions use globalVars, !, ===, !== and && only. Clauses state an outcome and repeat no IN THIS OPERATION line. The player is 0x00. The 'lines' of 'safetynet' are a SEATTLE card of their own, shown only when the count reached zero; they set no outcome, so the THREAT row is unchanged.",
   "safetynet": {
     "section": "SAFETYNET",
     "people": [
@@ -199,6 +199,18 @@
             "style": "warning"
           }
         ]
+      }
+    ],
+    "lines": [
+      {
+        "text": "SEATTLE",
+        "style": "section-header",
+        "condition": "globalVars.release_fired === true"
+      },
+      {
+        "text": "Hit when the count ran out. Hospital systems went first.",
+        "style": "warning",
+        "condition": "globalVars.release_fired === true"
       }
     ]
   },

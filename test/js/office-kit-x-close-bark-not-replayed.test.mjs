@@ -39,7 +39,10 @@ for (const name of SHELLS) {
                 assert.equal(x.setGlobal[g.talked], true, 'the X mapping sets talked as it resets the choice');
                 assert.equal(Object.keys(x.setGlobal)[0], g.talked, 'talked is written first');
             }
-            assert.equal(g.list.filter((m) => !isX(m) && m.setGlobal && g.talked in m.setGlobal).length, 0, 'nothing else sets or resets it');
+            // ca16 (clockAfterClose) also sets it on a heard close before the question, and on reload
+            const others = g.list.filter((m) => !isX(m) && m.setGlobal && g.talked in m.setGlobal);
+            assert.equal(others.length, name.startsWith('ca16_') ? 3 : 0, 'nothing else sets it');
+            assert.ok(others.every((m) => m.setGlobal[g.talked] === true), 'nothing resets it');
             const spoken = g.list.filter((m) => !/^conversation_closed/.test(m.eventPattern || '') && (m.bark || (m.targetKnot && !m.conversationMode))
                 && (m.condition || '').includes(`globalVars.${g.key} === ''`));
             for (const m of spoken) {

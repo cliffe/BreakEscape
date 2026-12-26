@@ -2,26 +2,26 @@
 
 # cybok_heist — Scenario Graph Reference
 
-You are a cyber security student tasked with recovering the Professor's backup of the CyBOK LaTeX source files for the CyBOK 1.1 release. According to legend, the HDD is stored in a safe in the Professor's office. Follow the clues scattered around the department office to find the safe code. Time to put your physical security skills to the test! Good luck, and try not to get caught... or expelled.
+It's 7pm, the night before the next CyBOK edition goes to the printers. Ransomware encrypted the department file server this afternoon. The only clean copy of the LaTeX source is the Professor's backup drive, locked in the safe in the Professor's office, and the Professor is on a flight. The Head of School has signed off a physical security test for tonight: you, a student from the security society, get the drive out the way an intruder would. Rosa, the release editor, gets her source and a report on how you did it.
 
 ## Scenario Statistics
 
 | Metric | Value |
 |---|---|
-| Story aims | 1 |
-| Total tasks | 4 (0 optional) |
+| Story aims | 2 |
+| Total tasks | 5 (0 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 5 |
-| AND-gate convergences | 0 |
-| Rooms | 2 |
-| Puzzle graph nodes / edges | 7 / 5 |
-| Story graph nodes / edges | 1 / 0 |
+| AND-gate convergences | 1 |
+| Rooms | 4 |
+| Puzzle graph nodes / edges | 9 / 6 |
+| Story graph nodes / edges | 3 / 2 |
 
 ## Critical Path
 
-0 hops through story aims — minimum mandatory sequence to reach mission completion:
+2 hops through story aims — minimum mandatory sequence to reach mission completion:
 
-****
+**Get to the Professor's safe → + → Recover the CyBOK source**
 
 ## How to Read These Diagrams
 
@@ -69,23 +69,25 @@ flowchart TD
   node_start(("▶"))
   node_start --> reception
 
-  door_admin_office["Admin Office - Authorized Personnel Only<br/>Key lock"]
-  admin_office("Admin Office - Authorized Personnel Only")
-  door_professors_office["Professor's Office - Do Not Disturb!<br/>Key lock"]
-  professors_office("Professor's Office - Do Not Disturb!")
+  door_admin_office["Admin Office: staff only<br/>Key lock"]
+  admin_office("Admin Office: staff only")
+  door_professors_office["Professor's Office<br/>Key lock"]
+  professors_office("Professor's Office")
   lock_professor_s_briefcase["Professor's briefcase<br/>Lock"]
-  lock_professor_s_pc["Professor's PC<br/>Password lock"]
-  lock_wall_safe["Wall Safe<br/>PIN lock"]
+  lock_prof_pc["Professor's PC<br/>Password lock"]
+  lock_prof_safe["Wall Safe<br/>PIN lock"]
   reception("Reception")
+  reading_room("CyBOK Reading Room")
 
   door_admin_office --> admin_office
   door_professors_office --> professors_office
   admin_office --> lock_professor_s_briefcase
-  professors_office --> lock_professor_s_pc
-  professors_office --> lock_wall_safe
+  professors_office --> lock_prof_pc
+  professors_office --> lock_prof_safe
+  reception --> reading_room
 
-  class door_admin_office,door_professors_office,lock_professor_s_briefcase,lock_professor_s_pc,lock_wall_safe lock
-  class admin_office,professors_office,reception room
+  class door_admin_office,door_professors_office,lock_professor_s_briefcase,lock_prof_pc,lock_prof_safe lock
+  class admin_office,professors_office,reception,reading_room room
   class node_start start
 ```
 
@@ -111,10 +113,14 @@ flowchart TD
   classDef critical  fill:#2a1500,stroke:#ffaa00,color:#ffdd88
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
-  aim_recover_cybok_source{{"Recover the CyBOK source backup"}}
+  aim_reach_the_safe{{"Get to the Professor's safe"}}
+  aim_recover_cybok_source{{"Recover the CyBOK source"}}
+  aim_andgate_recover_cybok_source((" + "))
 
+  aim_reach_the_safe --> aim_andgate_recover_cybok_source
+  aim_andgate_recover_cybok_source --> aim_recover_cybok_source
 
-  class aim_recover_cybok_source aim
+  class aim_reach_the_safe,aim_recover_cybok_source,aim_andgate_recover_cybok_source critical
 ```
 
 ## Story + Puzzle (Integrated)
@@ -142,27 +148,33 @@ flowchart TD
   node_start(("▶"))
   node_start --> reception
 
-  door_admin_office["Admin Office - Authorized Personnel Only<br/>Key lock"]
-  admin_office("Admin Office - Authorized Personnel Only")
-  door_professors_office["Professor's Office - Do Not Disturb!<br/>Key lock"]
-  professors_office("Professor's Office - Do Not Disturb!")
+  door_admin_office["Admin Office: staff only<br/>Key lock"]
+  admin_office("Admin Office: staff only")
+  door_professors_office["Professor's Office<br/>Key lock"]
+  professors_office("Professor's Office")
   lock_professor_s_briefcase["Professor's briefcase<br/>Lock"]
-  lock_professor_s_pc["Professor's PC<br/>Password lock"]
-  lock_wall_safe["Wall Safe<br/>PIN lock"]
-  aim_recover_cybok_source{{"Recover the CyBOK source backup"}}
+  lock_prof_pc["Professor's PC<br/>Password lock"]
+  lock_prof_safe["Wall Safe<br/>PIN lock"]
   reception("Reception")
+  reading_room("CyBOK Reading Room")
+  aim_reach_the_safe{{"Get to the Professor's safe"}}
+  aim_recover_cybok_source{{"Recover the CyBOK source"}}
+  aim_andgate_recover_cybok_source((" + "))
 
   door_admin_office --> admin_office
   door_professors_office --> professors_office
   admin_office --> lock_professor_s_briefcase
-  professors_office --> lock_professor_s_pc
-  professors_office --> lock_wall_safe
-  door_admin_office -.-> aim_recover_cybok_source
-  door_professors_office -.-> aim_recover_cybok_source
+  professors_office --> lock_prof_pc
+  professors_office --> lock_prof_safe
+  reception --> reading_room
+  aim_reach_the_safe --> aim_andgate_recover_cybok_source
+  aim_andgate_recover_cybok_source --> aim_recover_cybok_source
+  door_admin_office -.-> aim_reach_the_safe
+  door_professors_office -.-> aim_reach_the_safe
 
-  class door_admin_office,door_professors_office,lock_professor_s_briefcase,lock_professor_s_pc,lock_wall_safe lock
-  class admin_office,professors_office,reception room
-  class aim_recover_cybok_source aim
+  class door_admin_office,door_professors_office,lock_professor_s_briefcase,lock_prof_pc,lock_prof_safe lock
+  class admin_office,professors_office,reception,reading_room room
+  class aim_reach_the_safe,aim_recover_cybok_source,aim_andgate_recover_cybok_source critical
   class node_start start
 ```
 
@@ -192,13 +204,15 @@ flowchart TD
   node_start --> reception
 
   reception("Reception")
-  admin_office["Admin Office - Authorized Personnel Only<br/>(locked)"]
-  professors_office["Professor's Office - Do Not Disturb!<br/>(locked)"]
+  admin_office["Admin Office: staff only<br/>(locked)"]
+  professors_office["Professor's Office<br/>(locked)"]
+  reading_room("CyBOK Reading Room")
 
   reception --> admin_office
+  reception --> reading_room
   admin_office --> professors_office
 
-  class reception room
+  class reception,reading_room room
   class admin_office,professors_office lock
   class node_start start
 ```
@@ -229,46 +243,62 @@ flowchart TD
   node_start --> reception
 
   reception("Reception")
-  admin_office["Admin Office - Authorized Personnel Only<br/>(locked)"]
-  professors_office["Professor's Office - Do Not Disturb!<br/>(locked)"]
-  rc_reception_phone_1{"Reception Phone"}
-  rc_obj2_2{"Lockpicking Hint Notice"}
-  rc_obj3_3[["Heist Gear Backpack"]]
-  rc_obj4_4{"Lock Pick Kit"}
-  rc_obj5_5{"Crypto Analysis Station"}
-  rc_npc__6("")
-  rc_obj7_7[["Professor's briefcase"]]
-  rc_obj8_8{"CyBOK Reference"}
-  rc_obj9_9{"Professor's Office Key"}
-  rc_obj10_10[["Professor's PC"]]
-  rc_obj11_11{"Safe Code Hint - DECODED"}
-  rc_obj12_12{"Using Cyber Chef to Decode Base64"}
-  rc_obj13_13[["Wall Safe"]]
-  rc_cybok_source_hdd_14{"CyBOK LaTeX Source HDD"}
-  rc_obj15_15{"CyBOK LaTeX Source Notes"}
+  admin_office["Admin Office: staff only<br/>(locked)"]
+  professors_office["Professor's Office<br/>(locked)"]
+  reading_room("CyBOK Reading Room")
+  rc_head_letter_1{"Letter from the Head of School"}
+  rc_reception_kettle_2{"Kettle"}
+  rc_reception_phone_3{"Reception Phone"}
+  rc_obj4_4{"Porter's Notice"}
+  rc_obj5_5[["Gear Bag"]]
+  rc_obj6_6{"Lock Pick Set"}
+  rc_obj7_7{"CyberChef Laptop"}
+  rc_npc__8("")
+  rc_npc_winston_achebe_9("Winston Achebe")
+  rc_admin_office_key_10{"Admin office key"}
+  rc_npc_rosa_fenwick_11("Rosa Fenwick")
+  rc_obj12_12[["Professor's briefcase"]]
+  rc_obj13_13{"Professor's Office Key"}
+  rc_admin_key_log_14{"Key Log"}
+  rc_prof_pc_15[["Professor's PC"]]
+  rc_obj16_16{"Safe code note"}
+  rc_prof_safe_17[["Wall Safe"]]
+  rc_cybok_source_hdd_18{"CyBOK LaTeX Source HDD"}
+  rc_cybok_chart_19{"CyBOK Knowledge Area Chart"}
+  rc_cybok_areas_sheet_20{"Four CyBOK Areas"}
+  rc_cyberchef_howto_21{"Decoding with CyberChef"}
+  rc_release_whiteboard_22{"Release Checklist"}
 
   reception --> admin_office
+  reception --> reading_room
   admin_office --> professors_office
-  reception --> rc_reception_phone_1
-  reception --> rc_obj2_2
-  reception --> rc_obj3_3
-  rc_obj3_3 --> rc_obj4_4
-  rc_obj3_3 --> rc_obj5_5
-  reception --> rc_npc__6
-  admin_office --> rc_obj7_7
-  rc_obj7_7 --> rc_obj8_8
-  rc_obj7_7 --> rc_obj9_9
-  professors_office --> rc_obj10_10
-  rc_obj10_10 --> rc_obj11_11
-  professors_office --> rc_obj12_12
-  professors_office --> rc_obj13_13
-  rc_obj13_13 --> rc_cybok_source_hdd_14
-  rc_obj13_13 --> rc_obj15_15
+  reception --> rc_head_letter_1
+  reception --> rc_reception_kettle_2
+  reception --> rc_reception_phone_3
+  reception --> rc_obj4_4
+  reception --> rc_obj5_5
+  rc_obj5_5 --> rc_obj6_6
+  rc_obj5_5 --> rc_obj7_7
+  reception --> rc_npc__8
+  reception --> rc_npc_winston_achebe_9
+  rc_npc_winston_achebe_9 --> rc_admin_office_key_10
+  reception --> rc_npc_rosa_fenwick_11
+  admin_office --> rc_obj12_12
+  rc_obj12_12 --> rc_obj13_13
+  admin_office --> rc_admin_key_log_14
+  professors_office --> rc_prof_pc_15
+  rc_prof_pc_15 --> rc_obj16_16
+  professors_office --> rc_prof_safe_17
+  rc_prof_safe_17 --> rc_cybok_source_hdd_18
+  reading_room --> rc_cybok_chart_19
+  reading_room --> rc_cybok_areas_sheet_20
+  reading_room --> rc_cyberchef_howto_21
+  reading_room --> rc_release_whiteboard_22
 
-  class reception room
+  class reception,reading_room room
   class admin_office,professors_office lock
-  class rc_reception_phone_1,rc_obj2_2,rc_obj4_4,rc_obj5_5,rc_obj8_8,rc_obj9_9,rc_obj11_11,rc_obj12_12,rc_cybok_source_hdd_14,rc_obj15_15 item
-  class rc_obj3_3,rc_obj7_7,rc_obj10_10,rc_obj13_13 container
-  class rc_npc__6 npc
+  class rc_head_letter_1,rc_reception_kettle_2,rc_reception_phone_3,rc_obj4_4,rc_obj6_6,rc_obj7_7,rc_admin_office_key_10,rc_obj13_13,rc_admin_key_log_14,rc_obj16_16,rc_cybok_source_hdd_18,rc_cybok_chart_19,rc_cybok_areas_sheet_20,rc_cyberchef_howto_21,rc_release_whiteboard_22 item
+  class rc_obj5_5,rc_obj12_12,rc_prof_pc_15,rc_prof_safe_17 container
+  class rc_npc__8,rc_npc_winston_achebe_9,rc_npc_rosa_fenwick_11 npc
   class node_start start
 ```

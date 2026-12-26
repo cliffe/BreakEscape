@@ -89,9 +89,13 @@
       {
         "id": "executive_form_a",
         "title": "PA inbox check",
-        "brief": "Ten emails and voicemails from the inbox of a PA at Merrin & Sallow Architects. For each one, choose Trust, Report, Delete or Verify (ring someone on a number you already hold), then tick what you noticed. You'll see how you did at the end. Reporting or checking when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+        "brief": "Ten emails and voicemails from the inbox of a PA at Merrin & Sallow Architects. For each one, choose Trust, Report, Delete or Verify (ring someone on a number you already hold), then tick what you noticed. You'll see how you did at the end. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
         "stage": "post",
         "scoringProfile": "awareness",
+        "scoring": {
+          "choiceBands": true,
+          "falseClaimsCost": true
+        },
         "verifyVerdict": true,
         "feedbackMode": "end",
         "headerPanel": "collapsed",
@@ -104,6 +108,9 @@
           "borrowed_authority",
           "reply_to_differs"
         ],
+        "flagChips": {
+          "addressedTo": "It opens with 'Dear Sir or Madam' or similar, not my name or team"
+        },
         "outcome": {
           "setGlobalPrefix": "triage_{stage}_",
           "passPercent": 0
@@ -180,7 +187,10 @@
               },
               "headerNote": "All three checks passed because the sender owns hastypost.example. A pass tells you which domain sent it, not that it's Catherine.",
               "ifTrusted": "£4,200 would go to an account the sender controls.",
-              "reportReply": "Thanks. Catherine didn't send it, and her real address is on merrinsallow.example."
+              "reportReply": "Thanks. Catherine didn't send it, and her real address is on merrinsallow.example.",
+              "fairToNotice": {
+                "borrowed_authority": "The managing partner's name is used to get a deposit paid without a word to Yasmin. What shows it isn't her is the personal address."
+              }
             }
           },
           {
@@ -228,6 +238,7 @@
               }
             ],
             "truth": {
+              "critical": true,
               "isPhish": true,
               "flags": [
                 "vish_callback_pressure",
@@ -238,7 +249,10 @@
                 "secrecy_or_bypass": "'Keep it off the finance list' skips the people who would check the payment"
               },
               "ifTrusted": "The deposit would go to whatever account the text names, and the sender would have it.",
-              "reportReply": "Thanks. We rang Catherine on her own mobile: her phone was fine and she hadn't called. The voice sounded like hers, which is why the number and the request matter more."
+              "reportReply": "Thanks. We rang Catherine on her own mobile: her phone was fine and she hadn't called. The voice sounded like hers, which is why the number and the request matter more.",
+              "fairToNotice": {
+                "borrowed_authority": "Catherine's name is used to get a deposit sent while finance is kept out. What gives it away is the unknown number and being told not to ring back."
+              }
             }
           },
           {
@@ -270,7 +284,11 @@
               "whyFine": {
                 "attachmentPlausible": "An invoice PDF for a trip you booked is what you'd expect.",
                 "default": "Larkspur's real domain, a trip you booked, payment to the account on file, and nothing changed. It asks for nothing new."
-              }
+              },
+              "fairToNotice": {
+                "senderAuth": "Worth checking on an invoice, but not proof of a fake. A mailing service sent it for Larkspur, the other checks passed, and payment goes to the account on file."
+              },
+              "headerNote": "One check failed because an outside mailing service sent this for Larkspur. That can happen with real mail."
             }
           },
           {
@@ -297,6 +315,9 @@
                 "urgencyCalibrated": "It's a tight deadline, but for a normal job done the normal way. Hurry on its own isn't the tell; hurry to skip a check is.",
                 "senderTrust": "Catherine's real work address.",
                 "default": "Her real address, an ordinary request, the file where it always lives and the usual print order. Nothing is paid, kept quiet or skipped."
+              },
+              "fairToNotice": {
+                "urgencyCalibrated": "'By four' on short notice is a real rush. It's a normal job done the normal way, from Catherine's real address, with nothing paid or skipped."
               }
             }
           },
@@ -392,11 +413,21 @@
               "flags": [
                 "linkCredible"
               ],
+              "flagAlternatives": [
+                [
+                  "linkCredible",
+                  "lookalike_domain"
+                ]
+              ],
               "perFlagNote": {
                 "linkCredible": "The link text names one site, but it really goes to speaker-portal-signin.example"
               },
               "ifTrusted": "The page would ask for passport details and a sign-in, and the sender would keep both.",
-              "reportReply": "Thanks. Nobody here is booked at that event, and the link went to a sign-in page that isn't theirs."
+              "reportReply": "Thanks. Nobody here is booked at that event, and the link went to a sign-in page that isn't theirs.",
+              "fairToNotice": {
+                "senderTrust": "The sender is fennicksummit-speakers.example, but its own link text says fennicksummit.example. A mismatch like that deserves a check before you sign in, and what gives it away is where the link really goes.",
+                "senderAuth": "Two of the checks show 'none', so nothing vouches for this mail there. What gives it away is where the link really goes."
+              }
             }
           },
           {
@@ -419,6 +450,7 @@
               }
             ],
             "truth": {
+              "deleteLine": "That one was real. Deleting a real voicemail loses the message, and the work it asked for waits.",
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -459,7 +491,9 @@
       "ruleOfThumb": {
         "heading": "The habit to keep",
         "text": "When a message pressures you to move money, grant access, sign in or read back a code, stop and check it yourself through a route you already trust, not the link, number or page the message gives you. Taking a minute to confirm is always a fair thing to do."
-      }
+      },
+      "plainTeamLine": true,
+      "insteadOfActingLine": true
     }
   },
   "music": {

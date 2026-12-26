@@ -102,6 +102,7 @@ module BreakEscape
       assert_equal 'partial_then_complete', Mission.new(name: 'lockpick_gauntlet', display_name: 'P').scoring_mode
       assert_equal 'completion', Mission.new(name: 'ca01_invoice_fraud', display_name: 'A').scoring_mode
       assert_equal 'tasks', Mission.new(name: 'm01_first_contact', display_name: 'M1').scoring_mode
+      assert_equal 'partial_then_complete', Mission.new(name: 'cybok_heist', display_name: 'C').scoring_mode
     end
 
     test "result_global, result_stage, ending_check? and timed? read mission.json" do

@@ -20,7 +20,7 @@ for (const rel of [
     'minigames/framework/minigame-manager.js', 'minigames/framework/base-minigame.js',
     'minigames/framework/social-overlay.js', 'utils/display-dashes.js', 'utils/escape-html.js', 'ui/modal-stack.js',
     'utils/pc-monitor.js', 'systems/global-writer.js',
-    'minigames/inbox-triage/triage-flags.js', 'systems/phish-rules.js'
+    'minigames/inbox-triage/triage-flags.js', 'minigames/inbox-triage/triage-scoring.js', 'systems/phish-rules.js'
 ]) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));

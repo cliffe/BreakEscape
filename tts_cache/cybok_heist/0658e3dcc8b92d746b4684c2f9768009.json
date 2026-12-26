@@ -1,0 +1,13 @@
+{
+  "key": "0658e3dcc8b92d746b4684c2f9768009",
+  "npc": "winston_achebe",
+  "text": "Evening. Building's closed after six. What are you after?",
+  "voice": "Algenib",
+  "style": "An older university night porter, dry and unhurried, who has seen it all. Speak with a consistent London accent throughout. Use a low pitch.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "cybok_heist",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:29:23Z"
+}

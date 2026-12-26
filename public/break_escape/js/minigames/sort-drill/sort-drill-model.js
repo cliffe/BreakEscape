@@ -11,6 +11,13 @@
 //                                   `new` ones first, one of each answer when asked
 //   scoreCard(config, card, binId)  { correct, caution, points, max } for one drop
 //   scoreDrill(config, placements)  the whole drill's score, or an unscored summary
+//   settles(config, card, binId)    whether a drop ends the card (retryWrong drills only refuse some)
+//
+// Retry (opt-in, `retryWrong: true`): a drop that is neither right nor an acceptable bin does not
+// settle the card. The overlay says why that bin does not fit (the card's `wrongReasons[binId]`, if
+// written, never naming the right bin) and lets the learner choose again; the card settles on a
+// right or acceptable bin, so a scored drill's points come from the settling drop only. Without the
+// key every drop settles, as before.
 //
 // Scoring (scored drills only): the right bin earns POINTS.correct. A cautious bin earns
 // POINTS.caution instead of nothing (so playing safe is never punished to zero). Cautious bins come
@@ -69,7 +76,10 @@ export const DEFAULT_TEXT = Object.freeze({
     noCards: 'There are no cards to sort.',
     closeAsk: "Close now and your sorting so far won't be kept.",
     keepGoing: 'Keep going',
-    closeAnyway: 'Close anyway'
+    closeAnyway: 'Close anyway',
+    // retryWrong drills: the line after a drop that does not settle the card. It never names a bin.
+    tryAgain: 'Not this one. Choose again.',
+    triedLabel: '{bin}, already tried'
 });
 
 /** One line of wording with {tokens} filled in. */
@@ -117,6 +127,14 @@ function cleanCards(raw, binIds, drillAcceptable = []) {
         // and never a bin already in the answer (that is simply right).
         const hasOwnAcceptable = Object.prototype.hasOwnProperty.call(c, 'acceptable');
         const acceptable = cleanBinList(hasOwnAcceptable ? c.acceptable : drillAcceptable, binIds, answer);
+        // `wrongReasons`: per-bin lines for a retryWrong drill, saying why that bin does not fit.
+        // Real bins that are not an answer only; non-strings dropped.
+        const wrongReasons = {};
+        if (isObj(c.wrongReasons)) {
+            for (const [bin, line] of Object.entries(c.wrongReasons)) {
+                if (isStr(line) && binIds.includes(bin) && !answer.includes(bin)) wrongReasons[bin] = line;
+            }
+        }
         seen.add(c.id);
         out.push({
             id: c.id,
@@ -126,7 +144,8 @@ function cleanCards(raw, binIds, drillAcceptable = []) {
             locked: c.locked === true,
             confirmed: c.confirmed !== false,
             new: c.new === true,
-            ...(acceptable.length ? { acceptable } : {})
+            ...(acceptable.length ? { acceptable } : {}),
+            ...(Object.keys(wrongReasons).length ? { wrongReasons } : {})
         });
     }
     return out;
@@ -148,6 +167,7 @@ export function normaliseConfig(raw) {
     return {
         bins,
         scored: src.scored === true,
+        retryWrong: src.retryWrong === true,
         answerKeyProfile: isStr(src.answerKeyProfile) ? src.answerKeyProfile : null,
         alwaysScoresBin: isStr(src.alwaysScoresBin) && ids.includes(src.alwaysScoresBin) ? src.alwaysScoresBin : null,
         acceptable,
@@ -234,6 +254,16 @@ export function scoreCard(config, card, binId) {
         points: correct ? POINTS.correct : caution ? POINTS.caution : POINTS.wrong,
         max: POINTS.correct
     };
+}
+
+/**
+ * Whether a drop ends the card. Always true without `retryWrong`. With it, only a bin the card
+ * accepts settles it: an answer, or (scored drills) a cautious bin.
+ */
+export function settles(config, card, binId) {
+    if (!config?.retryWrong) return true;
+    if (answersOf(card).includes(binId)) return true;
+    return config.scored ? scoreCard(config, card, binId).caution : false;
 }
 
 /**

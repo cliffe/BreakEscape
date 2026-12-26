@@ -94,6 +94,9 @@
 .sd-right { border-left-color: var(--sd-good); }
 .sd-wrong { border-left-color: var(--sd-bad); }
 .sd-caution { border-left-color: var(--sd-accent); }
+/* retryWrong: the try-again line, and a bin already refused for this card */
+.sd-retry { border-left-color: var(--sd-bad); }
+.sd-bin-btn.sd-tried .sd-bin-word { text-decoration: line-through; }
 .sd-teach { border-left-color: var(--sd-line); }
 
 .sd-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 14px 0 0; }

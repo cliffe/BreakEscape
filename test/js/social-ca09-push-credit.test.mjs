@@ -65,13 +65,13 @@ test('no stale narrated-audit lines in the ca09 debrief', () => {
     }
 });
 
-test('annual: a plain Deny (or Deny and report) on the sign-in prompt is full marks, with or without the tell ticked', () => {
+test('annual: on the sign-in prompt plain Deny is 60 and Deny and report 100, with or without the tell ticked (needs the choiceBands engine)', () => {
     const sc = load('ca_annual_2027_defend');
     const set = sc.social.triageSets.find((s) => s.messages.some((m) => m.id === 'e3_push_early'));
     for (const verdict of ['delete', 'report']) {
         for (const flags of [[], ['unrequested_mfa_push']]) {
             const r = run(set, [{ id: 'e3_push_early', verdict, flags }]);
-            assert.equal(r.perMessage.find((m) => m.id === 'e3_push_early').score, 100, `${verdict} ${flags.length}`);
+            assert.equal(r.perMessage.find((m) => m.id === 'e3_push_early').score, verdict === 'delete' ? 60 : 100, `${verdict} ${flags.length}`);
         }
     }
     assert.equal(run(set, [{ id: 'e3_push_early', verdict: 'trust', flags: [] }]).perMessage.find((m) => m.id === 'e3_push_early').score, 0);

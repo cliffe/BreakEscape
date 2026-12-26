@@ -1,0 +1,13 @@
+{
+  "key": "8f8bc096f80bf8ba07c872942fb65e98",
+  "npc": "rosa_fenwick",
+  "text": "Or pick the Professor's door itself. It works the same way.",
+  "voice": "Kore",
+  "style": "A tired university release editor in her forties, brisk and plain-spoken under deadline pressure. Speak with a consistent British accent throughout. Use a mid-range pitch.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "cybok_heist",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:32:22Z"
+}

@@ -1,0 +1,9 @@
+{
+"e10_browser_morning/e10_fake_check": {"trust":"0! 0! 0! 0!","report":"60 100 60 60","delete":"40 60 40 40"},
+"e10_browser_morning/e10_genuine_captcha": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"80 80 60 40"},
+"e10_browser_morning/e10_fake_update": {"trust":"0! 0! 0! 0!","report":"60 100 60 60","delete":"40 60 40 40"},
+"e10_browser_morning/e10_browser_relaunch": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"80 80 60 40"},
+"e10_browser_morning/e10_fake_alarm": {"trust":"0! 0! 0! 0!","report":"60 100 60 60","delete":"40 60 40 40"},
+"e10_browser_morning/e10_extension_permission": {"trust":"0 0 0 0","report":"60 100 60 60","delete":"40 60 40 40"},
+"e10_browser_morning/e10_download_exe": {"trust":"0! 0! 0! 0!","report":"60 100 60 60","delete":"40 60 40 40"}
+}

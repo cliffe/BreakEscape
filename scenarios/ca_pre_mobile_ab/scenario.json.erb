@@ -66,9 +66,13 @@
       {
         "id": "mobile_form_a",
         "title": "Work phone check",
-        "brief": "Ten items from a Tarrowby Logistics work phone: texts, printed notices with QR codes, and emails. Tarrowby's own sites end in tarrowby.example. For each one, choose Trust, Report, Delete or Verify (check with the sender on a number or app you already use), then tick what you noticed. You'll see how you did at the end. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+        "brief": "Ten items from a Tarrowby Logistics work phone: texts, printed notices with QR codes, and emails. Tarrowby's own sites end in tarrowby.example. For each one, choose Trust, Report, Delete or Verify (check with the sender on a number or app you already use), then tick what you noticed. You'll see how you did at the end. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
         "stage": "pre",
         "scoringProfile": "awareness",
+        "scoring": {
+          "choiceBands": true,
+          "falseClaimsCost": true
+        },
         "verifyVerdict": true,
         "feedbackMode": "end",
         "headerPanel": "collapsed",
@@ -81,6 +85,9 @@
           "secrecy_or_bypass",
           "reply_to_differs"
         ],
+        "flagChips": {
+          "addressedTo": "It opens with 'Dear Sir or Madam' or similar, not my name or team"
+        },
         "outcome": {
           "setGlobalPrefix": "triage_{stage}_",
           "passPercent": 0
@@ -96,6 +103,7 @@
               "location": "Stuck to the charger post in the staff car park"
             },
             "truth": {
+              "critical": true,
               "isPhish": true,
               "flags": [
                 "unexpected_qr",
@@ -120,12 +128,13 @@
               "caption": "Questions: Eilidh Strachan, Facilities, ext. 2210"
             },
             "truth": {
+              "deleteLine": "That sign was real. Ignoring it means missing a guide you could have used. The right call was Trust or Verify.",
               "isPhish": false,
               "flags": [],
               "whyFine": {
-                "unexpected_qr": "The code goes to facilities.tarrowby.example, Tarrowby's own domain, and the sign asks for no card and no password.",
-                "lookalike_domain": "facilities.tarrowby.example is a page on the real domain.",
-                "default": "A fixed sign from Facilities with a named contact, a guide rather than a payment, and Tarrowby's real domain behind the code."
+                "unexpected_qr": "The sign asks for no card and no password.",
+                "lookalike_domain": "The code goes to facilities.tarrowby.example, a page on Tarrowby's own domain.",
+                "default": "A fixed sign from Facilities with a named contact, and a guide rather than a payment."
               }
             }
           },
@@ -162,6 +171,7 @@
               }
             ],
             "truth": {
+              "critical": true,
               "isPhish": true,
               "flags": [
                 "smish_shortlink_urgency",
@@ -172,7 +182,10 @@
                 "reply_stop_trick": "Replying STOP confirms the number is live and read. Don't reply; report it"
               },
               "ifTrusted": "The page would take your card details for a bill you don't pay.",
-              "reportReply": "Thanks. Tarrowby phones aren't on Telvoro. We've blocked the number."
+              "reportReply": "Thanks. Tarrowby phones aren't on Telvoro. We've blocked the number.",
+              "fairToNotice": {
+                "lookalike_domain": "The short link does lead to a look-alike address, telvoro-billing.example. What gives it away in the message itself is that link with its 24-hour threat, and the STOP line."
+              }
             }
           },
           {
@@ -285,6 +298,9 @@
               "whyFine": {
                 "urgencyCalibrated": "There's a date, but it's three weeks off and the process is the usual one.",
                 "default": "Shauna's real address, a note to everyone, and the normal route through the staff app."
+              },
+              "fairToNotice": {
+                "addressedTo": "'Hi all' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
               }
             }
           },
@@ -314,7 +330,11 @@
                 "senderTrust": "The warehouse manager's name on a personal inbox at mailgrove.example, not tarrowby.example"
               },
               "ifTrusted": "Once you text that number, the 'favour' follows: usually gift cards or a payment, from someone who isn't Colin.",
-              "reportReply": "Thanks. Colin didn't send it. His only address is on tarrowby.example."
+              "reportReply": "Thanks. Colin didn't send it. His only address is on tarrowby.example.",
+              "fairToNotice": {
+                "secrecy_or_bypass": "'Keep it between us' and 'not my work one' move the chat somewhere nobody can check it's really Colin.",
+                "urgencyCalibrated": "'Before 12' is real pressure, enough to get you texting before you think of ringing Colin's work number."
+              }
             }
           },
           {
@@ -363,7 +383,9 @@
       "ruleOfThumb": {
         "heading": "The habit to keep",
         "text": "When a message pressures you to move money, grant access, sign in or read back a code, stop and check it yourself through a route you already trust, not the link, number or page the message gives you. Taking a minute to confirm is always a fair thing to do."
-      }
+      },
+      "plainTeamLine": true,
+      "insteadOfActingLine": true
     }
   },
   "music": {

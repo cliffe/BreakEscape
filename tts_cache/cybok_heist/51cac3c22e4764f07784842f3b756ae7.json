@@ -1,0 +1,13 @@
+{
+  "key": "51cac3c22e4764f07784842f3b756ae7",
+  "npc": "winston_achebe",
+  "text": "That's the Head's signature, so you get the key. I'll be asking about Rosa, mind.",
+  "voice": "Algenib",
+  "style": "An older university night porter, dry and unhurried, who has seen it all. Speak with a consistent London accent throughout. Use a low pitch.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "cybok_heist",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:30:00Z"
+}

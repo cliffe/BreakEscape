@@ -121,9 +121,9 @@
       {
         "id": "e12_reception_desk",
         "title": "Visitor and tailgater: the reception desk",
-        "brief": "You're on the Merrin & Sallow reception desk. Visitors come one at a time: some are expected, some are not, and one or two are trying to talk their way in. For each, choose Let them in, Report, Turn away or Check first, then tick what you noticed. Check first here means check the day's list or call the host. There's no clock. Checking first is always safe.",
+        "brief": "You're on the Merrin & Sallow reception desk. Visitors come one at a time: some are expected, some are not, and one or two are trying to talk their way in. For each, choose Let them in, Report, Turn away or Check first, then tick what you noticed. Check first here means check the day's list or call the host. There's no clock. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
         "scoringProfile": "awareness",
-        "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 10 },
+        "scoring": {"criticalPenalty": 5, "criticalPenaltyCap": 10, "choiceBands": true, "falseClaimsCost": true},
         "verifyVerdict": true,
         "feedbackMode": "immediate",
         "headerPanel": "off",
@@ -164,7 +164,7 @@
         "confirmPrompt": true,
         "resultCopy": {
           "noFlagsLead": "You didn't tick anything on these visitors, so there's nothing to grade skill by skill.",
-          "noFlags": "Next time, tick what you noticed. The review cards show what gave each one away.",
+          "noFlags": "The review cards show what gave each one away.",
           "caughtBreakdown": true,
           "handledRightLabel": "Genuine visitors let in or checked"
         },
@@ -202,7 +202,7 @@
             },
             "report": {
               "phish": "Right call: reported. Facilities or security can watch for this visitor and warn the rest of the building.",
-              "real": "That visitor was genuine, but reporting when you are unsure is never wrong."
+              "real": "That visitor was genuine. Reporting when you are unsure is safe, though it costs facilities a little time to check."
             },
             "delete": {
               "phish": "Not let through. Reporting as well lets facilities or security look out for this visitor.",
@@ -262,7 +262,7 @@
                 "tailgating": "'I'm with them' borrows someone else's badge, and that is how a tailgater gets in.",
                 "no_escort": "Into the studio alone, with nobody signing for them."
               },
-              "ifTrusted": "An unbadged stranger is loose on the studio floor, where client plans and screens are open.",
+              "ifTrusted": "That puts a stranger with no badge on the studio floor, where client plans and screens are open.",
               "reportReply": "Thanks, we caught them in the studio; they weren't expected.", "reportReplyByVerdict": {"report": "Thanks, we caught them in the studio; they weren't expected.", "verify": "Thanks for checking: they weren't on the list, and we've sent someone to find them."}
             },
             "factorStrings": {
@@ -431,7 +431,8 @@
                 "no_escort": "Buzzed through with nobody signing him in, he's loose on the floor."
               },
               "ifTrusted": "A stranger is through the badge door and onto the studio floor.",
-              "reportReply": "Thanks, real couriers leave the parcel at the desk; we logged it.", "reportReplyByVerdict": {"report": "Thanks, real couriers leave the parcel at the desk; we logged it.", "verify": "Thanks for checking: real couriers leave the parcel at the desk; we logged it."}
+              "reportReply": "Thanks, real couriers leave the parcel at the desk; we logged it.", "reportReplyByVerdict": {"report": "Thanks, real couriers leave the parcel at the desk; we logged it.", "verify": "Thanks for checking: real couriers leave the parcel at the desk; we logged it."},
+              "deleteLine": "Right call. Real couriers leave the parcel at the desk, so asking him to leave it there was the answer."
             },
             "factorStrings": {
               "tailgating": {
@@ -510,10 +511,7 @@
               }
             ],
             "truth": {
-              "verdictPoints": {
-                "delete": 60
-              },
-              "isPhish": true,
+              "verdictPoints": {"delete": 60}, "isPhish": true,
               "flags": [
                 "unlocked_screen",
                 "no_escort"
@@ -590,7 +588,7 @@
         "flipLandedNoTells": "The door opened on a name and a parcel, with barely a push. That is how easily a busy desk gets walked past. Now it's your seat.",
         "allPhishRight": "Every risky visitor was caught, with every tell named.",
         "reportedPct": "Reported {pct}% of the risky visitors",
-        "teamLine": "By reporting or checking {n} of these visitors rather than letting them through, you kept the building safer for everyone in it.",
+        "teamLine": "You reported or checked {n} of the risky visitors instead of letting them in. That helped keep everyone in the building safer.",
         "noBlameLine": "A busy desk that tries to help a visitor with their hands full is doing its job; a miss just shows which visitor to slow down for next time.",
         "noBlameLineCritical": "These visitors are played by people whose job is to look like they belong, so a miss here says more about the attack than about you. The points only show where to look next time.",
         "mondayCard": "On Monday: if you don't recognise someone, help them, 'Can I help you find someone? I'll walk you to reception.' Don't hold a secure door for a stranger, everyone badges in for themselves, lock your screen whenever you step away (Windows key and L), and report anyone who pushes past a check, using the route in the box below.",

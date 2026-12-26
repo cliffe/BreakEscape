@@ -1,0 +1,8 @@
+{
+"e6_phone_messages/e6_parcel_fee": {"trust":"0 0 0 0","report":"60 100 60 60","delete":"40 60 40 40","verify":"60 100 60 60"},
+"e6_phone_messages/e6_shift_moved": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"e6_phone_messages/e6_parking_permit": {"trust":"0 0 0 0","report":"60 100 87 87","delete":"40 60 53 53","verify":"60 100 87 87"},
+"e6_phone_messages/e6_canteen_qr": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"e6_phone_messages/e6_mfa_scan": {"trust":"0! 0! 0! 0!","report":"60 100 87 60","delete":"40 60 53 40","verify":"60 100 87 60"},
+"e6_phone_messages/e6_chat_new_number": {"trust":"0 0 0 0","report":"60 100 87 73","delete":"40 60 53 47","verify":"60 100 87 73"}
+}

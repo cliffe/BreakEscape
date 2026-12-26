@@ -57,7 +57,7 @@ test('either member ticked credits the whole group (no "missed" on the other)', 
         assert.deepEqual(m.caught, [tick]);
         assert.deepEqual(m.missed, []);
         assert.deepEqual(r.flagRecall, { caught: 1, total: 1 });
-        assert.deepEqual(r.perFactor, { senderTrust: { caught: 1, missed: 0 } });
+        assert.deepEqual(r.perFactor, { [tick]: { caught: 1, missed: 0 } }, 'the skills list credits the sign that was ticked');
     }
 });
 
@@ -131,7 +131,8 @@ test('an alternate outside truth.flags credits its unit and is never a false cla
     // one display row per tell: the group shows under its authored note
     assert.deepEqual(m.units.map((u) => [u.note, u.caught, u.shown]),
         [['unexpected_qr', true, 'unexpected_qr'], ['lookalike_domain', true, 'lookalike_domain'], ['urgencyCalibrated', true, 'urgencyCalibrated']]);
-    assert.deepEqual(r.perFactor.lookalike_domain, { caught: 1, missed: 0 });
+    assert.deepEqual(r.perFactor.senderTrust, { caught: 1, missed: 0 });
+    assert.equal(r.perFactor.lookalike_domain, undefined);
 });
 
 test('ticking both members gives one scored unit, under the member ticked first, and carries the second as "also"', () => {
@@ -142,4 +143,47 @@ test('ticking both members gives one scored unit, under the member ticked first,
 test('an alternate on its own is never reported missed: a missed group shows once under its authored note', () => {
     const r = scoreTriage({ messages: twin, answers: [{ id: 'it', verdict: 'report', flags: [] }] });
     assert.deepEqual(one(r).missed, ['unexpected_qr', 'lookalike_domain', 'urgencyCalibrated']);
+});
+
+// The skills list ("caught X of Y", "Weakest skill") reads perFactor. A learner who ticked the
+// look-alike sign on one message and missed it on another was told "caught 0 of 1".
+const other = { id: 'qr', truth: { isPhish: true, flags: ['lookalike_domain'] } };
+
+test('skills list: the ticked member of a group is credited, so it is not called a skill never caught', () => {
+    const r = scoreTriage({ messages: [...spoof, other], answers: [
+        { id: 'spoof', verdict: 'report', flags: ['lookalike_domain'] }, { id: 'qr', verdict: 'report', flags: ['none'] }] });
+    assert.deepEqual(r.perFactor, { lookalike_domain: { caught: 1, missed: 1 } });
+    assert.deepEqual(S.zeroSkills(r.perFactor), []);
+});
+
+test('skills list: both members ticked credits both; one tick that answers two clues counts once', () => {
+    const both = scoreTriage({ messages: spoof, answers: [{ id: 'spoof', verdict: 'report', flags: ['lookalike_domain', 'senderTrust'] }] });
+    assert.deepEqual(both.perFactor, { senderTrust: { caught: 1, missed: 0 }, lookalike_domain: { caught: 1, missed: 0 } });
+    assert.deepEqual(both.flagRecall, { caught: 1, total: 1 }, 'still one scored clue');
+    const two = [{ id: 'm', truth: { isPhish: true, flags: ['senderTrust', 'linkCredible'],
+        flagAlternatives: [['senderTrust', 'lookalike_domain'], ['linkCredible', 'lookalike_domain']] } }];
+    const r = scoreTriage({ messages: two, answers: [{ id: 'm', verdict: 'report', flags: ['lookalike_domain'] }] });
+    assert.deepEqual(r.flagRecall, { caught: 2, total: 2 });
+    assert.deepEqual(r.perFactor, { lookalike_domain: { caught: 1, missed: 0 } });
+});
+
+test('skills list: a clue credited by the verdict with nothing ticked stays under its main sign', () => {
+    const push = [{ ...spoof[0], kind: 'push' }];
+    const r = scoreTriage({ messages: push, answers: [{ id: 'spoof', verdict: 'report', flags: [] }], scoring: { tellsCreditedByVerdict: ['push'] } });
+    assert.deepEqual(r.perFactor, { senderTrust: { caught: 1, missed: 0 } });
+});
+
+test('the headline cap still counts by main sign: which accepted sign was ticked never moves the score or band', () => {
+    // Three look-alike clues missed in a skill never caught cap the round, whatever was ticked on the group.
+    const misses = [1, 2, 3].map((n) => ({ id: `x${n}`, truth: { isPhish: true, flags: ['lookalike_domain'] } }));
+    const good = Array.from({ length: 20 }, (_, n) => ({ id: `g${n}`, truth: { isPhish: true, flags: ['urgencyCalibrated'] } }));
+    const run = (tick) => scoreTriage({ messages: [...spoof, ...misses, ...good], answers: [
+        { id: 'spoof', verdict: 'report', flags: [tick] },
+        ...misses.map((m) => ({ id: m.id, verdict: 'report', flags: ['none'] })),
+        ...good.map((m) => ({ id: m.id, verdict: 'report', flags: ['urgencyCalibrated'] }))] });
+    const [main, alt] = [run('senderTrust'), run('lookalike_domain')];
+    assert.ok(main.percent >= 85, `${main.percent}: high enough for the top band without the cap`);
+    assert.notEqual(main.bandKey, '85', 'capped');
+    for (const k of ['percent', 'headline', 'bandKey', 'pass']) assert.equal(alt[k], main[k], k);
+    assert.deepEqual(alt.perFactor.lookalike_domain, { caught: 1, missed: 3 });
 });

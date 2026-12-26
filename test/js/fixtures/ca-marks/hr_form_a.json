@@ -1,0 +1,12 @@
+{
+"hr_form_a/ha_agency_spoof": {"trust":"0! 0! 0! 0!","report":"60 100 60 60","delete":"40 60 40 40"},
+"hr_form_a/ha_withdrawal": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0"},
+"hr_form_a/ha_rooms_booked": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0"},
+"hr_form_a/ha_passport_scans": {"trust":"0! 0! 0! 0!","report":"60 100 80 60","delete":"40 60 50 40"},
+"hr_form_a/ha_feedback_forms": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0"},
+"hr_form_a/ha_careers_missing": {"trust":"0! 0! 0! 0!","report":"60 100 80 60","delete":"40 60 50 40"},
+"hr_form_a/ha_interviews_moved": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0"},
+"hr_form_a/ha_new_applications": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0"},
+"hr_form_a/ha_protected_cv": {"trust":"0! 0! 0! 0!","report":"60 100 80 60","delete":"40 60 50 40"},
+"hr_form_a/ha_forklift_cv": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0"}
+}

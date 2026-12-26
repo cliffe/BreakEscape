@@ -1,0 +1,13 @@
+{
+  "key": "32c1f98212405b66a2a789237c5825da",
+  "npc": "rosa_fenwick",
+  "text": "There's a how-to in the reading room, through the door on the right side of reception.",
+  "voice": "Kore",
+  "style": "A tired university release editor in her forties, brisk and plain-spoken under deadline pressure. Speak with a consistent British accent throughout. Use a mid-range pitch.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "cybok_heist",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:32:34Z"
+}

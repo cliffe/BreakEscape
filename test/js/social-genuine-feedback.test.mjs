@@ -157,7 +157,7 @@ test('P5-2: long title lists stop at three; trusted and checked are named apart;
     const mixedLong = genuineFeedbackText({ realTotal: 3, trusted: [], checked: [],
         flagged: [{ id: 'r', title: 'R', verdict: 'report', action: 'Report', why: '', cost: '' },
             { id: 'd', title: 'D', verdict: 'delete', action: 'Delete', why: '', cost: '' }] }, { detail: true });
-    assert.equal(mixedLong.flaggedLead, '2 real ones were reported or deleted (a report is fine when unsure):');
+    assert.equal(mixedLong.flaggedLead, '2 real ones were reported, deleted or refused (a report is fine when unsure):');
     const allChecked = genuineFeedbackText({ realTotal: 2, trusted: [], checked: [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }], flagged: [] });
     assert.equal(allChecked.trusted, 'You checked the real ones by another route first, which is just as right: ‘A’ and ‘B’.');
 });

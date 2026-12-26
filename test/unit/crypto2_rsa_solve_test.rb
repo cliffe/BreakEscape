@@ -5,7 +5,7 @@
 # Renders the mission 200 times in memory (nothing is written to disk) and, for each render, works every answer
 # out from the clue objects alone, by the steps the hints teach, and compares it with its lock. It also runs broken
 # copies (key parts swapped, a copied slip in place of the real one, the cabinet prefix from a copied slip, a PIN
-# digit changed, the SHA-1 digest) that must fail, and the CyberChef check (test/js/crypto2-cyberchef-check.mjs)
+# digit changed, the SHA-1 digest, the cabinet's answer given away in a note) that must fail, and the CyberChef check (test/js/crypto2-cyberchef-check.mjs)
 # on the same renders.
 #
 # It prints only "PASS <check> n/N" or "FAIL <check> n/N" and the render time. Every check is rescued to false and
@@ -126,9 +126,10 @@ class Crypto2RsaSolveTest < Minitest::Test
     m && Integer(m[1], 10)
   end
 
+  # Every string value in the mission except a lock's own answer: `requires` on anything with a lockType.
   def self.strings(node, out = [])
     case node
-    when Hash then node.each_value { |v| strings(v, out) }
+    when Hash then node.each { |k, v| strings(v, out) unless k == 'requires' && node['lockType'] }
     when Array then node.each { |v| strings(v, out) }
     when String then out << node
     end
@@ -340,16 +341,28 @@ class Crypto2RsaSolveTest < Minitest::Test
       msg.include?(squash.call(JULIE_MARKER)) && !msg.include?(squash.call(SIG_MARKER))
   end
 
-  # The leak check does not catch a four-character prefix inside a longer string, so: the cabinet's answer appears
-  # in no prose string, and only one slip starts with it. Key, message and slip bodies are left out of the prose
-  # scan: a random Base64 or hex body can hold any four characters by chance, which names nothing.
+  # Only the genuine slip names the cabinet's answer: one slip starts with it, and no other text in the mission file says it. Key,
+  # message and slip bodies are left out: a random Base64 or hex body can hold any four characters by chance.
+  #
+  # The answer is four random hex characters, new in every game, so now and then it matches part of a lighting colour
+  # or an ordinary word. That names nothing: the same word is there in games with a different answer. So a word counts
+  # only if it is missing from a second game with its own keys. The answer has no spaces, so any text that says it
+  # says it inside one word.
   BODY_IDS = (SLIP_IDS + %w[c2_julie_message_text c2_tim_key_part1 c2_tim_key_part2 c2_mayor_public_key_text]).freeze
+
+  def self.words_outside_bodies(scn)
+    (strings(scn) - BODY_IDS.map { |id| by_id(scn, id)['text'] }).flat_map(&:split).uniq
+  end
+
+  def self.second_game_words
+    @second_game_words ||= words_outside_bodies(JSON.parse(BreakEscape::ScenarioBinding.render(File.read(TEMPLATE))))
+  end
 
   def self.check_genuine_prefix_only_on_its_slip(scn)
     prefix = by_id(scn, 'c2_key_cabinet')['requires']
     slip_texts = SLIP_IDS.map { |id| by_id(scn, id)['text'] }
-    others = strings(scn) - BODY_IDS.map { |id| by_id(scn, id)['text'] } - [prefix]
-    slip_texts.count { |t| t.start_with?(prefix) } == 1 && others.none? { |s| s.include?(prefix) }
+    slip_texts.count { |t| t.start_with?(prefix) } == 1 &&
+      (words_outside_bodies(scn) - second_game_words).none? { |w| w.include?(prefix) }
   end
 
   def self.check_key_part1_ends_in_newline(scn)
@@ -401,6 +414,20 @@ class Crypto2RsaSolveTest < Minitest::Test
     ['order_words_one_character_changed', 'genuine_slip_opens_cabinet', lambda { |s|
       words = by_id(s, 'c2_order_words')
       words['text'] = words['text'].sub('14', '15')
+    }],
+    # "answer:" keeps it a new word even if the answer equals a number the room always shows.
+    ['cabinet_answer_in_a_note', 'genuine_prefix_only_on_its_slip', lambda { |s|
+      by_id(s, 'c2_key_policy_card')['text'] = "answer:#{by_id(s, 'c2_key_cabinet')['requires']}"
+    }],
+    ['genuine_slip_start_quoted_in_a_note', 'genuine_prefix_only_on_its_slip', lambda { |s|
+      card = by_id(s, 'c2_key_policy_card')
+      real = SLIP_IDS.map { |id| by_id(s, id)['text'] }.find { |t| t.start_with?(by_id(s, 'c2_key_cabinet')['requires']) }
+      card['text'] = "#{card['text']}\nThe real one starts (#{real[0, 8]})."
+    }],
+    ['copied_slip_starts_like_the_real_one', 'genuine_prefix_only_on_its_slip', lambda { |s|
+      prefix = by_id(s, 'c2_key_cabinet')['requires']
+      copy = SLIP_IDS.map { |id| by_id(s, id) }.find { |o| !o['text'].start_with?(prefix) }
+      copy['text'] = prefix + copy['text'][4..]
     }]
   ].freeze
 
@@ -434,7 +461,7 @@ class Crypto2RsaSolveTest < Minitest::Test
           mutate.call(broken)
           self.class.checks(broken)[check] == false
         rescue StandardError
-          true
+          false # the copy could not be broken, so nothing was tested
         end
         control_tally[label] += 1 if failed_as_it_should
       end

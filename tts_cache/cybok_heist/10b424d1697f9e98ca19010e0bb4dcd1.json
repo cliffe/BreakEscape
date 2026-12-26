@@ -1,0 +1,13 @@
+{
+  "key": "10b424d1697f9e98ca19010e0bb4dcd1",
+  "npc": "rosa_fenwick",
+  "text": "The Professor keeps a spare key in that briefcase in the admin office.",
+  "voice": "Kore",
+  "style": "A tired university release editor in her forties, brisk and plain-spoken under deadline pressure. Speak with a consistent British accent throughout. Use a mid-range pitch.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "cybok_heist",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:32:15Z"
+}

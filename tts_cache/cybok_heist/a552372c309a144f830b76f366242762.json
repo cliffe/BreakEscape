@@ -1,0 +1,13 @@
+{
+  "key": "a552372c309a144f830b76f366242762",
+  "npc": "narrator",
+  "text": "Winston reads it, then looks across at Rosa on the floor.",
+  "voice": "Charon",
+  "style": "Calm, neutral narrator describing what happens. Speak with a consistent British accent throughout.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "cybok_heist",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:29:55Z"
+}

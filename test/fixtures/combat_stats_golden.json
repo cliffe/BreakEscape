@@ -703,7 +703,9 @@
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
-    "exercise_control"
+    "exercise_control",
+    "rosa_fenwick",
+    "winston_achebe"
    ]
   },
   "demo_access_tour": {

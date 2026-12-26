@@ -111,6 +111,19 @@ test('teamLine: the default (off) is unchanged; the flag gives the corrected wor
     assert.equal(teamLine(0, 40, null, true), '');
 });
 
+test('teamLine: the checks say what the learner did instead of acting; one and none read properly', () => {
+    const line = (n, size = 40, template = null, split = null) => teamLine(n, size, template, true, split, true);
+    assert.equal(line(4), 'Of the phish this round, you reported or checked 4.');
+    assert.equal(line(2, null), 'Of the phish this round, you reported or checked 2.');
+    assert.equal(line(1), 'Of the phish this round, you reported or checked one.');
+    assert.equal(line(0), '');
+    // A ring to the caller's own number is not a check, with or without a full split
+    assert.equal(line(3, 40, null, { rungGiven: 1 }), 'Of the phish this round, you reported or checked 2.');
+    assert.equal(line(2, 40, null, { reported: 1, checked: 1, rungGiven: 1 }), 'Of the phish this round, you reported or checked one.');
+    assert.match(line(1, 40, null, { rungGiven: 1 }), /that ring was not a separate check/);
+    assert.equal(line(2, 40, 'Thanks: {n}.'), 'Thanks: 2.');
+});
+
 test('teamLine: a strings.teamLine template keeps priority with the flag on', () => {
     assert.equal(teamLine(2, 40, 'Thanks: {n} stopped for {team}.', true), 'Thanks: 2 stopped for 40.');
     // {team} with no size falls back to the default wording, which is the flag's corrected wording when on
@@ -134,10 +147,10 @@ test('genuineFeedbackText: "You checked X first" with the flag; off keeps "by an
     assert.match(genuineFeedbackText(fb).trusted, /You checked this real one by another route first, which is just as right: ‘Lunch’\./);
     assert.match(genuineFeedbackText(fb, { checkedFirst: false }).trusted, /by another route first/);
     const on = genuineFeedbackText(fb, { checkedFirst: true });
-    assert.match(on.trusted, /You checked this real one first, which is just as right: ‘Lunch’\./);
+    assert.match(on.trusted, /You checked this real one first, which is also a right answer: ‘Lunch’\./);
     assert.doesNotMatch(on.trusted, /another route/);
     const all = genuineFeedback({ messages, answers: ans({ p1: 'report', p2: 'report', r1: 'verify', r2: 'verify' }), profile: 'awareness', titleOf: (m) => m.subject, scoring: null });
-    assert.match(genuineFeedbackText(all, { checkedFirst: true }).trusted, /You checked the real ones first, which is just as right/);
+    assert.match(genuineFeedbackText(all, { checkedFirst: true }).trusted, /You checked the real ones first, which is also a right answer/);
 });
 
 function debrief(set, answers, strings = {}) {
@@ -153,7 +166,7 @@ test('debrief: with the flag on, summary, team line and genuine feedback say "ch
     const h = debrief(makeSet(), checks);
     assert.match(h.querySelector('.aw-summary').textContent, /Phish caught: 2 of 2 \(2 checked first\)/);
     assert.equal(h.querySelector('.aw-team').textContent, 'You reported or checked 2 phish this round. Reporting warns IT and helps protect the 40 people on your team.');
-    assert.match(h.querySelector('.aw-genuine-trusted').textContent, /You checked this real one first, which is just as right/);
+    assert.match(h.querySelector('.aw-genuine-trusted').textContent, /You checked this real one first, which is also a right answer/);
     assert.doesNotMatch(h.textContent, /another route/);
 });
 
@@ -179,6 +192,16 @@ test('debrief: a set with no Verify results in no "checked" wording either way',
     const h = debrief(makeSet({ verifyVerdict: false }), ans({ p1: 'report', p2: 'report', r1: 'trust', r2: 'trust' }));
     assert.doesNotMatch(h.textContent, /checked first|another route/);
     assert.equal(h.querySelector('.aw-team').textContent, 'You reported or checked 2 phish this round. Reporting warns IT and helps protect the 40 people on your team.');
+});
+
+test('debrief: truth.cardReportLine is the card line for Report only', () => {
+    const line = 'Reported. The desk can sort it for them.';
+    const messages = msgs();
+    messages[0].truth.cardReportLine = line;
+    const set = makeSet({ messages });
+    const report = ans({ p1: 'report', p2: 'report', r1: 'trust', r2: 'trust' });
+    assert.equal(debrief(set, report).textContent.split(line).length - 1, 1, 'only the message that carries it');
+    assert.ok(!debrief(set, ans({ p1: 'trust', p2: 'report', r1: 'trust', r2: 'trust' })).textContent.includes(line));
 });
 
 function resultCard(set, answers, params = {}) {
@@ -237,23 +260,27 @@ test('every combined shell sets the flag; no pinned shell and no twin does', () 
     assert.equal(combined, 20);
 });
 
-// The team-line correction (debrief team line + in-play badge) must reach every combined shell and every
-// _defend twin, and no pinned shell. The combined shells carry it through checkedFirstWording; the twins
-// through plainTeamLine (a separate boolean, so checkedFirstWording keeps governing the "checked first"
-// words only). The pinned pre/post/annual/room_aw shells leave both unset and render byte-for-byte.
-test('plainTeamLine is set on every _defend twin and no other shell; the correction reaches every combined and twin, no pinned shell', () => {
-    const PINNED = /^(ca_pre_|ca_post_|ca_annual_|room_aw_)/;
+// The team-line correction (debrief team line + in-play badge) reaches every combined shell, every
+// _defend twin, the start and end checks and the annual refresher. The combined shells carry it through
+// checkedFirstWording; the rest through plainTeamLine (a separate boolean, so checkedFirstWording keeps
+// governing the "checked first" words only).
+test('plainTeamLine is set on every _defend twin, check and annual shell and no other', () => {
+    const CHECK = /^(ca_pre_|ca_post_|ca_annual_)/;
     let twins = 0;
+    let checks = 0;
     for (const d of readdirSync(join(root, 'scenarios')).sort()) {
         const f = join(root, 'scenarios', d, 'scenario.json.erb');
         if (!existsSync(f) || !/^ca[0-9]+_|^ca_/.test(d)) continue;
         const aw = JSON.parse(readFileSync(f, 'utf8'))?.social?.awareness;
         const isTwin = /^ca[0-9]+_/.test(d) && d.endsWith('_defend');
         const isCombined = /^ca[0-9]+_/.test(d) && !d.endsWith('_defend');
+        const isCheck = CHECK.test(d);
         if (isTwin) twins += 1;
-        assert.equal(aw?.plainTeamLine === true, isTwin, `${d}: plainTeamLine ${isTwin ? 'on' : 'off'}`);
+        if (isCheck) checks += 1;
+        assert.equal(aw?.plainTeamLine === true, isTwin || isCheck, `${d}: plainTeamLine ${isTwin || isCheck ? 'on' : 'off'}`);
         const corrected = aw?.checkedFirstWording === true || aw?.plainTeamLine === true;
-        assert.equal(corrected, (isCombined || isTwin) && !PINNED.test(d), `${d}: team-line correction ${(isCombined || isTwin) && !PINNED.test(d) ? 'on' : 'off'}`);
+        assert.equal(corrected, isCombined || isTwin || isCheck, `${d}: team-line correction ${isCombined || isTwin || isCheck ? 'on' : 'off'}`);
     }
     assert.equal(twins, 20);
+    assert.equal(checks, 29);
 });

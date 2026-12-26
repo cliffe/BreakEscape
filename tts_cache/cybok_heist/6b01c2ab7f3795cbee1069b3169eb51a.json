@@ -1,0 +1,13 @@
+{
+  "key": "6b01c2ab7f3795cbee1069b3169eb51a",
+  "npc": "rosa_fenwick",
+  "text": "You're the student from the security society? Good. The drive's in the Professor's safe, through the admin office behind me.",
+  "voice": "Kore",
+  "style": "A tired university release editor in her forties, brisk and plain-spoken under deadline pressure. Speak with a consistent British accent throughout. Use a mid-range pitch.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "cybok_heist",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:30:48Z"
+}

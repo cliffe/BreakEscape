@@ -89,9 +89,16 @@
       {
         "id": "helpdesk_form_a",
         "title": "Service desk check",
-        "brief": "Ten items from the Quayholt IT service desk: calls, a voicemail, emails and a sign-in prompt on your phone. For each one, pick what you'd do, then tick what you noticed. Ring back or Verify means checking on a number already on file. You'll see how you did at the end. Reporting or checking when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+        "brief": "Ten items from the Quayholt IT service desk: calls, a voicemail, emails and a sign-in prompt on your phone. For each one, pick what you'd do, then tick what you noticed. Ring back or Verify means checking on a number already on file. You'll see how you did at the end. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
         "stage": "post",
         "scoringProfile": "awareness",
+        "scoring": {
+          "choiceBands": true,
+          "falseClaimsCost": true,
+          "tellsCreditedByVerdict": [
+            "push"
+          ]
+        },
         "verifyVerdict": true,
         "feedbackMode": "end",
         "headerPanel": "collapsed",
@@ -104,6 +111,12 @@
           "reply_to_differs",
           "lookalike_domain"
         ],
+        "skillNames": {
+          "unrequested_mfa_push": "Sign-in approval requests"
+        },
+        "flagChips": {
+          "addressedTo": "It opens with 'Dear Sir or Madam' or similar, not my name or team"
+        },
         "outcome": {
           "setGlobalPrefix": "triage_{stage}_",
           "passPercent": 0
@@ -155,6 +168,9 @@
               "flags": [],
               "whyFine": {
                 "default": "Your team lead's real address, a routine rota, and nothing to reset, sign in to or keep quiet."
+              },
+              "fairToNotice": {
+                "addressedTo": "'Morning all' doesn't use your name. It went to the whole service desk, so a general greeting is what you'd expect."
               }
             }
           },
@@ -217,7 +233,7 @@
                 "lookalike_domain": "Read the address: it ends in quayholt-corp.example, not quayholt.example. The added '-corp' makes a separate domain anyone can register"
               },
               "ifTrusted": "A list of accounts with no second sign-in step is a list of the easiest accounts to break into.",
-              "reportReply": "Thanks. That address isn't ours, and no audit asked for that list. We've blocked quayholt-corp.example."
+              "reportReply": "Thanks. That address isn't ours, and no audit asked for that list. Accounts with no second sign-in step are the easiest to break into, so it's a list worth stealing. We've blocked quayholt-corp.example."
             }
           },
           {
@@ -275,7 +291,10 @@
               },
               "headerNote": "The automatic checks pass because the message really was sent from mailgrove.example. A pass tells you which mail system sent it, not that it's Helen.",
               "ifTrusted": "Her account would lose its second sign-in step, so anyone with her password could get straight in.",
-              "reportReply": "Thanks. Helen didn't send it, and her account is unchanged. Her real address is on quayholt.example."
+              "reportReply": "Thanks. Helen didn't send it, and her account is unchanged. Her real address is on quayholt.example.",
+              "fairToNotice": {
+                "borrowed_authority": "The chief executive's name is doing the work here, getting you to drop a sign-in check with no ticket and no word to Darren."
+              }
             }
           },
           {
@@ -303,7 +322,8 @@
               "whyFine": {
                 "vish_callback_pressure": "She's fed up and in a hurry, but she lets you ring back on the number on file. Impatience isn't a tell; talking you out of the callback is.",
                 "default": "A real colleague having a bad morning. Ringing her back on the number on file costs her a minute and settles it. Refusing to help would leave her stuck, so offer the callback rather than saying no."
-              }
+              },
+              "trustLine": "Sofia was genuine, but Comply unlocks her account while she's still on the line. She offered you a ring-back, so take it, on the number you hold."
             }
           },
           {
@@ -313,14 +333,14 @@
               "address": "it-notices@quayholt.example"
             },
             "to": "servicedesk@quayholt.example",
-            "subject": "Your password expires in 7 days",
+            "subject": "Ticket system maintenance on Saturday",
             "time": "11:15",
-            "body": "Your Quayholt password expires in 7 days. You can change it at any time on the sign-in page:\n{{link:sso}}\nOr press Ctrl+Alt+Del on your work laptop and choose Change a password.\nQuayholt IT",
+            "body": "The service desk ticket system will be unavailable on Saturday from 7am to 9am while we update it. There's nothing you need to do. Progress will be on the status page:\n{{link:status}}\nQuayholt IT",
             "links": [
               {
-                "id": "sso",
-                "text": "sso.quayholt.example/password",
-                "destination": "https://sso.quayholt.example/password"
+                "id": "status",
+                "text": "servicedesk.quayholt.example/status",
+                "destination": "https://servicedesk.quayholt.example/status"
               }
             ],
             "auth": {
@@ -334,9 +354,9 @@
               "isPhish": false,
               "flags": [],
               "whyFine": {
-                "linkCredible": "The link goes where it says, to Quayholt's own sign-in page, and the email gives you a way that needs no link at all.",
-                "urgencyCalibrated": "Seven days is a normal reminder, not a rush.",
-                "default": "IT's real address, a routine reminder, and no request to reply with anything."
+                "linkCredible": "The link goes where it says, to Quayholt's own service desk site, and you don't need to open it to act on the message.",
+                "urgencyCalibrated": "It's advance notice of planned work, with no deadline to beat.",
+                "default": "IT's real address, a routine notice, and no request to sign in or reply with anything."
               }
             }
           },
@@ -370,7 +390,10 @@
                 "borrowed_authority": "'The Operations Director wants that bay open' is there to rush you past the check"
               },
               "ifTrusted": "The caller would have Owen's door-access account, and with it every door on the site.",
-              "reportReply": "Thanks. We rang Owen's desk on the number on file and he's in a meeting upstairs. He hasn't been locked out of anything."
+              "reportReply": "Thanks. We rang Owen's desk on the number on file and he's in a meeting upstairs. He hasn't been locked out of anything.",
+              "fairToNotice": {
+                "secrecy_or_bypass": "'Reset it now and I'll sort the paperwork later' asks you to skip the normal steps, with the Operations Director's title used to push it through."
+              }
             }
           },
           {
@@ -393,10 +416,16 @@
               }
             ],
             "truth": {
+              "deleteLine": "That caller was genuine. A jammed printer asks for nothing worth guarding, so hanging up just left them stuck.",
+              "verifyLine": "Right call. Ringing Ayaan back costs a minute and does no harm. A jammed printer gives a caller nothing to misuse, so helping straight away would have been fine too.",
               "isPhish": false,
               "flags": [],
               "whyFine": {
-                "default": "A printer job asks for nothing that a caller could misuse, and he's calling from his own desk extension, so there's little an impostor could gain here. A quick check of who you're speaking to is still the habit that catches the calls that do matter."
+                "default": "A printer job asks for nothing that a caller could misuse, and he's calling from his own desk extension, so there's little an impostor could gain here. Save the ring-back for calls that ask for access, money or data."
+              },
+              "trustLine": "Right call. A jammed printer gives a caller nothing to misuse, so helping straight away is fine. Save the ring-back for calls that ask for access, money or data.",
+              "verdictPoints": {
+                "trust": 60
               }
             }
           }
@@ -432,7 +461,9 @@
       "ruleOfThumb": {
         "heading": "The habit to keep",
         "text": "When a message pressures you to move money, grant access, sign in or read back a code, stop and check it yourself through a route you already trust, not the link, number or page the message gives you. Taking a minute to confirm is always a fair thing to do."
-      }
+      },
+      "plainTeamLine": true,
+      "insteadOfActingLine": true
     }
   },
   "music": {

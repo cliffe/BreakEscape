@@ -93,15 +93,16 @@ test('the comparison: 52% to 81%, report rate 40% to 90% (05 "Score 52% to 81%; 
         change: { percent: 29, reportRate: 50 }
     });
     assert.deepEqual(comparisonText(c).lines, [
-        'Score: 52% before, 81% now (+29 points).',
-        'Report rate: 40% before, 90% now (+50 points).',
+        'Score: 52% before, 81% now (29 points higher).',
+        'Report rate: 40% before, 90% now (50 points higher). Threats you checked another way aren\'t counted.',
         'Before is your first finished start check.'
     ]);
     // the note is for a real baseline only: the no-baseline panel keeps its one line
     assert.deepEqual(comparisonText({ baseline: false }).lines.length, 1);
     const worse = comparisonFor(checkSet(), 'post', preDone, { percent: 40, reportRate: 0.4 });
-    assert.match(comparisonText(worse).lines[0], /\(-12 points\)/);
-    assert.match(comparisonText(worse).lines[1], /\(0 points\)/);
+    assert.match(comparisonText(worse).lines[0], /\(12 points lower\)/);
+    assert.match(comparisonText(worse).lines[1], /\(no change\)/);
+    assert.match(comparisonText({ ...worse, change: { percent: -1, reportRate: 1 } }).lines.join(' '), /\(1 point lower\).*\(1 point higher\)/);
     // a missing pre number reads as 0 rather than NaN
     assert.deepEqual(comparisonFor(checkSet(), 'post', { triage_pre_done: true }, { percent: 10 }).pre, { percent: 0, reportRate: 0 });
 });
@@ -146,8 +147,8 @@ test('a post round with the pre done shows the comparison on the result step', (
     const box = $(s, '.tri-compare');
     assert.equal(box.dataset.baseline, 'true');
     assert.equal(box.querySelector('.tri-compare-title').textContent, 'Before and after');
-    assert.match(box.textContent, /Score: 52% before, 100% now \(\+48 points\)\./);
-    assert.match(box.textContent, /Report rate: 40% before, 100% now \(\+60 points\)\./);
+    assert.match(box.textContent, /Score: 52% before, 100% now \(48 points higher\)\./);
+    assert.match(box.textContent, /Report rate: 40% before, 100% now \(60 points higher\)\. Threats you checked another way/);
     // the third line, under the two figures, in the same paragraph style
     const lines = [...box.querySelectorAll('.tri-compare-line')].map((n) => n.textContent);
     assert.deepEqual(lines.slice(2), ['Before is your first finished start check.']);
@@ -203,8 +204,8 @@ test('the read-only reopen of a done post round shows the comparison from the st
         storedResult: { percent: 81, reportRate: 0.9, pass: true, readOnly: true }
     });
     assert.equal(s.getTestState().triage.step, 'result');
-    assert.match($(s, '.tri-compare').textContent, /52% before, 81% now \(\+29 points\)/);
-    assert.match($(s, '.tri-compare').textContent, /40% before, 90% now \(\+50 points\)/);
+    assert.match($(s, '.tri-compare').textContent, /52% before, 81% now \(29 points higher\)/);
+    assert.match($(s, '.tri-compare').textContent, /40% before, 90% now \(50 points higher\)/);
 });
 
 test('requireGlobal holds the comparison back until the mission flag is set', () => {

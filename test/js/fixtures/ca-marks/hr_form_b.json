@@ -1,0 +1,12 @@
+{
+"hr_form_b/hb_reference_real": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0"},
+"hr_form_b/hb_bank_details": {"trust":"0! 0! 0! 0!","report":"60 100 80 60","delete":"40 60 50 40"},
+"hr_form_b/hb_protected_reference": {"trust":"0! 0! 0! 0!","report":"60 100 80 60","delete":"40 60 50 40"},
+"hr_form_b/hb_starter_forms": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0"},
+"hr_form_b/hb_preview_guide": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0"},
+"hr_form_b/hb_other_offer": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0"},
+"hr_form_b/hb_onboarding_spoof": {"trust":"0! 0! 0! 0!","report":"60 100 60 60","delete":"40 60 40 40"},
+"hr_form_b/hb_induction_moved": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0"},
+"hr_form_b/hb_thank_you": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0"},
+"hr_form_b/hb_shortlist_missing": {"trust":"0! 0! 0! 0!","report":"60 100 80 60","delete":"40 60 50 40"}
+}

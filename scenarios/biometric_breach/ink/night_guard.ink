@@ -41,7 +41,7 @@ VAR bb_outcome_read = false
 At 03:26 the alarm on the prototype's case went off in the Director's cabinet.
 Two minutes before that, the cabinet key was signed out, and it hasn't come back. I can't even open the cabinet to look.
 There's a safe in the server room too. The log says an admin account changed who it lets in, at 02:16.
-The security consultant's a contractor. They carry their own server room key.
+And a server room door key went out on a temporary pass, with no name put against it.
 And the prototype's tracker moved again at 03:41, just before you got here. I can't see where from the gate.
 -> hub
 

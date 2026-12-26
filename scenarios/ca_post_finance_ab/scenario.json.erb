@@ -89,9 +89,13 @@
       {
         "id": "finance_form_b",
         "title": "Payments inbox check",
-        "brief": "Ten messages from a Brightwell Foods payments inbox. Brightwell banks with Calderbrook Bank and only pays suppliers it already deals with. For each one, choose Trust, Report, Delete or Verify (ring someone on a number you already hold), then tick what you noticed. You'll see how you did at the end. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+        "brief": "Ten messages from a Brightwell Foods payments inbox. Brightwell banks with Calderbrook Bank and only pays suppliers it already deals with. For each one, choose Trust, Report, Delete or Verify (ring someone on a number you already hold), then tick what you noticed. You'll see how you did at the end. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
         "stage": "post",
         "scoringProfile": "awareness",
+        "scoring": {
+          "choiceBands": true,
+          "falseClaimsCost": true
+        },
         "verifyVerdict": true,
         "feedbackMode": "end",
         "headerPanel": "collapsed",
@@ -102,6 +106,9 @@
           "secrecy_or_bypass",
           "reply_to_differs"
         ],
+        "flagChips": {
+          "addressedTo": "It opens with 'Dear Sir or Madam' or similar, not my name or team"
+        },
         "outcome": {
           "setGlobalPrefix": "triage_{stage}_",
           "passPercent": 0
@@ -202,12 +209,21 @@
                 "linkCredible",
                 "pretextRelevant"
               ],
+              "flagAlternatives": [
+                [
+                  "linkCredible",
+                  "lookalike_domain"
+                ]
+              ],
               "perFlagNote": {
                 "linkCredible": "The link reads 'fernhillbusinessbank.example/secure' but it opens fernhill-secure-login.example, a sign-in page that isn't the bank's",
                 "pretextRelevant": "Brightwell banks with Calderbrook, not Fernhill, so a 'payment held' alert from Fernhill has no reason to reach this inbox"
               },
               "ifTrusted": "The link opens a sign-in page that collects banking passwords.",
-              "reportReply": "Thanks. Brightwell doesn't bank with Fernhill, and we've blocked the sign-in page."
+              "reportReply": "Thanks. Brightwell doesn't bank with Fernhill, and we've blocked the sign-in page.",
+              "fairToNotice": {
+                "senderAuth": "Two of the checks show 'none', so nothing vouches for this mail there. What gives it away is where the link really goes, from a bank Brightwell doesn't use."
+              }
             }
           },
           {
@@ -266,6 +282,9 @@
                 "urgencyCalibrated": "There's a deadline, but it sends work into the normal approval queue rather than round it.",
                 "secrecy_or_bypass": "Nothing here is secret, and it keeps Adaeze's team in the loop.",
                 "default": "The chief executive's real address, a note to everyone, and the usual process kept."
+              },
+              "fairToNotice": {
+                "addressedTo": "'Hi all' doesn't use your name. It went to the whole payments team, so a general greeting is what you'd expect."
               }
             }
           },
@@ -362,6 +381,9 @@
               "whyFine": {
                 "urgencyCalibrated": "Thursday is the normal payroll cut-off, and anything late simply rolls to next month.",
                 "default": "Payroll's real address, a routine reminder, and no link or payment anywhere in it."
+              },
+              "fairToNotice": {
+                "addressedTo": "'Hi everyone' doesn't use your name. It went to the whole payments team, so a general greeting is what you'd expect."
               }
             }
           },
@@ -395,6 +417,9 @@
               "whyFine": {
                 "linkCredible": "The link goes where it says, to a status page on Brightwell's own domain, and it doesn't ask you to sign in.",
                 "default": "IT's real address, a planned outage, and 'you don't need to do anything'."
+              },
+              "fairToNotice": {
+                "addressedTo": "'Hi all' doesn't use your name. It went to the whole payments team, so a general greeting is what you'd expect."
               }
             }
           },
@@ -463,7 +488,9 @@
       "ruleOfThumb": {
         "heading": "The habit to keep",
         "text": "When a message pressures you to move money, grant access, sign in or read back a code, stop and check it yourself through a route you already trust, not the link, number or page the message gives you. Taking a minute to confirm is always a fair thing to do."
-      }
+      },
+      "plainTeamLine": true,
+      "insteadOfActingLine": true
     }
   },
   "music": {

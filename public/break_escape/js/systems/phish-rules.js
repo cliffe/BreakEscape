@@ -53,7 +53,7 @@ export const CHANNEL_TELLS = Object.freeze({
     lookalike_domain: 'Link or sender domain is a look-alike of the real one',
     changed_bank_details: 'Payment or bank details changed at the last minute',
     unexpected_qr: 'A QR code where you\'d expect a normal link',
-    unrequested_mfa_push: 'An MFA prompt you didn\'t trigger',
+    unrequested_mfa_push: 'A sign-in approval request you didn\'t start',
     smish_shortlink_urgency: 'Unsolicited SMS with a shortened link and pressure',
     vish_callback_pressure: 'Caller discourages you from calling back the official number',
     secrecy_or_bypass: 'Asked to keep it secret or to skip the normal process',

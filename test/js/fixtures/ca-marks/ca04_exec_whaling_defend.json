@@ -1,0 +1,7 @@
+{
+"e4_pa_inbox/e4_wanderlost_itinerary": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"e4_pa_inbox/e4_boarding_payment": {"trust":"0! 0! 0! 0!","report":"60 100 90 60","delete":"40 60 55 40","verify":"60 100 90 60"},
+"e4_pa_inbox/e4_vm_gate": {"trust":"0 0 0 0","report":"60 100 87 87","delete":"40 60 53 53","verify":"60 100 87 87"},
+"e4_pa_inbox/e4_vm_landed": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"e4_pa_inbox/e4_wanderlost_lookalike": {"trust":"0! 0! 0! 0!","report":"60 100 87 60","delete":"40 60 53 40","verify":"60 100 87 60"}
+}

@@ -1,0 +1,7 @@
+{
+"e5_links_inbox/e5_sso_lookalike": {"trust":"0! 0! 0! 0!","report":"60 100 80 80","delete":"40 60 50 50"},
+"e5_links_inbox/e5_sso_real": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0"},
+"e5_links_inbox/e5_calendar_misspelt": {"trust":"0! 0! 0! 0!","report":"60 100 60 60","delete":"40 60 40 40"},
+"e5_links_inbox/e5_mailbox_support": {"trust":"0! 0! 0! 0!","report":"60 100 80 80","delete":"40 60 50 50"},
+"e5_links_inbox/e5_password_real": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0"}
+}

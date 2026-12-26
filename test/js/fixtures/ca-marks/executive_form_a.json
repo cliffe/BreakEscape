@@ -1,0 +1,12 @@
+{
+"executive_form_a/ea_larkspur_bank": {"trust":"0! 0! 0! 0!","report":"60 100 80 60","delete":"40 60 50 40","verify":"60 100 80 60"},
+"executive_form_a/ea_venue_deposit": {"trust":"0! 0! 0! 0!","report":"60 100 87 60","delete":"40 60 53 40","verify":"60 100 87 60"},
+"executive_form_a/ea_expenses_form": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"executive_form_a/ea_vm_tunnel": {"trust":"0! 0! 0! 0!","report":"60 100 80 60","delete":"40 60 50 40","verify":"60 100 80 60"},
+"executive_form_a/ea_larkspur_invoice": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"executive_form_a/ea_slides_today": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"executive_form_a/ea_card_spoof": {"trust":"0! 0! 0! 0!","report":"60 100 60 60","delete":"40 60 40 40","verify":"60 100 60 60"},
+"executive_form_a/ea_site_visit": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"executive_form_a/ea_speaker_portal": {"trust":"0! 0! 0! 0!","report":"60 100 60 60","delete":"40 60 40 40","verify":"60 100 60 60"},
+"executive_form_a/ea_vm_receipts": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"}
+}

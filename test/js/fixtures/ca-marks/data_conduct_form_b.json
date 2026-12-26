@@ -1,0 +1,12 @@
+{
+"data_conduct_form_b/dcb_portal_share": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"data_conduct_form_b/dcb_hr_records": {"trust":"0! 0! 0! 0!","report":"60 100 80 60","delete":"40 60 50 40","verify":"60 100 80 60"},
+"data_conduct_form_b/dcb_approve_under_you": {"trust":"0! 0! - 0!","report":"60 100 - 100","delete":"40 60 - 60","verify":"60 100 - 100"},
+"data_conduct_form_b/dcb_payroll_file": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"data_conduct_form_b/dcb_press_line": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"data_conduct_form_b/dcb_training_reminder": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"data_conduct_form_b/dcb_journalist_probe": {"trust":"0! 0! 0! 0!","report":"60 100 80 60","delete":"40 60 50 40","verify":"60 100 80 60"},
+"data_conduct_form_b/dcb_access_review": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"data_conduct_form_b/dcb_retention_notice": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"data_conduct_form_b/dcb_skip_dlp": {"trust":"0! 0! 0! 0!","report":"60 100 80 60","delete":"40 60 50 40","verify":"60 100 80 60"}
+}

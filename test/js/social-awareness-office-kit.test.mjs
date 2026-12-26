@@ -319,7 +319,7 @@ const ALLOWED_MAPPING_FIELDS = ['_comment', 'eventPattern', 'condition', 'onceOn
 // It reads !done and an empty choice instead. A follow-through bark on the answer reads !done and may keep or drop
 // kit_quiet (nothing that sets done reads it). Every other chain bark keeps kit_quiet === true.
 // "has an ask": the out-based backstop timer, or (ca07, whose set piece asks for no backstop) the ask-based done timer
-const hasBackstop = (sc) => (sc.timers || []).some((t) => /^kit_ca\d+_t_done_out$/.test(t.id) || /^kit_ca\d+_asked$/.test(t.startOnGlobal || ''));
+const hasBackstop = (sc) => (sc.timers || []).some((t) => /^kit_ca\d+_t_done_(out|back)$/.test(t.id) || /^kit_ca\d+_asked$/.test(t.startOnGlobal || ''));
 // Tarrowby lost-bark fix: the lead-in (ask) bark of these three drops !done and reads only the live choice (the kit set piece's
 // `leadInNoDone`), so a done timer that flips while the player is in a minigame cannot drop it. The ask mapping beside it keeps !done.
 const LEAD_IN_NO_DONE = new Set(['ca02', 'ca06', 'ca15']);
@@ -329,8 +329,10 @@ const isDoneSilentBark = (m) => m.eventPattern === 'global_variable_changed:kit_
 // ca01's pre-attack cue (the existing room_entered bark Agnieszka speaks before the attack half) is not part of the
 // look-up chain: it fires before kit_ca01_out exists, so the chain gates (kit_quiet, out) do not apply to it.
 const isPreAttackCue = (m, sc) => sc.globalVariables.kit_ep === 'ca01' && !!m.bark && m.eventPattern === 'room_entered:training_room';
+// ca16's second give-up bark: the paths where the done mappings themselves write 'silent', so done is already true
+const isCa16DoneSilentBark = (m) => m.eventPattern === 'global_variable_changed:kit_ca16_signin_choice' && !!m.bark && m.condition === "value === 'silent' && globalVars.kit_ca16_out === true && globalVars.kit_ca16_done === true";
 const barkGateOk = (m, sc) => {
-  if (isPreAttackCue(m, sc)) return true;
+  if (isPreAttackCue(m, sc) || isCa16DoneSilentBark(m)) return true;
   const c = m.condition || '';
   if (m.targetKnot && hasBackstop(sc)) {
     const ep = (c.match(/kit_(ca\d+)_/) || [])[1];
@@ -378,6 +380,10 @@ const SLIP_ONLY = / && globalVars\.kit_key_caught !== true/;
 const CAUGHT_CLAUSE = ' && globalVars.kit_key_caught === true';
 const isSlipMap = (m) => SLIP_ONLY.test(String(m.condition || ''));
 // Item 13: the generator appends a "done while only heard" clone (writes the no-answer value) last in the list.
+// ca16 (clockAfterClose): records that start the reply window or finish the beat after a heard close or a reload. Not
+// onceOnly, so a second close or reload works again.
+const isClockMap = (m) => !m.bark && !m.targetKnot && !!m.setGlobal && /kit_ca16_signin_heard === true|kit_ca16_done$/.test(String(m.condition || ''))
+  && /^(game_loaded$|conversation_closed:)/.test(String(m.eventPattern)) && ('kit_ca16_signin_talked' in m.setGlobal || 'kit_ca16_done' in m.setGlobal);
 const isHeardClone = (m) => /_done$/.test(String(m.eventPattern || '')) && /_heard === true/.test(String(m.condition || '')) && /=== ''/.test(String(m.condition || ''));
 // ca14 and ca18 (A3d) keep their slip mappings in view: their chain rules below assert the slip gates themselves
 const isSlipEp = (list) => (list || []).some((m) => /kit_ca1[48]_/.test(`${m.condition || ''} ${m.eventPattern || ''}`));
@@ -473,7 +479,7 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
     const complementary = (g) => g.length === 2 && g.filter((x) => /globalVars\.\w+ !== true/.test(noTalked(x.m.condition))).length === 1 && g.filter((x) => noTalked(x.m.condition) === flipKey(x).split('|').slice(2).join('|')).length === 1;
     const barks = [...groups.values()].flatMap((g) => (complementary(g) ? [g[0]] : g));
     // ca11 (CA0 B1, 27 Nov): the two long printout barks are split into four short ones so each fits one bubble page
-    const barkCap = (name === 'ca11_misdirected_data' ? 4 : row && row.tier === 'E' ? 3 : 2) + (hasAsk ? 1 : 0) + ((name === 'ca14_social_media' || name === 'ca18_credential_attacks_at_scale') ? 1 : 0);   // A3d: +1 for the slip game_loaded pair (not collapsed: both carry asked !== true). Every end-to-end row: ca12, ca06, ca09, ca15, ca16 (and the fixture, which is not a chain shell)
+    const barkCap = (name === 'ca11_misdirected_data' ? 4 : row && row.tier === 'E' ? 3 : 2) + (hasAsk ? 1 : 0) + ((name === 'ca14_social_media' || name === 'ca18_credential_attacks_at_scale') ? 1 : 0) + (name.startsWith('ca16_insider_risk') ? 2 : 0);   // ca16: +2 for Niamh's give-up barks on 'silent' (lastKeys: before and after done). A3d: +1 for the slip game_loaded pair (not collapsed: both carry asked !== true). Every end-to-end row: ca12, ca06, ca09, ca15, ca16 (and the fixture, which is not a chain shell)
     // a slipOnly shell with no pre-attack cue (ca04) has no practice-view chain bark at all: its slip barks are filtered out above
     assert.ok(barks.length >= (isSlipOnlyShell(sc) && !barkRows.length ? 0 : 1) && barks.length <= barkCap, where(`${isSlipOnlyShell(sc) && !barkRows.length ? 0 : 1} to ${barkCap} chain barks (including the re-arm; a complementary === true / !== true pair counts once), found ${barks.length}`));
     for (const { m, who } of barkRows) {
@@ -1003,7 +1009,7 @@ const W4 = {
   ca06_texts_and_qr: { ep: 'ca06', company: 'tarrowby_logistics', setPiece: 'ca06_notice', visit: 'ca06_visit', walker: 'kit_zainab_hussain', partner: 'kit_fatima_begum', hostId: 'chidi_okeke', there: 'kit_ca06_there', choice: 'kit_ca06_notice_choice', silent: 'silent', knot: 'ca06_notice', stub: 'zainab_hussain', staffBarks: 2, verdicts: ['report', 'verify'], values: ['check', 'fine', 'silent'], panelEntries: 5, extraReads: ['kit_key_caught', 'kit_ca06_out'], arrayWrap: true },
   ca09_passwords: { ep: 'ca09', company: 'tarrowby_logistics', setPiece: 'ca09_note_on_screen', walker: 'kit_chidi_okeke', partner: 'kit_fatima_begum', hostId: 'nilesh_solanki', there: 'kit_ca09_note_up', choice: 'kit_ca09_note_choice', silent: 'silent', knot: 'ca09_note', visit: 'ca09_visit', stub: 'chidi_okeke', staffBarks: 2, verdicts: undefined, values: ['mention', 'fine', 'silent'], panelEntries: 2, arrayWrap: false },
   ca15_shadow_it: { ep: 'ca15', company: 'tarrowby_logistics', setPiece: 'ca15_found_stick', visit: 'ca15_visit', walker: 'kit_fatima_begum', partner: 'kit_chidi_okeke', hostId: 'nilesh_solanki', there: 'kit_ca15_there', choice: 'kit_ca15_stick_choice', silent: 'leave', knot: 'ca15_stick', stub: 'fatima_begum', staffBarks: 3, verdicts: ['report', 'verify'], values: ['handin', 'lost', 'leave'], panelEntries: 3, arrayWrap: true },
-  ca16_insider_risk: { ep: 'ca16', company: 'quayholt_insurance', setPiece: 'ca16_borrowed_login', walker: 'kit_niamh_doherty', partner: 'kit_darren_price', hostId: 'anjali_rao', there: 'kit_ca16_there', choice: 'kit_ca16_signin_choice', silent: 'silent', knot: 'ca16_signin', visit: 'ca16_visit', stub: 'niamh_doherty', staffBarks: 2, verdicts: ['report', 'verify'], values: ['desk', 'lend', 'silent'], panelEntries: 6, extraReads: ['kit_key_caught'], arrayWrap: false },
+  ca16_insider_risk: { ep: 'ca16', company: 'quayholt_insurance', setPiece: 'ca16_borrowed_login', walker: 'kit_niamh_doherty', partner: 'kit_darren_price', hostId: 'anjali_rao', there: 'kit_ca16_there', choice: 'kit_ca16_signin_choice', silent: 'silent', knot: 'ca16_signin', visit: 'ca16_visit', stub: 'niamh_doherty', staffBarks: 4, verdicts: ['report', 'verify'], values: ['desk', 'lend', 'silent'], panelEntries: 6, extraReads: ['kit_key_caught'], arrayWrap: false },
 };
 const W34 = { ...W3, ...W4 };
 // Wave 5 (WAVE5_BUILD.md s12): ca13, ca14, ca05 and ca02 are colleague requests with a follow-through. The map is EMPTY
@@ -1568,7 +1574,7 @@ test('wave 4: no || in any kit mapping, timer or variant of the four shells; eve
       assert.ok(!String(m.condition || '').includes('||'), `${name} ${who}: no ||`);
       // X-is-not-silent (13 Dec): the X-close mapping is the one chain record that is not onceOnly, so a second X empties the choice again
       const xClose = /^conversation_closed:/.test(m.eventPattern) && Object.values(m.setGlobal || {}).includes('');
-      assert.ok(m.onceOnly === true || xClose, `${name} ${who}: onceOnly on ${m.eventPattern}`);
+      assert.ok(m.onceOnly === true || xClose || isClockMap(m), `${name} ${who}: onceOnly on ${m.eventPattern}`);
       // a task complete/skip keys on kit_<ep>_closed_unseen, which only the beat itself sets (ca14 Look first)
       // ca07's vm_trusted_clear keeps the Trust flag in step with vm_caught: it must fire whenever any later round catches the
       // voicemail, so it deliberately has no out gate (the set mapping, which does read out, is still checked)
@@ -1661,22 +1667,31 @@ test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked
     else assert.ok(dm && dm.condition.includes(`${ch} === 'asked'`), `${name}: done turns asked into ${w.silent}`);
     const tail = (sc.timers || []).find((t) => t.id === `kit_${ep}_t_tail`);
     // ca06 (2026-12-05): the tail counts from the question being put (ink writes 'asked'), not from the notice read
-    const tailStart = ep === 'ca06' ? ch : asked, tailCond = ep === 'ca06' ? `globalVars.${ch} === 'asked'` : SLIP_TAIL.has(ep) ? `globalVars.${ch} === '' && globalVars.kit_key_caught === true` : `globalVars.${ch} === ''`;
+    const afterClose = ep === 'ca16';
+    const tailStart = ep === 'ca06' ? ch : afterClose ? `kit_${ep}_signin_talked` : asked, tailCond = ep === 'ca06' ? `globalVars.${ch} === 'asked'` : SLIP_TAIL.has(ep) ? `globalVars.${ch} === '' && globalVars.kit_key_caught === true` : `globalVars.${ch} === ''`;
     // ca15 R1205 (2026-12-05): ca15's reply window is 90 s (persona run: too short to answer Fatima), so its tail and ask cue
     // are 90000 and its done fallback moves 45 s later to 160000
     assert.ok(tail && tail.startOnGlobal === tailStart && tail.delayMs === replyWindow(ep) && tail.condition === tailCond && tail.setGlobal[ch] === w.silent, `${name}: tail timer`);
     const fb = (sc.timers || []).find((t) => t.id === `kit_${ep}_t_done`);
-    assert.ok(fb && fb.startOnGlobal === asked && fb.setGlobal[done] === true && fb.condition === `!globalVars.${done}` && fb.delayMs === (ep === 'ca15' ? 160000 : replyWindow(ep) + 40000), `${name}: done fallback`);
+    if (afterClose) {
+      assert.equal(fb, undefined, `${name}: no ask-based done timer (clockAfterClose)`);
+      const back = (sc.timers || []).find((t) => t.id === `kit_${ep}_t_done_back`);
+      assert.ok(back && back.startOnGlobal === `kit_${ep}_out` && back.delayMs === 300000 && back.waitUntilIdle === true && back.setGlobal[done] === true && back.condition === `!globalVars.${done} && globalVars.${asked} !== true && globalVars.kit_${ep}_signin_heard !== true`, `${name}: done backstop only for a player never asked and never there`);
+      const lost = (sc.timers || []).find((t) => t.id === `kit_${ep}_t_done_lost`);
+      assert.ok(lost && lost.startOnGlobal === `kit_${ep}_out` && lost.delayMs === 300000 && lost.waitUntilIdle === true && lost.setGlobal[done] === true && lost.condition === `!globalVars.${done} && globalVars.${ch} !== '' && globalVars.${ch} !== 'asked'`, `${name}: lost-done backstop needs an answer`);
+      const un = (sc.timers || []).find((t) => t.id === `kit_${ep}_t_unvisited`);
+      assert.ok(un && un.startOnGlobal === asked && un.delayMs === 180000 && un.setGlobal[ch] === w.silent && un.condition === `globalVars.${ch} === '' && globalVars.kit_${ep}_signin_heard !== true && !globalVars.${done}`, `${name}: never-visited end, only after the ask`);
+    } else assert.ok(fb && fb.startOnGlobal === asked && fb.setGlobal[done] === true && fb.condition === `!globalVars.${done}` && fb.delayMs === (ep === 'ca15' ? 160000 : replyWindow(ep) + 40000), `${name}: done fallback`);
     // backstop: done is also set 60 s after the ask's own tail, started from out alone (reload / reopened-debrief cannot strand it)
     const fbo = (sc.timers || []).find((t) => t.id === `kit_${ep}_t_done_out`);
     // ca07 (noBackstop, 2026-12-09): a held ask (waits until perceivable) must not be cut off by a clock from out, so its shell has none
-    if (ep === 'ca07') assert.equal(fbo, undefined, `${name}: no out-based backstop (noBackstop)`);
+    if (ep === 'ca07' || afterClose) assert.equal(fbo, undefined, `${name}: no out-based backstop (noBackstop)`);
     else assert.ok(fbo && fbo.startOnGlobal === `kit_${ep}_out` && fbo.setGlobal[done] === true && fbo.condition === `!globalVars.${done} && globalVars.${asked} !== true && globalVars.kit_${ep}_${ep === 'ca09' ? 'note_up' : 'there'} !== true` && fbo.delayMs === fb.delayMs + 60000, `${name}: done backstop from out`);
     // the ask is gated on not answered and not done; the re-arm copies the same and add asked !== true / === true
     assert.ok(ask.condition.includes(`!globalVars.${done}`) && ask.condition.includes(`globalVars.${ch} === ''`) && !/kit_quiet/.test(ask.condition) && ask.askCue === true && ask.askCueUntil === ch && ask.askCueMs === replyWindow(ep) && (ep === 'ca05' ? ask.askCueAwayGlobal === 'kit_ca05_away' && ask.askCueAwayPx === 140 : ask.askCueAwayGlobal === undefined), `${name}: ask gated on !done and empty choice, no kit_quiet, marker lasts the reply window`);
     // A3d: ca14/ca18 slip reload twins (key not caught, delay 5600) are tail keys, counted apart from the three re-arms
     const isSlipReload = (m) => m.eventPattern === 'game_loaded' && /kit_key_caught !== true/.test(m.condition || '');
-    const rearm = cm.filter((m) => m.eventPattern === 'game_loaded' && !isSlipReload(m));
+    const rearm = cm.filter((m) => m.eventPattern === 'game_loaded' && !isSlipReload(m) && !isClockMap(m));
     assert.ok(rearm.length === 3 && rearm.every((m) => m.onceOnly === true && m.delayMs === ask.delayMs && m.condition.includes(`globalVars.${w.there} === true`) && (m.condition.includes(`!globalVars.${done}`) || (LEAD_IN_NO_DONE.has(ep) && m.bark && m.targetKnot))), `${name}: three onceOnly game_loaded re-arm mappings, same delay as the ask`);
     // re-arms come after every mapping that existed before the tail keys were added; only ca07's late Trust mappings (its Trust
     // bark, added after the re-arms were shipped, so no earlier mapping's index moves) may follow them, and none of those is a re-arm
@@ -1689,14 +1704,16 @@ test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked
     // come after the reminder with the other late keys
     // ca07/ca13: the done-after-X-close mapping (done writes silent for a player who X-closed and walked off) is the very last mapping
     const isDoneSilent = (m) => (ep === 'ca07' || ep === 'ca13') && /^global_variable_changed:kit_ca\d+_done$/.test(m.eventPattern || '') && Object.values(m.setGlobal || {}).includes('silent') && /_talked === true/.test(m.condition || '');
-    const isLateSlip = (m) => ((ep === 'ca14' || ep === 'ca18') && (isSlipMap(m) || isSlipReload(m))) || isDoneSilent(m) || isHeardClone(m);
+    // ca16: Niamh's give-up bark on 'silent' (a lastKeys mapping) is the very last of her list
+    const isGiveUpBark = (m) => ep === 'ca16' && !!m.bark && m.eventPattern === `global_variable_changed:${w.choice}` && /value === 'silent'/.test(m.condition || '');
+    const isLateSlip = (m) => ((ep === 'ca14' || ep === 'ca18') && (isSlipMap(m) || isSlipReload(m))) || isDoneSilent(m) || isHeardClone(m) || isClockMap(m) || isGiveUpBark(m);
     const cmR = cm.filter((m) => !isReminderMap(m) && !isSlipWalk(m) && !isLateSlip(m));
     assert.ok(cm.slice(cmR.length).every((m) => isReminderMap(m) || isSlipWalk(m) || isLateSlip(m)), `${name}: only reminder cues, the A3a slip walk and the late slip keys follow the tail keys`);
     assert.ok(cmR.slice(cmR.length - tailN).every((m) => m.eventPattern !== 'game_loaded' || isSlipReload(m)), `${name}: the ${tailN} tail mapping(s) are not re-arms`);
     assert.deepEqual(cmR.slice(0, cmR.length - tailN).slice(-3), rearm, `${name}: re-arm mappings are appended last (before only the named tail keys)`);
     if (!(name in W5 || name in W6)) {
       // every walk has a fallback timer
-      const walkTimers = (sc.timers || []).filter((t) => t.id.startsWith(`kit_${ep}_t_`) && !['tail', 'tail_slip', 'done', 'done_out', 'done_late'].includes(t.id.split('_t_')[1]));
+      const walkTimers = (sc.timers || []).filter((t) => t.id.startsWith(`kit_${ep}_t_`) && !['tail', 'tail_slip', 'done', 'done_out', 'done_late', 'done_back', 'done_lost', 'unvisited'].includes(t.id.split('_t_')[1]));
       assert.ok(walkTimers.length >= 1, `${name}: a walk fallback timer`);
       // R1205: ca09 kit_ca09_t_unseen is a settle timer (30 s), not a walk fallback; its own 6-30 s bound is asserted in the ca09 block above.
       assert.ok(walkTimers.filter((t) => t.id !== 'kit_ca09_t_unseen').every((t) => t.delayMs >= 6000 && t.delayMs <= 20000), `${name}: walk fallbacks 6-20 s`);
@@ -1816,7 +1833,8 @@ test('wave 4: each request knot guards itself, offers only allowed values, and t
     assert.ok(startBody.findIndex((l) => l.includes('kit_defend_done')) > 1, `${name}: the asked divert comes before the kit_defend_done divert`);
     // one + option writes each value, and the first spoken line is the request bark
     for (const v of w.values) {
-      const n = body.split(/\n(?=\+ )/).filter((blk) => /^\+ /.test(blk) && new RegExp(`~ ${w.choice} = "${v}"`).test(blk)).length;
+      const followed = (blk, depth = 2) => blk + (depth ? [...blk.matchAll(/-> (\w+)/g)].map((d) => followed((ink.match(new RegExp(`=== ${d[1]} ===([\\s\\S]*?)(?=\\n=== |$)`)) || [])[1] || '', depth - 1)).join('') : '');
+      const n = body.split(/\n(?=\+ )/).filter((blk) => /^\+ /.test(blk) && new RegExp(`~ ${w.choice} = "${v}"`).test(followed(blk))).length;
       assert.ok(n >= 1, `${name}: an option writes ${v}`);
     }
     const reqBark = (w4Shell(name).rooms.training_room.npcs.find((n) => n.id === `kit_${w.stub}`).eventMappings.find((m) => m.targetKnot === (w.visitKnot || w.visit || w.knot)) || {}).bark;

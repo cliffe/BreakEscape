@@ -46,6 +46,8 @@ for (const n of names) {
     for (const t of parse(n).timers || []) {
       const writesChoice = Object.entries(t.setGlobal || {}).some(([k]) => k.endsWith('_choice'));
       if (!writesChoice || /_t_away$/.test(t.id)) continue;
+      // ca16: fires only for a player who never reached the colleague, so no closed chat needs a quiet spell
+      if (/_t_unvisited$/.test(t.id) && /_heard !== true/.test(t.condition || '')) { assert.equal(t.waitUntilIdle, true); continue; }
       assert.ok(Number(t.idleForMs) > 0, `${n}: ${t.id} writes a choice without idleForMs`);
     }
   });

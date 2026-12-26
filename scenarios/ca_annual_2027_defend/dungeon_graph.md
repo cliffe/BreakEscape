@@ -2,7 +2,7 @@
 
 # ca_annual_2027_defend — Scenario Graph Reference
 
-You're on a training day: a year-end edition. Eight messages from across the year, from three companies, arrive by email, call, voicemail, text, sign-in prompt and web page. Some are real and some are scams. Check another way and report what doesn't sit right. Reporting when you're unsure is always fine and never marked down.
+You're on a training day: a year-end edition. Eight messages from across the year, from three companies, arrive by email, call, voicemail, text, sign-in prompt and web page. Some are real and some are scams. Check another way and report what doesn't sit right. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.
 
 ## Scenario Statistics
 

@@ -137,7 +137,7 @@ test('the genuine-caller line gives credit only for a ring on the number on file
     };
     const mixed = real(wrong, ['directory']);
     assert.equal(mixed.fb.checked.length, 2, 'the count is the same');
-    assert.match(mixed.text.trusted, /^You checked this real one first, which is just as right: .Caller 1.\.$/);
+    assert.match(mixed.text.trusted, /^You checked this real one first, which is also a right answer: .Caller 1.\.$/);
     assert.equal(real(wrong).text?.trusted || '', '');
     assert.match(real(['directory'], ['directory']).text.trusted, /^You checked the real ones first/);
 });
@@ -147,7 +147,7 @@ test('a debrief with only that ring on a genuine call has no empty line', () => 
     const answers = [{ id: 'e3_call_gordon_real', verdict: 'verify', flags: [], rang: wrong }];
     const box = document.createElement('div');
     renderDebrief(box, { result: { ...scoreTriage({ messages, answers }), answers }, set: { ...set, messages } });
-    assert.doesNotMatch(box.textContent, /just as right/);
+    assert.doesNotMatch(box.textContent, /just as right|also a right answer/);
     for (const p of box.querySelectorAll('.aw-genuine, .aw-genuine p')) assert.ok(p.textContent.trim());
 });
 
@@ -157,7 +157,7 @@ test("the call card does not praise a ring to the caller's own number", () => {
         assert.match(line, /the first number you rang was the caller's own\. Start with the directory entry, because you choose that number\.$/);
         assert.doesNotMatch(line, /Right call|confirmed it/);
     }
-    assert.match(kindVerdictLine('call', true, 'verify'), /^Right call: ringing back/);
+    assert.match(kindVerdictLine('call', true, 'verify'), /^Right call: ringing back on a number you already hold/);
     assert.match(kindVerdictLine('call', true, 'report', true), /^Right call: escalated/);
     const messages = [{ ...call('e3_call_gordon_impostor', true), truth: { isPhish: true, flags: ['urgency'], whyFine: {} } }];
     const card = (rang) => {
@@ -167,7 +167,7 @@ test("the call card does not praise a ring to the caller's own number", () => {
         return box.textContent;
     };
     assert.match(card(wrong), /Ringing back was the right idea, but/);
-    assert.match(card(['directory']), /Right call: ringing back/);
+    assert.match(card(['directory']), /Right call: ringing back on a number you already hold/);
 });
 
 test('a set template never counts the ring as a check, and two rings read as two', () => {

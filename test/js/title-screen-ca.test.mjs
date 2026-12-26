@@ -163,3 +163,17 @@ test('every ca* mission.json (including the pinned check and annual shells, D353
     }
     assert.ok(ca >= 64);
 });
+
+test('the start checks share one picture and the end checks another, and both files exist', () => {
+    const sc = join(root, 'scenarios');
+    const seen = { pre: 0, post: 0 };
+    for (const name of readdirSync(sc)) {
+        const kind = /^ca_(pre|post)_/.exec(name)?.[1];
+        if (!kind) continue;
+        seen[kind]++;
+        const meta = JSON.parse(readFileSync(join(sc, name, 'mission.json'), 'utf8'));
+        assert.equal(meta.title_art, kind === 'pre' ? 'title_art/ca_check_start.jpg' : 'title_art/ca_check_end.jpg', name);
+        assert.ok(readFileSync(join(root, 'public/break_escape/assets', meta.title_art)).length > 0, name);
+    }
+    assert.deepEqual(seen, { pre: 14, post: 14 });
+});

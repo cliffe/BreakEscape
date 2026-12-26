@@ -50,7 +50,7 @@ for (const rel of [
     'minigames/sheet-marker/sheet-marker-defaults.js', 'utils/npc-headshot.js', 'utils/author-html.js',
     'minigames/shared-desk/shared-desk-model.js', 'minigames/shared-desk/shared-desk-minigame.js',
     'minigames/shared-desk/shared-desk-week-model.js', 'minigames/shared-desk/shared-desk-week-minigame.js',
-    'minigames/inbox-triage/triage-flags.js', 'systems/phish-rules.js', 'utils/pc-monitor.js',
+    'minigames/inbox-triage/triage-flags.js', 'minigames/inbox-triage/triage-scoring.js', 'systems/phish-rules.js', 'utils/pc-monitor.js',
     'minigames/framework/minigame-manager.js', 'minigames/framework/base-minigame.js',
     'minigames/framework/social-overlay.js', 'utils/display-dashes.js', 'utils/escape-html.js', 'utils/scroll-cue.js', 'ui/modal-stack.js',
     'systems/global-writer.js',

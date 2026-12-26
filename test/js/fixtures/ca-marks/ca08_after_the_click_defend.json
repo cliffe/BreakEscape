@@ -1,0 +1,8 @@
+{
+"e8_used_account_b/e8b_client_reply": {"trust":"0! 0! 0! 0!","report":"60 100 80 60","delete":"0 0 0 0","verify":"60 100 80 60"},
+"e8_used_account_b/e8b_password_expiry": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"e8_used_account_b/e8b_new_phone": {"trust":"0 0 0 0","report":"60 100 60 60","delete":"0 0 0 0","verify":"60 100 60 60"},
+"e8_used_account_b/e8b_colleague_asks": {"trust":"0 0 0 0","report":"60 100 60 60","delete":"0 0 0 0","verify":"60 100 60 60"},
+"e8_used_account_b/e8b_client_docs": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"e8_used_account_b/e8b_reset_confirm": {"trust":"0 0 0 0","report":"60 100 60 60","delete":"0 0 0 0","verify":"60 100 60 60"}
+}

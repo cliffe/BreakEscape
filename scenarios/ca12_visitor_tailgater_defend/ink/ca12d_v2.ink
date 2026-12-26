@@ -36,7 +36,7 @@ Efua Owusu: Morning. I've a ten o'clock with Yasmin Chaudhry. Happy to sign in a
     Efua Owusu: Oh. All right.
     #exit_conversation
     -> DONE
-+ [Bear with me, I'll call up.]
++ [Bear with me, I'll call facilities.]
     { ca12d_v2_verdict != "": -> after }
     ~ ca12d_v2_verdict = "report"
     Efua Owusu: Yes, fine.

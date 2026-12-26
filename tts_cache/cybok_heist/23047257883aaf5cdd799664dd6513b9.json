@@ -1,0 +1,13 @@
+{
+  "key": "23047257883aaf5cdd799664dd6513b9",
+  "npc": "rosa_fenwick",
+  "text": "It's Base64. The CyberChef laptop from your gear bag turns it back.",
+  "voice": "Kore",
+  "style": "A tired university release editor in her forties, brisk and plain-spoken under deadline pressure. Speak with a consistent British accent throughout. Use a mid-range pitch.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "cybok_heist",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:32:30Z"
+}

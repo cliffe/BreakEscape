@@ -1,0 +1,13 @@
+{
+  "key": "2ca865ae2b1adde867d9948e4542afce",
+  "npc": "rosa_fenwick",
+  "text": "If a pin goes too far, let the tension go and start again.",
+  "voice": "Kore",
+  "style": "A tired university release editor in her forties, brisk and plain-spoken under deadline pressure. Speak with a consistent British accent throughout. Use a mid-range pitch.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "cybok_heist",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:32:07Z"
+}

@@ -1,7 +1,7 @@
 // CA20 R2 M1 and R3 M1: the result screen (scoreTriage), the end card (episodeEndRecap) and the reopened result
 // (readStoredResult) must show the same headline. The starter saves the scorer's band key once beside the
-// percent (<prefix>band), and the two readers prefer it, so a round capped below the top band (a trusted page
-// trap at 90%, tells never named) reads the same on all three. An older save without the key falls back to the
+// percent (<prefix>band), and the two readers prefer it, so a round capped below the top band (tells never named)
+// reads the same on all three. With choice bands on, a trusted page trap scores below the top band outright. An older save without the key falls back to the
 // band for the percent.
 // Uses the sets authored in ca20, ca20_defend (rendered from their ERB) and e20/defend.json.
 // Run with: node --test test/js/ca20-headline-consistency.test.mjs
@@ -48,6 +48,8 @@ const SOURCES = ['ca20', 'ca20_defend', 'e20_defend'].map((name) => {
     return { name, set, episode };
 });
 const TRAPS = ['e20_wifi_eviltwin', 'e20_wifi_page_fake'];
+// Each trap trusted with its tells ticked: Trust on a phish earns no choice mark; the page trap is also critical
+const TRUSTED = { e20_wifi_eviltwin: { percent: 83, critical: 0 }, e20_wifi_page_fake: { percent: 68, critical: 1 } };
 
 // The real set's answers: every phish reported with its tells, every real item trusted, except `trusted`
 // (trusted with its tells ticked) and the [messageId, tell] pairs in `untold` (left unticked).
@@ -87,17 +89,17 @@ for (const { name, set, episode } of SOURCES) {
     const [top, middle] = sortedBands(set);
 
     for (const trap of TRAPS) {
-        test(`${name}: ${trap} trusted with its tell ticked at 90%: result screen, end card and reopen show the capped headline`, async () => {
+        test(`${name}: ${trap} trusted with its tell ticked stays below the top band: result screen, end card and reopen agree`, async () => {
             const r = score(set, answersFor(set, { trusted: trap }));
-            assert.equal(r.percent, 90);
+            const { percent, critical } = TRUSTED[trap];
+            assert.equal(r.percent, percent);
             assert.equal(r.phishCaught, r.phishTotal - 1);
-            assert.equal(r.criticalMisses.length, 0, 'a page trap is not a critical kind');
-            assert.equal(r.headline, middle.headline, 'the trusted trap caps the round below the top band');
+            assert.equal(r.criticalMisses.length, critical);
+            assert.equal(r.headline, middle.headline, 'a trusted trap cannot reach the top band');
             assert.equal(r.bandKey, String(middle.min));
-            assert.equal(bandFor(90, set.bands).headline, top.headline, 'the percent alone would say the top band');
             const { globals, prefix } = await saveRound(set, episode, r);
-            assert.equal(globals[`${prefix}band`], `90:${middle.min}`, 'one short string beside the percent');
-            assert.equal(globals[`${prefix}percent`], 90);
+            assert.equal(globals[`${prefix}band`], `${percent}:${middle.min}`, 'one short string beside the percent');
+            assert.equal(globals[`${prefix}percent`], percent);
             assert.equal(endCard(set, episode, globals).headline, r.headline, 'end card');
             assert.equal(TS.readStoredResult(set, prefix, globals).headline, r.headline, 'reopened result');
             assert.doesNotMatch(endCard(set, episode, globals).headline, /Every trap caught/);
@@ -132,16 +134,16 @@ for (const { name, set, episode } of SOURCES) {
         assert.equal(TS.readStoredResult(set, prefix, globals).headline, r.headline);
     });
 
-    test(`${name}: best round 100 kept, a lower capped retry (trusted trap, 90%): the end card shows the stored band`, async () => {
+    test(`${name}: best round 100 kept, a lower retry (trusted trap, 83%): the end card shows the stored band`, async () => {
         const best = score(set, answersFor(set));
         const retry = score(set, answersFor(set, { trusted: TRAPS[0] }));
         assert.equal(best.percent, 100);
-        assert.equal(retry.percent, 90);
+        assert.equal(retry.percent, 83);
         const { globals, prefix } = await saveRound(set, episode, best);
         await saveRound(set, episode, retry, globals);
         assert.equal(globals[`${prefix}percent`], 100, 'the best round is kept');
         assert.equal(globals[`${prefix}band`], `100:${top.min}`, 'its band key stays');
-        assert.equal(globals[M.stateKey(episode.id)].defend.percent, 90, 'the episode state holds the latest round');
+        assert.equal(globals[M.stateKey(episode.id)].defend.percent, 83, 'the episode state holds the latest round');
         const card = endCard(set, episode, globals);
         assert.equal(card.headline, best.headline, 'the stored band, not bandFor on the latest percent');
         assert.notEqual(card.headline, retry.headline);
@@ -149,28 +151,28 @@ for (const { name, set, episode } of SOURCES) {
         assert.equal(TS.readStoredResult(set, prefix, globals).headline, best.headline);
     });
 
-    test(`${name}: best round 91 capped to the nudge line, a lower retry (90, trusted trap): the end card keeps the nudge line`, async () => {
+    test(`${name}: best round 91 capped to the nudge line, a lower retry (68, trusted page trap): the end card keeps the nudge line`, async () => {
         const best = score(set, answersFor(set, { untold: [['e20_wifi_eviltwin', 'lookalike_network'], ['e20_lost_device_fake', 'found_device_lure']] }));
         const retry = score(set, answersFor(set, { trusted: TRAPS[1] }));
         assert.equal(best.percent, 91);
-        assert.equal(retry.percent, 90);
+        assert.equal(retry.percent, 68);
         assert.equal(best.headline, top.zeroCapHeadline);
         const { globals } = await saveRound(set, episode, best);
         await saveRound(set, episode, retry, globals);
-        assert.notEqual(bandFor(90, set.bands).headline, best.headline, 'the fallback would give a different headline');
+        assert.notEqual(bandFor(68, set.bands).headline, best.headline, 'the fallback would give a different headline');
         const card = endCard(set, episode, globals);
         assert.equal(card.headline, best.headline);
         assert.equal(card.percent, 91);
     });
 
-    test(`${name}: best round 91 capped, then a 90 retry: the folded debrief headline keeps the stored band`, async () => {
+    test(`${name}: best round 91 capped, then a 68 retry: the folded debrief headline keeps the stored band`, async () => {
         const best = score(set, answersFor(set, { untold: [['e20_wifi_eviltwin', 'lookalike_network'], ['e20_lost_device_fake', 'found_device_lure']] }));
         const retry = score(set, answersFor(set, { trusted: TRAPS[1] }));
         const { globals } = await saveRound(set, episode, best);
         await saveRound(set, episode, retry, globals);
         const prefix = M.defendPrefix(episode.id);
         assert.notEqual(bandFor(90, set.bands).headline, best.headline);
-        assert.equal(foldedHeadline({ percent: 90 }, set, globals, prefix), best.headline, 'the latest round percent, the kept band');
+        assert.equal(foldedHeadline({ percent: 68 }, set, globals, prefix), best.headline, 'the latest round percent, the kept band');
         assert.equal(foldedHeadline({ percent: 91 }, set, globals, prefix), best.headline);
         assert.equal(foldedHeadline({ percent: 90 }, set, {}, prefix), top.headline, 'no saved percent: the result percent');
     });

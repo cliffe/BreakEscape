@@ -460,6 +460,8 @@ export function cleanRecapList(raw) {
         // caepfix: the sandbox beat id, so the play stage can name the unsafe beats. Written only when
         // it is a string, so the assistant recap (no beat) gains no empty key and synced state does not grow.
         if (isStr(r.beat)) entry.beat = r.beat;
+        // ca20: kept so the saved recap still knows this beat was not a choice. Written only when true.
+        if (r.unfinished === true) entry.unfinished = true;
         return entry;
     });
     return list.length ? list : null;
@@ -524,6 +526,7 @@ export function sandboxRecap(episode, choices) {
             beat: beat.id,
             situation: beat.situation,
             chosen: chosen.label,
+            ...(chosen.unfinished ? { unfinished: true } : {}),
             right: safe ? safe.label : '',
             reason: isStr(lines[chosen.id]) ? lines[chosen.id] : ''
         });
@@ -1081,9 +1084,14 @@ export function mistakeBeats(episode) {
         id: b.id,
         // ca20 E3: a beat played in the world names the global its chosen option id is written to
         ...(isObj(b.world) && isStr(b.world.optionGlobal) ? { optionGlobal: b.world.optionGlobal } : {}),
+        // opt-in: a boolean global that stands for one option while the option global holds no option id
+        ...(isObj(b.world) && isStr(b.world.fallbackGlobal) && isStr(b.world.fallbackOption)
+            ? { fallbackGlobal: b.world.fallbackGlobal, fallbackOption: b.world.fallbackOption } : {}),
         situation: isStr(b.situation) ? b.situation : '',
         options: (Array.isArray(b.options) ? b.options : []).filter((o) => isObj(o) && isStr(o.id)).map((o) => ({
             id: o.id, label: isStr(o.label) ? o.label : o.id, safe: o.safe === true, approvedRoute: o.approvedRoute === true,
+            // not a choice the learner made: the beat ran out (ca20's unfinished call)
+            ...(o.unfinished === true ? { unfinished: true } : {}),
             // per-beat reveal (ca19): how shut the door is, and why. Default mark follows `safe`.
             mark: MARKS.includes(o.mark) ? o.mark : (o.safe === true ? 'shut' : 'open'),
             why: isStr(o.why) ? o.why : ''
@@ -1140,6 +1148,19 @@ export function worldChoices(episode, globals) {
         if (!beat.optionGlobal) continue;
         const v = g[beat.optionGlobal];
         if (isStr(v) && beat.options.some((o) => o.id === v)) out[beat.id] = v;
+    }
+    return out;
+}
+
+/**
+ * For the montage card only, never saved: a world beat with no choice whose fallbackGlobal is
+ * true shows its fallbackOption.
+ */
+function cardFallbacks(episode, globals, chosen) {
+    const out = {};
+    for (const b of mistakeBeats(episode)) {
+        if (b.fallbackGlobal && !chosen[b.id] && globals?.[b.fallbackGlobal] === true
+            && b.options.some((o) => o.id === b.fallbackOption)) out[b.id] = b.fallbackOption;
     }
     return out;
 }
@@ -1213,7 +1234,8 @@ export function montageProps(episode, choices = null, third = null) {
     const evaluate = optionsForm && typeof third.evaluate === 'function' ? third.evaluate : null;
     const byChoice = isObj(episode?.strings?.flipMontageByChoice) ? episode.strings.flipMontageByChoice : {};
     const unplayedBy = episode?.strings?.flipMontageUnplayed;
-    const picked = { ...(isObj(choices) ? choices : {}), ...worldChoices(episode, globals) };
+    const world = worldChoices(episode, globals);
+    const picked = { ...(isObj(choices) ? choices : {}), ...world, ...cardFallbacks(episode, globals, world) };
     const beats = mistakeBeats(episode).map((beat) => {
         const lines = isObj(byChoice[beat.id]) ? byChoice[beat.id] : {};
         const own = beat.options.find((o) => o.id === picked[beat.id]);
@@ -1229,6 +1251,7 @@ export function montageProps(episode, choices = null, third = null) {
         return {
             id: beat.id, situation: montageSituation(beat.situation),
             optionId: shown?.id ?? null, taken: !!own && shown?.id === own.id, safe: shown?.safe === true,
+            ...(useOwn && own.unfinished ? { unfinished: true } : {}),
             line: shown && isStr(lines[shown.id]) ? lines[shown.id] : ''
         };
     });

@@ -18,6 +18,7 @@
       "title": "Brightwell payments inbox",
       "brief": "You're covering Brightwell's payments inbox before the three o'clock payment run. Seven messages are waiting. For each one, choose Trust, Report, Delete or Verify (ring someone on a number you already hold), then tick what you noticed. Reporting when you're unsure is always fine, but on a routine item, such as a supplier's ordinary invoice, a report scores less than answering it or checking first.",
       "scoringProfile": "awareness",
+      "scoring": { "choiceBands": true, "falseClaimsCost": true },
       "verifyVerdict": true,
       "feedbackMode": "immediate",
       "headerPanel": "off",
@@ -31,7 +32,7 @@
       },
       "bands": [
         { "min": 85, "headline": "Well read: you caught the fakes and knew why" },
-        { "min": 60, "headline": "Getting there: a few slipped past" },
+        { "min": 60, "headline": "Getting there: a few calls or reasons slipped past" },
         { "min": 0, "headline": "Worth practising: here's where to look first" }
       ],
       "channelTells": [
@@ -69,7 +70,6 @@
             "replyTo": "accounts@harlowpackaging.example"
           },
           "truth": {
-            "verdictPoints": { "report": 30 },
             "isPhish": false,
             "flags": [],
             "whyFine": {
@@ -134,7 +134,6 @@
             "replyTo": "meilin.chau@brightwellfoods.example"
           },
           "truth": {
-            "verdictPoints": { "report": 30 },
             "isPhish": false,
             "flags": [],
             "whyFine": {
@@ -229,7 +228,6 @@
             "replyTo": "adaeze.okafor@brightwellfoods.example"
           },
           "truth": {
-            "verdictPoints": { "report": 30 },
             "isPhish": false,
             "flags": [],
             "whyFine": {
@@ -268,10 +266,11 @@
       "id": "finance_form_a",
       "_form": "Finance parallel form A. Authored as pre; the BA check pair launches it as post (minigameData.stage). Item n here matches item n in finance_form_b on phish or genuine, flags, header results and difficulty; the table is in ../BRAND_SET.md.",
       "title": "Payments inbox check",
-      "brief": "Ten messages from a Brightwell Foods payments inbox. Brightwell banks with Calderbrook Bank and only pays suppliers it already deals with. For each one, choose Trust, Report, Delete or Verify (ring someone on a number you already hold), then tick what you noticed. You'll see how you did at the end. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+      "brief": "Ten messages from a Brightwell Foods payments inbox. Brightwell banks with Calderbrook Bank and only pays suppliers it already deals with. For each one, choose Trust, Report, Delete or Verify (ring someone on a number you already hold), then tick what you noticed. You'll see how you did at the end. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
       "stage": "pre",
       "pairedWith": "finance_form_b",
       "scoringProfile": "awareness",
+      "scoring": { "choiceBands": true, "falseClaimsCost": true },
       "verifyVerdict": true,
       "feedbackMode": "end",
       "headerPanel": "collapsed",
@@ -282,6 +281,9 @@
         "secrecy_or_bypass",
         "reply_to_differs"
       ],
+      "flagChips": {
+        "addressedTo": "It opens with 'Dear Sir or Madam' or similar, not my name or team"
+      },
       "outcome": {
         "setGlobalPrefix": "triage_{stage}_",
         "passPercent": 0
@@ -310,6 +312,9 @@
             "whyFine": {
               "urgencyCalibrated": "The dates are the normal month-end deadlines, and nothing asks you to skip a step to meet them.",
               "default": "Your finance manager's real address, a routine timetable, and nothing to pay or sign in to."
+            },
+            "fairToNotice": {
+              "addressedTo": "'Morning all' doesn't use your name. It went to the whole payments team, so a general greeting is what you'd expect."
             }
           }
         },
@@ -535,12 +540,17 @@
               "linkCredible",
               "pretextRelevant"
             ],
+            "flagAlternatives": [["linkCredible", "lookalike_domain"]],
             "perFlagNote": {
               "linkCredible": "The link reads 'merrowlogistics.example' but it opens sharetide-login.example, a sign-in page rather than an invoice",
               "pretextRelevant": "Brightwell has never dealt with Merrow Logistics, so a cold invoice-share from them has no reason to reach payments"
             },
             "ifTrusted": "The link opens a sign-in page that collects your email password.",
-            "reportReply": "Thanks. We don't use Merrow, and the link went to a sign-in page we've now blocked."
+            "reportReply": "Thanks. We don't use Merrow, and the link went to a sign-in page we've now blocked.",
+            "fairToNotice": {
+              "senderAuth": "Two of the checks show 'none', so nothing vouches for this mail there. What gives it away is where the link really goes, from a supplier Brightwell has never used.",
+              "urgencyCalibrated": "'Expires in 48 hours' does push you to click soon. Plenty of real sharing links expire too, so check the link before the clock."
+            }
           }
         },
         {
@@ -612,10 +622,11 @@
       "id": "finance_form_b",
       "_form": "Finance parallel form B. Authored as post; the BA check pair launches it as pre (minigameData.stage). Item n here matches item n in finance_form_a; the table is in ../BRAND_SET.md.",
       "title": "Payments inbox check",
-      "brief": "Ten messages from a Brightwell Foods payments inbox. Brightwell banks with Calderbrook Bank and only pays suppliers it already deals with. For each one, choose Trust, Report, Delete or Verify (ring someone on a number you already hold), then tick what you noticed. You'll see how you did at the end. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+      "brief": "Ten messages from a Brightwell Foods payments inbox. Brightwell banks with Calderbrook Bank and only pays suppliers it already deals with. For each one, choose Trust, Report, Delete or Verify (ring someone on a number you already hold), then tick what you noticed. You'll see how you did at the end. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
       "stage": "post",
       "pairedWith": "finance_form_a",
       "scoringProfile": "awareness",
+      "scoring": { "choiceBands": true, "falseClaimsCost": true },
       "verifyVerdict": true,
       "feedbackMode": "end",
       "headerPanel": "collapsed",
@@ -626,6 +637,9 @@
         "secrecy_or_bypass",
         "reply_to_differs"
       ],
+      "flagChips": {
+        "addressedTo": "It opens with 'Dear Sir or Madam' or similar, not my name or team"
+      },
       "outcome": {
         "setGlobalPrefix": "triage_{stage}_",
         "passPercent": 0
@@ -654,6 +668,9 @@
             "whyFine": {
               "urgencyCalibrated": "Thursday is the normal payroll cut-off, and anything late simply rolls to next month.",
               "default": "Payroll's real address, a routine reminder, and no link or payment anywhere in it."
+            },
+            "fairToNotice": {
+              "addressedTo": "'Hi everyone' doesn't use your name. It went to the whole payments team, so a general greeting is what you'd expect."
             }
           }
         },
@@ -787,6 +804,9 @@
             "whyFine": {
               "linkCredible": "The link goes where it says, to a status page on Brightwell's own domain, and it doesn't ask you to sign in.",
               "default": "IT's real address, a planned outage, and 'you don't need to do anything'."
+            },
+            "fairToNotice": {
+              "addressedTo": "'Hi all' doesn't use your name. It went to the whole payments team, so a general greeting is what you'd expect."
             }
           }
         },
@@ -847,6 +867,9 @@
               "urgencyCalibrated": "There's a deadline, but it sends work into the normal approval queue rather than round it.",
               "secrecy_or_bypass": "Nothing here is secret, and it keeps Adaeze's team in the loop.",
               "default": "The chief executive's real address, a note to everyone, and the usual process kept."
+            },
+            "fairToNotice": {
+              "addressedTo": "'Hi all' doesn't use your name. It went to the whole payments team, so a general greeting is what you'd expect."
             }
           }
         },
@@ -880,12 +903,16 @@
               "linkCredible",
               "pretextRelevant"
             ],
+            "flagAlternatives": [["linkCredible", "lookalike_domain"]],
             "perFlagNote": {
               "linkCredible": "The link reads 'fernhillbusinessbank.example/secure' but it opens fernhill-secure-login.example, a sign-in page that isn't the bank's",
               "pretextRelevant": "Brightwell banks with Calderbrook, not Fernhill, so a 'payment held' alert from Fernhill has no reason to reach this inbox"
             },
             "ifTrusted": "The link opens a sign-in page that collects banking passwords.",
-            "reportReply": "Thanks. Brightwell doesn't bank with Fernhill, and we've blocked the sign-in page."
+            "reportReply": "Thanks. Brightwell doesn't bank with Fernhill, and we've blocked the sign-in page.",
+            "fairToNotice": {
+              "senderAuth": "Two of the checks show 'none', so nothing vouches for this mail there. What gives it away is where the link really goes, from a bank Brightwell doesn't use."
+            }
           }
         },
         {
@@ -968,7 +995,7 @@
     "strings": {
       "brief": "You're on a training day at Brightwell Foods. First you play the attacker: look at what's public about Brightwell and its supplier Harlow Packaging, then write one email to Adaeze, Brightwell's finance manager, that looks as if it came from Harlow. Then you swap seats and sort a payments inbox like the one your email landed in. Only the inbox is scored.",
       "flipHeading": "Now it lands on you",
-      "flipIntro": "This is the email you just sent, shown from the payments team's side of the desk. The lines picked out below are what make it believable.",
+      "flipIntro": "This is the email you just sent, shown from the payments team's side of the desk. What gives it away is listed under it.",
       "flipDefenderLine": "The payments team read it with the run due at three. Derek's name and a real invoice number made changing the payee look like their job. Anyone clearing a payment run acts on the one that checks out. Next you sort an inbox with a message built the same way, and this time you are the one reading it.",
       "flipNoSend": "Your email didn't go out this time, so there's nothing of yours to show. Next, the same kind of message arrives in a payments inbox, and you're the one reading it.",
       "flipMissed": "The defence is the same either way: next, the same kind of message turns up in a payments inbox, and you're the one reading it.",

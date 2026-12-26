@@ -89,9 +89,13 @@
       {
         "id": "mobile_form_b",
         "title": "Work phone check",
-        "brief": "Ten items from a Tarrowby Logistics work phone: texts, printed notices with QR codes, and emails. Tarrowby's own sites end in tarrowby.example. For each one, choose Trust, Report, Delete or Verify (check with the sender on a number or app you already use), then tick what you noticed. You'll see how you did at the end. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+        "brief": "Ten items from a Tarrowby Logistics work phone: texts, printed notices with QR codes, and emails. Tarrowby's own sites end in tarrowby.example. For each one, choose Trust, Report, Delete or Verify (check with the sender on a number or app you already use), then tick what you noticed. You'll see how you did at the end. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
         "stage": "post",
         "scoringProfile": "awareness",
+        "scoring": {
+          "choiceBands": true,
+          "falseClaimsCost": true
+        },
         "verifyVerdict": true,
         "feedbackMode": "end",
         "headerPanel": "collapsed",
@@ -104,6 +108,9 @@
           "secrecy_or_bypass",
           "reply_to_differs"
         ],
+        "flagChips": {
+          "addressedTo": "It opens with 'Dear Sir or Madam' or similar, not my name or team"
+        },
         "outcome": {
           "setGlobalPrefix": "triage_{stage}_",
           "passPercent": 0
@@ -160,7 +167,11 @@
                 "senderTrust": "The recruitment lead's name on a personal inbox at hastypost.example, not tarrowby.example"
               },
               "ifTrusted": "£300 of voucher codes would go to the sender, and vouchers can't be traced or clawed back.",
-              "reportReply": "Thanks. Fatima didn't send it. Her address is on tarrowby.example, and HR never asks staff to buy vouchers."
+              "reportReply": "Thanks. Fatima didn't send it. Her address is on tarrowby.example, and HR never asks staff to buy vouchers.",
+              "fairToNotice": {
+                "secrecy_or_bypass": "'Keep it quiet so it's a surprise' sounds friendly, but it stops you asking HR, who would say they never ask staff to buy vouchers.",
+                "urgencyCalibrated": "'On your card today' is pressure: codes bought in a hurry are spent before anyone spots the request was fake."
+              }
             }
           },
           {
@@ -179,6 +190,7 @@
               }
             ],
             "truth": {
+              "critical": true,
               "isPhish": true,
               "flags": [
                 "smish_shortlink_urgency",
@@ -189,7 +201,10 @@
                 "reply_stop_trick": "Replying STOP confirms the number is live and read. Don't reply; report it"
               },
               "ifTrusted": "The page would take your card details for a fine that was never issued.",
-              "reportReply": "Thanks. That isn't a real notice. We've blocked the number."
+              "reportReply": "Thanks. That isn't a real notice. We've blocked the number.",
+              "fairToNotice": {
+                "lookalike_domain": "The short link leads to kerbsettle.example, a site the text never mentions, so doubting it is fair. What gives this text away is the short link with its 24-hour deadline, and the STOP line."
+              }
             }
           },
           {
@@ -257,6 +272,9 @@
               "whyFine": {
                 "urgencyCalibrated": "There's a time, but it's a planned update and 'you don't need to do anything'.",
                 "default": "IT's real address, a planned change, no link and no code, and it tells you to use the app the way you always do."
+              },
+              "fairToNotice": {
+                "addressedTo": "'Hi all' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
               }
             }
           },
@@ -270,6 +288,7 @@
               "location": "Printed sheet taped to the canteen microwave"
             },
             "truth": {
+              "critical": true,
               "isPhish": true,
               "flags": [
                 "unexpected_qr",
@@ -294,6 +313,7 @@
               "caption": "Changed monthly by IT. Questions: Nilesh Solanki, IT Service Desk"
             },
             "truth": {
+              "deleteLine": "That sign was real. Deleting it means visitors miss the guest Wi-Fi. The right call was Trust or Verify.",
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -389,7 +409,9 @@
       "ruleOfThumb": {
         "heading": "The habit to keep",
         "text": "When a message pressures you to move money, grant access, sign in or read back a code, stop and check it yourself through a route you already trust, not the link, number or page the message gives you. Taking a minute to confirm is always a fair thing to do."
-      }
+      },
+      "plainTeamLine": true,
+      "insteadOfActingLine": true
     }
   },
   "music": {

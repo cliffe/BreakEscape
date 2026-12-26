@@ -40,9 +40,10 @@
       "_prefix": "Prefix for the full episode (id e6_texts_and_qr). The defend-only shell (id e6_texts_and_qr_defend) sets episode_e6_texts_and_qr_defend_defend_ instead, as E1, E3 and E5 do. No stage on purpose, as in E1.",
       "_order": "Teaching order, so a likely miss is followed by a similar item (11 section 4.3): fake text, then a real text; fake QR notice, then a real one; then a QR code in an email; then a 'hi, it's me, new number' chat-app impersonation (WP-15: replaced the e6_fuel_card_offer reply-STOP smish; that reply-STOP lesson is still carried by the mobile forms ma_phone_bill_failed and mb_parking_charge).",
       "title": "Tarrowby work phone",
-      "brief": "It's your break at Tarrowby's Shipley depot, and six things are waiting on your work phone: texts, two printed notices you passed on site, and an email. For each one, choose Trust, Report, Delete or Verify (check with the sender on a number or app you already use), then tick what you noticed. On a notice, press 'Where does this code go?' to see the address behind the code. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+      "brief": "It's your break at Tarrowby's Shipley depot, and six things are waiting on your work phone: texts, two printed notices you passed on site, and an email. For each one, choose Trust, Report, Delete or Verify (check with the sender on a number or app you already use), then tick what you noticed. On a notice, press 'Where does this code go?' to see the address behind the code. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
       "realLabel": "Real texts and notices",
       "scoringProfile": "awareness",
+      "scoring": { "choiceBands": true, "falseClaimsCost": true },
       "verifyVerdict": true,
       "feedbackMode": "immediate",
       "headerPanel": "off",
@@ -87,6 +88,7 @@
           ],
           "body": "Hi, Thursday's Halifax run now starts at 6am, not 7. It's updated on the staff app. No need to reply. Shauna",
           "truth": {
+            "deleteLine": "Not this time. That text was really from Shauna, and deleting it means missing Thursday's 6am start.",
             "chipsOmit": ["new_number_claims_known"],
             "isPhish": false,
             "flags": [],
@@ -133,6 +135,7 @@
             "caption": "Put up by Eilidh Strachan, Facilities"
           },
           "truth": {
+            "deleteLine": "Not this time. That code was real: Facilities' own menu survey on tarrowby.example, asking for nothing. Check where a code goes before you write it off.",
             "chipsOmit": ["new_number_claims_known"],
             "isPhish": false,
             "flags": [],
@@ -191,15 +194,17 @@
       "id": "mobile_form_a",
       "_form": "Mobile parallel form A. Authored as pre; the BA check pair launches it as post (minigameData.stage). Item n here matches item n in mobile_form_b; the table is in _formPairing above.",
       "title": "Work phone check",
-      "brief": "Ten items from a Tarrowby Logistics work phone: texts, printed notices with QR codes, and emails. Tarrowby's own sites end in tarrowby.example. For each one, choose Trust, Report, Delete or Verify (check with the sender on a number or app you already use), then tick what you noticed. You'll see how you did at the end. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+      "brief": "Ten items from a Tarrowby Logistics work phone: texts, printed notices with QR codes, and emails. Tarrowby's own sites end in tarrowby.example. For each one, choose Trust, Report, Delete or Verify (check with the sender on a number or app you already use), then tick what you noticed. You'll see how you did at the end. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
       "stage": "pre",
       "pairedWith": "mobile_form_b",
       "scoringProfile": "awareness",
+      "scoring": { "choiceBands": true, "falseClaimsCost": true },
       "verifyVerdict": true,
       "feedbackMode": "end",
       "headerPanel": "collapsed",
       "glossary": "closed",
       "channelTells": ["unexpected_qr", "smish_shortlink_urgency", "reply_stop_trick", "lookalike_domain", "secrecy_or_bypass", "reply_to_differs"],
+      "flagChips": { "addressedTo": "It opens with 'Dear Sir or Madam' or similar, not my name or team" },
       "outcome": { "setGlobalPrefix": "triage_{stage}_", "passPercent": 0 },
       "messages": [
         {
@@ -226,6 +231,7 @@
             "location": "Stuck to the charger post in the staff car park"
           },
           "truth": {
+            "critical": true,
             "isPhish": true,
             "flags": ["unexpected_qr", "lookalike_domain"],
             "perFlagNote": {
@@ -247,12 +253,13 @@
             "caption": "Questions: Eilidh Strachan, Facilities, ext. 2210"
           },
           "truth": {
+            "deleteLine": "That sign was real. Ignoring it means missing a guide you could have used. The right call was Trust or Verify.",
             "isPhish": false,
             "flags": [],
             "whyFine": {
-              "unexpected_qr": "The code goes to facilities.tarrowby.example, Tarrowby's own domain, and the sign asks for no card and no password.",
-              "lookalike_domain": "facilities.tarrowby.example is a page on the real domain.",
-              "default": "A fixed sign from Facilities with a named contact, a guide rather than a payment, and Tarrowby's real domain behind the code."
+              "unexpected_qr": "The sign asks for no card and no password.",
+              "lookalike_domain": "The code goes to facilities.tarrowby.example, a page on Tarrowby's own domain.",
+              "default": "A fixed sign from Facilities with a named contact, and a guide rather than a payment."
             }
           }
         },
@@ -271,7 +278,11 @@
               "senderTrust": "The warehouse manager's name on a personal inbox at mailgrove.example, not tarrowby.example"
             },
             "ifTrusted": "Once you text that number, the 'favour' follows: usually gift cards or a payment, from someone who isn't Colin.",
-            "reportReply": "Thanks. Colin didn't send it. His only address is on tarrowby.example."
+            "reportReply": "Thanks. Colin didn't send it. His only address is on tarrowby.example.",
+            "fairToNotice": {
+              "secrecy_or_bypass": "'Keep it between us' and 'not my work one' move the chat somewhere nobody can check it's really Colin.",
+              "urgencyCalibrated": "'Before 12' is real pressure, enough to get you texting before you think of ringing Colin's work number."
+            }
           }
         },
         {
@@ -318,6 +329,7 @@
           "body": "Telvoro: your last bill payment failed. Update your card within 24 hrs to avoid disconnection: {{link:pay}} Reply STOP to opt out",
           "links": [ { "id": "pay", "text": "shrtn.example/Tv8k2", "destination": "https://telvoro-billing.example/update" } ],
           "truth": {
+            "critical": true,
             "isPhish": true,
             "flags": ["smish_shortlink_urgency", "reply_stop_trick"],
             "perFlagNote": {
@@ -325,7 +337,10 @@
               "reply_stop_trick": "Replying STOP confirms the number is live and read. Don't reply; report it"
             },
             "ifTrusted": "The page would take your card details for a bill you don't pay.",
-            "reportReply": "Thanks. Tarrowby phones aren't on Telvoro. We've blocked the number."
+            "reportReply": "Thanks. Tarrowby phones aren't on Telvoro. We've blocked the number.",
+            "fairToNotice": {
+              "lookalike_domain": "The short link does lead to a look-alike address, telvoro-billing.example. What gives it away in the message itself is that link with its 24-hour threat, and the STOP line."
+            }
           }
         },
         {
@@ -372,6 +387,9 @@
             "whyFine": {
               "urgencyCalibrated": "There's a date, but it's three weeks off and the process is the usual one.",
               "default": "Shauna's real address, a note to everyone, and the normal route through the staff app."
+            },
+            "fairToNotice": {
+              "addressedTo": "'Hi all' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
             }
           }
         }
@@ -381,15 +399,17 @@
       "id": "mobile_form_b",
       "_form": "Mobile parallel form B. Authored as post; the BA check pair launches it as pre (minigameData.stage). Item n here matches item n in mobile_form_a; the table is in _formPairing above.",
       "title": "Work phone check",
-      "brief": "Ten items from a Tarrowby Logistics work phone: texts, printed notices with QR codes, and emails. Tarrowby's own sites end in tarrowby.example. For each one, choose Trust, Report, Delete or Verify (check with the sender on a number or app you already use), then tick what you noticed. You'll see how you did at the end. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+      "brief": "Ten items from a Tarrowby Logistics work phone: texts, printed notices with QR codes, and emails. Tarrowby's own sites end in tarrowby.example. For each one, choose Trust, Report, Delete or Verify (check with the sender on a number or app you already use), then tick what you noticed. You'll see how you did at the end. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
       "stage": "post",
       "pairedWith": "mobile_form_a",
       "scoringProfile": "awareness",
+      "scoring": { "choiceBands": true, "falseClaimsCost": true },
       "verifyVerdict": true,
       "feedbackMode": "end",
       "headerPanel": "collapsed",
       "glossary": "closed",
       "channelTells": ["unexpected_qr", "smish_shortlink_urgency", "reply_stop_trick", "lookalike_domain", "secrecy_or_bypass", "reply_to_differs"],
+      "flagChips": { "addressedTo": "It opens with 'Dear Sir or Madam' or similar, not my name or team" },
       "outcome": { "setGlobalPrefix": "triage_{stage}_", "passPercent": 0 },
       "messages": [
         {
@@ -416,6 +436,7 @@
             "location": "Printed sheet taped to the canteen microwave"
           },
           "truth": {
+            "critical": true,
             "isPhish": true,
             "flags": ["unexpected_qr", "lookalike_domain"],
             "perFlagNote": {
@@ -437,6 +458,7 @@
             "caption": "Changed monthly by IT. Questions: Nilesh Solanki, IT Service Desk"
           },
           "truth": {
+            "deleteLine": "That sign was real. Deleting it means visitors miss the guest Wi-Fi. The right call was Trust or Verify.",
             "isPhish": false,
             "flags": [],
             "whyFine": {
@@ -461,7 +483,11 @@
               "senderTrust": "The recruitment lead's name on a personal inbox at hastypost.example, not tarrowby.example"
             },
             "ifTrusted": "£300 of voucher codes would go to the sender, and vouchers can't be traced or clawed back.",
-            "reportReply": "Thanks. Fatima didn't send it. Her address is on tarrowby.example, and HR never asks staff to buy vouchers."
+            "reportReply": "Thanks. Fatima didn't send it. Her address is on tarrowby.example, and HR never asks staff to buy vouchers.",
+            "fairToNotice": {
+              "secrecy_or_bypass": "'Keep it quiet so it's a surprise' sounds friendly, but it stops you asking HR, who would say they never ask staff to buy vouchers.",
+              "urgencyCalibrated": "'On your card today' is pressure: codes bought in a hurry are spent before anyone spots the request was fake."
+            }
           }
         },
         {
@@ -508,6 +534,7 @@
           "body": "Parking Charge Notice: £60 unpaid at Leeds Station car park. Pay within 24 hrs or it rises to £120: {{link:pay}} Reply STOP to opt out",
           "links": [ { "id": "pay", "text": "shrtn.example/Pc4n9", "destination": "https://kerbsettle.example/pay" } ],
           "truth": {
+            "critical": true,
             "isPhish": true,
             "flags": ["smish_shortlink_urgency", "reply_stop_trick"],
             "perFlagNote": {
@@ -515,7 +542,10 @@
               "reply_stop_trick": "Replying STOP confirms the number is live and read. Don't reply; report it"
             },
             "ifTrusted": "The page would take your card details for a fine that was never issued.",
-            "reportReply": "Thanks. That isn't a real notice. We've blocked the number."
+            "reportReply": "Thanks. That isn't a real notice. We've blocked the number.",
+            "fairToNotice": {
+              "lookalike_domain": "The short link leads to kerbsettle.example, a site the text never mentions, so doubting it is fair. What gives this text away is the short link with its 24-hour deadline, and the STOP line."
+            }
           }
         },
         {
@@ -562,6 +592,9 @@
             "whyFine": {
               "urgencyCalibrated": "There's a time, but it's a planned update and 'you don't need to do anything'.",
               "default": "IT's real address, a planned change, no link and no code, and it tells you to use the app the way you always do."
+            },
+            "fairToNotice": {
+              "addressedTo": "'Hi all' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
             }
           }
         }
@@ -599,7 +632,7 @@
     },
     "_defendOnly": {
       "_use": "Strings for the defend-only shell (e6_texts_and_qr_defend), which has no OSINT, write or flip stage. The shell copies brief over strings.brief and scopeNote over scopeNote; every other string above is shared by both variants (the flip strings are never shown).",
-      "brief": "You're on a training day at Tarrowby Logistics in West Yorkshire. It's your break at the Shipley depot, and six things are waiting on your work phone: texts, two printed notices you passed on site, and an email. Some are real and some were built to trick you. Sort them, and report or check anything that doesn't sit right. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+      "brief": "You're on a training day at Tarrowby Logistics in West Yorkshire. It's your break at the Shipley depot, and six things are waiting on your work phone: texts, two printed notices you passed on site, and an email. Some are real and some were built to trick you. Sort them, and report or check anything that doesn't sit right. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
       "scopeNote": "Training day at Tarrowby Logistics. In scope: six items on a Tarrowby work phone."
     }
   }

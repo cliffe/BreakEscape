@@ -1,0 +1,13 @@
+{
+  "key": "8d0a643c7f1b3af131b7f8ddcb7a2e60",
+  "npc": "kit_niamh_doherty",
+  "text": "Never mind. I'll ring the service desk myself.",
+  "voice": "Leda",
+  "style": "Quayholt's internal communications officer and IT trainer, in her mid 20s, bright, quick and a little wry. Speak with a consistent Northern Irish accent from Belfast throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca16_insider_risk",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T04:16:36Z"
+}

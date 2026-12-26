@@ -179,8 +179,9 @@
         "id": "e7_finance_line",
         "playerSentAuth": { "accounts": { "analyst": { "spf": "pass", "dkim": "fail", "dmarc": "fail", "envelopeFrom": "bounce.brightwell-foods.example", "replyTo": "{account_address}" } } },
         "title": "Finance office: phone and inbox",
-        "brief": "You're covering the finance office's phone and inbox on Friday afternoon while the team is in the quarter-end meeting. Adaeze Okafor, the finance manager, is the one who signs off payments here. Three voicemails and two emails have come in. Press Play to hear each voicemail. For each one, choose Trust, Report, Delete or Verify (ring the person back on a number you already hold), then tick what you noticed. Nobody will ask whether a voice sounded real: what counts is what each message asks you to do. Caller ID can be faked, so the number on the screen alone doesn't prove who is calling. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+        "brief": "You're covering the finance office's phone and inbox on Friday afternoon while the team is in the quarter-end meeting. Adaeze Okafor, the finance manager, is the one who signs off payments here. Three voicemails and two emails have come in. Press Play to hear each voicemail. For each one, choose Trust, Report, Delete or Verify (ring the person back on a number you already hold), then tick what you noticed. Nobody will ask whether a voice sounded real: what counts is what each message asks you to do. Caller ID can be faked, so the number on the screen alone doesn't prove who is calling. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
         "scoringProfile": "awareness",
+        "scoring": { "choiceBands": true, "falseClaimsCost": true },
         "verifyVerdict": true,
         "feedbackMode": "immediate",
         "headerPanel": "off",
@@ -220,13 +221,14 @@
               }
             ],
             "truth": {
+              "deleteLine": "Not this time. That was Ravinder's real message, and deleting it loses the news that the oat flour invoices are approved for Monday.",
               "isPhish": false,
               "flags": [],
               "whyFine": {
                 "borrowed_authority": "It's the chief executive, but he isn't using that to skip anything: the invoices went through the normal approval in the system.",
                 "default": "The number matched, but that alone doesn't prove it. It asks you to do nothing, and he says he's on his mobile, the one already in the office contacts, if Adaeze needs him. If you wanted to check, ringing him back on it would be a fine Verify."
               },
-              "falseAlarmCost": "It asks for nothing, so little is lost, but flagging it has someone chase Ravinder on the train to re-confirm invoices he already approved."
+              "falseAlarmCost": "Treated as fake, nobody passes on that the oat flour invoices are approved, and someone chases Ravinder on the train to re-confirm them."
             }
           },
           {

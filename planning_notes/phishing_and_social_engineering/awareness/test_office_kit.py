@@ -1652,6 +1652,10 @@ class StepAwayDefaults(unittest.TestCase):
             f = os.path.join(REPO, 'scenarios', name, 'scenario.json.erb')
             ts = json.load(open(f))['timers']
             ids = [t['id'] for t in ts]
+            if name.startswith('ca16_'):   # clockAfterClose: never-asked and lost-done backstops replace the three done timers
+                self.assertEqual([i for i in ids if i.startswith('kit_') and '_t_done' in i], ['kit_ca16_t_done_back', 'kit_ca16_t_done_lost'], name)
+                self.assertIn('kit_ca16_done', self.closure(ts, {'kit_ca16_out'}), name)
+                continue
             done_t = [t for t in ts if t['id'].endswith('_t_done')][0]
             done = next(iter(done_t['setGlobal']))
             back = [t for t in ts if t['id'] == done_t['id'] + '_out'][0]

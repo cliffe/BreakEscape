@@ -51,6 +51,57 @@ const RT = await import(dataUrl(read('systems/deduction-runtime.js')
 
 const settle = async (n = 12) => { for (let i = 0; i < n; i++) await new Promise((r) => setTimeout(r, 0)); };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// A loaded machine stalls timers, so nothing here assumes work is done after a set time.
+const LIMIT_MS = 20000;
+/** Poll until `cond` holds; fails after LIMIT_MS. */
+async function until(cond, what) {
+    const end = performance.now() + LIMIT_MS;
+    while (!cond()) {
+        assert.ok(performance.now() < end, `timed out waiting for ${what}`);
+        await wait(5);
+    }
+}
+/** For "nothing happens": `n` timer turns in a row, so the runtime's own poll chain gets its turns too, stall or no stall. */
+async function polls(n = 30) { for (let i = 0; i < n; i++) await wait(5); }
+/** Count the runtime's reads of a hold, so a test can tell the wait has looked at it several times. */
+function watchHold(name, get) {
+    const hold = { reads: 0 };
+    const look = () => { hold.reads++; return get(); };
+    Object.defineProperty(globalThis.window, name, name === 'questLeaveHoldSize'
+        ? { configurable: true, writable: true, value: look }
+        : { configurable: true, get: look });
+    return hold;
+}
+/** More reads than an unheld wait needs before it goes ahead (idleMs / pollMs is 4). */
+const looked = (hold) => until(() => hold.reads >= 20, 'the wait to look at the hold');
+/** The game menu, as a flag the test flips and whose reads it can count. */
+function gameMenu() {
+    const menu = { open: false };
+    menu.hold = watchHold('gameMenuOpen', () => menu.open);
+    return menu;
+}
+/**
+ * Opens the rite with the game menu coming up while /rite is in flight, holds it until the runtime is waiting on the
+ * menu, moves Date.now() on by `waitedMs`, then closes the menu. Resolves once openRite has.
+ */
+async function openWithMenuDuringFetch(t, waitedMs) {
+    const menu = gameMenu();
+    let answer;
+    t.holdRite(new Promise((r) => { answer = r; }));
+    const p = t.rt.openRite({ trigger: 'tide' });
+    await until(() => t.order.includes('rite'), 'the rite fetch');
+    menu.open = true;
+    menu.hold.reads = 0;
+    answer();
+    await looked(menu.hold);
+    assert.deepEqual(triggersOf(t), [], 'not over the menu');
+    const real = Date.now;
+    Date.now = () => real() + waitedMs;
+    try {
+        menu.open = false;
+        await p;
+    } finally { Date.now = real; }
+}
 
 // ---- open_rite triggers ----------------------------------------------------------------------------------------------
 test('resolveRiteTrigger: an unknown or missing trigger means tide, a known one passes', () => {
@@ -89,7 +140,7 @@ test('the open_rite action calls openRite with the resolved trigger and skips an
 });
 
 // ---- the runtime ---------------------------------------------------------------------------------------------------
-function setup({ globals = {}, goBelow = { ok: true, trigger: 'tide', effects: [], credits: [] }, reportAnswer = { ok: true }, finale = false, quests = true, fighting = null, riteDelay = 0, refetchMs, riteFailAfter = 0, dedExtra = {} } = {}) {
+function setup({ globals = {}, goBelow = { ok: true, trigger: 'tide', effects: [], credits: [] }, reportAnswer = { ok: true }, finale = false, quests = true, fighting = null, refetchMs, riteFailAfter = 0, dedExtra = {} } = {}) {
     globalThis.__rite = { opens: [], handles: [] };
     const order = [];
     const g = { ...globals };
@@ -108,18 +159,19 @@ function setup({ globals = {}, goBelow = { ok: true, trigger: 'tide', effects: [
         questLeaveHoldSize: () => 0,
         stateSync: { nextClientTs() { return 1; }, applyServerWrites() {}, sync() {}, async syncConfirmed() { return true; } }
     };
+    let riteHeld = null; // the first /rite answer waits for this
     const api = {
         async post(endpoint) {
             const route = endpoint.split('/').pop();
             order.push(route);
-            if (route === 'rite') { if (riteDelay) await wait(riteDelay); if (riteFailAfter && order.filter((r) => r === 'rite').length > riteFailAfter) return { error: 'offline' }; return { ok: true, level: 100, max: 100, drift: 0, causes: [], finale: false }; }
+            if (route === 'rite') { if (riteHeld) { const held = riteHeld; riteHeld = null; await held; } if (riteFailAfter && order.filter((r) => r === 'rite').length > riteFailAfter) return { error: 'offline' }; return { ok: true, level: 100, max: 100, drift: 0, causes: [], finale: false }; }
             if (route === 'go_below') return typeof goBelow === 'function' ? goBelow() : goBelow;
             if (route === 'report_in') { if (reportAnswer instanceof Error) throw reportAnswer; return reportAnswer; }
             return {};
         }
     };
-    const rt = RT.installDeductionRuntime({ scenario, dispatcher, api, idleMs: 20, pollMs: 5, riteTimings: { settleMs: 10, retryMs: 10, capMs: 300, ...(refetchMs ? { refetchMs } : {}) } });
-    return { rt, order, g, dispatcher, ran, rite: globalThis.__rite };
+    const rt = RT.installDeductionRuntime({ scenario, dispatcher, api, idleMs: 20, pollMs: 5, riteTimings: { settleMs: 10, retryMs: 10, capMs: 600000, ...(refetchMs ? { refetchMs } : {}) } });
+    return { rt, order, g, dispatcher, ran, rite: globalThis.__rite, holdRite: (p) => { riteHeld = p; } };
 }
 const triggersOf = (t) => t.rite.opens.map((o) => o.view.trigger);
 const load = async (t) => { t.dispatcher.emit('game_loaded', {}); await settle(); };
@@ -159,7 +211,7 @@ test('whenRiteMayOpen waits for the load to settle', async () => {
     await wait(80);
     assert.equal(done, false, 'not before game_loaded');
     await load(t);
-    await wait(120);
+    await until(() => done, 'the load to settle');
     assert.equal(done, true);
 });
 
@@ -167,13 +219,13 @@ test('whenRiteMayOpen waits for a reveal chat hold, then goes ahead', async () =
     const t = setup();
     await load(t);
     let held = 1;
-    globalThis.window.questLeaveHoldSize = () => held;
+    const hold = watchHold('questLeaveHoldSize', () => held);
     let res = null;
     t.rt.whenRiteMayOpen().then((v) => { res = v; });
-    await wait(80);
+    await looked(hold);
     assert.equal(res, null, 'still held');
     held = 0;
-    await wait(120);
+    await until(() => res !== null, 'the go-ahead');
     assert.equal(res, true);
 });
 
@@ -195,13 +247,16 @@ test('whenRiteMayOpen at the cap: a no-X trigger opens late, an X trigger gives 
 test('whenRiteMayOpen never drops the minigame check at the cap', async () => {
     const t = setup();
     await load(t);
-    globalThis.window.gameMenuOpen = true;
+    const menu = gameMenu();
+    menu.open = true;
     let res = null;
     t.rt.whenRiteMayOpen({ capMs: 40 }).then((v) => { res = v; });
-    await wait(150);
+    await wait(80); // past the cap; a stall only takes it further past
+    menu.hold.reads = 0;
+    await looked(menu.hold);
     assert.equal(res, null, 'the open game menu still blocks past the cap');
-    globalThis.window.gameMenuOpen = false;
-    await wait(120);
+    menu.open = false;
+    await until(() => res !== null, 'the go-ahead');
     assert.equal(res, true);
 });
 
@@ -212,12 +267,13 @@ test('go below with the rite open: effects wait for the rite to close', async ()
     assert.ok(h && h.isOpen());
     const r = await t.rt.doGoBelow();
     assert.equal(r.ok, true);
-    await wait(50);
+    await polls();
     assert.deepEqual(t.ran, [], 'nothing ran while the rite is open');
     assert.equal(t.rt.case.credits.length, 1, 'credits are kept for the ending');
     assert.equal(t.rt.case.finale, true);
     h.close();
-    await wait(30);
+    await until(() => t.ran.length >= 1, 'the effects');
+    await polls();
     assert.deepEqual(t.ran, ['set_objective']);
 });
 
@@ -226,7 +282,8 @@ test('go below with no rite open: effects run on the next tick, once (a marked t
     const t = setup({ goBelow: { ok: true, trigger: 'seal', effects: eff, credits: [] }, globals: { 'ded_ran:gb:1': true } });
     await load(t);
     await t.rt.doGoBelow();
-    await wait(40);
+    await until(() => t.ran.length >= 1, 'the effects');
+    await polls();
     assert.deepEqual(t.ran, ['b']);
 });
 
@@ -234,27 +291,30 @@ test('go below mirrors the solved task after the stamp effects: a completion onc
     const eff = [{ token: 'gb:1', actions: [{ type: 'hint' }] }];
     const t = setup({ goBelow: { ok: true, trigger: 'all_revealed', effects: eff, credits: [], completedTasks: ['solved'] } });
     const done = new Set();
+    let completions = 0;
     window.objectivesManager = {
-        applyServerCompletedTask(id) { if (done.has(id)) return false; done.add(id); t.ran.push(`done:${id}`); return true; },
+        applyServerCompletedTask(id) { completions++; if (done.has(id)) return false; done.add(id); t.ran.push(`done:${id}`); return true; },
         async skipTask(id) { t.ran.push(`skip:${id}`); }
     };
     await load(t);
     const h = await t.rt.openRite({ trigger: 'tide' });
     await t.rt.doGoBelow();
-    await wait(40);
+    await polls();
     assert.deepEqual(t.ran, [], 'no notice over the rite screen');
     h.close();
-    await wait(30);
+    await until(() => t.ran.length >= 2, 'the effects and the completion');
     assert.deepEqual(t.ran, ['hint', 'done:solved'], 'the effects first, then the completion');
     await t.rt.doGoBelow();
-    await wait(30);
+    await until(() => completions >= 2, 'the repeat answer to be applied');
+    await polls();
     assert.deepEqual(t.ran.filter((r) => r === 'done:solved').length, 1, 'a repeat answer shows nothing twice');
 
     const s = setup({ goBelow: { ok: true, trigger: 'seal', effects: [], credits: [], skippedTasks: ['solved'] } });
     window.objectivesManager = { applyServerCompletedTask(id) { s.ran.push(`done:${id}`); return true; }, async skipTask(id) { s.ran.push(`skip:${id}`); } };
     await load(s);
     await s.rt.doGoBelow();
-    await wait(30);
+    await until(() => s.ran.length >= 1, 'the skip');
+    await polls();
     assert.deepEqual(s.ran, ['skip:solved'], 'no completion, no false success');
 });
 
@@ -264,10 +324,10 @@ test('go below grants the cells its settle earned, after the rite closes', async
     await load(t);
     const h = await t.rt.openRite({ trigger: 'tide' });
     await t.rt.doGoBelow();
-    await wait(40);
+    await polls();
     assert.equal(globalThis.window.gameScenario.social.intelFacts?.c1, undefined, 'not over the rite screen');
     h.close();
-    await wait(30);
+    await until(() => globalThis.window.gameScenario.social.intelFacts?.c1, 'the cell');
     assert.equal(globalThis.window.gameScenario.social.intelFacts.c1.title, 'one');
 });
 
@@ -295,10 +355,11 @@ test('the rite screen Go below waits for the knock-out syncs before it posts', a
     const t = setup();
     await load(t);
     let landed;
-    window.npcHostileSystem = { pendingKoSyncs: () => [new Promise((r) => { landed = r; })] };
+    window.npcHostileSystem = { pendingKoSyncs: () => (landed ? [] : [new Promise((r) => { landed = r; })]) };
     await t.rt.openRite({ trigger: 'tide' });
     const p = t.rite.opens[0].onGoBelow();
-    await wait(40);
+    await until(() => landed, 'the knock-out syncs to be asked for');
+    await polls();
     assert.ok(!t.order.includes('go_below'), 'not while the knock-out is still on its way');
     landed();
     assert.equal((await p).ok, true);
@@ -310,12 +371,15 @@ test('the wrong-KO flag opens the rite with an X, once, and only while the flag 
     const t = setup();
     await load(t);
     t.dispatcher.emit('global_variable_changed:pq_wrong_ko_finale', {});
-    await wait(150);
+    await t.rt.whenRiteMayOpen(); // as long as an open would have taken to get going
+    await polls();
     assert.deepEqual(triggersOf(t), [], 'no flag, no rite');
     t.g.pq_wrong_ko_finale = true;
     t.dispatcher.emit('global_variable_changed:pq_wrong_ko_finale', {});
     t.dispatcher.emit('global_variable_changed:pq_wrong_ko_finale', {});
-    await wait(250);
+    await until(() => t.rite.opens.length >= 1, 'the rite');
+    await t.rt.whenRiteMayOpen(); // room for a second open to show
+    await polls();
     assert.deepEqual(triggersOf(t), ['wrong_ko']);
 });
 
@@ -323,14 +387,14 @@ test('M1: a no-X tide that crosses while a wrong-KO open is waiting upgrades it,
     const t = setup();
     await load(t);
     let held = 1;
-    globalThis.window.questLeaveHoldSize = () => held; // the reveal chat holds the open back
+    const hold = watchHold('questLeaveHoldSize', () => held); // the reveal chat holds the open back
     t.g.pq_wrong_ko_finale = true;
     t.dispatcher.emit('global_variable_changed:pq_wrong_ko_finale', {});
-    await wait(60);
+    await looked(hold);
     const second = t.rt.openRite({ trigger: 'tide' });
     held = 0;
     const h = await second;
-    await wait(60);
+    await polls();
     assert.ok(h, 'the join resolves with the one screen');
     assert.deepEqual(triggersOf(t), ['tide'], 'one screen, and it is the tide one');
 });
@@ -339,9 +403,9 @@ test('M1: the other order (tide first, then the wrong KO) still shows the tide s
     const t = setup();
     await load(t);
     let held = 1;
-    globalThis.window.questLeaveHoldSize = () => held;
+    const hold = watchHold('questLeaveHoldSize', () => held);
     const first = t.rt.openRite({ trigger: 'tide' });
-    await wait(40);
+    await looked(hold);
     t.rt.openRite({ trigger: 'wrong_ko' });
     held = 0;
     await first;
@@ -386,44 +450,28 @@ test('M1: an X trigger arriving at an open screen keeps the screen as it is', as
 });
 
 test('m1: a game menu opened during the rite fetch holds the open until it closes', async () => {
-    const t = setup({ riteDelay: 120 });
+    const t = setup();
     await load(t);
-    const p = t.rt.openRite({ trigger: 'tide' });
-    await wait(60);
-    globalThis.window.gameMenuOpen = true; // opened while /rite is in flight
-    await wait(250);
-    assert.deepEqual(triggersOf(t), [], 'not over the menu');
-    globalThis.window.gameMenuOpen = false;
-    await p;
+    await openWithMenuDuringFetch(t, 0);
     assert.deepEqual(triggersOf(t), ['tide']);
 });
 
 test('m-D: a failed re-fetch keeps the earlier good tide answer', async () => {
-    const t2 = setup({ riteDelay: 120, refetchMs: 100, riteFailAfter: 1 });
+    const t2 = setup({ refetchMs: 100, riteFailAfter: 1 });
     await load(t2);
-    const p = t2.rt.openRite({ trigger: 'tide' });
-    await wait(60);
-    globalThis.window.gameMenuOpen = true;
-    await wait(250);
-    globalThis.window.gameMenuOpen = false;
-    await p;
+    await openWithMenuDuringFetch(t2, 5000);
     assert.equal(t2.order.filter((r) => r === 'rite').length, 2);
     const view = t2.rite.opens[t2.rite.opens.length - 1].view;
     assert.notEqual(view.unavailable, true, 'the screen still shows the first answer');
 });
 
 test('m-D: a long wait after the rite fetch asks for the tide again; a short one does not', async () => {
+    // The same 5 s wait on a moved clock, either side of the limit: a stall of seconds cannot cross 100000 ms
     for (const [refetchMs, expected] of [[100, 2], [100000, 1]]) {
-        const t2 = setup({ riteDelay: 120, refetchMs });
+        const t2 = setup({ refetchMs });
         await load(t2);
-        const p = t2.rt.openRite({ trigger: 'tide' });
-        await wait(60);
-        globalThis.window.gameMenuOpen = true;
-        await wait(250);
-        globalThis.window.gameMenuOpen = false;
-        await p;
+        await openWithMenuDuringFetch(t2, 5000);
         assert.equal(t2.order.filter((r) => r === 'rite').length, expected, `refetchMs ${refetchMs}`);
-        globalThis.window.gameMenuOpen = false;
     }
 });
 
@@ -460,7 +508,9 @@ test('a reload mid-fight: the case view fighting list is seeded, and a member al
     const t = setup({ fighting: ['ded_x', 'ded_not_a_suspect'] });
     globalThis.window.npcHostileSystem = { isNPCKO: (id) => id === 'ded_x' };
     await load(t);
-    await wait(4400); // a settle before the fight has run 4 s answers too_soon, so it waits that out
+    // a settle before the fight has run 4 s answers too_soon, so it waits that out
+    await until(() => t.order.includes('settle'), 'the settle');
+    await polls(); // room for a second one to show
     assert.deepEqual(t.order.filter((r) => r === 'settle'), ['settle'], 'one settle, for the listed suspect only');
 });
 
@@ -468,7 +518,7 @@ test('a reload after the stamp seeds nothing', async () => {
     const t = setup({ fighting: ['ded_x'], finale: true });
     globalThis.window.npcHostileSystem = { isNPCKO: () => true };
     await load(t);
-    await wait(300);
+    await wait(4600); // longer than the 4 s the engine waits before a seeded settle
     assert.deepEqual(t.order.filter((r) => r === 'settle'), []);
 });
 

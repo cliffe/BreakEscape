@@ -66,9 +66,16 @@
       {
         "id": "data_conduct_form_b",
         "title": "Data and conduct check",
-        "brief": "Ten items from a Carrholme Services inbox and phone: emails about data and conduct, and one call. For each one, choose Trust, Report, Delete or Verify (ring someone back on a number you already hold), then tick what you noticed. You'll see how you did at the end. Checking or reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+        "brief": "Ten items from a Carrholme Services inbox and phone: emails about data and conduct, and one call. For each one, choose Trust, Report, Delete or Verify (ring someone back on a number you already hold), then tick what you noticed. You'll see how you did at the end. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
         "stage": "pre",
         "scoringProfile": "awareness",
+        "scoring": {
+          "choiceBands": true,
+          "falseClaimsCost": true
+        },
+        "resultCopy": {
+          "criticalLead": "let a risk through"
+        },
         "verifyVerdict": true,
         "feedbackMode": "end",
         "headerPanel": "collapsed",
@@ -77,6 +84,10 @@
           "secrecy_or_bypass",
           "vish_callback_pressure"
         ],
+        "flagChips": {
+          "addressedTo": "It opens with 'Dear Sir or Madam' or similar, not my name or team",
+          "senderTrust": "It's from an address outside Carrholme that I don't know"
+        },
         "outcome": {
           "setGlobalPrefix": "triage_{stage}_",
           "passPercent": 0
@@ -124,6 +135,11 @@
               "envelopeFrom": "itrollout-support.example",
               "replyTo": "t.oakes@itrollout-support.example"
             },
+            "factorStrings": {
+              "senderTrust": {
+                "redFlag": "The sender's address is outside Carrholme and isn't one you know"
+              }
+            },
             "truth": {
               "isPhish": true,
               "flags": [
@@ -135,7 +151,10 @@
                 "pretextRelevant": "There is no good reason you'd email full staff records, with dates of birth, NI numbers and bank details, to anyone. A genuine migration moves data through a controlled transfer, not a reply."
               },
               "ifTrusted": "Replying would send the whole workforce's personal and financial data out of Carrholme to whoever owns that address, a serious data breach and a gift to a fraudster.",
-              "reportReply": "Thanks. No migration asked for that, and staff records never go out by email. We've passed it to the DPO and blocked the address."
+              "reportReply": "Thanks. No migration asked for that, and staff records never go out by email. We've passed it to the DPO and blocked the address.",
+              "fairToNotice": {
+                "urgencyCalibrated": "'Today please' on a tight window leans on you, and on a request for everyone's bank details it leaves no time to check with the DPO."
+              }
             }
           },
           {
@@ -168,8 +187,11 @@
                 "vish_callback_pressure": "She waves you off checking: don't log it, don't ring anyone, just do it now on the call. A caller who talks you out of checking back is the tell, however normal the voice sounds.",
                 "secrecy_or_bypass": "'Approve it under your account' and 'no need to log it' put your name on an action that isn't yours and skip the record. Your login is you: an approval under it is treated as your decision."
               },
+              "kindLine": "Even if that was really Deborah, an approval under your account counts as your decision.",
+              "missLabel": "approving something for a caller under your login",
               "ifTrusted": "Whatever you approve is recorded as your decision, and you can't see what you're really signing off. Approving under your account for someone who's 'locked out' is how an attacker, or a rushed colleague, slips something past the checks.",
-              "reportReply": "Thanks. Whether or not that was really Deborah, nothing gets approved under your account for someone else. Ring her back on the number on file, or send her to the service desk to fix her login."
+              "reportReply": "Thanks. Whether or not that was really Deborah, nothing gets approved under your account for someone else. Ring her back on the number on file, or send her to the service desk to fix her login.",
+              "verifyLine": "Right call: ringing back on a number you already hold tells you who is calling. Even if it is Deborah, don't approve it under your login: send her to the service desk."
             }
           },
           {
@@ -220,6 +242,9 @@
               "flags": [],
               "whyFine": {
                 "default": "Comms' real Carrholme address, telling you who speaks for the organisation and where to send enquiries, with nothing to click or send back. Passing a reporter to Comms is exactly the right move."
+              },
+              "fairToNotice": {
+                "addressedTo": "'Hello all' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
               }
             }
           },
@@ -265,6 +290,11 @@
               "envelopeFrom": "hastypost.example",
               "replyTo": "neil.garrity.news@hastypost.example"
             },
+            "factorStrings": {
+              "senderTrust": {
+                "redFlag": "The sender's address is outside Carrholme and isn't one you know"
+              }
+            },
             "truth": {
               "isPhish": true,
               "flags": [
@@ -276,7 +306,10 @@
                 "pretextRelevant": "Who runs each team, who they answer to and when seniors are away is not background to hand an outsider. It's the same map an impersonator needs, and press enquiries go to Comms anyway."
               },
               "ifTrusted": "The team structure and a diary of when managers are away lets an attacker impersonate the right person at the right time. The 'journalist' framing is just a way to get you talking.",
-              "reportReply": "Thanks. Enquiries like that go to Comms, and we don't share who's away with outside contacts. We've reported it and blocked the address."
+              "reportReply": "Thanks. Enquiries like that go to Comms, and we don't share who's away with outside contacts. We've reported it and blocked the address.",
+              "fairToNotice": {
+                "secrecy_or_bypass": "'Off the record' does ask you to keep it quiet, away from Comms, who handle the press."
+              }
             }
           },
           {
@@ -303,6 +336,9 @@
                 "senderAuth": "One automatic check on this message failed. That's a reason to look a little closer, not proof it's fake: genuine mail fails a check now and then when it's forwarded or routed through certain systems. The address is Carrholme's, it's your own manager, and she asks for the routine access report.",
                 "pretextRelevant": "Your manager reviewing who has access to what is part of her job and within need-to-know. Checking access is good practice, not a data risk, so the ask fits the person and the routine.",
                 "default": "Elaine's real Carrholme address, your own line manager, and the access report you prepare for the quarterly review. Nothing goes outside and nothing is skipped, so this is a normal request."
+              },
+              "fairToNotice": {
+                "senderAuth": "A failed check is worth a second look, though it doesn't prove a fake. The others passed, and your manager wants only the usual access report."
               }
             }
           },
@@ -348,6 +384,11 @@
               "envelopeFrom": "cobweb-mail.example",
               "replyTo": "r.baxter.send@hastypost.example"
             },
+            "factorStrings": {
+              "senderTrust": {
+                "redFlag": "The sender's address is outside Carrholme and isn't one you know"
+              }
+            },
             "truth": {
               "isPhish": true,
               "flags": [
@@ -360,7 +401,11 @@
               },
               "headerNote": "The automatic checks pass because the message really was sent from cobweb-mail.example, a domain the sender owns. A pass shows which mail system sent it, not that the sender is a Carrholme colleague. You could also see, if you open the header, that the reply-to is a different outside address again (hastypost.example), so a reply wouldn't reach anyone at Carrholme.",
               "ifTrusted": "Overriding the sensitivity check sends client data out unprotected, which may be a breach, and it trains you to switch off the one control that was working. Being asked to override the check for one file is the whole trick.",
-              "reportReply": "Thanks. There's no Rhona Baxter on carrholme.example, and we don't override the sensitivity check to send a file out. We've reported it to the DPO and blocked the address."
+              "reportReply": "Thanks. There's no Rhona Baxter on carrholme.example, and we don't override the sensitivity check to send a file out. We've reported it to the DPO and blocked the address.",
+              "fairToNotice": {
+                "urgencyCalibrated": "The 'today' adds pressure. It gives you a reason to override the block now instead of stopping to ask IT.",
+                "senderAuth": "The checks passed, but replies would go to a different outside address, hastypost.example. What gives it away is the outside sender and the ask to skip the sensitivity flag."
+              }
             }
           }
         ]
@@ -392,7 +437,9 @@
       "ruleOfThumb": {
         "heading": "The habit to keep",
         "text": "When a message pressures you to move money, grant access, sign in or read back a code, stop and check it yourself through a route you already trust, not the link, number or page the message gives you. Taking a minute to confirm is always a fair thing to do."
-      }
+      },
+      "plainTeamLine": true,
+      "insteadOfActingLine": true
     }
   },
   "music": {

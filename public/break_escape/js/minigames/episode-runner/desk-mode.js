@@ -49,6 +49,7 @@ export function deskHeading(strings) {
  * is set):
  *   trust            { verdict: 'trust', flags: [], sheetless: true }          (D227 A3: no sheet after a Trust)
  *   flags "-"        { flags: [], unflagged: true }                             (the log was skipped)
+ *   flags ""         { flags: [], unflagged: true }, or sheetless under scoring.choiceBands (never answered)
  *   flags "none"     { flags: [], none: true }                                  ("nothing looks wrong")
  *   flags "a,b"      { flags: ['a','b'] }                                       (ids the message does not offer are dropped)
  * A call item also carries `action`, as a live call answer does. `messages` are the built triage
@@ -79,7 +80,10 @@ export function deskAnswers(cfg, globals, set, messages, onUnknown = null) {
             answer.sheetless = true;
         } else {
             const raw = typeof g[it.flags] === 'string' ? g[it.flags] : '';
-            if (raw === '-' || raw === '') answer.unflagged = true;
+            // Under scoring.choiceBands an item whose sign question was never answered ('') counts
+            // as not asked (sheetless), so the debrief's skill counts leave it out. Marks unchanged.
+            if (raw === '' && set?.scoring?.choiceBands === true) answer.sheetless = true;
+            else if (raw === '-' || raw === '') answer.unflagged = true;
             else if (raw === 'none') answer.none = true;
             else {
                 const offered = new Set(msg ? chipIdsFor(set, kindOf(msg), msg) : []);

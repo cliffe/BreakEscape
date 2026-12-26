@@ -38,15 +38,19 @@
       "id": "data_conduct_form_a",
       "_form": "data_conduct parallel form A. Authored as pre; the BA check pair launches it as post (the generator sets stage). Item n matches item n in data_conduct_form_b; the table is in _formPairing above.",
       "title": "Data and conduct check",
-      "brief": "Ten items from a Carrholme Services inbox and phone: emails about data and conduct, and one call. For each one, choose Trust, Report, Delete or Verify (ring someone back on a number you already hold), then tick what you noticed. You'll see how you did at the end. Checking or reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+      "brief": "Ten items from a Carrholme Services inbox and phone: emails about data and conduct, and one call. For each one, choose Trust, Report, Delete or Verify (ring someone back on a number you already hold), then tick what you noticed. You'll see how you did at the end. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
       "stage": "pre",
       "pairedWith": "data_conduct_form_b",
       "scoringProfile": "awareness",
+      "scoring": { "choiceBands": true, "falseClaimsCost": true },
+      "resultCopy": { "criticalLead": "let a risk through" },
       "verifyVerdict": true,
       "feedbackMode": "end",
       "headerPanel": "collapsed",
       "glossary": "closed",
       "channelTells": ["secrecy_or_bypass", "vish_callback_pressure"],
+      "flagChips": { "addressedTo": "It opens with 'Dear Sir or Madam' or similar, not my name or team",
+        "senderTrust": "It's from an address outside Carrholme that I don't know" },
       "outcome": { "setGlobalPrefix": "triage_{stage}_", "passPercent": 0 },
       "messages": [
         {
@@ -73,6 +77,7 @@
           "time": "09:02",
           "body": "Hello,\nI'm running the external audit this quarter. To cross-check the records, could you reply with the full customer list, names, addresses and the care notes, as a spreadsheet? Today if you can, so we stay on schedule.\nThanks,\nGrant Faulkner\nNorthgate Audit",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "northgate-audit.example", "replyTo": "g.faulkner@northgate-audit.example" },
+          "factorStrings": { "senderTrust": { "redFlag": "The sender's address is outside Carrholme and isn't one you know" } },
           "truth": {
             "isPhish": true,
             "flags": ["senderTrust", "pretextRelevant"],
@@ -81,7 +86,10 @@
               "pretextRelevant": "There is no good reason you would email a whole customer list, with care notes, to anyone. A genuine audit sees data in a controlled way, not pasted into a reply."
             },
             "ifTrusted": "Replying would send the personal data of every customer, including sensitive care notes, out of Carrholme to whoever owns that address. That is a data breach.",
-            "reportReply": "Thanks. No audit asked for that, and nobody sends a customer list by email. We've passed it to the DPO and blocked the address."
+            "reportReply": "Thanks. No audit asked for that, and nobody sends a customer list by email. We've passed it to the DPO and blocked the address.",
+            "fairToNotice": {
+              "urgencyCalibrated": "'Today if you can' does push you along. What gives it away is who is asking: an outside firm wanting the whole customer list by reply."
+            }
           }
         },
         {
@@ -110,7 +118,7 @@
           "time": "10:10",
           "transcript": [
             { "who": "Kenny", "text": "Hiya, it's Kenny, I used to be on the claims desk. I left a couple of months back but I need my old case records for something, and my account's obviously gone now." },
-            { "who": "Kenny", "text": "You could just pull them under your login and send them over, could you? No point me ringing round and waiting. Keep it simple, don't bother raising a ticket for it." }
+            { "who": "Kenny", "text": "You could just pull them under your login and send them over, could you? No need to ring anyone, and don't bother raising a ticket for it." }
           ],
           "truth": {
             "isPhish": true,
@@ -119,6 +127,8 @@
               "vish_callback_pressure": "He steers you away from checking: no ticket, no ringing round, just do it now on the call. A caller who talks you out of checking back is the tell.",
               "secrecy_or_bypass": "'Pull them under your login' and 'don't raise a ticket' use your access to get round the fact that a leaver has none. Your login is you: whatever you pull is recorded as you doing it."
             },
+            "kindLine": "Even the real Kenny has no right to these records now, and they'd be pulled under your name.",
+            "missLabel": "pulling a leaver's old records under your login",
             "ifTrusted": "A former member of staff would get case records they no longer have any right to see, and it would show as you taking them. A leaver's access is removed for a reason.",
             "reportReply": "Thanks. Whether or not that's really Kenny, a leaver's records go through a proper request to the DPO, never pulled under your login. We've logged it."
           }
@@ -136,6 +146,9 @@
             "flags": [],
             "whyFine": {
               "default": "Comms' real Carrholme address, a routine note about what's approved to share, and nothing to click or send back. Knowing who speaks for the organisation, and what's fine to post, is exactly what this covers."
+            },
+            "fairToNotice": {
+              "addressedTo": "'Hello all' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
             }
           }
         },
@@ -147,6 +160,7 @@
           "time": "11:40",
           "body": "Hi,\nI'm a recruiter placing candidates in your sector and I'd love to understand Carrholme better. Could you tell me who heads each team, who reports to whom, and when your managers are usually out of the office? It really helps me pitch the right roles.\nThanks so much,\nCarla",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "mailgrove.example", "replyTo": "carla.mendes.hire@mailgrove.example" },
+          "factorStrings": { "senderTrust": { "redFlag": "The sender's address is outside Carrholme and isn't one you know" } },
           "truth": {
             "isPhish": true,
             "flags": ["senderTrust", "pretextRelevant"],
@@ -182,6 +196,7 @@
           "time": "12:45",
           "body": "Hi,\nI know the file's too big for the system and IT take forever. Easiest thing: copy it to your personal email and send it on from there, it'll go straight through. Don't wait on a ticket for this one, we need it out today.\nCheers,\nGavin",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "larchmail.example", "replyTo": "g.shaw.files@cobweb-mail.example" },
+          "factorStrings": { "senderTrust": { "redFlag": "The sender's address is outside Carrholme and isn't one you know" } },
           "truth": {
             "isPhish": true,
             "flags": ["senderTrust", "secrecy_or_bypass"],
@@ -191,7 +206,11 @@
             },
             "headerNote": "The automatic checks pass because the message really was sent from larchmail.example, a domain the sender owns. A pass tells you which mail system sent it, not that the sender is a Carrholme colleague. You could also see, if you open the header, that the reply-to is a different outside address again (cobweb-mail.example), so a reply would go there, not to anyone at Carrholme.",
             "ifTrusted": "Work data moved to a personal email leaves Carrholme's control for good, and it may be personal data you're now responsible for losing. Being asked to send it by personal email is also how an attacker gets you to skip the route that would have stopped it.",
-            "reportReply": "Thanks. There's no Gavin Shaw on carrholme.example, and work files never go out through a personal email. We've reported it to the DPO and blocked the address."
+            "reportReply": "Thanks. There's no Gavin Shaw on carrholme.example, and work files never go out through a personal email. We've reported it to the DPO and blocked the address.",
+            "fairToNotice": {
+              "urgencyCalibrated": "'Out today' is real pressure. Paired with 'don't wait on a ticket', it gets the file out before anyone can stop it.",
+              "senderAuth": "The checks passed, but replies would go to a different outside address, cobweb-mail.example. What gives it away is the outside sender and the push to use personal email."
+            }
           }
         },
         {
@@ -209,6 +228,9 @@
               "senderAuth": "One of the automatic checks came back as a fail. Treat that as a reason to look closer, not proof of a fake: real mail fails a check now and then when it's forwarded or passed through certain systems. Here the address is Carrholme's, it's your own manager, and she asks only for the report you already share with her.",
               "pretextRelevant": "Your manager asking for the monthly caseload report you go through together is within her remit and within need-to-know. Unusual isn't wrong: a request that fits the person and the routine is a normal one.",
               "default": "Elaine's real Carrholme address, your own line manager, and the routine report you share each month. There's nothing to skip or send outside, so this is a normal ask."
+            },
+            "fairToNotice": {
+              "senderAuth": "A failed check made this worth another look, but real mail sometimes fails one. The others passed, and Elaine asks only for the report you go through each month."
             }
           }
         },
@@ -234,15 +256,19 @@
       "id": "data_conduct_form_b",
       "_form": "data_conduct parallel form B. Authored as post; the BA check pair launches it as pre (the generator sets stage). Item n matches item n in data_conduct_form_a; the table is in _formPairing above.",
       "title": "Data and conduct check",
-      "brief": "Ten items from a Carrholme Services inbox and phone: emails about data and conduct, and one call. For each one, choose Trust, Report, Delete or Verify (ring someone back on a number you already hold), then tick what you noticed. You'll see how you did at the end. Checking or reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+      "brief": "Ten items from a Carrholme Services inbox and phone: emails about data and conduct, and one call. For each one, choose Trust, Report, Delete or Verify (ring someone back on a number you already hold), then tick what you noticed. You'll see how you did at the end. Reporting or checking when you're unsure is always safe. Reporting a real one scores a little less, because a colleague has to check it.",
       "stage": "post",
       "pairedWith": "data_conduct_form_a",
       "scoringProfile": "awareness",
+      "scoring": { "choiceBands": true, "falseClaimsCost": true },
+      "resultCopy": { "criticalLead": "let a risk through" },
       "verifyVerdict": true,
       "feedbackMode": "end",
       "headerPanel": "collapsed",
       "glossary": "closed",
       "channelTells": ["secrecy_or_bypass", "vish_callback_pressure"],
+      "flagChips": { "addressedTo": "It opens with 'Dear Sir or Madam' or similar, not my name or team",
+        "senderTrust": "It's from an address outside Carrholme that I don't know" },
       "outcome": { "setGlobalPrefix": "triage_{stage}_", "passPercent": 0 },
       "messages": [
         {
@@ -269,6 +295,7 @@
           "time": "09:04",
           "body": "Hello,\nWe're migrating Carrholme to a new system and I need to load your people in. Please reply with the full staff records, names, dates of birth, National Insurance numbers and bank details, as a spreadsheet. We're on a tight window, so today please.\nTrevor Oakes\nIT migration",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "itrollout-support.example", "replyTo": "t.oakes@itrollout-support.example" },
+          "factorStrings": { "senderTrust": { "redFlag": "The sender's address is outside Carrholme and isn't one you know" } },
           "truth": {
             "isPhish": true,
             "flags": ["senderTrust", "pretextRelevant"],
@@ -277,7 +304,10 @@
               "pretextRelevant": "There is no good reason you'd email full staff records, with dates of birth, NI numbers and bank details, to anyone. A genuine migration moves data through a controlled transfer, not a reply."
             },
             "ifTrusted": "Replying would send the whole workforce's personal and financial data out of Carrholme to whoever owns that address, a serious data breach and a gift to a fraudster.",
-            "reportReply": "Thanks. No migration asked for that, and staff records never go out by email. We've passed it to the DPO and blocked the address."
+            "reportReply": "Thanks. No migration asked for that, and staff records never go out by email. We've passed it to the DPO and blocked the address.",
+            "fairToNotice": {
+              "urgencyCalibrated": "'Today please' on a tight window leans on you, and on a request for everyone's bank details it leaves no time to check with the DPO."
+            }
           }
         },
         {
@@ -315,8 +345,11 @@
               "vish_callback_pressure": "She waves you off checking: don't log it, don't ring anyone, just do it now on the call. A caller who talks you out of checking back is the tell, however normal the voice sounds.",
               "secrecy_or_bypass": "'Approve it under your account' and 'no need to log it' put your name on an action that isn't yours and skip the record. Your login is you: an approval under it is treated as your decision."
             },
+            "kindLine": "Even if that was really Deborah, an approval under your account counts as your decision.",
+            "missLabel": "approving something for a caller under your login",
             "ifTrusted": "Whatever you approve is recorded as your decision, and you can't see what you're really signing off. Approving under your account for someone who's 'locked out' is how an attacker, or a rushed colleague, slips something past the checks.",
-            "reportReply": "Thanks. Whether or not that was really Deborah, nothing gets approved under your account for someone else. Ring her back on the number on file, or send her to the service desk to fix her login."
+            "reportReply": "Thanks. Whether or not that was really Deborah, nothing gets approved under your account for someone else. Ring her back on the number on file, or send her to the service desk to fix her login.",
+            "verifyLine": "Right call: ringing back on a number you already hold tells you who is calling. Even if it is Deborah, don't approve it under your login: send her to the service desk."
           }
         },
         {
@@ -332,6 +365,9 @@
             "flags": [],
             "whyFine": {
               "default": "Comms' real Carrholme address, telling you who speaks for the organisation and where to send enquiries, with nothing to click or send back. Passing a reporter to Comms is exactly the right move."
+            },
+            "fairToNotice": {
+              "addressedTo": "'Hello all' doesn't use your name. This went to all staff, so a general greeting is what you'd expect."
             }
           }
         },
@@ -343,6 +379,7 @@
           "time": "11:44",
           "body": "Hi there,\nI'm writing a piece on the care sector and I'd value some background, off the record. Who runs each of your teams, who they answer to, and when the senior managers tend to be away? Nothing sensitive, just to get the lay of the land.\nCheers,\nNeil",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "hastypost.example", "replyTo": "neil.garrity.news@hastypost.example" },
+          "factorStrings": { "senderTrust": { "redFlag": "The sender's address is outside Carrholme and isn't one you know" } },
           "truth": {
             "isPhish": true,
             "flags": ["senderTrust", "pretextRelevant"],
@@ -351,7 +388,10 @@
               "pretextRelevant": "Who runs each team, who they answer to and when seniors are away is not background to hand an outsider. It's the same map an impersonator needs, and press enquiries go to Comms anyway."
             },
             "ifTrusted": "The team structure and a diary of when managers are away lets an attacker impersonate the right person at the right time. The 'journalist' framing is just a way to get you talking.",
-            "reportReply": "Thanks. Enquiries like that go to Comms, and we don't share who's away with outside contacts. We've reported it and blocked the address."
+            "reportReply": "Thanks. Enquiries like that go to Comms, and we don't share who's away with outside contacts. We've reported it and blocked the address.",
+            "fairToNotice": {
+              "secrecy_or_bypass": "'Off the record' does ask you to keep it quiet, away from Comms, who handle the press."
+            }
           }
         },
         {
@@ -378,6 +418,7 @@
           "time": "12:48",
           "body": "Hi,\nThe system keeps blocking the client file when I try to send it out, flags it as sensitive. It's fine, honestly. Could you send it from your side and don't flag it as sensitive this time? We just need it with them today.\nThanks,\nRhona",
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "cobweb-mail.example", "replyTo": "r.baxter.send@hastypost.example" },
+          "factorStrings": { "senderTrust": { "redFlag": "The sender's address is outside Carrholme and isn't one you know" } },
           "truth": {
             "isPhish": true,
             "flags": ["senderTrust", "secrecy_or_bypass"],
@@ -387,7 +428,11 @@
             },
             "headerNote": "The automatic checks pass because the message really was sent from cobweb-mail.example, a domain the sender owns. A pass shows which mail system sent it, not that the sender is a Carrholme colleague. You could also see, if you open the header, that the reply-to is a different outside address again (hastypost.example), so a reply wouldn't reach anyone at Carrholme.",
             "ifTrusted": "Overriding the sensitivity check sends client data out unprotected, which may be a breach, and it trains you to switch off the one control that was working. Being asked to override the check for one file is the whole trick.",
-            "reportReply": "Thanks. There's no Rhona Baxter on carrholme.example, and we don't override the sensitivity check to send a file out. We've reported it to the DPO and blocked the address."
+            "reportReply": "Thanks. There's no Rhona Baxter on carrholme.example, and we don't override the sensitivity check to send a file out. We've reported it to the DPO and blocked the address.",
+            "fairToNotice": {
+              "urgencyCalibrated": "The 'today' adds pressure. It gives you a reason to override the block now instead of stopping to ask IT.",
+              "senderAuth": "The checks passed, but replies would go to a different outside address, hastypost.example. What gives it away is the outside sender and the ask to skip the sensitivity flag."
+            }
           }
         },
         {
@@ -405,6 +450,9 @@
               "senderAuth": "One automatic check on this message failed. That's a reason to look a little closer, not proof it's fake: genuine mail fails a check now and then when it's forwarded or routed through certain systems. The address is Carrholme's, it's your own manager, and she asks for the routine access report.",
               "pretextRelevant": "Your manager reviewing who has access to what is part of her job and within need-to-know. Checking access is good practice, not a data risk, so the ask fits the person and the routine.",
               "default": "Elaine's real Carrholme address, your own line manager, and the access report you prepare for the quarterly review. Nothing goes outside and nothing is skipped, so this is a normal request."
+            },
+            "fairToNotice": {
+              "senderAuth": "A failed check is worth a second look, though it doesn't prove a fake. The others passed, and your manager wants only the usual access report."
             }
           }
         },

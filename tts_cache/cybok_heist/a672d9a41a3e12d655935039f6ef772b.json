@@ -1,0 +1,13 @@
+{
+  "key": "a672d9a41a3e12d655935039f6ef772b",
+  "npc": "winston_achebe",
+  "text": "I'll put it in the log. Bring it back when you're done.",
+  "voice": "Algenib",
+  "style": "An older university night porter, dry and unhurried, who has seen it all. Speak with a consistent London accent throughout. Use a low pitch.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "cybok_heist",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T01:29:48Z"
+}

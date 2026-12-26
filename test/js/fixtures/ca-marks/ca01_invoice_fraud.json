@@ -1,0 +1,9 @@
+{
+"e1_payments_inbox/e1_harlow_invoice": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"e1_payments_inbox/e1_lookalike_bank": {"trust":"0! 0! 0! 0!","report":"60 100 87 60","delete":"40 60 53 40","verify":"60 100 87 60"},
+"e1_payments_inbox/e1_po_pennine": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"e1_payments_inbox/e1_pennine_bank_calm": {"trust":"0! 0! 0! 0!","report":"60 100 60 60","delete":"40 60 40 40","verify":"60 100 60 60"},
+"e1_payments_inbox/e1_ceo_wire": {"trust":"0! 0! 0! 0!","report":"60 100 87 60","delete":"40 60 53 40","verify":"60 100 87 60"},
+"e1_payments_inbox/e1_bank_confirmed": {"trust":"100 100 80 60","report":"80 80 60 40","delete":"0 0 0 0","verify":"100 100 80 60"},
+"e1_payments_inbox/e1_harlow_bank_change": {"trust":"0! 0! 0! 0!","report":"60 100 87 60","delete":"40 60 53 40","verify":"60 100 87 60"}
+}

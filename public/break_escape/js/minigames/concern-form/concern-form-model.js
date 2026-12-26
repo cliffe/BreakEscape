@@ -73,6 +73,7 @@ export const DEFAULT_TEXT = Object.freeze({
     feedbackThinVerdict: 'Add more facts and leave the conclusion out. What you saw is yours to report. What it means is for someone else to find out.',
     // R3-6.2 (opt-in showIf): shown in place of the fact chips while none of them is on show yet.
     factsNone: 'Nothing to report yet. What you find in the records shows up here.',
+    feedbackFactsLeftIn: 'Nearly there. Something here belongs somewhere else.',
     mustRemoveConclusion: 'Take the conclusion out before you send this. A report is for what you saw, not what you think it means.',
     closeAsk: "Close now and your report so far won't be kept.",
     // BC3: shown instead when the report is checked and Done is on screen, so a player who has not
@@ -152,6 +153,8 @@ function cleanFactChips(raw, kinds = KINDS) {
         const chip = { id: c.id, label: c.label, kind: c.kind, ...chipExtras(c) };
         // batch-12 item 15: a fact the report must include (the outside offer in E16). Opt-in.
         if (c.required === true) chip.required = true;
+        // opt-in: a true fact that belongs somewhere else (a wellbeing worry); its `feedback` says why and where
+        if (c.leaveOut === true) chip.leaveOut = true;
         out.push(chip);
     }
     return out;
@@ -185,6 +188,8 @@ export function normaliseConfig(raw) {
         // the fact-not-verdict lesson is a gate, not a soft nudge. Default false → Done is offered
         // after any non-empty check as before.
         requireNoConclusion: src.requireNoConclusion === true,
+        // opt-in: false keeps the guidance off the intro, so it does not answer the form before the picks
+        guidanceOnIntro: src.guidanceOnIntro !== false,
         strings: isObj(src.strings) ? src.strings : {}
     };
 }
@@ -223,7 +228,7 @@ export function initialPicks(config) {
 
 /** The picked fact chips' own `feedback` lines, in the config's order: [{ id, text }]. Notes only. */
 export function chipNotes(assess) {
-    return (assess?.facts || []).filter((c) => isStr(c.feedback)).map((c) => ({ id: c.id, text: c.feedback }));
+    return (assess?.facts || []).filter((c) => c.leaveOut !== true && isStr(c.feedback)).map((c) => ({ id: c.id, text: c.feedback }));
 }
 
 /**
@@ -258,12 +263,14 @@ export function assessReport(config, picks) {
     // changes there.
     const picked = new Set(Array.isArray(picks) ? picks : []);
     const missingRequired = config.factChips.filter((c) => c.required === true && !picked.has(c.id));
-    return { tone, facts, conclusions, kinds: [...new Set(facts.map((c) => c.kind))], missingRequired };
+    const leftIn = facts.filter((c) => c.leaveOut === true);
+    return { tone, facts, conclusions, kinds: [...new Set(facts.map((c) => c.kind))], missingRequired, leftIn };
 }
 
 const TONE_KEY = Object.freeze({
     empty: 'feedbackEmpty', thin: 'feedbackThin', facts: 'feedbackFacts', facts_verdict: 'feedbackFactsVerdict',
-    verdict_only: 'feedbackVerdictOnly', thin_verdict: 'feedbackThinVerdict', facts_missing: 'feedbackFactsMissing'
+    verdict_only: 'feedbackVerdictOnly', thin_verdict: 'feedbackThinVerdict', facts_missing: 'feedbackFactsMissing',
+    facts_left_in: 'feedbackFactsLeftIn'
 });
 
 /**
@@ -274,7 +281,9 @@ const TONE_KEY = Object.freeze({
  */
 export function shownTone(assess) {
     const missing = Array.isArray(assess?.missingRequired) ? assess.missingRequired.length : 0;
-    return assess?.tone === 'facts' && missing > 0 ? 'facts_missing' : assess?.tone;
+    if (assess?.tone === 'facts' && missing > 0) return 'facts_missing';
+    // likewise no praise above a Done held back by a `leaveOut` fact
+    return assess?.tone === 'facts' && assess.leftIn?.length ? 'facts_left_in' : assess?.tone;
 }
 
 /**

@@ -1,0 +1,13 @@
+{
+  "key": "9bcb766b378bf6b44a0998b71f5c8ae3",
+  "npc": "kit_niamh_doherty",
+  "text": "Is that a no?",
+  "voice": "Leda",
+  "style": "Quayholt's internal communications officer and IT trainer, in her mid 20s, bright, quick and a little wry. Speak with a consistent Northern Irish accent from Belfast throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca16_insider_risk_defend",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T04:16:46Z"
+}
