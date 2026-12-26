@@ -70,7 +70,7 @@ test('progress lines say what the server sent', () => {
     assert.equal(p(null), null);
     assert.equal(p({ worksOn: { class: 'weak_auth' } }), null);
     assert.equal(p({ worksOn: { class: 'talk' }, knackAt: 2, machines: [] }), 'For talking to people');
-    assert.equal(p({ knackAt: 2, machines: [], knack: false }), 'Not used yet');
+    assert.equal(p({ knackAt: 2, machines: [], knack: false }), 'Not used on a network yet');
     assert.equal(p({ knackAt: 2, machines: [{}], knack: false }), "Worked on 1 machine. One more, somewhere else, and you'll have the knack.");
     assert.equal(p({ knackAt: 4, machines: [{}, {}], knack: false }), "Worked on 2 machines. 2 more, somewhere else, and you'll have the knack.");
     assert.equal(p({ knack: true, knackAt: 2 }), 'You have the knack: a check now settles what this fits.');

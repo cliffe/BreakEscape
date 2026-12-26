@@ -239,7 +239,9 @@ test('an app with nothing yet says so and the desktop stays open', async () => {
     const mg = await open(laptop());
     icon('capture-log').click();
     assert.equal(window.MinigameFramework.currentMinigame, mg, 'still open');
-    assert.match(document.querySelector('.container-message')?.textContent || '', /Nothing captured yet\./);
+    assert.match(document.querySelector('.container-minigame .laptop-notice')?.textContent || '', /Nothing captured yet\./,
+        'on the laptop\'s own screen');
+    assert.equal(document.querySelectorAll('.laptop-notice').length, 1);
     icon('network-view').click();
     assert.equal(opened.length, 0);
     assert.match(document.body.textContent, /network jack/);

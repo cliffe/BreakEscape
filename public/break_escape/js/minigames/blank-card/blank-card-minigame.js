@@ -8,6 +8,7 @@
 // never says which one is good. Every server or author string reaches the DOM through textContent.
 
 import { SocialOverlayScene } from '../framework/social-overlay.js';
+import { attachMoreBelowCue } from '../../utils/scroll-cue.js';
 
 export const ENDPOINT = '/writable_cards';
 export const MAX_VERSIONS = 3;
@@ -22,6 +23,9 @@ export const TEXT = Object.freeze({
     working: 'Making the card...',
     noNames: 'A card needs the name of a member you have met. Talk to one of them, then come back.',
     noBlank: 'You have no blank cards left.',
+    noPrinter: 'Your laptop has no printer it can use.',
+    chooseName: 'Choose a name first.',
+    choosePage: 'Choose a page first.',
     holdsGiven: 'You still have a card you were given. Put that one to use before asking for another.',
     failed: 'That did not go through. Try again. If it keeps happening, reload the game.',
     done: 'The card for {name} is in your bag.',
@@ -156,9 +160,13 @@ export class BlankCardMinigame extends SocialOverlayScene {
         this.needsVersion = versions.length > 1;
         // A giver hands out one at a time: say so up front, not after a name is picked
         const holdsGiven = this.mode === 'give' && listing.canGive === false;
-        this.blocked = holdsGiven || (this.mode === 'write' && !(listing.blankHeld > 0));
+        this.blocked = holdsGiven || (this.mode === 'write' && !(listing.blankHeld > 0))
+            || (this.mode === 'print' && !listing.canPrint);
 
+        this._cue?.destroy();
         this.stageEl.textContent = '';
+        this.listsEl = el('div', 'bc-lists');
+        this.stageEl.appendChild(this.listsEl);
         this.memberButtons = [];
         this.versionButtons = [];
         if (members.length) {
@@ -188,8 +196,10 @@ export class BlankCardMinigame extends SocialOverlayScene {
                 group.appendChild(button);
             }
         }
-        this._say(!members.length ? TEXT.noNames : this.blocked ? this._blockedText() : '');
+        this._say(!members.length ? TEXT.noNames : this._greyReason());
         this._refresh();
+        // "MORE BELOW" on a short or narrow screen while a choice is out of view
+        this._cue = attachMoreBelowCue(this.stageEl);
     }
 
     _group(label, cls) {
@@ -197,7 +207,7 @@ export class BlankCardMinigame extends SocialOverlayScene {
         set.setAttribute('role', 'group');
         set.setAttribute('aria-label', label);
         set.appendChild(el('div', 'bc-label', label));
-        this.stageEl.appendChild(set);
+        this.listsEl.appendChild(set);
         return set;
     }
 
@@ -214,7 +224,7 @@ export class BlankCardMinigame extends SocialOverlayScene {
         this[kind] = id;
         const buttons = kind === 'member' ? this.memberButtons : this.versionButtons;
         for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.id === id));
-        this._say(this.blocked ? this._blockedText() : '');
+        this._say(this._greyReason());
         this._refresh();
     }
 
@@ -223,7 +233,21 @@ export class BlankCardMinigame extends SocialOverlayScene {
     }
 
     _blockedText() {
+        if (this.mode === 'print') return TEXT.noPrinter;
         return this.mode === 'give' ? TEXT.holdsGiven : this._noBlankText();
+    }
+
+    /** Why the confirm button is grey, or '' when it is not. */
+    _greyReason() {
+        if (this.blocked) return this._blockedText();
+        if (!this.member) return TEXT.chooseName;
+        return this.needsVersion && !this.version ? TEXT.choosePage : '';
+    }
+
+    cleanup() {
+        this._cue?.destroy();
+        this._cue = null;
+        super.cleanup();
     }
 
     _noBlankText() {

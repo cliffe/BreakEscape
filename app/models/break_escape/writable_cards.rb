@@ -138,7 +138,7 @@ module BreakEscape
       if mode == 'write' && held_blank_count.zero?
         card_refusal(:unprocessable_entity, 'no_blank', 'You have no blank card.')
       elsif mode == 'print' && !can_print_cards?
-        card_refusal(:unprocessable_entity, 'cannot_print', 'You cannot print cards yet.')
+        card_refusal(:unprocessable_entity, 'cannot_print', 'Your laptop has no printer it can use.')
       end
     end
 

@@ -47,7 +47,7 @@ export function progressText(row) {
     if (row.knack === true) return KNACK_TEXT;
     if (!Number.isInteger(row.knackAt)) return null;
     const n = Array.isArray(row.machines) ? row.machines.length : 0;
-    if (!n) return 'Not used yet';
+    if (!n) return 'Not used on a network yet';
     const left = Math.max(1, row.knackAt - n);
     return `Worked on ${n} ${n === 1 ? 'machine' : 'machines'}. ${left === 1 ? 'One' : left} more, somewhere else, and you'll have the knack.`;
 }

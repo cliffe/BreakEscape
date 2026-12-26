@@ -22,6 +22,8 @@
 .bc-toolbar { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 2px solid var(--bc-line); background: var(--bc-raised); }
 .bc-title { flex: 1 1 auto; margin: 0; font-size: 16px; }
 .bc-stage { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 10px; }
+.bc-lists { display: flex; flex-direction: column; flex: none; gap: 12px; }
+.bc-stage > .scroll-cue { flex: none; align-self: flex-end; }
 .bc-group { display: flex; flex-wrap: wrap; gap: 8px; }
 .bc-label { flex: 1 0 100%; color: var(--bc-dim); }
 .bc-choice {
@@ -52,3 +54,15 @@
 .bc-status { flex: 1 1 200px; overflow-wrap: anywhere; }
 .bc-confirm { min-height: 44px; padding: 8px 18px; font-family: var(--se-font-readable); font-size: 16px; border: 2px solid var(--bc-line); color: var(--bc-ink); background: var(--bc-raised); cursor: pointer; }
 .bc-confirm:disabled { opacity: 0.5; cursor: default; }
+
+/* A short screen (844x390): less chrome, and names beside pages so the pages start in view */
+@media (max-height: 500px) {
+    .bc-toolbar { padding: 0 10px; }
+    .bc-stage { gap: 4px; padding: 4px 10px; }
+    .bc-foot { padding: 2px 10px; }
+}
+@media (max-height: 500px) and (min-width: 700px) {
+    .bc-lists:has(> .bc-pages) { flex-direction: row; align-items: flex-start; }
+    .bc-lists:has(> .bc-pages) > .bc-members { flex: 0 0 200px; }
+    .bc-lists:has(> .bc-pages) > .bc-pages { flex: 1 1 0; min-width: 0; }
+}

@@ -300,3 +300,20 @@ test('an app with something running says Running on its icon, with a mark, and t
     assert.equal(running[0].querySelector('.laptop-app-running-line').textContent, 'Running');
     assert.ok(running[0].querySelector('.laptop-app-running-mark'));
 });
+
+test('with a casebook, People counts no facts: the globals hold clues and hearsay too', () => {
+    const w = fakeWindow();
+    w.gameState.globalVariables.se_intel_a = true;
+    w.gameScenario = { social: { deduction: {} } };
+    assert.equal(home.stateLine(PEOPLE, w), null);
+});
+
+test('the Networks row says None in reach with none nearby, Not joined with one', () => {
+    const w = fakeWindow();
+    const row = app('Nets', 'networks');
+    let empty = true;
+    w.laptopNetworks = { isEmpty: () => empty, panelConfig: () => null };
+    assert.equal(home.stateLine(row, w), 'None in reach');
+    empty = false;
+    assert.equal(home.stateLine(row, w), 'Not joined');
+});

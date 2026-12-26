@@ -144,7 +144,7 @@ module BreakEscape
       refused('bad_mode', ['write'])
       refused('bad_version', 'write', 'test_ada', 'nope')
       refused('bad_version', 'write', 'test_ada', ['plain'])
-      refused('cannot_print', 'print')
+      assert_equal 'Your laptop has no printer it can use.', refused('cannot_print', 'print')['error']
 
       build('inventory' => [{ 'id' => 'other', 'type' => 'notes', 'name' => 'Other' }])
       refused('no_blank')

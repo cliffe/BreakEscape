@@ -49,7 +49,12 @@ export const STATE_LINES = {
         const held = w.laptopNotebook?.heldTechniques?.(w)?.length || 0;
         return held ? `${held} ${held === 1 ? 'technique' : 'techniques'}` : null;
     },
-    networks: networkLine,
+    networks: (app, w) => {
+        const line = networkLine(app, w);
+        const nets = w.laptopNetworks;
+        const none = line === 'Not joined' && nets?.isEmpty?.(w, nets.panelConfig?.(app, w));
+        return none ? 'None in reach' : line;
+    },
     'network-view': networkLine,
     'capture-log': (app, w) => {
         const fresh = w.laptopBadges?.count?.(app.laptopApp.badge) || 0;
@@ -65,6 +70,8 @@ export const STATE_LINES = {
         return g.se_landing_drafts?.[page] ? 'Draft saved' : 'Not used yet';
     },
     'osint-browser': (app, w) => {
+        // With a casebook the se_intel_* globals are clues and hearsay too, not directory entries
+        if (w.gameScenario?.social?.deduction) return null;
         const g = globalsOf(w) || {};
         const facts = Object.keys(g).filter((k) => k.startsWith('se_intel_') && g[k] === true).length;
         return facts ? `${facts} ${facts === 1 ? 'fact' : 'facts'}` : null;

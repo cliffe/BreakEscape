@@ -18,7 +18,7 @@ for (const rel of [
     'systems/minigame-registry.js', 'systems/exercise-station-starter.js', 'systems/global-writer.js',
     'systems/capture-client.js', 'systems/captures.js',
     'minigames/framework/minigame-manager.js', 'minigames/framework/base-minigame.js',
-    'minigames/framework/social-overlay.js', 'utils/display-dashes.js', 'utils/escape-html.js', 'utils/author-html.js', 'ui/modal-stack.js'
+    'minigames/framework/social-overlay.js', 'utils/display-dashes.js', 'utils/scroll-cue.js', 'utils/escape-html.js', 'utils/author-html.js', 'ui/modal-stack.js'
 ]) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));
@@ -258,4 +258,40 @@ test('each page shows its own address and lines as text', async () => {
     assert.deepEqual([...one.querySelectorAll('.bc-line')].map((n) => n.textContent), ['Name', '<i>Password</i>']);
     assert.equal(one.querySelector('i'), null);
     assert.equal(two.querySelector('.bc-line'), null);
+});
+
+test('a grey button says why: name, then page, then nothing', async () => {
+    const { scene } = await open(listing());
+    assert.equal(scene.statusEl.textContent, TEXT.chooseName);
+    click(member(scene, 'm1'));
+    assert.equal(scene.statusEl.textContent, TEXT.choosePage);
+    click(page(scene, 'a'));
+    assert.equal(scene.statusEl.textContent, '');
+    assert.equal(scene.confirmButton.disabled, false);
+});
+
+test('print with no working printer says the laptop has none', async () => {
+    const { scene } = await open(listing({ blankHeld: 0 }), { mode: 'print' });
+    assert.equal(scene.statusEl.textContent, 'Your laptop has no printer it can use.');
+    click(member(scene, 'm1'));
+    click(page(scene, 'a'));
+    assert.equal(scene.confirmButton.disabled, true);
+});
+
+test('a short screen: MORE BELOW while pages are out of view, the pages inside the scroller', async () => {
+    window.matchMedia = () => ({ matches: true });
+    const proto = window.HTMLElement.prototype;
+    Object.defineProperty(proto, 'scrollHeight', { configurable: true, get() { return this.classList.contains('bc-stage') ? 506 : 0; } });
+    Object.defineProperty(proto, 'clientHeight', { configurable: true, get() { return this.classList.contains('bc-stage') ? 180 : 0; } });
+    try {
+        const { scene } = await open(listing());
+        const cue = scene.stageEl.querySelector(':scope > .scroll-cue-below');
+        assert.equal(cue?.style.display, 'block');
+        assert.equal(cue.style.visibility, 'visible');
+        assert.ok(scene.stageEl.querySelector('.bc-lists > .bc-pages'));
+    } finally {
+        delete proto.scrollHeight;
+        delete proto.clientHeight;
+        delete window.matchMedia;
+    }
 });

@@ -3462,7 +3462,7 @@ export class ContainerMinigame extends MinigameScene {
         window.laptopHome?.opened?.(item);
         const empty = apps.emptyText(item);
         if (empty) {
-            this.showMessage(empty, 'info');
+            this.showLaptopNotice(empty);
             return false;
         }
         try { window.laptopBadges?.clear?.(item.laptopApp.badge); } catch (e) { /* no badges */ }
@@ -3489,6 +3489,23 @@ export class ContainerMinigame extends MinigameScene {
         // Nothing opened: back at once. Opened: the check finds it open and stays armed.
         scheduleNetworkReturnCheck(opened ? NETWORK_RETURN_GRACE_MS : 0);
         return opened;
+    }
+
+    /**
+     * A line on the laptop's own screen, above its bar (not showMessage, whose info kind has no
+     * backing and sits at the top of the window, off the laptop).
+     */
+    showLaptopNotice(message) {
+        const root = this.gameContainer?.querySelector?.('.container-minigame.desktop-mode');
+        if (!root) return this.showMessage(message, 'info');
+        root.querySelector('.laptop-notice')?.remove();
+        const note = document.createElement('div');
+        note.className = 'laptop-notice';
+        note.setAttribute('role', 'status');
+        note.textContent = message;
+        root.insertBefore(note, root.querySelector('.laptop-bar'));
+        const timer = setTimeout(() => note.remove(), 8000);
+        timer.unref?.();
     }
 
     /** A news card's button pressed by key: as an icon opened by key. */
