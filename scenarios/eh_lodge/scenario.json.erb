@@ -1813,7 +1813,7 @@
                 "kind": "credential",
                 "address": "r.menon",
                 "host": "Members' Night raffle page",
-                "note": "Signed in on the page the raffle card points at, then scanned at the drum."
+                "note": "Signed in on the page the raffle card points at, then scanned at the drum. The same login opens his AV laptop in the hall and his profile on the members' portal PC in the foyer."
               },
               "bark": "Scanned. I'd have preferred a decent HDMI cable."
             },
@@ -1867,6 +1867,13 @@
               "cooldown": 20000,
               "overMinigame": true,
               "bark": "Right. Back to my bag."
+            },
+            {
+              "_comment": "Payoff audit P1: once the server accepts the raffle login (capture_confirmed never fires for a flawed card), say where it works. Once only, so a recheck shows nothing. Appended last so mapping indices stay stable.",
+              "eventPattern": "capture_confirmed:ded_l_menon",
+              "onceOnly": true,
+              "cooldown": 0,
+              "actions": [{ "type": "hint", "title": "Raffle card scanned", "message": "Ravi Menon's login is in Catches. It opens his AV laptop in the hall and his profile on the members' portal PC in the foyer." }]
             }
           ]
         }
@@ -2540,7 +2547,7 @@
                 "kind": "credential",
                 "address": "d.oduya",
                 "host": "Members' Night raffle page",
-                "note": "Signed in on the page the raffle card points at, then scanned at the drum."
+                "note": "Signed in on the page the raffle card points at, then scanned at the drum. The same login opens her profile on the members' portal PC in the foyer."
               },
               "bark": "Scanned. I'll be checking it's a true first edition."
             },
@@ -2556,6 +2563,13 @@
               "eventPattern": "npc_attacked:ded_l_oduya",
               "onceOnly": true,
               "bark": "You think I'm one of them? In my trade, a claim without provenance is worth nothing."
+            },
+            {
+              "_comment": "Payoff audit P1: once the server accepts the raffle login (capture_confirmed never fires for a flawed card), say where it works. Once only, so a recheck shows nothing. Appended last so mapping indices stay stable.",
+              "eventPattern": "capture_confirmed:ded_l_oduya",
+              "onceOnly": true,
+              "cooldown": 0,
+              "actions": [{ "type": "hint", "title": "Raffle card scanned", "message": "Delphine Oduya's login is in Catches. It opens her profile on the members' portal PC in the foyer." }]
             }
           ]
         },
@@ -2665,7 +2679,7 @@
                 "kind": "credential",
                 "address": "t.wrona",
                 "host": "Members' Night raffle page",
-                "note": "Signed in on the page the raffle card points at, then scanned at the drum."
+                "note": "Signed in on the page the raffle card points at, then scanned at the drum. The same login opens his profile on the members' portal PC in the foyer."
               },
               "bark": "Scanned. I never win anything ashore."
             },
@@ -2713,7 +2727,14 @@
             { "_comment": "Held from the moment the terrace fight is set off until it is over, so no errand walks Wrona into it.", "eventPattern": "global_variable_changed:lodge_deep_a_armed", "condition": "value === true", "onceOnly": false, "needs": "suspend" },
             { "eventPattern": "global_variable_changed:lodge_ko_deep_a", "condition": "value === true", "onceOnly": false, "needs": "resume" },
             { "eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "onceOnly": false, "needs": "resume" },
-            { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "needs": "resume" }
+            { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "needs": "resume" },
+            {
+              "_comment": "Payoff audit P1: once the server accepts the raffle login (capture_confirmed never fires for a flawed card), say where it works. Once only, so a recheck shows nothing. Appended last so mapping indices stay stable.",
+              "eventPattern": "capture_confirmed:ded_l_wrona",
+              "onceOnly": true,
+              "cooldown": 0,
+              "actions": [{ "type": "hint", "title": "Raffle card scanned", "message": "Tomasz Wrona's login is in Catches. It opens his profile on the members' portal PC in the foyer." }]
+            }
           ]
         }
       ],
@@ -3462,7 +3483,7 @@
                 "kind": "credential",
                 "address": "h.quayle",
                 "host": "Members' Night raffle page",
-                "note": "Signed in on the page the raffle card points at, then scanned at the drum."
+                "note": "Signed in on the page the raffle card points at, then scanned at the drum. The same login opens her profile on the members' portal PC in the foyer."
               },
               "bark": "Scanned. The committee will say I fixed it."
             },
@@ -3486,6 +3507,13 @@
               "onceOnly": true,
               "cooldown": 0,
               "bark": "Some people praise a book they haven't read."
+            },
+            {
+              "_comment": "Payoff audit P1: once the server accepts the raffle login (capture_confirmed never fires for a flawed card), say where it works. Once only, so a recheck shows nothing. Appended last so mapping indices stay stable.",
+              "eventPattern": "capture_confirmed:ded_l_quayle",
+              "onceOnly": true,
+              "cooldown": 0,
+              "actions": [{ "type": "hint", "title": "Raffle card scanned", "message": "Prof. Quayle's login is in Catches. It opens her profile on the members' portal PC in the foyer." }]
             }
           ]
         },
@@ -3606,7 +3634,7 @@
                 "kind": "credential",
                 "address": "m.hargreaves",
                 "host": "Members' Night raffle page",
-                "note": "Signed in on the page the raffle card points at, then scanned at the drum."
+                "note": "Signed in on the page the raffle card points at, then scanned at the drum. The same login opens her profile on the members' portal PC in the foyer."
               },
               "bark": "Scanned! A signed first edition, imagine!"
             },
@@ -3629,6 +3657,13 @@
               "condition": "data.targetId === \"lodge_catalogue_pc\"",
               "cooldown": 60000,
               "bark": "I'll put tonight's photos up on the catalogue PC."
+            },
+            {
+              "_comment": "Payoff audit P1: once the server accepts the raffle login (capture_confirmed never fires for a flawed card), say where it works. Once only, so a recheck shows nothing. Appended last so mapping indices stay stable.",
+              "eventPattern": "capture_confirmed:ded_l_hargreaves",
+              "onceOnly": true,
+              "cooldown": 0,
+              "actions": [{ "type": "hint", "title": "Raffle card scanned", "message": "Mei Lin Hargreaves's login is in Catches. It opens her profile on the members' portal PC in the foyer." }]
             }
           ]
         }
