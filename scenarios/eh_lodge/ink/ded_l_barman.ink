@@ -75,6 +75,7 @@ VAR kwame_regulars_heard = false
 VAR kwame_tryon_heard = false
 VAR kwame_keylogger_given = false // either route (till errand or Cover story) closes the other
 VAR kwame_offer_passed = false // the Cover story option was waved off on this visit to the bar topic
+VAR kwame_offer_seen = false
 VAR tech_cover_story_held = false // server-written: the Cover story card is held
 VAR lodge_keylogger_held = false // server-written: any keylogger is held
 
@@ -117,7 +118,7 @@ Kwame Mensah: Get me back into it and I'll go through lost property with you, an
 -> topics
 
 = topics
-+ {not kwame_talk_bar_done or (tech_cover_story_held and not kwame_keylogger_given and not lodge_keylogger_held) or (lodge_bar_tabs_read and pq_ded_l_menon_taken and not barman_trick_done and not barman_trick_won and not ded_l_barman_reported and ded_l_barman_influence > -40 and not se_intel_lodge_menon_b)} [Busy night?] -> kwame_talk_bar
++ {not kwame_talk_bar_done or (tech_cover_story_held and not kwame_keylogger_given and not lodge_keylogger_held and not ded_l_barman_reported) or (lodge_bar_tabs_read and pq_ded_l_menon_taken and not barman_trick_done and not barman_trick_won and not ded_l_barman_reported and ded_l_barman_influence > -40 and not se_intel_lodge_menon_b)} [Busy night?] -> kwame_talk_bar
 + {kwame_talk_bar_done and not kwame_regulars_heard} [You must hear a lot behind the bar.] -> kwame_regulars
 + {kwame_regulars_heard and not kwame_tryon_heard} [Anyone ever try it on with you?] -> kwame_tryon
 + {(pq_ded_l_barman_tool or pq_ded_l_barman_handed) and not se_intel_lodge_hs_kwame_wrona_terrace} [Who was on the terrace when the tide bell went?] -> kwame_terrace
@@ -150,7 +151,7 @@ Kwame Mensah: The till admin record. I print it when the shift changes. The pass
     Kwame Mensah: The fridge is full, too. Gwen's orders.
     Kwame Mensah: I know every regular's drink, and what they carry in with them. Nobody gets the wrong glass at my bar.
 }
-{ tech_cover_story_held and not kwame_keylogger_given and not lodge_keylogger_held and not kwame_offer_passed:
+{ tech_cover_story_held and not kwame_keylogger_given and not lodge_keylogger_held and not ded_l_barman_reported and not kwame_offer_passed:
     -> kwame_bar_offer
 }
 ~ kwame_offer_passed = false
@@ -161,9 +162,14 @@ Kwame Mensah: The till admin record. I print it when the shift changes. The pass
 -> hub.topics
 
 === kwame_bar_offer ===
+{ kwame_offer_seen:
+    Kwame Mensah: Still heaving in here.
+}
+~ kwame_offer_seen = true
 + [(Cover story) I'm from the alarm firm. Did our engineer leave anything behind after the test?] -> kwame_cover_story
 + [Just a drink, thanks.]
     ~ kwame_offer_passed = true
+    Kwame Mensah: Coming up.
     -> kwame_talk_bar
 
 === kwame_cover_story ===

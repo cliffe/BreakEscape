@@ -536,7 +536,7 @@ Some members post their dates on Tidings, on the library catalogue PC.
 
 === tool_raffle_text ===
 { lodge_blank_held:
-    You've got blank cards for this: put a member's name on one.
+    You've got a blank card for this. Write a member's name on it.
     Gwen will do one too, or print your own once your laptop's into the raffle printer.
 - else:
     A raffle card with a code on it.

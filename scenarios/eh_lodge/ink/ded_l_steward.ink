@@ -58,6 +58,7 @@ VAR tech_urgency_held = false // Server-written global (the Urgency card is held
 VAR tech_authority_held = false // Server-written global (the Borrowed authority card is held)
 VAR gwen_urgency_used = false
 VAR gwen_authority_used = false
+VAR gwen_favours_seen = false
 VAR gwen_favour_done = false
 VAR gwen_favour_refused = false
 VAR gwen_visitors_heard = false
@@ -263,8 +264,13 @@ Gwen Pryce: And the tide bell went at thirteen minutes past nine. My nan said it
 { not gwen_tech_usable():
     -> hub.topics
 }
-Gwen Pryce: Siobhan's shut in the office, so I've got the coats and the door to myself.
-+ {tech_urgency_held and not gwen_urgency_used and not pq_ded_l_steward_handed} [(Urgency) Coats are piling up on the porch and it's starting to rain.] -> gwen_urgency
+{ gwen_favours_seen:
+    Gwen Pryce: Still just me on the coats and the door, love.
+- else:
+    ~ gwen_favours_seen = true
+    Gwen Pryce: Siobhan's working in the office, so the coats and the door are down to me.
+}
++ {tech_urgency_held and not gwen_urgency_used and not pq_ded_l_steward_handed and not (gwen_keys_given and has_key)}[(Urgency) Coats are piling up on the porch and it's starting to rain.] -> gwen_urgency
 + {tech_authority_held and not gwen_authority_used} [(Borrowed authority) Siobhan asked me to fetch the spare office card.] -> gwen_authority
 + [Never mind.] -> hub.topics
 
@@ -291,17 +297,21 @@ Gwen Pryce: Two favours in one night? I don't think so, love.
 
 === gwen_visitors ===
 ~ gwen_visitors_heard = true
-Gwen Pryce: Not many. Last year I let in a man in a hi-vis vest. Said he'd come about the gutters, so I showed him where we keep the ladder.
+Gwen Pryce: Not many. Last year a man in a hi-vis vest came about the gutters, so I showed him where we keep the ladder.
 Gwen Pryce: Never saw him again, love. Nor the ladder. #give_item:technique_card:card_cover_story
 -> hub.topics
 
 // The card window lists the members and says so if the player still holds one of hers.
 === gwen_raffle ===
-Gwen Pryce: Course, love, one at a time. Whose name am I putting on it? #trigger_minigame:blank_card mode=give
+{ ded_l_steward_cold or gwen_went_cold:
+    Gwen Pryce: Selling raffle cards is my job, so fine. Whose name? #trigger_minigame:blank_card mode=give
+- else:
+    Gwen Pryce: Course, love, one at a time. Whose name am I putting on it? #trigger_minigame:blank_card mode=give
+}
 -> hub.topics
 
 === function gwen_tech_usable() ===
-~ return not gwen_favour_refused and ((tech_urgency_held and not gwen_urgency_used and not pq_ded_l_steward_handed) or (tech_authority_held and not gwen_authority_used))
+~ return not gwen_favour_refused and ((tech_urgency_held and not gwen_urgency_used and not pq_ded_l_steward_handed and not (gwen_keys_given and has_key)) or (tech_authority_held and not gwen_authority_used))
 
 === gwen_witness ===
 // Hearsay H3: dealt per game (stance mark or clean, true or false). Priced at +5 influence; below it is a push (Not yet / Ask anyway).
