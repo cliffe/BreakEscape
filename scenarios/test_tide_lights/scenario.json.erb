@@ -158,6 +158,8 @@
           "npcType": "person",
           "position": { "x": 3, "y": 4 },
           "spriteSheet": "male_telecom_v2",
+          "spriteTalk": "assets/characters/male_telecom_talk.png",
+          "spriteVisemes": "assets/characters/male_telecom_visemes.png",
           "storyPath": "scenarios/test_tide_lights/ink/tl_steward.json",
           "currentKnot": "start",
           "behavior": { "facePlayer": true, "facePlayerDistance": 96 },
@@ -176,7 +178,7 @@
             { "eventPattern": "global_variable_changed:tide_lights_dip2", "condition": "value === true && !globalVars.tide_lights_reset && !globalVars.tide_lights_cost",
               "onceOnly": true, "bark": "The main fuse is going. The board's in the staff corridor." },
             { "eventPattern": "global_variable_changed:tide_lights_reset", "condition": "value === true",
-              "onceOnly": true, "bark": "That's you, is it? Thanks." }
+              "onceOnly": true, "bark": "Was that you? Thanks." }
           ]
         }
       ],
@@ -209,6 +211,8 @@
           "npcType": "person",
           "position": { "x": 6, "y": 5 },
           "spriteSheet": "abena_asante",
+          "spriteTalk": "assets/characters/abena_asante_talk.png",
+          "spriteVisemes": "assets/characters/abena_asante_visemes.png",
           "storyPath": "scenarios/ink/generic-npc.json",
           "currentKnot": "start"
         }
@@ -265,7 +269,7 @@
               "condition": "globalVars.tide_lights_cost && !globalVars.tide_lights_back" },
             { "type": "hint", "message": "You reset the main fuse. The lights steady.",
               "condition": "globalVars.tide_lights_warned && !globalVars.tide_lights_cost && !globalVars.tide_lights_reset" },
-            { "type": "complete_task", "taskId": "tide_lights_fixed", "requireServerGlobal": "tide_lights_due",
+            { "type": "complete_task", "taskId": "tide_lights_fixed",
               "condition": "globalVars.tide_lights_warned && !globalVars.tide_lights_cost && !globalVars.tide_lights_reset" },
             { "type": "set_global", "key": "tide_lights_reset", "value": true,
               "condition": "globalVars.tide_lights_warned && !globalVars.tide_lights_cost && !globalVars.tide_lights_reset" }

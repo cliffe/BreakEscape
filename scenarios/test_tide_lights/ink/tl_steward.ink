@@ -10,15 +10,15 @@ VAR tl_key_given = false
 
 === start ===
 { tide_lights_reset:
-    Steward: Lights are steady again. That was you, wasn't it? Thanks.
+    Steward: The lights are holding now.
     -> hub
 }
 { tide_lights_cost && not tide_lights_back:
-    Steward: Main fuse has gone. It's the lamps until it's fixed.
+    Steward: The main fuse has blown. We're on lamps till it's fixed.
     -> hub
 }
 { tide_lights_warned && not tide_lights_cost:
-    Steward: Hear that? The main fuse is going, and I can't leave the desk.
+    Steward: See that? The main fuse is going, and I can't leave the desk.
     -> hub
 }
 Steward: Evening. Shout if you need anything.
@@ -46,5 +46,5 @@ Steward: Would you? Staff corridor, east door. Here's the key. #give_item:key
 -> hub
 
 === demand ===
-Steward: I don't hand my keys to guests. What's it for?
+Steward: I don't hand my keys to guests without a good reason.
 -> hub
