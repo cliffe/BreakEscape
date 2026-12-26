@@ -771,8 +771,8 @@
               {"eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true && globalVars.rite_call < 1 && globalVars.doom_threshold_rite === true && globalVars.pq_all_revealed === true", "completeTask": "lodge_ready_below"},
               {"eventPattern": "game_loaded", "condition": "globalVars.lodge_gone_below === true && globalVars.rite_call < 1 && globalVars.doom_threshold_rite === true && globalVars.pq_all_revealed === true", "completeTask": "lodge_ready_below"},
               {
-                "eventPattern": "global_variable_changed:se_intel_lodge_wrona_m",
-                "condition": "data.value === true && globalVars.se_intel_lodge_wrona_m && globalVars.se_intel_lodge_wrona_o && globalVars.se_intel_lodge_oduya_b && !globalVars.lodge_public_told && !globalVars.lodge_gone_below && !globalVars.deduction_closed && !globalVars.pq_finale",
+                "eventPattern": "global_variable_changed:lodge_public_mail",
+                "condition": "data.value === true && globalVars.lodge_public_mail && globalVars.lodge_public_prints && globalVars.lodge_public_coats && !globalVars.lodge_public_told && !globalVars.lodge_gone_below && !globalVars.deduction_closed && !globalVars.pq_finale",
                 "onceOnly": true,
                 "setGlobal": {
                   "lodge_public_told": true
@@ -785,8 +785,8 @@
                 }
               },
               {
-                "eventPattern": "global_variable_changed:se_intel_lodge_wrona_o",
-                "condition": "data.value === true && globalVars.se_intel_lodge_wrona_m && globalVars.se_intel_lodge_wrona_o && globalVars.se_intel_lodge_oduya_b && !globalVars.lodge_public_told && !globalVars.lodge_gone_below && !globalVars.deduction_closed && !globalVars.pq_finale",
+                "eventPattern": "global_variable_changed:lodge_public_prints",
+                "condition": "data.value === true && globalVars.lodge_public_mail && globalVars.lodge_public_prints && globalVars.lodge_public_coats && !globalVars.lodge_public_told && !globalVars.lodge_gone_below && !globalVars.deduction_closed && !globalVars.pq_finale",
                 "onceOnly": true,
                 "setGlobal": {
                   "lodge_public_told": true
@@ -799,8 +799,8 @@
                 }
               },
               {
-                "eventPattern": "global_variable_changed:se_intel_lodge_oduya_b",
-                "condition": "data.value === true && globalVars.se_intel_lodge_wrona_m && globalVars.se_intel_lodge_wrona_o && globalVars.se_intel_lodge_oduya_b && !globalVars.lodge_public_told && !globalVars.lodge_gone_below && !globalVars.deduction_closed && !globalVars.pq_finale",
+                "eventPattern": "global_variable_changed:lodge_public_coats",
+                "condition": "data.value === true && globalVars.lodge_public_mail && globalVars.lodge_public_prints && globalVars.lodge_public_coats && !globalVars.lodge_public_told && !globalVars.lodge_gone_below && !globalVars.deduction_closed && !globalVars.pq_finale",
                 "onceOnly": true,
                 "setGlobal": {
                   "lodge_public_told": true
@@ -8257,12 +8257,12 @@ CREDITS
         "lodge_menon_m": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Ravi Menon" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Mail" } ],
         "lodge_oduya_w": [ { "type": "set_global", "key": "acct_lodge_oduya", "value": true }, { "type": "set_global", "key": "lodge_lesson_who", "value": "Delphine Oduya" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Where" } ],
         "lodge_oduya_o": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Delphine Oduya" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Online" } ],
-        "lodge_oduya_b": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Delphine Oduya" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Bag" } ],
+        "lodge_oduya_b": [ { "type": "set_global", "key": "lodge_public_coats", "value": true }, { "type": "set_global", "key": "lodge_lesson_who", "value": "Delphine Oduya" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Bag" } ],
         "lodge_oduya_m": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Delphine Oduya" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Mail" } ],
         "lodge_wrona_w": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Tomasz Wrona" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Where" } ],
-        "lodge_wrona_o": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Tomasz Wrona" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Online" } ],
+        "lodge_wrona_o": [ { "type": "set_global", "key": "lodge_public_prints", "value": true }, { "type": "set_global", "key": "lodge_lesson_who", "value": "Tomasz Wrona" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Online" } ],
         "lodge_wrona_b": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Tomasz Wrona" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Bag" } ],
-        "lodge_wrona_m": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Tomasz Wrona" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Mail" } ],
+        "lodge_wrona_m": [ { "type": "set_global", "key": "lodge_public_mail", "value": true }, { "type": "set_global", "key": "lodge_lesson_who", "value": "Tomasz Wrona" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Mail" } ],
         "lodge_hargreaves_w": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Mei Lin Hargreaves" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Where" } ],
         "lodge_hargreaves_o": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Mei Lin Hargreaves" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Online" } ],
         "lodge_hargreaves_b": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Mei Lin Hargreaves" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Bag" } ],
@@ -9515,6 +9515,9 @@ CREDITS
     "lodge_eddie_badge_read": false,
     "lodge_eddie_family_told": false,
     "lodge_public_told": false,
+    "lodge_public_mail": false,
+    "lodge_public_prints": false,
+    "lodge_public_coats": false,
     "lodge_deep_b_seen": false,
     "lodge_ko_deep_b": false
   },

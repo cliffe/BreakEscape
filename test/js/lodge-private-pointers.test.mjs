@@ -16,7 +16,8 @@ const rendered = rubySync(['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).re
 assert.equal(rendered.status, 0, 'the scenario renders');
 const scenario = JSON.parse(rendered.stdout);
 
-const PUBLIC = ['se_intel_lodge_wrona_m', 'se_intel_lodge_wrona_o', 'se_intel_lodge_oduya_b'];
+const PUBLIC = ['lodge_public_mail', 'lodge_public_prints', 'lodge_public_coats'];
+const EARNED_BY = { lodge_public_mail: 'lodge_wrona_m', lodge_public_prints: 'lodge_wrona_o', lodge_public_coats: 'lodge_oduya_b' };
 const handler = Object.values(scenario.rooms).flatMap((r) => r.npcs || []).concat(scenario.startItemsInInventory || [])
     .find((n) => n.id === 'ded_l_handler');
 const mappings = handler.eventMappings.filter((m) => m.setGlobal && 'lodge_public_told' in m.setGlobal);
@@ -67,6 +68,14 @@ test('the three mappings say the same thing and give no count and no name', () =
     assert.equal(texts.size, 1);
     assert.doesNotMatch([...texts][0], /\d|\b(two|three|four|sign|signs|Quayle|Menon|Ravi|Oduya|Wrona|Tomasz|Hargreaves)\b/i);
     for (const m of mappings) assert.equal(m.sendTimedMessage.waitUntilIdle, true);
+});
+
+test('the server marks each public source when a cell only that source gives is earned', () => {
+    const { onEarn } = scenario.social.deduction;
+    for (const [key, cell] of Object.entries(EARNED_BY)) {
+        const setters = Object.keys(onEarn).filter((c) => onEarn[c].some((a) => a.type === 'set_global' && a.key === key && a.value === true));
+        assert.deepEqual(setters, [cell], key);
+    }
 });
 
 function profiles(node, path, out) {
