@@ -88,7 +88,7 @@ import {
     pendingKey, refusalText, applyOpsAnswer, isOpsBlock, offersSweep, offersScan, rowServices,
     offersCheck, offersConfirm, rowFindings, findingSummary, falseReason, findingNeeds, isFixed,
     parseCheckTarget, findFinding, techniqueList, techniqueItemId, accessTag, isTechniqueSession,
-    parseUseTarget, refusalLine, isWrongPick, keepKinds, hintMode, sessionWho, unplugNoticeText
+    parseUseTarget, refusalLine, isWrongPick, keepKinds, hintMode, sessionWho, unplugNoticeText, maskKinds, maskAnswer
 } from './ops-model.js';
 import {
     NO_FINDINGS_TEXT, CREDENTIAL_GRANT_TEXT, RECORD_GRANT_TEXT, sessionGrantText, SKIN_LABELS, REQUEST_FAILED_TEXT
@@ -662,12 +662,16 @@ export class NetworkViewMinigame extends MinigameScene {
     currentOffers() {
         const list = offers(this.view, { pending: this.pending, unplugJack: this.unplugJack });
         if (!this.hasOps()) return list;
+        const seen = this.terminalView();
         return list.map(o => {
             let command = null;
-            try { command = commandFor(o, this.view); } catch (e) { command = null; }
+            try { command = commandFor(o, seen); } catch (e) { command = null; }
             return { ...o, command: typeof command === 'string' ? command : null };
         });
     }
+
+    /** The view as the Terminal reads it: in 'ask' mode, no finding's class until it has been shown. */
+    terminalView() { return maskKinds(this.view, (this.kindShown ??= new Set())); }
 
     // ----- the two skins -----
 
@@ -696,12 +700,14 @@ export class NetworkViewMinigame extends MinigameScene {
 
     logSent(offer, echo) {
         const log = this.opsLog(true);
-        if (log) recordSent(log, offer, echo, this.view);
+        if (log) recordSent(log, offer, echo, this.terminalView());
     }
 
     logEnded(offer, answer) {
         const log = this.opsLog(true);
-        if (log) recordResult(log, offer, answer, this.view, { askMode: !!hintMode(this.view) });
+        if (!log) return;
+        const said = maskAnswer(this.view, answer, (this.kindShown ??= new Set()));
+        recordResult(log, offer, said, this.terminalView(), { askMode: !!hintMode(this.view) });
     }
 
     /** The Terminal draws the log lines the scene just wrote itself (a row's own moves). */
@@ -721,7 +727,7 @@ export class NetworkViewMinigame extends MinigameScene {
             // Panels' header lines (status, message, stale, hint, Unplug) are not the Terminal's
             if (this.headerElement) this.headerElement.textContent = '';
             if (this.headerStrip) this.headerStrip.hidden = true;
-            recordEarlier(this.opsLog(true), this.view);
+            recordEarlier(this.opsLog(true), this.terminalView());
             this.renderer = new TerminalRenderer();
             this.renderer.mount(this.gameContainer, this.rendererCtx({ defer: true }));
         } else {

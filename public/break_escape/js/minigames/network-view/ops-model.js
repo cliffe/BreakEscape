@@ -409,6 +409,48 @@ export function findingClassWord(view, finding, shown = null) {
     return classWord(finding?.class);
 }
 
+// The Terminal's words for a finding name its class (module path, script, title, risk line). In 'ask'
+// mode that gives the technique away, so the Terminal is handed copies with the class withheld.
+const CLI_KIND_KEYS = ['title', 'module', 'script', 'advisories', 'output'];
+
+function maskFinding(f, shown) {
+    if (!f || typeof f !== 'object' || shown?.has?.(f.id)) return f;
+    const out = { ...f, kindHidden: true };
+    delete out.class;
+    if (out.cli && typeof out.cli === 'object') {
+        out.cli = { ...out.cli };
+        for (const k of CLI_KIND_KEYS) delete out.cli[k];
+    }
+    return out;
+}
+
+const maskList = (list, shown) => list.map(f => maskFinding(f, shown));
+const maskRow = (r, shown) => (Array.isArray(r?.findings) ? { ...r, findings: maskList(r.findings, shown) } : r);
+const maskBlock = (b, shown) => (Array.isArray(b?.hosts) ? { ...b, hosts: b.hosts.map(r => maskRow(r, shown)) } : b);
+
+/**
+ * The view as the Terminal may read it: the same object unless the mode is 'ask', else a copy in which
+ * every finding not in `shown` (a Set of ids) has `kindHidden` and no class or class-naming `cli` field.
+ */
+export function maskKinds(view, shown = null) {
+    if (hintMode(view) !== 'ask') return view;
+    const out = { ...view };
+    if (Array.isArray(view.hosts)) out.hosts = view.hosts.map(r => maskRow(r, shown));
+    if (Array.isArray(view.networks)) out.networks = view.networks.map(b => maskBlock(b, shown));
+    return out;
+}
+
+/** The same for an answer the Terminal prints before the view holds it (a check's findings). */
+export function maskAnswer(view, answer, shown = null) {
+    if (hintMode(view) !== 'ask' || !answer || typeof answer !== 'object') return answer;
+    const out = { ...answer };
+    if (Array.isArray(out.findings)) out.findings = maskList(out.findings, shown);
+    if (out.finding) out.finding = maskFinding(out.finding, shown);
+    if (out.host) out.host = maskRow(out.host, shown);
+    if (out.network) out.network = maskBlock(out.network, shown);
+    return out;
+}
+
 /**
  * The held cards that fit a finding, as `{ id, name }`: the server's `fits` list, sent only in a
  * scenario with `techniqueHints`. A finding's `family` is separate: in an `ask` game the row carries
@@ -555,7 +597,7 @@ export function refusalLine(body, view = null, target = null) {
 
 /** A finding's class and severity words, as Panels show them side by side: "Unpatched High". */
 export function findingLabel(finding) {
-    return `${classWord(finding?.class)} ${severityWord(finding?.severity)}`;
+    return [classWord(finding?.class), severityWord(finding?.severity)].filter(Boolean).join(' ');
 }
 
 /** The mark before a need line: a tick for a met need, a cross for an unmet one. */
