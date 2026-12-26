@@ -1,0 +1,233 @@
+{
+  "scenario": "test_eh_laptop",
+  "start_room": "office",
+  "nodes": [
+    {
+      "id": "lock_records_box",
+      "label": "Records box<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "signin_ned",
+      "label": "Ned Okafor sign-in<br/>(n.okafor)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "office",
+      "label": "Test Office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "device_kit_dropbox",
+      "label": "Network drop box<br/>(rogue device)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "device_kit_pocket_ap",
+      "label": "Pocket access point<br/>(rogue device)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "jack_office_port",
+      "label": "Office wall port<br/>Network jack",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "net_office_lan",
+      "label": "Office network<br/>Network<br/>(sweep to list)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "host_desk_panel",
+      "label": "Front desk panel<br/>(device)",
+      "kind": "container",
+      "optional": false
+    },
+    {
+      "id": "weak_records_box_admin_page_shipped_login",
+      "label": "Records box<br/>Admin page :80<br/>default_creds / high",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "weak_records_box_files_open_folder",
+      "label": "Records box<br/>File share :445<br/>misconfig / medium",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "wifiap_guest_ap",
+      "label": "Guest access point<br/>Wi-Fi access point",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "net_guest_wifi",
+      "label": "Guest Wi-Fi<br/>Network",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "tech_factory_accounts",
+      "label": "Factory accounts",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_factory_accounts",
+      "label": "Technique: Factory accounts",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_reviewing_settings",
+      "label": "Reviewing settings",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_reviewing_settings",
+      "label": "Technique: Reviewing settings",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_urgency",
+      "label": "Urgency",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_urgency",
+      "label": "Technique: Urgency",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_shared_accounts",
+      "label": "Shared accounts",
+      "kind": "key",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "office",
+      "to": "signin_ned",
+      "soft": false
+    },
+    {
+      "from": "signin_ned",
+      "to": "lock_records_box",
+      "soft": false
+    },
+    {
+      "from": "office",
+      "to": "device_kit_dropbox",
+      "soft": false
+    },
+    {
+      "from": "office",
+      "to": "device_kit_pocket_ap",
+      "soft": false
+    },
+    {
+      "from": "office",
+      "to": "jack_office_port",
+      "soft": false
+    },
+    {
+      "from": "device_kit_dropbox",
+      "to": "jack_office_port",
+      "soft": false
+    },
+    {
+      "from": "device_kit_pocket_ap",
+      "to": "jack_office_port",
+      "soft": false
+    },
+    {
+      "from": "jack_office_port",
+      "to": "net_office_lan",
+      "soft": false
+    },
+    {
+      "from": "net_office_lan",
+      "to": "host_desk_panel",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_office_lan",
+      "to": "lock_records_box",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_office_lan",
+      "to": "weak_records_box_admin_page_shipped_login",
+      "soft": false,
+      "label": "admin_page"
+    },
+    {
+      "from": "net_office_lan",
+      "to": "weak_records_box_files_open_folder",
+      "soft": false,
+      "label": "files"
+    },
+    {
+      "from": "office",
+      "to": "wifiap_guest_ap",
+      "soft": false
+    },
+    {
+      "from": "wifiap_guest_ap",
+      "to": "net_guest_wifi",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_factory_accounts",
+      "to": "tech_factory_accounts",
+      "soft": false
+    },
+    {
+      "from": "tech_factory_accounts",
+      "to": "weak_records_box_admin_page_shipped_login",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_reviewing_settings",
+      "to": "tech_reviewing_settings",
+      "soft": false
+    },
+    {
+      "from": "tech_reviewing_settings",
+      "to": "weak_records_box_files_open_folder",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_urgency",
+      "to": "tech_urgency",
+      "soft": false
+    },
+    {
+      "from": "weak_records_box_admin_page_shipped_login",
+      "to": "lock_records_box",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
+      "from": "weak_records_box_files_open_folder",
+      "to": "lock_records_box",
+      "soft": false,
+      "label": "grants session"
+    }
+  ]
+}
