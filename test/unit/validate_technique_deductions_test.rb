@@ -55,6 +55,16 @@ class ValidateTechniqueDeductionsTest < ActiveSupport::TestCase
     assert_match(/repeats the id/, issues { |s, d| s['techniqueDeductions'] << d.deep_dup })
   end
 
+  test 'replies: a string under 240 characters, and the right option should have one' do
+    assert_match(/no 'reply' on the right option/, issues { |_, d| d['options'][1].delete('reply') })
+    assert_no_match(/reply/, issues { |_, d| d['options'][0].delete('reply') })
+    [7, '', 'a' * 240].each do |bad|
+      data = scenario { |_, d| d['options'][0]['reply'] = bad }
+      assert_not_empty validate_json(data, SCHEMA).grep(/reply/), bad.inspect[0, 20]
+    end
+    assert_empty validate_json(scenario { |_, d| d['options'][0]['reply'] = 'a' * 239 }, SCHEMA).grep(/reply/)
+  end
+
   def evidence(kind, id)
     issues { |_, d| d['evidence'] = [{ 'kind' => kind, 'id' => id }] }
   end

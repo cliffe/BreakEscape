@@ -114,10 +114,56 @@ module BreakEscape
     test 'a wrong pick adds nothing and can be tried again' do
       open_up
       body = refused('wrong_pick', 'late')
-      assert_equal %w[error reason success], body.keys.sort
+      assert_equal %w[error reason reply success], body.keys.sort
       assert_equal "That doesn't fit what you've read.", body['error']
+      assert_equal replies['late'], body['reply'], 'the reply of the option picked, and only that one'
       answer
       assert_response :success, response.body
+    end
+
+    def replies
+      DeduceScenario.data['techniqueDeductions'].first['options'].to_h { |o| [o['id'], o['reply']] }
+    end
+
+    def assert_no_reply_text(allowed = nil)
+      (replies.values - [allowed]).each { |text| assert_not_includes response.body, text }
+      assert_not_includes response.body, '"reply"' unless allowed
+    end
+
+    test 'reply text reaches the browser only in the answer to a pick of that option' do
+      assert_equal 3, replies.values.compact.uniq.size
+      quiet = lambda do
+        %w[scenario room/front_room technique_deductions].each do |route|
+          get path(route), as: :json
+          assert_response :success, "#{route}: #{response.body}"
+          assert_no_reply_text
+        end
+      end
+      quiet.call
+      answer('late') # not open yet
+      assert_no_reply_text
+      open_up
+      quiet.call
+      answer('nope')
+      assert_no_reply_text
+      %w[late weak].each do |pick|
+        assert_equal replies[pick], answer(pick)['reply']
+        assert_no_reply_text(replies[pick])
+      end
+      assert_equal replies['shared'], answer('shared')['reply']
+      assert_no_reply_text(replies['shared'])
+      quiet.call
+      answer('shared') # already known: nothing more to say
+      assert_no_reply_text
+    end
+
+    test 'an option with no reply answers as before' do
+      data = DeduceScenario.data
+      data['techniqueDeductions'].first['options'].each { |o| o.delete('reply') }
+      build({}, data)
+      open_up
+      assert_equal %w[error reason success], refused('wrong_pick', 'late').keys.sort
+      assert_equal %w[added known success], answer.keys.sort
     end
 
     test 'the right pick gives the card once' do

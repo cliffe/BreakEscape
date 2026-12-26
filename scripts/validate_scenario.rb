@@ -13081,6 +13081,10 @@ def check_technique_deductions(json_data)
     issues << "❌ ERROR: '#{at}' needs at least three options." if options.size < 3
     issues << "❌ ERROR: '#{at}' repeats an option id." unless ids.uniq.size == ids.size
     issues << "❌ ERROR: '#{at}/answer' (#{entry['answer']}) is not one of its option ids." unless ids.include?(entry['answer'])
+    right = options.find { |o| o['id'] == entry['answer'] }
+    if right && right['reply'].to_s.strip.empty?
+      issues << "⚠️ WARNING: '#{at}' has no 'reply' on the right option, so solving it teaches nothing."
+    end
 
     item = entry['item']
     unless item.is_a?(Hash) && item['type'] == 'technique_card'

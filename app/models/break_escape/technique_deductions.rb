@@ -8,6 +8,9 @@ module BreakEscape
   # are never listed. Separate from the case board. Every evidence kind is read from server records
   # and is hard, except `talked` (an ink-set global, best-effort) and the read half of `feed_fact`.
   #
+  # An option may carry a `reply`, one or two sentences on why it fits or does not. It goes to the
+  # browser only in the answer to a pick of that option.
+  #
   # A wrong pick costs nothing and is not recorded: with three to six options a player can always
   # guess through. Accepted (LAPTOP_PLAN 28/29: a wrong pick shows the finding's kind). The card
   # proves the evidence was read, not that the deduction was made.
@@ -56,14 +59,21 @@ module BreakEscape
       end
       # One answer for "no such question" and "evidence not met", so a guess learns nothing
       return deduction_refusal('not_yet', NOT_YET) unless entry && technique_deduction_open?(entry)
-      return deduction_refusal('wrong_pick', WRONG_PICK) unless pick.is_a?(String) && pick == entry['answer']
+      reply = technique_deduction_reply(entry, pick)
+      unless pick.is_a?(String) && pick == entry['answer']
+        refusal = deduction_refusal('wrong_pick', WRONG_PICK)
+        refusal[:body][:reply] = reply if reply
+        return refusal
+      end
 
       item = entry['item'].deep_dup
       filter_requires_and_contents_recursive(item)
       player_state[SOLVED_KEY] = Array(player_state[SOLVED_KEY]) | [entry['id']]
       add_inventory_item!(item, fact_source: true) # saves
 
-      { status: :ok, body: { success: true, known: false, added: [item_for_answer(item)] } }
+      body = { success: true, known: false, added: [item_for_answer(item)] }
+      body[:reply] = reply if reply
+      { status: :ok, body: body }
     end
 
     private
@@ -89,6 +99,14 @@ module BreakEscape
     # Answered before, or the card is already held (found another way).
     def technique_deduction_solved?(entry)
       Array(player_state[SOLVED_KEY]).include?(entry['id']) || inventory_includes?(entry['item'])
+    end
+
+    def technique_deduction_reply(entry, pick)
+      return nil unless pick.is_a?(String)
+
+      option = entry['options'].grep(Hash).find { |o| o['id'] == pick }
+      reply = option && option['reply']
+      reply.is_a?(String) && !reply.strip.empty? ? reply : nil
     end
 
     def technique_deduction_options(entry)
