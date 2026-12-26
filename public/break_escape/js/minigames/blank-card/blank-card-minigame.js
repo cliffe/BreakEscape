@@ -20,7 +20,7 @@ export const TEXT = Object.freeze({
     page: 'Which page?',
     loading: 'One moment...',
     working: 'Making the card...',
-    noNames: 'You have no names to put on a card yet.',
+    noNames: 'A card needs the name of a member you have met. Talk to one of them, then come back.',
     noBlank: 'You have no blank cards left.',
     holdsGiven: 'You still have a card you were given. Put that one to use before asking for another.',
     failed: 'That did not go through. Try again. If it keeps happening, reload the game.',
