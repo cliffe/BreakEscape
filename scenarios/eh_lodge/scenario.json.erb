@@ -1412,6 +1412,33 @@
           }
         },
         {
+          "type": "pc",
+          "id": "lodge_raffle_printer",
+          "name": "Raffle printer",
+          "host": "raffle01",
+          "network": "guest_wifi",
+          "sprite": "pnw_portable_printer1",
+          "takeable": false,
+          "position": {
+            "x": 1.9,
+            "y": 7.4
+          },
+          "observations": "Prints the raffle cards. It's on the guest Wi-Fi, like everything else in here.",
+          "contents": [
+            {
+              "type": "text_file", "id": "lodge_printer_jobs", "name": "Job list", "takeable": false, "readable": true,
+              "text": "Raffle cards x60. Raffle cards x60. Poster: LOST CAT. Answers to Dagon. Does not come when called.",
+              "observations": "What the printer has printed."
+            },
+            {
+              "type": "text_file", "id": "lodge_printer_update", "name": "Update page", "takeable": false, "readable": true,
+              "text": "Last update: installed ten weeks after the fix came out.",
+              "observations": "The printer's update page.",
+              "onRead": { "setVariable": { "lodge_read_update_page": true } }
+            }
+          ]
+        },
+        {
           "type": "sideboard",
           "id": "lodge_visitors_stand",
           "name": "Visitors' book stand",
@@ -8792,6 +8819,36 @@ CREDITS
           ]
         }
       ]
+    },
+    "raffle01": {
+      "name": "Raffle printer",
+      "network": "guest_wifi",
+      "sprite": "pnw_portable_printer1",
+      "services": [
+        {
+          "name": "settings_page", "label": "Settings page", "port": 80, "product": "Cardjet Printer", "version": "1.0",
+          "weaknesses": [
+            { "id": "maker_account", "class": "default_creds", "family": "default", "severity": "medium",
+              "unconfirmed": "Its settings page may still take the account it shipped with. Check: does the maker's account still sign in?",
+              "summary": "Its settings page still takes the account it was shipped with.",
+              "grants": { "record": true } },
+            { "id": "team_account", "class": "weak_auth", "family": "shared", "severity": "medium",
+              "unconfirmed": "The raffle team account may be used on more than one machine. Check: where it has signed in from tonight.",
+              "summary": "One account, raffle team, signs in from three different machines tonight.",
+              "grants": { "record": true } },
+            { "id": "open_session", "class": "misconfig", "family": "leftover", "severity": "medium",
+              "unconfirmed": "Someone may have left a settings session open. Check: the list of open sessions.",
+              "summary": "The last person's settings session is still open.",
+              "grants": { "record": true } }
+          ],
+          "decoys": [
+            { "id": "front_page_number", "class": "unpatched", "family": "fixed", "severity": "medium",
+              "unconfirmed": "Its front page shows an old version, so it may be missing a fix. Check: the version actually installed.",
+              "summary": "The front page shows an old version number.",
+              "falseBecause": "Checked. The fix is installed; the front page just shows the old number." }
+          ]
+        }
+      ]
     }
   },
   "techniqueHints": "ask",
@@ -9520,6 +9577,14 @@ CREDITS
     }
   ],
   "triggers": [
+    {
+      "id": "t_lodge_printer_first_open",
+      "on": "object_interacted",
+      "where": { "objectId": "lodge_raffle_printer" },
+      "actions": [
+        { "type": "hint", "title": "Raffle printer", "message": "This prints raffle cards. Any member's name will go on one.", "immediate": true }
+      ]
+    },
     {
       "id": "t_lodge_guest_traffic",
       "on": "network_joined:lodge_guest_ap",
