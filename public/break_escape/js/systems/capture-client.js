@@ -112,7 +112,9 @@ export function installCaptureClient(stateSync) {
       pending.delete(targetId);
       rechecks.delete(targetId);
       if (typeof line !== 'string' || !line) continue;
-      window.gameAlert?.(`${line} The card was at fault, so nothing came of it. You can make another.`, 'info', 'Card no good', 6000);
+      // With no blanks left, the next step is finding one
+      const next = window.blankCardsHeld === 0 ? "You'll need another blank to try again." : 'You can make another.';
+      window.gameAlert?.(`${line} The card was at fault, so nothing came of it. ${next}`, 'info', 'Card no good', 6000);
     }
     const refused = (response.capturesRefused && typeof response.capturesRefused === 'object') ? response.capturesRefused : {};
     for (const [targetId, reason] of Object.entries(refused)) {
