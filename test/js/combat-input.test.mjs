@@ -37,6 +37,18 @@ test('the toast shows at most once every 3 s', () => {
     assert.equal(shown[0][1], 'warning');
 });
 
+test('a downed NPC with a koLine says it on a tap; without one, or standing, the old text', () => {
+    const tap = (npc, down, now) => {
+        const said = [];
+        showPastTalkingToast('dd_deep', { notify: (text) => said.push(text), npc, now, isKO: () => down });
+        return said;
+    };
+    const body = { tideCreature: true, koLine: 'Sea water and weed.' };
+    assert.deepEqual(tap(body, true, 20_000), ['Sea water and weed.']);
+    assert.deepEqual(tap({}, true, 30_000), [pastTalkingMessage({})]);
+    assert.deepEqual(tap(body, false, 40_000), [pastTalkingMessage(body)]);
+});
+
 test('wiring: interactions.js shows the toast', () => {
     const inter = readFileSync(join(js, 'systems/interactions.js'), 'utf8');
     assert.match(inter, /import \{ showPastTalkingToast \} from '\.\/combat-input\.js'/);
