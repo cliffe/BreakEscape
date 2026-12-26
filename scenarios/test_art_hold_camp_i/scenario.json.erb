@@ -1,0 +1,41 @@
+{
+  "scenario_id": "test_art_hold_camp_i",
+  "scenario_name": "Art gallery: camp_i two hallways",
+  "scenario_brief": "Art gallery: two hallways of a media company's office, joined by a door. Nothing to solve.",
+  "endGoal": "Look around.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "disableAttacks": true,
+  "startRoom": "lobby",
+  "startItemsInInventory": [],
+  "lighting": { "enabled": true, "defaultMode": "on", "darkAmbient": "#1c2234" },
+  "player": {
+    "id": "player",
+    "displayName": "Tester",
+    "spriteSheet": "female_hacker_hood_v2",
+    "spriteTalk": "assets/characters/female_hacker_hood_talk.png",
+    "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 12 }
+  },
+  "rooms": {
+    "lobby": { "type": "room_reception", "connections": { "north": "hall_one" } },
+    "hall_one": {
+      "type": "room_m01_hall_art",
+      "connections": { "south": "lobby", "north": ["office_a", "office_b"], "east": "hall_two" }
+    },
+    "office_a": { "type": "small_office_room1_1x1gu", "connections": { "south": "hall_one" } },
+    "office_b": { "type": "small_office_room2_1x1gu", "connections": { "south": "hall_one" } },
+    "hall_two": {
+      "type": "room_m01_hall2_art",
+      "connections": { "south": "studio", "north": ["office_c", "office_d"], "west": "hall_one", "east": "office_e" },
+      "lighting": {
+        "lights": [
+          { "x": 6.6, "y": 2.2, "color": "#bfe6ff", "radius": 1.8, "intensity": 0.45 }
+        ]
+      }
+    },
+    "studio": { "type": "small_room_1x1gu", "connections": { "north": "hall_two" } },
+    "office_c": { "type": "small_office_room3_1x1gu", "connections": { "south": "hall_two" } },
+    "office_d": { "type": "small_office_room4_1x1gu", "connections": { "south": "hall_two" } },
+    "office_e": { "type": "small_office_room1_1x1gu", "connections": { "west": "hall_two" } }
+  }
+}

@@ -878,12 +878,14 @@ module ValidateNpcNeeds
   # outside the room in a neighbour forbidden to an NPC that needs the machine (review m8).
 
   GAME_JS = File.expand_path('../public/break_escape/js/core/game.js', __dir__)
+  ART_SETS_JS = File.expand_path('../public/break_escape/js/systems/art-sets.js', __dir__)
 
   def self.room_map(type)
     @room_maps ||= {}
     return @room_maps[type] if @room_maps.key?(type)
 
-    @tilemaps ||= File.exist?(GAME_JS) ? File.read(GAME_JS).scan(/tilemapTiledJSON\('([^']+)',\s*'rooms\/([^']+)'\)/).to_h : {}
+    @tilemaps ||= [GAME_JS, ART_SETS_JS].select { |f| File.exist?(f) }.map { |f| File.read(f) }.join("\n")
+                                       .scan(/tilemapTiledJSON\('([^']+)',\s*'rooms\/([^']+)'\)/).to_h
     file = @tilemaps[type]
     path = file && File.expand_path("../public/break_escape/assets/rooms/#{file}", __dir__)
     tj = path && File.exist?(path) ? (JSON.parse(File.read(path)) rescue nil) : nil

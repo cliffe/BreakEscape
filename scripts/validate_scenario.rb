@@ -108,12 +108,21 @@ end
 # no registration cannot load. This reads those keys straight from the engine, the way the sprite
 # check reads the object asset files, so a new room map is accepted the moment the engine loads it
 # and no hand-maintained enum can drift. Returns a Set of type strings, or nil when game.js cannot be
-# found (callers skip the check).
-def load_valid_room_types(base_dir)
+# found (callers skip the check). Held art sets register their maps the same way in
+# systems/art-sets.js (loaded only for scenarios that use them), so that file is read too.
+def room_loader_source(base_dir)
   game_js = File.join(base_dir, 'public', 'break_escape', 'js', 'core', 'game.js')
   return nil unless File.exist?(game_js)
 
-  types = File.read(game_js).scan(/tilemapTiledJSON\(\s*['"]([^'"]+)['"]/).flatten
+  art_sets_js = File.join(base_dir, 'public', 'break_escape', 'js', 'systems', 'art-sets.js')
+  File.read(game_js) + (File.exist?(art_sets_js) ? "\n#{File.read(art_sets_js)}" : '')
+end
+
+def load_valid_room_types(base_dir)
+  source = room_loader_source(base_dir)
+  return nil unless source
+
+  types = source.scan(/tilemapTiledJSON\(\s*['"]([^'"]+)['"]/).flatten
   return nil if types.empty?
 
   Set.new(types)
@@ -8693,10 +8702,10 @@ end
 
 # Build the room-type -> tilemap-file map from the engine's loader.
 def geom_type_to_tilemap(repo_root)
-  game_js = File.join(repo_root, 'public/break_escape/js/core/game.js')
-  return {} unless File.exist?(game_js)
+  source = room_loader_source(repo_root)
+  return {} unless source
   map = {}
-  File.read(game_js).scan(/tilemapTiledJSON\('([^']+)',\s*'rooms\/([^']+)'\)/) do |type, file|
+  source.scan(/tilemapTiledJSON\('([^']+)',\s*'rooms\/([^']+)'\)/) do |type, file|
     map[type] = file
   end
   map

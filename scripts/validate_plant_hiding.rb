@@ -22,7 +22,9 @@ def plant_hiding_tilemaps(repo_root)
   game_js = File.join(repo_root, 'public/break_escape/js/core/game.js')
   return {} unless File.exist?(game_js)
 
-  File.read(game_js).scan(/tilemapTiledJSON\('([^']+)',\s*'rooms\/([^']+)'\)/).to_h
+  art_sets_js = File.join(repo_root, 'public/break_escape/js/systems/art-sets.js')
+  source = File.read(game_js) + (File.exist?(art_sets_js) ? "\n#{File.read(art_sets_js)}" : '')
+  source.scan(/tilemapTiledJSON\('([^']+)',\s*'rooms\/([^']+)'\)/).to_h
 end
 
 def plant_hiding_texture?(repo_root, key)
