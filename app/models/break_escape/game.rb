@@ -9568,6 +9568,9 @@ module BreakEscape
       # The column is the host's record and survives a reset; only a restarted run may conclude again.
       return if mission_concluded_at.present? && !run_restarted?
 
+      # accusation.searchBody: a downed member nobody searched settles before the ending counts anything
+      deduction_settle_before_end!
+
       # The ending is withheld only for the technical work the scenario declares
       # in concludeRequires (the mandatory flag nodes from its dungeon graph).
       # Story tasks cost score when unfinished but never the ending: gating on a
@@ -10951,6 +10954,8 @@ module BreakEscape
         return { concluded: true, already: true, missing: [] }
       end
 
+      # accusation.searchBody: a downed member nobody searched settles before the score is counted
+      deduction_settle_before_end!
       missing = unmet_conclude_requirements(aim)
       return { concluded: false, already: false, missing: missing } if missing.any?
 

@@ -391,6 +391,22 @@ module BreakEscape
       nil
     end
 
+    # accusation.searchBody, KO2 item 3: a mission that ends by its missionConclusion aim (a task, a flag credit or the
+    # credits' /conclude) rather than by go below still settles every downed, unsearched member first, so the score and
+    # the snapshot count them as go below would. Nothing without the option, after the stamp, or while a settle is
+    # already running (apply_settle! can skip the solved task, which re-enters check_mission_conclusion). Saves.
+    def deduction_settle_before_end!
+      return false unless deduction_search_body? && deduction_quests_case? && !deduction_finale?
+      return false if @deduction_settling_before_end
+
+      begin
+        @deduction_settling_before_end = true
+        Array(deduction_settle_down_at_go_below!).any?
+      ensure
+        @deduction_settling_before_end = false
+      end
+    end
+
     # For a repeat go below, after the stamp: the answer that carried a member's settle may have been lost.
     def deduction_settled_members
       deduction_accusations.keys.sort.select { |s| deduction_accusations[s].is_a?(Hash) && deduction_accusations[s]['state'] == 'settled' }
