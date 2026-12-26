@@ -75,7 +75,7 @@
  *
  * Service: the mistakes-cost model (MCI plan section 4, 9)
  *   applyAction(action, ctx?) -> { applied, skipped?, result? } | null
- *       The `influence` scenario action: { npc, delta | set, reason?, once?, window?, cap?, oneStage? }.
+ *       The `influence` scenario action: { npc, delta | set, reason?, once?, window?, cap?, oneStage?, notPastCold? }.
  *       `npc` is a character id or a channel NPC id. `once` is a bool global name (or true): when it
  *       is already true nothing runs; otherwise it is set true once the change is made. `cap` and
  *       `window` read the stored catch state <base>_caught_n (a count) and <base>_caught_at
@@ -83,6 +83,7 @@
  *       it), where <base> is the influence global without its `_influence` suffix: the action does
  *       nothing once `cap` counted catches are held, or inside `window` seconds of the last one.
  *       A counted change writes both. `oneStage` stops a drop at the stage below the current one.
+ *       `notPastCold` stops a drop before Burned, and leaves a Burned character as it is.
  *       Any rise (`set` above, or a positive delta) is refused from Burned (the `burned` latch).
  *   The `cascade` threshold effect: { type: 'cascade' } on the Burned threshold. The character's
  *       `friend` takes -20 once (<friend base>_cascade_heard), clamped to one stage and never into
@@ -630,6 +631,18 @@ class SocialInfluenceService {
         return limit ? Math.max(target, limit.at + 1) : target;
     }
 
+    /**
+     * The never-past-cold floor (the `notPastCold` action key and the cascade): a drop from
+     * `previous` to `target` stops one point above the burned threshold (the lowest of the line
+     * when none is called `burned`). It never raises a value already at or under that point.
+     */
+    _floorBeforeBurned(config, previous, target) {
+        if (target >= previous) return target;
+        const line = this._stageLine(config);
+        const burnedAt = (line.find(t => t.id === 'burned') || line[line.length - 1])?.at;
+        return Number.isFinite(burnedAt) ? Math.max(target, Math.min(previous, burnedAt + 1)) : target;
+    }
+
     _isBurned(config) {
         return this.getLatched(config.id).includes('burned') || this._globals()?.[`${config.base}_burned`] === true;
     }
@@ -662,6 +675,9 @@ class SocialInfluenceService {
         let target = hasSet ? Number(action.set) : current + Number(action.delta);
         if (target > current && this._isBurned(config)) return { applied: false, skipped: 'burned' };
         if (action.oneStage === true) target = this._clampOneStage(config, current, target);
+        if (action.notPastCold === true && target < current) {
+            target = this._isBurned(config) ? current : this._floorBeforeBurned(config, current, target);
+        }
 
         const runCtx = { ...ctx };
         delete runCtx.engine;
@@ -684,10 +700,7 @@ class SocialInfluenceService {
         if (g[heardKey] === true) return;
         const delta = Number.isFinite(Number(effect?.delta)) ? Number(effect.delta) : -20;
         const current = this.getInfluence(friend.id);
-        const line = this._stageLine(friend);
-        const burnedAt = (line.find(t => t.id === 'burned') || line[line.length - 1])?.at;
-        let target = this._clampOneStage(friend, current, current + delta);
-        if (Number.isFinite(burnedAt)) target = Math.max(target, burnedAt + 1);
+        const target = this._floorBeforeBurned(friend, current, this._clampOneStage(friend, current, current + delta));
         this._write(heardKey, true, null);
         this._flush();
         if (target < current) this.setInfluence(friend.id, target, 'cascade', { cascade: true });
