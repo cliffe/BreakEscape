@@ -1399,6 +1399,8 @@ The full demo is `scenarios/test_access_devices/scenario.json.erb:85-215`.
 **Plan vs code.** none found beyond the table.
 **Unverified.** Behaviour of the key minigame in join mode; the rogue AP console was not live-tested.
 
+**Techniques on a machine with no accounts (EH1).** A weakness reached over a network may say `grants: {"record": true}`, for a device with nothing to sign in to, such as a printer. Using the fitting card is written down on the server (`opsUsed`, the knack record and the log) and the player is told that it worked on this machine; no session, sign-in or keyring entry is made, and every check of an ordinary use still applies. A weakness or decoy may also carry `unconfirmed` (under 160 characters): the finding says this until the player has checked it, and `summary` is not sent before then. Give it to every finding on a host or to none, or the difference can show which is the decoy (the validator warns). Demo: the Raffle printer in `scenarios/test_eh_laptop`.
+
 ### N9 Port security
 **One line.** `portSecurity: true` on a jack makes the switch refuse every device: no foothold, the device stays in the inventory, and a message names the fix.
 **Key fields.** `portSecurity`, `portSecurityMessage` (object, on a jack).

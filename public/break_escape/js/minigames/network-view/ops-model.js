@@ -575,11 +575,12 @@ export function sessionGrantLine(host, who) {
 }
 
 /**
- * The sentence a successful use leaves: a saved sign-in for a credential grant, else the session
+ * The sentence a successful use leaves: for a record grant, that it worked; a saved sign-in for a credential grant, else the session
  * grant naming the host (the row `hostId` names in the view, by its host, then name, then id) and
  * the account the answer's session names. A repeat (`already: true`) reads the same.
  */
 export function useResultText(answer, view, hostId = null) {
+    if (answer?.grant === 'record') return 'That worked on this machine.';
     if (answer?.grant === 'credential') return 'That gave you a saved sign-in. It is in your keyring.';
     const row = hostId ? viewRows(view).find(r => r?.id === hostId) : null;
     const host = String(row?.host || row?.name || hostId || '');

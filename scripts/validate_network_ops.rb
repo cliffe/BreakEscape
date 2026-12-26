@@ -317,7 +317,7 @@ def network_ops_check_findings(json_data, carriers, err, warn)
           err.call("#{label} service '#{sname}': finding id '#{id[0, 40]}' is longer than #{NETWORK_OPS_MAX_ID} characters")
         end
         warn.call("#{label} service '#{sname}': the id '#{id[0, 40]}' holds a telltale word (decoy, fake, false, real, true, bait, as a whole word between underscores or at an end); it reaches the browser inside the finding id") if id.is_a?(String) && id.match?(NETWORK_OPS_TELLTALE)
-        %w[summary falseBecause].each do |field|
+        %w[summary unconfirmed falseBecause].each do |field|
           text = entry[field]
           next unless text.is_a?(String)
 
@@ -346,8 +346,20 @@ def network_ops_check_findings(json_data, carriers, err, warn)
         end
       end
     end
+    network_ops_check_unconfirmed(label, host, warn)
   end
   err.call("#{total} weaknesses and decoys in the scenario; at most #{NETWORK_OPS_MAX_FINDINGS}") if total > NETWORK_OPS_MAX_FINDINGS
+end
+
+# EH1: `unconfirmed` is what a finding says before the player checks it. On some findings of a host
+# and not others, the difference could point at the decoy, so it is all or none.
+def network_ops_check_unconfirmed(label, host, warn)
+  entries = Array(host['services']).grep(Hash).flat_map { |svc| Array(svc['weaknesses']) + Array(svc['decoys']) }.grep(Hash)
+  with = entries.count { |entry| entry['unconfirmed'].is_a?(String) && !entry['unconfirmed'].strip.empty? }
+  return if with.zero? || with == entries.length
+
+  warn.call("#{label}: some of its weaknesses and decoys have `unconfirmed` and others do not; the difference can " \
+            'show which is the decoy, so give it to all of them or none')
 end
 
 # S3 (OPS_CORE_PLAN.md 9.2): the technique card registry, card items, weakness grants and the

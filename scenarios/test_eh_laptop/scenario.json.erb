@@ -94,6 +94,32 @@
           "version": "1.3"
         }
       ]
+    },
+    "raffle_printer": {
+      "name": "Raffle printer",
+      "network": "office_lan",
+      "sprite": "network_rack1",
+      "services": [
+        {
+          "name": "print_page", "label": "Print page", "port": 631, "product": "Tallowmere PrintBox", "version": "1.0",
+          "weaknesses": [
+            {
+              "id": "queue_folder", "class": "misconfig", "family": "open_folders", "severity": "low",
+              "unconfirmed": "The print queue may be open to view.",
+              "summary": "Anyone on the network can read the list of waiting jobs.",
+              "grants": { "record": true }
+            }
+          ],
+          "decoys": [
+            {
+              "id": "scan_folder", "class": "misconfig", "family": "open_folders", "severity": "low",
+              "unconfirmed": "A scan folder may be open to view.",
+              "summary": "The page lists a folder for scans.",
+              "falseBecause": "The link is left over on the page. This printer has no scanner."
+            }
+          ]
+        }
+      ]
     }
   },
   "social": {

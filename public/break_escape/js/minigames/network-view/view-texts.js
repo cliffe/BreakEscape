@@ -41,6 +41,7 @@ export const USE_TEXT = 'Use';
 export const USING_TEXT = 'Using...';
 export const PICK_HINT_TEXT = 'Pick a finding, then a card.';
 export const CREDENTIAL_GRANT_TEXT = 'That gave you a saved sign-in. It is in your keyring.';
+export const RECORD_GRANT_TEXT = 'That worked on this machine.';
 export const sessionGrantText = (host, who) => `You now hold a session on ${host || 'that host'}${who ? ` as ${who}` : ''}.`;
 export const pickedText = (alias, name) => `Finding ${alias} with ${name}`;
 export const COMPROMISED_TEXT = 'Compromised';

@@ -1,0 +1,108 @@
+require 'test_helper'
+require_relative '../../support/network_ops_scenario'
+
+module BreakEscape
+  # EH1: `grants.record`, a technique used on a machine with no accounts, and `unconfirmed`, what a
+  # finding says before the player checks it. Driven through the real routes on the S3 fixture, with
+  # print_srv's queue changed to carry both.
+  class NetworkTechniqueRecordTest < ActionDispatch::IntegrationTest
+    include Engine.routes.url_helpers
+    include NetworkOpsRequests
+
+    OFFICE = NetworkOpsScenario::OFFICE
+    NOS = NetworkOpsScenario
+    LOG_KEYS = %w[opsLog opsLogSeq opsLogSaves].freeze
+    EARLY = 'The print queue may be open to view.'.freeze
+    FULL = 'Anyone on the network can read the waiting jobs.'.freeze
+
+    def record_data
+      data = NOS.techniques_scenario.merge('knackMachines' => 2)
+      data['hosts']['print_srv']['services'].first['weaknesses'] =
+        [weak_record('unconfirmed' => EARLY, 'summary' => FULL, 'grants' => { 'record' => true })]
+      data
+    end
+
+    def weak_record(extra)
+      { 'id' => 'spool_default', 'class' => 'default_creds', 'severity' => 'low' }.merge(extra)
+    end
+
+    def record_game(cards: %w[card_factory])
+      state = { 'inventory' => cards.map { |id| card_entry(id) },
+                'unlockedRooms' => NetworkRequests::OPEN_ROOMS + %w[server_room] }
+      hold_office_foothold(state, record_data)
+      sweep_and_scan('print_srv')
+    end
+
+    def checked
+      body = ops_check(OFFICE, host_id: 'print_srv', service: 'queue')
+      assert_response :success, response.body
+      body
+    end
+
+    def used(item = 'card_factory')
+      ops_technique(OFFICE, NOS::SPOOL, item)
+    end
+
+    def state_without_log
+      ops_state.except(*LOG_KEYS)
+    end
+
+    test 'the full summary is not sent until the finding is confirmed' do
+      record_game
+      assert_equal EARLY, checked['findings'].first['summary']
+      assert_not_includes response.body, FULL
+      network_view(OFFICE)
+      assert_includes response.body, EARLY
+      assert_not_includes response.body, FULL
+
+      ops_confirm(OFFICE, NOS::SPOOL)
+      assert_response :success, response.body
+      assert_equal FULL, response.parsed_body.dig('finding', 'summary')
+      network_view(OFFICE)
+      assert_includes response.body, FULL
+      assert_not_includes response.body, EARLY
+    end
+
+    test 'a record grant writes the use and the knack, and opens nothing' do
+      record_game
+      checked
+      ops_confirm(OFFICE, NOS::SPOOL)
+      before = state_without_log
+      body = used
+      assert_response :success, response.body
+      assert_equal({ 'success' => true, 'grant' => 'record' }, body)
+      assert_equal [NOS::SPOOL], ops_state['opsUsed']
+      assert_equal({ 'factory_accounts' => %w[print_srv] }, ops_state['opsKnack'])
+      assert_equal before.except('opsUsed', 'opsKnack'), state_without_log.except('opsUsed', 'opsKnack')
+      assert_empty ops_state['sessions'].to_h
+      rows = ops_rows.select { |row| row['event'] == 'technique_used' }
+      assert_equal ['record'], rows.map { |row| row['detail']['grant'] }
+
+      after = state_without_log
+      again = used
+      assert_response :success, response.body
+      assert_equal({ 'success' => true, 'already' => true, 'grant' => 'record' }, again)
+      assert_equal after, state_without_log
+    end
+
+    test 'the wrong technique is refused and writes nothing' do
+      record_game(cards: %w[card_listing])
+      checked
+      ops_confirm(OFFICE, NOS::SPOOL)
+      before = state_without_log
+      body = used('card_listing')
+      assert_response :unprocessable_entity, response.body
+      assert_equal 'wrong_class', body['reason']
+      assert_equal before, state_without_log
+    end
+
+    test 'an unconfirmed finding is refused' do
+      record_game
+      checked
+      body = used
+      assert_response :unprocessable_entity, response.body
+      assert_equal 'not_confirmed', body['reason']
+      assert_empty Array(ops_state['opsUsed'])
+    end
+  end
+end

@@ -341,7 +341,7 @@ module BreakEscape
       entry = found[:entry]
       row = { 'id' => found[:finding_id], 'alias' => "f#{number}", 'hostId' => found[:host_id],
               'service' => found[:service_name], 'class' => entry['class'], 'severity' => entry['severity'],
-              'summary' => ops_finding_summary(entry), 'status' => FINDING_STATUS[letter] }
+              'summary' => ops_finding_summary(entry, letter), 'status' => FINDING_STATUS[letter] }
       cli = ops_finding_cli(entry)
       row['cli'] = cli if cli
       if letter != 'f' && ops_fits_wanted?(found[:finding_id])
@@ -404,7 +404,12 @@ module BreakEscape
       end
     end
 
-    def ops_finding_summary(entry)
+    # While a finding is unconfirmed, an entry with `unconfirmed` text sends that and never its
+    # `summary`; a decoy the same way, so the two stay alike.
+    def ops_finding_summary(entry, letter)
+      early = entry['unconfirmed']
+      return early if letter == 'u' && early.is_a?(String) && !early.strip.empty?
+
       text = entry['summary']
       text.is_a?(String) && !text.strip.empty? ? text : CLASS_SUMMARIES[entry['class']].to_s
     end
@@ -627,11 +632,13 @@ module BreakEscape
       ops_technique_grant!(grant, foothold_id, finding_id, record, number, technique_id)
     end
 
-    # The grant a weakness carries, or nil when it has none that can be given: a session on a host
-    # with a sign-in for an account the scenario holds, or a credential the registry names.
+    # The grant a weakness carries, or nil when it has none that can be given: a record (the use is
+    # written down and nothing is opened, for a machine with no accounts), a session on a host with
+    # a sign-in for an account the scenario holds, or a credential the registry names.
     def ops_grant_of(entry, record)
       grants = entry['grants']
       return nil unless grants.is_a?(Hash)
+      return { kind: 'record' } if grants['record'] == true
 
       session = grants['session']
       if session.is_a?(Hash)
@@ -666,11 +673,11 @@ module BreakEscape
 
     # The existing technique session an exact repeat reports: for a session grant, the held record when
     # it is a technique session for this finding through this foothold (and its account is known);
-    # for a credential grant, true when opsUsed holds the finding. Otherwise nil.
+    # for a credential or record grant, true when opsUsed holds the finding. Otherwise nil.
     def ops_technique_repeat(grant, foothold_id, finding_id, host_id)
       return nil unless grant
 
-      if grant[:kind] == 'credential'
+      if %w[credential record].include?(grant[:kind])
         return technique_finding_used?(finding_id) ? true : nil
       end
       session = access_sessions[host_id]
@@ -690,7 +697,8 @@ module BreakEscape
                  session: login_session_answer(repeat, 'technique', pc_id: record[:id], foothold: foothold_id) }
       else
         row = write_log_row!('technique_used', as: nil, where: ops_where(record), detail: detail, save_limit: true)
-        body = { success: true, already: true, grant: 'credential', keyringChanged: false }
+        body = { success: true, already: true, grant: grant[:kind] }
+        body[:keyringChanged] = false if grant[:kind] == 'credential'
       end
       save! if row&.stored?
       { status: :ok, body: body }
@@ -709,7 +717,8 @@ module BreakEscape
         body = with_ended_pc_ids(body, ended)
       else
         as = nil
-        body = { success: true, grant: 'credential', keyringChanged: true }
+        body = { success: true, grant: grant[:kind] }
+        body[:keyringChanged] = true if grant[:kind] == 'credential'
       end
       used = player_state['opsUsed'].is_a?(Array) ? player_state['opsUsed'] : []
       player_state['opsUsed'] = used + [finding_id] unless used.include?(finding_id)

@@ -48,7 +48,7 @@ module BreakEscape
                                save_limit: { 'refused' => 10 } },
       'technique_used' => { label: 'TECHNIQUE', places: %w[host pc], results: %w[ok],
                             detail: { 'finding' => { alias: 'finding' }, 'technique' => { id: 'technique' },
-                                      'grant' => %w[session credential], 'access' => %w[user admin] },
+                                      'grant' => %w[session credential record], 'access' => %w[user admin] },
                             save_limit: { 'ok' => 10 } },
       # Privilege (S5a): an admin session reads an owner's profile; an admin session overrides the USB policy.
       'admin_profile_read' => { label: 'ADMIN_READ', places: %w[pc], results: %w[ok], detail: { 'profile' => { id: 'profile' } } },

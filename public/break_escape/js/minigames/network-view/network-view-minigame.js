@@ -91,7 +91,7 @@ import {
     parseUseTarget, refusalLine, isWrongPick, keepKinds, hintMode, sessionWho, unplugNoticeText
 } from './ops-model.js';
 import {
-    NO_FINDINGS_TEXT, CREDENTIAL_GRANT_TEXT, sessionGrantText, SKIN_LABELS, REQUEST_FAILED_TEXT
+    NO_FINDINGS_TEXT, CREDENTIAL_GRANT_TEXT, RECORD_GRANT_TEXT, sessionGrantText, SKIN_LABELS, REQUEST_FAILED_TEXT
 } from './view-texts.js';
 import { offers, hostAction, resourceAction, downState, shareLockable, LOCAL_ACTIONS } from './view-controls.js';
 import { PanelsRenderer } from './network-view-panels.js';
@@ -1007,7 +1007,10 @@ export class NetworkViewMinigame extends MinigameScene {
             this.renderer.showResult(offer, answer, this.sceneState());
             // A check that held nothing says so; the view records no "checked" mark of its own
             if (action === 'check' && Array.isArray(answer.findings) && !answer.findings.length) this.showNotice(NO_FINDINGS_TEXT, hostId, key);
-            if (action === 'use') this.showNotice(answer.grant === 'credential' ? CREDENTIAL_GRANT_TEXT : sessionGrantText(this.lastGrant?.host, this.lastGrant?.who), hostId);
+            if (action === 'use') {
+                const said = { credential: CREDENTIAL_GRANT_TEXT, record: RECORD_GRANT_TEXT }[answer.grant];
+                this.showNotice(said ?? sessionGrantText(this.lastGrant?.host, this.lastGrant?.who), hostId);
+            }
             return;
         }
         // A wrong pick opens that finding's kind (ask mode), however the pick was made

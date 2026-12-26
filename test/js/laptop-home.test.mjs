@@ -228,3 +228,15 @@ test('an app up from the laptop is marked on the body, and the desktop drawing a
     home.decorate(desktop(ALL), ALL, w);
     assert.equal(document.body.classList.contains('laptop-app-open'), false);
 });
+
+test('an app with something running says Running on its icon, with a mark, and the others do not', () => {
+    const w = fakeWindow();
+    w.laptopApps.isRunning = (item) => item === PAGES;
+    const scene = desktop(ALL);
+    home.decorate(scene, ALL, w);
+    const running = [...document.querySelectorAll('.laptop-app-running')];
+    assert.equal(running.length, 1);
+    assert.match(running[0].getAttribute('aria-label'), /^Pages, Running/);
+    assert.equal(running[0].querySelector('.laptop-app-running-line').textContent, 'Running');
+    assert.ok(running[0].querySelector('.laptop-app-running-mark'));
+});
