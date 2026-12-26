@@ -587,7 +587,7 @@ test('interactions.js has the branch after the login PC and before the jack, plu
     const claim = s.indexOf('window.plantHiding?.claims?.(sprite)');
     const jack = s.indexOf('sprite.scenarioData.networkJack === true) {');
     assert.ok(login > 0 && claim > login && jack > claim);
-    assert.match(s, /export function openWifiTwin\(sprite\)/);
+    assert.match(s, /export function openWifiTwin\(sprite, options\)/);
     assert.match(s, /window\.openWifiTwin = openWifiTwin/);
     assert.match(s, /if \(sprite\.scenarioData\.wifiTwin === true\) \{\s+openWifiTwin\(sprite\);/);
     assert.equal(s.includes("from './plant-hiding.js'"), false, 'reached through window, no static import');
