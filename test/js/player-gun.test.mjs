@@ -28,7 +28,7 @@ export function landPunch(combat, npcId, damage) {
 globalThis.window = { log: [] };
 const gun = await import(join(dir, 'systems/player-gun.js'));
 const { SightOcclusion } = await import(join(dir, 'systems/npc-sight-occlusion.js'));
-const { decideTap, clearShot, fireKeyTarget, ShotGate, installPlayerGun, MSG, ROUNDS } = gun;
+const { decideTap, clearShot, fireKeyTarget, ShotGate, installPlayerGun, MSG, ROUNDS, isAuthoredFighter, tapBelowFeet } = gun;
 
 // ---- clear line -----------------------------------------------------------
 
@@ -83,23 +83,62 @@ test('clear line: a nonCombatant, a downed body and the target\'s own body do no
 // ---- tap priority ---------------------------------------------------------
 
 const flags = {
-    ko: (n) => !!n.ko, hostile: (n) => !!n.hostile, member: (n) => !!n.member, nonCombatant: (n) => !!n.nc
+    ko: (n) => !!n.ko, hostile: (n) => !!n.hostile, member: (n) => !!n.member, nonCombatant: (n) => !!n.nc,
+    sameRoom: (n) => !n.away, staff: (n) => !!n.staff, fighter: (n) => !!n.fighter,
+    eligible: (n) => !n.settled, finale: () => false
 };
-const tap = (people, extra = {}) => decideTap({ drawn: true, people, ...extra }, flags);
+const tap = (people, extra = {}, is = flags) => decideTap({ drawn: true, people, ...extra }, is);
 
 test('tap priority table', () => {
     const rows = [
-        ['staff talks', [{}], 'talk'],
+        ['townsfolk talk', [{}], 'talk'],
+        ['staff talk', [{ staff: true }], 'talk'],
+        ['staff with a fight block still talk while calm', [{ staff: true, fighter: true }], 'talk'],
         ['nonCombatant talks', [{ nc: true, member: true }], 'talk'],
-        ['hostile is shot', [{ hostile: true }], 'shoot'],
+        ['a hostile member is shot', [{ hostile: true, member: true }], 'shoot'],
+        ['a hostile authored fighter is shot', [{ hostile: true, fighter: true }], 'shoot'],
+        ['a hostile the server would refuse: holster and punch', [{ hostile: true }], 'punch'],
         ['calm member is shot', [{ member: true }], 'shoot'],
+        ['a settled calm member is talked to', [{ member: true, settled: true }], 'talk'],
+        ['a declared calm target is shot', [{ fighter: true }], 'shoot'],
         ['a downed person alone is not ours', [{ ko: true, member: true }], 'pass'],
+        ['a person in another room is not ours', [{ away: true, member: true }], 'pass'],
         ['nobody: floor, door, object', [], 'pass']
     ];
     for (const [name, people, action] of rows) assert.equal(tap(people).action, action, name);
     const behind = { member: true };
     assert.equal(tap([{ ko: true }, behind]).npc, behind, 'behind a downed body');
+    assert.equal(tap([{ away: true }, behind]).npc, behind, 'past a figure spilling in from the next room');
     assert.equal(tap([{ hostile: true }], { spotUnderTap: true }).action, 'pass', 'a search spot wins');
+});
+
+test('the finale refuses a calm member before asking anyone; a hostile is still shot', () => {
+    const fin = { ...flags, finale: () => true };
+    assert.deepEqual(tap([{ member: true }], {}, fin).action, 'refuse');
+    assert.equal(tap([{ member: true }], {}, fin).reason, 'finale_calm');
+    assert.equal(tap([{ member: true, hostile: true }], {}, fin).action, 'shoot');
+});
+
+test('floor under a person\'s feet walks; a door or object there keeps the tap', () => {
+    assert.equal(tap([], { underFeet: true }).action, 'walk');
+    assert.equal(tap([], { underFeet: true, thingUnderTap: true }).action, 'pass');
+    assert.equal(tap([{ member: true }], { underFeet: true }).action, 'shoot', 'a figure on her pixels still wins');
+    const s = { body: { bottom: 100 } };
+    assert.equal(tapBelowFeet(s, 99), true, 'the shoe line');
+    assert.equal(tapBelowFeet(s, 104), true, 'just under');
+    assert.equal(tapBelowFeet(s, 90), false, 'her legs');
+    assert.equal(tapBelowFeet({ ...s, _staticNpc: true }, 104), false, 'a static prop has no feet');
+});
+
+test('isAuthoredFighter mirrors the server rule', () => {
+    assert.equal(isAuthoredFighter({ behavior: { hostile: { hp: 30 } } }), true);
+    assert.equal(isAuthoredFighter({ behavior: { hostile: { bystander: true } } }), false, 'bystander');
+    assert.equal(isAuthoredFighter({ behavior: { hostile: true } }), false, 'not a block');
+    assert.equal(isAuthoredFighter({ behavior: {} }), false, 'staff');
+    assert.equal(isAuthoredFighter({ nonCombatant: true, behavior: { hostile: {} } }), false);
+    assert.equal(isAuthoredFighter({ npcType: 'phone', behavior: { hostile: {} } }), false);
+    assert.equal(isAuthoredFighter({ accountOnly: true, behavior: { hostile: {} } }), false);
+    assert.equal(isAuthoredFighter(null), false);
 });
 
 test('not drawn: every tap is untouched', () => {
@@ -199,10 +238,11 @@ function fakeRuntime(globals, suspects, angry, { answer = null } = {}) {
     };
 }
 
-function live({ hostile = [], sprites, suspects = [], requestShot, answer = null, rounds = ROUNDS, confirm = async () => true, staff = [], names = {} } = {}) {
+function live({ hostile = [], sprites, suspects = [], requestShot, answer = null, rounds = ROUNDS, confirm = async () => true, staff = [], names = {}, fighters = hostile, finale = false } = {}) {
     const angry = new Set(hostile), down = new Set(), said = [];
     const globals = { bs_rounds: rounds };
     const rt = fakeRuntime(globals, suspects, angry, { answer });
+    rt.inFinale = () => finale;
     Object.assign(window, {
         log: [], said,
         player: { x: FROM.x, y: FROM.y, body: { center: { ...FROM }, setVelocity() {} } },
@@ -219,7 +259,8 @@ function live({ hostile = [], sprites, suspects = [], requestShot, answer = null
         soundManager: { play: () => {} },
         inventory: { items: [] },
         deductionStrings: undefined,
-        npcManager: { getNPC: (id) => (names[id] ? { displayName: names[id] } : null) },
+        npcManager: { getNPC: (id) => ({ ...(names[id] ? { displayName: names[id] } : {}),
+            ...(fighters.includes(id) ? { behavior: { hostile: { hp: 30 } } } : {}) }) },
         socialInfluence: { isSocialCharacter: (id) => staff.includes(id) },
         npcHostileSystem: {
             isNPCKO: (id) => down.has(id),
@@ -270,6 +311,46 @@ test('a tap on staff holsters and lets the tap go on; a minigame holsters', () =
     handle.draw();
     handle.onMinigameStart();
     assert.equal(handle.isDrawn(), false);
+});
+
+test('drawn taps go to the scene\'s own paths: staff talk ahead of what is behind her, floor walks', () => {
+    const talked = [], walked = [];
+    const paths = { talk: (n) => talked.push(n.npcId), walk: () => walked.push(1) };
+    const { handle, rt } = live({ staff: ['clerk'], sprites: [sprite('clerk', 100)] });
+    handle.draw();
+    assert.equal(handle.handleTap(100, 120, { people: [sprite('clerk', 100)], ...paths }), true);
+    assert.deepEqual(talked, ['clerk']);
+    assert.equal(handle.isDrawn(), false);
+    handle.draw();
+    assert.equal(handle.handleTap(100, 130, { people: [], underFeet: true, ...paths }), true);
+    assert.deepEqual(walked, [1]);
+    assert.equal(handle.isDrawn(), true, 'a walk keeps it drawn');
+    assert.equal(rt.posts.length, 0);
+});
+
+test('a hostile the server would refuse: holstered, the tap goes on, nothing sent or said', async () => {
+    const { handle, rt, said } = live({ hostile: ['drunk'], fighters: [], sprites: [sprite('drunk', 100)] });
+    handle.draw();
+    assert.equal(handle.handleTap(100, 120, { people: [sprite('drunk', 100)] }), false);
+    assert.equal(handle.isDrawn(), false);
+    handle.draw();
+    assert.equal(handle.fireKey(), true);
+    await settle();
+    assert.deepEqual(said, [MSG.noTarget]);
+    assert.equal(rt.posts.length, 0);
+});
+
+test('in the finale a calm member is refused in the browser: no confirm, no request, the round kept', async () => {
+    let asked = 0;
+    const { handle, rt, said } = live({ suspects: ['member'], sprites: [sprite('member', 100)], finale: true,
+        confirm: async () => { asked++; return true; } });
+    handle.draw();
+    assert.equal(handle.handleTap(100, 120, { people: [sprite('member', 100)] }), true);
+    await settle();
+    assert.deepEqual(said, [MSG.refused.finale_calm]);
+    assert.equal(asked, 0);
+    assert.equal(rt.posts.length, 0);
+    assert.equal(handle.rounds(), ROUNDS);
 });
 
 test('fireKeyTarget skips the blocked and the downed', () => {

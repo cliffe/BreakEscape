@@ -3,9 +3,9 @@
  *
  * Inert unless the scenario has `social.deduction.shot` (installPlayerGun is only called then) and the revolver is drawn.
  * Drawn, a tap on a person goes here first (core/game.js, one early call): a calm staff member, townsperson or
- * nonCombatant holsters and the tap goes on to talk; a hostile or a calm case member is shot. Floor, doors and objects
- * with nobody in front, and a downed member's search spot, are not ours: handleTap returns false and the tap works as
- * it does today.
+ * nonCombatant holsters and is talked to; a hostile, a calm case member or a declared calm target is shot (decideTap).
+ * Doors and objects with nobody in front, and a downed member's search spot, are not ours: handleTap returns false and
+ * the tap works as it does today. Floor under a person's feet walks.
  *
  * The decisions are pure functions with injected helpers (decideTap, clearShot, fireKeyTarget, ShotGate) so they can
  * be unit-tested in node; installPlayerGun wires them to the live game.
@@ -50,22 +50,55 @@ export function newShotId() {
 export const isNetworkFailure = (e) => !!e && !(Number.isInteger(e.status) && e.status < 500);
 
 /**
- * What a tap while drawn does (T4 4.2 priority table). Pure.
- * @param {object} tap - { drawn, spotUnderTap, people } (people: NPC sprites whose figure holds the tap, nearest first)
- * @param {object} is - { ko(n), hostile(n), member(n), nonCombatant(n) }
- * @returns {{ action: 'pass'|'talk'|'shoot', npc?: object }}
+ * The server's authored-fighter rule (deduction_accusation.rb deduction_shot_fighter?, game.rb authored_fighter?), for
+ * a target who is not a case member: an NPC record with a `behavior.hostile` block that is no bystander, never
+ * nonCombatant, never a phone, never account-only. Staff and townsfolk have no such block. Pure.
  */
-export function decideTap({ drawn, spotUnderTap = false, people = [] } = {}, is = {}) {
+export function isAuthoredFighter(rec) {
+    if (!rec || typeof rec !== 'object') return false;
+    if (rec.nonCombatant === true || rec.npcType === 'phone' || rec.accountOnly === true) return false;
+    const h = rec.behavior && typeof rec.behavior === 'object' ? rec.behavior.hostile : null;
+    return !!h && typeof h === 'object' && !Array.isArray(h) && h.bystander !== true;
+}
+
+/** How far above the foot of a person's collision box a tap still counts as floor (the shoe line and below). */
+export const FEET_FLOOR_PX = 2;
+/** A tap at or under a walking figure's feet is a tap on the floor, not on them. A static prop NPC has no feet. Pure. */
+export function tapBelowFeet(sprite, y) {
+    if (!sprite || sprite._staticNpc || !Number.isFinite(y)) return false;
+    const b = sprite.body?.bottom;
+    return Number.isFinite(b) && y >= b - FEET_FLOOR_PX;
+}
+
+/**
+ * What a tap while drawn does (T4 4.2 priority table). Pure.
+ * 1. a downed member's search spot searches; 2. staff, townsfolk or a nonCombatant: holster and talk; 3. a hostile is
+ * shot (a hostile the server would refuse: holster, the tap goes on and the player punches); 4. a calm case member is
+ * shot after the room confirm, refused in the finale; 5. a declared calm target (an authored fighter) is shot;
+ * 6. the floor walks. A person wins over what is behind them; only people in the player's room count; a tap under a
+ * person's feet with nothing else there is floor.
+ * @param {object} tap - { drawn, spotUnderTap, people (figure holds the tap, nearest first), underFeet, thingUnderTap }
+ * @param {object} is - { ko, hostile, member, nonCombatant, sameRoom, staff, fighter, eligible (n), finale () }
+ * @returns {{ action: 'pass'|'walk'|'talk'|'punch'|'refuse'|'shoot', npc?: object, reason?: string }}
+ */
+export function decideTap({ drawn, spotUnderTap = false, people = [], underFeet = false, thingUnderTap = false } = {}, is = {}) {
     if (!drawn) return { action: 'pass' };
-    // 1. A downed member's search spot: always the search, never a shot or a refusal
-    if (spotUnderTap) return { action: 'pass' };
-    // Downed people are not targets: what is behind them, or the floor, takes the tap
-    const npc = people.find(n => n && !is.ko?.(n));
-    if (!npc) return { action: 'pass' };   // 6. floor, doors, objects with nobody in front
-    if (is.nonCombatant?.(npc)) return { action: 'talk', npc };                    // never a target
-    if (is.hostile?.(npc)) return { action: 'shoot', npc };                        // 3. a hostile
-    if (is.member?.(npc)) return { action: 'shoot', npc };                         // 4. a calm member (no confirm yet)
-    return { action: 'talk', npc };                                                // 2. staff or townsfolk
+    if (spotUnderTap) return { action: 'pass' };                                   // 1. the search
+    // Downed people and anyone in another room are not targets: what is behind them, or the floor, takes the tap
+    const npc = people.find(n => n && !is.ko?.(n) && is.sameRoom?.(n) !== false);
+    if (!npc) return { action: underFeet && !thingUnderTap ? 'walk' : 'pass' };     // 6. floor, doors, objects
+    if (is.nonCombatant?.(npc)) return { action: 'talk', npc };                    // 2. never a target
+    const member = !!is.member?.(npc);
+    if (is.hostile?.(npc)) {                                                       // 3. a hostile
+        return member || is.fighter?.(npc) ? { action: 'shoot', npc } : { action: 'punch', npc };
+    }
+    if (member) {                                                                  // 4. a calm member
+        if (is.finale?.() === true) return { action: 'refuse', npc, reason: 'finale_calm' };
+        return is.eligible?.(npc) === false ? { action: 'talk', npc } : { action: 'shoot', npc };
+    }
+    if (is.staff?.(npc)) return { action: 'talk', npc };                           // 2. staff
+    if (is.fighter?.(npc)) return { action: 'shoot', npc };                        // 5. a declared calm target
+    return { action: 'talk', npc };                                                // 2. townsfolk
 }
 
 const sameRect = (a, b) => !!a && !!b && a.left === b.left && a.top === b.top && a.right === b.right && a.bottom === b.bottom;
@@ -242,8 +275,19 @@ export function installPlayerGun(scene, deps = {}) {
             const sus = w.gameScenario?.social?.deduction?.suspects;
             return Array.isArray(sus) && !!n?.npcId && sus.includes(n.npcId);
         },
-        nonCombatant: (n) => nonCombatantId(n?.npcId)
+        nonCombatant: (n) => nonCombatantId(n?.npcId),
+        sameRoom: (n) => !!w.currentPlayerRoom && npcRoom(n) === w.currentPlayerRoom,
+        staff: (n) => { try { return w.socialInfluence?.isSocialCharacter?.(n?.npcId) === true; } catch (e) { return false; } },
+        fighter: (n) => isAuthoredFighter(w.npcManager?.getNPC?.(n?.npcId)),
+        // A calm member the room confirm would name (not settled, the case open): else she is talked to
+        eligible: (n) => {
+            const rt = w.deductionRuntime;
+            return typeof rt?.shotMembers === 'function' ? rt.shotMembers([n?.npcId]).length > 0 : true;
+        },
+        finale: () => w.deductionRuntime?.inFinale?.() === true
     };
+    /** A target the server takes: a case member, or a hostile authored fighter. */
+    const shootable = (n) => is.member(n) || is.fighter(n);
     const playerFrom = () => {
         const p = w.player;
         const c = p?.body?.center;
@@ -419,20 +463,37 @@ export function installPlayerGun(scene, deps = {}) {
         holdsAttacks: () => confirming,
         isDrawn: () => drawn,
         ownsItem: (data) => data?.type === GUN_ITEM_TYPE,
+        tapBelowFeet,
         decorateSlot,
         draw() { if (drawn) return; drawn = true; decorate(); },
         holster() { if (!drawn) return; drawn = false; decorate(); },
         toggle() { if (drawn) handle.holster(); else handle.draw(); },
         onMinigameStart() { handle.holster(); },
-        /** The early call from the scene's pointerdown. True when the gun took the tap. */
-        handleTap(worldX, worldY, { people = [], objects = [] } = {}) {
+        /**
+         * The early call from the scene's pointerdown. True when the gun took the tap. `talk(npc)` is the scene's own
+         * tapped-person path, so a person wins over a door or object behind them; `walk()` the floor walk.
+         */
+        handleTap(worldX, worldY, { people = [], objects = [], underFeet = false, thingUnderTap = false, talk = null, walk = null } = {}) {
             if (!drawn) return false;
             const spotUnderTap = objects.some(o => o?.scenarioData?.type === 'body_search');
-            const d = decideTap({ drawn, spotUnderTap, people }, is);
-            if (d.action === 'pass') return false;
-            if (d.action === 'talk') { handle.holster(); return false; }   // the tap goes on to talk
-            fireAt(d.npc);
-            return true;
+            const d = decideTap({ drawn, spotUnderTap, people, underFeet, thingUnderTap }, is);
+            switch (d.action) {
+                case 'pass': return false;
+                case 'walk':
+                    if (typeof walk !== 'function') return false;
+                    walk();
+                    return true;
+                case 'talk':
+                    handle.holster();
+                    if (typeof talk !== 'function') return false;   // the tap goes on to talk
+                    talk(d.npc);
+                    return true;
+                case 'punch': handle.holster(); return false;     // the server would refuse her: no round, fists
+                case 'refuse': say(MSG.refused[d.reason] || MSG.refused.bad_target); return true;
+                default:
+                    fireAt(d.npc);
+                    return true;
+            }
         },
         /** F while drawn: the nearest hostile with a clear line; never a calm member. */
         fireKey() {
@@ -441,12 +502,12 @@ export function installPlayerGun(scene, deps = {}) {
             const sprites = roomSprites();
             const from = playerFrom();
             const target = fireKeyTarget(sprites, {
-                hostile: is.hostile, ko: is.ko, clear: lineTo,
+                hostile: (n) => is.hostile(n) && shootable(n), ko: is.ko, clear: lineTo,
                 distance: (n) => { const f = feetOf(n); return f && from ? Math.hypot(f.x - from.x, f.y - from.y) : Infinity; }
             });
             if (!target) {
                 if (rounds() <= 0) { playSound('lockpick_click'); say(MSG.empty, 'info'); return true; }
-                say(sprites.some(n => is.hostile(n) && !is.ko(n)) ? MSG.blocked : MSG.noTarget);
+                say(sprites.some(n => is.hostile(n) && shootable(n) && !is.ko(n)) ? MSG.blocked : MSG.noTarget);
                 return true;
             }
             fireAt(target);

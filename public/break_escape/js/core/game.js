@@ -2865,12 +2865,28 @@ export async function create() {
         if (window.isWalkWaiting?.()) stopClickToMove();
 
         // The revolver drawn (systems/player-gun.js, social.deduction.shot only): a person under the tap, picked by the same
-        // figure test as below, is shot or (staff) holstered for and talked to. Floor, doors, objects with nobody
-        // in front and a body's search spot return false and go on as today.
+        // figure test as below, is shot or (staff) holstered for and talked to, ahead of a door or object behind them.
+        // A tap under a person's feet is floor and walks. Doors, objects with nobody in front and a body's search spot
+        // return false and go on as today.
         if (window.playerGun?.isDrawn?.()) {
             const gunAlpha = tapAlphaAt(this);
-            const people = findNPCsAtPosition(worldX, worldY).filter(n => opaqueNear(n, worldX, worldY, gunAlpha));
-            if (window.playerGun.handleTap(worldX, worldY, { people, objects: findObjectsAtPosition(worldX, worldY) })) return;
+            const gunMod = window.playerGun;
+            const framed = findNPCsAtPosition(worldX, worldY);
+            const belowFeet = (n) => gunMod.tapBelowFeet?.(n, worldY) === true;
+            const people = framed.filter(n => !belowFeet(n) && opaqueNear(n, worldX, worldY, gunAlpha));
+            const objectsAtGunTap = findObjectsAtPosition(worldX, worldY);
+            const took = gunMod.handleTap(worldX, worldY, {
+                people,
+                objects: objectsAtGunTap,
+                underFeet: framed.some(belowFeet),
+                thingUnderTap: objectsAtGunTap.some(o => o.interactable) || !!findDoorAtPosition(worldX, worldY),
+                talk: (npc) => actOnTappedNpc(npc, worldX, worldY),
+                walk: () => {
+                    movePlayerToPoint(worldX, worldY, { onPersonBlocks: sayPersonInWay, outsideProps: true, roll: true });
+                    startHoldWalk();
+                }
+            });
+            if (took) return;
         }
 
         // A tap on anything else while still getting on a seat drops the sit (m01 touch): a cup tapped

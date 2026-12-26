@@ -2291,6 +2291,8 @@ export function installDeductionRuntime({
         startFight,
         shot,
         shotMembers,
+        /** The rite is entered: a calm member is no shot target (player-gun.js refuses before asking the server). */
+        inFinale: () => kase.finale === true,
         claimCell,
         claimRoute,
         routeHeld,
