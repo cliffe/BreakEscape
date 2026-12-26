@@ -964,6 +964,7 @@
     server takes a revealed member away). No openDoor: nobody opens a door the player has not (a shut door is a doorway fade).
     Nobody runs to lodge_vestry. The secretary stays in the office (its one door is the foyer's) and has none of these. %>
 <%
+  require 'json' # to_json below: plain-Ruby renders (JS tests) don't load it
   tide_shout = "It's inside! Run!"
   tide_maps = lambda do |id, home, exit_room, delay, shout, suspect|
     # DL51: a member's record may not read pq_*_revealed or pq_finale. So a member is held by pq_<id>_seen (the server
