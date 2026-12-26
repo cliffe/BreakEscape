@@ -66,6 +66,23 @@ test('cards: newest first, at most three, and clearing one shows the next', () =
     assert.deepEqual(home.cards(ALL, w), []);
 });
 
+test('an app that appears with something already in it says NEW APP, whichever came first', () => {
+    for (const appFirst of [true, false]) {
+        const w = fakeWindow();
+        w.gameState.globalVariables.se_captures = { a: { at: 1, note: 'From the desk note.' } };
+        if (appFirst) badges.addNews(`app:${CATCH.id}`, { content: true, badge: 'captures' }, w);
+        badges.raise('captures', 1, w);
+        if (!appFirst) badges.addNews(`app:${CATCH.id}`, { content: true, badge: 'captures' }, w);
+        const list = home.cards(ALL, w);
+        assert.deepEqual(kickers(list), ['NEW APP Catches'], `app first: ${appFirst}`);
+        if (appFirst) assert.equal(list[0].line, 'From the desk note.');
+        home.opened(CATCH, w);
+        assert.deepEqual(home.cards(ALL, w), []);
+        badges.raise('captures', 1, w);
+        assert.deepEqual(kickers(home.cards(ALL, w)), ['1 NEW Catches']);
+    }
+});
+
 test('each new technique gets its own card, cleared together by the notebook', () => {
     const w = fakeWindow();
     const NOTES = app('Notebook', 'notebook', { laptopApp: { badge: 'techniques' } });

@@ -112,7 +112,8 @@ export {
     CHECKING_TEXT, CONFIRM_TEXT, CONFIRMING_TEXT, NO_FINDINGS_TEXT, TECHNIQUES_HEADING, USE_TEXT,
     USING_TEXT, PICK_HINT_TEXT, CREDENTIAL_GRANT_TEXT, sessionGrantText, pickedText, NEEDS_HEADING,
     SWEEP_HINT_TEXT, SHARE_LOCKED_TEXT, TRY_TECHNIQUE_TEXT, HINT_BUTTON_TEXT, HINT_MARK_TEXT, HINT_NONE_TEXT,
-    FITS_THIS_TEXT, HINT_MISSING_TEXT, glanceText
+    FITS_THIS_TEXT, HINT_MISSING_TEXT, glanceText, RECORD_GRANT_TEXT, WORKED_TAG_TEXT, RECORD_GAINED_TEXT,
+    PRINT_CARDS_TEXT, workedText, checkedText
 } from './view-texts.js';
 export { displayOrder, downState, hostAction, resourceAction, shareLockable } from './view-controls.js';
 export { NOWRAP_WORD_MAX, wordsHtml, hostnameClass } from './network-view-panels.js';

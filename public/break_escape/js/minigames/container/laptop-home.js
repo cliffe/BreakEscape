@@ -135,7 +135,9 @@ export function cards(appItems, w = win()) {
             // A question to work out is its own thing, beside any new technique
             const asked = fresh.length ? badges.newsFor?.('question') : null;
             if (asked) techniques.push({ app, type: 'technique', key: 'question', seq: asked.seq, kicker: 'NOTEBOOK', name: String(app.name || ''), line: 'A new question.' });
-            if (!fresh.length) add(app, { type: 'count', seq: badges.arrivedAt?.(source) || 0, kicker: `${n} NEW`, line: sourceLine(source, n, w) });
+            // An app that has only just appeared keeps saying so, with what is waiting in it
+            const appeared = badges.newsFor?.(`app:${app.id}`);
+            if (!fresh.length) add(app, { type: appeared ? 'app' : 'count', seq, kicker: appeared ? 'NEW APP' : `${n} NEW`, line: sourceLine(source, n, w) });
         }
     }
     const out = [...byApp.values(), ...techniques];
