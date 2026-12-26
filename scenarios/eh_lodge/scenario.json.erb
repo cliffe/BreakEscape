@@ -8890,15 +8890,15 @@ CREDITS
     },
     {
       "id": "lodge_shared_login",
-      "prompt": "Last night the desk login signed in at the bar till and the front desk in the same minute. Why?",
+      "prompt": "Last night's float counts at the bar till and the front desk are both under the desk login. Why?",
       "evidence": [ { "kind": "held", "id": "lodge_staff_rota" }, { "kind": "held", "id": "card_leftover" } ],
       "options": [
         { "id": "stolen", "label": "Someone stole the login.", "reply": "Gwen and Kwame each count a float at close, as the rota says. Nobody needed to steal it." },
-        { "id": "twice", "label": "One person signed in twice by mistake.", "reply": "One person can't count two floats in two rooms in the same minute." },
+        { "id": "twice", "label": "One person signed in twice by mistake.", "reply": "The rota has two different people counting, Gwen at the front desk and Kwame at the bar." },
         { "id": "shared", "label": "Several staff use one login.", "reply": "Yes. Two people counting two floats both show up under one name." }
       ],
       "answer": "shared",
-      "because": "The rota has two people each counting a float at close, and both counts are under the desk login. One person can't do both at once, so more than one person uses it.",
+      "because": "The rota has two people each counting a float at close, and both counts are under the desk login. So more than one person uses it.",
       "lookAgain": "Set the sign-in list beside the rota: who was due to count what, and which name did each count go under?",
       "item": { "type": "technique_card", "id": "card_shared", "name": "Technique: Shared accounts", "technique_card": "shared_accounts", "sprite": "key-ring", "takeable": true, "observations": "One login for a whole team, so nobody notices one more user. Give each person their own." }
     }
