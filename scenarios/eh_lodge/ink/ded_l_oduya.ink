@@ -370,13 +370,16 @@ Delphine Oduya: Hm. Very well. #delivery: reluctant
 
 === oduya_gossip_grant ===
 Delphine Oduya: Mei Lin Hargreaves has been showing everyone a photocopied leaf of the Codex. Restricted, you know. She showed me too, very proudly. #grant_fact:lodge_hs_oduya_hargreaves_codex #delivery: amused, a touch scandalised
-// No se_intel_lodge_hs_oduya_hargreaves_codex write here: the grant sets it, and a global already true makes the grant
-// skip (social-intel.js "held"; see d69f99bc55).
+// The se_intel_lodge_hs_oduya_hargreaves_codex write comes after the Narrator line, past at least one spoken line: the
+// chat handles each line's tags before the next Continue(), so the grant has already set it. Written next to the grant,
+// ink's look-ahead could set it in the grant line's own Continue() and the grant would skip (social-intel.js "held";
+// see d69f99bc55).
 // The dealt forum claim is an aside: with no stance known it is left out, the codex line still answers the question,
 // and the follow-up topic offers the aside on a later talk once the stance is known.
 -> oduya_forum_aside ->
 ~ lodge_nar_hs_heard = true
 Narrator: Hearsay. Noted, unconfirmed.
+~ se_intel_lodge_hs_oduya_hargreaves_codex = true
 -> oduya_push_close
 
 === oduya_forum_aside ===

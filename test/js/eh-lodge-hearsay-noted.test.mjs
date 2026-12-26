@@ -11,6 +11,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -100,10 +101,38 @@ test('every hearsay fact in the scenario is granted by some lodge ink line', () 
     assert.deepEqual(missing, [], 'hearsay facts no ink line grants');
 });
 
-test('a fixed hearsay fact\'s global is set by the grant only, never by the ink (a true global makes the grant skip)', () => {
-    const all = inks.map((i) => i.text.split('\n').map(code).join('\n')).join('\n');
-    const written = fixedIds.filter((id) => new RegExp(`~\\s*se_intel_${id}\\s*=`).test(all));
-    assert.deepEqual(written, [], 'fixed hearsay facts whose se_intel global the ink writes');
+// A fixed fact's global is written twice: by the grant (social-intel.js grantFact, which skips when the global is already
+// true: "held") and by the ink after the Narrator line, so a test-driven or engine-less story still sees it. The chat runs
+// one line per Continue() and handles that line's tags before the next (ink-engine.js continue, person-chat
+// displayAccumulatedDialogue), so the ink write is safe only if ink's look-ahead has not already run it by the time the
+// grant line's Continue() returns. Checked on the compiled story, with hearsay_dealt off and on.
+test('a fixed hearsay fact\'s global is still false when its grant line is returned, and true once the knot rests', () => {
+    const inkjs = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
+    for (const id of fixedIds) {
+        const owner = inks.find((i) => i.text.split('\n').some((l) => new RegExp(`#grant_fact:\\s*${id}(?![A-Za-z0-9_])`).test(code(l))));
+        assert.ok(owner, `${id}: an ink file grants it`);
+        const lines = owner.text.split('\n');
+        const at = lines.findIndex((l) => new RegExp(`#grant_fact:\\s*${id}(?![A-Za-z0-9_])`).test(code(l)));
+        const knot = lines.slice(0, at).reverse().find((l) => /^===\s*\w+\s*===/.test(l))?.match(/^===\s*(\w+)/)[1];
+        assert.ok(knot, `${id}: grant knot found`);
+        for (const dealt of [false, true]) {
+            const story = new inkjs.Story(readFileSync(join(inkDir, owner.file.replace(/\.ink$/, '.json')), 'utf8'));
+            story.allowExternalFunctionFallbacks = true;
+            story.variablesState.hearsay_dealt = dealt;
+            story.ChoosePathString(knot);
+            let seen = false;
+            while (story.canContinue) {
+                story.Continue();
+                if (story.currentTags.some((t) => t.trim() === `grant_fact:${id}`)) {
+                    seen = true;
+                    assert.equal(story.variablesState[`se_intel_${id}`], false,
+                        `${id} (${knot}, dealt=${dealt}): the global is unset when the grant line is returned, so the grant is not skipped`);
+                }
+            }
+            assert.ok(seen, `${id} (${knot}, dealt=${dealt}): the grant line is spoken`);
+            assert.equal(story.variablesState[`se_intel_${id}`], true, `${id} (${knot}, dealt=${dealt}): the ink sets the global by the rest`);
+        }
+    }
     const undeclared = fixedIds.filter((id) => !Object.prototype.hasOwnProperty.call(sc.globalVariables || {}, `se_intel_${id}`));
     assert.deepEqual(undeclared, [], 'fixed hearsay facts with no declared se_intel global (the ink option would not see the grant)');
 });

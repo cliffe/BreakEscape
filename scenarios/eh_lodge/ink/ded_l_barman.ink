@@ -191,11 +191,14 @@ Kwame Mensah: I'd zipped the bag before I thought to ring the chairman. He'd nev
 
 === kwame_terrace ===
 Kwame Mensah: Tomasz was out on the terrace with his pipe when the bell rang, just after ten past. #grant_fact:lodge_hs_kwame_wrona_terrace
-// Hearsay H2 (fixed). No se_intel_lodge_hs_kwame_wrona_terrace write here: the grant sets it, and a global already true
-// makes the grant skip (social-intel.js "held"; see d69f99bc55).
+// Hearsay H2 (fixed). The se_intel_lodge_hs_kwame_wrona_terrace write comes after the Narrator line, two spoken lines
+// past the grant: the chat handles each line's tags before the next Continue(), so the grant has already set it. Written
+// next to the grant, ink's look-ahead could set it in the grant line's own Continue() and the grant would skip
+// (social-intel.js "held"; see d69f99bc55).
 Kwame Mensah: I could see his smoke from here. He came back in smelling like a bonfire, same as always.
 ~ lodge_nar_hs_heard = true
 Narrator: Hearsay. Noted, unconfirmed.
+~ se_intel_lodge_hs_kwame_wrona_terrace = true
 -> hub.topics
 
 === kwame_glasses ===
