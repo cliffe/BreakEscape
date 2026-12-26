@@ -1431,6 +1431,7 @@ module ValidateSocial
 
           issues << err("DL30: cell '#{f}' is granted by #{via} '#{id}', which its routes do not declare: the server would refuse the claim")
         end
+        routes.each { |r| issues.concat(remote_pc_issues(d, f, r)) }
         routes.select { |r| r['via'] == 'favour' }.each do |r|
           next if d.favour_cells?
 
@@ -1443,6 +1444,24 @@ module ValidateSocial
         end
       end
       issues.concat(claim_free_grants(d))
+    end
+
+    # A route's `remotePc` (a session on that PC stands in for reaching the room) belongs on a trigger or object route
+    # and names a sign-in PC in the route's own room.
+    def self.remote_pc_issues(d, fact, route)
+      return [] unless route.key?('remotePc')
+
+      at = "DL30: cell '#{fact}': #{route['via']} route '#{route['id']}'"
+      pc_id = route['remotePc']
+      return [err("#{at} has a remotePc, which only trigger and object routes read")] unless %w[trigger object].include?(route['via'])
+
+      entry = BreakEscape::AccessIdentities.room_objects(d.json).find do |e|
+        e[:object]['id'] == pc_id && BreakEscape::AccessIdentities.login_pc?(e[:object])
+      end
+      return [err("#{at} has remotePc '#{pc_id}', which is not a sign-in PC")] unless entry
+      return [] if entry[:room] == route_room(d, route)
+
+      [err("#{at} has remotePc '#{pc_id}', which is not in the route's room")]
     end
 
     # A cell grant in a list whose route form carries no claimable route

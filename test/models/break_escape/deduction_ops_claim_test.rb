@@ -169,6 +169,19 @@ module BreakEscape
       assert dl30(data).any? { |m| m.include?("DL30: cell 'f'") }
     end
 
+    test 'DL30 takes a remotePc only on a trigger or object route, naming a sign-in PC in the route\'s room' do
+      check = lambda do |route|
+        ValidateSocial::Deduction.remote_pc_issues(lodge, 'f', route).map(&:to_s)
+      end
+      room = lodge.json['rooms'].keys.first
+      good = { 'via' => 'trigger', 'id' => 't', 'room' => room, 'remotePc' => 'booking_srv' }
+      assert_empty check.call(good)
+      assert_empty check.call(good.except('remotePc'))
+      assert_match(/only trigger and object/, check.call(good.merge('via' => 'npc')).first)
+      assert_match(/not a sign-in PC/, check.call(good.merge('remotePc' => 'nope')).first)
+      assert_match(/not in the route's room/, check.call(good.merge('room' => 'elsewhere')).first)
+    end
+
     # The real use_technique! writes opsUsed, then the claim is accepted: pins the id format end to end.
     class Integration < ActionDispatch::IntegrationTest
       include Engine.routes.url_helpers

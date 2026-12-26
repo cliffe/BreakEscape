@@ -2374,7 +2374,8 @@
               "id": {"type": "string"},
               "place": {"type": "string"},
               "closedBy": {"oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 4}]},
-              "room": {"type": "string", "x-ref": "room"}
+              "room": {"type": "string", "x-ref": "room"},
+              "remotePc": {"type": "string", "x-ref": "object", "description": "trigger and object routes only: a login PC. A live session there counts as having reached the route's room, so a clue on that PC can be earned over the network."}
             },
             "patternProperties": {"^_": {}},
             "additionalProperties": false

@@ -1474,11 +1474,20 @@ module BreakEscape
       when 'npc' then npc_encountered?(id) && !npc_claim_closed?(id)
       when 'object', 'trigger'
         room = BreakEscape::DeductionRoutes.room_of(scenario_data, route, story_texts: deduction_story_texts)
-        room.is_a?(String) && player_reached_room?(room) && route_source_reachable?(via, id)
+        return false unless room.is_a?(String) && (player_reached_room?(room) || route_pc_session?(route))
+
+        route_source_reachable?(via, id)
       when 'mail' then found_mail_claim_ok?(fact)
       when 'ops' then technique_finding_used?(route['id'])
       else true
       end
+    end
+
+    # A route whose clue is on a PC can also be read over the network. Its `remotePc` names that PC, and a session held
+    # there now stands in for having been in the room. The PC comes from the scenario, never from the claim.
+    def route_pc_session?(route)
+      pc_id = route['remotePc']
+      pc_id.is_a?(String) && !pc_id.empty? && !session_access(pc_id).nil?
     end
 
     # Review routeheld major P: a reached room is not enough for an object or trigger claim, or a forged claim would earn
