@@ -143,7 +143,7 @@ const TABLE = {
     fightConfirmNotYet: 'Not yet',
     fightRefused: "You can't start that now.",
     // EH1 revolver (T4 4.3): "Not yet" (fightConfirmNotYet) comes first
-    shotConfirm: 'Fire here? <names> will each take it as an accusation.',
+    shotConfirm: 'Fire here? <names> will take it as an accusation.',
     shotConfirmYes: 'Fire',
     shotWitnesses: '<names> will see it.',
     fightSlow: 'No answer yet. If it goes through, the fight starts.',

@@ -557,8 +557,8 @@ test('joinNames and the confirm text: one line for the members, one for the staf
     assert.equal(gun.joinNames(['Ana', 'Bram']), 'Ana and Bram');
     assert.equal(gun.joinNames(['Ana', 'Bram', 'Cole']), 'Ana, Bram and Cole');
     assert.equal(gun.confirmText(gun.CONFIRM_DEFAULTS, ['Ana', 'Bram', 'Cole'], ['Gwen', 'Kwame']),
-        'Fire here? Ana, Bram and Cole will each take it as an accusation.\nGwen and Kwame will see it.');
-    assert.equal(gun.confirmText(gun.CONFIRM_DEFAULTS, ['Ana']), 'Fire here? Ana will each take it as an accusation.');
+        'Fire here? Ana, Bram and Cole will take it as an accusation.\nGwen and Kwame will see it.');
+    assert.equal(gun.confirmText(gun.CONFIRM_DEFAULTS, ['Ana']), 'Fire here? Ana will take it as an accusation.');
 });
 
 test('npc_shot:<id> is emitted once, after ok; a refused shot emits nothing', async () => {
@@ -593,7 +593,7 @@ test('a shot with calm members in the room asks first, "Not yet" first and no X;
     assert.equal(held, true, 'attackers hold while it is open');
     assert.equal(handle.holdsAttacks(), false);
     assert.equal(rt.posts.length, 0, 'Not yet spends nothing');
-    assert.deepEqual(asked[0], ['Fire here? Ana and Bram will each take it as an accusation.\nGwen will see it.', 'Fire', 'Not yet', { safeFirst: true }]);
+    assert.deepEqual(asked[0], ['Fire here? Ana and Bram will take it as an accusation.\nGwen will see it.', 'Fire', 'Not yet', { safeFirst: true }]);
 });
 
 test('Fire sends the named members; one who turned hostile meanwhile is dropped; nobody calm means no confirm', async () => {

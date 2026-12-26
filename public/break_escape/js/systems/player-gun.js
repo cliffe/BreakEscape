@@ -190,7 +190,7 @@ export function confirmText(S, memberNames, staffNames = []) {
     return lines.join('\n');
 }
 export const CONFIRM_DEFAULTS = {
-    shotConfirm: 'Fire here? <names> will each take it as an accusation.',
+    shotConfirm: 'Fire here? <names> will take it as an accusation.',
     shotConfirmYes: 'Fire',
     shotWitnesses: '<names> will see it.',
     fightConfirmNotYet: 'Not yet'

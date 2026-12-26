@@ -70,6 +70,18 @@ test('the live gun\'s shotRecently is read when no seam is given', () => {
     delete window.playerGun;
 });
 
+test('the revolver drawn: no punch tip however long ago the shot was; holstered, the next turn shows it', () => {
+    const { bus, shown } = setup();
+    let drawn = true;
+    window.playerGun = { shotRecently: () => false, isDrawn: () => drawn };
+    bus.emit('npc_became_hostile', { npcId: 'g' });
+    assert.equal(shown.length, 0);
+    drawn = false;
+    bus.emit('npc_became_hostile', { npcId: 'g2' });
+    assert.equal(shown.length, 1);
+    delete window.playerGun;
+});
+
 test('hostile during a chat: nothing until the chat closes, and not marked shown meanwhile', async () => {
     const { bus, shown, state } = setup();
     state.open = true;

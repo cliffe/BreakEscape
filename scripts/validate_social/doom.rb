@@ -267,7 +267,9 @@ module ValidateSocial
           out << { source: h['source'], ded: f.ded_ids.key?(h), action: h, where: h['id'] || 'an action' }
         end
         # EH1 revolver: the shot's noise source, applied only by the shot route (Doom.doom_server_only_sources_in)
-        shot = f.json.is_a?(Hash) ? f.json.dig('social', 'deduction', 'shot') : nil
+        social = f.json.is_a?(Hash) ? f.json['social'] : nil
+        deduction = social.is_a?(Hash) ? social['deduction'] : nil
+        shot = deduction.is_a?(Hash) ? deduction['shot'] : nil
         noise = shot.is_a?(Hash) ? shot['noiseSource'] : nil
         out << { source: noise, ded: true, where: 'social.deduction.shot.noiseSource' } if noise.is_a?(String)
         f.ink.each do |file, text|

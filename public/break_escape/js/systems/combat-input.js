@@ -116,9 +116,9 @@ const TOAST_GAP_MS = 3000;
  * callout by the buttons (ui/combat-hint-callout.js), or in the toast when that is missing.
  * @returns {boolean} true if shown
  */
-/** An accepted gunshot in the last two seconds (player-gun.js shotRecently): the punch tip stays owed. */
+/** The revolver drawn, or an accepted gunshot in the last two seconds (player-gun.js): the punch tip stays owed. */
 function shotJustNow(w, deps) {
-  try { return (deps.shotRecently ?? (() => w.playerGun?.shotRecently?.() === true))() === true; } catch (e) { return false; }
+  try { return (deps.shotRecently ?? (() => w.playerGun?.shotRecently?.() === true || w.playerGun?.isDrawn?.() === true))() === true; } catch (e) { return false; }
 }
 
 export function showPastTalkingToast(npcId, deps = {}) {
