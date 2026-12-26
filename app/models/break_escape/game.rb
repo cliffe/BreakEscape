@@ -218,7 +218,110 @@ module BreakEscape
     # old page's last save cannot write the finished run into the new one. A request with no
     # runId key is still taken. Without it (a page on older code) the key is dropped with the
     # rest, as before.
-    def reset_player_state!(run_ids: false)
+    #
+    # new_case: the "New mystery" choice on a deduction case (new_case_offered?). The mission is
+    # rendered afresh with a new deal, as game creation does, inside this same game row, under the
+    # row lock, and saved in the same write as the cleared progress. Default off: Hacktivity's Reset
+    # and every older caller keep the case they were playing. Raises NewCaseRefused on a game that
+    # may not re-deal, and NewCaseRenderFailed (game untouched) when the render fails.
+    def reset_player_state!(run_ids: false, new_case: false)
+      return reset_with_new_case! if new_case
+
+      clear_run_state!(run_ids: run_ids)
+    end
+
+    # The player asked for a new case on a game that may not have one.
+    class NewCaseRefused < StandardError; end
+    # The fresh render for a new case failed; nothing was changed.
+    class NewCaseRenderFailed < StandardError; end
+
+    # May Start over deal a new case here? Only a mission with role sets (DeductionDealer.role_sets?),
+    # and never a finished game whose score a host owns (the /reset refusal, which Hacktivity's
+    # Reset also keeps). The page asks this to offer the choice; the reset asks it again.
+    def new_case_offered?
+      return false if host_owns_score? && mission_completed?
+
+      BreakEscape::DeductionDealer.role_sets?(scenario_data)
+    end
+
+    # player_state.runId is always renewed here: the page that asked is one that sends run ids, and
+    # its saves from the old case must never reach the new one.
+    def reset_with_new_case!
+      self.class.transaction do
+        # The row lock (taken again if /reset holds it already). reload, not lock!: it never raises on
+        # an in-memory change, and the new case must be built from what is stored.
+        reload(lock: true)
+        raise NewCaseRefused, 'This mission has one case only.' unless new_case_offered?
+
+        rerender_for_new_case!
+        clear_run_state!(run_ids: true)
+      end
+    end
+
+    # Render the mission afresh, exactly as creation does (generate_scenario_data: render, player
+    # preferences, a new deal, stable ids; then the format stamp and carried-over imports), never a
+    # second deal over the dealt copy. Carried from the old copy: the tooling markers (a pinned test
+    # sprite, ttsScenario) and the imported choices, so a restart never changes the player's history.
+    # Any failure puts the old scenario and totals back and raises NewCaseRenderFailed.
+    def rerender_for_new_case!
+      old_data = scenario_data
+      old_totals = [total_tasks, total_aims]
+      carry = { 'pinnedSprite' => self.class.pinned_sprite_in(old_data),
+                'ttsScenario' => old_data.is_a?(Hash) ? old_data['ttsScenario'] : nil }
+      begin
+        forget_scenario_memos! # the fresh copy's preparation must not read the old one's memos
+        self.scenario_data = nil
+        generate_scenario_data(carry: carry)
+        stamp_format_version
+        resolve_imported_globals
+        keep_imported_globals!(old_data)
+        set_scoring_totals
+        raise 'render produced no scenario' unless scenario_data.is_a?(Hash) && scenario_data.present?
+
+        forget_scenario_memos!
+      rescue StandardError => e
+        self.scenario_data = old_data
+        self.total_tasks, self.total_aims = old_totals
+        forget_scenario_memos!
+        Rails.logger.error "[BreakEscape] new case render failed for game #{id}: #{e.class}: #{e.message}"
+        raise NewCaseRenderFailed, 'The new case could not be set up. Your game has not changed.'
+      end
+    end
+
+    # The old copy's imported values and records win for every import both copies declare; an import
+    # only the fresh copy declares keeps the value resolve_imported_globals just looked up.
+    def keep_imported_globals!(old_data)
+      old_record = old_data.is_a?(Hash) ? old_data['importedGlobals'] : nil
+      record = scenario_data['importedGlobals']
+      return unless old_record.is_a?(Hash) && record.is_a?(Hash)
+
+      old_globals = old_data['globalVariables'].is_a?(Hash) ? old_data['globalVariables'] : {}
+      globals = scenario_data['globalVariables'] ||= {}
+      record.each_key do |name|
+        next unless old_record.key?(name) && old_globals.key?(name)
+
+        globals[name] = old_globals[name]
+        record[name] = old_record[name]
+      end
+    end
+
+    # Per-object memos read from scenario_data (the solution among them). A new case replaces
+    # scenario_data on this same object, so none may answer from the old copy.
+    SCENARIO_MEMO_IVARS = %i[
+      @account_only_ids_memo @authored_capture_secrets @carriable_object_index @carried_step_chains
+      @carried_step_ids @collect_reads_cache @declared_grants @deduction_truth @hard_access_capture_values
+      @held_item_global_sources @key_pins_index @lock_referenced_object_ids @needs_npc_ids
+      @npc_story_delta_rules @npc_story_scenario @reach_cache @scenario_room_ids @second_step_ids
+      @secret_sources @step_object_homes @usb_habit_stick_ids
+    ].freeze
+
+    def forget_scenario_memos!
+      SCENARIO_MEMO_IVARS.each { |iv| remove_instance_variable(iv) if instance_variable_defined?(iv) }
+    end
+    private :reset_with_new_case!, :rerender_for_new_case!, :keep_imported_globals!, :forget_scenario_memos!
+
+    # Today's Start over: clear the run, keep the case.
+    def clear_run_state!(run_ids:)
       # unlockedAvatars: a reset must not take back avatars a completed run earned.
       # storySnapshot: the last finished run's choices, which later missions
       # import (CarryOver). A concluded game from before snapshots existed gets
@@ -241,6 +344,7 @@ module BreakEscape
       self.score = calculate_task_score.round
       save!
     end
+    private :clear_run_state!
 
     # Room management
     def unlock_room!(room_id)
@@ -10471,7 +10575,8 @@ module BreakEscape
       end
     end
 
-    def generate_scenario_data
+    # carry: only from rerender_for_new_case! (tooling markers of the copy it replaces).
+    def generate_scenario_data(carry: nil)
       # Only generate scenario data if it's not already set (e.g., in tests)
       return if self.scenario_data.present?
 
@@ -10502,6 +10607,13 @@ module BreakEscape
       # whatever was interpolated into the template. tools/playtest stamps it after create.
       self.class.strip_pinned_sprite!(scenario_data)
       self.class.strip_tts_scenario!(scenario_data)
+      # A new case on Start over (rerender_for_new_case!) puts back the markers tooling stamped on
+      # the old copy, before the preferences below read the pin.
+      if carry&.dig('pinnedSprite')
+        scenario_data['player'] = {} unless scenario_data['player'].is_a?(Hash)
+        scenario_data['player']['pinnedSprite'] = carry['pinnedSprite']
+      end
+      scenario_data['ttsScenario'] = carry['ttsScenario'] if carry&.dig('ttsScenario')
 
       # Inject player preferences into scenario
       inject_player_preferences(self.scenario_data)

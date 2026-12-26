@@ -256,6 +256,8 @@
       playerSprite: '<%= @game.player_sprite_for(@player_preference) || 'male_hacker_hood_v2' %>',
       hasProgress: <%= @game.has_progress? ? 'true' : 'false' %>,
       hasSiblings: <%= @save_list.total > 1 ? 'true' : 'false' %>,
+      // true when Start over may deal a new case (Game#new_case_offered?: a deduction case); the confirm then offers Same mystery or New mystery
+      newCaseOffered: <%= @game.new_case_offered? ? 'true' : 'false' %>,
       // Plain string: none | live | released. A released set gets no panel, widget or activate URL.
       vmSetState: '<%= _vm_set_state %>',
       vmPanelUrl: '<%= BreakEscape::Mission.hacktivity_mode? && _vm_set_state != 'released' ? vm_panel_game_path(@game) : '' %>',
@@ -526,7 +528,8 @@
         ? window.BreakEscapeSessionRestartConfirm.installRestartConfirm({
             apiBasePath: window.breakEscapeConfig.apiBasePath,
             csrfToken: window.breakEscapeConfig.csrfToken,
-            concluded: !!window.breakEscapeConfig.missionConcludedAt
+            concluded: !!window.breakEscapeConfig.missionConcludedAt,
+            newCaseOffered: window.breakEscapeConfig.newCaseOffered === true
           })
         : null;
 

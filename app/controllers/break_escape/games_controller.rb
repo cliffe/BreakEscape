@@ -298,10 +298,17 @@ module BreakEscape
 
       # runIds: true only from a page that sends the run id back (session-restart-confirm.js);
       # anything else restarts as before, with no run id. It picks between those two only.
-      @game.reset_player_state!(run_ids: params[:runIds] == true)
+      # newCase: true only from the confirm's "New mystery" (deduction cases): the model decides
+      # whether this game may re-deal and refuses otherwise. The reply never describes the deal.
+      @game.reset_player_state!(run_ids: params[:runIds] == true, new_case: params[:newCase] == true)
       render json: { success: true }
     rescue Pundit::NotAuthorizedError
       raise
+    rescue Game::NewCaseRefused
+      render json: { success: false, reason: 'one_case', error: 'This mission has one case only. Nothing was changed.' },
+             status: :unprocessable_entity
+    rescue Game::NewCaseRenderFailed => e
+      render json: { success: false, reason: 'new_case_failed', error: e.message }, status: :internal_server_error
     rescue => e
       Rails.logger.error "[BreakEscape] reset error: #{e.message}"
       render json: { success: false, error: e.message }, status: :internal_server_error
