@@ -2568,7 +2568,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             const safeChecks = this.profile !== 'awareness' ? 0 : (result.answers || []).filter((a) =>
                 genuineCheckSafe(this.messages.find((m) => m.id === a.id), a, this.set?.scoring)).length;
             addNum(handledRightLabel, `${result.realHandledRight} of ${result.realTotal}` +
-                (safeChecks ? `, and ${safeChecks} more safely checked first` : ''), 'realTrusted');
+                (safeChecks ? `, and ${safeChecks} more safely checked` : ''), 'realTrusted');
             if (this.profile === 'analyst') addNum('False alarms', String(result.falseAlarms), 'falseAlarms');
             // E11 m4: this row sits beside "reported ... and N more checked by another route", which
             // counts phish checked (phishVerified). Count the same thing here so the two agree; a

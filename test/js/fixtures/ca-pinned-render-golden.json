@@ -154,7 +154,7 @@
      "|Reported rather than just deleted",
      "reported|4 of 4",
      "|Real calls and emails handled right",
-     "realTrusted|0 of 6, and 6 more safely checked first"
+     "realTrusted|0 of 6, and 6 more safely checked"
     ],
     "debriefSummary": "How much you read right: 72%. Phish caught: 4 of 4 (4 reported)",
     "debriefTeam": "Of the phish this round, you reported or checked 4.",
@@ -285,7 +285,7 @@
      "|Reported rather than just deleted",
      "reported|4 of 4",
      "|Real calls and emails handled right",
-     "realTrusted|0 of 6, and 6 more safely checked first"
+     "realTrusted|0 of 6, and 6 more safely checked"
     ],
     "debriefSummary": "How much you read right: 72%. Phish caught: 4 of 4 (4 reported)",
     "debriefTeam": "Of the phish this round, you reported or checked 4.",
@@ -416,7 +416,7 @@
      "|Reported rather than just deleted",
      "reported|5 of 5",
      "|Real voicemails and emails handled right",
-     "realTrusted|0 of 5, and 5 more safely checked first"
+     "realTrusted|0 of 5, and 5 more safely checked"
     ],
     "debriefSummary": "How much you read right: 70%. Phish caught: 5 of 5 (5 reported)",
     "debriefTeam": "Of the phish this round, you reported or checked 5.",
@@ -545,7 +545,7 @@
      "|Reported rather than just deleted",
      "reported|5 of 5",
      "|Real voicemails and emails handled right",
-     "realTrusted|0 of 5, and 5 more safely checked first"
+     "realTrusted|0 of 5, and 5 more safely checked"
     ],
     "debriefSummary": "How much you read right: 70%. Phish caught: 5 of 5 (5 reported)",
     "debriefTeam": "Of the phish this round, you reported or checked 5.",
@@ -674,7 +674,7 @@
      "|Reported rather than just deleted",
      "reported|4 of 4",
      "|Real mail handled right",
-     "realTrusted|0 of 6, and 6 more safely checked first"
+     "realTrusted|0 of 6, and 6 more safely checked"
     ],
     "debriefSummary": "How much you read right: 72%. Phish caught: 4 of 4 (4 reported)",
     "debriefTeam": "Of the phish this round, you reported or checked 4.",
@@ -805,7 +805,7 @@
      "|Reported rather than just deleted",
      "reported|4 of 4",
      "|Real mail handled right",
-     "realTrusted|0 of 6, and 6 more safely checked first"
+     "realTrusted|0 of 6, and 6 more safely checked"
     ],
     "debriefSummary": "How much you read right: 72%. Phish caught: 4 of 4 (4 reported)",
     "debriefTeam": "Of the phish this round, you reported or checked 4.",
@@ -1186,7 +1186,7 @@
      "|Reported rather than just deleted",
      "reported|4 of 4",
      "|Real voicemails, calls, prompts and emails handled right",
-     "realTrusted|1 of 6, and 5 more safely checked first"
+     "realTrusted|1 of 6, and 5 more safely checked"
     ],
     "debriefSummary": "How much you read right: 78%. Phish caught: 4 of 4 (4 reported)",
     "debriefTeam": "Of the phish this round, you reported or checked 4.",
@@ -1327,7 +1327,7 @@
      "|Reported rather than just deleted",
      "reported|4 of 4",
      "|Real prompts, voicemails, calls and emails handled right",
-     "realTrusted|1 of 6, and 5 more safely checked first"
+     "realTrusted|1 of 6, and 5 more safely checked"
     ],
     "debriefSummary": "How much you read right: 78%. Phish caught: 4 of 4 (4 reported)",
     "debriefTeam": "Of the phish this round, you reported or checked 4.",
@@ -1718,7 +1718,7 @@
      "|Reported rather than just deleted",
      "reported|4 of 4",
      "|Real texts, notices and emails handled right",
-     "realTrusted|0 of 6, and 6 more safely checked first"
+     "realTrusted|0 of 6, and 6 more safely checked"
     ],
     "debriefSummary": "How much you read right: 72%. Phish caught: 4 of 4 (4 reported)",
     "debriefTeam": "Of the phish this round, you reported or checked 4.",
@@ -1849,7 +1849,7 @@
      "|Reported rather than just deleted",
      "reported|4 of 4",
      "|Real notices, texts and emails handled right",
-     "realTrusted|0 of 6, and 6 more safely checked first"
+     "realTrusted|0 of 6, and 6 more safely checked"
     ],
     "debriefSummary": "How much you read right: 72%. Phish caught: 4 of 4 (4 reported)",
     "debriefTeam": "Of the phish this round, you reported or checked 4.",
@@ -1980,7 +1980,7 @@
      "|Reported rather than just deleted",
      "reported|4 of 4",
      "|Real calls and emails handled right",
-     "realTrusted|0 of 6, and 6 more safely checked first"
+     "realTrusted|0 of 6, and 6 more safely checked"
     ],
     "debriefSummary": "How much you read right: 72%. Phish caught: 4 of 4 (4 reported)",
     "debriefTeam": "Of the phish this round, you reported or checked 4.",
@@ -2111,7 +2111,7 @@
      "|Reported rather than just deleted",
      "reported|4 of 4",
      "|Real calls and emails handled right",
-     "realTrusted|0 of 6, and 6 more safely checked first"
+     "realTrusted|0 of 6, and 6 more safely checked"
     ],
     "debriefSummary": "How much you read right: 72%. Phish caught: 4 of 4 (4 reported)",
     "debriefTeam": "Of the phish this round, you reported or checked 4.",
@@ -2242,7 +2242,7 @@
      "|Reported rather than just deleted",
      "reported|5 of 5",
      "|Real voicemails and emails handled right",
-     "realTrusted|0 of 5, and 5 more safely checked first"
+     "realTrusted|0 of 5, and 5 more safely checked"
     ],
     "debriefSummary": "How much you read right: 70%. Phish caught: 5 of 5 (5 reported)",
     "debriefTeam": "Of the phish this round, you reported or checked 5.",
@@ -2371,7 +2371,7 @@
      "|Reported rather than just deleted",
      "reported|5 of 5",
      "|Real voicemails and emails handled right",
-     "realTrusted|0 of 5, and 5 more safely checked first"
+     "realTrusted|0 of 5, and 5 more safely checked"
     ],
     "debriefSummary": "How much you read right: 70%. Phish caught: 5 of 5 (5 reported)",
     "debriefTeam": "Of the phish this round, you reported or checked 5.",
@@ -2500,7 +2500,7 @@
      "|Reported rather than just deleted",
      "reported|4 of 4",
      "|Real mail handled right",
-     "realTrusted|0 of 6, and 6 more safely checked first"
+     "realTrusted|0 of 6, and 6 more safely checked"
     ],
     "debriefSummary": "How much you read right: 72%. Phish caught: 4 of 4 (4 reported)",
     "debriefTeam": "Of the phish this round, you reported or checked 4.",
@@ -2631,7 +2631,7 @@
      "|Reported rather than just deleted",
      "reported|4 of 4",
      "|Real mail handled right",
-     "realTrusted|0 of 6, and 6 more safely checked first"
+     "realTrusted|0 of 6, and 6 more safely checked"
     ],
     "debriefSummary": "How much you read right: 72%. Phish caught: 4 of 4 (4 reported)",
     "debriefTeam": "Of the phish this round, you reported or checked 4.",
@@ -3012,7 +3012,7 @@
      "|Reported rather than just deleted",
      "reported|4 of 4",
      "|Real prompts, voicemails, calls and emails handled right",
-     "realTrusted|1 of 6, and 5 more safely checked first"
+     "realTrusted|1 of 6, and 5 more safely checked"
     ],
     "debriefSummary": "How much you read right: 78%. Phish caught: 4 of 4 (4 reported)",
     "debriefTeam": "Of the phish this round, you reported or checked 4.",
@@ -3153,7 +3153,7 @@
      "|Reported rather than just deleted",
      "reported|4 of 4",
      "|Real voicemails, calls, prompts and emails handled right",
-     "realTrusted|1 of 6, and 5 more safely checked first"
+     "realTrusted|1 of 6, and 5 more safely checked"
     ],
     "debriefSummary": "How much you read right: 78%. Phish caught: 4 of 4 (4 reported)",
     "debriefTeam": "Of the phish this round, you reported or checked 4.",
@@ -3544,7 +3544,7 @@
      "|Reported rather than just deleted",
      "reported|4 of 4",
      "|Real notices, texts and emails handled right",
-     "realTrusted|0 of 6, and 6 more safely checked first"
+     "realTrusted|0 of 6, and 6 more safely checked"
     ],
     "debriefSummary": "How much you read right: 72%. Phish caught: 4 of 4 (4 reported)",
     "debriefTeam": "Of the phish this round, you reported or checked 4.",
@@ -3675,7 +3675,7 @@
      "|Reported rather than just deleted",
      "reported|4 of 4",
      "|Real texts, notices and emails handled right",
-     "realTrusted|0 of 6, and 6 more safely checked first"
+     "realTrusted|0 of 6, and 6 more safely checked"
     ],
     "debriefSummary": "How much you read right: 72%. Phish caught: 4 of 4 (4 reported)",
     "debriefTeam": "Of the phish this round, you reported or checked 4.",

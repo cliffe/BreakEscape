@@ -192,7 +192,7 @@ test('the results summary names safe checks beside "handled right", and adds not
         const { set } = load(`ca_pre_${topic}_${order}`);
         const all = handledRightLine(set, 'verify');
         assert.ok(all.safe >= 2, `${topic} ${order}`);
-        assert.equal(all.text, `${all.total - all.safe} of ${all.total}, and ${all.safe} more safely checked first`, `${topic} ${order}`);
+        assert.equal(all.text, `${all.total - all.safe} of ${all.total}, and ${all.safe} more safely checked`, `${topic} ${order}`);
         assert.match(handledRightLine(set, 'trust').text, /^\d+ of \d+$/, `${topic} ${order}`);
     }
 });
