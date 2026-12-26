@@ -191,6 +191,8 @@ export function refreshInventoryTray() {
                     drawTrayMark(slot, state.mark);
                     // The worn frame and "(worn)" label of a worn wearable (wearables.js)
                     window.wearables?.decorateSlot?.(item);
+                    // The drawn frame and tag of a drawn revolver (player-gun.js)
+                    window.playerGun?.decorateSlot?.(item);
                 }
                 if (before && key && !before.has(key) && !trayRestored.has(item) && state.holderId) {
                     filedArrivals.push({ item, holderId: state.holderId });

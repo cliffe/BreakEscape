@@ -188,22 +188,22 @@ export function installPlayerGun(scene, deps = {}) {
         return (w.inventory?.items || []).filter(it => it?.scenarioData?.type === GUN_ITEM_TYPE);
     }
     /** The drawn state on the revolver's tray slot: a red frame and a "DRAWN n" tag (n = rounds left). */
-    function decorate() {
-        for (const item of gunItems()) {
-            const slot = item?.parentElement;
-            if (!slot?.classList) continue;
-            slot.classList.toggle(DRAWN_CLASS, drawn);
-            let label = slot.querySelector?.(':scope > .tray-gun-label');
-            if (drawn) {
-                if (!label && typeof document !== 'undefined') {
-                    label = document.createElement('span');
-                    label.className = 'tray-gun-label';
-                    slot.appendChild(label);
-                }
-                if (label) label.textContent = `DRAWN ${gate.rounds}`;
-            } else if (label) label.remove();
-        }
+    /** One tray item; the tray refresh (inventory.js) calls this too, so a redraw keeps the frame and tag. */
+    function decorateSlot(item) {
+        const slot = item?.parentElement;
+        if (item?.scenarioData?.type !== GUN_ITEM_TYPE || !slot?.classList) return;
+        slot.classList.toggle(DRAWN_CLASS, drawn);
+        let label = slot.querySelector?.(':scope > .tray-gun-label');
+        if (drawn) {
+            if (!label && typeof document !== 'undefined') {
+                label = document.createElement('span');
+                label.className = 'tray-gun-label';
+                slot.appendChild(label);
+            }
+            if (label) label.textContent = `DRAWN ${gate.rounds}`;
+        } else if (label) label.remove();
     }
+    const decorate = () => gunItems().forEach(decorateSlot);
 
     function stopAndFace(npc) {
         try { w.endWaitingWalk?.(); } catch (e) { /* none waiting */ }
@@ -267,6 +267,7 @@ export function installPlayerGun(scene, deps = {}) {
         inFlight: () => gate.inFlight,
         isDrawn: () => drawn,
         ownsItem: (data) => data?.type === GUN_ITEM_TYPE,
+        decorateSlot,
         draw() { if (drawn) return; drawn = true; decorate(); },
         holster() { if (!drawn) return; drawn = false; decorate(); },
         toggle() { if (drawn) handle.holster(); else handle.draw(); },

@@ -3,10 +3,11 @@
 // game's rule and not a stub's. Run with: node test/js/player-gun.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, cpSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { JSDOM } from 'jsdom';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js');
 const dir = mkdtempSync(join(tmpdir(), 'player-gun-'));
@@ -210,4 +211,50 @@ test('fireKeyTarget skips the blocked and the downed', () => {
     const list = [{ d: 1, hostile: true, ko: true }, { d: 2, hostile: true, wall: true }, { d: 3, hostile: true }];
     const target = fireKeyTarget(list, { hostile: (n) => n.hostile, ko: (n) => !!n.ko, distance: (n) => n.d, clear: (n) => !n.wall });
     assert.equal(target.d, 3);
+});
+
+// ---- the tray redraw -------------------------------------------------------
+
+test('a tray redraw keeps the DRAWN tag and frame on a rebuilt slot', async () => {
+    // inventory.js with its imports stubbed (as wearable-hooks.test.mjs does)
+    const stubs = {
+        '../core/rooms.js': 'export const rooms = {};',
+        './ink/ink-engine.js': 'export default class InkEngine {}',
+        '../config.js': "export const CSRF_TOKEN = 'c'; export function getApiBase() { return ''; } export function getCsrfToken() { return 'c'; }",
+        '../ui/info-label.js': 'export function setHudLabel() {} export function clearHudLabel() {}'
+    };
+    let code = readFileSync(join(root, 'systems/inventory.js'), 'utf8');
+    Object.entries(stubs).forEach(([from, src], i) => {
+        assert.ok(code.includes(`'${from}'`), from);
+        writeFileSync(join(dir, `systems/stub${i}.js`), src);
+        code = code.split(`'${from}'`).join(`'./stub${i}.js'`);
+    });
+    writeFileSync(join(dir, 'systems/inventory.js'), code);
+    // The rest of its imports as they are; force: false keeps the stubs and the rewritten files
+    for (const d of ['systems', 'utils']) cpSync(join(root, d), join(dir, d), { recursive: true, force: false });
+    const { document } = new JSDOM('<div id="tray"></div>').window;
+    globalThis.document = document;
+    const { handle } = live({ sprites: [] });
+    const inventory = await import(join(dir, 'systems/inventory.js'));
+    const img = document.createElement('img');
+    img.scenarioData = { id: 'bs_revolver', type: 'revolver', name: 'Revolver' };
+    const newSlot = () => {
+        const slot = document.createElement('div');
+        slot.className = 'inventory-slot';
+        slot.appendChild(img);
+        document.getElementById('tray').replaceChildren(slot);
+        return slot;
+    };
+    newSlot();
+    window.inventory = { items: [img] };
+    handle.draw();
+    const slot = newSlot();
+    inventory.refreshInventoryTray();
+    assert.ok(slot.classList.contains('tray-gun-drawn'));
+    assert.equal(slot.querySelector('.tray-gun-label')?.textContent, 'DRAWN 6');
+    handle.holster();
+    inventory.refreshInventoryTray();
+    assert.equal(slot.classList.contains('tray-gun-drawn'), false);
+    assert.equal(slot.querySelector('.tray-gun-label'), null);
+    delete globalThis.document;
 });
