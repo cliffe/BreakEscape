@@ -1087,3 +1087,33 @@
     background: #2f8cff;
     box-shadow: 0 0 0 2px #22324f;
 }
+
+/* ── A laptop's own frame (pc-monitor-laptop, added by laptop-home.js: an ordinary PC is
+   untouched) ── */
+.pc-monitor.pc-monitor-laptop .pc-monitor-bezel {
+    background: #0f1b20;
+    border-color: #4d6b70;
+    box-shadow: none;
+}
+
+.pc-monitor.pc-monitor-laptop .pc-monitor-cam { display: none; }
+
+.pc-monitor-laptop-art {
+    position: absolute;
+    top: calc((var(--pc-bezel-top, 38px) - 36px) / 2);
+    left: var(--pc-bezel-side, 20px);
+    width: 48px;
+    height: 36px;
+    object-fit: contain;
+    image-rendering: pixelated;
+    pointer-events: none;
+}
+
+.pc-monitor.pc-monitor-laptop .pc-monitor-name {
+    left: calc(var(--pc-bezel-side, 20px) + 56px);
+    top: calc(var(--pc-bezel-top, 38px) / 2 - 8px);
+    max-width: calc(100% - 2 * var(--pc-bezel-side, 20px) - 100px);
+    font-size: 16px;
+    line-height: 16px;
+    color: #d2a94c;
+}
