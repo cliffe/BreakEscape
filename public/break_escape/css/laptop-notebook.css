@@ -30,6 +30,7 @@
 .nb-option:disabled { opacity: 0.6; cursor: default; }
 .nb-option-no { flex: 0 0 auto; min-width: 24px; text-align: center; border: 2px solid #6b5a3a; }
 .nb-wrong { display: flex; gap: 8px; margin: 0; padding: 6px 8px; font-size: 16px; color: #8a1c14; border: 2px solid #8a1c14; }
+.nb-look { display: block; }
 .nb-learned { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; padding: 8px;
     font-size: 16px; line-height: 24px; overflow-wrap: anywhere; border: 2px solid #2f6b2f; background: #f3f6e4; }
 .nb-learned-text { display: flex; flex-direction: column; flex: 1 1 200px; }

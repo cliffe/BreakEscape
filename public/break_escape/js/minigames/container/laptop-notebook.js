@@ -17,6 +17,9 @@ const SCENE_TYPE = 'laptop-notebook';
 const win = () => (typeof window !== 'undefined' ? window : {});
 const text = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 
+/** A refused pick: the reply, and where to look again when the question says. */
+const refusalLines = (body) => ({ said: text(body?.reply) || text(body?.error) || FAILED_TEXT, look: text(body?.lookAgain) });
+
 export const EMPTY_TEXT = 'Nothing in here yet. Techniques turn up in notes, on machines and from people.';
 export const KNACK_TEXT = 'You have the knack: a check now settles what this fits.';
 export const TALK_TEXT = 'For talking to people';
@@ -164,11 +167,10 @@ export class LaptopNotebookMinigame extends MinigameScene {
                     this.scrollToLearned = true;
                 }
             } else {
-                this.wrong.set(question.id, text(res?.reply) || text(res?.error) || FAILED_TEXT);
+                this.wrong.set(question.id, refusalLines(res));
             }
         } catch (e) {
-            const said = e?.status === 422 ? text(e.body?.reply) || text(e.body?.error) : null;
-            this.wrong.set(question.id, said || FAILED_TEXT);
+            this.wrong.set(question.id, refusalLines(e?.status === 422 ? e.body : null));
         }
         this.busy = null;
         if (this.closed) return;
@@ -276,7 +278,9 @@ export class LaptopNotebookMinigame extends MinigameScene {
             const p = el('p', 'nb-wrong');
             p.setAttribute('role', 'alert');
             p.dataset.reply = q.id;
-            p.append(el('span', 'nb-cross', 'X'), el('span', '', wrong));
+            const said = el('span', '', wrong.said);
+            if (wrong.look) said.appendChild(el('span', 'nb-look', wrong.look));
+            p.append(el('span', 'nb-cross', 'X'), said);
             box.appendChild(p);
         }
         return box;

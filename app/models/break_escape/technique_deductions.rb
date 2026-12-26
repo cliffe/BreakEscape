@@ -9,7 +9,8 @@ module BreakEscape
   # and is hard, except `talked` (an ink-set global, best-effort) and the read half of `feed_fact`.
   #
   # An option may carry a `reply`, one or two sentences on why it fits or does not. It goes to the
-  # browser only in the answer to a pick of that option.
+  # browser only in the answer to a pick of that option. A question may carry `lookAgain`, where to
+  # look next; it goes to the browser only with the refusal of a wrong pick.
   #
   # A wrong pick costs nothing and is not recorded: with three to six options a player can always
   # guess through. Accepted (LAPTOP_PLAN 28/29: a wrong pick shows the finding's kind). The card
@@ -22,6 +23,7 @@ module BreakEscape
 
     SOLVED_KEY = 'techniqueDeductionsSolved'.freeze
     PARAM_MAX = 64
+    LOOK_AGAIN_MAX = 239
     WRONG_PICK = "That doesn't fit what you've read.".freeze
     NOT_YET = 'You have not read enough to answer that yet.'.freeze
     KNOWN = 'You knew this one'.freeze
@@ -63,6 +65,8 @@ module BreakEscape
       unless pick.is_a?(String) && pick == entry['answer']
         refusal = deduction_refusal('wrong_pick', WRONG_PICK)
         refusal[:body][:reply] = reply if reply
+        look = technique_deduction_look_again(entry)
+        refusal[:body][:lookAgain] = look if look
         return refusal
       end
 
@@ -107,6 +111,11 @@ module BreakEscape
       option = entry['options'].grep(Hash).find { |o| o['id'] == pick }
       reply = option && option['reply']
       reply.is_a?(String) && !reply.strip.empty? ? reply : nil
+    end
+
+    def technique_deduction_look_again(entry)
+      look = entry['lookAgain']
+      look.is_a?(String) && !look.strip.empty? && look.length <= LOOK_AGAIN_MAX ? look : nil
     end
 
     def technique_deduction_options(entry)

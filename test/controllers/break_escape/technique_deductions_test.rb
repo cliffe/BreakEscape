@@ -114,7 +114,8 @@ module BreakEscape
     test 'a wrong pick adds nothing and can be tried again' do
       open_up
       body = refused('wrong_pick', 'late')
-      assert_equal %w[error reason reply success], body.keys.sort
+      assert_equal %w[error lookAgain reason reply success], body.keys.sort
+      assert_equal look_again, body['lookAgain']
       assert_equal "That doesn't fit what you've read.", body['error']
       assert_equal replies['late'], body['reply'], 'the reply of the option picked, and only that one'
       answer
@@ -123,6 +124,41 @@ module BreakEscape
 
     def replies
       DeduceScenario.data['techniqueDeductions'].first['options'].to_h { |o| [o['id'], o['reply']] }
+    end
+
+    def look_again
+      DeduceScenario.data['techniqueDeductions'].first['lookAgain']
+    end
+
+    test 'lookAgain goes only with the refusal of a wrong pick on an open question' do
+      assert_not refused('not_yet', 'late').key?('lookAgain'), 'evidence missing'
+      take_rota
+      assert_not refused('not_yet', 'late').key?('lookAgain'), 'some evidence missing'
+      build
+      open_up
+      list
+      assert_not_includes response.body, look_again
+      assert_not_includes response.body, 'lookAgain'
+      get path('scenario'), as: :json
+      assert_not_includes response.body, look_again
+      assert_equal look_again, refused('wrong_pick', 'weak')['lookAgain']
+      assert_not answer.key?('lookAgain'), 'right pick'
+      assert_not answer('late').key?('lookAgain'), 'already known'
+    end
+
+    test 'a lookAgain that is not a short non-blank string is not sent' do
+      ['', '   ', 'x' * 240, 7, ['text'], nil].each do |bad|
+        data = DeduceScenario.data
+        data['techniqueDeductions'].first['lookAgain'] = bad
+        build({}, data)
+        open_up
+        assert_not refused('wrong_pick', 'late').key?('lookAgain'), bad.inspect
+      end
+      data = DeduceScenario.data
+      data['techniqueDeductions'].first['lookAgain'] = 'x' * 239
+      build({}, data)
+      open_up
+      assert_equal 'x' * 239, refused('wrong_pick', 'late')['lookAgain']
     end
 
     def assert_no_reply_text(allowed = nil)
@@ -160,6 +196,7 @@ module BreakEscape
     test 'an option with no reply answers as before' do
       data = DeduceScenario.data
       data['techniqueDeductions'].first['options'].each { |o| o.delete('reply') }
+      data['techniqueDeductions'].first.delete('lookAgain')
       build({}, data)
       open_up
       assert_equal %w[error reason success], refused('wrong_pick', 'late').keys.sort
