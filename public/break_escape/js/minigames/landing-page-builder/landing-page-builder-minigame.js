@@ -399,6 +399,8 @@ export class LandingPageBuilderMinigame extends SocialOverlayScene {
                 this.choices[row] = v;
             }
         }
+        // What the page looked like when opened: closing it untouched saves no draft
+        this._openedSig = this._sig();
 
         // A reload after a real Score restores the panel: the record's choices match ours and it
         // carries a credibility (a stale change writes credibility 0, so it never restores).
@@ -1296,6 +1298,7 @@ export class LandingPageBuilderMinigame extends SocialOverlayScene {
 
     saveDraft() {
         if (this._invalid || this._capturesView) return;
+        if (!this._drafts()[this.pageId] && this._sig() === this._openedSig) return;
         this._writeDraft();
     }
 
