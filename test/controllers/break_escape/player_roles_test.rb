@@ -65,6 +65,17 @@ module BreakEscape
       assert_select '#role-pick-final', 'You keep this kit for the whole game, even if you start over.'
     end
 
+    test 'the role page takes a fourth card, each with a selected mark in its head' do
+      game = new_game
+      data = game.scenario_data.deep_dup
+      data['playerRoles'] << data['playerRoles'].first.merge('id' => 'fourth', 'name' => 'Fourth')
+      game.update!(scenario_data: data)
+      get role_page_game_url(game)
+      assert_select 'input[name=roleId]', 4
+      assert_select '.role-pick-cards[data-count="4"]'
+      assert_select '.role-card-head .role-card-tag[aria-hidden=true]', 4
+    end
+
     test 'where Start over can deal a new mystery, both role page notes say so, and a host keeps the old words' do
       game = new_game
       data = game.scenario_data.deep_dup

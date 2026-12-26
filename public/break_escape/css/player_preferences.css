@@ -1059,6 +1059,9 @@ body.role-pick-page {
   overflow-wrap: anywhere;
 }
 
+/* Phones only: the SELECTED mark sits in the card head, so no bottom padding is kept for it */
+.role-card-tag { display: none; }
+
 .role-card-summary { overflow-wrap: anywhere; }
 
 .role-card-kit {
@@ -1141,16 +1144,22 @@ body.role-pick-page {
 
 /* Landscape phone (844x390): tighter cards so all three and the bar fit the short screen */
 @media (max-height: 480px) {
-  .role-pick { padding: 8px 12px 100px; }
+  .role-pick { padding: 8px 12px 64px; }
   .role-pick-bar { gap: 4px 16px; padding: 4px 12px; }
   .role-pick-confirm,
   .role-pick-continue { height: 44px; }
   .role-pick-title { font-size: 20px; line-height: 24px; margin-bottom: 4px; }
   .role-pick-legend { margin-bottom: 4px; }
   .role-pick-cards { gap: 8px; }
-  .role-card { padding: 8px 8px 32px; gap: 4px; }
+  .role-card { padding: 8px; gap: 4px; }
   .role-card-icon { width: 32px; height: 32px; }
   .role-card-name { font-size: 16px; line-height: 24px; }
+  /* The bar's line sits beside the button */
+  .role-pick-final { flex: 1 1 0; text-align: left; }
+  /* A narrow head: the square alone, the ring and fill mark the card and the radio says it */
+  .role-card:not(.role-card-readonly).selected::after { content: none; }
+  .role-card-tag { display: block; margin-left: auto; color: #00ff00; }
+  .role-card.selected .role-card-tag::before { content: '\25A0'; }
 }
 
 /* Landscape columns by the number of roles (1 to 6): up to four in a row, five and six in two */
@@ -1166,8 +1175,12 @@ body.role-pick-page {
 /* Portrait phone (390x844): one column; the summary stays, the icon shrinks */
 @media (max-width: 480px) {
   .role-pick-cards { grid-template-columns: 1fr; gap: 8px; }
-  .role-card { padding: 8px 8px 32px; gap: 4px; }
+  .role-pick-legend { margin-bottom: 4px; }
+  .role-card { padding: 8px; gap: 4px; }
   .role-card-icon { width: 32px; height: 32px; }
+  .role-card:not(.role-card-readonly).selected::after { content: none; }
+  .role-card-tag { display: block; margin-left: auto; color: #00ff00; }
+  .role-card.selected .role-card-tag::before { content: '\25A0  SELECTED'; white-space: pre; }
 }
 
 @media (prefers-reduced-motion: reduce) {
