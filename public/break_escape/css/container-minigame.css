@@ -1450,6 +1450,15 @@
 }
 
 .laptop-news-title { color: #d2a94c; }
+
+/* The scenario's one first-open line (laptopFirstLine), above the news strip */
+.laptop-first-line {
+    flex: 0 0 auto;
+    padding: 4px 8px;
+    border-bottom: 2px solid #4d6b70;
+    color: #d2a94c;
+    text-align: center;
+}
 .laptop-news-count { color: #a9bcc0; }
 
 .laptop-news-cards {

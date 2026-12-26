@@ -619,6 +619,15 @@
         ]
       }
     },
+    "laptopFirstLine": {
+      "type": "object", "additionalProperties": false, "patternProperties": { "^_": {} },
+      "required": ["global", "lines"],
+      "description": "EH1: one line on the attack laptop's home screen, chosen by the value of a global (player_role), shown until an app is first opened.",
+      "properties": {
+        "global": { "type": "string", "pattern": "^[a-z0-9_]{1,40}$" },
+        "lines": { "x-id-map": true, "type": "object", "maxProperties": 16, "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 140 } }
+      }
+    },
     "knackMachines": {
       "x-serverOnly": true,
       "type": "integer", "minimum": 1, "maximum": 8,

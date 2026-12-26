@@ -146,9 +146,20 @@ export function cards(appItems, w = win()) {
     return out.sort((a, b) => b.seq - a.seq).slice(0, MAX_CARDS);
 }
 
+const FIRST_LINE_READ = 'first-line-read';
+
+/** The scenario's one line for this player's role (laptopFirstLine), until an app is first opened. */
+export function firstLine(w = win()) {
+    const cfg = w.gameScenario?.laptopFirstLine;
+    if (!cfg?.lines || w.laptopBadges?.newsFor?.(FIRST_LINE_READ)) return null;
+    const value = globalsOf(w)?.[cfg.global];
+    return typeof value === 'string' && Object.prototype.hasOwnProperty.call(cfg.lines, value) ? text(cfg.lines[value]) : null;
+}
+
 /** An app was opened (icon or card button): its cards go. */
 export function opened(app, w = win()) {
     if (!app?.laptopApp) return;
+    if (firstLine(w)) w.laptopBadges?.addNews?.(FIRST_LINE_READ);
     w.laptopBadges?.dropNews?.(`app:${app.id}`);
     if (NETWORK_KINDS.includes(app.laptopApp.kind)) w.laptopBadges?.dropNews?.('join');
     if (app.laptopApp.badge) w.laptopBadges?.clear?.(app.laptopApp.badge);
@@ -434,6 +445,7 @@ export function decorate(scene, shown, w = win()) {
     const focused = background.contains(active) ? active?.dataset?.card : null;
     const onPad = background.contains(active) && !!active?.classList?.contains('laptop-pad');
     background.querySelector('.laptop-news')?.remove();
+    background.querySelector('.laptop-first-line')?.remove();
     const onChip = !!active?.classList?.contains('laptop-net') && root.contains(active);
     root.querySelector('.laptop-bar')?.remove();
 
@@ -449,6 +461,8 @@ export function decorate(scene, shown, w = win()) {
             Array.from(background.querySelectorAll('.laptop-card-open')).find((b) => b.dataset.card === focused)?.focus?.();
         }
     }
+    const note = firstLine(w);
+    if (note) background.insertBefore(el('div', 'laptop-first-line', note), background.querySelector('.laptop-news') || desk);
 
     const bar = buildBar(scene, shown.filter((it) => w.laptopApps?.isApp?.(it)), w);
     root.appendChild(bar);
@@ -485,6 +499,6 @@ function buildBar(scene, apps, w) {
     return bar;
 }
 
-export const laptopHome = { dressFrame, STATE_LINES, stateLine, joinedNetwork, cards, opened, decorate, markAppOpen, markAppClosed };
+export const laptopHome = { dressFrame, STATE_LINES, stateLine, joinedNetwork, cards, firstLine, opened, decorate, markAppOpen, markAppClosed };
 
 if (typeof window !== 'undefined') window.laptopHome = laptopHome;

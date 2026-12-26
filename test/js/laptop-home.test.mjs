@@ -139,6 +139,24 @@ test('no news: no strip; the bar says how to open things and nothing the browser
     assert.ok($('.container-minigame').classList.contains('laptop-home'));
 });
 
+test('the first-open line: by role, as text, above the strip, gone once an app is opened', () => {
+    const w = fakeWindow();
+    w.gameScenario = { laptopFirstLine: { global: 'player_role', lines: { examiner: '<b>Read</b> the machines.' } } };
+    assert.equal(home.firstLine(w), null, 'no role yet');
+    w.gameState.globalVariables.player_role = 'toString';
+    assert.equal(home.firstLine(w), null, 'only the lines written');
+    w.gameState.globalVariables.player_role = 'examiner';
+    badges.addNews('app:Pages', {}, w);
+    home.decorate(desktop(ALL), ALL, w);
+    assert.equal($$('.laptop-first-line').length, 1);
+    assert.equal($('.laptop-first-line').textContent, '<b>Read</b> the machines.');
+    assert.equal($('.laptop-first-line b'), null);
+    assert.equal($('.desktop-background').firstElementChild.className, 'laptop-first-line');
+    home.opened(PEOPLE, w);
+    home.decorate(desktop(ALL), ALL, w);
+    assert.equal($('.laptop-first-line'), null);
+});
+
 test('the bottom bar: a clock only when the game keeps one, and the network joined or not', () => {
     const w = fakeWindow();
     w.gameClock = { configured: false, formatClock: () => '21:14' };
