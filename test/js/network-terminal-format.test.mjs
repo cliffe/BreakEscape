@@ -238,6 +238,20 @@ test('control characters in an echo or an answer are cleaned too, and the input 
 // The plain layouts
 // ---------------------------------------------------------------------------------------------
 
+test('show: with techniqueHints on ask, no finding line carries its class word until it is opened', () => {
+    const v = { ...viewOf('techniques'), techniques: {}, techniqueHints: 'ask' };
+    const all = [];
+    for (const r of [...v.hosts, ...(v.networks || []).flatMap(b => b.hosts || [])]) for (const s of OM.rowServices(r)) all.push(...OM.rowFindings(r, s.name).map(f => [r, s, f]));
+    assert.ok(all.length > 0);
+    const line = (r, s, f, view, shown) => flat(FMT.findingList(r, s.name, '', x => x === f, view, shown)).split('\n')[0];
+    for (const [r, s, f] of all) {
+        const word = OM.classWord(f.class);
+        assert.ok(!line(r, s, f, v).includes(word), f.alias);
+        assert.ok(line(r, s, f, v, new Set([f.id])).includes(word), f.alias);
+        assert.ok(line(r, s, f, { ...v, techniqueHints: 'show' }).includes(word), f.alias);
+    }
+});
+
 test('show: hosts, services, findings, needs, techniques and shares are all listed', () => {
     for (const name of ['findings_states', 'techniques', 'host_states', 'pivot_locked', 'pivot_open', 'shares', 'swept_hosts', 'plain', 'admin_session']) {
         const v = viewOf(name);

@@ -34,7 +34,7 @@ import { escapeHtml } from '../../utils/escape-html.js';
 import { createBoltCanvas } from '../../utils/compromise-bolt.js';
 import {
     pendingKey, isOpsBlock, offersSweep, offersScan, rowServices, serviceLine, offersCheck, offersConfirm, rowFindings,
-    classWord, severityWord, statusWord, findingSummary, falseReason, severityClass, findingNeeds, needLine,
+    findingClassWord, severityWord, statusWord, findingSummary, falseReason, severityClass, findingNeeds, needLine,
     needMark, isFixed, FIXED_TEXT, checkTarget, findFinding, techniqueList, accessTag, isTechniqueSession,
     useTarget, parseCheckTarget, parseUseTarget, openWho, fitsOf, canTryOn, hintMode, masteryLines,
     refusalLine, refusalText, workedHere, WORKED_HERE_TEXT, isWrongPick, kindLine
@@ -679,11 +679,13 @@ export class PanelsRenderer {
         const reason = falseReason(f);
         if (reason) body += `<p class="network-finding-reason">${escapeHtml(reason)}</p>`;
         const picked = this.selectedFinding === f.id;
+        const classText = findingClassWord(this.view, f, this.scene?.kindShown);
+        const classHtml = classText ? `<span class="network-finding-class">${escapeHtml(classText)}</span> ` : '';
         // The alias is a select control only while a card is held; with none it is the plain chip
         const aliasHtml = techniqueList(this.view).length
             ? `<button type="button" class="network-finding-alias network-finding-select" data-action="select-finding" aria-pressed="${picked ? 'true' : 'false'}">${escapeHtml(f.alias ?? '')}</button>`
             : `<span class="network-finding-alias">${escapeHtml(f.alias ?? '')}</span>`;
-        return `<li class="network-finding network-finding-${status}${picked ? ' network-finding-selected' : ''}" data-finding="${escapeHtml(f.alias ?? '')}" data-status="${status}" data-selected="${picked ? 'true' : 'false'}"><span class="network-finding-head">${aliasHtml} <span class="network-finding-class">${escapeHtml(classWord(f.class))}</span> <span class="network-finding-severity ${severityClass(f.severity)}">${escapeHtml(severityWord(f.severity))}</span> <span class="network-finding-status">${escapeHtml(statusWord(status))}</span>${isFixed(f) ? ` <span class="network-finding-fixed">${FIXED_TEXT}</span>` : ''}</span><span class="network-finding-summary">${escapeHtml(findingSummary(f))}</span>${body}</li>`;
+        return `<li class="network-finding network-finding-${status}${picked ? ' network-finding-selected' : ''}" data-finding="${escapeHtml(f.alias ?? '')}" data-status="${status}" data-selected="${picked ? 'true' : 'false'}"><span class="network-finding-head">${aliasHtml} ${classHtml}<span class="network-finding-severity ${severityClass(f.severity)}">${escapeHtml(severityWord(f.severity))}</span> <span class="network-finding-status">${escapeHtml(statusWord(status))}</span>${isFixed(f) ? ` <span class="network-finding-fixed">${FIXED_TEXT}</span>` : ''}</span><span class="network-finding-summary">${escapeHtml(findingSummary(f))}</span>${body}</li>`;
     }
 
     /** Under a finding: the knack's note, then what the scenario's `techniqueHints` setting offers. */

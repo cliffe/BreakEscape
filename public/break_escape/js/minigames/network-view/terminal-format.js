@@ -12,7 +12,7 @@
  * log writes nothing and makes no new one.
  */
 import {
-    isHostRow, isOpsBlock, offersSweep, rowServices, rowFindings, classWord, severityWord, statusWord,
+    isHostRow, isOpsBlock, offersSweep, rowServices, rowFindings, findingClassWord, severityWord, statusWord,
     findingSummary, falseReason, findingNeeds, needLine, needMark, isFixed, FIXED_TEXT, accessTag, isTechniqueSession,
     techniqueList, openWho, refusalLine, isWrongPick, kindLine, parseUseTarget, findFinding, refusalText, unplugNoticeText, masteryLines
 } from './ops-model.js';
@@ -294,13 +294,14 @@ export function findingDetail(f, indent = '      ') {
     return out;
 }
 
-/** The findings list of one service: a line per finding (alias, class, severity, status), then its detail. */
-export function findingList(row, serviceName, indent = '    ', keep = () => true) {
+/** The findings list of one service: a line per finding (alias, class unless hidden, severity, status), then its detail. */
+export function findingList(row, serviceName, indent = '    ', keep = () => true, view = null, shown = null) {
     const out = [];
     for (const f of rowFindings(row, serviceName).filter(x => keep(x))) {
         const status = f.status === 'confirmed' || f.status === 'false' ? f.status : 'unconfirmed';
+        const classText = findingClassWord(view, f, shown);
         out.push([span(indent), ...joinSpans([
-            span(str(f.alias ?? ''), 'head'), span(classWord(f.class)), span(severityWord(f.severity)),
+            span(str(f.alias ?? ''), 'head'), classText ? span(classText) : null, span(severityWord(f.severity)),
             span(statusWord(status), status === 'confirmed' ? 'ok' : (status === 'false' ? 'bad' : undefined)),
             isFixed(f) ? span(FIXED_TEXT, 'note') : null
         ])]);
@@ -310,12 +311,12 @@ export function findingList(row, serviceName, indent = '    ', keep = () => true
 }
 
 /** The service table of a scanned host, with each service's findings (those `keep` takes) under the table. */
-function serviceLines(row, keep = () => true) {
+function serviceLines(row, keep = () => true, view = null, shown = null) {
     const services = rowServices(row);
     if (!services.length) return [];
     const out = [[span(`  ${str(row.host || row.name || row.id)}`, 'head')]];
     out.push(...tableLines(SERVICE_HEAD, services.map(s => [s.label, str(s.port ?? ''), s.product, s.version]), '    '));
-    for (const s of services) out.push(...findingList(row, s.name, '    ', keep));
+    for (const s of services) out.push(...findingList(row, s.name, '    ', keep, view, shown));
     return out;
 }
 
@@ -375,7 +376,7 @@ function rowLines(rows, down, kinds) {
         if (down || isHostRow(run[0])) {
             const withAddress = !down && run.some(r => str(r.address ?? '') !== '');
             out.push(...tableLines(withAddress ? HOST_ADDR_HEAD : HOST_HEAD, run.map(r => hostCells(r, down, withAddress)), '  '));
-            for (const r of run) if (!down) out.push(...serviceLines(r));
+            for (const r of run) if (!down) out.push(...serviceLines(r, undefined, kinds.view, kinds.shown));
         } else {
             out.push(...tableLines(RESOURCE_HEAD, run.map(r => resourceCells(r, kinds.labels)), '  '));
         }
@@ -433,7 +434,7 @@ function techniqueLines(view, scene) {
 export function formatListing(view, scene = {}) {
     const v = isObj(view) ? view : {};
     const s = isObj(scene) ? scene : {};
-    const kinds = { groups: s.groups || KIND_GROUPS, labels: s.labels || KIND_LABELS };
+    const kinds = { groups: s.groups || KIND_GROUPS, labels: s.labels || KIND_LABELS, view: v, shown: s.kindShown };
     const out = [];
     if (s.status) out.push(note(s.status));
     if (s.message) out.push(note(s.message));
@@ -465,7 +466,7 @@ export function recordEarlier(log, view) {
     if (!alive(log) || log.lines.length !== 1) return;
     const v = isObj(view) ? view : {};
     const rows = [...plainRows(v.hosts), ...furtherBlocks(v).flatMap(b => plainRows(b.hosts))];
-    const lines = rows.flatMap(row => serviceLines(row, f => f.status === 'confirmed'));
+    const lines = rows.flatMap(row => serviceLines(row, f => f.status === 'confirmed', v));
     if (lines.length) appendLines(log, [note(EARLIER_TEXT), ...lines]);
 }
 

@@ -401,6 +401,15 @@ export function hintMode(view) {
 }
 
 /**
+ * The class word drawn beside a finding. In 'ask' mode it would name the technique that fits, so it
+ * is '' until a wrong pick or a hint has opened that finding (`shown`, a Set of finding ids).
+ */
+export function findingClassWord(view, finding, shown = null) {
+    if (hintMode(view) === 'ask' && !shown?.has?.(finding?.id)) return '';
+    return classWord(finding?.class);
+}
+
+/**
  * The held cards that fit a finding, as `{ id, name }`: the server's `fits` list, sent only in a
  * scenario with `techniqueHints`. A finding's `family` is separate: in an `ask` game the row carries
  * it only when a hint was asked for, and a wrong_class or wrong_family refusal carries it instead.
