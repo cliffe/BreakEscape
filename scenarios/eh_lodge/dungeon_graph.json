@@ -562,7 +562,7 @@
     },
     {
       "id": "cred_src_card_default",
-      "label": "Technique: Default logins",
+      "label": "Technique: Default logins (Technician only)",
       "kind": "item",
       "optional": false
     },
@@ -574,7 +574,7 @@
     },
     {
       "id": "cred_src_card_fixed",
-      "label": "Technique: Missing updates",
+      "label": "Technique: Missing updates (Technician only)",
       "kind": "item",
       "optional": false
     },
@@ -586,7 +586,7 @@
     },
     {
       "id": "cred_src_card_guessable",
-      "label": "Technique: Guessable passwords",
+      "label": "Technique: Guessable passwords (Con artist only)",
       "kind": "item",
       "optional": false
     },
@@ -597,6 +597,12 @@
       "optional": false
     },
     {
+      "id": "cred_src_card_shared",
+      "label": "Technique: Shared accounts (Con artist only)",
+      "kind": "item",
+      "optional": false
+    },
+    {
       "id": "tech_leftover_accounts",
       "label": "Left-behind accounts",
       "kind": "key",
@@ -604,7 +610,7 @@
     },
     {
       "id": "cred_src_card_leftover",
-      "label": "Technique: Left-behind accounts",
+      "label": "Technique: Left-behind accounts (Forensic examiner only)",
       "kind": "item",
       "optional": false
     },
@@ -615,6 +621,12 @@
       "optional": false
     },
     {
+      "id": "cred_src_card_cleartext",
+      "label": "Technique: Read in the clear (Forensic examiner only)",
+      "kind": "item",
+      "optional": false
+    },
+    {
       "id": "tech_urgency",
       "label": "Urgency",
       "kind": "key",
@@ -622,7 +634,7 @@
     },
     {
       "id": "cred_src_card_urgency",
-      "label": "Technique: Urgency",
+      "label": "Technique: Urgency (Technician only)",
       "kind": "item",
       "optional": false
     },
@@ -634,7 +646,7 @@
     },
     {
       "id": "cred_src_card_cover_story",
-      "label": "Technique: Cover story",
+      "label": "Technique: Cover story (Con artist only)",
       "kind": "item",
       "optional": false
     },
@@ -646,7 +658,7 @@
     },
     {
       "id": "cred_src_card_authority",
-      "label": "Technique: Borrowed authority",
+      "label": "Technique: Borrowed authority (Forensic examiner only)",
       "kind": "item",
       "optional": false
     },
@@ -1319,6 +1331,11 @@
       "soft": false
     },
     {
+      "from": "cred_src_card_shared",
+      "to": "tech_shared_accounts",
+      "soft": false
+    },
+    {
       "from": "tech_shared_accounts",
       "to": "weak_raffle01_settings_page_team_account",
       "soft": false
@@ -1331,6 +1348,11 @@
     {
       "from": "tech_leftover_accounts",
       "to": "weak_raffle01_settings_page_open_session",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_cleartext",
+      "to": "tech_read_in_clear",
       "soft": false
     },
     {

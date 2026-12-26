@@ -147,7 +147,7 @@
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
       <tr><th>Physical locks (puzzle)</th><td class="val">33</td></tr>
       <tr><th>Rooms</th><td class="val">15</td></tr>
-      <tr><th>Puzzle nodes / edges</th><td class="val">111 / 134</td></tr>
+      <tr><th>Puzzle nodes / edges</th><td class="val">113 / 136</td></tr>
       <tr><th>Story nodes / edges</th><td class="val">2 / 0</td></tr>
     </table>
   </div>
@@ -270,21 +270,23 @@
   tech_forum_module{"Forum reset module"}
   cred_src_card_forum{"Field note: old forum builds"}
   tech_default_logins{"Default logins"}
-  cred_src_card_default{"Technique: Default logins"}
+  cred_src_card_default{"Technique: Default logins (Technician only)"}
   tech_missing_updates{"Missing updates"}
-  cred_src_card_fixed{"Technique: Missing updates"}
+  cred_src_card_fixed{"Technique: Missing updates (Technician only)"}
   tech_guessable_passwords{"Guessable passwords"}
-  cred_src_card_guessable{"Technique: Guessable passwords"}
+  cred_src_card_guessable{"Technique: Guessable passwords (Con artist only)"}
   tech_shared_accounts{"Shared accounts"}
+  cred_src_card_shared{"Technique: Shared accounts (Con artist only)"}
   tech_leftover_accounts{"Left-behind accounts"}
-  cred_src_card_leftover{"Technique: Left-behind accounts"}
+  cred_src_card_leftover{"Technique: Left-behind accounts (Forensic examiner only)"}
   tech_read_in_clear{"Read in the clear"}
+  cred_src_card_cleartext{"Technique: Read in the clear (Forensic examiner only)"}
   tech_urgency{"Urgency"}
-  cred_src_card_urgency{"Technique: Urgency"}
+  cred_src_card_urgency{"Technique: Urgency (Technician only)"}
   tech_cover_story{"Cover story"}
-  cred_src_card_cover_story{"Technique: Cover story"}
+  cred_src_card_cover_story{"Technique: Cover story (Con artist only)"}
   tech_borrowed_authority{"Borrowed authority"}
-  cred_src_card_authority{"Technique: Borrowed authority"}
+  cred_src_card_authority{"Technique: Borrowed authority (Forensic examiner only)"}
   tech_fake_page{"Fake sign-in page"}
   cred_src_card_fake_page{"Technique: Fake sign-in page"}
   desk_lodge_desk_ded_l_quayle_password{"Siobhan's desk line<br/>resets password"}
@@ -414,9 +416,11 @@
   tech_missing_updates --> weak_doorctl01_door_admin_old_firmware
   tech_missing_updates --> weak_forum01_forum_web_old_build
   cred_src_card_guessable --> tech_guessable_passwords
+  cred_src_card_shared --> tech_shared_accounts
   tech_shared_accounts --> weak_raffle01_settings_page_team_account
   cred_src_card_leftover --> tech_leftover_accounts
   tech_leftover_accounts --> weak_raffle01_settings_page_open_session
+  cred_src_card_cleartext --> tech_read_in_clear
   cred_src_card_urgency --> tech_urgency
   cred_src_card_cover_story --> tech_cover_story
   cred_src_card_authority --> tech_borrowed_authority
@@ -426,7 +430,7 @@
 
   class door_lodge_office,door_lodge_cloakroom,door_lodge_vestry,door_lodge_sea_steps,door_lodge_undercroft,lock_lodge_menon_bag,lock_lodge_oduya_briefcase,lock_lodge_wrona_duffel,lock_lodge_quayle_handbag,lock_lodge_hargreaves_tote,lock_lodge_menon_flightcase,lock_lodge_library_drawer,lock_wrona_tablet_case,lock_lodge_relay_cabinet,lock_lectern_laptop,lock_lodge_portal_pc,lock_lodge_key_safe,lock_lodge_av_laptop,lock_lodge_till,lock_wrona_tablet,lock_lodge_oduya_phone,lock_lodge_hargreaves_phone,lock_lodge_forum_pc,lock_lodge_doorctl_pc,lock_lodge_siobhan_pc,lock_lodge_door_log,jack_lodge_hall_jack,weak_raffle01_settings_page_maker_account,weak_raffle01_settings_page_open_session,weak_raffle01_settings_page_team_account,weak_doorctl01_door_admin_old_firmware,weak_forum01_forum_web_old_build,wifiap_lodge_guest_ap lock
   class lodge_office,lodge_cloakroom,lodge_vestry,lodge_sea_steps,lodge_undercroft,lodge_quay,lodge_foyer,lodge_hall,lodge_bar,lodge_library,net_office_lan,net_guest_wifi,net_members_lan,lodge_porch,lodge_terrace room
-  class casebook,key_safe,coffee_cup,sherry_glass,mug,grant_card_default,grant_card_urgency,grant_card_leftover,grant_card_fixed,grant_lodge_q_trace,clue_lodge_wifi_card,reader_lodge_relay_log,reader_lodge_proxy_log,reader_lodge_forum_log,reader_lodge_forum_mail_log,reader_lodge_doorctl_log,reader_lodge_door_log,reader_lodge_vestry_reader,cred_src_lodge_till_slip,cred_src_card_forum,cred_src_card_default,cred_src_card_fixed,cred_src_card_guessable,cred_src_card_leftover,cred_src_card_urgency,cred_src_card_cover_story,cred_src_card_authority,cred_src_card_fake_page item
+  class casebook,key_safe,coffee_cup,sherry_glass,mug,grant_card_default,grant_card_urgency,grant_card_leftover,grant_card_fixed,grant_lodge_q_trace,clue_lodge_wifi_card,reader_lodge_relay_log,reader_lodge_proxy_log,reader_lodge_forum_log,reader_lodge_forum_mail_log,reader_lodge_doorctl_log,reader_lodge_door_log,reader_lodge_vestry_reader,cred_src_lodge_till_slip,cred_src_card_forum,cred_src_card_default,cred_src_card_fixed,cred_src_card_guessable,cred_src_card_shared,cred_src_card_leftover,cred_src_card_cleartext,cred_src_card_urgency,cred_src_card_cover_story,cred_src_card_authority,cred_src_card_fake_page item
   class lock_picks_forensic_examiner_only,card_lodge_secretary_card,signin_ded_l_menon,signin_ded_l_oduya,signin_ded_l_wrona,signin_ded_l_quayle,signin_ded_l_hargreaves,signin_ded_l_secretary,device_lodge_travel_router,device_kit_dropbox,wifikey_guest_wifi,cred_till_hash,crackpw_ded_l_barman,tech_forum_module,tech_default_logins,tech_missing_updates,tech_guessable_passwords,tech_shared_accounts,tech_leftover_accounts,tech_read_in_clear,tech_urgency,tech_cover_story,tech_borrowed_authority,tech_fake_page,desk_lodge_desk_ded_l_quayle_password key
   class host_raffle01,resource_lodge_files,host_doorctl01,host_forum01 container
   class pivot_lodge_doorctl_pc gate
@@ -568,21 +572,23 @@
   tech_forum_module{"Forum reset module"}
   cred_src_card_forum{"Field note: old forum builds"}
   tech_default_logins{"Default logins"}
-  cred_src_card_default{"Technique: Default logins"}
+  cred_src_card_default{"Technique: Default logins (Technician only)"}
   tech_missing_updates{"Missing updates"}
-  cred_src_card_fixed{"Technique: Missing updates"}
+  cred_src_card_fixed{"Technique: Missing updates (Technician only)"}
   tech_guessable_passwords{"Guessable passwords"}
-  cred_src_card_guessable{"Technique: Guessable passwords"}
+  cred_src_card_guessable{"Technique: Guessable passwords (Con artist only)"}
   tech_shared_accounts{"Shared accounts"}
+  cred_src_card_shared{"Technique: Shared accounts (Con artist only)"}
   tech_leftover_accounts{"Left-behind accounts"}
-  cred_src_card_leftover{"Technique: Left-behind accounts"}
+  cred_src_card_leftover{"Technique: Left-behind accounts (Forensic examiner only)"}
   tech_read_in_clear{"Read in the clear"}
+  cred_src_card_cleartext{"Technique: Read in the clear (Forensic examiner only)"}
   tech_urgency{"Urgency"}
-  cred_src_card_urgency{"Technique: Urgency"}
+  cred_src_card_urgency{"Technique: Urgency (Technician only)"}
   tech_cover_story{"Cover story"}
-  cred_src_card_cover_story{"Technique: Cover story"}
+  cred_src_card_cover_story{"Technique: Cover story (Con artist only)"}
   tech_borrowed_authority{"Borrowed authority"}
-  cred_src_card_authority{"Technique: Borrowed authority"}
+  cred_src_card_authority{"Technique: Borrowed authority (Forensic examiner only)"}
   tech_fake_page{"Fake sign-in page"}
   cred_src_card_fake_page{"Technique: Fake sign-in page"}
   desk_lodge_desk_ded_l_quayle_password{"Siobhan's desk line<br/>resets password"}
@@ -714,9 +720,11 @@
   tech_missing_updates --> weak_doorctl01_door_admin_old_firmware
   tech_missing_updates --> weak_forum01_forum_web_old_build
   cred_src_card_guessable --> tech_guessable_passwords
+  cred_src_card_shared --> tech_shared_accounts
   tech_shared_accounts --> weak_raffle01_settings_page_team_account
   cred_src_card_leftover --> tech_leftover_accounts
   tech_leftover_accounts --> weak_raffle01_settings_page_open_session
+  cred_src_card_cleartext --> tech_read_in_clear
   cred_src_card_urgency --> tech_urgency
   cred_src_card_cover_story --> tech_cover_story
   cred_src_card_authority --> tech_borrowed_authority
@@ -727,7 +735,7 @@
 
   class door_lodge_office,door_lodge_cloakroom,door_lodge_vestry,door_lodge_sea_steps,door_lodge_undercroft,lock_lodge_menon_bag,lock_lodge_oduya_briefcase,lock_lodge_wrona_duffel,lock_lodge_quayle_handbag,lock_lodge_hargreaves_tote,lock_lodge_menon_flightcase,lock_lodge_library_drawer,lock_wrona_tablet_case,lock_lodge_relay_cabinet,lock_lectern_laptop,lock_lodge_portal_pc,lock_lodge_key_safe,lock_lodge_av_laptop,lock_lodge_till,lock_wrona_tablet,lock_lodge_oduya_phone,lock_lodge_hargreaves_phone,lock_lodge_forum_pc,lock_lodge_doorctl_pc,lock_lodge_siobhan_pc,lock_lodge_door_log,jack_lodge_hall_jack,weak_raffle01_settings_page_maker_account,weak_raffle01_settings_page_open_session,weak_raffle01_settings_page_team_account,weak_doorctl01_door_admin_old_firmware,weak_forum01_forum_web_old_build,wifiap_lodge_guest_ap lock
   class lodge_office,lodge_cloakroom,lodge_vestry,lodge_sea_steps,lodge_undercroft,lodge_quay,lodge_foyer,lodge_hall,lodge_bar,lodge_library,net_office_lan,net_guest_wifi,net_members_lan,lodge_porch,lodge_terrace room
-  class casebook,key_safe,coffee_cup,sherry_glass,mug,grant_card_default,grant_card_urgency,grant_card_leftover,grant_card_fixed,grant_lodge_q_trace,clue_lodge_wifi_card,reader_lodge_relay_log,reader_lodge_proxy_log,reader_lodge_forum_log,reader_lodge_forum_mail_log,reader_lodge_doorctl_log,reader_lodge_door_log,reader_lodge_vestry_reader,cred_src_lodge_till_slip,cred_src_card_forum,cred_src_card_default,cred_src_card_fixed,cred_src_card_guessable,cred_src_card_leftover,cred_src_card_urgency,cred_src_card_cover_story,cred_src_card_authority,cred_src_card_fake_page item
+  class casebook,key_safe,coffee_cup,sherry_glass,mug,grant_card_default,grant_card_urgency,grant_card_leftover,grant_card_fixed,grant_lodge_q_trace,clue_lodge_wifi_card,reader_lodge_relay_log,reader_lodge_proxy_log,reader_lodge_forum_log,reader_lodge_forum_mail_log,reader_lodge_doorctl_log,reader_lodge_door_log,reader_lodge_vestry_reader,cred_src_lodge_till_slip,cred_src_card_forum,cred_src_card_default,cred_src_card_fixed,cred_src_card_guessable,cred_src_card_shared,cred_src_card_leftover,cred_src_card_cleartext,cred_src_card_urgency,cred_src_card_cover_story,cred_src_card_authority,cred_src_card_fake_page item
   class lock_picks_forensic_examiner_only,card_lodge_secretary_card,signin_ded_l_menon,signin_ded_l_oduya,signin_ded_l_wrona,signin_ded_l_quayle,signin_ded_l_hargreaves,signin_ded_l_secretary,device_lodge_travel_router,device_kit_dropbox,wifikey_guest_wifi,cred_till_hash,crackpw_ded_l_barman,tech_forum_module,tech_default_logins,tech_missing_updates,tech_guessable_passwords,tech_shared_accounts,tech_leftover_accounts,tech_read_in_clear,tech_urgency,tech_cover_story,tech_borrowed_authority,tech_fake_page,desk_lodge_desk_ded_l_quayle_password key
   class host_raffle01,resource_lodge_files,host_doorctl01,host_forum01 container
   class pivot_lodge_doorctl_pc gate
