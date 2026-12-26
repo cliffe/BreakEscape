@@ -107,7 +107,7 @@ test('every clock reads lodge_evening_started; the briefing readers keep eh_brie
     const uses = [];
     const walk = (v, p) => {
         if (typeof v === 'string') { if (v.includes('eh_briefing_done')) uses.push(p); return; }
-        if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, `${p}.${k}`);
+        if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) if (!k.startsWith('_')) walk(x, `${p}.${k}`); // _why notes are for authors
     };
     walk(sc, '');
     assert.deepEqual(uses.map((p) => p.replace(/\.\d+\./g, '.N.')).sort(), [
@@ -168,7 +168,7 @@ test('the finished call sets the evening on the same line as the briefing, insid
 test('the thread before the briefing: answer the call, or call back once it was cut short; neither assumes the briefing', () => {
     const before = talk('start', []).map((l) => l.text).join(' ');
     assert.match(before, /^Answer my call\./);
-    const cut = talk('start', [], { lodge_brief_cut: true, lodge_evening_started: true }).map((l) => l.text).join(' ');
+    const cut = talk('start', [], { lodge_brief_cut: true }).map((l) => l.text).join(' ');
     assert.match(cut, /^Call me back\./);
     assert.doesNotMatch(cut, /casebook|tide|cultist/i);
     // Heard to the end: the hub, whatever lodge_brief_cut says
@@ -308,7 +308,12 @@ for (const how of ['finished', 'hung up', 'porch', 'fallback']) {
 
 // ---- the tide --------------------------------------------------------------------------------------------------------
 test('the tide drifts from the moment the evening starts, and a second write does not move that moment', () => {
-    const cfg = { ...sc.doom, drift: { ...sc.doom.drift, fromDefault: sc.globalVariables[EVENING] } };
+    // The shape the server sends (doom_model.rb), as in lodge-tide-sim
+    const { start, max, drift, thresholds } = sc.doom;
+    const cfg = {
+        start, max, sources: {}, serverOnly: [], thresholds: thresholds.map((t) => [t.id, t.at]),
+        drift: { perMinute: drift.perMinute, until: drift.until, from: drift.from, fromDefault: sc.globalVariables[EVENING] },
+    };
     const st = doomModel.freshState ? doomModel.freshState() : { added: 0, applied: {}, recent: [], activeMs: 0, lastTickAt: null, driftFromMs: null, crossed: [] };
     const globals = { ...sc.globalVariables, eh_briefing_done: false };
     const tick = (t) => doomModel.tick(cfg, st, t, { globals });
