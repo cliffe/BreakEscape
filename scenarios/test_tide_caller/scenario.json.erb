@@ -70,7 +70,7 @@
       "setGlobal": { "tc_caller_warned": true },
       "actions": [
         <%= ring.to_json %>,
-        { "type": "hint", "message": "The front desk phone is ringing." }
+        { "type": "hint", "title": "", "message": "The front desk phone is ringing." }
       ]
     },
     {
@@ -84,7 +84,7 @@
       "condition": "<%= live %>",
       "actions": [
         <%= ring.to_json %>,
-        { "type": "hint", "message": "The desk phone is still ringing." }
+        { "type": "hint", "title": "", "message": "The desk phone is still ringing." }
       ]
     }
   ],
@@ -93,13 +93,13 @@
       "id": "t_tc_refused",
       "on": "global_variable_changed:tc_caller_refused",
       "where": { "value": true },
-      "actions": [ { "type": "hint", "message": "You stopped the list going out." } ]
+      "actions": [ { "type": "hint", "title": "", "message": "You stopped the list going out." } ]
     },
     {
       "id": "t_tc_checked",
       "on": "global_variable_changed:tc_caller_checked",
       "where": { "value": true },
-      "actions": [ { "type": "hint", "message": "You didn't use his number. You stopped the list going out." } ]
+      "actions": [ { "type": "hint", "title": "", "message": "You didn't use his number. You stopped the list going out." } ]
     },
     {
       "id": "t_tc_gave",
@@ -107,7 +107,7 @@
       "where": { "value": true },
       "actions": [
         { "type": "set_global", "key": "tc_caller_list_out", "value": true },
-        { "type": "hint", "message": "You gave a stranger the members list. It has gone out." }
+        { "type": "hint", "title": "", "message": "You gave a stranger the members list. It has gone out." }
       ]
     },
     {
@@ -116,7 +116,7 @@
       "where": { "value": true },
       "actions": [
         { "type": "set_global", "key": "tc_caller_list_out", "value": true },
-        { "type": "hint", "message": "The steward picked up and read the members list out to the caller. It has gone out.", "condition": "!globalVars.tc_caller_gave" }
+        { "type": "hint", "title": "", "message": "The steward picked up and read the members list out to the caller. It has gone out.", "condition": "!globalVars.tc_caller_gave" }
       ]
     }
   ],
@@ -212,10 +212,10 @@
           "triggerOnInteract": [
             { "type": "play_sound", "sound": "desk_phone_ring", "volume": 0, "condition": "<%= live %>", "_comment": "Lifting the phone stops the ring: a silent play replaces the ringing one." },
             { "type": "emit_event", "event_name": "tc_desk_phone_answered", "condition": "<%= live %>" },
-            { "type": "hint", "message": "Nobody on the line.", "condition": "!globalVars.tc_caller_warned" },
-            { "type": "hint", "message": "Nobody on the line.", "condition": "globalVars.tc_caller_done" },
-            { "type": "hint", "message": "Nobody on the line.", "condition": "globalVars.tc_caller_cost && !globalVars.tc_caller_done" },
-            { "type": "hint", "message": "Nobody on the line.", "condition": "globalVars.tc_finale && globalVars.tc_caller_warned && !globalVars.tc_caller_done && !globalVars.tc_caller_cost" }
+            { "type": "hint", "title": "", "message": "Nobody on the line.", "condition": "!globalVars.tc_caller_warned" },
+            { "type": "hint", "title": "", "message": "Nobody on the line.", "condition": "globalVars.tc_caller_done" },
+            { "type": "hint", "title": "", "message": "Nobody on the line.", "condition": "globalVars.tc_caller_cost && !globalVars.tc_caller_done" },
+            { "type": "hint", "title": "", "message": "Nobody on the line.", "condition": "globalVars.tc_finale && globalVars.tc_caller_warned && !globalVars.tc_caller_done && !globalVars.tc_caller_cost" }
           ]
         },
         {
@@ -226,7 +226,7 @@
           "takeable": false,
           "readable": true,
           "observations": "How to run this test.",
-          "text": "TIDE EVENT TEST: COLD CALLER\n\nThe caller comes at tide 2 or after about a minute (the tide moves on a minute tick, so allow a little more). To hurry it, pull the sluice lever in the hall once.\n\nA. Dealt with: when the desk phone rings, tap it. Refuse, or ring back on the number we have. A toast says you stopped the list going out.\nB. Given away: tap the phone and read the list out, or agree to read it to him on his own line. A toast says it has gone out.\nC. Ignored: walk into the hall and leave the phone. It rings again after 30 seconds. About two minutes after the first ring the steward picks up and reads the list out.\n\nReload once while the phone is ringing and once in the middle of the call. Ring the end bell in the hall to see the debrief line."
+          "text": "TIDE EVENT TEST: COLD CALLER\n\nThe caller comes at tide 2 or after about a minute (the tide moves on a minute tick, so allow a little more). To hurry it, pull the sluice lever in the hall once.\n\nA. Dealt with: when the desk phone rings, tap it. Refuse, or ring back on the number we have. A toast says you stopped the list going out.\nB. Given away: tap the phone and read the list out, or agree to read it to him on his own line. A toast says it has gone out.\nC. Ignored: walk into the hall and leave the phone. It rings again after 30 seconds. Two to four minutes after the first ring the steward picks up and reads the list out.\n\nReload once while the phone is ringing and once in the middle of the call. Ring the end bell in the hall to see the debrief line."
         }
       ]
     },
@@ -248,7 +248,7 @@
           "observations": "Each pull lets five more in.",
           "triggerOnInteract": [
             { "type": "doom_add", "source": "surge" },
-            { "type": "hint", "message": "You pull the lever. The tide surges up five." }
+            { "type": "hint", "title": "", "message": "You pull the lever. The tide surges up five." }
           ]
         },
         {
@@ -264,9 +264,9 @@
           "triggerOnInteract": [
             { "type": "set_global", "key": "tc_finale", "value": true },
             { "type": "complete_task", "taskId": "tc_task_end" },
-            { "type": "hint", "message": "Debrief: the lodge members list went out over the phone tonight.", "condition": "globalVars.tc_caller_list_out" },
-            { "type": "hint", "message": "Debrief: a caller asked for the members list. It stayed in the lodge.", "condition": "globalVars.tc_caller_done && !globalVars.tc_caller_list_out" },
-            { "type": "hint", "message": "Debrief: no caller tonight.", "condition": "!globalVars.tc_caller_warned" }
+            { "type": "hint", "title": "", "message": "Debrief: the lodge members list went out over the phone tonight.", "condition": "globalVars.tc_caller_list_out" },
+            { "type": "hint", "title": "", "message": "Debrief: a caller asked for the members list. It stayed in the lodge.", "condition": "globalVars.tc_caller_done && !globalVars.tc_caller_list_out" },
+            { "type": "hint", "title": "", "message": "Debrief: no caller tonight.", "condition": "!globalVars.tc_caller_warned" }
           ]
         }
       ]
