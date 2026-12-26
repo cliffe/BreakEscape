@@ -4730,12 +4730,13 @@ end
 # NPC walk-in / walk-out (docs/agents/NPC_WALK_IN_OUT_PLAN.md sections 2 and 8)
 #
 # An eventMapping may carry `walkIn` or `walkOut` in place of `setVisible`:
-#   walkIn:  true | { from: <roomId>|"offscreen"|{room,x,y}, to: {x,y}, speed, timeoutMs, arriveIfPresent }
-#   walkOut: true | { to: <roomId>|"offscreen"|{room,x,y}, speed, timeoutMs, endInView }
+#   walkIn:  true | { from: <roomId>|"offscreen"|{room,x,y}, to: {x,y}, speed, timeoutMs, arriveIfPresent, face }
+#   walkOut: true | { to: <roomId>|"offscreen"|{room,x,y}, speed, timeoutMs, endInView, openDoor, stepOff: {dx, dy, ms} }
 # This check validates their shape, the rooms they name and the tiles they use. The "pop" check
 # (a visible NPC shown or hidden in place by setVisible) lives in check_npc_pop below.
-WALK_IN_KEYS = %w[from to speed timeoutMs arriveIfPresent].freeze
-WALK_OUT_KEYS = %w[to speed timeoutMs endInView openDoor].freeze
+WALK_IN_KEYS = %w[from to speed timeoutMs arriveIfPresent face].freeze
+WALK_OUT_KEYS = %w[to speed timeoutMs endInView openDoor stepOff].freeze
+WALK_FACE_NAMES = %w[south south-east east north-east north north-west west south-west].freeze
 
 def walk_event_mappings(npc)
   maps = npc['eventMappings']
@@ -4871,6 +4872,19 @@ def check_npc_walk(json_data, repo_root = nil)
             end
             if cfg['openDoor'] == true && to_room && (why = walk_open_door_unusable(rooms, room_id, cfg['to']))
               issues << "⚠️ WARNING: '#{fp}/openDoor' can never open a door: #{why}. The walk falls back to a fade."
+            end
+          end
+
+          if field == 'walkIn' && cfg.key?('face') && !WALK_FACE_NAMES.include?(cfg['face'])
+            issues << "❌ ERROR: '#{fp}/face' must be one of #{WALK_FACE_NAMES.join(', ')}."
+          end
+          if field == 'walkOut' && cfg.key?('stepOff')
+            step = cfg['stepOff']
+            ok = step.is_a?(Hash) && (step.keys - %w[dx dy ms]).empty? && %w[dx dy].all? { |k| !step.key?(k) || step[k].is_a?(Numeric) } &&
+                 (!step.key?('ms') || (step['ms'].is_a?(Numeric) && step['ms'].positive?))
+            issues << "❌ ERROR: '#{fp}/stepOff' must be an object with numbers dx, dy (px) and a positive ms." unless ok
+            if cfg.key?('endInView')
+              issues << "❌ ERROR: '#{fp}' has stepOff and endInView. A step-off always ends out of sight; keep one."
             end
           end
 
