@@ -53,14 +53,23 @@ export const LIGHT_SHAPES = Object.freeze({
 });
 const SIDE_OF = { west: 'east', 'south-west': 'south-east', 'north-west': 'north-east' };
 
-/** { rows, grip } for a compass, mirrored for the west side. */
-export function lightShape(compass) {
-    const own = LIGHT_SHAPES[compass];
-    if (own) return own;
-    const src = LIGHT_SHAPES[SIDE_OF[compass]];
+function buildShape(compass) {
+    let src = LIGHT_SHAPES[compass], mirrored = false;
+    if (!src) { src = LIGHT_SHAPES[SIDE_OF[compass]]; mirrored = true; }
     if (!src) return null;
     const w = src.rows[0].length;
-    return { rows: src.rows.map(r => [...r].reverse().join('')), grip: [w - 1 - src.grip[0], src.grip[1]] };
+    const rows = mirrored ? src.rows.map(r => [...r].reverse().join('')) : src.rows;
+    const grip = mirrored ? [w - 1 - src.grip[0], src.grip[1]] : src.grip;
+    // the middle of the light's cells, from the shape's top left (the beam starts here)
+    let lx = 0, ly = 0, n = 0;
+    rows.forEach((row, ry) => { for (let rx = 0; rx < row.length; rx++) if (row[rx] === 'L') { lx += rx; ly += ry; n++; } });
+    return Object.freeze({ rows, grip, cx: n ? lx / n + 0.5 : 0.5, cy: n ? ly / n + 0.5 : 0.5 });
+}
+const SHAPES = Object.freeze(Object.fromEntries(Object.keys(MIRROR).map(c => [c, buildShape(c)])));
+
+/** { rows, grip, cx, cy } for a compass (west side mirrored from the east side), made once at load. */
+export function lightShape(compass) {
+    return SHAPES[compass] || null;
 }
 
 /** The compass in a walk, idle or pose frame name ('walk_south-west_frame_002' -> 'south-west'), or null. */
@@ -81,31 +90,40 @@ const isWalking = (p) => {
 };
 
 /**
- * What the light does this frame, from plain facts (tests drive this directly):
- *   { show: false } | { show: true, hand: [x, y], compass, held }   and raise: true when the phone should come up.
+ * What the light does this frame, from plain facts (tests drive this directly). Fills and returns out:
+ *   { show: false } or { show: true, hx, hy, compass, held }, with raise: true when the phone should come up.
  * ctx: beamOn, lantern, anchors (this look's frame map or null), frameName, flipX, pose (playerPoses.cur or null),
  *      moving, stillMs, gunEntry (gun_anchors.json entry for the facing, or undefined), blocked (a pose may not start)
+ * out is reused by the caller, so a frame with the light on allocates nothing.
  */
-export function decideLight(ctx) {
-    if (!ctx.beamOn || ctx.lantern) return { show: false };
+export function decideLight(ctx, out = {}) {
+    out.show = false; out.held = false; out.raise = false;
+    if (!ctx.beamOn || ctx.lantern) return out;
     const pose = ctx.pose;
-    if (pose && !pose.torch) return { show: false };   // the hand is busy: use, drink, phone, the revolver
+    if (pose && !pose.torch) return out;   // the hand is busy: use, drink, phone, the revolver
     if (pose?.torch) {
         const hand = point(pose.hand);
-        return hand && MIRROR[pose.compass] ? { show: true, hand, compass: pose.compass, held: true } : { show: false };
+        if (!hand || !MIRROR[pose.compass]) return out;
+        out.show = true; out.hx = hand[0]; out.hy = hand[1]; out.compass = pose.compass; out.held = true;
+        return out;
     }
     let compass = frameCompass(ctx.frameName);
-    let hand = point(ctx.anchors?.[ctx.frameName]);
-    if (!compass || !hand) return { show: false };
-    if (ctx.flipX) { hand = [ANCHOR_FRAME - 1 - hand[0], hand[1]]; compass = MIRROR[compass]; }
-    const raise = !ctx.moving && !ctx.blocked && ctx.stillMs >= RAISE_MS && ctx.gunEntry !== undefined && usableGun(ctx.gunEntry);
-    return { show: true, hand, compass, held: false, raise };
+    const hand = point(ctx.anchors?.[ctx.frameName]);
+    if (!compass || !hand) return out;
+    let hx = hand[0];
+    if (ctx.flipX) { hx = ANCHOR_FRAME - 1 - hx; compass = MIRROR[compass]; }
+    out.show = true; out.hx = hx; out.hy = hand[1]; out.compass = compass;
+    out.raise = !ctx.moving && !ctx.blocked && ctx.stillMs >= RAISE_MS && ctx.gunEntry !== undefined && usableGun(ctx.gunEntry);
+    return out;
 }
 
-/** Would the revolver's rules give a pose for this entry (a point or a free pose)? "unsuitable" and none: no. */
+/**
+ * Would the revolver's rules give a held-out pose for this entry (a point, or a free pose that borrows a use
+ * pose)? "unsuitable", none, and a gun-only atlas entry (which hides the player under its own frame): no.
+ */
 export function usableGun(entry) {
     if (point(entry)) return true;
-    return !!(entry && typeof entry === 'object' && point(entry.hand));
+    return !!(entry && typeof entry === 'object' && point(entry.hand) && typeof entry.atlas !== 'string');
 }
 
 export class PlayerTorch {
@@ -122,6 +140,8 @@ export class PlayerTorch {
         this.masks = new Map();   // texture frame -> alpha mask, read once, for the cover test
         this.maskCanvas = null;
         this.dead = false;
+        this.ctx = {};            // reused every frame (decideLight's facts)
+        this.out = {};            // reused every frame (decideLight's answer)
     }
 
     /** Fetch the hand points once, the first time a dark room needs them. A failure is silent: the beam as before. */
@@ -202,15 +222,14 @@ export class PlayerTorch {
         const poses = w.playerPoses;
         const compass = COMPASS[p.direction] || 'south';
         const look = p.texture?.key;
-        const ctx = {
-            beamOn: true, lantern: !!ls.playerTorchLantern,
-            anchors: this.anchors[look] || null, frameName: p.frame?.name, flipX: !!p.flipX,
-            pose: poses?.cur || null, moving, stillMs: this.stillSince === null ? 0 : now - this.stillSince,
-            gunEntry: this.gun ? this.gun[look]?.[compass] ?? null : undefined,
-            blocked: !poses || !!poses.blocked?.() || !!w.MinigameFramework?.currentMinigame
-        };
-        let d = decideLight(ctx);
-        if (d.raise && poses.torchHold?.(ctx.gunEntry)) d = decideLight({ ...ctx, pose: poses.cur });
+        const ctx = this.ctx;
+        ctx.beamOn = true; ctx.lantern = !!ls.playerTorchLantern;
+        ctx.anchors = this.anchors[look] || null; ctx.frameName = p.frame?.name; ctx.flipX = !!p.flipX;
+        ctx.pose = poses?.cur || null; ctx.moving = moving; ctx.stillMs = this.stillSince === null ? 0 : now - this.stillSince;
+        ctx.gunEntry = this.gun ? this.gun[look]?.[compass] ?? null : undefined;
+        ctx.blocked = !poses || !!poses.blocked?.() || !!w.MinigameFramework?.currentMinigame;
+        let d = decideLight(ctx, this.out);
+        if (d.raise && poses.torchHold?.(ctx.gunEntry)) { ctx.pose = poses.cur; d = decideLight(ctx, this.out); }
         if (!d.show || (p.visible === false && !d.held)) {
             if (ctx.lantern && poses?.cur?.torch) poses.release();
             this.hide();
@@ -221,16 +240,13 @@ export class PlayerTorch {
     }
 
     place(p, d, k) {
-        const { rows, grip } = lightShape(d.compass);
+        const shape = SHAPES[d.compass];
         const sx = p.scaleX ?? 1, sy = p.scaleY ?? 1;
-        const x = p.x + (d.hand[0] - grip[0] - (p.displayOriginX ?? ANCHOR_FRAME / 2)) * sx;
-        const y = p.y + (d.hand[1] - grip[1] - (p.displayOriginY ?? ANCHOR_FRAME / 2)) * sy;
+        const x = p.x + (d.hx - shape.grip[0] - (p.displayOriginX ?? ANCHOR_FRAME / 2)) * sx;
+        const y = p.y + (d.hy - shape.grip[1] - (p.displayOriginY ?? ANCHOR_FRAME / 2)) * sy;
         const depth = p.depth || 0;
         this.body.setFrame(`${d.compass}:phone`).setPosition(x, y).setScale(sx, sy).setDepth(depth + 0.4).setVisible(true);
-        // the beam starts at the middle of the light's cells
-        let lx = 0, ly = 0, n = 0;
-        rows.forEach((row, ry) => { for (let rx = 0; rx < row.length; rx++) if (row[rx] === 'L') { lx += rx; ly += ry; n++; } });
-        const ox = x + (lx / n + 0.5) * sx, oy = y + (ly / n + 0.5) * sy;
+        const ox = x + shape.cx * sx, oy = y + shape.cy * sy;
         this.origin.x = ox; this.origin.y = oy; this.origin.on = true;
         const covered = this.covered(ox, oy, depth);
         this.light.setFrame(`${d.compass}:light`).setPosition(x, y).setScale(sx, sy)
@@ -255,10 +271,13 @@ export class PlayerTorch {
             const f = o.frame;
             if (!f || !o.texture || typeof o.displayOriginX !== 'number') continue;
             const sx = o.scaleX || 1, sy = o.scaleY || 1;
+            // displayOrigin is measured on the untrimmed size (realWidth), so test against that
+            const fw = f.realWidth || f.width, fh = f.realHeight || f.height;
             let lx = Math.floor((x - o.x) / sx + o.displayOriginX);
-            const ly = Math.floor((y - o.y) / sy + o.displayOriginY);
-            if (lx < 0 || ly < 0 || lx >= f.width || ly >= f.height) continue;
-            if (o.flipX) lx = f.width - 1 - lx;
+            let ly = Math.floor((y - o.y) / sy + o.displayOriginY);
+            if (lx < 0 || ly < 0 || lx >= fw || ly >= fh) continue;
+            if (o.flipX) lx = fw - 1 - lx;
+            if (o.flipY) ly = fh - 1 - ly;
             if (this.opaqueAt(o.texture, f, lx, ly)) return true;
         }
         return false;
@@ -279,14 +298,17 @@ export class PlayerTorch {
                 g.clearRect(0, 0, w, h);
                 g.drawImage(src, f.cutX, f.cutY, w, h, 0, 0, w, h);
                 const data = g.getImageData(0, 0, w, h).data;
-                m = { w, ox: f.x || 0, oy: f.y || 0, a: new Uint8Array(w * h) };
+                // a trimmed frame's cut sits at spriteSourceSize inside its full size (Phaser keeps the cut
+                // position in cutX/cutY, so neither f.x nor cutX is the offset we want)
+                const ss = f.data?.trim ? f.data.spriteSourceSize : null;
+                m = { w, h, ox: ss?.x || 0, oy: ss?.y || 0, a: new Uint8Array(w * h) };
                 for (let i = 0; i < w * h; i++) m.a[i] = data[i * 4 + 3];
             } catch (e) { m = null; }
             this.masks.set(id, m);
         }
         if (!m) return true;
-        const ix = x - m.ox, iy = y - m.oy;   // a trimmed frame's cut sits inside its full size
-        if (ix < 0 || iy < 0 || ix >= m.w || iy * m.w + ix >= m.a.length) return false;
+        const ix = x - m.ox, iy = y - m.oy;
+        if (ix < 0 || iy < 0 || ix >= m.w || iy >= m.h) return false;
         return m.a[iy * m.w + ix] > 0;
     }
 
@@ -298,13 +320,29 @@ export class PlayerTorch {
     }
 }
 
-/** Install once per scene (core/game.js, after player-poses.js). Returns the instance. */
+/**
+ * Install once per scene (core/game.js, after player-poses.js). Returns the instance. A restart of the same
+ * scene revives the instance (one postupdate listener, ever); its images went with the old scene.
+ */
 export function installPlayerTorch(scene) {
     const w = win();
+    const live = (inst) => scene?.events?.once?.('shutdown', () => inst.destroy());
+    if (w.playerTorch?.scene === scene) {
+        const same = w.playerTorch;
+        if (same.dead) {
+            same.dead = false;
+            same.shown = false;
+            same.stillSince = null;
+            same.origin.on = false;
+            same.masks.clear();
+            live(same);
+        }
+        return same;
+    }
     w.playerTorch?.destroy?.();
     const inst = new PlayerTorch(scene);
     w.playerTorch = inst;
-    scene?.events?.once?.('shutdown', () => inst.destroy());
+    live(inst);
     scene?.events?.on?.('postupdate', () => { try { inst.update(); } catch (e) { /* never break a frame */ } });
     return inst;
 }

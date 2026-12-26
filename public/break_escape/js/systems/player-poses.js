@@ -26,6 +26,11 @@
  * look's own atlas, its everyday use pose and the HUD avatar stay as they are). The flash follows the gun
  * frame; the facing never changes, so the idle after the shot is the real one.
  *
+ * The phone light (torchHold(), called by player-torch.js): in a dark room, standing still, the player holds the
+ * phone out in the use pose at the revolver's hand point for the facing (gun_anchors.json: own or borrowed
+ * pose; a gun-only atlas entry gets no hold, the light stays in the lowered hand). It holds with no time limit
+ * and no breathing, and gives way to everything: walking, a use, a drink, the phone, the revolver, a minigame.
+ *
  * Client only: nothing is synced or stored in player_state.
  * Breathing: a held pose breathes like an NPC's (systems/sprite-breath.js).
  *
@@ -101,7 +106,7 @@ export function playerPoseKey(name, direction) {
 export class PlayerPoses {
     constructor(scene) {
         this.scene = scene;
-        this.cur = null;        // { name, key, until, hold }
+        this.cur = null;        // { name, key, until, hold, fire?, torch? }
         this.holder = {};       // sprite-breath.js holder
         this.phoneScene = null; // the open phone-style minigame instance
         this.phoneWanted = false; // a phone-style minigame is open: keep trying to show the phone
@@ -267,7 +272,7 @@ export class PlayerPoses {
      * stops the walk itself), with the revolver at the hand and the muzzle flash. Returns true when it shows.
      */
     fire(ms = FIRE_MS) {
-        if (win().MinigameFramework?.currentMinigame || this.cur?.hold) return false;
+        if (win().MinigameFramework?.currentMinigame || (this.cur?.hold && !this.cur.torch)) return false;
         const p = this._player();
         if (!p || this.blocked({ fire: true })) return false;
         const direction = p.direction || 'down';
@@ -322,8 +327,32 @@ export class PlayerPoses {
         if (w.seating?.isSeat?.(sprite)) return false;
         if (String(sprite.objectId || '').startsWith('temp_')) return false;   // a container's temporary sprite
         if (w.MinigameFramework?.currentMinigame) return false;
-        if (this.cur?.hold) return false;   // a phone minigame is open
+        if (this.cur?.hold && !this.cur.torch) return false;   // a phone minigame is open (the phone light gives way)
         return this.show('use', USE_MS);
+    }
+
+    /**
+     * The phone light held out (player-torch.js), standing still in a dark room: the use pose at the facing's
+     * gun_anchors.json entry, own or borrowed. Refused while another pose shows, a minigame is open, a pose is
+     * blocked (walking, seated, KO, a fight), and for a gun-only atlas entry. Returns true when it shows.
+     */
+    torchHold(entry) {
+        if (this.cur || win().MinigameFramework?.currentMinigame) return false;
+        const p = this._player();
+        if (!p || this.blocked()) return false;
+        const direction = p.direction || 'down';
+        const compass = COMPASS[direction] || 'south';
+        const spec = gunSpec(entry, compass);
+        if (!spec || spec.atlas) return false;
+        const key = `pose_use_${spec.pose}`;
+        const anims = this.scene?.anims || p.scene?.anims;
+        if ((anims?.get?.(key)?.frames?.length || 0) === 0) return false;
+        this.clearOverlay();
+        endBreath(this.holder, p);
+        if (p.anims?.currentAnim?.key !== key) p.anims.play(key, true);
+        this.cur = { name: 'torch', key, until: Infinity, hold: true, torch: true, hand: spec.hand, compass: spec.gun };
+        this._note('torch');
+        return true;
     }
 
     /**
@@ -360,7 +389,7 @@ export class PlayerPoses {
     phoneLead() { return this.show('phone', SCRIPTED_CALL_START_MS + 500); }
 
     _wantPhone() {
-        if (this.phoneWanted && !this.cur && this.has('phone') && !this.blocked()) {
+        if (this.phoneWanted && (!this.cur || this.cur.torch) && this.has('phone') && !this.blocked()) {
             this.phoneShown = this.show('phone', 0, { hold: true }) || this.phoneShown;
         }
     }
@@ -368,7 +397,7 @@ export class PlayerPoses {
     onMinigameStart(sceneType, params, instance) {
         if (!isPhoneScene(sceneType, params)) {
             // A use or drink pose does not stay up behind another minigame; a held phone does
-            if (this.cur && !this.cur.hold) this.release();
+            if (this.cur && (!this.cur.hold || this.cur.torch)) this.release();
             return false;
         }
         this.phoneScene = instance || true;
@@ -413,6 +442,7 @@ export class PlayerPoses {
             this._wantPhone();   // a drink during a phone chat: the phone comes back
             return;
         }
+        if (cur.torch) return;   // no breathing: the light at the hand does not move with it
         if (cur.fire) {   // no breathing: the pictures at the hand do not move with it
             const now = this._now();
             this.overlay = this.overlay.filter((o) => {

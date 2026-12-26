@@ -2375,7 +2375,10 @@ export async function create() {
     createPlayer(this);
     installSeating(this);
     // Player poses (docs/achitechture/NPC_POSES.md): drink, use and phone frames when the player's atlas has them
-    import('../systems/player-poses.js').then(m => m.installPlayerPoses(this)).catch(e => console.warn('player poses failed', e));
+    // then the phone light in dark rooms (systems/player-torch.js), after the poses so its postupdate runs second.
+    // Lit rooms cost one property read a frame; its data loads only when a dark room first needs it.
+    import('../systems/player-poses.js').then(m => m.installPlayerPoses(this)).catch(e => console.warn('player poses failed', e))
+        .then(() => import('../systems/player-torch.js')).then(m => m.installPlayerTorch(this)).catch(e => console.warn('player light failed', e));
     // The revolver (systems/player-gun.js): only for a scenario whose case declares social.deduction.shot
     if (window.gameScenario?.social?.deduction?.shot) {
         import('../systems/player-gun.js').then(m => m.installPlayerGun(this, { facePlayerToward, stopClickToMove })).catch(e => console.warn('player gun failed', e));
