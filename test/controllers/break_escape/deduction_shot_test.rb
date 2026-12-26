@@ -141,6 +141,23 @@ module BreakEscape
       assert_equal [before + (3 * 4) + (2 * 25) - 12, 100].min, level(game)
     end
 
+    test 'a shot, a lost fight and a wrong knock-out each give the tide bar a reason' do
+      game = game_for
+      latest = -> { state(game).dig('doom', 'recent').last['reason'] }
+      shoot(game, VALE, members: [ROSS])
+      assert_equal 'A shot rang out, and the lodge heard it', latest.call
+      post deduction_settle_game_url(game), params: { suspect: ROSS, lost: true }, as: :json
+      assert_response :ok
+      assert_equal 'You lost a fight, and the lodge heard it', latest.call
+      game.reload.player_state['npcHostility'] = { ROSS => { 'ko' => true } }
+      game.save!
+      travel 5.seconds do
+        post deduction_settle_game_url(game), params: { suspect: ROSS, search: true }, as: :json
+        assert_response :ok
+      end
+      assert_equal 'Sam Ross was not in the circle', latest.call
+    end
+
     test 'empty is refused and changes nothing' do
       game = game_for
       set_rounds(game, 0)
