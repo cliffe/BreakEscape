@@ -111,6 +111,10 @@ VAR pq_ded_l_hargreaves_beaten = false // Synced scenario global, server-written
 // A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
 { gwen_met: -> hub }
 ~ gwen_met = true
+// A first meeting after the scare: the after-the-scare line lapses (R1 m4)
+{ tide_deep_clear:
+    ~ gwen_tide_said = true
+}
 Gwen Pryce: Evening, love! Welcome to Members' Night. Coats go through the hatch, when it agrees to open.
 Gwen Pryce: Kwame's fridge is full tonight, if you're peckish.
 Gwen Pryce: And I keep everyone's lost property. Folk come for their own things.

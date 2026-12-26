@@ -7841,9 +7841,9 @@
           }
         },
         "needs": {
-          "description": "NPC needs system: \"suspend\" stops the needs loop without moving, \"resume\" walks the NPC home and re-enables it, { set: { need: level } } sets levels, { print: producer } or { print: { producer, fetchAfterSeconds, forget } } prints as this NPC at once (slice 17: owned, with its habits.print; the command's fields win, forget true makes a print nobody fetches). Runs after patrolOverride in the same mapping.",
+          "description": "NPC needs system: \"suspend\" stops the needs loop without moving, \"suspend_at_post\" stops it at the NPC's post (away: walks home starting nothing on the way, then stops; saved at once, so a reload holds it where it spawns), \"resume\" walks the NPC home and re-enables it, { set: { need: level } } sets levels, { print: producer } or { print: { producer, fetchAfterSeconds, forget } } prints as this NPC at once (slice 17: owned, with its habits.print; the command's fields win, forget true makes a print nobody fetches). Runs after patrolOverride in the same mapping.",
           "oneOf": [
-            { "type": "string", "enum": ["suspend", "resume"] },
+            { "type": "string", "enum": ["suspend", "suspend_at_post", "resume"] },
             {
               "type": "object",
               "required": ["print"],

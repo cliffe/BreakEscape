@@ -16,6 +16,7 @@
 EXTERNAL se_influence(delta, reason)
 VAR tide_deep_clear = false // Synced scenario global (tide slice 5: the Deep One is gone)
 VAR menon_tide_said = false // NPC-local, saved with their variables: the after-the-scare line was said
+VAR ded_l_menon_ran = false // Synced scenario global: set when they ran from the Deep One (R1 m3), so the line is true
 VAR pq_finale = false
 VAR doom_threshold_stirs = false // Synced scenario global: the tide has crossed the wave (c3r1 J1)
 VAR menon_tide_noted = false
@@ -133,6 +134,10 @@ VAR pq_ded_l_hargreaves_beaten = false // Synced scenario global, server-written
 // A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
 { menon_met or menon_done(): -> hub }
 ~ menon_met = true
+// A first meeting after the scare: the after-the-scare line lapses (R1 m4)
+{ tide_deep_clear:
+    ~ menon_tide_said = true
+}
 Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug. Mind the cables, they bite.
 ~ pq_ded_l_menon_taken = true
 Ravi Menon: Can I grab you a sec? The laptop's locked me out, and my slides are on a stick in the bag. I've lost the bag key.
@@ -156,9 +161,9 @@ Ravi Menon: Could you get the stick out? #set_global:pq_ded_l_menon_taken:true
 ~ menon_went_cold = false
 ~ menon_push_owed = false
 // Tide slice 5: said once, after the Deep One is gone (tide_deep_clear). The same line in every deal.
-{ tide_deep_clear and not menon_tide_said and not menon_done() and not ded_l_menon_burned:
+{ tide_deep_clear and ded_l_menon_ran and not menon_tide_said and not menon_done() and not ded_l_menon_burned:
     ~ menon_tide_said = true
-    Ravi Menon: Sorry, my hands are still shaking. I'm fine, honestly. Just give me a minute.
+    Ravi Menon: Sorry, I'm a bit rattled. I do the website. I'm not built for monsters.
 }
 // Signature slice 2: the favour's thanks. A multi-line block, so the validator reads its gate (DL8 opening walk):
 // the grant is not an opening cell. Cold, Burned and done close it, the same as the casebook route.
