@@ -1338,7 +1338,17 @@ export function applyActions(actions, options = {}) {
                 const blocked = () => window.breakEscapeSessionOverlayShowing === true
                     || window.missionBriefPending === true || window.riteScreenOpen === true || otherOpen()
                     // Talk is closed by a scene (talk-closed.js, e.g. something loose in the building): the chat waits until it opens
-                    || window.talkClosed?.talkClosedByScene?.() === true;
+                    || window.talkClosed?.talkClosedByScene?.() === true
+                    // The member is hidden or gone (walked out and not back yet, e.g. fled from something loose in the
+                    // building): the chat waits until they are back. No record (room not loaded) does not hold it.
+                    || memberAway();
+                function memberAway() {
+                    const nm = window.npcManager;
+                    const npc = nm?.getNPC?.(npcId);
+                    if (nm?.isHiddenByMapping?.(npcId) === true || npc?.isVisible === false) return true;
+                    const sprite = npc?._sprite || npc?.sprite;
+                    return !!sprite && (sprite.visible === false || ('scene' in sprite && !sprite.scene));
+                }
                 // One watcher per member: a second dispatch while the hold is set would leave two sets of listeners
                 if (questLeaveHold.has(npcId)) break;
                 questLeaveHold.add(npcId);

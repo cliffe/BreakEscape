@@ -17,6 +17,7 @@
 EXTERNAL se_influence(delta, reason)
 VAR tide_deep_clear = false // Synced scenario global (tide slice 5: the Deep One is gone)
 VAR oduya_tide_said = false // NPC-local, saved with their variables: the after-the-scare line was said
+VAR ded_l_oduya_ran = false // Synced scenario global: set when they ran from the Deep One (R1 m3), so the line is true
 VAR pq_finale = false
 VAR doom_threshold_stirs = false // Synced scenario global: the tide has crossed the wave (c3r1 J1)
 VAR oduya_tide_noted = false
@@ -134,6 +135,10 @@ VAR pq_ded_l_hargreaves_beaten = false // Synced scenario global, server-written
 // A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
 { oduya_met or oduya_done(): -> hub }
 ~ oduya_met = true
+// A first meeting after the scare: the after-the-scare line lapses (R1 m4)
+{ tide_deep_clear:
+    ~ oduya_tide_said = true
+}
 Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, odd or damp, I've probably sold it.
 ~ pq_ded_l_oduya_taken = true
 Delphine Oduya: Something's bothering me tonight. Someone's posting sale notices in my name on the forum. Could you trace who? #set_global:pq_ded_l_oduya_taken:true
@@ -157,9 +162,9 @@ Delphine Oduya: Something's bothering me tonight. Someone's posting sale notices
 ~ oduya_went_cold = false
 ~ oduya_push_owed = false
 // Tide slice 5: said once, after the Deep One is gone (tide_deep_clear). The same line in every deal.
-{ tide_deep_clear and not oduya_tide_said and not oduya_done() and not ded_l_oduya_burned:
+{ tide_deep_clear and ded_l_oduya_ran and not oduya_tide_said and not oduya_done() and not ded_l_oduya_burned:
     ~ oduya_tide_said = true
-    Delphine Oduya: I've never moved so fast in my life. My knees will tell me about it tomorrow.
+    Delphine Oduya: I haven't run since school. I'd rather not make a habit of it.
 }
 {
 - oduya_done():

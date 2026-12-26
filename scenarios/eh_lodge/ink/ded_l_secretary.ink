@@ -78,6 +78,10 @@ VAR lodge_reset_burned = false // Synced scenario global: set on the desk line w
 Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen in the foyer. She'll point you.
 // A first meeting that follows a cascade goes straight to the greeting; otherwise straight to the topics.
 ~ siobhan_met = true
+// A first meeting after the scare: the after-the-scare line lapses (R1 m4)
+{ tide_deep_clear:
+    ~ siobhan_tide_said = true
+}
 { ded_l_secretary_cascade_heard and not siobhan_cascade_noted and not ded_l_secretary_burned:
     -> hub
 }
@@ -102,7 +106,7 @@ Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen in the foye
 // Tide slice 5: said once, after the Deep One is gone (tide_deep_clear). The same line in every deal.
 { tide_deep_clear and not siobhan_tide_said and not ded_l_secretary_burned:
     ~ siobhan_tide_said = true
-    Siobhan Doyle: I heard it out in the foyer. I sat very still and kept well away from that door.
+    Siobhan Doyle: That thing in the foyer gave me a real fright. I stayed at my desk until it had gone.
 }
 {
 - ded_l_secretary_burned:

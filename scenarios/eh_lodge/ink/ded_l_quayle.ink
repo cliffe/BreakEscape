@@ -149,6 +149,10 @@ VAR pq_ded_l_hargreaves_beaten = false // Synced scenario global, server-written
 // hub, so the right greeting plays and the intro does not (L3 R2-m2).
 { quayle_met or quayle_done(): -> hub }
 ~ quayle_met = true
+// A first meeting after the scare: the after-the-scare line lapses (R1 m4)
+{ tide_deep_clear:
+    ~ quayle_tide_said = true
+}
 Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Society. You'll be our prospective member. Do sit, if the chairs allow it.
 Prof. Harriet Quayle: While you're here, a favour? My slides are on the lectern laptop. Could you fetch them? #set_global:pq_ded_l_quayle_taken:true
 Prof. Harriet Quayle: I'm locked out. Siobhan only resets passwords over the phone, once I give her my staff number and line manager. I never remember either.
@@ -170,7 +174,7 @@ Prof. Harriet Quayle: I'm locked out. Siobhan only resets passwords over the pho
 // Tide slice 5: said once, after the Deep One is gone (tide_deep_clear). The same line in every deal.
 { tide_deep_clear and not quayle_tide_said and not quayle_done() and not ded_l_quayle_burned:
     ~ quayle_tide_said = true
-    Prof. Harriet Quayle: Well. That is not how I intended Members' Night to go. Is everyone in one piece?
+    Prof. Harriet Quayle: Well. Somebody had better count heads. Is everyone in one piece?
 }
 {
 - quayle_done():

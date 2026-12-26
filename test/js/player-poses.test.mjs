@@ -601,15 +601,15 @@ const DIR_OF = { north: 'up', 'north-east': 'up-right', east: 'right', 'south-ea
 const MUZZLE_T = { north: [1, -9], 'north-east': [9, -8], east: [12, -3], 'south-east': [12, -2],
     south: [1, -1], 'south-west': [-11, -2], west: [-11, -3], 'north-west': [-8, -8] };
 
-function freeRig({ look = LOOK, anchors = REAL_ANCHORS, textures = [FIRE_TEXTURES.gun, FIRE_TEXTURES.flash, SCI_ATLAS], frames = SCI_FRAMES, ...opts } = {}) {
+function freeRig({ look = LOOK, anchors = REAL_ANCHORS, atlas = SCI_ATLAS, textures = [FIRE_TEXTURES.gun, FIRE_TEXTURES.flash, atlas], frames = SCI_FRAMES, ...opts } = {}) {
     const r = gunRig({ anchors, textures, ...opts });
     r.player.texture.key = look;
-    r.scene.textures.get = (k) => ({ has: (f) => (k === SCI_ATLAS ? frames.includes(f) : true) });
+    r.scene.textures.get = (k) => ({ has: (f) => (k === atlas ? frames.includes(f) : true) });
     r.player.setVisible = function (v) { this.visible = v; return this; };
     Object.assign(r.player, { originX: 0.5, originY: 0.5, scaleX: 1, scaleY: 1, alpha: 1 });
     r.scene.add.image = function (x, y, key, frame) {
         const img = { x, y, key, frame, gone: false, setDepth(d) { this.depth = d; }, setScale() {}, setOrigin(ox, oy) { this.origin = [ox, oy]; },
-            setAlpha() {}, setTint() {}, destroy() { this.gone = true; } };
+            setAlpha(a) { this.alpha = a; }, setTint(...c) { this.tint = c; }, destroy() { this.gone = true; } };
         r.images.push(img);
         return img;
     };
@@ -687,7 +687,69 @@ test('scientist: every direction shows her gun-only frame over the hidden player
     assert.equal(gunSpec(sci.north, 'north').gun, 'north');
 });
 
-test('scientist: walking off, a turn, a second shot and the scene closing all show the player again', () => {
+test('guards and telecom: every direction shows the look\'s own gun-only frame; north borrows north-east', () => {
+    for (const look of ['female_security_guard_v2', 'male_security_guard_v2', 'male_telecom_v2']) {
+        const atlas = `gun_pose_${look}`;
+        const frames = Object.keys(JSON.parse(readFileSync(join(js, `../assets/characters/${atlas}.json`), 'utf8')).frames);
+        for (const [compass, direction] of Object.entries(DIR_OF)) {
+            const r = freeRig({ look, atlas, frames });
+            r.player.direction = direction;
+            assert.equal(r.poses.fire(), true, `${look} ${compass}`);
+            const [body, gun] = r.images;
+            const { hand } = REAL_ANCHORS[look][compass];
+            assert.deepEqual([body.key, body.frame], [atlas, compass === 'north' ? 'north-east' : compass], `${look} ${compass}`);
+            assert.deepEqual([gun.frame, gun.x, gun.y], [compass, ...at(hand)], `${look} ${compass}`);
+            assert.equal(r.player.visible, false);
+            r.scene.time.now = FIRE_MS;
+            r.poses.update();
+            assert.equal(r.player.visible, true);
+            assert.equal(r.player.anims.currentAnim.key, `idle-${direction}`);
+        }
+    }
+});
+
+test('gun-only pose frame: the player\'s tint, alpha and depth are copied; no tint when the player has none', () => {
+    const r = freeRig({ look: 'female_scientist_v2' });
+    Object.assign(r.player, { alpha: 0.5, isTinted: true, tintTopLeft: 1, tintTopRight: 2, tintBottomLeft: 3, tintBottomRight: 4 });
+    r.poses.fire();
+    const [body] = r.images;
+    assert.deepEqual([body.alpha, body.tint, body.depth], [0.5, [1, 2, 3, 4], 5]);
+    const plain = freeRig({ look: 'female_scientist_v2' });
+    plain.poses.fire();
+    assert.equal(plain.images[0].tint, undefined);
+});
+
+test('scientist: a knock out or a minigame opening mid-pose shows the player again', () => {
+    const cases = [
+        ['knocked out', (r) => { window.playerIsKnockedOut = () => true; r.poses.update(); }],
+        ['minigame', (r) => r.poses.onMinigameStart('notes', {}, {})],
+        ['phone minigame', (r) => r.poses.onMinigameStart('phone-chat', {}, {})]
+    ];
+    for (const [name, act] of cases) {
+        const r = freeRig({ look: 'female_scientist_v2' });
+        r.poses.fire();
+        assert.deepEqual([r.player.visible, r.player.hiddenForPose], [false, true], name);
+        act(r);
+        assert.deepEqual([r.player.visible, r.player.hiddenForPose], [true, false], name);
+        assert.ok(!r.live().includes(SCI_ATLAS), name);
+    }
+});
+
+test('scientist: a scene shutdown mid-pose clears the frame and shows the player', () => {
+    const r = freeRig({ look: 'female_scientist_v2' });
+    const handlers = {};
+    r.scene.events = { once: (n, f) => { (handlers[n] ||= []).push(f); }, on() {} };
+    delete window.playerPoses;
+    const inst = installPlayerPoses(r.scene);
+    inst.anchors = REAL_ANCHORS;
+    inst.fire();
+    assert.equal(r.player.hiddenForPose, true);
+    handlers.shutdown.forEach((f) => f());
+    assert.deepEqual([r.player.visible, r.player.hiddenForPose], [true, false]);
+    assert.deepEqual(r.live(), []);
+});
+
+test('scientist: walking off, a turn and a second shot all show the player again', () => {
     let r = freeRig({ look: 'female_scientist_v2' });
     r.poses.fire();
     r.player.body.velocity.x = 80;
@@ -714,6 +776,7 @@ test('scientist: walking off, a turn, a second shot and the scene closing all sh
     window.seating = { isSeated: () => true };
     r.poses.update();
     assert.equal(r.player.visible, false);
+    assert.equal(r.player.hiddenForPose, false);
     assert.deepEqual(r.live(), []);
 });
 

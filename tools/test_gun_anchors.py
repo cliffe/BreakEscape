@@ -11,7 +11,23 @@ from PIL import Image
 import gun_anchors as g
 
 
+PAID = ["female_security_guard_v2", "male_security_guard_v2", "male_telecom_v2"]
+PAID_HANDS = {  # north borrows the north-east pose and hand
+    "female_security_guard_v2": [[59, 29], [55, 39], [59, 41], [31, 42], [21, 41], [20, 37], [21, 29]],
+    "male_security_guard_v2": [[59, 30], [56, 38], [60, 42], [31, 42], [20, 42], [19, 37], [21, 30]],
+    "male_telecom_v2": [[60, 28], [59, 37], [61, 40], [31, 39], [19, 39], [17, 34], [20, 28]],
+}
+
+
 class GunAnchorsTest(unittest.TestCase):
+    def test_the_paid_poses(self):
+        anchors = json.loads(g.OUT.read_text())
+        for look in PAID:
+            atlas, hands = f"gun_pose_{look}", PAID_HANDS[look]
+            self.assertEqual((hands[0], "north-east", "north", atlas), g.spec(anchors[look]["north"], "north"))
+            for d, hand in zip(g.DIRS[1:], hands):
+                self.assertEqual((hand, d, d, atlas), g.spec(anchors[look][d], d))
+            self.assertEqual(g.DIRS[1:], list(json.loads((g.CHARS / f"{atlas}.json").read_text())["frames"]))
     def test_every_starter_has_eight_directions_inside_the_frame(self):
         anchors = json.loads(g.OUT.read_text())
         looks = g.starter_looks()
@@ -60,7 +76,7 @@ class GunAnchorsTest(unittest.TestCase):
                     named.add(free[3])
                     frames = json.loads((g.CHARS / f"{free[3]}.json").read_text())["frames"]
                     self.assertIn(free[1], frames, f"{look} {compass}")
-        self.assertEqual({"gun_pose_female_scientist_v2"}, named)
+        self.assertEqual({f"gun_pose_{look}" for look in ["female_scientist_v2"] + PAID}, named)
         with tempfile.TemporaryDirectory() as tmp:
             g.pack(g.POSE_FRAMES, Path(tmp))
             for name in named:
@@ -84,8 +100,8 @@ class GunAnchorsTest(unittest.TestCase):
     def test_sheet_draws_free_poses(self):
         anchors = json.loads(g.OUT.read_text())
         with tempfile.TemporaryDirectory() as tmp:
-            looks = ["male_hacker_hood_down_v2", "male_office_worker_v2", "female_scientist_v2"]
-            paths = g.sheets(g.CHARS, anchors, looks, Path(tmp), 1, 5)
+            looks = ["male_hacker_hood_down_v2", "male_office_worker_v2", "female_scientist_v2"] + PAID
+            paths = g.sheets(g.CHARS, anchors, looks, Path(tmp), 1, 10)
             self.assertEqual(1, len(paths))
 
     def test_corrections_survive_a_rerun(self):

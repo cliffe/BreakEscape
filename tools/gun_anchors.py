@@ -17,7 +17,8 @@ fixes in tools/gun_anchor_corrections.json ({look: {compass: anchor}}). An ancho
 Corrections are applied on every run, so never edit gun_anchors.json itself.
 Gun-only poses: tools/gun_pose_frames/<look>/<compass>.png (80 x 80, the look's own frames
 cleaned for the shot) pack into characters/gun_pose_<look>.png/.json, a separate atlas so a
-re-import of the look's atlas never touches them; core/game.js preloads each one.
+re-import of the look's atlas never touches them. List each look in GUN_POSE_LOOKS
+(systems/character-textures.js), which loads only the player's, only in a mission with the gun.
 Sprites are only read; nothing is resized on disk.
 """
 import argparse

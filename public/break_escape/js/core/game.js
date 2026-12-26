@@ -74,7 +74,7 @@ import { CommandBoardRecorder } from '../minigames/command-board/command-board-t
 import { initLighting } from '../systems/lighting.js';
 import { installSeating } from '../systems/seating.js';  // Sitting on chairs (sets window.seating)
 import { installBehindWallFade } from '../systems/behind-wall-fade.js';  // Fades a south room's back wall while the player is behind it
-import { collectCharacterSprites, queueCharacterAtlases, ensureCharacterTexture } from '../systems/character-textures.js';
+import { collectCharacterSprites, queueCharacterAtlases, ensureCharacterTexture, gunAtlasKeys } from '../systems/character-textures.js';
 import { mailScheduler, flattenSavedMailState } from '../systems/mail-scheduler.js';  // Mail jobs and mailState (social missions)
 import { installTimedEmails } from '../systems/mail-ink.js';  // Ink-driven plain email: contacts' timedEmails
 import { writeGlobal as writeMailGlobal } from '../systems/global-writer.js';
@@ -852,8 +852,6 @@ export function preload() {
     this.load.image('revolver', 'objects/revolver.png');
     // The revolver in the player's hand (player-poses.js FIRE_TEXTURES) and its hit spark (player-gun.js)
     this.load.atlas('gun_revolver', 'characters/gun_revolver.png', 'characters/gun_revolver.json');
-    // Gun-only pose frames a look's free pose names in gun_anchors.json ("atlas"; tools/gun_anchors.py pack)
-    this.load.atlas('gun_pose_female_scientist_v2', 'characters/gun_pose_female_scientist_v2.png', 'characters/gun_pose_female_scientist_v2.json');
     this.load.image('gun_muzzle_flash', 'objects/gun_muzzle_flash.png');
     this.load.image('gun_hit_spark', 'objects/gun_hit_spark.png');
     this.load.image('pin-cracker', 'objects/pin-cracker.png');
@@ -2033,6 +2031,9 @@ export function preload() {
         // The format guard compares it against the header on every later engine response.
         try { setHeldFormatVersion(loaded?.formatVersion); } catch (e) { /* guard is best-effort */ }
         queueCharacterAtlases(this, collectCharacterSprites(loaded));
+        // The player's look's gun-only shot frames, only in a mission with the revolver
+        queueCharacterAtlases(this, gunAtlasKeys(loaded,
+            window.breakEscapeConfig?.playerSprite || loaded?.player?.spriteSheet || 'male_hacker_hood_v2'));
         // Animated prop sheets (candle flames) only when the scenario opts in (propAnimations)
         window.queuePropAnimationLoads?.(this, loaded);
     });

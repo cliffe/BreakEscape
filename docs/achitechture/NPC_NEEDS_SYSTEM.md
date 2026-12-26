@@ -268,7 +268,7 @@ A **left-behind item** is a declared object at an NPC's post with `leftBehindBy:
 
 ### 3.4 eventMapping field
 
-`"needs"` (prov.): `"suspend"` | `"resume"` | `{ "set": { "<need>": level } }` |
+`"needs"` (prov.): `"suspend"` | `"suspend_at_post"` | `"resume"` | `{ "set": { "<need>": level } }` |
 `{ "print": ... }` | `{ "visit": { "npcId" | "objectId": "<id>", "useSeconds": 1-60 } }`.
 Runs after `patrolOverride` in the same mapping.
 
@@ -1221,7 +1221,15 @@ The decision log never contains payload contents (only `payloadPresent`).
    `npcNeedsSystem.onExternalMove`: the job is dropped (carried item back on the
    floor), needs are suspended. The NPC stays where the script leaves it.
 2. `"needs": "resume"` walks it home and re-enables selection. `"suspend"` stops
-   it without moving. `{set:{…}}` sets levels. This is how a scenario nudges a beat
+   it without moving. `"suspend_at_post"` stops it at its post: at once when it is
+   there; away, the job is dropped and it walks home starting nothing on the way (no
+   job, visit or phone answer), and stops on arrival (or where a stuck walk home
+   finally gives up). A chat or knock-out on the way delays the arrival, it does not
+   cancel the hold. The hold is saved when asked for (`needs_hold_<id>`), so a reload
+   holds the NPC where it spawns. Already suspended by something else, it stays where
+   it is, held and saved. `"resume"` ends a pending hold too (the NPC carries on
+   home and may choose again); a plain `"suspend"` while one is pending holds it
+   where it stands. `{set:{…}}` sets levels. This is how a scenario nudges a beat
    while still letting it play out through the needs path (e.g. set `work` to 0 so
    the NPC goes and uses its PC at the next idle moment).
 3. `patrolOverride.resume` is not needed: the needs loop issues its own moves.
@@ -1239,7 +1247,7 @@ The decision log never contains payload contents (only `payloadPresent`).
 - Decision log: `{t: tick, npc, ev, need?, tag?, target?, item?, level?}`, ring
   buffer of 2000, `npcNeedsSystem.getLog()`. Events: `registered urgent job_start
   picked_up using used returned_post job_failed job_aborted frozen unfrozen
-  suspended resumed level_set blocked unblocked`.
+  suspended resumed level_set blocked unblocked hold_pending job_held`.
 - **Manual clock** (`new NPCNeedsSystem(world, {manualClock:true})` / test
   bridge): the clock moves only through `step(ms)`; with a world whose moves
   complete at once the log is byte-identical for a seed (node tests do this).
