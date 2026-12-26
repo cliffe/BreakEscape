@@ -402,20 +402,25 @@ export function hintMode(view) {
 
 /**
  * The class word drawn beside a finding. In 'ask' mode it would name the technique that fits, so it
- * is '' until a hint or wrong picks have opened that finding (`shown`, a Set of finding ids, or the
- * server's `kindShown` on the row).
+ * is '' until it is earned (classOpen). The server sends no `class` before then either.
  */
 export function findingClassWord(view, finding, shown = null) {
-    if (hintMode(view) === 'ask' && !kindOpen(finding, shown)) return '';
+    if (hintMode(view) === 'ask' && !classOpen(finding, shown)) return '';
     return classWord(finding?.class);
 }
+
+/**
+ * 'ask' mode: whether a finding's class may be drawn: a confirm has settled it, or a hint or wrong
+ * picks have opened it (`shown`, a Set of finding ids, or the server's `kindShown` on the row).
+ */
+const classOpen = (finding, shown) => finding?.status === 'confirmed' || finding?.status === 'false' || kindOpen(finding, shown);
 
 // The Terminal's words for a finding name its class (module path, script, title, risk line). In 'ask'
 // mode that gives the technique away, so the Terminal is handed copies with the class withheld.
 const CLI_KIND_KEYS = ['title', 'module', 'script', 'advisories', 'output'];
 
 function maskFinding(f, shown) {
-    if (!f || typeof f !== 'object' || kindOpen(f, shown)) return f;
+    if (!f || typeof f !== 'object' || classOpen(f, shown)) return f;
     const out = { ...f, kindHidden: true };
     delete out.class;
     if (out.cli && typeof out.cli === 'object') {
@@ -431,7 +436,8 @@ const maskBlock = (b, shown) => (Array.isArray(b?.hosts) ? { ...b, hosts: b.host
 
 /**
  * The view as the Terminal may read it: the same object unless the mode is 'ask', else a copy in which
- * every finding not in `shown` (a Set of ids) has `kindHidden` and no class or class-naming `cli` field.
+ * every unconfirmed finding not in `shown` (a Set of ids) has `kindHidden` and no class or
+ * class-naming `cli` field.
  */
 export function maskKinds(view, shown = null) {
     if (hintMode(view) !== 'ask') return view;

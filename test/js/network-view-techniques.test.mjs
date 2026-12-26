@@ -963,7 +963,7 @@ hintsTest('"Already worked here" sits beside a card that lists this host', 'show
 });
 
 const KIND = { id: 'left', name: 'Left-behind accounts' };
-const KINDED = () => ENTRY({ techniques: { factory_defaults: FAMILY_CARD } }, { findings: [mkFinding({ family: KIND })] });
+const KINDED = () => ENTRY({ techniques: { factory_defaults: FAMILY_CARD } }, { findings: [mkFinding({ family: KIND, status: 'unconfirmed' })] });
 // Text, every attribute (aria labels and tooltips) and the Terminal's log
 const shown = () => document.body.innerHTML;
 
@@ -996,6 +996,48 @@ for (const mode of ['show', '']) {
         assert.equal(classTag().textContent, M.classWord(F1.class));
     });
 }
+
+// As the server sends an unearned finding in "ask" mode: no class, no severity, no cli
+const UNEARNED = () => mkFinding({ class: undefined, severity: undefined, status: 'unconfirmed', needs: undefined, kindHidden: true });
+const EARNED = (over = {}) => mkFinding({ status: 'unconfirmed', needs: undefined, ...over });
+const unearnedMount = async () => {
+    await mount(ENTRY({ techniques: { factory_defaults: FAMILY_CARD } }, { findings: [UNEARNED()] }));
+    assert.equal(classTag(), null);
+    assert.ok(!/undefined/.test(shown()), shown());
+};
+
+hintsTest('ask: a row with no class takes it from the hint answer at once', 'ask', async () => {
+    await unearnedMount();
+    const api = window.ApiClient.network;
+    window.ApiClient.network = async (id, opts = {}) => {
+        const body = await api(id, opts);
+        if (opts.hint) body.footholds[0].hosts.find(h => h.findings?.length).findings[0] = EARNED({ kindShown: true, fits: [] });
+        return body;
+    };
+    await press('[data-finding="f1"] [data-ask="open"]');
+    await press('[data-finding="f1"] [data-ask="hint"]');
+    assert.equal(classTag()?.textContent, M.classWord(F1.class));
+    assert.equal(M.findFinding(view().view, F1.id).finding.class, F1.class);
+    assert.equal('fits' in M.findFinding(view().view, F1.id).finding, false);
+});
+
+hintsTest('ask: the row an opening refusal carries is drawn at once', 'ask', async () => {
+    await unearnedMount();
+    techImpl = async () => ({ success: false, reason: 'wrong_class', kindShown: true, finding: EARNED({ kindShown: true }) });
+    await press('[data-finding="f1"] [data-ask="open"]');
+    await press('[data-finding="f1"] [data-ask="pick"]');
+    assert.equal(classTag()?.textContent, M.classWord(F1.class));
+});
+
+hintsTest('ask: a confirm brings the class word', 'ask', async () => {
+    await unearnedMount();
+    confirmImpl = async () => {
+        answer.footholds[0].hosts.find(h => h.findings?.length).findings[0] = mkFinding(); // the next fetch too
+        return { success: true, finding: mkFinding() };
+    };
+    await press('[data-finding="f1"] [data-action="confirm"]');
+    assert.equal(classTag()?.textContent, M.classWord(F1.class));
+});
 
 hintsTest('ask: a hint with no reply opens no kind', 'ask', async () => {
     await mount(KINDED());
@@ -1045,7 +1087,7 @@ hintsTest('a row with workedWith shows the WORKED tag and line with no use in th
     await mount(ENTRY({ techniques: { factory_defaults: FAMILY_CARD } }, { findings: [mkFinding({ status: 'confirmed', workedWith: 'factory_defaults' })] }));
     assert.ok(q('[data-finding="f1"] .network-finding-worked-tag'), markup());
     assert.equal(q('[data-finding="f1"] .network-finding-worked').textContent.trim(), `${FAMILY_CARD.name} worked.`);
-    assert.equal(classTag(), null, 'a worked finding does not open the kind');
+    assert.equal(q('[data-finding="f1"] .network-finding-kind'), null, 'a worked finding does not open the kind');
 });
 
 hintsTest('a row with workedWith for a card no longer held says that it worked', 'ask', async () => {

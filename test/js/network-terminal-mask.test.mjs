@@ -31,6 +31,7 @@ const views = fixtureNames().flatMap(name => {
         f.cli = { title: 'Default login found', module: 'admin_page/default_creds_x', script: 'files-misconfig', advisories: ['unpatched'], output: ['weak_auth'] };
         f.summary = 'Something to look at.';
         delete f.falseBecause;
+        f.status = 'unconfirmed'; // a settled finding has earned its class
     }
     return findings.length ? [{ name, v }] : [];
 });

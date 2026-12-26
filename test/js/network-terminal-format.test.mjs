@@ -246,8 +246,11 @@ test('show: with techniqueHints on ask, no finding line carries its class word u
     const line = (r, s, f, view, shown) => flat(FMT.findingList(r, s.name, '', x => x === f, view, shown)).split('\n')[0];
     for (const [r, s, f] of all) {
         const word = OM.classWord(f.class);
+        f.status = 'unconfirmed';
         assert.ok(!line(r, s, f, v).includes(word), f.alias);
         assert.ok(line(r, s, f, v, new Set([f.id])).includes(word), f.alias);
+        f.status = 'confirmed';
+        assert.ok(line(r, s, f, v).includes(word), `${f.alias}: a confirm earns the word`);
         assert.ok(line(r, s, f, { ...v, techniqueHints: 'show' }).includes(word), f.alias);
     }
 });
