@@ -121,12 +121,14 @@ module BreakEscape
         return true if need?('type:blank_card', seen)
 
         families = DeductionErrandFailureTest.printer_families(@scenario)
-        all.any? do |p|
-          card = p[:chain].last
-          next false unless card['type'] == 'technique_card'
+        fits = lambda do |card|
+          !(Array(@scenario.dig('techniques', card['technique_card'], 'worksOn', 'families')) & families).empty?
+        end
+        return true if all.any? { |p| p[:chain].last['type'] == 'technique_card' && fits.call(p[:chain].last) && reach?(p, seen) }
 
-          works = Array(@scenario.dig('techniques', card['technique_card'], 'worksOn', 'families'))
-          !(works & families).empty? && reach?(p, seen)
+        # Found by reading. Cards from Notebook deductions and talk are not counted.
+        DeductionErrandFailureTest.read_cards(@scenario).any? do |global, card|
+          fits.call(card) && all.any? { |p| DeductionRoutes.writes_global?(p[:chain].last, global) && reach?(p, seen) }
         end
       end
 
@@ -171,19 +173,28 @@ module BreakEscape
       end
     end
 
-    # The weakness families of the raffle printer.
+    # The families of the raffle printer's real findings. 'fixed' is its red herring: a check shows
+    # the fix is installed.
     def self.printer_families(scenario)
-      found = []
-      walk = lambda do |node|
-        case node
-        when Hash
-          found.concat(Array(node.dig('raffle01', 'weaknesses')).filter_map { |w| w['family'] })
-          node.each_value { |v| walk.call(v) }
-        when Array then node.each { |v| walk.call(v) }
+      services = Array(scenario.dig('hosts', 'raffle01', 'services'))
+      found = services.flat_map { |s| Array(s['weaknesses']).filter_map { |w| w['family'] } }.uniq
+      found - ['fixed']
+    end
+
+    # [global, card] for every technique card a timer gives: reading something sets the global.
+    def self.read_cards(node, out = [])
+      case node
+      when Hash
+        if node['startOnGlobal']
+          Array(node['actions']).each do |action|
+            item = action['item']
+            out << [node['startOnGlobal'], item] if item.is_a?(Hash) && item['type'] == 'technique_card'
+          end
         end
+        node.each_value { |v| read_cards(v, out) }
+      when Array then node.each { |v| read_cards(v, out) }
       end
-      walk.call(scenario)
-      found.uniq
+      out
     end
 
     def self.lodge
@@ -658,6 +669,25 @@ module BreakEscape
     test 'no lock or login counts on a keylogger' do
       needs = (LOCK_SOURCES.values + CREDENTIALS.values).flatten.flat_map(&:needs)
       assert_empty needs & KEYLOGGERS
+    end
+
+    # The three each role starts with (two for machines, one for talk).
+    STARTING = {
+      'examiner' => %w[leftover_accounts read_in_clear borrowed_authority],
+      'technician' => %w[default_logins missing_updates urgency],
+      'con_artist' => %w[guessable_passwords shared_accounts cover_story]
+    }.freeze
+
+    test 'each role starts with its three techniques, one of them good on the printer' do
+      families = self.class.printer_families(lodge)
+      assert_equal %w[default leftover shared], families.sort
+      STARTING.each do |role, techniques|
+        kit = lodge.fetch('playerRoles').find { |r| r['id'] == role }['items']
+        cards = kit.select { |i| i['type'] == 'technique_card' }.map { |i| i['technique_card'] }
+        assert_equal techniques.sort, cards.sort, role
+        fitting = cards.count { |t| (Array(lodge.dig('techniques', t, 'worksOn', 'families')) & families).any? }
+        assert_equal 1, fitting, "#{role}: techniques that fit the printer"
+      end
     end
 
     test 'the raffle card check fails with no blank and no technique that fits the printer' do

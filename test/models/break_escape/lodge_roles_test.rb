@@ -7,9 +7,9 @@ module BreakEscape
     SCENARIO_PATH = File.expand_path('../../../scenarios/eh_lodge/scenario.json.erb', __dir__)
     SHARED = %w[card_forum lodge_attack_laptop lodge_casebook].freeze
     KITS = {
-      'examiner' => %w[lockpick fingerprint_kit],
-      'technician' => %w[entropy_drive_case1 entropy_drive_case1 pc],
-      'con_artist' => %w[rfid_cloner blank_card blank_card]
+      'examiner' => %w[lockpick fingerprint_kit technique_card technique_card technique_card],
+      'technician' => %w[entropy_drive_case1 entropy_drive_case1 pc technique_card technique_card technique_card],
+      'con_artist' => %w[rfid_cloner blank_card blank_card technique_card technique_card technique_card]
     }.freeze
 
     def new_game
