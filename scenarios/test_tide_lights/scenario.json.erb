@@ -1,0 +1,277 @@
+<%
+  # T5 tide events, slice 6 demo: lights fail (T5_TIDE_EVENTS.md section 6, first row; section 10 item 6).
+  # Not part of the campaign. Demo numbers (mark at 1 minute, 1 minute deadline, lights back after 1 minute)
+  # are small so a tester sees both outcomes in a few minutes; the lodge recipe is TIDE_SLICE6_NOTES.md.
+  # The dim variant is the same in every room: dark mode with a raised dark ambient (never fully dark),
+  # no panels, no flicker, a steady player lantern; the phone torch shows as in any dark room.
+  DIM = {
+    "condition" => "globalVars.tide_lights_cost && !globalVars.tide_lights_back",
+    "mode" => "dark",
+    "darkAmbient" => "#5e5a6e",
+    "flicker" => false,
+    "panels" => false,
+    "playerLantern" => { "color" => "#ffcf9a", "radius" => 80, "intensity" => 0.5, "flicker" => false }
+  }.to_json
+  WAITS = '"waitUntilIdle": true, "waitForScreens": true, "waitOutCombat": true'
+%>
+{
+  "scenario_id": "test_tide_lights",
+  "scenario_name": "Test: Tide event, lights fail",
+  "scenario_brief": "TIDE EVENT TEST: LIGHTS FAIL\n\nA probe, not a mission. About a minute in, the lights dip and the steward says the main fuse is going. Read the test card in the foyer for both ways to play it.",
+  "endGoal": "Demo only: deal with the failing lights, or ignore them and see the cost.",
+  "startRoom": "tl_foyer",
+  "startPosition": { "x": 5, "y": 6 },
+  "player": { "id": "player", "displayName": "Agent", "spriteSheet": "female_hacker_hood_v2" },
+  "lighting": { "enabled": true, "defaultMode": "on" },
+  "globalVariables": {
+    "doom_level": 0,
+    "doom_threshold_robes": false,
+    "tl_finale": false,
+    "tide_lights_never": false,
+    "tide_lights_due": false,
+    "tide_lights_warned": false,
+    "tide_lights_cost": false,
+    "tide_lights_back": false,
+    "tide_lights_reset": false,
+    "tide_lights_dip2": false,
+    "tl_key_given": false
+  },
+  "doom": {
+    "label": "Tide",
+    "description": "The river under the lodge. It creeps up on its own.",
+    "style": "tide",
+    "max": 60,
+    "start": 0,
+    "drift": { "perMinute": 1, "until": 60, "pauseIn": ["vm", "conversation"] },
+    "thresholds": [
+      { "id": "robes", "at": 50, "label": "High water", "icon": "alarm", "toast": "High water." }
+    ]
+  },
+  "tideEvents": {
+    "_why": "Demo numbers: one mark at 1 minute so the event comes quickly. The lodge deals two of four and sets notSlots ['ev_1'] on lights.",
+    "marks": [
+      { "id": "ev_2", "peakRise": 2, "minutes": 1 }
+    ],
+    "fixed": {},
+    "pool": [
+      { "id": "lights", "due": "tide_lights_due", "warned": "tide_lights_warned", "cost": "tide_lights_cost",
+        "fixedTask": "tide_lights_fixed" }
+    ],
+    "gapSeconds": 20,
+    "deadlineMinutes": 1,
+    "unwarnedMinutes": 2,
+    "dropGlobals": ["doom_threshold_robes"],
+    "finaleGlobals": ["tl_finale"]
+  },
+  "timers": [
+    {
+      "id": "tide_lights_warning",
+      "label": "Lights dip",
+      "startOnGlobal": "tide_lights_due",
+      "delayMs": 1000,
+      <%= WAITS %>,
+      "cancelOnGlobal": "doom_threshold_robes",
+      "condition": "globalVars.tide_lights_due && !globalVars.tl_finale",
+      "setGlobal": { "tide_lights_warned": true },
+      "actions": [
+        { "type": "lighting_dip", "level": 0.5, "ms": 1600 },
+        { "type": "hint", "message": "The lights dip for a moment, then come back." }
+      ]
+    },
+    {
+      "id": "tide_lights_warning_2",
+      "label": "Lights dip again",
+      "startOnGlobal": "tide_lights_warned",
+      "delayMs": 20000,
+      <%= WAITS %>,
+      "condition": "globalVars.tide_lights_warned && !globalVars.tide_lights_cost && !globalVars.tide_lights_reset && !globalVars.tl_finale",
+      "setGlobal": { "tide_lights_dip2": true },
+      "actions": [
+        { "type": "lighting_dip", "level": 0.45, "ms": 1600 }
+      ]
+    },
+    {
+      "id": "tide_lights_back_timer",
+      "label": "Lights back",
+      "startOnGlobal": "tide_lights_cost",
+      "delayMs": 60000,
+      "condition": "globalVars.tide_lights_cost && !globalVars.tide_lights_back",
+      "setGlobal": { "tide_lights_back": true }
+    }
+  ],
+  "triggers": [
+    {
+      "id": "t_tide_lights_cost",
+      "on": "global_variable_changed:tide_lights_cost",
+      "where": { "value": true },
+      "actions": [
+        { "type": "hint", "message": "The main fuse blows. The lodge drops to its emergency lamps." }
+      ]
+    },
+    {
+      "id": "t_tide_lights_back",
+      "on": "global_variable_changed:tide_lights_back",
+      "where": { "value": true },
+      "actions": [
+        { "type": "hint", "message": "Someone from the town has fixed the fuse. The lights are back." }
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "aimId": "tl_aim",
+      "title": "Look around the lodge",
+      "description": "Demo only.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "tl_task_card", "title": "Read the test card", "type": "manual", "status": "active" }
+      ]
+    },
+    {
+      "aimId": "tl_aim_hidden",
+      "title": "Tide events",
+      "description": "Hidden: the fix task the server reads.",
+      "status": "locked",
+      "order": 1,
+      "scored": false,
+      "unlockCondition": { "globalVariable": "tide_lights_never" },
+      "tasks": [
+        { "taskId": "tide_lights_fixed", "requireServerGlobal": "tide_lights_due", "title": "Fix lights",
+          "type": "manual", "status": "locked", "scored": false, "silent": true },
+        { "taskId": "tide_lights_never_task", "title": "Never completed: keeps the hidden aim open",
+          "type": "manual", "status": "locked", "scored": false, "silent": true }
+      ]
+    }
+  ],
+  "rooms": {
+    "tl_foyer": {
+      "type": "room_eh_lodge_foyer",
+      "door_sign": "Foyer",
+      "connections": { "north": "tl_hall", "east": "tl_corridor" },
+      "locked": false,
+      "lighting": { "mode": "on", "ambient": "#c2bcbc", "variants": [<%= DIM %>] },
+      "npcs": [
+        {
+          "id": "tl_steward",
+          "displayName": "Steward",
+          "npcType": "person",
+          "position": { "x": 3, "y": 4 },
+          "spriteSheet": "male_telecom_v2",
+          "storyPath": "scenarios/test_tide_lights/ink/tl_steward.json",
+          "currentKnot": "start",
+          "behavior": { "facePlayer": true, "facePlayerDistance": 96 },
+          "itemsHeld": [
+            {
+              "type": "key",
+              "id": "tl_corridor_key",
+              "name": "Staff corridor key",
+              "takeable": true,
+              "opens_lock": "tl_corridor_key",
+              "keyPins": [40, 30, 55, 45],
+              "observations": "The steward's key to the staff corridor."
+            }
+          ],
+          "eventMappings": [
+            { "eventPattern": "global_variable_changed:tide_lights_dip2", "condition": "value === true && !globalVars.tide_lights_reset && !globalVars.tide_lights_cost",
+              "onceOnly": true, "bark": "The main fuse is going. The board's in the staff corridor." },
+            { "eventPattern": "global_variable_changed:tide_lights_reset", "condition": "value === true",
+              "onceOnly": true, "bark": "That's you, is it? Thanks." }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "id": "tl_test_card",
+          "name": "Test card",
+          "position": { "x": 7, "y": 3 },
+          "takeable": false,
+          "readable": true,
+          "observations": "How to run this test.",
+          "text": "TIDE EVENT TEST: LIGHTS FAIL\n\nAbout a minute in, the lights dip. About 20 seconds later they dip again and the steward says the main fuse is going.\n\nFix it: talk to the steward. 'Give me your keys' gets a no. Offer to reset the board and he lends you the key. Go through the east door to the staff corridor and use the fuse board. The steward thanks you, and no task toast shows.\n\nIgnore it: do nothing for a minute or two after the first dip. The fuse blows and every room goes dim, with a lamp round you. Walk all three rooms: people, the leaflet, the notice board and these cards must all show and take taps. Reload while it is dim: still dim. About a minute later the lights come back, after a reload too.",
+          "triggerOnInteract": [
+            { "type": "complete_task", "taskId": "tl_task_card" }
+          ]
+        }
+      ]
+    },
+    "tl_hall": {
+      "type": "room_eh_lodge_hall",
+      "door_sign": "Hall",
+      "connections": { "south": "tl_foyer" },
+      "locked": false,
+      "lighting": { "mode": "on", "ambient": "#b6b2b8", "variants": [<%= DIM %>] },
+      "npcs": [
+        {
+          "id": "tl_guest",
+          "displayName": "Guest",
+          "npcType": "person",
+          "position": { "x": 6, "y": 5 },
+          "spriteSheet": "abena_asante",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start"
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "id": "tl_leaflet",
+          "name": "Lodge leaflet",
+          "position": { "x": 3, "y": 6 },
+          "takeable": true,
+          "readable": true,
+          "observations": "A leaflet on the floor.",
+          "text": "Welcome to the lodge. Supper is served at eight."
+        },
+        {
+          "type": "notes",
+          "id": "tl_notice_board",
+          "name": "Notice board",
+          "position": { "x": 8, "y": 3 },
+          "takeable": false,
+          "readable": true,
+          "observations": "Lodge notices.",
+          "text": "Guests are asked not to go down to the quay after dark."
+        }
+      ]
+    },
+    "tl_corridor": {
+      "type": "room_eh_lodge_cloakroom",
+      "door_sign": "Staff corridor",
+      "connections": { "west": "tl_foyer" },
+      "locked": true,
+      "lockType": "key",
+      "requires": "tl_corridor_key",
+      "keyPins": [40, 30, 55, 45],
+      "lighting": { "mode": "on", "panels": false, "ambient": "#a89c8c", "variants": [<%= DIM %>] },
+      "npcs": [],
+      "objects": [
+        {
+          "type": "pc",
+          "id": "tl_fuse_board",
+          "name": "Fuse board",
+          "sprite": "pnw_switch_cabinet1",
+          "position": { "x": 5, "y": 2 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "The lodge's main fuse board.",
+          "triggerOnInteract": [
+            { "type": "hint", "message": "The fuses look fine.", "condition": "globalVars.tide_lights_reset" },
+            { "type": "hint", "message": "The fuses look fine.", "condition": "!globalVars.tide_lights_warned" },
+            { "type": "hint", "message": "The fuses look fine.", "condition": "globalVars.tide_lights_back" },
+            { "type": "hint", "message": "The main fuse has blown. Nothing to do here but wait for help.",
+              "condition": "globalVars.tide_lights_cost && !globalVars.tide_lights_back" },
+            { "type": "hint", "message": "You reset the main fuse. The lights steady.",
+              "condition": "globalVars.tide_lights_warned && !globalVars.tide_lights_cost && !globalVars.tide_lights_reset" },
+            { "type": "complete_task", "taskId": "tide_lights_fixed", "requireServerGlobal": "tide_lights_due",
+              "condition": "globalVars.tide_lights_warned && !globalVars.tide_lights_cost && !globalVars.tide_lights_reset" },
+            { "type": "set_global", "key": "tide_lights_reset", "value": true,
+              "condition": "globalVars.tide_lights_warned && !globalVars.tide_lights_cost && !globalVars.tide_lights_reset" }
+          ]
+        }
+      ]
+    }
+  }
+}
