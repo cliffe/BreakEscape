@@ -5062,7 +5062,7 @@ module ValidateSocial
     FINALE_KINDS = %w[tier_index tier_index_ge_1 standing wronged altar none_standing fed grade lost_ids].freeze
     GO_BELOW_TYPES = %w[unlock_door set_global lose_ally reveal_hostiles hint lighting_dip complete_task].freeze
     FINALE_ROLE_KEYS = %w[riteMembers altarObjects].freeze
-    CREDIT_MEMBER_KEYS = %w[beaten wronged handed_cultist helped_innocent standing untouched errand_open].freeze
+    CREDIT_MEMBER_KEYS = %w[beaten wronged handed_cultist helped_innocent standing standing_downed untouched errand_open].freeze
     CREDIT_STAFF_KEYS = %w[errand_done errand_open].freeze
 
     def self.dl52(d)

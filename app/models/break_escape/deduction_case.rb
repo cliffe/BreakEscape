@@ -159,7 +159,7 @@ module BreakEscape
           view['lostFights'] = lost if lost.positive?
           # PQ S7a: the open accusations (a reload mid-fight settles after the KO) and, once stamped, the credits
           view['fighting'] = deduction_fighting_members
-          view['credits'] = Array(rec.dig('finale', 'credits')).map(&:deep_dup) if deduction_finale?
+          view['credits'] = deduction_served_credits if deduction_finale?
           # KO rule: the browser lays a search spot on a knocked-out member (the same for either role)
           view['searchBody'] = true if deduction_search_body?
         end

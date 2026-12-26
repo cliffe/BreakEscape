@@ -439,6 +439,29 @@ module BreakEscape
       end
     end
 
+    # The stamped credits as the browser gets them. The stamp is made before the undercroft, so a member "standing" there
+    # may still be put down in their robes: with a `standing_downed` text the entry names the robed figure and carries that
+    # line, and the browser picks it when the figure is down at the credits. A figure already down (a reload) gets the
+    # line here. Words only: the record, the mistakes and the grade never change.
+    def deduction_served_credits
+      finale = deduction_record&.dig('finale')
+      return [] unless finale.is_a?(Hash)
+
+      cfg = deduction_accusation_config
+      rite = cfg['riteMembers'].is_a?(Hash) ? cfg['riteMembers'] : {}
+      standing = Array(finale['standing'])
+      Array(finale['credits']).map do |entry|
+        entry = entry.deep_dup
+        next entry unless entry.is_a?(Hash) && standing.include?(entry['npc']) && rite[entry['npc']].is_a?(String)
+
+        downed = deduction_credits_line(cfg['credits'] || {}, entry['npc'], 'standing_downed')
+        next entry unless downed
+        next downed if npc_defeated?(rite[entry['npc']])
+
+        entry.merge('figure' => rite[entry['npc']], 'downedLine' => downed['line'])
+      end
+    end
+
     # Whether the player took the quest on: the global the ask's ink sets, which also lists it on the Quests page. The
     # client can write it, so it only ever picks a credits line, never a score or a grade.
     def deduction_quest_taken?(npc_id)
@@ -629,7 +652,7 @@ module BreakEscape
       g = player_state['globalVariables'].is_a?(Hash) ? player_state['globalVariables'] : {}
       effects = effects.reject { |e| g["ded_ran:#{e['token']}"] == true }.map(&:deep_dup)
       effects = settled.flat_map { |s| deduction_effects_for(settle_token(s)) } + effects
-      credits = Array(deduction_record&.dig('finale', 'credits')).map(&:deep_dup)
+      credits = deduction_served_credits
       body = { ok: true, finale: true, trigger: trigger, effects: effects, credits: credits }
       solved = deduction_solved_task_id
       status = solved && player_state.dig('objectivesState', 'tasks', solved, 'status')
