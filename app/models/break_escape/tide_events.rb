@@ -13,6 +13,7 @@ module BreakEscape
     extend ActiveSupport::Concern
 
     STATE_KEY = 'tideEvents'
+    GLOBALS_KEY = 'serverTideGlobals'
 
     # In generate_scenario_data, straight after the case deal, with its own seed (the case seed is drawn first, so
     # case deals are unchanged). Writes scenario_data['tideEvents']['dealt'] = { 'seed', 'slots' => { slot => id } }.
@@ -27,10 +28,12 @@ module BreakEscape
     # mystery) keeps the deal and resets the run; a new mystery deals again in generate_scenario_data.
     def seed_tide_events_state!(data)
       cfg = TideEventModel.config_in(data)
-      slots = data.is_a?(Hash) ? data.dig('tideEvents', 'dealt', 'slots') : nil
-      return unless cfg && slots.is_a?(Hash) && doom_on?
+      return unless cfg && doom_on?
 
-      player_state[STATE_KEY] = TideEventModel.fresh_state(cfg, slots.dup)
+      # The server-only names, dealt or not (a game created before the deal still refuses them)
+      player_state[GLOBALS_KEY] = TideEventModel.server_only_names(cfg)
+      slots = data.dig('tideEvents', 'dealt', 'slots')
+      player_state[STATE_KEY] = TideEventModel.fresh_state(cfg, slots.dup) if slots.is_a?(Hash)
     end
 
     def tide_events_state
@@ -40,8 +43,8 @@ module BreakEscape
 
     # Every pool due/cost and fixed due, dealt or not (memo only: safe on the narrow sync row). [] without events.
     def server_tide_global_names
-      st = tide_events_state
-      st ? TideEventModel.server_only_names(st['cfg']) : []
+      names = player_state.is_a?(Hash) ? player_state[GLOBALS_KEY] : nil
+      names.is_a?(Array) ? names.grep(String) : []
     end
 
     # After every doom change and every tick. Reads player_state afresh (a crossing's complete_task save!s and

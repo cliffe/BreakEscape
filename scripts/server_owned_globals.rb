@@ -8,6 +8,7 @@ require 'set'
 require_relative '../lib/break_escape/wearable_model'
 require_relative '../lib/break_escape/helpdesk_model'
 require_relative '../lib/break_escape/carried_record_model'
+require_relative '../lib/break_escape/tide_event_model'
 require_relative 'validate_social/deduction'
 
 # The name an import is known by in this mission (Game CarryOver.import_name).
@@ -64,6 +65,8 @@ def scenario_server_owned_globals(json_data)
   names += validator_lure_global_names(json_data)
   names += validator_reset_mail_global_names(json_data)
   names += BreakEscape::HelpdeskModel.on_fail_global_names(json_data) # HelpdeskAccess#server_helpdesk_burn_global_names
+  # T5 TideEvents#server_tide_global_names: every pool due/cost and fixed due, with the doom bar (the run state needs it).
+  names += BreakEscape::TideEventModel.server_only_names(BreakEscape::TideEventModel.config_in(json_data)) unless validator_doom_global_names(json_data).empty?
   names += GATED_SERVER_OWNED_GLOBALS
   # EH1 HeldItemGlobals#held_item_global_names: the declared keys of heldItemGlobals.
   held = json_data['heldItemGlobals']

@@ -1440,6 +1440,160 @@
       "patternProperties": {"^_": {}},
       "additionalProperties": false
     },
+    "tideEvents": {
+      "type": "object",
+      "description": "T5 tide events: events the server releases as the doom bar's tide rises (peak rise) or active minutes pass, one at a time with a gap. Server-only: the bootstrap strips the whole block and the deal never reaches the browser. Needs a doom block. Every due/warned/cost/closedBy name must be declared in globalVariables (declare them false). Closed. Keys starting with _ are notes.",
+      "required": [
+        "marks"
+      ],
+      "patternProperties": {
+        "^_": {}
+      },
+      "additionalProperties": false,
+      "properties": {
+        "marks": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Ascending by peakRise and by minutes. A mark with `fixed` runs that fixed event every game; every other mark is a slot the deal fills from the pool.",
+          "items": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "patternProperties": {
+              "^_": {}
+            },
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "peakRise": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Reached when the tide's highest level minus its start reaches this."
+              },
+              "minutes": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Fallback: reached after this many active minutes since the drift started."
+              },
+              "fixed": {
+                "type": "string",
+                "minLength": 1,
+                "description": "A key of `fixed`."
+              }
+            }
+          }
+        },
+        "fixed": {
+          "type": "object",
+          "description": "Fixed events by id: { due, closedBy }.",
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "due"
+            ],
+            "patternProperties": {
+              "^_": {}
+            },
+            "additionalProperties": false,
+            "properties": {
+              "due": {
+                "type": "string",
+                "minLength": 1
+              },
+              "closedBy": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "pool": {
+          "type": "array",
+          "description": "The events the deal draws from, one per slot.",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "due"
+            ],
+            "patternProperties": {
+              "^_": {}
+            },
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "due": {
+                "type": "string",
+                "minLength": 1
+              },
+              "warned": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Client-writable: the browser sets it when the warning is shown; the deadline starts then."
+              },
+              "cost": {
+                "type": "string",
+                "minLength": 1
+              },
+              "fixedTask": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The hidden task whose completion closes the event as handled: in an aim with scored false, gated on a global nobody sets."
+              },
+              "notSlots": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        },
+        "gapSeconds": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Active seconds between one event closing and the next released (default 90)."
+        },
+        "deadlineMinutes": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Active minutes from the warning to the cost (default 3)."
+        },
+        "unwarnedMinutes": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Active minutes a due event may go unwarned before it is dropped with no cost (default 10)."
+        },
+        "dropGlobals": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "When any is true, dealt events not yet warned are dropped (R7)."
+        },
+        "finaleGlobals": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "When any is true, every queued event and the fixed one are dropped."
+        },
+        "dealt": {
+          "type": "object",
+          "description": "Written by the server at game creation; never authored."
+        }
+      }
+    },
     "doom": {
       "type": "object",
       "description": "Doom bar (DOOM_BAR_DESIGN.md): one server-owned meter shown on the right-hand rail of the HUD. The top-level switch: without this object nothing of the doom bar runs. The server owns the level (start + authored rises + capped drift); thresholds latch once. Closed. Keys starting with _ are notes.",
@@ -7130,6 +7284,10 @@
           "type": "string",
           "enum": ["male", "female", "m", "f"],
           "description": "Optional. Picks the pronoun in the engine's hostile-NPC toast (\"He's / She's past talking.\", combat-input.js pastTalkingMessage). Without it the engine uses a male_/female_ sprite-sheet prefix, else \"They're\"."
+        },
+        "tideCreature": {
+          "type": "boolean",
+          "description": "T5: a tide creature. A revolver shot at it opens no accusation (the round and the noise still count)."
         },
         "globalVarOnKO": {
           "type": "string",

@@ -1,0 +1,414 @@
+<%# T5 tide events, server slice (T5_TIDE_EVENTS.md section 10 item 4): the queue, the gap, the fixed event first,
+    a fix, a cost, the high-water drop and the finale drop. Not part of the campaign. %>
+{
+  "scenario_id": "test_tide_queue",
+  "scenario_name": "Test: Tide events queue",
+  "scenario_brief": "TIDE EVENTS QUEUE TEST\n\nA cellar by the river. As the tide rises, things happen, one at a time. Read the test card on the wall first.",
+  "endGoal": "Raise the tide with the sluice lever and deal with each event as it comes.",
+  "startRoom": "tq_cellar",
+  "globalVariables": {
+    "doom_level": 0,
+    "doom_threshold_robes": false,
+    "tq_deep_due": false,
+    "tq_deep_clear": false,
+    "tq_finale": false,
+    "tq_never": false,
+    "tq_lights_due": false,
+    "tq_lights_warned": false,
+    "tq_lights_cost": false,
+    "tq_caller_due": false,
+    "tq_caller_warned": false,
+    "tq_caller_cost": false
+  },
+  "doom": {
+    "label": "Tide",
+    "description": "The river in the cellar. It creeps up on its own and the sluice lever raises it.",
+    "style": "tide",
+    "max": 60,
+    "start": 0,
+    "drift": {
+      "perMinute": 1,
+      "until": 60,
+      "pauseIn": [
+        "vm",
+        "conversation"
+      ]
+    },
+    "sources": {
+      "surge": {
+        "amount": 10,
+        "reason": "The sluice is open: the tide surges",
+        "repeat": 6
+      }
+    },
+    "thresholds": [
+      {
+        "id": "robes",
+        "at": 40,
+        "label": "High water",
+        "icon": "alarm",
+        "toast": "High water. Events not yet shown are called off."
+      }
+    ]
+  },
+  "tideEvents": {
+    "_why": "Demo numbers: small so a tester reaches every mark in a few minutes. The lodge sets its own.",
+    "marks": [
+      {
+        "id": "ev_1",
+        "peakRise": 3,
+        "minutes": 1
+      },
+      {
+        "id": "deep",
+        "peakRise": 6,
+        "minutes": 2,
+        "fixed": "deep"
+      },
+      {
+        "id": "ev_2",
+        "peakRise": 9,
+        "minutes": 3
+      }
+    ],
+    "fixed": {
+      "deep": {
+        "due": "tq_deep_due",
+        "closedBy": "tq_deep_clear"
+      }
+    },
+    "pool": [
+      {
+        "id": "lights",
+        "due": "tq_lights_due",
+        "warned": "tq_lights_warned",
+        "cost": "tq_lights_cost",
+        "fixedTask": "tq_lights_fixed"
+      },
+      {
+        "id": "caller",
+        "due": "tq_caller_due",
+        "warned": "tq_caller_warned",
+        "cost": "tq_caller_cost",
+        "fixedTask": "tq_caller_fixed"
+      }
+    ],
+    "gapSeconds": 20,
+    "deadlineMinutes": 1,
+    "unwarnedMinutes": 2,
+    "dropGlobals": [
+      "doom_threshold_robes"
+    ],
+    "finaleGlobals": [
+      "tq_finale"
+    ]
+  },
+  "timers": [
+    {
+      "id": "tq_lights_warning",
+      "label": "Fuse box",
+      "startOnGlobal": "tq_lights_due",
+      "delayMs": 1000,
+      "waitUntilIdle": true,
+      "waitForScreens": true,
+      "waitOutCombat": true,
+      "cancelOnGlobal": "doom_threshold_robes",
+      "condition": "globalVars.tq_lights_due",
+      "setGlobal": {
+        "tq_lights_warned": true
+      },
+      "actions": [
+        {
+          "type": "hint",
+          "message": "The lights in the hall have gone out. Reset the fuse box within a minute."
+        }
+      ]
+    },
+    {
+      "id": "tq_caller_warning",
+      "label": "Front door",
+      "startOnGlobal": "tq_caller_due",
+      "delayMs": 1000,
+      "waitUntilIdle": true,
+      "waitForScreens": true,
+      "waitOutCombat": true,
+      "cancelOnGlobal": "doom_threshold_robes",
+      "condition": "globalVars.tq_caller_due",
+      "setGlobal": {
+        "tq_caller_warned": true
+      },
+      "actions": [
+        {
+          "type": "hint",
+          "message": "Someone is knocking at the front door. Answer it within a minute."
+        }
+      ]
+    },
+    {
+      "id": "tq_deep_warning",
+      "label": "Something in the water",
+      "startOnGlobal": "tq_deep_due",
+      "delayMs": 1000,
+      "waitUntilIdle": true,
+      "waitForScreens": true,
+      "waitOutCombat": true,
+      "condition": "globalVars.tq_deep_due && !globalVars.tq_deep_clear",
+      "actions": [
+        {
+          "type": "hint",
+          "message": "Something climbs out of the flood water by the stairs. Drive it off with the boat hook. (Stand-in for the Deep One.)"
+        }
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "t_tq_lights_cost",
+      "on": "global_variable_changed:tq_lights_cost",
+      "where": {
+        "value": true
+      },
+      "actions": [
+        {
+          "type": "hint",
+          "message": "Too late: the hall stayed dark. That one cost you."
+        }
+      ]
+    },
+    {
+      "id": "t_tq_caller_cost",
+      "on": "global_variable_changed:tq_caller_cost",
+      "where": {
+        "value": true
+      },
+      "actions": [
+        {
+          "type": "hint",
+          "message": "Too late: whoever was knocking has gone. That one cost you."
+        }
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "aimId": "tq_aim",
+      "title": "Ride out the tide",
+      "description": "Deal with what the tide brings, then ring the end bell.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        {
+          "taskId": "tq_task_end",
+          "title": "Ring the end bell",
+          "type": "manual",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "aimId": "tq_aim_hidden",
+      "title": "Tide events",
+      "description": "Hidden: the fix tasks the server reads.",
+      "status": "locked",
+      "order": 1,
+      "scored": false,
+      "unlockCondition": {
+        "globalVariable": "tq_never"
+      },
+      "tasks": [
+        {
+          "taskId": "tq_lights_fixed",
+          "title": "Fix lights",
+          "type": "manual",
+          "status": "locked",
+          "scored": false
+        },
+        {
+          "taskId": "tq_caller_fixed",
+          "title": "Fix caller",
+          "type": "manual",
+          "status": "locked",
+          "scored": false
+        },
+        {
+          "taskId": "tq_never_task",
+          "title": "Never completed: keeps the hidden aim open",
+          "type": "manual",
+          "status": "locked",
+          "scored": false
+        }
+      ]
+    }
+  ],
+  "rooms": {
+    "tq_cellar": {
+      "type": "room_office",
+      "door_sign": "Cellar",
+      "connections": {},
+      "locked": false,
+      "npcs": [],
+      "objects": [
+        {
+          "type": "pc",
+          "id": "tq_lights_fix",
+          "name": "Fuse box",
+          "sprite": "pnw_switch_cabinet1",
+          "position": {
+            "x": 2,
+            "y": 3
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "The fuse box.",
+          "triggerOnInteract": [
+            {
+              "type": "complete_task",
+              "taskId": "tq_lights_fixed",
+              "condition": "globalVars.tq_lights_warned && !globalVars.tq_lights_cost"
+            },
+            {
+              "type": "hint",
+              "message": "You reset the fuse. The hall lights come back.",
+              "condition": "globalVars.tq_lights_warned && !globalVars.tq_lights_cost"
+            },
+            {
+              "type": "hint",
+              "message": "The fuses are fine.",
+              "condition": "!globalVars.tq_lights_warned || globalVars.tq_lights_cost"
+            }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "tq_caller_fix",
+          "name": "Front door",
+          "sprite": "aes_control_panel1",
+          "position": {
+            "x": 8,
+            "y": 3
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "The front door.",
+          "triggerOnInteract": [
+            {
+              "type": "complete_task",
+              "taskId": "tq_caller_fixed",
+              "condition": "globalVars.tq_caller_warned && !globalVars.tq_caller_cost"
+            },
+            {
+              "type": "hint",
+              "message": "You open the door. A neighbour wanted to know if the road is flooded. Sorted.",
+              "condition": "globalVars.tq_caller_warned && !globalVars.tq_caller_cost"
+            },
+            {
+              "type": "hint",
+              "message": "Nobody is at the door.",
+              "condition": "!globalVars.tq_caller_warned || globalVars.tq_caller_cost"
+            }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "tq_boat_hook",
+          "name": "Boat hook",
+          "sprite": "aes_switchgear1",
+          "position": {
+            "x": 5,
+            "y": 6
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "A long boat hook on the wall.",
+          "triggerOnInteract": [
+            {
+              "type": "set_global",
+              "key": "tq_deep_clear",
+              "value": true,
+              "condition": "globalVars.tq_deep_due && !globalVars.tq_deep_clear"
+            },
+            {
+              "type": "hint",
+              "message": "You drive it back into the water. It is gone.",
+              "condition": "globalVars.tq_deep_clear"
+            },
+            {
+              "type": "hint",
+              "message": "Nothing to use it on.",
+              "condition": "!globalVars.tq_deep_due"
+            }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "tq_sluice_lever",
+          "name": "Sluice lever",
+          "sprite": "aes_breaker_panel1",
+          "position": {
+            "x": 3,
+            "y": 7
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "Each pull lets ten more into the cellar.",
+          "triggerOnInteract": [
+            {
+              "type": "doom_add",
+              "source": "surge"
+            },
+            {
+              "type": "hint",
+              "message": "You pull the lever. The tide surges up ten."
+            }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "tq_end_bell",
+          "name": "End bell",
+          "sprite": "alarm_panel",
+          "position": {
+            "x": 7,
+            "y": 7
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "Ring it to start the finale. Nothing queued runs after it.",
+          "triggerOnInteract": [
+            {
+              "type": "set_global",
+              "key": "tq_finale",
+              "value": true
+            },
+            {
+              "type": "complete_task",
+              "taskId": "tq_task_end"
+            },
+            {
+              "type": "hint",
+              "message": "You ring the bell. The finale starts: no more tide events."
+            }
+          ]
+        },
+        {
+          "type": "notes",
+          "id": "tq_test_card",
+          "name": "Test card",
+          "position": {
+            "x": 5,
+            "y": 3
+          },
+          "takeable": false,
+          "readable": true,
+          "observations": "How to run this test.",
+          "text": "TIDE EVENTS QUEUE TEST\n\nMarks: first event at tide 3 or 1 minute, the stand-in at tide 6 or 2 minutes (it always goes before a dealt event), second event at tide 9 or 3 minutes. Events come one at a time with 20 seconds between them.\n\n1. Pull the sluice lever once: the tide jumps 10, past all three marks. The stand-in comes first. Use the boat hook.\n2. About 20 seconds later the first dealt event shows. Fix it at the fuse box or the front door.\n3. The next one shows 20 seconds after that. Ignore it for a minute: you see what it cost you.\n\nStart over and pull the lever four times (tide 40, the high-water mark): events not yet shown are dropped. Ring the end bell to drop everything still queued."
+        }
+      ]
+    }
+  }
+}
