@@ -1293,6 +1293,7 @@ CREDITS
             {
               "_comment": "PASS 4 (fix 1): the thumbprint on the USB stick from his locker (fingerprintOwner Nightshade -> event slug nightshade). Any lift gets HaX's hedged text; round 2 (re-review m1): only a MATCH (fingerprint_identified, emitted on the first identification, biometrics.js:97-99) sets nightshade_print_lifted, which the credit and the confrontation line read.",
               "eventPattern": "fingerprint_collected:nightshade",
+              "condition": "globalVars.mole_identified !== true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 1500, "message": "A print off the stick. Check it against the locker's owner. If it's his, nobody planted that stick on him. He held it himself.", "skipIfGlobal": "nightshade_print_lifted", "waitUntilIdle": true }
             },
@@ -1423,7 +1424,7 @@ CREDITS
               "condition": "data.objectType === 'vm-launcher'",
               "onceOnly": true,
               "setGlobal": { "scanning_guide_offered": true, "vulnanalysis_guide_offered": true },
-              "sendTimedMessage": { "delay": 1500, "message": "That's the console. Find what's listening on the repo box, then find out what version it is. I've got the scanning guide, and one on vulnerability analysis, if you want either.", "waitUntilIdle": true }
+              "sendTimedMessage": { "delay": 1500, "message": "That's the console. Find what's listening on the repo box, then find out what version it is. I've got guides on scanning and vulnerability analysis if you want them.", "waitUntilIdle": true }
             },
 <%# Relief watch (slice 3): trouble on the ops floor, never cleared. The cooler carries offWhen on this global. %>
             { "eventPattern": "npc_attacked:julian_sallow", "onceOnly": true, "setGlobal": { "ops_watch_upset": true } },

@@ -540,6 +540,9 @@ Director Magnus Netherton: {suite_code}. It is in your notes now, Agent. #give_i
 // PASS 5 (B1): the naming can now happen here, so the sign-off follows it.
 // m08 real-tap minor: once he has taken the audit back he no longer asks the agent for a name.
 {
+// m08 fixes v3: named, but his question about the time is not answered yet, so nobody is sent down.
+- named_on_evidence and not heard_reading:
+    Director Magnus Netherton: Go and check. I still need the time that plan was opened.
 // Endings continuity (23 Dec): once the chain is in he has already sent Nightshade down.
 - mole_identified and all_flags_submitted:
     Director Magnus Netherton: Go. He is waiting for you in the suite.
