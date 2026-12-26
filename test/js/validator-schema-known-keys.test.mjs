@@ -137,6 +137,7 @@ const VALIDATOR_ONLY = ['fireOnlyWhenLoaded', 'mutuallyExclusiveGlobals',
 // Slice 2 of the schema cleanup retires or explains each; remove an entry once it has a reader or
 // leaves the schema. The test fails on a stale entry as well as on a new key with no reader.
 const NO_READER = [
+  'sandboxRecapMoveUnfinished', // read by a built name, `${moveKey}Unfinished` (debrief-view.js)
   'canScanBluetooth',     // item
   'durationTargetMin',    // social awareness episode
   'externalVariables',    // npc
