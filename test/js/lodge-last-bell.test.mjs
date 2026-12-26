@@ -278,7 +278,7 @@ test('an open-way task skipped by one route is completed, not skipped again, whe
     assert.equal(sim.status(OPEN_WAY), 'completed');
 });
 
-test('ready_below goes straight to Go below once a route has opened the way, and refuses before', () => {
+test('ready_below goes straight to the Go below question once a route has opened the way, and refuses before', () => {
     for (const g of ['pq_seal', 'pq_last_bell', 'pq_wrong_ko_finale']) {
         const story = new Story(handlerJson);
         story.variablesState.eh_briefing_done = true;
@@ -287,8 +287,23 @@ test('ready_below goes straight to Go below once a route has opened the way, and
         story.ChoosePathString('ready_below');
         const lines = [];
         while (story.canContinue) lines.push(story.Continue().trim());
-        assert.ok(lines.includes('Opening the way down. Go when you\'re ready, and not before.'), g);
         assert.ok(!lines.includes(REFUSAL) && !lines.includes('Checking the board.'), g);
+        // She asks first, and nothing opens until the player says yes.
+        assert.deepEqual(lines.filter(Boolean), ["Any cultist you haven't unmasked will be waiting down there. Go now?"], g);
+        assert.equal(story.variablesState.rite_call, 0, g);
+        assert.deepEqual(story.currentChoices.map(c => c.text), ["Yes. I'm going down.", 'Not yet.'], g);
+        const asked = story.state.toJson();
+        story.ChooseChoiceIndex(1);
+        while (story.canContinue) story.Continue();
+        assert.equal(story.variablesState.rite_call, 0, `${g}: Not yet opens nothing`);
+        const menu = story.currentChoices.map(c => c.text);
+        assert.equal(menu[menu.length - 1], 'Go below', `${g}: last in the menu`);
+        story.state.LoadJson(asked);
+        story.ChooseChoiceIndex(0);
+        const after = [];
+        while (story.canContinue) after.push(story.Continue().trim());
+        assert.ok(after.includes('Opening the way down. Go when you\'re ready, and not before.'), g);
+        assert.equal(story.variablesState.rite_call, 1, g);
     }
     const early = new Story(handlerJson);
     early.variablesState.eh_briefing_done = true;
