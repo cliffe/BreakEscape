@@ -41,6 +41,7 @@ const stubs = {
     './examine.js': 'export function shouldExamine(){return false;} export function startExamine(){return false;}',
     './combat-input.js': 'export function showPastTalkingToast(){}',
     './consumables.js': 'export function shouldConsumeOnInteract(){return false;} export function useConsumable(){}',
+    './talk-closed.js': 'export function refuseTalkIfClosed(){return false;} export function talkClosedByScene(){return false;}',
     './interaction-walls.js': 'export function interactionLineClear(){return true;}',
     '../utils/locked-hint.js': 'export function hintToastMs(){ return 6000; }',
     './requires-item-hint.js': 'export function requiresItemHint(){ return ""; }',
