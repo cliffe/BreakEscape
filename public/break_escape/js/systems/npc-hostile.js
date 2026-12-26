@@ -194,9 +194,39 @@ function createHostileState(npcId, config = {}) {
   return state;
 }
 
+/**
+ * A KO the server kept but whose globalVarOnKO never synced (the tab closed between the KO record and the debounced
+ * global sync) would leave that global false for good: set it now, with the same broadcast and event as the KO did.
+ * Run at game_loaded and every room_entered (a room's KO records arrive with its load). Returns the globals it set.
+ */
+export function reassertKOGlobals(deps = {}) {
+  const w = typeof window !== 'undefined' ? window : {};
+  const globals = deps.globals ?? w.gameState?.globalVariables;
+  const npcs = deps.npcs ?? (w.npcManager?.npcs instanceof Map ? [...w.npcManager.npcs.values()] : []);
+  const isKO = deps.isKO ?? ((id) => isNPCKO(id));
+  const emit = deps.emit ?? ((name, data) => w.eventDispatcher?.emit?.(name, data));
+  if (!globals) return [];
+  const set = [];
+  for (const npc of npcs) {
+    const name = npc?.globalVarOnKO;
+    if (typeof name !== 'string' || !name || globals[name] === true || !npc.id || !isKO(npc.id)) continue;
+    const oldValue = globals[name];
+    globals[name] = true;
+    try { w.npcConversationStateManager?.broadcastGlobalVariableChange?.(name, true, 'npc_hostile_system'); } catch (e) { /* ink only */ }
+    emit(`global_variable_changed:${name}`, { name, value: true, oldValue });
+    set.push(name);
+  }
+  if (set.length) {
+    console.log(`🌐 KO repair: set ${set.join(', ')} for NPCs already knocked out`);
+    w.stateSync?.requestSoon?.();
+  }
+  return set;
+}
+
 export function initNPCHostileSystem() {
   console.log('✅ NPC hostile system initialized');
-  window.eventDispatcher?.on?.('room_entered', () => refreshHostileStats());
+  window.eventDispatcher?.on?.('room_entered', () => { refreshHostileStats(); reassertKOGlobals(); });
+  window.eventDispatcher?.on?.('game_loaded', () => reassertKOGlobals());
 
   return {
     setNPCHostile: (npcId, isHostile, config) => setNPCHostile(npcId, isHostile, config),
