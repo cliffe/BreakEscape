@@ -708,10 +708,14 @@ module BreakEscape
       cultists.any? && cultists.all? { |s| deduction_member_revealed?(s) }
     end
 
+    # The tide at the top, or the rite's mark already crossed: a crossing happens once and opens a screen with no X, so a
+    # tide that falls afterwards (a second body searched on the way out of a room) must not close the way below again.
     def deduction_tide_full?
       config = doom_model_config
       level = doom_level
-      config && level && level >= config['max']
+      return false unless config && level
+
+      level >= config['max'] || Array(doom_record['crossed']).include?(DoomModel::RITE_THRESHOLD)
     end
 
     def deduction_wrong_ko?
