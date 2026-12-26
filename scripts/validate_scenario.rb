@@ -12863,10 +12863,12 @@ def check_player_roles(json_data)
       item_id = item['id']
       next unless item_id
 
-      if shared_ids.include?(item_id) || seen_items[item_id]
+      # Blank cards are one id with a count (writableCards.blankItem), so one role may list it twice
+      a_blank = item_id == json_data.dig('writableCards', 'blankItem') && seen_items[item_id] == at
+      if shared_ids.include?(item_id) || (seen_items[item_id] && !a_blank)
         issues << "❌ ERROR: '#{at}' repeats the item id '#{item_id}' (shared start items or another role)."
       end
-      seen_items[item_id] = true
+      seen_items[item_id] = at
     end
     start = role['startGlobals']
     next unless start.is_a?(Hash)

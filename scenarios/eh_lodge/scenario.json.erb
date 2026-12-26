@@ -216,46 +216,31 @@
       "observations": "A folded note about an admin-reset fault in old forum builds."
     },
     {
-      "type": "capture_log", "id": "lodge_hash_log", "name": "Hash log", "sprite": "tablet", "takeable": true, "holds": { "captures": true },
-      "observations": "Your engagement device. It lists each stored password record you collect and opens the cracker."
-    },
-    {
-      "type": "pc", "id": "kit_dropbox", "name": "Network drop box", "sprite": "drop_box1",
-      "takeable": true, "rogueDevice": true,
-      "observations": "A palm-sized box with a network lead and a battery. Plug it into a wall port and it listens."
-    },
-    {
-      "type": "lockpick",
-      "name": "Lockpick",
-      "takeable": true,
-      "puzzle_graph_unlocks": [
-        "lodge_cloakroom",
-        "lodge_menon_bag",
-        "lodge_oduya_briefcase",
-        "lodge_wrona_duffel",
-        "lodge_quayle_handbag",
-        "lodge_hargreaves_tote",
-        "lodge_menon_flightcase",
-        "lodge_library_drawer",
-        "wrona_tablet_case",
-        "lodge_relay_cabinet",
-        "lectern_laptop"
-      ],
-      "observations": "A slim set of picks, tucked into your cuff."
-    },
-    {
-      "type": "rfid_cloner",
-      "id": "card_copier",
-      "name": "Card copier",
-      "takeable": true,
-      "saved_cards": [],
-      "observations": "A palm-sized card reader with a save button. It copies a badge held close to it."
-    },
-    {
-      "type": "fingerprint_kit",
-      "name": "Fingerprint Kit",
-      "takeable": true,
-      "observations": "Powder, brush and lifting tape."
+      "type": "laptop", "id": "lodge_attack_laptop", "name": "Attack laptop", "sprite": "laptop1",
+      "takeable": true, "laptopDesktop": true,
+      "laptopWallpaper": "assets/backgrounds/rooms/eh_lodge_terrace.png",
+      "holds": { "captures": true, "items": true },
+      "observations": "Your own machine. It holds your tools and what you've learned.",
+      "contents": [
+        { "type": "notes", "id": "lodge_app_networks", "name": "Networks", "takeable": false,
+          "observations": "The networks you've joined and can see, and the machines on them.",
+          "laptopApp": { "kind": "networks" } },
+        { "type": "notes", "id": "lodge_app_notebook", "name": "Notebook", "takeable": false,
+          "observations": "The techniques you've learned.",
+          "laptopApp": { "kind": "notebook", "badge": "techniques" } },
+        { "type": "text_file", "id": "lodge_app_catches", "name": "Catches", "takeable": false,
+          "observations": "Sign-ins, password records and footholds you've collected.",
+          "laptopApp": { "kind": "capture-log", "badge": "captures", "target": "lodge_attack_laptop" } },
+        { "type": "osint-workstation", "id": "lodge_app_people", "name": "People", "takeable": false,
+          "observations": "What members have put online.",
+          "laptopApp": { "kind": "osint-browser" } },
+        { "type": "notes", "id": "lodge_app_cracker", "name": "Cracker", "takeable": false,
+          "observations": "Tries guesses against a password record.",
+          "laptopApp": { "kind": "cracker" } },
+        { "type": "page-builder", "id": "lodge_app_pages", "name": "Page maker", "takeable": false,
+          "observations": "Makes the sign-in page behind a raffle card.",
+          "laptopApp": { "kind": "blank-card" } }
+      ]
     },
     {
       "type": "phone",
@@ -278,36 +263,84 @@
       "minigameData": {
         "mode": "deduction"
       }
-    },
-    {
-      "type": "entropy_drive_case1",
-      "id": "lodge_keylogger_a",
-      "name": "Hardware keylogger",
-      "sprite": "keylogger_flat",
-      "takeable": true,
-      "observations": "An inline hardware keylogger. Clip it behind a desk keyboard while the owner is away; it records the password they type when they come back and unlock the screen."
-    },
-    {
-      "type": "entropy_drive_case1",
-      "id": "lodge_keylogger_b",
-      "name": "Hardware keylogger",
-      "sprite": "keylogger_flat",
-      "takeable": true,
-      "observations": "An inline hardware keylogger. Clip it behind a desk keyboard while the owner is away; it records the password they type when they come back and unlock the screen."
-    },
-    {
-      "type": "page-builder",
-      "id": "captures_terminal",
-      "name": "Capture log",
-      "sprite": "tablet",
-      "takeable": true,
-      "observations": "Your capture tablet: the passwords and PINs the night has recorded, each shown in full. Check it after you collect a keylogger.",
-      "minigameData": {
-        "view": "captures",
-        "landingPageId": "lodge_captures"
-      }
     }
   ],
+  "playerRoles": [
+    {
+      "id": "examiner",
+      "name": "Forensic examiner",
+      "summary": "You read what people leave behind. Good at: luggage locks, lifting prints, and using sessions people left open.",
+      "icon": "lockpick",
+      "items": [
+        {
+          "type": "lockpick",
+          "name": "Lock picks",
+          "takeable": true,
+          "puzzle_graph_unlocks": [
+            "lodge_cloakroom",
+            "lodge_menon_bag",
+            "lodge_oduya_briefcase",
+            "lodge_wrona_duffel",
+            "lodge_quayle_handbag",
+            "lodge_hargreaves_tote",
+            "lodge_menon_flightcase",
+            "lodge_library_drawer",
+            "wrona_tablet_case",
+            "lodge_relay_cabinet",
+            "lectern_laptop"
+          ],
+          "observations": "A tension wrench and five picks. Fine for luggage locks."
+        },
+        { "type": "fingerprint_kit", "name": "Fingerprint kit", "takeable": true,
+          "observations": "Powder, brush and lifting tape. Lifts a print from glass or china." }
+      ]
+    },
+    {
+      "id": "technician",
+      "name": "Technician",
+      "summary": "You let the network do the talking. Good at: catching passwords as they're typed, and getting into badly set-up equipment.",
+      "icon": "keylogger_flat",
+      "items": [
+        { "type": "entropy_drive_case1", "id": "lodge_keylogger_a", "name": "Keylogger", "sprite": "keylogger_flat", "takeable": true,
+          "observations": "Clips between a keyboard and its computer. Catches what's typed." },
+        { "type": "entropy_drive_case1", "id": "lodge_keylogger_b", "name": "Keylogger", "sprite": "keylogger_flat", "takeable": true,
+          "observations": "Clips between a keyboard and its computer. Catches what's typed." },
+        { "type": "pc", "id": "kit_dropbox", "name": "Drop box", "sprite": "drop_box1", "takeable": true, "rogueDevice": true,
+          "observations": "Plug it into a network socket and it lets your laptop in." }
+      ]
+    },
+    {
+      "id": "con_artist",
+      "name": "Con artist",
+      "summary": "You talk your way in. Good at: getting members to sign in for you, and guessing passwords from what people say about themselves.",
+      "icon": "rfid_cloner",
+      "items": [
+        { "type": "rfid_cloner", "id": "card_copier", "name": "Card copier", "onePerType": true, "takeable": true, "saved_cards": [],
+          "observations": "Reads a staff badge held close for a few seconds." },
+        { "type": "blank_card", "id": "lodge_blank_card", "name": "Blank raffle card", "sprite": "qr_card", "takeable": true,
+          "observations": "A raffle card with a code and no name. Write a member's name on it." },
+        { "type": "blank_card", "id": "lodge_blank_card", "name": "Blank raffle card", "sprite": "qr_card", "takeable": true,
+          "observations": "A raffle card with a code and no name. Write a member's name on it." }
+      ]
+    }
+  ],
+  "writableCards": {
+    "_comment": "cards is filled when the five raffle cards leave the foyer (slice 4 part B).",
+    "blankItem": "lodge_blank_card",
+    "noBlankLine": "No blank cards left. You can print more once a technique has worked on the raffle printer.",
+    "printHost": "raffle01",
+    "pageVersions": [
+      { "id": "plain", "label": "Page 1", "address": "innsmouth.example/raffle",
+        "lines": ["Members' Night raffle.", "Sign in with your Society login to enter."] },
+      { "id": "misspelt", "label": "Page 2", "address": "innsrnouth.example/raffle",
+        "lines": ["Members' Night raffle.", "Sign in with your Society login to enter."],
+        "flaw": "The address was misspelt. They noticed." },
+      { "id": "bank", "label": "Page 3", "address": "innsmouth.example/raffle",
+        "lines": ["Members' Night raffle.", "Enter your Society login and your bank card number."],
+        "flaw": "It asked for bank details. A raffle doesn't need those." }
+    ],
+    "cards": []
+  },
   "rooms": {
     "lodge_quay": {
       "chatBackground": "assets/backgrounds/rooms/eh_lodge_quay_blended.png",
@@ -1311,6 +1344,7 @@
               "onePerType": true,
               "takeable": true,
               "saved_cards": [],
+              "onPickup": { "setVariable": { "lodge_card_copier_held": true } },
               "observations": "Saltgate's spare card copier, for reissuing badges."
             }
           ]
@@ -1765,6 +1799,10 @@
             {
               "planted": "lodge_keylogger_b",
               "on": "lodge_av_dock"
+            },
+            {
+              "planted": "lodge_kwame_keylogger",
+              "on": "lodge_av_dock"
             }
           ],
           "eventMappings": [
@@ -2052,9 +2090,10 @@
           "locked": false,
           "requiresItem": [
             "lodge_keylogger_a",
-            "lodge_keylogger_b"
+            "lodge_keylogger_b",
+            "lodge_kwame_keylogger"
           ],
-          "requiresItemHint": "You need one of the hardware keyloggers from your kit in hand to clip behind this keyboard.",
+          "requiresItemHint": "You need a hardware keylogger in hand to clip behind this keyboard.",
           "requiresItemCondition": "globalVars.lodge_av_dock_owner_away && globalVars.lodge_away_ded_l_menon",
           "requiresItemConditionHint": "Not while Ravi's at the desk. He will step away for a refill before long, so come back when the desk is empty.",
           "consumesItem": true,
@@ -4080,6 +4119,10 @@
             {
               "planted": "lodge_keylogger_b",
               "on": "lodge_siobhan_dock"
+            },
+            {
+              "planted": "lodge_kwame_keylogger",
+              "on": "lodge_siobhan_dock"
             }
           ],
           "eventMappings": [
@@ -4300,9 +4343,10 @@
           "locked": false,
           "requiresItem": [
             "lodge_keylogger_a",
-            "lodge_keylogger_b"
+            "lodge_keylogger_b",
+            "lodge_kwame_keylogger"
           ],
-          "requiresItemHint": "You need one of the hardware keyloggers from your kit in hand to clip behind this keyboard.",
+          "requiresItemHint": "You need a hardware keylogger in hand to clip behind this keyboard.",
           "requiresItemCondition": "globalVars.lodge_siobhan_dock_owner_away && globalVars.lodge_away_ded_l_secretary",
           "requiresItemConditionHint": "Siobhan is at the desk. You can't reach behind the keyboard with them sat there. Wait until they are away.",
           "consumesItem": true,
@@ -9349,7 +9393,8 @@ CREDITS
     "lodge_se_bag": false,
     "lodge_se_pin": false,
      "lodge_siobhan_push_owed": false,
-     "lodge_card_copier_held": true,
+     "lodge_card_copier_held": false,
+     "player_role": "",
     "siobhan_trick_done": false,
     "lodge_forum_log_done": false,
     "lodge_vestry_log_done": false,
@@ -9578,6 +9623,15 @@ CREDITS
     }
   ],
   "triggers": [
+    {
+      "_comment": "The con artist starts with the copier; a copier picked up later sets the same global (onPickup on the key safe's).",
+      "id": "t_lodge_copier_from_kit",
+      "on": "room_entered:lodge_porch",
+      "condition": "globalVars.player_role === 'con_artist'",
+      "actions": [
+        { "type": "set_global", "key": "lodge_card_copier_held", "value": true }
+      ]
+    },
     {
       "id": "t_lodge_printer_first_open",
       "on": "object_interacted",
