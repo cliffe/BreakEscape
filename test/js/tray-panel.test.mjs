@@ -434,8 +434,13 @@ test('hud-lanes: the open panel counts as the dock, even when its top is above h
 });
 
 test('pixel-art rules: 2px borders, no radius, a 44px X, cells at least 44px, the game font', () => {
-    const css = readFileSync(join(js, '../css/inventory.css'), 'utf8');
-    const block = css.slice(css.indexOf('#tray-panel {'));
+    const css = readFileSync(join(js, '../css/hud.css'), 'utf8');
+    // hud.css is on the game page; inventory.css is not, so rules put there never apply
+    const page = readFileSync(join(js, '../../../app/views/break_escape/games/show.html.erb'), 'utf8');
+    assert.match(page, /css\/hud\.css/);
+    assert.match(css, /#inventory-more\[data-count\]::before \{[^}]*display: none;/, 'the count replaces the chevron');
+    const from = css.indexOf('#tray-panel {');
+    const block = css.slice(from, css.indexOf('\n.inventory-slot {', from));
     assert.doesNotMatch(block, /border-radius:(?!\s*0;)/);
     assert.match(block, /#tray-panel \{[^}]*border: 2px solid/);
     assert.match(block, /\.tray-panel-close \{[^}]*width: max\(44px,[^}]*height: max\(44px,/);

@@ -24,7 +24,7 @@ const BADGES = '.tray-badge, .phone-badge';
 const POLL_MS = 250;
 const SHADE_WAIT_MS = 400;               // longest the shade waits for a dismissing tap's click
 const SHADE_HOLD_MS = 5000;     // safety: a press whose release never comes
-// Sizes in CSS px, as in inventory.css #tray-panel
+// Sizes in CSS px, as in hud.css #tray-panel
 const CELL = 60;
 const MIN_CELL = 44;
 const GAP = 4;
