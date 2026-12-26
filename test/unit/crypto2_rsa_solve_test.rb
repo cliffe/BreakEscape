@@ -5,7 +5,7 @@
 # Renders the mission 200 times in memory (nothing is written to disk) and, for each render, works every answer
 # out from the clue objects alone, by the steps the hints teach, and compares it with its lock. It also runs broken
 # copies (key parts swapped, a copied slip in place of the real one, the cabinet prefix from a copied slip, a PIN
-# digit changed, the SHA-1 digest) that must fail, and the CyberChef check (test/js/crypto2-cyberchef-check.mjs)
+# digit changed, the SHA-1 digest, the cabinet's answer given away in a note) that must fail, and the CyberChef check (test/js/crypto2-cyberchef-check.mjs)
 # on the same renders.
 #
 # It prints only "PASS <check> n/N" or "FAIL <check> n/N" and the render time. Every check is rescued to false and
@@ -126,10 +126,10 @@ class Crypto2RsaSolveTest < Minitest::Test
     m && Integer(m[1], 10)
   end
 
-  # Every string in the mission except the locks' own answers (requires).
+  # Every string value in the mission except a lock's own answer: `requires` on anything with a lockType.
   def self.strings(node, out = [])
     case node
-    when Hash then node.each { |k, v| strings(v, out) unless k == 'requires' }
+    when Hash then node.each { |k, v| strings(v, out) unless k == 'requires' && node['lockType'] }
     when Array then node.each { |v| strings(v, out) }
     when String then out << node
     end
@@ -341,7 +341,7 @@ class Crypto2RsaSolveTest < Minitest::Test
       msg.include?(squash.call(JULIE_MARKER)) && !msg.include?(squash.call(SIG_MARKER))
   end
 
-  # Only the genuine slip names the cabinet's answer: one slip starts with it, and no other text says it. Key,
+  # Only the genuine slip names the cabinet's answer: one slip starts with it, and no other text in the mission file says it. Key,
   # message and slip bodies are left out: a random Base64 or hex body can hold any four characters by chance.
   #
   # The answer is four random hex characters, new in every game, so now and then it matches part of a lighting colour
@@ -461,7 +461,7 @@ class Crypto2RsaSolveTest < Minitest::Test
           mutate.call(broken)
           self.class.checks(broken)[check] == false
         rescue StandardError
-          true
+          false # the copy could not be broken, so nothing was tested
         end
         control_tally[label] += 1 if failed_as_it_should
       end
