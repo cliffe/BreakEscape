@@ -13059,7 +13059,10 @@ def check_technique_deductions(json_data)
 
   known = technique_evidence_ids(json_data)
   # A role may start with a reward card: the game then answers "You knew this one".
-  placed = technique_evidence_ids(json_data.reject { |key, _| key == 'playerRoles' })
+  # (fold_in_player_role_items! has copied the kits into the start items by now; leave those out too.)
+  kits = Array(json_data['playerRoles']).grep(Hash).flat_map { |r| Array(r['items']) }
+  own_start = Array(json_data['startItemsInInventory']).reject { |item| kits.any? { |k| k.equal?(item) } }
+  placed = technique_evidence_ids(json_data.reject { |key, _| key == 'playerRoles' }.merge('startItemsInInventory' => own_start))
   techniques = json_data['techniques'].is_a?(Hash) ? json_data['techniques'] : {}
   issues = []
   seen = {}
