@@ -444,7 +444,7 @@
               "sendTimedMessage": {
                 "delay": 1500,
                 "message": "Bags, then. Picks work, but not with the owner watching. Leave a thing of theirs well inside their room. Ask me how the kit works.",
-                "targetKnot": "tool_bags"
+                "targetKnot": "tool_bags", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
               }
             },
             {
@@ -454,7 +454,7 @@
               "sendTimedMessage": {
                 "delay": 1500,
                 "message": "Locked screens. People guard phones more closely than souls. A PIN is usually a date, day then month. Ask me how the kit works.",
-                "targetKnot": "tool_devices"
+                "targetKnot": "tool_devices", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
               }
             },
             {
@@ -464,7 +464,7 @@
               "sendTimedMessage": {
                 "delay": 1500,
                 "message": "Raffle cards. Nobody refuses a raffle. Leave one well inside a member's room. They'll scan it at the drum. Ask me how the kit works.",
-                "targetKnot": "tool_raffle"
+                "targetKnot": "tool_raffle", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
               }
             },
             {
@@ -474,7 +474,7 @@
               "sendTimedMessage": {
                 "delay": 1500,
                 "message": "The vestry wants a fingerprint. Lift one from a glass or a cup; someone enrolled must have touched it. Ask me how the kit works.",
-                "targetKnot": "tool_vestry"
+                "targetKnot": "tool_vestry", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
               }
             },
             {
@@ -484,7 +484,7 @@
               "sendTimedMessage": {
                 "delay": 1500,
                 "message": "Siobhan's office is locked to anyone without a card. Ask me how the kit works.",
-                "targetKnot": "tool_office"
+                "targetKnot": "tool_office", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
               }
             },
             {
@@ -493,7 +493,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "You're through the vestry door. That new row on the log is you, under someone else's name. It says whose print, not whose hand."
+                "message": "You're through the vestry door. That new row on the log is you, under someone else's name. It says whose print, not whose hand.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
               }
             },
             {
@@ -503,7 +503,7 @@
               "sendTimedMessage": {
                 "delay": 8000,
                 "message": "They know someone's asking. I'd tell you not to panic, but I never do.",
-                "targetKnot": "circle_warned"
+                "targetKnot": "circle_warned", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
               }
             },
             {
@@ -587,7 +587,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "They've gone to put it away. Their things are on their own until they're back.", "urgent": true
+                "message": "They've gone to put it away. Their things are on their own until they're back.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
               }
             },
             {
@@ -597,7 +597,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 4000,
-                "message": "One honest member trusts you now. The rite is opening. Finish up here, then go below.", "urgent": true
+                "message": "One honest member trusts you now. The rite is opening. Finish up here, then go below.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
               }
             },
             {
@@ -607,39 +607,39 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 4000,
-                "message": "The last bell's gone. They're starting without you. Go below when you're ready."
+                "message": "The last bell's gone. They're starting without you. Go below when you're ready.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
               }
             },
             {
               "_why": "Fridge lure: the bar fridge's food goes to the hungry member nearest the drop (lure nearest), so the handler says plainly who took a slice. One mapping per eater (the condition cannot name a dynamic NPC). Each fires only when the serve carries data.lure === 'nearest' (set only on food from a lure fridge), so unlured food never produces the line. Appended last.",
               "eventPattern": "magnet_serving:*",
               "condition": "data.lure === 'nearest' && data.npcId === 'ded_l_quayle'",
-              "sendTimedMessage": { "delay": 800, "message": "Quayle took a slice." }
+              "sendTimedMessage": { "delay": 800, "message": "Quayle took a slice.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale" }
             },
             {
               "eventPattern": "magnet_serving:*",
               "condition": "data.lure === 'nearest' && data.npcId === 'ded_l_menon'",
-              "sendTimedMessage": { "delay": 800, "message": "Menon took a slice." }
+              "sendTimedMessage": { "delay": 800, "message": "Menon took a slice.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale" }
             },
             {
               "eventPattern": "magnet_serving:*",
               "condition": "data.lure === 'nearest' && data.npcId === 'ded_l_oduya'",
-              "sendTimedMessage": { "delay": 800, "message": "Oduya took a slice." }
+              "sendTimedMessage": { "delay": 800, "message": "Oduya took a slice.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale" }
             },
             {
               "eventPattern": "magnet_serving:*",
               "condition": "data.lure === 'nearest' && data.npcId === 'ded_l_wrona'",
-              "sendTimedMessage": { "delay": 800, "message": "Wrona took a slice." }
+              "sendTimedMessage": { "delay": 800, "message": "Wrona took a slice.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale" }
             },
             {
               "eventPattern": "magnet_serving:*",
               "condition": "data.lure === 'nearest' && data.npcId === 'ded_l_hargreaves'",
-              "sendTimedMessage": { "delay": 800, "message": "Hargreaves took a slice." }
+              "sendTimedMessage": { "delay": 800, "message": "Hargreaves took a slice.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale" }
             },
             {
               "eventPattern": "magnet_serving:*",
               "condition": "data.lure === 'nearest' && data.npcId === 'ded_l_secretary'",
-              "sendTimedMessage": { "delay": 800, "message": "Doyle at the desk took a slice." }
+              "sendTimedMessage": { "delay": 800, "message": "Doyle at the desk took a slice.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale" }
             },
             {
               "_why": "Finale friction: lodge_ready_below is authored locked so it shows only once going below is possible (three blind testers called early). These eight unlock it on each route that opens the way down (four live, four on game_loaded), and the game_loaded ones catch a save made before this change or an event missed while loading. unlockTask is a no-op on an unlocked or completed task. At go below it is ticked only if the player told the handler (rite_call), else skipped, which shows it struck through as \"too late\"; the tide opens the rite with no way to decline, so the tide never unlocks it. Appended last.",
@@ -720,7 +720,7 @@
                   "delay": 1500,
                   "message": "That was the odd-job man. The tide does that to some of the locals. You couldn't have stopped it. Keep working the members.",
                   "targetKnot": "hub",
-                  "waitUntilIdle": true
+                  "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
                 }
               },
               {
@@ -734,7 +734,7 @@
                   "delay": 9000,
                   "message": "Walter at the spring tide, Eddie tonight. It's the family, and it tells you nothing about the circle. Keep on the members.",
                   "targetKnot": "hub",
-                  "waitUntilIdle": true
+                  "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
                 }
               },
               {
@@ -748,7 +748,7 @@
                   "delay": 9000,
                   "message": "Walter at the spring tide, Eddie tonight. It's the family, and it tells you nothing about the circle. Keep on the members.",
                   "targetKnot": "hub",
-                  "waitUntilIdle": true
+                  "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
                 }
               },
               {"eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "skipTask": "lodge_read_profiles"},
@@ -763,7 +763,7 @@
                 "onceOnly": true,
                 "sendTimedMessage": {
                   "delay": 4000,
-                  "message": "Eddie, the odd-job man, looks after that terrace. He's in the bar tonight. Have a word with him, then look out there again."
+                  "message": "Eddie, the odd-job man, looks after that terrace. He's in the bar tonight. Have a word with him, then look out there again.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_eddie_met"
                 }
               },
               {"eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true && globalVars.rite_call < 1 && globalVars.doom_threshold_rite === true && globalVars.pq_all_revealed !== true", "skipTask": "lodge_ready_below"},
@@ -781,7 +781,7 @@
                   "delay": 9000,
                   "message": "You've seen what they leave lying about. Now try what they lock away, and what they carry on them.",
                   "targetKnot": "hub",
-                  "waitUntilIdle": true
+                  "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
                 }
               },
               {
@@ -795,7 +795,7 @@
                   "delay": 9000,
                   "message": "You've seen what they leave lying about. Now try what they lock away, and what they carry on them.",
                   "targetKnot": "hub",
-                  "waitUntilIdle": true
+                  "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
                 }
               },
               {
@@ -809,7 +809,7 @@
                   "delay": 9000,
                   "message": "You've seen what they leave lying about. Now try what they lock away, and what they carry on them.",
                   "targetKnot": "hub",
-                  "waitUntilIdle": true
+                  "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
                 }
               }
           ]
