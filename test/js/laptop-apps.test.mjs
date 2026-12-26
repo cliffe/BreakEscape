@@ -587,3 +587,31 @@ test('hasContent: on the open laptop the new app has a What\'s new card with Ope
     assert.equal(card.querySelector('.laptop-card-open').getAttribute('aria-label'), 'Open Cracker');
     tidy();
 });
+
+test('openApp: the laptop opens at the app asked for, its close comes back to the desktop; once only', async () => {
+    base();
+    const item = laptop();
+    window.fetch = globalThis.fetch = async () => ({ ok: true, status: 200, statusText: '200', json: async () => ({ contents: [WIFI, NET, CAP].map(c => ({ ...c })) }) });
+    const mg = new ContainerMinigame(document.getElementById('mg'), { title: 'Laptop', containerItem: item, contents: null, isTakeable: false, desktopMode: true, openApp: 'app_wifi' });
+    window.MinigameFramework.currentMinigame = mg;
+    await mg.init();
+    mg.start();
+    await settle();
+    assert.deepEqual(opened, [['wifi', 'app_wifi']]);
+    assert.equal(mg.params.openApp, '', 'spent');
+    window.MinigameFramework.currentMinigame.closedByPlayer = true;
+    window.eventDispatcher.emit('minigame_failed', { success: false });
+    window.MinigameFramework.currentMinigame = null;
+    await settle();
+    assert.equal(starts.length, 1, 'the desktop reopens');
+    assert.equal(starts[0][0], item);
+    // An app not on the desktop: the desktop stays
+    base();
+    const stay = new ContainerMinigame(document.getElementById('mg'), { title: 'Laptop', containerItem: laptop(), contents: null, isTakeable: false, desktopMode: true, openApp: 'no_such_app' });
+    window.MinigameFramework.currentMinigame = stay;
+    await stay.init();
+    stay.start();
+    await settle();
+    assert.equal(opened.length, 0);
+    assert.equal(window.MinigameFramework.currentMinigame, stay);
+});

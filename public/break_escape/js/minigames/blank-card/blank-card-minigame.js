@@ -29,7 +29,8 @@ export const TEXT = Object.freeze({
     holdsGiven: 'You still have a card you were given. Put that one to use before asking for another.',
     failed: 'That did not go through. Try again. If it keeps happening, reload the game.',
     done: 'The card for {name} is in your bag.',
-    doneTitle: 'Card ready'
+    doneTitle: 'Card ready',
+    pageMaker: 'Open the page maker'
 });
 
 const win = () => (typeof window !== 'undefined' ? window : {});
@@ -61,6 +62,22 @@ export function blankCardTrayRule(item, w = win()) {
     }
     const name = typeof data?.writtenFor === 'string' ? data.writtenFor.trim() : '';
     return name ? { mark: Array.from(name)[0].toUpperCase() } : null;
+}
+
+/**
+ * The page maker on a held laptop (an app of kind 'page-builder' that shows on its desktop now),
+ * as { laptop, app }, or null. The card window offers it so a written card has a page to go to.
+ */
+export function pageMakerOnLaptop(w = win()) {
+    const apps = w.laptopApps;
+    if (typeof apps?.visible !== 'function') return null;
+    for (const held of list(w.inventory?.items)) {
+        const d = held.scenarioData;
+        if (d?.laptopDesktop !== true || d.locked === true || !Array.isArray(d.contents)) continue;
+        const app = d.contents.find((a) => a?.laptopApp?.kind === 'page-builder' && typeof a.id === 'string');
+        if (app && apps.visible(app, w)) return { laptop: held, app };
+    }
+    return null;
 }
 
 /** Put the server's answer on screen: the tray, and any old copy of the card still drawn. */
@@ -130,6 +147,13 @@ export class BlankCardMinigame extends SocialOverlayScene {
         this.confirmButton.disabled = true;
         this.addEventListener(this.confirmButton, 'click', () => this.make());
         foot.appendChild(this.statusEl);
+        // A held blank: the laptop's page maker is one press away (the laptop's own app path)
+        if (this.mode === 'write' && pageMakerOnLaptop()) {
+            this.pageMakerButton = el('button', 'bc-page-maker', TEXT.pageMaker);
+            this.pageMakerButton.type = 'button';
+            this.addEventListener(this.pageMakerButton, 'click', () => this.openPageMaker());
+            foot.appendChild(this.pageMakerButton);
+        }
         foot.appendChild(this.confirmButton);
         root.appendChild(foot);
 
@@ -248,6 +272,19 @@ export class BlankCardMinigame extends SocialOverlayScene {
         this._cue?.destroy();
         this._cue = null;
         super.cleanup();
+    }
+
+    /**
+     * Open the laptop at its page maker. The laptop's desktop opens the app itself (openApp), so
+     * the app's close comes back to the desktop as when its icon is pressed.
+     */
+    openPageMaker() {
+        const w = win();
+        const found = pageMakerOnLaptop(w);
+        if (this._sending || !found || typeof w.startContainerMinigame !== 'function') return false;
+        // Starting the laptop ends this window
+        w.startContainerMinigame(found.laptop, null, false, true, null, { openApp: found.app.id });
+        return true;
     }
 
     _noBlankText() {

@@ -295,3 +295,36 @@ test('a short screen: MORE BELOW while pages are out of view, the pages inside t
         delete window.matchMedia;
     }
 });
+
+test('a held blank offers the laptop page maker; pressing it opens the laptop at that app', async () => {
+    const BUILDER = { id: 'app_pages', name: 'Page maker', laptopApp: { kind: 'page-builder' } };
+    const laptop = { scenarioData: { id: 'lap', laptopDesktop: true, contents: [BUILDER] } };
+    const starts = [];
+    window.inventory = { items: [laptop] };
+    window.laptopApps = { visible: (app) => app.id === 'app_pages' };
+    window.startContainerMinigame = (...a) => starts.push(a);
+    try {
+        // No member met yet: the plain reason stays, the button sits beside it
+        const { scene, c } = await open(listing({ members: [] }));
+        assert.equal(scene.statusEl.textContent, TEXT.noNames);
+        const button = c.querySelector('.bc-page-maker');
+        assert.equal(button?.textContent, 'Open the page maker');
+        click(button);
+        assert.equal(starts.length, 1);
+        assert.equal(starts[0][0], laptop);
+        assert.equal(starts[0][3], true, 'as a desktop');
+        assert.deepEqual(starts[0][5], { openApp: 'app_pages' });
+        // Not shown when the app is not on the desktop yet, with no laptop, or outside write mode
+        window.laptopApps.visible = () => false;
+        assert.equal((await open(listing())).c.querySelector('.bc-page-maker'), null);
+        window.laptopApps.visible = () => true;
+        window.inventory = { items: [] };
+        assert.equal((await open(listing())).c.querySelector('.bc-page-maker'), null);
+        window.inventory = { items: [laptop] };
+        assert.equal((await open(listing(), { mode: 'give' })).c.querySelector('.bc-page-maker'), null);
+    } finally {
+        delete window.inventory;
+        delete window.laptopApps;
+        delete window.startContainerMinigame;
+    }
+});

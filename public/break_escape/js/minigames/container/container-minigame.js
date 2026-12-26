@@ -2452,6 +2452,7 @@ export class ContainerMinigame extends MinigameScene {
         if (this.laptopDesktop) {
             desktopIcons.innerHTML = '';
             this.watchLaptop();
+            this.openAskedApp(shown);
         }
         
         if (shown.length === 0) {
@@ -3508,6 +3509,21 @@ export class ContainerMinigame extends MinigameScene {
         timer.unref?.();
     }
 
+    /**
+     * Opened with an app to go to (params.openApp, once): that app opens through openLaptopApp, as
+     * if its icon were pressed, so its close comes back to this desktop. Not shown: the desktop stays.
+     */
+    openAskedApp(shown) {
+        const id = this.params?.openApp;
+        if (!id) return;
+        this.params.openApp = '';
+        const app = shown.find((item) => item?.id === id);
+        if (!app) return;
+        setTimeout(() => {
+            if (window.MinigameFramework?.currentMinigame === this) this.openLaptopApp(app);
+        }, 0);
+    }
+
     /** A news card's button pressed by key: as an icon opened by key. */
     openLaptopAppByKey(item, key) {
         swallowHeldKey(key);
@@ -3795,6 +3811,8 @@ export function startContainerMinigame(containerItem, contents, isTakeable = fal
         focusEntry: extra?.focusEntry === true,
         scrollTop: extra?.scrollTop || 0,
         desktopBack: extra?.desktopBack || null,
+        // A laptop desktop opens this app of its own at once (the card window's page maker)
+        openApp: typeof extra?.openApp === 'string' ? extra.openApp : '',
         ...(npcOptions && {
             mode: npcOptions.mode || 'container',
             npcId: npcOptions.npcId,

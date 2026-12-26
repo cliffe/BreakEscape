@@ -52,7 +52,8 @@
 .bc-flaw { flex: 1 0 100%; max-width: 40ch; color: var(--bc-dim); }
 .bc-foot { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: 8px 10px; border-top: 2px solid var(--bc-line); }
 .bc-status { flex: 1 1 200px; overflow-wrap: anywhere; }
-.bc-confirm { min-height: 44px; padding: 8px 18px; font-family: var(--se-font-readable); font-size: 16px; border: 2px solid var(--bc-line); color: var(--bc-ink); background: var(--bc-raised); cursor: pointer; }
+.bc-confirm, .bc-page-maker { min-height: 44px; padding: 8px 18px; font-family: var(--se-font-readable); font-size: 16px; border: 2px solid var(--bc-line); border-radius: 0; color: var(--bc-ink); background: var(--bc-raised); cursor: pointer; }
+.bc-page-maker { background: transparent; }
 .bc-confirm:disabled { opacity: 0.5; cursor: default; }
 
 /* A short screen (844x390): less chrome, and names beside pages so the pages start in view */
