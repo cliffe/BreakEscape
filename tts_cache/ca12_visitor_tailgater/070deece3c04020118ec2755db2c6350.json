@@ -1,0 +1,13 @@
+{
+  "key": "070deece3c04020118ec2755db2c6350",
+  "npc": "kit_thandiwe_moyo",
+  "text": "Right, five minutes on the sofa. I'll leave my screen as it is.",
+  "voice": "Pulcherrima",
+  "style": "Merrin & Sallow's studio manager, in her 30s, calm and capable. Speak with a consistent southern English accent with a light Zimbabwean inflection throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca12_visitor_tailgater",
+  "source": "generate",
+  "generated": "2026-12-25",
+  "recorded_at": "2026-12-25T03:17:54Z"
+}
