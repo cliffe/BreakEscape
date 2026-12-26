@@ -301,6 +301,7 @@ export class NetworkViewMinigame extends MinigameScene {
     async readCanPrint() {
         try {
             const body = await this._api().get('/writable_cards');
+            window.laptopApps?.noteCanPrint?.(body?.canPrint);
             return typeof body?.canPrint === 'boolean' ? body.canPrint : null;
         } catch {
             return null;

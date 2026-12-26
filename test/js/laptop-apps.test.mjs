@@ -515,6 +515,61 @@ test('hasContent: a new catch and its new app count once on the tray', () => {
     tidy();
 });
 
+const CARDS = { id: 'app_card', type: 'notes', name: 'Page maker', laptopApp: { kind: 'blank-card', showWhen: HAS } };
+
+/** The server's answer to GET writable_cards, counting how often it is asked. */
+function cardServer(canPrint) {
+    const asked = [];
+    window.blankCardsCanPrint = undefined;
+    window.breakEscapeConfig = { gameId: 7 };
+    window.fetch = async (url) => { asked.push(url); return { ok: true, json: async () => ({ success: true, canPrint }) }; };
+    return asked;
+}
+
+test('hasContent: the blank-card app shows with a blank held, and stays once it is used', () => {
+    emptyWorld(120);
+    window.inventory = { items: [] };
+    assert.equal(apps.visible(CARDS), false);
+    window.inventory.items.push({ scenarioData: { id: 'blank', type: 'blank_card' } });
+    assert.equal(apps.visible(CARDS), true);
+    badges.noteContent(window, [CARDS]);
+    assert.ok(badges.newsFor('app:app_card'), 'announced like the others');
+    window.inventory.items = [];
+    assert.equal(apps.visible(CARDS), true);
+    tidy();
+});
+
+test('hasContent: a player who may print gets the blank-card app from the server, once', async () => {
+    emptyWorld(121);
+    window.inventory = { items: [] };
+    window.gameScenario = { captureRecheck: true };
+    const asked = cardServer(true);
+    await apps.askContent([CARDS], window);
+    assert.deepEqual(asked, ['/break_escape/games/7/writable_cards']);
+    assert.equal(apps.visible(CARDS), true);
+    assert.ok(badges.newsFor('app:app_card'));
+    await apps.askContent([CARDS], window);
+    assert.equal(asked.length, 1, 'no second request once it shows');
+    delete window.blankCardsCanPrint;
+    tidy();
+});
+
+test('hasContent: not allowed to print stays hidden; no request without writable cards', async () => {
+    emptyWorld(122);
+    window.inventory = { items: [] };
+    const asked = cardServer(false);
+    window.gameScenario = {};
+    await apps.askContent([CARDS], window);
+    assert.equal(asked.length, 0);
+    window.gameScenario = { captureRecheck: true };
+    await apps.askContent([CATCHES, CRACK], window);
+    assert.equal(asked.length, 0, 'no blank-card app on this laptop');
+    await apps.askContent([CARDS], window);
+    assert.equal(asked.length, 1);
+    assert.equal(apps.visible(CARDS), false);
+    tidy();
+});
+
 test('hasContent: on the open laptop the new app has a What\'s new card with Open, and a NEW badge', async () => {
     const { laptopHome } = await imp('minigames/container/laptop-home.js');
     emptyWorld(104);

@@ -227,6 +227,8 @@ export const APP_KINDS = {
         returns: 'minigame',
         icon: '/break_escape/assets/icons/card-copier.png',
         empty: () => null,
+        content: (app, w) => w.blankCardsCanPrint === true
+            || heldItems(w).some((it) => it?.scenarioData?.type === 'blank_card'),
         start: (app, ctx, w) => {
             if (typeof w.startBlankCard !== 'function') return false;
             w.startBlankCard({}, { mode: 'print' });
@@ -319,7 +321,8 @@ export function start(app, ctx = {}, w = win()) {
  *   { itemType }        an item of this type is held
  *   { arrived }         something came in for this badge source (laptop-badges.js)
  *   { hasContent: true } the app has held something (capture-log: a row; cracker: a hash;
- *                       page-builder: a name for its page); shown from then on, also after a reload
+ *                       page-builder: a name for its page; blank-card: a blank card held, or
+ *                       printing allowed); shown from then on, also after a reload
  */
 export function visible(app, w = win()) {
     const when = app?.laptopApp?.showWhen;
@@ -345,6 +348,27 @@ export function appKey(app) {
 /** Whether the app has something in it now, from what the browser already holds. */
 export function hasContent(app, w = win()) {
     try { return !!kindOf(app)?.content?.(app, w); } catch (e) { return false; }
+}
+
+/** The server's word that a card can be printed (GET writable_cards); only `true` counts. */
+export function noteCanPrint(canPrint, w = win(), contents = null) {
+    if (canPrint !== true) return;
+    w.blankCardsCanPrint = true;
+    w.laptopBadges?.noteContent?.(w, contents);
+}
+
+/**
+ * On opening a laptop: a hidden blank-card app may be due because this player can print, which
+ * a page without that history cannot tell. Asks only in a game with writable cards.
+ */
+export async function askContent(contents, w = win()) {
+    if (!w.gameScenario?.captureRecheck) return;
+    const waiting = (contents || []).some((it) => it?.laptopApp?.kind === 'blank-card' && !visible(it, w));
+    if (!waiting) return;
+    try {
+        const res = await w.fetch(`/break_escape/games/${w.breakEscapeConfig?.gameId}/writable_cards`);
+        if (res.ok) noteCanPrint((await res.json())?.canPrint, w, contents);
+    } catch (e) { /* asked again at the next open */ }
 }
 
 /** The globals the laptop's apps wait on, so the desktop can listen for each while it is open. */
@@ -389,6 +413,6 @@ export function noteShown(laptopId, appIds, w = win()) {
 
 export function resetShown() { shownByLaptop.clear(); }
 
-export const laptopApps = { APP_KINDS, KIND_NAMES, isLaptopDesktop, kindOf, isApp, isRunning, emptyText, start, visible, appKey, hasContent, watchedGlobals, noteShown, resetShown, withNotebook, iconFor };
+export const laptopApps = { APP_KINDS, KIND_NAMES, isLaptopDesktop, kindOf, isApp, isRunning, emptyText, start, visible, appKey, hasContent, noteCanPrint, askContent, watchedGlobals, noteShown, resetShown, withNotebook, iconFor };
 
 if (typeof window !== 'undefined') window.laptopApps = laptopApps;

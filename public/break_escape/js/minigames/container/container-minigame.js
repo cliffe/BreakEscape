@@ -3444,6 +3444,8 @@ export class ContainerMinigame extends MinigameScene {
             ...(window.laptopApps?.watchedGlobals?.(this.contents) || []).map((g) => `global_variable_changed:${g}`)];
         events.forEach((ev) => d.on(ev, redraw));
         this._unwatchLaptop = () => events.forEach((ev) => d.off?.(ev, redraw));
+        // What only the server knows; an app it brings in redraws through laptop_badges_changed
+        window.laptopApps?.askContent?.(this.contents);
     }
 
     /**

@@ -9,7 +9,7 @@
 LAPTOP_APP_KINDS = %w[networks network-view wifi-panel capture-log cracker rogue-ap page-builder osint-browser blank-card notebook].freeze
 LAPTOP_SHOW_WHEN_KEYS = %w[global item itemType arrived hasContent].freeze
 # The kinds with a content test (laptop-apps.js), the only ones hasContent can show
-LAPTOP_CONTENT_KINDS = %w[capture-log cracker page-builder].freeze
+LAPTOP_CONTENT_KINDS = %w[capture-log cracker page-builder blank-card].freeze
 
 def laptop_apps_walk(node, path, inside_laptop, &block)
   case node

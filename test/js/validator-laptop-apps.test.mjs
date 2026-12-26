@@ -75,7 +75,7 @@ test('warnings: a laptopApp outside a laptop desktop, or nested in a folder; a l
 
 test('hasContent: true on a kind that can hold something; anything else is an error', { skip }, () => {
     const of = (kind, hasContent) => issues(scenario(laptop({ contents: [app({ kind, showWhen: { hasContent } })] })));
-    for (const kind of ['capture-log', 'cracker', 'page-builder']) assert.deepEqual(of(kind, true), []);
+    for (const kind of ['capture-log', 'cracker', 'page-builder', 'blank-card']) assert.deepEqual(of(kind, true), []);
     assert.ok(has(of('cracker', false), 'hasContent must be true'));
     assert.ok(has(of('wifi-panel', true), 'would never show'));
 });
