@@ -210,14 +210,15 @@ function buildStrip(scene, list, icons) {
         art.alt = '';
         const book = card.app.laptopApp.kind === 'notebook';
         if (book) art.classList.add('laptop-card-notepad');
-        if (card.item) onIconError(art, card.item);
+        if (card.item) { onIconError(art, card.item); fitCardArt(art); }
         art.src = card.item ? objectIconUrl(card.item) : card.type === 'join' ? NETWORK_ICON : book ? NOTEPAD_ICON : (icons.get(card.app)?.querySelector('img')?.src || '');
         box.appendChild(art);
         const body = el('div', 'laptop-card-text');
         body.appendChild(el('span', 'laptop-card-kicker', card.kicker));
         body.appendChild(el('span', 'laptop-card-name', card.name));
         body.appendChild(el('span', 'laptop-card-line', card.line));
-        const button = el('button', 'laptop-card-open', 'Open it');
+        const button = el('button', 'laptop-card-open', 'Open');
+        button.appendChild(el('span', 'laptop-card-it', ' it'));
         button.setAttribute('aria-label', `Open ${card.app.name}`);
         button.dataset.card = [card.type, card.app.id, card.key].filter(Boolean).join(':');
         opensApp(button, scene, card.app);
@@ -243,6 +244,24 @@ function opensApp(button, scene, app) {
 }
 
 const PAD_LINES = 4;
+
+// The inside of a card's picture box, on a big screen and on a short one
+const CARD_ART = { '': 44, '-short': 32 };
+
+/** An item's picture on a card, at the largest whole-number scale for each box; the CSS picks which. */
+function fitCardArt(img) {
+    img.addEventListener('load', () => {
+        const w = img.naturalWidth, h = img.naturalHeight;
+        const size = Math.max(w, h);
+        if (!(size > 0) || size > CARD_ART['-short']) return;
+        for (const [screen, box] of Object.entries(CARD_ART)) {
+            const k = Math.floor(box / size);
+            img.style.setProperty(`--art-w${screen}`, `${w * k}px`);
+            img.style.setProperty(`--art-h${screen}`, `${h * k}px`);
+        }
+        img.classList.add('laptop-card-fit');
+    });
+}
 
 /** Draw a small picture at the largest whole-number scale that fits its box. */
 function wholeScale(img, box) {
