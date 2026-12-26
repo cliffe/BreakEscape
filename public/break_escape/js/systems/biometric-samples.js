@@ -134,6 +134,12 @@ export function getBiometricSamples() {
     return samplesArray();
 }
 
+/** What happened to a lift and, from the surface's `fingerprintNote`, what it is for. Plain text. */
+export function liftKeptText(note) {
+    const extra = typeof note === 'string' ? note.trim() : '';
+    return `It's in your fingerprint kit.${extra ? ` ${extra}` : ''}`;
+}
+
 /** Best-quality sample lifted from this surface, or null. */
 export function bestLiftFromObject(objectId) {
     if (!objectId) return null;

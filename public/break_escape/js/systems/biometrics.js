@@ -8,7 +8,8 @@
 
 import { INTERACTION_RANGE_SQ } from '../utils/constants.js';
 import {
-    addBiometricSample, bestLiftFromObject, displayNameForOwner, ownerSlug, ratingForQuality
+    addBiometricSample, bestLiftFromObject, displayNameForOwner, ownerSlug, ratingForQuality,
+    liftKeptText
 } from './biometric-samples.js';
 
 // A surface that has given a lift this good stops intercepting interactions.
@@ -98,11 +99,14 @@ function recordLift(item, result) {
     }
 
     const pct = Math.round(quality * 100);
-    const message = stored.sample.identified
+    const lifted = stored.sample.identified
         ? `Lifted ${ownerName}'s print (${rating}, ${pct}%).`
         : `Lifted a print${sourceName ? ` from ${sourceName}` : ''} (${rating}, ${pct}%).`;
+    const message = `${lifted} ${liftKeptText(scenarioData.fingerprintNote)}`;
+    // Long enough to read with the note on it
+    const duration = Math.max(4000, window.hintToastMs?.(message) || 0);
     // Closing the compare screen records the print too; its one toast says so (the Log the print button keeps "Print Lifted")
-    window.gameAlert(message, 'success', result.viaClose ? 'Print Logged' : 'Print Lifted', 4000, { html: false, kind: 'feedback' });   // plain text: the owner and object names go through textContent
+    window.gameAlert(message, 'success', result.viaClose ? 'Print Logged' : 'Print Lifted', duration, { html: false, kind: 'feedback', ...(scenarioData.fingerprintNote ? { whole: true } : {}) });   // plain text: the owner and object names go through textContent
 }
 
 // Start fingerprint dusting minigame

@@ -7978,6 +7978,7 @@
           "enum": ["easy", "medium", "hard"]
         },
         "fingerprintOwnerName": { "type": "string" },
+        "fingerprintNote": { "type": "string", "maxLength": 160, "description": "Plain text said after a print is lifted here (the toast and the lift-on-file panel), following \"It's in your fingerprint kit.\": what the print is for." },
         "fingerprintPattern": {
           "type": "string",
           "enum": ["loop", "whorl", "arch"]
