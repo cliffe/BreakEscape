@@ -88,6 +88,19 @@ test('empty, then held cards with progress; no machine is named', async () => {
     assert.ok(!v.container.textContent.includes('Secret box'));
 });
 
+test('each technique shows its own picture; a talk technique has no counter', async () => {
+    const v = await open({ items: [
+        card('a', { sprite: 'tech_a' }), card('b', { sprite: 'tech_b' })], techniques: {
+        a: { name: 'Alpha', worksOn: { class: 'weak_auth' }, knackAt: 2, knack: false, machines: [{ name: 'One' }] },
+        b: { name: 'Beta', worksOn: { class: 'talk' }, knackAt: 2, knack: false, machines: [{ name: 'One' }] } } });
+    const pics = Array.from(v.container.querySelectorAll('.nb-tech img')).map((n) => n.getAttribute('src'));
+    assert.equal(pics.length, 2);
+    assert.notEqual(pics[0], pics[1]);
+    const lines = v.all('.nb-tech-progress');
+    assert.match(lines[0], /1 machine/);
+    assert.equal(lines[1], 'For talking to people');
+});
+
 test('hostile names and questions stay text', async () => {
     const v = await open({ items: [card('a', { name: HOSTILE, observations: HOSTILE })],
         deductions: [{ id: 'q', prompt: HOSTILE, solved: false, options: [{ id: 'o', label: HOSTILE }] }] });

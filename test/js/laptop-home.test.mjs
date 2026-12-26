@@ -66,6 +66,18 @@ test('cards: newest first, at most three, and clearing one shows the next', () =
     assert.deepEqual(home.cards(ALL, w), []);
 });
 
+test('each new technique gets its own card, cleared together by the notebook', () => {
+    const w = fakeWindow();
+    const NOTES = app('Notebook', 'notebook', { laptopApp: { badge: 'techniques' } });
+    const cards = ['one', 'two'].map((id) => ({ scenarioData: { type: 'technique_card', id, name: `Technique: ${id}` } }));
+    badges.noteTechniques(w); // the first look is the baseline
+    w.inventory.items.push(...cards);
+    assert.equal(badges.noteTechniques(w), 2);
+    assert.deepEqual(kickers(home.cards([NOTES], w)).sort(), ['NOTEBOOK +1 one', 'NOTEBOOK +1 two']);
+    home.opened(NOTES, w);
+    assert.deepEqual(home.cards([NOTES], w), []);
+});
+
 test('a repeat join is not news; no card without an app to open', () => {
     const w = fakeWindow();
     badges.noteJoin({ footholdId: w.join('Guest'), already: true }, w);
