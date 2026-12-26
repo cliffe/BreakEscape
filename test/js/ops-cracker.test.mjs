@@ -53,6 +53,12 @@ test('the model renders each status', () => {
     assert.equal(view(ans({ status: 'needMoreFacts', missingCount: 2 })).message, '2 facts still missing');
     assert.equal(view(ans({ status: 'needMoreFacts', missingCount: 1 })).message, '1 fact still missing');
     assert.equal(view(ans({ status: 'cracked' })).message, 'Cracked');
+    // the reason shows only once the password has fallen; an unknown one falls back to the plain word
+    assert.match(view(ans({ status: 'cracked', why: 'common' })).message, /list of common passwords/);
+    assert.match(view(ans({ status: 'cracked', why: 'guessable' })).message, /built from the facts you picked/);
+    assert.match(view(ans({ status: 'cracked', why: 'reused' })).message, /another account/);
+    assert.equal(view(ans({ status: 'cracked', why: 'toString' })).message, 'Cracked');
+    assert.equal(view(ans({ status: 'nomatch', why: 'common' })).message, 'No match');
     const run = ans({ status: 'running', readyInSeconds: 60 });
     assert.match(view(run, 0).message, /Working on it/);
     assert.equal(view(run, 0).progress, 0);

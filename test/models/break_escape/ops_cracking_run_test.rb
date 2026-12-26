@@ -93,6 +93,7 @@ module BreakEscape
     test 'common yields on the first run and the password row appears' do
       out = crack('common__hash')
       assert_equal 'cracked', out[:status]
+      assert_equal 'common', out[:why]
       assert_equal 'cal', out[:accountId]
       assert_equal ['cal.cracked'], out[:credentialIds]
       assert_equal 'cracked', row('common__hash')['status']
@@ -111,6 +112,7 @@ module BreakEscape
 
     test 'guessable: the exact set yields, any other set misses' do
       earn('pet', 'year', 'town')
+      refute crack('guess_hash', %w[pet]).key?(:why), 'a miss never names the kind of password'
       assert_equal 'nomatch', crack('guess_hash', %w[pet])[:status]
       assert_equal 'nomatch', crack('guess_hash', %w[pet year town])[:status]
       assert_equal 'cracked', crack('guess_hash', %w[year pet])[:status]
@@ -119,7 +121,8 @@ module BreakEscape
     test 'reused yields only when another account is held with an equal password' do
       assert_equal 'nomatch', crack('reuse_hash')[:status]
       @game.player_state['crackedAccounts'] = ['twin']
-      assert_equal 'cracked', crack('reuse_hash', [])[:status]
+      out = crack('reuse_hash', [])
+      assert_equal %w[cracked reused], out.values_at(:status, :why)
     end
 
     test 'a row held from any source reads cracked, and a run answers cracked with no change' do
@@ -173,7 +176,7 @@ module BreakEscape
       assert_equal({ status: 'running', readyInSeconds: 40 }, crack('guess_hash', %w[town]))
       assert_empty @game.player_state['crackedAccounts']
       travel 41.seconds
-      assert_equal 'cracked', crack('guess_hash', %w[town])[:status]
+      assert_equal %w[cracked guessable], crack('guess_hash', %w[town]).values_at(:status, :why)
       assert_equal ['gus'], @game.player_state['crackedAccounts']
       assert_empty @game.player_state['crackStarted']
     end
