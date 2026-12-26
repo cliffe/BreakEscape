@@ -130,7 +130,7 @@ export function cards(appItems, w = win()) {
             const fresh = source === 'techniques' ? freshTechniques(w) : [];
             const seq = badges.arrivedAt?.(source) || 0;
             for (const card of fresh) {
-                techniques.push({ app, type: 'technique', key: String(card.id), seq, kicker: 'NOTEBOOK +1', name: techniqueName(card), line: 'In your notebook now.' });
+                techniques.push({ app, type: 'technique', key: String(card.id), seq, kicker: 'NOTEBOOK +1', name: techniqueName(card), item: card, line: 'In your notebook now.' });
             }
             // A question to work out is its own thing, beside any new technique
             const asked = fresh.length ? badges.newsFor?.('question') : null;
@@ -210,7 +210,8 @@ function buildStrip(scene, list, icons) {
         art.alt = '';
         const book = card.app.laptopApp.kind === 'notebook';
         if (book) art.classList.add('laptop-card-notepad');
-        art.src = card.type === 'join' ? NETWORK_ICON : book ? NOTEPAD_ICON : (icons.get(card.app)?.querySelector('img')?.src || '');
+        if (card.item) onIconError(art, card.item);
+        art.src = card.item ? objectIconUrl(card.item) : card.type === 'join' ? NETWORK_ICON : book ? NOTEPAD_ICON : (icons.get(card.app)?.querySelector('img')?.src || '');
         box.appendChild(art);
         const body = el('div', 'laptop-card-text');
         body.appendChild(el('span', 'laptop-card-kicker', card.kicker));

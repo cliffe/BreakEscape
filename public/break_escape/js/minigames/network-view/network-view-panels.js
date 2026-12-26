@@ -274,8 +274,13 @@ export class PanelsRenderer {
         const el = this.findingElement(alias)?.querySelector?.(next);
         el?.focus?.();
         const box = this.findingElement(alias)?.querySelector?.('.network-finding-ask');
-        // Opened, the list's top goes to the top, so the first cards are all on screen
-        if (what === 'open') box?.scrollIntoView?.({ block: 'start' });
+        // Opened, the finding goes to the top with its list under it; where both do not fit, the list's
+        // top does, so the first cards are all on screen
+        if (what === 'open') {
+            const whole = this.findingElement(alias);
+            const fits = whole && whole.getBoundingClientRect().height <= (window.innerHeight || 0) * 0.7;
+            (fits ? whole : box)?.scrollIntoView?.({ block: 'start' });
+        }
         else this.scrollIntoViewSoft(box);
     }
 
