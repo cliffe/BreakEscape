@@ -185,7 +185,10 @@ module BreakEscape
       finale = deduction_finale?
       left = deduction_shot_rounds_left(shot) - 1
       write_server_globals!(DeductionAccusation.shot_rounds_global(shot) => left) # the answer carries the count
-      deduction_shot_accuse!(params['target'].to_s, params['members']) unless finale
+      # T5 S3: a tide creature (the scenario's own `tideCreature` flag, never the request) is shot with no accusation;
+      # the round and the noise still count.
+      creature = find_npc_in_scenario(params['target'].to_s)&.dig('tideCreature') == true
+      deduction_shot_accuse!(params['target'].to_s, params['members']) unless finale || creature
       noise = shot['noiseSource']
       apply_doom_source!(noise, server: true) if !finale && noise.is_a?(String) && !noise.empty?
       rec = deduction_record!

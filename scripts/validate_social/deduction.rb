@@ -1114,7 +1114,7 @@ module ValidateSocial
       issues = writers.flat_map do |g, wheres|
         wheres.uniq.map { |w| err("DL33: global '#{g}' is written by the server; #{w} sets it too, and the server ignores that write") }
       end
-      issues + dl33_task_keys(d, server)
+      issues + dl33_task_keys(d, server | tide_server_globals(d.json))
     end
 
     # The globals a server list writes (the case's own, and every set_global in its stakes lists and onClose).
@@ -1193,7 +1193,15 @@ module ValidateSocial
         sets = t.dig('outcome', 'setGlobal') if t['serverJudge'] == true && t['outcome'].is_a?(Hash)
         server.concat(sets.keys.grep(String)) if sets.is_a?(Hash)
       end
-      server.to_set
+      server.to_set | tide_server_globals(json)
+    end
+
+    # T5: the tide events' due and cost globals, server-written with the doom bar (TideEvents#server_tide_global_names).
+    # A task key may name one; DL33's client-writer check stays on the case's own list.
+    def self.tide_server_globals(json)
+      return Set.new unless json['doom'].is_a?(Hash)
+
+      BreakEscape::TideEventModel.server_only_names(BreakEscape::TideEventModel.config_in(json)).to_set
     end
 
     # Yields each creditOnPass route block ({setGlobal, completeTask}) of every door gate.

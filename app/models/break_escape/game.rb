@@ -17,6 +17,7 @@ module BreakEscape
     include DeductionAccusation # personal quests slice 5: accuse, settle, go below (no-op without social.deduction.quests)
     include DeductionDeal # personal quests slice 3: a roleSets case is dealt once at creation (no-op without roleSets)
     include Doom # doom bar: the server-owned meter, its record and routes (a no-op without a doom block)
+    include TideEvents # T5: tide events dealt per game and released by the tide (a no-op without a tideEvents block)
     include OpsCracking
     include CachedCredentials # S5b
     include CredentialLogin
@@ -425,6 +426,7 @@ module BreakEscape
         held_item_global_names + # EH1: heldItemGlobals, written only from the server's inventory
         carried_record_global_names + # EH1 9A: carriedRecord, written only before a story snapshot
         server_role_global_names + # EH1 roles: player_role, set only by the role pick; [] without playerRoles
+        server_tide_global_names + # T5: every tide event's due and cost, dealt or not; [] without tide events
         self.class::SERVER_OWNED_GLOBAL_NAMES
     end
 
@@ -3916,6 +3918,9 @@ module BreakEscape
       apply_deduction_public_view!(filtered)
       # Doom bar (design section 3.7): `doom` ships as its public view only. Nothing without the block.
       apply_doom_public_view!(filtered)
+      # T5 tide events: the whole block stays on the server (the deal, the marks, the pool). The browser learns an
+      # event only when the server writes its due global.
+      filtered.delete('tideEvents')
 
       # Strip every authored capture secret from the bootstrap: a landing page's capture (the
       # phished portal password), an NPC's usePayload, a mapping's addCapture and an
@@ -10627,6 +10632,8 @@ module BreakEscape
       # Personal quests (plan 3.4): a case with social.deduction.roleSets draws its cultists now, on the server, and
       # rewrites its cells, hearsay, documents and solution. Returns at once without roleSets.
       deal_deduction_case!(seed: DeductionDeal.new_seed)
+      # T5 tide events: their own seed, drawn after the case's, so case deals are unchanged. No-op without the block.
+      deal_tide_events!(seed: DeductionDeal.new_seed)
 
       # Normalise the access model fields and stamp stable object IDs into
       # scenario_data now, once, so every downstream code path (item_in_room?,
@@ -10779,6 +10786,7 @@ module BreakEscape
           self.player_state['serverDeductionGlobals'] = self.class.deduction_global_names_in(scenario_data)
         end
         seed_doom_state!(scenario_data) # doom bar: the record and memos, only for a doom scenario
+        seed_tide_events_state!(scenario_data) # T5: the run state from the saved deal, only with tideEvents and the bar
         seed_lure_globals!(scenario_data) # LJ-B: the landed globals of serverJudge lures, only when there are any
         seed_reset_mail_globals!(scenario_data) # personal quests slice 2: the reset-opened mailbox globals, only when there are any
         seed_helpdesk_burn_globals!(scenario_data) # a desk's onFailGlobal, only when a desk names one

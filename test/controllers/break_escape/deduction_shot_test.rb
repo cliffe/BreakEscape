@@ -124,6 +124,29 @@ module BreakEscape
       assert_equal before + 4, level(game), 'the shot is still loud'
     end
 
+    test 'T5 S3: a tide creature, by the scenario flag only, takes a round and makes noise but opens no accusation' do
+      data = shot_scenario
+      flagged = 0
+      ([data['npcs']] + data['rooms'].values.map { |r| r['npcs'] }).compact.flatten.each do |npc|
+        next unless npc.is_a?(Hash) && npc['id'] == 'bs_bruiser'
+
+        npc['tideCreature'] = true
+        flagged += 1
+      end
+      assert flagged.positive?
+      game = game_for(scenario: data)
+      before = level(game)
+      # a named member would be accused by a shot at an ordinary fighter; at a creature nobody is
+      assert_fired(shoot(game, 'bs_bruiser', members: [VALE]), 5)
+      assert_equal({}, accusations(game))
+      assert_equal 1, noise_count(game)
+      assert_equal before + 4, level(game)
+      # the request cannot claim it: a body flag on a member who is not one still accuses
+      post deduction_shot_game_url(game), params: body_params(ROSS, [], SecureRandom.hex(6)).merge(tideCreature: true), as: :json
+      assert_response :ok
+      assert_equal [ROSS], accusations(game).keys
+    end
+
     test 'a spree adds up: three shot and searched, one cultist among them, is two wrong, one beaten and the noise' do
       game = game_for
       before = level(game)

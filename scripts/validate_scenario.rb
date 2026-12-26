@@ -25,6 +25,7 @@ require 'etc'
 require_relative 'validator_report'
 require_relative 'validate_player_roles' # PlayerRoleReach: playerRoles solvability, once per role
 require_relative 'server_owned_globals' # scenario_server_owned_globals, carry_over_import_name, doom and lure names
+require_relative 'validate_tide_events' # T5: check_tide_events
 require_relative 'validate_social'
 require_relative 'validate_npc_needs'
 require_relative 'validate_network'
@@ -13376,6 +13377,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   # Only for the "is this item known" checks: any one role's kit may be in the game.
   report.run_check('common', 'fold_in_player_role_items', fallback: nil) { fold_in_player_role_items!(json_data) }
   writable_card_issues = report.run_check('common', 'check_writable_cards') { check_writable_cards(json_data) }
+  tide_event_issues = report.run_check('common', 'check_tide_events') { check_tide_events(json_data) }
   deduction_item_issues = report.run_check('common', 'check_technique_deductions') { check_technique_deductions(json_data) }
   report.run_check('common', 'fold_in_technique_deductions', fallback: nil) { fold_in_technique_deduction_items!(json_data) }
   report.run_check('common', 'fold_in_writable_cards', fallback: nil) { fold_in_writable_cards!(json_data) }
@@ -13422,6 +13424,10 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   if writable_card_issues.any? || json_data.key?('writableCards')
     print_issue_list(report, writable_card_issues, error_header: 'Writable card check failed with',
                                                    warning_header: 'Found %d writable card warning(s):', ok_line: '✓ Writable cards valid')
+  end
+  if tide_event_issues.any? || json_data.key?('tideEvents')
+    print_issue_list(report, tide_event_issues, error_header: 'Tide events check failed with',
+                                                warning_header: 'Found %d tide events warning(s):', ok_line: '✓ Tide events valid')
   end
   if deduction_item_issues.any? || json_data.key?('techniqueDeductions')
     print_issue_list(report, deduction_item_issues, error_header: 'Technique deduction check failed with',
