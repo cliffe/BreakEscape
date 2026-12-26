@@ -174,15 +174,15 @@ test('cell names carry the worn label and the badge count', () => {
     p.close();
 });
 
-test('a container with items filed inside it says "inside", not "unread"', () => {
-    const [bag] = freshTray(['Bag']);
+test('a tray rule's badge says "new", not "unread"', () => {
+    const [bag] = freshTray(['Capture log']);
     const badge = document.createElement('span');
     badge.className = 'tray-badge';
     badge.textContent = '2';
     bag.appendChild(badge);
     const p = freshPanel();
     p.open();
-    assert.equal(cells()[0].getAttribute('aria-label'), 'Bag, 2 inside');
+    assert.equal(cells()[0].getAttribute('aria-label'), 'Capture log, 2 new');
     p.close();
 });
 
@@ -211,10 +211,22 @@ test('the grid takes as many columns as its items need, up to what fits; height 
         const cols = Number(grid().style.gridTemplateColumns.match(/repeat\((\d+)/)[1]);
         assert.ok(cols > 3 && cols < 30, `wraps at the maximum width (${cols})`);
         assert.equal(panel().style.maxHeight, '162px', 'stays under the top bar');
+        assert.equal(document.querySelector('#tray-panel .tray-panel-title').textContent, 'All items (30)');
+        p.close();
+
+        // Largest HUD on a phone held sideways: a row and a half shows, over the top bar if need be
+        document.documentElement.style.setProperty('--hud-zoom', '1.5');
+        container().getBoundingClientRect = () => ({ left: 0, right: 844, top: 260, bottom: 390, width: 844, height: 130 });
+        p = freshPanel();
+        p.open();
+        const h = parseInt(panel().style.maxHeight, 10);
+        assert.ok(h >= 44 * 1.5 + 18 + 1.5 * 90, `a row and a half fits (${h})`);
+        assert.ok(h <= 260 - 8, 'and it stays on the screen');
         menu.remove();
         p.close();
     } finally {
         delete container().getBoundingClientRect;
+        document.documentElement.style.removeProperty('--hud-zoom');
         window.innerWidth = innerWidth;
         window.innerHeight = innerHeight;
     }
@@ -446,11 +458,11 @@ test('pixel-art rules: 2px borders, no radius, a 44px X, cells at least 44px, th
     assert.match(block, /\.tray-panel-close \{[^}]*width: max\(44px,[^}]*height: max\(44px,/);
     assert.match(block, /--tray-cell: max\(44px,/);
     assert.match(block, /\.tray-panel-item \{[^}]*width: var\(--tray-cell\);[^}]*height: var\(--tray-cell\);/);
-    // The shade covers the screen, above the cue (1001) and under the panel
+    // The shade covers the screen, above every HUD control (objectives 1300) and under the panel
     const under = css.match(/#tray-panel-shade \{[^}]*\}/)[0];
     assert.match(under, /position: fixed;[^}]*inset: 0;/);
-    assert.match(under, /z-index: 1002;/);
-    assert.match(block, /#tray-panel \{[^}]*z-index: 1003;/);
+    assert.match(under, /z-index: 1310;/);
+    assert.match(block, /#tray-panel \{[^}]*z-index: 1311;/);
     assert.match(block, /font-family: 'GNF'/);
     const src = readFileSync(join(js, 'ui/tray-panel.js'), 'utf8');
     assert.doesNotMatch(src, /innerHTML/);

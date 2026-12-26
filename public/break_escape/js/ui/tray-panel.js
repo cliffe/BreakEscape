@@ -29,6 +29,8 @@ const CELL = 60;
 const MIN_CELL = 44;
 const GAP = 4;
 const GRID_EXTRA = 12 + 4 + 16;          // grid padding, panel border, scrollbar gutter
+const HEAD = 44;
+const FRAME_Y = 12 + 4 + 2;              // grid padding, panel border, the head's rule
 
 /**
  * The tray's slots as the panel lists them (pure DOM read): every slot that holds an item and is
@@ -127,7 +129,7 @@ export function createTrayPanel(doc = document, win = window) {
         head.className = 'tray-panel-head';
         title = doc.createElement('span');
         title.className = 'tray-panel-title';
-        title.textContent = 'All items';
+        title.textContent = heading();
         const x = doc.createElement('button');
         x.type = 'button';
         x.className = 'tray-panel-close';
@@ -142,6 +144,11 @@ export function createTrayPanel(doc = document, win = window) {
         return panel;
     }
 
+    /** The count tells a player there is more to scroll to when the grid does not all fit. */
+    function heading() {
+        return shown.length ? `All items (${shown.length})` : 'All items';
+    }
+
     function render() {
         if (!panel) return;
         const slots = trayPanelSlots(container());
@@ -150,6 +157,7 @@ export function createTrayPanel(doc = document, win = window) {
         const focusedAt = [...grid.children].indexOf(doc.activeElement);
         grid.replaceChildren();
         shown = slots;
+        title.textContent = heading();
         slots.forEach((slot) => {
             const item = slot.querySelector('.inventory-item');
             const cell = doc.createElement('button');
@@ -159,8 +167,8 @@ export function createTrayPanel(doc = document, win = window) {
             const name = itemName(item);
             const badgeEl = slot.querySelector(BADGES);
             const badge = badgeEl?.textContent || '';
-            // The phone's badge counts unread messages; a container's counts the items filed in it
-            const counted = badgeEl?.classList.contains('phone-badge') ? 'unread' : 'inside';
+            // The phone's badge counts unread messages; a tray rule's (capture log, shared phone) counts new things
+            const counted = badgeEl?.classList.contains('phone-badge') ? 'unread' : 'new';
             // alt carries "(worn)" for a worn wearable (wearables.js)
             cell.setAttribute('aria-label', `${item.alt || name}${badge ? `, ${badge} ${counted}` : ''}`);
             const img = doc.createElement('img');
@@ -179,7 +187,7 @@ export function createTrayPanel(doc = document, win = window) {
             const label = () => { title.textContent = name; };
             cell.addEventListener('mouseenter', label);
             cell.addEventListener('focus', label);
-            cell.addEventListener('mouseleave', () => { title.textContent = 'All items'; });
+            cell.addEventListener('mouseleave', () => { title.textContent = heading(); });
             cell.addEventListener('click', (e) => { e.stopPropagation(); pick(slot, e); });
             grid.appendChild(cell);
         });
@@ -224,9 +232,13 @@ export function createTrayPanel(doc = document, win = window) {
         panel.style.right = `${Math.round(right)}px`;
         panel.style.bottom = `${Math.round(vh - r.top + 4)}px`;
         panel.style.maxWidth = `${maxWidth}px`;
-        // Under the top bar, and no more than 60% of the screen: the grid scrolls
+        // Under the top bar, and no more than 60% of the screen: the grid scrolls. Where that leaves
+        // less than a row and a half (large HUD on a phone held sideways) it runs up over the top bar
         const topBar = measureHud(doc, win).topBarBottom || 0;
-        panel.style.maxHeight = `${Math.max(100, Math.round(Math.min(r.top - topBar - 8, 0.6 * vh)))}px`;
+        const under = Math.min(r.top - topBar - 8, 0.6 * vh);
+        const need = Math.max(MIN_CELL, HEAD * zoom) + FRAME_Y + 1.5 * cell;
+        const height = under >= need ? under : Math.min(r.top - 8, Math.max(under, need));
+        panel.style.maxHeight = `${Math.max(100, Math.round(height))}px`;
     }
 
     function setExpanded(v) {
@@ -298,7 +310,7 @@ export function createTrayPanel(doc = document, win = window) {
         observer = null;
         clearInterval(poll);
         poll = null;
-        title.textContent = 'All items';
+        title.textContent = heading();
         if (refocus || hadFocus) cue()?.focus?.();
         win.hudLanesRelayout?.();
     }
