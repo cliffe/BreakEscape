@@ -13,10 +13,10 @@ You carry the laptop from the start: click it in the tray to see its apps. Signs
 | Story aims | 0 |
 | Total tasks | 0 (0 optional) |
 | VM flag challenges | 0 |
-| Physical locks | 5 |
+| Physical locks | 6 |
 | AND-gate convergences | 0 |
 | Rooms | 3 |
-| Puzzle graph nodes / edges | 19 / 21 |
+| Puzzle graph nodes / edges | 21 / 24 |
 | Story graph nodes / edges | 0 / 0 |
 
 ## Critical Path
@@ -81,6 +81,8 @@ flowchart TD
   jack_office_port["Office wall port<br/>Network jack"]
   net_office_lan("Office network<br/>Network<br/>(sweep to list)")
   host_desk_panel[["Front desk panel<br/>(device)"]]
+  host_raffle_printer[["Raffle printer<br/>(device)"]]
+  weak_raffle_printer_print_page_queue_folder["Raffle printer<br/>Print page :631<br/>misconfig / low"]
   weak_records_box_admin_page_shipped_login["Records box<br/>Admin page :80<br/>default_creds / high"]
   weak_records_box_files_open_folder["Records box<br/>File share :445<br/>misconfig / medium"]
   wifiap_guest_ap["Guest access point<br/>Wi-Fi access point"]
@@ -102,7 +104,9 @@ flowchart TD
   device_kit_pocket_ap --> jack_office_port
   jack_office_port --> net_office_lan
   net_office_lan -->|exposes| host_desk_panel
+  net_office_lan -->|exposes| host_raffle_printer
   net_office_lan -->|exposes| lock_records_box
+  host_raffle_printer --> weak_raffle_printer_print_page_queue_folder
   net_office_lan -->|admin_page| weak_records_box_admin_page_shipped_login
   net_office_lan -->|files| weak_records_box_files_open_folder
   office --> wifiap_guest_ap
@@ -110,15 +114,16 @@ flowchart TD
   cred_src_card_factory_accounts --> tech_factory_accounts
   tech_factory_accounts --> weak_records_box_admin_page_shipped_login
   cred_src_card_reviewing_settings --> tech_reviewing_settings
+  tech_reviewing_settings --> weak_raffle_printer_print_page_queue_folder
   tech_reviewing_settings --> weak_records_box_files_open_folder
   cred_src_card_urgency --> tech_urgency
   weak_records_box_admin_page_shipped_login -->|grants session| lock_records_box
   weak_records_box_files_open_folder -->|grants session| lock_records_box
 
-  class lock_records_box,jack_office_port,weak_records_box_admin_page_shipped_login,weak_records_box_files_open_folder,wifiap_guest_ap lock
+  class lock_records_box,jack_office_port,weak_raffle_printer_print_page_queue_folder,weak_records_box_admin_page_shipped_login,weak_records_box_files_open_folder,wifiap_guest_ap lock
   class signin_ned,device_kit_dropbox,device_kit_pocket_ap,tech_factory_accounts,tech_reviewing_settings,tech_urgency,tech_shared_accounts key
   class office,net_office_lan,net_guest_wifi room
-  class host_desk_panel container
+  class host_desk_panel,host_raffle_printer container
   class cred_src_card_factory_accounts,cred_src_card_reviewing_settings,cred_src_card_urgency item
   class node_start start
 ```
@@ -182,6 +187,8 @@ flowchart TD
   jack_office_port["Office wall port<br/>Network jack"]
   net_office_lan("Office network<br/>Network<br/>(sweep to list)")
   host_desk_panel[["Front desk panel<br/>(device)"]]
+  host_raffle_printer[["Raffle printer<br/>(device)"]]
+  weak_raffle_printer_print_page_queue_folder["Raffle printer<br/>Print page :631<br/>misconfig / low"]
   weak_records_box_admin_page_shipped_login["Records box<br/>Admin page :80<br/>default_creds / high"]
   weak_records_box_files_open_folder["Records box<br/>File share :445<br/>misconfig / medium"]
   wifiap_guest_ap["Guest access point<br/>Wi-Fi access point"]
@@ -203,7 +210,9 @@ flowchart TD
   device_kit_pocket_ap --> jack_office_port
   jack_office_port --> net_office_lan
   net_office_lan -->|exposes| host_desk_panel
+  net_office_lan -->|exposes| host_raffle_printer
   net_office_lan -->|exposes| lock_records_box
+  host_raffle_printer --> weak_raffle_printer_print_page_queue_folder
   net_office_lan -->|admin_page| weak_records_box_admin_page_shipped_login
   net_office_lan -->|files| weak_records_box_files_open_folder
   office --> wifiap_guest_ap
@@ -211,15 +220,16 @@ flowchart TD
   cred_src_card_factory_accounts --> tech_factory_accounts
   tech_factory_accounts --> weak_records_box_admin_page_shipped_login
   cred_src_card_reviewing_settings --> tech_reviewing_settings
+  tech_reviewing_settings --> weak_raffle_printer_print_page_queue_folder
   tech_reviewing_settings --> weak_records_box_files_open_folder
   cred_src_card_urgency --> tech_urgency
   weak_records_box_admin_page_shipped_login -->|grants session| lock_records_box
   weak_records_box_files_open_folder -->|grants session| lock_records_box
 
-  class lock_records_box,jack_office_port,weak_records_box_admin_page_shipped_login,weak_records_box_files_open_folder,wifiap_guest_ap lock
+  class lock_records_box,jack_office_port,weak_raffle_printer_print_page_queue_folder,weak_records_box_admin_page_shipped_login,weak_records_box_files_open_folder,wifiap_guest_ap lock
   class signin_ned,device_kit_dropbox,device_kit_pocket_ap,tech_factory_accounts,tech_reviewing_settings,tech_urgency,tech_shared_accounts key
   class office,net_office_lan,net_guest_wifi room
-  class host_desk_panel container
+  class host_desk_panel,host_raffle_printer container
   class cred_src_card_factory_accounts,cred_src_card_reviewing_settings,cred_src_card_urgency item
   class node_start start
 ```

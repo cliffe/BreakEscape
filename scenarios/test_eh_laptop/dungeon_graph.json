@@ -51,6 +51,18 @@
       "optional": false
     },
     {
+      "id": "host_raffle_printer",
+      "label": "Raffle printer<br/>(device)",
+      "kind": "container",
+      "optional": false
+    },
+    {
+      "id": "weak_raffle_printer_print_page_queue_folder",
+      "label": "Raffle printer<br/>Print page :631<br/>misconfig / low",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "weak_records_box_admin_page_shipped_login",
       "label": "Records box<br/>Admin page :80<br/>default_creds / high",
       "kind": "lock",
@@ -166,9 +178,20 @@
     },
     {
       "from": "net_office_lan",
+      "to": "host_raffle_printer",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_office_lan",
       "to": "lock_records_box",
       "soft": false,
       "label": "exposes"
+    },
+    {
+      "from": "host_raffle_printer",
+      "to": "weak_raffle_printer_print_page_queue_folder",
+      "soft": false
     },
     {
       "from": "net_office_lan",
@@ -205,6 +228,11 @@
     {
       "from": "cred_src_card_reviewing_settings",
       "to": "tech_reviewing_settings",
+      "soft": false
+    },
+    {
+      "from": "tech_reviewing_settings",
+      "to": "weak_raffle_printer_print_page_queue_folder",
       "soft": false
     },
     {

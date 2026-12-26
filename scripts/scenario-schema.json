@@ -7650,6 +7650,7 @@
         "severity": { "type": "string", "enum": ["low", "medium", "high"], "description": "Shown after a check." },
         "family": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$", "description": "EH1 knack: the technique family this finding belongs to, inside its class (two kinds of misconfiguration, say). A card fits it only when its worksOn.families lists the family. A built-in family (NetworkModel::FAMILY_NAMES) or one declared in the top-level techniqueFamilies (the validator checks). Never sent to the browser." },
         "summary": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Plain text, game design terms: what is wrong, never how to exploit it. With none the view shows a line per class from an engine table." },
+        "unconfirmed": { "type": "string", "minLength": 1, "maxLength": 159, "description": "EH1: what the finding says until the player has confirmed it; `summary` is not sent before then. Give it to every finding of a host or to none (the validator warns), so it does not mark out the decoy." },
         "needs": { "$ref": "#/definitions/opsNeeds" },
         "grants": { "$ref": "#/definitions/opsGrants" },
         "realism": { "type": "string", "pattern": "^[a-z][a-z0-9_]{2,47}$", "description": "Ops skin K3 (S6 unit 21): the id of a realism catalog entry whose advisory and output text the Terminal prints for this finding. Resolved server-side by the core's finding builder; never sent in the bootstrap. No cli property here: the text lives in the catalog." },
@@ -7669,6 +7670,7 @@
         "severity": { "type": "string", "enum": ["low", "medium", "high"], "description": "As a weakness." },
         "family": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$", "description": "As a weakness: a card fits this decoy only when it lists the family." },
         "summary": { "type": "string", "minLength": 1, "maxLength": 200, "description": "As a weakness." },
+        "unconfirmed": { "type": "string", "minLength": 1, "maxLength": 159, "description": "As a weakness." },
         "realism": { "type": "string", "pattern": "^[a-z][a-z0-9_]{2,47}$", "description": "Ops skin K3 (S6 unit 21): the id of a realism catalog entry whose advisory and output text the Terminal prints for this finding (a decoy gets the same form). Resolved server-side by the core's finding builder; never sent in the bootstrap. No cli property here: the text lives in the catalog." },
         "falseBecause": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Why it is not real; plain text, shown only after the player confirms the finding." },
         "_comment": { "type": "string" }
@@ -7696,14 +7698,15 @@
       "additionalProperties": false,
       "patternProperties": { "^_": {} },
       "minProperties": 1,
-      "description": "Ops core S2 declares the shape (OPS_CORE_PLAN.md section 0); S3 builds it. One kind: a session on a sign-in host, or a credential. The validator refuses `grants` until N15 is built.",
+      "description": "Ops core S2 declares the shape (OPS_CORE_PLAN.md section 0); S3 builds it. One kind: a session on a sign-in host, a credential, or a record. The validator refuses `grants` until N15 is built.",
       "properties": {
         "session": {
           "type": "object", "additionalProperties": false,
           "properties": { "account": { "type": "string", "x-ref": "npc" }, "access": { "type": "string", "enum": ["user", "admin"] } },
           "required": ["account", "access"]
         },
-        "credential": { "type": "string", "description": "A credentials registry id of kind saved_connection." }
+        "credential": { "type": "string", "description": "A credentials registry id of kind saved_connection." },
+        "record": { "type": "boolean", "enum": [true], "description": "EH1: for a machine with no accounts. Using the card is written down (and counts toward a knack) and nothing is opened: no session, no keyring change." }
       },
       "maxProperties": 1
     },
