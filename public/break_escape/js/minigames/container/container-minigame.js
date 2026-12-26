@@ -1121,7 +1121,7 @@ export class ContainerMinigame extends MinigameScene {
     mountMonitor() {
         const raw = this.monitorPostit();
         const note = raw ? escapeHtmlKeepWords(displayDashes(raw), { joinPunctuation: true }) : '';
-        this.pcMonitor = mountPcMonitor(this, { name: displayDashes(this.monitorName()), postitHtml: note, pcId: this.monitorPcId(), device: this.monitorDevice() });
+        this.pcMonitor = mountPcMonitor(this, { name: displayDashes(this.monitorName()), postitHtml: note, pcId: this.monitorPcId(), device: this.monitorDevice(), laptop: !!this.laptopDesktop });
         if (this.pcMonitor?.postit) makeDraggable(this.pcMonitor.postit);
         // The laptop's own title: its picture and name (laptop-home.js)
         if (this.laptopDesktop) window.laptopHome?.dressFrame?.(this, this.pcMonitor);

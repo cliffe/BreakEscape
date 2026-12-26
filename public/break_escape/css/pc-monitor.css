@@ -1096,7 +1096,18 @@
     box-shadow: none;
 }
 
-.pc-monitor.pc-monitor-laptop .pc-monitor-cam { display: none; }
+/* No webcam and no power light: the bottom edge is only a frame (PC_LAPTOP_BEZEL) */
+.pc-monitor.pc-monitor-laptop .pc-monitor-cam,
+.pc-monitor.pc-monitor-laptop .pc-monitor-led { display: none; }
+
+/* The X: 44px each way, on the laptop and on everything opened inside it */
+.pc-monitor.pc-monitor-laptop .pc-monitor-bezel > .minigame-close-button.pc-monitor-close {
+    top: -2px !important;
+    right: 2px !important;
+    width: 44px;
+    height: 44px;
+}
+.pc-monitor.pc-monitor-laptop .pc-monitor-bezel > .pc-monitor-close::after { inset: 0; }
 
 .pc-monitor-laptop-art {
     position: absolute;

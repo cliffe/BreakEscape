@@ -246,13 +246,21 @@ export function postitNotebookEntry(pcName, note) {
  *        left, top, postit: { left, top, maxWidth } }
  * `postit` is relative to the monitor's own top-left corner.
  */
-export function pcMonitorMetrics(viewW, viewH, { postitHeight = 0, chinRoom = 0 } = {}) {
+// The player's own laptop (laptopDesktop): thin edges and no chin band, and the screen takes
+// the room there is instead of holding 16:10
+export const PC_LAPTOP_BEZEL = Object.freeze({
+    full: Object.freeze({ side: 12, top: 38, chin: 8, gutter: 8, hang: 4 }),
+    compact: Object.freeze({ side: 6, top: 36, chin: 6, gutter: 4, hang: 2 })
+});
+
+export function pcMonitorMetrics(viewW, viewH, { postitHeight = 0, chinRoom = 0, laptop = false } = {}) {
     const vw = Math.max(0, Math.floor(Number(viewW) || 0));
     const vh = Math.max(0, Math.floor(Number(viewH) || 0));
     const narrow = vw < PC_COMPACT_BELOW;
     const short = vh < PC_COMPACT_BELOW;
     const compact = narrow || short;
-    const base = compact ? PC_BEZEL.compact : PC_BEZEL.full;
+    const bezels = laptop ? PC_LAPTOP_BEZEL : PC_BEZEL;
+    const base = compact ? bezels.compact : bezels.full;
     const noteH = Math.max(0, Math.ceil(Number(postitHeight) || 0));
     const chin = noteH ? Math.max(base.chin, PC_POSTIT_GAP + noteH + PC_POSTIT_CLEAR) : base.chin;
     const bezel = { ...base, chin };
@@ -270,6 +278,10 @@ export function pcMonitorMetrics(viewW, viewH, { postitHeight = 0, chinRoom = 0 
     // The minimum only where the window has the room: the frame never overflows
     width = Math.min(Math.max(width, PC_SCREEN_MIN.width), availW);
     let height = Math.min(Math.max(width / ratio, PC_SCREEN_MIN.height), availH);
+    if (laptop) {
+        width = Math.min(availW, PC_SCREEN_MAX.width);
+        height = Math.min(availH, narrow ? availH : PC_SCREEN_MAX.height);
+    }
     width = even(width);
     height = even(height);
 
@@ -475,7 +487,7 @@ export function bindPcWindowCloses(scene) {
 /** The device looks the frame draws besides the desk monitor (`device` in mountPcMonitor). */
 export const PC_DEVICES = Object.freeze(['server', 'kiosk']);
 
-export function mountPcMonitor(scene, { name = '', postitHtml = '', pcId = null, device = null, view = (typeof window !== 'undefined' ? window : null) } = {}) {
+export function mountPcMonitor(scene, { name = '', postitHtml = '', pcId = null, device = null, laptop = false, view = (typeof window !== 'undefined' ? window : null) } = {}) {
     const container = scene?.container;
     const area = scene?.gameContainer;
     if (!container || !area?.parentNode || typeof document === 'undefined') return null;
@@ -550,7 +562,7 @@ export function mountPcMonitor(scene, { name = '', postitHtml = '', pcId = null,
         const sizeKey = `${Math.floor(space.width)}x${Math.floor(space.height)}`;
         let noteH = keptPostitHeight(pcId, sizeKey);
         let chinRoom = lastRoom;
-        let m = apply(pcMonitorMetrics(space.width, space.height, { postitHeight: noteH, chinRoom }));
+        let m = apply(pcMonitorMetrics(space.width, space.height, { postitHeight: noteH, chinRoom, laptop }));
         if (parts.postit) {
             // The note's width follows the frame, and the frame its height: settle in a few
             // steps. The note's own measurement wins over the kept one (R2 m1: a height taken
@@ -569,7 +581,7 @@ export function mountPcMonitor(scene, { name = '', postitHtml = '', pcId = null,
                 noteH = measured;
                 chinRoom = room;
                 lastRoom = room;
-                m = apply(pcMonitorMetrics(space.width, space.height, { postitHeight: noteH, chinRoom }));
+                m = apply(pcMonitorMetrics(space.width, space.height, { postitHeight: noteH, chinRoom, laptop }));
             }
             keepPostitHeight(pcId, sizeKey, noteH);
         }
