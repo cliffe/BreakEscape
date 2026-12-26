@@ -33,14 +33,6 @@
         "ded_pq_handler"
       ],
       "observations": "Your work phone."
-    },
-    {
-      "type": "revolver",
-      "name": "Revolver",
-      "id": "bs_revolver",
-      "sprite": "lockpick",
-      "takeable": true,
-      "observations": "A six-shot revolver (grey box: stand-in picture)."
     }
   ],
   "policies": {
@@ -298,6 +290,30 @@
           "currentKnot": "start"
         },
         {
+          "id": "bs_boss",
+          "displayName": "Big Aldo",
+          "npcType": "person",
+          "position": { "x": 8, "y": 3 },
+          "spriteSheet": "dagon",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": {
+            "hostile": { "startHostile": false, "leash": true, "chaseRange": 200, "aggroDistance": 48, "attackDamage": 4, "maxHP": 200, "bossBar": "Big Aldo" }
+          }
+        },
+        {
+          "id": "bs_bruiser",
+          "displayName": "Doorman",
+          "npcType": "person",
+          "position": { "x": 8, "y": 7 },
+          "spriteSheet": "kevin_park",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": {
+            "hostile": { "startHostile": false, "leash": true, "chaseRange": 200, "aggroDistance": 48, "attackDamage": 4, "maxHP": 60 }
+          }
+        },
+        {
           "id": "ded_pq_handler",
           "displayName": "Priya Nair",
           "npcType": "phone",
@@ -326,6 +342,25 @@
         }
       ],
       "objects": [
+        {
+          "type": "safe",
+          "id": "bs_display_case",
+          "name": "Display case",
+          "takeable": false,
+          "locked": false,
+          "observations": "A display case with an old revolver in it.",
+          "position": { "x": 6, "y": 6 },
+          "contents": [
+            {
+              "type": "revolver",
+              "name": "Revolver",
+              "id": "bs_revolver",
+              "sprite": "lockpick",
+              "takeable": true,
+              "observations": "A six-shot revolver (grey box: stand-in picture)."
+            }
+          ]
+        },
         {
           "type": "case-file",
           "id": "pq_board",

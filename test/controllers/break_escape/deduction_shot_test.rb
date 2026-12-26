@@ -26,9 +26,15 @@ module BreakEscape
 
     def shot_scenario(fixture: 'A')
       data = JSON.parse(BreakEscape::ScenarioBinding.render(File.read(PATH)))
+      # The demo keeps the revolver in its display case; these tests start with it in the bag
+      data['startItemsInInventory'] << display_case(data)['contents'].first.dup
       game = Game.new(scenario_data: data)
       game.deal_deduction_case!(seed: nil, fixture: fixture)
       game.scenario_data
+    end
+
+    def display_case(data)
+      data.dig('rooms', 'pq_hall', 'objects').find { |o| o['id'] == 'bs_display_case' }
     end
 
     def game_for(fixture: 'A', scenario: nil)
@@ -107,6 +113,32 @@ module BreakEscape
       assert_equal %w[open open], accusations(game).values.map { |a| a['state'] }
       assert_equal 1, noise_count(game)
       assert_equal before + 4, level(game)
+    end
+
+    test 'a shot at a hostile who is not a case member takes one round and opens no accusation' do
+      game = game_for
+      before = level(game)
+      assert_fired(shoot(game, 'bs_bruiser'), 5)
+      assert_equal 5, rounds(game)
+      assert_equal({}, accusations(game))
+      assert_equal before + 4, level(game), 'the shot is still loud'
+    end
+
+    test 'a spree adds up: three shot and searched, one cultist among them, is two wrong, one beaten and the noise' do
+      game = game_for
+      before = level(game)
+      [VALE, ROSS, NKEM].each { |id| shoot(game, id) }
+      game.reload.player_state['npcHostility'] = [VALE, ROSS, NKEM].to_h { |id| [id, { 'ko' => true }] }
+      game.save!
+      travel 5.seconds do
+        [VALE, ROSS, NKEM].each do |id|
+          post deduction_settle_game_url(game), params: { suspect: id, search: true }, as: :json
+          assert_response :ok
+          assert response.parsed_body['settled'], id
+        end
+      end
+      assert_equal 3, rounds(game)
+      assert_equal [before + (3 * 4) + (2 * 25) - 12, 100].min, level(game)
     end
 
     test 'empty is refused and changes nothing' do
@@ -244,6 +276,7 @@ module BreakEscape
       old_run = game.reload.run_id
       post reset_game_url(game), params: { runIds: true }, as: :json
       assert_not_equal old_run, game.reload.run_id
+      take_revolver(game)
       before = state(game).deep_dup
       post deduction_shot_game_url(game), params: body_params(VALE, [VALE], 'stale').merge(runId: old_run), as: :json
       assert_response :gone
@@ -351,7 +384,15 @@ module BreakEscape
         m.published = true
         m.difficulty_level = 1
       end
-      Game.create!(mission: mission, player: @player)
+      game = Game.create!(mission: mission, player: @player)
+      take_revolver(game)
+    end
+
+    # A new or restarted game has it in the case again
+    def take_revolver(game)
+      game.reload.player_state['inventory'] += [display_case(game.scenario_data)['contents'].first.dup]
+      game.save!
+      game
     end
 
     [['the same mystery', false], ['a new mystery', true]].each do |label, new_case|
@@ -367,6 +408,7 @@ module BreakEscape
         get scenario_game_url(game), as: :json
         assert_equal 6, response.parsed_body.dig('savedGlobalVariables', ROUNDS)
         # the old run's shotId is forgotten with the run: it spends again
+        take_revolver(game)
         assert_fired(shoot(game, VALE, id: 'before-reset'), 5)
       end
     end

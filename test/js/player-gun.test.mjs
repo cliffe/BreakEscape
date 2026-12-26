@@ -561,6 +561,26 @@ test('joinNames and the confirm text: one line for the members, one for the staf
     assert.equal(gun.confirmText(gun.CONFIRM_DEFAULTS, ['Ana']), 'Fire here? Ana will each take it as an accusation.');
 });
 
+test('npc_shot:<id> is emitted once, after ok; a refused shot emits nothing', async () => {
+    let ok = false;
+    const { handle, globals } = live({ suspects: ['member'], sprites: [sprite('member', 100)], answer: () => {
+        if (!ok) throw refusal('busy');
+        globals.bs_rounds = 5;
+        return { ok: true, rounds: 5 };
+    } });
+    const events = [];
+    window.eventDispatcher = { emit: (name) => events.push(name) };
+    handle.draw();
+    handle.handleTap(100, 120, { people: [sprite('member', 100)] });
+    await settle();
+    assert.deepEqual(events, []);
+    ok = true;
+    handle.handleTap(100, 120, { people: [sprite('member', 100)] });
+    await settle();
+    assert.deepEqual(events.filter((e) => e.startsWith('npc_shot')), ['npc_shot:member']);
+    delete window.eventDispatcher;
+});
+
 test('a shot with calm members in the room asks first, "Not yet" first and no X; every calm member is sent', async () => {
     const asked = [];
     let held = null;
