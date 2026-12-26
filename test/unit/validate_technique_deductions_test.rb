@@ -34,10 +34,13 @@ class ValidateTechniqueDeductionsTest < ActiveSupport::TestCase
 
   test 'the card only a deduction gives is folded in once, and not when placed elsewhere' do
     data = scenario
+    before = Array(data['startItemsInInventory']).map { |i| i['id'] }
+    assert_not_includes before, 'card_shared_accounts'
     fold_in_technique_deduction_items!(data)
-    assert_equal ['card_shared_accounts'], data['startItemsInInventory'].map { |i| i['id'] }
+    after = data['startItemsInInventory'].map { |i| i['id'] }
+    assert_equal ['card_shared_accounts'], after - before
     fold_in_technique_deduction_items!(data)
-    assert_equal 1, data['startItemsInInventory'].size
+    assert_equal before.size + 1, data['startItemsInInventory'].size
   end
 
   test 'what it refuses' do
