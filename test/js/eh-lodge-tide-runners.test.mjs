@@ -4,6 +4,7 @@
 // - At most one person per room gets the shout bark; nobody walks to or from lodge_vestry.
 // - No task tied to the fixed tide event is scored.
 // - No lodge mapping, trigger or timer sets a person's KO global (globalVarOnKO, <id>_down) to false.
+// - The enter timer trails the handler text (settleMs); Siobhan holds (and goes home first) while it is in; <id>_ran.
 // Failure messages name ids only.
 // Run with: node test/js/eh-lodge-tide-runners.test.mjs
 import { plainRubyEnv } from './helpers/plain-ruby-env.mjs';
@@ -135,5 +136,47 @@ test('no lodge mapping, trigger or timer sets a KO global back to false', () => 
         };
         for (const { npc } of people(s)) for (const m of npc.eventMappings || []) check(npc.id, m);
         for (const t of [...(s.triggers || []), ...(s.timers || [])]) check(t.id, t);
+    }
+});
+
+test('the creature comes in only after the handler text has settled (R1 M1)', () => {
+    const t = (sc.timers || []).find((x) => x.id === 'tide_deep_enter_t');
+    assert.ok(t, 'tide_deep_enter_t exists');
+    assert.ok(t.waitUntilIdle === true && t.waitForScreens === true, 'settleMs only applies with waitUntilIdle and waitForScreens');
+    // timed-text-hold.js TIMED_TEXT_SETTLE_MS is 1500: the timer must trail it
+    assert.ok(t.settleMs > 1500 && t.settleMs <= 10000, `settleMs ${t.settleMs} trails the text's 1500 ms settle`);
+    const hold = readFileSync(join(root, 'public/break_escape/js/systems/timed-text-hold.js'), 'utf8');
+    const m = hold.match(/TIMED_TEXT_SETTLE_MS\s*=\s*(\d+)/);
+    assert.ok(m && Number(m[1]) < t.settleMs, 'the text settle is shorter than the timer settle');
+});
+
+test('Siobhan holds still while the Deep One is in, is sent home first if away, and resumes on the clear (R1 M2)', () => {
+    const p = people(sc).find((x) => x.npc.id === 'ded_l_secretary');
+    const maps = (p.npc.eventMappings || []).filter((m) => /tide_deep_(in|clear)\b/.test(JSON.stringify(m)));
+    assert.ok(maps.every((m) => !m.walkOut && !m.walkIn && !m.bark && !m.patrolOverride), 'state halves only: no walk, no shout');
+    const held = 'globalVars.tide_deep_in && !globalVars.tide_deep_clear';
+    const away = `${held} && globalVars.lodge_away_ded_l_secretary`;
+    const has = (ev, cond, needs) => maps.some((m) => m.eventPattern === ev && m.condition === cond && m.needs === needs);
+    for (const ev of ['global_variable_changed:tide_deep_in', 'game_loaded', 'room_entered:lodge_office']) {
+        const i = maps.findIndex((m) => m.eventPattern === ev && m.condition === held && m.needs === 'suspend');
+        const j = maps.findIndex((m) => m.eventPattern === ev && m.condition === away && m.needs === 'resume');
+        assert.ok(i >= 0 && j > i, `${ev}: suspend, then resume (walk home) when away`);
+    }
+    assert.ok(has('npc_returned_post:ded_l_secretary', held, 'suspend'), 'held again when she is home');
+    assert.ok(has('global_variable_changed:tide_deep_clear', 'globalVars.tide_deep_clear', 'resume'), 'resumes on the clear');
+    const all = p.npc.eventMappings;
+    assert.equal(all.indexOf(maps[0]), all.length - maps.length, 'the tide mappings are appended last');
+});
+
+test('every runner sets the same <id>_ran when it leaves, declared false, never reset (R1 m3)', () => {
+    for (const id of [...SUSPECTS, 'ded_l_steward', 'ded_l_barman']) {
+        assert.equal(sc.globalVariables[`${id}_ran`], false, `${id}_ran is declared`);
+        const p = people(sc).find((x) => x.npc.id === id);
+        const sets = (p.npc.eventMappings || []).filter((m) => m.setGlobal && `${id}_ran` in m.setGlobal);
+        assert.ok(sets.length > 0, `${id} sets ${id}_ran`);
+        for (const m of sets) {
+            assert.equal(m.setGlobal[`${id}_ran`], true, `${id}_ran is only ever set true`);
+            assert.equal(m.setGlobal[`${id}_fled`], true, `${id}_ran is set with ${id}_fled, in the leave state half`);
+        }
     }
 });

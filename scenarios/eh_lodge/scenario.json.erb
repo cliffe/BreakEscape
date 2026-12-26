@@ -960,8 +960,8 @@
       3 npc_arrived:<id>: clear <id>_fled and resume needs (on arrival, so a reload mid-return still finds <id>_fled)
       4-7 repairs on game_loaded and room_entered:<home>: walk back when clear && fled, walk out when in && !clear.
     A slot (exit room, delay, shout) is fixed by the room and the order within it, never by the deal, so all five suspects
-    differ only there (test/js/eh-lodge-tide-runners.test.mjs). Suspects also hold while revealed (pq_<id>_revealed: the
-    server takes a revealed member away). No openDoor: nobody opens a door the player has not (a shut door is a doorway fade).
+    differ only there (test/js/eh-lodge-tide-runners.test.mjs). Suspects also hold once their reveal chat is seen
+    (pq_<id>_seen: the server takes a member away once revealed and seen; DL51 bars pq_*_revealed here). No openDoor: nobody opens a door the player has not (a shut door is a doorway fade).
     Nobody runs to lodge_vestry. The secretary stays in the office (its one door is the foyer's) and has none of these. %>
 <%
   require 'json' # to_json below: plain-Ruby renders (JS tests) don't load it
@@ -980,7 +980,8 @@
     leave_if = { "condition" => "globalVars.tide_deep_in && !globalVars.tide_deep_clear && #{ok}" }.merge(base)
     come_if = { "condition" => "#{back_if} && globalVars.#{id}_fled && #{ok}" }.merge(base)
     loaded = { "fireOnlyWhenLoaded" => true }
-    leave = [leave_if.merge("setGlobal" => { "#{id}_fled" => true }, "needs" => "suspend"), leave_if.merge("walkOut" => { "to" => exit_room })]
+    # <id>_ran (never reset) lets the person's after-the-scare line say they ran only if they did (R1 m3)
+    leave = [leave_if.merge("setGlobal" => { "#{id}_fled" => true, "#{id}_ran" => true }, "needs" => "suspend"), leave_if.merge("walkOut" => { "to" => exit_room })]
     come = [come_if.merge("needs" => "suspend"), come_if.merge("walkIn" => { "from" => exit_room, "arriveIfPresent" => true })]
     on = ->(pattern, halves, extra = {}) { halves.map { |h| { "eventPattern" => pattern }.merge(extra).merge(h) } }
     first = on.call("global_variable_changed:tide_deep_in", leave, slot)
@@ -4370,7 +4371,19 @@
               "condition": "data.need === \"tea\"",
               "cooldown": 60000,
               "bark": "I'm parched. Back in a minute."
-            }
+            },
+            <%# TIDE R1 M2: while the Deep One is in, Siobhan's routine stops (state halves only: no walk, no shout).
+                Away from her desk (lodge_away_ded_l_secretary, set by the npc_left_post / npc_returned_post triggers),
+                each suspend is followed by a resume, which is the needs code's own walk home (_goHome); she is held
+                again on npc_returned_post. Appended last so mapping indices stay stable. %>
+            { "eventPattern": "global_variable_changed:tide_deep_in", "condition": "globalVars.tide_deep_in && !globalVars.tide_deep_clear", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "global_variable_changed:tide_deep_in", "condition": "globalVars.tide_deep_in && !globalVars.tide_deep_clear && globalVars.lodge_away_ded_l_secretary", "onceOnly": false, "cooldown": 0, "needs": "resume" },
+            { "eventPattern": "npc_returned_post:ded_l_secretary", "condition": "globalVars.tide_deep_in && !globalVars.tide_deep_clear", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "game_loaded", "fireOnlyWhenLoaded": true, "condition": "globalVars.tide_deep_in && !globalVars.tide_deep_clear", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "game_loaded", "fireOnlyWhenLoaded": true, "condition": "globalVars.tide_deep_in && !globalVars.tide_deep_clear && globalVars.lodge_away_ded_l_secretary", "onceOnly": false, "cooldown": 0, "needs": "resume" },
+            { "eventPattern": "room_entered:lodge_office", "condition": "globalVars.tide_deep_in && !globalVars.tide_deep_clear", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "room_entered:lodge_office", "condition": "globalVars.tide_deep_in && !globalVars.tide_deep_clear && globalVars.lodge_away_ded_l_secretary", "onceOnly": false, "cooldown": 0, "needs": "resume" },
+            { "eventPattern": "global_variable_changed:tide_deep_clear", "condition": "globalVars.tide_deep_clear", "onceOnly": false, "cooldown": 0, "needs": "resume" }
           ]
         }
       ],
@@ -9683,6 +9696,7 @@ CREDITS
     "tide_deep_clear": false,
 <% %w[ded_l_quayle ded_l_menon ded_l_oduya ded_l_wrona ded_l_hargreaves ded_l_steward ded_l_barman].each do |tide_id| %>    "<%= tide_id %>_fled": false,
     "<%= tide_id %>_down": false,
+    "<%= tide_id %>_ran": false,
 <% end %>    "lodge_brief_cut": false,
     "lodge_quay_glimpse_done": false,
     "lodge_lesson_on": false,
@@ -11899,9 +11913,10 @@ CREDITS
     <%# T5 slice 5, the Deep One (tideEvents fixed.deep). The server sets tide_deep_due at its mark; the warning waits for an idle moment, then the
         creature comes in 20 s later. `due` stays true after a finale drop, so both timers are cancelled by pq_finale and check every go-below trigger.
         No glimpse (the quay is outside; glimpse.js ends it unless the player is in that room): a thud, an impact and a small shake. The handler's
-        text is the handler's own mapping on tide_deep_warned. %>
+        text is the handler's own mapping on tide_deep_warned. The enter timer's settleMs 2500 trails the held text's 1500 ms settle
+        (timed-text-hold.js), so after a chat or screen the warning is on screen before the creature is in (R1 M1). %>
     { "id": "tide_deep_warn_t", "startOnGlobal": "tide_deep_due", "delayMs": 500, "waitUntilIdle": true, "waitForScreens": true, "waitOutCombat": true, "cancelOnGlobal": "pq_finale", "condition": "!globalVars.pq_finale && !globalVars.pq_all_revealed && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": { "tide_deep_warned": true }, "actions": [ { "type": "play_sound", "sound": "body_fall" }, { "type": "play_sound", "sound": "hit_impact", "volume": 0.6 }, { "type": "screen_shake", "strength": 2, "durationMs": 400 } ] },
-    { "id": "tide_deep_enter_t", "startOnGlobal": "tide_deep_warned", "delayMs": 20000, "waitUntilIdle": true, "waitForScreens": true, "waitOutCombat": true, "cancelOnGlobal": "pq_finale", "condition": "!globalVars.pq_finale && !globalVars.pq_all_revealed && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": { "tide_deep_in": true, "tide_deep_up": true } },
+    { "id": "tide_deep_enter_t", "startOnGlobal": "tide_deep_warned", "delayMs": 20000, "waitUntilIdle": true, "waitForScreens": true, "settleMs": 2500, "waitOutCombat": true, "cancelOnGlobal": "pq_finale", "condition": "!globalVars.pq_finale && !globalVars.pq_all_revealed && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": { "tide_deep_in": true, "tide_deep_up": true } },
     <%# Backstops for the creature's own clears (decision 7): the KO happens in the foyer, but after a reload the foyer's NPCs register only on entry. %>
     { "id": "tide_deep_down_clear_t", "startOnGlobal": "tide_deep_down", "delayMs": 1000, "condition": "globalVars.tide_deep_in === true && globalVars.tide_deep_clear !== true", "setGlobal": { "tide_deep_clear": true, "tide_deep_up": false } },
     { "id": "tide_deep_finale_clear_t", "startOnGlobal": "pq_finale", "delayMs": 1000, "condition": "globalVars.tide_deep_in === true && globalVars.tide_deep_clear !== true", "setGlobal": { "tide_deep_clear": true, "tide_deep_up": false } },
