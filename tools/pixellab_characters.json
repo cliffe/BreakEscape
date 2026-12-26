@@ -1909,6 +1909,15 @@
       "use": "3d4a21db-0e4c-4e69-9d86-8fef4fddf0de"
     }
   },
+  "sleepwalker_pyjamas": {
+    "character_id": "6c86767e-dfa9-43e5-a655-7d463674cfb6",
+    "name": "Make portrait for a townsperson sleepwalker: a tir...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-26"
+  },
   "sofia_marchetti": {
     "character_id": "ec8cba6e-c9ed-4139-b205-bcaaeff49339",
     "name": "Make portrait for Sofia Marchetti\nAn Italian-Briti...",
