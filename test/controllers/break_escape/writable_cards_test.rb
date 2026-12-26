@@ -201,6 +201,36 @@ module BreakEscape
       assert_includes served_secrets, ada_password
     end
 
+    def reloaded_captures
+      Game.find(@game.id).captures_for_client
+    end
+
+    test 'a flawed card leaves no row after a reload, and a good card after it gives one' do
+      build
+      make('write', 'test_ada', 'rushed')
+      drop
+      scan
+      assert_empty reloaded_captures
+
+      make # the flawed card is gone, the good one not yet used
+      assert_empty reloaded_captures
+
+      drop
+      body = scan
+      assert_nil body['capturesFlawed']
+      assert_equal 'a.test', body.dig('captures', 'ada_login', 'address')
+      assert_equal ['ada_login'], reloaded_captures.keys
+      refute_includes reloaded_captures['ada_login'].keys, 'flawed'
+    end
+
+    test 'a good card alone gives its row after a reload' do
+      build
+      make
+      drop
+      scan
+      assert_equal ['ada_login'], reloaded_captures.keys
+    end
+
     test 'the browser cannot mint a card, a meeting or the right to print' do
       build
       post path('inventory'), params: { action_type: 'add', item: { type: 'qr_card', id: ADA, name: 'Raffle card: Ada' } },

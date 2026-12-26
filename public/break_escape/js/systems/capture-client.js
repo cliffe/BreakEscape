@@ -100,17 +100,22 @@ export function installCaptureClient(stateSync) {
   function onAnswer(response) {
     if (!response || typeof response !== 'object') return;
     const answered = (response.captures && typeof response.captures === 'object') ? response.captures : {};
+    const flawed = (response.capturesFlawed && typeof response.capturesFlawed === 'object') ? response.capturesFlawed : {};
     for (const [targetId, serverEntry] of Object.entries(answered)) {
       if (!pending.has(targetId)) continue;
       recordServerEntry(targetId, serverEntry);
       pending.delete(targetId);
       rechecks.delete(targetId);
+      // For scenario triggers that announce a capture: only the server's yes, never a flawed card.
+      if (!(targetId in flawed) && typeof window !== 'undefined') {
+        window.eventDispatcher?.emit(`capture_confirmed:${targetId}`, { ...serverEntry, targetId });
+      }
     }
     // A flawed card: the server's own line, as an ordinary notice (nothing the player did wrong).
-    const flawed = (response.capturesFlawed && typeof response.capturesFlawed === 'object') ? response.capturesFlawed : {};
     for (const [targetId, line] of Object.entries(flawed)) {
       pending.delete(targetId);
       rechecks.delete(targetId);
+      removeMirrorEntry(targetId); // nothing came of it, so no row in Catches
       if (typeof line !== 'string' || !line) continue;
       // With no blanks left, the next step is finding one
       const next = window.blankCardsHeld === 0 ? "You'll need another blank to try again." : 'You can make another.';
