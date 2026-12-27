@@ -100,8 +100,8 @@ Each entry: the trap, then what it did in m02 (paths relative to `tmp/handover/m
 - **Planners run out of context near 150k.** Give them digests, have them copy and edit the previous plan, and expect a merge to take two agents.
 - **A merged plan needs its own consistency check.** m02's PLAN_R5 check found 3 blockers and 16 majors where sections met.
 - **Voicing counts grow.** Count the briefing, debrief and video-call lines, not only new barks (estimate 47, voiced 294 clips).
-- **Worktree setup.** Link `node_modules` to the main checkout's (`ln -s <main>/node_modules <worktree>/node_modules`) and run Rails with `BUNDLE_PATH=<main>/vendor/bundle`. Never commit the link.
-- **Disk.** /home filled during m02 with many worktrees. Keep worktrees few and remove each once its branch lands.
+- **Worktree setup.** Make it with `tools/wt-new.sh <stream> <name>` (it links `node_modules`) and run Rails with `BUNDLE_PATH=<main>/vendor/bundle`. Never commit the link.
+- **Disk.** /home filled during m02 with many worktrees. Keep worktrees few and remove each with `tools/wt-done.sh` once its branch lands.
 - **Report file names can be refused.** Claude Code blocks some subagent Writes by file name (`REPORT.md` was refused; names with report, summary, findings or analysis may be, per `playtest-scenario`). m02's `S<n>_REPORT.md` and review files were accepted, but if a write is refused, the agent returns the text as its final message and the orchestrator saves it.
 - **Reviewers run out too.** Three m02 reviewers stopped with scope uncovered. Narrow scopes, findings written as they go, and a "Not covered" list that the next brief picks up.
 - **Doc agents that verify run out before they edit.** Two did on m02. Give doc agents apply-only briefs: a handover note listing each edit, already verified by whoever made the change.

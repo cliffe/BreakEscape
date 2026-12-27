@@ -215,9 +215,9 @@ export function installDeductionRuntime({
         const n = alert ? alertNode : politeNode;
         if (n) n.textContent = text;
     }
-    function toast(text, { type = 'info', title = S.toastTitle, ms = 5000, alert = false } = {}) {
+    function toast(text, { type = 'info', title = S.toastTitle, ms = 5000, alert = false, options = null } = {}) {
         if (!text) return;
-        try { window.gameAlert?.(text, type, title, ms); } catch (e) { /* a toast never stops the runtime */ }
+        try { window.gameAlert?.(text, type, title, ms, ...(options ? [options] : [])); } catch (e) { /* a toast never stops the runtime */ }
         announce(text, { alert });
     }
     const warn = (text) => toast(text, { type: 'warning', ms: 10000, alert: true });
@@ -1350,12 +1350,17 @@ export function installDeductionRuntime({
         recordVerdict(s, 'guilty', 'ko', { source: 'ko' });
     }
     /** The first punch on a calm suspect: one warning per suspect (`ded_kow:<s>`), alert node, 10 s. */
+    // Suspects whose fight has started from an engine-worded confirm: that box already said it counts as naming
+    // them, so the first punch's toast would say it twice (A2 item 4). A refused fight, or a mission's own confirm
+    // text, leaves the toast. Memory only.
+    const confirmedPunch = new Set();
     function onFirstPunch(s, data) {
         if (!installed || !data || data.wasFriendly !== true || !koVerdicts()) return;
         if (kase.closed || kase.verdicts?.[s]) return;
         const key = `${PREFIX.kow}${s}`;
         if (truthy(key)) return;
         writeState(key, true);
+        if (confirmedPunch.delete(s)) return;
         warn(firstPunchNotice(S, deduction.stakes?.rigidity === 'strict', false));
     }
 
@@ -1422,8 +1427,9 @@ export function installDeductionRuntime({
         warn(S.fightWaiting);
     }
     /** A recorded answer that came after the time limit: the suspect is now hostile, with no hit (R2-2). */
-    function lateFight(s) {
+    function lateFight(s, warned) {
         try {
+            if (warned) confirmedPunch.add(s);
             if (!hostileNow(s) && !koNow(s)) {
                 window.npcHostileSystem?.setNPCHostile?.(s, true);
                 window.eventDispatcher?.emit?.(`npc_attacked:${s}`, { npcId: s, wasFriendly: true });
@@ -1558,7 +1564,14 @@ export function installDeductionRuntime({
             if (bodySearch) for (const other of [...openAccusations.keys()]) if (other !== s && koNow(other)) await searchBody(other, { auto: true });
             let answer = null;
             try { answer = await request('accuse', { suspect: s }); } catch (e) { answer = null; } finally { fightPending.delete(s); }
-            if (answer && answer.ok === true) { lostUnsearched.delete(s); openAccusations.set(s, Date.now()); return { started: true }; }
+            if (answer && answer.ok === true) {
+                lostUnsearched.delete(s);
+                openAccusations.set(s, Date.now());
+                // The accuse text has no strict warning, so a strict case keeps the toast
+                const engineText = !own(question === S.accuseConfirm ? 'accuseConfirm' : 'accuseConfirmNoErrand');
+                if (engineText && deduction.stakes?.rigidity !== 'strict') confirmedPunch.add(s);
+                return { started: true };
+            }
             warn(S.fightRefused);
             return { started: false, reason: 'refused' };
         } finally {
@@ -1674,7 +1687,8 @@ export function installDeductionRuntime({
         if (Array.isArray(kase.quests)) return startAccusation(s, ask);
         fightAsking = s;
         // The default text has no strict warning; a mission's own fightConfirm is used as written (R1-4)
-        const strictFight = deduction.stakes?.rigidity === 'strict' && !(isObj(deduction.strings) && deduction.strings.fightConfirm);
+        const engineText = !(isObj(deduction.strings) && deduction.strings.fightConfirm);
+        const strictFight = deduction.stakes?.rigidity === 'strict' && engineText;
         try {
             let yes = false;
             try {
@@ -1709,14 +1723,17 @@ export function installDeductionRuntime({
             if (out && out.limit) {
                 // A late recorded answer makes the toast true: the fight starts then (hostile, npc_attacked, no damage)
                 job.then((late) => {
-                    if (late && late.recorded) lateFight(s);
+                    if (late && late.recorded) lateFight(s, engineText);
                     else if (!(late && late.error && keepsEntry(late.error))) dropMark();
                 }, () => {});
                 // Not "refused": the answer may still arrive as recorded (EP1-R3-1)
                 warn(S.fightSlow);
                 return { started: false, reason: 'limit' };
             }
-            if (out && out.recorded === true) return { started: true, outcome: out.outcome };
+            if (out && out.recorded === true) {
+                if (engineText) confirmedPunch.add(s);
+                return { started: true, outcome: out.outcome };
+            }
             if (!(out && out.error && keepsEntry(out.error))) dropMark();
             warn(S.fightRefused);
             return { started: false, reason: out?.reason || (out?.error ? 'no answer' : 'refused') };
@@ -1974,10 +1991,15 @@ export function installDeductionRuntime({
         const parts = [fillString(S.nudge, { name: nameOf(s) }), nudgeHowLine(S, ev, deduction.clues, builtBoardView(S, deduction)) || S.nudgeHowCount];
         return parts.join(' ');
     }
+    // A2 item 2: a suspect already handed their thing (vouched for) is as settled as a judged one: no nudge
+    const nudgeSettled = (s) => judged(s) || readG(`pq_${s}_handed`) === true ||
+        (Array.isArray(kase.quests) && kase.quests.includes(s));
+    // Decided, or the case closed, while the toast stood aside behind a panel: it is dropped, not shown again
+    const toastNudge = (s) => toast(nudgeText(s), { options: { staleIf: () => kase.closed === true || nudgeSettled(s) } });
     function showNudge(s) {
         writeState(nudgedKey(s), true);
-        if (kase.closed || judged(s)) return; // judged or closed while it waited: never nudged
-        toast(nudgeText(s));
+        if (kase.closed || nudgeSettled(s)) return; // judged, handed or closed while it waited: never nudged
+        toastNudge(s);
     }
     /**
      * MCI L: whenever a cell is learned (an `se_intel_` grant, an earned cell) or a game loads, a held hearsay entry that the
@@ -2004,10 +2026,10 @@ export function installDeductionRuntime({
         const held = heldIds();
         const hold = isChat(currentMinigame());
         for (const s of suspects) {
-            if (nudgedRaw(s) !== undefined || judged(s) || !decidable(s, held)) continue;
+            if (nudgedRaw(s) !== undefined || nudgeSettled(s) || !decidable(s, held)) continue;
             // The public global at once (an open chat reads it); only the toast waits for the chat
             writeTogether([[`${DECIDABLE}${s}`, true, { openChat: true }], [nudgedKey(s), hold ? 'pending' : true]]);
-            if (!hold) toast(nudgeText(s));
+            if (!hold) toastNudge(s);
         }
     }
     function showHeldNudges() {

@@ -21,6 +21,7 @@ const js = join(here, '../../public/break_escape/js');
 const read = rel => readFileSync(join(js, rel), 'utf8');
 
 const { deliveryFromTags, speakerHasVoice } = await import(pathToFileURL(join(js, 'systems/tts-delivery.js')).href);
+const { isExitTag } = await import(pathToFileURL(join(js, 'minigames/person-chat/person-chat-reopen.js')).href);
 
 const dir = mkdtempSync(join(tmpdir(), 'tts-delivery-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
@@ -76,7 +77,7 @@ function chatHarness() {
     const calls = [];
     const scheduled = [];
     const deps = {
-        deliveryFromTags, speakerHasVoice, window: globalThis.window,
+        deliveryFromTags, speakerHasVoice, isExitTag, window: globalThis.window,
         whenSessionOverlayClosed: async () => {}, rememberNpcLine: () => {}, rememberShownText: () => {}, markClosedByExit: () => {},
         readingTimeMs: () => 1000, advanceDelayMs: () => 1000,
         processGameActionTags: async () => {}, npcConversationStateManager: { saveNPCState() {} }
