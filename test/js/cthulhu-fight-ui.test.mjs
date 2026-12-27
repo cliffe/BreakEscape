@@ -207,3 +207,32 @@ test('call-out while the HUD is faded: may go down to 8 px above the bottom', ()
     assert.equal(doc.getElementById('cthulhu-callout').style.top, '382px');
     ui.destroy();
 });
+
+test('wide view: a filler carries the bottom strip on to the right edge while the fight is on; gone when off, aside or destroyed', () => {
+    const scene = page(1920, 1080);
+    const c = doc.getElementById('inventory-container');
+    c.getBoundingClientRect = () => rect(0, 972, 1700, 108);   // hud.css ends the strip 220 px short for the combat buttons
+    Object.defineProperty(dom.window, 'innerWidth', { value: 1920, configurable: true });
+    c.style.backgroundImage = 'linear-gradient(to top, rgb(10, 13, 22), rgba(10, 13, 22, 0))';
+    const ui = createFightUi({ doc, scene });
+    const fill = () => doc.getElementById('cthulhu-strip-fill');
+    ui.sync({ fight: true });
+    assert.equal(aside(), false, 'tall view: the tray stays put');
+    const f = fill();
+    assert.ok(f && f.style.display !== 'none', 'shown');
+    assert.deepEqual([f.style.left, f.style.top, f.style.height], ['1700px', '972px', '108px']);
+    assert.equal(f.style.backgroundImage, c.style.backgroundImage, 'the strip\'s own background');
+    assert.equal(f.getAttribute('aria-hidden'), 'true');
+    assert.ok(doc.getElementById('cthulhu-fight-style').textContent.includes('#cthulhu-strip-fill { position: fixed; right: 0; z-index: 999; pointer-events: none; }'));
+    ui.sync({ fight: false });
+    assert.equal(fill().style.display, 'none', 'fight off');
+    ui.sync({ fight: true });
+    c.getBoundingClientRect = () => rect(0, 972, 1920, 108);
+    ui.sync({ fight: true });
+    assert.equal(fill().style.display, 'none', 'the strip reaches the edge: nothing to fill');
+    c.getBoundingClientRect = () => rect(0, 972, 1700, 108);
+    ui.sync({ fight: true });
+    ui.destroy();
+    assert.equal(fill(), null, 'destroy');
+    c.style.backgroundImage = '';
+});
