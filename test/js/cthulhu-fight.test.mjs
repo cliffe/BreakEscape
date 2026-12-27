@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
     FIGHT_DEFAULTS, STATES as S, resolveFightConfig, createCthulhuFight, ramHits, highMsFor, slamWarnTimes,
-    underShadow, slamOutcome, cameraOffsetFor, recoilLookUp, lampHelps, sideOf, isCovered,
+    underShadow, slamOutcome, recoilLookUp, lampHelps, sideOf, isCovered,
 } from '../../public/break_escape/js/systems/cthulhu-fight.js';
 import { createFightUi } from '../../public/break_escape/js/systems/cthulhu-fight-ui.js';
 
@@ -133,9 +133,6 @@ test('shadow, side, camera offset, recoil look-up, lamps', () => {
     assert.equal(sideOf(100, 512), 'port');
     assert.equal(sideOf(400, 512), 'starboard');
     // 844x390: 390 - 80 - 18 - 6 - 195 = 91
-    assert.equal(cameraOffsetFor({ viewH: 390, hudPx: 80, feetBelowPx: 18, marginPx: 6, maxOffsetY: 140 }), 91);
-    assert.equal(cameraOffsetFor({ viewH: 100, hudPx: 80, feetBelowPx: 18, marginPx: 6, maxOffsetY: 140 }), 0);
-    assert.equal(cameraOffsetFor({ viewH: 1080, hudPx: 80, feetBelowPx: 18, marginPx: 6, maxOffsetY: 140 }), 140);
     assert.equal(recoilLookUp(0, 3000, 60, 600), 0);
     assert.equal(recoilLookUp(1500, 3000, 60, 600), 60);
     assert.equal(recoilLookUp(3000, 3000, 60, 600), 0);
@@ -354,18 +351,18 @@ test('the button shows only at the wheel and walking away leaves it', () => {
     assert.equal(w.fight.onFullAhead(), false);
 });
 
-test('camera: offset in the room, look-up in the recoil, none under reduced motion', () => {
+test('camera: the controller never sets the follow offset (the view owns it); no shake under reduced motion', () => {
     const w = onDeck();
     w.until(S.SINKING);
     w.fight.onFullAhead();
     w.run(2000);
     w.run(1500);
-    assert.equal(Math.max(...w.calls.cam), 91 + 60);
+    assert.deepEqual(w.calls.cam, []);
     const r = onDeck({ reduced: true });
     r.until(S.SINKING);
     r.fight.onFullAhead();
     r.run(3500);
-    assert.equal(Math.max(...r.calls.cam), 91);
+    assert.deepEqual(r.calls.cam, []);
     assert.equal(r.calls.shake.length, 0, 'no shake under reduced motion');
     assert.ok(w.calls.shake.length > 0);
 });
@@ -450,7 +447,7 @@ test('Story: 8 s low window', () => {
     assert.ok(Math.abs(w.now - at - 8000) <= 50);
 });
 
-test('leaving the room suspends it and resets the camera; coming back resumes on the deck', () => {
+test('leaving the room suspends it and hides the view; coming back resumes on the deck', () => {
     let room = ROOM;
     const w = world();
     const calls = [];
@@ -459,16 +456,17 @@ test('leaving the room suspends it and resets the camera; coming back resumes on
     const c = createCthulhuFight(w.cfg, {
         now: () => now, room: () => room, roomInfo: () => null, player: () => ({ x: 0, y: 0 }), readGlobal: (n) => g[n],
         writeGlobal: (n, v) => { g[n] = v; }, on() {}, off() {}, emit() {}, isKO: () => false, hold() {}, story: () => false,
-        reducedMotion: () => false, setCameraOffset: (x, y) => calls.push(y), viewMetrics: () => ({ viewH: 390, hudPx: 80 }),
-        ui: null, view: null
+        reducedMotion: () => false, setCameraOffset: () => calls.push('cam'),
+        ui: null, view: { setVisible: (v) => calls.push(v) }
     });
     c.tick();
     now += 50; c.tick();
-    assert.equal(calls.at(-1), 91);
+    assert.equal(calls.at(-1), true);
     room = 'elsewhere';
     now += 50; c.tick();
     assert.equal(c.state(), S.IDLE);
-    assert.equal(calls.at(-1), 0);
+    assert.equal(calls.at(-1), false);
+    assert.ok(!calls.includes('cam'));
     room = ROOM;
     now += 50; c.tick();
     assert.equal(c.state(), S.FLAT);

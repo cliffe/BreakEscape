@@ -14,9 +14,10 @@ export const SCENERY = Object.freeze({
         deckBelowPx: 200,     // at least this much view below the waterline (deck to dodge on)
         eyesTopPx: 40,        // the eyes stay below the call-out strip at the top
         eyeRow: 226,          // the picture row of the top of his eyes
+        eyeRowEnd: 238,       // the row below the bottom of his eyes (eye_right ends at row 237)
         headTopRow: 17,       // the picture row of the top of his dome
         headMarginPx: 8,      // desktop: room above the dome when it fits
-        hudClearPx: 48,       // desktop: the player stays this far above the bottom HUD
+        hudClearPx: 24,       // desktop: the player stays this far above the bottom HUD (wins over eyesTopPx)
         wheelPlayerY: 192,    // room-local y of the player standing at the wheel (scenario wheel at y 4.0625 tiles)
         easeMs: 400
     }),
@@ -81,7 +82,7 @@ export function framingOffset(o) {
 /** The screen rows of his parts with the waterline at `line` and `rows` of him above it. */
 export function framingRows(line, rows, F = SCENERY.framing) {
     const top = line - rows;
-    return { top, headTop: top + F.headTopRow, eyesTop: top + F.eyeRow, eyesBottom: top + 238 };
+    return { top, headTop: top + F.headTopRow, eyesTop: top + F.eyeRow, eyesBottom: top + F.eyeRowEnd };
 }
 
 /** The recoil's extra look-up (as the controller's): eased up, held, eased back. */

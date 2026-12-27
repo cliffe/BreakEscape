@@ -13,6 +13,7 @@
  * the largest whole number that fits). Missing textures fall back to flat shapes.
  */
 import { glimpseDepth } from './glimpse.js';
+import { SCENERY, framingOffset, recoilLift, smooth } from './cthulhu-scenery.js';
 
 export const PICTURE = Object.freeze({
     w: 688, h: 384,
@@ -48,6 +49,10 @@ export function riseShare(p, reduced = false) {
     return 1 - s(0.83, 1, k);
 }
 
+function touchNow() {
+    try { return window.matchMedia?.('(pointer: coarse)')?.matches === true; } catch (e) { return false; }
+}
+
 function reducedMotionNow() {
     try { return window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true; } catch (e) { return false; }
 }
@@ -77,7 +82,53 @@ export function createCthulhuView(scene, cfg, opts = {}) {
     const stone = scene.add.graphics().setDepth(d0 + 0.0002); // the pillars, over the picture's cut wing edges
     const deck = scene.add.graphics().setDepth(d0 + 0.0003);  // shadows and tips on the deck (under people)
 
-    const now = () => scene.time?.now ?? Date.now();
+    const now = () => (typeof opts.now === 'function' ? opts.now() : scene.time?.now ?? Date.now());
+    const touch = opts.touch ?? touchNow();
+
+    // ---- camera framing: the only place the fight sets the follow offset ----------------------------------------
+    // Saved at setVisible(true), eased to the framing over easeMs on the fight clock, put back exactly on
+    // setVisible(false), destroy(), and (eased) once the ending's last beat is over.
+    const F = SCENERY.framing;
+    let saved = null;                    // { x, y } the follow offset before the fight
+    let camFrom = 0, camAt = 0, camTo = null, camBase = null, camLast = null;
+    const cam = () => scene.cameras?.main;
+    const metrics = () => {
+        try { const m = opts.viewMetrics?.(); if (m?.viewH > 0) return m; } catch (e) { /* the camera's own */ }
+        const c = cam();
+        return { viewH: c?.worldView?.height || c?.height || 390, hudPx: 80 };
+    };
+    const endMs = () => (cfg.ms?.beats ?? [0]).at(-1) ?? 0;
+    const endingOver = () => state === 'down' && (beatN !== 3 || now() - beatAt >= endMs());
+    const baseTarget = () => {
+        if (endingOver()) return saved.y;
+        const m = metrics();
+        return framingOffset({ viewH: m.viewH, hudPx: m.hudPx, touch, highRows: cfg.heights?.high ?? 310, waterlineY: cfg.waterlineY ?? 24 }).offsetY;
+    };
+    const lift = () => (state === 'recoil' && !reduced
+        ? recoilLift(now() - recoilAt, cfg.ms?.recoil ?? 3000, cfg.camera?.recoilLookUpPx ?? 60, cfg.camera?.recoilEaseMs ?? 600) : 0);
+    const setOffset = (x, y) => { try { cam()?.setFollowOffset?.(x, y); } catch (e) { /* none */ } };
+    /** Called every frame while shown: eases to a new resting offset, adds the recoil's look-up (eased already). */
+    const frame = () => {
+        if (!saved) return;
+        const base = baseTarget();
+        if (base !== camTo) { camFrom = camBase ?? saved.y; camAt = now(); camTo = base; }
+        const k = F.easeMs > 0 ? smooth((now() - camAt) / F.easeMs) : 1;
+        camBase = Math.round(camFrom + (camTo - camFrom) * k);
+        const y = camBase + lift();
+        if (y !== camLast) { camLast = y; setOffset(saved.x, y); }
+    };
+    const frameOn = () => {
+        if (saved) return;
+        const fo = cam()?.followOffset;
+        saved = { x: fo?.x ?? 0, y: fo?.y ?? 0 };
+        camTo = null; camBase = null; camLast = null;
+        frame();
+    };
+    const frameOff = () => {
+        if (!saved) return;
+        setOffset(saved.x, saved.y);
+        saved = null; camTo = null; camBase = null; camLast = null;
+    };
 
     const drawPillars = (cx, lineY, closeK) => {
         stone.clear();
@@ -102,6 +153,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
 
     const draw = () => {
         if (destroyed) return;
+        if (visible) frame();
         const o = origin();
         const cx = Math.round(o.x + cfg.pictureX), lineY = Math.round(o.y + cfg.waterlineY);
         const left = cx - PICTURE.w / 2;
@@ -183,7 +235,11 @@ export function createCthulhuView(scene, cfg, opts = {}) {
 
     return {
         reducedMotion: reduced,
-        setVisible(v) { visible = !!v; if (!v) { slams.clear(); closeRise(); } draw(); },
+        setVisible(v) {
+            visible = !!v;
+            if (visible) frameOn(); else { frameOff(); slams.clear(); closeRise(); }
+            draw();
+        },
         setState(s) { state = s; },
         setHeight(r) { rows = r; },
         damage(n) { dmg = Math.max(0, Math.min(2, n | 0)); },
@@ -231,6 +287,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
             for (let x = 0; x < vw; x += 8) fg.fillRect(x, lineY - ((x >> 4) & 1), 5, 2);
         },
         destroy() {
+            frameOff();
             destroyed = true;
             scene.events?.off?.('update', onUpdate);
             closeRise();

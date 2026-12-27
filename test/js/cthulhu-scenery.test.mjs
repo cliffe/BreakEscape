@@ -1,0 +1,61 @@
+// The Cthulhu fight's scenery maths (systems/cthulhu-scenery.js): the camera framing as a pure function, and the
+// particle helpers' bounds. Run: node test/js/cthulhu-scenery.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { SCENERY, framingLine, framingOffset, framingRows, recoilLift, hash, mistAt, ichorAt, sliceOffset, cutX } from '../../public/break_escape/js/systems/cthulhu-scenery.js';
+import { FIGHT_DEFAULTS } from '../../public/break_escape/js/systems/cthulhu-fight.js';
+
+const H = FIGHT_DEFAULTS.heights;
+const W = FIGHT_DEFAULTS.waterlineY;
+
+test('phone 844x390: waterline at 168, player at 336, eyes inside the view at every height', () => {
+    const f = framingOffset({ viewH: 390, hudPx: 80, touch: true, highRows: H.high, waterlineY: W });
+    assert.deepEqual(f, { line: 168, offsetY: 141, playerY: 336 });
+    assert.ok(390 - f.line >= SCENERY.framing.deckBelowPx, 'deck to dodge on');
+    for (const rows of [H.high, H.low, H.lowAfterHit2]) {
+        const r = framingRows(f.line, rows);
+        assert.ok(r.eyesTop >= SCENERY.framing.eyesTopPx, `eyes below the call-out at ${rows}`);
+        assert.ok(r.eyesBottom <= f.line - 4 - 8, `eyes 8 px clear of the foam at ${rows}`);
+    }
+    assert.equal(framingRows(f.line, H.high).eyesTop, 84);
+    assert.deepEqual([framingRows(f.line, H.low).eyesTop, framingRows(f.line, H.low).eyesBottom], [144, 156]);
+    assert.ok(H.high - H.low >= 60);
+});
+
+test('desktop 1280x720 (640x360 game px): the HUD clamp wins, eyes at y 39 when high', () => {
+    const f = framingOffset({ viewH: 360, hudPx: 45, touch: false, highRows: H.high, waterlineY: W });
+    assert.deepEqual(f, { line: 123, offsetY: 111, playerY: 291 });
+    assert.equal(f.playerY, 360 - 45 - SCENERY.framing.hudClearPx);
+    assert.equal(framingRows(f.line, H.high).eyesTop, 39);
+});
+
+test('desktop 1920x1080 (960x540 game px): the whole head with a margin', () => {
+    const f = framingOffset({ viewH: 540, hudPx: 45, touch: false, highRows: H.high, waterlineY: W });
+    assert.deepEqual(f, { line: 301, offsetY: 199, playerY: 469 });
+    assert.equal(framingRows(f.line, H.high).headTop, 8);
+});
+
+test('a short view keeps the deck before the eye limit; never a fraction', () => {
+    assert.equal(framingLine({ viewH: 300, touch: true, highRows: 310 }), 124);
+    for (const viewH of [301, 333, 777]) assert.equal(Number.isInteger(framingOffset({ viewH, touch: false }).offsetY), true);
+});
+
+test('recoil lift: eased up, held, eased back', () => {
+    assert.equal(recoilLift(0, 3000, 60, 600), 0);
+    assert.equal(recoilLift(1500, 3000, 60, 600), 60);
+    assert.equal(recoilLift(3000, 3000, 60, 600), 0);
+    const mid = recoilLift(300, 3000, 60, 600);
+    assert.ok(mid > 0 && mid < 60);
+});
+
+test('particles are pure, bounded and repeatable', () => {
+    assert.equal(hash(3, 4), hash(3, 4));
+    for (let i = 0; i < SCENERY.mist.count; i++) for (const b of [1, 2, 3]) for (const k of [0, 0.5, 1]) {
+        const m = mistAt(i, b, k);
+        if (m) assert.ok(Number.isFinite(m.x + m.y + m.r + m.a) && m.a >= 0 && m.a <= 1);
+    }
+    for (let i = 0; i < SCENERY.mist.ichor; i++) { const d = ichorAt(i, 0.4, 300); if (d) assert.ok(d.row >= 0 && d.row <= 300); }
+    assert.deepEqual(sliceOffset(0), { dx: 0, dy: 0, a: 1 });
+    assert.equal(sliceOffset(1).a, 0);
+    for (let y = 0; y < 384; y += 16) assert.ok(Math.abs(cutX(y) - 344) <= 10);
+});

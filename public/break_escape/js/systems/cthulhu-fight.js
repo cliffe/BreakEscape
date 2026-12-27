@@ -31,20 +31,22 @@ export const FIGHT_DEFAULTS = Object.freeze({
     // lost to a reload): the scenario's mapping for it must be safe to run twice.
     endEvent: 'cthulhu_down',
     rams: 3,
-    waterlineY: 40,          // room-local px: the water line behind the bow
+    waterlineY: 24,          // room-local px: the water line behind the bow (where the room picture's sea starts)
     pictureX: 256,           // room-local px: the picture's centre
-    heights: Object.freeze({ low: 250, lowAfterHit2: 242, high: 310, recoil: 330 }),   // picture rows above the water
+    // Picture rows above the water. low 250 keeps both eyes (rows 226-237) 8 px clear of the foam; high is 60 above it.
+    heights: Object.freeze({ low: 250, lowAfterHit2: 250, high: 310, recoil: 330 }),
     ms: Object.freeze({
         rise: 12000, flat: 1000, surfacing: 1500,
         high: 8000, highAfterHit: Object.freeze([6500, 5000]), highFirst: 10000,
         sinking: 2000, low: 6000, lowStory: 8000, rising: 2000, recoil: 3000,
         runUp: 2000, runUpEngine: 1500, comeAbout: 7000, comeAboutWheel: 4000,
         slamFirst: 1000, slamEvery: 2000, slamWarn: 1500, sonarEarly: 1000,
-        beats: Object.freeze([3000, 3500, 3000])
+        beats: Object.freeze([2500, 3000, 3500])
     }),
     slam: Object.freeze({ size: 64, perWindow: 3, damageFrac: 0.25, damageFracStory: 0.125, koAfter: 4, koAfterStory: 0 }),
     wheelLeavePx: 40,        // the player is off the wheel once this far from where they took it
-    camera: Object.freeze({ maxOffsetY: 140, feetBelowPx: 18, marginPx: 6, recoilLookUpPx: 60, recoilEaseMs: 600 }),
+    // The recoil's look-up; the view (systems/cthulhu-view.js) owns the camera follow offset and applies it.
+    camera: Object.freeze({ recoilLookUpPx: 60, recoilEaseMs: 600 }),
     globals: Object.freeze({ turned: 'v_turned', riseSeen: 'v_rise_seen', rams: 'v_rams', down: 'v_cthulhu_down' }),
     lamps: Object.freeze({ sonar: 'v_lamp_sonar', lookout: 'v_lamp_lookout', engine: 'v_lamp_engine', wheel: 'v_lamp_wheel', radio: 'v_lamp_radio' }),
     lampGreen: 'green',
@@ -144,15 +146,6 @@ export function slamOutcome({ landedBefore, freeUsed, hornReady, story, hp, maxH
     return { kind: 'hurt', damage: Math.max(1, Math.round(maxHP * slam.damageFrac)) };
 }
 
-/**
- * The camera's upward follow offset (game px): as big as it can be while the player's feet stay above the HUD strip
- * (hudPx game px tall at the bottom of a viewH-tall view), capped. Phaser puts the target offsetY below the centre.
- */
-export function cameraOffsetFor({ viewH, hudPx, feetBelowPx, marginPx, maxOffsetY }) {
-    const room = viewH - hudPx - feetBelowPx - marginPx - viewH / 2;
-    return Math.max(0, Math.min(maxOffsetY, Math.floor(room)));
-}
-
 /** The recoil's extra look-up at t ms into a recoil of recoilMs: eased up, held, eased back before it ends. */
 export function recoilLookUp(t, recoilMs, px, easeMs) {
     if (t <= 0 || t >= recoilMs) return 0;
@@ -240,8 +233,6 @@ function defaultEnv(scene) {
         reducedMotion: () => { try { return w.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true; } catch (e) { return false; } },
         playSound: (key) => { try { w.soundManager?.play?.(key); } catch (e) { /* no sound */ } },
         shake: () => {},
-        setCameraOffset: (x, y) => { try { scene?.cameras?.main?.setFollowOffset?.(x, y); } catch (e) { /* none */ } },
-        viewMetrics: () => ({ viewH: 390, hudPx: 80 }),
         onScreen: () => true,
         ui: null,
         view: null
@@ -282,8 +273,8 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
     let sonarCalled = false;
     let endEmitted = false;
     let beat = 0;
-    let camY = null;        // the follow offset last set (null: not set by us)
     let combatHidden = false;
+    let shown = false;      // the view was told setVisible(true) and not since hidden
     const log = [];         // what happened, for tests and the test bridge
 
     const say = (key, extra) => {
@@ -386,10 +377,10 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         runUp = null;
         atWheel = null;
         if (state !== S.DOWN) state = S.IDLE;
+        shown = false;
         view?.setVisible?.(false);
         try { ui.hideButton(); } catch (e) { /* none */ }
         setCombatHidden(false);
-        if (camY !== null) { env.setCameraOffset(0, 0); camY = null; }
     };
 
     // ---- the ram --------------------------------------------------------------------------------------------------
@@ -502,17 +493,6 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         }
     };
 
-    const camera = () => {
-        if (env.room() !== cfg.room || !CYCLE.has(state) && state !== S.ENDING) {
-            if (camY !== null) { env.setCameraOffset(0, 0); camY = null; }
-            return;
-        }
-        const m = env.viewMetrics() || {};
-        let y = cameraOffsetFor({ viewH: m.viewH ?? 390, hudPx: m.hudPx ?? 80, feetBelowPx: cfg.camera.feetBelowPx, marginPx: cfg.camera.marginPx, maxOffsetY: cfg.camera.maxOffsetY });
-        if (state === S.RECOIL && !reduced()) y += recoilLookUp(now() - stateAt, stateMs, cfg.camera.recoilLookUpPx, cfg.camera.recoilEaseMs);
-        if (y !== camY) { env.setCameraOffset(0, y); camY = y; }
-    };
-
     const button = () => {
         if (!atWheel || !CYCLE.has(state)) { try { ui.hideButton(); } catch (e) { /* none */ } return; }
         const coming = now() < comeAboutUntil;
@@ -543,15 +523,20 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         ui?.tick?.();
         const t0 = now();
         const inRoom = env.room() === cfg.room;
-        if (!inRoom) { if (state !== S.IDLE && state !== S.DOWN) suspend(); else if (camY !== null) { env.setCameraOffset(0, 0); camY = null; } return; }
+        if (!inRoom) {
+            if (state !== S.IDLE && state !== S.DOWN) suspend();
+            else if (state === S.DOWN && shown) { shown = false; view?.setVisible?.(false); }   // the view puts the camera back
+            return;
+        }
         if (state === S.IDLE) {
             // Nothing starts (no rise, no end event) behind the "Start?" screen or the brief.
             if (wait || env.readGlobal(cfg.globals.turned) !== true) return;
+            shown = true;
             view?.setVisible?.(true);
             start();
             return;
         }
-        if (state === S.DOWN) return;
+        if (state === S.DOWN) { if (!shown) { shown = true; view?.setVisible?.(true); } return; }
         if (env.isKO()) {
             if (state !== S.KO) {
                 if (runUp) { runUp = null; view?.runUp?.(false); }   // a run-up cut short counts no ram
@@ -586,7 +571,6 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
                 sound(beat === 2 ? 'groan' : 'masonry');
                 state = S.ENDING; stateAt = t0; stateMs = cfg.ms.beats[beat - 1] ?? 0;
             }
-            camera();
             return;
         }
 
@@ -594,7 +578,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         // A ram begun as he sinks counts only once he is low: the impact waits for that.
         const holding = runUp && runUp.startState === S.SINKING && state === S.SINKING;
         if (runUp && !holding && t0 - runUp.at >= runUp.ms) resolveRam();
-        if (state === S.ENDING) { camera(); return; }
+        if (state === S.ENDING) return;
 
         // Slams: warnings in the low window, each landing slamWarn ms later (a telegraphed one still lands after it).
         const tNow = t0 - stateAt;
@@ -631,7 +615,6 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         }
         height = heightNow(now() - stateAt);
         view?.setHeight?.(height);
-        camera();
         button();
     };
 
@@ -650,7 +633,6 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
     const destroy = () => {
         env.off(cfg.wheelEvent, wheelHandler);
         if (runUp || state === S.RISE || state === S.RECOIL) env.hold(false);   // never leave the player held
-        if (camY !== null) env.setCameraOffset(0, 0);
         setCombatHidden(false);
         try { ui.hideButton(); } catch (e) { /* none */ }
         try { ui.destroy?.(); } catch (e) { /* none */ }
@@ -692,13 +674,12 @@ export async function installCthulhuFight(scene) {
     let keyAt = -Infinity;   // the last fresh E press (a tap on the wheel must not count as one)
     const onKey = (e) => { if (e.key === 'e' || e.key === 'E') keyAt = e.repeat ? -Infinity : performance.now(); };
     const ui = createFightUi({ onFullAhead: () => fight?.onFullAhead(), onSkip: () => fight?.onTap(), now: () => fight?.now() ?? 0 });
-    const view = createCthulhuView(scene, cfg, { now: () => fight?.now() ?? 0 });
+    const view = createCthulhuView(scene, cfg, { now: () => fight?.now() ?? 0, viewMetrics: () => ui.viewMetrics(scene) });
     fight = createCthulhuFight(cfg, {
         writeGlobal: (n, v) => gw.writeGlobal(n, v),
         readGlobal: (n) => gw.readGlobal(n),
         knockback: (fx, fy) => { if (window.player) kb.applyKnockback(window.player, fx, fy); },
         shake: (strength, ms) => { try { scene.cameras.main.shake(ms, 0.002 * strength); } catch (e) { /* none */ } },
-        viewMetrics: () => ui.viewMetrics(scene),
         onScreen: (rect) => ui.onScreen(scene, rect),
         byKey: () => performance.now() - keyAt < 100,
         ui,

@@ -61,3 +61,47 @@ for (const withArt of [true, false]) {
         assert.ok(sc.made.length > 0);
     });
 }
+
+test('camera: eases to the framing on the fight clock, adds the recoil look-up, puts the old offset back exactly', () => {
+    globalThis.window = { rooms: { run_deck: { position: { x: 0, y: 0 }, map: { width: 16, widthInPixels: 512 } } } };
+    const sc = fakeScene(true);
+    const offs = [];
+    sc.cameras.main.followOffset = { x: 3, y: -7 };
+    sc.cameras.main.setFollowOffset = (x, y) => offs.push([x, y]);
+    let t = 1000;
+    const cfg = resolveFightConfig({ room: 'run_deck' });
+    const v = createCthulhuView(sc, cfg, { reducedMotion: false, touch: true, now: () => t, viewMetrics: () => ({ viewH: 390, hudPx: 80 }) });
+    v.setVisible(true);
+    assert.deepEqual(offs.at(-1), [3, -7], 'starts from the old offset');
+    t += 200; sc.handlers.update();
+    assert.ok(offs.at(-1)[1] > -7 && offs.at(-1)[1] < 141, 'half way');
+    t += 250; sc.handlers.update();
+    assert.deepEqual(offs.at(-1), [3, 141]);
+    v.setState('recoil'); v.recoil(); t += 1500; sc.handlers.update();
+    assert.deepEqual(offs.at(-1), [3, 141 + 60]);
+    v.setState('high'); sc.handlers.update();
+    assert.deepEqual(offs.at(-1), [3, 141]);
+    v.setVisible(false);
+    assert.deepEqual(offs.at(-1), [3, -7], 'leaving the room');
+    v.setVisible(true); t += 500; sc.handlers.update();
+    v.setState('down'); v.beat(3); t += 3400; sc.handlers.update();
+    assert.deepEqual(offs.at(-1), [3, 141], 'held through the last beat');
+    t += 200; sc.handlers.update(); t += 450; sc.handlers.update();
+    assert.deepEqual(offs.at(-1), [3, -7], 'eased back once the ending is over');
+    v.setState('high'); t += 500; sc.handlers.update();
+    v.destroy();
+    assert.deepEqual(offs.at(-1), [3, -7], 'destroy');
+});
+
+test('camera: reduced motion has no recoil look-up', () => {
+    globalThis.window = { rooms: { run_deck: { position: { x: 0, y: 0 }, map: { width: 16, widthInPixels: 512 } } } };
+    const sc = fakeScene(true);
+    const offs = [];
+    sc.cameras.main.setFollowOffset = (x, y) => offs.push(y);
+    let t = 0;
+    const v = createCthulhuView(sc, resolveFightConfig({ room: 'run_deck' }), { reducedMotion: true, touch: true, now: () => t, viewMetrics: () => ({ viewH: 390, hudPx: 80 }) });
+    v.setVisible(true); t += 500; sc.handlers.update();
+    v.setState('recoil'); v.recoil(); t += 1500; sc.handlers.update();
+    assert.equal(Math.max(...offs), 141);
+    v.destroy();
+});
