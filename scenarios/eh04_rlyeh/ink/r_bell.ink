@@ -131,7 +131,11 @@ Dr Marcus Bell: Marcus Bell, surveyor. I'm calling the depths up to the bridge, 
 #set_global:bell_pw_given:true
 ~ bell_pw_given = true
 #give_item:notes:bell_password_note
-Dr Marcus Bell: Fair enough. I've written the password down.
+{ pq_bell_lost or bell_done():
+    Dr Marcus Bell: There's the password. Look for yourself, and then go away.
+- else:
+    Dr Marcus Bell: Fair enough. I've written the password down.
+}
 -> hub.topics
 
 === job ===

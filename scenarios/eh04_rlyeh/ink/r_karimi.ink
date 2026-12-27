@@ -130,7 +130,11 @@ Hamid Karimi: Hamid. I'm on lookout. Stand there if you like, but don't block th
 #set_global:karimi_key_given:true
 ~ karimi_key_given = true
 #give_item:key:distress_key
-Hamid Karimi: The captain gave me the key for the lookout. Here.
+{ pq_karimi_lost or karimi_done():
+    Hamid Karimi: Here's the locker key. I've nothing else to say to you.
+- else:
+    Hamid Karimi: The captain gave me the key for the lookout. Here.
+}
 -> hub.topics
 
 === job ===

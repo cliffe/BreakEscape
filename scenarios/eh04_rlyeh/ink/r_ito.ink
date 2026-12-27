@@ -130,7 +130,11 @@ Jun Ito: Hi. Jun, radio. Sorry, I've got one ear on the set. Go ahead.
 #set_global:ito_key_given:true
 ~ ito_key_given = true
 #give_item:key:spares_drawer_key
-Jun Ito: It's locked. Here's my key.
+{ pq_ito_lost or ito_done():
+    Jun Ito: Take the key, and leave me alone.
+- else:
+    Jun Ito: It's locked. Here's my key.
+}
 -> hub.topics
 
 === job ===
