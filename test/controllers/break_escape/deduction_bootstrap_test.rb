@@ -60,6 +60,31 @@ module BreakEscape
       assert_not_includes JSON.generate(view), 'witness'
     end
 
+    test 'the bootstrap strips closedText from intel facts; only a closed route text arrives, in quietText' do
+      with_texts = lambda do |state|
+        game = case_game(state)
+        data = game.scenario_data.deep_dup
+        data.dig('social', 'intelFacts', 'c_a_said', 'deduction', 'routes')[0]['closedText'] = 'Earned route words.'
+        routes = data.dig('social', 'intelFacts', 'c_b_closed', 'deduction', 'routes')
+        routes[0]['closedText'] = 'Closed route words.'
+        routes << { 'via' => 'object', 'id' => 'desk', 'place' => 'the desk', 'closedText' => 'Open route words.' }
+        game.update!(scenario_data: data)
+        bootstrap(game)
+      end
+
+      body = with_texts.call('deduction' => { 'v' => 1, 'earned' => ['c_a_said'] }, 'globalVariables' => { 'gate_closed' => true })
+      entry = body.dig('social', 'intelFacts', 'c_a_said')
+      assert_equal 'ded_a', entry.dig('deduction', 'suspect')
+      assert(entry.dig('deduction', 'routes').none? { |r| r.key?('closedText') })
+      assert_equal({ 'c_b_closed' => 'Closed route words.' }, body.dig('deductionCase', 'quietText'))
+      ['Earned route words.', 'Open route words.'].each { |s| assert_not_includes JSON.generate(body), s }
+      assert_equal 1, JSON.generate(body).scan('Closed route words.').size
+
+      body = with_texts.call({})
+      assert_not body['deductionCase'].key?('quietText')
+      ['Closed route words.', 'Open route words.'].each { |s| assert_not_includes JSON.generate(body), s }
+    end
+
     test 'a slot emptyHint reaches the browser with the slot' do
       game = case_game
       data = game.scenario_data.deep_dup

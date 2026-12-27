@@ -55,6 +55,7 @@ VAR ded_l_hargreaves_gossip_refused = false // Synced scenario global
 VAR hargreaves_push_owed = false
 VAR lodge_rapport_hargreaves = false // Synced scenario global: shown after a friendly question, no push
 VAR hargreaves_push_new = 0
+VAR lodge_hargreaves_push_due = false // Synced scenario global (a granted push whose -10 is charged after the clue line; survives a close or reload)
 VAR lodge_push_hargreaves_show = 0 // Synced scenario global (push roll 1..100, rendered once per game)
 VAR lodge_push_hargreaves_gossip = 0 // Synced scenario global
 VAR lodge_push_hargreaves_trick = 0 // Synced scenario global (push roll for the loan-register pretext)
@@ -165,6 +166,16 @@ Mei Lin Hargreaves: I always use a date that matters to me for the PIN, and I ca
 }
 ~ hargreaves_went_cold = false
 ~ hargreaves_push_owed = false
+// A granted push closed or reloaded on its clue line: the -10 is charged here, once (PUSH-COLD).
+-> hargreaves_push_charge ->
+{ hargreaves_push_owed:
+    ~ hargreaves_push_owed = false
+    // Finished with the player (struck, revealed or burned): the -10 above still counts, but the note would
+    // play before their parting line, telling the player to find another way after they already had.
+    { not hargreaves_done() and not ded_l_hargreaves_burned:
+        -> hargreaves_push_ok_note(hargreaves_push_new) ->
+    }
+}
 // Tide slice 5: said once, after the Deep One is gone (tide_deep_clear). The same line in every deal.
 { tide_deep_clear and ded_l_hargreaves_ran and not hargreaves_tide_said and not hargreaves_done() and not ded_l_hargreaves_burned:
     ~ hargreaves_tide_said = true
@@ -173,12 +184,13 @@ Mei Lin Hargreaves: I always use a date that matters to me for the PIN, and I ca
 {
 - hargreaves_done():
     {
-    - pq_ded_l_hargreaves_revealed:
-        Mei Lin Hargreaves: You know what I am. Please, just leave me alone. #delivery: flat, shaky
+    // Beaten first: a beaten cultist is revealed too (the server writes both at the settle).
     - pq_ded_l_hargreaves_beaten:
-        Mei Lin Hargreaves: You hit me. I don't want to talk. #delivery: shaky, bitter
+        -> hargreaves_beaten_line
+    - pq_ded_l_hargreaves_revealed:
+        Mei Lin Hargreaves: The Codex is whole. Get out of my way. I can't be late for him. #delivery: tense, afraid
     - else:
-        Mei Lin Hargreaves: You hit me, and I'd done nothing. Stay away from me. #delivery: hurt, shaky
+        -> hargreaves_wronged_line
     }
 - ded_l_hargreaves_burned:
     { not hargreaves_burned_noted:
@@ -265,6 +277,16 @@ Mei Lin Hargreaves: I always use a date that matters to me for the PIN, and I ca
 + {pq_ded_l_hargreaves_early and not pq_ded_l_hargreaves_handed and not hargreaves_done()} [I've found your phone.] -> hargreaves_early
 + [I'll let you get back to it.] -> hargreaves_leave
 
+// The settle lines (the hub's hargreaves_done() branch, and a bark at a body search the player tapped:
+// lodge_settle_beaten / lodge_settle_wronged eventMappings). Not tunnels: a bark's lookahead stops at hub.topics.
+=== hargreaves_beaten_line ===
+Mei Lin Hargreaves: You hit me. They can't finish the Codex without me. He'll be so angry. #delivery: shaky, bitter
+-> hub.topics
+
+=== hargreaves_wronged_line ===
+Mei Lin Hargreaves: You hit me, and I'd done nothing. Stay away from me. #delivery: hurt, shaky
+-> hub.topics
+
 === hargreaves_talk_thesis ===
 ~ hargreaves_thesis_heard = true
 ~ ded_l_hargreaves_questions += 1
@@ -329,9 +351,7 @@ Mei Lin Hargreaves: No, sorry. Please don't ask me again. #set_global:ded_l_harg
 -> hub.topics
 
 === hargreaves_show_push_ok ===
-~ temp before = ded_l_hargreaves_influence
-~ se_influence(-10, "push_granted")
-~ hargreaves_push_new = before - 10
+~ lodge_hargreaves_push_due = true
 ~ hargreaves_push_owed = true
 Mei Lin Hargreaves: Okay. Fine. Since you really want to. #delivery: reluctant
 -> hargreaves_show_grant
@@ -365,9 +385,7 @@ Narrator: She closes her notebook and puts it in her tote.
 -> hub.topics
 
 === hargreaves_trick_push_ok ===
-~ temp before = ded_l_hargreaves_influence
-~ se_influence(-10, "push_granted")
-~ hargreaves_push_new = before - 10
+~ lodge_hargreaves_push_due = true
 ~ hargreaves_push_owed = true
 Mei Lin Hargreaves: Okay. Fine. Since you really want to. #delivery: reluctant
 -> hargreaves_trick_grant
@@ -408,9 +426,7 @@ Mei Lin Hargreaves: No, sorry. Please don't ask me again. #set_global:ded_l_harg
 -> hub.topics
 
 === hargreaves_gossip_push_ok ===
-~ temp before = ded_l_hargreaves_influence
-~ se_influence(-10, "push_granted")
-~ hargreaves_push_new = before - 10
+~ lodge_hargreaves_push_due = true
 ~ hargreaves_push_owed = true
 Mei Lin Hargreaves: Okay. Fine. Since you really want to. #delivery: reluctant
 -> hargreaves_gossip_grant
@@ -419,11 +435,25 @@ Mei Lin Hargreaves: Okay. Fine. Since you really want to. #delivery: reluctant
 // from the value held before se_influence ran (MCI F1 B1).
 === hargreaves_push_close ===
 // After a granted push has given its information: the cost note and stage beat, once per evening.
+-> hargreaves_push_charge ->
 { hargreaves_push_owed:
     ~ hargreaves_push_owed = false
     -> hargreaves_push_ok_note(hargreaves_push_new) ->
 }
 -> hub.topics
+
+=== hargreaves_push_charge ===
+// The -10 for a granted push, charged after the clue line (PUSH-COLD). Charged before it, a push that reached Cold
+// synced the Cold flag before the clue's claim, and the server refused the clue. The due flag is a synced global,
+// so a chat closed or reloaded on the clue line is charged once at the next hub.
+~ temp before = ded_l_hargreaves_influence
+{ lodge_hargreaves_push_due:
+    ~ lodge_hargreaves_push_due = false
+    ~ se_influence(-10, "push_granted")
+    ~ hargreaves_push_new = before - 10
+    ~ hargreaves_push_owed = true
+}
+->->
 
 === hargreaves_push_ok_note(new) ===
 { not lodge_nar_push_ok:
@@ -500,7 +530,7 @@ Mei Lin Hargreaves: I've unlocked my tote, by the library desk. There's a spare 
 === hargreaves_reveal ===
 Mei Lin Hargreaves: Thank you. These photos are the last leaves the circle was missing.
 Mei Lin Hargreaves: I copied the Codex a page at a time. Tonight it reads whole again.
-Mei Lin Hargreaves: Stay up here. You don't want to see what the pictures are for.
+Mei Lin Hargreaves: Stay up here. Once those pages are back in the Codex, Father Dagon wakes, and I'll be right there to see it.
 Narrator: She drops the phone in her tote and makes for the vestry stairs. #set_global:pq_ded_l_hargreaves_seen:true
 -> END
 

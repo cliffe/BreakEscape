@@ -1,0 +1,79 @@
+{
+ "influence": true,
+ "steps": [
+  {
+   "note": "steward: a ticket push won at 0, chat closed on the bag line and reopened (no reload): -10 once at the next opening, the note plays once, the once-guard holds"
+  },
+  {
+   "set": {
+    "lodge_cloak_ticket_found": true,
+    "gwen_night_heard": true,
+    "gwen_met": true,
+    "lodge_push_steward_trick": 1,
+    "ded_l_steward_influence": 0
+   }
+  },
+  {
+   "talk": "steward",
+   "knot": "hub",
+   "picks": [
+    "ticket",
+    "anyway"
+   ],
+   "closeOn": "pass the bag back"
+  },
+  {
+   "facts": [
+    "lodge_oduya_o"
+   ]
+  },
+  {
+   "factWith": {
+    "lodge_oduya_o": {
+     "ded_l_steward_influence": 0
+    }
+   }
+  },
+  {
+   "expect": {
+    "ded_l_steward_influence": 0,
+    "lodge_gwen_push_due": true
+   }
+  },
+  {
+   "talk": "steward"
+  },
+  {
+   "expect": {
+    "ded_l_steward_influence": -10,
+    "lodge_gwen_push_due": false
+   }
+  },
+  {
+   "said": [
+    "It worked, but it cost you"
+   ],
+   "notSaid": [
+    "They had stopped helping you"
+   ]
+  },
+  {
+   "talk": "steward"
+  },
+  {
+   "talk": "steward",
+   "reload": "wipe"
+  },
+  {
+   "expect": {
+    "ded_l_steward_influence": -10,
+    "lodge_gwen_push_due": false
+   }
+  },
+  {
+   "notSaid": [
+    "It worked, but it cost you"
+   ]
+  }
+ ]
+}

@@ -65,5 +65,7 @@ test('the warning mapping follows every older mapping; only the known later one 
         'global_variable_changed:tide_deep_clear', 'global_variable_changed:tide_deep_clear',
         'npc_arrived:ded_l_menon',
         'game_loaded', 'game_loaded', 'game_loaded', 'game_loaded',
-        'room_entered:lodge_hall', 'room_entered:lodge_hall', 'room_entered:lodge_hall', 'room_entered:lodge_hall']);
+        'room_entered:lodge_hall', 'room_entered:lodge_hall', 'room_entered:lodge_hall', 'room_entered:lodge_hall',
+        // His own line at a body search the player tapped
+        'lodge_settle_beaten:ded_l_menon', 'lodge_settle_wronged:ded_l_menon']);
 });

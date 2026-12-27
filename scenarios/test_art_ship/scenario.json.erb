@@ -1,0 +1,1424 @@
+{
+ "scenario_id": "test_art_ship",
+ "scenario_name": "Art test: the eh03 ship rooms",
+ "scenario_brief": "Walk the fourteen ship rooms. Built by scripts/room_gen/eh03_ship.py.",
+ "endGoal": "Look around.",
+ "version": "1.0",
+ "show_scenario_brief": "never",
+ "disableAttacks": true,
+ "creditsTheme": "cyber",
+ "startRoom": "bridge",
+ "colorGrade": {
+  "saturation": -0.2,
+  "contrast": 0.06
+ },
+ "wallTop": {
+  "material": "plank",
+  "tint": "#8c9aa2"
+ },
+ "doorStyle": "eh_ship",
+ "lighting": {
+  "enabled": true,
+  "defaultMode": "on"
+ },
+ "player": {
+  "id": "player",
+  "displayName": "Tester",
+  "spriteSheet": "female_hacker_hood_v2",
+  "spriteTalk": "assets/characters/female_hacker_hood_talk.png",
+  "spriteConfig": {
+   "idleFrameRate": 6,
+   "walkFrameRate": 12
+  }
+ },
+ "globalVariables": {},
+ "objectives": [
+  {
+   "aimId": "look",
+   "title": "Look round the ship",
+   "description": "Art holding rooms.",
+   "status": "active",
+   "order": 0,
+   "tasks": [
+    {
+     "taskId": "enter_captain",
+     "title": "Go west",
+     "type": "enter_room",
+     "targetRoom": "captain_cabin",
+     "status": "active"
+    }
+   ]
+  }
+ ],
+ "startItemsInInventory": [],
+ "rooms": {
+  "bridge": {
+   "type": "room_eh03_bridge",
+   "door_sign": "Bridge",
+   "connections": {
+    "west": "captain_cabin",
+    "east": "radio_room",
+    "south": "mess"
+   },
+   "lighting": {
+    "mode": "on",
+    "panels": false,
+    "ambient": "#6c7294",
+    "darkAmbient": "#424a6c",
+    "lights": [
+     {
+      "x": 4.53,
+      "y": 1.66,
+      "color": "#ff5a40",
+      "radius": 120,
+      "intensity": 0.6
+     },
+     {
+      "x": 5.34,
+      "y": 1.66,
+      "color": "#ff5a40",
+      "radius": 120,
+      "intensity": 0.6
+     },
+     {
+      "x": 1.7,
+      "y": 4.95,
+      "color": "#ffd9a0",
+      "radius": 85,
+      "intensity": 0.7
+     },
+     {
+      "x": 2.2,
+      "y": 1.2,
+      "color": "#6c86c0",
+      "radius": 90,
+      "intensity": 0.3
+     },
+     {
+      "x": 7.8,
+      "y": 1.2,
+      "color": "#6c86c0",
+      "radius": 90,
+      "intensity": 0.3
+     },
+     {
+      "x": 5.2,
+      "y": 7.6,
+      "color": "#8ca4d8",
+      "radius": 140,
+      "intensity": 0.3,
+      "switched": true
+     },
+     {
+      "x": 3.5,
+      "y": 6.6,
+      "color": "#8ca4d8",
+      "radius": 60,
+      "intensity": 0.4,
+      "switched": true
+     },
+     {
+      "x": 8.5,
+      "y": 5.3,
+      "color": "#a0a898",
+      "radius": 64,
+      "intensity": 0.4,
+      "switched": true
+     }
+    ],
+    "glow": [
+     {
+      "x": 3.56,
+      "y": 1.75,
+      "color": "#5cff9a",
+      "radius": 18,
+      "intensity": 0.6,
+      "effect": "breathe"
+     },
+     {
+      "x": 6.4,
+      "y": 1.75,
+      "color": "#ffb060",
+      "radius": 16,
+      "intensity": 0.45
+     },
+     {
+      "x": 4.53,
+      "y": 1.66,
+      "color": "#ff4030",
+      "radius": 12,
+      "intensity": 0.6
+     },
+     {
+      "x": 5.34,
+      "y": 1.66,
+      "color": "#ff4030",
+      "radius": 12,
+      "intensity": 0.6
+     },
+     {
+      "x": 1.75,
+      "y": 5.05,
+      "color": "#ffd9a0",
+      "radius": 30,
+      "intensity": 0.25
+     },
+     {
+      "x": 3.0,
+      "y": 1.7,
+      "color": "#e8a860",
+      "radius": 20,
+      "intensity": 0.3
+     }
+    ],
+    "shimmer": {
+     "color": "#c8d8f0",
+     "alpha": 0.3,
+     "rects": [
+      [
+       1.45,
+       0.68,
+       7.1,
+       0.65
+      ]
+     ]
+    }
+   },
+   "npcs": [],
+   "objects": []
+  },
+  "captain_cabin": {
+   "type": "room_eh03a_captain_cabin",
+   "door_sign": "Captain",
+   "connections": {
+    "east": "bridge"
+   },
+   "lighting": {
+    "mode": "on",
+    "panels": false,
+    "ambient": "#666a86",
+    "darkAmbient": "#424864",
+    "lights": [
+     {
+      "x": 2.3,
+      "y": 3.3,
+      "color": "#ffc078",
+      "radius": 105,
+      "intensity": 0.85,
+      "switched": true
+     },
+     {
+      "x": 5.0,
+      "y": 2.3,
+      "color": "#ffd9a0",
+      "radius": 90,
+      "intensity": 0.7,
+      "switched": true
+     },
+     {
+      "x": 3.6,
+      "y": 1.1,
+      "color": "#6c86c0",
+      "radius": 70,
+      "intensity": 0.35
+     },
+     {
+      "x": 6.4,
+      "y": 1.1,
+      "color": "#6c86c0",
+      "radius": 70,
+      "intensity": 0.35
+     },
+     {
+      "x": 8.3,
+      "y": 6.6,
+      "color": "#ff9a60",
+      "radius": 85,
+      "intensity": 0.5,
+      "switched": true
+     },
+     {
+      "x": 4.0,
+      "y": 8.0,
+      "color": "#8ca4d8",
+      "radius": 130,
+      "intensity": 0.25,
+      "switched": true
+     }
+    ],
+    "glow": [
+     {
+      "x": 3.6,
+      "y": 1.05,
+      "color": "#7890c0",
+      "radius": 16,
+      "intensity": 0.3
+     },
+     {
+      "x": 6.4,
+      "y": 1.05,
+      "color": "#7890c0",
+      "radius": 16,
+      "intensity": 0.3
+     }
+    ]
+   },
+   "npcs": [],
+   "objects": []
+  },
+  "radio_room": {
+   "type": "room_eh03a_radio_room",
+   "door_sign": "Radio",
+   "connections": {
+    "west": "bridge"
+   },
+   "lighting": {
+    "mode": "on",
+    "panels": false,
+    "ambient": "#62707e",
+    "darkAmbient": "#424a62",
+    "lights": [
+     {
+      "x": 3.2,
+      "y": 2.6,
+      "color": "#ffcf90",
+      "radius": 100,
+      "intensity": 0.8
+     },
+     {
+      "x": 6.7,
+      "y": 2.3,
+      "color": "#68d098",
+      "radius": 70,
+      "intensity": 0.45
+     },
+     {
+      "x": 8.2,
+      "y": 4.2,
+      "color": "#ffd9a0",
+      "radius": 80,
+      "intensity": 0.6,
+      "switched": true
+     },
+     {
+      "x": 1.8,
+      "y": 3.9,
+      "color": "#ffb070",
+      "radius": 70,
+      "intensity": 0.4,
+      "switched": true
+     },
+     {
+      "x": 5.0,
+      "y": 4.6,
+      "color": "#8ca4d8",
+      "radius": 120,
+      "intensity": 0.25,
+      "switched": true
+     }
+    ],
+    "glow": [
+     {
+      "x": 3.2,
+      "y": 1.9,
+      "color": "#d8b878",
+      "radius": 34,
+      "intensity": 0.26
+     },
+     {
+      "x": 6.65,
+      "y": 2.0,
+      "color": "#60c890",
+      "radius": 26,
+      "intensity": 0.3
+     }
+    ]
+   },
+   "npcs": [],
+   "objects": []
+  },
+  "mess": {
+   "type": "room_eh03e_mess",
+   "door_sign": "Mess",
+   "connections": {
+    "north": "bridge",
+    "south": "crew_corridor",
+    "east": "open_deck"
+   },
+   "lighting": {
+    "mode": "on",
+    "panels": false,
+    "ambient": "#62657e",
+    "darkAmbient": "#4c506c",
+    "lights": [
+     {
+      "x": 5.5,
+      "y": 4.69,
+      "color": "#ffbc70",
+      "radius": 135,
+      "intensity": 0.95
+     },
+     {
+      "x": 11.19,
+      "y": 4.69,
+      "color": "#ffbc70",
+      "radius": 135,
+      "intensity": 0.95
+     },
+     {
+      "x": 4.69,
+      "y": 2.06,
+      "color": "#ffe0b4",
+      "radius": 90,
+      "intensity": 0.55
+     },
+     {
+      "x": 5.88,
+      "y": 1.06,
+      "color": "#6c86c0",
+      "radius": 60,
+      "intensity": 0.3
+     },
+     {
+      "x": 10.19,
+      "y": 1.06,
+      "color": "#6c86c0",
+      "radius": 60,
+      "intensity": 0.3
+     },
+     {
+      "x": 13.44,
+      "y": 7.25,
+      "color": "#e8a868",
+      "radius": 90,
+      "intensity": 0.4,
+      "switched": true
+     },
+     {
+      "x": 4.06,
+      "y": 7.0,
+      "color": "#8ca4d8",
+      "radius": 100,
+      "intensity": 0.35,
+      "switched": true
+     },
+     {
+      "x": 9.38,
+      "y": 7.38,
+      "color": "#8ca4d8",
+      "radius": 110,
+      "intensity": 0.32,
+      "switched": true
+     }
+    ],
+    "glow": [
+     {
+      "x": 5.88,
+      "y": 1.06,
+      "color": "#7890c0",
+      "radius": 16,
+      "intensity": 0.3
+     },
+     {
+      "x": 10.19,
+      "y": 1.06,
+      "color": "#7890c0",
+      "radius": 16,
+      "intensity": 0.3
+     }
+    ]
+   },
+   "npcs": [],
+   "objects": []
+  },
+  "crew_corridor": {
+   "type": "room_eh03c_corridor",
+   "door_sign": "Crew corridor",
+   "connections": {
+    "north": "mess",
+    "west": "engine_control",
+    "south": [
+     "cabin_dev",
+     "cabin_joan",
+     "cabin_conor",
+     "cabin_luis",
+     "cabin_beatrix"
+    ]
+   },
+   "lighting": {
+    "mode": "on",
+    "panels": false,
+    "ambient": "#868aa4",
+    "darkAmbient": "#40445e",
+    "emitters": {
+     "eh03c_corridor_lamp": [
+      {
+       "radius": 26,
+       "intensity": 0.3
+      }
+     ]
+    },
+    "lights": [
+     {
+      "x": 4.25,
+      "y": 2.75,
+      "color": "#ffbc70",
+      "radius": 100,
+      "intensity": 0.34
+     },
+     {
+      "x": 11.12,
+      "y": 2.75,
+      "color": "#ffbc70",
+      "radius": 100,
+      "intensity": 0.34
+     },
+     {
+      "x": 17.0,
+      "y": 2.75,
+      "color": "#ffbc70",
+      "radius": 100,
+      "intensity": 0.34
+     },
+     {
+      "x": 23.38,
+      "y": 2.75,
+      "color": "#ffbc70",
+      "radius": 100,
+      "intensity": 0.34
+     },
+     {
+      "x": 1.5,
+      "y": 4.69,
+      "color": "#e8a868",
+      "radius": 56,
+      "intensity": 0.5,
+      "switched": true
+     },
+     {
+      "x": 7.5,
+      "y": 4.69,
+      "color": "#e8a868",
+      "radius": 56,
+      "intensity": 0.5,
+      "switched": true
+     },
+     {
+      "x": 12.5,
+      "y": 4.69,
+      "color": "#e8a868",
+      "radius": 56,
+      "intensity": 0.5,
+      "switched": true
+     },
+     {
+      "x": 18.5,
+      "y": 4.69,
+      "color": "#e8a868",
+      "radius": 56,
+      "intensity": 0.5,
+      "switched": true
+     },
+     {
+      "x": 23.5,
+      "y": 4.69,
+      "color": "#e8a868",
+      "radius": 56,
+      "intensity": 0.5,
+      "switched": true
+     },
+     {
+      "x": 1.5,
+      "y": 2.19,
+      "color": "#6c86c0",
+      "radius": 80,
+      "intensity": 0.3,
+      "switched": true
+     },
+     {
+      "x": 7.81,
+      "y": 2.81,
+      "color": "#a89888",
+      "radius": 110,
+      "intensity": 0.3,
+      "switched": true
+     },
+     {
+      "x": 14.38,
+      "y": 2.81,
+      "color": "#8890b0",
+      "radius": 110,
+      "intensity": 0.3,
+      "switched": true
+     },
+     {
+      "x": 20.31,
+      "y": 2.81,
+      "color": "#8890b0",
+      "radius": 110,
+      "intensity": 0.3,
+      "switched": true
+     },
+     {
+      "x": 0.5,
+      "y": 2.5,
+      "color": "#ff5a48",
+      "radius": 56,
+      "intensity": 0.35,
+      "switched": true
+     }
+    ],
+    "glow": [
+     {
+      "x": 4.25,
+      "y": 1.06,
+      "color": "#ffb460",
+      "radius": 12,
+      "intensity": 0.16
+     },
+     {
+      "x": 11.12,
+      "y": 1.06,
+      "color": "#ffb460",
+      "radius": 12,
+      "intensity": 0.16
+     },
+     {
+      "x": 17.0,
+      "y": 1.06,
+      "color": "#ffb460",
+      "radius": 12,
+      "intensity": 0.16
+     },
+     {
+      "x": 23.38,
+      "y": 1.06,
+      "color": "#ffb460",
+      "radius": 12,
+      "intensity": 0.16
+     },
+     {
+      "x": 7.5,
+      "y": 1.19,
+      "color": "#e8a860",
+      "radius": 22,
+      "intensity": 0.35
+     },
+     {
+      "x": 17.94,
+      "y": 1.19,
+      "color": "#70b080",
+      "radius": 10,
+      "intensity": 0.5
+     }
+    ]
+   },
+   "npcs": [],
+   "objects": []
+  },
+  "cabin_dev": {
+   "type": "room_eh03f_dev",
+   "door_sign": "Cabin 1",
+   "connections": {
+    "north": "crew_corridor"
+   },
+   "lighting": {
+    "mode": "on",
+    "panels": false,
+    "ambient": "#5a6082",
+    "darkAmbient": "#424866",
+    "lights": [
+     {
+      "x": 3.5,
+      "y": 2.12,
+      "color": "#ffbc70",
+      "radius": 78,
+      "intensity": 0.5,
+      "switched": true
+     },
+     {
+      "x": 3.12,
+      "y": 4.75,
+      "color": "#e8a050",
+      "radius": 52,
+      "intensity": 0.5
+     },
+     {
+      "x": 3.5,
+      "y": 1.12,
+      "color": "#6c86c0",
+      "radius": 46,
+      "intensity": 0.3
+     },
+     {
+      "x": 1.5,
+      "y": 2.19,
+      "color": "#d8b890",
+      "radius": 40,
+      "intensity": 0.2,
+      "switched": true
+     }
+    ],
+    "glow": [
+     {
+      "x": 3.12,
+      "y": 4.62,
+      "color": "#ffb060",
+      "radius": 12,
+      "intensity": 0.45,
+      "effect": "breathe"
+     },
+     {
+      "x": 3.5,
+      "y": 1.06,
+      "color": "#7890c0",
+      "radius": 16,
+      "intensity": 0.3
+     }
+    ]
+   },
+   "npcs": [],
+   "objects": []
+  },
+  "cabin_joan": {
+   "type": "room_eh03f_joan",
+   "door_sign": "Cabin 2",
+   "connections": {
+    "north": "crew_corridor"
+   },
+   "lighting": {
+    "mode": "on",
+    "panels": false,
+    "ambient": "#5a6082",
+    "darkAmbient": "#424866",
+    "lights": [
+     {
+      "x": 1.5,
+      "y": 2.06,
+      "color": "#ffc890",
+      "radius": 80,
+      "intensity": 0.5,
+      "switched": true
+     },
+     {
+      "x": 3.12,
+      "y": 4.88,
+      "color": "#ffd0a0",
+      "radius": 56,
+      "intensity": 0.5,
+      "switched": true
+     },
+     {
+      "x": 1.5,
+      "y": 1.12,
+      "color": "#6c86c0",
+      "radius": 46,
+      "intensity": 0.3
+     },
+     {
+      "x": 2.5,
+      "y": 2.19,
+      "color": "#d8b890",
+      "radius": 40,
+      "intensity": 0.2,
+      "switched": true
+     }
+    ],
+    "glow": [
+     {
+      "x": 1.5,
+      "y": 1.06,
+      "color": "#7890c0",
+      "radius": 16,
+      "intensity": 0.3
+     }
+    ]
+   },
+   "npcs": [],
+   "objects": []
+  },
+  "cabin_conor": {
+   "type": "room_eh03f_conor",
+   "door_sign": "Cabin 3",
+   "connections": {
+    "north": "crew_corridor"
+   },
+   "lighting": {
+    "mode": "on",
+    "panels": false,
+    "ambient": "#5a6082",
+    "darkAmbient": "#424866",
+    "lights": [
+     {
+      "x": 3.5,
+      "y": 2.12,
+      "color": "#ffd8a8",
+      "radius": 74,
+      "intensity": 0.48,
+      "switched": true
+     },
+     {
+      "x": 1.88,
+      "y": 4.88,
+      "color": "#d8c0a0",
+      "radius": 56,
+      "intensity": 0.5,
+      "switched": true
+     },
+     {
+      "x": 3.5,
+      "y": 1.12,
+      "color": "#6c86c0",
+      "radius": 46,
+      "intensity": 0.3
+     },
+     {
+      "x": 2.5,
+      "y": 2.19,
+      "color": "#d8b890",
+      "radius": 40,
+      "intensity": 0.2,
+      "switched": true
+     }
+    ],
+    "glow": [
+     {
+      "x": 3.5,
+      "y": 1.06,
+      "color": "#7890c0",
+      "radius": 16,
+      "intensity": 0.3
+     }
+    ]
+   },
+   "npcs": [],
+   "objects": []
+  },
+  "cabin_luis": {
+   "type": "room_eh03f_luis",
+   "door_sign": "Cabin 4",
+   "connections": {
+    "north": "crew_corridor"
+   },
+   "lighting": {
+    "mode": "on",
+    "panels": false,
+    "ambient": "#5a6082",
+    "darkAmbient": "#424866",
+    "lights": [
+     {
+      "x": 1.5,
+      "y": 2.06,
+      "color": "#ffb060",
+      "radius": 74,
+      "intensity": 0.5,
+      "switched": true
+     },
+     {
+      "x": 3.38,
+      "y": 4.62,
+      "color": "#ffa858",
+      "radius": 58,
+      "intensity": 0.55,
+      "switched": true
+     },
+     {
+      "x": 1.5,
+      "y": 1.12,
+      "color": "#6c86c0",
+      "radius": 46,
+      "intensity": 0.3
+     },
+     {
+      "x": 3.5,
+      "y": 2.19,
+      "color": "#d8b890",
+      "radius": 40,
+      "intensity": 0.2,
+      "switched": true
+     }
+    ],
+    "glow": [
+     {
+      "x": 1.5,
+      "y": 1.06,
+      "color": "#7890c0",
+      "radius": 16,
+      "intensity": 0.3
+     }
+    ]
+   },
+   "npcs": [],
+   "objects": []
+  },
+  "cabin_beatrix": {
+   "type": "room_eh03f_beatrix",
+   "door_sign": "Cabin 5",
+   "connections": {
+    "north": "crew_corridor"
+   },
+   "lighting": {
+    "mode": "on",
+    "panels": false,
+    "ambient": "#5a6082",
+    "darkAmbient": "#424866",
+    "lights": [
+     {
+      "x": 1.5,
+      "y": 2.06,
+      "color": "#ffd0a8",
+      "radius": 74,
+      "intensity": 0.48,
+      "switched": true
+     },
+     {
+      "x": 1.88,
+      "y": 4.38,
+      "color": "#f0b070",
+      "radius": 60,
+      "intensity": 0.6,
+      "switched": true
+     },
+     {
+      "x": 1.5,
+      "y": 1.12,
+      "color": "#6c86c0",
+      "radius": 46,
+      "intensity": 0.3
+     },
+     {
+      "x": 3.5,
+      "y": 2.19,
+      "color": "#d8b890",
+      "radius": 40,
+      "intensity": 0.2,
+      "switched": true
+     }
+    ],
+    "glow": [
+     {
+      "x": 1.5,
+      "y": 1.06,
+      "color": "#7890c0",
+      "radius": 16,
+      "intensity": 0.3
+     }
+    ]
+   },
+   "npcs": [],
+   "objects": []
+  },
+  "engine_control": {
+   "type": "room_eh03c_engine",
+   "door_sign": "Engine control",
+   "connections": {
+    "east": "crew_corridor",
+    "west": "cargo_hold"
+   },
+   "lighting": {
+    "mode": "on",
+    "panels": false,
+    "ambient": "#62657e",
+    "darkAmbient": "#484c66",
+    "lights": [
+     {
+      "x": 5.0,
+      "y": 3.0,
+      "color": "#ffbc70",
+      "radius": 130,
+      "intensity": 0.75,
+      "switched": true
+     },
+     {
+      "x": 5.0,
+      "y": 6.38,
+      "color": "#e8b080",
+      "radius": 125,
+      "intensity": 0.75,
+      "switched": true
+     },
+     {
+      "x": 8.25,
+      "y": 1.25,
+      "color": "#ff5a48",
+      "radius": 80,
+      "intensity": 0.4
+     },
+     {
+      "x": 1.75,
+      "y": 8.19,
+      "color": "#ffbc70",
+      "radius": 80,
+      "intensity": 0.45,
+      "switched": true
+     },
+     {
+      "x": 5.0,
+      "y": 9.06,
+      "color": "#8ca4d8",
+      "radius": 110,
+      "intensity": 0.3,
+      "switched": true
+     },
+     {
+      "x": 1.81,
+      "y": 4.38,
+      "color": "#8ca4d8",
+      "radius": 70,
+      "intensity": 0.25,
+      "switched": true
+     },
+     {
+      "x": 4.6,
+      "y": 2.0,
+      "color": "#a8d8a0",
+      "radius": 75,
+      "intensity": 0.4
+     }
+    ],
+    "glow": [
+     {
+      "x": 3.25,
+      "y": 1.56,
+      "color": "#ffc060",
+      "radius": 9,
+      "intensity": 0.6
+     },
+     {
+      "x": 3.88,
+      "y": 1.56,
+      "color": "#ffc060",
+      "radius": 9,
+      "intensity": 0.5
+     },
+     {
+      "x": 4.81,
+      "y": 1.75,
+      "color": "#70e090",
+      "radius": 8,
+      "intensity": 0.7
+     },
+     {
+      "x": 5.25,
+      "y": 1.75,
+      "color": "#70e090",
+      "radius": 8,
+      "intensity": 0.6
+     },
+     {
+      "x": 5.75,
+      "y": 1.94,
+      "color": "#ff6850",
+      "radius": 8,
+      "intensity": 0.7
+     },
+     {
+      "x": 8.0,
+      "y": 0.94,
+      "color": "#e06050",
+      "radius": 24,
+      "intensity": 0.2
+     }
+    ]
+   },
+   "npcs": [],
+   "objects": []
+  },
+  "cargo_hold": {
+   "type": "room_eh03g_cargo",
+   "door_sign": "Cargo hold",
+   "connections": {
+    "east": "engine_control"
+   },
+   "wallTop": {
+    "material": "plank",
+    "tint": "#8c9aa2"
+   },
+   "lighting": {
+    "mode": "on",
+    "ambient": "#666c88",
+    "darkAmbient": "#4a5274",
+    "panels": false,
+    "lights": [
+     {
+      "x": 4.9,
+      "y": 1.9,
+      "color": "#ff9238",
+      "radius": 84,
+      "intensity": 0.72,
+      "switched": true
+     },
+     {
+      "x": 9.4,
+      "y": 1.9,
+      "color": "#ff9238",
+      "radius": 84,
+      "intensity": 0.72,
+      "switched": true
+     },
+     {
+      "x": 14.15,
+      "y": 1.9,
+      "color": "#ff9238",
+      "radius": 76,
+      "intensity": 0.72,
+      "switched": true
+     },
+     {
+      "x": 4.9,
+      "y": 7.6,
+      "color": "#e8b080",
+      "radius": 100,
+      "intensity": 0.5
+     },
+     {
+      "x": 12.2,
+      "y": 6.0,
+      "color": "#e8b080",
+      "radius": 110,
+      "intensity": 0.5
+     },
+     {
+      "x": 8,
+      "y": 8.6,
+      "color": "#70a8a0",
+      "radius": 70,
+      "intensity": 0.3
+     },
+     {
+      "x": 8,
+      "y": 5,
+      "color": "#7f98c0",
+      "radius": 230,
+      "intensity": 0.18
+     }
+    ],
+    "fog": {
+     "color": "#7890a8",
+     "alpha": 0.16,
+     "speed": 5,
+     "direction": 0,
+     "rects": [
+      [
+       0,
+       7.6,
+       16,
+       2.4
+      ],
+      [
+       4.6,
+       6.8,
+       6.4,
+       2.8
+      ]
+     ]
+    },
+    "shimmer": {
+     "color": "#9cc8c0",
+     "alpha": 0.2,
+     "rects": [
+      [
+       5.6,
+       8.5,
+       5.0,
+       0.9
+      ]
+     ]
+    }
+   },
+   "npcs": [],
+   "objects": []
+  },
+  "open_deck": {
+   "type": "room_eh03_open_deck",
+   "door_sign": "Open deck",
+   "connections": {
+    "west": "mess",
+    "east": "foredeck"
+   },
+   "outdoor": {
+    "openSides": [
+     "south"
+    ]
+   },
+   "wallTop": {
+    "material": "plank",
+    "tint": "#8c9aa2"
+   },
+   "lighting": {
+    "mode": "on",
+    "ambient": "#6c7294",
+    "darkAmbient": "#4a5274",
+    "panels": false,
+    "lights": [
+     {
+      "x": 5.94,
+      "y": 2.06,
+      "color": "#ffc870",
+      "radius": 92,
+      "intensity": 0.8
+     },
+     {
+      "x": 1.44,
+      "y": 7.69,
+      "color": "#ffc870",
+      "radius": 92,
+      "intensity": 0.8
+     },
+     {
+      "x": 14.56,
+      "y": 7.69,
+      "color": "#ffc870",
+      "radius": 92,
+      "intensity": 0.8
+     },
+     {
+      "x": 3.25,
+      "y": 1.1,
+      "color": "#8fb0d0",
+      "radius": 44,
+      "intensity": 0.45
+     },
+     {
+      "x": 11.25,
+      "y": 1.1,
+      "color": "#8fb0d0",
+      "radius": 44,
+      "intensity": 0.45
+     },
+     {
+      "x": 8,
+      "y": 6,
+      "color": "#7f98c0",
+      "radius": 190,
+      "intensity": 0.22
+     }
+    ],
+    "fog": {
+     "color": "#7890a8",
+     "alpha": 0.2,
+     "speed": 10,
+     "direction": 170,
+     "rects": [
+      [
+       0,
+       7.5,
+       16,
+       2.5
+      ],
+      [
+       0,
+       2,
+       16,
+       6
+      ]
+     ]
+    },
+    "shimmer": {
+     "color": "#b8d0e8",
+     "alpha": 0.2,
+     "rects": [
+      [
+       0,
+       9.1,
+       16,
+       0.9
+      ],
+      [
+       3.9,
+       5.5,
+       1.6,
+       0.7
+      ]
+     ]
+    },
+    "atmosphere": {
+     "waterLap": {
+      "rects": [
+       {
+        "x": 0,
+        "y": 9.1,
+        "w": 16,
+        "h": 0.9,
+        "tint": "#4a5668"
+       }
+      ]
+     },
+     "rain": {
+      "intensity": 0.7,
+      "spray": true
+     }
+    }
+   },
+   "npcs": [],
+   "objects": []
+  },
+  "foredeck": {
+   "type": "room_eh03d_foredeck",
+   "door_sign": "Foredeck",
+   "connections": {
+    "west": "open_deck"
+   },
+   "outdoor": {
+    "openSides": [
+     "north",
+     "east",
+     "south"
+    ]
+   },
+   "lighting": {
+    "mode": "on",
+    "ambient": "#8a92b4",
+    "darkAmbient": "#58618a",
+    "panels": false,
+    "lights": [
+     {
+      "x": 2.1,
+      "y": 3.6,
+      "color": "#ffd9a0",
+      "radius": 190,
+      "intensity": 0.75
+     },
+     {
+      "x": 17.4,
+      "y": 2.4,
+      "color": "#ffd9a0",
+      "radius": 190,
+      "intensity": 0.75
+     },
+     {
+      "x": 7.7,
+      "y": 15.9,
+      "color": "#ffb45c",
+      "radius": 90,
+      "intensity": 0.7
+     },
+     {
+      "x": 10,
+      "y": 9,
+      "color": "#a8c0ff",
+      "radius": 260,
+      "intensity": 0.22
+     }
+    ],
+    "glow": [
+     {
+      "x": 1.53,
+      "y": 4.4,
+      "color": "#ffe2a8",
+      "radius": 14,
+      "intensity": 0.8
+     },
+     {
+      "x": 2.62,
+      "y": 4.4,
+      "color": "#ffe2a8",
+      "radius": 14,
+      "intensity": 0.8
+     },
+     {
+      "x": 17.0,
+      "y": 3.1,
+      "color": "#ffe2a8",
+      "radius": 14,
+      "intensity": 0.8
+     },
+     {
+      "x": 18.06,
+      "y": 3.1,
+      "color": "#ffe2a8",
+      "radius": 14,
+      "intensity": 0.8
+     },
+     {
+      "x": 7.75,
+      "y": 15.9,
+      "color": "#ffb45c",
+      "radius": 14,
+      "intensity": 0.7,
+      "effect": "fire"
+     }
+    ],
+    "fog": {
+     "color": "#9ab0cc",
+     "alpha": 0.26,
+     "speed": 9,
+     "direction": 165,
+     "rects": [
+      [
+       0,
+       0,
+       20,
+       2
+      ],
+      [
+       19,
+       0,
+       1,
+       18
+      ],
+      [
+       0,
+       17,
+       20,
+       1
+      ]
+     ]
+    },
+    "shimmer": {
+     "color": "#b8d0e8",
+     "alpha": 0.2,
+     "rects": [
+      [
+       1,
+       0,
+       19,
+       1
+      ],
+      [
+       19.3,
+       2,
+       0.7,
+       15
+      ],
+      [
+       0,
+       17.3,
+       20,
+       0.7
+      ]
+     ]
+    },
+    "atmosphere": {
+     "waterLap": {
+      "rects": [
+       {
+        "x": 1,
+        "y": 0,
+        "w": 19,
+        "h": 1,
+        "tint": "#4a5668"
+       },
+       {
+        "x": 19.2,
+        "y": 2,
+        "w": 0.8,
+        "h": 15,
+        "tint": "#4a5668"
+       },
+       {
+        "x": 0,
+        "y": 17.2,
+        "w": 20,
+        "h": 0.8,
+        "tint": "#4a5668"
+       }
+      ]
+     }
+    }
+   },
+   "npcs": [],
+   "objects": []
+  }
+ }
+}

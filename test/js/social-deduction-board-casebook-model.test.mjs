@@ -292,6 +292,25 @@ test('a cell in the case view quiet list is a gone-quiet tile, cell line and car
     assert.ok(m.suspects.filter((s) => s.id !== 'ded_a_okafor').every((s) => !/quiet/.test(s.progressLine)));
 });
 
+test('quietText from the case view is the gone-quiet tile text; the scenario tileQuiet override still serves a tile without one', () => {
+    const fact = 'a_okafor_pass';
+    const why = 'Gwen will not help you with this now.';
+    const tile = iconTile(build(FA, [], { cv: { quiet: [fact], quietText: { [fact]: `  ${why}  ` } } }), 'quiet');
+    assert.equal(tile.aria, `${tile.aria.split(':')[0]}: not found yet. ${why} You can still find it another way.`);
+    assert.equal(tile.alt, tile.aria);
+    assert.equal(tile.short, 'Gone quiet');
+    const override = (social) => { social.deduction.strings = { ...(social.deduction.strings || {}), tileQuiet: '<slot label>: override.' }; };
+    assert.match(iconTile(build(FA, [], { mutate: override, cv: { quiet: [fact] } }), 'quiet').aria, /: override\.$/);
+    assert.ok(iconTile(build(FA, [], { mutate: override, cv: { quiet: [fact], quietText: { [fact]: why } } }), 'quiet').aria.includes(why));
+    // not a non-empty string, or for another cell, or a cell that is not quiet: the plain tile or no quiet tile
+    for (const quietText of [{ [fact]: 7 }, { [fact]: '   ' }, { other: why }, null, 'text']) {
+        const t = iconTile(build(FA, [], { cv: { quiet: [fact], quietText } }), 'quiet');
+        assert.match(t.aria, /one way has closed\.$/, JSON.stringify(quietText));
+    }
+    const unlisted = build(FA, [], { cv: { quietText: { [fact]: why } } });
+    assert.ok(!JSON.stringify(unlisted.iconBoard).includes(why));
+});
+
 test('a cell in the server closedCells list is out of reach, never quiet, even when it is also listed quiet', () => {
     const fact = 'a_okafor_pass';
     const m = build(FA, [], { cv: { quiet: [fact], closedCells: [fact] } });

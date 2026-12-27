@@ -116,13 +116,20 @@ test('a tap on the bar reaches the game: only the label, the rail cap or the lon
   assert.match(rules.find(([s]) => s === '#doom-bar')[1], /pointer-events:\s*none/);
   assert.deepEqual(sels('auto'), [
     '#doom-bar .doom-label',
+    '#doom-bar.doom-bar--h .doom-readout',
     '#doom-bar.doom-bar--h.doom-bar--collapsed .doom-readout',
     '#doom-bar.doom-bar--h.doom-bar--pill .doom-readout',
-    '#doom-bar.doom-bar--nolabel .doom-readout',
     '#doom-bar.doom-bar--rail .doom-cap'
   ]);
   assert.ok(!rules.some(([s, b]) => s.endsWith('.doom-label') && /pointer-events:\s*none/.test(b)), 'no label switches its tap off');
   assert.match(css, /@media \(hover: hover\) and \(pointer: fine\)\s*\{\s*#doom-bar \.doom-glyph \{ pointer-events: auto; \}/);
+});
+test('the phone strip\'s reading takes a tap beside its label, over the track\'s height (join_proof M)', () => {
+  const css = cssText('doom-bar.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const strip = [...css.matchAll(/#doom-bar\.doom-bar--strip \.doom-readout \{([^}]*)\}/g)].at(-1)[1];
+  assert.match(strip, /padding: var\(--ui-square-px\) 0 var\(--ui-square-px\) 20px/);
+  assert.match(strip, /margin: calc\(-1 \* var\(--ui-square-px\)\) 0 calc\(-1 \* var\(--ui-square-px\)\) -20px/);
+  assert.doesNotMatch(strip, /pointer-events:\s*none/);
 });
 test('the label targets: 44 px wide on the strip and the track\'s height, a 44 px square on a touch rail', () => {
   const css = cssText('doom-bar.css');

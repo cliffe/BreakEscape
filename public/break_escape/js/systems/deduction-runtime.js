@@ -71,7 +71,7 @@ const readValue = (raw) => {
 
 /** The client view of a case with nothing recorded (§5.14). */
 export function emptyCaseView() {
-    return { verdicts: {}, closed: false, retry: 'none', disclosed: false, finished: false, favours: [], outcomes: {}, deduced: {}, earned: [], fadedEarned: [], quiet: [], closedCells: [] };
+    return { verdicts: {}, closed: false, retry: 'none', disclosed: false, finished: false, favours: [], outcomes: {}, deduced: {}, earned: [], fadedEarned: [], quiet: [], closedCells: [], quietText: {} };
 }
 
 /**
@@ -1586,7 +1586,9 @@ export function installDeductionRuntime({
                 try { await window.objectivesManager?.skipTask?.(id); } catch (e) { console.warn('[deduction] skipTask failed', id, e); }
             }
             await whenFree();
-            if (installed) await runEffects(answer.effects);
+            // A search the player tapped marks its effects (emit_event's searchTapped), so a member's line at the settle
+            // plays only then: a leave, a reload or another accusation settles with no mark, as does the load replay.
+            if (installed) await runEffects(answer.effects, opts.search && !opts.auto ? { searchTapped: true } : undefined);
             return { ok: true, settled: answer.settled === true, lost: answer.lost === true };
         })();
     }
@@ -2078,6 +2080,9 @@ export function installDeductionRuntime({
                     kase.quiet = a.quiet.filter(known);
                     // `closed` (every route shut, the NPC claim closure included) is left out when empty: absent clears it
                     kase.closedCells = Array.isArray(a.closed) ? a.closed.filter(known) : [];
+                    // the closed routes' words for a quiet cell (case view `quietText`): strings on known cells only; absent clears it
+                    const qt = isObj(a.case) && isObj(a.case.quietText) ? a.case.quietText : {};
+                    kase.quietText = Object.fromEntries(Object.entries(qt).filter(([f, t]) => known(f) && typeof t === 'string'));
                 }
             } catch (e) { /* keep the last list */ }
             clearTimeout(timer);
@@ -2290,7 +2295,11 @@ export function installDeductionRuntime({
                 view,
                 onGoBelow: async () => {
                     await koSyncConfirmed(); // a knock-out just made must reach the server before it settles
-                    return doGoBelow();
+                    const res = await doGoBelow();
+                    // A member's line held behind the screen (hud-lanes DIALOG_SELECTORS) would be heard below, from
+                    // someone left upstairs: dropped before the screen closes and the hold releases
+                    if (res && res.ok === true) { try { window.barkSystem?.dropHeldSpeech?.('went below'); } catch (e) { /* never block the descent */ } }
+                    return res;
                 },
                 onRestart: restart,
                 confirm: window.gameConfirm,
