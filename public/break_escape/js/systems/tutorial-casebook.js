@@ -353,7 +353,8 @@ export function buildSteps(cfg, { tap = false, compact = false, w = win() } = {}
         hearsay: () => false
     };
     const findable = clueFindable(w, cfg);
-    return STEP_IDS.filter((id) => findable || !CLUE_STEPS.includes(id)).map((id) => {
+    // "Found or heard" is about clues: with no clue steps there has been no clue, so it goes too
+    return STEP_IDS.filter((id) => findable || !(CLUE_STEPS.includes(id) || id === 'hearsay')).map((id) => {
         const words = cfg.words[id];
         let objective = words.objective;
         if (tap && words.objectiveTouch) objective = words.objectiveTouch;

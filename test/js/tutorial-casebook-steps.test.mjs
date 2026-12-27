@@ -399,6 +399,20 @@ test('the casebook prompt uses its own words as text and "No" leaves the basics 
     assert.equal(t.hasDeclinedTutorial(), false);
 });
 
+test('the first prompt says it covers the casebook and laptop, only when they are to come', () => {
+    const text = (scenario, prepare = () => {}) => {
+        reset(scenario);
+        prepare();
+        new TutorialManager().showTutorialPrompt();
+        return document.querySelector('.tutorial-prompt-modal p').textContent;
+    };
+    const basics = 'Would you like to go through a quick tutorial to learn the basic controls?';
+    assert.match(text(), /basic controls, your casebook and your laptop\?$/);
+    assert.match(text({ tutorial: { casebook: true } }), /basic controls, your casebook\?$/, 'no clue counted');
+    assert.equal(text({}), basics);
+    assert.equal(text(undefined, () => cb.markDone(win)), basics, 'casebook part already done');
+});
+
 test('waitUntilClear resolves after the block lifts and stays clear', async () => {
     const t = new TutorialManager();
     let blocked = true;
@@ -487,7 +501,7 @@ test('server start state: a new player, a returning player and a clue holder eac
 test('the clue steps are passed over only when no clue is counted', () => {
     reset({ social: { intelFacts: {} }, tutorial: { casebook: true } });
     const ids = cb.buildSteps(cb.casebookConfig(win.gameScenario), { w: win }).map((s) => s.casebookStep);
-    assert.ok(!ids.some((id) => ['laptop', 'osint', 'lookup', 'review'].includes(id)));
+    assert.deepEqual(ids, ['open', 'key'], 'no "Found or heard" before the player knows there are clues');
 });
 
 test('no highlight comes back during the "Done" pause', async () => {

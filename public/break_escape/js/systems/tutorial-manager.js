@@ -335,6 +335,15 @@ export class TutorialManager {
                 </div>
             `;
 
+            // With casebook steps to come, the welcome says they are part of it
+            const cb = casebook();
+            const cbCfg = !words && cb?.casebookConfig?.(window.gameScenario);
+            if (cbCfg && !cb.isSettled?.(window)) {
+                const also = cbCfg.clueFacts.length ? 'your casebook and your laptop' : 'your casebook';
+                const line = overlay.querySelector?.('p');
+                if (line) line.textContent = `Would you like to go through a quick tutorial to learn the basic controls, ${also}?`;
+            }
+
             // Other words (the casebook steps' own prompt): set as text, never as markup
             if (words) {
                 const set = (sel, v) => { const n = overlay.querySelector?.(sel); if (n && typeof v === 'string') n.textContent = v; };
