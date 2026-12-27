@@ -40,7 +40,7 @@ v_door = lambda do |sign, south_of|
 end
 %>
 {
-  "scenario_brief": "Low season in Innsmouth. Five people are staying at the hotel, or working in it, and some of them answer to something in the sea. Look around, talk to them, make your calls, then go to bed.",
+  "scenario_brief": "Low season in Innsmouth. Five people are staying at the hotel, or working in it, and some of them answer to something in the sea. Any two of these four: roof door after midnight, out to the harbour at night, business that does not add up, high water ringed. Put down the ones who answer to the sea. Leave the rest alone. Look around, talk to them, make your calls, then go to bed.",
   "endGoal": "Find out which of the five answer to the sea, then get through the night.",
   "show_scenario_brief": "on_resume",
   "startRoom": "lobby",
@@ -70,6 +70,14 @@ end
     "v_read_desk_colin": false,
     "v_read_desk_lorna": false,
     "v_on_promenade": false,
+    "deduction_closed": false,
+<% %w[samira rhys grace colin lorna].each do |g| %>
+    "deduction_verdict_v_<%= g %>": "",
+    "deduction_outcome_v_<%= g %>": "",
+    "deduction_decidable_v_<%= g %>": false,
+<% %w[k c p r].each do |s| %>    "se_intel_<%= g %>_<%= s %>": false,
+<% end %><% %w[p r].each do |s| %>    "se_intel_hs_<%= g %>_<%= s %>": false,
+<% end %><% end %>
     "v_seen_door_log": false,
     "v_seen_stills": false,
     "v_seen_shoe_rack": false,
@@ -102,24 +110,33 @@ v_p_place = { 'samira' => 'Samira\'s tour inbox, lounge guest PC', 'rhys' => 'Rh
 v_r_place = { 'samira' => 'Room 15, the desk', 'rhys' => 'Room 16, the desk', 'grace' => 'Room 17, the desk',
               'colin' => 'Room 18, the desk', 'lorna' => 'Lorna\'s flat, the desk' }
 v_routes = {
-  'K' => [['t_v_door_log', 'Door log, back office PC']],
-  'C' => [['t_v_stills', 'Corridor camera stills, back office PC'], ['t_v_shoe_rack', 'Shoe rack, laundry']]
+  'K' => [['t_v_door_log', 'Door log, back office PC', 'back_office']],
+  'C' => [['t_v_stills', 'Corridor camera stills, back office PC', 'back_office'], ['t_v_shoe_rack', 'Shoe rack, laundry', 'laundry']]
 }
+v_p_room = { 'samira' => 'lounge', 'rhys' => 'lounge', 'grace' => 'lounge', 'colin' => 'laundry', 'lorna' => 'kitchen' }
+v_r_room = { 'samira' => 'room_15', 'rhys' => 'room_16', 'grace' => 'room_17', 'colin' => 'room_18', 'lorna' => 'staff_room' }
 v_cell_routes = lambda do |g, s|
   case s
-  when 'K', 'C' then v_routes[s].map { |id, place| { 'via' => 'trigger', 'id' => id, 'place' => place } }
-  when 'P' then [{ 'via' => 'trigger', 'id' => "t_v_#{g}_p", 'place' => v_p_place[g] }]
-  else [{ 'via' => 'trigger', 'id' => "t_v_#{g}_r", 'place' => v_r_place[g] }]
+  when 'K', 'C' then v_routes[s].map { |id, place, room| { 'via' => 'trigger', 'id' => id, 'place' => place, 'room' => room } }
+  when 'P' then [{ 'via' => 'trigger', 'id' => "t_v_#{g}_p", 'place' => v_p_place[g], 'room' => v_p_room[g] }]
+  else [{ 'via' => 'trigger', 'id' => "t_v_#{g}_r", 'place' => v_r_place[g], 'room' => v_r_room[g] }]
   end
 end
 
+# The static clues are one example deal (Samira the cultist, marked on P and R; Rhys a herring on K); the server
+# replaces them per game from roleSets.
+v_example_clue = lambda do |g, s|
+  next "#{s.downcase}_mark" if [%w[samira P], %w[samira R], %w[rhys K]].include?([g, s])
+  next 'k_rounds' if g == 'lorna' && s == 'K'
+  "#{s.downcase}_clean"
+end
 v_facts = {}
 v_g.each do |g|
   %w[K C P R].each do |s|
     v_facts["#{g}_#{s.downcase}"] = {
       'text' => "#{v_first[g]}: #{v_slot_names[s]}.", 'label' => "#{v_first[g]}, #{v_slot_names[s]}",
       'subject' => "v_#{g}", 'source' => "v_#{g}",
-      'deduction' => { 'suspect' => "v_#{g}", 'clue' => "#{s.downcase}_mark", 'routes' => v_cell_routes.call(g, s) }
+      'deduction' => { 'suspect' => "v_#{g}", 'clue' => v_example_clue.call(g, s), 'routes' => v_cell_routes.call(g, s) }
     }
   end
 end
@@ -160,7 +177,7 @@ v_cards = [
 v_cards.each do |subj, s, teller, _m, _c|
   id = "hs_#{subj}_#{s.downcase}"
   v_facts[id] = {
-    'text' => "#{v_first[teller]} told you something about #{v_first[subj]}.", 'label' => "Rumour: #{v_first[subj]}, #{v_slot_names[s]}",
+    'text' => "#{v_first[teller]} told you something about #{v_first[subj]}.", 'label' => "#{v_full[teller]} says something about #{v_first[subj]}'s #{v_slot_names[s]}.",
     'subject' => "v_#{subj}", 'source' => "v_#{teller}",
     'hearsay' => { 'suspect' => "v_#{subj}", 'clue' => "#{s.downcase}_mark", 'slot' => s, 'source' => "v_#{teller}" }
   }
@@ -239,29 +256,34 @@ v_case = {
     'verdictNoun' => { 'guilty' => 'Answers to the sea', 'clear' => 'Clear' },
     'suspects' => v_g.map { |g| "v_#{g}" },
     'slots' => [
-      { 'id' => 'K', 'label' => 'Key card', 'perSuspect' => "The night's key-card log" },
-      { 'id' => 'C', 'label' => 'Staff door', 'perSuspect' => 'Out of the staff door after dark' },
-      { 'id' => 'P', 'label' => 'Errand', 'perSuspect' => 'What their own business shows' },
-      { 'id' => 'R', 'label' => 'Room', 'perSuspect' => 'What is on their desk' }
+      { 'id' => 'K', 'icon' => 'slot-access', 'label' => 'Key card', 'perSuspect' => 'exactlyOne' },
+      { 'id' => 'C', 'icon' => 'slot-where', 'label' => 'Staff door', 'perSuspect' => 'exactlyOne' },
+      { 'id' => 'P', 'icon' => 'slot-has', 'label' => 'Errand', 'perSuspect' => 'exactlyOne' },
+      { 'id' => 'R', 'icon' => 'slot-when', 'label' => 'Room', 'perSuspect' => 'exactlyOne' }
     ],
     'clues' => {
-      'k_mark' => { 'slot' => 'K', 'label' => 'Roof door after midnight', 'clause' => 'used the roof door after midnight' },
-      'k_clean' => { 'slot' => 'K', 'label' => 'Nothing after eleven' },
-      'k_rounds' => { 'slot' => 'K', 'label' => 'Only her own rounds' },
-      'c_mark' => { 'slot' => 'C', 'label' => 'Out to the harbour at night', 'clause' => 'went down to the harbour after dark' },
-      'c_clean' => { 'slot' => 'C', 'label' => 'Stayed in' },
-      'p_mark' => { 'slot' => 'P', 'label' => 'Their business does not add up', 'clause' => 'has business that does not add up' },
-      'p_clean' => { 'slot' => 'P', 'label' => 'Their business checks out' },
-      'r_mark' => { 'slot' => 'R', 'label' => 'High water ringed', 'clause' => 'has the high tide ringed and the walk timed' },
-      'r_clean' => { 'slot' => 'R', 'label' => 'Tide table unmarked' }
+      'k_mark' => { 'icon' => 'stairs', 'slot' => 'K', 'label' => 'Roof door after midnight', 'clause' => 'used the roof door after midnight' },
+      'k_clean' => { 'icon' => 'stairs/none', 'slot' => 'K', 'label' => 'Nothing after eleven' },
+      'k_rounds' => { 'icon' => 'keyring', 'slot' => 'K', 'label' => 'Only her own rounds' },
+      'c_mark' => { 'icon' => 'moon', 'slot' => 'C', 'label' => 'Out to the harbour at night', 'clause' => 'went down to the harbour after dark' },
+      'c_clean' => { 'icon' => 'moon/none', 'slot' => 'C', 'label' => 'Stayed in' },
+      'p_mark' => { 'icon' => 'briefcase', 'slot' => 'P', 'label' => 'Business that does not add up', 'clause' => 'has business that does not add up' },
+      'p_clean' => { 'icon' => 'briefcase/none', 'slot' => 'P', 'label' => 'Their business checks out' },
+      'r_mark' => { 'icon' => 'tide', 'slot' => 'R', 'label' => 'High water ringed', 'clause' => 'has the high tide ringed and the walk timed' },
+      'r_clean' => { 'icon' => 'tide/none', 'slot' => 'R', 'label' => 'Tide table unmarked' }
     },
     'profiles' => [
       { 'id' => 'cultist', 'label' => 'Answers to the sea',
-        'text' => 'Any two marks out of four: roof door, staff door, errand, room.',
+        'text' => 'Any two of these four: roof door after midnight, out to the harbour at night, business that does not add up, high water ringed.',
         'rule' => { 'any' => v_pairs } }
     ],
     'brief' => { 'source' => 'scenario_brief' },
-    'verdicts' => { 'allowed' => ['report'], 'when' => 'final', 'reveal' => 'end' },
+    'verdicts' => { 'allowed' => ['ko'], 'when' => 'anytime', 'reveal' => 'now' },
+    'solution' => v_g.to_h { |g| ["v_#{g}", g == 'samira' ? 'cultist' : nil] },
+    'stakes' => { 'rigidity' => 'light', 'disclosure' => 'brief', 'briefText' => 'Put down the ones who answer to the sea. Leave the rest alone.', 'retry' => 0 },
+    'closeHint' => 'Put down anyone you are sure of. When you are done, go to bed in room 12.',
+    'closeRoute' => 'Go to bed in room 12 when you are ready. Anyone you have not put down is left alone.',
+    'boardView' => 'icons',
     'nudge' => true,
     'cultists' => { 'min' => 1, 'max' => 3 },
     'gate' => 0,
