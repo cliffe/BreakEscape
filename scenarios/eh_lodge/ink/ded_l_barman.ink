@@ -17,7 +17,7 @@ EXTERNAL se_influence(delta, reason)
 VAR tide_deep_clear = false // Synced scenario global (tide slice 5: the Deep One is gone)
 VAR kwame_tide_said = false // NPC-local, saved with their variables: the after-the-scare line was said
 VAR tide_guest_warned = false // Synced scenario global (T5 missing guest: the barman's warning bark)
-VAR tide_guest_safe = false // Synced scenario global (Mrs Penrose was talked down)
+VAR tide_guest_safe = false // Synced scenario global (Mrs Tregear was talked down)
 VAR tide_guest_left = false // Synced scenario global (she was let go)
 VAR tide_guest_cost = false // Synced scenario global (server: let go or too late)
 VAR tide_guest_carried = false // Synced scenario global (the townsmen carried her in)
@@ -121,7 +121,7 @@ Kwame Mensah: Get me back into it and I'll go through lost property with you, an
 {
 - tide_guest_safe and not kwame_guest_safe_said:
     ~ kwame_guest_safe_said = true
-    Kwame Mensah: You found Mrs Penrose. Good. She's sitting in here with a tea.
+    Kwame Mensah: You found Mrs Tregear. Good. She's sitting in here with a tea.
 - tide_guest_carried and not tide_guest_safe and not kwame_guest_hurt_said:
     ~ kwame_guest_hurt_said = true
     Kwame Mensah: Poor woman. I should have gone out after her myself.
@@ -130,7 +130,7 @@ Kwame Mensah: Get me back into it and I'll go through lost property with you, an
     Kwame Mensah: She's gone from the terrace, and nobody's seen her come back. I don't like that.
 - tide_guest_warned and not tide_guest_cost and not tide_guest_left and not tide_guest_safe and not kwame_guest_asked:
     ~ kwame_guest_asked = true
-    Kwame Mensah: Mrs Penrose still isn't back from the terrace. Could you look? I can't leave the bar.
+    Kwame Mensah: Mrs Tregear still isn't back from the terrace. Could you look? I can't leave the bar.
 }
 {
 - ded_l_barman_reported:
