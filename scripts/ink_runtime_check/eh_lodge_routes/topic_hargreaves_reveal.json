@@ -4,7 +4,7 @@
  {"set":{"pq_ded_l_hargreaves_wants":"int_lighthouses"}},
  {"answer":{"quest":{"pq_ded_l_hargreaves_handed":true,"pq_ded_l_hargreaves_revealed":true}}},
  {"talk":"hargreaves","knot":"hub","picks":["found what you asked for"]},
- {"said":["read every single note","take my tote key","all we were waiting for","I copied the Codex","She makes for the vestry stairs"],"notSaid":["photos are the last leaves","drops the phone","circle"]},
+ {"said":["read every single note","take my tote key","It's really happening tonight","I copied the Codex","She makes for the vestry stairs"],"notSaid":["photos are the last leaves","drops the phone","circle"]},
  {"expect":{"pq_ded_l_hargreaves_seen":true}},
  {"talk":"hargreaves","knot":"hub","picks":[]},
  {"said":["The Codex is whole"],"notSaid":["[choice] I've found what you asked for.","[choice] Ask about","[choice] About something you found"]},

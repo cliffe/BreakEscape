@@ -371,7 +371,7 @@ Tomasz Wrona: The sea is strange tonight. Flat as a plate, and the gulls won't s
 // Topic mode: the belongings cell (slice 4 adds its npc route), from his pipe tin, never the tattoos. The narration
 // says he let the player look, never what they saw: the card shows it.
 { lodge_topic_mode:
-    Narrator: He opens his tin and fills his pipe slowly. You get a good look at him. #grant_fact:tc_ded_l_wrona_belongings_1
+    Narrator: He opens his tin and fills his pipe slowly, and you get a good look. #grant_fact:tc_ded_l_wrona_belongings_1
     ~ se_intel_lodge_wrona_have_1 = true
     Tomasz Wrona: My father had the same tin. It has outlived two boats.
 - else:
@@ -597,7 +597,7 @@ Tomasz Wrona: Take my old harbour lamp. When you go below, the sea door by the t
     Tomasz Wrona: That was the last piece. We are ready.
     Tomasz Wrona: Father Dagon comes in on tonight's tide, and I will be on the sea steps to meet him.
     Tomasz Wrona: Stay ashore, if you are wise.
-    Narrator: He takes it under his arm and goes. #set_global:pq_ded_l_wrona_seen:true
+    Narrator: He takes what you brought him and goes. #set_global:pq_ded_l_wrona_seen:true
 - else:
     Tomasz Wrona: Thank you. Now I will know the minute the water comes.
     Tomasz Wrona: Father Dagon comes in on that tide, and I will be on the sea steps to meet him.
@@ -634,7 +634,7 @@ Tomasz Wrona: Go well. Keep to the lit side of the room. #exit_conversation
 + {not wrona_done() and pq_ded_l_wrona_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> wrona_relic_ask
 + {not wrona_done() and pq_ded_l_wrona_wants != "" and not pq_ded_l_wrona_handed} [I've found what you asked for. #kind:show] -> wrona_relic_give
 + {not wrona_done() and not wrona_mark_heard} [{tc_mark_ded_l_wrona: Your tablet PIN was made from your own dates.|About something you found} #kind:show #needs:tc_mark_ded_l_wrona] -> wrona_mark
-+ {not wrona_done() and not se_intel_lodge_wrona_have_1 and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_show_refused} [Can I see that old tin of yours? #kind:ask] -> wrona_show
++ {not wrona_done() and not se_intel_lodge_wrona_have_1 and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_show_refused} [Can I see your pipe tin? #kind:ask] -> wrona_show
 + [I'll let you get back to your drink. #kind:leave] -> wrona_leave
 
 === function wrona_eddie_due() ===
@@ -656,7 +656,7 @@ Tomasz Wrona: Which of them?
     { pq_ded_l_wrona_refused == "request":
         Narrator: That didn't go through. Try again in a moment.
     - else:
-        Tomasz Wrona: Nothing I can think of. Ask me again later.
+        Tomasz Wrona: Nothing. Maybe later.
     }
     -> hub.topics
 }
@@ -683,7 +683,7 @@ Tomasz Wrona: Which of them?
 - pq_ded_l_wrona_wants == "int_charts":
     Tomasz Wrona: The lodge keeps an 1801 chart of the bay. Find it, and we will see what the old pilots got wrong.
 - else:
-    Tomasz Wrona: There is a thing in the collection I want, but the name has gone. Ask me later.
+    Tomasz Wrona: There is a thing in the collection I want. The name has gone. Later.
 }
 ->->
 
@@ -692,7 +692,7 @@ Tomasz Wrona: Which of them?
 === wrona_relic_give ===
 { wrona_done(): -> hub }
 { pq_ded_l_wrona_handed:
-    Tomasz Wrona: You gave it to me already. My thanks again.
+    Tomasz Wrona: I have it already, friend. It is safe.
     -> hub.topics
 }
 Narrator: You go to hand it over. #quest:ded_l_wrona
@@ -701,7 +701,7 @@ Narrator: You go to hand it over. #quest:ded_l_wrona
 }
 {
 - pq_ded_l_wrona_wants == "key_bells":
-    Tomasz Wrona: Ha, the Saltings bell. Heavier than my mother said. Thank you.
+    Tomasz Wrona: So this is the Saltings bell. My mother would not believe it. Thank you.
 - pq_ded_l_wrona_wants == "key_towns":
     Tomasz Wrona: Old Ravensey. So the church stood there, on the hill. Thank you, friend.
 - pq_ded_l_wrona_wants == "int_diving":

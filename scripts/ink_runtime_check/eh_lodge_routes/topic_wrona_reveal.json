@@ -4,7 +4,7 @@
  {"set":{"pq_ded_l_wrona_wants":"int_lighthouses"}},
  {"answer":{"quest":{"pq_ded_l_wrona_handed":true,"pq_ded_l_wrona_revealed":true}}},
  {"talk":"wrona","knot":"hub","picks":["found what you asked for"]},
- {"said":["with the sun on them","old harbour lamp","That was the last piece","tonight's tide","under his arm"],"notSaid":["tide table","circle"]},
+ {"said":["with the sun on them","old harbour lamp","That was the last piece","tonight's tide","what you brought him"],"notSaid":["tide table","circle"]},
  {"expect":{"pq_ded_l_wrona_seen":true}},
  {"talk":"wrona","knot":"hub","picks":[]},
  {"said":["Go home before it does"],"notSaid":["[choice] I've found what you asked for.","[choice] Ask about","[choice] About something you found"]},

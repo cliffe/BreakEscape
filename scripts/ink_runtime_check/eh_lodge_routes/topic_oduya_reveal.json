@@ -4,7 +4,7 @@
  {"set":{"pq_ded_l_oduya_wants":"key_towns"}},
  {"answer":{"quest":{"pq_ded_l_oduya_handed":true,"pq_ded_l_oduya_revealed":true}}},
  {"talk":"oduya","knot":"hub","picks":["found what you asked for"]},
- {"said":["Look at the lettering","spare key to my briefcase","Father Dagon has accepted our call","Mind the stairs","finishes her drink and goes"],"notSaid":["notices","traced","gathers her briefcase"]},
+ {"said":["Look at the lettering","my spare briefcase key","Father Dagon has accepted our call","Mind the stairs","finishes her drink and goes"],"notSaid":["notices","traced","gathers her briefcase"]},
  {"expect":{"pq_ded_l_oduya_seen":true}},
  {"talk":"oduya","knot":"hub","picks":[]},
  {"said":["The summons is out and answered"],"notSaid":["[choice] I've found what you asked for.","[choice] Ask about","[choice] About something you found","[choice] I collect sea charts"]},

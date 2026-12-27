@@ -3,7 +3,7 @@
  {"note":"wrona, topic mode: the relic ask for two interests, a reopen, and no answer from the engine"},
  {"note":"no engine (route runner): the tag sets nothing, so the unknown-wants line plays and the ask stays"},
  {"talk":"wrona","knot":"hub","picks":["look out for anything"]},
- {"said":["Hm. Let me see.","the name has gone","[choice] Can I look out for anything for you tonight?"],"notSaid":["I've found what you asked for"]},
+ {"said":["Hm. Let me see.","The name has gone","[choice] Can I look out for anything for you tonight?"],"notSaid":["I've found what you asked for"]},
  {"note":"the engine answered the diving faceplate (route runner cannot run #quest_ask, so the knot is entered with wants set)"},
  {"set":{"pq_ded_l_wrona_wants":"int_diving"}},
  {"talk":"wrona","knot":"wrona_relic_ask","picks":[]},
@@ -18,6 +18,6 @@
  {"note":"an unknown wants value takes the safe line"},
  {"set":{"pq_ded_l_wrona_wants":"no_such_clue"}},
  {"talk":"wrona","knot":"wrona_relic_ask","picks":[]},
- {"said":["the name has gone"]},
+ {"said":["The name has gone"]},
  {"maxRun":9}
 ]}

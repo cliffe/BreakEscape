@@ -3,9 +3,9 @@
  {"note":"wrona, topic mode: the ask refused (offline, then closed); the ask stays on the menu"},
  {"set":{"pq_ded_l_wrona_refused":"request"}},
  {"talk":"wrona","knot":"hub","picks":["look out for anything"]},
- {"said":["Hm. Let me see.","That didn't go through","[choice] Can I look out for anything"],"notSaid":["the name has gone"]},
+ {"said":["Hm. Let me see.","That didn't go through","[choice] Can I look out for anything"],"notSaid":["The name has gone"]},
  {"set":{"pq_ded_l_wrona_refused":"closed"}},
  {"talk":"wrona","knot":"hub","picks":["look out for anything"]},
- {"said":["Nothing I can think of"]},
+ {"said":["Nothing. Maybe later"]},
  {"maxRun":9}
 ]}

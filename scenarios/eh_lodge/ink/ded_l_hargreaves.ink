@@ -575,12 +575,16 @@ Mei Lin Hargreaves: I've unlocked my tote, by the library desk. There's a spare 
 === hargreaves_reveal ===
 // Topic mode: the relic hand-in has already said thank you, and there is no phone.
 { lodge_topic_mode:
-    Mei Lin Hargreaves: That was all we were waiting for.
+    Mei Lin Hargreaves: And that's it! It's really happening tonight.
 - else:
     Mei Lin Hargreaves: Thank you. These photos are the last leaves the circle was missing.
 }
 Mei Lin Hargreaves: I copied the Codex a page at a time. Tonight it reads whole again.
-Mei Lin Hargreaves: Stay up here. Once those pages are back in the Codex, Father Dagon wakes, and I'll be right there to see it.
+{ lodge_topic_mode:
+    Mei Lin Hargreaves: Stay up here. Once the Codex is whole, Father Dagon wakes, and I'll be right there to see it.
+- else:
+    Mei Lin Hargreaves: Stay up here. Once those pages are back in the Codex, Father Dagon wakes, and I'll be right there to see it.
+}
 { lodge_topic_mode:
     Narrator: She makes for the vestry stairs. #set_global:pq_ded_l_hargreaves_seen:true
 - else:
@@ -644,7 +648,7 @@ Mei Lin Hargreaves: Ooh. Who are you curious about?
 === hargreaves_relic_want ===
 {
 - pq_ded_l_hargreaves_wants == "key_bells":
-    Mei Lin Hargreaves: The old chapel bell from the Saltings is here somewhere. I simply must hold it.
+    Mei Lin Hargreaves: The old chapel bell from the Saltings is here somewhere. I've only ever seen it in a photo!
 - pq_ded_l_hargreaves_wants == "key_towns":
     Mei Lin Hargreaves: Is there a hand-drawn map of Old Ravensey in the collection? It isn't online anywhere, and my second chapter needs it.
 - pq_ded_l_hargreaves_wants == "int_diving":
@@ -669,7 +673,7 @@ Mei Lin Hargreaves: Ooh. Who are you curious about?
 === hargreaves_relic_give ===
 { hargreaves_done(): -> hub }
 { pq_ded_l_hargreaves_handed:
-    Mei Lin Hargreaves: You already found it for me! Thank you again.
+    Mei Lin Hargreaves: You already did! I'm still taking photos of it.
     -> hub.topics
 }
 Narrator: You go to hand it over. #quest:ded_l_hargreaves
@@ -698,7 +702,7 @@ Narrator: You go to hand it over. #quest:ded_l_hargreaves
 }
 // Her gift: the tote key (giveRequires pq_ded_l_hargreaves_handed), given before the reveal branch.
 { pq_ded_l_hargreaves_handed:
-    Mei Lin Hargreaves: Here, take my tote key. There's a spare key to the library cabinet in there, and you're welcome to it. #give_item:key:lodge_key_hargreaves_tote
+    Mei Lin Hargreaves: Oh! Take my tote key. The spare library cabinet key's in there somewhere, under all my notes. #give_item:key:lodge_key_hargreaves_tote
 }
 { pq_ded_l_hargreaves_revealed:
     -> hargreaves_reveal

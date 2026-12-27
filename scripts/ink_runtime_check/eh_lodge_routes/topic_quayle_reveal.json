@@ -4,7 +4,7 @@
  {"set":{"pq_ded_l_quayle_wants":"int_lighthouses"}},
  {"answer":{"quest":{"pq_ded_l_quayle_handed":true,"pq_ded_l_quayle_revealed":true}}},
  {"talk":"quayle","knot":"hub","picks":["found what you asked for"]},
- {"said":["The lighthouse album. Thank you","card reader","last thing the circle needed","I read the rite below","She walks to the vestry"],"notSaid":["slides"]},
+ {"said":["The lighthouse album. Thank you","card reader","Now we can begin","I read the rite below","She walks to the vestry"],"notSaid":["slides"]},
  {"expect":{"pq_ded_l_quayle_seen":true}},
  {"talk":"quayle","knot":"hub","picks":[]},
  {"said":["The reading starts soon"],"notSaid":["[choice] I've found what you asked for.","[choice] Ask about","[choice] About something you found"]},

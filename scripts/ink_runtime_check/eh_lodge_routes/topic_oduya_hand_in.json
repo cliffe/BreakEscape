@@ -10,7 +10,7 @@
  {"said":["Keep it a while"]},
  {"answer":{"quest":{"pq_ded_l_oduya_handed":true}}},
  {"talk":"oduya","knot":"hub","picks":["found what you asked for"]},
- {"said":["Dry, and every page there","spare key to my briefcase"],"notSaid":["Father Dagon","finishes her drink"]},
+ {"said":["Dry, and every page there","my spare briefcase key"],"notSaid":["Father Dagon","finishes her drink"]},
  {"expect":{"pq_ded_l_oduya_handed":true,"pq_ded_l_oduya_seen":false}},
  {"talk":"oduya","knot":"hub","reload":"page","picks":[]},
  {"notSaid":["[choice] I've found what you asked for.","[choice] Can I look out for anything"]},

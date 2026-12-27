@@ -202,7 +202,7 @@ The staff aren't involved. Leave them out of it.
 + [Go on. #kind:say]
 - The key has three lines. Match one and they're in on it.
 One: a pendant of pale gold.
-Two: down by the water and into the drowned bells, unless they carry a lifeboat medal.
+Two: by the water when the bell rang, and keen on drowned bells. A lifeboat medal rules it out.
 Three: any three of the water, the bells, drowned towns and a wave tattoo. #delivery: slow, dry
 ->->
 
@@ -267,7 +267,11 @@ Three: any three of the water, the bells, drowned towns and a wave tattoo. #deli
     I've seen the tide gauge. Tonight, I'm taking him seriously.
 + [What does that change? #kind:ask]
     Up here, not much. Below, everything.
-- Members will ask you for errands. Run one for the cult and you've helped the rite. Beat one of them and the water drops.
+- { lodge_topic_mode:
+    Offer the members a hand if you like. Run an errand for the cult and you've helped the rite. Beat one of them and the water drops.
+- else:
+    Members will ask you for errands. Run one for the cult and you've helped the rite. Beat one of them and the water drops.
+}
 Fight an honest member and the tide comes in fast. #delivery: slow, dry
 -> gun_lines ->
 -> last_bell_line ->
@@ -494,7 +498,7 @@ The catalogue PC in the library has the forum. Who posts, and under what name.
 { not lodge_topic_mode:
     Kwame and Gwen see everything. Bartenders and stewards always do.
 }
-Ask people to show you things. What you see counts. What they claim doesn't.
+Ask people to show you things. What you see counts.{not lodge_topic_mode: What they claim doesn't.}
 -> hub.choices
 
 = key
@@ -503,7 +507,7 @@ Bags, phones and the secretary's office hold the rest. Each takes a little work.
 { lodge_topic_mode:
     Read the key on the board closely. It has three lines.
     One: a pendant of pale gold.
-    Two: down by the water and into the drowned bells, unless they carry a lifeboat medal.
+    Two: by the water when the bell rang, and keen on drowned bells. A lifeboat medal rules it out.
     Three: any three of the water, the bells, drowned towns and a wave tattoo.
 - else:
     Read the key on the board closely. Two of its four signs and a member is in on it. One proves nothing.
@@ -524,7 +528,11 @@ Bags, phones and the secretary's office hold the rest. Each takes a little work.
     You've had all my wisdom. Check each member against the board before a hand-in. The rest is in their pockets.
     -> hub.choices
 }
-An errand pays off differently by member. An honest member helps you back.
+{ lodge_topic_mode:
+    Everyone gives you something back for an errand, so a gift proves nothing.
+- else:
+    An errand pays off differently by member. An honest member helps you back.
+}
 Do one for someone in on it and they unmask, and the tide rises.
 Hold each of them up against the key. That's all my wisdom.
 ~ handler_errands_told = true

@@ -368,7 +368,7 @@ Prof. Harriet Quayle: Gwen has my cane in the cloakroom. I manage without it, at
 - else:
     Prof. Harriet Quayle: The sea keeps better records than we do. Wrecks, reefs, whole villages under the sand. We simply take notes.
 }
-Prof. Harriet Quayle: And this was a seamen's chapel. One feels obliged to keep looking at the water. #delivery: dry, faintly amused
+Prof. Harriet Quayle: And this was a seamen's chapel, after all. #delivery: dry
 -> hub.topics
 
 === quayle_show ===
@@ -597,7 +597,7 @@ Prof. Harriet Quayle: Watch the foyer desk. Gwen sees who goes down the vestry c
 === quayle_reveal ===
 // Topic mode: the relic hand-in has already said thank you, and there are no slides.
 { lodge_topic_mode:
-    Prof. Harriet Quayle: That was the last thing the circle needed from tonight.
+    Prof. Harriet Quayle: Well. Now we can begin.
     Prof. Harriet Quayle: The tide bell has rung. I read the rite below, and Father Dagon wakes to my voice.
 - else:
     Prof. Harriet Quayle: Thank you. The words of the rite are on those slides. The circle has waited a year for them.
@@ -737,8 +737,8 @@ Prof. Harriet Quayle: One thing in return. The vestry door has a card reader, an
 // The story mark: the phone password reset the player found. Same lines for both roles; the lesson in plain words.
 === quayle_mark ===
 ~ quayle_mark_heard = true
-Prof. Harriet Quayle: Siobhan only asks for my staff number and my manager's name. Both are printed in the annual report.
-Prof. Harriet Quayle: So anyone could ring up as me. From now on she can ring me back on a number she already has.
+Prof. Harriet Quayle: Did they indeed. Siobhan only asks for my staff number and my manager's name, and both are in the annual report.
+Prof. Harriet Quayle: So anyone could ring up as me. She ought to ring me back on the number she has on file.
 -> hub.topics
 
 === caught_bag ===

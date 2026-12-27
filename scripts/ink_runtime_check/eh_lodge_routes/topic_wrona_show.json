@@ -2,10 +2,10 @@
  "steps":[
  {"note":"wrona, topic mode: show-me (pipe tin) grants the belongings cell, never the tattoo, and closes"},
  {"set":{"ded_l_wrona_influence":10}},
- {"talk":"wrona","knot":"hub","picks":["old tin of yours"]},
+ {"talk":"wrona","knot":"hub","picks":["see your pipe tin"]},
  {"facts":["tc_ded_l_wrona_belongings_1"]},
  {"said":["fills his pipe","outlived two boats"],"notSaid":["wave","anchors","tattoo"]},
  {"talk":"wrona","knot":"hub","picks":[]},
- {"notSaid":["[choice] Can I see that old tin of yours?"]},
+ {"notSaid":["[choice] Can I see your pipe tin?"]},
  {"maxRun":9}
 ]}

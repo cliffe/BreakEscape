@@ -615,13 +615,13 @@ Ravi Menon: Who are you thinking of?
 === menon_relic_ask ===
 { menon_done(): -> hub }
 { pq_ded_l_menon_wants == "":
-    Ravi Menon: Hang on, let me think. #quest_ask:ded_l_menon
+    Ravi Menon: Ooh, go on then. #quest_ask:ded_l_menon
 }
 { pq_ded_l_menon_wants == "" and pq_ded_l_menon_refused != "":
     { pq_ded_l_menon_refused == "request":
         Narrator: That didn't go through. Try again in a moment.
     - else:
-        Ravi Menon: No, nothing springs to mind. Ask me again later.
+        Ravi Menon: Honestly? Can't think of anything. Try me after the next talk.
     }
     -> hub.topics
 }
@@ -648,7 +648,7 @@ Ravi Menon: Who are you thinking of?
 - pq_ded_l_menon_wants == "int_charts":
     Ravi Menon: Find me the 1801 chart of the bay, would you? People keep asking for it on the forum, and I keep saying soon.
 - else:
-    Ravi Menon: There's something in the collection I want, but the name's gone right out of my head. Ask me later.
+    Ravi Menon: There's a thing I want from the collection, and I've totally blanked on it. Give me a minute.
 }
 ->->
 
@@ -657,7 +657,7 @@ Ravi Menon: Who are you thinking of?
 === menon_relic_give ===
 { menon_done(): -> hub }
 { pq_ded_l_menon_handed:
-    Ravi Menon: You already brought it. Thanks again!
+    Ravi Menon: Already got it, cheers!
     -> hub.topics
 }
 Narrator: You go to hand it over. #quest:ded_l_menon
@@ -680,7 +680,7 @@ Narrator: You go to hand it over. #quest:ded_l_menon
 - pq_ded_l_menon_wants == "int_lighthouses":
     Ravi Menon: The album. Brilliant, thanks, I'll get it scanned tonight.
 - pq_ded_l_menon_wants == "int_charts":
-    Ravi Menon: The 1801 chart. Thank you. Now I can stop saying soon.
+    Ravi Menon: The forum's going to love this. Cheers. Now I can stop saying soon.
 - else:
     Ravi Menon: Brilliant, that's the one. Thanks.
 }
@@ -709,7 +709,7 @@ Narrator: You go to hand it over. #quest:ded_l_menon
 === menon_mark ===
 ~ menon_mark_heard = true
 Ravi Menon: Oh no. I clicked the renewal link and typed it straight in. Never even looked at the address.
-Ravi Menon: From now on, if an email wants my password, I'll type the address in myself. I'll change it once the talks are done.
+Ravi Menon: I should change it right now. I'll do it the minute this talk ends. And if an email asks me to log in again, I'll type the address in myself.
 -> hub.topics
 
 === caught_bag ===

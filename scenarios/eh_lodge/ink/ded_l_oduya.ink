@@ -548,7 +548,7 @@ Delphine Oduya: Oh, very well. Don't make a habit of it. #delivery: reluctant
 
 === oduya_bag ===
 ~ oduya_bag_asked = true
-Delphine Oduya: My briefcase? Trade. A dealer never opens her case at the bar.
+Delphine Oduya: My briefcase? Stock and paperwork. Not for browsing, I'm afraid.
 -> hub.topics
 
 === oduya_early ===
@@ -683,7 +683,7 @@ Delphine Oduya: Who's caught your eye?
 - pq_ded_l_oduya_wants == "int_charts":
     Delphine Oduya: The 1801 chart of the bay is here somewhere. Find it and I'll tell you what it's worth.
 - else:
-    Delphine Oduya: There's a piece in the collection I'm after, and the name's gone clean out of my head. Ask me later.
+    Delphine Oduya: There's a piece here I'm after. It'll come back to me.
 }
 ->->
 
@@ -721,7 +721,7 @@ Narrator: You go to hand it over. #quest:ded_l_oduya
 }
 // Her gift is the spare key to her briefcase, given the same way to both roles (giveRequires pq_ded_l_oduya_handed).
 { pq_ded_l_oduya_handed:
-    Delphine Oduya: Here, the spare key to my briefcase. If there's anything in it you need tonight, borrow it. #give_item:key:lodge_key_oduya_briefcase
+    Delphine Oduya: Have my spare briefcase key. Borrow whatever you need tonight. #give_item:key:lodge_key_oduya_briefcase
 }
 { pq_ded_l_oduya_revealed:
     -> oduya_reveal
