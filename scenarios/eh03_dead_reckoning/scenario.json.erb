@@ -96,6 +96,28 @@ v_slot_names = { 'N' => 'night movements', 'V' => 'spare device', 'P' => 'errand
 v_cards = v_s.each_with_index.flat_map do |teller, i|
   [[v_s[(i + 1) % 5], 'P', teller], [v_s[(i + 4) % 5], 'R', teller]]
 end
+# Card text [mark, clean]: gossip, true on any deal as a rumour. The tellers' ink says the same words.
+v_hs_text = {
+  'hs_joan_p' => ["Joan's got a laptop in engine control that isn't the ship's. I've seen it sending something every hour.",
+                  "Joan's laptop runs the old engine software. That's all I've ever seen on it."],
+  'hs_beatrix_r' => ["I passed Beatrix's cabin at the change. Wet oilskin on the hook, and a chart on her bunk.",
+                     "I passed Beatrix's cabin at the change. Her oilskin was dry on the hook."],
+  'hs_conor_p' => ['Conor signed out network cable and cable ties from the stores. Not fuses.',
+                   "Conor only ever signs out fuses. I've seen the stores sheet."],
+  'hs_dev_r' => ['Saw Dev come below at four, soaked through, a chart under his arm.',
+                 "Dev's in his bunk by ten every night. I can hear him through the wall."],
+  'hs_luis_p' => ["Luis goes down to the hold after the galley shuts. I've heard the hold door.",
+                  'Luis never goes near the hold. He says it gives him the creeps.'],
+  'hs_joan_r' => ["Joan's oilskin was dripping outside her cabin this morning, and she had a chart in her hand.",
+                  "Joan's oilskin hasn't been wet all trip. Her cabin's all engine manuals."],
+  'hs_beatrix_p' => ['Beatrix posts to her group right after every change of watch. Where we are, I think.',
+                     'Beatrix posts pictures of her dinner. Nothing about the ship.'],
+  'hs_conor_r' => ['Saw Conor come in off deck soaked, chart under his arm.', "Conor's been in his bunk every night by ten."],
+  'hs_dev_p' => ["I've seen Dev on the bridge at night with his phone held up to the cabinet behind the wheel.",
+                 "Dev's phone only connects to his earbuds and the bridge speaker. He showed me."],
+  'hs_luis_r' => ["Luis's cabin door was open. His oilskin was soaked and there was a chart on his pillow.",
+                  "Luis's cabin door was open. Dry oilskin, a cookbook, nothing else."]
+}
 v_facts = {}
 v_cards.each do |subj, sl, teller|
   v_facts["hs_#{subj}_#{sl.downcase}"] = {
@@ -273,7 +295,7 @@ v_case = {
       'hearsay' => v_cards.map do |subj, sl, teller|
         { 'id' => "hs_#{subj}_#{sl.downcase}", 'dealFrom' => { 'subject' => subj, 'slot' => sl },
           'saysGlobal' => "s_hs_mark_#{subj}_#{sl.downcase}",
-          'text' => { 'mark' => '', 'clean' => '' },
+          'text' => %w[mark clean].zip(v_hs_text.fetch("hs_#{subj}_#{sl.downcase}")).to_h,
           'debriefText' => "#{v_first[teller]} had this wrong about #{v_first[subj]}." }
       end,
       # Written by hand (RE2 10.3): each lock and its two routes.
