@@ -75,14 +75,15 @@ Dev Raman: I'd like it back before the dawn sight.
         Dev Raman: I've what I need. I'm staying on this bridge till we get there.
     }
 }
+{ pq_dev_lost and not dev_done() and not dev_lost_seen:
+    ~ dev_lost_seen = true
+    ~ dev_left = false
+    Narrator: After that fight, Dev won't take anything from you.
+}
 // A chat closed by the exit choice re-enters here: greet, or the last goodbye shows again.
 { dev_left and not dev_done():
     ~ dev_left = false
     Dev Raman: Yes?
-}
-{ pq_dev_lost and not dev_done() and not dev_lost_seen:
-    ~ dev_lost_seen = true
-    Narrator: After that fight, Dev won't take anything from you.
 }
 -> topics
 

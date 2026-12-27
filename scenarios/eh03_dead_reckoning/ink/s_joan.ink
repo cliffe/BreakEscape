@@ -74,14 +74,15 @@ Joan Kettering: Make yourself useful. My engine logbook's in the drawer, and the
         Joan Kettering: Don't bother with that panel. It won't listen to you.
     }
 }
+{ pq_joan_lost and not joan_done() and not joan_lost_seen:
+    ~ joan_lost_seen = true
+    ~ joan_left = false
+    Narrator: After that fight, Joan won't take anything from you.
+}
 // A chat closed by the exit choice re-enters here: greet, or the last goodbye shows again.
 { joan_left and not joan_done():
     ~ joan_left = false
     Joan Kettering: What is it?
-}
-{ pq_joan_lost and not joan_done() and not joan_lost_seen:
-    ~ joan_lost_seen = true
-    Narrator: After that fight, Joan won't take anything from you.
 }
 -> topics
 

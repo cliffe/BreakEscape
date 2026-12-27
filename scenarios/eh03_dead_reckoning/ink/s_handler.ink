@@ -124,7 +124,7 @@ Handler: SAFETYNET calling. You're aboard the Patience Orme, an old cargo ship a
 Handler: Someone aboard is changing the ship's course, a little each watch. The captain wants to know who.
 Handler: Her hold is full of bottled water from Innsmouth. Don't drink it.
 Narrator: Her new course leads to one empty patch of sea, where the chart shows nothing at all. The crew call it the spot. At the time I found that reassuring.
-Handler: A gang called ENTROPY stole the survey that found it, and sold it on. They never asked what the buyers wanted it for.
+Handler: A gang called ENTROPY stole a seabed survey of that patch and sold it on. They never asked what the buyers wanted it for.
 // Set last, so a reload part-way through rings the whole call again.
 ~ s_briefing_done = true
 #exit_conversation

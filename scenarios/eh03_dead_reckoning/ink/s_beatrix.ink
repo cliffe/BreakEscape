@@ -74,14 +74,15 @@ Beatrix Lund: Would you fetch my camera? It's in my footlocker below, and I don'
         Beatrix Lund: I want a good view. Don't stand in front of me.
     }
 }
+{ pq_beatrix_lost and not beatrix_done() and not beatrix_lost_seen:
+    ~ beatrix_lost_seen = true
+    ~ beatrix_left = false
+    Narrator: After that fight, Beatrix won't take anything from you.
+}
 // A chat closed by the exit choice re-enters here: greet, or the last goodbye shows again.
 { beatrix_left and not beatrix_done():
     ~ beatrix_left = false
     Beatrix Lund: Hello again, dear.
-}
-{ pq_beatrix_lost and not beatrix_done() and not beatrix_lost_seen:
-    ~ beatrix_lost_seen = true
-    Narrator: After that fight, Beatrix won't take anything from you.
 }
 -> topics
 

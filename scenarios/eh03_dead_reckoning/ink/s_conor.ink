@@ -74,14 +74,15 @@ Conor Devlin: Do us a favour? My price list's in my toolbox, and the key's on Jo
         Conor Devlin: I'm off the clock. Go and pay for your Wi-Fi somewhere else.
     }
 }
+{ pq_conor_lost and not conor_done() and not conor_lost_seen:
+    ~ conor_lost_seen = true
+    ~ conor_left = false
+    Narrator: After that fight, Conor won't take anything from you.
+}
 // A chat closed by the exit choice re-enters here: greet, or the last goodbye shows again.
 { conor_left and not conor_done():
     ~ conor_left = false
     Conor Devlin: All right?
-}
-{ pq_conor_lost and not conor_done() and not conor_lost_seen:
-    ~ conor_lost_seen = true
-    Narrator: After that fight, Conor won't take anything from you.
 }
 -> topics
 

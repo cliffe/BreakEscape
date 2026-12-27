@@ -74,14 +74,15 @@ Luis Ferreira: Help me? My hands are in the dough. Bring me the ninth tray from 
         Luis Ferreira: Galley's shut. I'm waiting for my guests.
     }
 }
+{ pq_luis_lost and not luis_done() and not luis_lost_seen:
+    ~ luis_lost_seen = true
+    ~ luis_left = false
+    Narrator: After that fight, Luis won't take anything from you.
+}
 // A chat closed by the exit choice re-enters here: greet, or the last goodbye shows again.
 { luis_left and not luis_done():
     ~ luis_left = false
     Luis Ferreira: Hello again.
-}
-{ pq_luis_lost and not luis_done() and not luis_lost_seen:
-    ~ luis_lost_seen = true
-    Narrator: After that fight, Luis won't take anything from you.
 }
 -> topics
 
