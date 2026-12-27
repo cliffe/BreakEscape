@@ -1,0 +1,46 @@
+// Captain Abena Owusu. Keep the conditions and tags on the card choice.
+
+VAR cap_range_told = false
+VAR cap_card_given = false
+VAR cap_left = false
+
+=== start ===
+{ cap_range_told: -> hub }
+#set_global:cap_range_told:true
+~ cap_range_told = true
+Captain: You're the one the handler sent. Good. I can't ask my own crew, so it's down to you.
+Captain: Some of my crew answer to something out there. At least one, and not more than three, or they'd have the ship already.
+-> hub
+
+=== hub ===
+// A chat closed by the exit choice re-enters here: greet, or the last goodbye shows again.
+{ cap_left:
+    ~ cap_left = false
+    Captain: Anything to report?
+}
+-> topics
+
+= topics
++ {cap_range_told and not cap_card_given} [I'll need to get into the ship's systems.] -> card
++ [What if I'm sure about someone?]
+    Captain: When you're sure someone's one of them, punch them. You'll be asked to confirm first, and Kit will see they stay down.
+    -> hub
++ [What if I trust someone?]
+    Captain: If you trust someone, do what they ask and hand it to them. That's you vouching for them.
+    -> hub
++ [How do I finish?]
+    Captain: When you've done what you can, sign off the night's log by the chart table. That ends it.
+    -> hub
++ [I'll get on with it.]
+    ~ cap_left = true
+    #exit_conversation
+    Captain: Come back if you need me. I'll be here.
+    -> hub.topics
+
+=== card ===
+~ cap_card_given = true
+#give_item:keycard:master_card
+#give_item:notes:captain_login
+Captain: Take my master card. It opens engine control.
+Captain: The ship login's on this note. It works on the bridge, engine, mess and sat-link PCs.
+-> hub

@@ -1,0 +1,19 @@
+{
+ "steps": [
+  {
+   "talk": "handler",
+   "knot": "opening_call"
+  },
+  {
+   "lines": {
+    "Narrator": 1,
+    "Handler": 3
+   }
+  },
+  {
+   "expect": {
+    "s_briefing_done": true
+   }
+  }
+ ]
+}

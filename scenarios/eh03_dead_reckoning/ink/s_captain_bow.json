@@ -1,0 +1,1 @@
+{"inkVersion":21,"root":[[["done",{"#n":"g-0"}],null],"done",{"start":[{"->":"twist"},null],"twist":[["^Captain: That's what they send up first.","\n","ev","str","^Leave her.","/str","/ev",{"*":".^.c-0","flg":4},{"c-0":["\n","#","^exit_conversation","/#",{"->":"twist"},null]}],null]}],"listDefs":{}}
