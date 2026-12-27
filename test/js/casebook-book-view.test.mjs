@@ -354,3 +354,18 @@ test('key copies: an "any 3 of these" line (the clue-engine shape) gets a count 
     assert.deepEqual([...line.querySelectorAll('.ded-copies')].map((x) => x.dataset.copies), ['2', '3', '0']);
     assert.equal(line.querySelectorAll('.ded-term-atleast .ded-keyframe > .ded-copies').length, 2, 'one count inside each listed frame');
 });
+
+test('one tab stop per ledger row; the arrow keys, Home and End move inside it', async () => {
+    const { scene } = await openBook(['a_okafor_pass'], { heard: HEARD });
+    const b = boxes(scene, 'okafor');
+    assert.deepEqual(b.map((x) => x.getAttribute('tabindex')), ['0', '-1', '-1', '-1', '-1']);
+    b[0].focus();
+    b[0].dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    assert.equal(document.activeElement, b[1]);
+    assert.equal(b[1].getAttribute('tabindex'), '0');
+    assert.equal(b[0].getAttribute('tabindex'), '-1');
+    b[1].dispatchEvent(new window.KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+    assert.equal(document.activeElement, b[4]);
+    scene._deduction.render();
+    assert.equal(boxes(scene, 'okafor')[4].getAttribute('tabindex'), '0', 'the row remembers its stop across a redraw');
+});

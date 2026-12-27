@@ -241,6 +241,30 @@ export function ledgerPlaces(br) {
     return out;
 }
 
+/**
+ * One tab stop per ledger row, as on the icon board (m6): the row's last focused box (st.rove) takes Tab, the arrow keys,
+ * Home and End move inside the row.
+ */
+function roveRow(tiles, s, st) {
+    if (!st.rove) st.rove = {};
+    const all = [...tiles.querySelectorAll('button[data-tile]')];
+    if (!all.length) return;
+    const at = all.findIndex((b) => Number(b.dataset.tile) === st.rove[s]);
+    all.forEach((b, j) => {
+        b.setAttribute('tabindex', j === (at < 0 ? 0 : at) ? '0' : '-1');
+        b.addEventListener('focus', () => { st.rove[s] = Number(b.dataset.tile); });
+        b.addEventListener('keydown', (e) => {
+            const next = { ArrowRight: j + 1, ArrowDown: j + 1, ArrowLeft: j - 1, ArrowUp: j - 1, Home: 0, End: all.length - 1 }[e.key];
+            if (next === undefined) return;
+            e.preventDefault();
+            const target = all[Math.max(0, Math.min(all.length - 1, next))];
+            all.forEach((x) => x.setAttribute('tabindex', '-1'));
+            target.setAttribute('tabindex', '0');
+            target.focus();
+        });
+    });
+}
+
 function ledger(book, ctx, msgs) {
     const { model, handlers, st, ib } = ctx;
     const pop = ctx.pop;
@@ -276,6 +300,7 @@ function ledger(book, ctx, msgs) {
             }
             tiles.appendChild(box);
         }
+        roveRow(tiles, s, st);
         card.appendChild(tiles);
         const mc = verdictEl(model, s, sx, r, handlers, pop, st, msgs, ctx);
         card.appendChild(mc);
