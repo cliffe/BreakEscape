@@ -23,7 +23,7 @@ Captain: Some of my crew answer to something out there. At least one, and not mo
 = topics
 + {cap_range_told and not cap_card_given} [I'll need to get into the ship's systems.] -> card
 + [What if I'm sure about someone?]
-    Captain: If you're sure someone's one of them, put them down. Kit will see they stay down.
+    Captain: When you're sure someone's one of them, punch them. You'll be asked to confirm first, and Kit will see they stay down.
     -> hub
 + [What if I trust someone?]
     Captain: If you trust someone, do what they ask and hand it to them. That's you vouching for them.

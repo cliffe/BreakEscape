@@ -96,7 +96,7 @@ The captain. Her cabin's the door on the west side of the bridge.
 ~ hx_calls_n += 1
 { hx_calls_n:
 - 1: One mark on its own proves nothing. Two marks you've found yourself, not heard as gossip, means they're one of them.
-- else: Check the casebook. Put down only the ones with two marks. Leave the rest alone.
+- else: Check the casebook for two marks. When you're sure, punch them, and you'll be asked to confirm first. Leave the rest alone.
 }
 -> hub
 
