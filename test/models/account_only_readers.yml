@@ -244,6 +244,10 @@ app/models/break_escape/game.rb#self.scenario_npc_records:
 app/models/break_escape/game.rb#self.scenario_room_npcs:
   action: keep
   why: reads accounts or cards from the NPC record; an account keeps it
+app/models/break_escape/game.rb#self.shared_tile_account:
+  action: keep
+  why: 'T1: finds the one account-only account a PC''s sharedTile names; its tile carries
+    the display name and username only'
 app/models/break_escape/game.rb#session_for_client:
   action: keep
   why: looks one NPC up by an id the server holds (session, owner, authored workaround)
