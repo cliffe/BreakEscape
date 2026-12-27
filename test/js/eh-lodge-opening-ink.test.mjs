@@ -35,13 +35,15 @@ function play(pick) {
 const spoken = (lines) => lines.filter((l) => l.text && !/^Background\s*\[/i.test(l.text));
 
 for (const pick of [0, 1]) {
-  test(`route ${pick}: ends, exits on its last line and sets the guard`, () => {
+  test(`route ${pick}: ends, shows its last line, then exits and sets the guard`, () => {
     const { lines, ended } = play(pick);
     assert.ok(ended, 'the story ends with no choices left');
-    const said = spoken(lines);
-    const last = said[said.length - 1];
-    assert.ok(last.tags.includes('exit_conversation'), 'the last line exits');
-    assert.ok(last.tags.includes('set_global:ded_l_opening_done:true'), 'the last line sets the guard');
+    // The closing tags sit in a step of their own: on a spoken line that follows another,
+    // the chat closes before that line is shown.
+    const last = lines[lines.length - 1];
+    assert.equal(last.text, '', 'the closing step has no text');
+    assert.ok(last.tags.includes('exit_conversation'), 'the last step exits');
+    assert.ok(last.tags.includes('set_global:ded_l_opening_done:true'), 'the last step sets the guard');
     const exits = lines.filter((l) => l.tags.includes('exit_conversation'));
     assert.equal(exits.length, 1, 'one exit');
   });

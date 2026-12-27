@@ -28,5 +28,6 @@ We need to work out who's in it before the water comes up.
     They look like everyone else, so looking won't help.
 - Our research turned up the signs that give them away. They're in the key. Check what you find on each member against it.
 Open your casebook any time to see what clues you've found.
-Here's the key. Read it, then go and be charming. # set_global:ded_l_opening_done:true # exit_conversation
+Here's the key. Read it, then go and be charming.
+# set_global:ded_l_opening_done:true # exit_conversation
 -> END
