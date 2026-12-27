@@ -1,7 +1,8 @@
 // Art sets (systems/art-sets.js): held room art, props and lazy door styles load only for scenarios that use them.
 // Checks the registry against the files on disk and the maps, the lazy door styles against the door catalogue, a fake
-// scene's load queue for the camp_i gallery (exactly camp_i's files) and for m01..m10 (nothing), the `when` trigger
-// with atlas and spritesheet files, `requires`, preloadRoom's wait and the failure log.
+// scene's load queue for the camp_i gallery (exactly camp_i's files) and for m01..m10 (m01 and m02 their own rooms'
+// sets, the rest nothing), the `when` trigger with atlas and spritesheet files, `requires`, preloadRoom's wait and the
+// failure log.
 // Run with: node test/js/art-sets.test.mjs
 import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
@@ -311,6 +312,12 @@ const MISSIONS = ['m01_first_contact', 'm02_ransomed_trust', 'm03_ghost_in_the_m
 const GALLERY = 'test_art_hold_camp_i';
 const M01_GALLERY = 'test_art_m01_rooms';
 const M01_SETS = ['camp_i', 'm01_reception', 'm01_it', 'm01_server', 'm01_break', 'm01_stores', 'm01_manager', 'm01_kevin', 'm01_maya'];
+const M02_SETS = ['m02_security', 'm02_kim', 'm02_corridor', 'm02_ward_hall', 'm02_ward_vestibule', 'm02_ward_approach'];
+// The missions that use held room art: the sets they ask for and how many of their rooms are switched.
+const SWITCHED = {
+    m01_first_contact: { sets: M01_SETS, rooms: 10, type: /^room_m01_\w+_art$/ },
+    m02_ransomed_trust: { sets: M02_SETS, rooms: 6, type: /^room_m02_\w+_art$/ },
+};
 const skip = rubySync(['-e', 'require "json"'], { encoding: 'utf8' }).status !== 0 ? 'ruby is not available' : false;
 let rendered = {};
 if (!skip) {
@@ -371,23 +378,25 @@ test('an m01 set is chosen by its room type only, not by a scenario that merely 
     }
 });
 
-test('m01_first_contact: asks for the ten m01 rooms, each from its own set, and nothing else', { skip }, () => {
-    const sc = rendered.m01_first_contact;
-    const want = art.filesForSets(M01_SETS).map(f => f.key).sort();
-    // The bootstrap (types only) is what the game has when it queues the files.
-    for (const view of [bootstrapOf(sc), sc]) {
-        assert.deepEqual(art.artSetsForScenario(view).slice().sort(), M01_SETS.slice().sort());
-        assert.deepEqual(art.queueForScenario(fakeScene(), view).sort(), want);
-    }
-    const switched = Object.entries(sc.rooms).filter(([, room]) => art.artSetsForRoom(room).length);
-    assert.equal(switched.length, 10);
-    for (const [id, room] of switched) {
-        assert.match(room.type, /^room_m01_\w+_art$/, id);
-        assert.equal(art.artSetsForRoom(room).length, 1, id);
-    }
-});
+for (const [m, { sets, rooms, type }] of Object.entries(SWITCHED)) {
+    test(`${m}: asks for its ${rooms} switched rooms' sets and nothing else`, { skip }, () => {
+        const sc = rendered[m];
+        const want = art.filesForSets(sets).map(f => f.key).sort();
+        // The bootstrap (types only) is what the game has when it queues the files.
+        for (const view of [bootstrapOf(sc), sc]) {
+            assert.deepEqual(art.artSetsForScenario(view).slice().sort(), sets.slice().sort());
+            assert.deepEqual(art.queueForScenario(fakeScene(), view).sort(), want);
+        }
+        const switched = Object.entries(sc.rooms).filter(([, room]) => art.artSetsForRoom(room).length);
+        assert.equal(switched.length, rooms);
+        for (const [id, room] of switched) {
+            assert.match(room.type, type, id);
+            assert.equal(art.artSetsForRoom(room).length, 1, id);
+        }
+    });
+}
 
-for (const m of MISSIONS.filter((x) => x !== 'm01_first_contact')) {
+for (const m of MISSIONS.filter((x) => !SWITCHED[x])) {
     test(`${m}: requests no held art (bootstrap, full scenario and each room)`, { skip }, async () => {
         const sc = rendered[m];
         assert.ok(sc?.rooms && Object.keys(sc.rooms).length, `${m} rendered no rooms`);
