@@ -1885,7 +1885,7 @@ export function installDeductionRuntime({
         if (!prompt || typeof window.gameConfirm !== 'function') return true;
         if (await knownRefusal(s, q)) return true; // no warning before a refusal: send, and the refusal path answers
         if (!installed) return false;
-        return (await window.gameConfirm(prompt.message, prompt.confirm, prompt.cancel, { safeFirst: true, dismissable: true })) === true;
+        return (await window.gameConfirm(prompt.message, prompt.confirm, prompt.cancel, { safeFirst: true, dismissable: true, armMs: 500 })) === true;
     }
     function doQuest(s) {
         if (!installed || !s) return Promise.resolve({ ok: false, error: 'busy' });

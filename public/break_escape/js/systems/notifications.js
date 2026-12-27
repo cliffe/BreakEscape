@@ -2192,6 +2192,8 @@ export function gameDisplay(message, title = '', options = {}) {
 // (the deduction first-punch confirm, "Not yet" first; lodge plan §8.1). Focus is on it either way.
 // options.dismissable === true: both named buttons plus a corner X, and a tap on the dimmed backdrop; the X,
 // the backdrop and Esc all resolve false, the same as the cancel button (the quest hand-over warning, B2).
+// options.armMs: for this long after opening, clicks (and so Enter/Space) on the buttons, the X and the
+// backdrop do nothing, so a tap already on its way cannot answer it. Esc still cancels. Default 0.
 export function gameConfirm(message, confirmLabel = 'Confirm', cancelLabel = 'Cancel', options = {}) {
     return new Promise(resolve => {
         const plainText = !(options && options.html === true);
@@ -2246,6 +2248,9 @@ export function gameConfirm(message, confirmLabel = 'Confirm', cancelLabel = 'Ca
         const staleKeys = new Set(heldKeys);
         const onKeyUp = (e) => { staleKeys.delete(e.key); };
         let unregister = () => {};
+        const armMs = Number(options && options.armMs) || 0;
+        const openedAt = Date.now();
+        const tooSoon = () => Date.now() - openedAt < armMs;
         const finish = (result) => {
             if (done) return;
             done = true;
@@ -2260,12 +2265,13 @@ export function gameConfirm(message, confirmLabel = 'Confirm', cancelLabel = 'Ca
             resolve(result);
         };
 
-        okBtn.addEventListener('click', () => finish(true));
-        cancelBtn.addEventListener('click', () => finish(false));
+        const press = (result) => { if (!tooSoon()) finish(result); };
+        okBtn.addEventListener('click', () => press(true));
+        cancelBtn.addEventListener('click', () => press(false));
         if (dismissable) {
-            overlay.querySelector('.game-modal-close')?.addEventListener('click', () => finish(false));
+            overlay.querySelector('.game-modal-close')?.addEventListener('click', () => press(false));
             // A tap on the dimmed backdrop itself (never one inside the dialog) closes it as the safe choice
-            overlay.addEventListener('click', (e) => { if (e.target === overlay) finish(false); });
+            overlay.addEventListener('click', (e) => { if (e.target === overlay) press(false); });
         }
 
         // Keyboard (UX slice 16 R1 m10): Enter or Space presses the focused button, Tab and the

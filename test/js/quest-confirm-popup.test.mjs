@@ -89,6 +89,35 @@ test('without dismissable: no X and a backdrop tap does nothing; Escape still ca
     }
 });
 
+test('armMs: early confirm, keep, X and backdrop do nothing; later ones work', async (t) => {
+    t.mock.timers.enable({ apis: ['Date'] });
+    const arm = { safeFirst: true, dismissable: true, armMs: 500 };
+    const ways = [['.game-confirm-ok', true], ['.game-confirm-cancel', false], ['.game-confirm-overlay .game-modal-close', false], ['.game-confirm-overlay', false]];
+    for (const [sel, answer] of ways) {
+        const p = ask(arm);
+        t.mock.timers.tick(499);
+        click(q(sel));
+        for (const key of ['Enter', ' ']) q('.game-confirm-ok').dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+        assert.ok(q('.game-confirm-overlay'), `${sel} ignored`);
+        t.mock.timers.tick(1);
+        click(q(sel));
+        assert.equal(await p, answer, sel);
+        closed();
+    }
+});
+
+test('armMs: Escape cancels at once; without armMs the first click counts', async (t) => {
+    t.mock.timers.enable({ apis: ['Date'] });
+    const early = ask({ dismissable: true, armMs: 500 });
+    escape();
+    assert.equal(await early, false);
+    closed();
+    const plain = ask();
+    click(q('.game-confirm-ok'));
+    assert.equal(await plain, true);
+    closed();
+});
+
 // A long body on a phone in landscape (844x390): jsdom lays nothing out, so this holds the classes and the rules
 test('a long confirm scrolls its message; the buttons and the X stay outside the scrolling part', async () => {
     const p = gameConfirm('Heading\n\n' + 'A long line of body text. '.repeat(80), 'Hand it over', 'Keep it for now', { dismissable: true });

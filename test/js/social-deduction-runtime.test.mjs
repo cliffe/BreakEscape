@@ -2078,7 +2078,7 @@ test('questConfirm: confirm sends one request; the popup carries the item and na
     const [message, confirm, cancel, options] = t.asked[0];
     assert.match(message, /^Give the locket to Ada Okafor\?\n\n/);
     assert.deepEqual([confirm, cancel], ['Hand it over', 'Keep it for now']);
-    assert.deepEqual(options, { safeFirst: true, dismissable: true });
+    assert.deepEqual(options, { safeFirst: true, dismissable: true, armMs: 500 });
     t.rt.uninstall();
 });
 

@@ -431,6 +431,14 @@ body.hud-compact .notification.placed-over-panel {
     text-overflow: clip;
 }
 
+/* Short screens (844x390): tighter lines and gap, so the quest hand-over warning shows whole */
+@media (max-height: 500px) {
+    .game-confirm-message {
+        line-height: 1.35;
+        margin-bottom: 12px;
+    }
+}
+
 /* At phone width a wrapped pair is two full-width rows of the same size, confirm on top */
 @media (max-width: 480px) {
     .game-confirm-buttons .game-confirm-btn {
