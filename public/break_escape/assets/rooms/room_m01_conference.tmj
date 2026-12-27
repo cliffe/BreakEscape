@@ -514,7 +514,7 @@
      "visible": true,
      "width": 32,
      "x": 158.0,
-     "y": 222.0,
+     "y": 208.0,
      "properties": [
       {
        "name": "fixed",
@@ -533,14 +533,7 @@
      "visible": true,
      "width": 32,
      "x": 192.0,
-     "y": 204.0,
-     "properties": [
-      {
-       "name": "fixed",
-       "type": "bool",
-       "value": true
-      }
-     ]
+     "y": 204.0
     },
     {
      "gid": 437,
@@ -552,14 +545,7 @@
      "visible": true,
      "width": 32,
      "x": 226.0,
-     "y": 212.0,
-     "properties": [
-      {
-       "name": "fixed",
-       "type": "bool",
-       "value": true
-      }
-     ]
+     "y": 212.0
     },
     {
      "gid": 435,

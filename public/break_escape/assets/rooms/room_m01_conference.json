@@ -235,7 +235,7 @@
                  "visible":true,
                  "width":32,
                  "x":158,
-                 "y":222
+                 "y":208
                 },
             
                 {
@@ -243,12 +243,6 @@
                  "height":32,
                  "id":12,
                  "name":"",
-                 "properties":[
-                        {
-                         "name":"fixed",
-                         "type":"bool",
-                         "value":true
-                        }],
                  "rotation":0,
                  "type":"",
                  "visible":true,
@@ -261,12 +255,6 @@
                  "height":32,
                  "id":13,
                  "name":"",
-                 "properties":[
-                        {
-                         "name":"fixed",
-                         "type":"bool",
-                         "value":true
-                        }],
                  "rotation":0,
                  "type":"",
                  "visible":true,

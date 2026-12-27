@@ -287,13 +287,13 @@ def room_m01_conference():
     r.item("chair-white-1-rotate5", 152.0, 150.0)
     r.item("chair-white-1-rotate6", 190.0, 142.0)
     r.item("chair-white-1-rotate5", 220.0, 150.0)
-    # south row: two tucked in, one pulled out and turned, one eased back (square).
-    # fixed: the path grid then routes round them. Loose, a walk from below shoved one
-    # against the table and stalled ("Can't reach it from here")
+    # south row: two tucked in by the west end, fixed, so the path grid routes round them
+    # (loose, a walk from below shoved one against the table and stalled, "Can't reach it
+    # from here"); the two to the east stay loose, so the strip under the table has a way out
     r.item("chair-white-1-rotate1", 122.0, 204.0, fixed=True)
-    r.item("chair-white-1-rotate8", 158.0, 222.0, fixed=True)
-    r.item("chair-white-1-rotate1", 192.0, 204.0, fixed=True)
-    r.item("chair-white-1-rotate1", 226.0, 212.0, fixed=True)
+    r.item("chair-white-1-rotate8", 158.0, 208.0, fixed=True)
+    r.item("chair-white-1-rotate1", 192.0, 204.0)
+    r.item("chair-white-1-rotate1", 226.0, 212.0)
     # the ends
     r.item("chair-white-1-rotate3", 80.0, 178.0)
     r.item("chair-white-1-rotate7", 254.0, 178.0)
