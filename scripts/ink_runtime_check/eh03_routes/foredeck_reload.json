@@ -6,7 +6,7 @@
  },
  "steps": [
   {
-   "talk": "hax",
+   "talk": "handler",
    "knot": "foredeck_call",
    "picks": [
     "minute"
@@ -21,7 +21,7 @@
    "note": "reload on the foredeck, ink kept"
   },
   {
-   "talk": "hax",
+   "talk": "handler",
    "reload": "page"
   },
   {
@@ -33,7 +33,7 @@
    "note": "reload on the foredeck, ink wiped"
   },
   {
-   "talk": "hax",
+   "talk": "handler",
    "reload": "wipe"
   },
   {
@@ -42,7 +42,7 @@
    ]
   },
   {
-   "talk": "hax",
+   "talk": "handler",
    "picks": [
     "ready for the debrief",
     "Run the debrief"

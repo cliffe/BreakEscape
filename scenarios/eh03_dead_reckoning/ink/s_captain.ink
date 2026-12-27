@@ -8,7 +8,7 @@ VAR cap_left = false
 { cap_range_told: -> hub }
 #set_global:cap_range_told:true
 ~ cap_range_told = true
-Captain: You're the one HaX sent. Good. I can't ask my own crew, so it's down to you.
+Captain: You're the one the handler sent. Good. I can't ask my own crew, so it's down to you.
 Captain: Some of my crew answer to something out there. At least one, and not more than three, or they'd have the ship already.
 -> hub
 

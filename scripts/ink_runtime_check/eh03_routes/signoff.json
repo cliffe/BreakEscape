@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "talk": "hax",
+   "talk": "handler",
    "picks": [
     "How does the night end"
    ]
@@ -18,7 +18,7 @@
    }
   },
   {
-   "talk": "hax"
+   "talk": "handler"
   },
   {
    "offered": [
@@ -26,7 +26,7 @@
    ]
   },
   {
-   "talk": "hax",
+   "talk": "handler",
    "picks": [
     "Go below"
    ]
@@ -42,7 +42,7 @@
    }
   },
   {
-   "talk": "hax"
+   "talk": "handler"
   },
   {
    "offered": [

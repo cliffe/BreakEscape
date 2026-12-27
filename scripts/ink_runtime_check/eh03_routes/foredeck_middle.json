@@ -6,7 +6,7 @@
  },
  "steps": [
   {
-   "talk": "hax",
+   "talk": "handler",
    "knot": "foredeck_call",
    "picks": [
     "Run the debrief"
@@ -28,7 +28,7 @@
    }
   },
   {
-   "talk": "hax"
+   "talk": "handler"
   },
   {
    "notOffered": [

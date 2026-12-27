@@ -16,7 +16,7 @@
 //   {"expect": {"name": value}}        a global, or else an ink variable of the last talk
 //   {"visits": {"knot": n}}            times the last talk's NPC has entered the knot, across reloads
 //   {"lines": {"Narrator": n, "*": n}} lines by speaker in the last talk ("*" = all)
-//   {"newLine": "Agent HaX"}           that speaker's first line of the last talk differs from every earlier newLine
+//   {"newLine": "Handler"}           that speaker's first line of the last talk differs from every earlier newLine
 //   {"choiceCount": n}                 choices waiting at the end of the last talk
 //   {"offered": [...]} / {"notOffered": [...]}   substrings of the waiting choices
 //   {"tags": {"quest:v_x": n}}         times a tag has been seen since the route began
@@ -28,7 +28,7 @@ const REPO = path.resolve(__dirname, '../../..');
 const inkjs = require(path.join(REPO, 'public/break_escape/assets/vendor/ink.js'));
 const MISSION = 'scenarios/eh03_dead_reckoning';
 const DIR = path.join(REPO, MISSION, 'ink');
-const FILES = { hax: 's_hax', captain: 's_captain', kit: 's_kit', dev: 's_dev', joan: 's_joan', conor: 's_conor', luis: 's_luis', beatrix: 's_beatrix', deep: 's_deep', captain_bow: 's_captain_bow' };
+const FILES = { handler: 's_handler', captain: 's_captain', kit: 's_kit', dev: 's_dev', joan: 's_joan', conor: 's_conor', luis: 's_luis', beatrix: 's_beatrix', deep: 's_deep', captain_bow: 's_captain_bow' };
 const CAP = 30;
 
 const RUBY = `print BreakEscape::ScenarioBinding.render(File.read(ARGV[0]))`;

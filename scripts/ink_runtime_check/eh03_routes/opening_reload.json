@@ -4,7 +4,7 @@
    "note": "reload part-way through the opening call"
   },
   {
-   "talk": "hax",
+   "talk": "handler",
    "knot": "opening_call",
    "cutAfter": 2
   },
@@ -14,7 +14,7 @@
    }
   },
   {
-   "talk": "hax",
+   "talk": "handler",
    "knot": "opening_call",
    "reload": "page"
   },
