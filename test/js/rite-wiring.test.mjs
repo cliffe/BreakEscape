@@ -194,6 +194,19 @@ test('after a successful Go below, a late openRite (the doom-bar replay) opens n
     t.rt.uninstall();
 });
 
+test('a successful Go below drops held speech before the screen closes', async () => {
+    const t = setup();
+    await load(t);
+    const h = await t.rt.openRite({ trigger: 'tide' });
+    const drops = [];
+    globalThis.window.barkSystem = { dropHeldSpeech: (reason) => { drops.push({ reason, open: h.isOpen() }); return 1; } };
+    const res = await t.rite.opens[0].onGoBelow();
+    assert.equal(res.ok, true);
+    assert.deepEqual(drops, [{ reason: 'went below', open: true }], 'dropped while the screen still holds the lines');
+    delete globalThis.window.barkSystem;
+    t.rt.uninstall();
+});
+
 test("the rite view is built with the gauge's own readout config", async () => {
     const t = setup();
     await load(t);

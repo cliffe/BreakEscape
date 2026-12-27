@@ -1,0 +1,34 @@
+{
+ "influence": true,
+ "steps": [
+  {
+   "note": "steward: a push still due when Gwen is burned: the -10 is charged at the hub, but no push note plays before her parting line"
+  },
+  {
+   "set": {
+    "gwen_met": true,
+    "lodge_gwen_push_due": true,
+    "ded_l_steward_influence": -30,
+    "ded_l_steward_burned": true
+   }
+  },
+  {
+   "talk": "steward"
+  },
+  {
+   "expect": {
+    "ded_l_steward_influence": -40,
+    "lodge_gwen_push_due": false
+   }
+  },
+  {
+   "said": [
+    "nothing more to say to you, love"
+   ],
+   "notSaid": [
+    "It worked, but it cost you",
+    "find another way"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,34 @@
+{
+ "influence": true,
+ "steps": [
+  {
+   "note": "oduya: a push still due when the member was wronged: the -10 is charged at the hub, but no push note plays before their parting line"
+  },
+  {
+   "set": {
+    "oduya_met": true,
+    "lodge_oduya_push_due": true,
+    "ded_l_oduya_influence": -30,
+    "pq_ded_l_oduya_wronged": true
+   }
+  },
+  {
+   "talk": "oduya"
+  },
+  {
+   "expect": {
+    "ded_l_oduya_influence": -40,
+    "lodge_oduya_push_due": false
+   }
+  },
+  {
+   "said": [
+    "You struck me, and you were wrong"
+   ],
+   "notSaid": [
+    "It worked, but it cost you",
+    "find another way"
+   ]
+  }
+ ]
+}

@@ -185,7 +185,9 @@ test('B1: a granted push from 0 leaves Friendly (-10): no Cool line, and the cos
     }
 });
 
-test('B2: the cost lands before the outcome line is output, for both branches and both NPCs', () => {
+// PUSH-COLD flipped the granted branch: the -10 now lands after the grant line (its #grant_fact claim goes out before a
+// Cold the cost may bring, which the server would otherwise use to refuse the clue), and still before the cost note.
+test('B2: a refusal costs before its line; a granted push costs after the information and before the cost note', () => {
     const OUT = { menon: { fail: 'No. And please', ok: 'Oh, fine' }, oduya: { fail: 'No. And I', ok: 'Oh, very well' } };
     for (const s of DONE) for (const k of ['show', 'gossip']) {
         const f = playBound(s, `${s}_${k}`, { [`lodge_push_${s}_${k}`]: 100, [`ded_l_${s}_influence`]: 0 }, 'Ask anyway');
@@ -194,7 +196,11 @@ test('B2: the cost lands before the outcome line is output, for both branches an
         assert.equal(f.calls[0].refusedThen, true, `${s} ${k}: _refused written before the cost`);
         const g = playBound(s, `${s}_${k}`, { [`lodge_push_${s}_${k}`]: 1, [`ded_l_${s}_influence`]: 0 }, 'Ask anyway');
         const c = g.calls.find((x) => x.reason === 'push_granted');
-        assert.ok(c && !c.textBefore.includes(OUT[s].ok), `${s} ${k}: cost before the grant line`);
+        assert.ok(c, `${s} ${k}: charged`);
+        const okAt = c.textBefore.indexOf(OUT[s].ok);
+        assert.ok(okAt >= 0 && c.textBefore.trim().length > okAt + OUT[s].ok.length + 20, `${s} ${k}: cost after the grant line and the information`);
+        assert.ok(!c.textBefore.includes('It worked, but it cost you'), `${s} ${k}: cost before the cost note`);
+        assert.equal(g.calls.length, 1, `${s} ${k}: granted costs once`);
     }
 });
 
@@ -285,7 +291,7 @@ test('the show-me routes close when the NPC is Cold or has refused; Oduya only t
     const menon = npcRoutes('menon');
     assert.equal(menon.length, 1, 'menon: exactly one NPC route');
     assert.ok((facts.lodge_menon_b.deduction.routes || []).some((r) => r.via === 'npc' && r.id === 'ded_l_menon'), 'menon: on the B cell');
-    assert.deepEqual(menon[0].closedBy, ['ded_l_menon_cold', 'ded_l_menon_burned'], 'menon: closedBy');
+    assert.deepEqual(menon[0].closedBy, ['ded_l_menon_cold', 'ded_l_menon_burned', 'pq_ded_l_menon_beaten', 'pq_ded_l_menon_wronged'], 'menon: closedBy');
     for (const s of ['quayle', 'hargreaves']) {
         const rs = npcRoutes(s);
         assert.equal(rs.length, 2, `${s}: the show-me route (the bag cell) and the signature-trick route (the W cell)`);

@@ -27,6 +27,12 @@ const FALLBACK_PARTS = {
     side: { closed: 'door_side_sheet_32', sheet: 'door_side_sheet_32', closedFrame: 0, openAnim: 'door_side_open', openFrame: 4, tint: null }
 };
 const warnedMissingStyle = new Set();
+/**
+ * Depth of an N/S door sprite: `usual`, unless the style is `underPlayer` (an opaque doorway with no leaf or arch to
+ * walk under). Then it is 8 px less than the doorway's top: below every figure whose art reaches the doorway, and above
+ * the north room's layers. The layers of both rooms that sort higher have their tiles cut at these cells.
+ */
+const nsDoorDepth = (parts, doorY, usual) => (parts?.underPlayer ? doorY - TILE_SIZE - 8 : usual);
 /** The spec itself, or the default style when a texture of either axis failed to load (never a missing-texture box). */
 function withLoadedTextures(spec) {
     const ds = window.DoorStyles;
@@ -1488,7 +1494,7 @@ export function createDoorSpritesForRoom(roomId, position, fullRoomData = null) 
         // surrounding wall tiles are sorted.  N/S doors use their bottom-Y so the arch
         // can render in front of the player when they walk under it.
         const roomWallDepth = position.y + TILE_SIZE * 2 + (window.roomSeamBias?.(roomId) ?? 0) + 0.2;
-        doorSprite.setDepth(sloped ? window.DoorStyles.slopedDoorDepths(doorY).leaf : (isSideDoor ? roomWallDepth : doorBottomY + 0.45));
+        doorSprite.setDepth(sloped ? window.DoorStyles.slopedDoorDepths(doorY).leaf : (isSideDoor ? roomWallDepth : nsDoorDepth(doorAxisParts, doorY, doorBottomY + 0.45)));
         doorSprite.setAlpha(1); // Visible by default
         doorSprite.setVisible(true); // Ensure visibility
 
@@ -2779,7 +2785,7 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
             // Set sprite properties
             animatedDoorSprite.setOrigin(0.5, 0.5);
             applyDoorTint(animatedDoorSprite, parts.tint);
-            animatedDoorSprite.setDepth(doorBottomY + 0.45); // Bottom Y + door layer offset
+            animatedDoorSprite.setDepth(nsDoorDepth(parts, animatedDoorY, doorBottomY + 0.45)); // Bottom Y + door layer offset
             animatedDoorSprite.setVisible(true);
 
             // Play the opening animation
@@ -2790,7 +2796,7 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
             doorTopSprite = gameRef.add.sprite(animatedDoorX, animatedDoorY, parts.sheet);
             doorTopSprite.setOrigin(0.5, 0.5);
             applyDoorTint(doorTopSprite, parts.tint);
-            doorTopSprite.setDepth(doorBottomY + 0.55); // Bottom Y + door top layer offset
+            doorTopSprite.setDepth(nsDoorDepth(parts, animatedDoorY, doorBottomY + 0.55)); // Bottom Y + door top layer offset
             doorTopSprite.setVisible(true);
             doorTopSprite.play(parts.topAnim);
             bindCap(doorTopSprite);
@@ -2809,7 +2815,7 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
             let staticDoorSprite = gameRef.add.sprite(oppositeDoorX, oppositeDoorY, parts.sheet);
             staticDoorSprite.setOrigin(0.5, 0.5);
             applyDoorTint(staticDoorSprite, parts.tint);
-            staticDoorSprite.setDepth(oppositeDoorBottomY + 0.45);
+            staticDoorSprite.setDepth(nsDoorDepth(parts, oppositeDoorY, oppositeDoorBottomY + 0.45));
             staticDoorSprite.setVisible(true);
             
             // Set to frame 5 (open state) for N/S doors
@@ -2820,7 +2826,7 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
             let staticDoorTopSprite = gameRef.add.sprite(oppositeDoorX, oppositeDoorY, parts.sheet);
             staticDoorTopSprite.setOrigin(0.5, 0.5);
             applyDoorTint(staticDoorTopSprite, parts.tint);
-            staticDoorTopSprite.setDepth(oppositeDoorBottomY + 0.55);
+            staticDoorTopSprite.setDepth(nsDoorDepth(parts, oppositeDoorY, oppositeDoorBottomY + 0.55));
             staticDoorTopSprite.setVisible(true);
             staticDoorTopSprite.setFrame(parts.staticTopFrame);
             bindCap(staticDoorTopSprite);

@@ -1,0 +1,45 @@
+{
+ "influence": true,
+ "steps": [
+  {
+   "note": "steward: a push won at -35 grants its clue at -35 (the claim goes out before Cold), then charges -10 and goes Cold (PUSH-COLD)"
+  },
+  {
+   "set": {
+    "ded_l_steward_influence": -35,
+    "lodge_push_steward_trick": 1,
+    "gwen_met": true,
+    "lodge_cloak_ticket_found": true,
+    "gwen_night_heard": true
+   }
+  },
+  {
+   "talk": "steward",
+   "knot": "hub",
+   "picks": [
+    "ticket",
+    "anyway"
+   ]
+  },
+  {
+   "factWith": {
+    "lodge_oduya_o": {
+     "ded_l_steward_influence": -35,
+     "lodge_gwen_push_due": true
+    }
+   }
+  },
+  {
+   "expect": {
+    "ded_l_steward_influence": -45,
+    "lodge_gwen_push_due": false
+   }
+  },
+  {
+   "said": [
+    "It worked, but it cost you",
+    "They had stopped helping you"
+   ]
+  }
+ ]
+}

@@ -304,12 +304,16 @@ export function scrollBoxIntoView(body, box) {
 
 /**
  * How far one click of the more-below cue scrolls. Where the sticky key bar shows (phone or narrow board), the page
- * is shortened by the bar, and the card that runs past the fold starts just below the bar.
+ * is shortened by the bar, and the card that runs past the fold starts just below the bar. A bar that scrolls away
+ * (a phone held sideways) takes nothing off the page.
  */
 export function pageDownStep(body) {
     const page = Math.max(80, body.clientHeight - 60);
     const bar = body.querySelector?.('[data-control="key-sheet"]'); // the icon view's key bar
-    const barHeight = bar ? bar.offsetHeight : 0;
+    // The button's own section is what sticks (found by tag, so the text view's class list stays true); a style that can't be read counts as sticky
+    const key = bar && (bar.closest?.('section') || bar);
+    const position = key && body.ownerDocument?.defaultView?.getComputedStyle?.(key)?.position;
+    const barHeight = bar && (!position || position === 'sticky') ? bar.offsetHeight : 0;
     if (!barHeight) return page;
     const step = Math.max(80, page - barHeight);
     const view = body.getBoundingClientRect();
@@ -763,7 +767,7 @@ export class DeductionBoard {
         const rt = this.runtime;
         if (!rt || typeof rt.refreshReach !== 'function' || this._reachAsked) return;
         this._reachAsked = true;
-        const read = () => JSON.stringify([typeof rt.quietCells === 'function' ? rt.quietCells() : null, typeof rt.closedCells === 'function' ? rt.closedCells() : null]);
+        const read = () => JSON.stringify([typeof rt.quietCells === 'function' ? rt.quietCells() : null, typeof rt.closedCells === 'function' ? rt.closedCells() : null, this.caseView().quietText || null]);
         const before = read();
         Promise.resolve(rt.refreshReach()).then(() => {
             if (read() !== before && this.view === 'board' && this.body && this.body.isConnected !== false) this.render();
