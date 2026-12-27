@@ -117,7 +117,12 @@ function dispatcher() {
         log: [],
         on(name, fn) { if (!handlers.has(name)) handlers.set(name, []); handlers.get(name).push(fn); },
         off(name, fn) { const l = handlers.get(name) || []; const i = l.indexOf(fn); if (i >= 0) l.splice(i, 1); },
-        emit(name, data) { this.log.push(name); for (const fn of [...(handlers.get(name) || [])]) fn(data); },
+        emit(name, data) {
+            this.log.push(name);
+            for (const fn of [...(handlers.get(name) || [])]) fn(data);
+            // prefix listeners ('global_variable_changed:*'), as systems/npc-events.js calls them
+            for (const [key, list] of handlers) if (key.endsWith('*') && name.startsWith(key.slice(0, -1))) for (const fn of [...list]) fn(data, name);
+        },
         count(name) { return (handlers.get(name) || []).length; }
     };
 }
@@ -910,4 +915,64 @@ test('fix3 33: a text reader opened from a finding gets "< Capture log" and its 
 
 test('fix3 33: a reader with no text file data is left alone', () => {
     assert.equal(log.dressFinding({ container: document.createElement('div') }), false);
+});
+
+// Review R1 M1: a found Wi-Fi key badges the log with no screen opened. GET /capture_secrets is
+// asked once after load and once a moment after a find (one request per burst), and never in a
+// game with no keyed network.
+const WK = { id: 'wk_aaaaaaaaaaaa', secret: 'Kettle-Orbit-42', where: 'Desk note', network: 'HB-Staff' };
+async function wifiGame({ keyed = true } = {}) {
+    reset();
+    log.WIFI_KEYS_WAIT.ms = 5;
+    if (keyed) window.gameScenario.wifiKeyed = { toldWhen: ['told_key'] };
+    window.networkLinks = {};
+    let wifiKeys = [];
+    api.wifiCalls = 0;
+    api.get = async (path) => {
+        if (path !== '/capture_secrets') return { secrets: {} };
+        api.wifiCalls++;
+        return { secrets: {}, wifiKeys };
+    };
+    add(HOLDER);
+    refreshInventoryTray();
+    await settle(30);
+    return { find(list) { wifiKeys = list; } };
+}
+
+test('M1: a note added with no log opened badges the log, one request for a burst of finds', async () => {
+    const g = await wifiGame();
+    // The load asks (two in this harness, open in HANDOVER.md); the burst below adds exactly one
+    const atLoad = api.wifiCalls;
+    assert.ok(atLoad >= 1, 'asked after load');
+    assert.equal(badge(), null, 'nothing found yet');
+    g.find([WK]);
+    window.eventDispatcher.emit('note_added', {});
+    window.eventDispatcher.emit('note_added', {});
+    window.eventDispatcher.emit('wifi_card_seen', { id: 'x' });
+    await until(() => badge() === '1');
+    assert.equal(badge(), '1');
+    assert.equal(api.wifiCalls, atLoad + 1, 'one request for the burst');
+    assert.equal(device(), null, 'the log was never opened');
+});
+
+test('M1: a toldWhen global asks again; any other global does not', async () => {
+    await wifiGame();
+    const on = (name) => window.eventDispatcher.emit(`global_variable_changed:${name}`, {});
+    const atLoad = api.wifiCalls;
+    on('unrelated');
+    await settle(30);
+    assert.equal(api.wifiCalls, atLoad, 'no ask for another global');
+    on('told_key');
+    await until(() => api.wifiCalls === atLoad + 1);
+    assert.equal(api.wifiCalls, atLoad + 1);
+});
+
+test('M1: a game with no keyed network asks nothing, whatever is found', async () => {
+    await wifiGame({ keyed: false });
+    window.eventDispatcher.emit('note_added', {});
+    window.eventDispatcher.emit('wifi_card_seen', { id: 'x' });
+    window.eventDispatcher.emit('global_variable_changed:told_key', {});
+    await settle(30);
+    assert.equal(api.wifiCalls, 0);
+    assert.equal(badge(), null);
 });

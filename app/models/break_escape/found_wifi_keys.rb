@@ -60,6 +60,19 @@ module BreakEscape
       wifi_psks.any?
     end
 
+    # The bootstrap's wifiKeyed block, only in a scenario with a keyed network (else nil): the
+    # toldWhen global names, so the page knows which global changes may list a key. Names only;
+    # the globals themselves already ship. The page asks GET /capture_secrets only when it is set.
+    def wifi_keyed_for_bootstrap
+      return nil unless wifi_keys_possible?
+
+      told = wifi_psks.values.flatten.uniq.filter_map do |net_id|
+        name = NetworkModel.wifi_of(scenario_data, net_id)&.dig('toldWhen')
+        name if name.is_a?(String) && !name.empty?
+      end
+      { 'toldWhen' => told.uniq }
+    end
+
     # [{ id:, secret:, where:, network?:, harvested?: }], one per distinct key found, in the order
     # of the authored sources. `network` (the SSID) only when the text it was found in names that
     # network, or the player has joined it.

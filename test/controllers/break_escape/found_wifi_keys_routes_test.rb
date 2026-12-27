@@ -64,6 +64,13 @@ module BreakEscape
       refute body.key?('wifiKeys')
     end
 
+    test 'the bootstrap marks a keyed game (wifiKeyed) and leaves a game with no keyed Wi-Fi as it was' do
+      get scenario_game_url(build_game), as: :json
+      assert_equal({ 'toldWhen' => [] }, response.parsed_body['wifiKeyed'])
+      get scenario_game_url(build_game(wifi: false)), as: :json
+      refute response.parsed_body.key?('wifiKeyed')
+    end
+
     test 'a synced wifiCardsSeen delta lists the card key; a forged or unserved id is dropped' do
       game = build_game
       put sync_state_game_url(game), params: { wifiCardsSeen: { 'wallcard' => true, 'vaultcard' => true, 'made_up' => true } },

@@ -964,7 +964,11 @@ export function recordWifiCardSeen(data, resolvedText) {
     if (!(data.readable || data.type === 'text_file')) return;
     if (!(data.addToNotes === false || data.type === 'text_file')) return;
     if (typeof data.id !== 'string' || !data.id) return;
-    (window.gameState.wifiCardsSeen ||= {})[data.id] = true;
+    const seen = (window.gameState.wifiCardsSeen ||= {});
+    if (seen[data.id] === true) return;
+    seen[data.id] = true;
+    // The capture log asks for the found keys a moment later (its tray badge)
+    window.eventDispatcher?.emit?.('wifi_card_seen', { id: data.id });
 }
 
 export function handleObjectInteraction(sprite) {

@@ -463,6 +463,11 @@ module BreakEscape
           filtered['savedWifiCardsSeen'] = @game.player_state['wifiCardsSeen']
         end
 
+        # Found Wi-Fi keys (review R1 M1): only a game with a keyed network gets this block, and
+        # only then does the page ask GET /capture_secrets after a find to badge the capture log.
+        wifi_keyed = @game.wifi_keyed_for_bootstrap
+        filtered['wifiKeyed'] = wifi_keyed if wifi_keyed
+
         # Lifted fingerprints (best quality per owner) so the reader still has
         # them after a reload.
         if @game.player_state['biometricSamples'].present?
