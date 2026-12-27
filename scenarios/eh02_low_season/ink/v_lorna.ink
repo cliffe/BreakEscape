@@ -268,12 +268,12 @@ Lorna Petrie: You've seen enough, then. Your room's still twelve. I'd go to bed 
 -> hub.topics
 
 // Opened by her own npc_ko mapping, 5 s after she goes down (once the server has settled the fight).
-// A fight that settles later than that finds neither global set: the chat closes without a line.
+// A fight that settles later than that finds neither global set: one plain line that says nothing of guilt, and the chat closes.
 === ko_scene ===
 ~ back = 0
 { pq_v_lorna_beaten and not lorna_beaten_seen: -> after_beaten }
 { pq_v_lorna_wronged and not lorna_wronged_seen: -> after_wronged }
-#exit_conversation
+Narrator: Lorna is out cold. #exit_conversation
 -> END
 
 === after_beaten ===

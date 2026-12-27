@@ -226,11 +226,11 @@ Rhys Morgan: Father Dagon wants this town back. Tonight he starts with the hotel
 -> END
 
 // Opened by his own npc_ko mapping, 5 s after he goes down (once the server has settled the fight).
-// A fight that settles later than that finds neither global set: the chat closes without a line.
+// A fight that settles later than that finds neither global set: one plain line that says nothing of guilt, and the chat closes.
 === ko_scene ===
 ~ back = 0
 {pq_v_rhys_beaten or pq_v_rhys_wronged: -> after_fight}
-#exit_conversation
+Narrator: Rhys is out cold. #exit_conversation
 -> END
 
 === after_fight ===

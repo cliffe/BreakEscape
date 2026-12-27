@@ -249,12 +249,12 @@ Colin Thwaite: So you know. The boat's fuelled and the gate's open. Go and sit d
 -> hub.topics
 
 // Opened by his own npc_ko mapping, 5 s after he goes down (once the server has settled the fight).
-// A fight that settles later than that finds neither global set: the chat closes without a line.
+// A fight that settles later than that finds neither global set: one plain line that says nothing of guilt, and the chat closes.
 === ko_scene ===
 ~ back = 0
 { pq_v_colin_beaten and not colin_beaten_seen: -> after_beaten }
 { pq_v_colin_wronged and not colin_wronged_seen: -> after_wronged }
-#exit_conversation
+Narrator: Colin is out cold. #exit_conversation
 -> END
 
 === after_beaten ===

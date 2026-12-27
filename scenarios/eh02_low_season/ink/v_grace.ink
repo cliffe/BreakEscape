@@ -212,11 +212,11 @@ Grace Adeyemi: Tonight the Mother calls, and everyone who drank it walks down to
 -> END
 
 // Opened by her own npc_ko mapping, 5 s after she goes down (once the server has settled the fight).
-// A fight that settles later than that finds neither global set: the chat closes without a line.
+// A fight that settles later than that finds neither global set: one plain line that says nothing of guilt, and the chat closes.
 === ko_scene ===
 ~ back = 0
 {pq_v_grace_beaten or pq_v_grace_wronged: -> after_fight}
-#exit_conversation
+Narrator: Grace is out cold. #exit_conversation
 -> END
 
 === after_fight ===
