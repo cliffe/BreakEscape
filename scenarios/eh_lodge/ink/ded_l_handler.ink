@@ -176,9 +176,9 @@ Two of these four signs and a member is in on it. One proves nothing. #delivery:
 // answered, the porch or the fallback timer does (scenario triggers t_lodge_evening_*, timer lodge_evening_fallback_t).
 {
 - lodge_inside:
-    Get to work. Call me when you're ready. #set_global:eh_briefing_done:true #set_global:lodge_evening_started:true
+    Get to work. Call me when you know who. #set_global:eh_briefing_done:true #set_global:lodge_evening_started:true
 - else:
-    Go north through the porch into the foyer. The door bolts behind you, so finish outside first. Call me when you're ready. #set_global:eh_briefing_done:true #set_global:lodge_evening_started:true
+    Go north through the porch into the foyer. The door bolts behind you, so look around out here first. Call me when you know who. #set_global:eh_briefing_done:true #set_global:lodge_evening_started:true
 }
 #exit_conversation
 -> DONE
@@ -195,8 +195,8 @@ Two of these four signs and a member is in on it. One proves nothing. #delivery:
 
 === last_bell_line ===
 {
-- lodge_evening_started: Go below on a high tide and he's stronger. You've under an hour now before the last bell.
-- else: Go below on a high tide and he's stronger. You've about an hour before the last bell.
+- lodge_evening_started: Go below on a high tide and Dagon's stronger. You've got under an hour before the last bell.
+- else: Go below on a high tide and Dagon's stronger. You've got about an hour before the last bell.
 }
 ->->
 
@@ -235,14 +235,14 @@ Tonight's rite is to wake him, and the water rises with him.
 + [A sea god. Seriously?]
     I've seen the tide gauge. Tonight, I'm taking him seriously.
 + [What does that change?]
-    Up here, nothing. Below, everything.
-- Do an errand for one of the circle and you've helped the rite. Beat one of them and the water drops.
+    Up here, not much. Below, everything.
+- Members will ask you for errands. Run one for the circle and you've helped the rite. Beat one of them and the water drops.
 Fight an honest member and the tide comes in fast. #delivery: slow, dry
 -> gun_lines ->
 -> last_bell_line ->
 -> lesson_offer ->
 ~ lodge_turn_heard = true
-Call me when you're ready. #set_global:lodge_turn_heard:true
+That's the lot. Keep an eye on the tide. #set_global:lodge_turn_heard:true
 #exit_conversation
 -> DONE
 
@@ -250,11 +250,11 @@ Call me when you're ready. #set_global:lodge_turn_heard:true
 // Where to get the first clue: said in the call, and again by the thread's late opt-in
 {
 - not se_intel_lodge_quayle_b:
-    Once you're inside, find Professor Quayle in the library, off the hall. One friendly question, then ask what's in her cuff pocket.
+    Find Professor Quayle in the library, off the hall. One friendly question, then ask what's in her cuff pocket.
     If she won't show you, Mei Lin Hargreaves is in there too. Same again, with her folder.
     When you've found something, I'll text you.
 - else:
-    Once you're inside, find Mei Lin Hargreaves in the library, off the hall. One friendly question, then ask about her folder.
+    Find Mei Lin Hargreaves in the library, off the hall. One friendly question, then ask about her folder.
     When you've found something, I'll text you.
 }
 ->->
@@ -340,7 +340,7 @@ Call me when you're ready. #set_global:lodge_turn_heard:true
 === hub_wait ===
 // The exit now says the next step, so it gives something: a state-based nudge, not a random bark.
 { any_public():
-    Fine. Keep unmasking cultists. When you think you've found them all, choose Report in.
+    Fine. Keep unmasking whoever's in on it. When you think you've found them all, choose Report in.
 - else:
     Fine. Talk to the members first and watch your casebook fill. Call me when you've something for the board.
 }
@@ -359,7 +359,7 @@ Hold on. Checking the board. #report_in:
 { pq_all_revealed:
     -> rite_ready
 }
-At least one cultist hasn't been unmasked yet. Look again at anyone you haven't cleared.
+At least one of them hasn't been unmasked yet. Look again at anyone you haven't cleared.
 -> hub.choices
 
 === rite_ready ===
@@ -446,7 +446,7 @@ Read the key on the board closely. Two of its four signs and a member is in on i
 
 = deduced
 ~ handler_tip_deduced_seen = true
-If someone has two signs, they're in the circle. Three ruled out, and they're cleared. Count it yourself; the board won't do it for you.
+If someone has two signs, they're in on it. Three ruled out, and they're cleared. Count it yourself; the board won't do it for you.
 -> hub.choices
 
 = errands
