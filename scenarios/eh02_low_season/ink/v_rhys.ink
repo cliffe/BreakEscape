@@ -96,7 +96,7 @@ Narrator: Not yet. Once it's handed over you can't take it back. Look at his pho
 -> hub
 
 === quest_confirm ===
-Narrator: Once you hand it over, you can't take it back.
+Narrator: Once you hand it over, you can't take it back. If he's one of them, you'll have helped them.
 + [There you go.]
     -> quest_give
 + [On second thoughts, I'll hold on to it a bit.]

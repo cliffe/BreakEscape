@@ -96,7 +96,7 @@ Narrator: Not yet. Once it's handed over you can't take it back. Look at her lap
 -> hub
 
 === quest_confirm ===
-Narrator: Once you hand it over, you can't take it back.
+Narrator: Once you hand it over, you can't take it back. If she's one of them, you'll have helped them.
 + [It's yours.]
     -> quest_give
 + [I'll keep it a little longer.]
