@@ -4956,7 +4956,7 @@ Demo: `scenarios/test_opening_key`.
 
 ### Tutorial casebook steps
 
-An opt-in `tutorial.casebook` adds steps **before** the controls tutorial, each finished by doing it: open the casebook, read the key and close it, open the laptop, open OSINT, find a clue, then open the casebook on the person's row, where the strip says what solid and pencil marks mean and what Fits means; closing the casebook ends the steps. A step already done is left out, and the numbering with it. Without the block the tutorial is unchanged.
+An opt-in `tutorial.casebook` adds steps **before** the controls tutorial, each finished by doing it: open the casebook, read the key and close it, open the laptop, open OSINT, find a clue, then open the casebook on the person's row, where the strip says what solid and pencil marks mean and what Fits means; closing the casebook ends the steps. A step already done is left out, and the numbering with it; the run's numbering is saved, so a reload keeps it. The controls part is shorter in such a run: one Walk and talk step, then Combat when the mission has attacks, each moving on by itself once done, with the phone strip kept below the top bar. Without the block the tutorial is unchanged.
 
 ```json
 "tutorial": {

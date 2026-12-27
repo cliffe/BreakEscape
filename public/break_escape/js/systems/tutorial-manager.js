@@ -3,7 +3,7 @@
  * Handles the basic actions tutorial for new players
  */
 
-import { isCompactViewport } from '../ui/hud-lanes.js';
+import { isCompactViewport, measureHud } from '../ui/hud-lanes.js';
 
 const TUTORIAL_STORAGE_KEY = 'tutorial_completed';
 const TUTORIAL_DECLINED_KEY = 'tutorial_declined';
@@ -576,6 +576,7 @@ export class TutorialManager {
         // they run on their own. Done or declined in this game, they are left out
         const cb = casebook();
         const cbCfg = cb?.casebookConfig?.(window.gameScenario) || null;
+        if (cbCfg) this.steps = this.casebookBasics(this.steps, tap);
         const cbSteps = cbCfg && !cb.isSettled?.(window)
             ? (cb.buildSteps(cbCfg, { tap, compact: isCompactHud(), w: window }) || []) : [];
         if (casebookOnly) this.steps = cbSteps;
@@ -857,7 +858,10 @@ export class TutorialManager {
         if (shortLine) shortLine.textContent = step.short || step.objective;
         this.applyLive(step);
         if (overlay.dataset) overlay.dataset.place = step.place || 'top';
-        if (this.casebookRun) this.updateCasebookLayer(step);
+        if (this.casebookRun) {
+            this.updateCasebookLayer(step);
+            this.placeBelowTopBar();
+        }
 
         // Remove completed class from objective
         const objectiveElement = overlay.querySelector('.tutorial-objective');
@@ -890,6 +894,7 @@ export class TutorialManager {
             if (this.casebookRun) {
                 this.applyLive(step);
                 this.updateCasebookLayer(step, { done });
+                this.placeBelowTopBar();
                 if (step.casebookStep && !done) this.updateHighlight(step);
                 if (done) return;
             }
@@ -927,6 +932,45 @@ export class TutorialManager {
     /** Done before it was asked (the opening chat showed the casebook and its key, say). */
     stepAlreadyDone(step) {
         try { return !!step.checkComplete(); } catch (e) { return false; }
+    }
+
+    /**
+     * The basics in a casebook run: walking and talking in one step, then Combat (when the mission has it).
+     * Holding to walk, running, the inventory (the laptop step taught it) and the objectives step are
+     * left out, and each step moves on by itself once done. Other missions keep the full basics.
+     */
+    casebookBasics(steps, tap) {
+        const drop = new Set(['Movement', 'Running', 'Interaction', 'Alternative Movement', 'Hold to Walk', 'Inventory', 'Objectives']);
+        const press = tap ? 'Tap' : 'Click';
+        const walk = this.isMobile ? {
+            title: 'Walk and talk',
+            instruction: `${press} the ground to walk there. ${press} a person to talk, or an object to use it.`,
+            objective: 'Walk somewhere, then talk to someone or use something.',
+            short: `${press} the ground to walk, then ${press.toLowerCase()} a person to talk.`,
+            checkComplete: () => this.playerMoved && this.playerInteracted
+        } : {
+            title: 'Walk and talk',
+            instruction: 'Walk with W, A, S and D, or click the ground. Click a person to talk, or an object to use it. E works too when you stand next to them.',
+            objective: 'Walk somewhere, then talk to someone or use something.',
+            short: 'Walk with WASD or click the ground, then click a person to talk.',
+            checkComplete: () => (this.playerMoved || this.playerClickedToMove) && this.playerInteracted
+        };
+        return [walk, ...steps.filter((s) => !drop.has(s.title))].map((s) => ({ ...s, autoAdvance: true }));
+    }
+
+    /** Casebook runs on a phone: a strip at the top sits below the top bar, never over it. */
+    placeBelowTopBar() {
+        const overlay = this.tutorialOverlay;
+        if (!overlay?.style?.setProperty) return;
+        let px = 0;
+        if (!this.overMinigame && overlay.classList?.contains('tutorial-compact') && (overlay.dataset?.place || 'top') === 'top') {
+            try {
+                const z = parseFloat(window.getComputedStyle(overlay).getPropertyValue('--hud-zoom')) || 1;
+                px = Math.max(0, Math.round((measureHud(document, window).topBarBottom || 0) / z));
+            } catch (e) { px = 0; }
+        }
+        const v = `${px}px`;
+        if (overlay.style.getPropertyValue('--tutorial-top-clear') !== v) overlay.style.setProperty('--tutorial-top-clear', v);
     }
 
     /** A casebook step's words for what is on screen now (the laptop over the button, the casebook open on the clue). */

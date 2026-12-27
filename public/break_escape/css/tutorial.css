@@ -500,7 +500,8 @@
    and Skip at 44px. Only the strip takes taps; the room, the player, the inventory, the combat
    buttons and the objectives stay clear for the step that needs them. */
 .tutorial-overlay.tutorial-compact .tutorial-panel {
-    top: 4px;
+    /* --tutorial-top-clear: casebook runs only, the top bar's height, so the strip sits below it */
+    top: calc(4px + var(--tutorial-top-clear, 0px));
     bottom: auto;
     width: min(640px, calc(100vw / var(--hud-zoom, 1) - 16px));
     max-width: none;

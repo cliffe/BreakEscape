@@ -457,6 +457,28 @@ test('a reload keeps the step number and the total; a relaunch clears the saved 
     win.__tutorialCasebookTracker?.stop?.();
 });
 
+test('casebook runs: walk and talk in one step, then combat, each moving on by itself; the strip clears the top bar', () => {
+    reset();
+    const t = new TutorialManager();
+    t.start(() => {});
+    const basics = t.steps.filter((s) => !s.casebookStep);
+    assert.deepEqual(basics.map((s) => s.title), BASICS);
+    assert.ok(basics.every((s) => s.autoAdvance));
+    t.playerMoved = true;
+    assert.equal(basics[0].checkComplete(), false);
+    t.playerInteracted = true;
+    assert.equal(basics[0].checkComplete(), true);
+    t.skip();
+    reset({ social: {} });
+    const u = new TutorialManager();
+    u.start(() => {});
+    assert.ok(u.steps.some((s) => s.title === 'Running'), 'no casebook config: the full basics');
+    assert.ok(u.steps.every((s) => !s.autoAdvance));
+    u.skip();
+    const css = readFileSync(new URL('../../public/break_escape/css/tutorial.css', import.meta.url), 'utf8');
+    assert.match(css, /top: calc\(4px \+ var\(--tutorial-top-clear, 0px\)\)/);
+});
+
 test('the first prompt says it covers the casebook and laptop, only when they are to come', () => {
     const text = (scenario, prepare = () => {}) => {
         reset(scenario);
@@ -534,7 +556,8 @@ test('a key sheet counts as it opens, however soon it is shut; not once the step
     assert.equal(g().engine_tutorial_cb_key, undefined, 'no config: nothing written');
 });
 
-const BASICS = ['Movement', 'Running', 'Interaction', 'Alternative Movement', 'Hold to Walk', 'Inventory', 'Combat Mode'];
+// Casebook runs keep short basics: walking and talking in one step, then Combat
+const BASICS = ['Walk and talk', 'Combat Mode'];
 // The steps the player will be walked through, in order
 const runList = (t) => t.steps.filter((s) => !t.stepAlreadyDone(s)).map((s) => s.casebookStep || s.title);
 const started = (opts, prepare = () => {}) => {
