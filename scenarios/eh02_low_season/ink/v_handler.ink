@@ -135,6 +135,7 @@ Handler: Five people are staying or working there. Between one and three of them
 
 = opening_end
 Handler: Your casebook lists four signs. Anyone showing two is who you're after. Knock them out before you go to bed in room twelve.
+Handler: The hotel's Wi-Fi box is on the upstairs landing. Your laptop picks it up when you're close.
 Narrator: Innsmouth was rich once, which is why the hotel has a ballroom. Now half the town is shut, and visitors have started to go missing.
 Narrator: Tonight is the Homecoming. Once a year the whole town goes down to the harbour and sings. I remember thinking it sounded charming.
 // Set last, so a reload part-way through rings the whole call again rather than losing its end.

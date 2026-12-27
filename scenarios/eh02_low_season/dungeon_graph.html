@@ -197,7 +197,7 @@
   lounge("Guest Lounge")
   signin_v_grace{"Grace Adeyemi sign-in<br/>(grace)"}
   net_hotel_wifi("Hotel Wi-Fi<br/>Network<br/>(sweep to list)")
-  weak_grace_laptop_files_docs_folder["Lounge laptop<br/>File sharing :445<br/>misconfig / medium<br/>fixed if lap_grace_laptop_shut"]
+  weak_grace_laptop_screen_screen_open["Lounge laptop<br/>Remote screen :5900<br/>misconfig / medium<br/>fixed if lap_grace_laptop_shut"]
   weak_samira_mail_remote_support_support_login["Guest PC<br/>Remote support :5900<br/>default_creds / medium<br/>fixed if lap_samira_mail_shut"]
   wifiap_hotel_ap["Hotel Wi-Fi box<br/>Wi-Fi access point"]
   landing_1("Landing")
@@ -208,8 +208,8 @@
   landing_2("Landing")
   room_12("12 (yours)")
   landing_3("Back Stairs")
-  tech_open_shares{"Open shares"}
-  cred_src_card_open_shares{"Technique: Open shares"}
+  tech_no_password{"No password set"}
+  cred_src_card_no_password{"Technique: No password set"}
   tech_default_logins{"Default logins"}
   cred_src_card_default_logins{"Technique: Default logins"}
   tech_shared_accounts{"Shared accounts"}
@@ -237,7 +237,7 @@
   signin_v_grace --> lock_grace_laptop
   net_hotel_wifi -->|exposes| lock_grace_laptop
   net_hotel_wifi -->|exposes| lock_samira_mail
-  net_hotel_wifi -->|files| weak_grace_laptop_files_docs_folder
+  net_hotel_wifi -->|screen| weak_grace_laptop_screen_screen_open
   net_hotel_wifi -->|remote_support| weak_samira_mail_remote_support_support_login
   landing_1 --> wifiap_hotel_ap
   wifiap_hotel_ap --> net_hotel_wifi
@@ -249,19 +249,19 @@
   landing_1 --> landing_2
   landing_1 --> room_12
   landing_2 --> landing_3
-  cred_src_card_open_shares --> tech_open_shares
-  tech_open_shares --> weak_grace_laptop_files_docs_folder
+  cred_src_card_no_password --> tech_no_password
+  tech_no_password --> weak_grace_laptop_screen_screen_open
   cred_src_card_default_logins --> tech_default_logins
   tech_default_logins --> weak_samira_mail_remote_support_support_login
   cred_src_card_shared_accounts --> tech_shared_accounts
   cred_src_card_missing_updates --> tech_missing_updates
-  weak_grace_laptop_files_docs_folder -->|grants session| lock_grace_laptop
+  weak_grace_laptop_screen_screen_open -->|grants session| lock_grace_laptop
   weak_samira_mail_remote_support_support_login -->|grants session| lock_samira_mail
 
-  class door_staff_room,door_room_15,door_room_16,door_room_17,door_room_18,door_promenade,lock_desk_pc,lock_stills_pc,lock_samira_mail,lock_rhys_phone,lock_grace_laptop,lock_key_safe,lock_kitchen_hatch,lock_tackle_box,weak_grace_laptop_files_docs_folder,weak_samira_mail_remote_support_support_login,wifiap_hotel_ap lock
+  class door_staff_room,door_room_15,door_room_16,door_room_17,door_room_18,door_promenade,lock_desk_pc,lock_stills_pc,lock_samira_mail,lock_rhys_phone,lock_grace_laptop,lock_key_safe,lock_kitchen_hatch,lock_tackle_box,weak_grace_laptop_screen_screen_open,weak_samira_mail_remote_support_support_login,wifiap_hotel_ap lock
   class staff_room,room_15,room_16,room_17,room_18,promenade,lounge,net_hotel_wifi,landing_1,lobby,back_office,kitchen,laundry,landing_2,room_12,landing_3 room
-  class signin_v_samira,signin_v_grace,tech_open_shares,tech_default_logins,tech_shared_accounts,tech_missing_updates key
-  class cred_src_card_open_shares,cred_src_card_default_logins,cred_src_card_shared_accounts,cred_src_card_missing_updates item
+  class signin_v_samira,signin_v_grace,tech_no_password,tech_default_logins,tech_shared_accounts,tech_missing_updates key
+  class cred_src_card_no_password,cred_src_card_default_logins,cred_src_card_shared_accounts,cred_src_card_missing_updates item
   class node_start start`,
       story:      `flowchart TD
 
@@ -329,7 +329,7 @@
   lounge("Guest Lounge")
   signin_v_grace{"Grace Adeyemi sign-in<br/>(grace)"}
   net_hotel_wifi("Hotel Wi-Fi<br/>Network<br/>(sweep to list)")
-  weak_grace_laptop_files_docs_folder["Lounge laptop<br/>File sharing :445<br/>misconfig / medium<br/>fixed if lap_grace_laptop_shut"]
+  weak_grace_laptop_screen_screen_open["Lounge laptop<br/>Remote screen :5900<br/>misconfig / medium<br/>fixed if lap_grace_laptop_shut"]
   weak_samira_mail_remote_support_support_login["Guest PC<br/>Remote support :5900<br/>default_creds / medium<br/>fixed if lap_samira_mail_shut"]
   wifiap_hotel_ap["Hotel Wi-Fi box<br/>Wi-Fi access point"]
   landing_1("Landing")
@@ -340,8 +340,8 @@
   landing_2("Landing")
   room_12("12 (yours)")
   landing_3("Back Stairs")
-  tech_open_shares{"Open shares"}
-  cred_src_card_open_shares{"Technique: Open shares"}
+  tech_no_password{"No password set"}
+  cred_src_card_no_password{"Technique: No password set"}
   tech_default_logins{"Default logins"}
   cred_src_card_default_logins{"Technique: Default logins"}
   tech_shared_accounts{"Shared accounts"}
@@ -371,7 +371,7 @@
   signin_v_grace --> lock_grace_laptop
   net_hotel_wifi -->|exposes| lock_grace_laptop
   net_hotel_wifi -->|exposes| lock_samira_mail
-  net_hotel_wifi -->|files| weak_grace_laptop_files_docs_folder
+  net_hotel_wifi -->|screen| weak_grace_laptop_screen_screen_open
   net_hotel_wifi -->|remote_support| weak_samira_mail_remote_support_support_login
   landing_1 --> wifiap_hotel_ap
   wifiap_hotel_ap --> net_hotel_wifi
@@ -383,20 +383,20 @@
   landing_1 --> landing_2
   landing_1 --> room_12
   landing_2 --> landing_3
-  cred_src_card_open_shares --> tech_open_shares
-  tech_open_shares --> weak_grace_laptop_files_docs_folder
+  cred_src_card_no_password --> tech_no_password
+  tech_no_password --> weak_grace_laptop_screen_screen_open
   cred_src_card_default_logins --> tech_default_logins
   tech_default_logins --> weak_samira_mail_remote_support_support_login
   cred_src_card_shared_accounts --> tech_shared_accounts
   cred_src_card_missing_updates --> tech_missing_updates
-  weak_grace_laptop_files_docs_folder -->|grants session| lock_grace_laptop
+  weak_grace_laptop_screen_screen_open -->|grants session| lock_grace_laptop
   weak_samira_mail_remote_support_support_login -->|grants session| lock_samira_mail
   door_promenade -.-> aim_v_night
 
-  class door_staff_room,door_room_15,door_room_16,door_room_17,door_room_18,door_promenade,lock_desk_pc,lock_stills_pc,lock_samira_mail,lock_rhys_phone,lock_grace_laptop,lock_key_safe,lock_kitchen_hatch,lock_tackle_box,weak_grace_laptop_files_docs_folder,weak_samira_mail_remote_support_support_login,wifiap_hotel_ap lock
+  class door_staff_room,door_room_15,door_room_16,door_room_17,door_room_18,door_promenade,lock_desk_pc,lock_stills_pc,lock_samira_mail,lock_rhys_phone,lock_grace_laptop,lock_key_safe,lock_kitchen_hatch,lock_tackle_box,weak_grace_laptop_screen_screen_open,weak_samira_mail_remote_support_support_login,wifiap_hotel_ap lock
   class staff_room,room_15,room_16,room_17,room_18,promenade,lounge,net_hotel_wifi,landing_1,lobby,back_office,kitchen,laundry,landing_2,room_12,landing_3 room
-  class signin_v_samira,signin_v_grace,tech_open_shares,tech_default_logins,tech_shared_accounts,tech_missing_updates key
-  class cred_src_card_open_shares,cred_src_card_default_logins,cred_src_card_shared_accounts,cred_src_card_missing_updates item
+  class signin_v_samira,signin_v_grace,tech_no_password,tech_default_logins,tech_shared_accounts,tech_missing_updates key
+  class cred_src_card_no_password,cred_src_card_default_logins,cred_src_card_shared_accounts,cred_src_card_missing_updates item
   class aim_v_stay,aim_v_night aim
   class node_start start`,
       rooms:      `flowchart TD

@@ -147,8 +147,8 @@
       "optional": false
     },
     {
-      "id": "weak_grace_laptop_files_docs_folder",
-      "label": "Lounge laptop<br/>File sharing :445<br/>misconfig / medium<br/>fixed if lap_grace_laptop_shut",
+      "id": "weak_grace_laptop_screen_screen_open",
+      "label": "Lounge laptop<br/>Remote screen :5900<br/>misconfig / medium<br/>fixed if lap_grace_laptop_shut",
       "kind": "lock",
       "optional": false
     },
@@ -213,14 +213,14 @@
       "optional": false
     },
     {
-      "id": "tech_open_shares",
-      "label": "Open shares",
+      "id": "tech_no_password",
+      "label": "No password set",
       "kind": "key",
       "optional": false
     },
     {
-      "id": "cred_src_card_open_shares",
-      "label": "Technique: Open shares",
+      "id": "cred_src_card_no_password",
+      "label": "Technique: No password set",
       "kind": "item",
       "optional": false
     },
@@ -366,9 +366,9 @@
     },
     {
       "from": "net_hotel_wifi",
-      "to": "weak_grace_laptop_files_docs_folder",
+      "to": "weak_grace_laptop_screen_screen_open",
       "soft": false,
-      "label": "files"
+      "label": "screen"
     },
     {
       "from": "net_hotel_wifi",
@@ -427,13 +427,13 @@
       "soft": false
     },
     {
-      "from": "cred_src_card_open_shares",
-      "to": "tech_open_shares",
+      "from": "cred_src_card_no_password",
+      "to": "tech_no_password",
       "soft": false
     },
     {
-      "from": "tech_open_shares",
-      "to": "weak_grace_laptop_files_docs_folder",
+      "from": "tech_no_password",
+      "to": "weak_grace_laptop_screen_screen_open",
       "soft": false
     },
     {
@@ -457,7 +457,7 @@
       "soft": false
     },
     {
-      "from": "weak_grace_laptop_files_docs_folder",
+      "from": "weak_grace_laptop_screen_screen_open",
       "to": "lock_grace_laptop",
       "soft": false,
       "label": "grants session"

@@ -11,7 +11,7 @@ module BreakEscape
 
     # [scenario folder, finding id (pc.service.weakness)]
     TARGETS = [
-      %w[eh02_low_season grace_laptop.files.docs_folder],
+      %w[eh02_low_season grace_laptop.screen.screen_open],
       %w[eh02_low_season samira_mail.remote_support.support_login]
     ].freeze
 
