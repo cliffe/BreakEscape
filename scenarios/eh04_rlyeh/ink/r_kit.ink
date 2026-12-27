@@ -3,7 +3,8 @@
 
 VAR kit_asked_tools = false
 VAR kit_pick_lent = false
-VAR kit_left = false
+VAR kit_met = false
+VAR back = 0      // 0 nothing; 2 next visit opens with a return line
 // Kits: scenario globals. The loan waits on the captain; the card copy does not (it is no loan).
 VAR cap_rules_told = false
 VAR r_has_copier = false
@@ -12,36 +13,38 @@ VAR kit_card_copied = false
 VAR r_role_examiner = false
 
 === start ===
-{ kit_left: -> hub }
-{ start > 1:
-    Kit Barlow: Still here. This pump's not going anywhere, and nor am I.
-    -> hub
+{ not kit_met:
+    ~ kit_met = true
+    Kit Barlow: Oh, hi. Kit. I'm the bosun. Sorry, I'd shake hands but they're all pump grease.
 }
-Kit Barlow: Oh, hi. Kit. I'm the bosun. Sorry, I'd shake hands but they're all pump grease.
 -> hub
 
 === hub ===
-{ kit_left:
-    ~ kit_left = false
-    Kit Barlow: Hiya. What do you need?
+{
+- back == 2:
+    ~ back = 0
+    Kit Barlow: {&Hiya. Back again?|Still here. This pump's not going anywhere, and nor am I.|Oh, hi. Need something?}
+- back == 1:
+    ~ back = 2
 }
 -> topics
 
+// The refused loan and the card copy stay sticky: the loan can be asked again once the captain
+// has spoken, and a cancelled card read leaves the copy open.
 = topics
-+ {not kit_asked_tools} [Have you got any tools I could use?] -> tools
-+ {kit_asked_tools and not kit_pick_lent and not r_role_examiner and cap_rules_told} [Can I borrow your picks?] -> pick
+* {not kit_asked_tools} [Have you got any tools I could use?] -> tools
+* {kit_asked_tools and not kit_pick_lent and not r_role_examiner and cap_rules_told} [Can I borrow your picks?] -> pick
 + {kit_asked_tools and not kit_pick_lent and not r_role_examiner and not cap_rules_told} [Can I borrow your picks?]
     Kit Barlow: Not till the captain's given you the job. She's in her cabin, off the bridge.
     -> hub
 + {r_has_copier and not kit_card_copied} [Is that the engine room card on your belt?] -> copy_card
-+ [What are you doing?]
+* [What are you doing?]
     Kit Barlow: The bilge pump packed up when we hit. If the hull's leaking, we'll want it working.
     -> hub
 + [See you later.]
-    ~ kit_left = true
-    #exit_conversation
-    Kit Barlow: Right you are.
-    -> hub.topics
+    ~ back = 2
+    Kit Barlow: Right you are. #exit_conversation
+    -> hub
 
 === tools ===
 #set_global:kit_asked_tools:true
