@@ -3,6 +3,6 @@
   {"talk":"handler_here","knot":"opening","picks":["get it wrong"]},
   {"lines":{"Handler":8}},
   {"visits":{"opening.last":1}},
-  {"tags":{"trigger_minigame:case-file mode=deduction":1}},
+  {"tags":{"trigger_minigame:case-file mode=deduction":0,"set_global:v_briefing_done:true":1,"exit_conversation":1}},
   {"expect":{"v_briefing_done":true}}
 ] }

@@ -228,10 +228,33 @@ module BreakEscape
       assert_nil phone['timedConversation']
       assert_not_includes SUSPECTS, here['id']
       src = ink('v_handler_here')
-      # The "seen" global is set just before the last line, which opens the casebook.
-      assert_ink(/~ v_briefing_done = true\n(?:\s*\/\/[^\n]*\n)*Handler: [^\n#]*#\s*trigger_minigame:case-file mode=deduction\n#exit_conversation/, src)
+      # The last spoken line carries no tag; a tag-only line after it sets the "seen" global, then exits.
+      assert_ink(/\nHandler: [^\n#]*\n# set_global:v_briefing_done:true # exit_conversation\n-> DONE\n/, src)
+      assert_not src.include?('trigger_minigame'), 'a casebook tag reopens the chat when the board closes'
+      assert_not src.include?('~ v_briefing_done'), 'the seen global is set only once the last line is reached'
       assert_not src.include?('journal')
       assert_equal 'conversation_closed:v_handler_here', trigger('t_v_nar_lobby')['on']
+    end
+
+    test 'the opening ends on the casebook with its key showing, and nothing else opens on that close' do
+      assert_equal 'on_resume', data['show_scenario_brief']
+      assert_equal false, data['globalVariables']['v_briefing_done']
+      assert_equal false, data['globalVariables']['v_key_shown']
+      on_close = 'conversation_closed:v_handler_here'
+      board = npc('v_handler_here')['eventMappings'].find { |m| m['eventPattern'] == on_close }
+      assert board, 'the opening contact maps its own close'
+      assert_equal true, board['onceOnly']
+      assert_equal 'globalVars.v_briefing_done === true && !globalVars.v_key_shown', board['condition']
+      assert_equal({ 'v_key_shown' => true }, board['setGlobal'])
+      assert_equal({ 'type' => 'case-file', 'minigameData' => { 'mode' => 'deduction', 'openKey' => true } },
+                   board['openMinigame'])
+      opens = %w[conversationMode ring openMinigame targetKnot endingCheck sendTimedMessage bark actions]
+      openers = npcs.flat_map { |n| (n['eventMappings'] || []).map { |m| [n['id'], m] } }
+                    .select { |_id, m| m['eventPattern'] == on_close && opens.any? { |k| m.key?(k) } }
+      assert_equal [['v_handler_here', board]], openers, 'only the casebook mapping may open anything on the close'
+      data['triggers'].select { |t| t['on'] == on_close }.each do |t|
+        assert_equal %w[set_global], t['actions'].map { |a| a['type'] }.uniq, t['id']
+      end
     end
 
     test 'the PIN pads a hint points at say where to look, never the code' do

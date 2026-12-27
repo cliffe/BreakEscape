@@ -2,7 +2,7 @@
 // hidden (initiallyHidden) and exists only for this chat: it opens by itself at the start (timedConversation on
 // v_handler_here, skipIfGlobal v_briefing_done). The phone Handler (v_handler.ink) does everything after it.
 // v_call_answered is set on the first line, so a close part-way (X or Esc) still lifts the hold on fights.
-// v_briefing_done is set just before the last line, which opens the casebook; a reload before then plays it all again.
+// v_briefing_done is set after the last line, and the close then opens the casebook; a reload before then plays it all again.
 
 VAR v_call_answered = false
 VAR v_briefing_done = false
@@ -32,9 +32,9 @@ Handler: Any two of those four, and they're a cultist.
     -> last
 
 = last
-// Set before the casebook opens, so the opening counts as heard whether the casebook pause or the chat's end closes it.
-~ v_briefing_done = true
-// EH1's opt-in openKey option goes on this trigger_minigame tag when it lands (not built here).
-Handler: Knock out the cultists before you go to bed in room twelve. Everything you find goes in your casebook. #trigger_minigame:case-file mode=deduction
-#exit_conversation
+// The tags go on their own line after the last spoken one (on the spoken line they close the chat before it shows).
+// v_briefing_done is set only here, once the last line has been reached; the chat then closes, and v_handler_here's
+// conversation_closed mapping opens the casebook with its key showing. No trigger tag: one reopened the chat on close.
+Handler: Knock out the cultists before you go to bed in room twelve. Everything you find goes in your casebook.
+# set_global:v_briefing_done:true # exit_conversation
 -> DONE
