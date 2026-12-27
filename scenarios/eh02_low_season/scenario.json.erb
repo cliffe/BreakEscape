@@ -100,7 +100,7 @@ end
       "summary": "Signs in with the account a service came with from its maker, wherever nobody has changed it.",
       "worksOn": { "class": "default_creds", "families": ["maker_account"] } },
     "shared_accounts": { "name": "Shared accounts",
-      "summary": "Works when many people use one sign-in for the same machines. One password then opens every machine on that account, wherever it sits.",
+      "summary": "Guesses a password a whole crew shares, on a machine that never limits the tries.",
       "worksOn": { "class": "weak_auth" } },
     "missing_updates": { "name": "Missing updates",
       "summary": "Works when a service runs an old version with a known flaw. The scan names the version, and the maker fixed the flaw in a later one.",
@@ -625,7 +625,7 @@ v_objs = {
                v_target.call('grace', 'lounge-laptop-2', [
                  { 'name' => 'screen', 'label' => 'Remote screen', 'port' => 5900, 'product' => 'Kelpwork Screen', 'version' => '4.2',
                    'weaknesses' => [v_weak.call('grace', 'screen_open', 'misconfig', 'open_screens',
-                                                'The scan opened the remote screen and went straight to the desktop. Nothing asked who it was.')],
+                                                'The scan found a remote screen left switched on. It never asked who was calling.')],
                    'decoys' => [v_decoy.call('screen_watch', "Anyone on the Wi-Fi may be able to watch this laptop's screen as it is sent.",
                                              'Nobody was connected to its remote screen, so no picture was crossing the Wi-Fi.')] }
                ]))
@@ -696,14 +696,14 @@ v_objs = {
                 { 'setGlobal' => { 'v_handler_first_wrong' => true } }]].map { |k, condition, text, extra|
                 { 'eventPattern' => "global_variable_changed:pq_v_#{g}_#{k}", 'condition' => condition, 'onceOnly' => true,
                   'sendTimedMessage' => { 'delay' => 1500, 'message' => text } }.merge(extra).to_json } }.join(",\n            ") %>,
-            <%# Laptop slice: two wrong techniques on a guest PC's weakness block the laptop there. Same words for every owner. %>
+            <%# Laptop slice: two wrong techniques on a guest PC's weakness make it switch that service off, so its finding truly reads "Fixed". Same words for every owner. %>
             <%# The shut row must come before the warned row, which sets the _warned global. %>
-            <%= [['grace_laptop', 'screen.screen_open', 'The lounge laptop'], ['samira_mail', 'remote_support.support_login', 'The guest PC']].flat_map { |pc, finding, machine|
+            <%= [['grace_laptop', 'screen.screen_open', 'The lounge laptop', 'remote screen'], ['samira_mail', 'remote_support.support_login', 'The guest PC', 'remote sign-in']].flat_map { |pc, finding, machine, way_in|
               wrong = "data.reason && data.reason.includes('wrong_')"
               [["#{wrong} && globalVars.lap_#{pc}_warned === true", "lap_#{pc}_shut",
-                "That technique doesn't fit either. #{machine} has blocked your laptop. You can still sign in at its keyboard."],
+                "That technique doesn't fit either. #{machine} has switched its #{way_in} off. You can still sign in at its keyboard."],
                ["#{wrong} && globalVars.lap_#{pc}_warned !== true", "lap_#{pc}_warned",
-                "That technique doesn't fit. #{machine} has logged a failed attempt. One more and it will block your laptop."]].map { |condition, flag, text|
+                "That technique doesn't fit. #{machine} has logged a failed attempt. One more and it will switch its #{way_in} off."]].map { |condition, flag, text|
                 { 'eventPattern' => "network_technique_refused:#{pc}.#{finding}", 'condition' => condition, 'onceOnly' => true,
                   'setGlobal' => { flag => true },
                   'sendTimedMessage' => { 'delay' => 500, 'message' => text, 'overMinigame' => true, 'urgent' => true } }.to_json } }.join(",\n            ") %>
