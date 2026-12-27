@@ -187,6 +187,13 @@ Grace Adeyemi: The samples are for show. I came to make sure everyone in this ho
 Grace Adeyemi: Tonight the Mother calls, and everyone who drank it walks down to her. Goodnight. #delivery: level, almost kind #exit_conversation
 -> END
 
+// Opened by her own npc_ko mapping, 5 s after she goes down (once the server has settled the fight).
+// A fight that settles later than that finds neither global set: the chat closes without a line.
+=== ko_scene ===
+{pq_v_grace_beaten or pq_v_grace_wronged: -> after_fight}
+#exit_conversation
+-> END
+
 === after_fight ===
 {pq_v_grace_beaten:
     {not grace_caught_done:

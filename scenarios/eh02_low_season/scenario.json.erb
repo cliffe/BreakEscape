@@ -48,7 +48,10 @@ v_guest = lambda do |g, name, sprite, x, y|
     { "id": "v_#{g}", "displayName": #{name.to_json}, "npcType": "person", "position": { "x": #{x}, "y": #{y} },
       "voice": #{v_voice.call(g)},
       "spriteSheet": #{sprite.to_json}, "spriteVisemes": "assets/characters/#{sprite}_visemes.png", "storyPath": #{v_ink.call(g).to_json}, "currentKnot": "start",
-      "behavior": #{v_fight} }
+      "behavior": #{v_fight},
+      "eventMappings": [
+        { "eventPattern": "npc_ko:v_#{g}", "onceOnly": true, "delayMs": 5000, "conversationMode": "person-chat", "targetKnot": "ko_scene", "background": "none" }
+      ] }
   J
 end
 v_door = lambda do |sign, south_of|

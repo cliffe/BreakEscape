@@ -230,17 +230,25 @@ Lorna Petrie: I've taped that number to the phone. Somebody at head office is go
 Lorna Petrie: You've seen enough, then. Your room's still twelve. I'd go to bed if I were you.
 -> hub.topics
 
+// Opened by her own npc_ko mapping, 5 s after she goes down (once the server has settled the fight).
+// A fight that settles later than that finds neither global set: the chat closes without a line.
+=== ko_scene ===
+{ pq_v_lorna_beaten and not lorna_beaten_seen: -> after_beaten }
+{ pq_v_lorna_wronged and not lorna_wronged_seen: -> after_wronged }
+#exit_conversation
+-> END
+
 === after_beaten ===
 ~ lorna_beaten_seen = true
 -> caught_speech ->
-Lorna Petrie: You can have the desk. It won't stop anything now.
--> hub.topics
+Lorna Petrie: You can have the desk. It won't stop anything now. #exit_conversation
+-> END
 
 === after_wronged ===
 ~ lorna_wronged_seen = true
 Lorna Petrie: I run a hotel. That's all I do.
-Lorna Petrie: Get away from my desk.
--> hub.topics
+Lorna Petrie: Get away from my desk. #exit_conversation
+-> END
 
 // Her one line after another guest is knocked out. Names nobody; true whether she is one of them or not.
 === saw_ko ===

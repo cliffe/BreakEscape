@@ -206,17 +206,25 @@ Colin Thwaite: The keys are back on my belt, and that's where they're staying. I
 Colin Thwaite: So you know. The boat's fuelled and the gate's open. Go and sit down.
 -> hub.topics
 
+// Opened by his own npc_ko mapping, 5 s after he goes down (once the server has settled the fight).
+// A fight that settles later than that finds neither global set: the chat closes without a line.
+=== ko_scene ===
+{ pq_v_colin_beaten and not colin_beaten_seen: -> after_beaten }
+{ pq_v_colin_wronged and not colin_wronged_seen: -> after_wronged }
+#exit_conversation
+-> END
+
 === after_beaten ===
 ~ colin_beaten_seen = true
 -> caught_speech ->
-Colin Thwaite: They've all heard the tune tonight. They'll sing their own way down.
--> hub.topics
+Colin Thwaite: They've all heard the tune tonight. They'll sing their own way down. #exit_conversation
+-> END
 
 === after_wronged ===
 ~ colin_wronged_seen = true
 Colin Thwaite: Twenty years I've come here. I don't know what you thought I'd done.
-Colin Thwaite: Leave me be.
--> hub.topics
+Colin Thwaite: Leave me be. #exit_conversation
+-> END
 
 // His one line after another guest is knocked out. Names nobody; true whether he is one of them or not.
 === saw_ko ===

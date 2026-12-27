@@ -183,6 +183,13 @@ Rhys Morgan: It goes down to the harbour tonight. When they come up out of the w
 Rhys Morgan: Father Dagon wants this town back. Tonight he starts with the hotel. #delivery: cheerful, matter-of-fact #exit_conversation
 -> END
 
+// Opened by his own npc_ko mapping, 5 s after he goes down (once the server has settled the fight).
+// A fight that settles later than that finds neither global set: the chat closes without a line.
+=== ko_scene ===
+{pq_v_rhys_beaten or pq_v_rhys_wronged: -> after_fight}
+#exit_conversation
+-> END
+
 === after_fight ===
 {pq_v_rhys_beaten:
     {not rhys_caught_done:
