@@ -1,0 +1,1 @@
+{"inkVersion":21,"root":[[["done",{"#n":"g-0"}],null],"done",{"start":[["^Narrator: It stands at the rail, facing the island. It has not looked at you once.","\n","ev","str","^Leave it.","/str","/ev",{"*":".^.c-0","flg":4},{"c-0":["\n","#","^exit_conversation","/#",{"->":"start"},null]}],null]}],"listDefs":{}}
