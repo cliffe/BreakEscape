@@ -27,7 +27,7 @@ const BODY = { target: 'ded_t', members: ['ded_t', 'ded_m', 'ded_v', 'guest'], s
 const OK = { ok: true, rounds: 2 };
 
 /** `sync`: true, false or 'throw'. `reply`: the shot route's answer, or an Error to throw. */
-function setup({ accuses, sync = true, reply = OK, finale = false } = {}) {
+function setup({ accuses, sync = true, reply = OK, finale = false, room, acked } = {}) {
     const events = []; // sync and POSTs, in order
     const hostile = [];
     const serverWrites = [];
@@ -42,6 +42,7 @@ function setup({ accuses, sync = true, reply = OK, finale = false } = {}) {
     globalThis.window = {
         gameState: { globalVariables: globals },
         gameScenario: scenario,
+        currentPlayerRoom: room,
         eventDispatcher: new Dispatcher(),
         gameAlert() {},
         addEventListener() {},
@@ -53,6 +54,7 @@ function setup({ accuses, sync = true, reply = OK, finale = false } = {}) {
         },
         stateSync: {
             nextClientTs: () => 1,
+            confirmed: acked === undefined ? {} : { currentRoom: acked },
             sync() {},
             async syncConfirmed() {
                 events.push('sync');
@@ -94,6 +96,25 @@ for (const [name, sync] of [['false', false], ['a throw', 'throw']]) {
         assert.deepEqual(t.hostile, []);
         assert.deepEqual(warned(t), []);
         assert.deepEqual(await opened(t), []);
+        t.rt.uninstall();
+    });
+}
+
+for (const [name, sync] of [['false', false], ['a throw', 'throw']]) {
+    test(`target: syncConfirmed giving ${name} still posts once when the server holds the room`, async () => {
+        const t = setup({ accuses: 'target', sync, room: 'hall', acked: 'hall' });
+        assert.equal((await t.rt.shot(BODY)).ok, true);
+        assert.equal(t.events.filter((e) => e === 'post:shot').length, 1);
+        assert.equal(t.events[0], 'sync', 'the sync is still tried first');
+        t.rt.uninstall();
+    });
+}
+
+for (const [name, room, acked] of [['different', 'snug', 'hall'], ['blank', '', ''], ['missing', undefined, undefined]]) {
+    test(`target: sync false and the acknowledged room ${name} sends no POST`, async () => {
+        const t = setup({ accuses: 'target', sync: false, room, acked });
+        assert.deepEqual(await t.rt.shot(BODY), { ok: false, reason: 'sync' });
+        assert.deepEqual(t.events.filter((e) => e.startsWith('post:')), []);
         t.rt.uninstall();
     });
 }

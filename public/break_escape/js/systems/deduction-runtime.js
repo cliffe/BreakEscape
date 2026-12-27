@@ -1753,7 +1753,10 @@ export function installDeductionRuntime({
         if (targetOnly) {
             let synced = false;
             try { synced = (await (window.stateSync?.syncConfirmed?.({ attempts: 2 }) ?? true)) === true; } catch (e) { synced = false; }
-            if (!synced) return { ok: false, reason: 'sync' };
+            // an unrelated unsaved section keeps syncConfirmed false: the server holding this room is enough
+            const room = window.currentPlayerRoom;
+            const roomHeld = typeof room === 'string' && room !== '' && window.stateSync?.confirmed?.currentRoom === room;
+            if (!synced && !roomHeld) return { ok: false, reason: 'sync' };
         }
         const answer = await request('shot', body);
         if (!answer || answer.ok !== true) return answer;

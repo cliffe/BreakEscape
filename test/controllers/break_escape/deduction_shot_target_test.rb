@@ -128,6 +128,15 @@ module BreakEscape
       assert_equal [{}, 1], [accusations(game), noise(game)]
     end
 
+    test 'absent: a suspect in another room is still accused and the round spent' do
+      travel_to(NOW) do
+        game = game_for('test_body_search', room: 'pq_snug')
+        assert_fired(shoot(game, VALE), 5)
+        assert_equal({ VALE => { 'at' => NOW_MS - 4000, 'state' => 'open' } }, accusations(game))
+        assert_equal [5, 1, 'pq_snug'], [rounds(game), noise(game), state(game)['currentRoom']]
+      end
+    end
+
     # ---- the setting on -------------------------------------------------------------------------------------------
 
     test 'on: one shot is one accusation; client members and a client room are ignored' do
