@@ -67,7 +67,7 @@ Dev Raman: I'd like it back before the dawn sight.
     - pq_dev_wronged:
         Dev Raman: I've nothing to say to you.
     - else:
-        Dev Raman: I've what I need. I'm staying out here till we get there.
+        Dev Raman: I've what I need. I'm staying on this bridge till we get there.
     }
 }
 -> topics
@@ -104,8 +104,8 @@ Dev Raman: What about it?
 + [You were down by the steering gear last night.]
     Dev Raman: It groans on the turn. I go and listen.
     -> hub.topics
-+ [You stayed well away from the steering gear last night.]
-    Dev Raman: I did. Bridge, mess, bunk. Not much of a night.
++ [Nothing. Just checking.]
+    Dev Raman: Check away. I keep a log of where I am, if you need it.
     -> hub.topics
 
 === ask_v ===
@@ -114,8 +114,8 @@ Dev Raman: Go on.
 + [A spare handset by the bridge cabinet paired with your earbuds.]
     Dev Raman: The owners sent it for chart updates.
     -> hub.topics
-+ [Nothing but your own phone pairs with your earbuds.]
-    Dev Raman: One phone is plenty to ignore.
++ [Nothing. Just checking.]
+    Dev Raman: Fine. One phone is plenty to ignore.
     -> hub.topics
 
 === ask_p ===
@@ -124,8 +124,8 @@ Dev Raman: My phone? What about it?
 + [It paired with the bridge cabinet's maintenance port.]
     Dev Raman: The engineer showed me the port. I check it.
     -> hub.topics
-+ [It pairs with your earbuds and the bridge speaker, and that's all.]
-    Dev Raman: That's all it's for. I'm not a gadget man.
++ [Nothing. Just checking.]
+    Dev Raman: It makes calls and tells the time. I'm not a gadget man.
     -> hub.topics
 
 === ask_r ===
@@ -134,7 +134,7 @@ Dev Raman: You've been through my things, then.
 + [There's a chart with tonight's track to the spot, and a wet oilskin.]
     Dev Raman: I plot my own track. I was out on the wing.
     -> hub.topics
-+ [Just your own things, and a dry oilskin.]
++ [Nothing. Just checking.]
     Dev Raman: Fair enough. I'd have done the same in your shoes.
     -> hub.topics
 
