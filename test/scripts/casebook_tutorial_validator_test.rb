@@ -19,6 +19,14 @@ class CasebookTutorialValidatorTest < Minitest::Test
     assert_empty check_casebook_tutorial(scenario({ 'enabled' => false }, facts: {}, items: []))
   end
 
+  def test_a_named_clue_with_no_osint_route_is_an_error
+    facts = { 'a' => { 'deduction' => { 'routes' => [ { 'via' => 'osint' } ] } },
+              'b' => { 'deduction' => { 'routes' => [ { 'via' => 'chat' } ] } } }
+    out = check_casebook_tutorial(scenario({ 'clueFacts' => %w[a b] }, facts: facts)).join
+    assert_match(/'b' has no deduction route with via 'osint'/, out)
+    refute_match(/'a' has no/, out)
+  end
+
   def test_unknown_fact_empty_list_and_missing_laptop_or_app_are_errors
     assert_match(/'typo' is not a social.intelFacts id/, check_casebook_tutorial(scenario({ 'clueFacts' => [ 'typo' ] })).join)
     assert_match(/no clue to find/, check_casebook_tutorial(scenario(true, facts: { 'a' => {} })).join)

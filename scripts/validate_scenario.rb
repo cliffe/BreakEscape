@@ -1067,7 +1067,13 @@ def check_casebook_tutorial(json_data)
   (named - facts.keys).each do |id|
     issues << "❌ ERROR: '#/tutorial/casebook/clueFacts': '#{id}' is not a social.intelFacts id, so finding it can never finish the clue step"
   end
-  if named.empty? && facts.values.none? { |f| f.is_a?(Hash) && Array(f.dig('deduction', 'routes')).any? { |r| r.is_a?(Hash) && r['via'] == 'osint' } }
+  osint = lambda do |f|
+    f.is_a?(Hash) && Array(f.dig('deduction', 'routes')).any? { |r| r.is_a?(Hash) && r['via'] == 'osint' }
+  end
+  (named & facts.keys).reject { |id| osint.call(facts[id]) }.each do |id|
+    issues << "❌ ERROR: '#/tutorial/casebook/clueFacts': '#{id}' has no deduction route with via 'osint', so the OSINT lookup step cannot find it"
+  end
+  if named.empty? && facts.values.none?(&osint)
     issues << "❌ ERROR: '#/tutorial/casebook': no clue to find (no clueFacts, and no social.intelFacts entry has a deduction route with via 'osint')"
   end
   laptop = Array(json_data['startItemsInInventory']).any? do |item|
