@@ -164,7 +164,7 @@ Samira Haddad: The Mother wanted a full coach this year. I'm not bringing her fo
         ~ samira_caught_done = true
         -> caught_speech ->
     }
-    Samira Haddad: Lock me in a cupboard if you like. The Mother can call them down without me. #delivery: winded, smiling #exit_conversation
+    Samira Haddad: Go on, lock me in a cupboard. The Mother can call them down without me. #delivery: winded, smiling #exit_conversation
     -> END
 }
 Samira Haddad: What was that for? I'm a tour guide. I hand out lunch vouchers. #delivery: shaken, angry
