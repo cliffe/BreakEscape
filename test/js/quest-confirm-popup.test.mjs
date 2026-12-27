@@ -3,6 +3,7 @@
 // Run with: bin/test-js test/js/quest-confirm-popup.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { JSDOM } from 'jsdom';
@@ -86,4 +87,19 @@ test('without dismissable: no X and a backdrop tap does nothing; Escape still ca
         assert.equal(await p, false);
         closed();
     }
+});
+
+// A long body on a phone in landscape (844x390): jsdom lays nothing out, so this holds the classes and the rules
+test('a long confirm scrolls its message; the buttons and the X stay outside the scrolling part', async () => {
+    const p = gameConfirm('Heading\n\n' + 'A long line of body text. '.repeat(80), 'Hand it over', 'Keep it for now', { dismissable: true });
+    const dlg = q('.game-confirm-overlay > .game-confirm-dialog');
+    assert.ok(dlg.classList.contains('game-confirm-scroll'));
+    for (const sel of ['.game-modal-close', '.game-confirm-buttons']) assert.equal(dlg.querySelector(sel).parentElement, dlg, sel);
+    click(q('.game-confirm-cancel'));
+    await p;
+    const css = readFileSync(join(js, '../css/notifications.css'), 'utf8');
+    const rule = (sel) => css.match(new RegExp(`(?:^|\\n)${sel.replace(/\./g, '\\.')} \\{([^}]*)\\}`))?.[1] || '';
+    assert.match(rule('.game-confirm-dialog.game-confirm-scroll'), /flex-direction: column;[\s\S]*max-height: calc\(100dvh/);
+    assert.match(rule('.game-confirm-scroll > .game-confirm-message'), /min-height: 0;[\s\S]*overflow-y: auto;/);
+    assert.match(rule('.game-confirm-scroll > .game-confirm-buttons'), /flex-shrink: 0;/);
 });

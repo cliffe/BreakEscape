@@ -352,6 +352,24 @@ body.hud-compact .notification.placed-over-panel {
     position: relative;
 }
 
+/* A long body on a short screen (844x390): the message scrolls, the buttons and the X stay on screen. The dialog
+   is HUD-zoomed (hud.css), so the screen height is divided back; 120px is its padding, frame and a margin. */
+.game-confirm-dialog.game-confirm-scroll {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh / var(--hud-zoom, 1) - 120px);
+    max-height: calc(100dvh / var(--hud-zoom, 1) - 120px);
+}
+
+.game-confirm-scroll > .game-confirm-message {
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.game-confirm-scroll > .game-confirm-buttons {
+    flex-shrink: 0;
+}
+
 /* Close X for overlay dialogs; matches .minigame-close-button */
 .game-modal-close {
     position: absolute;

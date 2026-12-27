@@ -2201,14 +2201,14 @@ export function gameConfirm(message, confirmLabel = 'Confirm', cancelLabel = 'Ca
         overlay.className = 'game-confirm-overlay';
         if (plainText) {
             overlay.innerHTML = closeX ? `
-            <div class="game-confirm-dialog game-confirm-has-x">
+            <div class="game-confirm-dialog game-confirm-scroll game-confirm-has-x">
                 <button type="button" class="game-modal-close" aria-label="Close">&times;</button>
                 <div class="game-confirm-message" style="white-space: pre-wrap;"></div>
                 <div class="game-confirm-buttons">
                     <button class="game-confirm-btn game-confirm-ok"></button>
                 </div>
             </div>` : `
-            <div class="game-confirm-dialog${dismissable ? ' game-confirm-has-x' : ''}">${dismissable ? `
+            <div class="game-confirm-dialog game-confirm-scroll${dismissable ? ' game-confirm-has-x' : ''}">${dismissable ? `
                 <button type="button" class="game-modal-close" aria-label="Close">&times;</button>` : ''}
                 <div class="game-confirm-message" style="white-space: pre-wrap;"></div>
                 <div class="game-confirm-buttons">
@@ -2224,7 +2224,7 @@ export function gameConfirm(message, confirmLabel = 'Confirm', cancelLabel = 'Ca
             if (cancelEl && options && options.safeFirst === true) cancelEl.parentNode.insertBefore(cancelEl, cancelEl.parentNode.firstChild);
         } else {
             overlay.innerHTML = `
-            <div class="game-confirm-dialog">
+            <div class="game-confirm-dialog game-confirm-scroll">
                 <div class="game-confirm-message">${displayDashes(message).replace(/\n/g, '<br>')}</div>
                 <div class="game-confirm-buttons">
                     <button class="game-confirm-btn game-confirm-ok">${confirmLabel}</button>
