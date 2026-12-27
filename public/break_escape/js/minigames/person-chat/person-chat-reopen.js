@@ -146,10 +146,11 @@ const MAX_STEPS = 60;
 const shownLines = new Map(); // npcId -> { list: [{ t, g }], exit: boolean }
 const normLine = l => String(l).replace(/\s+/g, ' ').trim();
 export const isExitTag = t => /^(exit|end)_conversation\b/i.test(String(t).trim());
-// speaker: / delivery: only change how a line is presented, not what it does
-const PRESENTATION_RE = /^(speaker|player|npc|delivery|portrait)\b/i;
+// speaker: / delivery: only change how a line is presented, not what it does; kind: only picks a
+// choice's icon (helpers/choice-kinds.js)
+const PRESENTATION_RE = /^(speaker|player|npc|delivery|portrait|kind)\b/i;
 
-/** True for a tag that only changes how a line is shown (speaker, delivery, portrait). The one presentation-tag test. */
+/** True for a tag that only changes how a line or choice is shown (speaker, delivery, portrait, kind). The one presentation-tag test. */
 export const isPresentationTag = t => PRESENTATION_RE.test(String(t).trim());
 /** True when any tag would change game state (give_item, complete_task, set_global, exit...). */
 export const hasStateTag = tags => (tags || []).some(t => String(t).trim() && !isPresentationTag(t));

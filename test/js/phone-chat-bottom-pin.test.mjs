@@ -288,8 +288,8 @@ test('the real _drawOpenedHistory asks for the first unread NPC row, taken befor
 
 test('the real addChoices settles the thread, so a hold survives the replies', () => {
     const el = () => ({ dataset: {} });
-    const { addChoices } = new Function('document', 'displayDashes', 'numberedChoiceText',
-        `return { ${lift('phone-chat-ui.js', 'addChoices')} };`)({ activeElement: null, body: null, createElement: el }, (s) => s, (s) => s);
+    const { addChoices } = new Function('document', 'displayDashes', 'numberedChoiceText', 'menuHasKinds', 'fillKindButton',
+        `return { ${lift('phone-chat-ui.js', 'addChoices')} };`)({ activeElement: null, body: null, createElement: el }, (s) => s, (s) => s, () => false, () => {});
     const log = [];
     const ui = (pin) => ({
         elements: { choicesContainer: { contains: () => false, appendChild() {}, querySelector: () => null, setAttribute() {} } },

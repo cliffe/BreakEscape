@@ -24,6 +24,7 @@ const displayPhoneLine = (type, text) => ({ type, text }), otherSpeaker = () => 
 const noop = () => {};
 const portraitFor = () => ({}), npcDmFields = () => ({}), onAccentColour = noop;
 class TTSManager {} class MusicController {} class ChatInfluence {} class PhoneChatConversation {} class InkEngine {}
+const menuHasKinds = () => false, fillKindButton = () => {};
 const hasHiddenChoicesBelow = noop, numberedChoiceText = noop, createBottomPin = () => ({ destroy: noop, pin: noop }),
   isPhoneCallMode = () => false, callLabelFor = noop, formatCallDuration = noop, callSubtitle = noop,
   CALL_SPEAKING_HTML = '', CALL_CONTROLS_HTML = '';

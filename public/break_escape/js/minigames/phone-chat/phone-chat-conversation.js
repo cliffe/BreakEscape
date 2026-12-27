@@ -889,7 +889,7 @@ export default class PhoneChatConversation {
         story.onError = () => { inkTrouble = true; };
         // Public save format, not a private inkjs field: a rename there must not turn the rule off
         const snapshot = () => JSON.stringify(JSON.parse(story.state.ToJson()).variablesState || {});
-        const silentTag = t => /^(exit_conversation|end_conversation|speaker|delivery)$/i
+        const silentTag = t => /^(exit_conversation|end_conversation|speaker|delivery|kind)$/i
             .test(String(t).split(':')[0].trim());
         try {
             story.state.LoadJson(state);
