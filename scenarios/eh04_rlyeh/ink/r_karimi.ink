@@ -41,6 +41,7 @@ VAR karimi_wronged_seen = false
 VAR karimi_found_seen = false
 VAR karimi_left = false
 VAR karimi_lost_seen = false
+VAR karimi_errand_heard = false
 VAR pq_finale = false
 
 === function karimi_done() ===
@@ -49,6 +50,7 @@ VAR pq_finale = false
 === start ===
 { karimi_met or karimi_done(): -> hub }
 ~ karimi_met = true
+{ pq_karimi_lost: -> hub }
 Hamid Karimi: Hamid. I'm on lookout. Stand there if you like, but don't block the rail.
 -> hub
 
@@ -66,54 +68,78 @@ Hamid Karimi: Hamid. I'm on lookout. Stand there if you like, but don't block th
         Hamid Karimi: I've finished here.
     }
 }
-{ pq_karimi_lost and not karimi_done() and not karimi_lost_seen:
-    ~ karimi_lost_seen = true
-    Narrator: After that fight, Hamid won't take anything from you.
-}
-{ karimi_left and not karimi_done():
-    ~ karimi_left = false
-    Hamid Karimi: Yes? I'm listening.
+{ not karimi_done():
+    {
+    - pq_karimi_lost and not karimi_lost_seen:
+        ~ karimi_lost_seen = true
+        ~ karimi_left = false
+        Narrator: After that fight, Hamid won't take anything from you.
+    - pq_karimi_lost:
+        ~ karimi_left = false
+        Hamid Karimi: What do you want?
+    - karimi_left:
+        ~ karimi_left = false
+        Hamid Karimi: Yes? I'm listening.
+    }
 }
 -> topics
 
 = topics
-+ {not pq_karimi_taken and not pq_karimi_lost} [Is there anything you need?] -> errand
++ {not pq_karimi_taken and not pq_karimi_lost and not karimi_errand_heard} [Is there anything you need?] -> errand
++ {not pq_karimi_taken and not pq_karimi_lost and karimi_errand_heard} [About the lamp.] -> errand
 + {pq_karimi_taken and not karimi_key_given} [The locker's shut. Have you got the key?] -> key
 + {not karimi_done() and not karimi_job_heard} [What brought you out here?] -> job
 + {not karimi_done() and se_intel_karimi_e and not karimi_asked_e} [About the engine room.] -> ask_e
 + {not karimi_done() and se_intel_karimi_c and not karimi_asked_c} [About the camp ashore.] -> ask_c
 + {not karimi_done() and se_intel_karimi_p and not karimi_asked_p} [About your posts online.] -> ask_p
 + {not karimi_done() and se_intel_karimi_k and not karimi_asked_k} [About your kit bag.] -> ask_k
-+ {not karimi_done() and hearsay_dealt and not se_intel_hs_solheim_p and not pq_solheim_beaten and not pq_solheim_wronged} [You were on the Skerry with Ingrid?] -> rumour_solheim
-+ {not karimi_done() and hearsay_dealt and not se_intel_hs_ito_k and not pq_ito_beaten and not pq_ito_wronged} [What do you make of Jun?] -> rumour_ito
++ {not karimi_done() and hearsay_dealt and not se_intel_hs_solheim_p and not pq_solheim_beaten and not pq_solheim_wronged} [You were on the Skerry with Ingrid, at the wheel?] -> rumour_solheim
++ {not karimi_done() and hearsay_dealt and not se_intel_hs_ito_k and not pq_ito_beaten and not pq_ito_wronged} [What do you make of Jun, the radio officer?] -> rumour_ito
 + {not karimi_done() and not pq_karimi_lost and pq_karimi_taken and not pq_karimi_handed and not pq_karimi_ready and not pq_karimi_early} [What was it you wanted?] -> reminder
 + {not karimi_done() and not pq_karimi_lost and pq_karimi_taken and pq_karimi_early and not pq_karimi_handed and not pq_finale} [I've got the lamp.] -> early
 + {not karimi_done() and not pq_karimi_lost and pq_karimi_taken and pq_karimi_ready and not pq_karimi_handed and not pq_finale} [Here's your lamp.] -> give
 + [I'll leave you to it.]
     ~ karimi_left = true
     #exit_conversation
-    { karimi_done():
+    {
+    - karimi_done():
         Hamid Karimi: Go on.
-    - else:
+    - not pq_karimi_lost:
         Hamid Karimi: I'll call out if I see anything.
     }
     -> hub.topics
 
+// Asking is not agreeing: the errand is taken on "I'll bring it." or when the player already holds the lamp.
 === errand ===
-#set_global:pq_karimi_taken:true
-~ pq_karimi_taken = true
 { pq_karimi_early or pq_karimi_ready:
+    #set_global:pq_karimi_taken:true
+    ~ pq_karimi_taken = true
     Hamid Karimi: That's the signal lamp. I'd like it here at the rail.
     -> hub.topics
 }
-Hamid Karimi: The lookout can't leave the rail. There's a signal lamp in the distress locker on the bridge. With it I could light the water.
--> hub.topics
+{ karimi_errand_heard:
+    Hamid Karimi: The signal lamp. Distress locker, on the bridge.
+- else:
+    ~ karimi_errand_heard = true
+    Hamid Karimi: The lookout can't leave the rail. There's a signal lamp in the distress locker on the bridge. With it I could light the water.
+}
++ [I'll bring it.]
+    #set_global:pq_karimi_taken:true
+    ~ pq_karimi_taken = true
+    Hamid Karimi: Good. I'll be at the rail.
+    -> hub.topics
++ [Maybe later.]
+    -> hub.topics
 
 === key ===
 #set_global:karimi_key_given:true
 ~ karimi_key_given = true
 #give_item:key:distress_key
-Hamid Karimi: The captain gave me the key for the lookout. Here.
+{ pq_karimi_lost or karimi_done():
+    Hamid Karimi: Here's the locker key. I've nothing else to say to you.
+- else:
+    Hamid Karimi: The captain gave me the key for the lookout. Here.
+}
 -> hub.topics
 
 === job ===
@@ -244,10 +270,27 @@ Narrator: That didn't go through. Try again in a moment.
 -> hub.topics
 
 === after_wronged ===
+-> wronged_speech ->
+-> hub.topics
+
+=== wronged_speech ===
 ~ karimi_wronged_seen = true
 Hamid Karimi: I dreamed a city. So did thousands of people. That's all.
 Hamid Karimi: I hope someone is watching the water.
--> hub.topics
+->->
+
+// Opened 3 s after he is knocked out (npc_ko mapping). Plays the beaten or wronged scene once, then closes;
+// closes silently if the fight has not settled either way.
+=== ko_scene ===
+{
+- pq_karimi_beaten and not karimi_beaten_seen:
+    ~ karimi_beaten_seen = true
+    -> caught_speech ->
+- pq_karimi_wronged and not karimi_wronged_seen:
+    -> wronged_speech ->
+}
+#exit_conversation
+-> END
 
 // His speech once he is put down as one of them (LORE_LINES_EH04 4.5).
 === caught_speech ===

@@ -92,7 +92,7 @@ end
   "player": { "id": "player", "displayName": "You", "spriteSheet": "female_hacker_hood_v2" },
   "startItemsInInventory": [
     { "type": "phone", "name": "Your phone", "takeable": true, "phoneId": "player_phone",
-      "npcIds": ["handler"], "observations": "The handler is on speed dial." },
+      "npcIds": ["handler"], "observations": "My number's on speed dial." },
     { "type": "case-file", "id": "rlyeh_casebook", "name": "Casebook", "sprite": "casebook", "takeable": true,
       "observations": "Your casebook. What you find on each of the crew goes in here.",
       "minigameData": { "mode": "deduction" } }
@@ -256,7 +256,7 @@ v_credit = {
     'wronged' => "Ingrid Solheim was locked up for something she never did. Her only mistake was the Skerry's alarm.",
     'handed_cultist' => "Ingrid Solheim took the Skerry's recorder off the ship and climbed the Door steps to watch.",
     'helped_innocent' => "Ingrid Solheim kept the Skerry's recorder by the wheel and went through it, number by number.",
-    'standing' => "Ingrid Solheim kept the Orme's wheel to the end. Nobody looked for a chain.",
+    'standing' => "Ingrid Solheim was a cultist, and she was never caught. She brought a chain aboard for the Orme's wheel.",
     'untouched' => "Ingrid Solheim stood her watch at the Orme's wheel and checked every number on the screen.",
     'errand_open' => "Ingrid Solheim never got the Skerry's recorder back. She steered without it."
   },
@@ -265,7 +265,7 @@ v_credit = {
     'wronged' => 'Aaliyah Brooks was locked up for something she never did. Seven people had that login.',
     'handed_cultist' => 'Aaliyah Brooks got the engine login on paper, and the engine answered to her. Then she walked up to the Door.',
     'helped_innocent' => 'Aaliyah Brooks got her printout and swore nobody would share the engine login again.',
-    'standing' => 'Aaliyah Brooks kept the engine-room door to the end. Nobody asked what she meant to do in there.',
+    'standing' => "Aaliyah Brooks answered to the island and walked free. She stood by the engine's trip switch all morning.",
     'untouched' => "Aaliyah Brooks minded the Orme's engine and complained about the shared login to anyone who would listen.",
     'errand_open' => 'Aaliyah Brooks never got the 08:40 email on paper. It stayed in her inbox.'
   },
@@ -274,7 +274,7 @@ v_credit = {
     'wronged' => "Dr Marcus Bell was locked up for something he never did. He still didn't trust that chart.",
     'handed_cultist' => 'Dr Marcus Bell got his survey stick back, fed his ranges to the sonar, and went to stand on the Door steps.',
     'helped_innocent' => "Dr Marcus Bell checked the charterer's chart against his own ranges, line by line.",
-    'standing' => 'Dr Marcus Bell called depths to the bridge to the end. Nobody checked his numbers.',
+    'standing' => 'Dr Marcus Bell was one of the cultists, and he stayed free. He called his own depths to the bridge, unchecked.',
     'untouched' => 'Dr Marcus Bell called a depth every half minute and never lost count.',
     'errand_open' => "Dr Marcus Bell's survey stick never came back to him. He called the depths from memory."
   },
@@ -283,7 +283,7 @@ v_credit = {
     'wronged' => "Jun Ito was locked up for something he never did. He'd only been calling his daughter.",
     'handed_cultist' => 'Jun Ito got his spare handset and sounded the horn for them. Then he walked up the Door steps.',
     'helped_innocent' => 'Jun Ito kept the spare handset at the set and talked to Hana without missing a call.',
-    'standing' => 'Jun Ito kept the radio to the end. Nobody listened to what he sent.',
+    'standing' => 'Jun Ito was a cultist, and nobody caught him. He sat at the radio and chose which calls went out.',
     'untouched' => 'Jun Ito answered every call that came in, and rang Hana when he could.',
     'errand_open' => "Jun Ito's spare handset never reached him. He never left the set."
   },
@@ -292,7 +292,7 @@ v_credit = {
     'wronged' => "Hamid Karimi was locked up for something he never did. He'd only dreamed the city, like thousands of others.",
     'handed_cultist' => 'Hamid Karimi got his signal lamp and flashed it at the city three times. Then he climbed the Door steps.',
     'helped_innocent' => 'Hamid Karimi hung his lamp at the lookout and watched the water.',
-    'standing' => 'Hamid Karimi kept the lookout to the end. Nobody asked who he was watching for.',
+    'standing' => 'Hamid Karimi answered to the island, and he was never caught. He watched the water for the ones from the sea.',
     'untouched' => 'Hamid Karimi kept the lookout and called out everything he saw.',
     'errand_open' => 'Hamid Karimi never got his signal lamp. He kept the lookout by eye.'
   }
@@ -534,6 +534,15 @@ v_objs = {
                v_slips_in.call('contact_sheet'))
   ]
 }
+# K1: nothing else opens a downed suspect's chat, so their own knock-out opens ko_scene 3 s later, once. No condition:
+# the beaten or wronged global is written after the fight settles, and ko_scene closes silently if neither is set.
+v_ko = lambda do |npc|
+  h = npc.is_a?(String) ? JSON.parse(npc) : npc
+  h['eventMappings'] = (h['eventMappings'] || []) +
+                       [{ 'eventPattern' => "npc_ko:#{h['id']}", 'onceOnly' => true, 'delayMs' => 3000,
+                          'conversationMode' => 'person-chat', 'targetKnot' => 'ko_scene' }]
+  JSON.generate(h)
+end
 %>
 
   "rooms": {
@@ -541,12 +550,12 @@ v_objs = {
       "type": "room_aes_ops", "door_sign": "Bridge",
       "connections": { "west": "open_deck", "east": "captain_cabin", "south": "mess" },
       "npcs": [
-        <%= v_crew.call('solheim', 'Ingrid Solheim', 'ingrid_solheim', 3.25, 4) %>,
-        <%= v_crew.call('ito', 'Jun Ito', 'jun_ito', 7, 4,
+        <%= v_ko.call(v_crew.call('solheim', 'Ingrid Solheim', 'ingrid_solheim', 3.25, 4)) %>,
+        <%= v_ko.call(v_crew.call('ito', 'Jun Ito', 'jun_ito', 7, 4,
               [{ 'type' => 'key', 'id' => 'spares_drawer_key', 'opens_lock' => 'spares_drawer_key', 'name' => 'Spares drawer key', 'takeable' => true,
-                 'keyPins' => v_drawer_pins, 'observations' => 'A small key on a tag: RADIO SPARES.' }]) %>,
+                 'keyPins' => v_drawer_pins, 'observations' => 'A small key on a tag: RADIO SPARES.' }])) %>,
         { "id": "handler", "displayName": "Handler", "npcType": "phone", "avatar": "assets/characters/pieter_vos_headshot.png",
-          "voice": { "name": "Charon", "language": "en-US", "style": "Intelligence handler on a secure line. A deep, low-octave, deadpan American voice: dry, gloomy and wry, unhurried, with a hint of dread. Speak with a consistent American accent throughout; do not shift to any other accent." },
+          "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." },
           "phoneId": "player_phone", "storyPath": <%= v_ink.call('handler').to_json %>, "currentKnot": "start",
           "timedConversation": { "delay": 1500, "waitForEvent": "game_loaded", "targetKnot": "opening_call", "ring": { "untilAnswered": true, "onMissed": "callback" }, "callLabel": "Handler" } },
         { "id": "clerk", "displayName": "Radio clerk", "npcType": "phone", "phoneId": "bridge_radio",
@@ -561,7 +570,7 @@ v_objs = {
       "objects": [
         { "type": "notes", "id": "muster_call", "name": "Muster call", "sprite": "alarm_panel", "takeable": false,
           "position": { "x": 2, "y": 3 },
-          "observations": "The muster alarm. Sounding it ends the night's calls.",
+          "observations": "The muster alarm. Sounding it ends the case.",
           "triggerOnInteract": [
             { "type": "confirm_action", "text": "Sound the muster? Every call you have made stands, and anyone you have not dealt with stays as they are.",
               "confirmLabel": "Sound it", "cancelLabel": "Not yet",
@@ -604,11 +613,11 @@ v_objs = {
       "type": "room_lw_kitchen", "door_sign": "Mess",
       "connections": { "north": "bridge", "south": "brig", "east": "engine_room" },
       "npcs": [
-        <%= v_crew.call('brooks', 'Aaliyah Brooks', 'farah_qureshi', 7, 5) %>,
-        <%= v_crew.call('bell', 'Dr Marcus Bell', 'marcus_bell', 3, 4,
+        <%= v_ko.call(v_crew.call('brooks', 'Aaliyah Brooks', 'farah_qureshi', 7, 5)) %>,
+        <%= v_ko.call(v_crew.call('bell', 'Dr Marcus Bell', 'marcus_bell', 3, 4,
               [{ 'type' => 'notes', 'id' => 'bell_password_note', 'name' => "Bell's password", 'takeable' => true, 'readable' => true,
                  'noticeStyle' => 'paper', 'observations' => 'The password Bell gave you.',
-                 'text' => "Survey laptop: #{v_bell_password}" }]) %>,
+                 'text' => "Survey laptop: #{v_bell_password}" }])) %>,
         { "id": "kit", "displayName": "Kit Barlow", "npcType": "person", "position": { "x": 7, "y": 7.6 },
           "spriteSheet": "kit_barlow", "spriteVisemes": "assets/characters/kit_barlow_visemes.png",
           "voice": <%= v_voice.fetch('kit') %>,
@@ -649,9 +658,9 @@ v_objs = {
       "outdoor": { "openSides": ["south"] },
       "connections": { "east": "bridge", "west": "basin", "north": "run_deck" },
       "npcs": [
-        <%= v_crew.call('karimi', 'Hamid Karimi', 'kemal_aydin', 5, 5,
+        <%= v_ko.call(v_crew.call('karimi', 'Hamid Karimi', 'kemal_aydin', 5, 5,
               [{ 'type' => 'key', 'id' => 'distress_key', 'opens_lock' => 'distress_key', 'name' => 'Distress locker key', 'takeable' => true,
-                 'keyPins' => v_distress_pins, 'observations' => 'A key on a tag: DISTRESS LOCKER.' }]) %>
+                 'keyPins' => v_distress_pins, 'observations' => 'A key on a tag: DISTRESS LOCKER.' }])) %>
       ],
       "objects": <%= v_objs["open_deck"].to_json %>
     },
@@ -729,37 +738,37 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
   },
 
   "creditsTheme": "cyber",
-  "creditsOverlay": { "operation": "R'LYEH", "ticker": ["DROWNED ISLAND", "MUSTER CALLED", "NO BOTTOM FOUND"] },
+  "creditsOverlay": { "operation": "R'LYEH", "ticker": ["DROWNED ISLAND", "MUSTER CALLED", "STONE DOOR"] },
   "music": { "events": [
     { "trigger": "game_loaded", "playlist": "eh" },
     { "trigger": "global_variable_changed:pq_ram_stub_done", "condition": "value === true",
       "playlist": "end", "autoStop": true, "disableClose": true, "fade": true,
       "headerText": "R'LYEH // MUSTER", "statusText": "CASE CLOSED",
       "closingCard": { "lines": [
-        { "text": "You stopped every one of them and hurt nobody else. One figure still watches from the rail.", "condition": "globalVars.rlyeh_grade === 'best'" },
-        { "text": "One or two of your calls went wrong, and there are two figures on deck now.", "condition": "globalVars.rlyeh_grade === 'middle'" },
-        { "text": "Most of your calls went wrong. The crew stay below, and the figures keep the deck.", "condition": "globalVars.rlyeh_grade === 'full'" },
-        { "text": "Not one call went right, and they have what they came for.", "condition": "globalVars.rlyeh_grade === 'fed'" },
+        { "text": "You got all five right: every cultist stopped, nobody else hurt. The Orme rammed him under and came through whole.", "condition": "globalVars.rlyeh_grade === 'best'" },
+        { "text": "You got one or two of the five wrong. The Orme rammed him under, but her bow split open as he went down.", "condition": "globalVars.rlyeh_grade === 'middle'" },
+        { "text": "You got at least three of the five wrong. The Orme rammed him, but her bow split and the Door stayed open.", "condition": "globalVars.rlyeh_grade === 'full'" },
+        { "text": "You got all five wrong. The cultists opened the Door, and the Orme went down with her bow split.", "condition": "globalVars.rlyeh_grade === 'fed'" },
         { "text": "You hurt one innocent person.", "condition": "globalVars.r_wronged_n === 1" },
         { "text": "You hurt two innocent people.", "condition": "globalVars.r_wronged_n === 2" },
         { "text": "You hurt three or more innocent people.", "condition": "globalVars.r_wronged_n >= 3" },
-        { "text": "You left one of them free on deck.", "condition": "globalVars.r_standing_n === 1" },
-        { "text": "You left at least two of them free on deck.", "condition": "globalVars.r_standing_n >= 2" },
-        { "text": "You did one of them a favour.", "condition": "globalVars.r_altar_n === 1" },
-        { "text": "You did two or more of them a favour.", "condition": "globalVars.r_altar_n >= 2" }
+        { "text": "One cultist is still free aboard.", "condition": "globalVars.r_standing_n === 1" },
+        { "text": "At least two cultists are still free aboard.", "condition": "globalVars.r_standing_n >= 2" },
+        { "text": "You fetched one cultist what they asked for.", "condition": "globalVars.r_altar_n === 1" },
+        { "text": "You fetched two or more cultists what they asked for.", "condition": "globalVars.r_altar_n >= 2" },
+        { "text": "SAFETYNET has filed it as a minor undersea earthquake. No damage was reported, because nobody lives there." }
       ] },
       "credits": [
         { "text": "R'LYEH", "style": "title" },
-        { "section": "The five", "memberCredits": true },
-        { "text": "The muster is over. The calls you made stand.", "style": "entry" }
+        { "section": "The five", "memberCredits": true }
       ] }
   ] },
 
   "objectives": [
-    { "aimId": "r_night", "title": "The muster", "description": "Find out which of the five answer to the island, then sound the muster.", "status": "active", "order": 1,
+    { "aimId": "r_night", "title": "The muster", "description": "Decide which of the five answer to the island, then sound the muster.", "status": "active", "order": 1,
       "tasks": [
         { "taskId": "r_talk_captain", "title": "Talk to the captain (captain's cabin)", "type": "manual", "status": "active", "onComplete": { "unlockTask": "r_find_cultists" } },
-        { "taskId": "r_find_cultists", "title": "Find out which of the five are cultists", "type": "manual", "status": "locked" },
+        { "taskId": "r_find_cultists", "title": "Decide who the cultists are before the muster", "type": "manual", "status": "locked" },
         { "taskId": "r_call_muster", "title": "Call the muster (alarm, bridge)", "type": "manual", "status": "active" }
       ] },
     { "aimId": "r_run", "title": "The run deck", "description": "The muster is over. Go up to the run deck.", "status": "locked", "order": 2,

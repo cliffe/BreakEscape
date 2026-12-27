@@ -41,6 +41,7 @@ VAR bell_wronged_seen = false
 VAR bell_found_seen = false
 VAR bell_left = false
 VAR bell_lost_seen = false
+VAR bell_errand_heard = false
 VAR pq_finale = false
 
 === function bell_done() ===
@@ -49,6 +50,7 @@ VAR pq_finale = false
 === start ===
 { bell_met or bell_done(): -> hub }
 ~ bell_met = true
+{ pq_bell_lost: -> hub }
 Dr Marcus Bell: Marcus Bell, surveyor. I'm calling the depths up to the bridge, so forgive me if I stop mid-sentence.
 -> hub
 
@@ -66,55 +68,79 @@ Dr Marcus Bell: Marcus Bell, surveyor. I'm calling the depths up to the bridge, 
         Dr Marcus Bell: My work here is finished.
     }
 }
-{ pq_bell_lost and not bell_done() and not bell_lost_seen:
-    ~ bell_lost_seen = true
-    Narrator: After that fight, Marcus won't take anything from you.
-}
-{ bell_left and not bell_done():
-    ~ bell_left = false
-    Dr Marcus Bell: Ah, yes. How can I help?
+{ not bell_done():
+    {
+    - pq_bell_lost and not bell_lost_seen:
+        ~ bell_lost_seen = true
+        ~ bell_left = false
+        Narrator: After that fight, Marcus won't take anything from you.
+    - pq_bell_lost:
+        ~ bell_left = false
+        Dr Marcus Bell: What do you want?
+    - bell_left:
+        ~ bell_left = false
+        Dr Marcus Bell: Ah, yes. How can I help?
+    }
 }
 -> topics
 
 = topics
-+ {not pq_bell_taken and not pq_bell_lost} [Is there anything you need?] -> errand
++ {not pq_bell_taken and not pq_bell_lost and not bell_errand_heard} [Is there anything you need?] -> errand
++ {not pq_bell_taken and not pq_bell_lost and bell_errand_heard} [About your survey stick.] -> errand
 + {pq_bell_taken and not bell_pw_given} [Can I check your ranges on the laptop?] -> password
 + {not bell_done() and not bell_job_heard} [What are you surveying?] -> job
 + {not bell_done() and se_intel_bell_e and not bell_asked_e} [About the engine room.] -> ask_e
 + {not bell_done() and se_intel_bell_c and not bell_asked_c} [About the camp ashore.] -> ask_c
 + {not bell_done() and se_intel_bell_p and not bell_asked_p} [About the chart on your laptop.] -> ask_p
 + {not bell_done() and se_intel_bell_k and not bell_asked_k} [About your kit bag.] -> ask_k
-+ {not bell_done() and hearsay_dealt and not se_intel_hs_ito_p and not pq_ito_beaten and not pq_ito_wronged} [What do you make of Jun?] -> rumour_ito
-+ {not bell_done() and hearsay_dealt and not se_intel_hs_brooks_k and not pq_brooks_beaten and not pq_brooks_wronged} [What's Aaliyah like?] -> rumour_brooks
++ {not bell_done() and hearsay_dealt and not se_intel_hs_ito_p and not pq_ito_beaten and not pq_ito_wronged} [What do you make of Jun, the radio officer?] -> rumour_ito
++ {not bell_done() and hearsay_dealt and not se_intel_hs_brooks_k and not pq_brooks_beaten and not pq_brooks_wronged} [What's the engineer, Aaliyah, like?] -> rumour_brooks
 + {not bell_done() and not pq_bell_lost and pq_bell_taken and not pq_bell_handed and not pq_bell_ready and not pq_bell_early} [What was it you wanted?] -> reminder
 + {not bell_done() and not pq_bell_lost and pq_bell_taken and pq_bell_early and not pq_bell_handed and not pq_finale} [I've got your stick.] -> early
 + {not bell_done() and not pq_bell_lost and pq_bell_taken and pq_bell_ready and not pq_bell_handed and not pq_finale} [Here's your survey stick.] -> give
 + [I'll leave you to it.]
     ~ bell_left = true
     #exit_conversation
-    { bell_done():
+    {
+    - bell_done():
         Dr Marcus Bell: Goodbye.
-    - else:
+    - not pq_bell_lost:
         Dr Marcus Bell: Thank you. Mind the cables.
     }
     -> hub.topics
 
+// Asking is not agreeing: the errand is taken on "I'll bring it." or when the player already holds the stick.
 === errand ===
-#set_global:pq_bell_taken:true
-~ pq_bell_taken = true
 { pq_bell_early or pq_bell_ready:
+    #set_global:pq_bell_taken:true
+    ~ pq_bell_taken = true
     Dr Marcus Bell: Is that my survey stick? Those are my ranges. I'd like them back, please.
     -> hub.topics
 }
-Dr Marcus Bell: The bridge wants a depth from me every half minute. If I stop, I lose the count.
-Dr Marcus Bell: My ranges are on a USB stick by my laptop. Could you pass it to me?
--> hub.topics
+{ bell_errand_heard:
+    Dr Marcus Bell: The USB stick with my ranges. It's by the laptop.
+- else:
+    ~ bell_errand_heard = true
+    Dr Marcus Bell: The bridge wants a depth from me every half minute. If I stop, I lose the count.
+    Dr Marcus Bell: My ranges are on a USB stick by my laptop. Could you pass it to me?
+}
++ [I'll bring it.]
+    #set_global:pq_bell_taken:true
+    ~ pq_bell_taken = true
+    Dr Marcus Bell: Thank you. I'll keep counting.
+    -> hub.topics
++ [Maybe later.]
+    -> hub.topics
 
 === password ===
 #set_global:bell_pw_given:true
 ~ bell_pw_given = true
 #give_item:notes:bell_password_note
-Dr Marcus Bell: Fair enough. I've written the password down.
+{ pq_bell_lost or bell_done():
+    Dr Marcus Bell: There's the password. Look for yourself, and then go away.
+- else:
+    Dr Marcus Bell: Fair enough. I've written the password down.
+}
 -> hub.topics
 
 === job ===
@@ -246,10 +272,27 @@ Narrator: That didn't go through. Try again in a moment.
 -> hub.topics
 
 === after_wronged ===
+-> wronged_speech ->
+-> hub.topics
+
+=== wronged_speech ===
 ~ bell_wronged_seen = true
 Dr Marcus Bell: I was sent a chart, and I didn't trust it. That's all I did.
 Dr Marcus Bell: I hope your soundings are better than your judgement.
--> hub.topics
+->->
+
+// Opened 3 s after he is knocked out (npc_ko mapping). Plays the beaten or wronged scene once, then closes;
+// closes silently if the fight has not settled either way.
+=== ko_scene ===
+{
+- pq_bell_beaten and not bell_beaten_seen:
+    ~ bell_beaten_seen = true
+    -> caught_speech ->
+- pq_bell_wronged and not bell_wronged_seen:
+    -> wronged_speech ->
+}
+#exit_conversation
+-> END
 
 // His speech once he is put down as one of them (LORE_LINES_EH04 4.3).
 === caught_speech ===

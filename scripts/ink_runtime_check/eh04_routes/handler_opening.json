@@ -1,12 +1,12 @@
 {
  "steps": [
-  { "note": "opening call: three lines, one choice, three lines, then the call closes" },
+  { "note": "opening call: three lines, one choice, four lines, then the call closes" },
   { "talk": "handler", "knot": "opening_call" },
   { "lines": { "*": 3, "Handler": 3 } },
   { "choiceCount": 1 },
   { "offered": ["How do I stop him?"] },
   { "talk": "handler", "knot": "opening_call", "picks": ["How do I stop him?"] },
-  { "lines": { "*": 6, "Handler": 6 } },
+  { "lines": { "*": 7, "Handler": 7 } },
   { "choiceCount": 0 },
   { "note": "the text thread afterwards" },
   { "talk": "handler", "knot": "start" },

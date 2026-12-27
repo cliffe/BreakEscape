@@ -40,6 +40,7 @@ VAR solheim_wronged_seen = false
 VAR solheim_found_seen = false
 VAR solheim_left = false
 VAR solheim_lost_seen = false
+VAR solheim_errand_heard = false
 VAR pq_finale = false
 
 === function solheim_done() ===
@@ -48,7 +49,8 @@ VAR pq_finale = false
 === start ===
 { solheim_met or solheim_done(): -> hub }
 ~ solheim_met = true
-Ingrid Solheim: Ingrid Solheim. I had the Skerry's wheel, and now I have this one. Be quick.
+{ pq_solheim_lost: -> hub }
+Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your captain. Be quick.
 -> hub
 
 === hub ===
@@ -65,48 +67,68 @@ Ingrid Solheim: Ingrid Solheim. I had the Skerry's wheel, and now I have this on
         Ingrid Solheim: I'm off watch. Find someone else.
     }
 }
-{ pq_solheim_lost and not solheim_done() and not solheim_lost_seen:
-    ~ solheim_lost_seen = true
-    Narrator: After that fight, Ingrid won't take anything from you.
-}
-{ solheim_left and not solheim_done():
-    ~ solheim_left = false
-    Ingrid Solheim: Say what you need.
+{ not solheim_done():
+    {
+    - pq_solheim_lost and not solheim_lost_seen:
+        ~ solheim_lost_seen = true
+        ~ solheim_left = false
+        Narrator: After that fight, Ingrid won't take anything from you.
+    - pq_solheim_lost:
+        ~ solheim_left = false
+        Ingrid Solheim: What do you want?
+    - solheim_left:
+        ~ solheim_left = false
+        Ingrid Solheim: Say what you need.
+    }
 }
 -> topics
 
 = topics
-+ {not pq_solheim_taken and not pq_solheim_lost} [Is there anything you need?] -> errand
++ {not pq_solheim_taken and not pq_solheim_lost and not solheim_errand_heard} [Is there anything you need?] -> errand
++ {not pq_solheim_taken and not pq_solheim_lost and solheim_errand_heard} [About the recorder.] -> errand
 + {not solheim_done() and not solheim_job_heard} [What happened on the Skerry?] -> job
 + {not solheim_done() and se_intel_solheim_e and not solheim_asked_e} [About the engine room.] -> ask_e
 + {not solheim_done() and se_intel_solheim_c and not solheim_asked_c} [About the camp ashore.] -> ask_c
 + {not solheim_done() and se_intel_solheim_p and not solheim_asked_p} [About the Skerry's depth alarm.] -> ask_p
 + {not solheim_done() and se_intel_solheim_k and not solheim_asked_k} [About your kit bag.] -> ask_k
-+ {not solheim_done() and hearsay_dealt and not se_intel_hs_brooks_p and not pq_brooks_beaten and not pq_brooks_wronged} [How's Aaliyah getting on?] -> rumour_brooks
-+ {not solheim_done() and hearsay_dealt and not se_intel_hs_karimi_k and not pq_karimi_beaten and not pq_karimi_wronged} [What about Hamid?] -> rumour_karimi
++ {not solheim_done() and hearsay_dealt and not se_intel_hs_brooks_p and not pq_brooks_beaten and not pq_brooks_wronged} [How's Aaliyah, the engineer, getting on?] -> rumour_brooks
++ {not solheim_done() and hearsay_dealt and not se_intel_hs_karimi_k and not pq_karimi_beaten and not pq_karimi_wronged} [What about Hamid, the lookout?] -> rumour_karimi
 + {not solheim_done() and not pq_solheim_lost and pq_solheim_taken and not pq_solheim_handed and not pq_solheim_ready and not pq_solheim_early} [What was it you wanted?] -> reminder
 + {not solheim_done() and not pq_solheim_lost and pq_solheim_taken and pq_solheim_early and not pq_solheim_handed and not pq_finale} [I've got the recorder.] -> early
 + {not solheim_done() and not pq_solheim_lost and pq_solheim_taken and pq_solheim_ready and not pq_solheim_handed and not pq_finale} [Here's your recorder.] -> give
 + [I'll leave you to it.]
     ~ solheim_left = true
     #exit_conversation
-    { solheim_done():
+    {
+    - solheim_done():
         Ingrid Solheim: Go.
-    - else:
+    - not pq_solheim_lost:
         Ingrid Solheim: Shut the door behind you. The wind gets in.
     }
     -> hub.topics
 
+// Asking is not agreeing: the errand is taken on "I'll bring it." or when the player already holds the recorder.
 === errand ===
-#set_global:pq_solheim_taken:true
-~ pq_solheim_taken = true
 { pq_solheim_early or pq_solheim_ready:
+    #set_global:pq_solheim_taken:true
+    ~ pq_solheim_taken = true
     Ingrid Solheim: That's the Skerry's recorder you've got. I'll want it back at the wheel.
     -> hub.topics
 }
-Ingrid Solheim: The Skerry's recorder. It's in the radio spares drawer, over there. Jun has the key, and I can't leave the wheel.
-Ingrid Solheim: Bring it to me. I want to hear the Skerry's last night for myself.
--> hub.topics
+{ solheim_errand_heard:
+    Ingrid Solheim: The recorder. Radio spares drawer, Jun's key.
+- else:
+    ~ solheim_errand_heard = true
+    Ingrid Solheim: The Skerry's recorder. It's in the radio spares drawer, over there. Jun has the key, and I can't leave the wheel.
+    Ingrid Solheim: Bring it to me. I want to hear the Skerry's last night for myself.
+}
++ [I'll bring it.]
+    #set_global:pq_solheim_taken:true
+    ~ pq_solheim_taken = true
+    Ingrid Solheim: Good. I'll be at the wheel.
+    -> hub.topics
++ [Maybe later.]
+    -> hub.topics
 
 === job ===
 ~ solheim_job_heard = true
@@ -237,10 +259,27 @@ Narrator: That didn't go through. Try again in a moment.
 -> hub.topics
 
 === after_wronged ===
+-> wronged_speech ->
+-> hub.topics
+
+=== wronged_speech ===
 ~ solheim_wronged_seen = true
 Ingrid Solheim: I missed an alarm. That's the only thing I did wrong.
 Ingrid Solheim: Leave me be.
--> hub.topics
+->->
+
+// Opened 3 s after she is knocked out (npc_ko mapping). Plays the beaten or wronged scene once, then closes;
+// closes silently if the fight has not settled either way.
+=== ko_scene ===
+{
+- pq_solheim_beaten and not solheim_beaten_seen:
+    ~ solheim_beaten_seen = true
+    -> caught_speech ->
+- pq_solheim_wronged and not solheim_wronged_seen:
+    -> wronged_speech ->
+}
+#exit_conversation
+-> END
 
 // Her speech once she is put down as one of them (LORE_LINES_EH04 4.1).
 === caught_speech ===

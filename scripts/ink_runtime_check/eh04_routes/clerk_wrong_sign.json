@@ -1,13 +1,13 @@
 {
  "steps": [
   { "note": "wrong call sign: the refusal stays up with one choice" },
-  { "talk": "clerk", "picks": ["Say who's calling.", "This is the Skerry.", "Two Sierra Kilo Yankee."] },
+  { "talk": "clerk", "picks": ["Supply ship, come in.", "This is the Skerry.", "Two Sierra Kilo Yankee."] },
   { "choiceCount": 1 },
   { "offered": ["(Hang up.)"] },
   { "talk": "clerk", "picks": ["(Hang up.)"] },
   { "note": "the next call starts from the top" },
   { "talk": "clerk" },
-  { "offered": ["Say who's calling."] },
+  { "offered": ["Supply ship, come in."] },
   { "expect": { "clerk_con_won": false } }
  ]
 }

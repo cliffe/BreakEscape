@@ -24,7 +24,7 @@ Radio clerk: Supply ship, radio room. Go ahead.
 -> topics
 
 = topics
-+ {not clerk_con_won} [Say who's calling.] -> who
++ {not clerk_con_won} [Supply ship, come in.] -> who
 + {clerk_con_won and not clerk_code_given} [What's the code for the key box at the lab hut?] -> code
 + [Over and out.]
     ~ clerk_left = true
@@ -68,6 +68,7 @@ Radio clerk: Sorry, that's not the call sign I have for the Skerry. Check it and
 === con ===
 #set_global:clerk_con_won:true
 ~ clerk_con_won = true
+~ clerk_left = false
 Radio clerk: Two Sierra Kilo Romeo. Fine. Thought you'd sunk. What is it?
 -> hub
 
