@@ -1,7 +1,7 @@
 // eh_lodge, the missing guest (Mrs Tregear): warned, handled, pushed, let go, ignored, hurt and carried in, the finale,
 // and a reload in each state. The lodge is rendered in memory; its mappings that read the guest are replayed here
-// (setGlobal, setVisible, walkIn, walkOut, lose_ally, delayed rows), its two guest timers run on the real
-// ScenarioTimerDispatcher, and her ink is played with the game's ink runtime. The server's writes (due, cost) are made
+// (setGlobal, setVisible, walkIn, walkOut, lose_ally, delayed rows), its two guest timers (and the early Deep One's
+// scene timer, which waits for her) run on the real ScenarioTimerDispatcher, and her ink is played with the game's ink runtime. The server's writes (due, cost) are made
 // by the test. Failure messages name ids only.
 // Run with: node test/js/eh-lodge-tide-guest.test.mjs
 import { plainRubyEnv } from './helpers/plain-ruby-env.mjs';
@@ -51,7 +51,7 @@ for (const [room, rm] of Object.entries(sc.rooms)) {
         if (maps.length) npcs.set(n.id, { room, npc: n, maps });
     }
 }
-const timersCfg = sc.timers.filter((t) => t.id.startsWith('tide_guest_'));
+const timersCfg = sc.timers.filter((t) => t.id.startsWith('tide_guest_') || t.id === 'lodge_deep_a_armed_t');
 
 const { Story } = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
 const compiled = readFileSync(join(root, 'scenarios/eh_lodge/ink/tide_guest.json'), 'utf8').replace(/^\uFEFF/, '');
@@ -439,4 +439,60 @@ test('credits: both lists (win and lost) carry both lines, and no state shows th
             }
         }
     }
+});
+
+/** She is on the terrace and the story's early Deep One is armed (both the entry and the case path set this global). */
+function armed() {
+    const g = warned();
+    let starts = 0;
+    window.eventDispatcher.on('global_variable_changed:lodge_deep_a_line', () => starts++);
+    g.set('lodge_deep_a_armed', true);
+    g.wait(60000);
+    assert.equal(g.globals.lodge_deep_a_line, false, 'held while she is on the terrace');
+    return { g, starts: () => starts };
+}
+
+test('the story\'s early Deep One waits while she is on the terrace, then starts once, also after a reload', () => {
+    for (const reload of [false, true]) {
+        const { g, starts } = armed();
+        let after = 0;
+        if (reload) {
+            g.reload();
+            g.wait(60000);
+            assert.equal(g.globals.lodge_deep_a_line, false, 'still held after a reload');
+        }
+        window.eventDispatcher.on('global_variable_changed:lodge_deep_a_line', () => after++);
+        talkDown(talk(g));
+        g.wait(1000);
+        g.wait(60000);
+        g.reload();
+        g.wait(60000);
+        assert.deepEqual([g.globals.lodge_deep_a_line, reload ? after : starts()], [true, 1], `reload ${reload}`);
+    }
+});
+
+test('every way she leaves lets the early Deep One go: let go, charged, finale, dropped', () => {
+    const ways = [['tide_guest_left', true], ['tide_guest_cost', true], ['tide_guest_due', false], ...FINALE.map((f) => [f, true])];
+    for (const [key, value] of ways) {
+        const { g } = armed();
+        g.set(key, value);
+        g.wait(1000);
+        assert.deepEqual([g.globals.tide_guest_on_terrace, g.globals.lodge_deep_a_line], [false, true], key);
+    }
+});
+
+test('the server wrote while the page was away: the reload clears the hold, or keeps it if she is still there', () => {
+    const ways = [['tide_guest_cost', true], ['tide_guest_due', false], ...FINALE.map((f) => [f, true])];
+    for (const [key, value] of ways) {
+        const { g } = armed();
+        g.globals[key] = value; // no change event on this page
+        g.reload();
+        g.wait(1000);
+        g.wait(60000);
+        assert.deepEqual([g.globals.tide_guest_on_terrace, g.globals.lodge_deep_a_line], [false, true], key);
+    }
+    const { g } = armed();
+    g.reload();
+    g.wait(60000);
+    assert.deepEqual([g.globals.tide_guest_on_terrace, g.globals.lodge_deep_a_line], [true, false]);
 });
