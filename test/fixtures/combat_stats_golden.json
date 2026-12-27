@@ -6697,6 +6697,11 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_cthulhu_fight": {
+   "fightDifficulty": "standard",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_deduction_ko_fight": {
    "fightDifficulty": "standard",
    "hostile": {
