@@ -901,7 +901,6 @@
 }
 /* On the composer's pinned foot: the strip lies on the foot's top edge, never over Send */
 .mail-compose-foot, .mail-compose-send-bar { position: sticky; }
-.mail-compose-foot > .mail-compose-send-bar { position: static; }
 .mail-more--tab { position: absolute; bottom: 100%; left: 0; right: 0; margin: 0; }
 
 /* 57: the open folder is drawn. The theme's 9-slice (ui-themes.css [data-ui-theme] .minigame-button)
