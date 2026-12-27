@@ -335,9 +335,9 @@ export class PlayerHUD {
     this._syncBlockLook?.();
     this.updateStrain();
     this.updateParryLock();
-    // No fight buttons over the knockout screen
+    // No fight buttons over the knockout screen, nor while a scene hides them (the Cthulhu fight: nothing to punch)
     if (this.combatButtons) {
-      const hide = window.playerHealth?.isKO?.() === true;
+      const hide = window.playerHealth?.isKO?.() === true || !!window.__combatButtonsHiddenBy;
       if (this._combatHidden !== hide) {
         this._combatHidden = hide;
         this.combatButtons.style.display = hide ? 'none' : '';
