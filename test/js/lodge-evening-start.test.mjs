@@ -104,6 +104,7 @@ test('every clock reads lodge_evening_started; the briefing readers keep eh_brie
     assert.equal(tc.skipIfGlobal, 'eh_briefing_done');
     assert.equal(trig('t_lodge_brief_answered').on, 'global_variable_changed:eh_briefing_done');
     // Nothing else in the scenario names the briefing flag, but the turn call's three rows (it rings only after the first call)
+    // and the narrator line's row, which fires on it
     const uses = [];
     const walk = (v, p) => {
         if (typeof v === 'string') { if (v.includes('eh_briefing_done')) uses.push(p); return; }
@@ -117,6 +118,7 @@ test('every clock reads lodge_evening_started; the briefing readers keep eh_brie
         '.triggers.N.on',
         '.rooms.lodge_quay.npcs.N.eventMappings.N.condition',
         '.rooms.lodge_quay.npcs.N.eventMappings.N.condition',
+        '.rooms.lodge_quay.npcs.N.eventMappings.N.eventPattern',
         '.rooms.lodge_quay.npcs.N.eventMappings.N.eventPattern',
     ].sort());
 });

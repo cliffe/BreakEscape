@@ -47,8 +47,8 @@ const evaluateCondition = new Function('TAG', `${evalSrc[0]}; return evaluateCon
 const TIMER = 'lodge_order_words_t';
 const timer = sc.timers.find((t) => t.id === TIMER);
 assert.ok(timer, `timer ${TIMER}`);
-const WALL = /Words are cut into the wall over the font: THE ESOTERIC ORDER OF SUNKEN STARS\./;
-const WON = 'The Order of Sunken Stars lost its rite tonight.';
+const WALL = /The plaque over the font read: THE ESOTERIC ORDER OF SUNKEN STARS\./;
+const WON = "The Order's rite failed tonight.";
 const NAME = /sunken stars|esoteric order/i;
 
 /** A game: globals, the timer on the real dispatcher, and a reload that restores what a save keeps. */
@@ -161,7 +161,7 @@ test('win credits after the reveal: the Order lost its rite, and no wall words l
 test('LOST credits name the Order and carry neither win line', () => {
     for (const named of [false, true]) {
         const lines = creditsOf(lostEntry, { ...sc.globalVariables, lodge_fed: true, lodge_lost: true, lodge_order_named: named });
-        assert.ok(lines.some((l) => NAME.test(l) && /finished its rite\.$/.test(l)), `LOST line, named ${named}`);
+        assert.ok(lines.some((l) => NAME.test(l) && /^The circle under the Athenaeum called itself/.test(l)), `LOST line, named ${named}`);
         assert.ok(!lines.includes(WON), `no win line, named ${named}`);
         assert.ok(!lines.some((l) => WALL.test(l)), `no wall words line, named ${named}`);
     }
