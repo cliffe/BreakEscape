@@ -127,6 +127,12 @@ VAR pq_ded_l_wrona_wronged = false // Synced scenario global, server-written: th
 VAR pq_ded_l_wrona_beaten = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
 VAR pq_ded_l_hargreaves_wronged = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
 VAR pq_ded_l_hargreaves_beaten = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+// Topic-clue mode (lodge clue slices 1-3). Every new knot and choice sits behind lodge_topic_mode; the old ones stay
+// behind `not lodge_topic_mode`, so a game baked before the switch reads exactly as before.
+VAR lodge_topic_mode = false // Synced scenario global (set true by the new scenario; false in games baked before it)
+VAR pq_ded_l_oduya_wants = "" // engine-written by #quest_ask:ded_l_oduya: the interests clue id of the relic she asks for
+VAR tc_mark_ded_l_oduya = false // Synced scenario global: the player has found the notices sent in her name (story mark)
+VAR oduya_mark_heard = false // NPC-local, saved with her variables: the story mark was talked through
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
@@ -141,6 +147,8 @@ VAR pq_ded_l_hargreaves_beaten = false // Synced scenario global, server-written
     ~ oduya_tide_said = true
 }
 Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, odd or damp, I've probably sold it.
+// Topic mode: the greeting only. The notices favour, its choices and gather below are the old quest's and keep their paths.
+{ lodge_topic_mode: -> oduya_start_t }
 ~ pq_ded_l_oduya_taken = true
 Delphine Oduya: Something's bothering me tonight. Someone's posting sale notices in my name on the forum. Could you trace who? #set_global:pq_ded_l_oduya_taken:true
 * [Yes, I'll trace them for you. #kind:help]
@@ -256,6 +264,7 @@ Delphine Oduya: Something's bothering me tonight. Someone's posting sale notices
 -> topics
 
 = topics
+{ lodge_topic_mode: -> oduya_hub_t }
 * {not oduya_trade_heard and not ded_l_oduya_cold and not oduya_went_cold and oduya_core() < 6} [How's the book trade? #kind:ask] -> oduya_talk_trade
 * {not oduya_lecture_heard and oduya_trade_heard and not ded_l_oduya_cold and not oduya_went_cold and oduya_core() < 6} [Did you catch the lecture? #kind:ask] -> oduya_talk_lecture
 * {not oduya_society_heard and oduya_trade_heard and oduya_lecture_heard and not ded_l_oduya_cold and not oduya_went_cold and oduya_core() < 6} [What brings a dealer to a learned society? #kind:ask] -> oduya_talk_society
@@ -388,7 +397,12 @@ Delphine Oduya: No. Our business is finished. #delivery: cold
 
 === oduya_trick_grant ===
 Delphine Oduya: Always glad to hear from a collector. #delivery: warm, a little brisk
-Narrator: She opens the forum on her phone and shows you her profile. #grant_fact:lodge_oduya_o #set_global:oduya_trick_won:true
+// Topic mode: the belongings cell (slice 4 adds its npc route). The narration says you got a look, never what it was.
+{ lodge_topic_mode:
+    Narrator: She opens her briefcase for a business card, and you get a good look inside. #grant_fact:tc_ded_l_oduya_belongings_1 #set_global:oduya_trick_won:true
+- else:
+    Narrator: She opens the forum on her phone and shows you her profile. #grant_fact:lodge_oduya_o #set_global:oduya_trick_won:true
+}
 ~ oduya_trick_won = true
 -> oduya_push_close
 
@@ -578,10 +592,17 @@ Delphine Oduya: My briefcase is open, on the bar stool. There's a note in it abo
 
 // --- Hand-in to a cultist: the reveal (read only after #quest: has landed, L7). ---
 === oduya_reveal ===
-Delphine Oduya: Thank you. I needed to know how easily that could be traced. Now only you know.
-Delphine Oduya: I posted the notices myself. They were never sales. They were the summons, and Father Dagon has accepted.
-Delphine Oduya: Mind the stairs. They're wet.
-Narrator: She gathers her briefcase and goes. #set_global:pq_ded_l_oduya_seen:true
+// Topic mode: the relic hand-in has already said thank you, there is no trace, and the briefcase stays (her gift key opens it).
+{ lodge_topic_mode:
+    Delphine Oduya: You've been more use to us than you know. Father Dagon has accepted our call.
+    Delphine Oduya: Mind the stairs. They're wet.
+    Narrator: She finishes her drink and goes. #set_global:pq_ded_l_oduya_seen:true
+- else:
+    Delphine Oduya: Thank you. I needed to know how easily that could be traced. Now only you know.
+    Delphine Oduya: I posted the notices myself. They were never sales. They were the summons, and Father Dagon has accepted.
+    Delphine Oduya: Mind the stairs. They're wet.
+    Narrator: She gathers her briefcase and goes. #set_global:pq_ded_l_oduya_seen:true
+}
 -> END
 
 // A reload with the reveal still pending: the quest_reveal mapping opens a chat here.
@@ -596,6 +617,134 @@ Narrator: She gathers her briefcase and goes. #set_global:pq_ded_l_oduya_seen:tr
 
 === oduya_leave ===
 Delphine Oduya: Enjoy the evening. Don't lean on the bar. It's older than the Athenaeum. #exit_conversation
+-> hub.topics
+
+// ---- Topic mode (lodge clue slices 1-3): the new hub. Six choices at most, the same shape for all five members:
+// small talk (one at a time), Ask about, the relic (ask, then hand in), the story mark, her trick, leave.
+// Every knot here returns -> hub.topics, which diverts back to this hub while lodge_topic_mode is on.
+=== oduya_start_t ===
+{ ded_l_oduya_cascade_heard and not oduya_cascade_noted and not ded_l_oduya_burned: -> hub }
+{ ded_l_oduya_heard and not oduya_heard_noted: -> hub }
+-> hub.topics
+
+=== oduya_hub_t ===
+* {not oduya_trade_heard and not ded_l_oduya_cold and not oduya_went_cold} [How's the book trade? #kind:ask] -> oduya_talk_trade
+* {not oduya_lecture_heard and oduya_trade_heard and not ded_l_oduya_cold and not oduya_went_cold} [Did you catch the lecture? #kind:ask] -> oduya_talk_lecture
+* {not oduya_society_heard and oduya_trade_heard and oduya_lecture_heard and not ded_l_oduya_cold and not oduya_went_cold} [What brings a dealer to a learned society? #kind:ask] -> oduya_talk_society
+* {not oduya_bag_asked and oduya_trade_heard and oduya_lecture_heard and oduya_society_heard and not ded_l_oduya_cold and not oduya_went_cold} [What's in the briefcase? #kind:ask] -> oduya_bag
++ {not oduya_done() and not ded_l_oduya_cold and not oduya_went_cold} [Ask about... #kind:ask #ask_about] -> oduya_ask_t
++ {not oduya_done() and pq_ded_l_oduya_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> oduya_relic_ask
++ {not oduya_done() and pq_ded_l_oduya_wants != "" and not pq_ded_l_oduya_handed} [I've found what you asked for. #kind:show] -> oduya_relic_give
++ {not oduya_done() and not oduya_mark_heard} [{tc_mark_ded_l_oduya: The notices in your name were sent from somewhere else.|About something you found} #kind:show #needs:tc_mark_ded_l_oduya] -> oduya_mark
+// Her trick: the trade small talk is the only setup (no lead or forum fact needed in this mode).
++ {not oduya_done() and oduya_trade_heard and not oduya_trick_done and not oduya_trick_won and not ded_l_oduya_cold and not oduya_went_cold} [I collect sea charts. Is there a name I can message you under? #kind:trick] -> oduya_trick
++ [I'll leave you to your drink. #kind:leave] -> oduya_leave
+
+// The engine takes an #ask_about click and builds the Who, then Topic menu, so this body runs only in route tests.
+=== oduya_ask_t ===
+Delphine Oduya: Who's caught your eye?
+-> hub.topics
+
+// The relic ask. #quest_ask is a line tag, awaited by the engine, so pq_ded_l_oduya_wants and _refused are
+// current on the next line. Asked once: a reopen skips the tag and says the same request again.
+=== oduya_relic_ask ===
+{ oduya_done(): -> hub }
+{ pq_ded_l_oduya_wants == "":
+    Delphine Oduya: Now there's an offer. #quest_ask:ded_l_oduya
+}
+{ pq_ded_l_oduya_wants == "" and pq_ded_l_oduya_refused != "":
+    { pq_ded_l_oduya_refused == "request":
+        Narrator: That didn't go through. Try again in a moment.
+    - else:
+        Delphine Oduya: Not tonight, I think. Try me later.
+    }
+    -> hub.topics
+}
+-> oduya_relic_want ->
+-> hub.topics
+
+// One request per interest. Requests are always true, so the same lines serve every deal and both roles.
+=== oduya_relic_want ===
+{
+- pq_ded_l_oduya_wants == "key_bells":
+    Delphine Oduya: The Saltings chapel hand bell is somewhere in this building. Bring it to me before someone tries to sell it.
+- pq_ded_l_oduya_wants == "key_towns":
+    Delphine Oduya: The lodge has a hand-drawn parish map of Old Ravensey. I sold one like it years ago and I still regret it. Find it for me?
+- pq_ded_l_oduya_wants == "int_diving":
+    Delphine Oduya: There's a faceplate off a brass diving helmet in the collection. Fetch it for me. I want to know who made it.
+- pq_ded_l_oduya_wants == "int_songs":
+    Delphine Oduya: Somewhere here is a little concertina patched with sailcloth. Bring it over and I'll tell you if it's worth more than my bar tab.
+- pq_ded_l_oduya_wants == "int_finds":
+    Delphine Oduya: Look out for a clay jar handle with barnacles on it. I've a customer who'd give his eye teeth for one.
+- pq_ded_l_oduya_wants == "int_bottles":
+    Delphine Oduya: If you see a three-master in a green bottle, bring it here. They always break in the post, so I never get to hold one.
+- pq_ded_l_oduya_wants == "int_lighthouses":
+    Delphine Oduya: There's an album of lighthouse photographs in the collection. I'd like it out of here before the damp gets it.
+- pq_ded_l_oduya_wants == "int_charts":
+    Delphine Oduya: The 1801 chart of the bay is here somewhere. Find it and I'll tell you what it's worth.
+- else:
+    Delphine Oduya: There's a piece in the collection I'm after, and the name's gone clean out of my head. Ask me later.
+}
+->->
+
+// The hand-in. The questConfirm popup asks before the #quest tag sends; the tag sits on a Narrator line, so the
+// branch below reads the server's answer. Gift, then the reveal branch, the same for both roles.
+=== oduya_relic_give ===
+{ oduya_done(): -> hub }
+{ pq_ded_l_oduya_handed:
+    Delphine Oduya: You've brought it already. I'm still admiring it.
+    -> hub.topics
+}
+Narrator: You go to hand it over. #quest:ded_l_oduya
+{ pq_ded_l_oduya_refused != "":
+    -> oduya_relic_refused
+}
+{
+- pq_ded_l_oduya_wants == "key_bells":
+    Delphine Oduya: Green as a pond, and not a crack in it. Thank you.
+- pq_ded_l_oduya_wants == "key_towns":
+    Delphine Oduya: Oh, that's the one. Thank you. Look at the lettering.
+- pq_ded_l_oduya_wants == "int_diving":
+    Delphine Oduya: Lovely, thank you. Now I'll be trying to place the maker all evening.
+- pq_ded_l_oduya_wants == "int_songs":
+    Delphine Oduya: Thank you. Worth less than my bar tab, sadly, but I'm keeping it anyway.
+- pq_ded_l_oduya_wants == "int_finds":
+    Delphine Oduya: Thank you. My customer will be unbearable about this.
+- pq_ded_l_oduya_wants == "int_bottles":
+    Delphine Oduya: Not a scratch on the glass. You're steadier than the Royal Mail. Thank you.
+- pq_ded_l_oduya_wants == "int_lighthouses":
+    Delphine Oduya: Dry, and every page there. Thank you.
+- pq_ded_l_oduya_wants == "int_charts":
+    Delphine Oduya: Genuine, as I hoped. Thank you. I'd price that at a month's rent.
+- else:
+    Delphine Oduya: That's exactly what I was after. Thank you.
+}
+// Her gift is the spare key to her briefcase, given the same way to both roles (giveRequires pq_ded_l_oduya_handed).
+{ pq_ded_l_oduya_handed:
+    Delphine Oduya: Here, the spare key to my briefcase. If there's anything in it you need tonight, borrow it. #give_item:key:lodge_key_oduya_briefcase
+}
+{ pq_ded_l_oduya_revealed:
+    -> oduya_reveal
+}
+-> hub.topics
+
+=== oduya_relic_refused ===
+{
+- pq_ded_l_oduya_refused == "item not held":
+    Delphine Oduya: You've not got it on you.
+    -> oduya_relic_want ->
+- pq_ded_l_oduya_refused == "kept":
+    Delphine Oduya: Keep it a while, then. I can wait.
+- else:
+    Narrator: That didn't go through. Try again in a moment.
+}
+-> hub.topics
+
+// The story mark: the notices sent in her name from another mail server. Same lines for both roles; the lesson in plain words.
+=== oduya_mark ===
+~ oduya_mark_heard = true
+Delphine Oduya: So anyone can type my name at the top of a message, and people believe it?
+Delphine Oduya: Then a name proves nothing. I'll tell my buyers to ring the shop before they pay anyone.
 -> hub.topics
 
 === caught_bag ===
