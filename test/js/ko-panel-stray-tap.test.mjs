@@ -98,6 +98,19 @@ for (const name of BUTTONS) {
         assert.equal(calls[name], 1);
     }));
 
+    test(`${name}: a too-early press is kept from focusing the button, a later one is not`, withPanel(({ screen, buttons }) => {
+        const press = () => { fire(buttons[name], 'pointerdown'); fire(buttons[name], 'pointerup'); return fire(buttons[name], 'mousedown').defaultPrevented; };
+        fire(buttons[name], 'pointerdown');   // before the panel appeared
+        screen.show();
+        clock += 5000;
+        assert.equal(fire(buttons[name], 'mousedown').defaultPrevented, true, 'begun before the panel');
+        screen.hide(); screen.show();
+        clock += 100;
+        assert.equal(press(), true, '100 ms');
+        clock += 400;
+        assert.equal(press(), false, '500 ms');
+    }));
+
     test(`${name}: a cancelled press does not count`, withPanel(({ screen, calls, buttons }) => {
         screen.show();
         clock += 500;

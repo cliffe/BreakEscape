@@ -83,7 +83,7 @@ export function keptDamageLineFor(behaviors, sys, nameOf) {
  * Give a KO panel button its action, guarded against taps left over from the fight. A pointer click counts
  * only if its pointerdown was on this button at least PRESS_GUARD_MS after the panel appeared. A click with no
  * press behind it (event.detail 0: Enter, Space, assistive tools) acts at once, but a key held down since the
- * fight (repeating keydown) is stopped from clicking.
+ * fight (repeating keydown) is stopped from clicking. An ignored press does not give the button focus either.
  * @param {HTMLButtonElement} button
  * @param {() => void} action
  * @param {() => number} shownAt when the panel appeared, on the now() clock (Infinity before it has)
@@ -92,8 +92,11 @@ export function keptDamageLineFor(behaviors, sys, nameOf) {
 export function guardPress(button, action, shownAt, now = () => performance.now()) {
   let pressedAt = null;
   let freshKey = false;
+  const tooEarly = (at) => !(at !== null && at >= shownAt() + PRESS_GUARD_MS);
   button.addEventListener('pointerdown', () => { pressedAt = now(); });
   button.addEventListener('pointercancel', () => { pressedAt = null; });
+  // Focus from an ignored press would let a later Space or Enter use the button
+  button.addEventListener('mousedown', (e) => { if (tooEarly(pressedAt)) e.preventDefault(); });
   button.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     if (e.repeat) e.preventDefault();
@@ -108,7 +111,7 @@ export function guardPress(button, action, shownAt, now = () => performance.now(
   button.onclick = (e) => {
     const began = pressedAt;
     pressedAt = null;
-    if (e && e.detail !== 0 && !(began !== null && began >= shownAt() + PRESS_GUARD_MS)) return;
+    if (e && e.detail !== 0 && tooEarly(began)) return;
     action();
   };
 }
