@@ -5809,6 +5809,15 @@ class AccessLeakScanner
     @hv_served_hashes = Set.new # hash record ids a credited collect row named
     @hv_name_earned = Set.new   # account-only ids whose display name has been earned
     @hv_user_earned = Set.new   # account-only ids whose username has been earned
+    # T1: a sign-in PC's sharedTile shows that account-only account's display name and username by design (opt-in), so both
+    # count as earned from the start. Its room entry and a tile carrying its id are still flagged.
+    @priv_pcs.each_value do |pc|
+      shared = BreakEscape::Game.shared_tile_account(@data, pc)
+      next unless shared && @hv_account_only.key?(shared['id'])
+
+      @hv_name_earned << shared['id']
+      @hv_user_earned << shared['id']
+    end
     # S5bc R3-SCANNER1: ids of devices the capture shows held (a start item, or a 200 inventory add), until a plant takes them.
     # Limit: a device taken in an earlier capture file is not held here, so a plant of it is flagged.
     @hv_held = Set.new(Array(@data['startItemsInInventory']).filter_map { |i| i['id'] if i.is_a?(Hash) && i['id'].is_a?(String) })
