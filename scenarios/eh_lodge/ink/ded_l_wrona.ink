@@ -173,7 +173,7 @@ Tomasz Wrona: I need tonight's tide off it. Can you get me in? #set_global:pq_de
     - pq_ded_l_wrona_beaten:
         Tomasz Wrona: You struck me. With nobody on the steps he comes in slower. He still comes in. #delivery: flat, bitter
     - pq_ded_l_wrona_revealed:
-        Tomasz Wrona: The water comes in at the minute on my table. Go home before it does. #delivery: slow, hard
+        Tomasz Wrona: The sea comes in at the time on my tide table. Go home before it does. #delivery: slow, hard
     - else:
         Tomasz Wrona: You struck me, and you were wrong. Keep away from me. #delivery: hurt, hard
     }
