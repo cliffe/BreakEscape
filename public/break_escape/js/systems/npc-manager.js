@@ -4108,6 +4108,24 @@ export default class NPCManager {
   }
 
   /**
+   * KB1: a person who is knocked out says nothing. Their mapping's bark is dropped as a delayed bark's
+   * is when its speaker is down (_delayBark): the due-reaction token settles and life.onDropped gives
+   * the line back (bark-only) or owes it (mixed). The rest of the mapping has already run. Their own
+   * npc_ko line still plays, and a phone speaker is not a body, so neither is touched. True when dropped.
+   */
+  _barkSpeakerKO(npcId, npc, eventPattern, eventData, reaction, life) {
+    if (npc?.npcType !== 'person') return false;
+    if (typeof eventPattern === 'string' && eventPattern.startsWith('npc_ko') &&
+      (eventPattern === `npc_ko:${npcId}` || eventData?.npcId === npcId)) return false;
+    try { if (!window.npcHostileSystem?.isNPCKO?.(npcId)) return false; } catch (e) { return false; }
+    console.log(`⏭️ Bark of ${eventPattern} for ${npcId} dropped: NPC knocked out`);
+    reaction?.settle('lapse');
+    life?.onDropped?.();
+    this._clearEarshotWait(life);
+    return true;
+  }
+
+  /**
    * A presence bark (see presenceRoom) whose player has left the room by the time it is about to show is
    * dropped unheard, not sent to an off-room toast: the line is given back (bark-only, applyOnShow) or
    * owed (mixed), so it plays when the player is back. A player in a room joined by an open door can
@@ -4389,6 +4407,7 @@ export default class NPCManager {
       const answered = (!delayed && hasText) ? this._markAnsweredInView(npcId, eventData) : null;
 
       const fireBark = (stillValid) => {
+        if (this._barkSpeakerKO(npcId, npc, eventPattern, eventData, reaction, life)) return;
         if (this._barkOutOfRoom(npcId, npc, config, eventPattern, reaction, life)) return;
         if (this._presenceLapsed(npcId, presenceRoom, eventPattern, reaction, life)) return;
         if (this._presenceSpeakerGone(npcId, npc, eventPattern, config, reaction, life, presenceRoom)) return;
@@ -4453,6 +4472,7 @@ export default class NPCManager {
         : () => (inTime ? this._markAnsweredInView(npcId, eventData) : null);
       this._delayBark(npcId, config.barkDelay,
         (valid) => {
+          if (this._barkSpeakerKO(npcId, npc, eventPattern, eventData, reaction, life)) return;
           if (this._presenceLapsed(npcId, presenceRoom, eventPattern, reaction, life)) return;
           if (this._presenceSpeakerGone(npcId, npc, eventPattern, config, reaction, life, presenceRoom)) return;
           const go = () => this._showBarkFromKnot(npcId, npc, config.knot, eventPattern, valid, onText, reaction, life,
