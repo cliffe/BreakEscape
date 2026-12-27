@@ -30,6 +30,7 @@ VAR lorna_beaten_seen = false
 VAR lorna_wronged_seen = false
 VAR lorna_found_seen = false
 VAR lorna_cleared_seen = false
+VAR lorna_lost_seen = false
 // Set while the hand-over warning is on screen, so a reopen shows it again
 VAR lorna_confirm_open = false
 
@@ -53,7 +54,8 @@ VAR pq_v_colin_wronged = false
 === start ===
 { lorna_met or lorna_done(): -> hub }
 ~ lorna_met = true
-Lorna Petrie: Evening. You're in twelve, up the stairs and first on the right. The door's open.
+{ pq_v_lorna_lost and not lorna_lost_seen: -> after_lost -> }
+Lorna Petrie: Evening. You're in twelve, off the landing. The door's open.
 Lorna Petrie: The bolt's being replaced, so it sticks. If it jams, the housekeeper has the master key. #set_global:v_lorna_bolt_told:true
 ~ v_lorna_bolt_told = true
 + [Thanks. Quiet tonight?]
@@ -94,6 +96,7 @@ Lorna Petrie: Actually, while you're here. Head office gave me a number that jus
 { pq_v_lorna_wronged and not lorna_wronged_seen: -> after_wronged }
 { pq_v_lorna_revealed and not pq_v_lorna_beaten and not lorna_found_seen: -> after_found_out }
 { pq_v_lorna_handed and not lorna_done() and not lorna_cleared_seen: -> after_cleared }
+{ pq_v_lorna_lost and not lorna_lost_seen and not lorna_done(): -> after_lost -> }
 { not v_lorna_saw_ko and others_down() and not lorna_done(): -> saw_ko }
 { lorna_done():
     Lorna Petrie: What now?
@@ -121,6 +124,16 @@ Lorna Petrie: Actually, while you're here. Head office gave me a number that jus
         Lorna Petrie: Desk's here if you need it.
     }
     -> hub.topics
+
+// Her one line after the player accused her and lost the fight (a tunnel: at first meeting the room details follow).
+// The same whether she is one of them or not.
+=== after_lost ===
+~ lorna_lost_seen = true
+Lorna Petrie: Raise your hands to me again and you're out of this hotel.
+{ pq_v_lorna_taken and not pq_v_lorna_handed:
+    Lorna Petrie: And leave that letter. I'll dig it out myself.
+}
+->->
 
 === job ===
 ~ lorna_job_heard = true

@@ -43,7 +43,7 @@ Message me if you get stuck. I'll give you a pointer, and only if you ask.
 + {not pq_finale and hx_shoes_n < 2} [How do I tell who went out last night?] -> shoes_hint
 + {not pq_finale and hx_rooms_n < 2} [How do I get into the guest rooms?] -> rooms_hint
 + {not pq_finale and hx_errand_n < 2} [How do I check what someone is really here for?] -> errand_hint
-+ {not pq_finale and hx_favour_n < 2} [Should I do the guests favours?] -> favour_hint
++ {not pq_finale and hx_favour_n < 2} [Should I do the guests any favours?] -> favour_hint
 + {not pq_finale and pq_v_colin_taken and not hx_safe_heard} [How do I open the kitchen key safe?] -> safe_hint
 + {not pq_finale and hx_calls_n < 2} [How sure do I need to be before I act?] -> calls_hint
 + {not pq_finale} [What happens when I go to bed?] -> bed_hint
@@ -133,8 +133,8 @@ Handler: Five people are staying or working there. Between one and three of them
     -> opening_end
 
 = opening_end
-Handler: Your casebook lists four signs. Anyone showing two is who you're after. Knock them out before you go to bed in room twelve. Bed ends the evening.
-Narrator: Innsmouth was rich once, which is why the hotel has a chandelier. Now half the town is shut, and visitors have started to go missing.
+Handler: Your casebook lists four signs. Anyone showing two is who you're after. Knock them out before you go to bed in room twelve.
+Narrator: Innsmouth was rich once, which is why the hotel has a ballroom. Now half the town is shut, and visitors have started to go missing.
 Narrator: Tonight is the Homecoming. Once a year the whole town goes down to the harbour and sings. Visitors are encouraged to attend.
 // Set last, so a reload part-way through rings the whole call again rather than losing its end.
 ~ v_briefing_done = true
@@ -174,7 +174,7 @@ Narrator: Out past the pier, in the dark, is Mother Hydra. The town worships her
 }
 { village_grade:
 - "best": Handler: You got every call right. I didn't expect that.
-- "middle": Handler: You got one or two of them wrong, and something came out of the water because of it.
+- "middle": Handler: You got most of them right, but not all. That's why there's one out here with you.
 - "full": Handler: You got most of them wrong, so two things came out of the water.
 - "fed": Handler: You got all five wrong. Get to the bus stop, and don't look at the water.
 - else: Handler: You're out. Keep walking.

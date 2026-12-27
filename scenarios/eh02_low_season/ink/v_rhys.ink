@@ -28,6 +28,7 @@ VAR rhys_night_heard = false
 VAR rhys_speech_done = false
 VAR rhys_caught_done = false
 VAR rhys_found_done = false
+VAR rhys_lost_seen = false
 // Set while the hand-over warning is on screen, so a reopen shows it again
 VAR rhys_confirm_open = false
 
@@ -48,6 +49,7 @@ VAR pq_v_lorna_wronged = false
 === start ===
 {pq_v_rhys_beaten or pq_v_rhys_wronged: -> after_fight}
 {pq_v_rhys_revealed: -> found_out}
+{pq_v_rhys_lost and not rhys_lost_seen: -> hub}
 {not rhys_met: -> first_meeting}
 {pq_v_rhys_handed:
     Rhys Morgan: There they are. If you ever want your picture taken, I owe you one.
@@ -70,6 +72,7 @@ Rhys Morgan: And that's my phone on charge by the window. Leave it be, would you
 === hub ===
 {pq_v_rhys_beaten or pq_v_rhys_wronged: -> after_fight}
 {pq_v_rhys_revealed: -> found_out}
+{pq_v_rhys_lost and not rhys_lost_seen: -> after_lost}
 {not v_rhys_saw_ko and others_down() and not pq_v_rhys_beaten and not pq_v_rhys_wronged and not pq_v_rhys_revealed: -> saw_ko}
 + {not pq_v_rhys_lost and not pq_v_rhys_taken and not pq_v_rhys_handed and not pq_v_rhys_early and not pq_v_rhys_ready} [Lost something?]
     -> quest_offer
@@ -92,6 +95,16 @@ Rhys Morgan: And that's my phone on charge by the window. Leave it be, would you
     Rhys Morgan: Ta-ra.
     -> hub
 
+// His one line after the player accused him and lost the fight. The same whether he is one of them or not.
+=== after_lost ===
+~ rhys_met = true
+~ rhys_lost_seen = true
+Rhys Morgan: Easy, now. You've had one go at me already.
+{pq_v_rhys_taken and not pq_v_rhys_handed:
+    Rhys Morgan: And never mind the memory card. I'll get it myself.
+}
+-> hub
+
 === job ===
 ~ rhys_job_heard = true
 Rhys Morgan: The ballroom. Somebody wants to do weddings here, so I'm doing the brochure.
@@ -106,13 +119,13 @@ Rhys Morgan: Then bed. This place isn't exactly jumping in the off season.
 
 === quest_offer ===
 Rhys Morgan: A memory card. A whole day's shots, and I've no copy. I must have dropped it in the lobby. #delivery: rueful
-Rhys Morgan: Lorna says someone handed it in and it's in the lost-property box behind the desk. She hasn't had a second to look. Get it for me and you're a star. #set_global:pq_v_rhys_taken:true
+Rhys Morgan: Lorna says someone handed it in and it's in the lost-property box by her desk. She hasn't had a second to look. Get it for me and you're a star. #set_global:pq_v_rhys_taken:true
 // Set here too: the tag applies after the next choices are built, so the offer would be listed twice.
 ~ pq_v_rhys_taken = true
 -> hub
 
 === quest_reminder ===
-Rhys Morgan: My memory card. Lost-property box, behind the lobby desk.
+Rhys Morgan: My memory card. It's in the lost-property box by the lobby desk.
 -> hub
 
 === quest_early ===

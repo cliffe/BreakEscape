@@ -28,6 +28,7 @@ VAR grace_night_heard = false
 VAR grace_speech_done = false
 VAR grace_caught_done = false
 VAR grace_found_done = false
+VAR grace_lost_seen = false
 // Set while the hand-over warning is on screen, so a reopen shows it again
 VAR grace_confirm_open = false
 
@@ -48,6 +49,7 @@ VAR pq_v_lorna_wronged = false
 === start ===
 {pq_v_grace_beaten or pq_v_grace_wronged: -> after_fight}
 {pq_v_grace_revealed: -> found_out}
+{pq_v_grace_lost and not grace_lost_seen: -> hub}
 {not grace_met: -> first_meeting}
 {pq_v_grace_handed:
     Grace Adeyemi: Hello. The bottle's packed for the lab. Thank you again.
@@ -70,6 +72,7 @@ Grace Adeyemi: Grace. I'm working, but I can spare a minute.
 === hub ===
 {pq_v_grace_beaten or pq_v_grace_wronged: -> after_fight}
 {pq_v_grace_revealed: -> found_out}
+{pq_v_grace_lost and not grace_lost_seen: -> after_lost}
 {not v_grace_saw_ko and others_down() and not pq_v_grace_beaten and not pq_v_grace_wronged and not pq_v_grace_revealed: -> saw_ko}
 + {not grace_job_heard} [What are you working on?]
     -> job
@@ -91,6 +94,16 @@ Grace Adeyemi: Grace. I'm working, but I can spare a minute.
     #exit_conversation
     Grace Adeyemi: All right.
     -> hub
+
+// Her one line after the player accused her and lost the fight. The same whether she is one of them or not.
+=== after_lost ===
+~ grace_met = true
+~ grace_lost_seen = true
+Grace Adeyemi: I'd rather you didn't try that again.
+{pq_v_grace_taken and not pq_v_grace_handed:
+    Grace Adeyemi: And I'll find my own bottle, thank you.
+}
+-> hub
 
 === job ===
 ~ grace_job_heard = true

@@ -27,6 +27,7 @@ VAR colin_beaten_seen = false
 VAR colin_wronged_seen = false
 VAR colin_found_seen = false
 VAR colin_cleared_seen = false
+VAR colin_lost_seen = false
 // Set while the hand-over warning is on screen, so a reopen shows it again
 VAR colin_confirm_open = false
 
@@ -50,9 +51,9 @@ VAR pq_v_lorna_wronged = false
 === start ===
 { colin_met or colin_done(): -> hub }
 ~ colin_met = true
-Colin Thwaite: Evening. Colin. Room eighteen, same week every November for twenty years.
-// A fight lost before they met has dropped the errand
+// A fight lost before they met has dropped the errand; hub has his line for it
 { pq_v_colin_lost: -> hub }
+Colin Thwaite: Evening. Colin. Room eighteen, same week every November for twenty years.
 Colin Thwaite: You couldn't do me a favour? I left my key ring at the desk and Lorna's put it in the kitchen key safe. She keeps meaning to fetch it. #set_global:pq_v_colin_taken:true
 ~ pq_v_colin_taken = true
 Colin Thwaite: It's got the van and the boat shed on it. I'd like it back before the morning tide.
@@ -73,6 +74,7 @@ Colin Thwaite: It's got the van and the boat shed on it. I'd like it back before
 { pq_v_colin_wronged and not colin_wronged_seen: -> after_wronged }
 { pq_v_colin_revealed and not pq_v_colin_beaten and not colin_found_seen: -> after_found_out }
 { pq_v_colin_handed and not colin_done() and not colin_cleared_seen: -> after_cleared }
+{ pq_v_colin_lost and not colin_lost_seen and not colin_done(): -> after_lost }
 { not v_colin_saw_ko and others_down() and not colin_done(): -> saw_ko }
 { colin_done():
     Colin Thwaite: I'm not talking to you.
@@ -99,6 +101,15 @@ Colin Thwaite: It's got the van and the boat shed on it. I'd like it back before
         Colin Thwaite: Tight lines.
     }
     -> hub.topics
+
+// His one line after the player accused him and lost the fight. The same whether he is one of them or not.
+=== after_lost ===
+~ colin_lost_seen = true
+Colin Thwaite: You want to pick on someone slower next time.
+{ pq_v_colin_taken and not pq_v_colin_handed:
+    Colin Thwaite: And never mind my keys. I'll sort them out myself.
+}
+-> hub
 
 === job ===
 ~ colin_job_heard = true

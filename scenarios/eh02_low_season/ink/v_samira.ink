@@ -28,6 +28,7 @@ VAR samira_night_heard = false
 VAR samira_speech_done = false
 VAR samira_caught_done = false
 VAR samira_found_done = false
+VAR samira_lost_seen = false
 // Set while the hand-over warning is on screen, so a reopen shows it again
 VAR samira_confirm_open = false
 
@@ -48,6 +49,7 @@ VAR pq_v_lorna_wronged = false
 === start ===
 {pq_v_samira_beaten or pq_v_samira_wronged: -> after_fight}
 {pq_v_samira_revealed: -> found_out}
+{pq_v_samira_lost and not samira_lost_seen: -> hub}
 {not samira_met: -> first_meeting}
 {pq_v_samira_handed:
     Samira Haddad: Hello again. Everyone's where they should be, thanks to you.
@@ -70,6 +72,7 @@ Samira Haddad: I've fifteen people on my tour, all upstairs somewhere, and nobod
 === hub ===
 {pq_v_samira_beaten or pq_v_samira_wronged: -> after_fight}
 {pq_v_samira_revealed: -> found_out}
+{pq_v_samira_lost and not samira_lost_seen: -> after_lost}
 {not v_samira_saw_ko and others_down() and not pq_v_samira_beaten and not pq_v_samira_wronged and not pq_v_samira_revealed: -> saw_ko}
 + {not samira_job_heard} [You run a tour? Here, this time of year?]
     -> job
@@ -91,6 +94,16 @@ Samira Haddad: I've fifteen people on my tour, all upstairs somewhere, and nobod
     #exit_conversation
     Samira Haddad: Night.
     -> hub
+
+// Her one line after the player accused her and lost the fight. The same whether she is one of them or not.
+=== after_lost ===
+~ samira_met = true
+~ samira_lost_seen = true
+Samira Haddad: You started that, and you lost. Keep your distance.
+{pq_v_samira_taken and not pq_v_samira_handed:
+    Samira Haddad: And forget the room list. I'll ask Lorna again.
+}
+-> hub
 
 === job ===
 ~ samira_job_heard = true
