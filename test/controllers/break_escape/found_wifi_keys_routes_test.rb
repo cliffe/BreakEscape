@@ -84,6 +84,18 @@ module BreakEscape
       refute response.parsed_body.key?('wifiKeyed')
     end
 
+    test "another player's game gives no keys and takes no card" do
+      game = build_game(player_state: { 'wifiCardsSeen' => ['wallcard'] })
+      game.update!(player: break_escape_demo_users(:other_user))
+      get capture_secrets_game_url(game), as: :json
+      refute response.successful?
+      refute_includes response.body, KEY
+      game.update!(player_state: game.player_state.except('wifiCardsSeen'))
+      put sync_state_game_url(game), params: { wifiCardsSeen: { 'wallcard' => true } }, as: :json
+      refute response.successful?
+      assert_nil game.reload.player_state['wifiCardsSeen']
+    end
+
     test 'a synced wifiCardsSeen delta lists the card key; a forged or unserved id is dropped' do
       game = build_game
       put sync_state_game_url(game), params: { wifiCardsSeen: { 'wallcard' => true, 'vaultcard' => true, 'made_up' => true } },

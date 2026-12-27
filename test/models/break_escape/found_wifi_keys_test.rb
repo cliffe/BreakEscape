@@ -275,7 +275,11 @@ module BreakEscape
     test 'hostile notes: non-hash entries, huge text and ten thousand notes neither raise nor count alone' do
       notes = [nil, 7, 'str', { 'text' => 5 }, { 'text' => 'z' * 1_000_000 }] +
               Array.new(10_000) { |i| { 'id' => i, 'text' => "#{KEY_A} #{i}" } }
-      game = build_game(scenario, 'notes' => notes, 'inventory' => 'junk', 'wifiCardsSeen' => { 'a' => 1 })
+      # One source not served, one served whose key no note holds: there is something to list wrongly
+      data = scenario(objects: [note('n1', "b #{KEY_B}")],
+                      extra_rooms: { 'vault' => { 'type' => 'room_office', 'connections' => {},
+                                                  'objects' => [note('v1', "a #{KEY_A}")] } })
+      game = build_game(data, 'notes' => notes, 'inventory' => 'junk', 'wifiCardsSeen' => { 'a' => 1 })
       assert_equal [], game.found_wifi_keys_for_client
     end
 
@@ -284,6 +288,39 @@ module BreakEscape
       notes = Array.new(FoundWifiKeys::MAX_NOTES_READ) { |i| { 'id' => i, 'text' => 'filler' } }
       notes << { 'id' => 'late', 'text' => KEY_A }
       assert_equal [], build_game(data, 'notes' => notes).found_wifi_keys_for_client
+    end
+
+    test 'a note file on a PC counts only with a session on that PC' do
+      pc = { 'id' => 'pc1', 'type' => 'pc', 'name' => 'Desk PC', 'locked' => true, 'lockType' => 'login',
+             'contents' => [note('f1', "Guest #{KEY_A}")] }
+      state = { 'notes' => [{ 'id' => 'x', 'text' => "Guest #{KEY_A}" }] }
+      assert_equal [], build_game(scenario(objects: [pc]), state).found_wifi_keys_for_client
+      assert_equal [KEY_A], secrets(build_game(scenario(objects: [pc]), state.merge('signedInPcs' => ['pc1'])))
+    end
+
+    test 'an email counts once noted and its mailbox is reached' do
+      social = { 'mailClient' => {
+        'accounts' => [{ 'id' => 'amy', 'kind' => 'found', 'unlockedBy' => 'told_key' }],
+        'seededMessages' => [{ 'mailbox' => 'amy', 'subject' => 'Wi-Fi', 'body' => "Guest key #{KEY_A}" }]
+      } }
+      noted = { 'notes' => [{ 'id' => 'x', 'text' => "Guest key #{KEY_A}" }] }
+      assert_equal [], build_game(scenario(social: social), noted).found_wifi_keys_for_client
+      reached = noted.merge('globalVariables' => { 'told_key' => true })
+      assert_equal 'Wi-Fi', build_game(scenario(social: social), reached).found_wifi_keys_for_client.sole[:where]
+    end
+
+    test 'a picked role brings its own kit, so a key in it is found' do
+      game = build_game(scenario)
+      game.send(:apply_player_role!, { 'id' => 'tech', 'items' => [note('kit', "Guest #{KEY_A}")] })
+      assert_equal [KEY_A], secrets(game)
+    end
+
+    test 'Start over forgets the cards looked at' do
+      game = build_game(scenario(objects: [card('wallcard', "Key #{KEY_A}")]), 'wifiCardsSeen' => ['wallcard'])
+      assert_equal [KEY_A], secrets(game)
+      game.reset_player_state!
+      assert_nil game.player_state['wifiCardsSeen']
+      assert_equal [], game.found_wifi_keys_for_client
     end
 
     test 'a long source name is cut to the where bound' do
