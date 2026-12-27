@@ -1,7 +1,9 @@
 {
  "steps": [
   {
-   "note": "in-person game: the thread loaded during the opening starts with the hello, never the old call pointer, and says it once",
+   "note": "in-person game: the thread loaded during the opening starts with the hello, never the old call pointer, and says it once"
+  },
+  {
    "set": { "lodge_inperson_on": true }
   },
   { "talk": "handler", "picks": [] },
