@@ -90,7 +90,7 @@
 /* Large screens (finding 37): the log's window drawn at a whole x2, so its 16px text reads as
    32px instead of a small window in a 1920x1080 screen. zoom scales vw and vh too, hence /2. */
 @media (min-width: 1600px) and (min-height: 960px) {
-    .minigame-container.capture-log-minigame > .console-window {
+    .minigame-container.capture-log-minigame > [data-console-window] {
         zoom: 2;
         width: min(640px, calc(100vw / 2 - 16px));
         max-height: min(440px, calc(100vh / 2 - 40px));
