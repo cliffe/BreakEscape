@@ -1814,8 +1814,11 @@
             "description": "When due, the timer also holds while the player is in a fight (player-damage-interrupt.js playerInFight: a hostile within its attack range, a chaser closing in or a hit taken a moment ago), and fires on the first frame out of it. Opt-in; a knockout holds every timer anyway."
           },
           "holdWhileGlobal": {
-            "type": "string",
-            "description": "When due, the timer also holds (it is not dropped) while this global is true, and fires on the first frame it is not. Tide creatures use it so two are never up together: each entry timer holds on the other's _up global. The global must be declared."
+            "oneOf": [
+              { "type": "string" },
+              { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+            ],
+            "description": "When due, the timer also holds (it is not dropped) while this global is true (or, given an array, while any of them is), and fires on the first frame it is not. Tide creatures use it so two are never up together: each entry timer holds on the other's _up global. Each global must be declared."
           },
           "waitForScreens": {
             "type": "boolean",

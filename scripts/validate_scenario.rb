@@ -9355,10 +9355,13 @@ def check_engine_limits(json_data)
     next unless t.is_a?(Hash) && t.key?('holdWhileGlobal')
 
     hg = t['holdWhileGlobal']
-    if !hg.is_a?(String) || hg.empty?
-      issues << "❌ ERROR: 'timers[#{i}]' holdWhileGlobal must be a global's name."
-    elsif !(json_data['globalVariables'] || {}).key?(hg)
-      issues << "❌ ERROR: 'timers[#{i}]' holdWhileGlobal names '#{hg}', which is not in globalVariables."
+    names = hg.is_a?(Array) ? hg : [hg]
+    if names.empty? || names.any? { |n| !n.is_a?(String) || n.empty? }
+      issues << "❌ ERROR: 'timers[#{i}]' holdWhileGlobal must be a global's name or a list of names."
+    else
+      names.reject { |n| (json_data['globalVariables'] || {}).key?(n) }.each do |n|
+        issues << "❌ ERROR: 'timers[#{i}]' holdWhileGlobal names '#{n}', which is not in globalVariables."
+      end
     end
   end
 

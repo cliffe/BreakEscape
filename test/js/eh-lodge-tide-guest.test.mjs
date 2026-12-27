@@ -316,6 +316,25 @@ test('the warning waits while the story\'s early Deep One is up on the terrace; 
     assert.deepEqual([g.globals.tide_guest_warned, g.seen()], [true, [TERRACE]], 'warned once it is down');
 });
 
+test('the warning waits while the sleepwalker\'s lesser creature is up; with both holds, until the last clears', () => {
+    for (const reload of [false, true]) {
+        const g = game();
+        g.set('tide_sleeper_beast_up', true);
+        g.set('tide_sleeper_deep_a_up', true);
+        g.set('tide_guest_due', true);
+        g.wait(2000);
+        g.set('tide_sleeper_deep_a_up', false);
+        if (reload) g.reload();
+        g.wait(2000);
+        g.enter('lodge_terrace');
+        assert.deepEqual([g.globals.tide_guest_warned, g.seen(), g.log.barks], [false, [], 0], `held, reload ${reload}`);
+        g.set('tide_sleeper_beast_up', false);
+        g.wait(2000);
+        g.enter('lodge_terrace');
+        assert.deepEqual([g.globals.tide_guest_warned, g.seen()], [true, [TERRACE]], `warned, reload ${reload}`);
+    }
+});
+
 test('the carry-in waits while the Deep One is arriving, then comes once it is in', () => {
     const g = warned();
     g.enter('lodge_bar');
