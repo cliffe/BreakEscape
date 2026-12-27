@@ -109,8 +109,21 @@ module BreakEscape
       item = quest['item']
       return deduction_quest_refusal('item not held') if item.is_a?(String) && !item.empty? && !deduction_holds_item?(item)
       return deduction_quest_refusal('cap') if member && deduction_quest_cap_reached?(quest)
+      return deduction_quest_show!(s, cells) if params['show'] == true
 
       deduction_complete_quest!(s, quest, cells, member, token)
+    end
+
+    # POST deduction/quest { suspect, show: true } (clues by topic, BE0's ruling): the errand's clue is earned and stored
+    # when the player shows the thing, before the vouching popup, so neither answer to the popup can lose it. Only a
+    # hand-in the server would take gets here (every refusal above has run). Nothing is handed over, no global or effect
+    # is written, and the hand-in itself still runs afterwards. Topic-clue cases only, so today's cases are unchanged.
+    def deduction_quest_show!(suspect, cells)
+      return deduction_quest_refusal('bad request') unless BreakEscape::TopicClues.on?(scenario_data)
+
+      earn_cells!(cells, fade_check: false, origin: { 'how' => 'errand', 'from' => suspect }) if cells.any?
+      save!
+      { status: :ok, body: { case: deduction_client_case, facts: deduction_cell_entries(cells), shown: true } }
     end
 
     # POST deduction/quest_steps. Read-only: { steps: { <id> => [bool, bool] }, itemIn?: { <id> => name } } for

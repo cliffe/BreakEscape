@@ -156,6 +156,9 @@ module BreakEscape
         view['quietText'] = reach[:text] if reach[:text].any?
         # `closed` is already the case-closed flag, so the cell list is `closedCells`: every route closed, shown as "Out of reach"
         view['closedCells'] = reach[:closed] if reach[:closed].any?
+        # Clues by topic (plan B 3.1): the osint page holding the opening clue, where the browser first opens
+        opening_page = topic_opening_page
+        view['openingPage'] = opening_page if opening_page
         if deduction_config&.dig('quests').is_a?(Hash) # personal quests (S4): handed ids; S5: accused members and the finale stamp (no role, no state)
           view['quests'] = Array(rec['quests'])
           view['accused'] = deduction_accused_members
@@ -172,6 +175,30 @@ module BreakEscape
         # Clues by topic (4.3): everything the player has been told, in order. Never says whether an entry is true.
         view['heard'] = topic_heard.deep_dup if BreakEscape::TopicClues.on?(scenario_data)
       end
+    end
+
+    # The osint page key ("site.page", or the site id for a page-less site) whose blocks carry `fact` equal to
+    # topicClues.opening.cell; nil without topicClues, an opening cell or such a page. The opening cell is the clue
+    # every player holds from the start, so the key gives nothing away.
+    def topic_opening_page
+      cell = BreakEscape::TopicClues.config(scenario_data)&.dig('opening', 'cell')
+      return nil unless cell.is_a?(String) && !cell.empty?
+
+      holds = lambda do |node|
+        case node
+        when Hash then node['fact'] == cell || node.any? { |k, v| k != 'pages' && holds.call(v) }
+        when Array then node.any? { |v| holds.call(v) }
+        else false
+        end
+      end
+      Array(scenario_data.dig('social', 'osint', 'sites')).each do |site|
+        next unless site.is_a?(Hash) && site['id'].is_a?(String)
+
+        page = Array(site['pages']).find { |pg| pg.is_a?(Hash) && pg['id'].is_a?(String) && holds.call(pg) }
+        return "#{site['id']}.#{page['id']}" if page
+        return site['id'] if holds.call(site)
+      end
+      nil
     end
 
     # How many lost fights raised the tide: the doom record's apply count of each source the lost-fight list
@@ -924,11 +951,39 @@ module BreakEscape
       { status: :ok, body: { case: deduction_client_case, facts: deduction_cell_entries(cells), effects: effects } }
     end
 
+    # The cells a favour (errand) or quest hand-in pays. With topicClues, only the cells that declare the errand as a
+    # route ({ via: 'favour', id: suspect }), so an errand earns its one clue and not the suspect's whole row (plan B 3.1).
     def deduction_favour_cells(suspect)
       return [] if deduction_config['favourGrants'] == 'reward'
+      return deduction_suspect_cells(suspect) unless BreakEscape::TopicClues.on?(scenario_data)
 
       facts = BreakEscape::DeductionRoutes.intel_facts(scenario_data)
+      deduction_suspect_cells(suspect).select do |c|
+        Array(facts.dig(c, 'deduction', 'routes')).any? { |r| r.is_a?(Hash) && r['via'] == 'favour' && r['id'] == suspect }
+      end
+    end
+
+    # Every cell about one suspect (a knocked-out suspect's search earns them all, BE0's ruling).
+    def deduction_suspect_cells(suspect)
+      facts = BreakEscape::DeductionRoutes.intel_facts(scenario_data)
       deduction_cell_ids.select { |c| facts.dig(c, 'deduction', 'suspect') == suspect }
+    end
+
+    # Clues by topic (plan A 1.3): a served read of a reader log earns that reader's shown cells, as certain, origin
+    # { how: 'hack', place }. nil when the source is not a reader of a dealt case; otherwise { facts:, place: }, where
+    # facts holds the reader's held cells (a repeat read earns nothing new and answers the same). Saves when it earns.
+    def earn_topic_reader!(source_id)
+      reader = BreakEscape::TopicClues.config(scenario_data)&.dig('readers', source_id)
+      return nil unless reader.is_a?(Hash) && BreakEscape::TopicClues.dealt(scenario_data) && deduction_case?
+
+      cells = BreakEscape::TopicClues.reader_earns(scenario_data, source_id)
+      place = reader['place'].is_a?(String) ? reader['place'] : nil
+      origin = { 'how' => 'hack' }
+      origin['place'] = place if place
+      save! if earn_cells!(cells, fade_check: false, origin: origin).any?
+      out = { facts: deduction_cell_entries(cells) }
+      out[:place] = place if place
+      out
     end
 
     def deduction_favour_offered?(suspect, favour)
@@ -1622,9 +1677,20 @@ module BreakEscape
 
         route_source_reachable?(via, id)
       when 'mail' then found_mail_claim_ok?(fact)
-      when 'ops' then technique_finding_used?(route['id'])
+      when 'ops' then deduction_ops_claim_ok?(fact, route['id'])
       else true
       end
+    end
+
+    # An ops route: the technique's finding was used. With topicClues, a route whose id is a reader (a log source) also
+    # counts once that log was served, and only for a cell whose dealt clue the reader shows (a "not seen" row earns
+    # nothing, whatever the evidence).
+    def deduction_ops_claim_ok?(fact, id)
+      readers = BreakEscape::TopicClues.config(scenario_data)&.dig('readers')
+      return technique_finding_used?(id) unless readers.is_a?(Hash) && readers.key?(id)
+      return false unless BreakEscape::TopicClues.reader_earns(scenario_data, id).include?(fact)
+
+      technique_finding_used?(id) || logs_read.include?(id)
     end
 
     # A route whose clue is on a PC can also be read over the network. Its `remotePc` names that PC, and a session held

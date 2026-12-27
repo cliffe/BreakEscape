@@ -106,6 +106,8 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         this._collected = [];           // fact ids granted by this browser instance
         this._noteToasted = new Set();  // fact ids already toasted by noteToast
         this._shown = new Map();        // fact id -> block, for every noteable block drawn this session (leaveReminder)
+        this._openClaimed = new Set();  // claimOnOpen block ids already claimed this session
+        this._openWaiting = new Set();  // claimOnOpen fact ids whose server claim has not landed yet
         this._openCards = new Set();
         this._propsOpen = false;
         this._dropProps = null;
@@ -189,7 +191,10 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         // start '@home' opens the first site, ignoring the last page visited (the episode's
         // "Back to research", E1-E4 P4-10).
         const start = this.params.start === '@home' ? this._sites[0]?.id : this.params.start;
-        for (const key of [start, this.params.start === '@home' ? null : state.at, this._sites[0]?.id]) {
+        // Clues by topic: the opening page (the post that holds the opening clue) comes after the last page visited
+        // and before the first site, so a first open lands on it
+        const opening = typeof window !== 'undefined' ? window.gameScenario?.deductionCase?.openingPage : null;
+        for (const key of [start, this.params.start === '@home' ? null : state.at, opening, this._sites[0]?.id]) {
             if (!key) continue;
             if (key === TOOLS_KEY && !this.toolsOn) continue;
             place = locate(this._sites, key, this.globals);
@@ -206,6 +211,8 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
             ed.on('npc_posted:*', this._postedHandler);
             this._reactedHandler = (data) => this._onReacted(data);
             ed.on('npc_reacted:*', this._reactedHandler);
+            this._collectedHandler = (data) => this._onOpenClaimLanded(data);
+            ed.on('intel_collected', this._collectedHandler);
         }
     }
 
@@ -944,9 +951,43 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         }
     }
 
+    /**
+     * Clues by topic: a `claimOnOpen` block (the opening clue's post) is claimed once when its page is first drawn, with
+     * no click. It shows its neutral `text` ("Loading the post") until the fact is held, then the fact's own text. A
+     * withheld cell is claimed through the runtime; the page is drawn again when it lands (intel_collected).
+     */
+    _claimOnOpen(block) {
+        const fact = block.fact;
+        if (!fact || this._openClaimed.has(block.id)) return;
+        this._openClaimed.add(block.id);
+        if (isHeld(this.globals, fact)) return;
+        const res = grantFact(fact, { scenario: this.params.social ? { social: this.params.social } : null, source: 'osint' });
+        if (res.granted) {
+            if (!this._collected.includes(fact)) this._collected.push(fact);
+            if (!this._rendering) this._renderMain();
+        } else if (res.pending) {
+            this._openWaiting.add(fact);
+        }
+    }
+
+    _onOpenClaimLanded(data) {
+        const fact = data?.fact || data?.id;
+        if (!fact || !this._openWaiting.has(fact)) return;
+        this._openWaiting.delete(fact);
+        if (!this._collected.includes(fact)) this._collected.push(fact);
+        if (!this._rendering) this._renderMain();
+    }
+
     /** The lines a selectable block shows: spans, with domains and handles in the readable face. */
     _lines(block) {
         const k = block.kind;
+        if (block.claimOnOpen === true && block.fact && isHeld(this.globals, block.fact)) {
+            const said = this._fact(block.fact)?.text;
+            if (typeof said === 'string' && said) {
+                return [...(k === 'post' && block.author ? [this._postAuthor(block)] : []),
+                    h('span', { class: 'ob-line ob-post-text ob-readable', text: said })];
+            }
+        }
         if (k === 'staff') {
             const lines = [h('span', { class: 'ob-line ob-staff-name', text: block.name || '' }),
                 block.role ? h('span', { class: 'ob-line ob-staff-role', text: block.role }) : null,
@@ -986,6 +1027,8 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         const fact = block.fact || null;
         const held = fact ? isHeld(this.globals, fact) : false;
         if (fact) this._shown.set(fact, block);
+        // drawn inside a render: claim just after it, so the claim's own redraw never nests in this one
+        if (block.claimOnOpen === true && fact && !held && !this._openClaimed.has(id)) queueMicrotask(() => this._claimOnOpen(block));
         const fb = this._feedback.get(id);
         const item = h('div', { class: `ob-item ob-${block.kind || 'p'}${this._flash === id ? ' just-noted' : ''}`, 'data-id': id });
         const feedFact = feedFactOf(block);
@@ -1306,6 +1349,10 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         if (this._reactedHandler) {
             (typeof window !== 'undefined' ? window.eventDispatcher : null)?.off?.('npc_reacted:*', this._reactedHandler);
             this._reactedHandler = null;
+        }
+        if (this._collectedHandler) {
+            (typeof window !== 'undefined' ? window.eventDispatcher : null)?.off?.('intel_collected', this._collectedHandler);
+            this._collectedHandler = null;
         }
         this._feedObserver?.disconnect?.();
         this._feedObserver = null;

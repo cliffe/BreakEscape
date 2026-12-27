@@ -1867,6 +1867,27 @@ export function installDeductionRuntime({
         if (n > 0 && uncovered > 0) toast(grantNotice(S, uncovered, fillString(S[from], { name: nameOf(s) })), { ms: 4000 });
         return n;
     }
+    /**
+     * Clues by topic, readers: the facts a served log read earned on the server ({ id: entry } with origin), with one
+     * batch toast naming the reader's place (scenario text). Already-held facts are skipped. Returns how many were new.
+     */
+    function grantReadFacts(facts, place) {
+        if (!installed) return 0;
+        const map = isObj(facts) ? facts : {};
+        const live = window.gameScenario?.social || social;
+        live.intelFacts = live.intelFacts || {};
+        if (live !== social) social.intelFacts = live.intelFacts;
+        let n = 0;
+        let uncovered = 0;
+        for (const [raw, entry] of Object.entries(map)) {
+            const id = bareId(raw);
+            if (isObj(entry) && !Object.prototype.hasOwnProperty.call(live.intelFacts, id)) live.intelFacts[id] = clone(entry);
+            const r = grantIntelFact(id, { scenario: window.gameScenario || scenario, source: 'deduction_read' });
+            if (r && r.granted) { n += 1; if (!cluePopupCovers(id)) uncovered += 1; }
+        }
+        if (n > 0 && uncovered > 0) toast(grantNotice(S, uncovered, typeof place === 'string' ? place : ''), { ms: 4000 });
+        return n;
+    }
     /** One deduction/favour; the facts with one batch toast, then the effects (the server puts remove_item first). */
     function doFavour(s) {
         if (!installed || !favourOf(s) || favourDone(s) || favourRunning.has(s)) return Promise.resolve({ ok: false, reason: 'not offered' });
@@ -2433,6 +2454,7 @@ export function installDeductionRuntime({
         /** The live topic-clues view (asked keys and counts kept up to date by `ask`), or null. */
         topicClues: () => topicCluesLive(),
         doQuest,
+        grantReadFacts,
         doSettle,
         searchBody,
         doGoBelow,

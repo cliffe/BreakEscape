@@ -2449,9 +2449,10 @@ module BreakEscape
       deduction_answer(:do_topic_breakin!, %w[suspect topic])
     end
 
-    # POST /games/:id/deduction/quest { suspect } (personal quests S4): the hand-in of a `quests` case
+    # POST /games/:id/deduction/quest { suspect, show? } (personal quests S4): the hand-in of a `quests` case; `show: true`
+    # (topic clues) earns the errand clue before the vouching popup and hands nothing over
     def deduction_quest
-      deduction_answer(:do_deduction_quest!, %w[suspect])
+      deduction_answer(:do_deduction_quest!, %w[suspect show])
     end
 
     # POST /games/:id/deduction/accuse { suspect } (personal quests S5): the fight-start record. The answer is
@@ -2842,11 +2843,23 @@ module BreakEscape
       # A scenario that does not track log reads (one without social.trackLogReads) writes nothing, takes no lock work.
       return render json: { success: true } unless @game.quest_log_tracking?
 
-      source_id, answer = log_reader_answer(params[:object_id])
-      return render_log_reader_refusal(source_id) unless answer
+      body = with_game_lock do
+        source_id, answer = log_reader_answer(params[:object_id])
+        next [source_id] unless answer
 
-      @game.record_log_read!(source_id)
-      render json: { success: true }
+        @game.record_log_read!(source_id)
+        # Clues by topic (plan A 1.3): a reader's clues are earned here, on the read the server served
+        earned = @game.earn_topic_reader!(source_id)
+        reply = { success: true }
+        if earned
+          reply.merge!(earned)
+          @game.add_server_writes_to_answer!(reply)
+        end
+        reply
+      end
+      return render_log_reader_refusal(body.first) if body.is_a?(Array)
+
+      render json: body
     end
 
     # POST /games/:id/log_row { log_source, row } (PLAN_V section 2.2): writes one authored event row

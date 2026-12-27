@@ -225,21 +225,31 @@ export class OpsLogMinigame extends MinigameScene {
     }
 
     // Posts the "rows were served" record once per reader and route per page load, after the first rows
-    // land (personal quests, slice 2). Only a scenario that declares social.trackLogReads sends it, so
-    // a scenario without the flag posts nothing. Fire and forget: the reader is marked done only when the server
+    // land (personal quests, slice 2). Only a scenario that declares social.trackLogReads (or a topicClues case) sends
+    // it, so a scenario without either posts nothing. Fire and forget: the reader is marked done only when the server
     // accepted it, so a refused or dropped POST is tried again the next time rows arrive. A refusal
     // changes nothing on screen.
     _noteRead() {
         if (!this._objectId || notedReads.has(this._cacheKey) || this._readInFlight) return;
         if (typeof ApiClient.logRead !== 'function') return;
-        if (!(typeof window !== 'undefined' && window.gameScenario?.social?.trackLogReads === true)) return;
+        const social = typeof window !== 'undefined' ? window.gameScenario?.social : null;
+        // Clues by topic: a reader's clues are earned on the server when its log is read, so such a case always posts
+        const topicClues = social?.deduction?.topicClues;
+        if (!(social?.trackLogReads === true || (topicClues && typeof topicClues === 'object'))) return;
         this._readInFlight = true;
         let sent;
         try {
             sent = ApiClient.logRead(this._objectId, { ...(this._route || {}) });
         } catch (e) { this._readInFlight = false; return; }
         Promise.resolve(sent).then(
-            () => { notedReads.add(this._cacheKey); this._readInFlight = false; },
+            (answer) => {
+                notedReads.add(this._cacheKey);
+                this._readInFlight = false;
+                if (answer && typeof answer === 'object') {
+                    try { window.stateSync?.applyServerWrites?.(answer); } catch (e) { /* the next sync carries them */ }
+                    if (answer.facts && typeof answer.facts === 'object') window.deductionRuntime?.grantReadFacts?.(answer.facts, answer.place);
+                }
+            },
             () => { this._readInFlight = false; }
         );
     }

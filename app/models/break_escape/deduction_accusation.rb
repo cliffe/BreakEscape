@@ -59,6 +59,7 @@ module BreakEscape
     # The cells a settled member's answer carries: the member's favour cells, or with searchBody only a beaten member's.
     def deduction_settle_cells(suspect)
       return [] if deduction_search_body? && deduction_accusations.dig(suspect, 'result') != 'beaten'
+      return deduction_suspect_cells(suspect) if BreakEscape::TopicClues.on?(scenario_data)
 
       deduction_favour_cells(suspect)
     end
