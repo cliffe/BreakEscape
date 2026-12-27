@@ -113,7 +113,7 @@ Samira Haddad: I've fifteen people on my tour, all upstairs somewhere, and nobod
     -> quest_early
 + {not pq_v_samira_lost and pq_v_samira_ready and not pq_v_samira_handed} [I've got the list of your party's rooms. #kind:show]
     -> quest_confirm
-* {v_samira_mail_bugged and not v_samira_mail_captured and not pq_v_samira_lost} [Could the hotel have emailed you the room list? #kind:trick]
+* {v_samira_mail_bugged and not v_samira_mail_captured and not pq_v_samira_lost} [Could the hotel have emailed you the room list? #kind:ask]
     -> check_mail
 + {not pq_v_samira_lost and not pq_v_samira_taken and not pq_v_samira_handed and not pq_v_samira_early and not pq_v_samira_ready} [I could find out the room numbers for you. #kind:help]
     -> quest_offer
