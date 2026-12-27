@@ -302,6 +302,20 @@ test('never answered: the server writes the cost at its deadline; Gwen reads the
     assert.equal(await g.tap(), DESK);
 });
 
+for (const flag of ['ded_l_steward_down', 'tide_deep_up']) {
+    test(`never answered with Gwen unable to (${flag}): no Gwen bark or Gwen toast, one plain toast; the list is out`, async () => {
+        const g = await ringing();
+        await g.set(flag, true);
+        await g.run(60);
+        await g.set('tide_caller_cost', true);
+        await g.run(5);
+        assert.equal(g.globals.tide_caller_list_out, true);
+        assert.equal(times(g, 'Gwen picked up the desk phone and read the members list out to the caller. It has gone out.'), 0);
+        assert.equal(times(g, 'Nobody answered the desk phone. The caller got the members list another way. It has gone out.'), 1);
+        assert.equal(g.log.barks.length, 0, 'Gwen stays quiet');
+    });
+}
+
 // ---- finale ----
 for (const flag of ['pq_finale', 'pq_all_revealed', 'doom_threshold_rite', 'pq_seal', 'pq_last_bell',
     'pq_wrong_ko_finale', 'lodge_gone_below', 'deduction_closed']) {

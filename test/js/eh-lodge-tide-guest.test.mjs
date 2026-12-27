@@ -303,6 +303,20 @@ test('ignored: the cost takes her off the terrace; two townsmen carry her in onc
     }
 });
 
+test('the carry-in waits while the Deep One is arriving, then comes once it is in', () => {
+    const g = warned();
+    g.enter('lodge_bar');
+    g.set('tide_sleeper_deep_arriving', true);
+    g.set('tide_guest_cost', true);
+    g.closeTalk();
+    g.endWalk();
+    g.wait(400000);
+    assert.deepEqual([g.globals.tide_guest_carried, g.log.texts], [false, 0], 'held while arriving');
+    g.set('tide_sleeper_deep_arriving', false);
+    g.wait(400000);
+    assert.equal(g.globals.tide_guest_carried, true, 'carried once the hold ends');
+});
+
 test('carried while the player is away from the bar: they are there on arrival', () => {
     const g = warned({ terrace: false });
     g.reload(); // the bar has not been entered since
