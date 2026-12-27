@@ -39,7 +39,10 @@ v_steps = lambda do |s, name, sprite, x, y|
   <<~J.strip
     { "id": "#{s}_steps", "displayName": #{name.to_json}, "npcType": "person", "position": { "x": #{x}, "y": #{y} },
       "spriteSheet": #{sprite.to_json}, "spriteVisemes": "assets/characters/#{sprite}_visemes.png", "storyPath": #{v_ink.call('steps').to_json}, "currentKnot": "start",
-      "nonCombatant": true, "hiddenIf": "!globalVars.pq_#{s}_helped" }
+      "nonCombatant": true, "hiddenIf": "!globalVars.pq_#{s}_helped",
+      "eventMappings": [
+        { "eventPattern": "room_entered:door_steps", "condition": "globalVars.pq_#{s}_helped", "setVisible": true },
+        { "eventPattern": "global_variable_changed:pq_#{s}_helped", "condition": "globalVars.pq_#{s}_helped", "setVisible": true } ] }
   J
 end
 %>
@@ -113,6 +116,7 @@ end
 <% end %>
     "r_recorder_docked": false,
     "r_on_run_deck": false,
+    "r_in_engine_room": false,
     "rlyeh_grade": "",
     "rlyeh_lost_ids": "",
     "r_wronged_n": 0,
@@ -258,7 +262,7 @@ v_credit = {
   'karimi' => {
     'beaten' => 'Hamid Karimi spent the night in the brig. His lamp showed nobody where to climb aboard.',
     'wronged' => "Hamid Karimi was locked up for something he never did. He'd only dreamed the city, like thousands of others.",
-    'handed_cultist' => 'Hamid Karimi got his signal lamp and flashed it at the city three times. Then he went up to the square.',
+    'handed_cultist' => 'Hamid Karimi got his signal lamp and flashed it at the city three times. Then he climbed the Door steps.',
     'helped_innocent' => 'Hamid Karimi hung his lamp at the lookout and watched the water.',
     'standing' => 'Hamid Karimi kept the lookout to the end. Nobody asked who he was watching for.',
     'untouched' => 'Hamid Karimi kept the lookout and called out everything he saw.',
@@ -269,8 +273,8 @@ v_credit = {
 v_case = {
   'people' => v_s.map { |s| { 'id' => s, 'name' => v_full[s], 'role' => v_role[s] } } +
               [{ 'id' => 'captain', 'name' => 'Captain Abena Owusu', 'role' => 'Captain' },
-               { 'id' => 'kit', 'name' => 'Kit Barlow', 'role' => 'Deckhand' },
-               { 'id' => 'pilar', 'name' => 'Pilar Ocampo', 'role' => 'Master-at-arms' },
+               { 'id' => 'kit', 'name' => 'Kit Barlow', 'role' => 'Bosun' },
+               { 'id' => 'pilar', 'name' => 'Pilar Ocampo', 'role' => "Skerry's bosun" },
                { 'id' => 'clerk', 'name' => 'Radio clerk', 'role' => "Supply ship's radio" }],
   'intelFacts' => v_facts,
   'deduction' => {
@@ -430,21 +434,21 @@ v_items = {
 }
 v_objs = {
   'bridge' => [
-    v_box.call('pc', 'bridge_pc', 'Bridge PC', 'pc', 4, 2.5, 'The bridge PC. It wants the bridge login.',
+    v_box.call('pc', 'bridge_pc', 'Bridge PC', 'pc', 4, 2.5, 'The bridge PC. It runs on the bridge login.',
                v_slips_in.call('bridge_pc') +
                  [v_paper.call('engine_mail', 'The 08:40 email', v_engine_mail, 'The 08:40 email in the link mail.'),
                   v_paper.call('chart_code_note', 'Chart-table locker code', "Chart-table locker: #{v_chart_locker_code}", 'A note in the bridge files.'),
                   v_items['brooks_email_print']],
                v_password.call(v_bridge_login)),
-    v_box.call('pc', 'feed_viewer', 'Feed viewer', 'laptop2', 5.5, 2.5, "The crew's feed viewer. It wants the bridge login.",
+    v_box.call('pc', 'feed_viewer', 'Feed viewer', 'laptop2', 5.5, 2.5, "The crew's feed viewer. It runs on the bridge login.",
                v_slips_in.call('feed_viewer'), v_password.call(v_bridge_login)),
-    v_box.call('safe', 'chart_locker', 'Chart-table locker', 'hq_desk_safe1', 8.5, 4.5, 'A locker under the chart table. It wants a four-digit code.',
+    v_box.call('safe', 'chart_locker', 'Chart-table locker', 'hq_desk_safe1', 8.5, 4.5, 'A locker under the chart table, with a four-digit code lock.',
                v_slips_in.call('chart_locker') +
                  [v_paper.call('skerry_card', 'Call sign card', 'SKERRY. Call sign: 2SKR.', "The Skerry's call sign card.")],
                v_pin.call(v_chart_locker_code)),
-    v_box.call('safe', 'spares_drawer', 'Radio spares drawer', 'component_drawers1', 8.5, 6, 'The radio spares drawer. It is locked.',
+    v_box.call('safe', 'spares_drawer', 'Radio spares drawer', 'component_drawers1', 8.5, 6, 'The radio spares drawer.',
                [v_items['solheim_recorder'], v_items['ito_handset']], v_key_lock.call('spares_drawer_key', v_drawer_pins)),
-    v_box.call('safe', 'distress_locker', 'Distress locker', 'hq_locker_a1', 1.5, 6, 'The distress locker. It is locked.',
+    v_box.call('safe', 'distress_locker', 'Distress locker', 'hq_locker_a1', 1.5, 6, 'The distress locker.',
                [v_items['karimi_lamp'],
                 { 'type' => 'keycard', 'id' => 'spare_engine_card', 'name' => 'Spare engine card', 'card_id' => v_master_card, 'takeable' => true,
                   'observations' => 'A spare card for the engine room door.' }],
@@ -455,23 +459,23 @@ v_objs = {
                 'triggerOnInteract' => [{ 'type' => 'set_global', 'key' => 'r_recorder_docked', 'value' => true }] }, 1.5, 4.5)
   ],
   'captain_cabin' => [
-    v_box.call('safe', 'captain_safe', "Captain's safe", 'safe1', 2, 2.5, "The captain's safe. It wants a four-digit PIN.",
+    v_box.call('safe', 'captain_safe', "Captain's safe", 'safe1', 2, 2.5, "The captain's safe, with a four-digit PIN pad.",
                [v_paper.call('engine_check_print', 'Engine check printout', 'Engine alarm check, signed off by the captain. No faults found.', 'A signed-off printout.'),
                 { 'type' => 'notes', 'id' => 'job_note', 'name' => 'Job note', 'takeable' => true, 'readable' => true, 'noticeStyle' => 'paper',
                   'text' => "Engine controller login: #{v_engine_login}", 'observations' => "The captain's job note." }],
                v_pin.call(v_safe_pin)),
-    v_box.call('safe', 'incident_locker', 'Incident locker', 'hq_locker_b1', 8, 2.5, 'The incident locker. It is locked.',
+    v_box.call('safe', 'incident_locker', 'Incident locker', 'hq_locker_b1', 8, 2.5, 'The incident locker.',
                [{ 'type' => 'notes', 'id' => 'incident_card', 'name' => 'Incident card', 'takeable' => true, 'readable' => true, 'noticeStyle' => 'paper',
                   'text' => "Captain's safe: #{v_safe_pin}\nBridge login: #{v_bridge_login}", 'observations' => 'A card from the incident locker.' }],
                v_key_lock.call('incident_key', v_incident_pins))
   ],
   'mess' => [
-    v_box.call('pc', 'bell_laptop', "Bell's laptop", 'laptop1', 2, 2.5, "Bell's survey laptop. It wants his password.",
+    v_box.call('pc', 'bell_laptop', "Bell's laptop", 'laptop1', 2, 2.5, "Bell's survey laptop, password protected.",
                v_slips_in.call('bell_laptop'), v_password.call(v_bell_password)),
     v_at.call(v_items['bell_survey_stick'], 3.5, 2.5)
   ],
   'engine_room' => [
-    v_box.call('pc', 'engine_controller', 'Engine controller', 'pc', 4.5, 2.5, 'The engine controller. It wants the engine login.',
+    v_box.call('pc', 'engine_controller', 'Engine controller', 'pc', 4.5, 2.5, 'The engine controller. It runs on the engine login.',
                v_slips_in.call('engine_controller'), v_password.call(v_engine_login)),
     v_box.call('safe', 'workbench', 'Workbench', 'it_workbench1', 7.5, 2.5, 'The engine room workbench.',
                [v_key.call('freeze_spray', 'Freeze spray', v_hut_pins, 'A can of freeze spray. Cold enough to crack a padlock.', 'hut_key')
@@ -485,15 +489,16 @@ v_objs = {
                v_key_lock.call('bag_key_ring', v_bag_pins))
   end,
   'open_deck' => [
-    v_box.call('safe', 'lifejacket_locker', 'Lifejacket locker', 'aes_lockers_grey1', 3, 2.5, 'The lifejacket locker. It is locked.',
+    v_box.call('safe', 'lifejacket_locker', 'Lifejacket locker', 'aes_lockers_grey1', 3, 2.5, 'The lifejacket locker.',
                [{ 'type' => 'keycard', 'id' => 'master_card', 'name' => 'Master card', 'card_id' => v_master_card, 'takeable' => true,
                   'observations' => "The captain's master card." }],
                v_key_lock.call('captain_key', v_lifejacket_pins))
   ],
   'square' => [
-    v_box.call('safe', 'comms_box', 'Comms box', 'aes_junction_box1', 3, 2.5, "The camp's comms box. The router is inside. It has a small padlock.",
+<%# No item supplies comms_box_key: Kit's lockpick is the only way in, on purpose. %>
+    v_box.call('safe', 'comms_box','Comms box', 'aes_junction_box1', 3, 2.5, "The camp's comms box. The router is inside. It has a small padlock.",
                v_slips_in.call('comms_box'), v_key_lock.call('comms_box_key', v_comms_box_pins)),
-    v_box.call('safe', 'hut_key_box', 'Key box', 'qdc_key_lockers1', 8.5, 4, 'A small key box by the hut door. It wants a four-digit code.',
+    v_box.call('safe', 'hut_key_box', 'Key box', 'qdc_key_lockers1', 8.5, 4, 'A small key box by the hut door, with a four-digit code lock.',
                [v_key.call('hut_key', 'Hut key', v_hut_pins, 'A key on a tag: LAB HUT.')], v_pin.call(v_hut_box_code))
   ],
   'lab_hut' => [
@@ -548,6 +553,9 @@ v_objs = {
         { "id": "captain", "displayName": "Captain Abena Owusu", "npcType": "person", "position": { "x": 5, "y": 4 },
           "spriteSheet": "abena_owusu", "spriteVisemes": "assets/characters/abena_owusu_visemes.png",
           "storyPath": <%= v_ink.call('captain').to_json %>, "currentKnot": "start", "nonCombatant": true,
+<%# She goes up to the run deck at the muster: one captain on screen at a time, after a reload too. %>
+          "hiddenIf": "globalVars.pq_finale",
+          "eventMappings": [ { "eventPattern": "global_variable_changed:pq_finale", "condition": "globalVars.pq_finale", "setVisible": false } ],
           "itemsHeld": [
             { "type": "key", "id": "captain_key", "opens_lock": "captain_key", "name": "Captain's key", "takeable": true,
               "keyPins": <%= v_lifejacket_pins.to_json %>, "observations": "A key on a tag: LIFEJACKET LOCKER." },
@@ -698,13 +706,8 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
         { "text": "Not a clean night. Someone innocent paid, or one of them is still loose.", "condition": "globalVars.rlyeh_grade === 'middle'" },
         { "text": "Too much went wrong tonight, and the ship will pay for it.", "condition": "globalVars.rlyeh_grade === 'full'" },
         { "text": "Every call went their way. They have what they came for.", "condition": "globalVars.rlyeh_grade === 'fed'" },
-        { "text": "You locked up one innocent person.", "condition": "globalVars.r_wronged_n === 1" },
-        { "text": "You locked up two innocent people.", "condition": "globalVars.r_wronged_n === 2" },
-        { "text": "You locked up three or more innocent people.", "condition": "globalVars.r_wronged_n >= 3" },
         { "text": "You left one of them free on deck.", "condition": "globalVars.r_standing_n === 1" },
-        { "text": "You left at least two of them free on deck.", "condition": "globalVars.r_standing_n >= 2" },
-        { "text": "One of them went up the Door steps with your help.", "condition": "globalVars.r_altar_n === 1" },
-        { "text": "Some of them went up the Door steps with your help.", "condition": "globalVars.r_altar_n >= 2" }
+        { "text": "You left at least two of them free on deck.", "condition": "globalVars.r_standing_n >= 2" }
       ] },
       "credits": [
         { "text": "R'LYEH", "style": "title" },
@@ -733,14 +736,16 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
     { "id": "t_r_captain_told", "on": "global_variable_changed:cap_rules_told", "where": { "value": true }, "once": true,
       "actions": [{ "type": "complete_task", "taskId": "r_talk_captain" }] },
     { "id": "t_r_muster_done", "on": "global_variable_changed:pq_finale", "where": { "value": true }, "once": true,
-      "actions": [{ "type": "complete_task", "taskId": "r_talk_captain" }, { "type": "complete_task", "taskId": "r_find_cultists" }, { "type": "complete_task", "taskId": "r_call_muster" }] },
+      "actions": [{ "type": "complete_task", "taskId": "r_talk_captain" }, { "type": "unlock_task", "taskId": "r_find_cultists" }, { "type": "complete_task", "taskId": "r_find_cultists" },{ "type": "complete_task", "taskId": "r_call_muster" }] },
     { "id": "t_r_run_done", "on": "global_variable_changed:pq_ram_stub_done", "where": { "value": true }, "once": true,
       "actions": [{ "type": "complete_task", "taskId": "r_use_run" }] },
     { "id": "t_pq_rite_call", "on": "global_variable_changed:rite_call", "once": false,
       "actions": [{ "type": "open_rite", "trigger": "auto" }] },
     { "id": "t_pq_last_bell", "on": "global_variable_changed:pq_last_bell", "where": { "value": true }, "once": false,
       "actions": [{ "type": "open_rite", "trigger": "auto" }] },
-    { "id": "t_r_on_run_deck", "on": "room_entered:run_deck", "once": true,
+    { "id": "t_r_in_engine_room", "on": "room_entered:engine_room", "once": true,
+      "actions": [{ "type": "set_global", "key": "r_in_engine_room", "value": true }] },
+    { "id": "t_r_on_run_deck","on": "room_entered:run_deck", "once": true,
       "actions": [{ "type": "set_global", "key": "r_on_run_deck", "value": true }] },
     { "id": "t_r_recorder_dock", "on": "global_variable_changed:r_recorder_docked", "where": { "value": true }, "once": true,
       "actions": [{ "type": "grant_fact", "fact": "solheim_p" }] },
