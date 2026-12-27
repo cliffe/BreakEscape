@@ -1,0 +1,157 @@
+{
+  "scenario": "test_art_ship",
+  "start_room": "bridge",
+  "nodes": [
+    {
+      "id": "bridge",
+      "label": "Bridge",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "captain_cabin",
+      "label": "Captain",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "radio_room",
+      "label": "Radio",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "mess",
+      "label": "Mess",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "crew_corridor",
+      "label": "Crew corridor",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "open_deck",
+      "label": "Open deck",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "engine_control",
+      "label": "Engine control",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "cabin_dev",
+      "label": "Cabin 1",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "cabin_joan",
+      "label": "Cabin 2",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "cabin_conor",
+      "label": "Cabin 3",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "cabin_luis",
+      "label": "Cabin 4",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "cabin_beatrix",
+      "label": "Cabin 5",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "cargo_hold",
+      "label": "Cargo hold",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "foredeck",
+      "label": "Foredeck",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "bridge",
+      "to": "captain_cabin",
+      "soft": false
+    },
+    {
+      "from": "bridge",
+      "to": "radio_room",
+      "soft": false
+    },
+    {
+      "from": "bridge",
+      "to": "mess",
+      "soft": false
+    },
+    {
+      "from": "mess",
+      "to": "crew_corridor",
+      "soft": false
+    },
+    {
+      "from": "mess",
+      "to": "open_deck",
+      "soft": false
+    },
+    {
+      "from": "crew_corridor",
+      "to": "engine_control",
+      "soft": false
+    },
+    {
+      "from": "crew_corridor",
+      "to": "cabin_dev",
+      "soft": false
+    },
+    {
+      "from": "crew_corridor",
+      "to": "cabin_joan",
+      "soft": false
+    },
+    {
+      "from": "crew_corridor",
+      "to": "cabin_conor",
+      "soft": false
+    },
+    {
+      "from": "crew_corridor",
+      "to": "cabin_luis",
+      "soft": false
+    },
+    {
+      "from": "crew_corridor",
+      "to": "cabin_beatrix",
+      "soft": false
+    },
+    {
+      "from": "engine_control",
+      "to": "cargo_hold",
+      "soft": false
+    },
+    {
+      "from": "open_deck",
+      "to": "foredeck",
+      "soft": false
+    }
+  ]
+}
