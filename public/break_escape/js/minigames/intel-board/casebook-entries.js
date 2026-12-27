@@ -120,6 +120,7 @@ const PROOF_SOURCES = [
     [/^From a flag you submitted\.$/, 'shows', () => 'your flag'],
     [/^From (?:an errand|a favour|a hack|your research|your mail)\.$/, 'shows', () => null],
     [/^Found in their things\.$/, 'in', () => 'their things'],
+    [/^In (.+?), online\.$/, 'in', (x) => x],
     [/^(?:From|Seen in|Found in|In) (.+)\.$/, 'in', (x) => x]
 ];
 

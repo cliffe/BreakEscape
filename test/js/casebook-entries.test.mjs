@@ -177,3 +177,11 @@ test('words only (talk, phone, email) is hearsay, never Certain; anything found 
     assert.deepEqual(r.hearsay.map((x) => x.clue), ['mill'], 'the weir from Lin shows once, as the told tile');
     assert.equal(r.hearsay[0].state, 'pencil', 'told tiles fill the topic but strike nothing');
 });
+
+test('a page online proves things by its name alone', () => {
+    const ib = { heads: [{ slot: 'where', icon: 'w', label: 'Where', short: 'Where' }], rows: [{ suspect: 's',
+        tiles: [{ slot: 'where', state: 'found', fact: 'f', clue: 'weir', alt: 'The weir', origin: 'In the harbour photo, online.', badges: [] }],
+        hearsay: [{ fact: 'h', clue: 'weir', slot: 'where', source: 'lin', sourceName: 'Lin Pascoe', label: 'The weir', state: 'inked' }] }] };
+    const r = C.bookRows(ib, S).rows[0];
+    assert.equal(C.proofLine('inked', 'Lin Pascoe', r.hearsay[0].by), 'The harbour photo backs Lin Pascoe up.');
+});
