@@ -714,7 +714,7 @@ export class DeductionBoard {
         const head = h('header', { class: 'ib-head ded-head' }, this.title, this.progress, sc.buildCloseControl());
         this.moreCue = moreBelowCue();
         // a click on the cue scrolls the board down one page, so the rows under the fold are reachable by mouse or tap
-        this.moreCue.addEventListener('click', () => { if (this.body) this.body.scrollBy({ top: pageDownStep(this.body) }); });
+        this.moreCue.addEventListener('click', () => { const sc = this._moreScroller(); if (sc) sc.scrollBy({ top: pageDownStep(sc) }); });
         sc.root = h('div', { class: `ib-root ${DEDUCTION_ROOT_CLASS}`, tabindex: '-1', 'data-mode': 'deduction' }, head, this.live, this.body, this.moreCue);
         const skin = deductionSkin(this.social);
         if (skin) sc.root.setAttribute('data-skin', skin);
@@ -1076,14 +1076,30 @@ export class DeductionBoard {
     }
 
     /** Show the "more below" tab while the scroll area has more under the fold; hide it at the end (or with no overflow). */
+    /**
+     * What scrolls: the board's body, or in the casebook book (whose body never scrolls) the first page with more below,
+     * the left page first (the ledger, then the key under it), else the left page.
+     */
+    _moreScroller() {
+        const b = this.body;
+        if (!b) return null;
+        const pages = [...b.querySelectorAll('.ded-book-page')];
+        if (!pages.length) return b;
+        return pages.find((p) => p.scrollHeight - p.scrollTop - p.clientHeight > 2) || pages[0];
+    }
+
     updateMoreCue() {
         const b = this.body;
         if (!b || !this.moreCue) return;
+        const sc = this._moreScroller();
         // Not while a modal layer sits over the board (the final-call confirm, the phone key sheet) or the verdict picker is open
         // (the cue would sit on the picker's lower edge, by Done).
         const covered = !!(this.scene.root && this.scene.root.querySelector('.ded-confirm-wrap, [data-control="key-sheet"][aria-expanded="true"]'))
             || !!b.querySelector('.ded-popover');
-        this.moreCue.hidden = covered || !(b.scrollHeight - b.scrollTop - b.clientHeight > 2);
+        this.moreCue.hidden = covered || !(sc.scrollHeight - sc.scrollTop - sc.clientHeight > 2);
+        // the book: the cue sits at the foot of the page that has more (left or right)
+        if (sc !== b) this.moreCue.dataset.page = sc.classList.contains('ded-book-right') ? 'right' : 'left';
+        else delete this.moreCue.dataset.page;
     }
 
     /** Watch the board's content box too (the body's own box does not change when the content does), after each render. */
@@ -1098,8 +1114,9 @@ export class DeductionBoard {
     _watchMore() {
         const b = this.body;
         const update = () => this.updateMoreCue();
-        b.addEventListener('scroll', update);
-        const stops = [() => b.removeEventListener('scroll', update)];
+        // capture: the casebook book's pages scroll inside the body, and scroll events do not bubble
+        b.addEventListener('scroll', update, true);
+        const stops = [() => b.removeEventListener('scroll', update, true)];
         if (typeof window !== 'undefined') { window.addEventListener('resize', update); stops.push(() => window.removeEventListener('resize', update)); }
         if (typeof ResizeObserver !== 'undefined') {
             const ro = new ResizeObserver(update);

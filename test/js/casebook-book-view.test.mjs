@@ -425,3 +425,19 @@ test('the book source sets text with textContent; a hostile name or clue text st
     assert.ok(tipOf(scene).textContent.includes(evil));
     assert.equal(window.__pwned, undefined);
 });
+
+test('the shared "More below" cue: the book page with more below (the key under the fold) shows it, and its scroll hides it', async () => {
+    const { scene } = await openBook(['a_okafor_pass']);
+    const ded = scene._deduction;
+    const left = scene.container.querySelector('.ded-book-left');
+    let top = 0;
+    Object.defineProperty(left, 'scrollHeight', { configurable: true, get: () => 1000 });
+    Object.defineProperty(left, 'clientHeight', { configurable: true, get: () => 300 });
+    Object.defineProperty(left, 'scrollTop', { configurable: true, get: () => top, set: (v) => { top = v; } });
+    ded.updateMoreCue();
+    assert.equal(ded.moreCue.hidden, false);
+    assert.equal(ded.moreCue.dataset.page, 'left');
+    top = 700;
+    left.dispatchEvent(new window.Event('scroll'));
+    assert.equal(ded.moreCue.hidden, true, 'a scroll inside the page reaches the cue');
+});
