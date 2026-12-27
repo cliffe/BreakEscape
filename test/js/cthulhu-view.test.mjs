@@ -447,7 +447,7 @@ function uncovered(sc, s, colours, minAlpha = 0) {
 const rects = (sc, colours) => sc.gs.reduce((a, g) => a + g.ops.filter((o) => o[0] === 'r' && colours.has(o[1])).length, 0);
 
 for (const reduced of [false, true]) for (const side of ['port', 'starboard']) {
-    test(`slam (${side}${reduced ? ', reduced motion' : ''}): the shadow and the landed limb cover the whole hit square; the limb goes by 700 ms; no ring`, () => {
+    test(`slam (${side}${reduced ? ', reduced motion' : ''}): the shadow and the landed tentacle cover most of the hit square (a hook round the mark); the dark end stays within 38x36 half-size; the limb goes by 700 ms; no ring`, () => {
         globalThis.window = { rooms: { run_deck: { position: { x: 0, y: 0 }, map: { width: 16, widthInPixels: 512 } } } };
         const sc = recordingScene();
         let t = 1000;
@@ -456,13 +456,17 @@ for (const reduced of [false, true]) for (const side of ['port', 'starboard']) {
         const s = { x: side === 'port' ? 150 : 380, y: 180, side };
         v.slamWarn(s);
         t += 1499; sc.handlers.update();
-        assert.deepEqual(uncovered(sc, s, new Set([0x050708]), 0.5), [], 'the dark club shadow covers the hit square at the end of the warning');
+        const cells = 32 * 32, dark = uncovered(sc, s, new Set([0x050708]), 0.5);
+        assert.ok(dark.length <= cells * 0.3, `the dark shadow covers at least 70% of the hit square at the end of the warning (${dark.length} cells open)`);
+        const all = []; for (const g of sc.gs) for (const o of g.ops) if (o[0] === 'r' && o[1] === 0x050708 && o[2] >= 0.5) all.push(o);
+        const xs = all.flatMap((o) => [o[3], o[3] + o[5]]), ys = all.flatMap((o) => [o[4], o[4] + o[6]]);
+        assert.ok((Math.max(...xs) - Math.min(...xs)) / 2 <= 38 && (Math.max(...ys) - Math.min(...ys)) / 2 <= 36, 'dark end within 38x36 half-size');
         v.slam(s);
-        for (const ms of [200, 350]) { t = 2499 + ms; sc.handlers.update(); assert.deepEqual(uncovered(sc, s, LIMB), [], `the limb covers the hit square at +${ms} ms`); }
+        for (const ms of [200, 350]) { t = 2499 + ms; sc.handlers.update(); assert.ok(uncovered(sc, s, LIMB).length <= cells * 0.3, `the limb covers at least 70% of the hit square at +${ms} ms`); }
         assert.ok(!sc.gs.some((g) => g.ops.some((o) => o[0] === 'ring')), 'no ring');
         t = 2499 + 600; sc.handlers.update();
-        if (reduced) assert.deepEqual(uncovered(sc, s, LIMB), [], 'reduced motion: still lying there, not sliding');
-        else assert.ok(uncovered(sc, s, LIMB).length > 0, 'dragged back by +600 ms');
+        if (reduced) assert.ok(uncovered(sc, s, LIMB).length <= cells * 0.3, 'reduced motion: still lying there, not sliding');
+        else assert.ok(uncovered(sc, s, LIMB).length > cells * 0.6, 'dragged back by +600 ms');
         t = 2499 + 720; sc.handlers.update();
         assert.equal(rects(sc, LIMB), 0, 'gone');
         v.destroy();

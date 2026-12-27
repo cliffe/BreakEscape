@@ -71,6 +71,115 @@ function reducedMotionNow() {
 /** A landed slam's limb (ms after the slam): down by dropMs, lies to lieTo, dragged back over the rail by dragTo. */
 const IMPACT = Object.freeze({ dropMs: 90, lieTo: 400, dragTo: 700, goneMs: 700 });
 
+// ---- the slam's limb: one tentacle, drawn on the 2 px grid -----------------------------------------------------------
+// Poses are control points in the slam's own frame: u along the arm (rail -> mark, inboard is +), v down the screen,
+// the mark at 0,0. A Catmull-Rom spline through them, resampled every 2 px, gives the centre line; the half-width
+// tapers from the base (in the sea) to the tip. Later parts of the limb lie over earlier ones (the curled tip over the
+// arm), and the inner edge of the curl carries the suckers.
+
+/** The tentacle's control points lying on the deck: base in the sea, over the rail, a lazy S, a hook round the mark. */
+export function lyingPose(L) {
+    const span = Math.max(0, L - 30), a = Math.min(1, span / 90);
+    return [[-L - 44, 20], [-L - 18, 12], [-L + 4, 6], [-L + 6 + span * 0.3, -10 * a], [-L + 6 + span * 0.68, 18 * a], [-30, 14],
+        [-6, 14], [12, 11], [21, -1], [13, -14], [-4, -16], [-16, -14], [-24, -19], [-24, -27], [-18, -29]];
+}
+
+/** Reared up over the rail, h px high (the tip curling over towards the deck); same number of points as lyingPose. */
+export function raisedPose(L, h) {
+    const k = h / 96, x = -L;
+    return [[x - 40, 18], [x - 22, 12], [x - 10, 0], [x - 6, -20 * k], [x - 2, -42 * k], [x + 4, -62 * k],
+        [x + 12, -80 * k], [x + 24, -92 * k], [x + 38, -94 * k], [x + 46, -86 * k], [x + 44, -74 * k], [x + 36, -70 * k], [x + 32, -76 * k], [x + 36, -80 * k], [x + 38, -76 * k]];
+}
+
+export function lerpPose(a, b, p) { return a.map(([u, v], i) => [u + (b[i][0] - u) * p, v + (b[i][1] - v) * p]); }
+
+/**
+ * Samples every ~2 px along the spline: { u, v, tu, tv, r, s } (unit tangent, half-width, arc from the base).
+ * retract 0..1 pulls the tip back along its own path (the limb slides back into the sea), re-tapering the new end.
+ */
+export function tentacleSamples(pts, { rBase = 22, rTip = 2, taper = 150, retract = 0, widthK = 1 } = {}) {
+    const poly = [];
+    const P = (i) => pts[Math.max(0, Math.min(pts.length - 1, i))];
+    for (let i = 0; i < pts.length - 1; i++) {
+        const [p0, p1, p2, p3] = [P(i - 1), P(i), P(i + 1), P(i + 2)];
+        for (let j = 0; j < 12; j++) {
+            const t = j / 12, t2 = t * t, t3 = t2 * t;
+            const f = (k) => 0.5 * ((2 * p1[k]) + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3);
+            poly.push([f(0), f(1)]);
+        }
+    }
+    poly.push(pts[pts.length - 1]);
+    const out = [];
+    let s = 0, next = 0;
+    for (let i = 1; i < poly.length; i++) {
+        const [a, b] = [poly[i - 1], poly[i]], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (len < 1e-6) continue;
+        while (next <= s + len) {
+            const t = (next - s) / len;
+            out.push({ u: a[0] + (b[0] - a[0]) * t, v: a[1] + (b[1] - a[1]) * t, tu: (b[0] - a[0]) / len, tv: (b[1] - a[1]) / len, s: next });
+            next += 2;
+        }
+        s += len;
+    }
+    const total = s * (1 - Math.max(0, Math.min(1, retract)));
+    const kept = out.filter((p) => p.s <= total);
+    for (const p of kept) {
+        const dTip = total - p.s;
+        p.r = widthK * (rTip + (rBase - rTip) * Math.pow(Math.min(1, dTip / taper), 0.8) * (1 - 0.18 * Math.min(1, p.s / Math.max(1, s * 0.5))));
+    }
+    return kept;
+}
+
+/**
+ * Rasterises samples onto the 2 px grid. Returns { u0, v0, cols, rows, owner, inner, side } (typed arrays per cell):
+ * owner the top sample's index (-1 none), inner 1 inside the body (0 the 2 px outline), side the cell's offset across
+ * the limb, -1 (outer, the back) .. 1 (the curl's inner edge, the suckers).
+ */
+export function rasterTentacle(samples, { window: K = 8, outline = 2 } = {}) {
+    if (!samples.length) return null;
+    let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
+    for (const p of samples) { a = Math.min(a, p.u - p.r); b = Math.min(b, p.v - p.r); c = Math.max(c, p.u + p.r); d = Math.max(d, p.v + p.r); }
+    const u0 = Math.floor((a - outline) / 2) * 2 - 2, v0 = Math.floor((b - outline) / 2) * 2 - 2;
+    const cols = Math.ceil((c + outline - u0) / 2) + 2, rows = Math.ceil((d + outline - v0) / 2) + 2;
+    const n = cols * rows, topO = new Int32Array(n).fill(-1), topI = new Int32Array(n).fill(-1);
+    samples.forEach((p, i) => {
+        const ro = p.r + outline;
+        const ca = Math.max(0, Math.floor((p.u - ro - u0) / 2)), cb = Math.min(cols - 1, Math.ceil((p.u + ro - u0) / 2));
+        const ra = Math.max(0, Math.floor((p.v - ro - v0) / 2)), rb = Math.min(rows - 1, Math.ceil((p.v + ro - v0) / 2));
+        for (let y = ra; y <= rb; y++) for (let x = ca; x <= cb; x++) {
+            const du = u0 + x * 2 + 1 - p.u, dv = v0 + y * 2 + 1 - p.v, q = du * du + dv * dv;
+            if (q < ro * ro) topO[y * cols + x] = i;
+            if (q < p.r * p.r) topI[y * cols + x] = i;
+        }
+    });
+    const owner = new Int32Array(n).fill(-1), inner = new Uint8Array(n), side = new Float32Array(n);
+    for (let j = 0; j < n; j++) {
+        if (topO[j] < 0) continue;
+        const i = topI[j] >= 0 && topO[j] - topI[j] <= K ? topI[j] : topO[j];
+        owner[j] = i; inner[j] = topI[j] === i ? 1 : 0;
+        const p = samples[i], du = u0 + (j % cols) * 2 + 1 - p.u, dv = v0 + Math.floor(j / cols) * 2 + 1 - p.v;
+        side[j] = Math.max(-1, Math.min(1, (du * p.tv - dv * p.tu) / Math.max(1, p.r)));   // + to the left of travel
+    }
+    return { u0, v0, cols, rows, owner, inner, side };
+}
+
+/** Row runs of one colour per cell: [v, u, width, key] in the slam's frame; colourOf(j) gives a key or null. */
+export function rasterRuns(R, colourOf) {
+    const out = [];
+    if (!R) return out;
+    for (let y = 0; y < R.rows; y++) {
+        let start = -1, key = null;
+        for (let x = 0; x <= R.cols; x++) {
+            const k = x < R.cols ? colourOf(y * R.cols + x) : null;
+            if (k !== key) {
+                if (key !== null) out.push([R.v0 + y * 2, R.u0 + start * 2, (x - start) * 2, key]);
+                start = x; key = k;
+            }
+        }
+    }
+    return out;
+}
+
 export function createCthulhuView(scene, cfg, opts = {}) {
     const reduced = opts.reducedMotion ?? reducedMotionNow();
     const C = PICTURE.colours;
@@ -568,10 +677,10 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         if (!reduced && hitFlashAt >= 0 && t - hitFlashAt < 120) { g.fillStyle(C.flash, 0.7); g.fillRect(cx - 400, lineY - 400, 800, 400); }
         drawScenery(o, cx, lineY, { ...gateNow, gone: n === 4 || gateNow.gone });
 
-        for (const [s, rec] of slams) drawSlamWarn(s, Math.min(1, (t - rec.at) / (cfg.ms?.slamWarn ?? 1500)), o);
-        impacts = impacts.filter((im) => t - im.at < IMPACT.goneMs);
         limb.clear();
-        if (impacts.length) limb.setDepth((window.player?.depth ?? d0 + 0.0004) + 1);   // over the player it lands on
+        impacts = impacts.filter((im) => t - im.at < IMPACT.goneMs);
+        if (impacts.length || slams.size) limb.setDepth((window.player?.depth ?? d0 + 0.0004) + 1);   // over the player it lands on
+        for (const [s, rec] of slams) drawSlamWarn(s, Math.min(1, (t - rec.at) / (cfg.ms?.slamWarn ?? 1500)), o);
         for (const im of impacts) drawImpact(im.s, t - im.at, o);
         horns = horns.filter((h) => t - h.at < 500);
         if (!reduced) for (const h of horns) { deck.lineStyle(2, C.foam, 1 - (t - h.at) / 500); deck.strokeCircle(h.x, h.y, 10 + (t - h.at) / 10); }
@@ -616,99 +725,105 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         }
     };
 
-    /** The warning, kk 0..1: the shadow on the deck (club on the mark, arm from the rail) and the limb over the rail. */
-    const drawSlamWarn = (s, kk, o) => {
-        const h = half(), rx = railX(s, o), dir = s.side === 'port' ? 1 : -1;
-        const x0 = even(s.x), y0 = even(s.y);
-        const sz = 0.55 + 0.45 * kk, ca = h * CLUB.a * sz, cb = h * CLUB.b * sz;
-        const reach = reduced ? 1 : Math.min(1, kk / 0.45);          // the arm's shadow reaches in from the rail
-        const xEnd = rx + (x0 - rx) * reach;
-        const aArm = 0.16 + 0.16 * kk, aClub = 0.3 + 0.34 * kk;
-        if ((x0 - rx) * dir > 0) {
-            deck.fillStyle(C.shadow, aArm);
-            const cols = [];
-            for (let x = rx; (xEnd - x) * dir > 0 && (x0 - x) * dir > ca; x += 2 * dir) {
-                const f = (x - rx) / (x0 - rx), th = even(24 - 8 * f) / 2, cy = armY(s, x);
-                cols.push([Math.min(x, x + 2 * dir), cy - th, cy + th]);
+    /** The rail-to-mark distance along the arm (at least 30: a mark right by the rail still gets an arm). */
+    const armLen = (s, o) => Math.max(30, (even(s.x) - railX(s, o)) * (s.side === 'port' ? 1 : -1));
+    const warnMs = () => cfg.ms?.slamWarn ?? 1500;
+    /**
+     * The limb's pose, ms from the start of the warning (negative: not yet; past warnMs: the impact): the tip curls up
+     * over the rail and grows, rears up over the rail in the last REAR ms, then comes down onto the mark in four held
+     * steps (two before the hit, two after it, down by IMPACT.dropMs). { pts, sucker } or null.
+     */
+    const REAR = { from: 300, top: 160, down: 100 };
+    const poseAt = (s, o, ms) => {
+        const L = armLen(s, o), W = warnMs(), lie = lyingPose(L);
+        if (reduced) return ms < W ? { pts: raisedPose(L, 60), sucker: -1 } : { pts: lie, sucker: 1 };
+        if (ms < W - REAR.from) return { pts: raisedPose(L, 30 + 22 * Math.max(0, ms) / (W - REAR.from)), sucker: -1 };
+        if (ms < W - REAR.top) return { pts: raisedPose(L, 52 + 48 * smooth((ms - (W - REAR.from)) / (REAR.from - REAR.top))), sucker: -1 };
+        if (ms < W - REAR.down) return { pts: raisedPose(L, 100), sucker: -1 };
+        const steps = [W - REAR.down, W - REAR.down / 2, W, W + IMPACT.dropMs / 2, W + IMPACT.dropMs];
+        const p = [0.22, 0.48, 0.74, 0.92, 1][steps.filter((x) => ms >= x).length - 1];
+        return { pts: p >= 1 ? lie : lerpPose(raisedPose(L, 100), lie, p), sucker: p >= 0.48 ? 1 : -1 };
+    };
+    const TK = { o: T.outline, d: T.dark, b: T.body, l: T.lit, h: T.shine, s: T.sucker };
+    /** Paints a rasterised limb on gr at the slam's mark (mirrored on starboard), suckers along one edge. */
+    const paintLimb = (gr, s, samples, sucker, alpha = 1) => {
+        const R = rasterTentacle(samples);
+        if (!R) return null;
+        const dir = s.side === 'port' ? 1 : -1, x0 = even(s.x), y0 = even(s.y);
+        const extra = new Map();   // sucker cells: pale rim, dark centre
+        let next = 6;
+        samples.forEach((p, i) => {
+            if (p.s < next || p.r < 4) return;
+            next = p.s + Math.max(6, p.r * 0.85);
+            const rs = Math.max(2, p.r * 0.3), k = sucker * p.r * 0.58;
+            const cu = p.u + p.tv * k, cv = p.v - p.tu * k;
+            for (let y = Math.floor((cv - rs - R.v0) / 2); y <= Math.ceil((cv + rs - R.v0) / 2); y++) for (let x = Math.floor((cu - rs - R.u0) / 2); x <= Math.ceil((cu + rs - R.u0) / 2); x++) {
+                if (x < 0 || y < 0 || x >= R.cols || y >= R.rows) continue;
+                const j = y * R.cols + x;
+                if (!R.inner[j] || Math.abs(R.owner[j] - i) > 8) continue;
+                const q = Math.hypot(R.u0 + x * 2 + 1 - cu, R.v0 + y * 2 + 1 - cv);
+                if (q <= rs + 0.5) extra.set(j, q < 1.5 && rs >= 3 ? 'b' : 's');
             }
-            for (const [x, a, b] of cols) deck.fillRect(x, a, 2, b - a);
-            deck.fillStyle(C.shadow, aArm * 0.45);
-            for (const [x, a, b] of cols) { const off = (x / 2) & 1 ? 0 : 2; deck.fillRect(x, a - 2 - off, 2, 2); deck.fillRect(x, b + off, 2, 2); }
-        }
-        ditherRows(deck, clubSpans(x0, y0, ca, cb), C.shadow, aClub);
-        drawRailTip(s, kk, o);
+        });
+        const runs = rasterRuns(R, (j) => {
+            if (R.owner[j] < 0) return null;
+            if (!R.inner[j]) return 'o';
+            if (extra.has(j)) return extra.get(j);
+            const q = R.side[j] * sucker;
+            return q > 0.55 ? 'd' : q > 0.18 ? 'b' : q > -0.2 ? 'l' : q > -0.55 ? 'h' : q > -0.85 ? 'l' : 'b';
+        });
+        for (const [v, u, w, key] of runs) { gr.fillStyle(TK[key], alpha); gr.fillRect(dir > 0 ? x0 + u : x0 - u - w, y0 + v, w, 2); }
+        return R;
+    };
+    /** The limb's silhouette as translucent rows (its shadow on the deck); alphaOf(sample, u, v) per cell. */
+    const paintShadow = (gr, s, samples, alphaOf, dy = 0) => {
+        const R = rasterTentacle(samples);
+        if (!R) return;
+        const dir = s.side === 'port' ? 1 : -1, x0 = even(s.x), y0 = even(s.y) + dy;
+        const runs = rasterRuns(R, (j) => (R.owner[j] < 0 ? null : alphaOf(samples[R.owner[j]], R.u0 + (j % R.cols) * 2 + 1, R.v0 + Math.floor(j / R.cols) * 2 + 1)));
+        for (const [v, u, w, a] of runs) { if (a <= 0) continue; gr.fillStyle(C.shadow, a); gr.fillRect(dir > 0 ? x0 + u : x0 - u - w, y0 + v, w, 2); }
+    };
+    /** Where the limb will land: its shadow, the lying shape, darkest round the mark (END.u x END.v half-size). */
+    const END = { u: 36, v: 34 };
+    const landShadow = (s, o, sz, aArm, aEnd, reach = 1) => {
+        const L = armLen(s, o), sm = tentacleSamples(lyingPose(L), { widthK: sz });
+        const sRail = sm.find((p) => p.u >= -L)?.s ?? 0, sMark = sm.find((p) => p.u >= -END.u)?.s ?? 0;
+        paintShadow(deck, s, sm, (p, u, v) => ((u / END.u) ** 4 + (v / END.v) ** 4 <= 1 ? aEnd
+            : p.s < sRail ? 0 : p.s <= sRail + (sMark - sRail) * reach ? aArm : 0));
     };
 
-    /** The limb's tip curling up over the rail as the warning runs: lighter than the sea, with pale suckers. */
-    const drawRailTip = (s, kk, o) => {
-        const rx = railX(s, o), dir = s.side === 'port' ? 1 : -1;
-        const tipH = reduced ? 72 : even(28 + 44 * kk);
-        const base = even(s.y) + 12;
-        for (let i = 0; i < tipH; i += 2) {
-            const f = i / tipH, y = base - i;
-            const hw = Math.max(2, even(14 * (1 - f) + 2));
-            const cx = rx - dir * 6 + even(dir * 14 * f * f);          // from just outside the rail, curling in at the top
-            deck.fillStyle(T.outline, 1); deck.fillRect(cx - hw - 2, y, hw * 2 + 4, 2);
-            deck.fillStyle(T.lit, 1); deck.fillRect(cx - hw, y, hw * 2, 2);
-            deck.fillStyle(T.shine, 1); deck.fillRect(dir > 0 ? cx - hw : cx + hw - Math.min(4, hw), y, Math.min(4, hw), 2);   // lit outer edge
-            deck.fillStyle(T.dark, 1); deck.fillRect(dir > 0 ? cx + hw - 2 : cx - hw, y, 2, 2);
-            if (hw >= 6 && (i / 2) % 3 === 1) { deck.fillStyle(T.sucker, 1); deck.fillRect(dir > 0 ? cx + hw - 6 : cx - hw + 2, y, 4, 2); }
-        }
-        deck.fillStyle(T.outline, 1); deck.fillRect(rx - dir * 6 + even(dir * 14) - 2, base - tipH - 2, 4, 2);
+    /** The warning, kk 0..1: the limb's shadow where it will land, and the limb itself curling up over the rail. */
+    const drawSlamWarn = (s, kk, o) => {
+        const sz = 0.55 + 0.45 * kk;
+        landShadow(s, o, sz, 0.12 + 0.14 * kk, 0.3 + 0.34 * kk, reduced ? 1 : Math.min(1, kk / 0.45));
+        const pose = poseAt(s, o, kk * warnMs());
+        if (pose) paintLimb(limb, s, tentacleSamples(pose.pts), pose.sucker);
     };
 
     /**
-     * The impact, el ms after the slam: the limb drops onto the mark from over the rail (IMPACT.dropMs), lies there
-     * with water and deck spray (to lieTo), then drags back over the rail (to dragTo). Reduced motion: it lies there,
-     * whole, to dragTo and goes, without sliding; no spray.
+     * The impact, el ms after the slam: the limb comes down onto the mark (IMPACT.dropMs), lies there with water and
+     * deck spray (to lieTo), then slides back over the rail along its own length (to dragTo). Reduced motion: it lies
+     * there, whole, to dragTo and goes, without sliding; no spray.
      */
     const drawImpact = (s, el, o) => {
-        const h = half(), rx = railX(s, o), dir = s.side === 'port' ? 1 : -1;
+        const h = half(), rx = railX(s, o);
         const x0 = even(s.x), y0 = even(s.y);
         if (reduced && el > IMPACT.dragTo) return;
-        const lift = reduced ? 0 : even(44 * Math.max(0, 1 - el / IMPACT.dropMs));
+        const lift = reduced || el >= IMPACT.dropMs ? 0 : 1;
         const back = reduced ? 0 : smooth(Math.max(0, Math.min(1, (el - IMPACT.lieTo) / (IMPACT.dragTo - IMPACT.lieTo))));
-        const out = rx - dir * 40;                                    // the limb comes in from the sea over the rail
-        const cxClub = even(x0 + (out - x0) * back);
-        const shrink = 1 - 0.6 * back, ca = h * CLUB.a * shrink, cb = h * CLUB.b * shrink;
-        if (lift > 0) ditherRows(deck, clubSpans(x0, y0, h * CLUB.a, h * CLUB.b), C.shadow, 0.64);   // its shadow as it drops
-        if (back > 0) { const a = Math.min(x0, cxClub), b = Math.max(x0, cxClub); deck.fillStyle(C.wet, 0.35 * (1 - back)); deck.fillRect(a, y0 - 10, b - a, 20); }
-        // the arm: 2 px strips from the sea to the club: outline, dark underside, body, lit top, suckers underneath
-        const y = (x) => armY(s, x) - lift;
-        for (let x = even(out); (cxClub - x) * dir > 0; x += 2 * dir) {
-            const f = Math.min(1, Math.max(0, (x - out) / (x0 - out || 1)));
-            const th = even(30 - 10 * f) / 2, cy = y(x), xx = Math.min(x, x + 2 * dir);
-            limb.fillStyle(T.outline, 1); limb.fillRect(xx, cy - th - 2, 2, th * 2 + 4);
-            limb.fillStyle(T.dark, 1); limb.fillRect(xx, cy - th, 2, th * 2);
-            limb.fillStyle(T.body, 1); limb.fillRect(xx, cy - th, 2, th * 2 - 6);
-            limb.fillStyle(T.lit, 1); limb.fillRect(xx, cy - th, 2, 4);
-            limb.fillStyle(T.shine, 1); limb.fillRect(xx, cy - th + 2, 2, 2);
-            if (((x / 2) & 3) === 0) { limb.fillStyle(T.sucker, 1); limb.fillRect(xx, cy + th - 6, 2, 4); }
+        const ca = h * CLUB.a;
+        if (lift > 0) landShadow(s, o, 1, 0.26, 0.64);   // its shadow as it comes down
+        else paintShadow(deck, s, tentacleSamples(lyingPose(armLen(s, o)), { retract: back }), () => 0.35, 4);   // lying: a contact shadow
+        if (back > 0) {   // the wet deck where it lay
+            const sm = tentacleSamples(lyingPose(armLen(s, o)));
+            const R = rasterTentacle(sm, { outline: 0 }), dir = s.side === 'port' ? 1 : -1;
+            deck.fillStyle(C.wet, 0.22 * (1 - back));
+            for (const [v, u, w] of rasterRuns(R, (j) => (R.owner[j] < 0 ? null : 1))) deck.fillRect(dir > 0 ? x0 + u : x0 - u - w, y0 + v, w, 2);
         }
+        const pose = poseAt(s, o, warnMs() + el);
+        paintLimb(limb, s, tentacleSamples(pose.pts, { retract: back * 0.9 }), pose.sucker);
         // white water where it comes up out of the sea
-        if (!reduced) { limb.fillStyle(C.foam, 0.85); for (let i = 0; i < 8; i++) limb.fillRect(even(out - dir * 2 + (hash(i + s.y, 75) - 0.5) * 10), even(y(out) - 18 + i * 5), 4, 2); }
-        // the club over the mark: the tip coiled flat, dark on its lower side
-        const cy = y0 - lift, spans = clubSpans(cxClub, cy, ca, cb);
-        limb.fillStyle(T.outline, 1);
-        for (const [yy, a, b] of spans) limb.fillRect(a - 2, yy, b - a + 4, 2);
-        if (spans.length) { const f = spans[0], z = spans[spans.length - 1]; limb.fillRect(f[1], f[0] - 2, f[2] - f[1], 2); limb.fillRect(z[1], z[0] + 2, z[2] - z[1], 2); }
-        for (const [yy, a, b] of spans) {
-            const v = (yy - even(cy)) / cb;
-            limb.fillStyle(v > 0.55 ? T.dark : T.body, 1); limb.fillRect(a, yy, b - a, 2);
-        }
-        // the tip coiled flat on the deck: a spiral groove from where the arm comes in, lit inside, suckers outside
-        const turns = 2.1, th0 = dir > 0 ? Math.PI : 0, spin = dir > 0 ? 1 : -1;
-        for (let u = 0; u < 1; u += 0.012) {
-            const th = th0 + spin * u * turns * Math.PI * 2, rr = 1 - u * 0.92;
-            const gx = cxClub + even(Math.cos(th) * ca * 0.86 * rr), gy = even(cy + Math.sin(th) * cb * 0.86 * rr);
-            limb.fillStyle(T.outline, 1); limb.fillRect(gx, gy, 2, 2);
-            const ix = cxClub + even(Math.cos(th) * ca * 0.86 * (rr - 0.07)), iy = even(cy + Math.sin(th) * cb * 0.86 * (rr - 0.07));
-            limb.fillStyle(Math.sin(th) < 0 ? T.shine : T.lit, 1); limb.fillRect(ix, iy, 2, 2);
-            if (Math.round(u * 1000) % 48 === 0 && rr > 0.3) {
-                const sx = cxClub + even(Math.cos(th) * ca * 0.86 * (rr + 0.08)), sy = even(cy + Math.sin(th) * cb * 0.86 * (rr + 0.08));
-                limb.fillStyle(T.sucker, 1); limb.fillRect(sx - 1, sy, 4, 2);
-            }
-        }
+        if (!reduced) { const dir = s.side === 'port' ? 1 : -1; limb.fillStyle(C.foam, 0.85); for (let i = 0; i < 8; i++) limb.fillRect(even(rx - dir * 30 + (hash(i + s.y, 75) - 0.5) * 14), even(y0 + 4 + (hash(i + s.x, 76) - 0.5) * 24), 4, 2); }
         // spray: water thrown out from under the club and at the rail where the arm crosses, arcing out as it fades
         if (reduced || lift > 0) return;
         const se = el - IMPACT.dropMs, life = 560;
