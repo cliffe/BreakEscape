@@ -10,8 +10,8 @@ VAR cap_card_given = false
 }
 #set_global:cap_range_told:true
 ~ cap_range_told = true
-Captain: You're HaX's surveyor. Good. I can't ask my own crew, so it's down to you.
-Captain: There's at least one of them aboard. Not more than three, or they'd have the ship already.
+Captain: You're the one HaX sent. Good. I can't ask my own crew, so it's down to you.
+Captain: Some of my crew answer to something out there. At least one, and not more than three, or they'd have the ship already.
 -> hub
 
 === hub ===

@@ -75,7 +75,7 @@ Conor Devlin: Do us a favour? My price list's in my toolbox, and the key's on Jo
 + {not conor_done() and not conor_job_heard} [What does the electrical officer do?] -> job
 + {not conor_done() and se_intel_conor_n and not conor_asked_n} [About last night and the steering gear.] -> ask_n
 + {not conor_done() and se_intel_conor_v and not conor_asked_v} [About the handsets on the scanner.] -> ask_v
-+ {not conor_done() and se_intel_conor_p and not conor_asked_p} [About your toolbox.] -> ask_p
++ {not conor_done() and se_intel_conor_p and not conor_asked_p} [About your toolbox and the stores sheet.] -> ask_p
 + {not conor_done() and se_intel_conor_r and not conor_asked_r} [About your cabin.] -> ask_r
 + {not conor_done() and hearsay_dealt and not se_intel_hs_luis_p and not pq_luis_beaten and not pq_luis_wronged} [What's Luis like?] -> rumour_luis
 + {not conor_done() and hearsay_dealt and not se_intel_hs_joan_r and not pq_joan_beaten and not pq_joan_wronged} [What do you make of Joan?] -> rumour_joan
@@ -120,7 +120,7 @@ Conor Devlin: Ooh, the scanner. What's it say?
 === ask_p ===
 ~ conor_asked_p = true
 Conor Devlin: You've been in my toolbox? Bold.
-+ [A crimper, network cable, and a cut cable tie the colour of the bridge cabinet's.]
++ [Network cable and cable ties the colour of the bridge cabinet's.]
     Conor Devlin: I fix things. Things have cable ties on.
     -> hub.topics
 + [Nothing. Just checking.]
@@ -143,7 +143,7 @@ Conor Devlin: Luis? Best cook I've sailed with.
 { s_hs_mark_luis_p:
     Conor Devlin: Luis goes down to the hold after the galley shuts. I've heard the hold door. #grant_fact:hs_luis_p
 - else:
-    Conor Devlin: Luis never goes near the hold. He says it gives him the creeps. #grant_fact:hs_luis_p
+    Conor Devlin: Luis only goes down to the hold in the day, for stores. Never after the galley shuts. #grant_fact:hs_luis_p
 }
 -> hub.topics
 

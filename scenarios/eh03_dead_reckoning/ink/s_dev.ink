@@ -213,7 +213,7 @@ Dev Raman: Get off my bridge.
 // His speech once he is put down as one of them (LORE_LINES_EH03 4.1).
 === caught_speech ===
 Dev Raman: Too late. I've laid her course to the spot, and she's holding it.
-Dev Raman: I wanted to be on the bridge when it came up. I'll have to hear it from in here.
+Dev Raman: I wanted to be on the bridge when it wakes. Now I'll feel it from in here.
 ->->
 
 // For the foredeck at a loss, only if the player helped him (C4 places him). W1 first, W2 on a later talk.

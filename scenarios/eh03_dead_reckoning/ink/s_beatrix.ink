@@ -109,7 +109,7 @@ Beatrix Lund: Last night, dear?
 
 === ask_v ===
 ~ beatrix_asked_v = true
-Beatrix Lund: Is that a scanner? How clever.
+Beatrix Lund: The radio-room computer? How clever.
 + [A spare handset by the bridge cabinet paired with your earbuds.]
     Beatrix Lund: My husband's old phone. I can't throw it out.
     -> hub.topics

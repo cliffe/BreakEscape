@@ -114,7 +114,7 @@ Joan Kettering: Well?
     Joan Kettering: It's for the engine software. It won't run on mine.
     -> hub.topics
 + [Nothing. Just checking.]
-    Joan Kettering: Then stop waving that scanner about in here.
+    Joan Kettering: Then go and read Conor's machines, not mine.
     -> hub.topics
 
 === ask_p ===
@@ -214,7 +214,7 @@ Joan Kettering: I've kept this engine running for twenty years, and that's the t
 // Her speech once she is put down as one of them (LORE_LINES_EH03 4.2).
 === caught_speech ===
 Joan Kettering: Lock me in, then. The engine's set, and nobody on that bridge can change it.
-Joan Kettering: It doesn't need me down there any more. It knows where it's going.
+Joan Kettering: The engine doesn't need me any more. It's set for the spot.
 ->->
 
 // For the foredeck at a loss, only if the player helped her (C4 places her). W1 first, W2 on a later talk.

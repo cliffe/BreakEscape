@@ -109,7 +109,7 @@ Luis Ferreira: Last night? What about it?
 
 === ask_v ===
 ~ luis_asked_v = true
-Luis Ferreira: That little machine? What does it say about me?
+Luis Ferreira: The radio-room machine? What does it say about me?
 + [A spare handset by the bridge cabinet paired with your earbuds.]
     Luis Ferreira: My cousin's. I keep it charged for him.
     -> hub.topics
@@ -182,7 +182,7 @@ Narrator: You hold out the covered tray. #quest:luis
     -> errand_done
 }
 { pq_luis_handed:
-    Luis Ferreira: Thank you. There's one more mouth to feed down in that hold, and nobody goes hungry on my ship.
+    Luis Ferreira: Thank you. There's a stowaway lad in the paint locker. Nobody goes hungry on my ship, so don't tell the captain.
     -> hub.topics
 }
 -> refused

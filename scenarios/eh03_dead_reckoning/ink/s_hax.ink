@@ -22,7 +22,7 @@ VAR hx_calls_n = 0
 VAR hx_debrief_warned = false
 
 === start ===
-Message me if you're stuck. I'll give you a pointer, and only if you ask.
+Pointers are here when you want them. Nudge first, then the method.
 -> hub
 
 === hub ===
@@ -95,7 +95,7 @@ The captain. Her cabin's the door on the west side of the bridge.
 === calls_hint ===
 ~ hx_calls_n += 1
 { hx_calls_n:
-- 1: One mark on its own proves nothing. Two of the four means they're one of them.
+- 1: One mark on its own proves nothing. Two marks you've found yourself, not heard as gossip, means they're one of them.
 - else: Check the casebook. Put down only the ones with two marks. Leave the rest alone.
 }
 -> hub
@@ -127,7 +127,7 @@ Narrator: Her new course leads to one empty patch of sea, where the chart shows 
 }
 { ship_grade:
 - "best": Agent HaX: You got every one of them, and nobody innocent paid for it.
-- "middle": Agent HaX: Not a clean night. Someone innocent paid, or one of them is still loose.
+- "middle": Agent HaX: Not a clean night. Someone innocent paid, or one of them got their way.
 - "full": Agent HaX: Too much went wrong tonight, and the ship will pay for it.
 - "fed": Agent HaX: Every call went their way. She's theirs now. Get to the lifeboat.
 - else: Agent HaX: You're on deck. Stay where I can reach you.

@@ -94,7 +94,8 @@ v_sleeve = "Card sleeve: Ship login, bridge, engine, mess and sat-link PCs: #{v_
     "ship_grade": "",
     "ship_lost_ids": "",
     "s_wronged_n": 0,
-    "s_standing_n": 0
+    "s_standing_n": 0,
+    "s_altar_n": 0
   },
   "exportGlobals": ["ship_grade", "ship_lost_ids"],
 
@@ -122,7 +123,7 @@ v_hs_text = {
   'hs_dev_r' => ['Saw Dev come below at four, soaked through, a chart under his arm.',
                  "Dev's in his bunk by ten every night. I can hear him through the wall."],
   'hs_luis_p' => ["Luis goes down to the hold after the galley shuts. I've heard the hold door.",
-                  'Luis never goes near the hold. He says it gives him the creeps.'],
+                  'Luis only goes down to the hold in the day, for stores. Never after the galley shuts.'],
   'hs_joan_r' => ["Joan's oilskin was dripping outside her cabin this morning, and she had a chart in her hand.",
                   "Joan's oilskin hasn't been wet all trip. Her cabin's all engine manuals."],
   'hs_beatrix_p' => ['Beatrix posts to her group right after every change of watch. Where we are, I think.',
@@ -241,7 +242,7 @@ v_credit = {
     'helped_innocent' => 'Dev Raman took his star sights from his own workbook, and the crew trusted them.',
     'standing' => 'Dev Raman kept the bridge until the end. Nobody checked his course.',
     'untouched' => 'Dev Raman stood his watches and trusted the stars over the screens.',
-    'errand_open' => "Dev Raman's workbook stayed in his footlocker. He worked his sights out by hand."
+    'errand_open' => "Dev Raman never got his workbook back. He worked his sights out by hand."
   },
   'joan' => {
     'beaten' => "Joan Kettering was locked out of engine control. The crew put the engine back on the bridge's orders.",
@@ -250,7 +251,7 @@ v_credit = {
     'helped_innocent' => 'Joan Kettering kept the engine running off the books, and her logbook in the drawer.',
     'standing' => 'Joan Kettering stayed at her panel to the end. Nobody asked what she had set.',
     'untouched' => 'Joan Kettering kept the engine turning and the lights on, as she has for twenty years.',
-    'errand_open' => "Joan Kettering's logbook stayed locked in the drawer, and she kept her notes on scrap paper."
+    'errand_open' => "Joan Kettering never got her logbook back, and kept her notes on scrap paper."
   },
   'conor' => {
     'beaten' => 'Conor Devlin was locked in the radio room, and his network was cut off from the autopilot.',
@@ -259,16 +260,16 @@ v_credit = {
     'helped_innocent' => 'Conor Devlin halved his Wi-Fi prices. The crew still moaned about them.',
     'standing' => 'Conor Devlin kept the radio room to himself. Nobody looked at his wiring.',
     'untouched' => 'Conor Devlin kept the radios working and charged far too much for the Wi-Fi.',
-    'errand_open' => "Conor Devlin's price list stayed in his toolbox. He made the prices up as he went."
+    'errand_open' => "Conor Devlin never got his price list back. He made the prices up as he went."
   },
   'luis' => {
     'beaten' => 'Luis Ferreira was locked in the galley store. The crew nailed the hold shut behind him.',
     'wronged' => 'Luis Ferreira was blamed for something he never did. The crew ate tinned soup for the rest of the trip.',
     'handed_cultist' => 'Luis Ferreira got his ninth tray, and the hold stayed open every night.',
-    'helped_innocent' => 'Luis Ferreira kept feeding the extra mouth in the hold. Nobody on his ship went hungry.',
+    'helped_innocent' => 'Luis Ferreira kept feeding the stowaway in the paint locker. Nobody on his ship went hungry.',
     'standing' => 'Luis Ferreira kept cooking to the end. Nobody counted his trays.',
     'untouched' => 'Luis Ferreira baked bread every morning and made soup when the sea got up.',
-    'errand_open' => 'The ninth tray stayed on the galley counter, still covered.'
+    'errand_open' => 'Luis Ferreira never got his ninth tray back. He cooked another.'
   },
   'beatrix' => {
     'beaten' => 'Beatrix Lund was kept in her cabin, and her messages ashore stopped.',
@@ -277,7 +278,7 @@ v_credit = {
     'helped_innocent' => 'Beatrix Lund told the families when the ship passed the spot, as she promised.',
     'standing' => 'Beatrix Lund stood at the bow to the end. Nobody asked who she was writing to.',
     'untouched' => 'Beatrix Lund posted her sunsets and kept her promise to the families.',
-    'errand_open' => "Beatrix Lund's camera stayed in her footlocker. She described the sunsets instead."
+    'errand_open' => "Beatrix Lund never got her camera back. She described the sunsets instead."
   }
 }
 
@@ -385,7 +386,7 @@ v_case = {
       'finaleRoom' => 'foredeck',
       # The server unlocks the foredeck at the stamp; this tells the browser, so the door opens without a reload.
       'onGoBelow' => { 'always' => [{ 'type' => 'unlock_door', 'room_id' => 'foredeck' }] },
-      'finaleGlobals' => { 'ship_grade' => 'grade', 'ship_lost_ids' => 'lost_ids', 's_wronged_n' => 'wronged', 's_standing_n' => 'standing' },
+      'finaleGlobals' => { 'ship_grade' => 'grade', 'ship_lost_ids' => 'lost_ids', 's_wronged_n' => 'wronged', 's_standing_n' => 'standing', 's_altar_n' => 'altar' },
       'credits' => v_s.to_h { |s| [s, v_outcomes.to_h { |o| [o, v_credit.fetch(s).fetch(o)] }] }
     }
   }
@@ -576,6 +577,7 @@ v_objs = {
       "type": "room_lodge_terrace", "door_sign": "Foredeck",
       "outdoor": { "openSides": ["north", "east", "south"] },
       "locked": true, "lockType": "password", "requires": <%= v_foredeck.to_json %>,
+      "lockedHint": "The foredeck door is shut until the night is signed off.",
       "connections": { "west": "mess" },
 <%# Ending cast (ROUGH 6.3, 7.2): figures by grade, won speeches for helped cultists, then the twist line. All hidden until shown. %>
 <%
@@ -600,7 +602,7 @@ v_fore = [1, 2].map do |n|
     'eventMappings' => [{ 'eventPattern' => 'global_variable_changed:ship_grade', 'condition' => cond, 'setVisible' => true }] + v_shown.call(cond) }
 end
 v_fore += v_s.each_with_index.map do |s, i|
-  v_bow.call("#{s}_bow", v_full[s], v_sprite[s], v_ink.call(s), 'won_speech', 3 + i, 8, "globalVars.pq_#{s}_helped === true")
+  v_bow.call("#{s}_bow", v_full[s], v_sprite[s], v_ink.call(s), 'won_speech', 2 + i, 8.5, "globalVars.pq_#{s}_helped === true")
 end
 v_fore << v_bow.call('beatrix_bow_twist', v_full['beatrix'], 'beatrix_lund', v_ink.call('beatrix'), 'twist', 4, 4,
                      v_b_gone.map { |c| c.sub('=== true', '!== true') }.join(' && '))
@@ -623,7 +625,7 @@ v_fore << v_cap
         "disableClose": true, "fade": true, "headerText": "DEAD RECKONING // DEBRIEF", "statusText": "CASE CLOSED",
         "closingCard": {
           "lines": [
-            { "text": "Morning at sea. The one thing at the bow went back down, and the ship is on her course.", "condition": "globalVars.ship_grade === 'best'" },
+            { "text": "Morning at sea. The ship is back on her course. Far up at the bow, one figure still stands where it stood all night.", "condition": "globalVars.ship_grade === 'best'" },
             { "text": "Morning at sea. Two things came up over the bow in the night, and they are still on deck.", "condition": "globalVars.ship_grade === 'middle'" },
             { "text": "Morning at sea. Nobody aboard will go out on the foredeck now.", "condition": "globalVars.ship_grade === 'full'" },
             { "text": "Morning at sea. The ship has stopped over the spot. No bottom found.", "condition": "globalVars.ship_grade === 'fed'" },
@@ -631,7 +633,9 @@ v_fore << v_cap
             { "text": "You hurt two innocent people.", "condition": "globalVars.s_wronged_n === 2" },
             { "text": "You hurt three or more innocent people.", "condition": "globalVars.s_wronged_n >= 3" },
             { "text": "You left one of them free.", "condition": "globalVars.s_standing_n === 1" },
-            { "text": "You left at least two of them free.", "condition": "globalVars.s_standing_n >= 2" }
+            { "text": "You left at least two of them free.", "condition": "globalVars.s_standing_n >= 2" },
+            { "text": "You did one of them a favour.", "condition": "globalVars.s_altar_n === 1" },
+            { "text": "You did two or more of them a favour.", "condition": "globalVars.s_altar_n >= 2" }
           ]
         },
         "credits": [
@@ -663,7 +667,7 @@ v_fore << v_cap
     { "id": "t_s_captain_told", "on": "global_variable_changed:cap_range_told", "where": { "value": true }, "once": true,
       "actions": [ { "type": "complete_task", "taskId": "s_talk_captain" } ] },
     { "id": "t_s_night_done", "on": "global_variable_changed:pq_finale", "where": { "value": true }, "once": true,
-      "actions": [ { "type": "complete_task", "taskId": "s_find_changer" }, { "type": "complete_task", "taskId": "s_sign_off" },
+      "actions": [ { "type": "complete_task", "taskId": "s_talk_captain" }, { "type": "complete_task", "taskId": "s_find_changer" },{ "type": "complete_task", "taskId": "s_sign_off" },
 <% v_any_beaten = v_s.map { |s| "globalVars.pq_#{s}_beaten === true" }.join(' || ') %>
         { "type": "hint", "title": "", "message": "Something huge is asleep under the spot. Whoever turned this ship towards it meant to wake it.",
           "condition": <%= v_any_beaten.to_json %> },
