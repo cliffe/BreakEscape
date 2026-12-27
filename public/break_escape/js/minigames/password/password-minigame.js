@@ -1029,7 +1029,7 @@ export class PasswordMinigame extends MinigameScene {
                                 <input type="${this.gameData.showPassword ? 'text' : 'password'}" 
                                        id="password-field" 
                                        class="password-field"
-                                       placeholder="${'Enter password...'}"
+                                       placeholder="Enter password..."
                                        maxlength="50">
                                 <button type="button" class="toggle-password-btn${inMonitor ? ' pc-os-btn pc-os-icon-btn' : ''}" id="toggle-password">
                                     <img class="icon-small" src="/break_escape/assets/icons/${this.gameData.showPassword ? 'visible.png' : 'hidden.png'}" alt="Toggle password visibility">
