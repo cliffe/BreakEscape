@@ -27,6 +27,20 @@ VAR grace_night_heard = false
 VAR grace_speech_done = false
 VAR grace_caught_done = false
 
+// The other four, for her one line after anyone is knocked out (v_grace_saw_ko) and to drop rumours about anyone down
+VAR v_grace_saw_ko = false
+VAR pq_v_samira_beaten = false
+VAR pq_v_samira_wronged = false
+VAR pq_v_rhys_beaten = false
+VAR pq_v_rhys_wronged = false
+VAR pq_v_colin_beaten = false
+VAR pq_v_colin_wronged = false
+VAR pq_v_lorna_beaten = false
+VAR pq_v_lorna_wronged = false
+
+=== function others_down() ===
+~ return pq_v_samira_beaten or pq_v_samira_wronged or pq_v_rhys_beaten or pq_v_rhys_wronged or pq_v_colin_beaten or pq_v_colin_wronged or pq_v_lorna_beaten or pq_v_lorna_wronged
+
 === start ===
 {pq_v_grace_beaten or pq_v_grace_wronged: -> after_fight}
 {pq_v_grace_revealed: -> found_out}
@@ -49,6 +63,7 @@ Grace Adeyemi: Grace. I'm working, but I can spare a minute.
 -> hub
 
 === hub ===
+{not v_grace_saw_ko and others_down() and not pq_v_grace_beaten and not pq_v_grace_wronged and not pq_v_grace_revealed: -> saw_ko}
 + {not grace_job_heard} [What are you working on?]
     -> job
 + {grace_job_heard and not pq_v_grace_taken and not pq_v_grace_handed} [I could get you one of those bottles.]
@@ -59,9 +74,9 @@ Grace Adeyemi: Grace. I'm working, but I can spare a minute.
     -> quest_early
 + {pq_v_grace_ready and not pq_v_grace_handed} [Here's your sealed bottle.]
     -> quest_confirm
-+ {hearsay_dealt and not se_intel_hs_colin_p} [What do you make of Colin?]
++ {hearsay_dealt and not se_intel_hs_colin_p and not pq_v_colin_beaten and not pq_v_colin_wronged} [What do you make of Colin?]
     -> rumour_colin
-+ {hearsay_dealt and not se_intel_hs_lorna_r} [Do you get on with Lorna?]
++ {hearsay_dealt and not se_intel_hs_lorna_r and not pq_v_lorna_beaten and not pq_v_lorna_wronged} [Do you get on with Lorna?]
     -> rumour_lorna
 + {not grace_night_heard} [What did you get up to last night?]
     -> last_night
@@ -115,7 +130,7 @@ Grace Adeyemi: Not now. I'll need it in a little while.
 -> hub
 
 === quest_thanks ===
-Grace Adeyemi: The label says spring water from inland. The same brand from the shop in town tastes of the sea, and the salt readings agree.
+Grace Adeyemi: Thank you. The label says inland spring water, but it tastes of the sea, and my salt readings agree.
 Grace Adeyemi: Something is wrong with this water, and I'd rather know what before anyone else drinks it. #delivery: quiet, serious
 -> hub
 
@@ -135,7 +150,7 @@ Grace Adeyemi: Something is wrong with this water, and I'd rather know what befo
 
 === found_out_lines ===
 Grace Adeyemi: The samples are for show. I came to make sure everyone in this hotel drinks the water.
-Grace Adeyemi: When they call, everyone who drank it will walk down to the water. Goodnight. #delivery: level, almost kind #exit_conversation
+Grace Adeyemi: Tonight the Mother calls, and everyone who drank it walks down to her. Goodnight. #delivery: level, almost kind #exit_conversation
 -> END
 
 === after_fight ===
@@ -144,7 +159,7 @@ Grace Adeyemi: When they call, everyone who drank it will walk down to the water
         ~ grace_caught_done = true
         -> caught_speech ->
     }
-    Grace Adeyemi: The bottles are already in the rooms. It hardly matters what happens to me. #delivery: winded, calm #exit_conversation
+    Grace Adeyemi: You're too late. They drank it, and the water doesn't need me any more. #delivery: winded, calm #exit_conversation
     -> END
 }
 Grace Adeyemi: I measure salt in water. That is all I have ever done here. #delivery: shaking, controlled
@@ -171,10 +186,18 @@ Grace Adeyemi: Well enough. I asked her about the kitchen yesterday.
 }
 -> hub
 
-// ROUGH_EH02 11.5: her speech once she is put down as a cultist. Words come from the lore plan; empty and skipped for now.
+// Her one line after another guest is knocked out. Names nobody; true whether she is one of them or not.
+=== saw_ko ===
+Grace Adeyemi: You knocked someone out tonight, and now you want a chat. Be quick, please.
+~ v_grace_saw_ko = true
+-> hub
+
+// ROUGH_EH02 11.5: her speech once she is put down as a cultist (lore plan 6.3).
 === caught_speech ===
+Grace Adeyemi: Yes. I put a bottle by every bed in this hotel, and I watched them drink.
 ->->
 
-// Owner, 27 Dec: her speech after a hand-in that reveals her, about what the player just helped with. Words come from the lore plan; empty and skipped for now.
+// Owner, 27 Dec: her speech after a hand-in that reveals her, about what the player just helped with (lore plan 6.3).
 === quest_speech ===
+Grace Adeyemi: Thank you. I'd hate anyone to have that tested. They'd find out what's in it.
 ->->

@@ -27,8 +27,22 @@ VAR colin_wronged_seen = false
 VAR colin_found_seen = false
 VAR colin_cleared_seen = false
 
+// The other four, for his one line after anyone is knocked out (v_colin_saw_ko) and to drop rumours about anyone down
+VAR v_colin_saw_ko = false
+VAR pq_v_samira_beaten = false
+VAR pq_v_samira_wronged = false
+VAR pq_v_rhys_beaten = false
+VAR pq_v_rhys_wronged = false
+VAR pq_v_grace_beaten = false
+VAR pq_v_grace_wronged = false
+VAR pq_v_lorna_beaten = false
+VAR pq_v_lorna_wronged = false
+
 === function colin_done() ===
 ~ return pq_v_colin_beaten or pq_v_colin_wronged or pq_v_colin_revealed
+
+=== function others_down() ===
+~ return pq_v_samira_beaten or pq_v_samira_wronged or pq_v_rhys_beaten or pq_v_rhys_wronged or pq_v_grace_beaten or pq_v_grace_wronged or pq_v_lorna_beaten or pq_v_lorna_wronged
 
 === start ===
 { colin_met: -> hub }
@@ -53,6 +67,7 @@ Colin Thwaite: It's got the van and the boat shed on it. I'd like it back before
 { pq_v_colin_wronged and not colin_wronged_seen: -> after_wronged }
 { pq_v_colin_revealed and not colin_found_seen: -> after_found_out }
 { pq_v_colin_handed and not pq_v_colin_revealed and not colin_cleared_seen: -> after_cleared }
+{ not v_colin_saw_ko and others_down() and not colin_done(): -> saw_ko }
 -> topics
 
 = topics
@@ -62,14 +77,14 @@ Colin Thwaite: It's got the van and the boat shed on it. I'd like it back before
 + {not colin_done() and not colin_job_heard} [Why Innsmouth, of all places?] -> job
 + {not colin_done() and not colin_night_heard} [Where were you last night?] -> night
 + {not colin_done() and not colin_box_heard} [Where do you keep your fishing gear?] -> box
-+ {not colin_done() and hearsay_dealt and not se_intel_hs_lorna_p} [What do you make of Lorna?] -> rumour_lorna
-+ {not colin_done() and hearsay_dealt and not se_intel_hs_samira_r} [Have you met Samira, the tour leader?] -> rumour_samira
++ {not colin_done() and hearsay_dealt and not se_intel_hs_lorna_p and not pq_v_lorna_beaten and not pq_v_lorna_wronged} [What do you make of Lorna?] -> rumour_lorna
++ {not colin_done() and hearsay_dealt and not se_intel_hs_samira_r and not pq_v_samira_beaten and not pq_v_samira_wronged} [Have you met Samira, the tour leader?] -> rumour_samira
 + {not colin_done() and pq_v_colin_taken and not pq_v_colin_handed and not pq_v_colin_ready and not pq_v_colin_early} [What was it you wanted fetching?] -> reminder
 + {not colin_done() and pq_v_colin_early and not pq_v_colin_handed} [I've got your key ring.] -> early
 + {not colin_done() and pq_v_colin_ready and not pq_v_colin_handed} [I've got your key ring.] -> hand_over
 + [I'll let you get on.]
     #exit_conversation
-    Colin Thwaite: Mind how you go.
+    Colin Thwaite: Tight lines.
     -> hub
 
 === job ===
@@ -123,7 +138,7 @@ Narrator: You decide to hold on to it until you've looked at Colin's tackle box 
 Colin Thwaite: That's the one. Where did you find it?
 Narrator: Once you hand it over, you can't take it back. If he's one of them, you'll have helped them.
 + [Not just yet.]
-    Colin Thwaite: Suit yourself. I'm not going anywhere.
+    Colin Thwaite: Suit yourself. I'll ask the kitchen again in the morning.
     -> hub.topics
 + [Here you are.] -> give
 
@@ -135,7 +150,7 @@ Narrator: You give Colin the key ring. #quest:v_colin
 { pq_v_colin_revealed:
     -> quest_speech ->
     ~ colin_found_seen = true
-    Colin Thwaite: You've been very helpful. More than you know.
+    Colin Thwaite: I'll be singing all the way. Father Dagon likes to hear them coming.
     -> hub.topics
 }
 ~ colin_cleared_seen = true
@@ -149,18 +164,18 @@ Narrator: That didn't go through. Try again in a moment.
 
 === after_cleared ===
 ~ colin_cleared_seen = true
-Colin Thwaite: Keys back on my belt, thanks to you. The boat's fuelled, if anyone needs it.
+Colin Thwaite: Keys back on my belt, and the van starts first time. I'll be off home in the morning.
 -> hub.topics
 
 === after_found_out ===
 ~ colin_found_seen = true
-Colin Thwaite: So you know. It changes nothing. The tide comes in whatever you think of me.
+Colin Thwaite: So you know. The boat's fuelled and the gate's open. Go and sit down.
 -> hub.topics
 
 === after_beaten ===
 ~ colin_beaten_seen = true
 -> caught_speech ->
-Colin Thwaite: You got to me first. They'll come up the steps all the same.
+Colin Thwaite: They've all heard the tune tonight. They'll sing their own way down.
 -> hub.topics
 
 === after_wronged ===
@@ -169,9 +184,19 @@ Colin Thwaite: Twenty years I've come here. I don't know what you thought I'd do
 Colin Thwaite: Leave me be.
 -> hub.topics
 
-// Stubs for the lore plan. Empty, so they are skipped for now.
+// His one line after another guest is knocked out. Names nobody; true whether he is one of them or not.
+=== saw_ko ===
+Colin Thwaite: I heard about that. Keep your hands to yourself while we talk, eh?
+~ v_colin_saw_ko = true
+-> hub.topics
+
+// His speech once he is put down as a cultist (lore plan 6.4).
 === caught_speech ===
+Colin Thwaite: Twenty Novembers I've sung at the Homecoming. Tonight I was to lead it, down the slipway to Father Dagon.
 ->->
 
+// His speech after a hand-in that reveals him (lore plan 6.4).
 === quest_speech ===
+Colin Thwaite: Lovely. That's the van, the boat shed and the slipway gate, and they're all mine again.
+Colin Thwaite: Some of them can't manage the walk. I'll row those out to the reef myself.
 ->->

@@ -27,6 +27,20 @@ VAR rhys_night_heard = false
 VAR rhys_speech_done = false
 VAR rhys_caught_done = false
 
+// The other four, for his one line after anyone is knocked out (v_rhys_saw_ko) and to drop rumours about anyone down
+VAR v_rhys_saw_ko = false
+VAR pq_v_samira_beaten = false
+VAR pq_v_samira_wronged = false
+VAR pq_v_grace_beaten = false
+VAR pq_v_grace_wronged = false
+VAR pq_v_colin_beaten = false
+VAR pq_v_colin_wronged = false
+VAR pq_v_lorna_beaten = false
+VAR pq_v_lorna_wronged = false
+
+=== function others_down() ===
+~ return pq_v_samira_beaten or pq_v_samira_wronged or pq_v_grace_beaten or pq_v_grace_wronged or pq_v_colin_beaten or pq_v_colin_wronged or pq_v_lorna_beaten or pq_v_lorna_wronged
+
 === start ===
 {pq_v_rhys_beaten or pq_v_rhys_wronged: -> after_fight}
 {pq_v_rhys_revealed: -> found_out}
@@ -49,6 +63,7 @@ Rhys Morgan: And that's my phone on charge by the window. Leave it be, would you
 -> hub
 
 === hub ===
+{not v_rhys_saw_ko and others_down() and not pq_v_rhys_beaten and not pq_v_rhys_wronged and not pq_v_rhys_revealed: -> saw_ko}
 + {not pq_v_rhys_taken and not pq_v_rhys_handed} [Lost something?]
     -> quest_offer
 + {pq_v_rhys_taken and not pq_v_rhys_handed and not pq_v_rhys_ready and not pq_v_rhys_early} [Where did you say your card was?]
@@ -59,9 +74,9 @@ Rhys Morgan: And that's my phone on charge by the window. Leave it be, would you
     -> quest_confirm
 + {not rhys_job_heard} [What are you taking pictures of, out here?]
     -> job
-+ {hearsay_dealt and not se_intel_hs_grace_p} [Do you know Grace? She works in here too.]
++ {hearsay_dealt and not se_intel_hs_grace_p and not pq_v_grace_beaten and not pq_v_grace_wronged} [Do you know Grace? She works in here too.]
     -> rumour_grace
-+ {hearsay_dealt and not se_intel_hs_colin_r} [What about Colin, the fisherman?]
++ {hearsay_dealt and not se_intel_hs_colin_r and not pq_v_colin_beaten and not pq_v_colin_wronged} [What about Colin, the fisherman?]
     -> rumour_colin
 + {not rhys_night_heard} [Quiet night last night?]
     -> last_night
@@ -116,7 +131,7 @@ Rhys Morgan: Actually, keep it a minute. My hands are full.
 
 === quest_thanks ===
 Rhys Morgan: Right. Between us, there's no brochure. I inspect hotels, and nobody here has asked what I'm really photographing. #delivery: lowered voice
-Rhys Morgan: This card is the damp, the fire doors and the kitchen. Imagine if Lorna had found it before you did.
+Rhys Morgan: This card is the damp, the fire doors and the kitchen. Imagine if the hotel had found it before you did.
 -> hub
 
 === quest_revealed ===
@@ -134,8 +149,8 @@ Rhys Morgan: This card is the damp, the fire doors and the kitchen. Imagine if L
 -> found_out_lines
 
 === found_out_lines ===
-Rhys Morgan: Every door and every lock in this hotel is on that card. It goes down to the harbour tonight.
-Rhys Morgan: When they come up from the water, they won't have to try a single handle. #delivery: cheerful, matter-of-fact #exit_conversation
+Rhys Morgan: It goes down to the harbour tonight. When they come up out of the water, they won't have to try a single handle.
+Rhys Morgan: Father Dagon wants this town back. Tonight he starts with the hotel. #delivery: cheerful, matter-of-fact #exit_conversation
 -> END
 
 === after_fight ===
@@ -171,10 +186,19 @@ Rhys Morgan: Nice old boy. I went up to ask if he'd be in a photo.
 }
 -> hub
 
-// ROUGH_EH02 11.5: his speech once he is put down as a cultist. Words come from the lore plan; empty and skipped for now.
+// His one line after another guest is knocked out. Names nobody; true whether he is one of them or not.
+=== saw_ko ===
+Rhys Morgan: So guests get knocked out here now. I'll keep my back to the wall, thanks.
+~ v_rhys_saw_ko = true
+-> hub
+
+// ROUGH_EH02 11.5: his speech once he is put down as a cultist (lore plan 6.2).
 === caught_speech ===
+Rhys Morgan: Yes, all right. I was going to open the fire doors at two and let them in.
+Rhys Morgan: Father Dagon wants this town back. Stopping me won't change his mind.
 ->->
 
-// Owner, 27 Dec: his speech after a hand-in that reveals him, about what the player just helped with. Words come from the lore plan; empty and skipped for now.
+// Owner, 27 Dec: his speech after a hand-in that reveals him, about what the player just helped with (lore plan 6.2).
 === quest_speech ===
+Rhys Morgan: Cheers. That card is every lock, every exit and every room in this hotel.
 ->->

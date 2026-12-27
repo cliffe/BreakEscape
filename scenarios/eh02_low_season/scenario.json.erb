@@ -95,6 +95,14 @@ end
     "v_seen_stills": false,
     "v_seen_shoe_rack": false,
     "v_lorna_bolt_told": false,
+    "lore_z_1": false,
+    "lore_z_2": false,
+    "lore_z_3": false,
+    "lore_z_lead": false,
+    "lore_z_stop": false,
+    "lore_f_deep_ones": false,
+<% %w[samira rhys grace colin lorna].each do |g| %>    "v_<%= g %>_saw_ko": false,
+<% end %>
 <% %w[samira rhys grace colin lorna].each do |g| %>
     "pq_v_<%= g %>_handed": false,
     "pq_v_<%= g %>_revealed": false,
@@ -525,7 +533,12 @@ v_objs = {
     v_box.call('safe', 'kitchen_hatch', 'Hatch cupboard', 'eh_lodge_low_cupboard', 2, 2, 'The cupboard under the serving hatch, with a small lock on the door.',
                [v_slip.call('p_lorna', 'The delivery book', 'v_seen_lorna_p')], v_key_lock.call('hatch_key', v_hatch_pins)),
     v_box.call('safe', 'water_crates', 'Water crates', 'eh_lodge_crate', 6.8, 7.4, 'Crates of bottled water, delivered this week.',
-               [v_quest_item.call('sealed_bottle', 'Sealed water bottle', 'sanitiser_bottle1', 'A full bottle. The label says Harbour Spring.', 'The cap is still sealed.')])
+               [v_quest_item.call('sealed_bottle', 'Sealed water bottle', 'sanitiser_bottle1', 'A full bottle. The label says Harbour Spring.', 'The cap is still sealed.')]),
+    # Zadok's seat. After the last bell he has gone home (Z8, unvoiced text).
+    v_at.call({ 'type' => 'notes', 'id' => 'zadok_seat', 'name' => "Zadok's stool", 'takeable' => false, 'sprite' => 'eh_lodge_stool',
+                'observations' => "Zadok's stool, with his own bottle on the floor beside it.",
+                'observationVariants' => [{ 'condition' => 'globalVars.pq_last_bell === true',
+                                            'value' => "Zadok's seat is empty. The bottle has gone with him." }] }, 8, 4.6)
   ],
   'laundry' => [
     v_box.call('safe', 'tackle_box', 'Tackle box', 'suitcase4', 2, 4.2, "A fishing tackle box with a little padlock. The name on the lid is Colin's.",
@@ -604,7 +617,12 @@ v_objs = {
       "npcs": [
         { "id": "v_zadok", "displayName": "Zadok Allen", "npcType": "person", "position": { "x": 7, "y": 4.5 },
           "spriteSheet": "alf_rudd", "spriteVisemes": "assets/characters/alf_rudd_visemes.png", "storyPath": <%= v_ink.call('zadok').to_json %>, "currentKnot": "start",
-          "nonCombatant": true }
+          "nonCombatant": true,
+          <%# He goes home before the last bell (his Z5b line): hidden once pq_last_bell is set, and on any later visit. %>
+          "eventMappings": [
+            { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "setVisible": false },
+            { "eventPattern": "room_entered:kitchen", "condition": "globalVars.pq_last_bell === true", "setVisible": false }
+          ] }
       ],
       "objects": <%= v_objs['kitchen'].to_json %>
     },

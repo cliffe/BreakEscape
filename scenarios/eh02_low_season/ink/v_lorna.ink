@@ -30,8 +30,22 @@ VAR lorna_wronged_seen = false
 VAR lorna_found_seen = false
 VAR lorna_cleared_seen = false
 
+// The other four, for her one line after anyone is knocked out (v_lorna_saw_ko) and to drop rumours about anyone down
+VAR v_lorna_saw_ko = false
+VAR pq_v_samira_beaten = false
+VAR pq_v_samira_wronged = false
+VAR pq_v_rhys_beaten = false
+VAR pq_v_rhys_wronged = false
+VAR pq_v_grace_beaten = false
+VAR pq_v_grace_wronged = false
+VAR pq_v_colin_beaten = false
+VAR pq_v_colin_wronged = false
+
 === function lorna_done() ===
 ~ return pq_v_lorna_beaten or pq_v_lorna_wronged or pq_v_lorna_revealed
+
+=== function others_down() ===
+~ return pq_v_samira_beaten or pq_v_samira_wronged or pq_v_rhys_beaten or pq_v_rhys_wronged or pq_v_grace_beaten or pq_v_grace_wronged or pq_v_colin_beaten or pq_v_colin_wronged
 
 === start ===
 { lorna_met: -> hub }
@@ -70,6 +84,7 @@ Lorna Petrie: There's a letter from them in the back-office filing tray with the
 { pq_v_lorna_wronged and not lorna_wronged_seen: -> after_wronged }
 { pq_v_lorna_revealed and not lorna_found_seen: -> after_found_out }
 { pq_v_lorna_handed and not pq_v_lorna_revealed and not lorna_cleared_seen: -> after_cleared }
+{ not v_lorna_saw_ko and others_down() and not lorna_done(): -> saw_ko }
 -> topics
 
 = topics
@@ -80,8 +95,8 @@ Lorna Petrie: There's a letter from them in the back-office filing tray with the
 + {not lorna_done() and not lorna_job_heard} [How long have you run this place?] -> job
 + {not lorna_done() and not lorna_night_heard} [Where were you last night?] -> night
 + {not lorna_done() and not lorna_water_heard} [Who brings the bottled water?] -> water
-+ {not lorna_done() and hearsay_dealt and not se_intel_hs_samira_p} [What's Samira's tour party doing here?] -> rumour_samira
-+ {not lorna_done() and hearsay_dealt and not se_intel_hs_rhys_r} [What do you make of Rhys, the photographer?] -> rumour_rhys
++ {not lorna_done() and hearsay_dealt and not se_intel_hs_samira_p and not pq_v_samira_beaten and not pq_v_samira_wronged} [What's Samira's tour party doing here?] -> rumour_samira
++ {not lorna_done() and hearsay_dealt and not se_intel_hs_rhys_r and not pq_v_rhys_beaten and not pq_v_rhys_wronged} [What do you make of Rhys, the photographer?] -> rumour_rhys
 + {not lorna_done() and pq_v_lorna_taken and not pq_v_lorna_handed and not pq_v_lorna_ready and not pq_v_lorna_early} [What was that letter again?] -> reminder
 + {not lorna_done() and pq_v_lorna_early and not pq_v_lorna_handed} [I've got the head office letter.] -> early
 + {not lorna_done() and pq_v_lorna_ready and not pq_v_lorna_handed} [I've got the head office letter.] -> hand_over
@@ -141,7 +156,7 @@ Narrator: You decide to hold on to it until you've looked at the kitchen hatch a
 Lorna Petrie: Is that the letterhead? Let me see.
 Narrator: Once you hand it over, you can't take it back. If she's one of them, you'll have helped them.
 + [Not just yet.]
-    Lorna Petrie: Fine. I'm not going anywhere, as you can see.
+    Lorna Petrie: Fine. I'll keep ringing the number I've got.
     -> hub.topics
 + [Here it is.] -> give
 
@@ -153,7 +168,7 @@ Narrator: You give Lorna the letter. #quest:v_lorna
 { pq_v_lorna_revealed:
     -> quest_speech ->
     ~ lorna_found_seen = true
-    Lorna Petrie: Thank you. Now I know exactly who not to ring.
+    Lorna Petrie: The town has owed the reef for years. Tonight this hotel pays.
     -> hub.topics
 }
 ~ lorna_cleared_seen = true
@@ -187,9 +202,19 @@ Lorna Petrie: I run a hotel. That's all I do.
 Lorna Petrie: Get away from my desk.
 -> hub.topics
 
-// Stubs for the lore plan. Empty, so they are skipped for now.
+// Her one line after another guest is knocked out. Names nobody; true whether she is one of them or not.
+=== saw_ko ===
+Lorna Petrie: I've a guest out cold and no doctor till morning. Whatever that was about, not again in my hotel.
+~ v_lorna_saw_ko = true
+-> hub.topics
+
+// Her speech once she is put down as a cultist (lore plan 6.5).
 === caught_speech ===
+Lorna Petrie: Yes. I booked them all in, and I signed for every crate of that water.
 ->->
 
+// Her speech after a hand-in that reveals her (lore plan 6.5).
 === quest_speech ===
+Lorna Petrie: That's head office's real number. Every call from this hotel goes through my desk, and none will reach it tonight.
+Lorna Petrie: The doors unlock at two, and there'll be nobody on reception to ask where anyone's going.
 ->->
