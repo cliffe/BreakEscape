@@ -22,7 +22,7 @@ for (const [npc, knots] of Object.entries(SUSPECTS)) {
 }
 test('gwen: night small talk hides when Cold; leave and hand-in stay open', () => {
     const lines = ink('steward').split('\n');
-    const night = lines.find((l) => l.startsWith('+') && l.endsWith('-> gwen_talk_night'));
+    const night = lines.find((l) => /^[*+]/.test(l) && l.endsWith('-> gwen_talk_night'));
     assert.ok(night.includes('not ded_l_steward_cold') && night.includes('not gwen_went_cold'));
     for (const k of ['gwen_leave', 'gwen_hand_over', 'gwen_lost_property']) {
         const o = lines.find((l) => l.startsWith('+') && l.endsWith(`-> ${k}`));
@@ -37,7 +37,7 @@ test('oduya: a failed trick push shows a narrator beat after her line', () => {
 });
 test('siobhan: busy-night small talk hides when Cold or went cold; the desk topics stay open', () => {
     const lines = ink('secretary').split('\n');
-    const opt = (k) => lines.find((l) => l.startsWith('+') && l.endsWith(`-> ${k}`));
+    const opt = (k) => lines.find((l) => /^[*+]/.test(l) && l.endsWith(`-> ${k}`));
     const night = opt('siobhan_talk_night');
     assert.ok(night.includes('not ded_l_secretary_cold') && night.includes('not siobhan_went_cold'));
     for (const k of ['siobhan_reset', 'siobhan_doorctl']) {
