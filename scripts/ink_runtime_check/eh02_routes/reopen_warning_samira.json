@@ -1,0 +1,22 @@
+{ "steps": [
+  {"note":"close at the hand-over warning, reopen: the warning shows again, then the same choices"},
+  {"talk":"samira","picks":[]},
+  {"set":{"pq_v_samira_taken":true,"pq_v_samira_ready":true}},
+  {"talk":"samira","picks":["list of your party"]},
+  {"lines":{"Narrator":1}},
+  {"newLine":"Narrator"},
+  {"expect":{"samira_confirm_open":true}},
+  {"talk":"samira"},
+  {"visits":{"quest_confirm":2}},
+  {"lines":{"Narrator":1}},
+  {"newLine":"Narrator"},
+  {"offered":["Here you are","hang on to it"]},
+  {"talk":"samira","picks":["hang on to it"]},
+  {"expect":{"samira_confirm_open":false,"pq_v_samira_handed":false}},
+  {"tags":{"quest:v_samira":0}},
+  {"note":"asking again starts the warning afresh, and handing over works"},
+  {"answer":{"pq_v_samira_handed":true}},
+  {"talk":"samira","picks":["list of your party","Here you are"]},
+  {"tags":{"quest:v_samira":1}},
+  {"expect":{"samira_confirm_open":false}}
+] }
