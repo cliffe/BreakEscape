@@ -98,21 +98,24 @@ Beatrix Lund: Would you fetch my camera? It's in my footlocker below, and I don'
 - beatrix_fought() and not beatrix_lost_seen:
     ~ beatrix_lost_seen = true
     Beatrix Lund: Not after that, dear. I'll do without.
-- returning and not beatrix_cold():
-    Beatrix Lund: {&Hello again, dear.|Back again, dear?|Oh, it's you. Come and sit down.}
+// Cold after the lost line: one cold line each visit, never a friendly one.
+- beatrix_cold():
+    Beatrix Lund: Well?
+- returning:
+    Beatrix Lund: {&Hello again, dear.|There you are, dear.|Oh, it's you. Come and sit down.}
 }
 -> topics
 
 = topics
 * {not beatrix_done() and not beatrix_job_heard} [What brings you aboard?] -> job
 * {s_mess_pc_bugged and not s_mess_pc_captured and not beatrix_done() and not beatrix_fought()} [Could you sign in on the mess PC for me?] -> check_posts
-* {not beatrix_done() and se_intel_beatrix_n and not beatrix_asked_n} [About last night and the steering gear.] -> ask_n
-* {not beatrix_done() and se_intel_beatrix_v and not beatrix_asked_v} [About the handsets on the scanner.] -> ask_v
-* {not beatrix_done() and se_intel_beatrix_p and not beatrix_asked_p} [About your posts.] -> ask_p
-* {not beatrix_done() and se_intel_beatrix_r and not beatrix_asked_r} [About your cabin.] -> ask_r
++ {not beatrix_done() and se_intel_beatrix_n and not beatrix_asked_n} [About last night and the steering gear.] -> ask_n
++ {not beatrix_done() and se_intel_beatrix_v and not beatrix_asked_v} [About the handsets on the scanner.] -> ask_v
++ {not beatrix_done() and se_intel_beatrix_p and not beatrix_asked_p} [About your posts.] -> ask_p
++ {not beatrix_done() and se_intel_beatrix_r and not beatrix_asked_r} [About your cabin.] -> ask_r
 * {not beatrix_done() and hearsay_dealt and not se_intel_hs_dev_p and not pq_dev_beaten and not pq_dev_wronged} [What do you make of Dev?] -> rumour_dev
 * {not beatrix_done() and hearsay_dealt and not se_intel_hs_luis_r and not pq_luis_beaten and not pq_luis_wronged} [What's Luis like?] -> rumour_luis
-* {not beatrix_done() and not beatrix_fought() and pq_beatrix_taken and not pq_beatrix_handed and not pq_beatrix_ready and not pq_beatrix_early} [What was it you needed?] -> reminder
++ {not beatrix_done() and not beatrix_fought() and pq_beatrix_taken and not pq_beatrix_handed and not pq_beatrix_ready and not pq_beatrix_early} [What was it you needed?] -> reminder
 + {not beatrix_done() and not beatrix_fought() and pq_beatrix_taken and pq_beatrix_early and not pq_beatrix_handed} [I've got your camera.] -> early
 + {not beatrix_done() and not beatrix_fought() and not pq_finale and pq_beatrix_taken and pq_beatrix_ready and not pq_beatrix_handed} [Here's your camera.] -> give
 + [I'll see you later.]
@@ -144,43 +147,44 @@ Beatrix Lund: A cargo ship takes a few passengers if you ask nicely and don't mi
 Beatrix Lund: I'm not complaining about the food. Luis would hear.
 -> hub.topics
 
+// A mark question stays on offer until the player states the finding: her answer is not in the casebook.
 === ask_n ===
-~ beatrix_asked_n = true
 Beatrix Lund: Last night, dear?
 * [You were down in the steering gear room last night.]
+    ~ beatrix_asked_n = true
     Beatrix Lund: I couldn't sleep. I walk.
     -> hub.topics
-* [Nothing. Just checking.]
++ [Nothing. Just checking.]
     Beatrix Lund: Quite right. Somebody ought to.
     -> hub.topics
 
 === ask_v ===
-~ beatrix_asked_v = true
 Beatrix Lund: The radio-room computer? How clever.
 * [A spare handset by the bridge cabinet paired with your earbuds.]
+    ~ beatrix_asked_v = true
     Beatrix Lund: My husband's old phone. I can't throw it out.
     -> hub.topics
-* [Nothing. Just checking.]
++ [Nothing. Just checking.]
     Beatrix Lund: I can barely work one phone, dear.
     -> hub.topics
 
 === ask_p ===
-~ beatrix_asked_p = true
 Beatrix Lund: You've read my posts? I hope you liked the sunsets.
 * [You post the ship's position after every change of watch.]
+    ~ beatrix_asked_p = true
     Beatrix Lund: The families like to know where I am.
     -> hub.topics
-* [Nothing. Just checking.]
++ [Nothing. Just checking.]
     Beatrix Lund: There's a lovely one of the wake from Tuesday.
     -> hub.topics
 
 === ask_r ===
-~ beatrix_asked_r = true
 Beatrix Lund: My cabin? Oh dear, I left it in a state.
 * [There's a chart with tonight's track to the spot, and a wet oilskin.]
+    ~ beatrix_asked_r = true
     Beatrix Lund: I went out at the change. I wanted to see it.
     -> hub.topics
-* [Nothing. Just checking.]
++ [Nothing. Just checking.]
     Beatrix Lund: That's all right. Just don't tangle my knitting.
     -> hub.topics
 

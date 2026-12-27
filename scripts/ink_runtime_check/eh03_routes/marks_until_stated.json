@@ -1,0 +1,18 @@
+{ "steps": [
+  {"note":"M2: a mark question stays on offer until the finding is stated (the answer is not in the casebook)"},
+  {"set":{"se_intel_dev_n":true,"se_intel_joan_p":true}},
+  {"note":"dev: 'Nothing. Just checking.' keeps the question; stating the finding retires it"},
+  {"talk":"dev","picks":["steering gear","Nothing"]},
+  {"offered":["steering gear"]},
+  {"talk":"dev","picks":["steering gear","You were down"]},
+  {"lines":{"Dev Raman":2}},
+  {"notOffered":["steering gear"]},
+  {"note":"joan: both engine-record findings can be put to her; the question goes once both are said"},
+  {"talk":"joan","picks":["engine records","unlisted laptop"]},
+  {"offered":["engine records"]},
+  {"talk":"joan","picks":["engine records","Nothing"]},
+  {"offered":["engine records"]},
+  {"talk":"joan","picks":["engine records","logbook has"]},
+  {"notOffered":["engine records"]},
+  {"expect":{"joan_asked_p":true}}
+] }

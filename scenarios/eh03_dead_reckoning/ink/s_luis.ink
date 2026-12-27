@@ -95,20 +95,23 @@ Luis Ferreira: Help me? My hands are in the dough. Bring me the ninth tray from 
 - luis_fought() and not luis_lost_seen:
     ~ luis_lost_seen = true
     Luis Ferreira: Not after that. I don't want anything from you.
-- returning and not luis_cold():
-    Luis Ferreira: {&Hello again.|Back already? Sit, sit.|You again. Good.}
+// Cold after the lost line: one cold line each visit, never a friendly one.
+- luis_cold():
+    Luis Ferreira: Say what you need.
+- returning:
+    Luis Ferreira: {&Hello again.|Back for more? Sit, sit.|Come in, come in.}
 }
 -> topics
 
 = topics
 * {not luis_done() and not luis_job_heard} [What's it like cooking at sea?] -> job
-* {not luis_done() and se_intel_luis_n and not luis_asked_n} [About last night and the steering gear.] -> ask_n
-* {not luis_done() and se_intel_luis_v and not luis_asked_v} [About the handsets on the scanner.] -> ask_v
-* {not luis_done() and se_intel_luis_p and not luis_asked_p} [About the hold.] -> ask_p
-* {not luis_done() and se_intel_luis_r and not luis_asked_r} [About your cabin.] -> ask_r
++ {not luis_done() and se_intel_luis_n and not luis_asked_n} [About last night and the steering gear.] -> ask_n
++ {not luis_done() and se_intel_luis_v and not luis_asked_v} [About the handsets on the scanner.] -> ask_v
++ {not luis_done() and se_intel_luis_p and not luis_asked_p} [About the hold.] -> ask_p
++ {not luis_done() and se_intel_luis_r and not luis_asked_r} [About your cabin.] -> ask_r
 * {not luis_done() and hearsay_dealt and not se_intel_hs_beatrix_p and not pq_beatrix_beaten and not pq_beatrix_wronged} [What do you make of Beatrix?] -> rumour_beatrix
 * {not luis_done() and hearsay_dealt and not se_intel_hs_conor_r and not pq_conor_beaten and not pq_conor_wronged} [What's Conor like?] -> rumour_conor
-* {not luis_done() and not luis_fought() and pq_luis_taken and not pq_luis_handed and not pq_luis_ready and not pq_luis_early} [What was it you needed?] -> reminder
++ {not luis_done() and not luis_fought() and pq_luis_taken and not pq_luis_handed and not pq_luis_ready and not pq_luis_early} [What was it you needed?] -> reminder
 + {not luis_done() and not luis_fought() and pq_luis_taken and pq_luis_early and not pq_luis_handed} [I've got the tray.] -> early
 + {not luis_done() and not luis_fought() and not pq_finale and pq_luis_taken and pq_luis_ready and not pq_luis_handed} [Here's the ninth tray.] -> give
 + [I'll leave you to cook.]
@@ -133,43 +136,44 @@ Luis Ferreira: Three meals a day for a crew that never says thank you. Soup hold
 Luis Ferreira: Bread every morning, though. The crew sulk without it.
 -> hub.topics
 
+// A mark question stays on offer until the player states the finding: his answer is not in the casebook.
 === ask_n ===
-~ luis_asked_n = true
 Luis Ferreira: Last night? What about it?
 * [You were down in the steering gear room last night.]
+    ~ luis_asked_n = true
     Luis Ferreira: The stores are down that ladder.
     -> hub.topics
-* [Nothing. Just checking.]
++ [Nothing. Just checking.]
     Luis Ferreira: Check with a bowl of soup, then. It's better warm.
     -> hub.topics
 
 === ask_v ===
-~ luis_asked_v = true
 Luis Ferreira: The radio-room machine? What does it say about me?
 * [A spare handset by the bridge cabinet paired with your earbuds.]
+    ~ luis_asked_v = true
     Luis Ferreira: My cousin's. I keep it charged for him.
     -> hub.topics
-* [Nothing. Just checking.]
++ [Nothing. Just checking.]
     Luis Ferreira: Good. I only have the one phone, and I lose that.
     -> hub.topics
 
 === ask_p ===
-~ luis_asked_p = true
 Luis Ferreira: The hold? That's where I keep my stores.
 * [Your card opened the hold after the galley closed.]
+    ~ luis_asked_p = true
     Luis Ferreira: I opened it. I sealed it again. That's all.
     -> hub.topics
-* [Nothing. Just checking.]
++ [Nothing. Just checking.]
     Luis Ferreira: Count the tins if you like. They're all there.
     -> hub.topics
 
 === ask_r ===
-~ luis_asked_r = true
 Luis Ferreira: You went in my cabin? I hope you didn't touch my knives.
 * [There's a chart with tonight's track to the spot, and a wet oilskin.]
+    ~ luis_asked_r = true
     Luis Ferreira: I was on deck for a smoke. The chart was in the mess.
     -> hub.topics
-* [Nothing. Just checking.]
++ [Nothing. Just checking.]
     Luis Ferreira: Next time, ask. I'd have made you tea.
     -> hub.topics
 

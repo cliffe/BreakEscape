@@ -19,7 +19,7 @@
    }
   },
   {
-   "note": "dev: after a lost fight the chat closes without a goodbye; the lost line once, then nothing: no friendly line from someone fought"
+   "note": "dev: after a lost fight the chat closes without a goodbye; the lost line once, then one cold line each visit: no friendly line from someone fought"
   },
   {
    "set": {
@@ -50,7 +50,7 @@
   {
    "lines": {
     "Narrator": 0,
-    "Dev Raman": 0
+    "Dev Raman": 1
    }
   },
   {
@@ -72,7 +72,7 @@
    }
   },
   {
-   "note": "joan: after a lost fight the chat closes without a goodbye; the lost line once, then nothing: no friendly line from someone fought"
+   "note": "joan: after a lost fight the chat closes without a goodbye; the lost line once, then one cold line each visit: no friendly line from someone fought"
   },
   {
    "set": {
@@ -103,7 +103,7 @@
   {
    "lines": {
     "Narrator": 0,
-    "Joan Kettering": 0
+    "Joan Kettering": 1
    }
   },
   {
@@ -125,7 +125,7 @@
    }
   },
   {
-   "note": "conor: after a lost fight the chat closes without a goodbye; the lost line once, then nothing: no friendly line from someone fought"
+   "note": "conor: after a lost fight the chat closes without a goodbye; the lost line once, then one cold line each visit: no friendly line from someone fought"
   },
   {
    "set": {
@@ -156,7 +156,7 @@
   {
    "lines": {
     "Narrator": 0,
-    "Conor Devlin": 0
+    "Conor Devlin": 1
    }
   },
   {
@@ -178,7 +178,7 @@
    }
   },
   {
-   "note": "luis: after a lost fight the chat closes without a goodbye; the lost line once, then nothing: no friendly line from someone fought"
+   "note": "luis: after a lost fight the chat closes without a goodbye; the lost line once, then one cold line each visit: no friendly line from someone fought"
   },
   {
    "set": {
@@ -209,7 +209,7 @@
   {
    "lines": {
     "Narrator": 0,
-    "Luis Ferreira": 0
+    "Luis Ferreira": 1
    }
   },
   {
@@ -231,7 +231,7 @@
    }
   },
   {
-   "note": "beatrix: after a lost fight the chat closes without a goodbye; the lost line once, then nothing: no friendly line from someone fought"
+   "note": "beatrix: after a lost fight the chat closes without a goodbye; the lost line once, then one cold line each visit: no friendly line from someone fought"
   },
   {
    "set": {
@@ -262,7 +262,7 @@
   {
    "lines": {
     "Narrator": 0,
-    "Beatrix Lund": 0
+    "Beatrix Lund": 1
    }
   }
  ]

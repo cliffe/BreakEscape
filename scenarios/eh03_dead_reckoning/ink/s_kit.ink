@@ -21,7 +21,7 @@ Kit: All right? Kit Barlow, bosun. I'm meant to be checking the lashings before 
 {
 - back == 2:
     ~ back = 0
-    Kit: {&Back again?|Need something?|You again. Go on.}
+    Kit: {&Back again?|Need something?|What can I do for you?}
 - back == 1:
     ~ back = 2
 }

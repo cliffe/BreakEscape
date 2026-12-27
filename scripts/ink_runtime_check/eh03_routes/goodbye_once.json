@@ -103,11 +103,11 @@
   {"lines":{"Dev Raman":1}},
   {"talk":"dev"},
   {"lines":{"Dev Raman":1}},
-  {"note":"dev: refused because the player accused him: the chat closes without a word, and the next visit opens with none"},
+  {"note":"dev: refused because the player accused him: no friendly goodbye; each visit opens with his one cold line"},
   {"set":{"pq_dev_refused":"accused"}},
   {"talk":"dev","picks":["leave you to it"]},
-  {"lines":{"*":0}},
+  {"lines":{"*":1}},
   {"talk":"dev"},
-  {"lines":{"*":0}},
+  {"lines":{"*":1}},
   {"offered":["leave you to it"]}
 ] }

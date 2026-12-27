@@ -95,20 +95,23 @@ Conor Devlin: Do us a favour? My price list's in my toolbox, and the key's on Jo
 - conor_fought() and not conor_lost_seen:
     ~ conor_lost_seen = true
     Conor Devlin: Not after that, mate. I'll sort myself out.
-- returning and not conor_cold():
-    Conor Devlin: {&All right?|Back again?|Go on, what now?}
+// Cold after the lost line: one cold line each visit, never a friendly one.
+- conor_cold():
+    Conor Devlin: Yeah?
+- returning:
+    Conor Devlin: {&All right?|How's it going?|What can I do you for?}
 }
 -> topics
 
 = topics
 * {not conor_done() and not conor_job_heard} [What does the electrical officer do?] -> job
-* {not conor_done() and se_intel_conor_n and not conor_asked_n} [About last night and the steering gear.] -> ask_n
-* {not conor_done() and se_intel_conor_v and not conor_asked_v} [About the handsets on the scanner.] -> ask_v
-* {not conor_done() and se_intel_conor_p and not conor_asked_p} [About your toolbox and the stores sheet.] -> ask_p
-* {not conor_done() and se_intel_conor_r and not conor_asked_r} [About your cabin.] -> ask_r
++ {not conor_done() and se_intel_conor_n and not conor_asked_n} [About last night and the steering gear.] -> ask_n
++ {not conor_done() and se_intel_conor_v and not conor_asked_v} [About the handsets on the scanner.] -> ask_v
++ {not conor_done() and se_intel_conor_p and not conor_asked_p} [About your toolbox and the stores sheet.] -> ask_p
++ {not conor_done() and se_intel_conor_r and not conor_asked_r} [About your cabin.] -> ask_r
 * {not conor_done() and hearsay_dealt and not se_intel_hs_luis_p and not pq_luis_beaten and not pq_luis_wronged} [What's Luis like?] -> rumour_luis
 * {not conor_done() and hearsay_dealt and not se_intel_hs_joan_r and not pq_joan_beaten and not pq_joan_wronged} [What do you make of Joan?] -> rumour_joan
-* {not conor_done() and not conor_fought() and pq_conor_taken and not pq_conor_handed and not pq_conor_ready and not pq_conor_early} [What was it you needed?] -> reminder
++ {not conor_done() and not conor_fought() and pq_conor_taken and not pq_conor_handed and not pq_conor_ready and not pq_conor_early} [What was it you needed?] -> reminder
 + {not conor_done() and not conor_fought() and pq_conor_taken and pq_conor_early and not pq_conor_handed} [I've got your price list.] -> early
 + {not conor_done() and not conor_fought() and not pq_finale and pq_conor_taken and pq_conor_ready and not pq_conor_handed} [Here's your price list.] -> give
 + [See you later.]
@@ -133,43 +136,44 @@ Conor Devlin: If it's got a wire in it, it's mine. Radios, lights, alarms.
 Conor Devlin: And the crew Wi-Fi, which I run on the side. Don't tell the captain what I charge.
 -> hub.topics
 
+// A mark question stays on offer until the player states the finding: his answer is not in the casebook.
 === ask_n ===
-~ conor_asked_n = true
 Conor Devlin: Go on, then.
 * [You were down in the steering gear room last night.]
+    ~ conor_asked_n = true
     Conor Devlin: There's a junction box that trips.
     -> hub.topics
-* [Nothing. Just checking.]
++ [Nothing. Just checking.]
     Conor Devlin: Checking. Course you are.
     -> hub.topics
 
 === ask_v ===
-~ conor_asked_v = true
 Conor Devlin: Ooh, the scanner. What's it say?
 * [A spare handset by the bridge cabinet paired with your earbuds.]
+    ~ conor_asked_v = true
     Conor Devlin: It's a test phone. For the Wi-Fi.
     -> hub.topics
-* [Nothing. Just checking.]
++ [Nothing. Just checking.]
     Conor Devlin: Shame. I was hoping I'd done something interesting.
     -> hub.topics
 
 === ask_p ===
-~ conor_asked_p = true
 Conor Devlin: You've been in my toolbox? Bold.
 * [Network cable and cable ties the colour of the bridge cabinet's.]
+    ~ conor_asked_p = true
     Conor Devlin: I fix things. Things have cable ties on.
     -> hub.topics
-* [Nothing. Just checking.]
++ [Nothing. Just checking.]
     Conor Devlin: Put the screwdrivers back the right way round, yeah?
     -> hub.topics
 
 === ask_r ===
-~ conor_asked_r = true
 Conor Devlin: My cabin? It's a tip, I know.
 * [There's a chart with tonight's track to the spot, and a wet oilskin.]
+    ~ conor_asked_r = true
     Conor Devlin: I got soaked on the aerials. The chart's the captain's.
     -> hub.topics
-* [Nothing. Just checking.]
++ [Nothing. Just checking.]
     Conor Devlin: Fair. Find my other sock while you're in there.
     -> hub.topics
 

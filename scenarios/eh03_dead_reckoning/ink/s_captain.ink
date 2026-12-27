@@ -17,7 +17,7 @@ Captain: Some of my crew answer to something out there. At least one, and not mo
 {
 - back == 2:
     ~ back = 0
-    Captain: {&Anything to report?|What have you found?|Go on.}
+    Captain: {&What do you need?|I've a ship to run. Be quick.|You're back. Well?}
 - back == 1:
     ~ back = 2
 }

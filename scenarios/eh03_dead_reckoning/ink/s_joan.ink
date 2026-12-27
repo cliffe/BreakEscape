@@ -95,20 +95,23 @@ Joan Kettering: Make yourself useful. My engine logbook's in the drawer, and the
 - joan_fought() and not joan_lost_seen:
     ~ joan_lost_seen = true
     Joan Kettering: After that? I want nothing from you.
-- returning and not joan_cold():
+// Cold after the lost line: one cold line each visit, never a friendly one.
+- joan_cold():
+    Joan Kettering: What?
+- returning:
     Joan Kettering: {&What is it?|You again. What now?|Make it quick.}
 }
 -> topics
 
 = topics
 * {not joan_done() and not joan_job_heard} [What does the chief engineer do?] -> job
-* {not joan_done() and se_intel_joan_n and not joan_asked_n} [About last night and the steering gear.] -> ask_n
-* {not joan_done() and se_intel_joan_v and not joan_asked_v} [About the handsets on the scanner.] -> ask_v
-* {not joan_done() and se_intel_joan_p and not joan_asked_p} [About your engine records.] -> ask_p
-* {not joan_done() and se_intel_joan_r and not joan_asked_r} [About your cabin.] -> ask_r
++ {not joan_done() and se_intel_joan_n and not joan_asked_n} [About last night and the steering gear.] -> ask_n
++ {not joan_done() and se_intel_joan_v and not joan_asked_v} [About the handsets on the scanner.] -> ask_v
++ {not joan_done() and se_intel_joan_p and not joan_asked_p} [About your engine records.] -> ask_p
++ {not joan_done() and se_intel_joan_r and not joan_asked_r} [About your cabin.] -> ask_r
 * {not joan_done() and hearsay_dealt and not se_intel_hs_conor_p and not pq_conor_beaten and not pq_conor_wronged} [What's Conor like?] -> rumour_conor
 * {not joan_done() and hearsay_dealt and not se_intel_hs_dev_r and not pq_dev_beaten and not pq_dev_wronged} [What do you make of Dev?] -> rumour_dev
-* {not joan_done() and not joan_fought() and pq_joan_taken and not pq_joan_handed and not pq_joan_ready and not pq_joan_early} [What was it you needed?] -> reminder
++ {not joan_done() and not joan_fought() and pq_joan_taken and not pq_joan_handed and not pq_joan_ready and not pq_joan_early} [What was it you needed?] -> reminder
 + {not joan_done() and not joan_fought() and pq_joan_taken and pq_joan_early and not pq_joan_handed} [I've got your logbook.] -> early
 + {not joan_done() and not joan_fought() and not pq_finale and pq_joan_taken and pq_joan_ready and not pq_joan_handed} [Here's your logbook.] -> give
 + [I'll let you get on.]
@@ -133,46 +136,49 @@ Joan Kettering: I keep the engine turning and the lights on. The bridge asks for
 Joan Kettering: Twenty years on this engine. I know every noise she makes.
 -> hub.topics
 
+// A mark question stays on offer until the player states the finding: her answer is not in the casebook.
+// Engine records: both findings can be put to her, one at a time; the topic goes once both are said.
 === ask_n ===
-~ joan_asked_n = true
 Joan Kettering: What about it?
 * [You were down in the steering gear room last night.]
+    ~ joan_asked_n = true
     Joan Kettering: It's my steering gear.
     -> hub.topics
-* [Nothing. Just checking.]
++ [Nothing. Just checking.]
     Joan Kettering: Check all you like. Just don't get under my feet.
     -> hub.topics
 
 === ask_v ===
-~ joan_asked_v = true
 Joan Kettering: Well?
 * [A spare handset by the bridge cabinet paired with your earbuds.]
+    ~ joan_asked_v = true
     Joan Kettering: It's for the engine software. It won't run on mine.
     -> hub.topics
-* [Nothing. Just checking.]
++ [Nothing. Just checking.]
     Joan Kettering: Then go and read Conor's machines, not mine.
     -> hub.topics
 
 === ask_p ===
-~ joan_asked_p = true
 Joan Kettering: My records are my business. What is it?
-* [An unlisted laptop sends your engine log to an outside address.]
+* (laptop) [An unlisted laptop sends your engine log to an outside address.]
+    ~ joan_asked_p = logbook > 0
     Joan Kettering: The old firm reads the logs. I'm not paying for that.
     -> hub.topics
-* [Your logbook has two night entries the bridge never asked for.]
+* (logbook) [Your logbook has two night entries the bridge never asked for.]
+    ~ joan_asked_p = laptop > 0
     Joan Kettering: I write down what I do, asked or not.
     -> hub.topics
-* [Nothing. Just checking.]
++ [Nothing. Just checking.]
     Joan Kettering: Good. They're in better order than the bridge's.
     -> hub.topics
 
 === ask_r ===
-~ joan_asked_r = true
 Joan Kettering: You've been in my cabin.
 * [There's a chart with tonight's track to the spot, and a wet oilskin.]
+    ~ joan_asked_r = true
     Joan Kettering: I check the gear at the stern. It's wet down there.
     -> hub.topics
-* [Nothing. Just checking.]
++ [Nothing. Just checking.]
     Joan Kettering: Next time, knock.
     -> hub.topics
 

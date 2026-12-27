@@ -96,20 +96,23 @@ Dev Raman: I'd like it back before the dawn sight.
 - dev_fought() and not dev_lost_seen:
     ~ dev_lost_seen = true
     Dev Raman: After that, I'll manage without your help.
-- returning and not dev_cold():
-    Dev Raman: {&Yes?|You again. Go on.|What is it?}
+// Cold after the lost line: one cold line each visit, never a friendly one.
+- dev_cold():
+    Dev Raman: What do you want?
+- returning:
+    Dev Raman: {&Yes?|Something up?|What do you need now?}
 }
 -> topics
 
 = topics
 * {not dev_done() and not dev_job_heard} [What does a second officer do?] -> job
-* {not dev_done() and se_intel_dev_n and not dev_asked_n} [About last night and the steering gear.] -> ask_n
-* {not dev_done() and se_intel_dev_v and not dev_asked_v} [About the handsets on the scanner.] -> ask_v
-* {not dev_done() and se_intel_dev_p and not dev_asked_p} [About your phone.] -> ask_p
-* {not dev_done() and se_intel_dev_r and not dev_asked_r} [About your cabin.] -> ask_r
++ {not dev_done() and se_intel_dev_n and not dev_asked_n} [About last night and the steering gear.] -> ask_n
++ {not dev_done() and se_intel_dev_v and not dev_asked_v} [About the handsets on the scanner.] -> ask_v
++ {not dev_done() and se_intel_dev_p and not dev_asked_p} [About your phone.] -> ask_p
++ {not dev_done() and se_intel_dev_r and not dev_asked_r} [About your cabin.] -> ask_r
 * {not dev_done() and hearsay_dealt and not se_intel_hs_joan_p and not pq_joan_beaten and not pq_joan_wronged} [What's Joan like to work with?] -> rumour_joan
 * {not dev_done() and hearsay_dealt and not se_intel_hs_beatrix_r and not pq_beatrix_beaten and not pq_beatrix_wronged} [What do you make of Beatrix?] -> rumour_beatrix
-* {not dev_done() and not dev_fought() and pq_dev_taken and not pq_dev_handed and not pq_dev_ready and not pq_dev_early} [What was it you needed?] -> reminder
++ {not dev_done() and not dev_fought() and pq_dev_taken and not pq_dev_handed and not pq_dev_ready and not pq_dev_early} [What was it you needed?] -> reminder
 + {not dev_done() and not dev_fought() and pq_dev_taken and pq_dev_early and not pq_dev_handed} [I've got your workbook.] -> early
 + {not dev_done() and not dev_fought() and not pq_finale and pq_dev_taken and pq_dev_ready and not pq_dev_handed} [Here's your workbook.] -> give
 + [I'll leave you to it.]
@@ -134,43 +137,44 @@ Dev Raman: Navigation. I keep the chart and the watch, and I check the autopilot
 Dev Raman: The captain calls me a dinosaur. The stars have never needed a software update.
 -> hub.topics
 
+// A mark question stays on offer until the player states the finding: his answer is not in the casebook.
 === ask_n ===
-~ dev_asked_n = true
 Dev Raman: What about it?
 * [You were down by the steering gear last night.]
+    ~ dev_asked_n = true
     Dev Raman: It groans on the turn. I go and listen.
     -> hub.topics
-* [Nothing. Just checking.]
++ [Nothing. Just checking.]
     Dev Raman: Check away. I keep a log of where I am, if you need it.
     -> hub.topics
 
 === ask_v ===
-~ dev_asked_v = true
 Dev Raman: Go on.
 * [A spare handset by the bridge cabinet paired with your earbuds.]
+    ~ dev_asked_v = true
     Dev Raman: The owners sent it for chart updates.
     -> hub.topics
-* [Nothing. Just checking.]
++ [Nothing. Just checking.]
     Dev Raman: Fine. One phone is plenty to ignore.
     -> hub.topics
 
 === ask_p ===
-~ dev_asked_p = true
 Dev Raman: My phone? What about it?
 * [It paired with the bridge cabinet's maintenance port.]
+    ~ dev_asked_p = true
     Dev Raman: The engineer showed me the port. I check it.
     -> hub.topics
-* [Nothing. Just checking.]
++ [Nothing. Just checking.]
     Dev Raman: It makes calls and tells the time. I'm not a gadget man.
     -> hub.topics
 
 === ask_r ===
-~ dev_asked_r = true
 Dev Raman: You've been through my things, then.
 * [There's a chart with tonight's track to the spot, and a wet oilskin.]
+    ~ dev_asked_r = true
     Dev Raman: I plot my own track. I was out on the wing.
     -> hub.topics
-* [Nothing. Just checking.]
++ [Nothing. Just checking.]
     Dev Raman: Fair enough. I'd have done the same in your shoes.
     -> hub.topics
 
