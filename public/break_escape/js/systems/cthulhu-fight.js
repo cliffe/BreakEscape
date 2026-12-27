@@ -28,15 +28,15 @@
  * Callout keys (cthulhuFight.callouts, each a string or { speaker, text }; a missing key is silent): miss, sonar,
  * lookout_port, lookout_starboard, foghorn, hit1, hit2, hit3, and in the ending ending_mist (beat 2 starts: the fog
  * goes back into the doorway), ending_reform (beat 3 starts: he re-forms) and ending_shut (beat 3 at BEAT3.shut: the
- * pillars have closed on him).
+ * pillars have closed on him). Each ending line is said once per page load, though leaving the room replays the ending.
  */
 import { BEAT3 } from './cthulhu-scenery.js';
 
 export const FIGHT_DEFAULTS = Object.freeze({
     room: null,
     wheelEvent: 'cthulhu_wheel',
-    // Emitted when the ending has played, and again on every later load of a finished game (so the ending is never
-    // lost to a reload): the scenario's mapping for it must be safe to run twice.
+    // Sent once, when the ending finishes, and not re-sent on a reload: a mission whose closing depends on it also
+    // needs a mapping on game_loaded, conditioned on the down global (globals.down).
     endEvent: 'cthulhu_down',
     rams: 3,
     waterlineY: 24,          // room-local px: the water line behind the bow (where the room picture's sea starts)
@@ -284,7 +284,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
     let combatHidden = false;
     let shown = false;      // the view was told setVisible(true) and not since hidden
     const log = [];         // what happened, for tests and the test bridge
-    let shutSaid = false;   // beat 3's ending_shut callout was said
+    const endingSaid = new Set();   // ending lines already said: a replayed ending stays quiet
 
     const say = (key, extra) => {
         const c = cfg.callouts[key];
@@ -294,6 +294,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         log.push({ t: now(), what: 'callout', key, ...extra });
         try { ui.callout(line); } catch (e) { /* words only */ }
     };
+    const sayEnding = (key) => { if (!endingSaid.has(key)) { endingSaid.add(key); say(key); } };
     const sound = (key) => { const k = cfg.sounds[key]; if (k) env.playSound(k); };
     const story = () => env.story() === true;
     const reduced = () => env.reducedMotion() === true;
@@ -345,11 +346,10 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         enter(S.ENDING, cfg.ms.beats[0] ?? 0);
     };
 
-    /** seen: the ending had already played to its end before this load, so the view shows the calm sea at once. */
-    const finish = (seen = false) => {
+    const finish = () => {
         env.writeGlobal(cfg.globals.down, true);
         enter(S.DOWN, 0);
-        view?.beat?.(seen ? 4 : 3);
+        view?.beat?.(3);
         setCombatHidden(false);
         env.hold(false);
         if (!endEmitted) { endEmitted = true; env.emit(cfg.endEvent, { rams }); log.push({ t: now(), what: 'end' }); }
@@ -357,7 +357,6 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
 
     const start = () => {
         rams = readRams();
-        if (env.readGlobal(cfg.globals.down) === true) { rams = Math.max(rams, cfg.rams); finish(true); return; }
         if (rams >= cfg.rams) {   // the third ram landed but the ending never finished: play it again from the start
             view?.damage?.(2);
             setCombatHidden(true);
@@ -596,10 +595,9 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
                 if (beat > cfg.ms.beats.length) { finish(); return; }
                 view?.beat?.(beat);
                 sound(beat === 2 ? 'groan' : 'masonry');
-                say(beat === 2 ? 'ending_mist' : 'ending_reform');
-                shutSaid = false;
+                sayEnding(beat === 2 ? 'ending_mist' : 'ending_reform');
                 state = S.ENDING; stateAt = t0; stateMs = cfg.ms.beats[beat - 1] ?? 0;
-            } else if (beat === 3 && !shutSaid && t >= BEAT3.shut) { shutSaid = true; say('ending_shut'); }
+            } else if (beat === 3 && t >= stateMs * (BEAT3.shut / BEAT3.ms)) sayEnding('ending_shut');   // scaled as the view draws it
             return;
         }
 

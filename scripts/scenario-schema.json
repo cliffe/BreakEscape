@@ -940,7 +940,7 @@
       "properties": {
         "room": { "type": "string" },
         "wheelEvent": { "type": "string" },
-        "endEvent": { "type": "string" },
+        "endEvent": { "type": "string", "description": "Sent once, when the ending finishes, and not re-sent on a reload; so a mission whose closing depends on it also needs a mapping on game_loaded, conditioned on the down global (v_cthulhu_down by default)." },
         "rams": { "type": "integer", "minimum": 1 },
         "waterlineY": { "type": "number" },
         "pictureX": { "type": "number" },

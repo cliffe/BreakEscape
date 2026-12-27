@@ -677,6 +677,30 @@ test('leaving the room in the ending, then coming back, replays it and finishes 
     assert.equal(w.calls.emit.length, 1);
 });
 
+test('leaving the room in the ending and coming back replays it without saying its lines again', () => {
+    const lines = { ending_mist: 'Fog back.', ending_reform: 'Coming together.', ending_shut: 'Shut.' };
+    const w = world({ globals: { v_rise_seen: true, v_rams: 3 }, raw: { callouts: lines } });
+    w.fight.tick();
+    w.run(9000);   // into beat 3, past the shut
+    assert.deepEqual(w.calls.callout, ['Fog back.', 'Coming together.', 'Shut.']);
+    w.room('elsewhere'); w.run(200); w.room(ROOM); w.run(200);
+    assert.equal(w.fight.state(), S.ENDING);
+    w.run(11500);
+    assert.equal(w.fight.state(), S.DOWN);
+    assert.deepEqual(w.calls.callout, ['Fog back.', 'Coming together.', 'Shut.'], 'each once per load');
+});
+
+test('ending_shut scales with the length of beat 3', () => {
+    const w = world({ globals: { v_rise_seen: true, v_rams: 3 }, raw: { callouts: { ending_shut: 'Shut.' }, ms: { beats: [1000, 1000, 10000] } } });
+    w.fight.tick();
+    w.run(2000);   // beat 3 starts
+    const shut = 10000 * BEAT3.shut / BEAT3.ms;
+    w.run(shut - 200);
+    assert.deepEqual(w.calls.callout, [], 'not at the unscaled time');
+    w.run(300);
+    assert.deepEqual(w.calls.callout, ['Shut.']);
+});
+
 // ---- the page parts, on a stub document ---------------------------------------------------------------------------
 
 function stubDoc() {
