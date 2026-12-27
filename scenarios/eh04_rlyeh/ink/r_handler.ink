@@ -85,6 +85,8 @@ Handler: I'm on this line if you need me. Ask once for a pointer, twice for the 
 * {not pq_finale and under_way() and not r_recorder_docked and not se_intel_solheim_p} [What's the dock on the bridge for?] -> dock_hint
 * {pq_finale and not r_on_run_deck} [Where do I go now?] -> deck_hint
 * {pq_finale and r_on_run_deck} [What do I do up here?] -> run_hint
+// Once the engine room is read, the hut is the other place left to search: offer it here, not only under "get into".
++ {not pq_finale and not pq_last_bell and any_engine_read() and ask_hut()} [How do I get into the lab hut?] -> hut_hint
 + {not pq_finale and can_get_in()} [Help me get into something.] -> get_in
 + {not pq_finale and can_remind()} [Remind me how this works.] -> remind
 + [(Close.)]
@@ -153,8 +155,8 @@ Handler: The captain. Her cabin's the door on the east side of the bridge.
 === hut_hint ===
 ~ hx_hut_n += 1
 { hx_hut_n:
-- 1: Handler: The hut's door is the gap in the square's east wall. Its key sits in a code box by the door. The camp's supply ship knows the code.
-- else: Handler: Call them on the bridge radio as a ship they trust, with its call sign. Or freeze the lock with something from the engine room.
+- 1: Handler: The hut's door is the gap in the square's east wall. Its key's in the code box by the door. Read the tag on the box.
+- else: Handler: The bridge radio reaches the supply ship. Call as a ship they'd trust, and have its call sign ready. Or freeze the lock with something from the engine room.
 }
 -> hub
 

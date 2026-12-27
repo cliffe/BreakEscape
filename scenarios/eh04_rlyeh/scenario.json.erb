@@ -584,14 +584,15 @@ v_items = {
 }
 v_objs = {
   'bridge' => [
-    v_box.call('pc', 'bridge_pc', 'Bridge PC', 'pc', 5.81, 1.9,'The bridge PC. It runs on the bridge login.',
+    # The PC and feed viewer sit on their consoles' ledges: the elevation draws each over its console (render-checked).
+    v_box.call('pc', 'bridge_pc', 'Bridge PC', 'pc', 5.85, 2.2,'The bridge PC. It runs on the bridge login.',
                v_slips_in.call('bridge_pc') +
                  [v_paper.call('engine_mail', 'The 08:40 email', v_engine_mail, 'The 08:40 email in the link mail.'),
                   v_paper.call('chart_code_note', 'Chart-table locker code', "Chart-table locker: #{v_chart_locker_code}", 'A note in the bridge files.'),
                   v_items['brooks_email_print']],
-               v_password.call(v_bridge_login)),
+               v_password.call(v_bridge_login)).tap { |h| h['position']['elevation'] = 8 },
     v_box.call('pc', 'feed_viewer', 'Feed viewer', 'laptop2', 3.19, 2.2,"The crew's feed viewer. It runs on the bridge login.",
-               v_slips_in.call('feed_viewer'), v_password.call(v_bridge_login)),
+               v_slips_in.call('feed_viewer'), v_password.call(v_bridge_login)).tap { |h| h['position']['elevation'] = 10 },
     v_box.call('safe', 'chart_locker', 'Chart-table locker', 'hq_desk_safe1', 1.8, 5.8,"A locker beside the chart table, with a four-digit code lock. The Skerry's papers went in here.",
                v_slips_in.call('chart_locker') +
                  [v_paper.call('skerry_card', 'Call sign card', 'SKERRY. Call sign: 2SKR.', "The Skerry's call sign card.")],
@@ -624,11 +625,11 @@ v_objs = {
                 'requiresItemHint' => 'Just the keyboard lead.',
                 'requiresItemConditionHint' => 'Your keylogger is already on it.',
                 'triggerOnInteract' => [{ 'type' => 'set_global', 'key' => 'r_bridge_pc_bugged', 'value' => true },
-                                        { 'type' => 'hint', 'message' => 'It will catch the next sign-in typed on this PC.' }] }, 6.9, 2.3),
+                                        { 'type' => 'hint', 'message' => 'It will catch the next sign-in typed on this PC.' }] }, 5.8, 3.05),
     v_at.call({ 'type' => 'notes', 'id' => 'bridge_pc_capture', 'name' => 'Keylogger capture', 'sprite' => 'keylogger_flat',
                 'takeable' => true, 'readable' => true, 'noticeStyle' => 'paper', 'revealOnGlobal' => 'r_bridge_pc_captured',
                 'observations' => 'Your keylogger, off the bridge PC lead, with the sign-in it caught.',
-                'text' => "Caught on the bridge PC.\nUser name: bridge\nPassword: #{v_bridge_login}" }, 4.7, 2.4),
+                'text' => "Caught on the bridge PC.\nUser name: bridge\nPassword: #{v_bridge_login}" }, 7.2, 3.05),
     # Laptop slice: the ship's Wi-Fi box, on the wall band under the window, right of the ladder (render checked: y 1.0 sat on the glass).
     v_at.call({ 'type' => 'pc', 'id' => 'ship_ap', 'name' => 'Ship Wi-Fi box', 'sprite' => 'lw_guest_ap', 'wallMounted' => true,
                 'takeable' => false, 'wifiAp' => true, 'network' => 'ship_wifi', 'ssid' => 'Orme Crew', 'wifiOpen' => true, 'wifiSignal' => 4,
