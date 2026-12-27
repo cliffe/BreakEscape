@@ -69,6 +69,33 @@ module BreakEscape
       assert_equal repeat, game.deduction_client_case['lostFights']
     end
 
+    # Suspects by role, with `fedAt` set, and the given accusation results stored
+    def fed_game(fed_at:, results:)
+      game = game_for(mutate: ->(d, _s) { (d['accusation'] ||= {})['fedAt'] = fed_at if fed_at })
+      guilty, innocent = game.send(:deduction_suspects).partition { |s| game.send(:deduction_guilty?, s) }
+      record = game.send(:deduction_record!)
+      record['accusations'] = results.call(guilty, innocent)
+      game.save!
+      game
+    end
+
+    test 'it says the night is lost once the wrongs the player knows of reach fedAt, and not before' do
+      wrongs = ->(n) { ->(_guilty, innocent) { innocent.first(n).index_with { { 'result' => 'wronged' } } } }
+      rite(fed_game(fed_at: 2, results: wrongs.call(1)))
+      assert_not response.parsed_body.key?('fed')
+      rite(fed_game(fed_at: 2, results: wrongs.call(2)))
+      assert_equal true, response.parsed_body['fed']
+      rite(fed_game(fed_at: nil, results: wrongs.call(2)))
+      assert_not response.parsed_body.key?('fed'), 'no fedAt, no line'
+    end
+
+    test 'cultists still standing would lose the night, but the screen does not say so' do
+      game = fed_game(fed_at: 1, results: ->(_guilty, _innocent) { {} })
+      assert_operator game.send(:deduction_finale_record, 'tide')['mistakes'], :>=, 1
+      rite(game)
+      assert_not response.parsed_body.key?('fed')
+    end
+
     test 'it stores nothing' do
       game = game_for
       before = game.reload.player_state.to_json
