@@ -214,19 +214,25 @@ export function refreshInventoryTray() {
 
 /**
  * A held attack laptop (laptopDesktop) sits at the start of the tray, next to the phone,
- * wherever it was picked up: its slot moves ahead of the other unpinned slots. Only the
- * slot's place in the strip changes; window.inventory.items keeps its order.
+ * wherever it was picked up: its slot moves ahead of the other unpinned slots. A pinned one
+ * ("trayPinned") is drawn there by the CSS order, but Tab and the "All items" panel follow
+ * the node order, so its node moves too, once. Only the slot's place in the strip changes;
+ * window.inventory.items keeps its order.
  */
 function trayPlaceLaptop(items) {
     const slot = items.find(i => i?.scenarioData?.laptopDesktop === true)?.parentElement;
     const container = slot?.parentElement;
     if (typeof container?.querySelectorAll !== 'function' || typeof container.insertBefore !== 'function') return;
     const pinned = new Set(trayPinnedSlots(container).map(p => p.el));
-    // A pinned laptop ("trayPinned") is placed by the CSS order: moving its node on every refresh
-    // would drop its keyboard focus and hover
-    if (pinned.has(slot)) return;
-    const first = [...container.querySelectorAll(':scope > .inventory-slot')].find(el => !pinned.has(el));
-    if (first && first !== slot) container.insertBefore(slot, first);
+    const slots = [...container.querySelectorAll(':scope > .inventory-slot')];
+    const first = slots.find(el => !pinned.has(el));
+    if (!first || first === slot) return;
+    // A pinned one already ahead of them stays: moving a node drops its keyboard focus and hover
+    if (pinned.has(slot) && slots.indexOf(slot) < slots.indexOf(first)) return;
+    const active = slot.ownerDocument?.activeElement;
+    const hadFocus = !!active && !!slot.contains?.(active);
+    container.insertBefore(slot, first);
+    if (hadFocus) active.focus({ preventScroll: true });
 }
 
 // The hover label is set on mouseenter; a change while the pointer rests on the item

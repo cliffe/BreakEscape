@@ -194,9 +194,32 @@ test('the tray item pin is styled sticky after the phone', () => {
     assert.match(css, /\.tray-overflows > \.inventory-slot\.tray-item-pinned \{\s*background-color: var\(--tray-backing\);/);
 });
 
-test('a refresh leaves a pinned laptop desktop where it is (no node move, so focus stays)', async () => {
+test('a pinned laptop desktop picked up last moves once, before the first unpinned slot, keeping focus', () => {
     const slots = fill(['notepad', 'phone', ...many(12), laptop({ laptopDesktop: true })], 844);
     const lt = slots[14];
+    lt.firstChild.tabIndex = 0;
+    lt.firstChild.focus();
+    assert.equal(doc.activeElement, lt.firstChild);
+    let moves = 0;
+    const insert = container.insertBefore;
+    container.insertBefore = function (...args) { moves++; return insert.apply(this, args); };
+    dom.window.inventory = { items: slots.map(s => s.querySelector('.inventory-item')) };
+    try {
+        refreshInventoryTray();
+        assert.equal(lt.nextElementSibling, slots[2], 'before the first unpinned slot (Tab and "All items" order)');
+        assert.equal(doc.activeElement, lt.firstChild, 'focus kept');
+        assert.equal(moves, 1);
+        refreshInventoryTray();
+        assert.equal(moves, 1, 'a second refresh does not move it');
+    } finally {
+        container.insertBefore = insert;
+        delete dom.window.inventory;
+    }
+});
+
+test('a refresh leaves a pinned laptop desktop already in place where it is (no node move, so focus stays)', async () => {
+    const slots = fill(['notepad', 'phone', laptop({ laptopDesktop: true }), ...many(12)], 844);
+    const lt = slots[2];
     assert.ok(lt.classList.contains(TRAY_ITEM_PIN_CLASS));
     dom.window.inventory = { items: slots.map(s => s.querySelector('.inventory-item')) };
     await new Promise((r) => setTimeout(r, 30));
