@@ -1,0 +1,307 @@
+{
+ "scenario_brief": "Walk the ten R'lyeh rooms. Built by scripts/room_gen/eh04_rlyeh.py.",
+ "scenario_id": "test_art_rlyeh",
+ "startRoom": "bridge",
+ "colorGrade": {
+  "saturation": -0.25,
+  "contrast": 0.06
+ },
+ "lighting": {
+  "enabled": true,
+  "defaultMode": "on"
+ },
+ "rooms": {
+  "bridge": {
+   "type": "room_eh04j_bridge",
+   "connections": {
+    "west": "open_deck",
+    "east": "captain_cabin",
+    "south": "mess"
+   },
+   "doorStyle": "eh_ship",
+   "lighting": {
+    "ambient": "#aec2ba",
+    "darkAmbient": "#5e7078",
+    "panels": false,
+    "lights": [
+     {
+      "x": 2.81,
+      "y": 1.25,
+      "color": "#cfeadc",
+      "radius": 110,
+      "intensity": 0.45,
+      "switched": true
+     },
+     {
+      "x": 5.0,
+      "y": 1.25,
+      "color": "#cfeadc",
+      "radius": 110,
+      "intensity": 0.45,
+      "switched": true
+     },
+     {
+      "x": 7.81,
+      "y": 1.25,
+      "color": "#cfeadc",
+      "radius": 110,
+      "intensity": 0.45,
+      "switched": true
+     },
+     {
+      "x": 3.0,
+      "y": 5.25,
+      "color": "#ffc880",
+      "radius": 60,
+      "intensity": 0.55
+     }
+    ]
+   }
+  },
+  "captain_cabin": {
+   "type": "room_eh04g_captain_cabin",
+   "connections": {
+    "west": "bridge"
+   },
+   "doorStyle": "eh_ship",
+   "lighting": {
+    "ambient": "#aec2ba",
+    "darkAmbient": "#5e7078",
+    "panels": false,
+    "lights": [
+     {
+      "x": 3.62,
+      "y": 1.06,
+      "color": "#cfeadc",
+      "radius": 110,
+      "intensity": 0.45,
+      "switched": true
+     },
+     {
+      "x": 6.38,
+      "y": 1.06,
+      "color": "#cfeadc",
+      "radius": 110,
+      "intensity": 0.45,
+      "switched": true
+     }
+    ],
+    "emitters": {
+     "eh04h_walllamp": [
+      {
+       "color": "#ffc880",
+       "radius": 48,
+       "intensity": 0.55
+      }
+     ]
+    }
+   }
+  },
+  "mess": {
+   "type": "room_eh04g_mess",
+   "connections": {
+    "north": "bridge",
+    "south": "brig",
+    "east": "engine_room"
+   },
+   "doorStyle": "eh_ship",
+   "lighting": {
+    "ambient": "#aec2ba",
+    "darkAmbient": "#5e7078",
+    "panels": false,
+    "lights": [
+     {
+      "x": 5.81,
+      "y": 1.06,
+      "color": "#cfeadc",
+      "radius": 110,
+      "intensity": 0.45,
+      "switched": true
+     },
+     {
+      "x": 10.19,
+      "y": 1.06,
+      "color": "#cfeadc",
+      "radius": 110,
+      "intensity": 0.45,
+      "switched": true
+     }
+    ],
+    "emitters": {
+     "eh04h_walllamp": [
+      {
+       "color": "#ffc880",
+       "radius": 48,
+       "intensity": 0.55
+      }
+     ]
+    }
+   }
+  },
+  "engine_room": {
+   "type": "room_eh04g_engine",
+   "connections": {
+    "west": "mess"
+   },
+   "doorStyle": "eh_ship",
+   "lighting": {
+    "ambient": "#aec2ba",
+    "darkAmbient": "#5e7078",
+    "panels": false,
+    "lights": [
+     {
+      "x": 7.25,
+      "y": 4.69,
+      "color": "#cfeadc",
+      "radius": 90,
+      "intensity": 0.3,
+      "switched": true
+     }
+    ],
+    "emitters": {
+     "eh04h_walllamp": [
+      {
+       "color": "#ffc880",
+       "radius": 48,
+       "intensity": 0.55
+      }
+     ]
+    }
+   }
+  },
+  "brig": {
+   "type": "room_eh04_brig",
+   "connections": {
+    "north": "mess"
+   },
+   "doorStyle": "eh_ship",
+   "lighting": {
+    "ambient": "#aec2ba",
+    "darkAmbient": "#5e7078",
+    "panels": false,
+    "lights": [
+     {
+      "x": 1.62,
+      "y": 5.06,
+      "color": "#ffc880",
+      "radius": 60,
+      "intensity": 0.55
+     }
+    ],
+    "emitters": {
+     "eh04b_lamp": [
+      {
+       "color": "#ffc880",
+       "radius": 56,
+       "intensity": 0.6
+      }
+     ]
+    }
+   }
+  },
+  "open_deck": {
+   "type": "room_eh04g_open_deck",
+   "connections": {
+    "east": "bridge",
+    "west": "basin"
+   },
+   "doorStyle": "eh_ship",
+   "lighting": {
+    "ambient": "#f2f8f4",
+    "darkAmbient": "#8496aa",
+    "panels": false
+   },
+   "outdoor": {
+    "openSides": [
+     "south"
+    ]
+   },
+   "doors": [
+    {
+     "connectedRoom": "basin",
+     "direction": "west",
+     "doorStyle": "eh_gap_deck"
+    }
+   ]
+  },
+  "basin": {
+   "type": "room_eh04g_basin",
+   "connections": {
+    "east": "open_deck",
+    "north": "door_steps",
+    "south": "square"
+   },
+   "doorStyle": "eh_gap_basin",
+   "lighting": {
+    "ambient": "#f2f8f4",
+    "darkAmbient": "#8496aa",
+    "panels": false
+   },
+   "outdoor": {
+    "openSides": [
+     "west"
+    ]
+   }
+  },
+  "door_steps": {
+   "type": "room_eh04g_door_steps",
+   "connections": {
+    "south": "basin"
+   },
+   "doorStyle": "eh_gap",
+   "lighting": {
+    "ambient": "#f2f8f4",
+    "darkAmbient": "#8496aa",
+    "panels": false
+   },
+   "outdoor": {
+    "openSides": [
+     "north",
+     "east",
+     "west"
+    ]
+   }
+  },
+  "square": {
+   "type": "room_eh04j_square",
+   "connections": {
+    "north": "basin",
+    "east": "lab_hut"
+   },
+   "doorStyle": "eh_gap_j",
+   "lighting": {
+    "ambient": "#f2f8f4",
+    "darkAmbient": "#8496aa",
+    "panels": false
+   },
+   "outdoor": {
+    "openSides": [
+     "south",
+     "west"
+    ]
+   }
+  },
+  "lab_hut": {
+   "type": "room_eh04_lab_hut",
+   "connections": {
+    "west": "square"
+   },
+   "doorStyle": "eh_gap",
+   "lighting": {
+    "ambient": "#aec2ba",
+    "darkAmbient": "#5e7078",
+    "panels": false,
+    "glow": [
+     {
+      "prefix": "eh04b_lantern",
+      "color": "#ffc880",
+      "radius": 30,
+      "intensity": 0.5,
+      "effect": "fire"
+     }
+    ]
+   }
+  }
+ },
+ "scenario_name": "Art test: the R'lyeh rooms"
+}

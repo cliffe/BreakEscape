@@ -89,6 +89,18 @@ test('creditsOverlay: optional operation name and ticker, defaults untouched', (
         { operation: null, ticker: 'plain text' });
 });
 
+test('creditsOverlay.name: the full title replaces the display name on the overlay', () => {
+    const cfg = { missionDisplayName: 'List name' };
+    assert.equal(T.creditsMissionName({ creditsOverlay: { name: ' Full: Title ' } }, cfg), 'Full: Title');
+    for (const s of [{}, null, { creditsOverlay: {} }, { creditsOverlay: { name: '  ' } }, { creditsOverlay: { name: 5 } }]) {
+        assert.equal(T.creditsMissionName(s, cfg), 'List name');
+    }
+    assert.equal(T.creditsMissionName({ scenario_name: 'raw' }, {}), 'raw');
+    assert.equal(T.CREDITS_THEMES.cyber.overlay({ missionName: 'Full: Title', credits: [] }).subheading, 'FULL: TITLE');
+    const bv = readFileSync(join(here, '../../public/break_escape/js/music/bond-visualiser.js'), 'utf8');
+    assert.match(bv, /creditsMissionName\(window\.gameScenario, window\.breakEscapeConfig\)/);
+});
+
 // 2026-10-17: with no creditsOverlay.operation the OPERTN row takes the mission's
 // display name (capitals), so the rotation never names another operation.
 test('creditsOverlay: operation falls back to the mission display name', () => {

@@ -1,8 +1,8 @@
 // The rite screen (personal quests S6c, plan 1.6): what the player sees when the evening ends and the way below opens.
 //
 // It shows the tide and its tier, why it stands where it does (the player's own acts, from the server's doom record),
-// and the names of members the player unmasked and who are at the rite. One fixed sentence says anyone else may be
-// there too. It never shows a count of unrevealed cultists, a role or a clue id: nothing here is read from the case's
+// and the names of members the player unmasked and who are at the rite. One fixed sentence says any cultist not caught
+// will be below (true in every state it shows: a cultist not beaten is either at the altar or standing at the rite). It never shows a count of unrevealed cultists, a role or a clue id: nothing here is read from the case's
 // answer, and the sentence is the same in every deal.
 //
 // X closes it when the way below opened by the player's own choice (seal, last bell, a wrong KO). When the tide stands
@@ -27,13 +27,13 @@ export const RITE_STRINGS = Object.freeze({
     littleUp: 'a little higher:',
     littleDown: 'a little lower:',
     atRite: '<name> is at the rite.',
-    unmasked: 'Anyone you have not unmasked may be there too.',
+    unmasked: 'Any cultist you haven\'t caught will be down there.',
     allUnmasked: 'That is everyone. The way below is open.',
     go: 'GO BELOW',
     restart: 'RESTART THE EVENING',
     restartAsk: 'Start the evening again? Everything you found tonight is lost, and the suspects change.',
     restartYes: 'Start again',
-    later: 'Close this to carry on. Go below is in your handler\'s messages.',
+    later: 'You can close this and go below later from your handler\'s messages.',
     notYet: 'Not yet.',
     more: '\u25bc more below',
     offline: 'No signal. Try again.',

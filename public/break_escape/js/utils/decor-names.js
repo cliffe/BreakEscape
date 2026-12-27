@@ -7,7 +7,7 @@
 // its underscore, so security_monitor1 and server_rack1 are not eaten by se_. "lodge" (lodge_cable1) is a real word, so it is left alone.
 // "office-misc-" (office-misc-fan2, also with underscores) is a set prefix too. "lodge_gb_" is the lodge tileset prefix
 // (lodge_gb_coat_hooks1); plain "lodge_" stays because the lodge is part of the name there.
-export const DECOR_SET_PREFIX = /^((aes|pnw|hq|qdc|hce|uni|zds|lw|aw|se|m\d{2}|eh\d{2}[a-z]?|camp_[a-z])_|lodge_gb_|office[_-]misc[_-])/i;
+export const DECOR_SET_PREFIX = /^((aes|pnw|hq|qdc|hce|uni|zds|lw|aw|se|m\d{2}|eh\d{2}[a-z]?|camp_[a-z])_|lodge_gb_|eh_lodge_|lodge_uc_|office[_-]misc[_-])/i;
 
 // Facing words anywhere after the first word ("hospital_chair_north", "aw_chair_north_slate1").
 // Left/right/side mirror one prop ("torch_left", "chair_waiting_right"); one-to-ten and alpha/beta/gamma
@@ -153,6 +153,13 @@ const DECOR_NAME_OVERRIDE = {
 // Whole-key overrides for the same words under different set codes (lower case, trailing digits gone): the two
 // sign_post sprites are different signs. Checked before the set prefix is stripped.
 const DECOR_KEY_OVERRIDE = {
+    eh_lodge_bookcase_low: 'low bookcase', eh_lodge_caged_lantern_out: 'unlit caged lantern',
+    eh_lodge_chair_stack: 'stack of chairs', eh_lodge_dartboard_old: 'old dartboard',
+    eh_lodge_exec_desk_bare: 'executive desk', eh_lodge_filing_cabinet_oak: 'oak filing cabinet',
+    eh_lodge_hanging_cloak_hooded: 'hooded cloak', eh_lodge_kneeler_stack: 'stack of kneelers',
+    eh_lodge_ladder_stub: 'short ladder', eh_lodge_net_stack: 'stack of nets',
+    eh_lodge_painting_sea: 'painting of the sea', eh_lodge_peg_board: 'pegboard', eh_lodge_pot_stack: 'stack of pots',
+   
     lw_sign_post: 'post room sign',              // lw_sign_post1: a wall sign reading POST ROOM
     m10_sign_post: 'guard post sign',            // m10_sign_post1: a wall sign reading GUARD POST
     m01_vdm_sign: 'company sign',                // m01_vdm_sign1: the Viral Dynamics Media wall sign
@@ -260,6 +267,39 @@ const DECOR_KEY_OVERRIDE = {
     eh03h_console: 'control panel', eh03h_crate: 'crate with a flask and mug', eh03h_extinguisher: 'fire extinguisher',
     eh03h_kitbag: 'kitbag', eh03h_lantern: 'lantern', eh03h_lifejackets: 'stack of lifejackets', eh03h_locker: 'locker',
     eh03h_logs: 'log books', eh03h_parka_chair: 'chair with a parka',
+    eh04_basin_bent: 'bent standing stone', eh04_basin_bent_m: 'bent standing stone',
+    eh04_basin_blade: 'thin standing stone', eh04_basin_blade_m: 'thin standing stone',
+    eh04_basin_faces: 'stone carved with faces', eh04_basin_needle: 'narrow standing stone',
+    eh04_basin_vee: 'split standing stone', eh04_chair_down: 'overturned chair',
+    eh04_dead_bulkhead: 'dead lamp', eh04a_camptable: 'camp table with a kettle',
+    eh04a_comms: 'radio on a crate', eh04a_crates: 'crate with a bottle and mug', eh04a_labhut: 'lab hut',
+    eh04a_washing: 'washing line', eh04b_bag_b: 'kit bag', eh04b_bench_glass: 'bench of glassware',
+    eh04b_cage_c: 'open cage', eh04b_cans: 'stack of tins', eh04b_case: 'equipment case',
+    eh04b_jars: 'shelf of jars', eh04b_reader_table: 'table with a reader',
+    eh04b_sensor: 'instrument on a tripod', eh04b_strips: 'film strips and photos',
+    eh04b_watch_crate: 'lantern on a crate', eh04c_bucket_over: 'overturned bucket',
+    eh04c_drum_over: 'overturned drum', eh04c_lifejackets: 'stack of lifejackets',
+    eh04c_stool_over: 'overturned stool', eh04d_engine_barrel_broken: 'broken barrel',
+    eh04d_engine_bench: 'workbench', eh04d_engine_bucket_over: 'overturned bucket',
+    eh04d_engine_drawer: 'open drawer', eh04d_engine_extinguisher_over: 'fallen fire extinguisher',
+    eh04d_engine_oilcan_over: 'overturned oil can', eh04d_engine_thermos: 'vacuum flask',
+    eh04d_engine_toolbox_over: 'overturned toolbox', eh04d_mess_barrel_broken: 'broken barrel',
+    eh04d_mess_bottle: 'spilt bottle', eh04d_mess_bucket_over: 'overturned bucket',
+    eh04d_mess_coat_fallen: 'fallen coat', eh04d_mess_cot: 'cot', eh04d_mess_counter: 'galley counter',
+    eh04d_mess_counter2: 'galley counter', eh04d_mess_crate_broken: 'broken crate',
+    eh04d_mess_drawer: 'open drawer', eh04d_mess_drawer_up: 'upturned drawer',
+    eh04d_mess_extinguisher_over: 'fallen fire extinguisher', eh04d_mess_stool_over: 'overturned stool',
+    eh04d_mess_table_a: 'table', eh04d_mess_table_b: 'table', eh04g_captain_armchair: 'armchair', eh04g_captain_books: 'books', eh04g_captain_bunk: 'bunk', eh04g_captain_crate: 'crate', eh04g_captain_desk: 'desk', eh04g_captain_drawer: 'drawer', eh04g_captain_greatcoat: 'greatcoat', eh04g_captain_lifejacket: 'lifejacket', eh04g_captain_locker: 'locker', eh04g_captain_oilskin: 'oilskin', eh04g_captain_slippers: 'slippers',
+    eh04g_captain_basin: 'wash basin', eh04g_captain_books_over: 'fallen books',
+    eh04g_captain_broken_glass: 'shards of glass', eh04g_captain_bucket_over: 'overturned bucket',
+    eh04g_captain_chair_over: 'overturned chair', eh04g_captain_duffel: 'duffel bag',
+    eh04g_captain_floorbooks: 'pile of books', eh04g_captain_seaboot: 'sea boot',
+    eh04g_captain_seachest: 'sea chest', eh04g_captain_stool_over: 'overturned stool',
+    eh04h_barrel: 'broken barrel', eh04h_binnacle: 'fallen binnacle', eh04h_carved: 'carved stone',
+    eh04h_chair: 'overturned chair', eh04h_column: 'piece of stone column', eh04h_drawer: 'spilt drawer',
+    eh04h_extinguisher: 'fallen fire extinguisher', eh04h_fitting: 'broken light fitting',
+    eh04h_handlight: 'lantern', eh04h_radio: 'radio handset', eh04h_spiral: 'stone with a carved spiral',
+    eh04h_stumps: 'broken stone columns', eh04h_telegraph: 'engine telegraph', eh04h_walllamp: 'wall lamp',
 };
 
 // lodge_gb_* keys: the tileset prefix is dropped, and where the bare word says little the name says what the sprite shows

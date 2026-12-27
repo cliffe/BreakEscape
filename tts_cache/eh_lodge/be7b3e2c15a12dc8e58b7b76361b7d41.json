@@ -1,0 +1,13 @@
+{
+  "key": "be7b3e2c15a12dc8e58b7b76361b7d41",
+  "npc": "ded_l_tide_caller",
+  "text": "Ah. Well, it can probably wait until morning. Night!",
+  "voice": "Algieba",
+  "style": "A friendly man in his fifties on a landline, warm, polite and a little too eager to get on with it. Southern English.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh_lodge",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T10:42:29Z"
+}

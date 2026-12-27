@@ -161,7 +161,9 @@
 %>
 {
   "noticeStyle": "aged",
-  "scenario_brief": "You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at a quiet harbour-town society. At 21:13 the tide bell rang and the handler's sensor saw the vestry door open. Five members are under suspicion, and one or two of them serve Father Dagon. Look around, talk to people, and find out who. Then go below and send him back to the deep.\n\nThe key on your board: a member belongs to the circle with two of these four signs: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, followed the rite-moved link. Two of the four signs is enough. One sign proves nothing, and three clean cells clear them.\n\nStakes: Help a member with their errand and their file fills in, but if they serve Dagon, you have helped the rite. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Every cultist you beat is one fewer voice at the rite, and the tide drops. The higher the tide when you go below, the stronger Dagon is.",
+  "titleScreenName": "Eldritch Hacker: Cthulhu Below",
+  "titleScreenSubtitle": "The Lodge",
+  "scenario_brief": "You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at the Athenaeum of Maritime Antiquities, a harbour-town society of historians and collectors. SAFETYNET has traced what looks like ENTROPY activity to the Athenaeum. Five members are under suspicion, and one or two of them are dealing with ENTROPY. At 21:13 tonight the tide bell rang and the handler's sensor saw the vestry door open. Look around, talk to people, and find out who, and what for.\n\nThe key on your board: a member is in on it with two of these four signs: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, opened the fake change-of-plan link. Two of the four signs is enough. One sign proves nothing, and three clean cells clear them.\n\nStakes: Help a member with their errand and their file fills in, but if they're in on it, you have helped them. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Everyone in on it that you beat is one fewer on their side, and the tide drops. The higher the tide when you go below, the harder it gets.",
   "ttsNarrateUnvoicedStories": true,
   "actionIcons": { "fresh_air": "icon:npc-rest", "tea": "icon:npc-caffeine" },
   "narrator": {
@@ -260,7 +262,7 @@
       "sprite": "casebook",
       "takeable": true,
       "puzzle_graph_unlocks": "lodge_undercroft",
-      "observations": "Your notes on the five members: the signs of a cultist, and what you've found on each.",
+      "observations": "Your notes on the five members: the four signs, and what you've found on each.",
       "minigameData": {
         "mode": "deduction"
       }
@@ -357,12 +359,12 @@
     "giver": { "npcId": "ded_l_steward", "requires": "met" },
     "pageVersions": [
       { "id": "plain", "label": "Page 1", "address": "innsmouth.example/raffle",
-        "lines": ["Members' Night raffle.", "Sign in with your Society login to enter."] },
+        "lines": ["Members' Night raffle.", "Sign in with your Athenaeum login to enter."] },
       { "id": "misspelt", "label": "Page 2", "address": "innsrnouth.example/raffle",
-        "lines": ["Members' Night raffle.", "Sign in with your Society login to enter."],
+        "lines": ["Members' Night raffle.", "Sign in with your Athenaeum login to enter."],
         "flaw": "The address was misspelt. They noticed." },
       { "id": "bank", "label": "Page 3", "address": "innsmouth.example/raffle",
-        "lines": ["Members' Night raffle.", "Enter your Society login and your bank card number."],
+        "lines": ["Members' Night raffle.", "Enter your Athenaeum login and your bank card number."],
         "flaw": "It asked for bank details. A raffle doesn't need those." }
     ],
     "cards": [
@@ -441,7 +443,7 @@
           "currentKnot": "start",
           "voice": {
             "name": "Charon",
-            "style": "Intelligence handler on a secure line. A deep, low-octave, deadpan American voice: dry, gloomy and wry, unhurried, with a hint of dread. Speak with a consistent American accent throughout; do not shift to any other accent.",
+            "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent.",
             "language": "en-US"
           },
           "timedConversation": {
@@ -893,7 +895,10 @@
               {"eventPattern": "game_loaded", "condition": "globalVars.pq_wrong_ko_finale", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_guest_over": true}},
               {"_why": "Starting the rite from the phone is telling the handler, so the go-below task is ticked there, locked or not (no New Task toast for something just done). Appended last.", "eventPattern": "global_variable_changed:rite_call", "condition": "value > 0 && globalVars.pq_finale !== true", "onceOnly": false, "cooldown": 0, "completeTask": "lodge_ready_below"},
               {"eventPattern": "game_loaded", "condition": "globalVars.rite_call > 0 && globalVars.pq_finale !== true", "onceOnly": false, "cooldown": 0, "completeTask": "lodge_ready_below"},
-              {"_why": "pq_all_revealed is only written during a report call, which then asks to start the rite, so its live row no longer unlocks the go-below task. A call that ends without starting unlocks it here. Appended last.", "eventPattern": "conversation_closed:ded_l_handler", "condition": "globalVars.pq_all_revealed === true && globalVars.rite_call < 1 && globalVars.pq_finale !== true", "onceOnly": false, "cooldown": 0, "unlockTask": "lodge_ready_below"}
+              {"_why": "pq_all_revealed is only written during a report call, which then asks to start the rite, so its live row no longer unlocks the go-below task. A call that ends without starting unlocks it here. Appended last.", "eventPattern": "conversation_closed:ded_l_handler", "condition": "globalVars.pq_all_revealed === true && globalVars.rite_call < 1 && globalVars.pq_finale !== true", "onceOnly": false, "cooldown": 0, "unlockTask": "lodge_ready_below"},
+              {"_why": "The turn call (OPENING_BUILD): Father Dagon is told here, once the first call has been heard and the player is in the foyer. This row: entering the foyer after the first call. The next row: the first call heard late, already inside. The game_loaded twin re-arms a reload inside the delay. lodge_turn_rung (written at the offer, put back if ringWhile drops it) keeps it to one ring; a miss or a hang-up leaves Call back. Appended last.", "eventPattern": "global_variable_changed:lodge_inside", "condition": "value === true && globalVars.eh_briefing_done === true && globalVars.lodge_turn_on === true && globalVars.lodge_turn_heard !== true && globalVars.lodge_turn_rung !== true && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "onceOnly": true, "delayMs": 2500, "conversationMode": "phone-chat", "targetKnot": "turn_call", "ring": {"onMissed": "callback", "untilAnswered": true, "callbackWhen": "!globalVars.lodge_turn_heard && !globalVars.pq_finale", "ringWhile": "!globalVars.lodge_turn_heard && !globalVars.pq_finale"}, "callLabel": "Field desk, secure", "setGlobal": {"lodge_turn_rung": true}},
+              {"eventPattern": "global_variable_changed:eh_briefing_done", "condition": "value === true && globalVars.lodge_inside === true && globalVars.lodge_turn_on === true && globalVars.lodge_turn_heard !== true && globalVars.lodge_turn_rung !== true && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "onceOnly": true, "delayMs": 2500, "conversationMode": "phone-chat", "targetKnot": "turn_call", "ring": {"onMissed": "callback", "untilAnswered": true, "callbackWhen": "!globalVars.lodge_turn_heard && !globalVars.pq_finale", "ringWhile": "!globalVars.lodge_turn_heard && !globalVars.pq_finale"}, "callLabel": "Field desk, secure", "setGlobal": {"lodge_turn_rung": true}},
+              {"eventPattern": "game_loaded", "condition": "globalVars.lodge_inside === true && globalVars.eh_briefing_done === true && globalVars.lodge_turn_on === true && globalVars.lodge_turn_heard !== true && globalVars.lodge_turn_rung !== true && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "onceOnly": true, "delayMs": 2500, "conversationMode": "phone-chat", "targetKnot": "turn_call", "ring": {"onMissed": "callback", "untilAnswered": true, "callbackWhen": "!globalVars.lodge_turn_heard && !globalVars.pq_finale", "ringWhile": "!globalVars.lodge_turn_heard && !globalVars.pq_finale"}, "callLabel": "Field desk, secure", "setGlobal": {"lodge_turn_rung": true}}
           ]
         },
         {
@@ -929,7 +934,19 @@
               "_comment": "S8d: staff are not members and cannot be accused. First punch gets a plain bark saying so (same mechanism as the members' S7d first-punch bark). Appended last.",
               "eventPattern": "npc_shrugged_off:ded_l_netmender",
               "onceOnly": true,
-              "bark": "I mend nets. I'm not in your society, mate."
+              "bark": "I mend nets, mate. I'm not one of your lodge lot."
+            },
+            {
+              "_comment": "Opening step 5: the narrator's one line, a few seconds after the first handler call (the ENTROPY brief) closes. waitUntilIdle: it never closes, jumps or covers what the player has open; dropped past maxWaitMs, or once the player is inside or has heard the turn call. The net-mender only hosts it (Narrator[none], no portrait); his own talk is unchanged. Appended last.",
+              "eventPattern": "global_variable_changed:eh_briefing_done",
+              "condition": "value === true && globalVars.lodge_turn_on === true && globalVars.lodge_turn_heard !== true && globalVars.lodge_inside !== true",
+              "onceOnly": true,
+              "fireOnlyWhenLoaded": true,
+              "delayMs": 3500,
+              "conversationMode": "person-chat",
+              "targetKnot": "narrator_entropy",
+              "waitUntilIdle": true,
+              "maxWaitMs": 60000
             }
           ],
           "behavior": {
@@ -1002,7 +1019,7 @@
           "readable": true,
           "readDisplay": "gameDisplay",
           "addToNotes": false,
-          "text": "SALTGATE SOCIETY. MEMBERS' NIGHT.\n\nGuest lecture at nine: \"The Harbour and Its Dead\". Visitors by invitation.\n\nThe great door closes behind members at the bell, and does not open outward."
+          "text": "THE ATHENAEUM OF MARITIME ANTIQUITIES, INNSMOUTH. MEMBERS' NIGHT.\n\nGuest lecture at nine: \"The Harbour and Its Dead\". Visitors by invitation.\n\nThe great door closes behind members at the bell, and does not open outward."
         },
         {
           "type": "notes",
@@ -1218,7 +1235,7 @@
               "takeable": true,
               "droppable": true,
               "needsTag": "lodge_collection",
-              "observations": "A loose label from the Society's display case, in Delphine Oduya's hand. It goes back in the case, for good. Put it down well inside the bar, near her, never in a doorway."
+              "observations": "A loose label from the Athenaeum's display case, in Delphine Oduya's hand. It goes back in the case, for good. Put it down well inside the bar, near her, never in a doorway."
             },
             {
               "type": "clipboard",
@@ -1278,7 +1295,7 @@
               "takeable": true,
               "droppable": true,
               "needsTag": "lodge_collection",
-              "observations": "Another loose label from the Society's display case, in Delphine Oduya's hand. It goes back in the case, for good. Put it down well inside the bar, near her, never in a doorway."
+              "observations": "Another loose label from the Athenaeum's display case, in Delphine Oduya's hand. It goes back in the case, for good. Put it down well inside the bar, near her, never in a doorway."
             },
             {
               "type": "clipboard",
@@ -1450,14 +1467,14 @@
           "type": "pc",
           "id": "lodge_portal_pc",
           "name": "Members' portal PC",
-          "host": "RLYEH-PORTAL",
+          "host": "ATHENAEUM-PORTAL",
           "takeable": false,
           "position": {
             "x": 4.9375,
             "y": 6.5625, "elevation": 30
           },
           "sprite": "pc4",
-          "observations": "A PC that signs in to the Society's members' portal. A member's name and password open their profile.",
+          "observations": "A PC that signs in to the Athenaeum's members' portal. A member's name and password open their profile.",
           "routeFacts": ["lodge_quayle_o", "lodge_wrona_o"],
           "locked": true,
           "lockType": "login",
@@ -1478,7 +1495,7 @@
           "sprite": "comms_cabinet1",
           "takeable": false,
           "position": { "x": 2.3, "y": 2.6 },
-          "observations": "The mail relay for the Society's list, in an old cabinet with a lock you could pick.",
+          "observations": "The mail relay for the Athenaeum's list, in an old cabinet with a lock you could pick.",
           "routeFacts": ["lodge_oduya_m"],
           "locked": true,
           "lockType": "key",
@@ -1552,7 +1569,7 @@
               "name": "Mail link log",
               "sprite": "lodge_log_terminal1",
               "takeable": false,
-              "observations": "The front desk's log of clicks on links in the Society's mail. It logs what each member did with the link, and when.",
+              "observations": "The front desk's log of clicks on links in the Athenaeum's mail. It logs what each member did with the link, and when.",
               "minigameData": {
                 "logSource": "members_proxy",
                 "anomaly": { "rowId": "s1" },
@@ -1847,7 +1864,7 @@
           "takeable": true,
           "droppable": true,
           "needsTag": "lodge_collection",
-          "observations": "The first-edition catalogue, with Delphine Oduya's name in it. It goes back in the Society's display case, and stays there once she has put it away. Put it down well inside the bar, near her, never in a doorway."
+          "observations": "The first-edition catalogue, with Delphine Oduya's name in it. It goes back in the Athenaeum's display case, and stays there once she has put it away. Put it down well inside the bar, near her, never in a doorway."
         },
         {
           "type": "binders",
@@ -2272,7 +2289,7 @@
         {
           "type": "table",
           "id": "lodge_display_case",
-          "name": "Society display case",
+          "name": "Athenaeum display case",
           "takeable": false,
           "position": "as-type:display_case",
           "observations": "Old brass and yellowed cards under glass. The lamp inside hums, and your reflection hangs over the exhibits like a second visitor.",
@@ -2360,7 +2377,7 @@
               "name": "Saved session",
               "takeable": true,
               "readable": true,
-              "text": "A browser session left open on the AV laptop: the Society's forum, signed in."
+              "text": "A browser session left open on the AV laptop: the Athenaeum's forum, signed in."
             }
           ]
         },
@@ -2888,17 +2905,17 @@
             {
               "eventPattern": "npc_picked_up:lodge_lv_oduya_1",
               "cooldown": 0,
-              "bark": "Society things, on a bar? Never. They go back in the case."
+              "bark": "Lodge things, on a bar? Never. They go back in the case."
             },
             {
               "eventPattern": "npc_picked_up:lodge_lv_oduya_2",
               "cooldown": 0,
-              "bark": "Society things, on a bar? Never. They go back in the case."
+              "bark": "Lodge things, on a bar? Never. They go back in the case."
             },
             {
               "eventPattern": "npc_picked_up:lodge_lv_oduya_3",
               "cooldown": 0,
-              "bark": "Society things, on a bar? Never. They go back in the case."
+              "bark": "Lodge things, on a bar? Never. They go back in the case."
             },
             {
               "eventPattern": "npc_used:lodge_raffle_drum",
@@ -3330,7 +3347,7 @@
               "name": "Relay trace notes",
               "takeable": true,
               "readable": true,
-              "text": "A trace of the sale notices sent in Delphine Oduya's name: set up from a login on the Society's forum, then relayed through the lodge's own mail."
+              "text": "A trace of the sale notices sent in Delphine Oduya's name: set up from a login on the Athenaeum's forum, then relayed through the lodge's own mail."
             },
             {
               "type": "notes",
@@ -3562,7 +3579,7 @@
       },
       "npcs": [
           { "id": "tide_sleeper_walker", "displayName": "Sleepwalker", "npcType": "person", "position": { "x": 5.5, "y": 8.3 }, "spriteSheet": "sleepwalker_pyjamas",
-            "spriteTalk": "assets/characters/sleepwalker_pyjamas_headshot.png", "unlockableAvatar": false,
+            "spriteTalk": "assets/characters/sleepwalker_pyjamas_talk.png", "spriteVisemes": "assets/characters/sleepwalker_pyjamas_visemes.png", "unlockableAvatar": false,
             "storyPath": "scenarios/eh_lodge/ink/tide_sleeper.json", "currentKnot": "start",
             "_why": "T5 sleepwalker (pool sleeper): a nameless extra in striped pyjamas, never a suspect. Walks in from the bar to the terrace edge on tide_sleeper_warned and stands there until talked back to bed (tide_sleeper_home) or the server writes tide_sleeper_cost, when they step off into the sea.",
             "nonCombatant": true,
@@ -3865,9 +3882,9 @@
             {
               "type": "id_badge",
               "id": "lodge_keepsake_quayle",
-              "name": "Society badge",
+              "name": "Athenaeum badge",
               "takeable": true,
-              "observations": "An enamel Society badge, a ship's bell on a blue ground. A gift from the chair."
+              "observations": "An enamel Athenaeum badge, a ship's bell on a blue ground. A gift from the chair."
             }
           ],
           "needsHome": "lodge_quayle_handbag",
@@ -3948,7 +3965,7 @@
               "cooldown": 0,
               "addCapture": {
                 "targetId": "ded_l_quayle",
-                "roleLabel": "Society chair",
+                "roleLabel": "Athenaeum chair",
                 "kind": "credential",
                 "address": "h.quayle",
                 "host": "Members' Night raffle page",
@@ -3967,7 +3984,7 @@
               "_comment": "S7d: first punch after the accuse confirm (player-combat landPunch emits npc_attacked). Role-neutral bark; was the unreferenced <id>_accused knot.",
               "eventPattern": "npc_attacked:ded_l_quayle",
               "onceOnly": true,
-              "bark": "You think I'm one of them? Eleven years I've kept this Society afloat."
+              "bark": "You think I'm one of them? Eleven years I've kept the Athenaeum afloat."
             },
             {
               "_comment": "slice 3: a failed book-praise trick; the chair says so across the library (text only, no voice)",
@@ -4220,7 +4237,7 @@
               "name": "Mail client",
               "takeable": true,
               "readable": true,
-              "text": "The Society's list mail, newest first, with the sent folder under it."
+              "text": "The Athenaeum's list mail, newest first, with the sent folder under it."
             }
           ]
         },
@@ -4267,16 +4284,16 @@
           "type": "notes",
           "id": "lodge_society_shelf",
           "_why": "setup for the Quayle praise: a shelf card that names her book, title only; reading it sets the global that opens her hub option",
-          "name": "Society shelf card",
+          "name": "Athenaeum shelf card",
           "takeable": false,
           "readable": true,
           "addToNotes": false,
           "position": { "x": 7.6, "y": 2.7 },
-          "observations": "A card on the shelf of Society publications.",
+          "observations": "A card on the shelf of Athenaeum publications.",
           "triggerOnInteract": [
             {"type": "set_global", "key": "lodge_quayle_book_seen", "value": true}
           ],
-          "text": "SOCIETY PUBLICATIONS\n\nProceedings of the Tidemark Chapter, 1998 to date.\nThe Drowned Parishes of the Tidemark Coast, by H. Quayle.\nA Short History of the Seamen's Chapel."
+          "text": "ATHENAEUM PUBLICATIONS\n\nProceedings of the Tidemark Chapter, 1998 to date.\nThe Drowned Parishes of the Tidemark Coast, by H. Quayle.\nA Short History of the Seamen's Chapel."
         },
         {
           "type": "osint-workstation",
@@ -4342,7 +4359,7 @@
               "name": "Chapter summons",
               "takeable": true,
               "readable": true,
-              "text": "TIDEMARK CHAPTER. To Prof. H. Quayle, Tidemark degree: you are summoned to the chapter meeting after Members' Night."
+              "text": "TIDEMARK CHAPTER, ATHENAEUM OF MARITIME ANTIQUITIES. To Prof. H. Quayle, Tidemark degree: the chapter committee meets after Members' Night."
             }
           ]
         },
@@ -5893,7 +5910,10 @@
           "takeable": false,
           "position": { "x": 10.0, "y": 1.0 },
           "sprite": "plaque1",
-          "observations": "A bronze plaque on the back wall, over the sunken font: the circle's words, worn smooth by fingers. The font below it brims with seawater that has no way in. The tide gate's panel is set in the wall to the east."
+          "observations": "A bronze plaque on the back wall, over the sunken font: the circle's words, worn smooth by fingers. The font below it brims with seawater that has no way in. The tide gate's panel is set in the wall to the east.",
+          "observationVariants": [
+            { "condition": "globalVars.lodge_order_named === true", "value": "A bronze plaque on the back wall, over the sunken font: the Order's words, worn smooth by fingers. The font below it brims with seawater that has no way in. The tide gate's panel is set in the wall to the east." }
+          ]
         },
         {
           "type": "notes",
@@ -5973,7 +5993,8 @@ CREDITS
   "creditsTheme": "cyber",
   "creditsOverlay": {
     "operation": "MEMBERS' NIGHT",
-    "ticker": ["HARBOUR SOCIETY INCIDENT REVIEW", "TIDE TABLES UNDER REVIEW", "NO FURTHER ACTION"]
+    "name": "Eldritch Hacker: Cthulhu Below",
+    "ticker": ["ATHENAEUM INCIDENT REVIEW", "TIDE TABLES UNDER REVIEW", "NO FURTHER ACTION"]
   },
   "exportGlobals": ["eh_lodge_wrong_calls", "eh_lodge_missed", "eh_lodge_solved", "eh_lodge_tide", "lodge_grade", "lodge_lost_ids",
     "eh_lodge_t_default_logins", "eh_lodge_t_missing_updates", "eh_lodge_t_guessable_passwords", "eh_lodge_t_shared_accounts", "eh_lodge_t_leftover_accounts",
@@ -6013,13 +6034,17 @@ CREDITS
             { "text": "Your handler: One of the circle was still free when the rite began. No innocent member was knocked out.", "condition": "globalVars.lodge_grade === 'costly' && globalVars.pq_wrong_kos === 0 && globalVars.pq_altar_waves === 0" },
             { "text": "Your handler: You ran an errand for one of the circle tonight. No innocent member was knocked out.", "condition": "globalVars.lodge_grade === 'costly' && globalVars.pq_altar_waves === 1" },
             { "text": "Your handler: You stopped the rite, but two of the circle were still free when it began. No innocent member was knocked out.", "condition": "globalVars.lodge_grade === 'grim' && globalVars.pq_wrong_kos === 0 && globalVars.pq_altar_waves === 0" },
-            { "text": "Your handler: You stopped the rite, but you got too many calls wrong tonight.", "condition": "globalVars.lodge_grade === 'grim' && globalVars.pq_wrong_kos !== 0 || globalVars.lodge_grade === 'grim' && globalVars.pq_altar_waves !== 0" }
+            { "text": "Your handler: You stopped the rite, but you got too many calls wrong tonight.", "condition": "globalVars.lodge_grade === 'grim' && globalVars.pq_wrong_kos !== 0 || globalVars.lodge_grade === 'grim' && globalVars.pq_altar_waves !== 0" },
+            { "text": "SAFETYNET has filed it as a blocked storm drain. The council has been asked to check the pumps." }
           ]
         },
         "credits": [
           { "text": "CASE CLOSED", "style": "title" },
           { "text": "MEMBERS' NIGHT", "style": "subtitle" },
+          { "text": "Eldritch Hacker: Cthulhu Below", "style": "entry" },
           { "text": "" },
+          { "text": "The plaque over the font read: THE ESOTERIC ORDER OF SUNKEN STARS.", "style": "entry", "condition": "globalVars.lodge_order_named !== true && globalVars.lodge_fed !== true" },
+          { "text": "The Order's rite failed tonight.", "style": "entry", "condition": "globalVars.lodge_fed !== true" },
           { "text": "The circle was too few, and the sea took Dagon back.", "style": "entry", "condition": "globalVars.eh_lodge_missed === 0" },
           { "text": "The circle still had voices to spare.", "style": "warning", "condition": "globalVars.eh_lodge_missed !== 0" },
           { "text": "What would have stopped the forum lure: MFA on the forum host, and not sharing the admin login.", "style": "entry", "condition": "globalVars.lodge_lure_forum_landed === true" },
@@ -6028,8 +6053,8 @@ CREDITS
           { "text": "The tide came in early.", "style": "warning", "condition": "globalVars.eh_lodge_tide === 1 || globalVars.eh_lodge_tide === 2" },
           { "text": "Full tide. It very nearly had you.", "style": "warning", "condition": "globalVars.eh_lodge_tide === 3" },
 <%= member_credits %>
-          { "text": "Your handler: Dagon's gone back down. I'll file him under weather.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 0" },
-          { "text": "Your handler: He's gone back down, at least. I'll write that down, and nobody will believe it.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 1 || globalVars.eh_lodge_tide === 2" },
+          { "text": "Your handler: Dagon's gone back down. Low water helped.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 0" },
+          { "text": "Your handler: He's gone back down, at least. It was closer than I'd like.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 1 || globalVars.eh_lodge_tide === 2" },
           { "text": "Your handler: You walked away from Father Dagon. I'd rather not do that again.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 3" },
           { "section": "WHAT YOU USED", "lines": [
             { "text": "You opened a member's bag while they were busy elsewhere. A bag that goes where its owner goes keeps its secrets.", "condition": "globalVars.lodge_se_bag" },
@@ -6047,7 +6072,7 @@ CREDITS
           { "text": "A caller wanted the members list. You kept it in the lodge.", "style": "entry", "condition": "globalVars.tide_caller_checked === true && globalVars.tide_caller_list_out !== true" },
           { "text": "A sleepwalker nearly walked into the sea. You led them back to bed.", "style": "entry", "condition": "globalVars.tide_sleeper_home === true" },
           <%# Task lodge_case_solved completes only at go-below with no mistakes, which is exactly grade clean %>
-          { "text": "Missed: accuse every cultist, and no innocent.", "style": "warning", "condition": "globalVars.lodge_grade !== 'clean'" }
+          { "text": "Missed: accuse everyone in on it, and no innocent.", "style": "warning", "condition": "globalVars.lodge_grade !== 'clean'" }
         ]
       }<% if cp_fed %>,
       <%# The cult penalty's LOST ending (CULT_PENALTY §3, §4): the fed cutscene ends by setting lodge_lost (or a fallback timer does). Exclusive with the
@@ -6067,13 +6092,16 @@ CREDITS
         "statusText": "LOST",
         "closingCard": {
           "lines": [
-            { "text": "The rite was finished. Father Dagon took the lodge and everything in it." }
+            { "text": "The rite was finished. Father Dagon took the lodge and everything in it." },
+            { "text": "SAFETYNET has filed it as a blocked storm drain. The council has been asked to check the pumps." }
           ]
         },
         "credits": [
           { "text": "MEMBERS' NIGHT", "style": "title" },
           { "text": "LOST", "style": "subtitle" },
+          { "text": "Eldritch Hacker: Cthulhu Below", "style": "entry" },
           { "text": "" },
+          { "text": "The circle under the Athenaeum called itself the Esoteric Order of Sunken Stars.", "style": "entry" },
 <%= member_credits.sub(/,\z/, '') %>
           ,{ "section": "WHAT YOU USED", "lines": [
             { "text": "You opened a member's bag while they were busy elsewhere. A bag that goes where its owner goes keeps its secrets.", "condition": "globalVars.lodge_se_bag" },
@@ -6089,7 +6117,7 @@ CREDITS
           { "text": "A caller wanted the members list. You kept it in the lodge.", "style": "entry", "condition": "globalVars.tide_caller_refused === true && globalVars.tide_caller_list_out !== true" },
           { "text": "A caller wanted the members list. You kept it in the lodge.", "style": "entry", "condition": "globalVars.tide_caller_checked === true && globalVars.tide_caller_list_out !== true" },
           { "text": "A sleepwalker nearly walked into the sea. You led them back to bed.", "style": "entry", "condition": "globalVars.tide_sleeper_home === true" },
-          { "text": "Missed: accuse every cultist, and no innocent.", "style": "warning", "condition": "globalVars.lodge_grade !== 'clean'" }
+          { "text": "Missed: accuse everyone in on it, and no innocent.", "style": "warning", "condition": "globalVars.lodge_grade !== 'clean'" }
         ]
       }<% end %>
     ]
@@ -6264,7 +6292,7 @@ CREDITS
   "social": {
     "trackLogReads": true,
     "osint": {
-      "title": "The Society's forum and Tidings",
+      "title": "The Athenaeum's forum and Tidings",
       "pinHints": true,
       "pinLabel": "Note this",
       "pinFactsOnly": true,
@@ -6273,8 +6301,8 @@ CREDITS
       "sites": [
         {
           "id": "lodge_forum",
-          "name": "Society forum",
-          "url": "forum.rlyeh-society.example",
+          "name": "Athenaeum forum",
+          "url": "forum.athenaeum-maritime.example",
           "type": "company-site",
           "logo": false,
           "pages": [
@@ -6372,7 +6400,7 @@ CREDITS
       {
         "id": "ded_l_quayle",
         "name": "Prof. Harriet Quayle",
-        "role": "Society chair"
+        "role": "Athenaeum chair"
       },
       {
         "id": "ded_l_menon",
@@ -7435,7 +7463,13 @@ CREDITS
           "maxRangeProven": [
             1,
             2
-          ]
+          ],
+          "questConfirm": {
+            "heading": "",
+            "body": "Give <item> to <name>? You can't take it back. If they're in the circle, this helps the rite.",
+            "confirm": "Hand it over",
+            "cancel": "Keep it"
+          }
         },
         "tide": {
           "reveal": 20,
@@ -7790,7 +7824,7 @@ CREDITS
           }
         },
         "texts": [
-          {"id": "lodge_item_60", "field": "text", "member": "ded_l_quayle", "slot": "O", "mark": "FORUM, latest posts, printed at the catalogue PC.\n\nPosted by: the Chair of the Tidemark chapter, posting as a handle.", "clean": {"own_name": "FORUM, latest posts, printed at the catalogue PC.\n\nPosted by: Prof. H. Quayle, Chair of the Tidemark chapter."}},
+          {"id": "lodge_item_60", "field": "text", "member": "ded_l_quayle", "slot": "O", "mark": "FORUM, latest posts, printed at the catalogue PC.\n\nPosted by: the Chair of the Tidemark chapter, posting as a handle.", "clean": {"own_name": "FORUM, latest posts, printed at the catalogue PC.\n\nPosted by: Prof. H. Quayle, Chair of the Athenaeum's Tidemark chapter."}},
           {"id": "lodge_item_61", "field": "text", "member": "ded_l_wrona", "slot": "O", "mark": "FORUM DIRECTORY, moderator lookup, printed at the catalogue PC.\n\nSign-in record, T. Wrona: an account, on the Below board.", "clean": {"not_on_forum": "FORUM DIRECTORY, moderator lookup, printed at the catalogue PC.\n\nSign-in record, T. Wrona: no account."}},
           {"id": "lodge_item_46", "field": "text", "member": "ded_l_hargreaves", "slot": "O", "mark": "Photo info, zoomed: her one shot of the door, stamped 20:30.\n\nUploaded from the forum app, under a handle.", "clean": {"own_name": "Photo info, zoomed: her one shot of the door, stamped 20:30.\n\nUploaded from the forum app as Mei Lin Hargreaves.", "not_on_forum": "Photo info, zoomed: her one shot of the door, stamped 20:30.\n\nUploaded to Tidings only. No forum account is signed in."}},
           {"id": "lodge_item_18", "field": "text", "member": "ded_l_hargreaves", "slot": "W", "mark": "\"creepy door!!\" A dark door with a brass plate, stamped 20:30.\n\nLocation history, 21:13: the vestry reader.", "clean": {"in_library": "\"creepy door!!\" A dark door with a brass plate, stamped 20:30.\n\nLocation history, 21:13: the library."}},
@@ -7846,14 +7880,14 @@ CREDITS
           {
             "id": "lodge_hs_wrona_quayle_own_name",
             "saysGlobal": "lodge_hs_mark_wrona_quayle_own_name",
-            "said": { "mark": "Says she opened the rite-moved link", "clean": "Says she left the rite-moved link alone" },
+            "said": { "mark": "Says she opened the change-of-plan link", "clean": "Says she left the change-of-plan link alone" },
             "dealFrom": {
               "subject": "ded_l_quayle",
               "slot": "M"
             },
             "text": {
-              "mark": "Quayle followed the rite-moved link, I heard.",
-              "clean": "Quayle ignored the rite-moved link, I heard."
+              "mark": "Quayle followed the change-of-plan link, I heard.",
+              "clean": "Quayle ignored the change-of-plan link, I heard."
             },
             "debriefText": "The rumour about Quayle was wrong."
           },
@@ -7902,14 +7936,14 @@ CREDITS
           {
             "id": "lodge_hs_quayle_oduya_own_name",
             "saysGlobal": "lodge_hs_mark_quayle_oduya_own_name",
-            "said": { "mark": "Opened the rite-moved link", "clean": "Left the rite-moved link alone" },
+            "said": { "mark": "Opened the change-of-plan link", "clean": "Left the change-of-plan link alone" },
             "dealFrom": {
               "subject": "ded_l_oduya",
               "slot": "M"
             },
             "text": {
-              "mark": "Delphine followed the rite-moved link, I heard.",
-              "clean": "Delphine ignored the rite-moved link, I heard."
+              "mark": "Delphine followed the change-of-plan link, I heard.",
+              "clean": "Delphine ignored the change-of-plan link, I heard."
             },
             "debriefText": "The rumour about Delphine was wrong."
           },
@@ -8709,9 +8743,9 @@ CREDITS
            "marked": true,
           "slot": "M",
           "icon": "envelope-out",
-          "label": "Followed the rite-moved link",
+          "label": "Followed the change-of-plan link",
           "short": "Followed link",
-          "clause": "followed the rite-moved link"
+          "clause": "followed the change-of-plan link"
         },
         "m_unopened": {
           "slot": "M",
@@ -8730,7 +8764,7 @@ CREDITS
         {
           "id": "cultist",
           "label": "Cultist",
-          "text": "Two of these four signs: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, followed the rite-moved link.",
+          "text": "Two of these four signs: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, opened the fake change-of-plan link.",
           "parts": {
             "join": "all",
             "items": [
@@ -8824,13 +8858,13 @@ CREDITS
         "rigidity": "light",
         "wrongNameClosesTalk": true,
         "disclosure": "brief",
-        "briefText": "Help a member with their errand and their file fills in, but if they serve Dagon, you have helped the rite. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Every cultist you beat is one fewer voice at the rite, and the tide drops. The higher the tide when you go below, the stronger Dagon is.",
+        "briefText": "Help a member with their errand and their file fills in, but if they're in on it, you have helped them. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Everyone in on it that you beat is one fewer on their side, and the tide drops. The higher the tide when you go below, the harder it gets.",
         "solvedTask": "lodge_case_solved",
         "solvedTaskLost": "verdict",
         "scoreLine": true,
         "retry": 0
       },
-      "closeRoute": "How this case closes: once every cultist is unmasked, the way down to the rite opens.",
+      "closeRoute": "How this case closes: once everyone in on it is unmasked, the way down opens.",
       "closeHint": "Your handler will call you down when the circle is sealed. Finish what you want to finish up here first.",
       "onEarn": {
         "lodge_quayle_w": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Prof. Harriet Quayle" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Where" } ],
@@ -8859,8 +8893,8 @@ CREDITS
       "countTip": true,
       "witnesses": ["ded_l_barman"],
       "strings": {
-        "searchNothing": "Nothing on <name> about the cult.",
-        "keyHeading": "The circle's signs",
+        "searchNothing": "Nothing on <name> about the case.",
+        "keyHeading": "The four signs",
         "keyMark": "A sign is a kind of find with a star below. Any other find is only a fact.",
         "legendHeading": "What the icons mean",
         "legendStar": "Star: this kind of find is a sign.",
@@ -8887,7 +8921,7 @@ CREDITS
       "accounts": [
         {
           "id": "lodge_guest",
-          "address": "guest@rlyeh-society.example",
+          "address": "guest@athenaeum-maritime.example",
           "displayName": "Guest account",
           "kind": "given",
           "person": null,
@@ -8896,7 +8930,7 @@ CREDITS
         },
         {
           "id": "lodge_gwen_mail",
-          "address": "gwen@rlyeh-society.example",
+          "address": "gwen@athenaeum-maritime.example",
           "displayName": "Gwen Pryce",
           "kind": "given",
           "person": "ded_l_steward",
@@ -8905,7 +8939,7 @@ CREDITS
         },
         {
           "id": "lodge_menon_mail",
-          "address": "webmaster@rlyeh-society.example",
+          "address": "webmaster@athenaeum-maritime.example",
           "displayName": "Ravi Menon",
           "kind": "found",
           "person": "ded_l_menon",
@@ -8925,7 +8959,7 @@ CREDITS
         },
         {
           "id": "lodge_quayle_mail",
-          "address": "h.quayle@rlyeh-society.example",
+          "address": "h.quayle@athenaeum-maritime.example",
           "displayName": "Prof. Harriet Quayle",
           "kind": "found",
           "person": "ded_l_quayle",
@@ -8961,7 +8995,7 @@ CREDITS
           "id": "lodge_c_webmaster",
           "name": "R. Menon (forum webmaster)",
           "addresses": [
-            "webmaster@rlyeh-society.example"
+            "webmaster@athenaeum-maritime.example"
           ],
           "role": "Runs the members' forum",
           "targetId": "lodge_lure_forum"
@@ -8981,8 +9015,8 @@ CREDITS
         {
           "id": "lodge_q_reset_mail",
           "mailbox": "lodge_quayle",
-          "from": { "name": "Lodge IT desk", "address": "it@rlyeh-society.example" },
-          "to": "h.quayle@rlyeh-society.example",
+          "from": { "name": "Lodge IT desk", "address": "it@athenaeum-maritime.example" },
+          "to": "h.quayle@athenaeum-maritime.example",
           "subject": "Your password has been reset",
           "body": "Your password was reset at your request. Sign in with the new one the desk gave you, then change it.\n\nLodge IT desk",
           "time": "19:40",
@@ -8992,8 +9026,8 @@ CREDITS
         {
           "id": "lodge_q_talk_mail",
           "mailbox": "lodge_quayle",
-          "from": { "name": "Siobhan Doyle", "address": "secretary@rlyeh-society.example" },
-          "to": "h.quayle@rlyeh-society.example",
+          "from": { "name": "Siobhan Doyle", "address": "secretary@athenaeum-maritime.example" },
+          "to": "h.quayle@athenaeum-maritime.example",
           "subject": "Thursday's lectern talk",
           "body": "The talk is booked for tonight. The slides are on the laptop in the cupboard under the lectern, in the hall. The lock sticks, so ask the desk if it will not open. Tea is at the bar afterwards.\n\nSiobhan",
           "time": "18:40",
@@ -9007,16 +9041,16 @@ CREDITS
             "name": "Tidewater Web Hosting",
             "address": "billing@tidewater-hosting.example"
           },
-          "to": "guest@rlyeh-society.example",
+          "to": "guest@athenaeum-maritime.example",
           "subject": "Hosting renewal for the members' forum",
-          "body": "Hello,\n\nThe hosting plan for the Society's members' forum renews on Friday. Renewals are confirmed by the forum's webmaster, webmaster@rlyeh-society.example. This notice came to the guest address by mistake.\n\nTidewater Web Hosting",
+          "body": "Hello,\n\nThe hosting plan for the Athenaeum's members' forum renews on Friday. Renewals are confirmed by the forum's webmaster, webmaster@athenaeum-maritime.example. This notice came to the guest address by mistake.\n\nTidewater Web Hosting",
           "time": "19:05",
           "unread": true,
           "folder": "inbox",
           "highlights": [
             {
               "id": "lodge_h_hosting",
-              "text": "hosting plan for the Society's members' forum renews on Friday",
+              "text": "hosting plan for the Athenaeum's members' forum renews on Friday",
               "grants": "lodge_forum_host"
             }
           ]
@@ -9025,10 +9059,10 @@ CREDITS
           "id": "lodge_g_newsletter",
           "mailbox": "lodge_guest",
           "from": {
-            "name": "Rlyeh Society",
-            "address": "news@rlyeh-society.example"
+            "name": "The Athenaeum",
+            "address": "news@athenaeum-maritime.example"
           },
-          "to": "guest@rlyeh-society.example",
+          "to": "guest@athenaeum-maritime.example",
           "subject": "Members' Night: who to ask",
           "body": "Welcome to Members' Night.\n\nOur benefactor, Delphine Oduya, takes collectors' enquiries about her antiquarian stock, so ask her about a first edition. Refreshments are at the bar.\n\nThe Committee",
           "time": "19:20",
@@ -9049,7 +9083,7 @@ CREDITS
             "name": "Tideline Access Systems",
             "address": "support@tideline-access.example"
           },
-          "to": "webmaster@rlyeh-society.example",
+          "to": "webmaster@athenaeum-maritime.example",
           "subject": "Reader enrolment confirmed",
           "body": "Hello,\n\nThe vestry door reader now has three members' prints enrolled. Anyone else must use the keypad.\n\nTideline Access Systems",
           "time": "17:40",
@@ -9060,12 +9094,12 @@ CREDITS
           "id": "lodge_g_rite_time",
           "mailbox": "lodge_guest",
           "from": {
-            "name": "Rlyeh Society",
-            "address": "news@rlyeh-society.example"
+            "name": "The Athenaeum",
+            "address": "news@athenaeum-maritime.example"
           },
-          "to": "guest@rlyeh-society.example",
+          "to": "guest@athenaeum-maritime.example",
           "subject": "Tonight: rite moved to 21:40",
-          "body": "Members,\n\nTonight's late item has moved to 21:40. Details are on the members' page: rlyeh-society.example/rite-time\n\nThe Committee",
+          "body": "Members,\n\nTonight's late item has moved to 21:40. Details are on the members' page: athenaeum-maritime.example/rite-time\n\nThe Committee",
           "time": "20:15",
           "unread": true,
           "folder": "inbox"
@@ -9073,8 +9107,8 @@ CREDITS
         {
           "id": "lodge_gw_verify",
           "mailbox": "lodge_gwen",
-          "from": { "name": "Lodge office", "address": "office@rlyeh-society.example" },
-          "to": "gwen@rlyeh-society.example",
+          "from": { "name": "Lodge office", "address": "office@athenaeum-maritime.example" },
+          "to": "gwen@athenaeum-maritime.example",
           "subject": "Please verify the cloakroom card system",
           "body": "Gwen,\n\nThe cloakroom hatch moves to the new card system tonight. The Mail link log on this PC shows who has followed the link in tonight's notice to members. Please check it, and tell the office if anything looks wrong.\n\nLodge office",
           "time": "20:12",
@@ -9084,10 +9118,10 @@ CREDITS
         {
           "id": "lodge_gw_rite_time",
           "mailbox": "lodge_gwen",
-          "from": { "name": "Rlyeh Society", "address": "news@rlyeh-society.example" },
-          "to": "gwen@rlyeh-society.example",
+          "from": { "name": "The Athenaeum", "address": "news@athenaeum-maritime.example" },
+          "to": "gwen@athenaeum-maritime.example",
           "subject": "Tonight: rite moved to 21:40",
-          "body": "Members,\n\nTonight's late item has moved to 21:40. Details are on the members' page: rlyeh-society.example/rite-time\n\nThe Committee",
+          "body": "Members,\n\nTonight's late item has moved to 21:40. Details are on the members' page: athenaeum-maritime.example/rite-time\n\nThe Committee",
           "time": "20:15",
           "unread": true,
           "folder": "inbox"
@@ -9097,9 +9131,9 @@ CREDITS
           "mailbox": "lodge_menon",
           "from": {
             "name": "Forum software",
-            "address": "noreply@rlyeh-forum.example"
+            "address": "noreply@athenaeum-forum.example"
           },
-          "to": "webmaster@rlyeh-society.example",
+          "to": "webmaster@athenaeum-maritime.example",
           "subject": "Weekly digest for the moderators",
           "body": "Weekly digest.\n\nThis week 14 posts went out. Two threads are awaiting moderation.\n\nForum software",
           "time": "08:00",
@@ -9195,7 +9229,7 @@ CREDITS
     "phishTargets": [
       {
         "id": "lodge_lure_forum",
-        "address": "webmaster@rlyeh-society.example",
+        "address": "webmaster@athenaeum-maritime.example",
         "displayName": "Ravi Menon",
         "role": "Forum webmaster",
         "subjects": [
@@ -9348,7 +9382,7 @@ CREDITS
           "missed": "Auto-reply: I deal in antiquarian books only. Try a reason that fits."
         },
         "hints": [
-          "She is known for one trade. The Society's newsletter in the guest mailbox names it."
+          "She is known for one trade. The Athenaeum's newsletter in the guest mailbox names it."
         ],
         "outcome": {
           "setGlobal": {
@@ -9398,7 +9432,7 @@ CREDITS
   "doom": {
     "_why": "L6 (EH_LODGE_PLAN 10.1, DOOM_BAR_DESIGN DB-I): the tide bar. Rises are named sources applied by the server (the quest and accusation outcome lists, such as wronged_<member> and helped_<member>: never in a client list) and by Kwame's client trigger (word_out). Every outcome-list doom_add, every handler line (a hint) and the rite's confirm carry the finale guard (checklist 18; probe P8): going below moves no tide and offers nothing after itself. Drift's own rise stops at 35, below the first mark (D18).",
     "label": "Tide",
-    "description": "Knocking out the wrong person, and helping the circle, bring the tide in. Helping the honest and beating the circle push it back. It also creeps up on its own as time passes, 0.6 ft at most. The higher it is when you go below, the stronger the thing below is.",
+    "description": "Knocking out the wrong person, and helping anyone who's in on it, bring the tide in. Helping the honest and beating the guilty push it back. It also creeps up on its own as time passes, 0.6 ft at most. The higher it is when you go below, the harder it goes for you down there.",
     "style": "tide",
     "icon": "wave",
     "max": 100,
@@ -9511,17 +9545,17 @@ CREDITS
     },
     "thresholds": [
       {
-        "id": "stirs", "at": 50, "label": "Wave: robes on the stair", "icon": "wave",
+        "id": "stirs", "at": 50, "label": "Wave: trouble on the stairs", "icon": "wave",
         "toast": "Your handler: \"Past the wave. Robes on the vestry stairs now, and somebody's ironed them. Dagon wakes stronger.\"",
         "actions": []
       },
       {
-        "id": "robes", "at": 70, "label": "Eye: the thing below will be awake", "icon": "eye",
+        "id": "robes", "at": 70, "label": "Eye: a harder fight below", "icon": "eye",
         "toast": "Your handler: \"Past the eye. Dagon will be awake when you get down there.\"",
         "actions": []
       },
       {
-        "id": "rite", "at": 100, "label": "Skull: the rite begins", "icon": "skull",
+        "id": "rite", "at": 100, "label": "Skull: too late, it begins", "icon": "skull",
         "toast": "Your handler: \"The skull. The rite's begun. There's singing on this line, and I'm nowhere near the sea.\"",
         "actions": [ { "type": "open_rite" } ]
       }
@@ -9547,7 +9581,7 @@ CREDITS
           "weaknesses": [
             { "id": "maker_account", "class": "default_creds", "family": "default", "severity": "medium",
               "unconfirmed": "Nobody seems to have set up its settings page. Check: when its account was made.",
-              "summary": "Its only settings account was made months before the Society bought the printer.",
+              "summary": "Its only settings account was made months before the Athenaeum bought the printer.",
               "grants": { "record": true } },
             { "id": "team_account", "class": "weak_auth", "family": "shared", "severity": "medium",
               "unconfirmed": "Its sign-ins tonight look too busy for one person. Check: where they came from.",
@@ -9837,6 +9871,9 @@ CREDITS
     "lodge_cloak_bulb": false,
     "lodge_gone_below": false,
     "lodge_inside": false,
+    "lodge_turn_on": true,
+    "lodge_turn_heard": false,
+    "lodge_turn_rung": false,
     "lodge_porch_never": false,
     "eh_by_sea": false,
     "lodge_stair_held": false,
@@ -9850,6 +9887,7 @@ CREDITS
     "lodge_gate_closed": false,
     "lodge_rite_ended": false,
     "lodge_ending": false,
+    "lodge_order_named": false,
 <% if cp_fed %>    "lodge_fed": false, "lodge_grade": "", "lodge_lost_ids": "",
     "lodge_fed_below": false,
     "lodge_fed_speaks": false,
@@ -10289,7 +10327,7 @@ CREDITS
               "lodge_portal_oduya": true
             }
           },
-          "text": "Members' portal. Profile for D. Oduya.\n\nForum name: not shown on the profile.\nSubscription paid to March. Member since 2012.\nMail: sent through the Society's mail relay, in the cabinet here in the foyer."
+          "text": "Members' portal. Profile for D. Oduya.\n\nForum name: not shown on the profile.\nSubscription paid to March. Member since 2012.\nMail: sent through the Athenaeum's mail relay, in the cabinet here in the foyer."
         }
       ]
     },
@@ -10342,7 +10380,7 @@ CREDITS
     {
       "aimId": "lodge_members_night",
       "title": "Members' Night",
-      "description": "Work out who belongs to the circle, and deal with them.",
+      "description": "Work out which members are in on it, and deal with them.",
       "status": "active",
       "order": 0,
       "tasks": [
@@ -10360,7 +10398,7 @@ CREDITS
         },
         {
           "taskId": "lodge_open_way",
-          "title": "Unmask every cultist, or do an errand for an honest member",
+          "title": "Unmask everyone in on it, or do an errand for an honest member",
           "type": "manual",
           "status": "active"
         },
@@ -10372,7 +10410,7 @@ CREDITS
         },
         {
           "taskId": "lodge_case_solved",
-          "title": "Accuse every cultist, and no innocent",
+          "title": "Accuse everyone in on it, and no innocent",
           "type": "manual",
           "skippedLabel": "lost",
           "optional": true,
@@ -12459,6 +12497,11 @@ CREDITS
     {"id": "lodge_deep_a_armed_t", "startOnGlobal": "lodge_deep_a_armed", "delayMs": 400, "holdWhileGlobal": ["tide_guest_on_terrace", "tide_sleeper_beast_up"],"waitUntilIdle": true, "waitForScreens": true, "settleMs": 600, "quietMs": 5700, "holdCardsUntil": {"global": "lodge_ko_deep_a", "maxMs": 60000}, "condition": "!globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": {"lodge_deep_a_line": true}},
     {"id": "lodge_deep_a_line_t", "condition": "!globalVars.lodge_gone_below && !globalVars.deduction_closed", "startOnGlobal": "lodge_deep_a_line", "delayMs": 2200, "waitUntilIdle": true, "waitForScreens": true, "setGlobal": {"lodge_deep_a_lamp_out": true}, "actions": [{"type": "play_sound", "sound": "body_fall"}]},
     {"id": "lodge_deep_a_lamp_t", "condition": "!globalVars.lodge_gone_below && !globalVars.deduction_closed", "startOnGlobal": "lodge_deep_a_lamp_out", "delayMs": 1000, "waitUntilIdle": true, "waitForScreens": true, "setGlobal": {"lodge_deep_a_turned": true, "lodge_eddie_gone": true}, "actions": [{"type": "reveal_hostiles", "npcs": ["ded_l_early_deep_a"]}]},
-    {"id": "lodge_eddie_go_catchup_t", "_why": "Sent out but the walk never ran (bar not loaded, or a reload): he still leaves the bar. Held while a chat is open.", "startOnGlobal": "lodge_eddie_go", "delayMs": 20000, "waitUntilIdle": true, "condition": "!globalVars.lodge_eddie_left_bar && !globalVars.lodge_eddie_gone", "setGlobal": {"lodge_eddie_left_bar": true}}<% end %>
+    {"id": "lodge_eddie_go_catchup_t", "_why": "Sent out but the walk never ran (bar not loaded, or a reload): he still leaves the bar. Held while a chat is open.", "startOnGlobal": "lodge_eddie_go", "delayMs": 20000, "waitUntilIdle": true, "condition": "!globalVars.lodge_eddie_left_bar && !globalVars.lodge_eddie_gone", "setGlobal": {"lodge_eddie_left_bar": true}}<% end %>,
+    <%# The Order's name (NAMES-BUILD item 3): not on entry, where a fight starts at once, but in the quiet after it is won. Dagon down is the only
+        way to arm the tide gate, so every route to the gate passes here, a skipped fight included. It waits out any fight still going, open
+        screens and chats; a fed game never gets it (it never has Dagon down, and the condition says so). Saved as fired, and lodge_order_named
+        guards a replay after a reload. A player who closes the gate first gets the words in the win credits instead (lodge_order_named !== true). %>
+    {"id": "lodge_order_words_t", "startOnGlobal": "lodge_dreamer_down", "delayMs": 1500, "waitUntilIdle": true, "waitForScreens": true, "settleMs": 1500, "waitOutCombat": true, "cancelOnGlobal": "lodge_gate_closed", "condition": "globalVars.lodge_fed !== true && globalVars.lodge_order_named !== true && globalVars.lodge_gate_closed !== true", "setGlobal": {"lodge_order_named": true}, "actions": [{"type": "hint", "title": "", "message": "Now it's quiet, you can read the worn plaque over the font: THE ESOTERIC ORDER OF SUNKEN STARS. So that's who meets under the Athenaeum."}]}
   ]
 }

@@ -274,7 +274,7 @@ Ravi Menon: Could you get the stick out? #set_global:pq_ded_l_menon_taken:true
 
 = topics
 + {not menon_lecture_heard and not ded_l_menon_cold and not menon_went_cold} [How's the lecture going, from back here?] -> menon_talk_lecture
-+ {not menon_site_heard and not ded_l_menon_cold and not menon_went_cold} [You run the Society's website?] -> menon_talk_site
++ {not menon_site_heard and not ded_l_menon_cold and not menon_went_cold} [You run the Athenaeum's website?] -> menon_talk_site
 + {not menon_doors_heard and not ded_l_menon_cold and not menon_went_cold} [Did you put in the door system too?] -> menon_talk_doors
 + {not se_intel_lodge_menon_online and not ded_l_menon_cold and not menon_went_cold and not ded_l_menon_show_refused} [Can I see how the forum works behind the scenes?] -> menon_show
 + {hearsay_dealt and not menon_ask_shut and not se_intel_lodge_hs_menon_wrona_flask and not ded_l_menon_cold and not menon_went_cold and not ded_l_menon_gossip_refused} [Who here likes a drink on the quiet?] -> menon_gossip
@@ -491,9 +491,8 @@ Narrator: You hold it, but a step is still open. The casebook's Quests page show
     -> hub.topics
 }
 Ravi Menon: You got it out? Let me see.
-Narrator: Give Ravi the stick? If he's in the circle, this helps the rite.
-+ [Not yet.] -> hub.topics
-+ [Give him the stick.] -> menon_give
+// The questConfirm popup (roleSets.rules) asks before the #quest tag sends, so the ink asks nothing here.
+-> menon_give
 
 === menon_give ===
 Narrator: You hold out the stick. #quest:ded_l_menon
@@ -517,6 +516,8 @@ Ravi Menon: I've unlocked my flight case, by the desk. The rack label sheet in i
     }
 - pq_ded_l_menon_refused == "item not held":
     Ravi Menon: Where's the stick? Come back when you've got it.
+- pq_ded_l_menon_refused == "kept":
+    Ravi Menon: Keeping it for now? Fine. Just don't lose it. Slide nine lives on there.
 - else:
     Narrator: That didn't go through. Try again in a moment.
 }

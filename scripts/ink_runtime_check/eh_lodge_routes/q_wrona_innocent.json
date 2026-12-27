@@ -24,10 +24,7 @@
   {
    "talk": "wrona",
    "picks": [
-    "I got into your tablet",
-    "Give him the tide",
-    "I got into your tablet",
-    "Not yet"
+    "I got into your tablet"
    ]
   },
   {
@@ -35,6 +32,37 @@
     "Dagon",
     "circle has waited"
    ]
+  },
+  {
+   "note": "Keep it on the questConfirm popup: wrona answers the same in every deal, and the errand stays open"
+  },
+  {
+   "answer": {
+    "quest": {
+     "pq_ded_l_wrona_refused": "kept"
+    }
+   }
+  },
+  {
+   "talk": "wrona",
+   "picks": [
+    "I got into your tablet"
+   ]
+  },
+  {
+   "said": [
+    "Keep it, then"
+   ],
+   "notSaid": [
+    "Dagon",
+    "circle has waited"
+   ]
+  },
+  {
+   "expect": {
+    "pq_ded_l_wrona_handed": false,
+    "pq_ded_l_wrona_refused": "kept"
+   }
   },
   {
    "answer": {
@@ -46,8 +74,7 @@
   {
    "talk": "wrona",
    "picks": [
-    "I got into your tablet",
-    "Give him the tide"
+    "I got into your tablet"
    ]
   },
   {
@@ -75,7 +102,7 @@
   },
   {
    "notSaid": [
-    "Give him the tide"
+    "I got into your tablet"
    ]
   },
   {
