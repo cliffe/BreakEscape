@@ -430,3 +430,16 @@ test('targetFor review: under the laptop or OSINT it points at that scene\'s X, 
     closeAll();
     assert.equal(cb.targetFor('review', win)?.id, 'hud-casebook-button');
 });
+
+test('on a phone the key counts only once its sheet is open, even before the board is sized', () => {
+    reset();
+    openCasebook();
+    document.body.classList.add('hud-compact');
+    wideBoard();
+    assert.equal(cb.keyVisible(win), false);
+    narrowBoard(false);
+    assert.equal(cb.keyVisible(win), false);
+    narrowBoard(true);
+    assert.equal(cb.keyVisible(win), true);
+    document.body.classList.remove('hud-compact');
+});

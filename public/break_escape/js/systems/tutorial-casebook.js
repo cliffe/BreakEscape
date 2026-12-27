@@ -197,7 +197,8 @@ export function keyVisible(w = win(), scenario = w?.gameScenario) {
     const doc = w?.document || (typeof document !== 'undefined' ? document : null);
     const board = doc?.querySelector?.('.ded-icons');
     if (!board) return false;   // not drawn yet: the next poll sees it
-    if (!board.classList?.contains('ded-narrow')) return true;
+    // A phone (body.hud-compact) always has the sheet, even before the board has been sized
+    if (!board.classList?.contains('ded-narrow') && !doc.body?.classList?.contains?.('hud-compact')) return true;
     return !!doc.querySelector('[data-control="key-sheet"][aria-expanded="true"]');
 }
 
