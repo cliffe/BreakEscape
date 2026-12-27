@@ -2330,7 +2330,7 @@
   <image source="../objects/m01_conf_whiteboard1.png" width="44" height="40"/>
  </tile>
  <tile id="811">
-  <image source="../objects/notes7.png" width="24" height="30"/>
+  <image source="../objects/notes7.png" width="24" height="32"/>
  </tile>
  <tile id="812">
   <image source="../objects/m01_conf_clock1.png" width="12" height="12"/>
