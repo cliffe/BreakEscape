@@ -26,7 +26,7 @@ Net-mender: Higher than the tables say, and making early all week. Old folk here
 
 === chapel ===
 Net-mender: Seamen's chapel, once. Drowned crews are in the yard, and the sea wall has a hole under it that never quite stays dry. They call it the culvert.
-Net-mender: Society took it over. Quiet lot. Pay in cash.
+Net-mender: Athenaeum took it over. Professors and collectors. Quiet lot. Pay in cash.
 -> hub.topics
 
 === leave ===

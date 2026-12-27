@@ -1,5 +1,5 @@
 // Eldritch Hacker lodge, "Members' Night" (EH_LODGE_PLAN rev 8.1, §2.1, §2.2, §5.1, §7, §8.1).
-// Prof. Harriet Quayle, Society chair. A suspect. Every suspect's ink has the same shape (§2.2 parity):
+// Prof. Harriet Quayle, Athenaeum chair. A suspect. Every suspect's ink has the same shape (§2.2 parity):
 // an opener; three small-talk topics (free, none grants, each counts one <id>_questions); one "show me"
 // (grants one true thing seen); one gossip topic about another member (hearsay only, shown from the first line,
 // priced at +10 influence; named still closes nothing here, Cold closes it); one refusal ("What's in the bag?"); a favour ask and
@@ -154,7 +154,7 @@ VAR pq_ded_l_hargreaves_beaten = false // Synced scenario global, server-written
 { tide_deep_clear:
     ~ quayle_tide_said = true
 }
-Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Society. You'll be our prospective member. Do sit, if the chairs allow it.
+Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Athenaeum. You'll be our prospective member. Do sit, if the chairs allow it.
 Prof. Harriet Quayle: While you're here, a favour? My slides are on the lectern laptop. Could you fetch them? #set_global:pq_ded_l_quayle_taken:true
 Prof. Harriet Quayle: I'm locked out. Siobhan only resets passwords over the phone, once I give her my staff number and line manager. I never remember either.
 { ded_l_quayle_cascade_heard and not quayle_cascade_noted and not ded_l_quayle_burned: -> hub }
@@ -309,7 +309,7 @@ Prof. Harriet Quayle: I introduced him, then retired in here. My knees and the h
 { not ded_l_quayle_cold and not quayle_went_cold:
     ~ se_influence(5, "talk")
 }
-Prof. Harriet Quayle: Eleven years. Long enough to know every leak in the roof, and which members cause them.
+Prof. Harriet Quayle: Eleven years. Long enough to know every leak in the roof. We study sea-lore here. What members believe is their own business.
 Prof. Harriet Quayle: And one book to show for it. Nobody here has read it, of course.
 Prof. Harriet Quayle: Gwen has my cane in the cloakroom. I manage without it, at the pace of a glacier with opinions.
 -> hub.topics
@@ -616,7 +616,7 @@ Prof. Harriet Quayle: Ravi keeps a ring of keys in his laptop bag. I heard them 
 ->->
 
 === quayle_says_menon_laptop ===
-Prof. Harriet Quayle: Ravi records every lecture on the AV laptop, for the Society's archive. #grant_fact:lodge_lead_menon_laptop
+Prof. Harriet Quayle: Ravi records every lecture on the AV laptop, for the Athenaeum's archive. #grant_fact:lodge_lead_menon_laptop
 ~ se_intel_lodge_lead_menon_laptop = true
 ->->
 

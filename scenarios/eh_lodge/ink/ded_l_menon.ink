@@ -274,7 +274,7 @@ Ravi Menon: Could you get the stick out? #set_global:pq_ded_l_menon_taken:true
 
 = topics
 + {not menon_lecture_heard and not ded_l_menon_cold and not menon_went_cold} [How's the lecture going, from back here?] -> menon_talk_lecture
-+ {not menon_site_heard and not ded_l_menon_cold and not menon_went_cold} [You run the Society's website?] -> menon_talk_site
++ {not menon_site_heard and not ded_l_menon_cold and not menon_went_cold} [You run the Athenaeum's website?] -> menon_talk_site
 + {not menon_doors_heard and not ded_l_menon_cold and not menon_went_cold} [Did you put in the door system too?] -> menon_talk_doors
 + {not se_intel_lodge_menon_online and not ded_l_menon_cold and not menon_went_cold and not ded_l_menon_show_refused} [Can I see how the forum works behind the scenes?] -> menon_show
 + {hearsay_dealt and not menon_ask_shut and not se_intel_lodge_hs_menon_wrona_flask and not ded_l_menon_cold and not menon_went_cold and not ded_l_menon_gossip_refused} [Who here likes a drink on the quiet?] -> menon_gossip

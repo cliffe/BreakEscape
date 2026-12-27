@@ -442,7 +442,7 @@ Gwen Pryce: Oh, all right, love. A ticket's a ticket. #delivery: reluctant
 // The page in the bag is dealt (roleSets.texts): the scene shows the fact, she does not say it. The give is gated on the ticket being held.
 ~ steward_trick_won = true
 Gwen Pryce: Number twenty-seven. One carrier bag, coming up.
-Narrator: She passes a carrier bag of sale catalogues through the hatch. Tucked inside is a page printed from the Society forum. You copy it down and pass the bag back for Delphine to collect. #give_item:notes:lodge_hatch_printout #grant_fact:lodge_oduya_o #set_global:steward_trick_won:true
+Narrator: She passes a carrier bag of sale catalogues through the hatch. Tucked inside is a page printed from the Athenaeum forum. You copy it down and pass the bag back for Delphine to collect. #give_item:notes:lodge_hatch_printout #grant_fact:lodge_oduya_o #set_global:steward_trick_won:true
 -> gwen_push_close
 
 // What a push changed: one narrator beat per stage, once per evening. `new` is the influence it left, worked out

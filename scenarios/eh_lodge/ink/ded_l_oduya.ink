@@ -308,7 +308,7 @@ Delphine Oduya: I've had practice. I've sat through a great many lectures I paid
 { not ded_l_oduya_cold and not oduya_went_cold:
     ~ se_influence(5, "talk")
 }
-Delphine Oduya: The members buy books, and the library sells off duplicates. A dealer goes where the shelves are.
+Delphine Oduya: The members buy books, and the library sells off duplicates. Most of them think the old sea stories are charming nonsense.
 Delphine Oduya: And the bar is warm. Never underestimate a warm bar on this coast.
 -> hub.topics
 
@@ -565,7 +565,7 @@ Narrator: She gathers her briefcase and goes. #set_global:pq_ded_l_oduya_seen:tr
 // The first-punch reply is an npc_attacked bark in scenario.json.erb (a chat cannot open on a now-hostile NPC).
 
 === oduya_leave ===
-Delphine Oduya: Enjoy the evening. Don't lean on the bar. It's older than the Society. #exit_conversation
+Delphine Oduya: Enjoy the evening. Don't lean on the bar. It's older than the Athenaeum. #exit_conversation
 -> hub.topics
 
 === caught_bag ===
@@ -573,7 +573,7 @@ Delphine Oduya: Enjoy the evening. Don't lean on the bar. It's older than the So
 // A fumbled approach only changes the tone (M5): never a lost clue, never a verdict.
 { oduya_done(): -> hub }
 { not oduya_caught:
-    Delphine Oduya: Put that down. That briefcase has been in my family longer than the Society. #delivery: cool, clipped
+    Delphine Oduya: Put that down. That briefcase has been in my family longer than the Athenaeum. #delivery: cool, clipped
 - else:
     Delphine Oduya: Again? I'm beginning to take it personally. #delivery: dry
 }
@@ -654,7 +654,7 @@ Delphine Oduya: Ravi has a ring of keys in his laptop bag. They clink whenever h
 ->->
 
 === oduya_says_menon_laptop ===
-Delphine Oduya: Ravi records the lectures on the AV laptop. He told me they go in the Society's archive. #grant_fact:lodge_lead_menon_laptop
+Delphine Oduya: Ravi records the lectures on the AV laptop. He told me they go in the lodge's archive. #grant_fact:lodge_lead_menon_laptop
 ~ se_intel_lodge_lead_menon_laptop = true
 ->->
 

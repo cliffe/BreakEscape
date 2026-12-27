@@ -265,7 +265,7 @@ Mei Lin Hargreaves: I always use a date that matters to me for the PIN, and I ca
 
 = topics
 + {not hargreaves_thesis_heard and not ded_l_hargreaves_cold and not hargreaves_went_cold} [What are you studying?] -> hargreaves_talk_thesis
-+ {not hargreaves_joining_heard and not ded_l_hargreaves_cold and not hargreaves_went_cold} [Why did you join the Society?] -> hargreaves_talk_joining
++ {not hargreaves_joining_heard and not ded_l_hargreaves_cold and not hargreaves_went_cold} [Why did you join the Athenaeum?] -> hargreaves_talk_joining
 + {not hargreaves_lodge_heard and not ded_l_hargreaves_cold and not hargreaves_went_cold} [What do you make of the lodge?] -> hargreaves_talk_lodge
 + {not se_intel_lodge_hargreaves_have_1 and not ded_l_hargreaves_cold and not hargreaves_went_cold and not ded_l_hargreaves_show_refused and not hargreaves_trick_done and not hargreaves_trick_won} [What have you got in that folder?] -> hargreaves_show
 // The topic holds only the dealt codex claim: hidden until a stance is known (hearsay_dealt).

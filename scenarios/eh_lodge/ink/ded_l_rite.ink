@@ -10,7 +10,7 @@ VAR pq_ded_l_hargreaves_revealed = false
 -> END
 
 === quayle_unmask ===
-Narrator: A figure lowers its hood. Professor Harriet Quayle, chair of the Society.
+Narrator: A figure lowers its hood. Professor Harriet Quayle, chair of the Athenaeum.
 { pq_ded_l_quayle_revealed:
     Prof. Harriet Quayle: You put the slides in my hand yourself. Now be quiet and hear me read them. #exit_conversation
 - else:
