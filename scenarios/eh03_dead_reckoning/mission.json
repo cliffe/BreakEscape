@@ -1,0 +1,10 @@
+{
+  "display_name": "Eldritch Hacker: Dead Reckoning",
+  "description": "A small cargo ship on a night crossing. Someone aboard is changing the course. Find out who before the ship gets where they want it.",
+  "difficulty_level": 2,
+  "secgen_scenario": null,
+  "collection": "eldritch_hacker",
+  "ui_theme": "eldritch",
+  "playtest": "not_ready",
+  "scoring": "tasks"
+}

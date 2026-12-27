@@ -1,0 +1,39 @@
+{
+ "globals": {
+  "pq_finale": true,
+  "s_on_foredeck": true,
+  "ship_grade": "middle"
+ },
+ "steps": [
+  {
+   "talk": "handler",
+   "knot": "foredeck_call",
+   "picks": [
+    "Run the debrief"
+   ]
+  },
+  {
+   "lines": {
+    "Narrator": 2
+   }
+  },
+  {
+   "expect": {
+    "s_debrief_go": true
+   }
+  },
+  {
+   "tags": {
+    "ending_check": 1
+   }
+  },
+  {
+   "talk": "handler"
+  },
+  {
+   "notOffered": [
+    "debrief"
+   ]
+  }
+ ]
+}
