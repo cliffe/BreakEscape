@@ -226,7 +226,7 @@ Kwame Mensah: The till admin record. I print it when the shift changes. The pass
 
 === kwame_bar_offer ===
 { kwame_offer_seen:
-    Kwame Mensah: Still heaving in here.
+    Kwame Mensah: Not much. It hasn't let up all night.
 }
 ~ kwame_offer_seen = true
 * [(Cover story) I'm from the alarm firm. Did our engineer leave anything behind after the test? #kind:trick] -> kwame_cover_story
