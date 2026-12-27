@@ -15,7 +15,8 @@ VAR asked_rush = false
     Mrs Penrose: I'm going in now. Thank you.
     -> END
 }
-{ tg_guest_left:
+{ tg_guest_left || tg_guest_cost:
+    Mrs Penrose: I can't stop. I've got to get to the boathouse.
     -> END
 }
 { pushed:
@@ -58,6 +59,11 @@ Mrs Penrose: It's signed J. Trevail, the boatman.
     -> END
 
 === talked_down ===
+// A chat closed at the choices resumes there, past the check in start.
+{ tg_guest_left || tg_guest_cost:
+    Mrs Penrose: I can't stop. I've got to get to the boathouse.
+    -> END
+}
 Mrs Penrose: You're right. Nobody honest says tell nobody.
 Mrs Penrose: I'll go in and ring her from the desk. Thank you. #complete_task:tg_guest_fixed #set_global:tg_guest_safe:true
 -> END

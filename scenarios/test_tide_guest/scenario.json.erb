@@ -91,7 +91,7 @@
     "_why": "Demo numbers, small so a tester sees both outcomes in minutes. One mark and one pool event, so the guest is always dealt. The lodge sets its own.",
     "marks": [ { "id": "ev_1", "peakRise": 3, "minutes": 1 } ],
     "pool": [
-      { "id": "guest", "due": "tg_guest_due", "warned": "tg_guest_warned", "cost": "tg_guest_cost", "fixedTask": "tg_guest_fixed" }
+      { "id": "guest", "due": "tg_guest_due", "warned": "tg_guest_warned", "cost": "tg_guest_cost", "fixedTask": "tg_guest_fixed", "lostTo": "tg_guest_left" }
     ],
     "gapSeconds": 20,
     "deadlineMinutes": 1,
@@ -163,6 +163,10 @@
           "eventMappings": [
             { "eventPattern": "npc_left:tg_penrose", "onceOnly": false, "cooldown": 0, "condition": "globalVars.tg_guest_safe",
               "setGlobal": { "tg_guest_indoors": true } },
+            { "eventPattern": "game_loaded", "onceOnly": false, "cooldown": 0,
+              "_why": "Reloaded after the talk-down, before she had gone in: the quay record is hidden and she is indoors, in one step. The quay room is not loaded, so its own mappings cannot do it.",
+              "condition": "globalVars.tg_guest_safe && !globalVars.tg_guest_indoors",
+              "setGlobal": { "tg_guest_indoors": true }, "actions": [ { "type": "lose_ally", "npc": "tg_penrose" } ] },
             { "eventPattern": "global_variable_changed:tg_guest_safe", "onceOnly": true, "condition": "globalVars.tg_guest_safe",
               "sendTimedMessage": { "delay": 0, "message": "Mrs Penrose is safe because of you. She's nothing to do with our case, though." } },
             { "eventPattern": "global_variable_changed:tg_guest_carried", "onceOnly": true, "condition": "globalVars.tg_guest_carried && !globalVars.tg_guest_safe",
@@ -196,7 +200,7 @@
           "id": "tg_townsman_a", "displayName": "Townsman", "npcType": "person", "position": { "x": 3, "y": 7.1 },
           "spriteSheet": "chidi_okeke", "spriteTalk": "assets/characters/chidi_okeke_talk.png", "spriteVisemes": "assets/characters/chidi_okeke_visemes.png", "storyPath": "<%= ink %>", "currentKnot": "townsman",
           "behavior": <%= hidden.to_json %>,
-          "eventMappings": <%= carry_maps.call(0, 40, "Found her below the boathouse. Somebody hit her and took her bag.").to_json %>
+          "eventMappings": <%= carry_maps.call(0, 40, "Found her below the boathouse. Let's get her by the fire.").to_json %>
         },
         {
           "id": "tg_townsman_b", "displayName": "Townsman", "npcType": "person", "position": { "x": 1.8, "y": 7.6 },
