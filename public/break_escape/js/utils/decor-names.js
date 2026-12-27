@@ -7,7 +7,7 @@
 // its underscore, so security_monitor1 and server_rack1 are not eaten by se_. "lodge" (lodge_cable1) is a real word, so it is left alone.
 // "office-misc-" (office-misc-fan2, also with underscores) is a set prefix too. "lodge_gb_" is the lodge tileset prefix
 // (lodge_gb_coat_hooks1); plain "lodge_" stays because the lodge is part of the name there.
-export const DECOR_SET_PREFIX = /^((aes|pnw|hq|qdc|hce|uni|zds|lw|aw|se|m\d{2}|eh\d{2}[a-z]?|camp_[a-z])_|lodge_gb_|office[_-]misc[_-])/i;
+export const DECOR_SET_PREFIX = /^((aes|pnw|hq|qdc|hce|uni|zds|lw|aw|se|m\d{2}|eh\d{2}[a-z]?|camp_[a-z])_|lodge_gb_|eh_lodge_|lodge_uc_|office[_-]misc[_-])/i;
 
 // Facing words anywhere after the first word ("hospital_chair_north", "aw_chair_north_slate1").
 // Left/right/side mirror one prop ("torch_left", "chair_waiting_right"); one-to-ten and alpha/beta/gamma
@@ -153,6 +153,13 @@ const DECOR_NAME_OVERRIDE = {
 // Whole-key overrides for the same words under different set codes (lower case, trailing digits gone): the two
 // sign_post sprites are different signs. Checked before the set prefix is stripped.
 const DECOR_KEY_OVERRIDE = {
+    eh_lodge_bookcase_low: 'low bookcase', eh_lodge_caged_lantern_out: 'unlit caged lantern',
+    eh_lodge_chair_stack: 'stack of chairs', eh_lodge_dartboard_old: 'old dartboard',
+    eh_lodge_exec_desk_bare: 'executive desk', eh_lodge_filing_cabinet_oak: 'oak filing cabinet',
+    eh_lodge_hanging_cloak_hooded: 'hooded cloak', eh_lodge_kneeler_stack: 'stack of kneelers',
+    eh_lodge_ladder_stub: 'short ladder', eh_lodge_net_stack: 'stack of nets',
+    eh_lodge_painting_sea: 'painting of the sea', eh_lodge_peg_board: 'pegboard', eh_lodge_pot_stack: 'stack of pots',
+   
     lw_sign_post: 'post room sign',              // lw_sign_post1: a wall sign reading POST ROOM
     m10_sign_post: 'guard post sign',            // m10_sign_post1: a wall sign reading GUARD POST
     m01_vdm_sign: 'company sign',                // m01_vdm_sign1: the Viral Dynamics Media wall sign
