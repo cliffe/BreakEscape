@@ -228,9 +228,13 @@ const boardShown = (w, facts) => facts.some((f) => globalsOf(w)?.[`ded_seen:${f}
 
 // ---------------------------------------------------------------- the tracker
 
+/** Done or declined, or everything the timer records is recorded (the steps still poll for themselves). */
+const nothingLeft = (w) => isSettled(w)
+    || [FLAGS.opened, FLAGS.key, FLAGS.laptop, FLAGS.osint].every((f) => flag(w, f));
+
 /**
  * Watches for the casebook, its key and the OSINT browser from page load, before the tutorial is
- * asked, so the opening chat's casebook counts. One per page; stops once the steps are done or declined.
+ * asked, so the opening chat's casebook counts. One per page; stops when there is nothing left to record.
  */
 export function startTracker(w = win(), cfg = casebookConfig(w?.gameScenario), { pollMs = 250 } = {}) {
     if (!w || !cfg) return null;
@@ -247,14 +251,14 @@ export function startTracker(w = win(), cfg = casebookConfig(w?.gameScenario), {
             }
             if (o.laptop) setFlag(w, FLAGS.laptop);
             if (o.osint) setFlag(w, FLAGS.osint);
-            if (flag(w, FLAGS.done) || flag(w, FLAGS.declined)) tracker.stop();
+            if (nothingLeft(w)) tracker.stop();
             return o;
         },
         stop() {
             if (tracker.timer !== null) { clearInterval(tracker.timer); tracker.timer = null; }
         }
     };
-    if (!(flag(w, FLAGS.done) || flag(w, FLAGS.declined))) tracker.timer = setInterval(() => tracker.poll(), pollMs);
+    if (!nothingLeft(w)) tracker.timer = setInterval(() => tracker.poll(), pollMs);
     w.__tutorialCasebookTracker = tracker;
     return tracker;
 }

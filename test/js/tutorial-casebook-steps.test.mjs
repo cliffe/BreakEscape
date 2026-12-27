@@ -482,3 +482,13 @@ test('no highlight comes back during the "Done" pause', async () => {
     assert.equal(document.querySelectorAll('.tutorial-target').length, 0);
     t.skip();
 });
+
+test('the timer stops once everything it records is recorded, even with no answer to the prompt', () => {
+    reset();
+    const t = cb.startTracker(win, cb.casebookConfig(SCENARIO), { pollMs: 1e6 });
+    openCasebook(); wideBoard(); t.poll();
+    openLaptop(); t.poll();
+    assert.notEqual(t.timer, null, 'OSINT still to see');
+    openOsint(); t.poll();
+    assert.equal(t.timer, null);
+});
