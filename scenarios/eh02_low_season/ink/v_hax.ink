@@ -1,10 +1,14 @@
 // Agent HaX on the phone. Home knot `start` is the text thread: opt-in hints, one per route (a nudge, then the
-// method; never the clue or a code). Calls (each needs a ring mapping in the scenario):
-//   opening_call   at the start of the mission
-//   bed_call       the bed reminder (ring it when the player has settled everyone, or on a timer)
+// method; never the clue or a code). Calls ring, so none opens over the brief, a fight or a minigame:
+//   opening_call   at the start (timedConversation, skipped once v_briefing_done)
+//   bed_call       the night call, on pq_finale (rings once the rite screen has closed)
 //   promenade_call on room_entered:promenade, after village_grade is written; warns before the debrief
+// The debrief choice sets v_debrief_go, which starts the credits. It is also offered in the hub on the pier.
 
 VAR village_grade = ""
+VAR v_on_promenade = false
+VAR v_briefing_done = false
+VAR v_debrief_go = false
 
 VAR hx_door_n = 0
 VAR hx_shoes_n = 0
@@ -18,6 +22,7 @@ Message me if you get stuck. I'll give you a pointer, and only if you ask.
 -> hub
 
 === hub ===
++ {v_on_promenade and not v_debrief_go} [I'm ready for the debrief.] -> debrief_warning
 + {hx_door_n < 2} [Where would I find out who used which door?] -> door_hint
 + {hx_shoes_n < 2} [How do I tell who went out last night?] -> shoes_hint
 + {hx_rooms_n < 2} [How do I get into the guest rooms?] -> rooms_hint
@@ -83,6 +88,7 @@ Room twelve. The evening ends when you lie down. Anyone you haven't dealt with s
 
 === opening_call ===
 // lint: call-knot
+~ v_briefing_done = true
 Agent HaX: You've arrived. Good. Innsmouth, the hotel on the front, one night.
 Agent HaX: Five people are staying or working there. Between one and three of them answer to something in the sea.
 + [How do I tell which?]
@@ -101,8 +107,8 @@ Agent HaX: When you've done what you can, go to bed in room twelve. Message me i
 
 === bed_call ===
 // lint: call-knot
-Agent HaX: It's getting late. When you're ready, go to bed in room twelve.
-Agent HaX: Anyone you haven't dealt with stays as they are. That's your call too.
+Agent HaX: Wake up. Innsmouth's awake too, and you need to be out of that hotel.
+Agent HaX: Along the landing to the back stairs, then down to the promenade.
 #exit_conversation
 -> DONE
 
@@ -115,6 +121,16 @@ Agent HaX: Anyone you haven't dealt with stays as they are. That's your call too
 - "fed": Agent HaX: Every call went wrong. Get to the bus stop, and don't look at the water.
 - else: Agent HaX: You're out. Keep walking.
 }
-Agent HaX: Next is the debrief: who you read right, and who you didn't.
-#exit_conversation
--> DONE
+-> debrief_warning
+
+=== debrief_warning ===
+Agent HaX: Next is the debrief: who you read right, and who you didn't. It closes the case.
++ {not v_debrief_go} [Run the debrief.]
+    #ending_check
+    ~ v_debrief_go = true
+    #exit_conversation
+    -> DONE
++ [Give me a minute.]
+    Agent HaX: Take it. Message me when you're ready.
+    #exit_conversation
+    -> DONE

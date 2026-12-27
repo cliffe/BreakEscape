@@ -9,7 +9,7 @@ Low season in Innsmouth. Five people are staying at the hotel, or working in it,
 | Metric | Value |
 |---|---|
 | Story aims | 2 |
-| Total tasks | 2 (0 optional) |
+| Total tasks | 3 (0 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 14 |
 | AND-gate convergences | 0 |
@@ -379,7 +379,7 @@ flowchart TD
   rc_npc_grace_adeyemi_33("Grace Adeyemi")
   rc_npc_colin_thwaite_34("Colin Thwaite")
   rc_key_safe_35[["Key safe"]]
-  rc_brass_key_ring_36{"Brass key ring"}
+  rc_brass_key_ring_36{"Van and boat shed keys"}
   rc_kitchen_hatch_37[["Hatch cupboard"]]
   rc_p_lorna_38{"The delivery book"}
   rc_water_crates_39[["Water crates"]]

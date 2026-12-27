@@ -72,6 +72,8 @@ end
     "v_read_desk_colin": false,
     "v_read_desk_lorna": false,
     "v_on_promenade": false,
+    "v_briefing_done": false,
+    "v_debrief_go": false,
     "v_nar_lobby": false,
     "v_nar_landing": false,
     "v_nar_night": false,
@@ -173,8 +175,8 @@ v_cards = [
    "Colin opened his tackle box at breakfast. Brass keys under the tray, on a hotel ring.",
    "Colin opened his tackle box at breakfast. Hooks and a reel. Nothing odd."],
   ['lorna', 'R', 'grace',
-   "I knocked for Lorna in her room behind the desk. Her tide table had high water ringed.",
-   "I knocked for Lorna in her room behind the desk. Just the staff rota on her desk."],
+   "I knocked for Lorna in her room off the laundry. Her tide table had high water ringed.",
+   "I knocked for Lorna in her room off the laundry. Just the staff rota on her desk."],
   ['lorna', 'P', 'colin',
    "The water man asked Lorna for cash, no order number. She signed anyway.",
    "The water man had an order number from head office. Lorna checked it."],
@@ -397,6 +399,8 @@ v_case = {
       'fedAt' => 5,
       'grades' => [{ 'max' => 0, 'id' => 'best' }, { 'max' => 2, 'id' => 'middle' }, { 'max' => 4, 'id' => 'full' }],
       'finaleRoom' => 'promenade',
+      # The server unlocks the promenade at the stamp; this tells the browser, so the door opens without a reload.
+      'onGoBelow' => { 'always' => [{ 'type' => 'unlock_door', 'room_id' => 'promenade' }] },
       'finaleGlobals' => { 'village_grade' => 'grade', 'village_lost_ids' => 'lost_ids', 'v_wronged_n' => 'wronged', 'v_standing_n' => 'standing' },
       'credits' => v_g.to_h { |g| ["v_#{g}", v_credit[g]] }
     }
@@ -506,7 +510,12 @@ v_objs = {
       "npcs": [
         <%= v_guest.call('lorna', 'Lorna Petrie', 'lorna_petrie', 7, 4) %>,
         { "id": "v_hax", "displayName": "Agent HaX", "npcType": "phone", "avatar": "assets/characters/agent_hax_headshot.png",
-          "phoneId": "player_phone", "storyPath": <%= v_ink.call('hax').to_json %>, "currentKnot": "start" }
+          "phoneId": "player_phone", "storyPath": <%= v_ink.call('hax').to_json %>, "currentKnot": "start",
+          "timedConversation": { "delay": 1500, "waitForEvent": "game_loaded", "targetKnot": "opening_call", "ring": { "untilAnswered": true, "onMissed": "callback" }, "callLabel": "Agent HaX", "skipIfGlobal": "v_briefing_done" },
+          "eventMappings": [
+            { "eventPattern": "global_variable_changed:pq_finale", "condition": "value === true && !globalVars.v_on_promenade", "onceOnly": true, "conversationMode": "phone-chat", "targetKnot": "bed_call", "ring": { "untilAnswered": true, "onMissed": "callback", "ringWhile": "!globalVars.v_on_promenade" } },
+            { "eventPattern": "room_entered:promenade", "condition": "globalVars.village_grade !== '' && !globalVars.v_debrief_go", "onceOnly": true, "conversationMode": "phone-chat", "targetKnot": "promenade_call", "ring": { "untilAnswered": true, "onMissed": "callback", "ringWhile": "!globalVars.v_debrief_go" } }
+          ] }
       ],
       "objects": <%= v_objs['lobby'].to_json %>
     },
@@ -621,20 +630,47 @@ v_objs = {
     }
   },
 
+  "creditsTheme": "cyber",
+  "creditsOverlay": { "operation": "THE LOW SEASON", "ticker": ["INNSMOUTH", "OFF SEASON", "HIGH WATER"] },
+  "music": {
+    "events": [
+      { "trigger": "game_loaded", "playlist": "eh" },
+      { "trigger": "global_variable_changed:v_debrief_go", "condition": "value === true", "playlist": "end", "autoStop": true,
+        "disableClose": true, "fade": true, "headerText": "THE LOW SEASON // DEBRIEF", "statusText": "CASE CLOSED",
+        "closingCard": {
+          "lines": [
+            { "text": "Morning at Innsmouth. Nothing came out of the water for this hotel.", "condition": "globalVars.village_grade === 'best'" },
+            { "text": "Morning at Innsmouth. One of them is still standing on the shingle.", "condition": "globalVars.village_grade === 'middle'" },
+            { "text": "Morning at Innsmouth. Two of them are still standing on the shingle.", "condition": "globalVars.village_grade === 'full'" },
+            { "text": "Morning at Innsmouth. You leave on the first bus and do not look at the water.", "condition": "globalVars.village_grade === 'fed'" }
+          ]
+        },
+        "credits": [
+          { "text": "THE LOW SEASON", "style": "title" },
+          { "section": "The five", "memberCredits": true },
+          { "text": "Innsmouth, one night.", "style": "entry" }
+        ]
+      }
+    ]
+  },
+
   "objectives": [
     { "aimId": "v_stay", "title": "A night at the hotel", "description": "Find out about the five guests, then turn in.", "status": "active", "order": 1,
       "tasks": [
-        { "taskId": "v_go_to_bed", "title": "When you have made your calls, go to bed (room 12)", "type": "manual", "status": "active" }
+        { "taskId": "v_go_to_bed", "title": "Find out about the five guests, then go to bed (room 12)", "type": "manual", "status": "active" }
       ] },
     { "aimId": "v_night", "title": "Get out to the promenade", "description": "Something is at your door. Leave by the back stairs.", "status": "locked", "order": 2,
       "unlockCondition": { "globalVariable": "pq_finale" }, "missionConclusion": true, "concludeRequires": {},
-      "conclusionScreen": { "type": "bond_visualiser" },
+      "conclusionScreen": { "type": "bond_visualiser", "deferToMusic": true },
       "tasks": [
-        { "taskId": "v_reach_promenade", "title": "Go down the back stairs to the promenade", "type": "enter_room", "targetRoom": "promenade", "status": "active" }
+        { "taskId": "v_reach_promenade", "title": "Go down the back stairs to the promenade", "type": "enter_room", "targetRoom": "promenade", "status": "active", "onComplete": { "unlockTask": "v_take_debrief" } },
+        { "taskId": "v_take_debrief", "title": "Talk to Agent HaX on your phone", "type": "manual", "status": "locked" }
       ] }
   ],
 
   "triggers": [
+    { "id": "t_v_debrief", "on": "global_variable_changed:v_debrief_go", "where": { "value": true }, "once": true,
+      "actions": [ { "type": "complete_task", "taskId": "v_take_debrief" } ] },
     { "id": "t_pq_rite_call", "on": "global_variable_changed:rite_call", "once": false,
       "actions": [ { "type": "open_rite", "trigger": "auto" } ] },
     { "id": "t_pq_last_bell", "on": "global_variable_changed:pq_last_bell", "where": { "value": true }, "once": false,
