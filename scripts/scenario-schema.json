@@ -168,6 +168,7 @@
       "description": "Optional mission words for the safetynet credits overlay, replacing its generic filler. operation: the name in the header's OPERTN: row (stops the rotating operation names). ticker: the footer ticker, a string or an array of lines joined with the ██ separators. Either may be left out.",
       "properties": {
         "operation": { "type": "string" },
+        "name": { "type": "string", "description": "The game's name on the credits overlay, where it differs from the mission's display_name (read by creditsMissionName in credits-theme.js)." },
         "ticker": { "type": ["string", "array"], "items": { "type": "string" } }
       },
       "additionalProperties": false
