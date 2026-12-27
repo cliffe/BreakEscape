@@ -2401,6 +2401,10 @@ export async function create() {
     if (window.gameScenario?.social?.deduction?.shot) {
         import('../systems/player-gun.js').then(m => m.installPlayerGun(this, { facePlayerToward, stopClickToMove })).catch(e => console.warn('player gun failed', e));
     }
+    // The Cthulhu fight (systems/cthulhu-fight.js): only for a scenario with a top-level cthulhuFight block
+    if (window.gameScenario?.cthulhuFight) {
+        import('../systems/cthulhu-fight.js').then(m => m.installCthulhuFight(this)).catch(e => console.warn('cthulhu fight failed', e));
+    }
     installBehindWallFade(this);
 
     // Store player globally for access from other modules

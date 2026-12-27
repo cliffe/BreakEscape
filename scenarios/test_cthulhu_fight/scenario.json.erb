@@ -1,0 +1,288 @@
+{
+  "scenario_id": "test_cthulhu_fight",
+  "scenario_name": "Test: Cthulhu ram fight",
+  "scenario_brief": "TEST: the ram fight.\n\nA probe, not a mission. Set the post lamps if you want their help, then tap Start the fight (the red button). Tap the wheel, then Full ahead. He can only be rammed while he is low in the water. Three hits end it.\n\nTo start again or to test a reload, refresh the page: Start over wipes the game, Resume carries on.",
+  "endGoal": "Demo only: ram him three times.",
+  "version": "1.0",
+  "show_scenario_brief": "on_start",
+  "startRoom": "run_deck",
+  "startPosition": {
+    "x": 8,
+    "y": 8
+  },
+  "combat": {
+    "fightDifficulty": "standard"
+  },
+  "globalVariables": {
+    "v_turned": false,
+    "v_rise_seen": false,
+    "v_rams": 0,
+    "v_cthulhu_down": false,
+    "v_lamp_lookout": "",
+    "v_lamp_sonar": "",
+    "v_lamp_radio": "",
+    "v_lamp_engine": "",
+    "v_lamp_wheel": ""
+  },
+  "cthulhuFight": {
+    "room": "run_deck",
+    "wheelEvent": "cthulhu_wheel",
+    "endEvent": "cthulhu_down",
+    "callouts": {
+      "miss": {
+        "speaker": "Captain",
+        "text": "Missed. Coming about."
+      },
+      "sonar": {
+        "speaker": "Sonar",
+        "text": "He is about to sink."
+      },
+      "lookout_port": {
+        "speaker": "Lookout",
+        "text": "Slam coming, port side!"
+      },
+      "lookout_starboard": {
+        "speaker": "Lookout",
+        "text": "Slam coming, starboard side!"
+      },
+      "foghorn": {
+        "speaker": "Radio",
+        "text": "Foghorn! It pulled back."
+      },
+      "hit1": {
+        "speaker": "Captain",
+        "text": "Hit! Two more."
+      },
+      "hit2": {
+        "speaker": "Captain",
+        "text": "Hit! One more."
+      },
+      "hit3": {
+        "speaker": "Captain",
+        "text": "Third hit. He is going down."
+      }
+    },
+    "labels": {
+      "fullAhead": "Full ahead",
+      "comingAbout": "Coming about"
+    }
+  },
+  "rooms": {
+    "run_deck": {
+      "type": "room_eh04k_run_deck",
+      "door_sign": "Run deck",
+      "connections": {},
+      "npcs": [],
+      "objects": [
+        {
+          "type": "eh04k_wheel",
+          "id": "ship_wheel",
+          "name": "Wheel",
+          "takeable": false,
+          "position": {
+            "x": 7.40625,
+            "y": 4.0625
+          },
+          "triggerOnInteract": [
+            {
+              "type": "emit_event",
+              "event_name": "cthulhu_wheel"
+            }
+          ]
+        },
+        {
+          "type": "eh04k_lookout",
+          "id": "post_lookout",
+          "name": "Lookout post",
+          "takeable": false,
+          "position": {
+            "x": 10,
+            "y": 2.6
+          },
+          "triggerOnInteract": [
+            {
+              "type": "set_global",
+              "key": "v_lamp_lookout",
+              "value": "green",
+              "syncSoon": true
+            },
+            {
+              "type": "hint",
+              "title": "",
+              "message": "Lookout post: lamp lit. It counts from the next start of the cycle (start button, reload or knock-out)."
+            }
+          ]
+        },
+        {
+          "type": "eh04k_sonar",
+          "id": "post_sonar",
+          "name": "Sonar post",
+          "takeable": false,
+          "triggerOnInteract": [
+            {
+              "type": "set_global",
+              "key": "v_lamp_sonar",
+              "value": "green",
+              "syncSoon": true
+            },
+            {
+              "type": "hint",
+              "title": "",
+              "message": "Sonar post: lamp lit. It counts from the next start of the cycle (start button, reload or knock-out)."
+            }
+          ]
+        },
+        {
+          "type": "eh04k_radio",
+          "id": "post_radio",
+          "name": "Radio post",
+          "takeable": false,
+          "triggerOnInteract": [
+            {
+              "type": "set_global",
+              "key": "v_lamp_radio",
+              "value": "green",
+              "syncSoon": true
+            },
+            {
+              "type": "hint",
+              "title": "",
+              "message": "Radio post: lamp lit. It counts from the next start of the cycle (start button, reload or knock-out)."
+            }
+          ]
+        },
+        {
+          "type": "eh04k_engine",
+          "id": "post_engine",
+          "name": "Engine post",
+          "takeable": false,
+          "triggerOnInteract": [
+            {
+              "type": "set_global",
+              "key": "v_lamp_engine",
+              "value": "green",
+              "syncSoon": true
+            },
+            {
+              "type": "hint",
+              "title": "",
+              "message": "Engine post: lamp lit. It counts from the next start of the cycle (start button, reload or knock-out)."
+            }
+          ]
+        },
+        {
+          "type": "aes_esd_button2",
+          "id": "start_fight",
+          "name": "Start the fight",
+          "takeable": false,
+          "position": {
+            "x": 10.5,
+            "y": 8
+          },
+          "triggerOnInteract": [
+            {
+              "type": "set_global",
+              "key": "v_turned",
+              "value": true,
+              "syncSoon": true
+            }
+          ]
+        },
+        {
+          "type": "bankers_lamp1",
+          "id": "lamps_on",
+          "name": "Light every lamp",
+          "takeable": false,
+          "position": {
+            "x": 4,
+            "y": 8
+          },
+          "triggerOnInteract": [
+            {
+              "type": "set_global",
+              "key": "v_lamp_lookout",
+              "value": "green",
+              "syncSoon": true
+            },
+            {
+              "type": "set_global",
+              "key": "v_lamp_sonar",
+              "value": "green",
+              "syncSoon": true
+            },
+            {
+              "type": "set_global",
+              "key": "v_lamp_radio",
+              "value": "green",
+              "syncSoon": true
+            },
+            {
+              "type": "set_global",
+              "key": "v_lamp_engine",
+              "value": "green",
+              "syncSoon": true
+            },
+            {
+              "type": "set_global",
+              "key": "v_lamp_wheel",
+              "value": "green",
+              "syncSoon": true
+            },
+            {
+              "type": "hint",
+              "title": "",
+              "message": "All five lamps lit. They count from the next start of the cycle."
+            }
+          ]
+        },
+        {
+          "type": "aes_clipboard1",
+          "id": "lamps_off",
+          "name": "Put every lamp out",
+          "takeable": false,
+          "position": {
+            "x": 5.5,
+            "y": 8.5
+          },
+          "triggerOnInteract": [
+            {
+              "type": "set_global",
+              "key": "v_lamp_lookout",
+              "value": "",
+              "syncSoon": true
+            },
+            {
+              "type": "set_global",
+              "key": "v_lamp_sonar",
+              "value": "",
+              "syncSoon": true
+            },
+            {
+              "type": "set_global",
+              "key": "v_lamp_radio",
+              "value": "",
+              "syncSoon": true
+            },
+            {
+              "type": "set_global",
+              "key": "v_lamp_engine",
+              "value": "",
+              "syncSoon": true
+            },
+            {
+              "type": "set_global",
+              "key": "v_lamp_wheel",
+              "value": "",
+              "syncSoon": true
+            },
+            {
+              "type": "hint",
+              "title": "",
+              "message": "All lamps out. This counts from the next start of the cycle."
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

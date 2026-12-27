@@ -933,6 +933,30 @@
         "items": { "type": "string" }
       }
     },
+    "cthulhuFight": {
+      "type": "object",
+      "description": "eh04's finale (systems/cthulhu-fight.js): loaded only when present. room is required; every timing has a default. Words (callouts, labels) come from here, never the engine.",
+      "required": ["room"],
+      "properties": {
+        "room": { "type": "string" },
+        "wheelEvent": { "type": "string" },
+        "endEvent": { "type": "string" },
+        "rams": { "type": "integer", "minimum": 1 },
+        "waterlineY": { "type": "number" },
+        "pictureX": { "type": "number" },
+        "heights": { "type": "object" },
+        "ms": { "type": "object" },
+        "slam": { "type": "object" },
+        "wheelLeavePx": { "type": "number" },
+        "camera": { "type": "object" },
+        "globals": { "type": "object" },
+        "lamps": { "type": "object" },
+        "lampGreen": { "type": "string" },
+        "callouts": { "type": "object" },
+        "labels": { "type": "object" },
+        "sounds": { "type": "object" }
+      }
+    },
     "globalVariables": {
       "type": "object",
       "description": "Global Ink variables",

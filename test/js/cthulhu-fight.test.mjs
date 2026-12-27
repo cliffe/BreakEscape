@@ -1,0 +1,716 @@
+// The Cthulhu fight controller (systems/cthulhu-fight.js) on a fake clock: hits only when low (or started while he
+// sinks), what a miss costs, the free first slam, four slams knock out, rams kept over a knock-out and a reload, the
+// rise once, reduced motion, each lamp's help, and the pure maths. The view, UI, globals and health are fakes.
+// Run: node test/js/cthulhu-fight.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+    FIGHT_DEFAULTS, STATES as S, resolveFightConfig, createCthulhuFight, ramHits, highMsFor, slamWarnTimes,
+    underShadow, slamOutcome, recoilLookUp, lampHelps, sideOf, isCovered,
+} from '../../public/break_escape/js/systems/cthulhu-fight.js';
+import { createFightUi } from '../../public/break_escape/js/systems/cthulhu-fight-ui.js';
+
+console.warn = () => {};
+
+const ROOM = 'run_deck';
+const WHEEL = { x: 256, y: 244 };
+
+function world({ globals = {}, story = false, reduced = false, onScreen = true, raw = {} } = {}) {
+    let cover = null;
+    let byKey = false;
+    let here = ROOM;
+    let now = 1000;
+    const g = { v_turned: true, ...globals };
+    const calls = { damage: [], knock: [], hold: [], emit: [], callout: [], cam: [], shake: [], view: [], button: [], combatHidden: [] };
+    const handlers = {};
+    const player = { x: WHEEL.x, y: WHEEL.y };
+    let hp = 100;
+    let ko = false;
+    const cfg = resolveFightConfig({
+        room: ROOM,
+        callouts: {
+            miss: { speaker: 'Captain', text: 'Too high! Bring her round!' }, sonar: { speaker: 'Bell', text: "He's going down!" },
+            lookout_port: 'Port rail!', lookout_starboard: 'Starboard rail!', foghorn: 'Horn!', hit1: 'One!', hit2: 'Two!', hit3: 'Three!'
+        },
+        ...raw
+    });
+    const env = {
+        now: () => now,
+        covered: () => cover,
+        byKey: () => byKey,
+        room: () => here,
+        roomInfo: () => ({ x: 0, y: 0, w: 512 }),
+        player: () => player,
+        readGlobal: (n) => g[n],
+        writeGlobal: (n, v) => { g[n] = v; },
+        on: (ev, cb) => { handlers[ev] = cb; },
+        off: (ev) => { delete handlers[ev]; },
+        emit: (ev, data) => calls.emit.push([ev, data]),
+        hp: () => hp,
+        maxHP: () => 100,
+        isKO: () => ko,
+        damage: (a) => { calls.damage.push(a); hp = Math.max(0, hp - a); if (hp === 0) ko = true; },
+        knockback: (x, y) => calls.knock.push([x, y]),
+        hold: (on) => calls.hold.push(on),
+        story: () => story,
+        reducedMotion: () => reduced,
+        playSound: () => {},
+        shake: (s, ms) => calls.shake.push([s, ms]),
+        setCameraOffset: (x, y) => calls.cam.push(y),
+        viewMetrics: () => ({ viewH: 390, hudPx: 80 }),
+        onScreen: () => onScreen,
+        ui: {
+            showButton: (b) => calls.button.push(b), hideButton: () => {}, callout: (l) => calls.callout.push(l.text),
+            hideCombatButtons: (on) => calls.combatHidden.push(on), riseOverlay: () => {}
+        },
+        view: new Proxy({}, { get: (_, k) => (...a) => calls.view.push([k, ...a]) })
+    };
+    const fight = createCthulhuFight(cfg, env);
+    const w = {
+        fight, g, calls, player, handlers, cfg,
+        get now() { return now; },
+        cover: (c) => { cover = c; }, room: (id) => { here = id; }, keys: (v) => { byKey = v; }, jump: (ms) => { now += ms; },
+        hp: () => hp, setHP: (v) => { hp = v; ko = v <= 0; }, revive: () => { ko = false; hp = 100; },
+        /** Advance the clock in 50 ms ticks. */
+        run(ms) { const end = now + ms; while (now < end) { now = Math.min(end, now + 50); fight.tick(); } },
+        until(state, max = 60000) { const end = now + max; while (fight.state() !== state && now < end) { now += 50; fight.tick(); } assert.equal(fight.state(), state, `reached ${state}`); },
+        wheel() { return handlers[cfg.wheelEvent](); }
+    };
+    return w;
+}
+
+/** A fight on the deck (rise already seen), at the wheel, waiting in the first high. */
+function onDeck(opts = {}) {
+    const w = world({ ...opts, globals: { v_rise_seen: true, ...(opts.globals || {}) } });
+    w.fight.tick();
+    w.until(S.HIGH);
+    assert.equal(w.wheel(), true);
+    return w;
+}
+
+// ---- pure maths ---------------------------------------------------------------------------------------------------
+
+test('config: no room, nothing; defaults and overrides', () => {
+    assert.equal(resolveFightConfig({}), null);
+    assert.equal(resolveFightConfig(null), null);
+    const c = resolveFightConfig({ room: 'r', ms: { low: 5000, highAfterHit: [1, 2], bogus: 4 }, heights: { low: 200 } });
+    assert.equal(c.ms.low, 5000);
+    assert.deepEqual(c.ms.highAfterHit, [1, 2]);
+    assert.equal(c.ms.bogus, undefined);
+    assert.equal(c.heights.low, 200);
+    assert.equal(c.heights.high, FIGHT_DEFAULTS.heights.high);
+    assert.equal(c.rams, 3);
+});
+
+test('ram rule: a hit only when started once he began to sink, or landing while low', () => {
+    assert.equal(ramHits(S.HIGH, S.LOW), true);
+    assert.equal(ramHits(S.SINKING, S.LOW), true);
+    assert.equal(ramHits(S.SINKING, S.SINKING), true);
+    assert.equal(ramHits(S.LOW, S.RISING), true);
+    assert.equal(ramHits(S.HIGH, S.HIGH), false);
+    assert.equal(ramHits(S.HIGH, S.SINKING), false);
+    assert.equal(ramHits(S.RISING, S.HIGH), false);
+    assert.equal(ramHits(S.RECOIL, S.HIGH), false);
+});
+
+test('high lasts: 10 s first, 8 s, then 6.5 and 5 after hits', () => {
+    const ms = FIGHT_DEFAULTS.ms;
+    assert.equal(highMsFor(ms, 0, true), 10000);
+    assert.equal(highMsFor(ms, 1, true), 10000);
+    assert.equal(highMsFor(ms, 0, false), 8000);
+    assert.equal(highMsFor(ms, 1, false), 6500);
+    assert.equal(highMsFor(ms, 2, false), 5000);
+});
+
+test('slam warnings: at 1, 3, 5 s in a 6 s window; three at most in 8 s', () => {
+    assert.deepEqual(slamWarnTimes(FIGHT_DEFAULTS.ms, 6000, 3), [1000, 3000, 5000]);
+    assert.deepEqual(slamWarnTimes(FIGHT_DEFAULTS.ms, 8000, 3), [1000, 3000, 5000]);
+});
+
+test('shadow, side, camera offset, recoil look-up, lamps', () => {
+    assert.equal(underShadow(100, 100, 132, 100, 64), true);
+    assert.equal(underShadow(100, 100, 133, 100, 64), false);
+    assert.equal(sideOf(100, 512), 'port');
+    assert.equal(sideOf(400, 512), 'starboard');
+    // 844x390: 390 - 80 - 18 - 6 - 195 = 91
+    assert.equal(recoilLookUp(0, 3000, 60, 600), 0);
+    assert.equal(recoilLookUp(1500, 3000, 60, 600), 60);
+    assert.equal(recoilLookUp(3000, 3000, 60, 600), 0);
+    assert.ok(recoilLookUp(300, 3000, 60, 600) > 0 && recoilLookUp(300, 3000, 60, 600) < 60);
+    const h = lampHelps((n) => ({ v_lamp_sonar: 'green', v_lamp_engine: 'red' }[n]), FIGHT_DEFAULTS.lamps, 'green');
+    assert.deepEqual(h, { sonar: true, lookout: false, engine: false, wheel: false, radio: false });
+});
+
+test('slam outcome: horn, free shove, hurt, knock-out on the fourth; Story softer', () => {
+    const slam = FIGHT_DEFAULTS.slam;
+    const base = { landedBefore: 0, freeUsed: false, hornReady: false, story: false, hp: 100, maxHP: 100, slam };
+    assert.equal(slamOutcome({ ...base, hornReady: true }).kind, 'horn');
+    assert.deepEqual(slamOutcome(base), { kind: 'shove', damage: 0 });
+    assert.deepEqual(slamOutcome({ ...base, freeUsed: true, landedBefore: 1 }), { kind: 'hurt', damage: 25 });
+    assert.deepEqual(slamOutcome({ ...base, freeUsed: true, landedBefore: 3, hp: 50 }), { kind: 'ko', damage: 50 });
+    assert.deepEqual(slamOutcome({ ...base, freeUsed: true, landedBefore: 3, story: true }), { kind: 'hurt', damage: 13 });
+    assert.deepEqual(slamOutcome({ ...base, freeUsed: true, story: true, hp: 5 }), { kind: 'hurt', damage: 4 });
+    assert.deepEqual(slamOutcome({ ...base, freeUsed: true, story: true, hp: 1 }), { kind: 'hurt', damage: 0 });
+    assert.equal(slamOutcome({ ...base, freeUsed: true, story: true, maxHP: 200 }).damage, 25);
+});
+
+// ---- the fight ----------------------------------------------------------------------------------------------------
+
+test('nothing happens before the turn', () => {
+    const w = world({ globals: { v_turned: false } });
+    w.run(5000);
+    assert.equal(w.fight.state(), S.IDLE);
+    assert.equal(w.calls.view.length, 0);
+});
+
+test('the rise plays once, sets v_rise_seen when it starts, holds the player, a tap skips it', () => {
+    const w = world();
+    w.fight.tick();
+    assert.equal(w.fight.state(), S.RISE);
+    assert.equal(w.g.v_rise_seen, true);
+    assert.equal(w.calls.hold.at(-1), true);
+    assert.equal(w.wheel(), false, 'no wheel during the rise');
+    w.run(3000);
+    assert.equal(w.fight.onTap(), true);
+    assert.equal(w.fight.state(), S.FLAT);
+    assert.equal(w.calls.hold.at(-1), false);
+    // a second fight on the same globals (a reload) starts on the deck
+    const w2 = world({ globals: { v_rise_seen: true } });
+    w2.fight.tick();
+    assert.equal(w2.fight.state(), S.FLAT);
+});
+
+test('the rise ends by itself after 12 s; then the normal 8 s high', () => {
+    const w = world();
+    w.fight.tick();
+    w.run(12000);
+    assert.equal(w.fight.state(), S.FLAT);
+    w.until(S.HIGH);
+    const at = w.now;
+    w.until(S.SINKING);
+    assert.ok(Math.abs(w.now - at - 8000) <= 50);
+});
+
+test('a ram started while he is high misses: captain calls it, coming about, he is drawn low', () => {
+    const w = onDeck();
+    assert.equal(w.fight.onFullAhead(), true);
+    assert.equal(w.calls.hold.at(-1), true);
+    w.run(2050);
+    assert.equal(w.fight.rams(), 0);
+    assert.ok(w.calls.callout.includes('Too high! Bring her round!'));
+    assert.equal(w.fight.state(), S.SINKING);
+    assert.equal(w.calls.hold.at(-1), false);
+    assert.equal(w.fight.onFullAhead(), false, 'greyed while coming about');
+    assert.equal(w.calls.button.at(-1).label, 'Coming about');
+    assert.equal(w.calls.button.at(-1).enabled, false);
+    w.run(7000);
+    assert.equal(w.calls.button.at(-1).label, 'Full ahead');
+    assert.equal(w.g.v_rams, undefined);
+});
+
+test('a ram started as he sinks lands as he arrives: a hit, recoil, held, no strikes', () => {
+    const w = onDeck();
+    w.until(S.SINKING);
+    w.run(100);
+    assert.equal(w.fight.onFullAhead(), true);
+    w.run(2000);
+    assert.equal(w.fight.rams(), 1);
+    assert.equal(w.g.v_rams, 1);
+    assert.equal(w.fight.state(), S.RECOIL);
+    assert.equal(w.calls.hold.at(-1), true, 'held at the wheel through the recoil');
+    assert.equal(w.fight.slams().length, 0);
+    const before = w.calls.damage.length;
+    w.until(S.HIGH);
+    assert.equal(w.calls.hold.at(-1), false);
+    assert.equal(w.calls.damage.length, before);
+    assert.ok(w.calls.view.some(([k, n]) => k === 'damage' && n === 1));
+});
+
+test('a ram started while he is low hits; he cannot be rammed while rising', () => {
+    const w = onDeck();
+    w.until(S.LOW);
+    w.fight.onFullAhead();
+    w.run(2000);
+    assert.equal(w.fight.rams(), 1);
+    const w2 = onDeck();
+    w2.until(S.RISING);
+    assert.equal(w2.fight.onFullAhead(), false);
+    w2.run(50);
+    assert.equal(w2.calls.button.at(-1).enabled, false, 'greyed while rising');
+    w2.run(1950);
+    assert.equal(w2.fight.rams(), 0);
+});
+
+test('a run-up started as he sinks throws off the slams already telegraphed', () => {
+    const w = onDeck();
+    w.until(S.LOW);
+    w.run(1100);
+    assert.equal(w.fight.slams().length, 1);
+    w.fight.onFullAhead();
+    assert.equal(w.fight.slams().length, 0);
+    assert.ok(w.calls.view.some(([k]) => k === 'slamCancel'));
+});
+
+test('first landed slam is free, then a quarter, the fourth knocks out', () => {
+    const w = onDeck();
+    w.until(S.LOW);
+    w.run(2600);   // first slam lands at 2.5 s on the spot the player stands on
+    assert.deepEqual(w.calls.damage, []);
+    assert.equal(w.calls.knock.length, 1, 'shoved');
+    w.player.x = WHEEL.x; w.player.y = WHEEL.y;   // stand still under the next
+    w.run(2000);
+    assert.deepEqual(w.calls.damage, [25]);
+    w.run(2000);
+    assert.deepEqual(w.calls.damage, [25, 25]);
+    w.until(S.LOW);
+    w.run(2600);
+    assert.deepEqual(w.calls.damage, [25, 25, 50]);
+    w.fight.tick();
+    assert.equal(w.fight.state(), S.KO);
+});
+
+test('a dodged slam does nothing', () => {
+    const w = onDeck();
+    w.until(S.LOW);
+    w.run(1100);
+    w.player.x += 80;
+    w.run(1600);
+    assert.equal(w.calls.knock.length, 0);
+    assert.equal(w.calls.damage.length, 0);
+});
+
+test('rams are kept over a knock-out and a reload; no rise again; long first high', () => {
+    const w = onDeck();
+    w.until(S.SINKING);
+    w.fight.onFullAhead();
+    w.run(2050);
+    assert.equal(w.fight.rams(), 1);
+    w.setHP(0);
+    w.fight.tick();
+    assert.equal(w.fight.state(), S.KO);
+    w.revive();
+    w.fight.tick();
+    assert.equal(w.fight.state(), S.FLAT);
+    assert.equal(w.fight.rams(), 1);
+    w.until(S.HIGH);
+    const at = w.now;
+    w.until(S.SINKING);
+    assert.ok(Math.abs(w.now - at - 10000) <= 50, '10 s high after a respawn');
+    // reload: a new controller on the same globals
+    const r = world({ globals: { ...w.g } });
+    r.fight.tick();
+    assert.equal(r.fight.state(), S.FLAT);
+    assert.equal(r.fight.rams(), 1);
+    assert.ok(r.calls.view.some(([k, n]) => k === 'damage' && n === 1), 'damage shows after reload');
+});
+
+test('a run-up cut short by a knock-out counts no ram', () => {
+    const w = onDeck();
+    w.until(S.SINKING);
+    w.fight.onFullAhead();
+    w.run(500);
+    w.setHP(0);
+    w.run(2000);
+    assert.equal(w.fight.rams(), 0);
+    assert.equal(w.g.v_rams, undefined);
+});
+
+test('three hits: ending beats, v_cthulhu_down at its end, the end event once; a later reload shows the calm sea at once', () => {
+    const w = onDeck();
+    for (let i = 0; i < 3; i++) {
+        w.until(S.SINKING);
+        w.fight.onFullAhead();
+        w.run(2050);
+    }
+    assert.equal(w.fight.rams(), 3);
+    assert.equal(w.fight.state(), S.ENDING);
+    assert.notEqual(w.g.v_cthulhu_down, true, 'not down until the ending has played');
+    w.run(10000);
+    assert.equal(w.g.v_cthulhu_down, true);
+    assert.equal(w.fight.state(), S.DOWN);
+    assert.deepEqual(w.calls.emit.map(([e]) => e), ['cthulhu_down']);
+    assert.deepEqual(w.calls.view.filter(([k]) => k === 'beat').map(([, n]) => n).slice(0, 3), [1, 2, 3]);
+    assert.equal(w.calls.combatHidden.at(-1), false, 'Block and Punch back');
+    const r = world({ globals: { ...w.g } });
+    r.fight.tick();
+    assert.equal(r.fight.state(), S.DOWN);
+    assert.equal(r.calls.emit.length, 1);
+    assert.deepEqual(r.calls.view.filter(([k]) => k === 'beat').map(([, n]) => n), [4], 'calm at once: no replay');
+});
+
+test('a reload after the third ram but before the ending finished plays the ending again from beat 1', () => {
+    const w = onDeck();
+    for (let i = 0; i < 3; i++) { w.until(S.SINKING); w.fight.onFullAhead(); w.run(2050); }
+    assert.equal(w.fight.state(), S.ENDING);
+    const r = world({ globals: { ...w.g } });
+    r.fight.tick();
+    assert.equal(r.fight.state(), S.ENDING);
+    assert.deepEqual(r.calls.view.filter(([k]) => k === 'beat').map(([, n]) => n), [1]);
+    r.run(10000);
+    assert.equal(r.fight.state(), S.DOWN);
+    assert.deepEqual([...new Set(r.calls.view.filter(([k]) => k === 'beat').map(([, n]) => n))], [1, 2, 3]);
+    assert.equal(r.g.v_cthulhu_down, true);
+    assert.equal(r.calls.emit.length, 1);
+});
+
+test('Block and Punch hidden from the turn', () => {
+    const w = onDeck();
+    assert.equal(w.calls.combatHidden.at(-1), true);
+});
+
+test('the button shows only at the wheel and walking away leaves it', () => {
+    const w = onDeck();
+    w.run(100);
+    assert.equal(w.fight.atWheel(), true);
+    w.player.x += 100;
+    w.run(100);
+    assert.equal(w.fight.atWheel(), false);
+    assert.equal(w.fight.onFullAhead(), false);
+});
+
+test('camera: the controller never sets the follow offset (the view owns it); no shake under reduced motion', () => {
+    const w = onDeck();
+    w.until(S.SINKING);
+    w.fight.onFullAhead();
+    w.run(2000);
+    w.run(1500);
+    assert.deepEqual(w.calls.cam, []);
+    const r = onDeck({ reduced: true });
+    r.until(S.SINKING);
+    r.fight.onFullAhead();
+    r.run(3500);
+    assert.deepEqual(r.calls.cam, []);
+    assert.equal(r.calls.shake.length, 0, 'no shake under reduced motion');
+    assert.ok(w.calls.shake.length > 0);
+});
+
+// ---- lamps ----------------------------------------------------------------------------------------------------------
+
+test('sonar green: "going down" 1 s before the sinking; dark: nothing', () => {
+    const w = onDeck({ globals: { v_lamp_sonar: 'green' } });
+    w.until(S.SINKING);
+    assert.ok(w.calls.callout.includes("He's going down!"));
+    const d = onDeck({ globals: { v_lamp_sonar: 'flicker' } });
+    d.until(S.SINKING);
+    assert.ok(!d.calls.callout.includes("He's going down!"));
+});
+
+test('sonar call comes 1 s early', () => {
+    const w = onDeck({ globals: { v_lamp_sonar: 'green' } });
+    w.until(S.SINKING);
+    w.until(S.HIGH);   // second cycle
+    const start = w.now;
+    let calledAt = null;
+    while (w.fight.state() === S.HIGH) { w.run(50); if (calledAt === null && w.calls.callout.filter((t) => t === "He's going down!").length === 2) calledAt = w.now; }
+    assert.ok(calledAt !== null);
+    assert.ok(Math.abs((w.now - calledAt) - 1000) <= 100);
+    assert.ok(calledAt > start);
+});
+
+test('engine green: 1.5 s run-up', () => {
+    const w = onDeck({ globals: { v_lamp_engine: 'green' } });
+    w.until(S.SINKING);
+    w.fight.onFullAhead();
+    w.run(1550);
+    assert.equal(w.fight.rams(), 0, 'run up, but he is not low yet: the impact waits');
+    assert.equal(w.calls.hold.at(-1), true);
+    w.until(S.LOW);
+    w.run(50);
+    assert.equal(w.fight.rams(), 1);
+});
+
+test('wheel green: coming about 4 s', () => {
+    const w = onDeck({ globals: { v_lamp_wheel: 'green' } });
+    w.fight.onFullAhead();
+    w.run(2050);
+    w.run(3900);
+    assert.equal(w.fight.onFullAhead(), false);
+    w.run(150);
+    assert.equal(w.calls.button.at(-1).label, 'Full ahead');
+});
+
+test('lookout green: side call only for an off-screen slam', () => {
+    const off = onDeck({ globals: { v_lamp_lookout: 'green' }, onScreen: false });
+    off.player.x = 100;
+    off.until(S.LOW);
+    off.run(1100);
+    assert.ok(off.calls.callout.includes('Port rail!'));
+    const on = onDeck({ globals: { v_lamp_lookout: 'green' }, onScreen: true });
+    on.until(S.LOW);
+    on.run(1100);
+    assert.ok(!on.calls.callout.some((t) => t.endsWith('rail!')));
+    const dark = onDeck({ onScreen: false });
+    dark.until(S.LOW);
+    dark.run(1100);
+    assert.ok(!dark.calls.callout.some((t) => t.endsWith('rail!')));
+});
+
+test('radio green: the horn drives back the first landing slam, once', () => {
+    const w = onDeck({ globals: { v_lamp_radio: 'green' } });
+    w.until(S.LOW);
+    w.run(2600);
+    assert.ok(w.calls.callout.includes('Horn!'));
+    assert.equal(w.calls.knock.length, 0);
+    w.run(2000);
+    assert.equal(w.calls.knock.length, 1, 'the next one is the free shove');
+    assert.deepEqual(w.calls.damage, []);
+});
+
+test('Story: 8 s low window', () => {
+    const w = onDeck({ story: true });
+    w.until(S.LOW);
+    const at = w.now;
+    w.until(S.RISING);
+    assert.ok(Math.abs(w.now - at - 8000) <= 50);
+});
+
+test('leaving the room suspends it and hides the view; coming back resumes on the deck', () => {
+    let room = ROOM;
+    const w = world();
+    const calls = [];
+    const g = { v_turned: true, v_rise_seen: true };
+    let now = 0;
+    const c = createCthulhuFight(w.cfg, {
+        now: () => now, room: () => room, roomInfo: () => null, player: () => ({ x: 0, y: 0 }), readGlobal: (n) => g[n],
+        writeGlobal: (n, v) => { g[n] = v; }, on() {}, off() {}, emit() {}, isKO: () => false, hold() {}, story: () => false,
+        reducedMotion: () => false, setCameraOffset: () => calls.push('cam'),
+        ui: null, view: { setVisible: (v) => calls.push(v) }
+    });
+    c.tick();
+    now += 50; c.tick();
+    assert.equal(calls.at(-1), true);
+    room = 'elsewhere';
+    now += 50; c.tick();
+    assert.equal(c.state(), S.IDLE);
+    assert.equal(calls.at(-1), false);
+    assert.ok(!calls.includes('cam'));
+    room = ROOM;
+    now += 50; c.tick();
+    assert.equal(c.state(), S.FLAT);
+});
+
+// ---- covers, keyboard, teardown -----------------------------------------------------------------------------------
+
+test('a cover in any phase stops the fight; 1 s of grace after it; nothing lands', () => {
+    for (const phase of [S.HIGH, S.SINKING, S.LOW, S.RISING]) {
+        const w = onDeck();
+        w.until(phase);
+        if (phase === S.LOW) w.run(1100);
+        const t = w.fight.now();
+        const hits = [w.calls.damage.length, w.calls.knock.length];
+        w.cover('minigame');
+        w.run(30000);
+        assert.equal(w.fight.state(), phase);
+        assert.equal(w.fight.now(), t, 'no fight time behind a cover');
+        assert.equal(w.fight.slams().length, 0, 'warned slams called off');
+        assert.equal(w.fight.onFullAhead(), false);
+        w.cover(null);
+        w.run(900);
+        assert.equal(w.fight.now(), t, 'grace');
+        w.run(300);
+        assert.ok(w.fight.now() > t);
+        assert.deepEqual([w.calls.damage.length, w.calls.knock.length], hits);
+    }
+});
+
+test('covered from the load: no rise, no end event, until it is gone', () => {
+    const w = world();
+    w.cover('minigame');
+    w.run(40000);
+    assert.equal(w.fight.state(), S.IDLE);
+    assert.equal(w.g.v_rise_seen, undefined);
+    w.cover(null);
+    w.run(900);
+    assert.equal(w.fight.state(), S.IDLE);
+    w.run(200);
+    assert.equal(w.fight.state(), S.RISE);
+    const done = world({ globals: { v_rams: 3, v_cthulhu_down: true } });
+    done.cover('brief');
+    done.run(5000);
+    assert.equal(done.calls.emit.length, 0);
+});
+
+test('a paused scene (a jump in the clock) counts as a cover', () => {
+    const w = onDeck();
+    w.until(S.LOW);
+    w.run(1100);
+    const t = w.fight.now();
+    w.jump(60000);
+    w.run(50);
+    assert.equal(w.fight.now(), t);
+    assert.equal(w.fight.slams().length, 0);
+    assert.equal(w.fight.state(), S.LOW);
+});
+
+test('a run-up and the ending beats wait under a cover', () => {
+    const w = onDeck();
+    w.until(S.LOW);
+    w.fight.onFullAhead();
+    w.cover('menu');
+    w.run(10000);
+    assert.equal(w.fight.rams(), 0);
+    w.cover(null);
+    w.run(3100);
+    assert.equal(w.fight.rams(), 1);
+});
+
+test('isCovered lists every cover; the rise layer is not one', () => {
+    const doc = ({ hidden = false, match = '', ring = null } = {}) => ({
+        hidden, getElementById: () => null,
+        querySelector: (sel) => (match && sel.includes(match) ? {} : null),
+        querySelectorAll: () => (ring ? [ring] : [])
+    });
+    assert.equal(isCovered({}, doc()), null);
+    assert.equal(isCovered({ MinigameFramework: { currentMinigame: {} } }, doc()), 'minigame');
+    assert.equal(isCovered({ MinigameFramework: { currentMinigame: { _ending: true } } }, doc()), null);
+    for (const k of ['missionBriefPending', 'breakEscapeSessionOverlayShowing', 'gameMenuOpen']) assert.ok(isCovered({ [k]: true }, doc()), k);
+    assert.equal(isCovered({}, doc({ hidden: true })), 'hidden');
+    for (const m of ['.game-menu-overlay', '.title-screen-container', '.game-confirm-overlay', '.tutorial-overlay']) assert.ok(isCovered({}, doc({ match: m })), m);
+    assert.equal(isCovered({}, doc({ ring: { id: '', checkVisibility: () => true } })), 'screen');
+    assert.equal(isCovered({}, doc({ ring: { id: '', checkVisibility: () => false } })), null);
+    assert.equal(isCovered({}, doc({ ring: { id: 'cthulhu-rise-skip', checkVisibility: () => true } })), null);
+});
+
+test('Story at low health: slams never knock out', () => {
+    const w = onDeck({ story: true });
+    w.setHP(20);
+    for (let i = 0; i < 4; i++) { w.until(S.LOW); w.run(6500); w.until(S.RISING); }
+    assert.ok(w.hp() >= 1);
+    assert.notEqual(w.fight.state(), S.KO);
+});
+
+test('E at the wheel a second time is Full ahead; a second tap is not', () => {
+    const w = onDeck();
+    w.until(S.LOW);
+    w.wheel();
+    w.run(50);
+    assert.equal(w.calls.hold.includes(true), false);
+    w.keys(true);
+    w.wheel();
+    assert.equal(w.calls.hold.at(-1), true);
+    w.run(2000);
+    assert.equal(w.fight.rams(), 1);
+});
+
+test('prompts: all hidden in the rise, the wheel only at the end; the button goes at the third hit', () => {
+    const wheel = { scenarioData: { triggerOnInteract: [{ type: 'emit_event', event_name: 'cthulhu_wheel' }] } };
+    const r = world();
+    r.fight.tick();
+    assert.equal(r.fight.hidesPrompt({}), true);
+    const w = onDeck({ globals: { v_rams: 2 } });
+    let hidden = 0;
+    w.calls.button.length = 0;
+    assert.equal(w.fight.hidesPrompt(wheel), false);
+    w.until(S.LOW);
+    w.fight.onFullAhead();
+    w.run(2050);
+    assert.equal(w.fight.state(), S.ENDING);
+    assert.equal(w.fight.hidesPrompt(wheel), true);
+    assert.equal(w.fight.hidesPrompt({}), false);
+});
+
+test('destroy mid-rise and mid-run-up leaves no handler, flag or camera offset', () => {
+    for (const mid of ['rise', 'runup']) {
+        const w = mid === 'rise' ? world() : onDeck();
+        if (mid === 'rise') w.fight.tick();
+        else { w.until(S.LOW); w.fight.onFullAhead(); }
+        w.run(500);
+        w.fight.destroy();
+        assert.equal(w.handlers.cthulhu_wheel, undefined);
+        assert.equal(w.calls.combatHidden.at(-1), false);
+        assert.equal(w.calls.hold.at(-1), false, `${mid}: hold released`);
+    }
+});
+
+test('leaving the room in the ending, then coming back, replays it and finishes once', () => {
+    const w = onDeck();
+    for (let i = 0; i < 3; i++) { w.until(S.SINKING); w.fight.onFullAhead(); w.run(2050); }
+    assert.equal(w.fight.state(), S.ENDING);
+    w.room('elsewhere');
+    w.run(200);
+    w.room(ROOM);
+    w.run(200);
+    assert.equal(w.fight.state(), S.ENDING, 'not seen to its end: it plays again from beat 1');
+    w.run(10000);
+    assert.equal(w.fight.state(), S.DOWN);
+    assert.equal(w.calls.emit.length, 1);
+    w.room('elsewhere'); w.run(200); w.room(ROOM); w.run(200);
+    assert.equal(w.fight.state(), S.DOWN, 'seen: back in the room it stays calm');
+    assert.equal(w.calls.emit.length, 1);
+});
+
+// ---- the page parts, on a stub document ---------------------------------------------------------------------------
+
+function stubDoc() {
+    const nodes = [];
+    const make = (tag) => {
+        const n = {
+            tag, id: '', style: {}, attrs: {}, handlers: {}, disabled: false, textContent: '',
+            addEventListener: (ev, cb) => { n.handlers[ev] = cb; },
+            setAttribute: (k, v) => { n.attrs[k] = v; },
+            appendChild: (c) => { nodes.push(c); },
+            remove: () => { const i = nodes.indexOf(n); if (i >= 0) nodes.splice(i, 1); },
+        };
+        return n;
+    };
+    const doc = {
+        head: make('head'), body: make('body'), createElement: make, createTextNode: (t) => ({ textContent: t }),
+        getElementById: (id) => nodes.find((n) => n.id === id) || null,
+    };
+    return { doc, nodes, byId: doc.getElementById };
+}
+
+const ev = (detail) => ({ detail, preventDefault() {}, stopPropagation() {} });
+
+test('Full ahead button: Enter/Space (click detail 0) and a press act once each; greyed does nothing', () => {
+    const { doc, byId } = stubDoc();
+    let n = 0;
+    const ui = createFightUi({ onFullAhead: () => n++, doc });
+    ui.showButton({ enabled: true, label: 'Full ahead' });
+    const b = byId('cthulhu-full-ahead');
+    b.handlers.click(ev(0));
+    assert.equal(n, 1, 'keyboard');
+    b.handlers.pointerdown(ev(0));
+    b.handlers.click(ev(1));
+    assert.equal(n, 2, 'a tap counts once');
+    ui.showButton({ enabled: false, label: 'Full ahead' });
+    b.handlers.click(ev(0));
+    b.handlers.pointerdown(ev(0));
+    assert.equal(n, 2);
+    ui.destroy();
+});
+
+test('destroy takes the button, call-out and rise layer off the page and gives Block and Punch back', () => {
+    const { doc, byId } = stubDoc();
+    globalThis.window = {};
+    const ui = createFightUi({ doc, calloutMs: 5 });
+    ui.showButton({ enabled: true, label: 'Full ahead' });
+    ui.callout({ speaker: 'Captain', text: 'Round!' });
+    ui.riseOverlay(true);
+    ui.hideCombatButtons(true);
+    ui.destroy();
+    for (const id of ['cthulhu-full-ahead', 'cthulhu-callout', 'cthulhu-rise-skip']) assert.equal(byId(id), null, id);
+    assert.equal(window.__combatButtonsHiddenBy, null);
+    delete globalThis.window;
+});
+
+test('one bottom offset per layout for the button: the portrait one and the combat strip one', () => {
+    const { doc, byId } = stubDoc();
+    createFightUi({ doc }).showButton({ enabled: true, label: 'x' });
+    const css = byId('cthulhu-fight-style').textContent;
+    assert.equal(css.match(/bottom:/g).length, 2);
+});
+
+test('a call-out expires on fight time, not real time', () => {
+    const { doc, byId } = stubDoc();
+    let t = 0;
+    const ui = createFightUi({ doc, now: () => t, calloutMs: 100 });
+    ui.callout({ text: 'Round!' });
+    const line = byId('cthulhu-callout');
+    ui.tick();   // the clock is frozen under a menu, however long it stays open
+    assert.equal(line.style.display, '');
+    t = 99; ui.tick();
+    assert.equal(line.style.display, '');
+    t = 100; ui.tick();
+    assert.equal(line.style.display, 'none');
+});
