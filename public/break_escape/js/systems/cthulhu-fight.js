@@ -293,6 +293,8 @@ function defaultEnv(scene) {
         respawned: () => w.loadIsRespawn === true,   // this page load is a KO Respawn's
         playSound: (key) => { try { w.soundManager?.play?.(key); } catch (e) { /* no sound */ } },
         shake: () => {},
+        // Drops a walk tapped while the player was held, and its use on arrival (the lost ram's release only).
+        cancelWalk: () => { try { w.cancelClickToMove?.(); w.__clearPendingTapUse?.(); } catch (e) { /* none */ } },
         onScreen: () => true,
         ui: null,
         view: null
@@ -489,6 +491,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         mode = 'lost';
         shown = true;
         view?.setVisible?.(true);
+        view?.wheelFraming?.(true);   // framed as at the wheel wherever the held player stands, so he is in view
         view?.damage?.(0);
         setCombatHidden(true);
         env.hold(true);
@@ -511,7 +514,11 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         log.push({ t: stateAt, what: 'lost', step: k });
         view?.setState?.(lostLook());
         if (k === 'runup') { sound('roar'); if (!reduced()) env.shake(2, ms); view?.runUp?.(true); say('run_up', undefined, L.callouts); }
-        if (k === 'recoil') { view?.runUp?.(false); sound('hit'); view?.hit?.(1); view?.recoil?.(); say('hit', undefined, L.callouts); }
+        if (k === 'recoil') {
+            view?.runUp?.(false); sound('hit'); view?.hit?.(1); view?.recoil?.();
+            if (!reduced()) env.shake(3, 250, true);   // the jolt of the hit, over the end of the run-up's shake
+            say('hit', undefined, L.callouts);
+        }
         if (k === 'standing') { sound('groan'); say('standing', undefined, L.callouts); }
     };
     /** The state the view draws for the lost ram's step: he is high in the run-up and once he stands. */
@@ -522,7 +529,9 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         log.push({ t: now(), what: 'state', state: S.LOST_DONE });
         env.writeGlobal(L.doneGlobal, true);
         setCombatHidden(false);
+        view?.wheelFraming?.(false);   // eases back to the normal framing
         env.hold(false);
+        env.cancelWalk();   // a tap made while held does not walk the player now
         if (!lostEnded) { lostEnded = true; env.emit(L.endEvent, {}); log.push({ t: now(), what: 'lost_end' }); }
     };
 
@@ -530,6 +539,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         if (state === S.RISE) { try { ui.riseOverlay(false); } catch (e) { /* none */ } view?.rise?.(null); }
         if (state === S.LOST) view?.runUp?.(false);
         if (runUp || state === S.RISE || state === S.RECOIL || state === S.LOST) env.hold(false);
+        if (mode === 'lost' && (state === S.RISE || state === S.LOST)) env.cancelWalk();
         slams = [];
         runUp = null;
         atWheel = null;
@@ -854,6 +864,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         env.off(cfg.wheelEvent, wheelHandler);
         if (L) env.off(L.startEvent, lostHandler);
         if (runUp || state === S.RISE || state === S.RECOIL || state === S.LOST) env.hold(false);   // never leave the player held
+        if (mode === 'lost' && (state === S.RISE || state === S.LOST)) env.cancelWalk();
         setCombatHidden(false);
         try { ui.hideButton(); } catch (e) { /* none */ }
         try { ui.destroy?.(); } catch (e) { /* none */ }
@@ -910,7 +921,7 @@ export async function installCthulhuFight(scene) {
         writeGlobal: (n, v) => gw.writeGlobal(n, v),
         readGlobal: (n) => gw.readGlobal(n),
         knockback: (fx, fy) => { if (window.player) kb.applyKnockback(window.player, fx, fy); },
-        shake: (strength, ms) => { try { scene.cameras.main.shake(ms, 0.002 * strength); } catch (e) { /* none */ } },
+        shake: (strength, ms, force) => { try { scene.cameras.main.shake(ms, 0.002 * strength, force === true); } catch (e) { /* none */ } },
         onScreen: (rect) => ui.onScreen(scene, rect),
         byKey: () => performance.now() - keyAt < 100,
         ui,
