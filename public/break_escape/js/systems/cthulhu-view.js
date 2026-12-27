@@ -271,10 +271,8 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         const dx = Number.isFinite(p.x) ? p.x - (origin().x + (cfg.pictureX ?? 256)) : 0;   // the wheel is on his centre line
         return { dx, dy: p.y - (origin().y + F.wheelPlayerY), feet };
     };
-    // The wheel framing (wheelFraming(true), the lost ram only): the view as it is with the player at the wheel,
-    // wherever the held player stands, x included; the walk rule does not follow them down and the recoil's look-up
-    // is not capped (they are held, so nothing to keep clear of the HUD: they may be partly off the bottom). Eased in and out over easeMs as a blend with the normal framing, so neither end snaps. Off, the blend
-    // is 0 and the framing is exactly the normal one.
+    // Lost ram only (wheelFraming): the at-the-wheel view wherever the held player stands, look-up uncapped
+    // (they may sit partly off the bottom). Blended in and out over easeMs; off, the framing is the normal one.
     let lockOn = false, lockAt = 0, lockFrom = 0;
     const lockK = () => lockFrom + ((lockOn ? 1 : 0) - lockFrom) * (F.easeMs > 0 ? smooth((now() - lockAt) / F.easeMs) : 1);
     const setLock = (on) => {
