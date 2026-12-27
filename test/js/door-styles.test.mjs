@@ -149,7 +149,8 @@ test('createAnimations builds the three default animations with unchanged names 
     createAnimations(scene);
     // sd2 (S6a) adds its own after the three defaults; the lodge oak N/S door (E1) adds a pair. eh_lodge_sd2 shares both, so each is made once; eh_lodge_light (doors b) adds its own pair; eh_lodge_light_sd2 shares that pair and adds its light sloped swing. The stone, iron and plank doors add a pair each; their sloped twins reuse them and add a stone and an iron swing (plank_sd2 uses the stone-mapped leaf, so door_sd2_stone_open).
     assert.deepEqual(made.map(m => m.key), ['door_open', 'door_top', 'door_side_open', 'door_sd2_open', 'door_eh_lodge_open', 'door_eh_lodge_top', 'door_side_oak_open', 'door_eh_lodge_light_open', 'door_eh_lodge_light_top', 'door_sd2_light_open',
-        'door_eh_lodge_stone_open', 'door_eh_lodge_stone_top', 'door_eh_lodge_iron_open', 'door_eh_lodge_iron_top', 'door_eh_lodge_plank_open', 'door_eh_lodge_plank_top', 'door_sd2_stone_open', 'door_sd2_iron_open', 'door_eh_ship_open', 'door_eh_ship_top', 'door_eh_ship_side_open']);
+        'door_eh_lodge_stone_open', 'door_eh_lodge_stone_top', 'door_eh_lodge_iron_open', 'door_eh_lodge_iron_top', 'door_eh_lodge_plank_open', 'door_eh_lodge_plank_top', 'door_sd2_stone_open', 'door_sd2_iron_open', 'door_eh_ship_open', 'door_eh_ship_top', 'door_eh_ship_side_open',
+        'door_eh_gap_open', 'door_eh_gap_top', 'door_eh_gap_side_open', 'door_eh_gap_basin_open', 'door_eh_gap_basin_top', 'door_eh_gap_deck_side_open', 'door_eh_gap_j_open', 'door_eh_gap_j_top']);
     assert.deepEqual(made[9], { key: 'door_sd2_light_open', frames: { gen: 'door_sd2_leaf_light', start: 1, end: 4 }, frameRate: 8, repeat: 0 });
     assert.deepEqual(made[0], { key: 'door_open', frames: { gen: 'door_sheet', start: 0, end: 4 }, frameRate: 8, repeat: 0 });
     assert.deepEqual(made[1], { key: 'door_top', frames: [{ key: 'door_sheet', frame: 5 }], frameRate: 1, repeat: 0 });
