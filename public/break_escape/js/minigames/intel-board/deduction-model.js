@@ -575,6 +575,15 @@ function renderLeaf(ctx, rctx, s, leaf, truthy) {
         return { text: fillString(S.whyNoClue, { label: def.label || '' }), labels: [] };
     }
     if (k === 'markedAtLeast') return thresholdText(leaf.markedAtLeast, true, !truthy);
+    // "any n of" (plan A 2.6): met, the listed clues they hold; not met, "fewer than n of" the whole list
+    const atLeastText = (spec, enough) => {
+        const own = spec.of.filter((c) => ctx.clues[c] && rctx.cells[s] && rctx.cells[s][ctx.clues[c].slot] && rctx.cells[s][ctx.clues[c].slot].revealed.includes(c));
+        const labels = own.map((c) => ctx.clues[c].label || '');
+        if (enough && own.length) return { text: joinList(own.map((c) => clueClause(ctx, c))), labels };
+        const vars = { n: spec.n, labels: joinList(spec.of.map((c) => (ctx.clues[c] && ctx.clues[c].label) || '')) };
+        return { text: fillString(enough ? S.atLeastAlt : S.notAtLeastAlt, vars), labels };
+    };
+    if (k === 'atLeast') return atLeastText(leaf.atLeast, truthy);
     if (k === 'not') {
         const ik = keyOf(leaf.not);
         if (ik === 'has') {
@@ -584,6 +593,7 @@ function renderLeaf(ctx, rctx, s, leaf, truthy) {
             return { text: clueClause(ctx, c), labels: [ctx.clues[c].label || ''] };
         }
         if (ik === 'markedAtLeast') return thresholdText(leaf.not.markedAtLeast, false, false);
+        if (ik === 'atLeast') return atLeastText(leaf.not.atLeast, !truthy);
     }
     return { text: '', labels: [] };
 }
@@ -858,7 +868,7 @@ export function buildDebriefModel(social, globals, caseView, opts) {
 // Everything below reads held cells, the case view, in-session memory passed in by the caller and the doom view the
 // caller passes in. It never calls truth, grade or gradeVerdict, and writes nothing.
 
-/** The leaf rules (has, not has, markedAtLeast) of a rule, in order. With `isTrue`, an `any` shows only its first true branch. */
+/** The leaf rules (has, not has, markedAtLeast, atLeast) of a rule, in order. With `isTrue`, an `any` shows only its first true branch. */
 function ruleLeaves(rule, isTrue) {
     const k = isObj(rule) ? keyOf(rule) : null;
     if (k === 'all') return rule.all.flatMap((r) => ruleLeaves(r, isTrue));
@@ -871,13 +881,15 @@ function ruleLeaves(rule, isTrue) {
 
 /**
  * The clue ids (and a marked flag) a rule that holds without counting rests on, for the "Fits" outline:
- * has gives its clue, markedAtLeast the marked tiles, not nothing; all gives every part, any its first true branch.
+ * has gives its clue, markedAtLeast the marked tiles, atLeast its listed clues, not nothing; all gives every part, any its
+ * first true branch.
  */
 function supportOf(rule, s, ctx) {
     const k = keyOf(rule);
     const T = (r) => D.evalRule(r, s, ctx, { counting: false }) === 'T';
     if (k === 'has') return { clues: [rule.has], marked: false };
     if (k === 'markedAtLeast') return { clues: [], marked: true };
+    if (k === 'atLeast') return { clues: rule.atLeast.of.slice(), marked: false };
     if (k === 'not') return { clues: [], marked: false };
     if (k === 'all') {
         const parts = rule.all.map((r) => supportOf(r, s, ctx));
@@ -1151,13 +1163,15 @@ function triLeaves(a, s, tiles, rule, heldSet, stored = null) {
         let value = D.evalRule(leaf, s, ctx, null);
         const reduced = D.evalRule(leaf, s, ctx, { counting: false });
         const mine = tiles.map((t, i) => [t, i]).filter(([t]) => t.state === 'found' && heldSet.has(t.fact));
+        const listed = term.kind === 'atLeast' || term.kind === 'notAtLeast' ? term.of.map((x) => x.clue) : null;
         const tilesFor = term.kind === 'marked' ? mine.filter(([t]) => clues[t.clue] && clues[t.clue].marked === true).map(([, i]) => i)
-            : mine.filter(([t]) => t.clue === term.clue).map(([, i]) => i);
+            : listed ? mine.filter(([t]) => listed.includes(t.clue)).map(([, i]) => i)
+                : mine.filter(([t]) => t.clue === term.clue).map(([, i]) => i);
         const item = { term, value, byCount: value !== 'U' && value !== reduced, tiles: tilesFor };
         // the Deduced stamp's gold outline (plan 11.8): the leaves the stored call-time byCount names, else the ones counted now
         if (stored) item.deduced = stored.mode === 'stored' && !(term.kind === 'marked' && markedTerms > 1) ? storedCounted(stored.byCount, term) : item.byCount;
         if (value === 'F') {
-            if (term.kind === 'not') item.brokeBy = tilesFor.slice();
+            if (term.kind === 'not' || term.kind === 'notAtLeast') item.brokeBy = tilesFor.slice();
             else if (term.kind === 'has') {
                 const y = (ded.slots || []).find((z) => z.id === clues[term.clue].slot);
                 item.brokeBy = y && y.perSuspect === 'exactlyOne' ? mine.filter(([t]) => t.slot === y.id && t.clue !== term.clue).map(([, i]) => i) : [];
@@ -1168,8 +1182,12 @@ function triLeaves(a, s, tiles, rule, heldSet, stored = null) {
     return out;
 }
 
-/** Whether a stored call-time byCount entry ({ clue, how }) names a strip term: a clue for has/not, a forced mark for marked. */
+/**
+ * Whether a stored call-time byCount entry ({ clue, how }) names a strip term: a clue for has/not, one of the listed clues
+ * for atLeast, a forced mark for marked.
+ */
 function storedCounted(byCount, term) {
+    if (term.kind === 'atLeast' || term.kind === 'notAtLeast') return byCount.some((e) => term.of.some((x) => x.clue === e.clue));
     return byCount.some((e) => (term.kind === 'marked' ? e.how === 'markedForced' : e.clue === term.clue));
 }
 

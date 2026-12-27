@@ -91,6 +91,7 @@ function termEl(t, S) {
             h('span', { class: 'ded-times', 'aria-hidden': 'true', text: `${t.n} x` }),
             h('span', { class: 'ded-keyframe' }, h('img', { class: 'ded-ic', src: `${BASE}star.png`, alt: t.alt }), h('span', { class: 'ded-cap', text: t.alt })));
     }
+    if (t.kind === 'atLeast' || t.kind === 'notAtLeast') return atLeastEl(t);
     const g = glyph(t.icon, t.alt);
     if (t.kind === 'not') {
         return h('span', { class: 'ded-term ded-term-not', 'data-kind': 'not' },
@@ -98,6 +99,15 @@ function termEl(t, S) {
             h('span', { class: 'ded-cap', text: t.alt }));
     }
     return h('span', { class: 'ded-term ded-term-has', 'data-kind': 'has' }, h('span', { class: 'ded-keyframe' }, g), h('span', { class: 'ded-cap', text: t.alt }));
+}
+
+// "any 3 of" (plan A 2.6): a small "3 of" caption, then each listed clue's icon in order. The sentence is the term's name.
+function atLeastEl(t, small = false) {
+    const named = small ? {} : { role: 'img', 'aria-label': t.alt }; // in a strip leaf the leaf carries the words
+    const box = h('span', { class: `ded-term ded-term-atleast${t.kind === 'notAtLeast' ? ' ded-term-not-atleast' : ''}`, 'data-kind': t.kind, ...named },
+        h('span', { class: 'ded-times', 'aria-hidden': 'true', text: t.caption }));
+    for (const x of t.of) box.appendChild(h('span', { class: 'ded-keyframe', 'data-clue-icon': baseOf(x.icon) }, glyph(x.icon, small ? '' : x.alt)));
+    return box;
 }
 
 function altEl(alt, S) {
@@ -358,6 +368,7 @@ function leafEl(l, row, S) {
         return box;
     }
     if (t.kind === 'marked') box.appendChild(h('span', { class: 'ded-keyframe' }, h('img', { class: 'ded-ic', src: `${BASE}star.png`, alt: '' })));
+    else if (t.kind === 'atLeast' || t.kind === 'notAtLeast') box.appendChild(atLeastEl(t, true));
     else if (t.kind === 'not') box.appendChild(h('span', { class: 'ded-nochip' }, h('span', { class: 'ded-no-word', text: S.leafNo }), glyph(t.icon)));
     else box.appendChild(h('span', { class: 'ded-keyframe' }, glyph(t.icon)));
     if (l.value === 'F') box.appendChild(badgeImg('mark-cross', BASE));

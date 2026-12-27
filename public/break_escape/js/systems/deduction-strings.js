@@ -337,6 +337,11 @@ const TABLE = {
     cellNewSuffix: ', new',
     cellMarkedSuffix: ', <marked label>',
     markedAtLeastAlt: 'at least <n> <marked label>',
+    // "any 3 of" key lines (topic clues plan A 2.6): the sentence, its negation and the key's small caption
+    atLeastAlt: 'any <n> of <labels>',
+    notAtLeastAlt: 'fewer than <n> of <labels>',
+    atLeastOf: '<n> of',
+    notAtLeastOf: 'fewer than <n> of',
     // close hint default
     closeHint: "Everyone has a verdict. Close the case when you're ready.",
     // topic clues (plan B 5.3): reasons on greyed choices, the server's refusals, menu and picker words
@@ -404,7 +409,23 @@ export function iconTerm(S, ded, leaf) {
         const alt = fillString(S.markedAtLeastAlt, { n: leaf.markedAtLeast, 'marked label': ded.markedLabel || S.markedWord });
         return { kind: 'marked', icon: 'star', alt, n: leaf.markedAtLeast, clause: alt };
     }
+    if (k === 'atLeast' || (k === 'not' && isObj(leaf.not) && keyOf(leaf.not) === 'atLeast')) return atLeastTerm(S, clues, k === 'atLeast' ? leaf.atLeast : leaf.not.atLeast, k === 'not');
     return null;
+}
+
+// "any n of these clues" (plan A 2.6) as one Term: the n, then the listed clues' icons in order. Null when the shape is
+// wrong or a listed clue has no icon, so the board falls back to words as it does for any rule it cannot draw.
+function atLeastTerm(S, clues, spec, negated) {
+    if (!isObj(spec) || !Number.isInteger(spec.n) || !Array.isArray(spec.of) || !spec.of.length) return null;
+    const of = [];
+    for (const c of spec.of) {
+        const def = typeof c === 'string' && hasKey(clues, c) ? clues[c] : null;
+        if (!def || typeof def.icon !== 'string' || !def.icon) return null;
+        of.push({ clue: c, icon: def.icon, alt: def.label || '' });
+    }
+    const vars = { n: spec.n, labels: of.map((x) => x.alt).join(', ') };
+    const alt = fillString(negated ? S.notAtLeastAlt : S.atLeastAlt, vars);
+    return { kind: negated ? 'notAtLeast' : 'atLeast', n: spec.n, of, caption: fillString(negated ? S.notAtLeastOf : S.atLeastOf, vars), alt, clause: alt };
 }
 
 /** §2.2 grammar: the rule as alternative lines of terms ([[Term]]), or null when it cannot be drawn. */
