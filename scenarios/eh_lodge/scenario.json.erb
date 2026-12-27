@@ -218,7 +218,7 @@
     },
     {
       "type": "laptop", "id": "lodge_attack_laptop", "name": "Attack laptop", "sprite": "laptop1",
-      "takeable": true, "laptopDesktop": true,
+      "takeable": true, "laptopDesktop": true, "trayPinned": true,
       "laptopWallpaper": "assets/backgrounds/rooms/eh_lodge_terrace.png",
       "holds": { "captures": true, "items": true },
       "observations": "Your own machine. It holds your tools and what you've learned.",
@@ -877,7 +877,6 @@
               {"eventPattern": "game_loaded", "condition": "globalVars.tide_sleeper_deep_live && !globalVars.tide_deep_due", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_sleeper_deep_live": false}},
               {"eventPattern": "game_loaded", "condition": "globalVars.tide_sleeper_deep_live && globalVars.tide_deep_clear", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_sleeper_deep_live": false}},
               {"_why": "T5 missing guest: the handler texts the warning too, as the barman's toast is missed from another room or a screen. Appended last.", "eventPattern": "global_variable_changed:tide_guest_warned", "condition": "value === true && !globalVars.tide_guest_safe && !globalVars.tide_guest_left && !globalVars.tide_guest_cost && !globalVars.pq_finale", "onceOnly": true, "sendTimedMessage": {"delay": 1500, "message": "Urgent: one of the guests, a Mrs Tregear, has gone missing. Last seen heading for the terrace. Find her, quickly.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "tide_guest_over"}},
-              {"_why": "T5 lights fail: after a reload in the blackout, say why it is dark (held behind the Mission Brief like any toast). Appended last.", "eventPattern": "game_loaded", "condition": "globalVars.tide_lights_cost && !globalVars.tide_lights_back && !globalVars.tide_lights_reset && !globalVars.pq_finale", "onceOnly": false, "cooldown": 0, "actions": [{"type": "hint", "title": "", "message": "The lights are still out."}]},
               {"_why": "The early Deep One is up once armed, by the entry scene or by opening the case on the terrace (no entry). Appended last.", "eventPattern": "global_variable_changed:lodge_deep_a_armed", "condition": "value === true && !globalVars.lodge_ko_deep_a", "setGlobal": {"tide_sleeper_deep_a_up": true}},
               {"eventPattern": "game_loaded", "condition": "globalVars.lodge_deep_a_armed && !globalVars.lodge_ko_deep_a", "setGlobal": {"tide_sleeper_deep_a_up": true}},
               {"_why": "tide_guest_over drops a warning text still waiting once she is safe, lost, carried in or the finale starts (safe and carried here, the rest with their on_terrace rows). Appended last.", "eventPattern": "global_variable_changed:tide_guest_safe", "condition": "value === true", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_guest_over": true}},
@@ -2158,7 +2157,23 @@
               "cooldown": 0,
               "actions": [{ "type": "hint", "title": "Raffle card scanned", "message": "Ravi Menon's login is in Catches. It opens his AV laptop in the hall and his profile on the members' portal PC in the foyer." }]
             },
-            <%= tide_run.call('ded_l_menon', 'lodge_hall', 'lodge_library', 0, true) %>
+            <%= tide_run.call('ded_l_menon', 'lodge_hall', 'lodge_library', 0, true) %>,
+            {
+              "_comment": "Settle line: the quest's onBeaten emits this at the search; it speaks only on a search the player tapped (searchTapped), never for a handed member. Same words as the hub's beaten line. Appended last so mapping indices stay stable.",
+              "eventPattern": "lodge_settle_beaten:ded_l_menon",
+              "condition": "data.searchTapped === true && !globalVars.pq_ded_l_menon_handed",
+              "onceOnly": true,
+              "cooldown": 0,
+              "targetKnot": "menon_beaten_line"
+            },
+            {
+              "_comment": "Settle line: the quest's onWronged emits this at the search; it speaks only on a search the player tapped (searchTapped), never for a handed member. Same words as the hub's wronged line. Appended last so mapping indices stay stable.",
+              "eventPattern": "lodge_settle_wronged:ded_l_menon",
+              "condition": "data.searchTapped === true && !globalVars.pq_ded_l_menon_handed",
+              "onceOnly": true,
+              "cooldown": 0,
+              "targetKnot": "menon_wronged_line"
+            }
           ],
           "globalVarOnKO": "ded_l_menon_down"
         }
@@ -2919,7 +2934,23 @@
               "cooldown": 0,
               "actions": [{ "type": "hint", "title": "Raffle card scanned", "message": "Delphine Oduya's login is in Catches. It opens her profile on the members' portal PC in the foyer." }]
             },
-            <%= tide_run.call('ded_l_oduya', 'lodge_bar', 'lodge_terrace', 1700, false) %>
+            <%= tide_run.call('ded_l_oduya', 'lodge_bar', 'lodge_terrace', 1700, false) %>,
+            {
+              "_comment": "Settle line: the quest's onBeaten emits this at the search; it speaks only on a search the player tapped (searchTapped), never for a handed member. Same words as the hub's beaten line. Appended last so mapping indices stay stable.",
+              "eventPattern": "lodge_settle_beaten:ded_l_oduya",
+              "condition": "data.searchTapped === true && !globalVars.pq_ded_l_oduya_handed",
+              "onceOnly": true,
+              "cooldown": 0,
+              "targetKnot": "oduya_beaten_line"
+            },
+            {
+              "_comment": "Settle line: the quest's onWronged emits this at the search; it speaks only on a search the player tapped (searchTapped), never for a handed member. Same words as the hub's wronged line. Appended last so mapping indices stay stable.",
+              "eventPattern": "lodge_settle_wronged:ded_l_oduya",
+              "condition": "data.searchTapped === true && !globalVars.pq_ded_l_oduya_handed",
+              "onceOnly": true,
+              "cooldown": 0,
+              "targetKnot": "oduya_wronged_line"
+            }
           ],
           "globalVarOnKO": "ded_l_oduya_down"
         },
@@ -3085,7 +3116,23 @@
               "cooldown": 0,
               "actions": [{ "type": "hint", "title": "Raffle card scanned", "message": "Tomasz Wrona's login is in Catches. It opens his profile on the members' portal PC in the foyer." }]
             },
-            <%= tide_run.call('ded_l_wrona', 'lodge_bar', 'lodge_terrace', 600, false) %>
+            <%= tide_run.call('ded_l_wrona', 'lodge_bar', 'lodge_terrace', 600, false) %>,
+            {
+              "_comment": "Settle line: the quest's onBeaten emits this at the search; it speaks only on a search the player tapped (searchTapped), never for a handed member. Same words as the hub's beaten line. Appended last so mapping indices stay stable.",
+              "eventPattern": "lodge_settle_beaten:ded_l_wrona",
+              "condition": "data.searchTapped === true && !globalVars.pq_ded_l_wrona_handed",
+              "onceOnly": true,
+              "cooldown": 0,
+              "targetKnot": "wrona_beaten_line"
+            },
+            {
+              "_comment": "Settle line: the quest's onWronged emits this at the search; it speaks only on a search the player tapped (searchTapped), never for a handed member. Same words as the hub's wronged line. Appended last so mapping indices stay stable.",
+              "eventPattern": "lodge_settle_wronged:ded_l_wrona",
+              "condition": "data.searchTapped === true && !globalVars.pq_ded_l_wrona_handed",
+              "onceOnly": true,
+              "cooldown": 0,
+              "targetKnot": "wrona_wronged_line"
+            }
           ],
           "globalVarOnKO": "ded_l_wrona_down"
         }
@@ -3223,7 +3270,8 @@
             "x": 8.3,
             "y": 6.85, "elevation": 23
           },
-          "observations": "Tomasz Wrona's tablet, propped against the bar's back shelf.",
+          "observations": "Tomasz Wrona's tablet, propped against the bar's back shelf. Its case is out on the terrace, by the bench.",
+          "lockedHint": "The tablet's case is out on the terrace, by the bench.",
           "routeFacts": [
             "lodge_wrona_w"
           ],
@@ -3936,7 +3984,23 @@
               "cooldown": 0,
               "actions": [{ "type": "hint", "title": "Raffle card scanned", "message": "Prof. Quayle's login is in Catches. It opens her profile on the members' portal PC in the foyer." }]
             },
-            <%= tide_run.call('ded_l_quayle', 'lodge_library', 'lodge_hall', 0, true) %>
+            <%= tide_run.call('ded_l_quayle', 'lodge_library', 'lodge_hall', 0, true) %>,
+            {
+              "_comment": "Settle line: the quest's onBeaten emits this at the search; it speaks only on a search the player tapped (searchTapped), never for a handed member. Same words as the hub's beaten line. Appended last so mapping indices stay stable.",
+              "eventPattern": "lodge_settle_beaten:ded_l_quayle",
+              "condition": "data.searchTapped === true && !globalVars.pq_ded_l_quayle_handed",
+              "onceOnly": true,
+              "cooldown": 0,
+              "targetKnot": "quayle_beaten_line"
+            },
+            {
+              "_comment": "Settle line: the quest's onWronged emits this at the search; it speaks only on a search the player tapped (searchTapped), never for a handed member. Same words as the hub's wronged line. Appended last so mapping indices stay stable.",
+              "eventPattern": "lodge_settle_wronged:ded_l_quayle",
+              "condition": "data.searchTapped === true && !globalVars.pq_ded_l_quayle_handed",
+              "onceOnly": true,
+              "cooldown": 0,
+              "targetKnot": "quayle_wronged_line"
+            }
           ],
           "globalVarOnKO": "ded_l_quayle_down"
         },
@@ -4088,7 +4152,23 @@
               "cooldown": 0,
               "actions": [{ "type": "hint", "title": "Raffle card scanned", "message": "Mei Lin Hargreaves's login is in Catches. It opens her profile on the members' portal PC in the foyer." }]
             }
-            , <%= tide_run.call('ded_l_hargreaves', 'lodge_library', 'lodge_hall', 1100, false) %>
+            , <%= tide_run.call('ded_l_hargreaves', 'lodge_library', 'lodge_hall', 1100, false) %>,
+            {
+              "_comment": "Settle line: the quest's onBeaten emits this at the search; it speaks only on a search the player tapped (searchTapped), never for a handed member. Same words as the hub's beaten line. Appended last so mapping indices stay stable.",
+              "eventPattern": "lodge_settle_beaten:ded_l_hargreaves",
+              "condition": "data.searchTapped === true && !globalVars.pq_ded_l_hargreaves_handed",
+              "onceOnly": true,
+              "cooldown": 0,
+              "targetKnot": "hargreaves_beaten_line"
+            },
+            {
+              "_comment": "Settle line: the quest's onWronged emits this at the search; it speaks only on a search the player tapped (searchTapped), never for a handed member. Same words as the hub's wronged line. Appended last so mapping indices stay stable.",
+              "eventPattern": "lodge_settle_wronged:ded_l_hargreaves",
+              "condition": "data.searchTapped === true && !globalVars.pq_ded_l_hargreaves_handed",
+              "onceOnly": true,
+              "cooldown": 0,
+              "targetKnot": "hargreaves_wronged_line"
+            }
           ],
           "globalVarOnKO": "ded_l_hargreaves_down"
         }
@@ -6356,7 +6436,7 @@ CREDITS
           { "id": "cold", "at": -40, "icon": "refuses", "effects": [ { "type": "setGlobal", "global": "ded_l_quayle_cold", "value": true, "clearOnRearm": true } ] },
           { "id": "burned", "at": -60, "icon": "hostile", "effects": [ { "type": "setGlobal", "global": "ded_l_quayle_burned", "value": true }, { "type": "cascade" } ] }
         ],
-        "syncedVars": ["ded_l_quayle_influence", "ded_l_quayle_cold", "ded_l_quayle_burned", "ded_l_quayle_recovered", "ded_l_quayle_cascade_heard", "ded_l_quayle_lure", "ded_l_quayle_caught_n", "ded_l_quayle_caught_at", "ded_l_quayle_show_refused", "ded_l_quayle_gossip_refused", "ded_l_quayle_wary", "quayle_trick_done", "quayle_trick_won", "quayle_show_won"]
+        "syncedVars": ["ded_l_quayle_influence", "ded_l_quayle_cold", "ded_l_quayle_burned", "ded_l_quayle_recovered", "ded_l_quayle_cascade_heard", "ded_l_quayle_lure", "ded_l_quayle_caught_n", "ded_l_quayle_caught_at", "ded_l_quayle_show_refused", "ded_l_quayle_gossip_refused", "ded_l_quayle_wary", "quayle_trick_done", "quayle_trick_won", "quayle_show_won", "lodge_quayle_push_due"]
       },
       "ded_l_menon": {
         "_why": "Slice E (mistakes cost information): one influence number, four stages (plan 4.1); ink and route data arrive in F1-F3",
@@ -6367,7 +6447,7 @@ CREDITS
           { "id": "cold", "at": -40, "icon": "refuses", "effects": [ { "type": "setGlobal", "global": "ded_l_menon_cold", "value": true, "clearOnRearm": true } ] },
           { "id": "burned", "at": -60, "icon": "hostile", "effects": [ { "type": "setGlobal", "global": "ded_l_menon_burned", "value": true }, { "type": "cascade" } ] }
         ],
-        "syncedVars": ["ded_l_menon_influence", "ded_l_menon_cold", "ded_l_menon_burned", "ded_l_menon_recovered", "ded_l_menon_cascade_heard", "ded_l_menon_lure", "ded_l_menon_caught_n", "ded_l_menon_caught_at", "ded_l_menon_show_refused", "ded_l_menon_gossip_refused", "ded_l_menon_wary"]
+        "syncedVars": ["ded_l_menon_influence", "ded_l_menon_cold", "ded_l_menon_burned", "ded_l_menon_recovered", "ded_l_menon_cascade_heard", "ded_l_menon_lure", "ded_l_menon_caught_n", "ded_l_menon_caught_at", "ded_l_menon_show_refused", "ded_l_menon_gossip_refused", "ded_l_menon_wary", "lodge_menon_push_due"]
       },
       "ded_l_oduya": {
         "_why": "Slice E (mistakes cost information): one influence number, four stages (plan 4.1); ink and route data arrive in F1-F3",
@@ -6378,7 +6458,7 @@ CREDITS
           { "id": "cold", "at": -40, "icon": "refuses", "effects": [ { "type": "setGlobal", "global": "ded_l_oduya_cold", "value": true, "clearOnRearm": true } ] },
           { "id": "burned", "at": -60, "icon": "hostile", "effects": [ { "type": "setGlobal", "global": "ded_l_oduya_burned", "value": true }, { "type": "cascade" } ] }
         ],
-        "syncedVars": ["ded_l_oduya_influence", "ded_l_oduya_cold", "ded_l_oduya_burned", "ded_l_oduya_recovered", "ded_l_oduya_cascade_heard", "ded_l_oduya_lure", "ded_l_oduya_caught_n", "ded_l_oduya_caught_at", "ded_l_oduya_show_refused", "ded_l_oduya_gossip_refused", "ded_l_oduya_wary", "oduya_trick_done", "oduya_trick_won"]
+        "syncedVars": ["ded_l_oduya_influence", "ded_l_oduya_cold", "ded_l_oduya_burned", "ded_l_oduya_recovered", "ded_l_oduya_cascade_heard", "ded_l_oduya_lure", "ded_l_oduya_caught_n", "ded_l_oduya_caught_at", "ded_l_oduya_show_refused", "ded_l_oduya_gossip_refused", "ded_l_oduya_wary", "oduya_trick_done", "oduya_trick_won", "lodge_oduya_push_due"]
       },
       "ded_l_wrona": {
         "_why": "Slice E (mistakes cost information): one influence number, four stages (plan 4.1); ink and route data arrive in F1-F3",
@@ -6389,7 +6469,7 @@ CREDITS
           { "id": "cold", "at": -40, "icon": "refuses", "effects": [ { "type": "setGlobal", "global": "ded_l_wrona_cold", "value": true, "clearOnRearm": true } ] },
           { "id": "burned", "at": -60, "icon": "hostile", "effects": [ { "type": "setGlobal", "global": "ded_l_wrona_burned", "value": true }, { "type": "cascade" } ] }
         ],
-        "syncedVars": ["ded_l_wrona_influence", "ded_l_wrona_cold", "ded_l_wrona_burned", "ded_l_wrona_recovered", "ded_l_wrona_cascade_heard", "ded_l_wrona_lure", "ded_l_wrona_caught_n", "ded_l_wrona_caught_at", "ded_l_wrona_show_refused", "ded_l_wrona_gossip_refused", "ded_l_wrona_wary", "wrona_trick_done", "wrona_trick_won"]
+        "syncedVars": ["ded_l_wrona_influence", "ded_l_wrona_cold", "ded_l_wrona_burned", "ded_l_wrona_recovered", "ded_l_wrona_cascade_heard", "ded_l_wrona_lure", "ded_l_wrona_caught_n", "ded_l_wrona_caught_at", "ded_l_wrona_show_refused", "ded_l_wrona_gossip_refused", "ded_l_wrona_wary", "wrona_trick_done", "wrona_trick_won", "lodge_wrona_push_due"]
       },
       "ded_l_hargreaves": {
         "_why": "Slice E (mistakes cost information): one influence number, four stages (plan 4.1); ink and route data arrive in F1-F3",
@@ -6400,7 +6480,7 @@ CREDITS
           { "id": "cold", "at": -40, "icon": "refuses", "effects": [ { "type": "setGlobal", "global": "ded_l_hargreaves_cold", "value": true, "clearOnRearm": true } ] },
           { "id": "burned", "at": -60, "icon": "hostile", "effects": [ { "type": "setGlobal", "global": "ded_l_hargreaves_burned", "value": true }, { "type": "cascade" } ] }
         ],
-        "syncedVars": ["ded_l_hargreaves_influence", "ded_l_hargreaves_cold", "ded_l_hargreaves_burned", "ded_l_hargreaves_recovered", "ded_l_hargreaves_cascade_heard", "ded_l_hargreaves_lure", "ded_l_hargreaves_caught_n", "ded_l_hargreaves_caught_at", "ded_l_hargreaves_show_refused", "ded_l_hargreaves_gossip_refused", "ded_l_hargreaves_wary", "hargreaves_trick_done", "hargreaves_trick_won", "hargreaves_show_won"]
+        "syncedVars": ["ded_l_hargreaves_influence", "ded_l_hargreaves_cold", "ded_l_hargreaves_burned", "ded_l_hargreaves_recovered", "ded_l_hargreaves_cascade_heard", "ded_l_hargreaves_lure", "ded_l_hargreaves_caught_n", "ded_l_hargreaves_caught_at", "ded_l_hargreaves_show_refused", "ded_l_hargreaves_gossip_refused", "ded_l_hargreaves_wary", "hargreaves_trick_done", "hargreaves_trick_won", "hargreaves_show_won", "lodge_hargreaves_push_due"]
       },
       "ded_l_steward": {
         "_why": "Slice E (mistakes cost information): one influence number, four stages (plan 4.1); ink and route data arrive in F1-F3",
@@ -6411,7 +6491,7 @@ CREDITS
           { "id": "cold", "at": -40, "icon": "refuses", "effects": [ { "type": "setGlobal", "global": "ded_l_steward_cold", "value": true, "clearOnRearm": true } ] },
           { "id": "burned", "at": -60, "icon": "hostile", "effects": [ { "type": "setGlobal", "global": "ded_l_steward_burned", "value": true }, { "type": "cascade" } ] }
         ],
-        "syncedVars": ["ded_l_steward_influence", "ded_l_steward_cold", "ded_l_steward_burned", "ded_l_steward_recovered", "ded_l_steward_cascade_heard", "ded_l_steward_caught_n", "ded_l_steward_caught_at", "ded_l_steward_witness_refused", "ded_l_steward_wary", "steward_trick_done", "steward_trick_won"]
+        "syncedVars": ["ded_l_steward_influence", "ded_l_steward_cold", "ded_l_steward_burned", "ded_l_steward_recovered", "ded_l_steward_cascade_heard", "ded_l_steward_caught_n", "ded_l_steward_caught_at", "ded_l_steward_witness_refused", "ded_l_steward_wary", "steward_trick_done", "steward_trick_won", "lodge_gwen_push_due"]
       },
       "ded_l_secretary": {
         "_why": "Slice E (mistakes cost information): one influence number, four stages (plan 4.1); ink and route data arrive in F1-F3",
@@ -6450,7 +6530,8 @@ CREDITS
                 "quayle_trick_done",
                 "quayle_show_won",
                 "ded_l_quayle_show_refused"
-              ]
+              ],
+              "closedText": "You can't get this from Prof. Quayle now."
             }
           ]
         }
@@ -6503,7 +6584,8 @@ CREDITS
                 "ded_l_quayle_show_refused",
                 "quayle_trick_done",
                 "quayle_trick_won"
-              ]
+              ],
+              "closedText": "You can't get this from Prof. Quayle now."
             },
             {
               "via": "trigger",
@@ -6593,15 +6675,18 @@ CREDITS
             {
               "via": "npc",
               "id": "ded_l_menon",
-              "_why": "Quid pro quo (signature slice 2): returning his batteries while he is Friendly earns a look inside his laptop bag on his next greeting. Cold or Burned closes it, the same as his other help.",
+              "_why": "Quid pro quo (signature slice 2): returning his batteries while he is Friendly earns a look inside his laptop bag on his next greeting. Cold or Burned closes it, the same as his other help, and so does a fight that knocks him out, whichever way it is graded (beaten or wronged: menon_done() hides the greeting). His quest hand-in reveal (pq_ded_l_menon_revealed) also hides it but is left out: it happens for one side only.",
               "place": "Talk: Ravi Menon",
               "room": "lodge_hall",
               "closedBy": [
                 "ded_l_menon_cold",
-                "ded_l_menon_burned"
-              ]
+                "ded_l_menon_burned",
+                "pq_ded_l_menon_beaten",
+                "pq_ded_l_menon_wronged"
+              ],
+              "closedText": "You can't get this from Menon now."
             },
-            { "via": "npc", "id": "ded_l_barman", "place": "Bar: Kwame's card on Ravi", "room": "lodge_bar", "closedBy": ["barman_trick_done"] }
+            { "via": "npc", "id": "ded_l_barman", "place": "Bar: Kwame's card on Ravi", "room": "lodge_bar", "closedBy": ["barman_trick_done", "ded_l_barman_reported"], "closedText": "You can't get this from Kwame now." }
           ]
         }
       },
@@ -6619,7 +6704,8 @@ CREDITS
               "id": "t_lodge_pq_proxy_log",
               "place": "the mail link log on the front-desk PC",
               "room": "lodge_foyer",
-              "closedBy": ["lodge_proxy_log_burned"]
+              "closedBy": ["lodge_proxy_log_burned"],
+              "closedText": "The mail link log is locked after your wrong flag."
             },
             {
               "via": "trigger",
@@ -6681,9 +6767,10 @@ CREDITS
                 "oduya_trick_done",
                 "pq_ded_l_oduya_revealed",
                 "pq_ded_l_oduya_wronged"
-              ]
+              ],
+              "closedText": "You can't get this from Oduya now."
             },
-            { "via": "npc", "id": "ded_l_steward", "place": "Foyer: Delphine's catalogues at the cloak hatch", "room": "lodge_foyer", "closedBy": ["steward_trick_done"] }
+            { "via": "npc", "id": "ded_l_steward", "place": "Foyer: Delphine's catalogues at the cloak hatch", "room": "lodge_foyer", "closedBy": ["steward_trick_done", "ded_l_steward_cold", "ded_l_steward_burned"], "closedText": "You can't get this from Gwen now." }
           ]
         }
       },
@@ -6743,7 +6830,8 @@ CREDITS
                 "wrona_trick_done",
                 "pq_ded_l_wrona_revealed",
                 "pq_ded_l_wrona_wronged"
-              ]
+              ],
+              "closedText": "You can't get this from Wrona now."
             }
           ]
         }
@@ -6804,7 +6892,8 @@ CREDITS
               "id": "t_lodge_pq_proxy_log",
               "place": "the mail link log on the front-desk PC",
               "room": "lodge_foyer",
-              "closedBy": ["lodge_proxy_log_burned"]
+              "closedBy": ["lodge_proxy_log_burned"],
+              "closedText": "The mail link log is locked after your wrong flag."
             },
             {
               "via": "trigger",
@@ -6839,7 +6928,8 @@ CREDITS
                 "hargreaves_trick_done",
                 "hargreaves_show_won",
                 "ded_l_hargreaves_show_refused"
-              ]
+              ],
+              "closedText": "You can't get this from Hargreaves now."
             }
           ]
         }
@@ -6892,7 +6982,8 @@ CREDITS
                 "ded_l_hargreaves_show_refused",
                 "hargreaves_trick_done",
                 "hargreaves_trick_won"
-              ]
+              ],
+              "closedText": "You can't get this from Hargreaves now."
             },
             {
               "via": "trigger",
@@ -6947,7 +7038,8 @@ CREDITS
               "id": "t_lodge_pq_proxy_log",
               "place": "the mail link log on the front-desk PC",
               "room": "lodge_foyer",
-              "closedBy": ["lodge_proxy_log_burned"]
+              "closedBy": ["lodge_proxy_log_burned"],
+              "closedText": "The mail link log is locked after your wrong flag."
             }
           ]
         }
@@ -7939,9 +8031,8 @@ CREDITS
               "source": "beat_ded_l_quayle"
             },
             {
-              "type": "hint",
-              "title": "Cultist Unmasked",
-              "message": "Prof. Harriet Quayle was one of the circle. One fewer voice at the rite."
+              "type": "emit_event",
+              "event_name": "lodge_settle_beaten:ded_l_quayle"
             }
           ],
           "onWronged": [
@@ -7955,9 +8046,8 @@ CREDITS
               "source": "wronged_ded_l_quayle"
             },
             {
-              "type": "hint",
-              "title": "Wrong",
-              "message": "Prof. Harriet Quayle was no cultist. You put an honest woman on the floor, and the lodge saw it."
+              "type": "emit_event",
+              "event_name": "lodge_settle_wronged:ded_l_quayle"
             }
           ],
           "countsToGate": true
@@ -8027,9 +8117,8 @@ CREDITS
               "source": "beat_ded_l_menon"
             },
             {
-              "type": "hint",
-              "title": "Cultist Unmasked",
-              "message": "Ravi Menon was one of the circle. One fewer voice at the rite."
+              "type": "emit_event",
+              "event_name": "lodge_settle_beaten:ded_l_menon"
             }
           ],
           "onWronged": [
@@ -8043,9 +8132,8 @@ CREDITS
               "source": "wronged_ded_l_menon"
             },
             {
-              "type": "hint",
-              "title": "Wrong",
-              "message": "Ravi Menon was no cultist. You put an honest man on the floor, and the lodge saw it."
+              "type": "emit_event",
+              "event_name": "lodge_settle_wronged:ded_l_menon"
             }
           ],
           "countsToGate": true
@@ -8114,9 +8202,8 @@ CREDITS
               "source": "beat_ded_l_oduya"
             },
             {
-              "type": "hint",
-              "title": "Cultist Unmasked",
-              "message": "Delphine Oduya was one of the circle. One fewer voice at the rite."
+              "type": "emit_event",
+              "event_name": "lodge_settle_beaten:ded_l_oduya"
             }
           ],
           "onWronged": [
@@ -8130,9 +8217,8 @@ CREDITS
               "source": "wronged_ded_l_oduya"
             },
             {
-              "type": "hint",
-              "title": "Wrong",
-              "message": "Delphine Oduya was no cultist. You put an honest woman on the floor, and the lodge saw it."
+              "type": "emit_event",
+              "event_name": "lodge_settle_wronged:ded_l_oduya"
             }
           ],
           "countsToGate": true
@@ -8194,9 +8280,8 @@ CREDITS
               "source": "beat_ded_l_wrona"
             },
             {
-              "type": "hint",
-              "title": "Cultist Unmasked",
-              "message": "Tomasz Wrona was one of the circle. One fewer voice at the rite."
+              "type": "emit_event",
+              "event_name": "lodge_settle_beaten:ded_l_wrona"
             }
           ],
           "onWronged": [
@@ -8210,9 +8295,8 @@ CREDITS
               "source": "wronged_ded_l_wrona"
             },
             {
-              "type": "hint",
-              "title": "Wrong",
-              "message": "Tomasz Wrona was no cultist. You put an honest man on the floor, and the lodge saw it. His lamp no longer opens anything."
+              "type": "emit_event",
+              "event_name": "lodge_settle_wronged:ded_l_wrona"
             }
           ],
           "countsToGate": true
@@ -8282,9 +8366,8 @@ CREDITS
               "source": "beat_ded_l_hargreaves"
             },
             {
-              "type": "hint",
-              "title": "Cultist Unmasked",
-              "message": "Mei Lin Hargreaves was one of the circle. One fewer voice at the rite."
+              "type": "emit_event",
+              "event_name": "lodge_settle_beaten:ded_l_hargreaves"
             }
           ],
           "onWronged": [
@@ -8298,9 +8381,8 @@ CREDITS
               "source": "wronged_ded_l_hargreaves"
             },
             {
-              "type": "hint",
-              "title": "Wrong",
-              "message": "Mei Lin Hargreaves was no cultist. You put a frightened student on the floor, and the lodge saw it."
+              "type": "emit_event",
+              "event_name": "lodge_settle_wronged:ded_l_hargreaves"
             }
           ],
           "countsToGate": true
@@ -8748,7 +8830,7 @@ CREDITS
         "scoreLine": true,
         "retry": 0
       },
-      "closeRoute": "How this case closes: when you've worked out who is in the circle, tell your handler. Once every cultist is unmasked, the way down to the rite opens.",
+      "closeRoute": "How this case closes: once every cultist is unmasked, the way down to the rite opens.",
       "closeHint": "Your handler will call you down when the circle is sealed. Finish what you want to finish up here first.",
       "onEarn": {
         "lodge_quayle_w": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Prof. Harriet Quayle" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Where" } ],
@@ -8788,7 +8870,7 @@ CREDITS
         "clueAlreadyHeld": "Nothing here you don't already have.",
         "stakesCostly": "Stakes: a wrong call will change what you can do next.",
         "keyBar": "Influence bar: the fuller, the more they trust you. In a talk, green is more than at the start, red is less.",
-        "notesHow": "Members only. Staff aren't suspects. To accuse a member, knock them out in a fight.",
+        "notesHow": "Members only. Staff aren't suspects. To accuse a member, punch them and choose Accuse. Then win the fight.",
         "countTip": "Full rows have no room left, so a missing sign sits in a row with room. If only one row can hold it, that person is stamped Deduced.",
         "noBlameAllRight": "Every name matched the evidence. The circle is short of voices tonight.",
         "noBlameWorkedOut": "You saw them for what they were. Naming them is what stops them.",
@@ -9337,11 +9419,11 @@ CREDITS
       },
       "beat_ded_l_quayle": {
         "amount": -12,
-        "reason": "You beat Prof. Quayle, and the rite has weakened"
+        "reason": "Prof. Quayle was a cultist. The rite is one short now"
       },
       "wronged_ded_l_quayle": {
         "amount": 25,
-        "reason": "Prof. Quayle was not in the circle"
+        "reason": "Prof. Quayle was no cultist. You knocked down an innocent member"
       },
       "helped_ded_l_menon": {
         "amount": -8,
@@ -9353,11 +9435,11 @@ CREDITS
       },
       "beat_ded_l_menon": {
         "amount": -12,
-        "reason": "You beat Ravi Menon, and the rite has weakened"
+        "reason": "Ravi Menon was a cultist. The rite is one short now"
       },
       "wronged_ded_l_menon": {
         "amount": 25,
-        "reason": "Ravi Menon was not in the circle"
+        "reason": "Ravi Menon was no cultist. You knocked down an innocent member"
       },
       "helped_ded_l_oduya": {
         "amount": -8,
@@ -9369,11 +9451,11 @@ CREDITS
       },
       "beat_ded_l_oduya": {
         "amount": -12,
-        "reason": "You beat Delphine Oduya, and the rite has weakened"
+        "reason": "Delphine Oduya was a cultist. The rite is one short now"
       },
       "wronged_ded_l_oduya": {
         "amount": 25,
-        "reason": "Delphine Oduya was not in the circle"
+        "reason": "Delphine Oduya was no cultist. You knocked down an innocent member"
       },
       "helped_ded_l_wrona": {
         "amount": -8,
@@ -9385,11 +9467,11 @@ CREDITS
       },
       "beat_ded_l_wrona": {
         "amount": -12,
-        "reason": "You beat Tomasz Wrona, and the rite has weakened"
+        "reason": "Tomasz Wrona was a cultist. The rite is one short now"
       },
       "wronged_ded_l_wrona": {
         "amount": 25,
-        "reason": "Tomasz Wrona was not in the circle"
+        "reason": "Tomasz Wrona was no cultist. You knocked down an innocent member, and his lamp no longer opens anything"
       },
       "helped_ded_l_hargreaves": {
         "amount": -8,
@@ -9401,11 +9483,11 @@ CREDITS
       },
       "beat_ded_l_hargreaves": {
         "amount": -12,
-        "reason": "You beat Mei Lin Hargreaves, and the rite has weakened"
+        "reason": "Mei Lin Hargreaves was a cultist. The rite is one short now"
       },
       "wronged_ded_l_hargreaves": {
         "amount": 25,
-        "reason": "Mei Lin Hargreaves was not in the circle"
+        "reason": "Mei Lin Hargreaves was no cultist. You knocked down an innocent member"
       },
       "helped_ded_l_steward": {
         "amount": -4,
@@ -10070,6 +10152,12 @@ CREDITS
     "lodge_se_bag": false,
     "lodge_se_pin": false,
      "lodge_siobhan_push_owed": false,
+     "lodge_quayle_push_due": false,
+     "lodge_menon_push_due": false,
+     "lodge_oduya_push_due": false,
+     "lodge_wrona_push_due": false,
+     "lodge_hargreaves_push_due": false,
+     "lodge_gwen_push_due": false,
      "lodge_card_copier_held": false,
      "tech_urgency_held": false,
      "tech_cover_story_held": false,
@@ -12288,7 +12376,9 @@ CREDITS
         comes 3 minutes later unless the player resets the board first (the back timer checks !reset, so only one fix is announced). %>
     { "id": "tide_lights_warning_t", "startOnGlobal": "tide_lights_due", "delayMs": 1000, "waitUntilIdle": true, "waitForScreens": true, "waitOutCombat": true, "cancelOnGlobal": "doom_threshold_robes", "condition": "globalVars.tide_lights_due && !globalVars.doom_threshold_robes && !globalVars.pq_finale && !globalVars.pq_all_revealed && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": { "tide_lights_warned": true }, "actions": [ { "type": "lighting_dip", "level": 0.5, "ms": 1600 }, { "type": "hint", "title": "", "message": "The lights dip for a moment, then come back." } ] },
     { "id": "tide_lights_warning_2_t", "startOnGlobal": "tide_lights_warned", "delayMs": 20000, "waitUntilIdle": true, "waitForScreens": true, "waitOutCombat": true, "cancelOnGlobal": "pq_finale", "condition": "globalVars.tide_lights_warned && !globalVars.tide_lights_cost && !globalVars.tide_lights_saved && !globalVars.pq_finale && !globalVars.pq_all_revealed && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": { "tide_lights_dip2": true }, "actions": [ { "type": "lighting_dip", "level": 0.45, "ms": 1600 } ] },
-    { "id": "tide_lights_back_t", "startOnGlobal": "tide_lights_cost", "delayMs": 180000, "condition": "globalVars.tide_lights_cost && !globalVars.tide_lights_back && !globalVars.tide_lights_reset", "setGlobal": { "tide_lights_back": true } },
+    <%# After a reload in the blackout the timer itself says the lights are still out (resumeNote), and only while the town's fix is at least
+        20 s off: restored overdue, or due under the brief, the fix fires first and its own hint is the one the player sees. %>
+    { "id": "tide_lights_back_t", "startOnGlobal": "tide_lights_cost", "delayMs": 180000, "condition": "globalVars.tide_lights_cost && !globalVars.tide_lights_back && !globalVars.tide_lights_reset", "setGlobal": { "tide_lights_back": true }, "resumeNote": { "minRemainingMs": 20000, "condition": "!globalVars.pq_finale", "actions": [ { "type": "hint", "title": "", "message": "The lights are still out." } ] } },
     <%# T5 sleepwalker (pool "sleeper", demo test_tide_sleepwalker). Footsteps on due; the walker (lodge_terrace) walks in on warned. Ignored, the server
         writes the cost and the walker steps off the terrace; a minute later the lesser creature climbs up there. It and the Deep One are never up together:
         it never comes if the Deep One is live when the walker steps off (tide_sleeper_deep_live; it waits if the Deep One becomes due just after),

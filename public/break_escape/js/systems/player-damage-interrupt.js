@@ -585,12 +585,12 @@ export function closeMinigameOnDamage(amount, deps = {}) {
         const lead = phoneClosedLow ? "You're badly hurt!" : "You're under attack!";
         // The fight column of a short sideways phone cuts the long line before its advice; the
         // hearts show the HP there
-        if (shortSidewaysPhone(deps)) notify(`${lead} Fight or run.${backAfter}`, 'warning', '', 5000, { whole: true });
-        else notify(`${lead}${left} The phone closed so you can fight or run.${backAfter}`, 'warning', '', 5000);
+        if (shortSidewaysPhone(deps)) notify(`${lead} Fight or run.${backAfter}`, 'warning', '', 5000, { whole: true, neverWait: true });
+        else notify(`${lead}${left} The phone closed so you can fight or run.${backAfter}`, 'warning', '', 5000, { neverWait: true });
       } else {
         // Say what to do next: a lock or panel opened again would only close on the next hit.
         // A knock-out leaves nothing to do, so it keeps the bare notice.
-        notify(deps.ko === true ? 'You were attacked!' : `You were attacked! Get clear first.${backAfter}`, 'warning', '', backAfter ? 5000 : 3000);
+        notify(deps.ko === true ? 'You were attacked!' : `You were attacked! Get clear first.${backAfter}`, 'warning', '', backAfter ? 5000 : 3000, { neverWait: true });
       }
     }
   } catch (err) {
@@ -708,7 +708,8 @@ function notifyHeldHit(notify, deps, advice) {
   lastPhoneToast = null;
   try {
     if (typeof notify === 'function') {
-      const el = notify(`You're being hit!${left} ${advice}`, 'warning', '', PHONE_HIT_NOTICE_MS);
+      // Advice for now (attack toasts never wait behind a panel: shown after a talk it is stale)
+      const el = notify(`You're being hit!${left} ${advice}`, 'warning', '', PHONE_HIT_NOTICE_MS, { neverWait: true });
       lastPhoneToast = el && typeof el === 'object' ? el : null;
     }
   } catch (err) {

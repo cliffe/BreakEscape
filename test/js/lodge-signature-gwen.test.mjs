@@ -29,7 +29,7 @@ test('Oduya O has a steward npc route closed by a failed try; Hargreaves O is ba
     assert.equal(routes.length, 3);
     const r = routes.find((x) => x.via === 'npc' && x.id === 'ded_l_steward');
     assert.ok(r, 'steward route');
-    assert.deepEqual(r.closedBy, ['steward_trick_done']);
+    assert.deepEqual(r.closedBy, ['steward_trick_done', 'ded_l_steward_cold', 'ded_l_steward_burned']);
     assert.equal(r.room, 'lodge_foyer');
     assert.equal(J.social.intelFacts.lodge_hargreaves_o.deduction.routes.length, 1);
     assert.ok(!J.social.intelFacts.lodge_hargreaves_o.deduction.routes.some((x) => x.id === 'ded_l_steward'));

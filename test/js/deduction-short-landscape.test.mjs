@@ -32,3 +32,12 @@ test('the layout rules are all inside the short landscape query, with no font or
     assert.match(block, /\.ded-card-head \{ flex: 0 0 176px/);
     assert.doesNotMatch(block, /font-size|[^-]height\s*:\s*\d|order\s*:/);
 });
+
+test('sideways, the key bar is not sticky: it scrolls away with the toolbar it shares a line with, so no text is ever under it', () => {
+    const css = readFileSync(new URL('css/intel-board-deduction-icons.css', root), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const block = css.slice(css.indexOf(`@media ${SHORT_BOARD_QUERY}`));
+    assert.match(block, /\.ded-root \.ded-icons\.ded-narrow > \.ded-key \{[^}]*position: static;/);
+    // the upright phone keeps its full-width sticky bar
+    const before = css.slice(0, css.indexOf(`@media ${SHORT_BOARD_QUERY}`));
+    assert.match(before, /\.ded-root \.ded-key \{\s*position: sticky;/);
+});

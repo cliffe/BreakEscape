@@ -2,7 +2,7 @@
 // The fuse board in the hall, the three lights timers, the cost/back/saved triggers, the dim variant in the ground-floor
 // rooms, Gwen's barks (appended last) and her hub lines. Handled (fixed before the blackout, confirmed by the server),
 // ignored (the cost: dark until the town's fix or the player's reset), the finale (no warning once it has started), and
-// a reload (decided from the saved globals alone).
+// a reload ("still out" is the town fix timer's resumeNote; eh-lodge-lights-reload.test.mjs runs the moments).
 // Run with: node test/js/eh-lodge-tide-lights.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -285,15 +285,12 @@ test('Gwen: no "back on" line if she never spoke of the fuse; the town fix after
     assert.match(c.heard(), /got them back on at last/);
 });
 
-test('reload in the blackout: the lodge says the lights are still out; not once they are back, fixed or in the finale', () => {
+test('reload in the blackout: "still out" is the town fix timer\'s resumeNote, not a game_loaded row', () => {
+    // The moments themselves run on the real dispatcher in eh-lodge-lights-reload.test.mjs
     const handler = Object.values(ROOMS).flatMap((x) => x.npcs || []).find((n) => n.id === 'ded_l_handler');
-    const says = (g) => handler.eventMappings
-        .filter((m) => m.eventPattern === 'game_loaded' && /tide_lights_cost/.test(m.condition))
-        .filter((m) => evaluateActionCondition(m.condition, g) === true)
-        .flatMap((m) => m.actions.map((a) => a.message));
-    assert.deepEqual(says(reload(fresh(DARK))), ['The lights are still out.']);
-    for (const extra of [{ tide_lights_back: true }, { tide_lights_reset: true }, { pq_finale: true }]) {
-        assert.deepEqual(says(fresh({ ...DARK, ...extra })), [], Object.keys(extra)[0]);
-    }
-    assert.deepEqual(says(fresh(WARNED)), []);
+    assert.deepEqual(handler.eventMappings.filter((m) => m.eventPattern === 'game_loaded' && /tide_lights/.test(m.condition || '')), []);
+    const note = timer('tide_lights_back_t').resumeNote;
+    assert.deepEqual(note.actions.map((a) => a.message), ['The lights are still out.']);
+    assert.equal(evaluateGlobalCondition(note.condition, fresh(DARK)), true);
+    assert.equal(evaluateGlobalCondition(note.condition, fresh({ ...DARK, pq_finale: true })), false, 'not in the finale');
 });

@@ -149,6 +149,11 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
     const nouns = nounsOf(ded);
     // EH1 "gone quiet": the server's list of cells that lost a route; strings only, nothing else is read
     const quietSet = new Set(Array.isArray(cv.quiet) ? cv.quiet.filter((f) => typeof f === 'string') : []);
+    // beside it, the server's words for a quiet cell's closed route (closedText): plain text, a string or nothing
+    const quietWhy = (fact) => {
+        const t = cv.quietText && typeof cv.quietText === 'object' && Object.prototype.hasOwnProperty.call(cv.quietText, fact) ? cv.quietText[fact] : null;
+        return typeof t === 'string' && t.trim() ? t.trim() : null;
+    };
     // and the cells where every route is shut (the NPC claim closure too, which the browser cannot read): shown as out of reach
     const closedSet = new Set(Array.isArray(cv.closedCells) ? cv.closedCells.filter((f) => typeof f === 'string') : []);
     const outOf = (fact) => cellOutOfReach(g, intel, fact, skel) || closedSet.has(fact);
@@ -263,7 +268,8 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
                     // precedence: found > destroyed > out of reach > gone quiet > unknown
                     const quiet = !fadedNow && !out && quietSet.has(c.fact);
                     const outText = out ? S.outOfReach : quiet ? S.cellQuiet : text;
-                    return { fact: c.fact, state, clue: null, label: null, marked: null, recovered: false, isNew: false, outOfReach: out, quiet, text: outText, aria: `${y.label || ''}: ${outText}` };
+                    const why = quiet ? quietWhy(c.fact) : null;
+                    return { fact: c.fact, state, clue: null, label: null, marked: null, recovered: false, isNew: false, outOfReach: out, quiet, ...(why ? { quietText: why } : {}), text: outText, aria: `${y.label || ''}: ${outText}` };
                 }
                 const def = clues[c.clue] || {};
                 const label = (intel[c.fact] && intel[c.fact].label) || def.label || '';
@@ -1054,8 +1060,9 @@ function buildIconBoard(a) {
                     const destroyed = c.state === 'destroyed';
                     const out = !destroyed && c.outOfReach === true;
                     const quiet = !destroyed && !out && c.quiet === true;
-                    const tmpl = destroyed ? S.tileDestroyed : out ? S.tileOutOfReach : quiet ? S.tileQuiet : S.tileUnknown;
-                    let text = fillString(tmpl, { 'slot label': y.label || '' });
+                    const why = quiet && typeof c.quietText === 'string' ? c.quietText : null;
+                    const tmpl = destroyed ? S.tileDestroyed : out ? S.tileOutOfReach : quiet ? (why ? S.tileQuietText : S.tileQuiet) : S.tileUnknown;
+                    let text = fillString(tmpl, { 'slot label': y.label || '', ...(why ? { why } : {}) });
                     // The column's own hint, on the plain not-found tile only; the same on every row
                     if (tmpl === S.tileUnknown && typeof y.emptyHint === 'string' && y.emptyHint) text = `${text.replace(/\.$/, '')}. ${y.emptyHint}`;
                     tiles.push({ slot: y.id, state: destroyed ? 'destroyed' : out ? 'out' : quiet ? 'quiet' : 'unknown', ...(out ? { short: S.outOfReach } : quiet ? { short: S.quietShort } : {}), alt: text, aria: text, badges: destroyed ? ['destroyed'] : out ? ['out'] : quiet ? ['quiet'] : [] });

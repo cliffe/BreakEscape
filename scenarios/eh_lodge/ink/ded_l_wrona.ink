@@ -52,6 +52,7 @@ VAR ded_l_wrona_show_refused = false // Synced scenario global (a failed push cl
 VAR ded_l_wrona_gossip_refused = false // Synced scenario global
 VAR wrona_push_owed = false
 VAR wrona_push_new = 0
+VAR lodge_wrona_push_due = false // Synced scenario global (a granted push whose -10 is charged after the clue line; survives a close or reload)
 VAR lodge_push_wrona_show = 0 // Synced scenario global (push roll 1..100, rendered once per game)
 VAR lodge_push_wrona_gossip = 0 // Synced scenario global
 VAR lodge_push_wrona_trick = 0 // Synced scenario global (push roll for the harbour-office pretext)
@@ -161,6 +162,16 @@ Tomasz Wrona: I need tonight's tide off it. Can you get me in? #set_global:pq_de
 }
 ~ wrona_went_cold = false
 ~ wrona_push_owed = false
+// A granted push closed or reloaded on its clue line: the -10 is charged here, once (PUSH-COLD).
+-> wrona_push_charge ->
+{ wrona_push_owed:
+    ~ wrona_push_owed = false
+    // Finished with the player (struck, revealed or burned): the -10 above still counts, but the note would
+    // play before their parting line, telling the player to find another way after they already had.
+    { not wrona_done() and not ded_l_wrona_burned:
+        -> wrona_push_ok_note(wrona_push_new) ->
+    }
+}
 // Tide slice 5: said once, after the Deep One is gone (tide_deep_clear). The same line in every deal.
 { tide_deep_clear and ded_l_wrona_ran and not wrona_tide_said and not wrona_done() and not ded_l_wrona_burned:
     ~ wrona_tide_said = true
@@ -169,12 +180,13 @@ Tomasz Wrona: I need tonight's tide off it. Can you get me in? #set_global:pq_de
 {
 - wrona_done():
     {
-    - pq_ded_l_wrona_revealed:
-        Tomasz Wrona: You have seen what I am. Nothing more for you here. #delivery: slow, hard
+    // Beaten first: a beaten cultist is revealed too (the server writes both at the settle).
     - pq_ded_l_wrona_beaten:
-        Tomasz Wrona: You struck me. We are done talking. #delivery: flat, bitter
+        -> wrona_beaten_line
+    - pq_ded_l_wrona_revealed:
+        Tomasz Wrona: The sea comes in at the time on my tide table. Go home before it does. #delivery: slow, hard
     - else:
-        Tomasz Wrona: You struck me, and you were wrong. Keep away from me. #delivery: hurt, hard
+        -> wrona_wronged_line
     }
 - ded_l_wrona_burned:
     { not wrona_burned_noted:
@@ -259,6 +271,16 @@ Tomasz Wrona: I need tonight's tide off it. Can you get me in? #set_global:pq_de
 + {pq_ded_l_wrona_early and pq_ded_l_wrona_taken and not pq_ded_l_wrona_handed and not wrona_done()} [I got into your tablet. Here's tonight's tide.] -> wrona_early
 + [I'll let you get back to your drink.] -> wrona_leave
 
+// The settle lines (the hub's wrona_done() branch, and a bark at a body search the player tapped:
+// lodge_settle_beaten / lodge_settle_wronged eventMappings). Not tunnels: a bark's lookahead stops at hub.topics.
+=== wrona_beaten_line ===
+Tomasz Wrona: You struck me. With nobody on the steps he comes in slower. He still comes in. #delivery: flat, bitter
+-> hub.topics
+
+=== wrona_wronged_line ===
+Tomasz Wrona: You struck me, and you were wrong. Keep away from me. #delivery: hurt, hard
+-> hub.topics
+
 === wrona_talk_job ===
 ~ wrona_job_heard = true
 ~ ded_l_wrona_questions += 1
@@ -319,9 +341,7 @@ Tomasz Wrona: No. And please do not ask me again. #set_global:ded_l_wrona_show_r
 -> hub.topics
 
 === wrona_show_push_ok ===
-~ temp before = ded_l_wrona_influence
-~ se_influence(-10, "push_granted")
-~ wrona_push_new = before - 10
+~ lodge_wrona_push_due = true
 ~ wrona_push_owed = true
 Tomasz Wrona: Fine. Since you are so keen. #delivery: reluctant
 -> wrona_show_grant
@@ -360,9 +380,7 @@ Narrator: He puts his glass down and goes to find Gwen. #exit_conversation
 -> hub.topics
 
 === wrona_trick_push_ok ===
-~ temp before = ded_l_wrona_influence
-~ se_influence(-10, "push_granted")
-~ wrona_push_new = before - 10
+~ lodge_wrona_push_due = true
 ~ wrona_push_owed = true
 Tomasz Wrona: Hm. Very well. #delivery: reluctant
 -> wrona_trick_grant
@@ -405,9 +423,7 @@ Tomasz Wrona: No. And please do not ask me again. #set_global:ded_l_wrona_gossip
 -> hub.topics
 
 === wrona_gossip_push_ok ===
-~ temp before = ded_l_wrona_influence
-~ se_influence(-10, "push_granted")
-~ wrona_push_new = before - 10
+~ lodge_wrona_push_due = true
 ~ wrona_push_owed = true
 Tomasz Wrona: Fine. Since you are so keen. #delivery: reluctant
 -> wrona_gossip_grant
@@ -416,11 +432,25 @@ Tomasz Wrona: Fine. Since you are so keen. #delivery: reluctant
 // from the value held before se_influence ran (MCI F1 B1).
 === wrona_push_close ===
 // After a granted push has given its information: the cost note and stage beat, once per evening.
+-> wrona_push_charge ->
 { wrona_push_owed:
     ~ wrona_push_owed = false
     -> wrona_push_ok_note(wrona_push_new) ->
 }
 -> hub.topics
+
+=== wrona_push_charge ===
+// The -10 for a granted push, charged after the clue line (PUSH-COLD). Charged before it, a push that reached Cold
+// synced the Cold flag before the clue's claim, and the server refused the clue. The due flag is a synced global,
+// so a chat closed or reloaded on the clue line is charged once at the next hub.
+~ temp before = ded_l_wrona_influence
+{ lodge_wrona_push_due:
+    ~ lodge_wrona_push_due = false
+    ~ se_influence(-10, "push_granted")
+    ~ wrona_push_new = before - 10
+    ~ wrona_push_owed = true
+}
+->->
 
 === wrona_push_ok_note(new) ===
 { not lodge_nar_push_ok:
@@ -502,7 +532,7 @@ Tomasz Wrona: Take my old harbour lamp. When you go below, the sea door by the t
 // --- Hand-in to a cultist: the reveal (read only after #quest: has landed, L7). ---
 === wrona_reveal ===
 Tomasz Wrona: Thank you. Now I will know the minute the water comes.
-Tomasz Wrona: Tonight's high tide is no accident. Father Dagon rises with it, and I will be on the sea steps to meet him.
+Tomasz Wrona: Father Dagon comes in on that tide, and I will be on the sea steps to meet him.
 Tomasz Wrona: Stay ashore, if you are wise.
 Narrator: He pockets the tide table and goes. #set_global:pq_ded_l_wrona_seen:true
 -> END
