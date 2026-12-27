@@ -490,3 +490,24 @@ test('each app kind has a plain line; an unknown or inherited kind has none', ()
     for (const kind of ['nope', 'toString']) assert.equal(home.appLine(app('x', kind)), null);
     assert.equal(Object.keys(home.APP_LINES).length, 10);
 });
+
+test('the frame bar is one height for every app: no app draws it larger', async () => {
+    const { readFileSync, readdirSync } = await import('node:fs');
+    const css = join(here, '../../public/break_escape/css');
+    for (const file of readdirSync(css).filter((f) => f.endsWith('.css'))) {
+        const sheet = readFileSync(join(css, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+        for (const [, selector, body] of sheet.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+            if (!/\.laptop-frame-bar\s*(,|$)/.test(selector.trim())) continue;
+            assert.doesNotMatch(body, /\bzoom\s*:|transform\s*:/, `${file}: ${selector.trim()}`);
+        }
+    }
+});
+
+test("What's new cards: a name may run to two lines, and two or three cards share the width", async () => {
+    const { readFileSync } = await import('node:fs');
+    const sheet = readFileSync(join(here, '../../public/break_escape/css/container-minigame.css'), 'utf8');
+    const top = sheet.slice(0, sheet.indexOf('.laptop-bar {'));
+    assert.match(top, /\.laptop-card-name,\s*\.laptop-card-line \{[^}]*-webkit-line-clamp: 2;/);
+    assert.doesNotMatch(top, /\.laptop-card-name \{[^}]*line-clamp: 1/);
+    assert.match(top, /\.laptop-news-cards:has\(> :nth-child\(2\)\) \.laptop-card-lead \{ flex-grow: 1; \}/);
+});

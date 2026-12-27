@@ -1523,7 +1523,6 @@
     -webkit-line-clamp: 2;
 }
 
-.laptop-card-name { -webkit-line-clamp: 1; }
 .laptop-card-line { color: #a9bcc0; }
 
 .laptop-card-open,
@@ -1568,6 +1567,9 @@
     object-fit: fill;
     padding: calc((44px - var(--art-h)) / 2) calc((44px - var(--art-w)) / 2);
 }
+
+/* Two cards share the width: the wider first card left too little for the second one's words */
+.laptop-news-cards:has(> :nth-child(2)) .laptop-card-lead { flex-grow: 1; }
 
 /* Three cards side by side on a big screen: each button goes under its words */
 @media (min-width: 501px) and (min-height: 451px) {
