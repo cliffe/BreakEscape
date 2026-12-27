@@ -25,7 +25,19 @@ export const SCENERY = Object.freeze({
         wheelPlayerY: 192,    // room-local y of the player standing at the wheel (scenario wheel at y 4.0625 tiles)
         feetClearPx: 12,      // walking: the player's feet stay this far above the bottom HUD (the view follows then)
         feetBelowPx: 36,      // the feet below the player's y when it has no body (80x80 sprite, body bottom at 76)
-        easeMs: 400
+        easeMs: 400,
+        // Short views (a phone held sideways): the bottom HUD is over a quarter of the view, so the HUD rule would push
+        // his eyes off the top. There the fight moves the item tray out of the centre column (cthulhu-fight-ui.js) and
+        // the player's feet may go down to shortFeetBottomPx from the bottom edge instead.
+        shortViewH: 500,
+        shortFeetBottomPx: 40,
+        // The ending: no walk cap and no HUD (it fades out); the gate is framed large. Short views put the waterline at
+        // endLineShort, taller ones show endTopRows above it; the player at the wheel stays at most endPlayerBottomPx
+        // above the bottom edge (walking down from there they may slide partly off: they cannot act or be hurt).
+        endLineShort: 180,
+        endTopRows: 340,
+        endPlayerBottomPx: 16,
+        endEaseMs: 1200
     }),
     sea: Object.freeze({
         base: 0x1e2e2d,       // sampled from the room picture's open sea
@@ -73,16 +85,22 @@ export function smooth(k) { const t = clamp01(k); return t * t * (3 - 2 * t); }
 
 // ---- framing ---------------------------------------------------------------------------------------------------------
 
+/** A short view (a phone held sideways): see SCENERY.framing.shortViewH. */
+export function isShortView(viewH, F = SCENERY.framing) { return viewH > 0 && viewH < F.shortViewH; }
+
 /**
- * Where the waterline goes on screen (game px) for a view viewH tall. Touch: lineY, kept between the eye limit and
- * the deck limit. Desktop: as much of him as fits, then clamped so the player at the wheel stays hudClearPx above
- * the HUD (that clamp wins over the eye limit on short desktop views).
+ * Where the waterline goes on screen (game px) for a view viewH tall. Touch, and every short view: lineY, kept between
+ * the eye limit and the deck limit; on a short view the player's feet at the wheel also stay shortFeetBottomPx above
+ * the bottom edge (the HUD is not in their column then). Taller desktop views: as much of him as fits, then clamped so
+ * the player at the wheel stays hudClearPx above the HUD.
  */
 export function framingLine({ viewH, hudPx = 80, touch = true, highRows = 310, waterlineY = 24, F = SCENERY.framing }) {
     const eyesMin = highRows - F.eyeRow + F.eyesTopPx;
     const deckMax = viewH - F.deckBelowPx;
     let line = Math.max(eyesMin, Math.min(F.lineY, deckMax));
-    if (!touch) {
+    if (isShortView(viewH, F)) {
+        line = Math.min(line, viewH - F.shortFeetBottomPx - F.feetBelowPx - (F.wheelPlayerY - waterlineY));
+    } else if (!touch) {
         const ideal = highRows - F.headTopRow + F.headMarginPx;
         line = Math.max(line, Math.min(ideal, deckMax));
         line = Math.min(line, viewH - hudPx - F.hudClearPx - (F.wheelPlayerY - waterlineY));
@@ -90,11 +108,25 @@ export function framingLine({ viewH, hudPx = 80, touch = true, highRows = 310, w
     return Math.round(line);
 }
 
-/** The camera follow offset (y) that puts the waterline there, and the screen rows it gives. */
+/**
+ * The ending's waterline on screen: the gate as large as sensible, never smaller than the fight's framing. Short
+ * views: endLineShort; taller: endTopRows of him above the line. Either way the player at the wheel stays at most
+ * endPlayerBottomPx above the bottom edge.
+ */
+export function endingLine(o) {
+    const F = o.F ?? SCENERY.framing;
+    const waterlineY = o.waterlineY ?? 24;
+    const fight = framingLine({ ...o, F, waterlineY });
+    const want = isShortView(o.viewH, F) ? F.endLineShort : F.endTopRows;
+    const most = o.viewH - F.endPlayerBottomPx - (F.wheelPlayerY - waterlineY);
+    return Math.round(Math.max(fight, Math.min(want, most)));
+}
+
+/** The camera follow offset (y) that puts the waterline there (the ending's line with o.ending), and the screen rows it gives. */
 export function framingOffset(o) {
     const F = o.F ?? SCENERY.framing;
     const waterlineY = o.waterlineY ?? 24;
-    const line = framingLine({ ...o, F, waterlineY });
+    const line = o.ending ? endingLine({ ...o, F, waterlineY }) : framingLine({ ...o, F, waterlineY });
     const below = F.wheelPlayerY - waterlineY;
     const offsetY = Math.round(line + below - o.viewH / 2);
     return { line, offsetY, playerY: o.viewH / 2 + offsetY };

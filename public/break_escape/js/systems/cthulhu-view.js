@@ -15,7 +15,7 @@
  */
 import { glimpseDepth } from './glimpse.js';
 import { BEAT3, SCENERY, framingLine, framingOffset, recoilLift, smooth, hash, drawWorld, drawPillar, drawLintel, maskWingTops, drawFoam, drawSky, drawSeaSpecks,
-    stillK, cutX, halfAt, halfCrop, ichorAt, mistAt, drawMist, dustAt, createGateway, drawFoamRing, drawSinkWater, drawBubbles, worldEdges } from './cthulhu-scenery.js';
+    stillK, cutX, halfAt, halfCrop, ichorAt, mistAt, drawMist, dustAt, createGateway, drawFoamRing, drawSinkWater, drawBubbles, worldEdges, endingLine, isShortView } from './cthulhu-scenery.js';
 
 // The rise: picture x runs of his wings' flat top edge, and the two claws hanging from it (x 140-184, 496-542, rows
 // 0-27), masked whole so nothing floats once the edge is torn.
@@ -118,7 +118,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
     // setVisible(false), destroy(), and (eased) once the ending's last beat is over.
     const F = SCENERY.framing;
     let saved = null;                    // { x, y } the follow offset before the fight
-    let camFrom = 0, camAt = 0, camTo = null, camBase = null, camLast = null;
+    let camFrom = 0, camAt = 0, camTo = null, camBase = null, camLast = null, camModeLast = null, camEaseMs = F.easeMs;
     const cam = () => scene.cameras?.main;
     const metrics = () => {
         try { const m = opts.viewMetrics?.(); if (m?.viewH > 0) return m; } catch (e) { /* the camera's own */ }
@@ -137,10 +137,12 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         return { n: 4, k: 1 };
     };
     const endingOver = () => state === 'down' && ending()?.n === 4;
-    const baseTarget = () => {
-        if (endingOver()) return saved.y;
-        const m = metrics();
-        return framingOffset({ viewH: m.viewH, hudPx: m.hudPx, touch, highRows: cfg.heights?.high ?? 310, waterlineY: cfg.waterlineY ?? 24 }).offsetY;
+    /** 'fight', 'end' (the ending's beats, and its last frame until the controller says down) or 'calm' (over). */
+    const camMode = () => (endingOver() ? 'calm' : (ending()?.n ?? 0) >= 1 ? 'end' : 'fight');
+    const framingOpts = (m, end) => ({ viewH: m.viewH, hudPx: m.hudPx, touch, highRows: cfg.heights?.high ?? 310, waterlineY: cfg.waterlineY ?? 24, ending: end });
+    const baseTarget = (mode) => {
+        if (mode === 'calm') return saved.y;
+        return framingOffset(framingOpts(metrics(), mode === 'end')).offsetY;
     };
     const lift = () => (state === 'recoil' && !reduced
         ? recoilLift(now() - recoilAt, cfg.ms?.recoil ?? 3000, cfg.camera?.recoilLookUpPx ?? 60, cfg.camera?.recoilEaseMs ?? 600) : 0);
@@ -157,21 +159,32 @@ export function createCthulhuView(scene, cfg, opts = {}) {
      * Called every frame while shown: eases to a new resting offset (the framing at the wheel), adds the recoil's
      * look-up (eased already). Then the walk rule: the view never scrolls higher than it does at the wheel (walking
      * toward the bow moves the player up the screen, the view stays), and walking down it stays put until the
-     * player's feet would come within feetClearPx of the bottom HUD, then follows; the player is never under the HUD
-     * (that also caps the look-up). Phaser's follow: player's screen y = viewH / 2 + offset y.
+     * player's feet would come within feetClearPx of the bottom HUD (on a short view: shortFeetBottomPx of the bottom
+     * edge, as the tray is moved out of their column), then follows; the player is never under the HUD (that also
+     * caps the look-up). The ending eases (endEaseMs) to its own larger framing with no HUD cap: the view stays put
+     * as the player walks, and follows only once the player would go below the bottom edge. The calm view eases back
+     * to the old offset. A change of mode eases from where the view is now, walk offset and look-up included, so
+     * nothing snaps. Phaser's follow: player's screen y = viewH / 2 + offset y.
      */
     const frame = () => {
         if (!saved) return;
-        const base = baseTarget();
-        if (base !== camTo) { camFrom = camBase ?? saved.y; camAt = now(); camTo = base; }
-        const k = F.easeMs > 0 ? smooth((now() - camAt) / F.easeMs) : 1;
+        const mode = camMode();
+        const w = mode === 'calm' ? null : walker();
+        const base = baseTarget(mode);
+        if (base !== camTo || mode !== camModeLast) {
+            camFrom = mode !== camModeLast && camLast !== null ? camLast - (mode === 'end' && w ? w.dy : 0) : camBase ?? saved.y;
+            camAt = now(); camTo = base; camEaseMs = mode === 'fight' ? F.easeMs : F.endEaseMs; camModeLast = mode;
+        }
+        const k = camEaseMs > 0 ? smooth((now() - camAt) / camEaseMs) : 1;
         camBase = Math.round(camFrom + (camTo - camFrom) * k);
         let y = camBase + lift();
-        const w = endingOver() ? null : walker();
-        if (w) {
-            const m = metrics();
-            const cap = Math.floor(m.viewH / 2 - m.hudPx - F.feetClearPx - w.feet);
+        const m = w ? metrics() : null;
+        if (w && mode === 'fight') {
+            const bottom = isShortView(m.viewH) ? F.shortFeetBottomPx : m.hudPx + F.feetClearPx;
+            const cap = Math.floor(m.viewH / 2 - bottom - w.feet);
             y = Math.min(Math.min(camBase, cap) + w.dy + lift(), cap);   // + dy: the view itself stays put
+        } else if (w && mode === 'end') {
+            y = Math.min(camBase + w.dy, Math.floor(m.viewH / 2 - F.endPlayerBottomPx));
         }
         if (y !== camLast) { camLast = y; setOffset(saved.x, y); }
     };
@@ -179,13 +192,13 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         if (saved) return;
         const fo = cam()?.followOffset;
         saved = { x: fo?.x ?? 0, y: fo?.y ?? 0 };
-        camTo = null; camBase = null; camLast = null;
+        camTo = null; camBase = null; camLast = null; camModeLast = null;
         frame();
     };
     const frameOff = () => {
         if (!saved) return;
         setOffset(saved.x, saved.y);
-        saved = null; camTo = null; camBase = null; camLast = null;
+        saved = null; camTo = null; camBase = null; camLast = null; camModeLast = null;
     };
 
     /** The gate pillars' inner edges (world px): they cover his picture's cut edges. */
@@ -443,7 +456,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
     /** Rows of the view above the waterline: the short gate is these, a shake's worth, and its crown. */
     const rowsAbove = (lineY) => {
         const m = metrics();
-        let r = framingLine({ viewH: m.viewH, hudPx: m.hudPx, touch, highRows: cfg.heights?.high ?? 310, waterlineY: cfg.waterlineY ?? 24 });
+        let r = endingLine(framingOpts(m, true));
         const wv = cam()?.worldView;
         if (wv?.height > 0) r = Math.max(r, lineY - wv.y);
         return r;
