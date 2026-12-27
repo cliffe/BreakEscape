@@ -18,7 +18,7 @@ VAR s_call_answered = false
 Background[assets/backgrounds/rooms/eh_lodge_quay.png]:
 Narrator[none]: The captain of the Patience Orme, a cargo ship, asked SAFETYNET for help. Someone in her crew kept changing her course, a little each watch.
 Narrator[none]: Every change pointed at one patch of sea that the chart showed as empty. The crew called it the spot. The chart was wrong.
-handler_quay: I caught you on the quay before she sailed.
+Narrator[none]: I caught you on the quay before she sailed.
 handler_quay: Five of her crew could be doing it. At least one of them is a cultist, and they want her at the spot.
 handler_quay: You sail with them tonight. Find out who before she gets there, because you'll be aboard when she does.
 // THE KEY (K1, K2): replace these two lines together. s_handler.ink key_again repeats them word for word.

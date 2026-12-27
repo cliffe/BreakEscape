@@ -802,7 +802,7 @@ end
           "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." },
           "storyPath": <%= v_ink.call('handler_quay').to_json %>, "currentKnot": "start",
           "nonCombatant": true, "staff": false, "behavior": { "initiallyHidden": true },
-          "timedConversation": { "delay": 1500, "waitForEvent": "game_loaded", "targetKnot": "opening", "skipIfGlobal": "s_briefing_done" },
+          "timedConversation": { "delay": 1500, "waitForEvent": "game_loaded", "targetKnot": "opening", "skipIfGlobal": "s_briefing_done", "background": "assets/backgrounds/rooms/eh_lodge_quay.png" },
 <%# The opening ends on the casebook with its key showing (README_scenario_design.md, "Ending an opening chat on the casebook").
     s_briefing_done is set only by the closing tag line after the last spoken line, so an early close (X, Esc) opens nothing.
     s_key_shown stops a later close opening it again. This is the only conversation or minigame on this close: the fight hold

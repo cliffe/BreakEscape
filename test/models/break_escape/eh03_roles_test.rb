@@ -268,6 +268,13 @@ module BreakEscape
       assert_not src.match?(/^~ s_briefing_done = true/), 'the done global is set by the closing tag line only'
     end
 
+    # A reload part-way through the opening takes the picture behind the chat from the timedConversation.
+    test 'the opening on the quay keeps its picture after a reload' do
+      picture = npc('handler_quay').dig('timedConversation', 'background')
+      assert_equal 'assets/backgrounds/rooms/eh_lodge_quay.png', picture
+      assert File.file?(File.expand_path("../../../public/break_escape/#{picture}", __dir__)), picture
+    end
+
     test 'a knocked-out passenger or cook says nothing when the other is shot' do
       { 'luis' => 'beatrix', 'beatrix' => 'luis' }.each do |target, witness|
         flag = "s_down_#{witness}"
