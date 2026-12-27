@@ -242,5 +242,21 @@ module BreakEscape
                     .grep(/\Anpc_shot:/).map { |p| p.delete_prefix('npc_shot:') }
       assert_equal SUSPECTS.sort, shot_at.sort
     end
+
+    test 'a guest already knocked out says nothing when another is shot' do
+      barks = SUSPECTS.flat_map do |id|
+        (npc(id)['eventMappings'] || []).select { |m| m['eventPattern'].start_with?('npc_shot:') }.map { |m| [id, m] }
+      end
+      assert_equal 4, barks.size
+      barks.each do |id, m|
+        flag = "v_down_#{id.delete_prefix('v_')}"
+        assert_equal false, data['globalVariables'][flag], flag
+        assert_equal "globalVars.#{flag} !== true", m['condition'], id
+        row = handler_maps.find { |h| h['eventPattern'] == "npc_ko:#{id}" }
+        assert_equal true, row['onceOnly'], id
+        assert_equal({ flag => true }, row['setGlobal'], id)
+      end
+      assert_equal barks.map { |id, _| "npc_ko:#{id}" }.sort, handler_maps.last(4).map { |m| m['eventPattern'] }.sort
+    end
   end
 end
