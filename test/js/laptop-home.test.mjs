@@ -471,3 +471,22 @@ test('an overlay is framed though it sets disableClose: its own way out is used'
         home.markAppClosed();
     }
 });
+
+test('a join made while an app that shows networks is open is not news', () => {
+    const w = fakeWindow();
+    w.laptopHome = { seeingNetworks: home.seeingNetworks };
+    home.markAppOpen(w, NET);
+    badges.noteJoin({ footholdId: w.join('Guest') }, w);
+    assert.deepEqual(home.cards(ALL, w), []);
+    home.markAppOpen(w, PEOPLE);
+    badges.noteJoin({ footholdId: w.join('Office') }, w);
+    assert.deepEqual(kickers(home.cards(ALL, w)), ['JOINED Office']);
+    home.markAppClosed();
+});
+
+test('each app kind has a plain line; an unknown or inherited kind has none', () => {
+    assert.equal(home.appLine(PEOPLE), 'Look people up');
+    assert.equal(home.appLine(CATCH), 'What your devices caught');
+    for (const kind of ['nope', 'toString']) assert.equal(home.appLine(app('x', kind)), null);
+    assert.equal(Object.keys(home.APP_LINES).length, 10);
+});
