@@ -48,3 +48,20 @@ test('the closedText of each cell is the same whichever way the case is dealt', 
         for (const cell of Object.keys(first)) assert.ok(other[cell] === first[cell], `${cell}, seed ${seed}`);
     }
 });
+
+// CLOSED_WAY_R1 findings 1-2: a person route's text must be true for every cause that closes it, a won talk (the person just helped)
+// and a knock-out included, so it says what the player can no longer get, never that the person "won't" help or talk.
+const PERSON = {
+    ded_l_quayle: 'Prof. Quayle', ded_l_menon: 'Menon', ded_l_barman: 'Kwame', ded_l_oduya: 'Oduya',
+    ded_l_steward: 'Gwen', ded_l_wrona: 'Wrona', ded_l_hargreaves: 'Hargreaves'
+};
+
+test('every person route says "You can\'t get this from <that person> now." and none says "won\'t"', () => {
+    const people = routesOf(sc).filter((x) => x.route.via === 'npc' && 'closedText' in x.route);
+    assert.equal(people.length, 9);
+    for (const x of people) {
+        assert.ok(PERSON[x.route.id], `${where(x)}: a person with a name in this test`);
+        assert.equal(x.route.closedText, `You can't get this from ${PERSON[x.route.id]} now.`, where(x));
+    }
+    for (const x of routesOf(sc).filter((y) => 'closedText' in y.route)) assert.ok(!/won['’]t|will not/i.test(x.route.closedText), where(x));
+});
