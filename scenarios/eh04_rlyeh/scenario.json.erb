@@ -128,7 +128,6 @@ end
     "v_lamp_engine": "",
     "v_lamp_wheel": "",
     "r_closing": false,
-    "r_stair_seen": false,
     "pq_finale": false,
     "deduction_closed": false,
 <% %w[solheim brooks bell ito karimi].each do |s| %>
@@ -696,7 +695,11 @@ end
       "outdoor": { "openSides": ["west"] },
       "connections": { "east": "open_deck", "north": "door_steps", "south": "square" },
       "npcs": [],
-      "objects": []
+<%# R-N1: the carved stone takes the Tiled-placed eh04h_carved prop in the basin map. %>
+      "objects": [
+        { "type": "eh04h_carved", "id": "basin_carved_stone", "name": "Carved stone", "takeable": false,
+          "observations": "Every stair here is as high as your waist. I decided not to mention who they were built for." }
+      ]
     },
     "square": {
       "type": "room_eh04j_square", "door_sign": "Square", "doorStyle": "eh_gap_j",
@@ -807,8 +810,9 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
       "playlist": "end", "autoStop": true, "disableClose": true, "fade": true,
       "headerText": "R'LYEH // MUSTER", "statusText": "CASE CLOSED",
       "closingCard": { "lines": [
-        { "text": "You got all five right: every cultist stopped, nobody else hurt. The Orme rammed him under and came through whole.", "condition": "globalVars.rlyeh_grade === 'best'" },
-        { "text": "You got one or two of the five wrong. The Orme rammed him under, but her bow split open as he went down.", "condition": "globalVars.rlyeh_grade === 'middle'" },
+        { "text": "You got all five right: every cultist stopped, nobody else hurt. The Orme came through whole.", "condition": "globalVars.rlyeh_grade === 'best'" },
+        { "text": "You got one or two of the five wrong. The Orme won, but her bow split on the third ram.", "condition": "globalVars.rlyeh_grade === 'middle'" },
+        { "text": "Three rams. He came apart, pulled himself back together, and the stone door shut on him under black water. He's asleep again, and still alive.", "condition": "globalVars.rlyeh_grade === 'best' || globalVars.rlyeh_grade === 'middle'" },
         { "text": "You got at least three of the five wrong. The Orme rammed him, but her bow split and the Door stayed open.", "condition": "globalVars.rlyeh_grade === 'full'" },
         { "text": "You got all five wrong. The cultists opened the Door, and the Orme went down with her bow split.", "condition": "globalVars.rlyeh_grade === 'fed'" },
         { "text": "You hurt one innocent person.", "condition": "globalVars.r_wronged_n === 1" },
@@ -818,11 +822,12 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
         { "text": "At least two cultists are still free aboard.", "condition": "globalVars.r_standing_n >= 2" },
         { "text": "You fetched one cultist what they asked for.", "condition": "globalVars.r_altar_n === 1" },
         { "text": "You fetched two or more cultists what they asked for.", "condition": "globalVars.r_altar_n >= 2" },
-        { "text": "SAFETYNET has filed it as a minor undersea earthquake. No damage was reported, because nobody lives there." }
+        { "text": "SAFETYNET has filed it as a minor undersea earthquake. Nobody reported damage on the island, because nobody lives there." }
       ] },
       "credits": [
         { "text": "R'LYEH", "style": "title" },
-        { "section": "The five", "memberCredits": true }
+        { "section": "The five", "memberCredits": true },
+        { "text": "The city has gone back under the sea. Nobody types the word any more. I still check, most mornings.", "condition": "globalVars.rlyeh_grade === 'best' || globalVars.rlyeh_grade === 'middle'" }
       ] }
   ] },
 
