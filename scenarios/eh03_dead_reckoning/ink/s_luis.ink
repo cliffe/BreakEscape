@@ -81,7 +81,7 @@ Luis Ferreira: Help me? My hands are in the dough. Bring me the ninth tray from 
 + {not luis_done() and hearsay_dealt and not se_intel_hs_conor_r and not pq_conor_beaten and not pq_conor_wronged} [What's Conor like?] -> rumour_conor
 + {not luis_done() and pq_luis_taken and not pq_luis_handed and not pq_luis_ready and not pq_luis_early} [What was it you needed?] -> reminder
 + {not luis_done() and pq_luis_taken and pq_luis_early and not pq_luis_handed} [I've got the tray.] -> early
-+ {not luis_done() and pq_luis_taken and pq_luis_ready and not pq_luis_handed} [Give Luis the ninth tray.] -> give
++ {not luis_done() and pq_luis_taken and pq_luis_ready and not pq_luis_handed} [Here's the ninth tray.] -> give
 + [I'll leave you to cook.]
     #exit_conversation
     { luis_done():
@@ -94,7 +94,7 @@ Luis Ferreira: Help me? My hands are in the dough. Bring me the ninth tray from 
 === job ===
 ~ luis_job_heard = true
 Luis Ferreira: Three meals a day for a crew that never says thank you. Soup holds in a swell, so they get soup.
-Luis Ferreira: Bread every morning, though. A ship without fresh bread is a sad ship.
+Luis Ferreira: Bread every morning, though. The crew sulk without it.
 -> hub.topics
 
 === ask_n ===

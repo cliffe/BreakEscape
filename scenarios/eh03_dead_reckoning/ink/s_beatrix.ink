@@ -81,7 +81,7 @@ Beatrix Lund: Would you fetch my camera? It's in my footlocker below, and I don'
 + {not beatrix_done() and hearsay_dealt and not se_intel_hs_luis_r and not pq_luis_beaten and not pq_luis_wronged} [What's Luis like?] -> rumour_luis
 + {not beatrix_done() and pq_beatrix_taken and not pq_beatrix_handed and not pq_beatrix_ready and not pq_beatrix_early} [What was it you needed?] -> reminder
 + {not beatrix_done() and pq_beatrix_taken and pq_beatrix_early and not pq_beatrix_handed} [I've got your camera.] -> early
-+ {not beatrix_done() and pq_beatrix_taken and pq_beatrix_ready and not pq_beatrix_handed} [Give Beatrix her camera.] -> give
++ {not beatrix_done() and pq_beatrix_taken and pq_beatrix_ready and not pq_beatrix_handed} [Here's your camera.] -> give
 + [I'll see you later.]
     #exit_conversation
     { beatrix_done():
@@ -134,12 +134,12 @@ Beatrix Lund: My cabin? Oh dear, I left it in a state.
     Beatrix Lund: I went out at the change. I wanted to see it.
     -> hub.topics
 + [Nothing. Just checking.]
-    Beatrix Lund: That's all right. I've nothing to hide but my knitting.
+    Beatrix Lund: That's all right. Just don't tangle my knitting.
     -> hub.topics
 
 === rumour_dev ===
 ~ se_intel_hs_dev_p = true
-Beatrix Lund: Dev's a dear. He showed me how to find north by the stars.
+Beatrix Lund: Dev's a dear. He taught me to find north by the stars.
 { s_hs_mark_dev_p:
     Beatrix Lund: I've seen Dev on the bridge at night with his phone held up to the cabinet behind the wheel. #grant_fact:hs_dev_p
 - else:

@@ -82,7 +82,7 @@ Dev Raman: I'd like it back before the dawn sight.
 + {not dev_done() and hearsay_dealt and not se_intel_hs_beatrix_r and not pq_beatrix_beaten and not pq_beatrix_wronged} [What do you make of Beatrix?] -> rumour_beatrix
 + {not dev_done() and pq_dev_taken and not pq_dev_handed and not pq_dev_ready and not pq_dev_early} [What was it you needed?] -> reminder
 + {not dev_done() and pq_dev_taken and pq_dev_early and not pq_dev_handed} [I've got your workbook.] -> early
-+ {not dev_done() and pq_dev_taken and pq_dev_ready and not pq_dev_handed} [Give Dev his workbook.] -> give
++ {not dev_done() and pq_dev_taken and pq_dev_ready and not pq_dev_handed} [Here's your workbook.] -> give
 + [I'll leave you to it.]
     #exit_conversation
     { dev_done():

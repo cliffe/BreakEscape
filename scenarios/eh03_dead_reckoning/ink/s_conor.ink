@@ -81,7 +81,7 @@ Conor Devlin: Do us a favour? My price list's in my toolbox, and the key's on Jo
 + {not conor_done() and hearsay_dealt and not se_intel_hs_joan_r and not pq_joan_beaten and not pq_joan_wronged} [What do you make of Joan?] -> rumour_joan
 + {not conor_done() and pq_conor_taken and not pq_conor_handed and not pq_conor_ready and not pq_conor_early} [What was it you needed?] -> reminder
 + {not conor_done() and pq_conor_taken and pq_conor_early and not pq_conor_handed} [I've got your price list.] -> early
-+ {not conor_done() and pq_conor_taken and pq_conor_ready and not pq_conor_handed} [Give Conor his price list.] -> give
++ {not conor_done() and pq_conor_taken and pq_conor_ready and not pq_conor_handed} [Here's your price list.] -> give
 + [See you later.]
     #exit_conversation
     { conor_done():
@@ -139,7 +139,7 @@ Conor Devlin: My cabin? It's a tip, I know.
 
 === rumour_luis ===
 ~ se_intel_hs_luis_p = true
-Conor Devlin: Luis? Best cook I've sailed with. Keeps funny hours, mind.
+Conor Devlin: Luis? Best cook I've sailed with.
 { s_hs_mark_luis_p:
     Conor Devlin: Luis goes down to the hold after the galley shuts. I've heard the hold door. #grant_fact:hs_luis_p
 - else:

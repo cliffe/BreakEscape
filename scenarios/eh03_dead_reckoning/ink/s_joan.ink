@@ -81,7 +81,7 @@ Joan Kettering: Make yourself useful. My engine logbook's in the drawer, and the
 + {not joan_done() and hearsay_dealt and not se_intel_hs_dev_r and not pq_dev_beaten and not pq_dev_wronged} [What do you make of Dev?] -> rumour_dev
 + {not joan_done() and pq_joan_taken and not pq_joan_handed and not pq_joan_ready and not pq_joan_early} [What was it you needed?] -> reminder
 + {not joan_done() and pq_joan_taken and pq_joan_early and not pq_joan_handed} [I've got your logbook.] -> early
-+ {not joan_done() and pq_joan_taken and pq_joan_ready and not pq_joan_handed} [Give Joan her logbook.] -> give
++ {not joan_done() and pq_joan_taken and pq_joan_ready and not pq_joan_handed} [Here's your logbook.] -> give
 + [I'll let you get on.]
     #exit_conversation
     { joan_done():
@@ -142,7 +142,7 @@ Joan Kettering: You've been in my cabin.
 
 === rumour_conor ===
 ~ se_intel_hs_conor_p = true
-Joan Kettering: Conor's handy with a crimper. Less handy with paperwork.
+Joan Kettering: Conor's cheeky, but he keeps the radios working.
 { s_hs_mark_conor_p:
     Joan Kettering: Conor signed out network cable and cable ties from the stores. Not fuses. #grant_fact:hs_conor_p
 - else:
