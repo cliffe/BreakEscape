@@ -286,9 +286,15 @@ export function installDoomBarUI({ handle = null, dispatcher = null, doc = null,
       + belowNowHtml()
       + (recent ? `<h3>${esc(S.cardRecent || 'Recent')}</h3><ul>${recent}</ul>` : '')
       + `<button type="button" class="doom-card-collapse">${esc(collapsed ? SR_STRINGS.expand : SR_STRINGS.collapse)}</button>`;
+    // The card scrolls on a short screen (a phone held sideways): the game's "MORE BELOW" cue says so. The
+    // rebuild above drops it, so it goes back on as the last child.
+    if (moreBelow) card.appendChild(moreBelow.cue);
+    else moreBelow = W.attachMoreBelowCue?.(card, { anySize: true, window: W, document: D }) || null;
+    moreBelow?.update();
   }
+  let moreBelow = null;
   const cardOpen = () => card.classList.contains('doom-card--on');
-  function openCard() { fillCard(); card.classList.add('doom-card--on'); bar.setAttribute('aria-expanded', 'true'); hideTip(); placeFloat(card); W.hudLanesRelayout?.(); }
+  function openCard() { fillCard(); card.classList.add('doom-card--on'); bar.setAttribute('aria-expanded', 'true'); hideTip(); placeFloat(card); moreBelow?.update(); W.hudLanesRelayout?.(); }
   function closeCard() { card.classList.remove('doom-card--on'); bar.setAttribute('aria-expanded', 'false'); W.hudLanesRelayout?.(); }
   function setCollapsed(v) {
     collapsed = !!v;
@@ -597,6 +603,7 @@ export function installDoomBarUI({ handle = null, dispatcher = null, doc = null,
       D.removeEventListener('pointerdown', onDown, true);
       ro?.disconnect(); mo?.disconnect(); themeMo?.disconnect();
       clearTimeout(deltaTimer);
+      moreBelow?.destroy();
       bar.remove(); tip.remove(); card.remove(); live.remove();
       D.body.classList.remove('has-doom-top');
       D.body.style.removeProperty('--doom-top-clear');
