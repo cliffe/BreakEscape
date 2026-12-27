@@ -48,23 +48,130 @@ export const atlas = (key, url, atlasUrl) => ({ kind: 'atlas', key, url, atlasUr
 
 export const ART_SETS = {
     // ---------------------------------------------------------------------------------------------------------------
-    // Mission 1 (m01). Add the other m01 rooms (camp_a, camp_c, camp_q ...) as entries here, then mission 2's.
+    // Mission 1 (m01), one set per room type (the two hallways share one). Add mission 2's after these.
+    // `sprites: []`: only naming the room type selects a set. Several of these pictures are shared between rooms, and
+    // a scenario that merely places one of them elsewhere must not load a whole room.
     // ---------------------------------------------------------------------------------------------------------------
     camp_i: {
-        note: 'm01 hallways (hall 1 and hall 2), checked live 26 Dec; gallery scenarios/test_art_hold_camp_i',
+        note: 'm01 hallways (hall 1 and hall 2); gallery scenarios/test_art_m01_rooms and test_art_hold_camp_i',
+        sprites: [],
         files: [
             tilemapTiledJSON('room_m01_hall_art', 'rooms/room_m01_hall_art.json'),
             tilemapTiledJSON('room_m01_hall2_art', 'rooms/room_m01_hall2_art.json'),
             image('camp_i_m01_hall1', 'art_holding/camp_i/room_m01_hall_art.png'),
-            image('camp_i_m01_hall2', 'art_holding/camp_i/room_m01_hall2_art.png'),
             image('camp_i_bench_coat', 'art_holding/camp_i/objects/camp_i_bench_coat.png'),
             image('camp_i_copier', 'art_holding/camp_i/objects/camp_i_copier.png'),
+            image('camp_i_m01_hall2', 'art_holding/camp_i/room_m01_hall2_art.png'),
             image('camp_i_cover1', 'art_holding/camp_i/objects/camp_i_cover1.png'),
             image('camp_i_cover2', 'art_holding/camp_i/objects/camp_i_cover2.png'),
             image('camp_i_cover3', 'art_holding/camp_i/objects/camp_i_cover3.png'),
-            // props from other batches that the hallway maps place
-            image('camp_f_umbrellas', 'art_holding/camp_f/objects/camp_f_umbrellas.png'),
-            image('camp_f_snake_plant', 'art_holding/camp_f/objects/camp_f_snake_plant.png'),
+            image('eh02a_magazines', 'art_holding/eh02a/objects/eh02a_magazines.png'),
+        ],
+    },
+    m01_reception: {
+        note: 'm01 reception; gallery scenarios/test_art_m01_rooms',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_m01_reception_art', 'rooms/room_m01_reception_art.json'),
+            image('campaign_m01_reception_floor', 'art_holding/campaign/m01/reception/room_m01_reception_art.png'),
+        ],
+    },
+    m01_it: {
+        note: 'm01 IT room; gallery scenarios/test_art_m01_rooms',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_m01_it_art', 'rooms/room_m01_it_art.json'),
+            image('camp_c_it_floor', 'art_holding/camp_c/it/room_m01_it_art.png'),
+            image('camp_c_boxes', 'art_holding/camp_c/objects/camp_c_boxes.png'),
+            image('camp_c_cable_nest', 'art_holding/camp_c/objects/camp_c_cable_nest.png'),
+            image('camp_c_cans', 'art_holding/camp_c/objects/camp_c_cans.png'),
+            image('camp_c_chair_jumper', 'art_holding/camp_c/objects/camp_c_chair_jumper.png'),
+            image('camp_c_chassis', 'art_holding/camp_c/objects/camp_c_chassis.png'),
+            image('camp_c_fan', 'art_holding/camp_c/objects/camp_c_fan.png'),
+            image('chalkboard9', 'art_holding/camp_c/objects/chalkboard9.png'),
+            image('desk19', 'art_holding/camp_c/objects/desk19.png'),
+            image('servers39', 'art_holding/camp_c/objects/servers39.png'),
+            image('smalldesk19', 'art_holding/camp_c/objects/smalldesk19.png'),
+            image('smalldesk29', 'art_holding/camp_c/objects/smalldesk29.png'),
+            image('smartscreen9', 'art_holding/camp_c/objects/smartscreen9.png'),
+        ],
+    },
+    m01_server: {
+        note: 'm01 server room; gallery scenarios/test_art_m01_rooms',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_m01_server_art', 'rooms/room_m01_server_art.json'),
+            image('camp_c_server_floor', 'art_holding/camp_c/server/room_m01_server_art.png'),
+            image('camp_c_boxes', 'art_holding/camp_c/objects/camp_c_boxes.png'),
+            image('camp_c_cable_nest', 'art_holding/camp_c/objects/camp_c_cable_nest.png'),
+            image('camp_c_cans', 'art_holding/camp_c/objects/camp_c_cans.png'),
+            image('camp_c_chassis', 'art_holding/camp_c/objects/camp_c_chassis.png'),
+            image('camp_c_drive_stool', 'art_holding/camp_c/objects/camp_c_drive_stool.png'),
+            image('camp_c_fan', 'art_holding/camp_c/objects/camp_c_fan.png'),
+            image('camp_c_stickies', 'art_holding/camp_c/objects/camp_c_stickies.png'),
+            image('servers19', 'art_holding/camp_c/objects/servers19.png'),
+            image('servers39', 'art_holding/camp_c/objects/servers39.png'),
+            image('servers9', 'art_holding/camp_c/objects/servers9.png'),
+            image('smalldesk29', 'art_holding/camp_c/objects/smalldesk29.png'),
+            image('smartscreen19', 'art_holding/camp_c/objects/smartscreen19.png'),
+        ],
+    },
+    m01_break: {
+        note: 'm01 break room; gallery scenarios/test_art_m01_rooms',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_m01_break_art', 'rooms/room_m01_break_art.json'),
+            image('camp_b_break_floor', 'art_holding/camp_b/break/room_m01_break_art.png'),
+            image('camp_b_counter_kettle', 'art_holding/camp_b/objects/camp_b_counter_kettle.png'),
+            image('camp_b_counter_sink', 'art_holding/camp_b/objects/camp_b_counter_sink.png'),
+            image('camp_b_lunch', 'art_holding/camp_b/objects/camp_b_lunch.png'),
+            image('camp_b_table', 'art_holding/camp_b/objects/camp_b_table.png'),
+        ],
+    },
+    m01_stores: {
+        note: 'm01 stores cupboard; gallery scenarios/test_art_m01_rooms',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_m01_stores_art', 'rooms/room_m01_stores_art.json'),
+            image('camp_r_m01_stores', 'art_holding/camp_r/room_m01_stores_art.png'),
+        ],
+    },
+    m01_manager: {
+        note: 'm01 manager office; gallery scenarios/test_art_m01_rooms',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_m01_manager_art', 'rooms/room_m01_manager_art.json'),
+            image('camp_q_m01_manager', 'art_holding/camp_q/room_m01_manager_art.png'),
+            image('camp_q_golf_bag', 'art_holding/camp_q/objects/camp_q_golf_bag.png'),
+            image('camp_q_shelf_trophy', 'art_holding/camp_q/objects/camp_q_shelf_trophy.png'),
+            image('mug_white', 'art_holding/common/objects/mug_white.png'),
+        ],
+    },
+    m01_kevin: {
+        note: 'm01 Kevin office; gallery scenarios/test_art_m01_rooms',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_m01_kevin_art', 'rooms/room_m01_kevin_art.json'),
+            image('camp_q_m01_kevin', 'art_holding/camp_q/room_m01_kevin_art.png'),
+            image('camp_c_chassis', 'art_holding/camp_c/objects/camp_c_chassis.png'),
+            image('camp_c_stickies', 'art_holding/camp_c/objects/camp_c_stickies.png'),
+            image('camp_d_can', 'art_holding/camp_d/objects/camp_d_can.png'),
+            image('camp_d_noodles', 'art_holding/camp_d/objects/camp_d_noodles.png'),
+            image('camp_e_cables', 'art_holding/camp_e/objects/camp_e_cables.png'),
+            image('camp_q_duck', 'art_holding/camp_q/objects/camp_q_duck.png'),
+        ],
+    },
+    m01_maya: {
+        note: 'm01 Maya office; gallery scenarios/test_art_m01_rooms',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_m01_maya_art', 'rooms/room_m01_maya_art.json'),
+            image('camp_q_m01_maya', 'art_holding/camp_q/room_m01_maya_art.png'),
+            image('camp_e_doughnuts', 'art_holding/camp_e/objects/camp_e_doughnuts.png'),
+            image('camp_g_photo_string', 'art_holding/camp_g/objects/camp_g_photo_string.png'),
+            image('camp_q_phone_rig', 'art_holding/camp_q/objects/camp_q_phone_rig.png'),
+            image('camp_q_print', 'art_holding/camp_q/objects/camp_q_print.png'),
+            image('mug_red', 'art_holding/common/objects/mug_red.png'),
             image('eh02a_magazines', 'art_holding/eh02a/objects/eh02a_magazines.png'),
         ],
     },
