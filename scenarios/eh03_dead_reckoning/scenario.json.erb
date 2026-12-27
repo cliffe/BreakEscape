@@ -223,20 +223,59 @@ v_by = ->(s, sl, i) { v_slips.select { |_, v| v[0] == s && v[1] == sl }.values.m
 v_pairs = %w[n_mark v_mark p_mark r_mark].combination(2).map { |a, b| { 'all' => [{ 'has' => a }, { 'has' => b }] } }
 
 v_outcomes = %w[beaten wronged handed_cultist helped_innocent standing untouched errand_open]
+# Credits lines (C3_CREDITS.md), one per member and outcome.
 v_credit = {
-  'beaten' => '%s answered to the sea, and you put them down.',
-  'wronged' => 'You put %s down. They did not deserve it.',
-  'handed_cultist' => 'You vouched for %s, who answered to the sea.',
-  'helped_innocent' => 'You helped %s, who meant no harm.',
-  'standing' => '%s answered to the sea and was never stopped.',
-  'untouched' => '%s was left alone.',
-  'errand_open' => "%s's errand was never finished."
+  'dev' => {
+    'beaten' => 'Dev Raman was locked in the chart room. The course he laid was taken off the autopilot by hand.',
+    'wronged' => 'Dev Raman was relieved of the bridge for something he never did. He still checks his sums every night.',
+    'handed_cultist' => 'Dev Raman got his workbook back and kept the ship on his course, a degree or two every watch.',
+    'helped_innocent' => 'Dev Raman took his star sights from his own workbook, and the crew trusted them.',
+    'standing' => 'Dev Raman kept the bridge until the end. Nobody checked his course.',
+    'untouched' => 'Dev Raman stood his watches and trusted the stars over the screens.',
+    'errand_open' => "Dev Raman's workbook stayed in his footlocker. He worked his sights out by hand."
+  },
+  'joan' => {
+    'beaten' => "Joan Kettering was locked out of engine control. The crew put the engine back on the bridge's orders.",
+    'wronged' => 'Joan Kettering was taken off her engine for something she never did. Nobody else knows its noises.',
+    'handed_cultist' => 'Joan Kettering got her logbook back and kept the engine at full speed to the spot.',
+    'helped_innocent' => 'Joan Kettering kept the engine running off the books, and her logbook in the drawer.',
+    'standing' => 'Joan Kettering stayed at her panel to the end. Nobody asked what she had set.',
+    'untouched' => 'Joan Kettering kept the engine turning and the lights on, as she has for twenty years.',
+    'errand_open' => "Joan Kettering's logbook stayed locked in the drawer, and she kept her notes on scrap paper."
+  },
+  'conor' => {
+    'beaten' => 'Conor Devlin was locked in the radio room, and his network was cut off from the autopilot.',
+    'wronged' => 'Conor Devlin lost his job over a crime he never did. His real one was the Wi-Fi prices.',
+    'handed_cultist' => 'Conor Devlin got his price list back, and the autopilot kept taking orders from his network.',
+    'helped_innocent' => 'Conor Devlin halved his Wi-Fi prices. The crew still moaned about them.',
+    'standing' => 'Conor Devlin kept the radio room to himself. Nobody looked at his wiring.',
+    'untouched' => 'Conor Devlin kept the radios working and charged far too much for the Wi-Fi.',
+    'errand_open' => "Conor Devlin's price list stayed in his toolbox. He made the prices up as he went."
+  },
+  'luis' => {
+    'beaten' => 'Luis Ferreira was locked in the galley store. The crew nailed the hold shut behind him.',
+    'wronged' => 'Luis Ferreira was blamed for something he never did. The crew ate tinned soup for the rest of the trip.',
+    'handed_cultist' => 'Luis Ferreira got his ninth tray, and the hold stayed open every night.',
+    'helped_innocent' => 'Luis Ferreira kept feeding the extra mouth in the hold. Nobody on his ship went hungry.',
+    'standing' => 'Luis Ferreira kept cooking to the end. Nobody counted his trays.',
+    'untouched' => 'Luis Ferreira baked bread every morning and made soup when the sea got up.',
+    'errand_open' => 'The ninth tray stayed on the galley counter, still covered.'
+  },
+  'beatrix' => {
+    'beaten' => 'Beatrix Lund was kept in her cabin, and her messages ashore stopped.',
+    'wronged' => 'Beatrix Lund was confined for something she never did. She kept her promise to the families anyway.',
+    'handed_cultist' => "Beatrix Lund got her camera back and sent the ship's position ashore after every watch.",
+    'helped_innocent' => 'Beatrix Lund told the families when the ship passed the spot, as she promised.',
+    'standing' => 'Beatrix Lund stood at the bow to the end. Nobody asked who she was writing to.',
+    'untouched' => 'Beatrix Lund posted her sunsets and kept her promise to the families.',
+    'errand_open' => "Beatrix Lund's camera stayed in her footlocker. She described the sunsets instead."
+  }
 }
 
 v_case = {
   'people' => v_s.map { |s| { 'id' => s, 'name' => v_full[s], 'role' => v_role[s] } } +
               [{ 'id' => 'captain', 'name' => 'Captain Abena Owusu', 'role' => 'Captain' },
-               { 'id' => 'kit', 'name' => 'Kit Barlow', 'role' => 'Deckhand' }],
+               { 'id' => 'kit', 'name' => 'Kit Barlow', 'role' => 'Bosun' }],
   'intelFacts' => v_facts,
   'deduction' => {
     'title' => 'Who answers to the sea?',
@@ -338,8 +377,7 @@ v_case = {
       # The server unlocks the foredeck at the stamp; this tells the browser, so the door opens without a reload.
       'onGoBelow' => { 'always' => [{ 'type' => 'unlock_door', 'room_id' => 'foredeck' }] },
       'finaleGlobals' => { 'ship_grade' => 'grade', 'ship_lost_ids' => 'lost_ids', 's_wronged_n' => 'wronged', 's_standing_n' => 'standing' },
-      # Placeholder lines: C3 writes the 35 lines; C4 pastes them in.
-      'credits' => v_s.to_h { |s| [s, v_outcomes.to_h { |o| [o, format(v_credit.fetch(o), v_first[s])] }] }
+      'credits' => v_s.to_h { |s| [s, v_outcomes.to_h { |o| [o, v_credit.fetch(s).fetch(o)] }] }
     }
   }
 }
@@ -380,7 +418,7 @@ v_note = lambda do |id, name, text, obs, x, y, sprite = nil|
               'noticeStyle' => 'paper', 'text' => text, 'observations' => obs }.merge(sprite ? { 'sprite' => sprite } : {}), x, y)
 end
 v_crew_list = "CREW LIST\nA. Owusu, master.\nD. Raman, second officer. Certificate dated #{v_dev_pin[0, 2]}/#{v_dev_pin[2, 2]}/2019.\n" \
-              "J. Kettering, chief engineer.\nC. Devlin, electrical officer.\nL. Ferreira, cook.\nK. Barlow, deckhand."
+              "J. Kettering, chief engineer.\nC. Devlin, electrical officer.\nL. Ferreira, cook.\nK. Barlow, bosun."
 v_objs = {
   'bridge' => [
     v_box.call('pc', 'autopilot_pc', 'Autopilot PC', 'pc', 3, 2.5, 'The autopilot PC. It wants the ship login.',
