@@ -496,7 +496,7 @@ export class LandingPageBuilderMinigame extends SocialOverlayScene {
     }
 
     _buildShell() {
-        const title = h('h2', { class: 'lpb-title', text: this.pageDef.title || 'Build a page' });
+        const title = h('h2', { class: 'lpb-title', text: this.pageDef.title || 'Page maker' });
         const close = this.buildCloseControl();
         const head = h('header', { class: 'lpb-head' }, title, h('div', { class: 'lpb-head-buttons' }, close));
 
@@ -505,13 +505,23 @@ export class LandingPageBuilderMinigame extends SocialOverlayScene {
         this.panel = h('div', { class: 'lpb-panel', tabindex: '-1' });
         this.live = h('div', { class: 'lpb-live', role: 'status', 'aria-live': 'polite' });
 
+        // Short screens only (CSS): the preview is folded to this row, so the choices come first
+        this.previewToggle = h('button', { type: 'button', class: 'lpb-preview-toggle', 'aria-expanded': 'false', text: 'Show preview' });
+        this.addEventListener(this.previewToggle, 'click', (e) => {
+            e.preventDefault?.();
+            const open = this.root.classList.toggle('lpb-preview-open');
+            this.previewToggle.setAttribute('aria-expanded', String(open));
+            this.previewToggle.textContent = open ? 'Hide preview' : 'Show preview';
+        });
+
         const body = h('div', { class: 'lpb-body' }, this.previewPane, this.panel);
-        this.root = h('div', { class: 'lpb-root', tabindex: '-1' }, head, this.stepStrip, body, this.live);
+        this.root = h('div', { class: 'lpb-root', tabindex: '-1' }, head, this.stepStrip, this.previewToggle, body, this.live);
         this.gameContainer.appendChild(this.root);
     }
 
     // ── rendering ───────────────────────────────────────────────────────────
     _renderAll() {
+        this.root.classList.toggle('lpb-inspecting', this._inspecting); // the preview is where you look
         this._renderSteps();
         this._renderPreview();
         this._renderPanel();
