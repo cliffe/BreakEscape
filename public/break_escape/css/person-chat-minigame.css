@@ -306,8 +306,7 @@
    Press Start 2P on its 8px grid, quieter than the choice text). The word is CSS content from data-word
    on an aria-hidden span, so no script reads it as the choice's text. An untagged choice in that menu
    keeps the empty column so the text lines up. Beside, not under: the column is 32px tall, so rows stay
-   short on a low screen even though long choices wrap a little sooner; nothing reaches past the padding
-   into the border at any size. */
+   short on a low screen even though long choices wrap a little sooner. */
 .person-chat-choice-button.choice-kind-row {
     display: flex;
     align-items: center;
@@ -321,6 +320,9 @@
     flex-direction: row;
     align-items: center;
     gap: 4px;
+    /* The 32px icon sits partly in the button's padding (6px at least at every size), so a one-line
+       row is only 2px taller than an untagged one. It never reaches the frame. */
+    margin: -6px 0;
 }
 
 .person-chat-choice-button .choice-kind-icon {

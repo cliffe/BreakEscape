@@ -3,8 +3,8 @@
 
 Kinds and their icons (js/minigames/helpers/choice-kinds.js):
   ask     mark-question.png   (existing)
-  trick   choice-trick.png    (drawn here: a smiling theatre mask)
-  help    choice-help.png     (drawn here: two hands shaking)
+  trick   choice-trick.png    (drawn here: a pale theatre mask with ribbons)
+  help    choice-help.png     (drawn here: a lifebuoy)
   show    choice-show.png     (drawn here: a hand holding out a paper)
   accuse  choice-accuse.png   (drawn here: a finger pointing at a figure)
   tech    pc-desktop.png      (existing; shown as "Device")
@@ -29,66 +29,62 @@ OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().paren
 OUTLINE = (16, 20, 30, 255)
 SKIN = (240, 190, 150, 255)
 SKIN_SHADE = (205, 145, 110, 255)
-SKIN_BROWN = (176, 112, 70, 255)
-SKIN_BROWN_SHADE = (130, 80, 48, 255)
 
 ICONS = {
-    # a smiling theatre mask with eye holes: a pretence
+    # a pale theatre mask, empty eye holes, a sly mouth and ribbons: a pretence
     'choice-trick': {
         'palette': {
             'o': OUTLINE,
-            'l': (250, 215, 110, 255),
-            'p': (215, 160, 60, 255),
-            'd': (110, 35, 40, 255),
-            'r': (240, 130, 120, 255),
+            'w': (240, 236, 225, 255),
+            'g': (190, 182, 190, 255),
+            'e': OUTLINE,
+            'r': (225, 75, 100, 255),
         },
         'rows': [
             '................',
-            '................',
-            '..oooooooooooo..',
-            '.ollllllllllllo.',
-            '.ollllllllllllo.',
-            '.olloolllloollo.',
-            '.oloooolloooolo.',
-            '.olrllllllllrlo.',
-            '.olollllllllolo.',
-            '.olloddddddollo.',
-            '..oppooooooppo..',
-            '...oppppppppo...',
-            '....oppppppo....',
-            '.....oooooo.....',
+            '....oooooooo....',
+            '..oowwwwwwwwoo..',
+            '..owwwwwwwwwwo..',
+            '.rowwwwwwwwwwor.',
+            'rroweewwwweeworr',
+            'r.oeeeewweeeeo.r',
+            'r.oweewwwweewo.r',
+            'r.owwwwwwwwwwo.r',
+            'r.ogwwwwwwwego.r',
+            'rr.ogweeeeewgo.r',
+            '.rr.ogwwwwwgo.rr',
+            '.r...oggggo...r.',
+            'rr....oooo....rr',
             '................',
             '................',
         ],
     },
-    # two hands shaking, two skin tones and sleeves
+    # a red and white lifebuoy
     'choice-help': {
         'palette': {
             'o': OUTLINE,
-            's': SKIN,
-            'k': SKIN_SHADE,
-            't': SKIN_BROWN,
-            'u': SKIN_BROWN_SHADE,
-            'b': (70, 110, 170, 255),
-            'g': (90, 150, 90, 255),
+            'w': (245, 245, 240, 255),
+            's': (185, 190, 205, 255),
+            'r': (225, 60, 55, 255),
+            'd': (160, 35, 45, 255),
         },
         'rows': [
-            '................',
-            '................',
-            '................',
-            '.......ooo......',
-            '......ossso.....',
-            'ooooooosssoooooo',
-            'bbosssssssottogg',
-            'bbossssssstottog',
-            'bbosoooooottttog',
-            'bbosttototttttog',
-            'bbokttttttuuuogg',
-            'oooooooooooooooo',
-            '................',
-            '................',
-            '................',
-            '................',
+            '......oooo......',
+            '....oowwwwoo....',
+            '...orrwwwwrro...',
+            '..orrrwwwwrrro..',
+            '.orrrrwoowrrrro.',
+            '.orrrro..orrrro.',
+            'owwwwo....owwwso',
+            'owwwo......owsso',
+            'owwwo......ossso',
+            'owwwwo....osssso',
+            '.orrrro..oddddo.',
+            '.orrrrwoosddddo.',
+            '..orrrwwssdddo..',
+            '...orrwsssddo...',
+            '....oossssoo....',
+            '......oooo......',
         ],
     },
     # a hand holding out a sheet of paper
