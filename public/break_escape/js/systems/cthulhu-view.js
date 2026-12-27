@@ -14,7 +14,8 @@
  * the largest whole number that fits). Missing textures fall back to flat shapes.
  */
 import { glimpseDepth } from './glimpse.js';
-import { SCENERY, framingOffset, recoilLift, smooth, hash, drawWorld, drawPillar, drawLintel, maskWingTops, clipBelow, drawFoam, drawSky, drawSeaSpecks } from './cthulhu-scenery.js';
+import { SCENERY, framingOffset, recoilLift, smooth, hash, drawWorld, drawPillar, drawLintel, maskWingTops, clipBelow, drawFoam, drawSky, drawSeaSpecks,
+    drawPuff, stillK, cutX, halfAt, ichorAt, mistAt, dustAt, drawGateway, drawFoamRing } from './cthulhu-scenery.js';
 
 export const PICTURE = Object.freeze({
     w: 688, h: 384,
@@ -22,6 +23,8 @@ export const PICTURE = Object.freeze({
     texturePrefix: 'eh04_cthulhu_',
     eyeLeft: { x: 278, y: 227, w: 15, h: 11 },
     eyeRight: { x: 390, y: 226, w: 16, h: 13 },
+    // Each layer's pixels (x0, y0, x1, y1): the ending's strips are made only where a layer has any.
+    bbox: { base: [0, 0, 688, 384], tentacle_left: [219, 282, 311, 384], tentacle_right: [380, 282, 468, 384], eye_left: [278, 227, 292, 237], eye_right: [390, 226, 405, 238] },
     // Hit 2: tears of ichor from the dark left eye (picture x, first row, length in rows).
     tears: [[281, 237, 20], [285, 238, 52], [289, 237, 30]],
     // Hit 1: the torn tentacle's stump in the base picture (its pink cut), and the piece of tentacle_left that floats.
@@ -87,6 +90,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
     // Sky and sea to every edge, under him and over the room's own top band and the rooms round it (hidden, so
     // everything shows again, as soon as the fight is not on screen). Redrawn only when the room moves.
     const world = scene.add.graphics().setDepth(d0 - 0.004).setVisible(false);
+    const vault = scene.add.graphics().setDepth(d0 - 0.001).setVisible(false);   // the ending's black gateway and water, under him
     const g = scene.add.graphics().setDepth(d0 + 0.0001);
     const bits = scene.add.graphics().setDepth(d0 + 0.00018);   // over the floating chunk: its wet rim and torn end     // ichor, eyes (flat), foam, torrent, spray, mist
     const stone = scene.add.graphics().setDepth(d0 + 0.0002); // the pillars, over the picture's cut wing edges
@@ -227,6 +231,178 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         for (let k = 0; k < 7; k++) if (hash(k, 85 + (reduced ? 0 : Math.floor(t / 400) % 3)) > 0.35) g.fillRect(x + 18 + k * 4, wl, 2, 2);
     };
 
+    // ---- the ending ------------------------------------------------------------------------------------------------
+    // Beat 1 cuts his picture into strips of E.strip rows, each in two halves either side of a jagged cut. Made the
+    // first time beat 1 is drawn, one image per layer, strip and half that has any of the layer's pixels, then reused.
+    const E = SCENERY.ending, M = SCENERY.mist;
+    let strips = null;
+    const makeStrips = () => {
+        strips = [];
+        for (const k of PICTURE.layers) {
+            if (!layers[k]) continue;
+            const [bx0, by0, bx1, by1] = PICTURE.bbox[k];
+            for (let j = 0; j * E.strip < PICTURE.h; j++) {
+                const y0 = j * E.strip, c = cutX(j);
+                if (y0 >= by1 || y0 + E.strip <= by0) continue;
+                for (const side of [-1, 1]) {
+                    if (side < 0 ? bx0 >= c : bx1 <= c) continue;
+                    const img = scene.add.image(0, 0, PICTURE.texturePrefix + k).setOrigin(0, 0).setDepth(d0).setVisible(false);
+                    strips.push({ img, k, j, side, y0, c });
+                }
+            }
+        }
+    };
+    const hideStrips = () => { if (strips) for (const s of strips) s.img.setVisible(false); };
+    // Shakes, once each at their point in a beat (none under reduced motion): [beat, k, ms, intensity].
+    const CUES = [[1, 0.1, 260, 0.006], [2, 0.05, 700, 0.003], [3, 0.32, 500, 0.004], [3, 0.6, 300, 0.006], [3, 0.64, 900, 0.003]];
+    let cuesFor = -1, cuesDone = new Set();
+    const cues = (n, k) => {
+        if (endAt !== cuesFor) { cuesFor = endAt; cuesDone = new Set(); }
+        if (reduced || !visible) return;
+        CUES.forEach(([b, at, ms, i], ix) => {
+            if (cuesDone.has(ix) || (n < b) || (n === b && k < at)) return;
+            cuesDone.add(ix);
+            if (n === b) { try { scene.cameras.main.shake(ms, i); } catch (e) { /* none */ } }   // skipped beats do not shake late
+        });
+    };
+    const puffs = (n, k, cx, lineY, rows, count = M.count) => {
+        for (let i = 0; i < count; i++) {
+            const p = mistAt(i, n, k, rows);
+            if (!p) continue;
+            const h = hash(i, 15), col = h > 0.75 ? M.lit : h < 0.3 ? M.dim : M.colour;
+            drawPuff(deck, cx + p.x, lineY + p.y, p.r, col, p.a);
+        }
+    };
+    const chips = (k, gL, gR, lineY) => {
+        const S = SCENERY.stone;
+        for (let i = 0; i < M.dust; i++) {
+            const d = dustAt(i, k);
+            if (!d || lineY + d.y >= lineY) continue;
+            deck.fillStyle(d.dust ? S.litDim : S.top, d.dust ? 0.7 : 1);
+            deck.fillRect((d.side < 0 ? gL : gR) + d.x, lineY + d.y, d.size, d.size);
+        }
+    };
+    /** Beat 1: the bow drives through him; he splits down a jagged cut and the halves part, lean out and sink. */
+    const drawBeat1 = (k, cx, lineY, left, sr, t, o) => {
+        if (!strips) makeStrips();
+        const top = lineY - sr;
+        const cutUp = smooth(k / E.splitAt) * sr;                      // the cut's glow climbs from the water first
+        for (const s of strips) {
+            const hide = (s.k === 'tentacle_left' && dmg >= 1) || (s.k === 'eye_left' && dmg >= 2);
+            const h = Math.min(E.strip, sr - s.y0);
+            const d = halfAt(s.side, s.j, k, sr);
+            const sy = top + s.y0 + d.dy, vis = Math.min(h, lineY - sy);
+            if (hide || !visible || vis <= 0) { s.img.setVisible(false); continue; }
+            const x0 = s.side < 0 ? 0 : s.c, w = s.side < 0 ? s.c : PICTURE.w - s.c;
+            s.img.setVisible(true).setAlpha(1);
+            s.img.setPosition(left + d.dx, top + d.dy);
+            s.img.setCrop(x0, s.y0, w, vis);
+        }
+        if (!visible) return;
+        // The wings' flat top, torn, on each half as it moves out from under the lintel stubs.
+        for (const side of [-1, 1]) {
+            const d = halfAt(side, 0, k, sr);
+            if (d.dx !== 0) maskWingTops(g, { left: left + d.dx, top: top + d.dy, lineY, spans: side < 0 ? [[39, 178]] : [[504, 642]] });
+        }
+        // The cut: a seam of lit ichor up the middle, then raw edges on both halves, weeping.
+        for (let j = 0; j * E.strip < sr; j++) {
+            const y0 = j * E.strip, h = Math.min(E.strip, sr - y0), c = left + cutX(j);
+            if (k < E.splitAt) {
+                const from = Math.max(y0, sr - cutUp);
+                for (let y = from; y < y0 + h; y += 2) { g.fillStyle(hash(j, y) > 0.4 ? C.ichorLit : C.flash, 1); g.fillRect(c - 2, top + y, 4, 2); }
+                continue;
+            }
+            for (const side of [-1, 1]) {
+                const d = halfAt(side, j, k, sr), x = c + d.dx + (side < 0 ? -2 : 0);
+                for (let y = 0; y < h; y += 2) {
+                    const yy = top + y0 + y + d.dy;
+                    if (yy >= lineY - 2) break;
+                    g.fillStyle(hash(j * 16 + y, side + 40) > 0.7 ? C.ichorLit : C.ichor, 1); g.fillRect(x, yy, 2, 2);
+                    if (hash(j * 16 + y, side + 44) > 0.8) { g.fillStyle(C.fleshDark, 1); g.fillRect(x - 2 * side, yy, 2, 2); }
+                }
+            }
+        }
+        // Spurts of ichor off the cut, falling back.
+        for (let i = 0; i < M.ichor; i++) {
+            const p = ichorAt(i, k, sr);
+            if (!p) continue;
+            const j = Math.min(Math.floor(p.row / E.strip), Math.floor((sr - 1) / E.strip)), d = halfAt(p.side, j, k, sr);
+            const y = top + p.row + d.dy + p.dy;
+            if (y >= lineY - 2) continue;
+            g.fillStyle(p.size > 2 ? C.ichorLit : C.ichor, 1); g.fillRect(left + cutX(j) + d.dx + p.dx, y, p.size, p.size);
+        }
+        // Heavy foam where he was, and the bow's spray thrown up as it goes through.
+        const [gL, gR] = gate(cx);
+        drawFoam(g, gL - 40, gR + 40, lineY, t, { reduced, alpha: 1, focusHalf: 220 });
+        if (k < 0.7) {
+            const bx = o.x + 256, by = o.y + 38, kk = k / 0.7;
+            for (let i = 0; i < 34; i++) {
+                const vy = 40 + 90 * hash(i, 91), vx = (hash(i, 92) - 0.5) * 220;
+                const x = Math.round((bx + vx * kk) / 2) * 2, y = Math.round((by - vy * kk * 2 + 160 * kk * kk) / 2) * 2;
+                if (y > by + 4) continue;
+                g.fillStyle(hash(i, 93) > 0.5 ? SCENERY.sea.foam : SCENERY.sea.foamDim, 0.9 * (1 - kk * 0.5));
+                g.fillRect(x, y, hash(i, 94) > 0.7 ? 4 : 2, 2);
+            }
+        }
+        puffs(1, k, cx, lineY, sr);
+    };
+    /** Beat 2: the gateway goes black from the water up and the mist is dragged off the deck into it; dust falls. */
+    const drawBeat2 = (k, cx, lineY, sr, t) => {
+        const [gL, gR] = gate(cx);
+        drawGateway(vault, gL, gR, lineY, smooth(k / 0.45), { glow: 0.15 + 0.6 * smooth((k - 0.3) / 0.6) });   // brighter as the mist goes in
+        drawFoam(g, gL, gR, lineY, t, { reduced, alpha: 0.6 });
+        puffs(2, k, cx, lineY, sr);
+        chips(k, gL, gR, lineY);
+    };
+    /**
+     * Beat 3: he re-forms in the gateway out of the mist, low, the eye first; the pillars grind shut on the eye, the
+     * shut gate sinks under black water, one ring of foam. Returns the gate for drawScenery.
+     */
+    const drawBeat3 = (k, cx, lineY, left, sr, t) => {
+        const [gL, gR] = gate(cx);
+        const mx = left + E.eyeX;
+        const ck = smooth((k - 0.3) / 0.3);   // he holds, formed, for a moment first
+        const iL = Math.round((gL + (mx - gL) * ck) / 2) * 2, iR = Math.max(iL, Math.round((gR - (gR - mx) * ck) / 2) * 2);
+        const st = Math.max(0, (k - 0.62) / 0.24), sink = Math.round(E.sinkPx * Math.min(1, st) ** 2 / 2) * 2;
+        const gone = k >= 0.86;
+        const shut = iR - iL <= 0;
+        // He is drawn with the main layers, cropped at the reform height; the stone (over him) closes across him.
+        const top = lineY - E.reform;
+        const aEye = smooth(k / 0.06), aBody = smooth((k - 0.1) / 0.16);
+        for (const [key, img] of Object.entries(layers)) {
+            const on = visible && !shut && (key === 'base' || key === 'eye_right');
+            img.setVisible(on);
+            if (!on) continue;
+            img.setPosition(left, top); img.setCrop(0, 0, PICTURE.w, E.reform);
+            img.setAlpha(key === 'eye_right' ? aEye : aBody);
+        }
+        if (!visible) return { iL, iR, sink, gone };
+        if (!shut) {
+            drawGateway(vault, gL, gR, lineY, 1, { glow: 0.75 * (1 - smooth(k / 0.3)) });
+            if (aEye > 0 && aBody < 1) {   // the eye shows first, lit, in the black
+                const e = PICTURE.eyeRight;
+                drawPuff(g, left + e.x + e.w / 2, top + e.y + e.h / 2, 14, C.eye, 0.35 * aEye * (1 - aBody));
+            }
+            drawFoam(g, iL, iR, lineY, t, { reduced, alpha: 0.8 });
+        }
+        // Black water where the stone goes down, clearing once it is under.
+        const W = SCENERY.pillar.width;
+        const water = k < 0.62 ? 0 : gone ? Math.max(0, 1 - (k - 0.86) / 0.12) : 1;
+        if (water > 0) drawGateway(vault, gL - W, gR + W, lineY, 0, { water });
+        if (sink > 0 && !gone) {   // spray thrown up along the line while it sinks
+            for (let i = 0; i < 40; i++) {
+                const x = Math.round((gL - W + hash(i, 96) * (gR - gL + 2 * W)) / 2) * 2;
+                const hgt = 2 + 2 * Math.floor(hash(i, 97 + (reduced ? 0 : Math.floor(t / 90) % 4)) * 6);
+                g.fillStyle(hash(i, 98) > 0.5 ? SCENERY.sea.foam : SCENERY.sea.foamDim, 0.9);
+                g.fillRect(x, lineY - hgt, 2, 2);
+            }
+        }
+        drawFoamRing(g, mx, lineY, (k - 0.84) / 0.16, { reduced });
+        puffs(3, k, cx, lineY, sr);
+        if (k > 0.3 && k < 0.7) chips((k - 0.3) / 0.4, iL, iR, lineY);
+        return { iL, iR, sink, gone };
+    };
+
     const draw = () => {
         if (destroyed) return;
         if (visible) frame();
@@ -234,10 +410,42 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         const cx = Math.round(o.x + cfg.pictureX), lineY = Math.round(o.y + cfg.waterlineY);
         const left = cx - PICTURE.w / 2;
         const t = now();
-        let r = cropRows(rows);
-        // Beat 1/2: he splits in mist and the mist is dragged under; beat 3: re-formed low, the stone closes.
-        const fade = beatN === 1 ? Math.max(0.15, 1 - (t - beatAt) / 2000) : beatN === 2 ? 0.1 : 1;
-        if (beatN >= 2) r = cropRows(beatN === 2 ? rows * Math.max(0, 1 - (t - beatAt) / 3000) : Math.min(rows, cfg.heights?.low ?? 250));
+        const e = ending(), n = e?.n ?? 0;
+        const k = n >= 1 && n <= 3 ? (reduced ? stillK(n, e.k) : e.k) : 0;
+        cues(n, k);
+        g.clear(); deck.clear(); vault.clear();
+        vault.setVisible(visible);
+        const [gL, gR] = gate(cx);
+        // His height when the ship hit him (a reload into the ending has none: the high pose).
+        const sr = cropRows(rows >= 200 ? rows : cfg.heights?.high ?? 310);
+        if (n === 1) { for (const img of Object.values(layers)) img.setVisible(false); drawBeat1(k, cx, lineY, left, sr, t, o); }
+        else hideStrips();
+        if (n === 2) { for (const img of Object.values(layers)) img.setVisible(false); drawBeat2(k, cx, lineY, sr, t); }
+        let gateNow = { iL: gL, iR: gR };
+        if (n === 3) gateNow = drawBeat3(k, cx, lineY, left, sr, t);
+        if (n === 4) for (const img of Object.values(layers)) img.setVisible(false);   // calm: sky and sea only
+        if (n === 0) drawFight(cx, lineY, left, t, o);
+        drawChunk(cx, lineY, t);
+        if (!reduced && hitFlashAt >= 0 && t - hitFlashAt < 120) { g.fillStyle(C.flash, 0.7); g.fillRect(cx - 400, lineY - 400, 800, 400); }
+        drawScenery(o, cx, lineY, { ...gateNow, gone: n === 4 || gateNow.gone });
+
+        for (const [s, rec] of slams) {
+            const kk = Math.min(1, (t - rec.at) / (cfg.ms?.slamWarn ?? 1500));
+            const size = Math.round(32 + 32 * kk);
+            deck.fillStyle(C.shadow, 0.25 + 0.35 * kk);
+            for (let yy = -size / 2; yy < size / 2; yy += 2) for (let xx = -size / 2; xx < size / 2; xx += 2) if (((xx + yy) >> 1) & 1) deck.fillRect(s.x + xx, s.y + yy, 2, 2);
+            const tipH = reduced ? 40 : Math.round(40 * kk);   // the tip at the rail, held still under reduced motion
+            const rx = s.side === 'port' ? o.x + 24 : o.x + (room()?.map?.widthInPixels ?? 512) - 24;
+            deck.fillStyle(C.tentacle, 1);
+            deck.fillTriangle(rx - 8, s.y + 6, rx + 8, s.y + 6, rx, s.y - tipH);
+        }
+        horns = horns.filter((h) => t - h.at < 500);
+        for (const h of horns) { deck.lineStyle(2, C.foam, 1 - (t - h.at) / 500); deck.strokeCircle(h.x, h.y, 10 + (t - h.at) / 10); }
+    };
+
+    /** The fight itself: his picture at its height, damage, recoil drops, foam, the bow spray. */
+    const drawFight = (cx, lineY, left, t, o) => {
+        const r = cropRows(rows);
         const top = lineY - r;
         for (const [k, img] of Object.entries(layers)) {
             let show = visible && r > 0;
@@ -247,12 +455,10 @@ export function createCthulhuView(scene, cfg, opts = {}) {
             if (!show) continue;
             img.setPosition(left, top);
             img.setCrop(0, 0, PICTURE.w, r);
-            img.setAlpha(beatN === 1 || beatN === 2 ? fade : 1);
+            img.setAlpha(1);
             if (k === 'eye_right') img.setAlpha(state === 'sinking' ? 0.5 : (t - recoilAt < 600 ? 1 : 0.9));
         }
-        g.clear();
         if (visible && r > 0) {
-            const clipY = (y) => Math.min(lineY, y);
             if (flat) {
                 g.fillStyle(C.silhouette, 1);
                 g.fillEllipse(cx, top + 140, 260, 280);
@@ -271,10 +477,10 @@ export function createCthulhuView(scene, cfg, opts = {}) {
             if (!reduced && state === 'recoil' && t - recoilAt < 2500) {
                 const S = SCENERY.sea, el = t - recoilAt, reach = Math.max(0, Math.min(220, r - 40));
                 for (let i = 0; i < 28; i++) {
-                    const P = 700 + 400 * hash(i, 62), k = ((el + hash(i, 63) * P) % P) / P;
+                    const P = 700 + 400 * hash(i, 62), kk = ((el + hash(i, 63) * P) % P) / P;
                     const h0 = 30 + hash(i, 64) * reach;
                     const x = Math.round((cx + (hash(i, 61) - 0.5) * 340) / 2) * 2;
-                    const y = Math.round((lineY - h0 + h0 * k * k) / 2) * 2;
+                    const y = Math.round((lineY - h0 + h0 * kk * kk) / 2) * 2;
                     g.fillStyle(hash(i, 65) > 0.6 ? S.foam : S.foamDim, 0.85);
                     g.fillRect(x, y, 2, hash(i, 66) > 0.5 ? 4 : 2);
                 }
@@ -282,35 +488,11 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         }
         // Broken foam along the water between the pillars, never more than 4 px tall (the low eyes sit 8 px above it).
         if (visible) { const [fL, fR] = gate(cx); drawFoam(g, fL, fR, lineY, t, { reduced }); }
-        drawChunk(cx, lineY, t);
         if (runningUp && !reduced) {   // spray at the bow
             g.fillStyle(C.foam, 0.9);
             const bx = o.x + 256, by = o.y + 38;
             for (let i = 0; i < 10; i++) { const a = (t / 40 + i * 37) % 40; g.fillRect(bx - 20 + ((i * 13) % 40), by - a / 2, 2, 2); }
         }
-        if (beatN === 1 || beatN === 2) {   // green mist, dragged down in beat 2
-            const k = beatN === 2 ? Math.min(1, (t - beatAt) / 3000) : 0;
-            g.fillStyle(C.mist, 0.35 * (1 - k * 0.6));
-            for (let i = 0; i < 7; i++) g.fillEllipse(cx - 180 + i * 60, lineY - 150 + k * 140 + ((i * 29) % 40), 90, 50);
-        }
-        if (!reduced && hitFlashAt >= 0 && t - hitFlashAt < 120) { g.fillStyle(C.flash, 0.7); g.fillRect(cx - 400, lineY - 400, 800, 400); }
-
-        // Interim (V3b part 2 not built yet): the gate stands open through the old beats and is gone once the ending is over.
-        { const [gL, gR] = gate(cx); drawScenery(o, cx, lineY, { iL: gL, iR: gR, gone: ending()?.n === 4 }); }
-
-        deck.clear();
-        for (const [s, rec] of slams) {
-            const k = Math.min(1, (t - rec.at) / (cfg.ms?.slamWarn ?? 1500));
-            const size = Math.round(32 + 32 * k);
-            deck.fillStyle(C.shadow, 0.25 + 0.35 * k);
-            for (let yy = -size / 2; yy < size / 2; yy += 2) for (let xx = -size / 2; xx < size / 2; xx += 2) if (((xx + yy) >> 1) & 1) deck.fillRect(s.x + xx, s.y + yy, 2, 2);
-            const tipH = reduced ? 40 : Math.round(40 * k);   // the tip at the rail, held still under reduced motion
-            const rx = s.side === 'port' ? o.x + 24 : o.x + (room()?.map?.widthInPixels ?? 512) - 24;
-            deck.fillStyle(C.tentacle, 1);
-            deck.fillTriangle(rx - 8, s.y + 6, rx + 8, s.y + 6, rx, s.y - tipH);
-        }
-        horns = horns.filter((h) => t - h.at < 500);
-        for (const h of horns) { deck.lineStyle(2, C.foam, 1 - (t - h.at) / 500); deck.strokeCircle(h.x, h.y, 10 + (t - h.at) / 10); }
     };
 
     const onUpdate = () => draw();
@@ -391,7 +573,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
             closeRise();
             for (const img of Object.values(layers)) img.destroy();
             chunk?.destroy();
-            world.destroy(); bits.destroy(); g.destroy(); stone.destroy(); deck.destroy();
+            world.destroy(); vault.destroy(); if (strips) for (const st of strips) st.img.destroy(); bits.destroy(); g.destroy(); stone.destroy(); deck.destroy();
         }
     };
 }

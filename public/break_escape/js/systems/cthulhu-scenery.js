@@ -46,7 +46,7 @@ export const SCENERY = Object.freeze({
     // the right eye (picture x eyeX), then sink (sinkPx) under black water; one ring of foam.
     ending: Object.freeze({ strip: 16, jag: 30, spread: 330, drop: 400, shear: 110, splitAt: 0.14,
         top: 220, archRows: 44, reform: 246, eyeX: 398, sinkPx: 470,
-        stills: Object.freeze([Object.freeze([0.08, 0.5, 0.97]), Object.freeze([0.3, 0.62, 0.97]), Object.freeze([0.2, 0.52, 0.9])]),
+        stills: Object.freeze([Object.freeze([0.08, 0.5, 0.97]), Object.freeze([0.3, 0.62, 0.97]), Object.freeze([0.26, 0.55, 0.92])]),
         dark: 0x030606, water: 0x060c0c })
 });
 
@@ -414,7 +414,7 @@ export function halfAt(side, j, k, rows, E = SCENERY.ending) {
     const up = 1 - Math.min(1, (j * E.strip) / Math.max(1, rows));     // 1 at his top, 0 at the water
     const lean = side < 0 ? 1.15 : 0.9, sink = side < 0 ? 1 : 0.86;
     const dx = side * (E.spread * smooth(t) * lean + E.shear * up * t * t);
-    return { dx: even(dx), dy: even(E.drop * sink * t * t + 6 * Math.sin(t * Math.PI) * side) };
+    return { dx: even(dx), dy: even(E.drop * sink * t * t * t + 6 * Math.sin(t * Math.PI) * side) };   // they part first, then go down
 }
 
 /** Ichor drop i at k (0..1 of beat 1), spurting from the cut: { row, side, dx, dy, size } or null. */
@@ -448,7 +448,7 @@ export function mistAt(i, beat, k, rows = 330) {
         const e = smooth(t), p = lerp(from1, end1, e);
         p.y -= Math.sin(t * Math.PI) * 30 * h4;                         // it billows up before it rolls back
         p.x += Math.sin(t * Math.PI) * (h1 - 0.5) * 120;
-        return { ...p, r: 4 + 6 * h3 + 6 * e, a: 0.6 * Math.min(1, t * 3) };
+        return { ...p, r: 6 + 8 * h3 + 10 * e, a: 0.5 * Math.min(1, t * 3) };
     }
     if (beat === 2) {
         const delay = h3 * 0.45, t = clamp01((k - delay) / (0.92 - delay));
@@ -483,9 +483,10 @@ export function dustAt(i, k, E = SCENERY.ending) {
  * The black gateway between the pillars' inner edges x0..x1: black from the waterline up to the lintel ends and an arch
  * between them, filling in from the bottom (p 0..1, dithered), with black water a few rows deep below the line.
  */
-export function drawGateway(g, x0, x1, lineY, p, { E = SCENERY.ending, L = SCENERY.lintel, water = p } = {}) {
+export function drawGateway(g, x0, x1, lineY, p, { E = SCENERY.ending, L = SCENERY.lintel, water = p, glow = 0 } = {}) {
     if (p <= 0 && water <= 0) return;
     const reach = L.reach, mid = (x0 + x1) / 2, half = Math.max(1, (x1 - x0) / 2 - reach);
+    const S = SCENERY.stone, M = SCENERY.mist;
     for (let x = even(x0); x < x1; x += 2) {
         const d = Math.abs(x + 1 - mid);
         const arch = d < half ? E.archRows * Math.sqrt(1 - (d / half) ** 2) : 0;
@@ -494,7 +495,18 @@ export function drawGateway(g, x0, x1, lineY, p, { E = SCENERY.ending, L = SCENE
         for (let dy = 2; p > 0 && dy <= H; dy += 2) {
             const y = lineY - dy;
             const q = (reachRows - dy) / 24 + (dy > H - 6 ? -0.4 : 0);   // a dithered edge at the fill front and the arch
-            if (q >= 1 || (q > 0 && dither(x, y, q))) { g.fillStyle(E.dark, 1); g.fillRect(x, y, 2, 2); }
+            if (!(q >= 1 || (q > 0 && dither(x, y, q)))) continue;
+            // The deep below is lit green from inside (glow 0..1, strongest at the water), so the hole reads as a hole.
+            const lit = glow * (1 - dy / 110);
+            g.fillStyle(lit > 0 && dither(x + 2, y, lit) ? (dither(x, y + 2, lit * 0.6) ? M.colour : M.dim) : E.dark, 1);
+            g.fillRect(x, y, 2, 2);
+        }
+        // Its rim: a lit inner edge on the arch's stones, showing as the dark rises to it.
+        if (p > 0 && arch > 0 && dither(x, lineY - H, p * 1.4 - 0.2)) {
+            g.fillStyle(S.litDim, 1); g.fillRect(x, lineY - H - 2, 2, 2);
+            g.fillStyle(S.face, 1); g.fillRect(x, lineY - H - 8, 2, 6);
+            if ((x >> 1) % 9 === 0) { g.fillStyle(S.mortar, 1); g.fillRect(x, lineY - H - 8, 2, 6); }
+            g.fillStyle(S.top, 1); g.fillRect(x, lineY - H - 10, 2, 2);
         }
         for (let dy = 0; dy < 10; dy += 2) if (dither(x, dy, water * (1 - dy / 12))) { g.fillStyle(E.water, 1); g.fillRect(x, lineY + dy, 2, 2); }
     }
