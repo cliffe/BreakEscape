@@ -119,8 +119,9 @@ end
   "policies": { "laptop_target": { "remote": "allowed", "remoteScreen": "typed" } },
   "networks": { "ship_wifi": { "name": "Ship Wi-Fi", "discovery": "scan", "wifi": { "ssid": "Orme Crew" } } },
 <%# Kits (KITS_PLAN_V3 s1-2, KITS_PATTERN s1): the lodge's four roles. The pick opens the key locks Kit's loan opens,
-    never the incident locker (pickable false). No keylogger use here (plan Q2): the bridge login needs the captain or
-    Pilar for every role, so the technician's loggers ride along. %>
+    never the incident locker (pickable false). Keylogger use (KE3): a lead beside the bridge PC; Ingrid signs in on
+    the player's ask only once the captain has given the job (cap_rules_told), so the capture replaces the captain's
+    login note or the incident card and opens nothing earlier than they do. %>
 <%
 v_pick = { 'type' => 'lockpick', 'name' => 'Lockpick set', 'sprite' => 'lockpick_set', 'takeable' => true,
            'observations' => 'Your own pick set. It opens small key locks.',
@@ -195,6 +196,8 @@ v_roles = [
     "r_fight_hold": true,
     "r_call_answered": false,
     "r_handler_first_wrong": false,
+    "r_bridge_pc_bugged": false,
+    "r_bridge_pc_captured": false,
     "pq_last_bell": false,
     "rite_call": 0,
     "v_turned": false,
@@ -464,7 +467,7 @@ v_case = {
         'engine_room_door' => %w[master_card spare_engine_card kit_engine_card],
         'engine_controller' => %w[engine_mail job_note],
         'captain_safe' => %w[safe_pin_note incident_card],
-        'bridge_pc' => %w[bridge_login_note incident_card],
+        'bridge_pc' => %w[bridge_login_note incident_card bridge_pc_capture],
         'spares_drawer' => %w[spares_drawer_key lockpick],
         # incident_locker is out: warded, Pilar's key is its only way in (KITS_PATTERN s4).
         'kit_bag_solheim' => %w[lockpick bag_key_ring], 'kit_bag_brooks' => %w[lockpick bag_key_ring],
@@ -587,7 +590,11 @@ v_objs = {
                  [v_paper.call('skerry_card', 'Call sign card', 'SKERRY. Call sign: 2SKR.', "The Skerry's call sign card.")],
                v_pin.call(v_chart_locker_code).merge('dustable' => true)),
     v_box.call('safe', 'spares_drawer', 'Radio spares drawer', 'component_drawers1', 1.1, 4.3,'The radio spares drawer.',
-               [v_items['solheim_recorder'], v_items['ito_handset']], v_key_lock.call('spares_drawer_key', v_drawer_pins)),
+               [v_items['solheim_recorder'], v_items['ito_handset'],
+                # Kits: a found keylogger, so any role can bug the bridge PC (onePerType: the technician keeps their own).
+                v_logger.merge('id' => 'r_found_logger', 'onePerType' => true,
+                               'observations' => 'A keylogger in a bag of radio spares. It records what is typed on a keyboard.')],
+               v_key_lock.call('spares_drawer_key', v_drawer_pins)),
     v_box.call('safe', 'distress_locker', 'Distress locker', 'hq_locker_a1', 7.9, 6.19,'The distress locker.',
                [v_items['karimi_lamp'],
                 { 'type' => 'keycard', 'id' => 'spare_engine_card', 'name' => 'Spare engine card', 'card_id' => v_master_card, 'takeable' => true,
@@ -600,6 +607,21 @@ v_objs = {
                 'observations' => 'A dock that reads voyage recorders.',
                 'requiresItem' => 'solheim_recorder', 'requiresItemHint' => 'The dock is empty. It reads a voyage recorder.',
                 'triggerOnInteract' => [{ 'type' => 'set_global', 'key' => 'r_recorder_docked', 'value' => true }] }, 3.55, 5.0).tap { |h| h['position']['elevation'] = 38 },
+    # Kits (KITS_PATTERN s5): the keylogger spot is the PC's keyboard lead, beside the PC and never on it. Ingrid signs in
+    # on the player's ask (r_solheim.ink, check_log), which reveals the capture.
+    v_at.call({ 'type' => 'notes', 'id' => 'bridge_pc_bug', 'name' => 'Keyboard lead', 'sprite' => 'cable', 'takeable' => false,
+                'observations' => "The bridge PC's keyboard lead, running round the back. A keylogger would sit on it out of sight.",
+                'observationVariants' => [{ 'condition' => 'globalVars.r_bridge_pc_bugged === true', 'value' => 'Your keylogger is on the lead, out of sight.' }],
+                'requiresItem' => 'keylogger', 'consumesItem' => true,
+                'requiresItemCondition' => 'globalVars.r_bridge_pc_bugged !== true',
+                'requiresItemHint' => 'Just the keyboard lead.',
+                'requiresItemConditionHint' => 'Your keylogger is already on it.',
+                'triggerOnInteract' => [{ 'type' => 'set_global', 'key' => 'r_bridge_pc_bugged', 'value' => true },
+                                        { 'type' => 'hint', 'message' => 'It will catch the next sign-in typed on this PC.' }] }, 6.9, 2.3),
+    v_at.call({ 'type' => 'notes', 'id' => 'bridge_pc_capture', 'name' => 'Keylogger capture', 'sprite' => 'keylogger_flat',
+                'takeable' => true, 'readable' => true, 'noticeStyle' => 'paper', 'revealOnGlobal' => 'r_bridge_pc_captured',
+                'observations' => 'Your keylogger, off the bridge PC lead, with the sign-in it caught.',
+                'text' => "Caught on the bridge PC.\nUser name: bridge\nPassword: #{v_bridge_login}" }, 4.7, 2.4),
     # Laptop slice: the ship's Wi-Fi box, on the wall band under the window, right of the ladder (render checked: y 1.0 sat on the glass).
     v_at.call({ 'type' => 'pc', 'id' => 'ship_ap', 'name' => 'Ship Wi-Fi box', 'sprite' => 'lw_guest_ap', 'wallMounted' => true,
                 'takeable' => false, 'wifiAp' => true, 'network' => 'ship_wifi', 'ssid' => 'Orme Crew', 'wifiOpen' => true, 'wifiSignal' => 4,
@@ -668,8 +690,8 @@ v_objs = {
 v_shot_barks = {
   'ito' => ['solheim', "You shot Ingrid! Who's going to steer now?"],
   'solheim' => ['ito', "Jun's down. Put that gun away, now."],
-  'bell' => ['brooks', 'Good heavens, Aaliyah! Was that really necessary?'],
-  'brooks' => ['bell', "You shot Bell? Who's going to read the depths now?"]
+  'bell' => ['brooks', "Good heavens, you've shot Aaliyah! Was that really necessary?"],
+  'brooks' => ['bell', 'You shot Bell? Stay away from me.']
 }
 v_ko = lambda do |npc|
   h = npc.is_a?(String) ? JSON.parse(npc) : npc
@@ -716,6 +738,12 @@ end
             { "eventPattern": "game_loaded", "condition": "globalVars.cap_rules_told === true && globalVars.pq_last_bell !== true", "setGlobal": { "r_fight_hold": false } },
             { "eventPattern": "global_variable_changed:r_gun_warned", "condition": "globalVars.r_gun_warned === true", "onceOnly": true,
               "sendTimedMessage": { "delay": 300, "message": "That revolver has six rounds, and there are no more on this island. A shot accuses the person you aim at and nobody else. Be sure before you fire." } },
+<%# Kits: Kit's card counts as copied only once the copier has saved it (card_cloned), so a cancelled read leaves his choice open. %>
+            { "eventPattern": "card_cloned", "condition": <%= "data.cardId === '#{v_kit_card}' && globalVars.kit_card_copied !== true".to_json %>,
+              "setGlobal": { "kit_card_copied": true } },
+<%# Kits: the technician's keylogger on the bridge PC has caught a sign-in. %>
+            { "eventPattern": "global_variable_changed:r_bridge_pc_captured", "condition": "globalVars.r_bridge_pc_captured === true", "onceOnly": true,
+              "sendTimedMessage": { "delay": 500, "message": "Your keylogger on the bridge PC caught Ingrid's sign-in. It's by the PC." } },
 <%# Kits: Hamid keeps the lookout alone on the open deck, so nobody barks; the handler says it. %>
             { "eventPattern": "npc_shot:karimi", "onceOnly": true,
               "sendTimedMessage": { "delay": 300, "message": "You shot Hamid on the open deck. Nobody's watching the water now." } },

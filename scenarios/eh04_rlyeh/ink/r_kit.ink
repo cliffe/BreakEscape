@@ -8,6 +8,8 @@ VAR kit_left = false
 VAR cap_rules_told = false
 VAR r_has_copier = false
 VAR kit_card_copied = false
+// The examiner starts with a pick set, so Kit's loan is never offered to them.
+VAR r_role_examiner = false
 
 === start ===
 { kit_left: -> hub }
@@ -27,8 +29,8 @@ Kit Barlow: Oh, hi. Kit. I'm the bosun. Sorry, I'd shake hands but they're all p
 
 = topics
 + {not kit_asked_tools} [Have you got any tools I could use?] -> tools
-+ {kit_asked_tools and not kit_pick_lent and cap_rules_told} [Can I borrow your picks?] -> pick
-+ {kit_asked_tools and not kit_pick_lent and not cap_rules_told} [Can I borrow your picks?]
++ {kit_asked_tools and not kit_pick_lent and not r_role_examiner and cap_rules_told} [Can I borrow your picks?] -> pick
++ {kit_asked_tools and not kit_pick_lent and not r_role_examiner and not cap_rules_told} [Can I borrow your picks?]
     Kit Barlow: Not till the captain's given you the job. She's in her cabin, off the bridge.
     -> hub
 + {r_has_copier and not kit_card_copied} [Is that the engine room card on your belt?] -> copy_card
@@ -54,9 +56,13 @@ Kit Barlow: Half the lockers on this ship jam. I keep a set of picks for them. D
 Kit Barlow: Go on, then. They won't open everything, mind. I'll want them back.
 -> hub
 
+// kit_card_copied is set by the handler's card_cloned mapping once the copy is saved, so a cancelled
+// read leaves this choice open. A choice list drawn before that save lands can still offer it once: the guard.
 === copy_card ===
-#set_global:kit_card_copied:true
-~ kit_card_copied = true
+{ kit_card_copied:
+    Kit Barlow: You've already copied it. Engine room only, remember.
+    -> hub
+}
 #clone_keycard:RLYEH-BOSUN-03
-Kit Barlow: That's the one. Engine room only. Nothing else on this ship answers to it.
+Kit Barlow: That's the one. It only opens the engine room.
 -> hub

@@ -42,6 +42,10 @@ VAR solheim_left = false
 VAR solheim_lost_seen = false
 VAR solheim_errand_heard = false
 VAR pq_finale = false
+// Kits: scenario globals for the technician's keylogger on the bridge PC (KITS_PATTERN s5).
+VAR cap_rules_told = false
+VAR r_bridge_pc_bugged = false
+VAR r_bridge_pc_captured = false
 
 === function solheim_done() ===
 ~ return pq_solheim_beaten or pq_solheim_wronged or pq_solheim_revealed
@@ -87,6 +91,7 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
 + {not pq_solheim_taken and not pq_solheim_lost and not solheim_errand_heard} [Is there anything you need?] -> errand
 + {not pq_solheim_taken and not pq_solheim_lost and solheim_errand_heard} [About the recorder.] -> errand
 + {not solheim_done() and not solheim_job_heard} [What happened on the Skerry?] -> job
++ {r_bridge_pc_bugged and not r_bridge_pc_captured and cap_rules_told and not solheim_done() and not pq_solheim_lost} [Could you sign in on the bridge PC and check the log for me?] -> check_log
 + {not solheim_done() and se_intel_solheim_e and not solheim_asked_e} [About the engine room.] -> ask_e
 + {not solheim_done() and se_intel_solheim_c and not solheim_asked_c} [About the camp ashore.] -> ask_c
 + {not solheim_done() and se_intel_solheim_p and not solheim_asked_p} [About the Skerry's depth alarm.] -> ask_p
@@ -134,6 +139,14 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
 ~ solheim_job_heard = true
 Ingrid Solheim: I had the watch when she was lifted. The depth alarm never went off, and I didn't look at the screen.
 Ingrid Solheim: That's on me. So I steer this one and I watch every number.
+-> hub.topics
+
+// Kits: she types the shared login at the bridge PC; the keylogger catches it. Same words whoever is dealt.
+=== check_log ===
+#set_global:r_bridge_pc_captured:true
+~ r_bridge_pc_captured = true
+Ingrid Solheim: Ten seconds. Watch the heading for me.
+Ingrid Solheim: There. Nothing in that log I didn't know. Back to the wheel.
 -> hub.topics
 
 === ask_e ===
