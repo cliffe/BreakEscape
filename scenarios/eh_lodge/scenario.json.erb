@@ -831,7 +831,11 @@
               {"_why": "Blind play 9D item 2: the one early laptop text (timer lodge_laptop_nudge_t). Says what the laptop does, never where evidence is. Dropped at delivery if the laptop was opened meanwhile. Appended last.", "eventPattern": "global_variable_changed:lodge_laptop_nudge", "condition": "value === true && !globalVars.lodge_laptop_opened && !globalVars.pq_finale", "onceOnly": true, "sendTimedMessage": {"delay": 1500, "message": "Your laptop can get into machines you can't walk up to. It needs a network first: open its Networks app and join the guest Wi-Fi.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_laptop_opened"}},
               {"_why": "Gun warning (T4 2.1), text half 1 of 2: the founder's revolver taken from the library case. lodge_gun_told is the guard both halves share: the investigator's opening call sets it when the warning is spoken, and whichever text fires first sets it, so only one ever sends. Appended last.", "eventPattern": "item_picked_up:revolver", "condition": "data.itemId === 'lodge_revolver_founder' && !globalVars.lodge_gun_told", "onceOnly": true, "setGlobal": {"lodge_gun_told": true}, "sendTimedMessage": {"delay": 1500, "message": "Point that at anyone and the whole room comes at you. Search whoever goes down. One of them? You'll find what they carry. If not, it'll cost you.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}},
               {"_why": "Gun warning (T4 2.1), text half 2 of 2: the first draw (player-gun.js sets shot.warnGlobal lodge_gun_warned). Silent when the call or the pickup text already told the player (lodge_gun_told). Appended last.", "eventPattern": "global_variable_changed:lodge_gun_warned", "condition": "value === true && !globalVars.lodge_gun_told", "onceOnly": true, "setGlobal": {"lodge_gun_told": true}, "sendTimedMessage": {"delay": 1500, "message": "Point that at anyone and the whole room comes at you. Search whoever goes down. One of them? You'll find what they carry. If not, it'll cost you.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}},
-              {"_why": "T5 slice 5, the Deep One's warning text (timer tide_deep_warn_t sets tide_deep_warned). The handler lives in the start room, so it registers at game start (game.js, start-room NPCs). No delay: it lands with the thud. Appended last.", "eventPattern": "global_variable_changed:tide_deep_warned", "condition": "value === true && !globalVars.pq_finale", "onceOnly": true, "sendTimedMessage": {"delay": 0, "message": "Something came up out of the water by the quay steps. It is heading for the lodge. Get clear of it, or knock it down if it comes at you.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}}
+              {"_why": "T5 slice 5, the Deep One's warning text (timer tide_deep_warn_t sets tide_deep_warned). The handler lives in the start room, so it registers at game start (game.js, start-room NPCs). No delay: it lands with the thud. Appended last.", "eventPattern": "global_variable_changed:tide_deep_warned", "condition": "value === true && !globalVars.pq_finale", "onceOnly": true, "sendTimedMessage": {"delay": 0, "message": "Something came up out of the water by the quay steps. It is heading for the lodge. Get clear of it, or knock it down if it comes at you.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}},
+              {"_why": "T5 missing guest: Mrs Penrose's terrace record has walked into the bar, so the bar record walks in (tide_guest_indoors). The handler is always registered. Appended last.", "eventPattern": "npc_left:tide_guest_penrose", "condition": "globalVars.tide_guest_safe", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_guest_indoors": true}},
+              {"_why": "T5 missing guest: a reload after the talk-down but before she left the terrace. She counts as indoors at once, so the terrace record hides and the bar record shows: never one of her in each room. Appended last.", "eventPattern": "game_loaded", "condition": "globalVars.tide_guest_safe && !globalVars.tide_guest_indoors", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_guest_indoors": true}},
+              {"_why": "T5 missing guest: the talk-down. Appended last.", "eventPattern": "global_variable_changed:tide_guest_safe", "condition": "globalVars.tide_guest_safe", "onceOnly": true, "sendTimedMessage": {"delay": 1500, "message": "Mrs Penrose is safe because of you. Not our case, but well done.", "waitUntilIdle": true, "maxWaitMs": 600000}},
+              {"_why": "T5 missing guest: let go or ignored, and the townsmen have carried her in (timer tide_guest_carry_t). Appended last.", "eventPattern": "global_variable_changed:tide_guest_carried", "condition": "globalVars.tide_guest_carried && !globalVars.tide_guest_safe", "onceOnly": true, "sendTimedMessage": {"delay": 1500, "message": "A guest was hurt tonight. A fake note lured her down to the boathouse alone. Not our case, but it happened on our watch.", "waitUntilIdle": true, "maxWaitMs": 600000}}
           ]
         },
         {
@@ -2417,6 +2421,41 @@
         "east": "lodge_terrace"
       },
       "npcs": [
+<%
+  # T5 missing guest, in the bar. Safe: walks in from the terrace once the terrace record has gone (tide_guest_indoors, set by the
+  # handler on npc_left or on game_loaded), so there are never two of her. A walk-in on an NPC already visible does nothing
+  # (npc-walk.js, walkNPCIn), so the room_entered repairs never replay it. Carried: two townsmen walk her in slowly.
+  # The bar is not the start room, so a game_loaded mapping here would never be heard: room_entered is the reload repair.
+  tg_bar_repairs = ->(base) { [base.merge("eventPattern" => "room_entered:lodge_bar")] }
+  tg_come_in = { "condition" => "globalVars.tide_guest_indoors", "onceOnly" => false, "cooldown" => 0, "walkIn" => { "from" => "lodge_terrace" } }
+  tg_in_maps = [{ "eventPattern" => "global_variable_changed:tide_guest_indoors", "bark" => "I'll sit in here till the tide's down." }.merge(tg_come_in)] +
+               tg_bar_repairs.call(tg_come_in)
+  tg_carry = { "condition" => "globalVars.tide_guest_carried && !globalVars.tide_guest_safe", "onceOnly" => false, "cooldown" => 0,
+               "walkIn" => { "from" => "lodge_terrace", "speed" => 40 } }
+  tg_carry_maps = lambda do |delay, bark = nil|
+    first = { "eventPattern" => "global_variable_changed:tide_guest_carried" }.merge(tg_carry)
+    first["delayMs"] = delay if delay > 0
+    first["bark"] = bark if bark
+    [first] + tg_bar_repairs.call(tg_carry)
+  end
+  tg_extra = { "koImmune" => true, "unlockableAvatar" => false, "behavior" => { "initiallyHidden" => true } }
+  tg_bar_npcs = [
+    { "id" => "tide_guest_penrose_in", "displayName" => "Mrs Penrose", "position" => { "x" => 9.2, "y" => 7.6 }, "sprite" => "margaret_sorensen",
+      "knot" => "inside", "maps" => tg_in_maps },
+    { "id" => "tide_guest_penrose_hurt", "displayName" => "Mrs Penrose", "position" => { "x" => 8.6, "y" => 8.2 }, "sprite" => "margaret_sorensen",
+      "knot" => "hurt", "maps" => tg_carry_maps.call(500) },
+    { "id" => "tide_guest_townsman_a", "displayName" => "Townsman", "position" => { "x" => 9.6, "y" => 8.6 }, "sprite" => "chidi_okeke",
+      "knot" => "townsman", "maps" => tg_carry_maps.call(0, "Found her below the boathouse. Let's get her sat down in the warm.") },
+    { "id" => "tide_guest_townsman_b", "displayName" => "Townsman", "position" => { "x" => 8.0, "y" => 8.6 }, "sprite" => "tom_shaw",
+      "knot" => "townsman", "maps" => tg_carry_maps.call(1000) }
+  ]
+%><% tg_bar_npcs.each do |tg| %>
+          <%= { "id" => tg["id"], "displayName" => tg["displayName"], "npcType" => "person", "position" => tg["position"],
+                "spriteSheet" => tg["sprite"], "spriteTalk" => "assets/characters/#{tg['sprite']}_talk.png",
+                "spriteVisemes" => "assets/characters/#{tg['sprite']}_visemes.png",
+                "storyPath" => "scenarios/eh_lodge/ink/tide_guest.json", "currentKnot" => tg["knot"],
+                "eventMappings" => tg["maps"] }.merge(tg_extra).to_json %>,
+<% end %>
           {
             "id": "ded_l_eddie",
             "displayName": "Eddie Tarrant",
@@ -2497,7 +2536,14 @@
               "onceOnly": true,
               "bark": "I pour the drinks. Staff, not a member."
             },
-            <%= tide_run.call('ded_l_barman', 'lodge_bar', 'lodge_terrace', 0, true, false) %>
+            <%= tide_run.call('ded_l_barman', 'lodge_bar', 'lodge_terrace', 0, true, false) %>,
+            {
+              "_comment": "T5 missing guest: the warning. Off-room barks show as a toast, so the player hears it wherever they are. Appended last.",
+              "eventPattern": "global_variable_changed:tide_guest_warned",
+              "onceOnly": true,
+              "condition": "globalVars.tide_guest_warned && !globalVars.pq_finale && !globalVars.pq_all_revealed && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale",
+              "bark": "Mrs Penrose went out on the terrace for air an hour ago, and she's not come back in. Have you seen her?"
+            }
           ],
           "globalVarOnKO": "ded_l_barman_down",
           "needsHome": {
@@ -3334,6 +3380,36 @@
         "east": "lodge_sea_steps"
       },
       "npcs": [
+<%
+  # T5 missing guest, on the terrace (tideEvents pool "guest"). Shown once warned, until she is safe, let go or gone (each its own
+  # condition: no ||). Delayed mappings wait for an open conversation to close, so she never walks off mid-talk. Safe: she walks
+  # into the bar, and npc_left (handler) sets tide_guest_indoors, which hides this record for good, also after a reload.
+  tg_room = ->(base) { base.merge("eventPattern" => "room_entered:lodge_terrace") }
+  tg_shown = "globalVars.tide_guest_warned && !globalVars.tide_guest_cost && !globalVars.tide_guest_safe && !globalVars.tide_guest_left"
+  tg_show = { "condition" => tg_shown, "onceOnly" => false, "cooldown" => 0, "setVisible" => true }
+  tg_after_talk = { "delayMs" => 300 }
+  tg_gone_cost = { "condition" => "globalVars.tide_guest_cost && !globalVars.tide_guest_safe", "onceOnly" => false, "cooldown" => 0,
+                   "walkOut" => { "to" => "offscreen" } }
+  tg_gone_left = { "condition" => "globalVars.tide_guest_left && !globalVars.tide_guest_safe", "onceOnly" => false, "cooldown" => 0,
+                   "walkOut" => { "to" => "offscreen" } }
+  tg_go_in = { "condition" => "globalVars.tide_guest_safe && !globalVars.tide_guest_indoors", "onceOnly" => false, "cooldown" => 0,
+               "walkOut" => { "to" => "lodge_bar", "openDoor" => true } }
+  tg_hide = { "condition" => "globalVars.tide_guest_indoors", "onceOnly" => false, "cooldown" => 0, "setVisible" => false }
+  tg_terrace_maps = [{ "eventPattern" => "global_variable_changed:tide_guest_warned" }.merge(tg_show), tg_room.call(tg_show),
+                     { "eventPattern" => "global_variable_changed:tide_guest_cost" }.merge(tg_after_talk).merge(tg_gone_cost), tg_room.call(tg_gone_cost),
+                     { "eventPattern" => "global_variable_changed:tide_guest_left" }.merge(tg_after_talk).merge(tg_gone_left), tg_room.call(tg_gone_left),
+                     { "eventPattern" => "global_variable_changed:tide_guest_safe" }.merge(tg_after_talk).merge(tg_go_in), tg_room.call(tg_go_in),
+                     { "eventPattern" => "global_variable_changed:tide_guest_indoors" }.merge(tg_hide), tg_room.call(tg_hide)]
+%>
+          {
+            "id": "tide_guest_penrose", "displayName": "Mrs Penrose", "npcType": "person", "position": { "x": 5.8, "y": 7.4 },
+            "spriteSheet": "margaret_sorensen", "spriteTalk": "assets/characters/margaret_sorensen_talk.png", "spriteVisemes": "assets/characters/margaret_sorensen_visemes.png",
+            "storyPath": "scenarios/eh_lodge/ink/tide_guest.json", "currentKnot": "start",
+            "_why": "T5 missing guest, terrace record: a guest with a lure note. An extra, never a suspect. Talked down she walks into the bar (tide_guest_penrose_in takes over); let go or too late she walks off.",
+            "koImmune": true, "unlockableAvatar": false,
+            "behavior": { "initiallyHidden": true },
+            "eventMappings": <%= tg_terrace_maps.to_json %>
+          },
           {
             "id": "ded_l_eddie_out",
             "displayName": "Eddie Tarrant",
@@ -5712,6 +5788,9 @@ CREDITS
           ] },
           { "text": "Gwen Pryce: has her cloak hatch back. Her desk PC is still signed in on the counter.", "style": "entry", "condition": "globalVars.pq_ded_l_steward_handed" },
           {"text": "Eddie Tarrant was never in the circle. The tide took him anyway. We'll tell his mother he drowned. It's nearly true.", "style": "entry", "condition": "globalVars.lodge_deep_a_turned === true"},
+          <%# T5 missing guest: one line when the event was dealt and settled, none otherwise %>
+          { "text": "Mrs Penrose, a guest, nearly followed a fake note down to the boathouse. You talked her out of it.", "style": "entry", "condition": "globalVars.tide_guest_safe === true" },
+          { "text": "Mrs Penrose followed a fake note down to the boathouse and was hurt. One call to her sister would have shown it was a lie.", "style": "warning", "condition": "globalVars.tide_guest_cost === true && globalVars.tide_guest_safe !== true" },
           <%# Task lodge_case_solved completes only at go-below with no mistakes, which is exactly grade clean %>
           { "text": "Missed: accuse every cultist, and no innocent.", "style": "warning", "condition": "globalVars.lodge_grade !== 'clean'" }
         ]
@@ -5749,6 +5828,9 @@ CREDITS
           ] },
           { "text": "Gwen Pryce: has her cloak hatch back. Her desk PC is still signed in on the counter.", "style": "entry", "condition": "globalVars.pq_ded_l_steward_handed" },
           {"text": "Eddie Tarrant was never in the circle. The tide took him anyway. We'll tell his mother he drowned. It's nearly true.", "style": "entry", "condition": "globalVars.lodge_deep_a_turned === true"},
+          <%# T5 missing guest: one line when the event was dealt and settled, none otherwise %>
+          { "text": "Mrs Penrose, a guest, nearly followed a fake note down to the boathouse. You talked her out of it.", "style": "entry", "condition": "globalVars.tide_guest_safe === true" },
+          { "text": "Mrs Penrose followed a fake note down to the boathouse and was hurt. One call to her sister would have shown it was a lie.", "style": "warning", "condition": "globalVars.tide_guest_cost === true && globalVars.tide_guest_safe !== true" },
           { "text": "Missed: accuse every cultist, and no innocent.", "style": "warning", "condition": "globalVars.lodge_grade !== 'clean'" }
         ]
       }<% end %>
@@ -9026,6 +9108,7 @@ CREDITS
     "fixed": { "deep": { "due": "tide_deep_due", "closedBy": "tide_deep_clear" } },
     "pool": [
       { "id": "lights", "due": "tide_lights_due", "warned": "tide_lights_warned", "cost": "tide_lights_cost", "fixedTask": "tide_lights_fixed", "notSlots": ["ev_1"] },
+      { "id": "guest", "due": "tide_guest_due", "warned": "tide_guest_warned", "cost": "tide_guest_cost", "fixedTask": "tide_guest_fixed", "lostTo": "tide_guest_left" },
       { "id": "caller", "due": "tide_caller_due", "warned": "tide_caller_warned", "cost": "tide_caller_cost", "fixedTask": "tide_caller_fixed", "_lostTo": "tide_caller_gave" }
     ],
     "gapSeconds": 90,
@@ -9742,6 +9825,13 @@ CREDITS
     "tide_caller_checked": false,
     "tide_caller_gave": false,
     "tide_caller_list_out": false,
+    "tide_guest_due": false,
+    "tide_guest_warned": false,
+    "tide_guest_cost": false,
+    "tide_guest_safe": false,
+    "tide_guest_indoors": false,
+    "tide_guest_left": false,
+    "tide_guest_carried": false,
 <% %w[ded_l_quayle ded_l_menon ded_l_oduya ded_l_wrona ded_l_hargreaves ded_l_steward ded_l_barman].each do |tide_id| %>    "<%= tide_id %>_fled": false,
     "<%= tide_id %>_down": false,
     "<%= tide_id %>_ran": false,
@@ -10035,6 +10125,7 @@ CREDITS
       "tasks": [
         { "taskId": "tide_events_never_task", "title": "Never completed: keeps the hidden aim open", "type": "manual", "status": "locked", "scored": false, "silent": true },
         { "taskId": "tide_lights_fixed", "requireServerGlobal": "tide_lights_due", "title": "Fix lights", "type": "manual", "status": "locked", "scored": false, "silent": true },
+        { "taskId": "tide_guest_fixed", "requireServerGlobal": "tide_guest_due", "title": "Guest kept safe", "type": "manual", "status": "locked", "scored": false, "silent": true },
         { "taskId": "tide_caller_fixed", "requireServerGlobal": "tide_caller_due", "title": "Fix caller", "type": "manual", "status": "locked", "scored": false, "silent": true }
       ]
     }
@@ -11983,6 +12074,10 @@ CREDITS
     <%# Backstops for the creature's own clears (decision 7): the KO happens in the foyer, but after a reload the foyer's NPCs register only on entry. %>
     { "id": "tide_deep_down_clear_t", "startOnGlobal": "tide_deep_down", "delayMs": 1000, "condition": "globalVars.tide_deep_in === true && globalVars.tide_deep_clear !== true", "setGlobal": { "tide_deep_clear": true, "tide_deep_up": false } },
     { "id": "tide_deep_finale_clear_t", "startOnGlobal": "pq_finale", "delayMs": 1000, "condition": "globalVars.tide_deep_in === true && globalVars.tide_deep_clear !== true", "setGlobal": { "tide_deep_clear": true, "tide_deep_up": false } },
+    <%# T5 missing guest (tideEvents pool "guest"). The server sets tide_guest_due; the warning (the barman's bark) waits for an idle moment.
+        Let go (tide_guest_left, the pool's lostTo) or ignored: the server writes tide_guest_cost, and six minutes later the townsmen carry her in. %>
+    { "id": "tide_guest_warn_t", "label": "Missing guest", "startOnGlobal": "tide_guest_due", "delayMs": 1000, "waitUntilIdle": true, "waitForScreens": true, "waitOutCombat": true, "cancelOnGlobal": "doom_threshold_robes", "condition": "globalVars.tide_guest_due && !globalVars.pq_finale && !globalVars.pq_all_revealed && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale", "setGlobal": { "tide_guest_warned": true } },
+    { "id": "tide_guest_carry_t", "label": "Guest carried in", "startOnGlobal": "tide_guest_cost", "delayMs": 360000, "waitUntilIdle": true, "waitForScreens": true, "waitOutCombat": true, "cancelOnGlobal": "pq_finale", "condition": "globalVars.tide_guest_cost && !globalVars.tide_guest_safe && !globalVars.pq_finale && !globalVars.pq_all_revealed && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale", "setGlobal": { "tide_guest_carried": true } },
     { "id": "pq_last_bell_t", "startOnGlobal": "lodge_evening_started", "delayMs": 3600000, "condition": "globalVars.pq_finale !== true", "setGlobal": { "pq_last_bell": true } },
     { "id": "lodge_evening_fallback_t", "delayMs": 180000, "waitUntilIdle": true, "condition": "!globalVars.lodge_evening_started", "setGlobal": { "lodge_evening_started": true } },
     { "id": "lodge_desk_wary_t1", "startOnGlobal": "lodge_desk_wary_1", "cancelOnGlobal": "lodge_desk_wary_2", "delayMs": 45000, "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] },
