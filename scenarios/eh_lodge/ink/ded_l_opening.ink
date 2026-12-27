@@ -15,7 +15,7 @@
 === opening ===
 Background[assets/backgrounds/rooms/eh_lodge_quay_blended.png]
 Narrator[none]: SAFETYNET sent us to this harbour town to look into a members' club and its accounts.
-Narrator[none]: The club called itself The Athenaeum of Maritime Antiquities. It owned a great many old maps, and a surprising amount of rope.
+Narrator[none]: The club called itself The Athenaeum of Maritime Antiquities. It owned a great many old maps.
 Background[assets/backgrounds/rooms/eh_lodge_hall_blended.png]
 Narrator[none]: What we didn't know was that the accounts were the least strange thing about it. I would have brought a warmer coat.
 Background[room]
