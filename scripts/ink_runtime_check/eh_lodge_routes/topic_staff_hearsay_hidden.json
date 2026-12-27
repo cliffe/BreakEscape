@@ -41,6 +41,23 @@
    ]
   },
   {
+   "talk": "secretary",
+   "knot": "hub",
+   "picks": [
+    "Where is the door controller"
+   ]
+  },
+  {
+   "notSaid": [
+    "forum",
+    "Nobody's enrolled for the sea steps"
+   ],
+   "said": [
+    "It only knows cards enrolled at the hall reader.",
+    "[choice] Can you reset someone's password?"
+   ]
+  },
+  {
    "maxRun": 9
   }
  ]
