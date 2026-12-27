@@ -71,6 +71,10 @@ v_sleeve = "Card sleeve: Ship login, bridge, engine, mess and sat-link PCs: #{v_
     "pq_<%= s %>_wronged": false,
     "pq_<%= s %>_taken": false,
     "pq_<%= s %>_refused": "",
+    "pq_<%= s %>_ready": false,
+    "pq_<%= s %>_early": false,
+<% end %>
+<% %w[engine_pc mess_pc scanner_pc dev_phone autopilot_pc conor_toolbox engine_clipboard satlink_terminal key_cabinet footlocker].each do |c| %>    "s_seen_<%= c %>": false,
 <% end %>
     "ship_grade": "",
     "ship_lost_ids": "",
@@ -101,6 +105,92 @@ v_cards.each do |subj, sl, teller|
     'hearsay' => { 'suspect' => subj, 'clue' => "#{sl.downcase}_mark", 'slot' => sl, 'source' => teller }
   }
 end
+
+# C2: the 20 cells (5.2). Times and handsets are shuffled per game without reading roles; no two members share one.
+v_times = %w[01:50 02:15 02:40 03:05 03:30]
+v_n_time = v_s.zip(v_times.shuffle(random: v_rng)).to_h
+v_v_time = v_s.zip(v_times.shuffle(random: v_rng)).to_h
+v_handset = v_s.zip(['a grey Nokia', 'a black Motorola', 'a cracked Samsung', 'a white Alcatel', 'an old Sony'].shuffle(random: v_rng)).to_h
+# Where each record sits: container => [place, room].
+v_place = {
+  'engine_pc' => ['Engine PC, engine control', 'engine_control'], 'mess_pc' => ['Mess PC, mess', 'mess'],
+  'scanner_pc' => ['Scanner PC, radio room', 'radio_room'], 'dev_phone' => ["Dev's phone, bridge", 'bridge'],
+  'autopilot_pc' => ['Autopilot PC, bridge', 'bridge'], 'joan_drawer' => ['Log drawer, engine control', 'engine_control'],
+  'conor_toolbox' => ["Conor's toolbox, radio room", 'radio_room'], 'engine_clipboard' => ['Stores clipboard, engine control', 'engine_control'],
+  'satlink_terminal' => ['Sat-link terminal, radio room', 'radio_room'], 'key_cabinet' => ["Key cabinet, captain's cabin", 'captain_cabin']
+}
+v_s.each { |s| v_place["footlocker_#{s}"] = ["#{v_first[s]}'s footlocker, crew cabins", 'crew_berths'] }
+# Mark and clean texts: SHIP_CLUE_MATRIX section 3, word for word.
+v_p_texts = {
+  'pairing_dev' => ["His phone has paired with the bridge cabinet's maintenance port, which only the owners' engineer should use.",
+                    'His phone has paired with his earbuds and the bridge speaker, nothing else.'],
+  'portlog_dev' => ["The cabinet's maintenance port paired with Dev's phone in the night, twice.",
+                    "The cabinet's maintenance port has paired with nothing since the owners' engineer's laptop at the refit."],
+  'signin_joan' => ["Her unlisted laptop signs in as 'jkettering' every hour and sends the engine log to an address that isn't the owners'.",
+                    "Her unlisted laptop signs in as 'jkettering' each morning, runs the old engine software and sends nothing off the ship."],
+  'joan_logbook' => ['Two night entries for engine work the bridge never asked for.', "The logbook matches the bridge's orders, entry for entry."],
+  'toolbox_conor' => ["Under the tray: a crimper, a reel of network cable and a cut cable tie the colour of the bridge cabinet's.",
+                      'Under the tray: fuses, a meter and a bag of cable ties, unopened.'],
+  'stores_conor' => ["Signed out to Conor: a reel of network cable and a bag of cable ties the colour of the bridge cabinet's.",
+                     'Signed out to Conor: fuses. Nothing else.'],
+  'reader_luis' => ["Luis's card opened the hold last night, after the galley closed.", "Luis's card has not opened the hold since loading."],
+  'posts_beatrix' => ["She posts the ship's position to her group a minute after every change of watch.", 'Her posts say nothing about where this ship is.'],
+  'traffic_beatrix' => ["Beatrix's phone sent a message through the sat link a minute after each change of watch, each with the ship's position in it.",
+                        "Beatrix's phone used the sat link for calls home and a weather page, and sent no position."]
+}
+v_p_meta = {
+  'pairing_dev' => ['dev', 'Pairing list', 'dev_phone'], 'portlog_dev' => ['dev', 'Maintenance port log', 'autopilot_pc'],
+  'signin_joan' => ['joan', 'Sign-in log', 'engine_pc'], 'joan_logbook' => ['joan', "Joan's engine logbook", 'joan_drawer'],
+  'toolbox_conor' => ['conor', "Under the tray of Conor's toolbox", 'conor_toolbox'], 'stores_conor' => ['conor', 'Stores sign-out sheet', 'engine_clipboard'],
+  'reader_luis' => ['luis', 'Hold door reader log', 'engine_pc'],
+  'posts_beatrix' => ['beatrix', "Beatrix's posts", 'mess_pc'], 'traffic_beatrix' => ['beatrix', 'Sat-link traffic summary', 'satlink_terminal']
+}
+# id => [member, slot, mark, clean, name, container]
+v_slips = {}
+v_s.each do |s|
+  n = v_first[s]
+  v_slips["door_log_#{s}"] = [s, 'N', "Last night at #{v_n_time[s]} #{n}'s card opened the steering gear room.",
+                              "Last night #{n}'s card opened their own cabin, the mess and the heads. Nothing else after midnight.",
+                              "Door log: #{n}", 'engine_pc']
+  v_slips["photo_#{s}"] = [s, 'N', "Kit's #{v_n_time[s]} photo of the stars has #{n} in the background, on the ladder down to the steering gear.",
+                           "#{n} is in no crew photo after midnight.", "Crew photos: #{n}", 'mess_pc']
+  v_slips["scanner_#{s}"] = [s, 'V', "An unnamed handset, #{v_handset[s]}, sat by the bridge cabinet for twenty minutes from #{v_v_time[s]} last night. It paired once with #{n}'s earbuds.",
+                             "Everything that has paired with #{n}'s earbuds is #{n}'s own phone.", "Scanner pairings: #{n}'s earbuds", 'scanner_pc']
+  v_slips["cabin_#{s}"] = [s, 'R', "In #{n}'s cabin: a chart with tonight's track pencilled to the spot, and a wet oilskin.",
+                           "In #{n}'s cabin: their own things and a dry oilskin.", "Inside #{n}'s footlocker", "footlocker_#{s}"]
+  v_slips["report_#{s}"] = [s, 'R', "Cabin report, #{n}: oilskin soaking wet when bunk made up. Chart under the pillow. K.B.",
+                            "Cabin report, #{n}: as every morning. K.B.", "Kit's morning report: #{n}", 'key_cabinet']
+end
+v_p_meta.each { |id, (s, name, c)| v_slips[id] = [s, 'P', v_p_texts[id][0], v_p_texts[id][1], name, c] }
+v_flag = ->(c) { "s_seen_#{c.sub(/^footlocker_.*/, 'footlocker')}" }
+v_slip = lambda do |id|
+  # The authored text stays blank: the deal writes each slip's words (roleSets.texts).
+  name, c = v_slips.fetch(id).values_at(4, 5)
+  { 'type' => 'notes', 'id' => id, 'name' => name, 'takeable' => false, 'readable' => true, 'addToNotes' => true,
+    'noticeStyle' => 'paper', 'text' => 'Nothing entered.', 'onRead' => { 'setVariable' => { v_flag.call(c) => true } } }
+end
+# joan_logbook is the quest item itself, so it gets no slip.
+v_slips_in = ->(c) { v_slips.select { |id, v| v[5] == c && id != 'joan_logbook' }.keys.map { |id| v_slip.call(id) } }
+
+# Example deal (the server deals per game): Dev marked on P and R, Joan a herring on N, all else clean.
+v_example_clue = lambda do |s, sl|
+  [%w[dev P], %w[dev R], %w[joan N]].include?([s, sl]) ? "#{sl.downcase}_mark" : "#{sl.downcase}_clean"
+end
+v_s.each do |s|
+  %w[N V P R].each do |sl|
+    routes = v_slips.select { |_, v| v[0] == s && v[1] == sl }.map do |id, v|
+      place, room = v_place.fetch(v[5])
+      { 'via' => 'trigger', 'id' => "t_s_#{id}", 'place' => place, 'room' => room }
+    end
+    v_facts["#{s}_#{sl.downcase}"] = {
+      'text' => "#{v_first[s]}: #{v_slot_names[sl]}.", 'label' => "#{v_first[s]}, #{v_slot_names[sl]}",
+      'subject' => s, 'source' => s,
+      'deduction' => { 'suspect' => s, 'clue' => v_example_clue.call(s, sl), 'routes' => routes }
+    }
+  end
+end
+# One slot's texts for a member, joined: i = 2 mark, 3 clean.
+v_by = ->(s, sl, i) { v_slips.select { |_, v| v[0] == s && v[1] == sl }.values.map { |v| v[i] }.join(' ') }
 
 v_pairs = %w[n_mark v_mark p_mark r_mark].combination(2).map { |a, b| { 'all' => [{ 'has' => a }, { 'has' => b }] } }
 
@@ -164,6 +254,22 @@ v_case = {
                    'hearsayTrue' => 0.75, 'stepsPerMember' => 2, 'questConfirm' => 'vouch' },
       # No doom in the rough version (R5 adds it).
       'tide' => {},
+      'templates' => %w[N V P R].to_h do |sl|
+        [sl, { 'mark' => { 'clue' => "#{sl.downcase}_mark", 'lines' => ["{#{sl}_MARK}"] },
+               'clean' => { 'own' => { 'clue' => "#{sl.downcase}_clean", 'lines' => ["{#{sl}_CLEAN}"] } } }]
+      end,
+      'texts' => v_slips.map { |id, (s, sl, mark, clean)| { 'id' => id, 'member' => s, 'slot' => sl, 'field' => 'text', 'mark' => mark, 'clean' => { 'own' => clean } } },
+      'cleanFor' => v_s.to_h { |s| [s, %w[N V P R].to_h { |sl| [sl, ['own']] }] },
+      'dealVars' => v_s.to_h do |s|
+        [s, %w[N V P R].each_with_object({ 'NAME' => v_first[s] }) do |sl, h|
+          h["#{sl}_MARK"] = v_by.call(s, sl, 2)
+          h["#{sl}_CLEAN"] = v_by.call(s, sl, 3)
+        end]
+      end,
+      'documents' => {
+        'door_log' => { 'slot' => 'N', 'members' => v_s }, 'photo_feed' => { 'slot' => 'N', 'members' => v_s },
+        'scanner_history' => { 'slot' => 'V', 'members' => v_s }
+      },
       'hearsay' => v_cards.map do |subj, sl, teller|
         { 'id' => "hs_#{subj}_#{sl.downcase}", 'dealFrom' => { 'subject' => subj, 'slot' => sl },
           'saysGlobal' => "s_hs_mark_#{subj}_#{sl.downcase}",
@@ -250,10 +356,10 @@ v_crew_list = "CREW LIST\nA. Owusu, master.\nD. Raman, second officer. Certifica
 v_objs = {
   'bridge' => [
     v_box.call('pc', 'autopilot_pc', 'Autopilot PC', 'pc', 3, 2.5, 'The autopilot PC. It wants the ship login.',
-               [], v_password.call(v_ship_login)),
+               v_slips_in.call('autopilot_pc'), v_password.call(v_ship_login)),
     v_box.call('safe', 'dev_phone', "Dev's phone", 'phone4', 7, 2.5,
                "Dev's phone, face down by the wheel. It wants a four-digit PIN. The lock screen hint says: Day and month I got my ticket.",
-               [], { 'lockType' => 'pin', 'requires' => v_dev_pin }),
+               v_slips_in.call('dev_phone'), { 'lockType' => 'pin', 'requires' => v_dev_pin }),
     v_note.call('chart_table', 'Chart table', 'Pencilled in the margin of the chart: No bottom found. Do not anchor.',
                 "The chart table. Tonight's chart is pinned down.", 8.5, 4, 'chart')
   ],
@@ -264,23 +370,24 @@ v_objs = {
                   'observations' => "The spare master card. #{v_sleeve}" },
                 { 'type' => 'notes', 'id' => 'crew_list', 'name' => 'Crew list', 'takeable' => false, 'readable' => true,
                   'noticeStyle' => 'paper', 'text' => v_crew_list, 'observations' => 'The crew list, with certificate dates.' },
-                v_key.call('berth_ring', 'Crew footlocker keys', v_berth_pins, 'A key ring with a tag: Crew footlockers.')],
+                v_key.call('berth_ring', 'Crew footlocker keys', v_berth_pins, 'A key ring with a tag: Crew footlockers.')] +
+                 v_slips_in.call('key_cabinet'),
                v_key_lock.call('cabinet_key', v_cabinet_pins))
   ],
   'radio_room' => [
     v_box.call('safe', 'conor_toolbox', "Conor's toolbox", 'aes_toolbox1', 7.5, 2.5, "Conor's toolbox, his name on the lid. It has a small padlock.",
-               [v_items['conor_price_list']], v_key_lock.call('conor_toolbox_key', v_toolbox_pins)),
+               [v_items['conor_price_list']] + v_slips_in.call('conor_toolbox'), v_key_lock.call('conor_toolbox_key', v_toolbox_pins)),
     v_box.call('pc', 'scanner_pc', 'Scanner PC', 'pc', 2, 2.5, 'The radio scanner PC. It wants the scanner login.',
-               [], v_password.call(v_scanner_login)),
+               v_slips_in.call('scanner_pc'), v_password.call(v_scanner_login)),
     v_box.call('pc', 'satlink_terminal', 'Sat-link terminal', 'laptop1', 4.5, 2.5, 'The sat-link terminal. It wants the ship login.',
-               [], v_password.call(v_ship_login)),
+               v_slips_in.call('satlink_terminal'), v_password.call(v_ship_login)),
     v_note.call('desk_sticker', 'Sticker on the desk', "Scanner login: #{v_scanner_login}", 'A sticker on the edge of the desk.', 3, 4)
   ],
   'mess' => [
     v_box.call('safe', 'galley_counter', 'Galley counter', 'cafe_counter1', 2, 2.5, 'The galley counter. Breakfast trays are set out on it.',
                [v_items['ninth_tray']]),
     v_box.call('pc', 'mess_pc', 'Mess PC', 'pc', 5, 2.5, 'The crew PC in the mess. It wants the ship login.',
-               [], v_password.call(v_ship_login)),
+               v_slips_in.call('mess_pc'), v_password.call(v_ship_login)),
     v_box.call('safe', 'bosun_locker', "Bosun's locker", 'm10_locker1', 8, 2.5, "The bosun's locker. It is not locked.",
                [{ 'type' => 'lockpick', 'id' => 'kit_lockpick', 'name' => 'Pick set', 'takeable' => true,
                   'observations' => 'A pick set in a canvas roll, behind the spare gloves.' }])
@@ -291,14 +398,15 @@ v_objs = {
     v_box.call('safe', 'hook_board', 'Key hooks', 'lodge_hook_board1', 6, 2, 'Keys on hooks, each with a paper tag.',
                [v_key.call('joan_drawer_key', 'Small key: Log drawer', v_drawer_pins, 'A small key with a paper tag: Log drawer.'),
                 v_key.call('conor_toolbox_key', 'Small key: Radio toolbox', v_toolbox_pins, 'A small key with a paper tag: Radio toolbox.')]),
-    v_box.call('safe', 'engine_clipboard', 'Stores clipboard', 'aes_clipboard1', 8, 3.5, 'The stores sign-out sheet on a clipboard.', []),
+    v_box.call('safe', 'engine_clipboard', 'Stores clipboard', 'aes_clipboard1', 8, 3.5, 'The stores sign-out sheet on a clipboard.',
+               v_slips_in.call('engine_clipboard')),
     v_box.call('pc', 'engine_pc', 'Engine PC', 'pc', 4.5, 2.5, 'The engine control PC. It wants the ship login.',
-               [], v_password.call(v_ship_login))
+               v_slips_in.call('engine_pc'), v_password.call(v_ship_login))
   ],
   'crew_berths' => %w[dev joan conor luis beatrix].each_with_index.map do |s, i|
     v_box.call('safe', "footlocker_#{s}", "#{v_first[s]}'s footlocker", 'lodge_robing_chest1', 1.5 + 1.75 * i, 3,
                "A footlocker at the end of a bunk. The name card says #{v_full[s]}. It is locked.",
-               { 'dev' => [v_items['dev_workbook']], 'beatrix' => [v_items['beatrix_camera']] }.fetch(s, []),
+               { 'dev' => [v_items['dev_workbook']], 'beatrix' => [v_items['beatrix_camera']] }.fetch(s, []) + v_slips_in.call("footlocker_#{s}"),
                v_key_lock.call('berth_ring', v_berth_pins))
   end,
   'foredeck' => []
@@ -387,5 +495,9 @@ v_objs = {
   "music": { "events": [ { "trigger": "game_loaded", "playlist": "eh" } ] },
 
   "objectives": [],
-  "triggers": []
+  "triggers": [
+<%# Route triggers: each fires when the record is read (non-takeable slips send item_picked_up with onRead); joan_logbook on pick-up. %>
+<%= v_slips.keys.map { |id| JSON.generate({ 'id' => "t_s_#{id}", 'on' => 'item_picked_up:notes', 'where' => { 'itemId' => id }, 'once' => true,
+                                            'actions' => [{ 'type' => 'grant_fact', 'fact' => "#{v_slips[id][0]}_#{v_slips[id][1].downcase}" }] }) }.join(",\n    ") %>
+  ]
 }
