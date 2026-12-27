@@ -316,9 +316,15 @@ export class MailComposer {
         // "Send as" changed mid-draft: keep what is still valid for the new account (R19 F19-1).
         // The draft being carried wins over an older unsent one the new account holds (lab R20
         // F20-3); the client passes none when the learner had not touched the form.
+        // A carried draft stays its first account's until the learner edits it here (55): switching
+        // back untouched reopens that account's own draft, and a send clears both.
         this.carryNotice = '';
         this.edited = false;
-        if (isObject(opts.carryDraft)) this._carryOver(opts.carryDraft);
+        this.carriedFrom = null;
+        if (isObject(opts.carryDraft)) {
+            this.carriedFrom = isStr(opts.carriedFrom) ? opts.carriedFrom : null;
+            this._carryOver(opts.carryDraft);
+        }
         this.render();
         this._startInk();
     }
@@ -327,11 +333,23 @@ export class MailComposer {
      * Carry a draft over from another account. A part is kept when the new account offers the
      * same option; otherwise it takes this account's default (or stays unchosen) and is named in
      * a one-line notice. Only the recipient, From, greeting, pretext, ask and subject can differ.
+     * A part the carried draft lacks or cannot use here falls back to this account's own unsent
+     * draft when that still fits (55), so a round trip through another account loses nothing.
+     * The carry itself is not an edit: nothing is saved until the learner changes something.
      */
     _carryOver(prev) {
         const cleared = [];
-        const contact = this.contacts.find((c) => c && c.id === prev.contactId)
+        const own = this._draftRestored || isObject(this.opts.draft) ? {
+            contactId: this.contactId, to: this.toAddress, choice: { ...this.choice },
+            slots: { ...this.slots }, subject: this._subjectId
+        } : null;
+        let contact = this.contacts.find((c) => c && c.id === prev.contactId)
             || this.contacts.find((c) => c && isStr(prev.to) && arr(c.addresses).includes(prev.to));
+        let ownContact = false;
+        if (!contact && own && isStr(own.contactId)) {
+            contact = this.contacts.find((c) => c && c.id === own.contactId) || null;
+            ownContact = !!contact;
+        }
         // Start clean for whichever recipient this account has, then lay the old choices on top.
         this.contactId = null;
         this._draftRestored = false;
@@ -341,7 +359,8 @@ export class MailComposer {
         this._subjectId = null;
         if (contact) {
             this.selectContact(contact.id, false);
-            if (arr(contact.addresses).includes(prev.to)) this.toAddress = prev.to;
+            const to = ownContact ? own.to : prev.to;
+            if (arr(contact.addresses).includes(to)) this.toAddress = to;
         } else {
             this._selectDefaultContact();
             if (isStr(prev.contactId) || isStr(prev.to)) cleared.push('To');
@@ -351,27 +370,29 @@ export class MailComposer {
             const was = isObject(prev.templates) ? prev.templates : {};
             for (const part of PARTS) {
                 const id = was[part];
-                if (!isStr(id)) continue;
-                if (this.templateSet(part).includes(id)) {
-                    this.choice[part] = id;
-                    const tpl = templateOf(this.templates, id);
+                const fits = isStr(id) && this.templateSet(part).includes(id);
+                const ownId = own && own.choice[part];
+                const src = fits ? { id, slots: prev.slots }
+                    : (isStr(ownId) && this.templateSet(part).includes(ownId) ? { id: ownId, slots: own.slots } : null);
+                if (src) {
+                    this.choice[part] = src.id;
+                    const tpl = templateOf(this.templates, src.id);
                     for (const sl of arr(tpl && tpl.slots)) {
-                        if (isObject(prev.slots) && isStr(prev.slots[sl.id])) this.slots[sl.id] = prev.slots[sl.id];
+                        if (isObject(src.slots) && isStr(src.slots[sl.id])) this.slots[sl.id] = src.slots[sl.id];
                     }
-                } else if (this.choice[part] !== id) {
+                } else if (isStr(id) && this.choice[part] !== id) {
                     cleared.push(names[part]);
                 }
             }
-            if (isStr(prev.subject)) {
-                if (this.visibleSubjects().some((x) => x.id === prev.subject)) this._subjectId = prev.subject;
-                else cleared.push('subject');
-            }
+            const subjectFits = (id) => isStr(id) && this.visibleSubjects().some((x) => x.id === id);
+            if (subjectFits(prev.subject)) this._subjectId = prev.subject;
+            else if (own && subjectFits(own.subject)) this._subjectId = own.subject;
+            else if (isStr(prev.subject)) cleared.push('subject');
         }
         if (isStr(prev.attachment)) this.attachment = prev.attachment;
         if (isStr(prev.link)) this.link = prev.link;
         else this._restoreLinkOff(prev.link);
         if (isStr(prev.freeText)) this.freeText = prev.freeText;
-        this._emitChange();
         if (cleared.length) this.carryNotice = `Cleared for this account: ${cleared.join(', ')}.`;
     }
 

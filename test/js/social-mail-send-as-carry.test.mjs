@@ -108,11 +108,27 @@ test('Send as: the carried draft wins over an older unsent draft the new account
     assert.equal(b.draft().to, 'm.pierce@ledgerwell.example');
 });
 
-test('Send as: the composer is not "edited" until something changes, and is after a carry', () => {
+test('Send as: the composer is not "edited" until something changes; a carry is not an edit (55)', () => {
     const a = make(GUEST);
     assert.equal(a.edited, false);
     a.selectContact('pierce', true);
     assert.equal(a.edited, true);
-    const b = make(FREE, { carryDraft: a.draft() });
+    const b = make(FREE, { carryDraft: a.draft(), carriedFrom: 'guest' });
+    assert.equal(b.edited, false);
+    assert.equal(b.carriedFrom, 'guest');
+    b.setSubject('s_quick');
     assert.equal(b.edited, true);
+});
+
+test('Send as: a part the carried draft cannot use here falls back to this account\'s own draft (55)', () => {
+    const own = { contactId: 'pierce', to: 'm.pierce@ledgerwell.example', subject: 's_review',
+        templates: { greeting: 'greet_generic', pretext: 'pretext_sheet' }, slots: {} };
+    const b = make(FREE, { draft: own, carryDraft: { contactId: 'nobody', to: 'x@nowhere.example', templates: {}, slots: {}, attachment: 'kit_cv' } });
+    const d = b.draft();
+    assert.equal(d.contactId, 'pierce');
+    assert.equal(d.templates.greeting, 'greet_generic');
+    assert.equal(d.templates.pretext, 'pretext_sheet');
+    assert.equal(d.subject, 's_review');
+    assert.equal(d.attachment, 'kit_cv');
+    assert.equal(b.carryNotice, '');
 });

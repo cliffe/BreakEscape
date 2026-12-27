@@ -501,8 +501,12 @@ export class MailClientMinigame extends SocialOverlayScene {
             return false;
         }
         const hadCompose = this.composeOpen;
-        // Keep the unsent draft across accounts where it still fits (R19 F19-1).
-        const carry = hadCompose && this.composer?.draft && this.composer.edited ? this.composer.draft() : null;
+        // Keep the unsent draft across accounts where it still fits (R19 F19-1). A draft belongs to
+        // the account it was written from (55): a carried copy left untouched is not carried back
+        // there, so that account reopens its own saved draft with every blank and the attachment.
+        const c = hadCompose ? this.composer : null;
+        const owner = c && !c.edited && c.carriedFrom ? c.carriedFrom : this.account?.id;
+        const carry = c?.draft && (c.edited || (c.carriedFrom && c.carriedFrom !== next.id)) ? c.draft() : null;
         if (hadCompose) this.closeCompose(false);
         this._dismissChecklist();
         this.account = next;
@@ -512,7 +516,7 @@ export class MailClientMinigame extends SocialOverlayScene {
         this.reader.selectedId = null;
         this.notice = '';
         this._refresh();
-        if (hadCompose) this.openCompose({ carryDraft: carry });
+        if (hadCompose) this.openCompose({ carryDraft: carry, carriedFrom: carry ? owner : null });
         this._changed({ type: 'account', mailbox: next.mailbox, id: next.id });
         return true;
     }
@@ -807,6 +811,7 @@ export class MailClientMinigame extends SocialOverlayScene {
             carryDraft: extra.carryDraft || null,
             inkMode: (c) => contactMode(c, this.globals),
             ink: this._inkApi(),
+            carriedFrom: extra.carriedFrom || null,
             inkChoice: Number.isInteger(extra.inkChoice) ? extra.inkChoice : null,
             onInkSent: (res, contact) => this._onInkSent(res, contact),
             meterDefault: this.config.showRedFlagMeter === true,
@@ -1115,12 +1120,18 @@ export class MailClientMinigame extends SocialOverlayScene {
         action?.focus?.();
     }
 
-    /** Clear the saved draft for the open account (P1-T: a send resets the composer). */
+    /**
+     * Clear the saved draft for the open account (P1-T: a send resets the composer), and for the
+     * account a carried draft came from (55): the message it held has gone.
+     */
     _clearDraft() {
         const id = this.account?.id;
         if (!id) return;
-        if (this.scheduler?.setDraft) this.scheduler.setDraft(id, null);
-        else if (this.mailState.drafts) delete this.mailState.drafts[id];
+        const from = this.composer?.carriedFrom;
+        for (const k of (typeof from === 'string' && from && from !== id ? [id, from] : [id])) {
+            if (this.scheduler?.setDraft) this.scheduler.setDraft(k, null);
+            else if (this.mailState.drafts) delete this.mailState.drafts[k];
+        }
     }
 
     _dismissChecklist() {
