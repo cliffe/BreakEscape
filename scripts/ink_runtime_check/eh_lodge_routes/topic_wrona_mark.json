@@ -1,0 +1,12 @@
+{"globals":{"lodge_topic_mode":true},
+ "steps":[
+ {"note":"wrona, topic mode: the story mark, greyed until found, then talked through once"},
+ {"talk":"wrona","knot":"hub","picks":[]},
+ {"said":["[choice] About something you found"],"notSaid":["[choice] Your tablet PIN"]},
+ {"set":{"tc_mark_ded_l_wrona":true}},
+ {"talk":"wrona","knot":"hub","picks":["tablet PIN"]},
+ {"said":["My birthday and the day I got my licence","numbers with no story to them"]},
+ {"talk":"wrona","knot":"hub","reload":"page","picks":[]},
+ {"notSaid":["[choice] Your tablet PIN","[choice] About something you found"]},
+ {"maxRun":9}
+]}
