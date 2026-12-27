@@ -128,12 +128,12 @@ v_logger = { 'type' => 'keylogger', 'name' => 'Keylogger', 'sprite' => 'keylogge
              'observations' => 'A small plug that goes between a keyboard and its computer and records what is typed.' }
 v_gun = { 'type' => 'revolver', 'name' => 'Revolver', 'takeable' => true, 'observations' => 'An old six-shot revolver.' }
 v_roles = [
-  ['examiner', 'Forensic examiner', 'A pick set that opens small locks, and a print kit that shows which keys on a keypad get pressed.',
+  ['examiner', 'Forensic examiner', 'A pick set that opens small locks, and a print kit that shows which keys on a keypad have been pressed.',
    [v_pick.merge('id' => 's_role_pick', 'puzzle_graph_unlocks' => %w[conor_toolbox joan_drawer footlocker_dev footlocker_joan footlocker_conor footlocker_luis footlocker_beatrix]),
     v_prints.merge('id' => 's_role_prints')]],
   ['technician', 'Technician', 'Two keyloggers. Plug one into a keyboard lead and it records the next password typed on that computer.',
    [v_logger.merge('id' => 's_role_logger_a'), v_logger.merge('id' => 's_role_logger_b')]],
-  ['con_artist', 'Con artist', 'A knack for getting the crew to hand things over, and a copier that copies key cards.',
+  ['con_artist', 'Con artist', 'A knack for getting the crew to hand things over, and a copier for key cards.',
    [{ 'type' => 'rfid_cloner', 'id' => 's_role_copier', 'name' => 'Card copier', 'sprite' => 'rfid_cloner', 'takeable' => true,
       'saved_cards' => [], 'observations' => 'A handheld copier for key cards.' }]],
   ['private_eye', 'Private eye', 'A six-shot revolver that puts someone down from across a room, and a print kit.',
@@ -735,7 +735,7 @@ end
               name = v_first[s]
               [['beaten', 'value === true', "#{name} was one of them. Good call.", {}],
                ['wronged', 'value === true && globalVars.s_handler_first_wrong === true',
-                "#{name} wasn't one of them either. That's more than one innocent person now. Stop and go through the casebook.", {}],
+                "#{name} wasn't one of them either. Stop and go through the casebook.", {}],
                ['wronged', 'value === true && globalVars.s_handler_first_wrong !== true',
                 "#{name} wasn't one of them. Check the casebook before you go for anyone else.",
                 { 'setGlobal' => { 's_handler_first_wrong' => true } }]].map { |k, condition, text, extra|
@@ -746,12 +746,12 @@ end
             { "eventPattern": "game_loaded", "condition": "globalVars.s_call_answered === true && globalVars.pq_last_bell !== true", "setGlobal": { "s_fight_hold": false } },
             { "eventPattern": "game_loaded", "condition": "globalVars.s_briefing_done === true && globalVars.pq_last_bell !== true", "setGlobal": { "s_fight_hold": false } },
             { "eventPattern": "global_variable_changed:s_gun_warned", "condition": "value === true", "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "message": "That revolver has six rounds, and there are no more at sea. A shot accuses whoever it hits and nobody else. Don't fire on a hunch." } },
+              "sendTimedMessage": { "delay": 1000, "message": "That revolver has six rounds, and you won't get more at sea. A shot accuses only the person it hits. Don't fire on a hunch." } },
 <%# Kits: Dev, Joan and Conor are alone in their rooms when shot, so the handler says it. The mess pair bark (v_shot_barks). %>
-            <%= { 'dev' => 'You shot Dev at the wheel. Somebody else had better know how to steer.',
-                  'joan' => 'You shot Joan in her own engine room. I hope you were sure.',
-                  'conor' => "You shot Conor. The radio's all yours now. You'd better be right." }.map { |s, text|
-                  { 'eventPattern' => "npc_shot:#{s}", 'onceOnly' => true, 'sendTimedMessage' => { 'delay' => 1500, 'message' => text } }.to_json }.join(",\n            ") %>,
+            <%= { 'dev' => 'You shot Dev at the wheel. Somebody else will have to steer.',
+                  'joan' => 'You shot Joan in her own engine room.',
+                  'conor' => "You shot Conor. The radio's all yours now." }.map { |s, text|
+                  { 'eventPattern' => "npc_shot:#{s}", 'onceOnly' => true, 'sendTimedMessage' => { 'delay' => 300,'message' => text } }.to_json }.join(",\n            ") %>,
             { "eventPattern": "global_variable_changed:s_mess_pc_captured", "condition": "value === true", "onceOnly": true,
               "actions": [ { "type": "hint", "title": "Keylogger", "message": "Your keylogger on the mess PC caught Beatrix's sign-in." } ] },
 <%# Laptop slice: a wrong technique on a target's real weakness warns once, then closes that weakness (fixedIf). Shut row first. Never "switched off": a keyboard sign-in still lets a remote session open. %>
