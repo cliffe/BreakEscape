@@ -1,0 +1,6 @@
+{ "steps": [
+  {"note":"kits: the opening call's first line marks the call answered, even if it is shut at once"},
+  {"expect":{"s_call_answered":false}},
+  {"talk":"handler","knot":"opening_call","picks":[],"cutAfter":1},
+  {"expect":{"s_call_answered":true,"s_briefing_done":false}}
+] }
