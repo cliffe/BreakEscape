@@ -1894,8 +1894,40 @@ export class ContainerMinigame extends MinigameScene {
         
         // Set up event listeners
         this.setupEventListeners();
+
+        this.mountBreakInPicker();
     }
-    
+
+    /**
+     * Topic clues (plan B 5.5): when this object is a suspect's unspent break-in, "Look for:" goes at the
+     * top. Checked inline first, so a scenario without topicClues never loads the picker module.
+     */
+    mountBreakInPicker() {
+        if (this.mode === 'npc') return;
+        const ded = window.gameScenario?.social?.deduction;
+        const id = this.containerItem?.scenarioData?.id;
+        let view = null;
+        try { view = typeof window.deductionRuntime?.topicClues === 'function' ? window.deductionRuntime.topicClues() : null; } catch (e) { view = null; }
+        view = view || ded?.topicClues;
+        const breakIns = view?.breakIns;
+        if (!id || !breakIns || typeof breakIns !== 'object') return;
+        if (!Object.values(breakIns).some((b) => b && b.object === id && b.used !== true)) return;
+        import('../helpers/breakin-picker.js').then((P) => {
+            if (this.screenGone() || !this.gameContainer) return;
+            const suspect = P.breakInSuspectFor(id, view);
+            if (!suspect || this.gameContainer.querySelector('.breakin-picker')) return;
+            const host = this.gameContainer.querySelector('.container-minigame') || this.gameContainer;
+            P.mountBreakInPicker(host, {
+                suspect,
+                view,
+                slots: ded?.slots,
+                held: window.gameState?.globalVariables || {},
+                strings: P.pickerStrings(ded?.strings),
+                runtime: window.deductionRuntime
+            });
+        }).catch((e) => console.warn('Break-in picker failed to load:', e));
+    }
+
     createNPCUI() {
         // NPC mode - show NPC avatar and offer items
         let avatarHtml = '';

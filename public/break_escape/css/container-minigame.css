@@ -1840,3 +1840,55 @@ button.laptop-net:focus-visible { outline: 2px solid #00ff00; outline-offset: 2p
 }
 
 /* The frame's rules are in css/pc-monitor.css with the rest of the bezel. */
+
+/* Break-in picker (topic clues, plan B 5.5; js/minigames/helpers/breakin-picker.js): "Look for:" and one
+   button per topic at the top of the opened object. Pixel-art UI rule: 2px borders, no radius, pixel fonts.
+   Greyed topics keep their click (aria-disabled), as the chat's greyed choices. */
+.breakin-picker {
+    margin: 0 0 12px;
+    padding: 8px;
+    border: 2px solid #8a8f9c;
+    border-radius: 0;
+    background: rgba(10, 12, 18, 0.85);
+}
+
+.breakin-picker .breakin-heading {
+    margin: 0 0 8px;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    line-height: 16px;
+}
+
+.breakin-picker .breakin-choices {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.breakin-picker .breakin-choice {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    width: 100%;
+    text-align: left;
+    border-radius: 0;
+    font-family: 'GNF', monospace;
+}
+
+.breakin-picker .choice-kind-slot { flex: 0 0 84px; display: flex; align-items: center; gap: 4px; }
+.breakin-picker .choice-kind-icon { width: 32px; height: 32px; image-rendering: pixelated; image-rendering: crisp-edges; pointer-events: none; }
+.breakin-picker .choice-kind-word { font-family: 'Press Start 2P', monospace; font-size: 8px; line-height: 8px; white-space: nowrap; opacity: 0.75; }
+.breakin-picker .choice-kind-word::before { content: attr(data-word); }
+
+.breakin-picker .breakin-choice[data-greyed="true"] { opacity: 0.7; cursor: help; }
+.breakin-picker .breakin-choice[aria-busy="true"] { cursor: wait; }
+
+.breakin-picker .choice-nudge {
+    margin: 8px 0 0;
+    padding: 4px 8px;
+    border: 2px solid #8a8f9c;
+    border-radius: 0;
+    font-family: 'GNF', monospace;
+    font-size: 16px;
+}
