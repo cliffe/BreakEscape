@@ -245,3 +245,46 @@ test('presence bark waiting for earshot: knocked out during the wait, it is drop
         assert.deepEqual(t.m.exportTriggeredEvents(), {});
     } finally { NPCManager.EARSHOT_POLL_MS = prev; window.npcWorldBubbles = null; }
 });
+
+test('a gate refusal beside a knocked-out person is not marked answered, so the notice and hint are kept', async () => {
+    const t = setup({ eventPattern: 'door_gate_denied', bark: LINE, cooldown: 0 });
+    window.npcWorldBubbles = {
+        viewFacts: () => ({ hasSprite: true, npcRoom: 'hall', playerRoom: 'hall', dark: false, minigameOpen: false, onCamera: true }),
+        say: () => ({ setAudioMs() {} })
+    };
+    const standing = { answerFollowUp: 'HINT' };
+    t.fire(standing);
+    assert.equal(standing.answeredInView, true, 'control: standing, their bubble answers');
+    await sleep(5);
+    down.add('guard');
+    const denied = { answerFollowUp: 'HINT' };
+    t.fire(denied);
+    assert.equal(denied.answeredInView, undefined);
+    assert.equal(denied.answerFollowUpTaken, undefined);
+});
+
+test('an applyOnShow row from a knocked-out person still shows and writes its global', async () => {
+    const t = setup({ ...once, setGlobal: { alarm_raised: true }, applyOnShow: true });
+    down.add('guard');
+    t.fire();
+    await sleep(5);
+    assert.equal(heard(), 1);
+    assert.equal(gv().alarm_raised, true);
+});
+
+test('a line held behind a minigame: knocked out before release, it is not spoken and is given back', async () => {
+    const t = setup(once);
+    window.MinigameFramework = { currentMinigame: { x: 1 }, holdsBarks: () => true };
+    t.fire();
+    await sleep(5);
+    assert.equal(heard(), 0, 'held');
+    assert.equal(t.sys.deferredBarkQueue.length, 1, 'held in the bark system');
+    down.add('guard');
+    window.MinigameFramework = { currentMinigame: null };
+    await t.sys.drainDeferredBarks();
+    await sleep(20);
+    assert.equal(t.sys.deferredBarkQueue.length, 0, 'released');
+    assert.equal(heard(), 0);
+    assert.equal(t.m.triggeredEvents.get(t.key).count, 0, 'given back');
+    assert.deepEqual(t.m.exportTriggeredEvents(), {});
+});
