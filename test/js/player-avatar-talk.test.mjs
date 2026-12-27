@@ -13,8 +13,9 @@ const { playerTalkPath, V2_USING_BASE_TALK } =
     await import(pathToFileURL(join(root, 'public/break_escape/js/utils/player-avatar.js')));
 const has = (rel) => existsSync(join(root, 'public/break_escape', rel));
 
+// gun_pose_<sprite> sheets are the player's pistol poses, not characters who talk.
 test('the list matches the assets: every _v2 atlas without its own talk sheet, and only those', () => {
-    const expected = readdirSync(chars).filter(f => /_v2\.json$/.test(f)).map(f => f.replace(/\.json$/, ''))
+    const expected = readdirSync(chars).filter(f => /_v2\.json$/.test(f) && !f.startsWith('gun_pose_')).map(f => f.replace(/\.json$/, ''))
         .filter(k => !existsSync(join(chars, `${k}_talk.png`))).sort();
     assert.deepEqual([...V2_USING_BASE_TALK].sort(), expected);
 });

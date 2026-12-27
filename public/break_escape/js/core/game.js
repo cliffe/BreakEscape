@@ -74,7 +74,7 @@ import { CommandBoardRecorder } from '../minigames/command-board/command-board-t
 import { initLighting } from '../systems/lighting.js';
 import { installSeating } from '../systems/seating.js';  // Sitting on chairs (sets window.seating)
 import { installBehindWallFade } from '../systems/behind-wall-fade.js';  // Fades a south room's back wall while the player is behind it
-import { collectCharacterSprites, queueCharacterAtlases, ensureCharacterTexture } from '../systems/character-textures.js';
+import { collectCharacterSprites, queueCharacterAtlases, ensureCharacterTexture, gunAtlasKeys } from '../systems/character-textures.js';
 import { mailScheduler, flattenSavedMailState } from '../systems/mail-scheduler.js';  // Mail jobs and mailState (social missions)
 import { installTimedEmails } from '../systems/mail-ink.js';  // Ink-driven plain email: contacts' timedEmails
 import { writeGlobal as writeMailGlobal } from '../systems/global-writer.js';
@@ -2039,6 +2039,9 @@ export function preload() {
         // The format guard compares it against the header on every later engine response.
         try { setHeldFormatVersion(loaded?.formatVersion); } catch (e) { /* guard is best-effort */ }
         queueCharacterAtlases(this, collectCharacterSprites(loaded));
+        // The player's look's gun-only shot frames, only in a mission with the revolver
+        queueCharacterAtlases(this, gunAtlasKeys(loaded,
+            window.breakEscapeConfig?.playerSprite || loaded?.player?.spriteSheet || 'male_hacker_hood_v2'));
         // Animated prop sheets (candle flames) only when the scenario opts in (propAnimations)
         window.queuePropAnimationLoads?.(this, loaded);
         // Room maps (ROOM_MAPS): only the types the scenario's rooms name, in this same loader pass
@@ -2390,7 +2393,10 @@ export async function create() {
     createPlayer(this);
     installSeating(this);
     // Player poses (docs/achitechture/NPC_POSES.md): drink, use and phone frames when the player's atlas has them
-    import('../systems/player-poses.js').then(m => m.installPlayerPoses(this)).catch(e => console.warn('player poses failed', e));
+    // then the phone light in dark rooms (systems/player-torch.js), after the poses so its postupdate runs second.
+    // Lit rooms cost one property read a frame; its data loads only when a dark room first needs it.
+    import('../systems/player-poses.js').then(m => m.installPlayerPoses(this)).catch(e => console.warn('player poses failed', e))
+        .then(() => import('../systems/player-torch.js')).then(m => m.installPlayerTorch(this)).catch(e => console.warn('player light failed', e));
     // The revolver (systems/player-gun.js): only for a scenario whose case declares social.deduction.shot
     if (window.gameScenario?.social?.deduction?.shot) {
         import('../systems/player-gun.js').then(m => m.installPlayerGun(this, { facePlayerToward, stopClickToMove })).catch(e => console.warn('player gun failed', e));
