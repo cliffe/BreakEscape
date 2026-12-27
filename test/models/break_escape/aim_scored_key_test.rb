@@ -129,8 +129,8 @@ module BreakEscape
     end
 
     # Aim-level `scored: false` changes a total only in these: each scores one aim fewer than the old rule.
-    # The test_tide_* names here are tide-events demos, whose bonus aim is unscored.
-    ONE_AIM_FEWER = %w[m07_architects_gambit test_tide_caller test_tide_guest test_tide_lights test_tide_queue test_tide_sleepwalker].freeze
+    # The test_tide_* names here are tide-events demos, whose bonus aim is unscored; eh_lodge has the same hidden aim.
+    ONE_AIM_FEWER = %w[eh_lodge m07_architects_gambit test_tide_caller test_tide_guest test_tide_lights test_tide_queue test_tide_sleepwalker].freeze
 
     test 'every scenario keeps its aim and task totals, except those with an unscored aim' do
       root = Engine.root.join('scenarios')
