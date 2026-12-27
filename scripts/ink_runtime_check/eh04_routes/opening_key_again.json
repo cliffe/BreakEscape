@@ -1,0 +1,19 @@
+{
+ "steps": [
+  {"note": "opening closed early: the phone Handler repeats the two key lines once, and not after the opening is done"},
+  {"talk": "handler_here", "knot": "opening", "cutAfter": 2},
+  {"expect": {"r_call_answered": true, "r_briefing_done": false}},
+  {"talk": "handler", "knot": "start"},
+  {"offered": ["What am I looking for"]},
+  {"notOffered": ["Remind me how this works"]},
+  {"choiceCount": 4},
+  {"talk": "handler", "knot": "start", "picks": ["What am I looking for"]},
+  {"says": ["Four signs give them away. In the engine room off watch. A name on the hut's contact sheet. An errand that doesn't add up. Something wrong in the kit bag.", "Any two of those four, and they're a cultist. Find them before the muster."]},
+  {"expect": {"hx_key_told": true}},
+  {"offered": ["Remind me how this works"]},
+  {"notOffered": ["What am I looking for"]},
+  {"set": {"hx_key_told": false, "r_briefing_done": true}},
+  {"talk": "handler", "knot": "start", "reload": "wipe"},
+  {"notOffered": ["What am I looking for"]}
+ ]
+}

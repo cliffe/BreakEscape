@@ -31,7 +31,7 @@
    }
   },
   {
-   "note": "the opening call marks itself answered, which lifts the hold on fights when it closes"
+   "note": "the opening marks itself answered, which lifts the hold on fights when it closes"
   },
   {
    "expect": {
@@ -39,11 +39,8 @@
    }
   },
   {
-   "talk": "handler",
-   "knot": "opening_call",
-   "picks": [
-    "How do I stop him?"
-   ]
+   "talk": "handler_here",
+   "knot": "opening"
   },
   {
    "expect": {

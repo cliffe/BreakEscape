@@ -785,7 +785,7 @@ end
 <%# The Handler in person on the bridge, for the opening only (r_handler_here.ink). Hidden on the map and never talkable;
     the chat opens by itself at the start until r_briefing_done. Same voice as the phone record. %>
         { "id": "handler_here", "displayName": "Handler", "npcType": "person", "position": { "x": 5.5, "y": 4.75 },
-          "spriteSheet": "pieter_vos", "avatar": "assets/characters/pieter_vos_headshot.png",
+          "spriteSheet": "pieter_vos", "spriteVisemes": "assets/characters/pieter_vos_visemes.png", "avatar": "assets/characters/pieter_vos_headshot.png",
           "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." },
           "storyPath": <%= v_ink.call('handler_here').to_json %>, "currentKnot": "start", "nonCombatant": true, "staff": false,
           "behavior": { "initiallyHidden": true },

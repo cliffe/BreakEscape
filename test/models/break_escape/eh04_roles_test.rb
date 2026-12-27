@@ -238,9 +238,14 @@ module BreakEscape
       assert_equal false, data['globalVariables']['r_call_answered']
       close = trigger('t_r_hold_on_close')
       assert_equal 'conversation_closed:handler', close['on']
-      assert_equal false, close['once']
-      assert_includes close['condition'], 'r_call_answered'
-      assert_equal [{ 'type' => 'set_global', 'key' => 'r_fight_hold', 'value' => false }], close['actions']
+      here_close = trigger('t_r_hold_on_here_close')
+      assert_equal 'conversation_closed:handler_here', here_close['on']
+      [close, here_close].each do |t|
+        assert_equal false, t['once']
+        assert_includes t['condition'], 'r_call_answered'
+        assert_equal [{ 'type' => 'set_global', 'key' => 'r_fight_hold', 'value' => false }], t['actions']
+      end
+      assert_equal close['condition'], here_close['condition']
       lifts = maps_on('game_loaded').select { |m| m['setGlobal'].to_h.key?('r_fight_hold') }
       assert_equal [%w[r_call_answered], %w[cap_rules_told]],
                    lifts.map { |m| m['condition'].scan(/r_call_answered|cap_rules_told/) }
@@ -251,7 +256,20 @@ module BreakEscape
       end
       bell = trigger('t_pq_last_bell')
       assert_equal({ 'type' => 'set_global', 'key' => 'r_fight_hold', 'value' => true }, bell['actions'].first)
-      assert_ink(/=== opening_call ===\n(?:\s*\/\/[^\n]*\n)*~ r_call_answered = true/, ink('r_handler'))
+      assert_ink(/=== opening ===\n(?:\s*\/\/[^\n]*\n)*~ r_call_answered = true/, ink('r_handler_here'))
+    end
+
+    test 'the opening is the Handler in person: a hidden contact on the bridge that opens by itself until the briefing is done' do
+      here = npc('handler_here')
+      assert_equal 'person', here['npcType']
+      assert_equal true, here.dig('behavior', 'initiallyHidden')
+      assert_equal true, here['nonCombatant']
+      assert_equal npc('handler')['voice'], here['voice']
+      assert_equal({ 'delay' => 1500, 'waitForEvent' => 'game_loaded', 'targetKnot' => 'opening', 'skipIfGlobal' => 'r_briefing_done' },
+                   here['timedConversation'])
+      assert_nil npc('handler')['timedConversation']
+      assert_equal false, data['globalVariables']['r_briefing_done']
+      assert_includes data['rooms']['bridge']['npcs'].map { |n| n['id'] }, 'handler_here'
     end
 
     test 'a shot at Hamid gets a text, and each other suspect has a crewmate in the room who speaks up' do

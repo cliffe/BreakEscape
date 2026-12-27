@@ -1,15 +1,15 @@
 {
  "steps": [
-  { "note": "opening call: three lines, one choice, five lines, then the call closes" },
-  { "talk": "handler", "knot": "opening_call" },
-  { "lines": { "*": 3, "Handler": 3 } },
-  { "choiceCount": 1 },
-  { "offered": ["How do I stop him?"] },
-  { "talk": "handler", "knot": "opening_call", "picks": ["How do I stop him?"] },
-  { "lines": { "*": 8, "Handler": 8 } },
-  { "choiceCount": 0 },
-  { "note": "the text thread afterwards" },
-  { "talk": "handler", "knot": "start" },
-  { "offered": ["Where do I start?", "(Close.)"] }
+  {"note": "the opening on the bridge: no choices, ends at the casebook and sets r_briefing_done"},
+  {"expect": {"r_call_answered": false, "r_briefing_done": false}},
+  {"talk": "handler_here", "knot": "opening"},
+  {"choiceCount": 0},
+  {"says": ["This is R'lyeh.", "Four signs give them away.", "Any two of those four, and they're a cultist. Find them before the muster.", "The four signs are in your casebook."]},
+  {"expect": {"r_call_answered": true, "r_briefing_done": true}},
+  {"tags": {"trigger_minigame:case-file mode=deduction": 1, "exit_conversation": 1}},
+  {"note": "the text thread afterwards: no key offer once the opening is done"},
+  {"talk": "handler", "knot": "start"},
+  {"offered": ["Where do I start?", "Remind me how this works.", "(Close.)"]},
+  {"notOffered": ["What am I looking for"]}
  ]
 }

@@ -1,0 +1,10 @@
+{
+ "steps": [
+  {"note": "reload part-way through the opening: it plays again from the start and only the last step sets the global"},
+  {"talk": "handler_here", "knot": "opening", "cutAfter": 4},
+  {"expect": {"r_briefing_done": false, "r_call_answered": true}},
+  {"talk": "handler_here", "knot": "opening", "reload": "page"},
+  {"says": ["SAFETYNET had you aboard the Orme", "The four signs are in your casebook."]},
+  {"expect": {"r_briefing_done": true}}
+ ]
+}
