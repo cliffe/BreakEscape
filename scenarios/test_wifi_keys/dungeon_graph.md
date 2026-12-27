@@ -2,9 +2,9 @@
 
 # test_wifi_keys — Scenario Graph Reference
 
-TEST: found Wi-Fi keys.
+TEST: found Wi-Fi passwords.
 
-Two access points in reception ask for a key. One key is on a note on the desk, one on a card on the wall. A second note holds the key of the store room's network, next door. Each key you find appears in the capture log and as a tile on the Join screen. Nothing to win.
+Two access points in reception ask for a Wi-Fi password. One password is on a note on the desk, one on a card on the wall. A second note holds the Wi-Fi password for the store room next door, and a sticker repeats the guest one. Each Wi-Fi password you find appears in the capture log and as a tile on the Join screen. Nothing to win.
 
 ## Scenario Statistics
 
@@ -16,7 +16,7 @@ Two access points in reception ask for a key. One key is on a note on the desk, 
 | Physical locks | 3 |
 | AND-gate convergences | 0 |
 | Rooms | 5 |
-| Puzzle graph nodes / edges | 14 / 16 |
+| Puzzle graph nodes / edges | 15 / 18 |
 | Story graph nodes / edges | 1 / 0 |
 
 ## Critical Path
@@ -76,6 +76,7 @@ flowchart TD
   net_wk_guest("Harbour guest Wi-Fi<br/>Network")
   wifikey_wk_guest{"Wi-Fi key<br/>(Harbour Guest)"}
   clue_wk_guest_note{"Guest Wi-Fi note"}
+  clue_wk_guest_sticker{"Desk sticker"}
   wifiap_wk_staff_ap["Staff access point<br/>Wi-Fi access point"]
   net_wk_staff("Harbour staff Wi-Fi<br/>Network")
   wifikey_wk_staff{"Wi-Fi key<br/>(Harbour Staff)"}
@@ -90,6 +91,8 @@ flowchart TD
   wifiap_wk_guest_ap --> net_wk_guest
   reception --> clue_wk_guest_note
   clue_wk_guest_note --> wifikey_wk_guest
+  reception --> clue_wk_guest_sticker
+  clue_wk_guest_sticker --> wifikey_wk_guest
   wifikey_wk_guest --> wifiap_wk_guest_ap
   reception --> wifiap_wk_staff_ap
   wifiap_wk_staff_ap --> net_wk_staff
@@ -106,7 +109,7 @@ flowchart TD
   class wifiap_wk_guest_ap,wifiap_wk_staff_ap,wifiap_wk_store_ap lock
   class reception,net_wk_guest,net_wk_staff,store,net_wk_store room
   class wifikey_wk_guest,wifikey_wk_staff,wifikey_wk_store key
-  class clue_wk_guest_note,clue_wk_staff_card,clue_wk_store_note item
+  class clue_wk_guest_note,clue_wk_guest_sticker,clue_wk_staff_card,clue_wk_store_note item
   class node_start start
 ```
 
@@ -132,7 +135,7 @@ flowchart TD
   classDef critical  fill:#2a1500,stroke:#ffaa00,color:#ffdd88
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
-  aim_wifi_keys{{"Find the keys and join"}}
+  aim_wifi_keys{{"Find the Wi-Fi passwords and join"}}
 
 
   class aim_wifi_keys aim
@@ -168,6 +171,7 @@ flowchart TD
   net_wk_guest("Harbour guest Wi-Fi<br/>Network")
   wifikey_wk_guest{"Wi-Fi key<br/>(Harbour Guest)"}
   clue_wk_guest_note{"Guest Wi-Fi note"}
+  clue_wk_guest_sticker{"Desk sticker"}
   wifiap_wk_staff_ap["Staff access point<br/>Wi-Fi access point"]
   net_wk_staff("Harbour staff Wi-Fi<br/>Network")
   wifikey_wk_staff{"Wi-Fi key<br/>(Harbour Staff)"}
@@ -177,12 +181,14 @@ flowchart TD
   net_wk_store("Store room Wi-Fi<br/>Network")
   wifikey_wk_store{"Wi-Fi key<br/>(Harbour Store)"}
   clue_wk_store_note{"Store room note"}
-  aim_wifi_keys{{"Find the keys and join"}}
+  aim_wifi_keys{{"Find the Wi-Fi passwords and join"}}
 
   reception --> wifiap_wk_guest_ap
   wifiap_wk_guest_ap --> net_wk_guest
   reception --> clue_wk_guest_note
   clue_wk_guest_note --> wifikey_wk_guest
+  reception --> clue_wk_guest_sticker
+  clue_wk_guest_sticker --> wifikey_wk_guest
   wifikey_wk_guest --> wifiap_wk_guest_ap
   reception --> wifiap_wk_staff_ap
   wifiap_wk_staff_ap --> net_wk_staff
@@ -199,7 +205,7 @@ flowchart TD
   class wifiap_wk_guest_ap,wifiap_wk_staff_ap,wifiap_wk_store_ap lock
   class reception,net_wk_guest,net_wk_staff,store,net_wk_store room
   class wifikey_wk_guest,wifikey_wk_staff,wifikey_wk_store key
-  class clue_wk_guest_note,clue_wk_staff_card,clue_wk_store_note item
+  class clue_wk_guest_note,clue_wk_guest_sticker,clue_wk_staff_card,clue_wk_store_note item
   class aim_wifi_keys aim
   class node_start start
 ```
@@ -270,8 +276,9 @@ flowchart TD
   rc_wk_guest_note_3{"Guest Wi-Fi note"}
   rc_wk_staff_card_4{"Staff Wi-Fi card"}
   rc_wk_store_note_5{"Store room note"}
-  rc_player_laptop_6{"Your laptop"}
-  rc_wk_store_ap_7{"Store room access point"}
+  rc_wk_guest_sticker_6{"Desk sticker"}
+  rc_player_laptop_7{"Your laptop"}
+  rc_wk_store_ap_8{"Store room access point"}
 
   reception --> store
   reception --> rc_wk_guest_ap_1
@@ -279,10 +286,11 @@ flowchart TD
   reception --> rc_wk_guest_note_3
   reception --> rc_wk_staff_card_4
   reception --> rc_wk_store_note_5
-  reception --> rc_player_laptop_6
-  store --> rc_wk_store_ap_7
+  reception --> rc_wk_guest_sticker_6
+  reception --> rc_player_laptop_7
+  store --> rc_wk_store_ap_8
 
   class reception,store room
-  class rc_wk_guest_ap_1,rc_wk_staff_ap_2,rc_wk_guest_note_3,rc_wk_staff_card_4,rc_wk_store_note_5,rc_player_laptop_6,rc_wk_store_ap_7 item
+  class rc_wk_guest_ap_1,rc_wk_staff_ap_2,rc_wk_guest_note_3,rc_wk_staff_card_4,rc_wk_store_note_5,rc_wk_guest_sticker_6,rc_player_laptop_7,rc_wk_store_ap_8 item
   class node_start start
 ```

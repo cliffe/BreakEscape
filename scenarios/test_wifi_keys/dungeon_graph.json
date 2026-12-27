@@ -33,6 +33,12 @@
       "optional": false
     },
     {
+      "id": "clue_wk_guest_sticker",
+      "label": "Desk sticker",
+      "kind": "item",
+      "optional": false
+    },
+    {
       "id": "wifiap_wk_staff_ap",
       "label": "Staff access point<br/>Wi-Fi access point",
       "kind": "lock",
@@ -105,6 +111,16 @@
     },
     {
       "from": "clue_wk_guest_note",
+      "to": "wifikey_wk_guest",
+      "soft": false
+    },
+    {
+      "from": "reception",
+      "to": "clue_wk_guest_sticker",
+      "soft": false
+    },
+    {
+      "from": "clue_wk_guest_sticker",
       "to": "wifikey_wk_guest",
       "soft": false
     },

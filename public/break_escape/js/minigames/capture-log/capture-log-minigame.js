@@ -33,7 +33,7 @@ import { buildSignInRow } from './signin-rows.js';
 import { MORE_BELOW_TEXT } from '../../utils/more-below.js';
 import { scrollOnWhenTapped } from '../../utils/scroll-cue.js';
 import {
-    SIGNINS_HEADING, CAPTURES_HEADING, HASHES_HEADING, HASHES_BANNER_TEXT, SIGNINS_BANNER_TEXT, CAPTURES_ROWS_BANNER_TEXT
+    SIGNINS_HEADING, WIFI_ROWS_HEADING, CAPTURES_HEADING, HASHES_HEADING, HASHES_BANNER_TEXT, SIGNINS_BANNER_TEXT, CAPTURES_ROWS_BANNER_TEXT
 } from '../../utils/remote-host-text.js';
 
 export const SCENE_TYPE = 'capture-log';
@@ -483,9 +483,14 @@ export class CaptureLogMinigame extends MinigameScene {
         };
 
         const signInRow = (r) => buildSignInRow(r).row;
-        appendSection('signins', SIGNINS_HEADING, sections.signins, signInRow,
+        // Found Wi-Fi passwords sit under their own heading, with no banner: the Sign-ins one
+        // speaks of captured sign-ins, so it shows only over rows of that list
+        const isWifi = (r) => Array.isArray(r.kinds) && r.kinds.includes('wifi_key');
+        const signins = sections.signins.filter((r) => !isWifi(r));
+        appendSection('signins', SIGNINS_HEADING, signins, signInRow,
             reveal ? SIGNINS_BANNER_TEXT
-                : captureBannerText(false, sections.signins.some((r) => Array.isArray(r.kinds) && r.kinds.includes('cracked'))));
+                : captureBannerText(false, signins.some((r) => Array.isArray(r.kinds) && r.kinds.includes('cracked'))));
+        appendSection('wifi', WIFI_ROWS_HEADING, sections.signins.filter(isWifi), signInRow);
         appendSection('hashes', HASHES_HEADING, sections.hashes, signInRow, HASHES_BANNER_TEXT);
         appendSection('captures', CAPTURES_HEADING, sections.captures, signInRow, CAPTURES_ROWS_BANNER_TEXT);
         appendSection('sessions', 'Sessions', sections.sessions, (row) => this.sessionRow(row));

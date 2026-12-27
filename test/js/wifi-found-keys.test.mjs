@@ -182,7 +182,9 @@ test('found keys show as tiles labelled by where, every key, none marked', async
     assert.equal(box.getAttribute('role'), 'group');
     assert.deepEqual(tiles().map((t) => t.textContent), ['Desk note', 'Sticky note', 'Capture']);
     assert.deepEqual(tiles().map((t) => t.getAttribute('aria-label')), [
-        'Fill in the key found in Desk note', 'Fill in the key found in Sticky note', 'Fill in the key found in Capture']);
+        'Fill in the Wi-Fi password found in Desk note', 'Fill in the Wi-Fi password found in Sticky note', 'Fill in the Wi-Fi password found in Capture']);
+    assert.equal(q('.wifi-key-tiles-heading').textContent, 'Wi-Fi passwords you found');
+    assert.equal(box.getAttribute('aria-label'), 'Wi-Fi passwords you found');
     assert.ok(tiles().every((t) => t.type === 'button'));
     assert.ok(!box.innerHTML.includes(desk.secret) && !box.innerHTML.includes('HB-Staff'), 'no key or network in the markup');
     assert.equal(box.compareDocumentPosition(q('#submit-password')) & 4, 4, 'the tiles come before Submit (tab order)');

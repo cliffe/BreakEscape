@@ -265,9 +265,10 @@ export const CAPTURE_TAG_TEXT = Object.freeze({
 
 // Found Wi-Fi keys: the capture log row's line, and the Join screen's tiles (password minigame)
 export const wifiFoundInLine = (where) => `Found in: ${where}`;
-export const WIFI_TILES_HEADING = 'Keys you found';
-export const WIFI_TILES_GROUP_LABEL = 'Wi-Fi keys you found';
-export const wifiTileAriaLabel = (where) => `Fill in the key found in ${where}`;
+export const WIFI_TILES_HEADING = 'Wi-Fi passwords you found';
+export const WIFI_ROWS_HEADING = WIFI_TILES_HEADING; // the capture log's own section
+export const WIFI_TILES_GROUP_LABEL = 'Wi-Fi passwords you found';
+export const wifiTileAriaLabel = (where) => `Fill in the Wi-Fi password found in ${where}`;
 
 /** A row's filled kind tag: a TAG_TEXT kind (captured, in_file, ...) or a capture tag (pin, ...). */
 export const rowKindName = (kind) => TAG_TEXT[kind]?.full || CAPTURE_TAG_TEXT[kind]?.full || String(kind || '');

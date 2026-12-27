@@ -1027,3 +1027,25 @@ test('review d: a filed session row in the log drops "Open it from the capture l
     assert.ok(row, 'the session is listed');
     assert.equal(row.line, 'A remote desktop through the drop box.');
 });
+
+test('found Wi-Fi passwords have their own heading; the sign-in banner shows only with a captured sign-in', async () => {
+    const headings = () => [...device().root.querySelectorAll('.capture-log-heading')].map((h) => h.textContent);
+    const bannerOf = (section) => device().root.querySelector(`[data-section="${section}"] .capture-log-banner`)?.textContent ?? null;
+    for (const captured of [false, true]) {
+        const g = await wifiGame();
+        window.gameScenario.social = {}; // not revealing: the awareness banner
+        if (captured) window.gameState.globalVariables.se_captures = { hampshire: structuredClone(CAPTURES.hampshire) };
+        g.find([WK]);
+        window.eventDispatcher.emit('note_added', {});
+        await until(() => badge() !== null && api.wifiCalls === 2);
+        await openDevice();
+        await until(() => keysIn('wifi').length === 1);
+        assert.deepEqual(keysIn('wifi'), [`wifi:${WK.id}`]);
+        assert.equal(bannerOf('wifi'), null);
+        assert.equal(keysIn('signins').includes(`wifi:${WK.id}`), false);
+        assert.deepEqual(headings(), captured ? ['Sign-ins', 'Wi-Fi passwords you found'] : ['Wi-Fi passwords you found']);
+        if (captured) assert.match(bannerOf('signins'), /^A sign-in was captured here\./);
+        else assert.equal(device().root.textContent.includes('A sign-in was captured here'), false);
+        closeDevice();
+    }
+});

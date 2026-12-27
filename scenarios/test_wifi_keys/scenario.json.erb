@@ -1,7 +1,7 @@
 {
   "scenario_id": "test_wifi_keys",
-  "scenario_name": "Test: Found Wi-Fi keys",
-  "scenario_brief": "TEST: found Wi-Fi keys.\n\nTwo access points in reception ask for a key. One key is on a note on the desk, one on a card on the wall. A second note holds the key of the store room's network, next door. Each key you find appears in the capture log and as a tile on the Join screen. Nothing to win.",
+  "scenario_name": "Test: Found Wi-Fi passwords",
+  "scenario_brief": "TEST: found Wi-Fi passwords.\n\nTwo access points in reception ask for a Wi-Fi password. One password is on a note on the desk, one on a card on the wall. A second note holds the Wi-Fi password for the store room next door, and a sticker repeats the guest one. Each Wi-Fi password you find appears in the capture log and as a tile on the Join screen. Nothing to win.",
   "endGoal": "Engine test. No win condition.",
   "version": "1.0",
   "show_scenario_brief": "never",
@@ -28,12 +28,12 @@
   "objectives": [
     {
       "aimId": "wifi_keys",
-      "title": "Find the keys and join",
+      "title": "Find the Wi-Fi passwords and join",
       "description": "Test only.",
       "status": "active",
       "order": 0,
       "tasks": [
-        { "taskId": "wk_join", "title": "Join a keyed network with a found key", "type": "custom", "status": "active" }
+        { "taskId": "wk_join", "title": "Get onto the Wi-Fi with a password you found", "type": "unlock_object", "targetObject": "wk_guest_ap", "status": "active" }
       ]
     }
   ],
@@ -67,7 +67,7 @@
           "network": "wk_guest",
           "ssid": "Harbour Guest",
           "wifiSignal": 4,
-          "observations": "The guest access point. It asks for a key."
+          "observations": "The guest access point. It asks for a Wi-Fi password."
         },
         {
           "type": "pc",
@@ -80,7 +80,7 @@
           "network": "wk_staff",
           "ssid": "Harbour Staff",
           "wifiSignal": 3,
-          "observations": "The staff access point. It asks for a key."
+          "observations": "The staff access point. It asks for a Wi-Fi password."
         },
         {
           "type": "notes1",
@@ -89,7 +89,7 @@
           "position": { "x": 3.5, "y": 4.5 },
           "takeable": true,
           "readable": true,
-          "text": "Harbour Guest Wi-Fi\nKey: Gull-Harbour-58\nPlease ask at the desk if it stops working.",
+          "text": "Harbour Guest Wi-Fi\nWi-Fi password: Gull-Harbour-58\nPlease ask at the desk if it stops working.",
           "observations": "A note left on the desk for visitors."
         },
         {
@@ -101,7 +101,7 @@
           "readable": true,
           "readDisplay": "gameDisplay",
           "addToNotes": false,
-          "text": "Staff only. Network key: Anchor-Staff-31",
+          "text": "Staff only. Wi-Fi password: Anchor-Staff-31",
           "observations": "A card pinned under the staff access point. It does not say which network."
         },
         {
@@ -111,8 +111,18 @@
           "position": { "x": 6.5, "y": 4.5 },
           "takeable": true,
           "readable": true,
-          "text": "Store room Wi-Fi is back on. Key: Tern-Store-93",
+          "text": "Store room Wi-Fi is back on. Wi-Fi password: Tern-Store-93",
           "observations": "A note about the store room, next door."
+        },
+        {
+          "type": "notes1",
+          "id": "wk_guest_sticker",
+          "name": "Desk sticker",
+          "position": { "x": 2.5, "y": 4.5 },
+          "takeable": true,
+          "readable": true,
+          "text": "Visitors, the Wi-Fi password is Gull-Harbour-58",
+          "observations": "A sticker peeling off the desk."
         },
         {
           "type": "laptop",
