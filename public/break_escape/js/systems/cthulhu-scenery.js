@@ -11,6 +11,9 @@
 export const BEAT3 = Object.freeze({ ms: 5000, shut: 2100, sink: 2600, gone: 4100 });
 
 export const SCENERY = Object.freeze({
+    // The run deck's port rail, room-local [y, x] (measured off the room picture: the rail is 8 px outside the yellow
+    // line); starboard mirrors it. A slam's limb comes over the rail here.
+    rail: Object.freeze([[48, 238], [64, 179], [80, 140], [96, 108], [112, 90], [128, 74], [144, 67], [160, 60]]),
     // Camera framing (game px). At 844x390 with the player at the wheel, the waterline sits at lineY. Desktop views
     // show as much of him as fits, clamped so the player stays hudClearPx above the bottom HUD.
     framing: Object.freeze({

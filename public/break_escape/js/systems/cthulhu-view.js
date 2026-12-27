@@ -68,6 +68,9 @@ function reducedMotionNow() {
     try { return window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true; } catch (e) { return false; }
 }
 
+/** A landed slam's limb (ms after the slam): down by dropMs, lies to lieTo, dragged back over the rail by dragTo. */
+const IMPACT = Object.freeze({ dropMs: 90, lieTo: 400, dragTo: 700, goneMs: 700 });
+
 export function createCthulhuView(scene, cfg, opts = {}) {
     const reduced = opts.reducedMotion ?? reducedMotionNow();
     const C = PICTURE.colours;
@@ -80,6 +83,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
     let recoilAt = -1, hitFlashAt = -1, runningUp = false, beatN = 0, beatAt = 0, endAt = -1;
     const slams = new Map();   // slam -> { at, g }
     let horns = [];            // { x, y, at }
+    let impacts = [];          // { s, at }: a landed slam's limb, drawn for IMPACT.goneMs
     let riseLayer = null;
 
     const d0 = depth();
@@ -108,6 +112,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
     const sinkMask = sinkShape?.createGeometryMask?.() ?? null;
     let sunk = false, turn = 0;
     const deck = scene.add.graphics().setDepth(d0 + 0.0003);  // shadows and tips on the deck (under people)
+    const limb = scene.add.graphics().setDepth(d0 + 0.0004);  // a landed slam's limb, put over the player as drawn
     const fog = scene.add.graphics().setDepth(d0 + 0.00029);  // the ending's fog, under them; kept between updates
 
     const now = () => (typeof opts.now === 'function' ? opts.now() : scene.time?.now ?? Date.now());
@@ -550,49 +555,163 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         if (!reduced && hitFlashAt >= 0 && t - hitFlashAt < 120) { g.fillStyle(C.flash, 0.7); g.fillRect(cx - 400, lineY - 400, 800, 400); }
         drawScenery(o, cx, lineY, { ...gateNow, gone: n === 4 || gateNow.gone });
 
-        for (const [s, rec] of slams) {
-            const kk = Math.min(1, (t - rec.at) / (cfg.ms?.slamWarn ?? 1500));
-            drawSlamMark(s, kk);
-            const tipH = reduced ? 40 : Math.round(40 * kk);   // the tip at the rail, held still under reduced motion
-            const rx = s.side === 'port' ? o.x + 24 : o.x + (room()?.map?.widthInPixels ?? 512) - 24;
-            deck.fillStyle(C.tentacle, 1);
-            deck.fillTriangle(rx - 8, s.y + 6, rx + 8, s.y + 6, rx, s.y - tipH);
-        }
+        for (const [s, rec] of slams) drawSlamWarn(s, Math.min(1, (t - rec.at) / (cfg.ms?.slamWarn ?? 1500)), o);
+        impacts = impacts.filter((im) => t - im.at < IMPACT.goneMs);
+        limb.clear();
+        if (impacts.length) limb.setDepth((window.player?.depth ?? d0 + 0.0004) + 1);   // over the player it lands on
+        for (const im of impacts) drawImpact(im.s, t - im.at, o);
         horns = horns.filter((h) => t - h.at < 500);
-        for (const h of horns) { deck.lineStyle(2, C.foam, 1 - (t - h.at) / 500); deck.strokeCircle(h.x, h.y, 10 + (t - h.at) / 10); }
+        if (!reduced) for (const h of horns) { deck.lineStyle(2, C.foam, 1 - (t - h.at) / 500); deck.strokeCircle(h.x, h.y, 10 + (t - h.at) / 10); }
+    };
+
+    // ---- the slam: a limb's shadow reaching in from the nearer rail, then the limb itself ------------------------
+    // Hit area: the fight's square, slam.size px, centred on the mark. The club (an ellipse along the arm, CLUB.a x
+    // CLUB.b times half) covers all of it at the end of the warning and on impact: (1/1.6)^2 + (1/1.3)^2 < 1. The
+    // arm's shadow from the rail is paler: the arm is high over the deck there and nothing lands under it.
+    const CLUB = { a: 1.6, b: 1.3 };
+    const half = () => (cfg.slam?.size ?? 64) / 2;
+    const even = (v) => Math.round(v / 2) * 2;
+    const railX = (s, o) => {
+        const P = SCENERY.rail, W = room()?.map?.widthInPixels ?? 512, y = s.y - o.y;
+        let x = P[P.length - 1][1];
+        if (y <= P[0][0]) x = P[0][1];
+        else for (let i = 1; i < P.length; i++) if (y <= P[i][0]) { const [y0, x0] = P[i - 1], [y1, x1] = P[i]; x = x0 + (x1 - x0) * (y - y0) / (y1 - y0); break; }
+        return even(s.side === 'port' ? o.x + x : o.x + W - x);
+    };
+    const ellHw = (a, b, yy) => { const v = Math.abs(yy) / b; return v >= 1 ? 0 : a * Math.sqrt(1 - v * v); };
+    const armY = (s, x) => s.y + even(6 * Math.sin((x - s.x) / 30 + (s.x % 7)));   // a slow wave along the arm
+    const T = { outline: 0x13110f, dark: 0x2b3534, body: 0x445046, lit: 0x697664, shine: 0x7a8370, sucker: 0xafb6a0 };
+    const clubSpans = (cx, cy, a, b) => {
+        const out = [];
+        cy = even(cy);
+        for (let yy = -Math.ceil(b / 2) * 2; yy < b; yy += 2) { const hw = even(ellHw(a, b, yy + 1)); if (hw > 0) out.push([cy + yy, cx - hw, cx + hw]); }
+        return out;
+    };
+
+    /** Translucent rows with dithered 2 px ends (a soft edge) for the club's shadow: [y, x0, x1] spans. */
+    const ditherRows = (gr, spans, colour, a) => {
+        gr.fillStyle(colour, a);
+        for (const [y, x0, x1] of spans) if (x1 > x0) gr.fillRect(x0, y, x1 - x0, 2);
+        gr.fillStyle(colour, a * 0.45);
+        for (const [y, x0, x1] of spans) {
+            if (x1 <= x0) continue;
+            const off = (y / 2) & 1 ? 0 : 2;
+            gr.fillRect(x0 - 2 - off, y, 2, 2); gr.fillRect(x1 + off, y, 2, 2);
+        }
+        if (spans.length) {   // dotted top and bottom rows
+            for (const [y, x0, x1, d] of [[...spans[0], -2], [...spans[spans.length - 1], 2]]) for (let x = x0 + ((y / 2) & 1) * 2; x < x1; x += 4) gr.fillRect(x, y + d, 2, 2);
+        }
+    };
+
+    /** The warning, kk 0..1: the shadow on the deck (club on the mark, arm from the rail) and the limb over the rail. */
+    const drawSlamWarn = (s, kk, o) => {
+        const h = half(), rx = railX(s, o), dir = s.side === 'port' ? 1 : -1;
+        const x0 = even(s.x), y0 = even(s.y);
+        const sz = 0.55 + 0.45 * kk, ca = h * CLUB.a * sz, cb = h * CLUB.b * sz;
+        const reach = reduced ? 1 : Math.min(1, kk / 0.45);          // the arm's shadow reaches in from the rail
+        const xEnd = rx + (x0 - rx) * reach;
+        const aArm = 0.16 + 0.16 * kk, aClub = 0.3 + 0.34 * kk;
+        if ((x0 - rx) * dir > 0) {
+            deck.fillStyle(C.shadow, aArm);
+            const cols = [];
+            for (let x = rx; (xEnd - x) * dir > 0 && (x0 - x) * dir > ca; x += 2 * dir) {
+                const f = (x - rx) / (x0 - rx), th = even(24 - 8 * f) / 2, cy = armY(s, x);
+                cols.push([Math.min(x, x + 2 * dir), cy - th, cy + th]);
+            }
+            for (const [x, a, b] of cols) deck.fillRect(x, a, 2, b - a);
+            deck.fillStyle(C.shadow, aArm * 0.45);
+            for (const [x, a, b] of cols) { const off = (x / 2) & 1 ? 0 : 2; deck.fillRect(x, a - 2 - off, 2, 2); deck.fillRect(x, b + off, 2, 2); }
+        }
+        ditherRows(deck, clubSpans(x0, y0, ca, cb), C.shadow, aClub);
+        drawRailTip(s, kk, o);
+    };
+
+    /** The limb's tip curling up over the rail as the warning runs: lighter than the sea, with pale suckers. */
+    const drawRailTip = (s, kk, o) => {
+        const rx = railX(s, o), dir = s.side === 'port' ? 1 : -1;
+        const tipH = reduced ? 72 : even(28 + 44 * kk);
+        const base = even(s.y) + 12;
+        for (let i = 0; i < tipH; i += 2) {
+            const f = i / tipH, y = base - i;
+            const hw = Math.max(2, even(14 * (1 - f) + 2));
+            const cx = rx - dir * 6 + even(dir * 14 * f * f);          // from just outside the rail, curling in at the top
+            deck.fillStyle(T.outline, 1); deck.fillRect(cx - hw - 2, y, hw * 2 + 4, 2);
+            deck.fillStyle(T.lit, 1); deck.fillRect(cx - hw, y, hw * 2, 2);
+            deck.fillStyle(T.shine, 1); deck.fillRect(dir > 0 ? cx - hw : cx + hw - Math.min(4, hw), y, Math.min(4, hw), 2);   // lit outer edge
+            deck.fillStyle(T.dark, 1); deck.fillRect(dir > 0 ? cx + hw - 2 : cx - hw, y, 2, 2);
+            if (hw >= 6 && (i / 2) % 3 === 1) { deck.fillStyle(T.sucker, 1); deck.fillRect(dir > 0 ? cx + hw - 6 : cx - hw + 2, y, 4, 2); }
+        }
+        deck.fillStyle(T.outline, 1); deck.fillRect(rx - dir * 6 + even(dir * 14) - 2, base - tipH - 2, 4, 2);
     };
 
     /**
-     * Where the tentacle will land: a wet black shadow on the deck, 32 -> 64 px as the warning runs (kk 0..1).
-     * Solid rows with a ragged edge (fixed per slam, so it does not crawl), a pale wet rim so it reads apart from
-     * the dark puddles painted in the room, and two glints. Nothing in it moves except the growth, so reduced motion
-     * shows the same mark.
+     * The impact, el ms after the slam: the limb drops onto the mark from over the rail (IMPACT.dropMs), lies there
+     * with water and deck spray (to lieTo), then drags back over the rail (to dragTo). Reduced motion: it lies there,
+     * whole, to dragTo and goes, without sliding; no spray.
      */
-    const drawSlamMark = (s, kk) => {
-        const r = Math.round(16 + 16 * kk);
-        const seed = Math.round(s.x * 3 + s.y * 7);
-        const x0 = Math.round(s.x / 2) * 2, y0 = Math.round(s.y / 2) * 2;
-        const rows = [];
-        for (let yy = -r; yy < r; yy += 2) {
-            const v = (yy + 1) / r;
-            const jag = 2 * Math.floor(hash(seed + yy, 91) * 3) - 2;     // -2, 0 or +2 px, per row
-            const hw = Math.max(0, 2 * Math.round((r * Math.sqrt(Math.max(0, 1 - v * v)) * 1.15 + jag) / 2));
-            if (hw > 0) rows.push([y0 + yy, hw]);
+    const drawImpact = (s, el, o) => {
+        const h = half(), rx = railX(s, o), dir = s.side === 'port' ? 1 : -1;
+        const x0 = even(s.x), y0 = even(s.y);
+        if (reduced && el > IMPACT.dragTo) return;
+        const lift = reduced ? 0 : even(44 * Math.max(0, 1 - el / IMPACT.dropMs));
+        const back = reduced ? 0 : smooth(Math.max(0, Math.min(1, (el - IMPACT.lieTo) / (IMPACT.dragTo - IMPACT.lieTo))));
+        const out = rx - dir * 40;                                    // the limb comes in from the sea over the rail
+        const cxClub = even(x0 + (out - x0) * back);
+        const shrink = 1 - 0.6 * back, ca = h * CLUB.a * shrink, cb = h * CLUB.b * shrink;
+        if (lift > 0) ditherRows(deck, clubSpans(x0, y0, h * CLUB.a, h * CLUB.b), C.shadow, 0.64);   // its shadow as it drops
+        if (back > 0) { const a = Math.min(x0, cxClub), b = Math.max(x0, cxClub); deck.fillStyle(C.wet, 0.35 * (1 - back)); deck.fillRect(a, y0 - 10, b - a, 20); }
+        // the arm: 2 px strips from the sea to the club: outline, dark underside, body, lit top, suckers underneath
+        const y = (x) => armY(s, x) - lift;
+        for (let x = even(out); (cxClub - x) * dir > 0; x += 2 * dir) {
+            const f = Math.min(1, Math.max(0, (x - out) / (x0 - out || 1)));
+            const th = even(30 - 10 * f) / 2, cy = y(x), xx = Math.min(x, x + 2 * dir);
+            limb.fillStyle(T.outline, 1); limb.fillRect(xx, cy - th - 2, 2, th * 2 + 4);
+            limb.fillStyle(T.dark, 1); limb.fillRect(xx, cy - th, 2, th * 2);
+            limb.fillStyle(T.body, 1); limb.fillRect(xx, cy - th, 2, th * 2 - 6);
+            limb.fillStyle(T.lit, 1); limb.fillRect(xx, cy - th, 2, 4);
+            limb.fillStyle(T.shine, 1); limb.fillRect(xx, cy - th + 2, 2, 2);
+            if (((x / 2) & 3) === 0) { limb.fillStyle(T.sucker, 1); limb.fillRect(xx, cy + th - 6, 2, 4); }
         }
-        deck.fillStyle(C.wet, 0.35 + 0.25 * kk);                       // the wet rim, 2 px out from the shadow
-        for (const [y, hw] of rows) deck.fillRect(x0 - hw - 2, y, hw * 2 + 4, 2);
-        if (rows.length) { const [ya, wa] = rows[0], [yb, wb] = rows[rows.length - 1]; deck.fillRect(x0 - wa, ya - 2, wa * 2, 2); deck.fillRect(x0 - wb, yb + 2, wb * 2, 2); }
-        deck.fillStyle(C.shadow, 0.7 + 0.25 * kk);                      // the shadow, solid
-        for (const [y, hw] of rows) deck.fillRect(x0 - hw, y, hw * 2, 2);
-        deck.fillStyle(0x000000, 0.5 + 0.3 * kk);                       // a darker heart, about half the size
-        const ri = r * 0.6;
-        for (let yy = -ri; yy < ri; yy += 2) {
-            const v = (yy + 1) / ri, hw = 2 * Math.round(ri * Math.sqrt(Math.max(0, 1 - v * v)) * 1.15 / 2);
-            if (hw > 0) deck.fillRect(x0 - hw, y0 + 2 * Math.round(yy / 2), hw * 2, 2);
+        // white water where it comes up out of the sea
+        if (!reduced) { limb.fillStyle(C.foam, 0.85); for (let i = 0; i < 8; i++) limb.fillRect(even(out - dir * 2 + (hash(i + s.y, 75) - 0.5) * 10), even(y(out) - 18 + i * 5), 4, 2); }
+        // the club over the mark: the tip coiled flat, dark on its lower side
+        const cy = y0 - lift, spans = clubSpans(cxClub, cy, ca, cb);
+        limb.fillStyle(T.outline, 1);
+        for (const [yy, a, b] of spans) limb.fillRect(a - 2, yy, b - a + 4, 2);
+        if (spans.length) { const f = spans[0], z = spans[spans.length - 1]; limb.fillRect(f[1], f[0] - 2, f[2] - f[1], 2); limb.fillRect(z[1], z[0] + 2, z[2] - z[1], 2); }
+        for (const [yy, a, b] of spans) {
+            const v = (yy - even(cy)) / cb;
+            limb.fillStyle(v > 0.55 ? T.dark : T.body, 1); limb.fillRect(a, yy, b - a, 2);
         }
-        deck.fillStyle(C.wet, 0.8);                                     // two wet glints
-        deck.fillRect(x0 - Math.round(r * 0.45 / 2) * 2, y0 - Math.round(r * 0.4 / 2) * 2, 4, 2);
-        deck.fillRect(x0 + Math.round(r * 0.3 / 2) * 2, y0 + Math.round(r * 0.35 / 2) * 2, 2, 2);
+        // the tip coiled flat on the deck: a spiral groove from where the arm comes in, lit inside, suckers outside
+        const turns = 2.1, th0 = dir > 0 ? Math.PI : 0, spin = dir > 0 ? 1 : -1;
+        for (let u = 0; u < 1; u += 0.012) {
+            const th = th0 + spin * u * turns * Math.PI * 2, rr = 1 - u * 0.92;
+            const gx = cxClub + even(Math.cos(th) * ca * 0.86 * rr), gy = even(cy + Math.sin(th) * cb * 0.86 * rr);
+            limb.fillStyle(T.outline, 1); limb.fillRect(gx, gy, 2, 2);
+            const ix = cxClub + even(Math.cos(th) * ca * 0.86 * (rr - 0.07)), iy = even(cy + Math.sin(th) * cb * 0.86 * (rr - 0.07));
+            limb.fillStyle(Math.sin(th) < 0 ? T.shine : T.lit, 1); limb.fillRect(ix, iy, 2, 2);
+            if (Math.round(u * 1000) % 48 === 0 && rr > 0.3) {
+                const sx = cxClub + even(Math.cos(th) * ca * 0.86 * (rr + 0.08)), sy = even(cy + Math.sin(th) * cb * 0.86 * (rr + 0.08));
+                limb.fillStyle(T.sucker, 1); limb.fillRect(sx - 1, sy, 4, 2);
+            }
+        }
+        // spray: water thrown out from under the club and at the rail where the arm crosses, arcing out as it fades
+        if (reduced || lift > 0) return;
+        const se = el - IMPACT.dropMs, life = 560;
+        if (se > life) return;
+        const k = se / life;
+        for (let i = 0; i < 40; i++) {
+            const an = hash(i + s.x, 71) * Math.PI * 2, sp = 0.4 + hash(i + s.y, 72);
+            const atRail = i >= 30;
+            const bx = atRail ? rx : x0, by = atRail ? armY(s, rx) : y0;
+            const dist = (atRail ? 12 : ca * 0.85) + 56 * sp * Math.sqrt(k);
+            const px = even(bx + Math.cos(an) * dist * (atRail ? 0.6 : 1)), py = even(by + Math.sin(an) * dist * 0.7 - 80 * sp * k * (1 - k));
+            limb.fillStyle(hash(i, 73) > 0.4 ? C.foam : C.wet, 0.95 * (1 - k * k));
+            const big = hash(i, 74) > 0.6;
+            limb.fillRect(px, py, big ? 4 : 2, big ? 4 : 2);
+        }
+        if (k < 0.5) { deck.fillStyle(C.foam, 0.5 * (1 - 2 * k)); for (const [yy, a, b] of clubSpans(x0, y0, h * CLUB.a + 6, h * CLUB.b + 6)) { deck.fillRect(a, yy, 4, 2); deck.fillRect(b - 4, yy, 4, 2); } }
     };
 
     /** The fight itself: his picture at its height, damage, recoil drops, foam, the bow spray. */
@@ -662,7 +781,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         },
         setVisible(v) {
             visible = !!v;
-            if (visible) frameOn(); else { frameOff(); slams.clear(); closeRise(); }
+            if (visible) frameOn(); else { frameOff(); slams.clear(); impacts = []; limb.clear(); closeRise(); }
             draw();
         },
         setState(s) { state = s; },
@@ -678,7 +797,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         slamWarn(s) { slams.set(s, { at: now() }); },
         slam(s) {
             slams.delete(s);
-            horns.push({ x: s.x, y: s.y, at: now() });
+            impacts.push({ s, at: now() });
             if (!reduced) { try { scene.cameras.main.shake(120, 0.004); } catch (e) { /* none */ } }
         },
         slamCancel(s) { slams.delete(s); },
@@ -735,7 +854,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
             closeRise();
             for (const img of Object.values(layers)) img.destroy();
             chunk?.destroy();
-            world.destroy(); vault.destroy(); if (strips) for (const st of strips) st.img.destroy(); bits.destroy(); g.destroy(); deck.destroy(); fog.destroy();
+            world.destroy(); vault.destroy(); if (strips) for (const st of strips) st.img.destroy(); bits.destroy(); g.destroy(); deck.destroy(); limb.destroy(); fog.destroy();
             for (const h of stone) h.g.destroy();
             sinkMask?.destroy(); sinkShape?.destroy();
         }

@@ -409,3 +409,62 @@ test('screenLine: the waterline on screen from the camera, null while hidden', (
     assert.equal(v.screenLine(), 40 + 24 + 70);
     v.destroy();
 });
+
+// ---- W7b: the slam's shadow and limb ---------------------------------------------------------------------------
+function recordingScene() {
+    const gs = [];
+    const node = () => {
+        const n = { ops: [], fs: null, depth: 0, visible: true };
+        const p = new Proxy(n, { get: (t, k) => (k in t ? t[k] : (...a) => {
+            if (k === 'clear') t.ops = [];
+            if (k === 'fillStyle') t.fs = [a[0], a[1] ?? 1];
+            if (k === 'fillRect') t.ops.push(['r', t.fs[0], t.fs[1], ...a]);
+            if (k === 'strokeCircle') t.ops.push(['ring', ...a]);
+            if (k === 'setDepth') t.depth = a[0];
+            if (k === 'setVisible') t.visible = a[0];
+            return p;
+        }) });
+        gs.push(n); return p;
+    };
+    const handlers = {};
+    return { gs, handlers, textures: { exists: () => true }, add: { image: node, graphics: node, container: node },
+        events: { on: (e, f) => { handlers[e] = f; }, off: (e) => { delete handlers[e]; } },
+        cameras: { main: { width: 844, height: 390, flash() {}, shake() {} } }, time: { now: 0 } };
+}
+const LIMB = new Set([0x13110f, 0x2b3534, 0x445046, 0x697664, 0x7a8370, 0xafb6a0]);
+// The 2 px cells of the fight's 64x64 hit square that no rect of the given colours (at least minAlpha) covers.
+function uncovered(sc, s, colours, minAlpha = 0) {
+    const cells = new Set();
+    for (const g of sc.gs) for (const op of g.ops) {
+        if (op[0] !== 'r' || !colours.has(op[1]) || op[2] < minAlpha) continue;
+        const [, , , x, y, w, h] = op;
+        for (let yy = y; yy < y + h; yy += 2) for (let xx = x; xx < x + w; xx += 2) cells.add(`${xx},${yy}`);
+    }
+    const miss = [];
+    for (let y = s.y - 32; y < s.y + 32; y += 2) for (let x = s.x - 32; x < s.x + 32; x += 2) if (!cells.has(`${x},${y}`)) miss.push([x, y]);
+    return miss;
+}
+const rects = (sc, colours) => sc.gs.reduce((a, g) => a + g.ops.filter((o) => o[0] === 'r' && colours.has(o[1])).length, 0);
+
+for (const reduced of [false, true]) for (const side of ['port', 'starboard']) {
+    test(`slam (${side}${reduced ? ', reduced motion' : ''}): the shadow and the landed limb cover the whole hit square; the limb goes by 700 ms; no ring`, () => {
+        globalThis.window = { rooms: { run_deck: { position: { x: 0, y: 0 }, map: { width: 16, widthInPixels: 512 } } } };
+        const sc = recordingScene();
+        let t = 1000;
+        const v = createCthulhuView(sc, resolveFightConfig({ room: 'run_deck' }), { reducedMotion: reduced, now: () => t });
+        v.setVisible(true); v.setState('low'); v.setHeight(250);
+        const s = { x: side === 'port' ? 150 : 380, y: 180, side };
+        v.slamWarn(s);
+        t += 1499; sc.handlers.update();
+        assert.deepEqual(uncovered(sc, s, new Set([0x050708]), 0.5), [], 'the dark club shadow covers the hit square at the end of the warning');
+        v.slam(s);
+        for (const ms of [200, 350]) { t = 2499 + ms; sc.handlers.update(); assert.deepEqual(uncovered(sc, s, LIMB), [], `the limb covers the hit square at +${ms} ms`); }
+        assert.ok(!sc.gs.some((g) => g.ops.some((o) => o[0] === 'ring')), 'no ring');
+        t = 2499 + 600; sc.handlers.update();
+        if (reduced) assert.deepEqual(uncovered(sc, s, LIMB), [], 'reduced motion: still lying there, not sliding');
+        else assert.ok(uncovered(sc, s, LIMB).length > 0, 'dragged back by +600 ms');
+        t = 2499 + 720; sc.handlers.update();
+        assert.equal(rects(sc, LIMB), 0, 'gone');
+        v.destroy();
+    });
+}
