@@ -75,7 +75,7 @@ v_steps = lambda do |s, name, sprite, x, y|
 end
 %>
 {
-  "scenario_brief": "Your ship has stopped off a drowned island. Some of the five crew answer to something under it. Any two of these four: in the engine room off watch, a name on the hut's contact sheet, an errand that does not add up, something wrong in the kit bag. Knock out the cultists. Leave the rest alone. When you are done, sound the muster call on the bridge.",
+  "scenario_brief": "Your ship has stopped off a drowned island. At least one of the five crew is a cultist. Any two of these four: in the engine room off watch, a name on the hut's contact sheet, an errand that does not add up, something wrong in the kit bag. Knock out the cultists. Leave the rest alone. When you are done, sound the muster call on the bridge.",
   "endGoal": "Find out which of the five answer to the island, then sound the muster.",
   "show_scenario_brief": "on_resume",
   "startRoom": "bridge",
@@ -194,6 +194,7 @@ v_roles = [
     "r_gun_warned": false,
     "r_fight_hold": true,
     "r_call_answered": false,
+    "r_briefing_done": false,
     "r_handler_first_wrong": false,
     "r_bridge_pc_bugged": false,
     "r_bridge_pc_captured": false,
@@ -728,7 +729,6 @@ end
         { "id": "handler", "displayName": "Handler", "npcType": "phone", "avatar": "assets/characters/pieter_vos_headshot.png",
           "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." },
           "phoneId": "player_phone", "storyPath": <%= v_ink.call('handler').to_json %>, "currentKnot": "start",
-          "timedConversation": { "delay": 1500, "waitForEvent": "game_loaded", "targetKnot": "opening_call", "ring": { "untilAnswered": true, "onMissed": "callback" }, "callLabel": "Handler" },
 <%# The closing (r_closing starts the end music and credits). The handler registers at every load, so these always listen.
     cthulhu_down is sent once and never again after a reload, hence the game_loaded row; a player who walks off the run
     deck after the third ram gets the closing on the open deck. r_closing changes once, so the closing runs once. %>
@@ -754,7 +754,7 @@ end
                   { 'eventPattern' => 'network_technique_refused:bell_laptop.remote.old_remote', 'condition' => cond, 'onceOnly' => true,
                     'setGlobal' => { flag => true },
                     'sendTimedMessage' => { 'delay' => 500, 'message' => msg, 'overMinigame' => true, 'urgent' => true } }.to_json }.join(",\n            ") %>,
-<%# Kits: a reload lifts the hold when the opening call is over and the last bell has not rung. Two rows: mapping conditions take no ||. %>
+<%# Kits: a reload lifts the hold when the opening (handler_here) has started and the last bell has not rung. Two rows: mapping conditions take no ||. They stay on this record because it always registers. %>
             { "eventPattern": "game_loaded", "condition": "globalVars.r_call_answered === true && globalVars.pq_last_bell !== true", "setGlobal": { "r_fight_hold": false } },
             { "eventPattern": "game_loaded", "condition": "globalVars.cap_rules_told === true && globalVars.pq_last_bell !== true", "setGlobal": { "r_fight_hold": false } },
             { "eventPattern": "global_variable_changed:r_gun_warned", "condition": "globalVars.r_gun_warned === true", "onceOnly": true,
@@ -782,6 +782,14 @@ end
                   { 'eventPattern' => "npc_ko:#{s}", 'onceOnly' => true, 'setGlobal' => { "r_down_#{s}" => true } }
                 }).map(&:to_json).join(",\n            ") %>
           ] },
+<%# The Handler in person on the bridge, for the opening only (r_handler_here.ink). Hidden on the map and never talkable;
+    the chat opens by itself at the start until r_briefing_done. Same voice as the phone record. %>
+        { "id": "handler_here", "displayName": "Handler", "npcType": "person", "position": { "x": 5.5, "y": 4.75 },
+          "spriteSheet": "pieter_vos", "avatar": "assets/characters/pieter_vos_headshot.png",
+          "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." },
+          "storyPath": <%= v_ink.call('handler_here').to_json %>, "currentKnot": "start", "nonCombatant": true, "staff": false,
+          "behavior": { "initiallyHidden": true },
+          "timedConversation": { "delay": 1500, "waitForEvent": "game_loaded", "targetKnot": "opening", "skipIfGlobal": "r_briefing_done" } },
         { "id": "clerk", "displayName": "Radio clerk", "npcType": "phone", "phoneId": "bridge_radio",
           "voice": <%= v_voice.fetch('clerk') %>,
           "storyPath": <%= v_ink.call('clerk').to_json %>, "currentKnot": "start", "nonCombatant": true,
@@ -1100,7 +1108,11 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
       "actions": [{ "type": "open_rite", "trigger": "auto" }] },
     { "id": "t_pq_last_bell", "on": "global_variable_changed:pq_last_bell", "where": { "value": true }, "once": false,
       "actions": [{ "type": "set_global", "key": "r_fight_hold", "value": true }, { "type": "open_rite", "trigger": "auto" }] },
-<%# Kits: the opening call over (or the captain's rules heard, for saves from before r_call_answered), fights can start. The game_loaded rows on the handler cover a reload. %>
+<%# Kits: the opening over (or the captain's rules heard, for saves from before r_call_answered), fights can start. The game_loaded rows on the handler cover a reload.
+    The opening is now handler_here's chat; the phone row stays for a chat with the phone Handler after an early close. %>
+    { "id": "t_r_hold_on_here_close", "on": "conversation_closed:handler_here", "once": false,
+      "condition": "globalVars.r_call_answered === true && globalVars.pq_last_bell !== true || globalVars.cap_rules_told === true && globalVars.pq_last_bell !== true",
+      "actions": [{ "type": "set_global", "key": "r_fight_hold", "value": false }] },
     { "id": "t_r_hold_on_close", "on": "conversation_closed:handler", "once": false,
       "condition": "globalVars.r_call_answered === true && globalVars.pq_last_bell !== true || globalVars.cap_rules_told === true && globalVars.pq_last_bell !== true",
       "actions": [{ "type": "set_global", "key": "r_fight_hold", "value": false }] },

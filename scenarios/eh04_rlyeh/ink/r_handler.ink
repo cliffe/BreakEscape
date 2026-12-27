@@ -1,6 +1,6 @@
 // The handler on the sat-link. Home knot `start` is the text thread: opt-in hints, a nudge then
-// the method, never a code or what a cell shows. `opening_call` rings at the start
-// (timedConversation): LORE_LINES_EH04 section 1, R-H1, R-H2, R-H3, R-H5x, R-H6, word for word.
+// the method, never a code or what a cell shows. The opening is the Handler in person on the bridge
+// (handler_here, r_handler_here.ink); after an early close, key_again repeats its two key lines.
 
 VAR cap_rules_told = false
 VAR pq_finale = false
@@ -37,8 +37,12 @@ VAR se_intel_brooks_c = false
 VAR se_intel_bell_c = false
 VAR se_intel_ito_c = false
 VAR se_intel_karimi_c = false
-// Kits: set as the opening call starts; lifts the hold on fights when the call ends (t_r_hold_on_close).
+// Synced scenario global (also read by r_handler_here.ink)
 VAR r_call_answered = false
+// Synced scenario global (also read by r_handler_here.ink)
+VAR r_briefing_done = false
+VAR hx_key_told = false
+VAR hx_wifi_n = 0
 
 === function any_engine_read() ===
 ~ return se_intel_solheim_e or se_intel_brooks_e or se_intel_bell_e or se_intel_ito_e or se_intel_karimi_e
@@ -58,8 +62,16 @@ VAR r_call_answered = false
 === function ask_hut() ===
 ~ return not any_sheet_read() and hx_hut_n < 2
 
+=== function ask_wifi() ===
+~ return hx_wifi_n < 1
+
+// The opening closed early: the key is offered until the opening has been heard to the end, and not
+// once the muster has sounded (the calls stand by then).
+=== function ask_key() ===
+~ return not r_briefing_done and not pq_last_bell and not pq_finale and not hx_key_told
+
 === function can_get_in() ===
-~ return ask_logins() or ask_locks() or ask_hut()
+~ return ask_logins() or ask_locks() or ask_hut() or ask_wifi()
 
 === function can_remind() ===
 ~ return hx_errand_n < 2 or hx_calls_n < 2 or hx_end_n < 1
@@ -79,6 +91,7 @@ Handler: I'm on this line if you need me. Ask once for a pointer, twice for the 
 // the rest sit in two sub-menus.
 = topics
 + {pq_last_bell and not pq_finale} [I'm going below.] -> go_below_now
++ {ask_key()} [What am I looking for?] -> key_again
 * {not pq_finale and not cap_rules_told and not pq_last_bell} [Where do I start?] -> start_hint
 * {not pq_finale and under_way() and not r_in_engine_room} [How do I get into the engine room?] -> engine_door_hint
 * {not pq_finale and r_in_engine_room and not any_engine_read()} [What about the engine controller?] -> controller_hint
@@ -89,7 +102,8 @@ Handler: I'm on this line if you need me. Ask once for a pointer, twice for the 
 + {not pq_finale and not pq_last_bell and any_engine_read() and ask_hut()} [How do I get into the lab hut?] -> hut_hint
 + {not pq_finale and can_get_in()} [Help me get into something.] -> get_in
 // After the last bell the calls stand, so the reminders go: it keeps the menu at six with "I'm going below." on it.
-+ {not pq_finale and not pq_last_bell and can_remind()} [Remind me how this works.] -> remind
+// While "What am I looking for?" is on offer the reminders wait, which keeps the menu at six.
++ {not pq_finale and not pq_last_bell and can_remind() and not ask_key()} [Remind me how this works.] -> remind
 + [(Close.)]
     ~ hx_left = true
     #exit_conversation
@@ -99,6 +113,7 @@ Handler: I'm on this line if you need me. Ask once for a pointer, twice for the 
 + {ask_logins()} [How do I get into the bridge PC?] -> logins_hint
 + {ask_locks()} [How do I open the lockers and kit bags?] -> locks_hint
 + {ask_hut()} [How do I get into the lab hut?] -> hut_hint
++ {ask_wifi()} [How do I get on the ship's Wi-Fi?] -> wifi_hint
 + [Something else.] -> hub.topics
 
 = remind
@@ -148,7 +163,7 @@ Handler: The captain. Her cabin's the door on the east side of the bridge.
 === locks_hint ===
 ~ hx_locks_n += 1
 { hx_locks_n:
-- 1: Handler: Kit fixes things in the mess. Pilar watches the brig. Between them they can open most of this ship.
+- 1: Handler: Kit fixes things in the mess. Pilar watches the brig. The captain vouches for Pilar. Between them they can open most of this ship.
 - else: Handler: Once the captain's given you the job, ask Kit about tools and he'll lend you his picks. Ask Pilar about the bags and she'll give you the keys.
 }
 -> hub
@@ -186,17 +201,14 @@ Handler: When you're done, sound the muster alarm on the bridge. You can't chang
 Handler: The run deck. Out onto the open deck and go north.
 -> hub
 
-=== opening_call ===
-// lint: call-knot
-~ r_call_answered = true
-Handler: SAFETYNET here, what's left of the night shift. The city round your ship is R'lyeh. It came up out of the sea last night.
-Handler: Something called Cthulhu sleeps under it. Thousands of people have been typing the same word in their sleep. That's him, dreaming.
-Handler: Up the steps there's a stone door the size of a church. When it's fully open he wakes, and everyone who dreamed that word walks into the sea.
-+ [How do I stop him?]
-    Handler: In 1925 a steamer met him here. Her log says they turned round, rammed him, and got away. Your ship, the Orme, has an ice bow.
-    Handler: Another ship, the Skerry, was stranded out there last night. Six of her people walked over the mud to the Orme at first light.
-    Handler: The captain vouches for one, Pilar. The other five now crew your ship, and some want him awake. Find out who before the muster.
-    Handler: The ship's Wi-Fi box is on the bridge wall, right where you're standing. Your laptop picks it up when you're close.
-    Handler: Start with the captain, in her cabin off the bridge.
-- #exit_conversation
--> DONE
+=== wifi_hint ===
+~ hx_wifi_n += 1
+Handler: The ship's Wi-Fi box is on the bridge wall. Your laptop picks it up when you're close.
+-> hub
+
+// THE KEY (K1, K2): word for word from r_handler_here.ink opening; change them together.
+=== key_again ===
+~ hx_key_told = true
+Handler: Four signs give them away. In the engine room off watch. A name on the hut's contact sheet. An errand that doesn't add up. Something wrong in the kit bag.
+Handler: Any two of those four, and they're a cultist. Find them before the muster.
+-> hub
