@@ -10,6 +10,7 @@ VAR pq_v_lorna_handed = false
 VAR pq_v_lorna_revealed = false
 VAR pq_v_lorna_beaten = false
 VAR pq_v_lorna_wronged = false
+VAR pq_v_lorna_lost = false
 VAR pq_v_lorna_ready = false
 VAR pq_v_lorna_early = false
 VAR pq_v_lorna_refused = ""
@@ -67,6 +68,8 @@ Lorna Petrie: The bolt's being replaced, so it sticks. If it jams, the housekeep
     -> hub
 
 = offer
+// A fight lost before they met has dropped the errand
+{ pq_v_lorna_lost: -> hub }
 Lorna Petrie: Actually, while you're here. Head office gave me a number that just rings out. #set_global:pq_v_lorna_taken:true
 ~ pq_v_lorna_taken = true
 { pq_v_lorna_early or pq_v_lorna_ready:
@@ -74,10 +77,10 @@ Lorna Petrie: Actually, while you're here. Head office gave me a number that jus
 - else:
     Lorna Petrie: There's a letter from them in the back-office filing tray with the proper switchboard on it. I can't leave the desk to dig for it. Would you?
 }
-+ {not pq_v_lorna_early and not pq_v_lorna_ready} [I'll have a look.]
++ {not pq_v_lorna_lost and not pq_v_lorna_early and not pq_v_lorna_ready} [I'll have a look.]
     Lorna Petrie: Thank you. It's on their letterhead, you can't miss the crest.
     -> hub
-+ {pq_v_lorna_early or pq_v_lorna_ready} [I've already got it.] -> already
++ {not pq_v_lorna_lost and (pq_v_lorna_early or pq_v_lorna_ready)} [I've already got it.] -> already
 + [What do you need head office for?]
     Lorna Petrie: Questions they'd rather I didn't ask. I'd still like someone to answer the phone.
     -> hub
@@ -101,15 +104,15 @@ Lorna Petrie: Actually, while you're here. Head office gave me a number that jus
 + {pq_v_lorna_beaten and not lorna_beaten_seen} [It's over, Lorna.] -> after_beaten
 + {pq_v_lorna_wronged and not lorna_wronged_seen} [I got it wrong. I'm sorry.] -> after_wronged
 + {pq_v_lorna_revealed and not pq_v_lorna_beaten and not lorna_found_seen} [I know what you are now.] -> after_found_out
-+ {not lorna_done() and not pq_v_lorna_taken and not pq_v_lorna_handed and not pq_v_lorna_ready and not pq_v_lorna_early} [Did you need something?] -> start.offer
++ {not pq_v_lorna_lost and not lorna_done() and not pq_v_lorna_taken and not pq_v_lorna_handed and not pq_v_lorna_ready and not pq_v_lorna_early} [Did you need something?] -> start.offer
 + {not lorna_done() and not lorna_job_heard} [How long have you run this place?] -> job
 + {not lorna_done() and not lorna_night_heard} [Where were you last night?] -> night
 + {not lorna_done() and not lorna_water_heard} [Who brings the bottled water?] -> water
 + {not lorna_done() and hearsay_dealt and not se_intel_hs_samira_p and not pq_v_samira_beaten and not pq_v_samira_wronged} [What's Samira's tour party doing here?] -> rumour_samira
 + {not lorna_done() and hearsay_dealt and not se_intel_hs_rhys_r and not pq_v_rhys_beaten and not pq_v_rhys_wronged} [What do you make of Rhys, the photographer?] -> rumour_rhys
-+ {not lorna_done() and pq_v_lorna_taken and not pq_v_lorna_handed and not pq_v_lorna_ready and not pq_v_lorna_early} [What was that letter again?] -> reminder
-+ {not lorna_done() and pq_v_lorna_early and not pq_v_lorna_handed} [I've got the head office letter.] -> early
-+ {not lorna_done() and pq_v_lorna_ready and not pq_v_lorna_handed} [I've got the head office letter.] -> hand_over
++ {not pq_v_lorna_lost and not lorna_done() and pq_v_lorna_taken and not pq_v_lorna_handed and not pq_v_lorna_ready and not pq_v_lorna_early} [What was that letter again?] -> reminder
++ {not pq_v_lorna_lost and not lorna_done() and pq_v_lorna_early and not pq_v_lorna_handed} [I've got the head office letter.] -> early
++ {not pq_v_lorna_lost and not lorna_done() and pq_v_lorna_ready and not pq_v_lorna_handed} [I've got the head office letter.] -> hand_over
 + [I'll let you get on.]
     #exit_conversation
     { lorna_done():

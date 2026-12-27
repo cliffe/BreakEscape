@@ -11,6 +11,7 @@ VAR pq_v_grace_revealed = false
 VAR pq_v_grace_seen = false
 VAR pq_v_grace_beaten = false
 VAR pq_v_grace_wronged = false
+VAR pq_v_grace_lost = false
 VAR pq_v_grace_refused = ""
 
 // Hearsay stances: set by GET /ink once she is met, from each card's saysGlobal (never a scenario global)
@@ -72,13 +73,13 @@ Grace Adeyemi: Grace. I'm working, but I can spare a minute.
 {not v_grace_saw_ko and others_down() and not pq_v_grace_beaten and not pq_v_grace_wronged and not pq_v_grace_revealed: -> saw_ko}
 + {not grace_job_heard} [What are you working on?]
     -> job
-+ {grace_job_heard and not pq_v_grace_taken and not pq_v_grace_handed and not pq_v_grace_early and not pq_v_grace_ready} [I could get you one of those bottles.]
++ {not pq_v_grace_lost and grace_job_heard and not pq_v_grace_taken and not pq_v_grace_handed and not pq_v_grace_early and not pq_v_grace_ready} [I could get you one of those bottles.]
     -> quest_offer
-+ {pq_v_grace_taken and not pq_v_grace_handed and not pq_v_grace_ready and not pq_v_grace_early} [Remind me which bottle you need?]
++ {not pq_v_grace_lost and pq_v_grace_taken and not pq_v_grace_handed and not pq_v_grace_ready and not pq_v_grace_early} [Remind me which bottle you need?]
     -> quest_reminder
-+ {pq_v_grace_early and not pq_v_grace_ready and not pq_v_grace_handed} [I've got a sealed bottle for you.]
++ {not pq_v_grace_lost and pq_v_grace_early and not pq_v_grace_ready and not pq_v_grace_handed} [I've got a sealed bottle for you.]
     -> quest_early
-+ {pq_v_grace_ready and not pq_v_grace_handed} [Here's your sealed bottle.]
++ {not pq_v_grace_lost and pq_v_grace_ready and not pq_v_grace_handed} [Here's your sealed bottle.]
     -> quest_confirm
 + {hearsay_dealt and not se_intel_hs_colin_p and not pq_v_colin_beaten and not pq_v_colin_wronged} [What do you make of Colin?]
     -> rumour_colin

@@ -11,6 +11,7 @@ VAR pq_v_samira_revealed = false
 VAR pq_v_samira_seen = false
 VAR pq_v_samira_beaten = false
 VAR pq_v_samira_wronged = false
+VAR pq_v_samira_lost = false
 VAR pq_v_samira_refused = ""
 
 // Hearsay stances: set by GET /ink once she is met, from each card's saysGlobal (never a scenario global)
@@ -74,13 +75,13 @@ Samira Haddad: I've fifteen people on my tour, all upstairs somewhere, and nobod
     -> job
 + {not samira_night_heard} [Did you get any sleep last night?]
     -> last_night
-+ {not pq_v_samira_taken and not pq_v_samira_handed and not pq_v_samira_early and not pq_v_samira_ready} [I could find out the room numbers for you.]
++ {not pq_v_samira_lost and not pq_v_samira_taken and not pq_v_samira_handed and not pq_v_samira_early and not pq_v_samira_ready} [I could find out the room numbers for you.]
     -> quest_offer
-+ {pq_v_samira_taken and not pq_v_samira_handed and not pq_v_samira_ready and not pq_v_samira_early} [What was it you needed again?]
++ {not pq_v_samira_lost and pq_v_samira_taken and not pq_v_samira_handed and not pq_v_samira_ready and not pq_v_samira_early} [What was it you needed again?]
     -> quest_reminder
-+ {pq_v_samira_early and not pq_v_samira_ready and not pq_v_samira_handed} [I've got your room list.]
++ {not pq_v_samira_lost and pq_v_samira_early and not pq_v_samira_ready and not pq_v_samira_handed} [I've got your room list.]
     -> quest_early
-+ {pq_v_samira_ready and not pq_v_samira_handed} [I've got the list of your party's rooms.]
++ {not pq_v_samira_lost and pq_v_samira_ready and not pq_v_samira_handed} [I've got the list of your party's rooms.]
     -> quest_confirm
 + {hearsay_dealt and not se_intel_hs_rhys_p and not pq_v_rhys_beaten and not pq_v_rhys_wronged} [What do you make of Rhys, the photographer?]
     -> rumour_rhys

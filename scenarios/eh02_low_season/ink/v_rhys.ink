@@ -11,6 +11,7 @@ VAR pq_v_rhys_revealed = false
 VAR pq_v_rhys_seen = false
 VAR pq_v_rhys_beaten = false
 VAR pq_v_rhys_wronged = false
+VAR pq_v_rhys_lost = false
 VAR pq_v_rhys_refused = ""
 
 // Hearsay stances: set by GET /ink once he is met, from each card's saysGlobal (never a scenario global)
@@ -70,13 +71,13 @@ Rhys Morgan: And that's my phone on charge by the window. Leave it be, would you
 {pq_v_rhys_beaten or pq_v_rhys_wronged: -> after_fight}
 {pq_v_rhys_revealed: -> found_out}
 {not v_rhys_saw_ko and others_down() and not pq_v_rhys_beaten and not pq_v_rhys_wronged and not pq_v_rhys_revealed: -> saw_ko}
-+ {not pq_v_rhys_taken and not pq_v_rhys_handed and not pq_v_rhys_early and not pq_v_rhys_ready} [Lost something?]
++ {not pq_v_rhys_lost and not pq_v_rhys_taken and not pq_v_rhys_handed and not pq_v_rhys_early and not pq_v_rhys_ready} [Lost something?]
     -> quest_offer
-+ {pq_v_rhys_taken and not pq_v_rhys_handed and not pq_v_rhys_ready and not pq_v_rhys_early} [Where did you say your card was?]
++ {not pq_v_rhys_lost and pq_v_rhys_taken and not pq_v_rhys_handed and not pq_v_rhys_ready and not pq_v_rhys_early} [Where did you say your card was?]
     -> quest_reminder
-+ {pq_v_rhys_early and not pq_v_rhys_ready and not pq_v_rhys_handed} [I've found your memory card.]
++ {not pq_v_rhys_lost and pq_v_rhys_early and not pq_v_rhys_ready and not pq_v_rhys_handed} [I've found your memory card.]
     -> quest_early
-+ {pq_v_rhys_ready and not pq_v_rhys_handed} [I've got your memory card.]
++ {not pq_v_rhys_lost and pq_v_rhys_ready and not pq_v_rhys_handed} [I've got your memory card.]
     -> quest_confirm
 + {not rhys_job_heard} [What are you taking pictures of, out here?]
     -> job

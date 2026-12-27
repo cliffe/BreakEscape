@@ -8,6 +8,7 @@ VAR pq_v_colin_handed = false
 VAR pq_v_colin_revealed = false
 VAR pq_v_colin_beaten = false
 VAR pq_v_colin_wronged = false
+VAR pq_v_colin_lost = false
 VAR pq_v_colin_ready = false
 VAR pq_v_colin_early = false
 VAR pq_v_colin_refused = ""
@@ -50,13 +51,15 @@ VAR pq_v_lorna_wronged = false
 { colin_met or colin_done(): -> hub }
 ~ colin_met = true
 Colin Thwaite: Evening. Colin. Room eighteen, same week every November for twenty years.
+// A fight lost before they met has dropped the errand
+{ pq_v_colin_lost: -> hub }
 Colin Thwaite: You couldn't do me a favour? I left my key ring at the desk and Lorna's put it in the kitchen key safe. She keeps meaning to fetch it. #set_global:pq_v_colin_taken:true
 ~ pq_v_colin_taken = true
 Colin Thwaite: It's got the van and the boat shed on it. I'd like it back before the morning tide.
-+ {not pq_v_colin_early and not pq_v_colin_ready} [I'll keep an eye out for it.]
++ {not pq_v_colin_lost and not pq_v_colin_early and not pq_v_colin_ready} [I'll keep an eye out for it.]
     Colin Thwaite: Good of you. I'll be here, or on the wall.
     -> hub
-+ {pq_v_colin_early or pq_v_colin_ready} [I've already got it.] -> already
++ {not pq_v_colin_lost and (pq_v_colin_early or pq_v_colin_ready)} [I've already got it.] -> already
 + [What's so special about the morning tide?]
     Colin Thwaite: The bass come in on the turn. Miss it and you've driven up here for nothing.
     -> hub
@@ -85,9 +88,9 @@ Colin Thwaite: It's got the van and the boat shed on it. I'd like it back before
 + {not colin_done() and not colin_box_heard} [Where do you keep your fishing gear?] -> box
 + {not colin_done() and hearsay_dealt and not se_intel_hs_lorna_p and not pq_v_lorna_beaten and not pq_v_lorna_wronged} [What do you make of Lorna?] -> rumour_lorna
 + {not colin_done() and hearsay_dealt and not se_intel_hs_samira_r and not pq_v_samira_beaten and not pq_v_samira_wronged} [Have you met Samira, the tour leader?] -> rumour_samira
-+ {not colin_done() and pq_v_colin_taken and not pq_v_colin_handed and not pq_v_colin_ready and not pq_v_colin_early} [What was it you wanted fetching?] -> reminder
-+ {not colin_done() and pq_v_colin_early and not pq_v_colin_handed} [I've got your key ring.] -> early
-+ {not colin_done() and pq_v_colin_ready and not pq_v_colin_handed} [I've got your key ring.] -> hand_over
++ {not pq_v_colin_lost and not colin_done() and pq_v_colin_taken and not pq_v_colin_handed and not pq_v_colin_ready and not pq_v_colin_early} [What was it you wanted fetching?] -> reminder
++ {not pq_v_colin_lost and not colin_done() and pq_v_colin_early and not pq_v_colin_handed} [I've got your key ring.] -> early
++ {not pq_v_colin_lost and not colin_done() and pq_v_colin_ready and not pq_v_colin_handed} [I've got your key ring.] -> hand_over
 + [I'll let you get on.]
     #exit_conversation
     { colin_done():
