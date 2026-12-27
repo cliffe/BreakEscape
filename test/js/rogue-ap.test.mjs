@@ -478,7 +478,8 @@ test('picking SSIDs and templates does not grow the tracked listener list (m8a)'
     assert.equal(G().ap_twin_staff, true);
 });
 
-test('a same-tab redraw keeps the pane scroll, and Start brings the status line into view', () => {
+// Fix 3 (finding 39): Start now opens a status view from its top; a refusal keeps the choices' scroll.
+test('a same-tab redraw keeps the pane scroll; Start opens the status view at its top with the line in view', () => {
     reset();
     const scene = open();
     scene.showTab('clone');
@@ -490,10 +491,18 @@ test('a same-tab redraw keeps the pane scroll, and Start brings the status line 
         scene.pane.scrollTop = 120;
         click(qa('.rogue-ap-ssid-pick').find((b) => b.dataset.ssid === 'Ledgerwell-Staff'));
         assert.equal(scene.pane.scrollTop, 120, 'choosing a network does not jump to the top');
+        click(qa('.rogue-ap-ssid-pick').find((b) => b.dataset.ssid === 'BT-Hub-4F2A'));
+        scene.pane.scrollTop = 120;
         click(q('.rogue-ap-start'));
-        assert.equal(scene.pane.scrollTop, 120, 'Start does not jump to the top');
-        assert.ok(scrolledTo && scrolledTo.node.classList.contains('rogue-ap-status'), 'the status line is scrolled into view');
+        assert.equal(scene.pane.scrollTop, 120, 'a refusal does not jump to the top');
+        assert.ok(scrolledTo && scrolledTo.node.classList.contains('rogue-ap-status'), 'the refusal is scrolled into view');
         assert.equal(scrolledTo.arg.block, 'nearest');
+        scrolledTo = null;
+        click(qa('.rogue-ap-ssid-pick').find((b) => b.dataset.ssid === 'Ledgerwell-Staff'));
+        scene.pane.scrollTop = 120;
+        click(q('.rogue-ap-start'));
+        assert.equal(scene.pane.scrollTop, 0, 'the status view starts at its top');
+        assert.ok(scrolledTo && scrolledTo.node.classList.contains('rogue-ap-status'), 'the status line is scrolled into view');
         scene.showTab('log');
         assert.equal(scene.pane.scrollTop, 0, 'a tab change starts at the top');
     } finally {
