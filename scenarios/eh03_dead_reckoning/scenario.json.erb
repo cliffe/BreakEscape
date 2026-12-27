@@ -291,7 +291,7 @@ v_credit = {
     'errand_open' => "Conor Devlin never got his price list back. He made the prices up as he went."
   },
   'luis' => {
-    'beaten' => 'Luis Ferreira was locked in the galley store. The crew nailed the hold shut behind him.',
+    'beaten' => 'After you beat him, the crew locked Luis Ferreira in the hold and nailed the door shut.',
     'wronged' => 'Luis Ferreira was blamed for something he never did. The crew ate tinned soup for the rest of the trip.',
     'handed_cultist' => 'Luis Ferreira got his ninth tray, and the hold stayed open every night.',
     'helped_innocent' => 'Luis Ferreira kept feeding the stowaway in the paint locker. Nobody on his ship went hungry.',
@@ -525,12 +525,12 @@ v_objs = {
   'foredeck' => []
 }
 %>
-<%# K1 item 1: after a crew member is knocked out, their chat opens 5 s later on ko_scene (the beaten or wronged scene, or a silent close). Appended last to their eventMappings; no condition, as the fight settles after the KO. %>
+<%# K1 item 1: after a crew member is knocked out, their chat opens 3 s later on ko_scene (the beaten or wronged scene, or a silent close). Appended last to their eventMappings; no condition, as the fight settles after the KO. %>
 <%
 v_ko = lambda do |npc|
   h = npc.is_a?(String) ? JSON.parse(npc) : npc
   h['eventMappings'] = (h['eventMappings'] || []) + [
-    { 'eventPattern' => "npc_ko:#{h['id']}", 'onceOnly' => true, 'delayMs' => 5000,
+    { 'eventPattern' => "npc_ko:#{h['id']}", 'onceOnly' => true, 'delayMs' => 3000,
       'conversationMode' => 'person-chat', 'targetKnot' => 'ko_scene' }
   ]
   h.to_json
