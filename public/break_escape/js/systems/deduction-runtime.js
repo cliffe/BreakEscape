@@ -1748,13 +1748,20 @@ export function installDeductionRuntime({
      * others turn hostile as a late fight does, with the first-punch warning marked shown.
      */
     async function shot(body) {
+        // shot.accuses "target": the server checks the player's room, so it gets the latest first; no sync, no shot
+        const targetOnly = isObj(deduction.shot) && deduction.shot.accuses === 'target';
+        if (targetOnly) {
+            let synced = false;
+            try { synced = (await (window.stateSync?.syncConfirmed?.({ attempts: 2 }) ?? true)) === true; } catch (e) { synced = false; }
+            if (!synced) return { ok: false, reason: 'sync' };
+        }
         const answer = await request('shot', body);
         if (!answer || answer.ok !== true) return answer;
         const g = isObj(deduction.shot) ? deduction.shot.roundsGlobal : null;
         if (typeof g === 'string' && g && !isObj(answer.serverGlobals) && Number.isInteger(answer.rounds)) {
             try { window.stateSync?.applyServerWrites?.({ serverGlobals: { [g]: answer.rounds } }); } catch (e) { /* the next sync carries it */ }
         }
-        if (kase.finale !== true && !kase.closed) shotAccused(body && body.target, body && body.members);
+        if (kase.finale !== true && !kase.closed) shotAccused(body && body.target, targetOnly ? [] : body && body.members);
         return answer;
     }
     function shotAccused(target, members) {
