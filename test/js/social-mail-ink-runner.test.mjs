@@ -476,5 +476,7 @@ test('m4: a subject made from a message body never comes from its greeting', asy
     assert.equal(subjectFromBody('Hi Sam,\n\ncan you check the rota?'), 'Can you check the rota?');
     assert.equal(subjectFromBody('Hello\nThe printer is jammed.'), 'The printer is jammed.');
     assert.equal(subjectFromBody('Hi Sam, the printer is jammed.'), 'The printer is jammed.');
-    assert.equal(subjectFromBody('Dear Ms Pierce,'), '');
+    assert.equal(subjectFromBody('Dear Ms Pierce,'), 'Dear Ms Pierce,');
+    assert.equal(subjectFromBody('Hi can you help.'), 'Hi can you help.');
+    assert.equal(subjectFromBody(''), '');
 });

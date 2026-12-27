@@ -25,12 +25,12 @@ const mediaHolds = (query, { width, height }) => query.split(',').some((q) =>
 const specificity = (sel) => (sel.match(/#[\w-]+/g)?.length || 0) * 100 +
     (sel.match(/\.[\w-]+|\[[^\]]*\]|:(?!:|has|not|is|where)[\w-]+/g)?.length || 0) * 10;
 
-function position(el, size) {
-    let best = { weight: -1, value: 'static' };
+function position(el, size, props = ['position'], initial = 'static') {
+    let best = { weight: -1, value: initial };
     const walk = (rules) => {
         for (const rule of rules) {
             if (rule.media) { if (mediaHolds(rule.media.mediaText, size)) walk(rule.cssRules); continue; }
-            const value = rule.style?.getPropertyValue('position');
+            const value = props.map((p) => rule.style?.getPropertyValue(p)).find(Boolean);
             if (!value) continue;
             for (const sel of rule.selectorText.split(',')) {
                 let hit = false;
@@ -63,4 +63,23 @@ test('M2: at desktop size Contacts stays the panel it was; below that it takes t
     for (const size of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
         assert.equal(position(panel, size), 'static', `${size.width}x${size.height}`);
     }
+});
+
+test('on a short screen Create account starts below the header row, clear of the X', () => {
+    const panel = document.createElement('div');
+    panel.className = 'mail-create-panel';
+    document.querySelector('.mail-client').appendChild(panel);
+    const top = (size) => position(panel, size, ['top', 'inset'], 'auto').split(' ')[0];
+    for (const size of [{ width: 667, height: 375 }, { width: 844, height: 390 }]) {
+        assert.equal(top(size), '56px', `${size.width}x${size.height}`);
+    }
+    assert.equal(top({ width: 1920, height: 1080 }), '16px');
+});
+
+test('the where-to-look line takes its own row under the blanks', () => {
+    const row = document.createElement('div');
+    row.className = 'mail-compose-blanks';
+    row.innerHTML = '<p class="mail-blank-gate"></p>';
+    document.querySelector('.mail-composer').appendChild(row);
+    assert.equal(position(row.firstChild, { width: 1920, height: 1080 }, ['flex-basis'], 'auto'), '100%');
 });

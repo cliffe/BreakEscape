@@ -363,8 +363,8 @@ export class MailClientMinigame extends SocialOverlayScene {
         this.switcher.setAttribute('aria-label', 'Account');
         this.addEventListener(this.switcher, 'change', () => { this._accountInUse = false; this._onSwitcher(); this._fitAccount(); });
         // The list opens with the full lines (pointer, touch or keyboard); leaving shortens again.
-        for (const type of ['pointerdown', 'mousedown', 'keydown', 'focus']) {
-            this.addEventListener(this.switcher, type, () => this._accountUse(true));
+        for (const type of ['pointerdown', 'mousedown', 'keydown', 'keyup']) {
+            this.addEventListener(this.switcher, type, (e) => this._accountEvent(e));
         }
         this.addEventListener(this.switcher, 'blur', () => this._accountUse(false));
         acct.append(img, this.accountLabel, this.switcher);
@@ -545,6 +545,13 @@ export class MailClientMinigame extends SocialOverlayScene {
         }
         this._watchWidth();
         this._fitAccount();
+    }
+
+    /** Focus alone does not open the list, so only a press or an opening key counts; Escape closes it. */
+    _accountEvent(e) {
+        if (e.key === 'Escape') { this._accountUse(false); return; }
+        if (e.type === 'keyup' || e.key === 'Tab' || e.key === 'Shift') return;
+        this._accountUse(true);
     }
 
     _accountUse(inUse) {

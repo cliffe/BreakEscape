@@ -352,6 +352,8 @@
     border: 2px solid var(--ui-line, #4c5b80);
 }
 .mail-compose-blanks { display: flex; flex-wrap: wrap; gap: 8px; margin-left: 94px; }
+/* The where-to-look line has its own row, never beside a blank. */
+.mail-compose-blanks > .mail-blank-gate { flex-basis: 100%; }
 /* Explicit line-height keeps the gate line and the Stuck? pointer on separate lines (R15 N2/N5; the
    dusting.css [data-slot] rule that once reached these fields is now scoped to .dusting-root). */
 .mail-blank-field { display: flex; flex-direction: column; gap: 2px; line-height: 24px; }
@@ -967,6 +969,8 @@
     .mail-client .mail-composer .mail-blank { min-height: 40px; }
     .mail-client .mail-composer .mail-compose-blanks { margin-left: 92px; }
     .mail-client .mail-compose-send-bar .minigame-button { min-height: 40px; }
+    /* Create account starts below the header row, so the window's X stays clear; it scrolls itself. */
+    .mail-client .mail-create-panel { inset: 56px 4px 4px; gap: 4px; padding: 8px 12px; }
 }
 /* Narrow and short: the folder row goes while a message is open (Back to list is in the pane). */
 @media (max-width: 767px) and (max-height: 500px) {

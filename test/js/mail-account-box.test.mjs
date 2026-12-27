@@ -75,3 +75,20 @@ test('M2: a box without room shows the address; the list in use has the full lin
     box._fitAccount();
     assert.deepEqual(texts(), [FULL, OTHER_FULL]);
 });
+
+test('focus alone does not open the list; an opening key does, and Escape shortens again', () => {
+    assert.ok(!/\[[^\]]*'focus'[^\]]*\]\) \{\s*this\.addEventListener\(this\.switcher/.test(src), 'focus is not wired');
+    const Keys = new Function(`return class { ${method('_accountOptionText')} ${method('_fitAccount')} ${method('_accountEvent')} ${method('_accountUse')} unreadOf() { return 0; } }`)();
+    room = 220;
+    const { box, texts } = make();
+    Object.setPrototypeOf(box, Keys.prototype);
+    box._fitAccount();
+    for (const e of [{ type: 'keydown', key: 'Tab' }, { type: 'keydown', key: 'Shift' }, { type: 'keyup', key: 'Tab' }]) box._accountEvent(e);
+    assert.deepEqual(texts(), [ME.address, OTHER_FULL]);
+    for (const type of ['keydown', 'keyup']) {
+        box._accountEvent({ type: 'keydown', key: 'Enter' });
+        assert.deepEqual(texts(), [FULL, OTHER_FULL]);
+        box._accountEvent({ type, key: 'Escape' });
+        assert.deepEqual(texts(), [ME.address, OTHER_FULL], type);
+    }
+});
