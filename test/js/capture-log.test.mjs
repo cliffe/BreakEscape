@@ -911,3 +911,17 @@ test('fix3 33: a text reader opened from a finding gets "< Capture log" and its 
 test('fix3 33: a reader with no text file data is left alone', () => {
     assert.equal(log.dressFinding({ container: document.createElement('div') }), false);
 });
+
+test('review d: a filed session row in the log drops "Open it from the capture log."', () => {
+    assert.equal(model.rowLine('A remote desktop through the drop box. Open it from the capture log.'), 'A remote desktop through the drop box.');
+    assert.equal(model.rowLine('Open it in the Networks app. Then wait.'), 'Then wait.');
+    assert.equal(model.rowLine('Line one.\nOpen it from the capture log.'), 'Line one.');
+    assert.equal(model.rowLine(null), '');
+    const holder = { scenarioData: { id: 'lap', holds: { items: true } } };
+    const session = { scenarioData: { id: 's1', name: 'Remote session: drop box', storeIn: 'lap', contents: [],
+        observations: 'A remote desktop through the drop box. Open it from the capture log.' } };
+    const out = model.buildSections({ holder, items: [holder, session], globals: {} });
+    const row = [...out.sessions].find((r) => r.name === 'Remote session: drop box');
+    assert.ok(row, 'the session is listed');
+    assert.equal(row.line, 'A remote desktop through the drop box.');
+});
