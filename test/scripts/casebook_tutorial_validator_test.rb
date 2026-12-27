@@ -8,7 +8,9 @@ require_relative '../../scripts/validate_scenario'
 class CasebookTutorialValidatorTest < Minitest::Test
   LAPTOP = { 'laptopDesktop' => true, 'contents' => [ { 'laptopApp' => { 'kind' => 'osint-browser' } } ] }.freeze
 
-  def scenario(casebook, facts: { 'a' => { 'deduction' => { 'routes' => [ { 'via' => 'osint' } ] } } }, items: [ LAPTOP ])
+  CASEBOOK = { 'type' => 'case-file', 'minigameData' => { 'mode' => 'deduction' } }.freeze
+
+  def scenario(casebook, facts: { 'a' => { 'deduction' => { 'routes' => [ { 'via' => 'osint' } ] } } }, items: [ CASEBOOK, LAPTOP ])
     { 'tutorial' => { 'casebook' => casebook }, 'social' => { 'intelFacts' => facts }, 'startItemsInInventory' => items }
   end
 
@@ -25,6 +27,12 @@ class CasebookTutorialValidatorTest < Minitest::Test
     out = check_casebook_tutorial(scenario({ 'clueFacts' => %w[a b] }, facts: facts)).join
     assert_match(/'b' has no deduction route with via 'osint'/, out)
     refute_match(/'a' has no/, out)
+  end
+
+  def test_no_casebook_at_the_start_is_an_error
+    assert_match(/case-file item/, check_casebook_tutorial(scenario(true, items: [ LAPTOP ])).join)
+    other = { 'type' => 'case-file', 'minigameData' => { 'mode' => 'notes' } }
+    assert_match(/case-file item/, check_casebook_tutorial(scenario(true, items: [ other, LAPTOP ])).join)
   end
 
   def test_unknown_fact_empty_list_and_missing_laptop_or_app_are_errors

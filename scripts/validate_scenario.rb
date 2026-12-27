@@ -1076,6 +1076,12 @@ def check_casebook_tutorial(json_data)
   if named.empty? && facts.values.none?(&osint)
     issues << "❌ ERROR: '#/tutorial/casebook': no clue to find (no clueFacts, and no social.intelFacts entry has a deduction route with via 'osint')"
   end
+  casebook = Array(json_data['startItemsInInventory']).any? do |item|
+    item.is_a?(Hash) && item['type'] == 'case-file' && item.dig('minigameData', 'mode') == 'deduction'
+  end
+  unless casebook
+    issues << "❌ ERROR: '#/tutorial/casebook': startItemsInInventory needs a case-file item with minigameData.mode 'deduction'; the tutorial asks the player to open the casebook"
+  end
   laptop = Array(json_data['startItemsInInventory']).any? do |item|
     item.is_a?(Hash) && item['laptopDesktop'] == true &&
       Array(item['contents']).any? { |c| c.is_a?(Hash) && c.dig('laptopApp', 'kind') == 'osint-browser' }
