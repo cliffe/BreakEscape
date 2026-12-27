@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
-import { createFightUi, TRAY_CLASS, TRAY_CLEAR_PX, HUD_FADED_CLASS, HUD_FADEIN_CLASS, HUD_FADEIN_MS } from '../../public/break_escape/js/systems/cthulhu-fight-ui.js';
+import { createFightUi, TRAY_CLASS, TRAY_CLEAR_PX, TRAY_RECHECK_MS, HUD_FADED_CLASS, HUD_FADEIN_CLASS, HUD_FADEIN_MS } from '../../public/break_escape/js/systems/cthulhu-fight-ui.js';
 import { STATES as S, resolveFightConfig, createCthulhuFight } from '../../public/break_escape/js/systems/cthulhu-fight.js';
 
 console.warn = () => {};
@@ -69,6 +69,46 @@ test('short view, full tray: the widened group has no backing panel and its empt
     c.classList.remove('tray-overflows');
     assert.deepEqual(on(g, 'background'), [], 'a tray that fits has no panel to clear');
     btn.remove();
+});
+
+test('short view: the tray measures again when the canvas, --hud-zoom or the group\'s own width changes, at most twice a second', () => {
+    let t = 0;
+    const scene = page(844, 390);
+    const g = doc.getElementById('player-hud-buttons');
+    const kid = doc.createElement('div'); g.appendChild(kid);
+    let kidW = 200;
+    kid.getBoundingClientRect = () => rect(24, 300, kidW, 80);
+    const ui = createFightUi({ doc, scene, now: () => t });
+    ui.sync({ fight: true });
+    const first = groupMin();
+    assert.equal(first, `${245 + 422 + TRAY_CLEAR_PX - 265}px`);
+    // the canvas settles after the first measure (main.js resizes it about 50 ms later): no window size change
+    let reads = 0;
+    scene.game.canvas.getBoundingClientRect = () => { reads++; return rect(0, 0, 900, 390); };
+    scene.cameras.main.worldView.width = 900;
+    t = 100; ui.sync({ fight: true });
+    assert.equal(groupMin(), first, 'not before the next check');
+    t = 100 + TRAY_RECHECK_MS; ui.sync({ fight: true });
+    assert.equal(groupMin(), `${245 + 450 + TRAY_CLEAR_PX - 265}px`, 'the settled canvas');
+    // nothing changed: no re-measure (the group's min-width stays put)
+    doc.body.style.setProperty('--cthulhu-tray-group', 'sentinel');
+    t += TRAY_RECHECK_MS; ui.sync({ fight: true });
+    assert.equal(groupMin(), 'sentinel', 'same key, no measure');
+    // a --hud-zoom change
+    doc.documentElement.style.setProperty('--hud-zoom', '1.25');
+    t += TRAY_RECHECK_MS; ui.sync({ fight: true });
+    assert.notEqual(groupMin(), 'sentinel', 'hud zoom');
+    // the group's own content grows (a health style change)
+    doc.body.style.setProperty('--cthulhu-tray-group', 'sentinel');
+    kidW = 260;
+    t += TRAY_RECHECK_MS / 2; ui.sync({ fight: true });
+    assert.equal(groupMin(), 'sentinel', 'twice a second at most');
+    t += TRAY_RECHECK_MS / 2; ui.sync({ fight: true });
+    assert.notEqual(groupMin(), 'sentinel', 'own width');
+    ui.destroy();
+    kid.remove();
+    doc.documentElement.style.removeProperty('--hud-zoom');
+    assert.ok(reads > 0);
 });
 
 test('tall views and no scene: the tray never moves', () => {

@@ -65,6 +65,8 @@ body.cthulhu-hud-fadein #inventory-gutter { transition: opacity 600ms ease; }
 export const TRAY_CLASS = 'cthulhu-tray-aside';
 /** Game px right of the view's centre where the item slots may start on a short view (clear of the player at the wheel). */
 export const TRAY_CLEAR_PX = 64;
+/** How often (ms of the fight clock) the tray checks whether its measure is stale while aside. */
+export const TRAY_RECHECK_MS = 500;
 export const HUD_FADED_CLASS = 'cthulhu-hud-faded';
 export const HUD_FADEIN_CLASS = 'cthulhu-hud-fadein';
 /** How long the fade-in class stays after the ending (the 600 ms transition and a little). */
@@ -76,7 +78,7 @@ export const HUD_FADEIN_MS = 700;
  */
 export function createFightUi({ onFullAhead, onSkip, doc = (typeof document !== 'undefined' ? document : null), calloutMs = 2800, now = () => 0, scene = null, view = null } = {}) {
     let button = null, callout = null, skip = null, calloutUntil = 0, lastBtn = '';
-    let trayOn = false, trayKey = '', calloutAside = false, hudFaded = false, fadeInTimer = null;
+    let trayOn = false, trayKey = '', trayCheckedAt = 0, calloutAside = false, hudFaded = false, fadeInTimer = null;
 
     const ensureStyle = () => {
         if (!doc || doc.getElementById(STYLE_ID)) return;
@@ -221,13 +223,34 @@ export function createFightUi({ onFullAhead, onSkip, doc = (typeof document !== 
         const extra = (want - gr.right) / (z || 1);
         if (extra > 0) doc.body.style.setProperty('--cthulhu-tray-group', `${Math.ceil(own + extra)}px`);
     };
+    /**
+     * What the tray's measure depends on: the canvas on screen, game px across, --hud-zoom, and the portrait group's
+     * own width (its children's extent, which the added min-width does not change). A change means measure again.
+     */
+    const trayMeasureKey = () => {
+        const box = canvasBox();
+        const r = (v) => Math.round((v || 0) * 2) / 2;
+        let own = '';
+        try {
+            const g = doc.getElementById('inventory-container')?.querySelector(':scope > #player-hud-buttons');
+            const kids = g ? [...g.children].map(k => k.getBoundingClientRect()).filter(k => k.width > 0 || k.height > 0) : [];
+            if (kids.length) own = r(Math.max(...kids.map(k => k.right)) - Math.min(...kids.map(k => k.left)));
+        } catch (e) { /* no group */ }
+        const zoom = doc.documentElement?.style?.getPropertyValue('--hud-zoom') || '';
+        return box ? `${r(box.r.left)},${r(box.r.width)},${r(box.s * 1000)}|${zoom}|${own}` : `none|${zoom}|${own}`;
+    };
     /** Moves the item tray out of the player's column while on (short views only); off puts it back. */
     const trayAside = (want) => {
         if (!doc?.body) return;
         const on = !!want && short();
         if (on) {
             ensureStyle();
-            const key = `${doc.defaultView?.innerWidth}x${doc.defaultView?.innerHeight}`;
+            // what measureTray really reads: checked on turning on, then at most every TRAY_RECHECK_MS (the canvas
+            // settles about 50 ms after a resize; --hud-zoom and the health style change the group's own width)
+            const t = now();
+            const due = !trayOn || !(t >= trayCheckedAt) || t - trayCheckedAt >= TRAY_RECHECK_MS;
+            const key = due ? trayMeasureKey() : trayKey;
+            if (due) trayCheckedAt = t;
             if (!trayOn || key !== trayKey) {
                 trayKey = key;
                 doc.body.classList.add(TRAY_CLASS);
