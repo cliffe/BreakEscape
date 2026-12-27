@@ -208,3 +208,13 @@ test('before evidence, a true and a false rumour with said differ only in the wo
     assert.ok(other, 'a second clue in the slot');
     assert.equal(await html('mark', hs.clue, 'Words one'), await html('clean', other, 'Words two'));
 });
+
+test('every tile sits in a box that reserves its caption\'s height, so a card under it cannot cover the words', async () => {
+    const { scene } = await open({ social: social(), globals: g(H_TRUE, H_FALSE) });
+    const tiles = [...scene.container.querySelectorAll('.ded-card .ded-tile')];
+    assert.ok(tiles.length > 0);
+    for (const t of tiles) {
+        assert.equal(t.parentElement.className, 'ded-tilebox');
+        assert.equal(t.parentElement.dataset.cap, t.querySelector('.ded-cap')?.textContent ?? '');
+    }
+});

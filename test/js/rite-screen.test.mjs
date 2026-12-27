@@ -208,11 +208,19 @@ test('the rite CSS keeps the pixel rules: 44px targets, a 2px rule between the r
   assert.ok(!/border-radius/.test(riteBlock), 'no rounded corners on the rite screen');
 });
 
-test('a missing level draws no tide bar and no tier, and the screen still opens', () => {
-  const v = riteView({ trigger: 'tide', data: {}, tiers });
+test('a mission with no doom meter draws no tide bar, no tier and no "why" block, and the screen still opens', () => {
+  const v = riteView({ trigger: 'tide', data: { ok: true, level: null, causes: [], drift: 0 }, tiers });
   assert.equal(v.level, null);
   const handle = openRiteScreen({ doc, view: v });
   assert.equal(doc.querySelector('.rite-bar'), null);
+  assert.equal(doc.querySelector('.rite-why'), null);
+  assert.ok(!text().includes(RITE_STRINGS.noCauses));
+  assert.ok(doc.querySelector('.rite-sentence'));
+  handle.close();
+});
+
+test('a meter that nothing has pushed still says so', () => {
+  const handle = openRiteScreen({ doc, view: riteView({ trigger: 'tide', data: { ok: true, level: 0, max: 100, causes: [], drift: 0 }, tiers }) });
   assert.ok(text().includes(RITE_STRINGS.noCauses));
   handle.close();
 });

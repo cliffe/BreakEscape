@@ -213,7 +213,9 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
         why.appendChild(el('div', 'rite-line', R.noCauses));
     }
     if (view.driftLine) why.appendChild(el('div', 'rite-line rite-drift', view.driftLine));
-    card.appendChild(why);
+    // A mission with no doom meter has no level to explain, so the block would only say nothing pushed it
+    const noMeter = view.level === null && !view.unavailable && !view.causes.length && !view.driftLine;
+    if (!noMeter) card.appendChild(why);
 
     if (view.belowLine) {
         const below = el('div', 'rite-below');
