@@ -5,6 +5,6 @@
 
 === twist ===
 Captain: It came over the bow. I can hear more of them in the water.
-+ [Leave her.]
++ [Leave her. #kind:leave]
     #exit_conversation
     -> twist

@@ -24,10 +24,10 @@ handler_quay: You sail with them tonight. Find out who before she gets there, be
 // THE KEY (K1, K2): replace these two lines together. s_handler.ink key_again repeats them word for word.
 handler_quay: Watch for four signs. Down by the steering gear at night. A second handset. An errand that doesn't add up. Tonight's track pencilled to the spot.
 handler_quay: Any two of those four, and they're a cultist.
-+ [You're not coming?]
++ [You're not coming? #kind:ask]
     handler_quay: I get seasick. I'll be on the other end of your phone.
     -> sail
-+ [Right.]
++ [Right. #kind:say]
     -> sail
 
 = sail

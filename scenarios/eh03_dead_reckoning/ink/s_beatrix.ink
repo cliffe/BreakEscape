@@ -122,14 +122,14 @@ Beatrix Lund: Would you fetch my camera? It's in my footlocker below, and I don'
 // Short menu (LISTS_RULE): the errand slot and the mess PC request first, then the job, then one choice each
 // for the marks and the rumours.
 = topics
-+ {not beatrix_done() and not beatrix_fought() and not pq_finale and pq_beatrix_taken and pq_beatrix_ready and not pq_beatrix_handed} [Here's your camera.] -> give
-+ {not beatrix_done() and not beatrix_fought() and pq_beatrix_taken and pq_beatrix_early and not pq_beatrix_handed} [I've got your camera.] -> early
-+ {not beatrix_done() and not beatrix_fought() and pq_beatrix_taken and not pq_beatrix_handed and not pq_beatrix_ready and not pq_beatrix_early} [What was it you needed?] -> reminder
-* {s_mess_pc_bugged and not s_mess_pc_captured and not beatrix_done() and not beatrix_fought()} [Could you sign in on the mess PC for me?] -> check_posts
-* {not beatrix_done() and not beatrix_job_heard} [What brings you aboard?] -> job
-+ {not beatrix_done() and beatrix_marks_open()} [I've some questions about what I found.] -> marks
-+ {not beatrix_done() and beatrix_rumours_open()} [Can I ask about the others aboard?] -> rumours
-+ [I'll see you later.]
++ {not beatrix_done() and not beatrix_fought() and not pq_finale and pq_beatrix_taken and pq_beatrix_ready and not pq_beatrix_handed} [Here's your camera. #kind:show] -> give
++ {not beatrix_done() and not beatrix_fought() and pq_beatrix_taken and pq_beatrix_early and not pq_beatrix_handed} [I've got your camera. #kind:show] -> early
++ {not beatrix_done() and not beatrix_fought() and pq_beatrix_taken and not pq_beatrix_handed and not pq_beatrix_ready and not pq_beatrix_early} [What was it you needed? #kind:ask] -> reminder
+* {s_mess_pc_bugged and not s_mess_pc_captured and not beatrix_done() and not beatrix_fought()} [Could you sign in on the mess PC for me? #kind:trick] -> check_posts
+* {not beatrix_done() and not beatrix_job_heard} [What brings you aboard? #kind:ask] -> job
++ {not beatrix_done() and beatrix_marks_open()} [I've some questions about what I found. #kind:ask] -> marks
++ {not beatrix_done() and beatrix_rumours_open()} [Can I ask about the others aboard? #kind:ask] -> rumours
++ [I'll see you later. #kind:leave]
     // Fought or accused (and not settled): no friendly word, so the chat closes without a line.
     { beatrix_cold() and not beatrix_done():
         ~ back = 1
@@ -147,17 +147,17 @@ Beatrix Lund: Would you fetch my camera? It's in my footlocker below, and I don'
 
 = marks
 { not beatrix_marks_open(): -> topics }
-+ {se_intel_beatrix_n and not beatrix_asked_n} [About last night and the steering gear.] -> ask_n
-+ {se_intel_beatrix_v and not beatrix_asked_v} [About the handsets on the scanner.] -> ask_v
-+ {se_intel_beatrix_p and not beatrix_asked_p} [About your posts.] -> ask_p
-+ {se_intel_beatrix_r and not beatrix_asked_r} [About your cabin.] -> ask_r
-+ [That's all I wanted to ask.] -> topics
++ {se_intel_beatrix_n and not beatrix_asked_n} [About last night and the steering gear. #kind:ask] -> ask_n
++ {se_intel_beatrix_v and not beatrix_asked_v} [About the handsets on the scanner. #kind:ask] -> ask_v
++ {se_intel_beatrix_p and not beatrix_asked_p} [About your posts. #kind:ask] -> ask_p
++ {se_intel_beatrix_r and not beatrix_asked_r} [About your cabin. #kind:ask] -> ask_r
++ [That's all I wanted to ask. #kind:say] -> topics
 
 = rumours
 { not beatrix_rumours_open(): -> topics }
-* {beatrix_rumour_dev_open()} [What do you make of Dev?] -> rumour_dev
-* {beatrix_rumour_luis_open()} [What's Luis like?] -> rumour_luis
-+ [That's all I wanted to ask.] -> topics
+* {beatrix_rumour_dev_open()} [What do you make of Dev? #kind:ask] -> rumour_dev
+* {beatrix_rumour_luis_open()} [What's Luis like? #kind:ask] -> rumour_luis
++ [That's all I wanted to ask. #kind:say] -> topics
 
 // Kits: the technician's use. She signs in on the mess PC, so the keylogger on its lead catches the login.
 === check_posts ===
@@ -175,41 +175,41 @@ Beatrix Lund: I'm not complaining about the food. Luis would hear.
 // A mark question stays on offer until the player states the finding: her answer is not in the casebook.
 === ask_n ===
 Beatrix Lund: Last night, dear?
-* [You were down in the steering gear room last night.]
+* [You were down in the steering gear room last night. #kind:accuse]
     ~ beatrix_asked_n = true
     Beatrix Lund: I couldn't sleep. I walk.
     -> hub.marks
-+ [Nothing. Just checking.]
++ [Nothing. Just checking. #kind:say]
     Beatrix Lund: Quite right. Somebody ought to.
     -> hub.topics
 
 === ask_v ===
 Beatrix Lund: The radio-room computer? How clever.
-* [A spare handset by the bridge cabinet paired with your earbuds.]
+* [A spare handset by the bridge cabinet paired with your earbuds. #kind:accuse]
     ~ beatrix_asked_v = true
     Beatrix Lund: My husband's old phone. I can't throw it out.
     -> hub.marks
-+ [Nothing. Just checking.]
++ [Nothing. Just checking. #kind:say]
     Beatrix Lund: I can barely work one phone, dear.
     -> hub.topics
 
 === ask_p ===
 Beatrix Lund: You've read my posts? I hope you liked the sunsets.
-* [You post the ship's position after every change of watch.]
+* [You post the ship's position after every change of watch. #kind:accuse]
     ~ beatrix_asked_p = true
     Beatrix Lund: The families like to know where I am.
     -> hub.marks
-+ [Nothing. Just checking.]
++ [Nothing. Just checking. #kind:say]
     Beatrix Lund: There's a lovely one of the wake from Tuesday.
     -> hub.topics
 
 === ask_r ===
 Beatrix Lund: My cabin? Oh dear, I left it in a state.
-* [There's a chart with tonight's track to the spot, and a wet oilskin.]
+* [There's a chart with tonight's track to the spot, and a wet oilskin. #kind:accuse]
     ~ beatrix_asked_r = true
     Beatrix Lund: I went out at the change. I wanted to see it.
     -> hub.marks
-+ [Nothing. Just checking.]
++ [Nothing. Just checking. #kind:say]
     Beatrix Lund: That's all right. Just don't tangle my knitting.
     -> hub.topics
 
@@ -327,7 +327,7 @@ Beatrix Lund: I won't see it come up now. The others will, and that's enough.
     ~ beatrix_won_seen = true
     Beatrix Lund: There. Do you see it? Right where I told them it would be.
 }
-+ [Leave her.]
++ [Leave her. #kind:leave]
     #exit_conversation
     -> won_speech
 
@@ -335,7 +335,7 @@ Beatrix Lund: I won't see it come up now. The others will, and that's enough.
 === twist ===
 ~ back = 0
 Beatrix Lund: It came over the bow, dear. I can hear more of them in the water.
-+ [Leave her.]
++ [Leave her. #kind:leave]
     #exit_conversation
     -> twist
 
@@ -343,6 +343,6 @@ Beatrix Lund: It came over the bow, dear. I can hear more of them in the water.
 === helped_bow ===
 ~ back = 0
 Beatrix Lund: Thanks for my camera, dear. I'll stay out here with you till it's light.
-+ [Leave her.]
++ [Leave her. #kind:leave]
     #exit_conversation
     -> helped_bow

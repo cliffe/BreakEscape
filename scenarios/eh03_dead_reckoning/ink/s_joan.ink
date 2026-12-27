@@ -118,13 +118,13 @@ Joan Kettering: Make yourself useful. My engine logbook's in the drawer, and the
 
 // Short menu (LISTS_RULE): the errand slot first, then the job, then one choice each for the marks and the rumours.
 = topics
-+ {not joan_done() and not joan_fought() and not pq_finale and pq_joan_taken and pq_joan_ready and not pq_joan_handed} [Here's your logbook.] -> give
-+ {not joan_done() and not joan_fought() and pq_joan_taken and pq_joan_early and not pq_joan_handed} [I've got your logbook.] -> early
-+ {not joan_done() and not joan_fought() and pq_joan_taken and not pq_joan_handed and not pq_joan_ready and not pq_joan_early} [What was it you needed?] -> reminder
-* {not joan_done() and not joan_job_heard} [What does the chief engineer do?] -> job
-+ {not joan_done() and joan_marks_open()} [I've some questions about what I found.] -> marks
-+ {not joan_done() and joan_rumours_open()} [Can I ask about the others aboard?] -> rumours
-+ [I'll let you get on.]
++ {not joan_done() and not joan_fought() and not pq_finale and pq_joan_taken and pq_joan_ready and not pq_joan_handed} [Here's your logbook. #kind:show] -> give
++ {not joan_done() and not joan_fought() and pq_joan_taken and pq_joan_early and not pq_joan_handed} [I've got your logbook. #kind:show] -> early
++ {not joan_done() and not joan_fought() and pq_joan_taken and not pq_joan_handed and not pq_joan_ready and not pq_joan_early} [What was it you needed? #kind:ask] -> reminder
+* {not joan_done() and not joan_job_heard} [What does the chief engineer do? #kind:ask] -> job
++ {not joan_done() and joan_marks_open()} [I've some questions about what I found. #kind:ask] -> marks
++ {not joan_done() and joan_rumours_open()} [Can I ask about the others aboard? #kind:ask] -> rumours
++ [I'll let you get on. #kind:leave]
     // Fought or accused (and not settled): no friendly word, so the chat closes without a line.
     { joan_cold() and not joan_done():
         ~ back = 1
@@ -142,17 +142,17 @@ Joan Kettering: Make yourself useful. My engine logbook's in the drawer, and the
 
 = marks
 { not joan_marks_open(): -> topics }
-+ {se_intel_joan_n and not joan_asked_n} [About last night and the steering gear.] -> ask_n
-+ {se_intel_joan_v and not joan_asked_v} [About the handsets on the scanner.] -> ask_v
-+ {se_intel_joan_p and not joan_asked_p} [About your engine records.] -> ask_p
-+ {se_intel_joan_r and not joan_asked_r} [About your cabin.] -> ask_r
-+ [That's all I wanted to ask.] -> topics
++ {se_intel_joan_n and not joan_asked_n} [About last night and the steering gear. #kind:ask] -> ask_n
++ {se_intel_joan_v and not joan_asked_v} [About the handsets on the scanner. #kind:ask] -> ask_v
++ {se_intel_joan_p and not joan_asked_p} [About your engine records. #kind:ask] -> ask_p
++ {se_intel_joan_r and not joan_asked_r} [About your cabin. #kind:ask] -> ask_r
++ [That's all I wanted to ask. #kind:say] -> topics
 
 = rumours
 { not joan_rumours_open(): -> topics }
-* {joan_rumour_conor_open()} [What's Conor like?] -> rumour_conor
-* {joan_rumour_dev_open()} [What do you make of Dev?] -> rumour_dev
-+ [That's all I wanted to ask.] -> topics
+* {joan_rumour_conor_open()} [What's Conor like? #kind:ask] -> rumour_conor
+* {joan_rumour_dev_open()} [What do you make of Dev? #kind:ask] -> rumour_dev
++ [That's all I wanted to ask. #kind:say] -> topics
 
 === job ===
 ~ joan_job_heard = true
@@ -164,45 +164,45 @@ Joan Kettering: Twenty years on this engine. I know every noise she makes.
 // Engine records: both findings can be put to her, one at a time; the topic goes once both are said.
 === ask_n ===
 Joan Kettering: What about it?
-* [You were down in the steering gear room last night.]
+* [You were down in the steering gear room last night. #kind:accuse]
     ~ joan_asked_n = true
     Joan Kettering: It's my steering gear.
     -> hub.marks
-+ [Nothing. Just checking.]
++ [Nothing. Just checking. #kind:say]
     Joan Kettering: Check all you like. Just don't get under my feet.
     -> hub.topics
 
 === ask_v ===
 Joan Kettering: Well?
-* [A spare handset by the bridge cabinet paired with your earbuds.]
+* [A spare handset by the bridge cabinet paired with your earbuds. #kind:accuse]
     ~ joan_asked_v = true
     Joan Kettering: It's for the engine software. It won't run on mine.
     -> hub.marks
-+ [Nothing. Just checking.]
++ [Nothing. Just checking. #kind:say]
     Joan Kettering: Then go and read Conor's machines, not mine.
     -> hub.topics
 
 === ask_p ===
 Joan Kettering: My records are my business. What is it?
-* (laptop) [An unlisted laptop sends your engine log to an outside address.]
+* (laptop) [An unlisted laptop sends your engine log to an outside address. #kind:accuse]
     ~ joan_asked_p = logbook > 0
     Joan Kettering: The old firm reads the logs. I'm not paying for that.
     -> hub.marks
-* (logbook) [Your logbook has two night entries the bridge never asked for.]
+* (logbook) [Your logbook has two night entries the bridge never asked for. #kind:accuse]
     ~ joan_asked_p = laptop > 0
     Joan Kettering: I write down what I do, asked or not.
     -> hub.marks
-+ [Nothing. Just checking.]
++ [Nothing. Just checking. #kind:say]
     Joan Kettering: Good. They're in better order than the bridge's.
     -> hub.topics
 
 === ask_r ===
 Joan Kettering: You've been in my cabin.
-* [There's a chart with tonight's track to the spot, and a wet oilskin.]
+* [There's a chart with tonight's track to the spot, and a wet oilskin. #kind:accuse]
     ~ joan_asked_r = true
     Joan Kettering: I check the gear at the stern. It's wet down there.
     -> hub.marks
-+ [Nothing. Just checking.]
++ [Nothing. Just checking. #kind:say]
     Joan Kettering: Next time, knock.
     -> hub.topics
 
@@ -320,7 +320,7 @@ Joan Kettering: The engine doesn't need me any more. It's set for the spot.
     ~ joan_won_seen = true
     Joan Kettering: Hear that? Full ahead, and she's not slowing for anyone.
 }
-+ [Leave her.]
++ [Leave her. #kind:leave]
     #exit_conversation
     -> won_speech
 
@@ -328,6 +328,6 @@ Joan Kettering: The engine doesn't need me any more. It's set for the spot.
 === helped_bow ===
 ~ back = 0
 Joan Kettering: Thanks for the logbook. My engine's in steady hands till morning.
-+ [Leave her.]
++ [Leave her. #kind:leave]
     #exit_conversation
     -> helped_bow

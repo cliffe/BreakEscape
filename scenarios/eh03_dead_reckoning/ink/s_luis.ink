@@ -118,13 +118,13 @@ Luis Ferreira: Help me? My hands are in the dough. Bring me the ninth tray from 
 
 // Short menu (LISTS_RULE): the errand slot first, then the job, then one choice each for the marks and the rumours.
 = topics
-+ {not luis_done() and not luis_fought() and not pq_finale and pq_luis_taken and pq_luis_ready and not pq_luis_handed} [Here's the ninth tray.] -> give
-+ {not luis_done() and not luis_fought() and pq_luis_taken and pq_luis_early and not pq_luis_handed} [I've got the tray.] -> early
-+ {not luis_done() and not luis_fought() and pq_luis_taken and not pq_luis_handed and not pq_luis_ready and not pq_luis_early} [What was it you needed?] -> reminder
-* {not luis_done() and not luis_job_heard} [What's it like cooking at sea?] -> job
-+ {not luis_done() and luis_marks_open()} [I've some questions about what I found.] -> marks
-+ {not luis_done() and luis_rumours_open()} [Can I ask about the others aboard?] -> rumours
-+ [I'll leave you to cook.]
++ {not luis_done() and not luis_fought() and not pq_finale and pq_luis_taken and pq_luis_ready and not pq_luis_handed} [Here's the ninth tray. #kind:show] -> give
++ {not luis_done() and not luis_fought() and pq_luis_taken and pq_luis_early and not pq_luis_handed} [I've got the tray. #kind:show] -> early
++ {not luis_done() and not luis_fought() and pq_luis_taken and not pq_luis_handed and not pq_luis_ready and not pq_luis_early} [What was it you needed? #kind:ask] -> reminder
+* {not luis_done() and not luis_job_heard} [What's it like cooking at sea? #kind:ask] -> job
++ {not luis_done() and luis_marks_open()} [I've some questions about what I found. #kind:ask] -> marks
++ {not luis_done() and luis_rumours_open()} [Can I ask about the others aboard? #kind:ask] -> rumours
++ [I'll leave you to cook. #kind:leave]
     // Fought or accused (and not settled): no friendly word, so the chat closes without a line.
     { luis_cold() and not luis_done():
         ~ back = 1
@@ -142,17 +142,17 @@ Luis Ferreira: Help me? My hands are in the dough. Bring me the ninth tray from 
 
 = marks
 { not luis_marks_open(): -> topics }
-+ {se_intel_luis_n and not luis_asked_n} [About last night and the steering gear.] -> ask_n
-+ {se_intel_luis_v and not luis_asked_v} [About the handsets on the scanner.] -> ask_v
-+ {se_intel_luis_p and not luis_asked_p} [About the hold.] -> ask_p
-+ {se_intel_luis_r and not luis_asked_r} [About your cabin.] -> ask_r
-+ [That's all I wanted to ask.] -> topics
++ {se_intel_luis_n and not luis_asked_n} [About last night and the steering gear. #kind:ask] -> ask_n
++ {se_intel_luis_v and not luis_asked_v} [About the handsets on the scanner. #kind:ask] -> ask_v
++ {se_intel_luis_p and not luis_asked_p} [About the hold. #kind:ask] -> ask_p
++ {se_intel_luis_r and not luis_asked_r} [About your cabin. #kind:ask] -> ask_r
++ [That's all I wanted to ask. #kind:say] -> topics
 
 = rumours
 { not luis_rumours_open(): -> topics }
-* {luis_rumour_beatrix_open()} [What do you make of Beatrix?] -> rumour_beatrix
-* {luis_rumour_conor_open()} [What's Conor like?] -> rumour_conor
-+ [That's all I wanted to ask.] -> topics
+* {luis_rumour_beatrix_open()} [What do you make of Beatrix? #kind:ask] -> rumour_beatrix
+* {luis_rumour_conor_open()} [What's Conor like? #kind:ask] -> rumour_conor
++ [That's all I wanted to ask. #kind:say] -> topics
 
 === job ===
 ~ luis_job_heard = true
@@ -163,41 +163,41 @@ Luis Ferreira: Bread every morning, though. The crew sulk without it.
 // A mark question stays on offer until the player states the finding: his answer is not in the casebook.
 === ask_n ===
 Luis Ferreira: Last night? What about it?
-* [You were down in the steering gear room last night.]
+* [You were down in the steering gear room last night. #kind:accuse]
     ~ luis_asked_n = true
     Luis Ferreira: The stores are down that ladder.
     -> hub.marks
-+ [Nothing. Just checking.]
++ [Nothing. Just checking. #kind:say]
     Luis Ferreira: Check with a bowl of soup, then. It's better warm.
     -> hub.topics
 
 === ask_v ===
 Luis Ferreira: The radio-room machine? What does it say about me?
-* [A spare handset by the bridge cabinet paired with your earbuds.]
+* [A spare handset by the bridge cabinet paired with your earbuds. #kind:accuse]
     ~ luis_asked_v = true
     Luis Ferreira: My cousin's. I keep it charged for him.
     -> hub.marks
-+ [Nothing. Just checking.]
++ [Nothing. Just checking. #kind:say]
     Luis Ferreira: Good. I only have the one phone, and I lose that.
     -> hub.topics
 
 === ask_p ===
 Luis Ferreira: The hold? That's where I keep my stores.
-* [Your card opened the hold after the galley closed.]
+* [Your card opened the hold after the galley closed. #kind:accuse]
     ~ luis_asked_p = true
     Luis Ferreira: I opened it. I sealed it again. That's all.
     -> hub.marks
-+ [Nothing. Just checking.]
++ [Nothing. Just checking. #kind:say]
     Luis Ferreira: Count the tins if you like. They're all there.
     -> hub.topics
 
 === ask_r ===
 Luis Ferreira: You went in my cabin? I hope you didn't touch my knives.
-* [There's a chart with tonight's track to the spot, and a wet oilskin.]
+* [There's a chart with tonight's track to the spot, and a wet oilskin. #kind:accuse]
     ~ luis_asked_r = true
     Luis Ferreira: I was on deck for a smoke. The chart was in the mess.
     -> hub.marks
-+ [Nothing. Just checking.]
++ [Nothing. Just checking. #kind:say]
     Luis Ferreira: Next time, ask. I'd have made you tea.
     -> hub.topics
 
@@ -315,7 +315,7 @@ Luis Ferreira: They've eaten well on this ship. They'll be strong when they come
     ~ luis_won_seen = true
     Luis Ferreira: They're on deck now, every one of them fed from my galley.
 }
-+ [Leave him.]
++ [Leave him. #kind:leave]
     #exit_conversation
     -> won_speech
 
@@ -323,6 +323,6 @@ Luis Ferreira: They've eaten well on this ship. They'll be strong when they come
 === helped_bow ===
 ~ back = 0
 Luis Ferreira: Thanks for the tray. There's coffee in the mess for anyone still up.
-+ [Leave him.]
++ [Leave him. #kind:leave]
     #exit_conversation
     -> helped_bow

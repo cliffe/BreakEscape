@@ -24,17 +24,17 @@ Captain: There can't be more than three cultists, or they'd have the ship alread
 -> topics
 
 = topics
-* {cap_range_told and not cap_card_given} [I'll need to get into the ship's systems.] -> card
-* [What if I'm sure about someone?]
+* {cap_range_told and not cap_card_given} [I'll need to get into the ship's systems. #kind:ask] -> card
+* [What if I'm sure about someone? #kind:ask]
     Captain: When you're sure someone's one of them, punch them. You'll be asked to confirm first, and Kit will see they stay down.
     -> hub
-* [What if I trust someone?]
+* [What if I trust someone? #kind:ask]
     Captain: If you trust someone, do what they ask and hand it to them. That's you vouching for them.
     -> hub
-* [How do I finish?]
+* [How do I finish? #kind:ask]
     Captain: When you've done what you can, sign off the night's log by the chart table. That ends it.
     -> hub
-+ [I'll get on with it.]
++ [I'll get on with it. #kind:leave]
     ~ back = 2
     #exit_conversation
     Captain: Come back if you need me. I'll be here.

@@ -118,13 +118,13 @@ Conor Devlin: Do us a favour? My price list's in my toolbox, and the key's on Jo
 
 // Short menu (LISTS_RULE): the errand slot first, then the job, then one choice each for the marks and the rumours.
 = topics
-+ {not conor_done() and not conor_fought() and not pq_finale and pq_conor_taken and pq_conor_ready and not pq_conor_handed} [Here's your price list.] -> give
-+ {not conor_done() and not conor_fought() and pq_conor_taken and pq_conor_early and not pq_conor_handed} [I've got your price list.] -> early
-+ {not conor_done() and not conor_fought() and pq_conor_taken and not pq_conor_handed and not pq_conor_ready and not pq_conor_early} [What was it you needed?] -> reminder
-* {not conor_done() and not conor_job_heard} [What does the electrical officer do?] -> job
-+ {not conor_done() and conor_marks_open()} [I've some questions about what I found.] -> marks
-+ {not conor_done() and conor_rumours_open()} [Can I ask about the others aboard?] -> rumours
-+ [See you later.]
++ {not conor_done() and not conor_fought() and not pq_finale and pq_conor_taken and pq_conor_ready and not pq_conor_handed} [Here's your price list. #kind:show] -> give
++ {not conor_done() and not conor_fought() and pq_conor_taken and pq_conor_early and not pq_conor_handed} [I've got your price list. #kind:show] -> early
++ {not conor_done() and not conor_fought() and pq_conor_taken and not pq_conor_handed and not pq_conor_ready and not pq_conor_early} [What was it you needed? #kind:ask] -> reminder
+* {not conor_done() and not conor_job_heard} [What does the electrical officer do? #kind:ask] -> job
++ {not conor_done() and conor_marks_open()} [I've some questions about what I found. #kind:ask] -> marks
++ {not conor_done() and conor_rumours_open()} [Can I ask about the others aboard? #kind:ask] -> rumours
++ [See you later. #kind:leave]
     // Fought or accused (and not settled): no friendly word, so the chat closes without a line.
     { conor_cold() and not conor_done():
         ~ back = 1
@@ -142,17 +142,17 @@ Conor Devlin: Do us a favour? My price list's in my toolbox, and the key's on Jo
 
 = marks
 { not conor_marks_open(): -> topics }
-+ {se_intel_conor_n and not conor_asked_n} [About last night and the steering gear.] -> ask_n
-+ {se_intel_conor_v and not conor_asked_v} [About the handsets on the scanner.] -> ask_v
-+ {se_intel_conor_p and not conor_asked_p} [About your toolbox and the stores sheet.] -> ask_p
-+ {se_intel_conor_r and not conor_asked_r} [About your cabin.] -> ask_r
-+ [That's all I wanted to ask.] -> topics
++ {se_intel_conor_n and not conor_asked_n} [About last night and the steering gear. #kind:ask] -> ask_n
++ {se_intel_conor_v and not conor_asked_v} [About the handsets on the scanner. #kind:ask] -> ask_v
++ {se_intel_conor_p and not conor_asked_p} [About your toolbox and the stores sheet. #kind:ask] -> ask_p
++ {se_intel_conor_r and not conor_asked_r} [About your cabin. #kind:ask] -> ask_r
++ [That's all I wanted to ask. #kind:say] -> topics
 
 = rumours
 { not conor_rumours_open(): -> topics }
-* {conor_rumour_luis_open()} [What's Luis like?] -> rumour_luis
-* {conor_rumour_joan_open()} [What do you make of Joan?] -> rumour_joan
-+ [That's all I wanted to ask.] -> topics
+* {conor_rumour_luis_open()} [What's Luis like? #kind:ask] -> rumour_luis
+* {conor_rumour_joan_open()} [What do you make of Joan? #kind:ask] -> rumour_joan
++ [That's all I wanted to ask. #kind:say] -> topics
 
 === job ===
 ~ conor_job_heard = true
@@ -163,41 +163,41 @@ Conor Devlin: And the crew Wi-Fi, which I run on the side. Don't tell the captai
 // A mark question stays on offer until the player states the finding: his answer is not in the casebook.
 === ask_n ===
 Conor Devlin: Go on, then.
-* [You were down in the steering gear room last night.]
+* [You were down in the steering gear room last night. #kind:accuse]
     ~ conor_asked_n = true
     Conor Devlin: There's a junction box that trips.
     -> hub.marks
-+ [Nothing. Just checking.]
++ [Nothing. Just checking. #kind:say]
     Conor Devlin: Checking. Course you are.
     -> hub.topics
 
 === ask_v ===
 Conor Devlin: Ooh, the scanner. What's it say?
-* [A spare handset by the bridge cabinet paired with your earbuds.]
+* [A spare handset by the bridge cabinet paired with your earbuds. #kind:accuse]
     ~ conor_asked_v = true
     Conor Devlin: It's a test phone. For the Wi-Fi.
     -> hub.marks
-+ [Nothing. Just checking.]
++ [Nothing. Just checking. #kind:say]
     Conor Devlin: Shame. I was hoping I'd done something interesting.
     -> hub.topics
 
 === ask_p ===
 Conor Devlin: You've been in my toolbox? Bold.
-* [Network cable and cable ties the colour of the bridge cabinet's.]
+* [Network cable and cable ties the colour of the bridge cabinet's. #kind:accuse]
     ~ conor_asked_p = true
     Conor Devlin: I fix things. Things have cable ties on.
     -> hub.marks
-+ [Nothing. Just checking.]
++ [Nothing. Just checking. #kind:say]
     Conor Devlin: Put the screwdrivers back the right way round, yeah?
     -> hub.topics
 
 === ask_r ===
 Conor Devlin: My cabin? It's a tip, I know.
-* [There's a chart with tonight's track to the spot, and a wet oilskin.]
+* [There's a chart with tonight's track to the spot, and a wet oilskin. #kind:accuse]
     ~ conor_asked_r = true
     Conor Devlin: I got soaked on the aerials. The chart's the captain's.
     -> hub.marks
-+ [Nothing. Just checking.]
++ [Nothing. Just checking. #kind:say]
     Conor Devlin: Fair. Find my other sock while you're in there.
     -> hub.topics
 
@@ -315,7 +315,7 @@ Conor Devlin: She gets there on time with or without me.
     ~ conor_won_seen = true
     Conor Devlin: Right on time. I said I'd get her here.
 }
-+ [Leave him.]
++ [Leave him. #kind:leave]
     #exit_conversation
     -> won_speech
 
@@ -323,6 +323,6 @@ Conor Devlin: She gets there on time with or without me.
 === helped_bow ===
 ~ back = 0
 Conor Devlin: Cheers for the price list. I'll keep the radio going till we're clear.
-+ [Leave him.]
++ [Leave him. #kind:leave]
     #exit_conversation
     -> helped_bow
