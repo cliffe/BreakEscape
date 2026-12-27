@@ -177,7 +177,7 @@ ROOMS_SPEC = {
                 ("sharps_bin1", 8, 124, 0), ("gloves_box1", 7, 96, 0),
                 ("camp_t_screen", 34, 180, 10), ("camp_t_linen_skip", 79, 184, 12),
                 ("oxygen_cylinder1", 116, 182, 10), ("camp_t_blanket_stool", 141, 184, 10),
-                ("linen_cart1", 174, 189, 12), ("camp_t_plant", 258, 186, 10)],
+                ("linen_cart1", 174, 189, 0), ("camp_t_plant", 258, 186, 10)],
     },
     "room_m02_ward_vestibule_art": {
         "base": "room_hospital_waiting_1x1gu", "key": "camp_t_vestibule", "dress": dress_vestibule, "lift": 1.145,
