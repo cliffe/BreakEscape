@@ -125,7 +125,7 @@ Handler: It wants the engine login. That went round by email this morning. Try t
 -> hub
 
 === run_hint ===
-Handler: Look for the run controls on the deck.
+Handler: The captain's on the run deck. Talk to her.
 -> hub
 
 === start_hint ===
@@ -151,7 +151,7 @@ Handler: The captain. Her cabin's the door on the east side of the bridge.
 === hut_hint ===
 ~ hx_hut_n += 1
 { hx_hut_n:
-- 1: Handler: The hut's key sits in a code box by its door. The camp's supply ship knows the code.
+- 1: Handler: The hut's door is the gap in the square's east wall. Its key sits in a code box by the door. The camp's supply ship knows the code.
 - else: Handler: Call them on the bridge radio as a ship they trust, with its call sign. Or freeze the lock with something from the engine room.
 }
 -> hub

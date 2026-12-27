@@ -480,7 +480,7 @@ v_objs = {
                v_password.call(v_bridge_login)),
     v_box.call('pc', 'feed_viewer', 'Feed viewer', 'laptop2', 3.19, 2.2,"The crew's feed viewer. It runs on the bridge login.",
                v_slips_in.call('feed_viewer'), v_password.call(v_bridge_login)),
-    v_box.call('safe', 'chart_locker', 'Chart-table locker', 'hq_desk_safe1', 1.8, 5.8,'A locker under the chart table, with a four-digit code lock.',
+    v_box.call('safe', 'chart_locker', 'Chart-table locker', 'hq_desk_safe1', 1.8, 5.8,'A locker beside the chart table, with a four-digit code lock.',
                v_slips_in.call('chart_locker') +
                  [v_paper.call('skerry_card', 'Call sign card', 'SKERRY. Call sign: 2SKR.', "The Skerry's call sign card.")],
                v_pin.call(v_chart_locker_code)),
@@ -713,6 +713,7 @@ end
       "type": "room_eh04_lab_hut", "door_sign": "Lab Hut", "doorStyle": "eh_gap",
       "lighting": {"ambient": "#aec2ba", "darkAmbient": "#5e7078", "panels": false, "glow": [{"prefix": "eh04b_lantern", "color": "#ffc880", "radius": 30, "intensity": 0.5, "effect": "fire"}]},
       "locked": true, "lockType": "key", "requires": "hut_key", "keyPins": <%= v_hut_pins.to_json %>, "pickable": false,
+      "lockedHint": "The lab hut is locked. Its key is in the code box beside the door.",
       "connections": { "west": "square" },
       "npcs": [],
       "objects": <%= v_objs["lab_hut"].to_json %>
