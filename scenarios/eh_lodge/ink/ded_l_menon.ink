@@ -287,11 +287,11 @@ Ravi Menon: Could you get the stick out? #set_global:pq_ded_l_menon_taken:true
 // The settle lines (the hub's menon_done() branch, and a bark at a body search the player tapped:
 // lodge_settle_beaten / lodge_settle_wronged eventMappings). Not tunnels: a bark's lookahead stops at hub.topics.
 === menon_beaten_line ===
-Ravi Menon: You hit me. Nobody else knows all those names. He's going to be furious, and not only with me. #delivery: flat, bitter
+Ravi Menon: You attacked me. Nobody else knows all those names. He's going to be furious, and not only with me. #delivery: flat, bitter
 -> hub.topics
 
 === menon_wronged_line ===
-Ravi Menon: You hit me, and you were wrong. Stay away from me. #delivery: hurt, cold
+Ravi Menon: You attacked me, and you were wrong. Stay away from me. #delivery: hurt, cold
 -> hub.topics
 
 === menon_talk_lecture ===

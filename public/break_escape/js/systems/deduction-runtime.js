@@ -1913,7 +1913,8 @@ export function installDeductionRuntime({
         const q = isObj(deduction.quests) && isObj(deduction.quests[s]) ? deduction.quests[s] : {};
         if (typeof q.item !== 'string' || !q.item) return true;
         const item = typeof q.item === 'string' ? heldItemName(window.inventory?.items, q.item) : '';
-        const prompt = questConfirmPrompt(deduction.questConfirm, { item: item || 'it', name: nameOf(s) });
+        const give = typeof q.handOver === 'string' ? q.handOver : '';
+        const prompt = questConfirmPrompt(deduction.questConfirm, { item: item || 'it', name: nameOf(s), give });
         if (!prompt || typeof window.gameConfirm !== 'function') return true;
         if (await knownRefusal(s, q)) return true; // no warning before a refusal: send, and the refusal path answers
         if (!installed) return false;

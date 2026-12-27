@@ -561,3 +561,155 @@ test('catchFirstWarning: the catchHint toast is not shown for the warned attempt
     assert.deepEqual(alerts.map((a) => a[0]), ['Careful.']);
     warningTeardown(resetCatchHint);
 });
+
+// ---- catchConfirm (lodge follow-up 3): ask before a catch that would cost, in the small confirm ----
+
+async function confirmSetup({ cost = -20, setting = true, warning } = {}) {
+    const { resetCatchHint } = await import(catchUrl);
+    resetCatchHint();
+    const dispatcher = setup();
+    window.npcManager.npcs.get('guard').displayName = 'Sergeant Val';
+    window.gameScenario = { catchConfirm: setting, ...(warning ? { catchFirstWarning: warning } : {}) };
+    window.currentPlayerRoom = 'checkpoint';
+    const alerts = [];
+    window.gameAlert = (...args) => alerts.push(args);
+    const asks = [];
+    window.gameConfirm = (...args) => new Promise((resolve) => asks.push({ args, resolve }));
+    const action = { type: 'influence', npc: 'guard', delta: -20 };
+    window.scenarioTriggers = { wouldFire: (name, data) => (name === 'lockpick_used_in_view' && data.npcId === 'guard' ? [{ id: 't', actions: [action] }] : []) };
+    window.socialInfluence = { previewAction: (a) => (a === action ? cost : null) };
+    return { dispatcher, alerts, asks, resetCatchHint };
+}
+function confirmTeardown(resetCatchHint) {
+    warningTeardown(resetCatchHint);
+    delete window.gameConfirm;
+    delete window.scenarioTriggers;
+    delete window.socialInfluence;
+}
+const flush = () => new Promise((r) => setImmediate(r));
+
+test('catchConfirm: a costly catch asks first in plain words that say the pick is stopped; "Try it" with the watcher still looking is the catch as before', async () => {
+    const { dispatcher, asks, resetCatchHint } = await confirmSetup();
+    try {
+        let closed = 0;
+        assert.equal(catchLockpickInView(door, { beforeEmit: () => closed++ }).id, 'guard', 'the pick is stopped');
+        assert.equal(asks.length, 1);
+        assert.deepEqual(asks[0].args, ["Sergeant Val can see you. They'll stop you and trust you less. Try anyway?", 'Try it', 'Leave it', { dismissable: true, armMs: 500 }]);
+        assert.equal(dispatcher.emitted.length, 0, 'nothing before the answer');
+        assert.equal(closed, 0);
+        asks[0].resolve(true);
+        await flush();
+        assert.equal(asks.length, 1, 'the same watcher is not asked twice');
+        assert.equal(closed, 1);
+        assert.deepEqual(dispatcher.emitted.map((e) => [e.name, e.data.npcId, e.data.lockable]), [['lockpick_used_in_view', 'guard', door]]);
+    } finally { confirmTeardown(resetCatchHint); }
+});
+
+test('catchConfirm: "Try it" runs the caller\'s normal start again (retry); it charges only a watcher who still sees, else the pick opens free', async () => {
+    const { dispatcher, asks, resetCatchHint } = await confirmSetup();
+    try {
+        const lock = { ...door };
+        let opened = 0;
+        const start = () => { if (!catchLockpickInView(lock, { retry: start })) opened++; };
+        start();
+        assert.equal(opened, 0);
+        const guard = window.npcManager.npcs.get('guard');
+        window.npcManager.npcs.delete('guard');   // walked off while the question was up
+        asks[0].resolve(true);
+        await flush();
+        assert.equal(opened, 1, 'nobody sees now: the pick opens');
+        assert.equal(dispatcher.emitted.length, 0, 'and nobody is charged');
+        window.npcManager.npcs.set('guard', guard);
+        start();
+        assert.equal(asks.length, 1, 'inside 30 s of "Try it" the same watcher is not asked: the try is the catch');
+        assert.equal(opened, 1);
+        assert.deepEqual(dispatcher.emitted.map((e) => e.data.npcId), ['guard']);
+    } finally { confirmTeardown(resetCatchHint); }
+});
+
+test('catchConfirm: "Leave it" (or X, Esc, a tap outside: all false) starts nothing; a tap while it is up does nothing; the next try asks again', async () => {
+    const { dispatcher, asks, resetCatchHint } = await confirmSetup();
+    try {
+        let closed = 0;
+        const lock = { ...door };
+        catchLockpickInView(lock, { beforeEmit: () => closed++ });
+        assert.equal(catchLockpickInView(lock).id, 'guard', 'a second tap is still blocked');
+        assert.equal(asks.length, 1, 'and asks nothing more');
+        asks[0].resolve(false);
+        await flush();
+        assert.equal(closed, 0);
+        assert.equal(dispatcher.emitted.length, 0);
+        catchLockpickInView(lock);
+        assert.equal(asks.length, 2, 'asked again straight after "Leave it"');
+        assert.equal(dispatcher.emitted.length, 0, 'and not charged');
+        asks[1].resolve(false);
+        await flush();
+    } finally { confirmTeardown(resetCatchHint); }
+});
+
+test('catchConfirm: after "Try it" the same lock and watcher are quiet for 30 s (the try goes to the catch); another lock, or after 30 s, they are asked', async () => {
+    const { dispatcher, asks, resetCatchHint } = await confirmSetup();
+    mock.timers.enable({ apis: ['Date'], now: 50000 });
+    try {
+        const lock = { ...door };
+        catchLockpickInView(lock);
+        asks[0].resolve(true);
+        await flush();
+        assert.equal(dispatcher.emitted.length, 1, '"Try it" with the watcher looking: the catch');
+        mock.timers.tick(29000);
+        catchLockpickInView(lock);
+        assert.equal(asks.length, 1, 'not asked inside 30 s of "Try it"');
+        assert.equal(dispatcher.emitted.length, 2, 'the try is today\'s catch');
+        catchLockpickInView({ ...door });
+        assert.equal(asks.length, 2, 'another lock is asked');
+        asks[1].resolve(false);
+        await flush();
+        mock.timers.tick(31001);
+        catchLockpickInView(lock);
+        assert.equal(asks.length, 3, 'asked again after 30 s');
+        asks[2].resolve(false);
+        await flush();
+    } finally { mock.timers.reset(); confirmTeardown(resetCatchHint); }
+});
+
+test('catchConfirm: no question when the catch costs nothing, when it is off, or when the free first warning is due', async () => {
+    for (const [opts, label] of [[{ cost: 0 }, 'no cost'], [{ cost: null }, 'not an influence action'], [{ setting: null }, 'off'], [{ setting: false }, 'false']]) {
+        const { dispatcher, asks, resetCatchHint } = await confirmSetup(opts);
+        try {
+            assert.equal(catchLockpickInView({ ...door }).id, 'guard', label);
+            assert.equal(asks.length, 0, label);
+            assert.equal(dispatcher.emitted.length, 1, `${label}: the catch as before`);
+        } finally { confirmTeardown(resetCatchHint); }
+    }
+    const { dispatcher, asks, alerts, resetCatchHint } = await confirmSetup({ warning: '{name} can see you.' });
+    try {
+        catchLockpickInView({ ...door });
+        assert.equal(asks.length, 0, 'the warned catch is free: no question');
+        assert.equal(alerts[0][0], 'Sergeant Val can see you.');
+        assert.equal(dispatcher.emitted.length, 0);
+        catchLockpickInView({ ...door });
+        assert.equal(asks.length, 1, 'the next, costly one is asked');
+        asks[0].resolve(false);
+        await flush();
+    } finally { confirmTeardown(resetCatchHint); }
+});
+
+test('catchConfirm: a string or object sets the words; the watcher gone by "Try it" means no catch', async () => {
+    const { asks, resetCatchHint } = await confirmSetup({ setting: '{name} is looking.' });
+    try {
+        catchLockpickInView({ ...door });
+        assert.deepEqual(asks[0].args.slice(0, 3), ['Sergeant Val is looking.', 'Try it', 'Leave it']);
+        asks[0].resolve(false);
+        await flush();
+    } finally { confirmTeardown(resetCatchHint); }
+    const two = await confirmSetup({ setting: { confirm: 'Go on', cancel: 'Wait' } });
+    try {
+        catchLockpickInView({ ...door });
+        assert.deepEqual(two.asks[0].args.slice(1, 3), ['Go on', 'Wait']);
+        assert.match(two.asks[0].args[0], /^Sergeant Val can see you\./);
+        window.npcManager.npcs.delete('guard');
+        two.asks[0].resolve(true);
+        await flush();
+        assert.equal(two.dispatcher.emitted.length, 0);
+    } finally { confirmTeardown(two.resetCatchHint); }
+});

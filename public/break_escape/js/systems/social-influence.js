@@ -647,8 +647,11 @@ class SocialInfluenceService {
         return this.getLatched(config.id).includes('burned') || this._globals()?.[`${config.base}_burned`] === true;
     }
 
-    /** The `influence` action (see the header). */
-    applyAction(action, ctx = {}) {
+    /**
+     * What the `influence` action would do now, writing nothing: null (not an action this service
+     * runs), { applied: false, skipped } or { applied: true, config, target, current, ... } for applyAction.
+     */
+    _planAction(action) {
         const config = this.getCharacterConfig(action?.npc);
         const g = this._globals();
         if (!config || !g) return null;
@@ -678,6 +681,26 @@ class SocialInfluenceService {
         if (action.notPastCold === true && target < current) {
             target = this._isBurned(config) ? current : this._floorBeforeBurned(config, current, target);
         }
+        return { applied: true, config, g, reason, onceKey, cap, windowSecs, nKey, atKey, now, current, target };
+    }
+
+    /**
+     * The change the `influence` action would make now, writing nothing: a number (negative for a
+     * loss, 0 when skipped or at the floor), or null for an action this service does not run.
+     * The lockpick confirm (lockpick-catch.js, catchConfirm) asks only when this is below zero.
+     */
+    previewAction(action) {
+        const plan = this._planAction(action);
+        if (!plan) return null;
+        if (!plan.applied) return 0;
+        return this._clamp(plan.config, plan.target) - this._clamp(plan.config, plan.current);
+    }
+
+    /** The `influence` action (see the header). */
+    applyAction(action, ctx = {}) {
+        const plan = this._planAction(action);
+        if (!plan || !plan.applied) return plan;
+        const { config, g, reason, onceKey, cap, windowSecs, nKey, atKey, now, target } = plan;
 
         const runCtx = { ...ctx };
         delete runCtx.engine;

@@ -235,8 +235,12 @@ export class ToolManager {
 
         // An NPC watching catches the pick (same gate as the direct pick path);
         // the gate closes this minigame and opens the conversation.
+        // retry (catchConfirm's "Try it"): the same switch again, while this minigame is still up in key mode
         const gate = this.parent.params?.beforeSwitchToPickMode;
-        if (typeof gate === 'function' && gate()) {
+        const retry = () => {
+            if (window.MinigameFramework?.currentMinigame === this.parent && this.parent.keyMode) this.switchToPickMode();
+        };
+        if (typeof gate === 'function' && gate(retry)) {
             return;
         }
         

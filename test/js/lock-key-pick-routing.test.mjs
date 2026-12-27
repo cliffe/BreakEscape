@@ -150,7 +150,7 @@ test('startLockpickingMinigame: switch both ways and key-ring keys', () => {
     const { body, sm } = pickParams();
     const opts = body.slice(sm);
     assert.match(opts, /canSwitchToPickMode:/, 'the way back to picking is enabled');
-    assert.match(opts, /beforeSwitchToPickMode:\s*\(\) => !!catchLockpickInView\(lockable/, 'same watcher gate');
+    assert.match(opts, /beforeSwitchToPickMode:\s*\(retry\) => !!catchLockpickInView\(lockable, \{\s*retry,/, 'same watcher gate');
     assert.match(opts, /canSwitchToKeyMode:[\s\S]{0,300}key_ring/, 'key rings count for Switch to Key Mode');
 });
 test('startLockpickingMinigame: the method the minigame reports reaches the callback', () => {
