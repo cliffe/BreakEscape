@@ -595,6 +595,7 @@
     /* the bar shares the toolbar's line, so it scrolls away with it: kept sticky it floated alone over half of every line
        scrolled under it (join_proof M, the quests) */
     .ded-root .ded-icons.ded-narrow > .ded-key { flex: 1 1 160px; margin: 0; position: static; }
+    .ded-root .ded-body:has(> .ded-icons.ded-narrow) { scroll-padding-top: 0; }
     .ded-root .ded-icons.ded-narrow .ded-cards.ded-cards-icons { gap: 4px; }
     .ded-root .ded-icons.ded-narrow .ded-cards.ded-cards-icons .ded-card { padding-top: 4px; padding-bottom: 4px; margin-block: 0; }
     .ded-root .ded-icons.ded-narrow .ded-icon-row .ded-card-head { flex: 0 0 176px; }

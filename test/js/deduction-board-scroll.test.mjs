@@ -556,6 +556,20 @@ test('paging under the sticky key bar: the card that runs past the fold starts b
     assert.equal(pageDownStep(body(44, [card(160, 3000)])), 596);
 });
 
+test('paging with the key bar scrolling away (a phone held sideways): the full page step', async () => {
+    const { pageDownStep } = await import(pathToFileURL(join(dir, 'minigames/intel-board/deduction-view.js')));
+    const key = {};
+    const bar = { offsetHeight: 44, closest: (sel) => (sel === '.ded-key' ? key : null) };
+    const body = (position) => ({ clientHeight: 700, getBoundingClientRect: () => ({ top: 100 }),
+        querySelector: () => bar, querySelectorAll: () => [],
+        ownerDocument: { defaultView: { getComputedStyle: (el) => ({ position: el === key ? position : 'relative' }) } } });
+    assert.equal(pageDownStep(body('static')), 640);
+    assert.equal(pageDownStep(body('sticky')), 596);
+    const css = readFileSync(join(root, 'public/break_escape/css/intel-board-deduction-icons.css'), 'utf8');
+    const sideways = css.slice(css.indexOf('@media (max-height: 500px) and (orientation: landscape)'));
+    assert.match(sideways, /\.ded-body:has\(> \.ded-icons\.ded-narrow\) \{ scroll-padding-top: 0; \}/);
+});
+
 test('the cue gives way to an open tile popover, so its X can be tapped', () => {
     const icons = readFileSync(new URL('../../public/break_escape/css/intel-board-deduction-icons.css', import.meta.url), "utf8");
     assert.match(icons, /\.ded-root:has\(\.ded-tilepop:not\(\.ded-supplypop\)\) \.ded-more-cue \{ display: none; \}/);

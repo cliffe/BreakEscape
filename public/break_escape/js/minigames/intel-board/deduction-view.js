@@ -304,12 +304,16 @@ export function scrollBoxIntoView(body, box) {
 
 /**
  * How far one click of the more-below cue scrolls. Where the sticky key bar shows (phone or narrow board), the page
- * is shortened by the bar, and the card that runs past the fold starts just below the bar.
+ * is shortened by the bar, and the card that runs past the fold starts just below the bar. A bar that scrolls away
+ * (a phone held sideways) takes nothing off the page.
  */
 export function pageDownStep(body) {
     const page = Math.max(80, body.clientHeight - 60);
     const bar = body.querySelector?.('[data-control="key-sheet"]'); // the icon view's key bar
-    const barHeight = bar ? bar.offsetHeight : 0;
+    // The button's wrapper (.ded-key) is what sticks; a style that can't be read counts as sticky
+    const key = bar && (bar.closest?.('.ded-key') || bar);
+    const position = key && body.ownerDocument?.defaultView?.getComputedStyle?.(key)?.position;
+    const barHeight = bar && (!position || position === 'sticky') ? bar.offsetHeight : 0;
     if (!barHeight) return page;
     const step = Math.max(80, page - barHeight);
     const view = body.getBoundingClientRect();
