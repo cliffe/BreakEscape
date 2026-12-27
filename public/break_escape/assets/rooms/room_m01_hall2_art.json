@@ -239,7 +239,7 @@
    "name": "items",
    "objects": [
     {
-     "gid": 6002,
+     "gid": 6001,
      "height": 22,
      "id": 64,
      "name": "",
@@ -251,7 +251,7 @@
      "y": 42.6666666666667
     },
     {
-     "gid": 6001,
+     "gid": 6000,
      "height": 22,
      "id": 66,
      "name": "",
@@ -263,7 +263,7 @@
      "y": 44.6666666666667
     },
     {
-     "gid": 6003,
+     "gid": 6002,
      "height": 22,
      "id": 80,
      "name": "",
@@ -280,38 +280,38 @@
      "rotation": 0,
      "type": "",
      "visible": true,
-     "gid": 6007,
-     "x": 68,
+     "gid": 6005,
+     "x": 64,
      "y": 72,
      "width": 58,
      "height": 32
     },
     {
-     "id": 83,
+     "id": 82,
      "name": "",
      "rotation": 0,
      "type": "",
      "visible": true,
-     "gid": 6008,
-     "x": 128,
+     "gid": 6006,
+     "x": 122,
      "y": 74,
      "width": 62,
      "height": 38
     },
     {
-     "id": 85,
+     "id": 84,
      "name": "",
      "rotation": 0,
      "type": "",
      "visible": true,
-     "gid": 6009,
-     "x": 192,
+     "gid": 6007,
+     "x": 184,
      "y": 74,
      "width": 42,
      "height": 60
     },
     {
-     "id": 87,
+     "id": 86,
      "name": "",
      "rotation": 0,
      "type": "",
@@ -323,40 +323,16 @@
      "height": 21
     },
     {
-     "id": 88,
+     "id": 87,
      "name": "",
      "rotation": 0,
      "type": "",
      "visible": true,
-     "gid": 6000,
-     "x": 72,
-     "y": 128,
-     "width": 25,
-     "height": 46
-    },
-    {
-     "id": 90,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "gid": 6005,
-     "x": 214,
-     "y": 128,
-     "width": 24,
-     "height": 50
-    },
-    {
-     "id": 92,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "gid": 6006,
-     "x": 260,
-     "y": 126,
-     "width": 32,
-     "height": 61
+     "gid": 6003,
+     "x": 170,
+     "y": 88,
+     "width": 21,
+     "height": 20
     }
    ],
    "opacity": 1,
@@ -391,8 +367,8 @@
      "type": "",
      "visible": true,
      "width": 16,
-     "x": 233,
-     "y": 72
+     "x": 230,
+     "y": 108
     },
     {
      "gid": 241,
@@ -403,8 +379,8 @@
      "type": "",
      "visible": true,
      "width": 27,
-     "x": 204,
-     "y": 68.5
+     "x": 154,
+     "y": 108
     },
     {
      "gid": 235,
@@ -415,8 +391,8 @@
      "type": "",
      "visible": true,
      "width": 22,
-     "x": 69.5,
-     "y": 68
+     "x": 70,
+     "y": 108
     },
     {
      "gid": 229,
@@ -427,8 +403,8 @@
      "type": "",
      "visible": true,
      "width": 16,
-     "x": 136.5,
-     "y": 66.25
+     "x": 98,
+     "y": 108
     },
     {
      "gid": 258,
@@ -439,8 +415,8 @@
      "type": "",
      "visible": true,
      "width": 23,
-     "x": 171.5,
-     "y": 70
+     "x": 126,
+     "y": 108
     },
     {
      "gid": 307,
@@ -451,8 +427,8 @@
      "type": "",
      "visible": true,
      "width": 24,
-     "x": 197,
-     "y": 66.5
+     "x": 229,
+     "y": 74
     },
     {
      "gid": 306,
@@ -463,8 +439,8 @@
      "type": "",
      "visible": true,
      "width": 24,
-     "x": 97.5,
-     "y": 67
+     "x": 200,
+     "y": 108
     },
     {
      "gid": 363,
@@ -491,69 +467,25 @@
    "name": "Object Layer 1",
    "objects": [
     {
-     "id": 82,
+     "id": 83,
      "name": "collision",
      "rotation": 0,
      "type": "collision",
      "visible": true,
-     "x": 70,
-     "y": 64,
-     "width": 54,
-     "height": 8
-    },
-    {
-     "id": 84,
-     "name": "collision",
-     "rotation": 0,
-     "type": "collision",
-     "visible": true,
-     "x": 130,
+     "x": 124,
      "y": 62,
      "width": 58,
      "height": 12
     },
     {
-     "id": 86,
+     "id": 85,
      "name": "collision",
      "rotation": 0,
      "type": "collision",
      "visible": true,
-     "x": 194,
+     "x": 186,
      "y": 64,
      "width": 38,
-     "height": 10
-    },
-    {
-     "id": 89,
-     "name": "collision",
-     "rotation": 0,
-     "type": "collision",
-     "visible": true,
-     "x": 74,
-     "y": 120,
-     "width": 21,
-     "height": 8
-    },
-    {
-     "id": 91,
-     "name": "collision",
-     "rotation": 0,
-     "type": "collision",
-     "visible": true,
-     "x": 216,
-     "y": 120,
-     "width": 20,
-     "height": 8
-    },
-    {
-     "id": 93,
-     "name": "collision",
-     "rotation": 0,
-     "type": "collision",
-     "visible": true,
-     "x": 262,
-     "y": 116,
-     "width": 28,
      "height": 10
     }
    ],
@@ -565,7 +497,7 @@
   }
  ],
  "nextlayerid": 11,
- "nextobjectid": 94,
+ "nextobjectid": 88,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -2467,32 +2399,32 @@
    "margin": 0,
    "name": "objects/camp_i",
    "spacing": 0,
-   "tilecount": 10,
-   "tileheight": 61,
+   "tilecount": 8,
+   "tileheight": 60,
    "tiles": [
     {
      "id": 0,
-     "image": "../art_holding/camp_f/objects/camp_f_umbrellas.png",
-     "imagewidth": 25,
-     "imageheight": 46
-    },
-    {
-     "id": 1,
      "image": "../art_holding/camp_i/objects/camp_i_cover1.png",
      "imagewidth": 18,
      "imageheight": 22
     },
     {
-     "id": 2,
+     "id": 1,
      "image": "../art_holding/camp_i/objects/camp_i_cover2.png",
      "imagewidth": 18,
      "imageheight": 22
     },
     {
-     "id": 3,
+     "id": 2,
      "image": "../art_holding/camp_i/objects/camp_i_cover3.png",
      "imagewidth": 18,
      "imageheight": 22
+    },
+    {
+     "id": 3,
+     "image": "../objects/coffee_cups1.png",
+     "imagewidth": 21,
+     "imageheight": 20
     },
     {
      "id": 4,
@@ -2502,30 +2434,18 @@
     },
     {
      "id": 5,
-     "image": "../objects/hq_camera_tripod1.png",
-     "imagewidth": 24,
-     "imageheight": 50
-    },
-    {
-     "id": 6,
-     "image": "../objects/planter_fig1.png",
-     "imagewidth": 32,
-     "imageheight": 61
-    },
-    {
-     "id": 7,
      "image": "../objects/qdc_recycling_bins1.png",
      "imagewidth": 58,
      "imageheight": 32
     },
     {
-     "id": 8,
+     "id": 6,
      "image": "../objects/uni_sofa2.png",
      "imagewidth": 62,
      "imageheight": 38
     },
     {
-     "id": 9,
+     "id": 7,
      "image": "../objects/vending_machine1.png",
      "imagewidth": 42,
      "imageheight": 60
