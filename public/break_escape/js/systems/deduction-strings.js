@@ -17,7 +17,7 @@ export const OVERRIDABLE_KEYS = [
     'stakesStrict', 'stakesCostly', 'stakesHidden', 'verdictRecorded', 'finalConfirm', 'favourNoLine',
     'retryBody', 'noBlameMissedClue', 'noBlameRuleMisread', 'noBlameAllRight', 'noBlameWorkedOut', 'notesHow',
     // EP1 (lodge plan §8.1, d17): the first-punch confirm, its two buttons and the debrief's line
-    'fightConfirm', 'fightConfirmFight', 'fightConfirmNotYet', 'accuseConfirm', 'accuseConfirmYes', 'debriefNamedByFight',
+    'fightConfirm', 'fightConfirmFight', 'fightConfirmNotYet', 'accuseConfirm', 'accuseConfirmNoErrand', 'accuseConfirmYes', 'debriefNamedByFight',
     // EH1 revolver (T4 4.3): the room confirm, its button and the staff line (<names> joined "A, B and C")
     'shotConfirm', 'shotConfirmYes', 'shotWitnesses',
     // BF-E2 (showcase fixes E2-a): a mission can rename the two call buttons
@@ -138,6 +138,8 @@ const TABLE = {
     // the first-punch confirm (EP1, lodge plan §8.1): the punch is held until the player answers
     fightConfirm: "Start a fight with <name>? They'll fight back, and once it starts you won't easily stop. It counts as naming them, with everything that follows.",
     accuseConfirm: "Accuse <name> to their face? They'll fight, and their errand is off either way. If they're innocent, you'll have beaten an honest person.",
+    // no errand open with this person: the same question without the errand
+    accuseConfirmNoErrand: "Accuse <name> to their face? They'll fight. If they're innocent, you'll have beaten an honest person.",
     accuseConfirmYes: 'Accuse',
     fightConfirmFight: 'Fight',
     fightConfirmNotYet: 'Not yet',

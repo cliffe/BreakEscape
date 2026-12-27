@@ -1542,7 +1542,10 @@ export function installDeductionRuntime({
         try {
             let yes = false;
             // The corner X is the way out (one-X rule): one named button, no Cancel
-            try { yes = await ask(fillString(S.accuseConfirm, { name: nameOf(s) }), S.accuseConfirmYes, S.fightConfirmNotYet, { closeX: true }); } catch (e) { yes = false; }
+            // the errand is mentioned only when one was taken and not handed over; a mission's own accuseConfirm covers both
+            const errand = readG(`pq_${s}_taken`) === true && readG(`pq_${s}_handed`) !== true && !(kase.quests || []).includes(s);
+            const question = errand || (deduction.strings?.accuseConfirm && !deduction.strings?.accuseConfirmNoErrand) ? S.accuseConfirm : S.accuseConfirmNoErrand;
+            try { yes = await ask(fillString(question, { name: nameOf(s) }), S.accuseConfirmYes, S.fightConfirmNotYet, { closeX: true }); } catch (e) { yes = false; }
             if (yes !== true) return { started: false, reason: 'not yet' };
             if (hostileNow(s)) return { started: false, reason: 'hostile' };
             if (typeof navigator !== 'undefined' && navigator && navigator.onLine === false) { warn(S.fightRefused); return { started: false, reason: 'offline' }; }

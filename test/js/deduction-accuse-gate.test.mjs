@@ -79,12 +79,23 @@ test('a first punch at a member opens the accuse confirm, and "Accuse" posts acc
     assert.match(asked[0][0], /^Accuse .* to their face\?/);
     assert.deepEqual([asked[0][1], asked[0][2]], ['Accuse', 'Not yet']);
     assert.equal(asked[0][3].closeX, true); // the X closes; no Cancel button
-    assert.match(asked[0][0], /their errand is off either way/);
+    assert.doesNotMatch(asked[0][0], /errand/); // none taken
     await settle();
     assert.deepEqual(t.log.map((l) => l.route), ['accuse']);
     assert.deepEqual(t.log[0].body, { suspect: 'ded_x' });
     assert.equal(t.log.some((l) => l.route === 'verdict'), false);
     t.rt.uninstall();
+});
+
+test('the confirm names the errand only when one was taken and not handed over', async () => {
+    for (const [globals, mentions] of [[{}, false], [{ pq_ded_x_taken: true }, true], [{ pq_ded_x_taken: true, pq_ded_x_handed: true }, false]]) {
+        const { rt } = setup();
+        Object.assign(window.gameState.globalVariables, globals);
+        const asked = confirmWith([false]);
+        await rt.startAccusation('ded_x', window.gameConfirm);
+        assert.equal(/their errand is off either way/.test(asked[0][0]), mentions, JSON.stringify(globals));
+        assert.match(asked[0][0], /They'll fight.*honest person\.$/);
+    }
 });
 
 test('"Not yet" posts nothing; a refused accusation starts no fight and says so', async () => {
