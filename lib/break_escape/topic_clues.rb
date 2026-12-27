@@ -27,7 +27,7 @@ module BreakEscape
   #   'rows'    { reader id => [seed row ids] }                  added by the game model
   module TopicClues
     TOPICS = %w[location interests belongings].freeze
-    DEFAULT_RULES = { 'lieMargin' => 2, 'maxShuffles' => 2000 }.freeze
+    DEFAULT_RULES = { 'lieMargin' => 1, 'maxShuffles' => 2000 }.freeze
 
     class BadConfig < StandardError; end
     class DealFailed < StandardError; end
@@ -88,7 +88,7 @@ module BreakEscape
 
       rules = DEFAULT_RULES.merge(tc['rules'].is_a?(Hash) ? tc['rules'] : {})
       Model.new(ded: ded, tc: tc, suspects: suspects, topics: topics, tiles: tiles, key: key, filler: filler, range: range,
-                lie_margin: rules['lieMargin'].to_i, max_shuffles: rules['maxShuffles'].to_i,
+                lie_margin: [rules['lieMargin'].to_i, 1].max, max_shuffles: rules['maxShuffles'].to_i,
                 hidden: hidden_clues(tc), shown_at: reader_indices(tc), opening: tc.dig('opening', 'cell'))
     end
 
@@ -112,6 +112,11 @@ module BreakEscape
     # Draw order is fixed (k, then per attempt the topics in slot order), so one seed gives one deal. k is drawn evenly
     # from the range and the shuffles are rejected until exactly k suspects match a profile, which makes every k equally
     # likely and every deal with that k equally likely.
+    #
+    # Ordinary (filler) clues are drawn WITH repeats, one draw per cell left after the key copies (BE0's ruling after
+    # Innsmouth's fit check, as clue_set_check.py deals its "final" row, where the balance was measured). An attempt is
+    # drawn again when a suspect holds one clue twice in a topic or fewer than lieMargin (at least 1) kinds of a topic
+    # go undealt, so a cultist always has a lie.
     def deal(data, seed:)
       m = model(data)
       rng = Random.new(seed)
@@ -120,19 +125,23 @@ module BreakEscape
         need = m.tiles[t] * m.suspects.size
         copies = m.key[t].sum { |_, n| n }
         raise BadConfig, "topic '#{t}' has #{copies} key copies for #{need} cells" if copies > need
-        raise BadConfig, "topic '#{t}' has too few filler clues for #{need} cells" if need - copies > m.filler[t].size
+        too_few = m.filler[t].size < m.lie_margin || (need > copies && m.filler[t].size <= m.lie_margin)
+        raise BadConfig, "topic '#{t}' has too few ordinary clues to leave #{m.lie_margin} undealt" if too_few
       end
       m.max_shuffles.times do |attempt|
         tiles = draw_tiles(m, rng)
         next unless tiles && place_hidden!(m, tiles, rng)
         next if tiles.any? { |_, by_topic| by_topic.any? { |_, list| list.uniq.size != list.size } }
 
+        undealt = m.topics.to_h { |t| [t, all_clues(m, t) - m.suspects.flat_map { |s| tiles[s][t] }] }
+        next if undealt.any? { |_, list| list.size < m.lie_margin }
+
         evals = evaluate_dealt(m, tiles)
         guilty = m.suspects.select { |s| evals[s]['status'] == DeductionEval::GUILTY }
         next unless guilty.size == k
 
         return { 'seed' => seed, 'k' => k, 'attempt' => attempt + 1, 'tiles' => tiles, 'guilty' => guilty,
-                 'undealt' => m.topics.to_h { |t| [t, all_clues(m, t) - m.suspects.flat_map { |s| tiles[s][t] }] } }
+                 'undealt' => undealt }
       end
       raise DealFailed, "no deal with #{k} cultists in #{m.max_shuffles} shuffles"
     end
@@ -142,7 +151,7 @@ module BreakEscape
       m.topics.each do |t|
         need = m.tiles[t] * m.suspects.size
         bag = m.key[t].flat_map { |c, n| [c] * n }
-        bag += DeductionDealer.sample_n(rng, m.filler[t], need - bag.size)
+        bag += Array.new(need - bag.size) { m.filler[t][rng.rand(m.filler[t].size)] }
         bag = DeductionDealer.sample_n(rng, bag, bag.size)
         m.suspects.each_with_index { |s, j| tiles[s][t] = bag[j * m.tiles[t], m.tiles[t]] }
       end

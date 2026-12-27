@@ -109,7 +109,6 @@ module BreakEscape
           dealt = SUSPECTS.flat_map { |s| deal['tiles'][s][t] }
           m.key[t].each { |c, n| assert_equal n, dealt.count(c), "seed #{seed}: every copy of #{c}" }
           SUSPECTS.each { |s| assert_equal deal['tiles'][s][t].uniq, deal['tiles'][s][t], "seed #{seed}: #{s} #{t} twice" }
-          assert_equal dealt.size, dealt.uniq.size + m.key[t].sum { |_, n| n - 1 }, "seed #{seed}: filler dealt once"
           assert_operator deal['undealt'][t].size, :>=, m.lie_margin
           assert_empty deal['undealt'][t] & m.key[t].map(&:first)
           assert_empty deal['undealt'][t] & dealt
@@ -264,6 +263,7 @@ module BreakEscape
     test 'hidden clue: never in a cell a reader lists or the opening cell, over 500 seeds of the relic set' do
       base = relic_data
       ks = Hash.new(0)
+      repeats = 0
       (1..500).each do |seed|
         d = JSON.parse(JSON.generate(base))
         deal = TC.deal(d, seed: seed)
@@ -282,7 +282,10 @@ module BreakEscape
           refute(rows.any? { |row| row.values.join(' ').include?('pendant') }, "seed #{seed}: #{r} shows the pendant")
         end
         deal['undealt'].each { |t, list| assert_operator list.size, :>=, 1, "seed #{seed}: #{t} keeps a lie" }
+        ordinary = SUSPECTS.flat_map { |s| deal['tiles'][s]['interests'] } - %w[bells towns]
+        repeats += 1 if ordinary.uniq.size < ordinary.size
       end
+      assert_operator repeats, :>, 100, 'ordinary clues are drawn with repeats'
       (1..3).each { |k| assert_operator ks[k], :>, 100, "k=#{k} came up #{ks[k]} times in 500" }
     end
 
