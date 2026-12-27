@@ -5240,7 +5240,7 @@ Deadlines pause in chats only when `doom.drift.pauseIn` includes `conversation` 
 
 ### Topic clues (`social.deduction.topicClues`)
 
-A topic-clue case deals its clues at game creation, so every game is a new puzzle. Each suspect has three topics (`location`, `interests`, `belongings`) and a fixed number of clue cells per topic. The server picks which clue sits in each cell, how many suspects are guilty (from `cultists`), and which clues go undealt. Players find clues by reading logs, OSINT, errands, finds, one break-in per suspect, and by asking the suspects about each other. Talk is hearsay: an innocent answers truthfully; a cultist asked about a cultist (themselves included) names a clue nobody holds this game. The browser never sees a role, an unread clue, or whether an answer was a lie.
+A topic-clue case deals its clues at game creation, so every game is a new puzzle. Each suspect has three topics (`location`, `interests`, `belongings`) and a fixed number of clue cells per topic. The server picks which clue sits in each cell, how many suspects are guilty (from `topicClues.cultists`, `{ "min": 1, "max": 3 }` by default, each count equally likely; `deduction.cultists` is read when it is absent), and which clues go undealt. Players find clues by reading logs, OSINT, errands, finds, one break-in per suspect, and by asking the suspects about each other. Talk is hearsay: an innocent answers truthfully; a cultist asked about a cultist (themselves included) names a clue nobody holds this game. The browser never sees a role, an unread clue, or whether an answer was a lie.
 
 It is opt-in. The mode is on when `topicClues` is an object; without it nothing changes. It replaces `roleSets` and `guiltyCount` (the validator refuses either beside it). The validator's `TC` rules (TC1 to TC17, `scripts/validate_social/topic_clues.rb`) check it; the full design is in `tmp/handover/be0-clue-build/ENGINE_PLAN_A.md` sections 1 and 6.
 
@@ -5436,6 +5436,7 @@ It is opt-in. The mode is on when `topicClues` is an object; without it nothing 
   }
 }
 ```
+
 
 **Objects that show a clue (`objectTexts`).** A coat on a rail, a device's screen or a shelf in someone's room can show one dealt cell. Give the object a neutral text in the room as usual, then list it under `topicClues.objectTexts` with the cell it shows and a text for every clue of that cell's topic. At the deal the server writes the dealt clue's text into the object's `field` (default `text`; use `observations` for an object you look at), adds the `grant_fact` and the cell's object route itself, so do not author them. Looking at the object earns the cell as certain (origin `found`, with `place`, or the room's words if you leave it out), and only once the player has reached that room. This also gives a location cell a certain source when every reader says "not seen".
 
