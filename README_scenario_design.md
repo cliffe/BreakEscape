@@ -5176,6 +5176,8 @@ Run `ruby scripts/validate_scenario.rb <scenario> --strict-social --no-graph`. E
 | DL38 | A trigger route with no room the server can infer |
 | DL39 | A flag reward that also grants the cell |
 | DL40 | W: two irreversible calls in one ink knot with no confirm |
+| TC1 to TC19 | Topic-clue cases ([Topic clues](#topic-clues-socialdeductiontopicclues)): the switch and cultist range, tiles, cells, clue words, key counts and pools, the opening cell, suspects and openers, 200 trial deals, ask and break-in costs, places, readers, solvability, hidden clues, chat lines (W: a suspect with no break-in, a doom source that repeats too few times) |
+| TO1 to TO6 | `topicClues.objectTexts`: shape, a real cell, an object with the field, a text for every clue of the topic, texts that read alike, no clue or suspect named |
 
 ### Models to copy
 
@@ -5255,6 +5257,8 @@ It is opt-in. The mode is on when `topicClues` is an object; without it nothing 
 **Readers** are logs that list one cell for every suspect (the door log, the camera stills). At deal the dealer appends one row per suspect to the log source's `seedRows`, filling `{suspect}`, `{name}`, `{words}` and any `rowVars` key. `words` gives every clue of the topic either a string (how this source shows it, at most 40 characters) or `null` (this source could not see it: the row shows `notSeen`). Every suspect gets a row either way, so the log never gives the deal away by its length. Reading the log earns only the cells shown in words. Keep the words the same length and form, so no row stands out (TC15).
 
 **Talking.** The ink hub offers one `#ask_about` choice; the engine builds the Who, then Topic menu (at most six choices, with Back). A suspect can be asked once the player holds one of their `openers`. Asked questions disappear. Each new answer costs `askCost` threat, counts towards `askCap`, or both; a replayed answer is free. The answer is the clue's `said` line, or, when the speaker has `chat.frames` for that topic, a frame with the clue's `x` filled in. The server stores the first answer, so asking again on a reload reads the same. A frame must not hint at whether the answer is true, so give each speaker frames that suit every clue.
+
+A doom source named by `askCost` or `breakInCost` needs a `repeat` high enough to charge each time: at least the number of suspects times `askCap.perSpeaker` for asking (suspects × suspects × 3 with no `askCap`), and one per break-in. Charges past `repeat` add no threat (TC11 warns).
 
 **Engine-set ink variables** (declare the ones you use as `VAR ... = false` or `0`; the server sets them at every load): `tc_open_<suspect>`, `tc_mark_<suspect>` (booleans), `tc_held_<suspect>`, `tc_held_<suspect>_<topic>`, `tc_held_<topic>`, `tc_openers`, `tc_breakins`, `tc_asked` (integers). An ink `VAR tc_...` not on this list is an error (TC16).
 
