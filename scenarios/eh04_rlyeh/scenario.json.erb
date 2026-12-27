@@ -142,7 +142,8 @@ end
 # D2: the 20 cells. Change times are drawn from six without reading roles; no time is used twice (RLYEH_CLUE_MATRIX s4).
 v_times = %w[09:10 09:40 10:10 10:40 11:10 11:40].shuffle(random: v_rng)
 v_e_time = v_s.zip(v_times).to_h
-v_b_time = %w[09:10 09:40 10:10 10:40 11:10 11:40].sample(random: v_rng)
+# Bell's laptop time is the sixth, spare time, so it never matches a member's engine-room time (R13).
+v_b_time = v_times[5]
 # Where each record sits: container => [place, room].
 v_place = {
   'engine_controller' => ['Engine controller, engine room', 'engine_room'], 'contact_sheet' => ['Contact sheet, lab hut', 'lab_hut'],
