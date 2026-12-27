@@ -124,7 +124,7 @@ Beatrix Lund: Would you fetch my camera? It's in my footlocker below, and I don'
 = topics
 + {not beatrix_done() and not beatrix_fought() and not pq_finale and pq_beatrix_taken and pq_beatrix_ready and not pq_beatrix_handed} [Here's your camera. #kind:show] -> give
 + {not beatrix_done() and not beatrix_fought() and pq_beatrix_taken and pq_beatrix_early and not pq_beatrix_handed} [I've got your camera. #kind:show] -> early
-+ {not beatrix_done() and not beatrix_fought() and pq_beatrix_taken and not pq_beatrix_handed and not pq_beatrix_ready and not pq_beatrix_early} [What was it you needed? #kind:ask] -> reminder
++ {not beatrix_done() and not beatrix_fought() and pq_beatrix_taken and not pq_beatrix_handed and not pq_beatrix_ready and not pq_beatrix_early} [What was it you needed? #kind:help] -> reminder
 * {s_mess_pc_bugged and not s_mess_pc_captured and not beatrix_done() and not beatrix_fought()} [Could you sign in on the mess PC for me? #kind:trick] -> check_posts
 * {not beatrix_done() and not beatrix_job_heard} [What brings you aboard? #kind:ask] -> job
 + {not beatrix_done() and beatrix_marks_open()} [I've some questions about what I found. #kind:ask] -> marks
@@ -175,7 +175,7 @@ Beatrix Lund: I'm not complaining about the food. Luis would hear.
 // A mark question stays on offer until the player states the finding: her answer is not in the casebook.
 === ask_n ===
 Beatrix Lund: Last night, dear?
-* [You were down in the steering gear room last night. #kind:accuse]
+* [You were down in the steering gear room last night. #kind:show]
     ~ beatrix_asked_n = true
     Beatrix Lund: I couldn't sleep. I walk.
     -> hub.marks
@@ -185,7 +185,7 @@ Beatrix Lund: Last night, dear?
 
 === ask_v ===
 Beatrix Lund: The radio-room computer? How clever.
-* [A spare handset by the bridge cabinet paired with your earbuds. #kind:accuse]
+* [A spare handset by the bridge cabinet paired with your earbuds. #kind:show]
     ~ beatrix_asked_v = true
     Beatrix Lund: My husband's old phone. I can't throw it out.
     -> hub.marks
@@ -195,7 +195,7 @@ Beatrix Lund: The radio-room computer? How clever.
 
 === ask_p ===
 Beatrix Lund: You've read my posts? I hope you liked the sunsets.
-* [You post the ship's position after every change of watch. #kind:accuse]
+* [You post the ship's position after every change of watch. #kind:show]
     ~ beatrix_asked_p = true
     Beatrix Lund: The families like to know where I am.
     -> hub.marks
@@ -205,7 +205,7 @@ Beatrix Lund: You've read my posts? I hope you liked the sunsets.
 
 === ask_r ===
 Beatrix Lund: My cabin? Oh dear, I left it in a state.
-* [There's a chart with tonight's track to the spot, and a wet oilskin. #kind:accuse]
+* [There's a chart with tonight's track to the spot, and a wet oilskin. #kind:show]
     ~ beatrix_asked_r = true
     Beatrix Lund: I went out at the change. I wanted to see it.
     -> hub.marks

@@ -1,7 +1,7 @@
 // The Handler in person on the quay: the opening only. Opens by itself at the start (timedConversation on
 // handler_quay, skipIfGlobal s_briefing_done). He is ashore, so his record is hidden on the map (behavior.initiallyHidden)
 // and never talkable; home knot `start` just closes. s_briefing_done is set on the closing tag line only, after the
-// last spoken line, so a reload part-way plays it all again.
+// last spoken line, so a reload part-way picks up at the same line.
 // Lines use the id prefix `handler_quay:` (shown as "Handler"): a plain "Handler:" matches the phone record's id first.
 // Synced scenario global (also read by s_handler.ink)
 VAR s_briefing_done = false

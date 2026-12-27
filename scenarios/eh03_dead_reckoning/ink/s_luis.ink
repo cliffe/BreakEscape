@@ -120,7 +120,7 @@ Luis Ferreira: Help me? My hands are in the dough. Bring me the ninth tray from 
 = topics
 + {not luis_done() and not luis_fought() and not pq_finale and pq_luis_taken and pq_luis_ready and not pq_luis_handed} [Here's the ninth tray. #kind:show] -> give
 + {not luis_done() and not luis_fought() and pq_luis_taken and pq_luis_early and not pq_luis_handed} [I've got the tray. #kind:show] -> early
-+ {not luis_done() and not luis_fought() and pq_luis_taken and not pq_luis_handed and not pq_luis_ready and not pq_luis_early} [What was it you needed? #kind:ask] -> reminder
++ {not luis_done() and not luis_fought() and pq_luis_taken and not pq_luis_handed and not pq_luis_ready and not pq_luis_early} [What was it you needed? #kind:help] -> reminder
 * {not luis_done() and not luis_job_heard} [What's it like cooking at sea? #kind:ask] -> job
 + {not luis_done() and luis_marks_open()} [I've some questions about what I found. #kind:ask] -> marks
 + {not luis_done() and luis_rumours_open()} [Can I ask about the others aboard? #kind:ask] -> rumours
@@ -163,7 +163,7 @@ Luis Ferreira: Bread every morning, though. The crew sulk without it.
 // A mark question stays on offer until the player states the finding: his answer is not in the casebook.
 === ask_n ===
 Luis Ferreira: Last night? What about it?
-* [You were down in the steering gear room last night. #kind:accuse]
+* [You were down in the steering gear room last night. #kind:show]
     ~ luis_asked_n = true
     Luis Ferreira: The stores are down that ladder.
     -> hub.marks
@@ -173,7 +173,7 @@ Luis Ferreira: Last night? What about it?
 
 === ask_v ===
 Luis Ferreira: The radio-room machine? What does it say about me?
-* [A spare handset by the bridge cabinet paired with your earbuds. #kind:accuse]
+* [A spare handset by the bridge cabinet paired with your earbuds. #kind:show]
     ~ luis_asked_v = true
     Luis Ferreira: My cousin's. I keep it charged for him.
     -> hub.marks
@@ -183,7 +183,7 @@ Luis Ferreira: The radio-room machine? What does it say about me?
 
 === ask_p ===
 Luis Ferreira: The hold? That's where I keep my stores.
-* [Your card opened the hold after the galley closed. #kind:accuse]
+* [Your card opened the hold after the galley closed. #kind:show]
     ~ luis_asked_p = true
     Luis Ferreira: I opened it. I sealed it again. That's all.
     -> hub.marks
@@ -193,7 +193,7 @@ Luis Ferreira: The hold? That's where I keep my stores.
 
 === ask_r ===
 Luis Ferreira: You went in my cabin? I hope you didn't touch my knives.
-* [There's a chart with tonight's track to the spot, and a wet oilskin. #kind:accuse]
+* [There's a chart with tonight's track to the spot, and a wet oilskin. #kind:show]
     ~ luis_asked_r = true
     Luis Ferreira: I was on deck for a smoke. The chart was in the mess.
     -> hub.marks

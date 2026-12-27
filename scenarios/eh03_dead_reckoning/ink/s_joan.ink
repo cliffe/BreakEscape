@@ -120,7 +120,7 @@ Joan Kettering: Make yourself useful. My engine logbook's in the drawer, and the
 = topics
 + {not joan_done() and not joan_fought() and not pq_finale and pq_joan_taken and pq_joan_ready and not pq_joan_handed} [Here's your logbook. #kind:show] -> give
 + {not joan_done() and not joan_fought() and pq_joan_taken and pq_joan_early and not pq_joan_handed} [I've got your logbook. #kind:show] -> early
-+ {not joan_done() and not joan_fought() and pq_joan_taken and not pq_joan_handed and not pq_joan_ready and not pq_joan_early} [What was it you needed? #kind:ask] -> reminder
++ {not joan_done() and not joan_fought() and pq_joan_taken and not pq_joan_handed and not pq_joan_ready and not pq_joan_early} [What was it you needed? #kind:help] -> reminder
 * {not joan_done() and not joan_job_heard} [What does the chief engineer do? #kind:ask] -> job
 + {not joan_done() and joan_marks_open()} [I've some questions about what I found. #kind:ask] -> marks
 + {not joan_done() and joan_rumours_open()} [Can I ask about the others aboard? #kind:ask] -> rumours
@@ -164,7 +164,7 @@ Joan Kettering: Twenty years on this engine. I know every noise she makes.
 // Engine records: both findings can be put to her, one at a time; the topic goes once both are said.
 === ask_n ===
 Joan Kettering: What about it?
-* [You were down in the steering gear room last night. #kind:accuse]
+* [You were down in the steering gear room last night. #kind:show]
     ~ joan_asked_n = true
     Joan Kettering: It's my steering gear.
     -> hub.marks
@@ -174,7 +174,7 @@ Joan Kettering: What about it?
 
 === ask_v ===
 Joan Kettering: Well?
-* [A spare handset by the bridge cabinet paired with your earbuds. #kind:accuse]
+* [A spare handset by the bridge cabinet paired with your earbuds. #kind:show]
     ~ joan_asked_v = true
     Joan Kettering: It's for the engine software. It won't run on mine.
     -> hub.marks
@@ -184,11 +184,11 @@ Joan Kettering: Well?
 
 === ask_p ===
 Joan Kettering: My records are my business. What is it?
-* (laptop) [An unlisted laptop sends your engine log to an outside address. #kind:accuse]
+* (laptop) [An unlisted laptop sends your engine log to an outside address. #kind:show]
     ~ joan_asked_p = logbook > 0
     Joan Kettering: The old firm reads the logs. I'm not paying for that.
     -> hub.marks
-* (logbook) [Your logbook has two night entries the bridge never asked for. #kind:accuse]
+* (logbook) [Your logbook has two night entries the bridge never asked for. #kind:show]
     ~ joan_asked_p = laptop > 0
     Joan Kettering: I write down what I do, asked or not.
     -> hub.marks
@@ -198,7 +198,7 @@ Joan Kettering: My records are my business. What is it?
 
 === ask_r ===
 Joan Kettering: You've been in my cabin.
-* [There's a chart with tonight's track to the spot, and a wet oilskin. #kind:accuse]
+* [There's a chart with tonight's track to the spot, and a wet oilskin. #kind:show]
     ~ joan_asked_r = true
     Joan Kettering: I check the gear at the stern. It's wet down there.
     -> hub.marks

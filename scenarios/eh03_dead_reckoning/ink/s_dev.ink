@@ -121,7 +121,7 @@ Dev Raman: I'd like it back before the dawn sight.
 = topics
 + {not dev_done() and not dev_fought() and not pq_finale and pq_dev_taken and pq_dev_ready and not pq_dev_handed} [Here's your workbook. #kind:show] -> give
 + {not dev_done() and not dev_fought() and pq_dev_taken and pq_dev_early and not pq_dev_handed} [I've got your workbook. #kind:show] -> early
-+ {not dev_done() and not dev_fought() and pq_dev_taken and not pq_dev_handed and not pq_dev_ready and not pq_dev_early} [What was it you needed? #kind:ask] -> reminder
++ {not dev_done() and not dev_fought() and pq_dev_taken and not pq_dev_handed and not pq_dev_ready and not pq_dev_early} [What was it you needed? #kind:help] -> reminder
 * {not dev_done() and not dev_job_heard} [What does a second officer do? #kind:ask] -> job
 + {not dev_done() and dev_marks_open()} [I've some questions about what I found. #kind:ask] -> marks
 + {not dev_done() and dev_rumours_open()} [Can I ask about the others aboard? #kind:ask] -> rumours
@@ -164,7 +164,7 @@ Dev Raman: The captain calls me a dinosaur. The stars have never needed a softwa
 // A mark question stays on offer until the player states the finding: his answer is not in the casebook.
 === ask_n ===
 Dev Raman: What about it?
-* [You were down by the steering gear last night. #kind:accuse]
+* [You were down by the steering gear last night. #kind:show]
     ~ dev_asked_n = true
     Dev Raman: It groans on the turn. I go and listen.
     -> hub.marks
@@ -174,7 +174,7 @@ Dev Raman: What about it?
 
 === ask_v ===
 Dev Raman: Go on.
-* [A spare handset by the bridge cabinet paired with your earbuds. #kind:accuse]
+* [A spare handset by the bridge cabinet paired with your earbuds. #kind:show]
     ~ dev_asked_v = true
     Dev Raman: The owners sent it for chart updates.
     -> hub.marks
@@ -184,7 +184,7 @@ Dev Raman: Go on.
 
 === ask_p ===
 Dev Raman: My phone? What about it?
-* [It paired with the bridge cabinet's maintenance port. #kind:accuse]
+* [It paired with the bridge cabinet's maintenance port. #kind:show]
     ~ dev_asked_p = true
     Dev Raman: The engineer showed me the port. I check it.
     -> hub.marks
@@ -194,7 +194,7 @@ Dev Raman: My phone? What about it?
 
 === ask_r ===
 Dev Raman: You've been through my things, then.
-* [There's a chart with tonight's track to the spot, and a wet oilskin. #kind:accuse]
+* [There's a chart with tonight's track to the spot, and a wet oilskin. #kind:show]
     ~ dev_asked_r = true
     Dev Raman: I plot my own track. I was out on the wing.
     -> hub.marks

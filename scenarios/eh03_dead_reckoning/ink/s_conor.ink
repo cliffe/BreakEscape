@@ -120,7 +120,7 @@ Conor Devlin: Do us a favour? My price list's in my toolbox, and the key's on Jo
 = topics
 + {not conor_done() and not conor_fought() and not pq_finale and pq_conor_taken and pq_conor_ready and not pq_conor_handed} [Here's your price list. #kind:show] -> give
 + {not conor_done() and not conor_fought() and pq_conor_taken and pq_conor_early and not pq_conor_handed} [I've got your price list. #kind:show] -> early
-+ {not conor_done() and not conor_fought() and pq_conor_taken and not pq_conor_handed and not pq_conor_ready and not pq_conor_early} [What was it you needed? #kind:ask] -> reminder
++ {not conor_done() and not conor_fought() and pq_conor_taken and not pq_conor_handed and not pq_conor_ready and not pq_conor_early} [What was it you needed? #kind:help] -> reminder
 * {not conor_done() and not conor_job_heard} [What does the electrical officer do? #kind:ask] -> job
 + {not conor_done() and conor_marks_open()} [I've some questions about what I found. #kind:ask] -> marks
 + {not conor_done() and conor_rumours_open()} [Can I ask about the others aboard? #kind:ask] -> rumours
@@ -163,7 +163,7 @@ Conor Devlin: And the crew Wi-Fi, which I run on the side. Don't tell the captai
 // A mark question stays on offer until the player states the finding: his answer is not in the casebook.
 === ask_n ===
 Conor Devlin: Go on, then.
-* [You were down in the steering gear room last night. #kind:accuse]
+* [You were down in the steering gear room last night. #kind:show]
     ~ conor_asked_n = true
     Conor Devlin: There's a junction box that trips.
     -> hub.marks
@@ -173,7 +173,7 @@ Conor Devlin: Go on, then.
 
 === ask_v ===
 Conor Devlin: Ooh, the scanner. What's it say?
-* [A spare handset by the bridge cabinet paired with your earbuds. #kind:accuse]
+* [A spare handset by the bridge cabinet paired with your earbuds. #kind:show]
     ~ conor_asked_v = true
     Conor Devlin: It's a test phone. For the Wi-Fi.
     -> hub.marks
@@ -183,7 +183,7 @@ Conor Devlin: Ooh, the scanner. What's it say?
 
 === ask_p ===
 Conor Devlin: You've been in my toolbox? Bold.
-* [Network cable and cable ties the colour of the bridge cabinet's. #kind:accuse]
+* [Network cable and cable ties the colour of the bridge cabinet's. #kind:show]
     ~ conor_asked_p = true
     Conor Devlin: I fix things. Things have cable ties on.
     -> hub.marks
@@ -193,7 +193,7 @@ Conor Devlin: You've been in my toolbox? Bold.
 
 === ask_r ===
 Conor Devlin: My cabin? It's a tip, I know.
-* [There's a chart with tonight's track to the spot, and a wet oilskin. #kind:accuse]
+* [There's a chart with tonight's track to the spot, and a wet oilskin. #kind:show]
     ~ conor_asked_r = true
     Conor Devlin: I got soaked on the aerials. The chart's the captain's.
     -> hub.marks
