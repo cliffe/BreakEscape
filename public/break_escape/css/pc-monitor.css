@@ -126,6 +126,15 @@
 }
 
 /* A narrow frame (a phone): no webcam, and the name uses the strip up to the X (R1 m11) */
+/* A remote session reached through a link or filed in the capture log: its title at 16px,
+   light enough to read on a phone (finding 34). Other PCs keep the 8px name. */
+.pc-monitor.pc-monitor-remote-session .pc-monitor-name {
+    top: calc(var(--pc-bezel-top, 38px) / 2 - 8px);
+    font-size: 16px;
+    line-height: 16px;
+    color: #d8d8d8;
+}
+
 .pc-monitor[data-narrow] .pc-monitor-cam {
     display: none;
 }
@@ -480,6 +489,11 @@
 
 .pc-monitor .pc-taskbar button.pc-os-btn.pc-start-btn.pc-start-open {
     filter: brightness(1.25);
+}
+
+/* A Start menu with nothing in it but this desktop is left out (finding 35) */
+.pc-monitor .pc-taskbar > .pc-start-btn[hidden] {
+    display: none;
 }
 
 .pc-start-icon,

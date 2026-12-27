@@ -837,3 +837,67 @@ test('K3c: the relay taskbar and start panel show the tag, header, account line,
 test('K3c: the Disconnect icon is the sign-out icon', () => {
     assert.equal(PC_TASKBAR_ICONS.disconnect, PC_TASKBAR_ICONS.signout);
 });
+
+// ── Findings 34 and 35: a remote session filed in the capture log ───────────
+
+const filedSession = (extra = {}) => plainPc({ id: 'dropbox_session', name: 'Remote session: drop box', host: undefined, desktopUser: undefined,
+    storeIn: 'capture_log', observations: 'A remote desktop through the drop box. Open it from the capture log.', ...extra });
+
+test('34: startHasUse is true for an account, action, share, remote, relay or open window, false otherwise', () => {
+    const { startHasUse } = taskbarMod;
+    assert.equal(startHasUse({ account: null, actions: [], places: [] }), false);
+    assert.equal(startHasUse(null), false);
+    assert.equal(startHasUse({ account: { kind: 'session' }, actions: [], places: [] }), true);
+    assert.equal(startHasUse({ actions: ['signout'], places: [] }), true);
+    assert.equal(startHasUse({ actions: [], places: [{ id: 's' }] }), true);
+    assert.equal(startHasUse({ remote: true, actions: [], places: [] }), true);
+    assert.equal(startHasUse({ relay: true, actions: [], places: [] }), true);
+    assert.equal(startHasUse({ actions: [], places: [] }, { windowTitle: 'readme.txt' }), true);
+});
+
+test('35: a filed session with nothing in its menu hides Start; the panel stays in the DOM', async () => {
+    base();
+    await open(filedSession(), { contents: [] });
+    assert.equal(startBtn().hidden, true);
+    assert.ok(document.querySelector('.pc-start-panel'), 'panel kept');
+    assert.equal(text('.pc-taskbar-host'), 'Remote session: drop box');
+});
+
+test('35: a filed session with a share keeps Start', async () => {
+    base();
+    await open(filedSession(), { contents: [SHARE] });
+    await settle();
+    // Places come from the shares mapped on the desktop
+    assert.ok(document.querySelector('.pc-start-places [data-place="share"]'), 'the share is in Places');
+    assert.equal(startBtn().hidden, false);
+});
+
+test('35: an ordinary PC keeps an empty Start (only filed or link-reached sessions change)', async () => {
+    base();
+    await open(plainPc({ desktopUser: undefined, host: undefined, name: 'Reception PC' }), { contents: [] });
+    assert.equal(startBtn().hidden, false);
+});
+
+test('34: a filed session drops "Open it from the capture log" and gets the 16px title class', async () => {
+    base();
+    const mg = await open(filedSession(), { contents: [] });
+    assert.equal(mg.headerObservations(), 'A remote desktop through the drop box.');
+    assert.ok(document.querySelector('.pc-monitor')?.classList.contains('pc-monitor-remote-session'));
+});
+
+test('34: an ordinary PC keeps its observations whole and its 8px name', async () => {
+    base();
+    const mg = await open(plainPc({ observations: 'A desk PC. Open it from the capture log.' }), { contents: [] });
+    assert.equal(mg.headerObservations(), 'A desk PC. Open it from the capture log.');
+    assert.ok(document.querySelector('.pc-monitor'), 'monitor mounted');
+    assert.equal(document.querySelector('.pc-monitor').classList.contains('pc-monitor-remote-session'), false);
+});
+
+test('34: openSessionObservations keeps other sentences and strips only "Open it/this/them from/in the ..."', async () => {
+    const { openSessionObservations } = await imp('minigames/container/container-minigame.js');
+    assert.equal(openSessionObservations('One. Open this in the log. Two!'), 'One. Two!');
+    assert.equal(openSessionObservations('Open them from the list.'), '');
+    assert.equal(openSessionObservations('Opening it is fine.'), 'Opening it is fine.');
+    assert.equal(openSessionObservations(''), '');
+    assert.equal(openSessionObservations(null), '');
+});
