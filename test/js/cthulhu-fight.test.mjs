@@ -335,8 +335,21 @@ test('three hits: ending beats, v_cthulhu_down at its end, the end event once; a
     const r = world({ globals: { ...w.g } });
     r.fight.tick();
     assert.equal(r.fight.state(), S.DOWN);
-    assert.equal(r.calls.emit.length, 1);
+    assert.equal(r.calls.emit.length, 0, 'the end event is not sent again on a reload');
     assert.deepEqual(r.calls.view.filter(([k]) => k === 'beat').map(([, n]) => n), [4], 'calm at once: no replay');
+});
+
+test('a reload once he is down shows the calm view on the first tick, even behind the brief, and never sends the end event', () => {
+    const r = world({ globals: { v_rams: 3, v_cthulhu_down: true } });
+    r.cover('brief');
+    r.fight.tick();
+    assert.equal(r.fight.state(), S.DOWN);
+    assert.deepEqual(r.calls.view.filter(([k]) => k === 'setVisible').map(([, v]) => v), [true], 'shown at once, not after the grace');
+    assert.deepEqual(r.calls.view.filter(([k]) => k === 'beat').map(([, n]) => n), [4]);
+    r.cover(null);
+    r.run(3000);
+    assert.equal(r.calls.emit.length, 0);
+    assert.deepEqual(r.calls.view.filter(([k]) => k === 'beat').map(([, n]) => n), [4], 'no replay later either');
 });
 
 test('a reload after the third ram but before the ending finished plays the ending again from beat 1', () => {

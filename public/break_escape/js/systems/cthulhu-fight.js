@@ -544,6 +544,17 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
             else if (state === S.DOWN && shown) { shown = false; view?.setVisible?.(false); }   // the view puts the camera back
             return;
         }
+        if (state === S.IDLE && env.readGlobal(cfg.globals.down) === true) {
+            // A load after he went down: the calm view at once, even behind a cover or in the grace after it (nothing
+            // in it moves or lands), and no end event: it was sent when he went down.
+            rams = Math.max(readRams(), cfg.rams);
+            enter(S.DOWN, 0);
+            shown = true;
+            view?.setVisible?.(true);
+            view?.beat?.(4);
+            setCombatHidden(false);
+            return;
+        }
         if (state === S.IDLE) {
             // Nothing starts (no rise, no end event) behind the "Start?" screen or the brief.
             if (wait || env.readGlobal(cfg.globals.turned) !== true) return;
