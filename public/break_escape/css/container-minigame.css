@@ -1870,9 +1870,9 @@ button.laptop-net:focus-visible { outline: 2px solid #00ff00; outline-offset: 2p
 .laptop-pad-tape-top { top: -22px; }
 .laptop-pad-tape-bottom { bottom: -22px; right: 8px; }
 @media (max-height: 450px) {
-    /* One line per icon on a short screen, what is new or what it is for */
+    /* Up to two lines per icon on a short screen, what is new or what it is for, not cut mid-phrase */
     .laptop-home .laptop-app-state,
-    .laptop-app-does { display: -webkit-box; -webkit-line-clamp: 1; white-space: nowrap; text-overflow: ellipsis; }
+    .laptop-app-does { display: -webkit-box; -webkit-line-clamp: 3; }
     .pc-monitor .container-minigame.desktop-mode.pc-desktop.laptop-home .laptop-desk > .desktop-icons {
         grid-template-columns: repeat(auto-fill, 96px);
     }
@@ -1882,8 +1882,8 @@ button.laptop-net:focus-visible { outline: 2px solid #00ff00; outline-offset: 2p
     .laptop-card-kicker::after { content: ' '; }
     .laptop-card-kicker, .laptop-card-name { display: inline; }
     .laptop-bar { min-height: 44px; padding: 0 8px; }
-    .laptop-pad-tape-top { top: -10px; }
-    .laptop-pad-tape-bottom { bottom: -10px; }
+    .laptop-pad-tape-top { top: -22px; }
+    .laptop-pad-tape-bottom { bottom: -22px; }
 }
 @media (max-width: 500px) {
     .laptop-home .laptop-desk { grid-template-columns: minmax(0, 1fr); }
