@@ -145,3 +145,23 @@ test('844x390: a popup set aside for a call and restored is not covered by a war
     delete globalThis.document;
   }
 });
+
+// Urgent toasts never wait (review item 2): errors, warnings raised with `immediate` and toasts raised with
+// `neverWait` keep the placing from before the wait rule. A plain warning still waits.
+for (const [name, type, extra] of [
+  ['an error', 'error', {}],
+  ['a warning raised with immediate', 'warning', { immediate: true }],
+  ['a warning raised with neverWait', 'warning', { neverWait: true }]
+]) {
+  test(`844x390: ${name} up before the examine opened never waits`, async () => {
+    const r = rig(844, 390);
+    const t = r.toast(type, Date.now());
+    Object.assign(t._toast, extra);
+    await r.tick();
+    await r.examine(SIDEWAYS);
+    applyLanes(r.doc, r.win);
+    assert.ok(!held(t), 'not held');
+    assert.deepEqual(t.yields, []);
+    r.stop();
+  });
+}

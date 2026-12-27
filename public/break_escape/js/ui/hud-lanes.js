@@ -1231,6 +1231,18 @@ function unclip(t) {
 const isLoud = (t) => t.classList.contains('warning') || t.classList.contains('error');
 
 /**
+ * A toast already up when a popup or panel opened (`openedAt`, stampPopupOpen) waits for the close rather
+ * than cover its text, unless it is urgent: an error, a warning raised with `immediate` (feedback on the
+ * player's own act, a catch cue) or any toast raised with `neverWait` (attack advice). Those keep the
+ * placing they had before the wait rule: shown late, "Fight or run" is stale and the cost of a catch
+ * comes after the confrontation it caused. Pure.
+ */
+export function waitsBehindPanel(toast, openedAt) {
+  if (!(typeof toast?.shownAt === 'number' && toast.shownAt < openedAt)) return false;
+  return !(toast.type === 'error' || (toast.type === 'warning' && toast.immediate === true) || toast.neverWait === true);
+}
+
+/**
  * No place takes a toast whole clear of the popup's controls: the free space, among the widths and
  * sides toastSpot tries, that shows the most of it. Null when there is none worth showing. Pure.
  */
@@ -2258,8 +2270,9 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
       const vh = win.innerHeight;
       // One already up when the popup opened did not come from it: it goes only where it covers none of the
       // popup's title and text, else it waits, countdown paused, and shows once the popup closes (lodge phone
-      // fault 4: "Case file" over a sideways examine). One raised over the popup (an alarm) may cover them.
-      const before = (t) => typeof t._toast?.shownAt === 'number' && t._toast.shownAt < dialog.openedAt;
+      // fault 4: "Case file" over a sideways examine). One raised over the popup (an alarm) may cover them, as may
+      // an urgent one (waitsBehindPanel).
+      const before = (t) => waitsBehindPanel(t._toast, dialog.openedAt);
       const placeFor = (list) => {
         const heightAt = (w) => toastsPart(list, w);
         const spot = toastSpot({ vw, vh, lane: n, z, heightAt, ...dialog, banner, timer: timerBox, current: prev.away ? prev.spot : null,
@@ -2305,9 +2318,10 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
     } else if (!dialog && panelOpen && (blockEls.length || texts.length || all.some(t => t.classList.contains(SHORT_HELD)))) {
       // One already up when the panel opened did not come from it: it goes only where it covers none of the
       // panel's title, text or buttons, else it waits, countdown paused, and shows once the panel closes (lodge
-      // phone fault 4: "Case file" over a sideways note). One raised over the panel keeps the fallback. As for a
-      // popup (measureDialog), with the panel's own text measured too (panelReading).
-      const before = (t) => typeof t._toast?.shownAt === 'number' && t._toast.shownAt < openedAt;
+      // phone fault 4: "Case file" over a sideways note). One raised over the panel, or an urgent one
+      // (waitsBehindPanel), keeps the fallback. As for a popup (measureDialog), with the panel's own text
+      // measured too (panelReading).
+      const before = (t) => waitsBehindPanel(t._toast, openedAt);
       const heldNow = all.filter(t => t.classList.contains(SHORT_HELD) && !t._toast?.closing && !t._toast?.pending);
       const early = [...blockEls, ...heldNow].filter(before);
       // Held by another rule (a popup over the panel) and not from before the panel: back in the block

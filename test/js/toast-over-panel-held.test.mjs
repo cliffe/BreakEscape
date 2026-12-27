@@ -171,3 +171,40 @@ test('1280x720: a warning raised over the note is placed as with no open time kn
   };
   assert.deepEqual(await place(true), await place(false));
 });
+
+// Urgent toasts never wait (review item 2): an error, a warning raised with `immediate` (a catch cue) and any toast
+// raised with `neverWait` (attack advice: "Fight or run" is stale once the talk ends) keep the old placing.
+// A plain warning (the lodge's "Case file" notice, raised with no options) still waits.
+for (const [name, type, extra] of [
+  ['an error', 'error', {}],
+  ['a warning raised with immediate (a catch cue)', 'warning', { immediate: true }],
+  ['a warning raised with neverWait (attack advice)', 'warning', { neverWait: true }],
+  ['an info toast raised with neverWait', 'info', { neverWait: true }]
+]) {
+  test(`844x390: ${name} up before the note opened never waits`, async () => {
+    const r = rig(844, 390);
+    const t = r.toast(type, Date.now() - 2000);
+    Object.assign(t._toast, extra);
+    const mg = await r.note(SIDEWAYS);
+    applyLanes(r.doc, r.win);
+    assert.ok(!held(t), 'not held');
+    assert.deepEqual(t.yields, [], 'its countdown runs on');
+    r.close(mg);
+    r.stop();
+  });
+}
+
+test('844x390: a plain "Case file" warning up before the note still waits beside an urgent one that does not', async () => {
+  const r = rig(844, 390);
+  const caseFile = r.toast('warning', Date.now() - 3000, 40);
+  const attack = r.toast('warning', Date.now() - 2000, 40);
+  attack._toast.neverWait = true;
+  const mg = await r.note(SIDEWAYS);
+  applyLanes(r.doc, r.win);
+  assert.ok(held(caseFile), 'the Case file warning waits');
+  assert.ok(!held(attack), 'the attack advice shows');
+  r.close(mg);
+  applyLanes(r.doc, r.win);
+  assert.ok(!held(caseFile));
+  r.stop();
+});

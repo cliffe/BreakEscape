@@ -810,7 +810,7 @@ export function holdRecentNotifications(now = Date.now(), { dismissStale = true 
     const recent = pickRecentHoldable(shown.filter((e) => !waitingUnseen(e)), now, RECENT_TOAST_MS, batchWindowMs);
     const pulled = shown.filter((e) => readHere(e) && (recent.includes(e) || (dismissStale && waitingUnseen(e))));
     pulled.forEach((e) => {
-        const { el, message, type, title, duration, html, verbatim, whole, brief, immediate, action, staleIf, refresh, kind, itemId, foldCount, hint, keep, overEpisode, untilClose, toastDuringCall, low, originAt, series, seriesMore, seriesStaleIf, seriesCount, answersTap } = e;
+        const { el, message, type, title, duration, html, verbatim, whole, brief, immediate, neverWait, action, staleIf, refresh, kind, itemId, foldCount, hint, keep, overEpisode, untilClose, toastDuringCall, low, originAt, series, seriesMore, seriesStaleIf, seriesCount, answersTap } = e;
         el._toast.pulled = true;
         if (el.parentNode) el.parentNode.removeChild(el);
         // seen = true: already on screen once, so it is replayed once and never pulled again
@@ -822,6 +822,7 @@ export function holdRecentNotifications(now = Date.now(), { dismissStale = true 
             ...(foldCount > 0 ? { foldCount, low: true } : (low === true ? { low } : {})),
             whole: whole === true, brief: brief === true, immediate: immediate === true,
             ...(answersTap === true ? { answersTap } : {}),
+            ...(neverWait === true ? { neverWait } : {}),
             ...(hint === true ? { hint } : {}), ...(keep === true ? { keep } : {}),
             ...(overEpisode === true ? { overEpisode } : {}),
             ...(untilClose === true ? { untilClose } : {}),
@@ -885,6 +886,7 @@ export function actionToastDuration(duration, options = {}) {
 // options.kind: 'feedback' marks a short reaction to the player's action; one held over 15 s is dropped at release.
 // options.immediate: skip the queue behind other toasts (action feedback that must not arrive late).
 // options.answersTap: a warning or error that is the direct answer to a tap paints at once over a panel.
+// options.neverWait: urgent (attack advice). Up before a panel or popup opened, it never waits for the close (hud-lanes).
 // options.whole: lift the phone's line limit (two, or three for a warning or error) for this toast and nothing else.
 // options.action = { label, onPress }: one optional button after the message. label is a non-empty
 // string (shown as text), onPress a function; it runs once on a press (errors caught) and the toast goes.
@@ -1171,6 +1173,9 @@ function laneYieldHandler(notification) {
         } else if (notification._inViewMs != null && notification._inViewFrom == null) {
             notification._inViewFrom = now;
         }
+        // Gone stale while it stood aside or was held ("Fight or run" after the fight): dropped, never
+        // shown late. A timed toast checks below, once its countdown is due back; one with no timeout here.
+        if (!hidden && !(t.duration > 0) && toastIsStale(t)) { removeNotification(notification); return; }
         if (!(t.duration > 0)) return;
         if (hidden) {
             if (notification._yieldLeft != null) return;
@@ -1934,6 +1939,8 @@ function renderNotification(message, type, title, duration, seen = false, option
     if (options?.whole === true) notification.classList.add('whole');
     notification._toast = { message, type, title, duration, options: options || {}, shownAt: overPanel ? null : Date.now(), seen, html: !plainText, verbatim,
         whole: options?.whole === true, low, brief: options?.brief === true, immediate: options?.immediate === true,
+        // ui/hud-lanes.js waitsBehindPanel: never waits behind a panel or popup that opened after it
+        neverWait: options?.neverWait === true,
         overChat: options?.overChat === true, action: action || null,
         staleIf: typeof options?.staleIf === 'function' ? options.staleIf : null,
         refresh: typeof options?.refresh === 'function' ? options.refresh : null,
