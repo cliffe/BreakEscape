@@ -346,7 +346,7 @@ test('the shade goes 400 ms after the release with no click, on pointercancel, a
     assert.ok(!shadeUp(), 'pointercancel');
 
     for (const [why, close] of [
-        ['X', () => document.querySelector('#tray-panel .tray-panel-close').click()],
+        ['X', () => document.querySelector('#tray-panel .tray-panel-x').click()],
         ['Escape', () => window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' }))],
         ['toggle', () => p.toggle()],
         ['pick', () => tap(cells()[0])],
@@ -395,7 +395,7 @@ test('X and Escape close it; Escape returns focus to the cue only when opened by
     freshTray(['Key']);
     const p = freshPanel();
     p.open();
-    document.querySelector('#tray-panel .tray-panel-close').click();
+    document.querySelector('#tray-panel .tray-panel-x').click();
     assert.equal(p.isOpen(), false, 'X');
 
     p.open({ keyboard: true });
@@ -455,7 +455,7 @@ test('pixel-art rules: 2px borders, no radius, a 44px X, cells at least 44px, th
     const block = css.slice(from, css.indexOf('\n.inventory-slot {', from));
     assert.doesNotMatch(block, /border-radius:(?!\s*0;)/);
     assert.match(block, /#tray-panel \{[^}]*border: 2px solid/);
-    assert.match(block, /\.tray-panel-close \{[^}]*width: max\(44px,[^}]*height: max\(44px,/);
+    assert.match(block, /\.tray-panel-x \{[^}]*width: max\(44px,[^}]*height: max\(44px,/);
     assert.match(block, /--tray-cell: max\(44px,/);
     assert.match(block, /\.tray-panel-item \{[^}]*width: var\(--tray-cell\);[^}]*height: var\(--tray-cell\);/);
     // The shade covers the screen, above every HUD control (objectives 1300) and under the panel
