@@ -597,7 +597,11 @@ v_objs = {
     { "id": "t_s_captain_told", "on": "global_variable_changed:cap_range_told", "where": { "value": true }, "once": true,
       "actions": [ { "type": "complete_task", "taskId": "s_talk_captain" } ] },
     { "id": "t_s_night_done", "on": "global_variable_changed:pq_finale", "where": { "value": true }, "once": true,
-      "actions": [ { "type": "complete_task", "taskId": "s_find_changer" }, { "type": "complete_task", "taskId": "s_sign_off" } ] },
+      "actions": [ { "type": "complete_task", "taskId": "s_find_changer" }, { "type": "complete_task", "taskId": "s_sign_off" },
+<% v_any_beaten = v_s.map { |s| "globalVars.pq_#{s}_beaten === true" }.join(' || ') %>
+        { "type": "hint", "title": "", "message": "Something huge is asleep under the spot. Whoever turned this ship towards it meant to wake it.",
+          "condition": <%= v_any_beaten.to_json %> },
+        { "type": "set_global", "key": "lore_f_asleep", "value": true, "condition": <%= v_any_beaten.to_json %> } ] },
     { "id": "t_s_debrief", "on": "global_variable_changed:s_debrief_go", "where": { "value": true }, "once": true,
       "actions": [ { "type": "complete_task", "taskId": "s_take_debrief" } ] },
     { "id": "t_s_foredeck", "on": "room_entered:foredeck", "once": true,
