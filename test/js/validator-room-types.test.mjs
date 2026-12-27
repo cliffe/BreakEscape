@@ -69,3 +69,30 @@ test('the room type error carries no em or en dash (R2 minor 2)', { skip }, () =
     const out = roomTypeIssues(withRooms({ lobby: { type: 'room_ghost_never', connections: {} } }));
     assert.doesNotMatch(out[0], /[\u2013\u2014]/);
 });
+
+test('art-sets.js: a registered held map is accepted; a type named only in a comment is still an error', { skip }, () => {
+    const fake = mkdtempSync(join(tmpdir(), 'roomtypes-artsets-'));
+    mkdirSync(join(fake, 'public/break_escape/js/core'), { recursive: true });
+    mkdirSync(join(fake, 'public/break_escape/js/systems'), { recursive: true });
+    writeFileSync(join(fake, 'public/break_escape/js/core/game.js'), "this.load.tilemapTiledJSON('room_base', 'rooms/base.json');\n");
+    writeFileSync(join(fake, 'public/break_escape/js/systems/art-sets.js'), `/**
+ *   files: [ tilemapTiledJSON('room_in_block', 'rooms/x.json') ]
+ */
+// tilemapTiledJSON('room_in_line', 'rooms/x.json'),
+export const ART_SETS = { a: { files: [
+    tilemapTiledJSON('room_held', 'rooms/held.json'), // was tilemapTiledJSON('room_trailing', 'rooms/x.json')
+] } };
+`);
+    assert.deepEqual(roomTypeIssues(withRooms({ a: { type: 'room_held' }, b: { type: 'room_base' } }), fake), []);
+    for (const t of ['room_in_block', 'room_in_line', 'room_trailing']) {
+        const out = roomTypeIssues(withRooms({ a: { type: t } }), fake);
+        assert.equal(out.length, 1, `${t} is only in a comment`);
+        assert.match(out[0], /core\/game\.js or systems\/art-sets\.js/);
+    }
+});
+
+test('the placeholders in the real art-sets.js doc comment are not room types', { skip }, () => {
+    for (const t of ['room_x_art', '<type>']) {
+        assert.equal(roomTypeIssues(withRooms({ a: { type: t, connections: {} } })).length, 1, t);
+    }
+});

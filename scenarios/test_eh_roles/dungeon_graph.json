@@ -1,0 +1,47 @@
+{
+  "scenario": "test_eh_roles",
+  "start_room": "front_room",
+  "nodes": [
+    {
+      "id": "door_store_room",
+      "label": "Store cupboard<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "store_room",
+      "label": "Store cupboard",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "front_room",
+      "label": "Front room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lockpick_forensic_examiner_only",
+      "label": "Lockpick (Forensic examiner only)",
+      "kind": "key",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "door_store_room",
+      "to": "store_room",
+      "soft": false
+    },
+    {
+      "from": "front_room",
+      "to": "lockpick_forensic_examiner_only",
+      "soft": false
+    },
+    {
+      "from": "lockpick_forensic_examiner_only",
+      "to": "door_store_room",
+      "soft": false
+    }
+  ]
+}

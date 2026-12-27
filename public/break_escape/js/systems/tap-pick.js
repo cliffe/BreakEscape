@@ -289,15 +289,18 @@ const npcFrameOnly = c => !!(c && c.isNpc && !c.underTap && c.frameOnly);
  * @param {Array<{underTap?:boolean,isNpc?:boolean,hostile?:boolean,isObject?:boolean,isChair?:boolean,onObjectPixels?:boolean}>} candidates - the in-reach pick list near the tap
  * @param {Array<object>} farObjects - out-of-reach interactable objects whose bounds hold the tap
  * @param {Array<object>} [farOthers] - other out-of-reach things under the tap (NPCs on their figure)
+ * @param {boolean} [hostileOnFigure] - a hostile's own figure is under the tap, near or far: someone standing beside her,
+ *   not under the tap, leaves the list, so a tap on her never opens a neighbour's talk
  * @returns {Array} the pick list
  */
-export function tapPickList(candidates, farObjects, farOthers = []) {
+export function tapPickList(candidates, farObjects, farOthers = [], hostileOnFigure = false) {
     let list = Array.isArray(candidates) ? candidates : [];
     const far = Array.isArray(farObjects) ? farObjects : [];
     const others = Array.isArray(farOthers) ? farOthers.filter(Boolean) : [];
     // Filter only when there is one, so an unchanged list stays the same array (R4 m1)
     // A person with no conversation and no lines (noTalk) leaves it too: no talk entry
     if (list.some(c => c && (c.hostile || c.noTalk))) list = list.filter(c => !(c && (c.hostile || c.noTalk)));
+    if (hostileOnFigure && list.some(c => c && c.isNpc && !c.underTap)) list = list.filter(c => !(c && c.isNpc && !c.underTap));
     // An in-reach object under the tap on its own pixels is what the player points at: an
     // NPC only near the tap, or covered by it there, leaves the list (code review R2 m1)
     const pointedAt = list.some(c => c && c.isObject && !c.isChair && c.onObjectPixels);

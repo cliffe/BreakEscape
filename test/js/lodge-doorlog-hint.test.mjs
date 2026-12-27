@@ -33,3 +33,25 @@ test('the engine uses it in place of the generic cue (sprite shape: scenarioData
     assert.equal(rfidReaderCue(sprite), door[0].lockedHint);
     assert.notEqual(rfidReaderCue(sprite), RFID_READER_CUE);
 });
+
+// A success line says what was found; it never names a member or says what to do with the clue.
+function flagged(node, id, out) {
+    if (Array.isArray(node)) node.forEach((v) => flagged(v, id, out));
+    else if (node && typeof node === 'object') {
+        const here = typeof node.id === 'string' ? node.id : id;
+        if (typeof node.minigameData?.flaggedNote === 'string') out.push({ id: here, note: node.minigameData.flaggedNote });
+        Object.values(node).forEach((v) => flagged(v, here, out));
+    }
+    return out;
+}
+
+test('no flaggedNote names a member or says what to do with what was found', () => {
+    const names = new Set(Object.values(scenario.rooms).flatMap((r) => r.npcs || [])
+        .flatMap((n) => String(n.displayName || '').split(/[^\p{L}'-]+/u))
+        .filter((w) => w.length > 2 && !/^(the|one|net|mender|mrs|miss|professor)$/i.test(w)));
+    assert.ok(names.size >= 8, 'the NPC names were found');
+    const notes = flagged(scenario, '?', []);
+    assert.ok(notes.length >= 4, 'the flaggedNote lines were found');
+    const banned = new RegExp(`\\b(${[...names, 'compare', 'ask', 'set it against'].join('|')})\\b`, 'i');
+    assert.deepEqual(notes.filter((n) => banned.test(n.note) || n.note.length > 160).map((n) => n.id), []);
+});

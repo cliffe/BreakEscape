@@ -35,6 +35,7 @@ const CONNECTING_KINDS = ['saved_connection', 'assist_invite', 'token'];
 
 /** A capture's tag before GET /keyring has answered: a guess from the entry's kind alone. */
 function fallbackTag(entry) {
+    if (entry.kind === 'traffic') return 'finding';
     return entry.kind === 'foothold' ? 'foothold' : 'password';
 }
 

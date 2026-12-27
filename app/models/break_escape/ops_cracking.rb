@@ -145,7 +145,7 @@ module BreakEscape
     end
 
     # One crack run (section 4). The caller holds the game lock and has passed crack_refusal.
-    # Returns { status:, runs:?, missingCount:?, readyInSeconds:?, accountId:?, credentialIds:? }
+    # Returns { status:, runs:?, missingCount:?, readyInSeconds:?, why:?, accountId:?, credentialIds:? }
     # and saves when it changed state. Never carries the password. Time comes only from server_now.
     def run_crack!(hash_id, facts)
       found = crack_record(hash_id)
@@ -159,7 +159,7 @@ module BreakEscape
 
       resolved = CrackDifficulty.resolve(entry, npc)
       started = crack_started_for(hash_id)
-      return crack_finish_wait!(hash_id, npc, resolved, started) if started
+      return crack_finish_wait!(hash_id, npc, resolved, started, klass) if started
 
       return crack_strong_run!(hash_id) if klass == 'strong'
 
@@ -185,7 +185,7 @@ module BreakEscape
 
       return { status: 'nomatch' } unless hit
 
-      crack_grant!(npc, hash_id, batch: true)
+      crack_grant!(npc, hash_id, batch: true, why: klass)
     end
 
     private
@@ -212,13 +212,13 @@ module BreakEscape
 
     # A post for a salted record whose run is stored: during the wait it answers running and reads
     # no pick; after it, the stored verdict (a hit grants that record alone, a miss clears the wait).
-    def crack_finish_wait!(hash_id, npc, resolved, started)
+    def crack_finish_wait!(hash_id, npc, resolved, started, klass)
       wait = resolved[:crack_seconds] || CrackDifficulty::DEFAULT_WAIT
       left = (started['at'].to_f + wait - server_now).ceil
       return { status: 'running', readyInSeconds: [left, 0].max } if left.positive?
 
       crack_clear_state!('crackStarted', hash_id)
-      return crack_grant!(npc, hash_id, batch: false) if started['hit'] == true
+      return crack_grant!(npc, hash_id, batch: false, why: klass) if started['hit'] == true
 
       save!
       { status: 'nomatch' }
@@ -233,8 +233,9 @@ module BreakEscape
     end
 
     # Grant this record's account and, for an unsalted run (batch), the account of every other held
-    # unsalted hash record with an equal password. Saves.
-    def crack_grant!(npc, hash_id, batch:)
+    # unsalted hash record with an equal password. Saves. `why` (the kind of password: common, guessable
+    # or reused) is told only here, once the password has fallen, so the player learns what was wrong with it.
+    def crack_grant!(npc, hash_id, batch:, why:)
       accounts = [npc['id']]
       if batch
         password = npc.dig('creds', 'password')
@@ -254,7 +255,7 @@ module BreakEscape
       accounts.each { |a| list << a unless list.include?(a) }
       player_state['crackedAccounts'] = list.first(CRACK_STATE_CAP)
       save!
-      { status: 'cracked', accountId: npc['id'], credentialIds: accounts.map { |a| "#{a}.cracked" } }
+      { status: 'cracked', why: why, accountId: npc['id'], credentialIds: accounts.map { |a| "#{a}.cracked" } }
     end
 
     def crack_state_hash(key)

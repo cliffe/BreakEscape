@@ -85,7 +85,10 @@ test('m2: each keylogger capture (a lodge_dock_* target) tells the player once w
         assert.equal(m.onceOnly, true);
         const hints = (m.actions || []).filter((a) => a.type === 'hint');
         assert.equal(hints.length, 1, m.addCapture.targetId);
-        assert.match(hints[0].message, /Capture log/);
+        // "Catches" is the laptop app that holds the capture; the hint says whose login it is and where it works
+        assert.match(hints[0].message, /Catches/);
+        assert.match(hints[0].message, /recorded [A-Z][a-z]+( [A-Z][a-z]+)?'s sign-in/);
+        assert.match(hints[0].message, /opens (his|her|their) [A-Za-z ]+.* in the [A-Za-z]+/);
         assert.ok(!hints[0].tone || hints[0].tone === 'warning');
         assert.notEqual(hints[0].after, 'held');
     }

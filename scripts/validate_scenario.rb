@@ -23,11 +23,15 @@ require 'base64'
 require 'open3'
 require 'etc'
 require_relative 'validator_report'
+require_relative 'validate_player_roles' # PlayerRoleReach: playerRoles solvability, once per role
+require_relative 'room_loader_art_sets'
 require_relative 'server_owned_globals' # scenario_server_owned_globals, carry_over_import_name, doom and lure names
+require_relative 'validate_tide_events' # T5: check_tide_events
 require_relative 'validate_social'
 require_relative 'validate_npc_needs'
 require_relative 'validate_network'
 require_relative 'validate_capture_log'
+require_relative 'validate_laptop_apps'
 require_relative 'validate_log_rows'
 require_relative 'validate_network_ops'
 require_relative 'validate_privilege'
@@ -53,6 +57,7 @@ require_relative '../lib/break_escape/author_notes'
 require_relative '../lib/break_escape/schema_walk'
 require_relative '../lib/break_escape/format_upgrade'
 require_relative '../lib/break_escape/declared_grants'
+require_relative '../lib/break_escape/carried_record_model'
 require_relative '../lib/break_escape/server_evidence'
 require_relative '../lib/break_escape/access_identities'
 require_relative '../lib/break_escape/capture_model'
@@ -108,12 +113,20 @@ end
 # no registration cannot load. This reads those keys straight from the engine, the way the sprite
 # check reads the object asset files, so a new room map is accepted the moment the engine loads it
 # and no hand-maintained enum can drift. Returns a Set of type strings, or nil when game.js cannot be
-# found (callers skip the check).
-def load_valid_room_types(base_dir)
+# found (callers skip the check). Held art sets register their maps the same way in
+# systems/art-sets.js (loaded only for scenarios that use them), so that file is read too.
+def room_loader_source(base_dir)
   game_js = File.join(base_dir, 'public', 'break_escape', 'js', 'core', 'game.js')
   return nil unless File.exist?(game_js)
 
-  types = File.read(game_js).scan(/tilemapTiledJSON\(\s*['"]([^'"]+)['"]/).flatten
+  "#{File.read(game_js)}\n#{art_sets_loader_source(base_dir)}"
+end
+
+def load_valid_room_types(base_dir)
+  source = room_loader_source(base_dir)
+  return nil unless source
+
+  types = source.scan(/tilemapTiledJSON\(\s*['"]([^'"]+)['"]/).flatten
   return nil if types.empty?
 
   Set.new(types)
@@ -1585,6 +1598,12 @@ def check_unknown_fields(json_data)
           if mapping.key?('barkOffRoom') && mapping['barkOffRoom'] != true && mapping['barkOffRoom'] != false
             warnings << "❌ ERROR: '#{mapping_path}/barkOffRoom' must be true or false."
           end
+          if mapping.key?('barkInRoomOnly') && mapping['barkInRoomOnly'] != true && mapping['barkInRoomOnly'] != false
+            warnings << "❌ ERROR: '#{mapping_path}/barkInRoomOnly' must be true or false."
+          end
+          if mapping['barkInRoomOnly'] == true && mapping['applyOnShow'] == true
+            warnings << "❌ ERROR: '#{mapping_path}' has both barkInRoomOnly and applyOnShow: a dropped bark would never set its global. Put the setGlobal in a second mapping on the same event."
+          end
           # applyOnShow: the mapping's setGlobal applies when its bark is shown. Only a bark and a setGlobal may be
           # on the mapping, so a reload with the bark still held can fire it again safely (npc-manager.js _applyMappingSetGlobal)
           if mapping.key?('applyOnShow')
@@ -1593,7 +1612,7 @@ def check_unknown_fields(json_data)
             end
             if mapping['applyOnShow'] == true
               allowed = %w[applyOnShow eventPattern condition onceOnly once maxTriggers cooldown delayMs barkDelay whenPerceivable whenInView
-                           overMinigame fireDuringMinigame barkOffRoom bark knot setGlobal]
+                           overMinigame fireDuringMinigame barkOffRoom barkInRoomOnly bark knot setGlobal]
               extra = mapping.keys.reject { |k| allowed.include?(k) || k.to_s.start_with?('_') }
               unless extra.empty?
                 warnings << "❌ ERROR: '#{mapping_path}/applyOnShow' allows only a bark or knot and a setGlobal (plus trigger limits and timing); remove #{extra.join(', ')}. An effect that must run when the event fires goes in a second mapping on the same event."
@@ -3660,7 +3679,7 @@ end
 # plus the runtime registerMinigameStarter calls in helpdesk-request-minigame.js and
 # capture-log-minigame.js).
 LOCK_IGNORED_OBJECT_TYPES = %w[
-  alarm_panel authenticator-device backup_recovery capture_log case-file cms_terminal
+  alarm_panel authenticator-device backup_recovery blank_card capture_log case-file cms_terminal
   command_board coverage_decision_form drug_library_terminal emergency-button
   exercise-station flag-station flag_station forensic_data_platform helpdesk_form
   infusion_pump kiosk lab-workstation launch-device lockpick lockpickset
@@ -5471,7 +5490,7 @@ def check_common_issues(json_data, valid_item_types = nil)
       # picture exists, an item of that type that names a sprite draws that sprite, so the
       # sprite must be a picture in assets/objects/ (laptop1 until the content plan supplies
       # capture_log.png).
-      engine_type = t == 'capture_log' && item['sprite'].is_a?(String) && valid_item_types.include?(item['sprite'])
+      engine_type = %w[capture_log blank_card].include?(t) && item['sprite'].is_a?(String) && valid_item_types.include?(item['sprite'])
       # A folder is a desktop-only entry inside a PC or share (container minigame); it has no
       # world sprite, so it needs no picture in assets/objects/. Only a folder nested in a
       # container's contents is exempt: a room-level folder is drawn in the world and needs one.
@@ -8693,10 +8712,10 @@ end
 
 # Build the room-type -> tilemap-file map from the engine's loader.
 def geom_type_to_tilemap(repo_root)
-  game_js = File.join(repo_root, 'public/break_escape/js/core/game.js')
-  return {} unless File.exist?(game_js)
+  source = room_loader_source(repo_root)
+  return {} unless source
   map = {}
-  File.read(game_js).scan(/tilemapTiledJSON\('([^']+)',\s*'rooms\/([^']+)'\)/) do |type, file|
+  source.scan(/tilemapTiledJSON\('([^']+)',\s*'rooms\/([^']+)'\)/) do |type, file|
     map[type] = file
   end
   map
@@ -9286,6 +9305,42 @@ def check_engine_limits(json_data)
     next if [rule['title'], rule['aimId']].one? { |v| v.is_a?(String) && !v.strip.empty? }
 
     issues << "❌ ERROR: 'objectivesFocus[#{i}]' needs exactly one of 'title' (the words the pill shows) or 'aimId' (the aim it names)."
+  end
+
+  # talkClosed (systems/talk-closed.js): its globals must be declared, and phoneMembers must be NPCs of the scenario.
+  if json_data['talkClosed'].is_a?(Hash)
+    tc = json_data['talkClosed']
+    declared = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
+    %w[whenGlobal untilGlobal].each do |k|
+      next unless tc[k].is_a?(String) && !declared.key?(tc[k])
+
+      issues << "❌ ERROR: 'talkClosed/#{k}' names '#{tc[k]}', which is not in globalVariables. Declare it (false)."
+    end
+    # Talk closes and nothing can open it again: every write the scenario or its ink can make, except a plain false.
+    until_name = tc['untilGlobal']
+    if until_name.is_a?(String) && declared.key?(until_name)
+      repo = File.expand_path('..', __dir__)
+      writes = carry_over_json_writes(json_data).fetch(until_name, []) +
+               carry_over_ink_writes(carry_over_ink_files(json_data, repo), repo).fetch(until_name, [])
+      imported = Array(json_data['importGlobals']).any? { |e| carry_over_import_name(e) == until_name }
+      if !imported && writes.all? { |_where, value| [false, 'false'].include?(value) }
+        issues << "❌ ERROR: 'talkClosed/untilGlobal' is '#{until_name}', which nothing sets (no setGlobal, set_global, " \
+                  'globalVarOnKO or ink write), so talk never opens again.'
+      end
+    end
+    if tc['phoneMembers'].is_a?(Array)
+      npc_ids = []
+      (json_data['rooms'] || {}).each_value { |r| Array(r.is_a?(Hash) ? r['npcs'] : nil).each { |n| npc_ids << n['id'] if n.is_a?(Hash) } }
+      Array(json_data['npcs']).each { |n| npc_ids << n['id'] if n.is_a?(Hash) }
+      (tc['phoneMembers'] - npc_ids).each do |id|
+        issues << "❌ ERROR: 'talkClosed/phoneMembers' names '#{id}', which is no NPC of the scenario."
+      end
+    end
+  end
+  Array(json_data['timers']).each_with_index do |t, i|
+    next unless t.is_a?(Hash) && t.key?('waitOutCombat') && ![true, false].include?(t['waitOutCombat'])
+
+    issues << "❌ ERROR: 'timers[#{i}]' waitOutCombat must be true or false."
   end
 
   # Timer conditions and text/sprite/observation variants use the &&-only
@@ -11644,7 +11699,7 @@ def check_credentials(json_data)
     walk = lambda do |node|
       case node
       when Hash
-        log_with_captures = true if node['type'] == 'capture_log' && node['holds'].is_a?(Hash) && node['holds']['captures'] == true
+        log_with_captures = true if (node['type'] == 'capture_log' || node['laptopDesktop'] == true) && node['holds'].is_a?(Hash) && node['holds']['captures'] == true
         node.each_value { |v| walk.call(v) }
       when Array
         node.each { |v| walk.call(v) }
@@ -12783,7 +12838,8 @@ def check_room_types(json_data, repo_root)
     next if valid.include?(type)
 
     issues << "❌ ERROR: room '#{room_id}' has type '#{type}', which no room map registers (no " \
-              "tilemapTiledJSON('#{type}', ...) in game.js); check the spelling or add the room map."
+              "tilemapTiledJSON('#{type}', ...) in core/game.js or systems/art-sets.js); check the spelling " \
+              "or add the room map."
   end
 
   issues
@@ -12826,6 +12882,466 @@ end
 
 # The body of a run. It never exits: every section prints, and ValidatorReport#finish decides
 # the exit code from the ❌ lines it counted.
+# EH1 9A carriedRecord: every technique id is in the techniques registry and every name the
+# block yields is declared in globalVariables (the server skips an undeclared one).
+def check_carried_record(json_data)
+  return [] unless json_data.is_a?(Hash) && json_data['carriedRecord'].is_a?(Hash)
+
+  block = json_data['carriedRecord']
+  registry = BreakEscape::NetworkModel.techniques(json_data)
+  declared = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
+  issues = Array(block['techniques']).grep(String).reject { |t| registry.key?(t) }.map do |t|
+    "❌ ERROR: carriedRecord.techniques: '#{t}' is not in the techniques registry."
+  end
+  BreakEscape::CarriedRecordModel.all_names(block).reject { |n| declared.key?(n) }.each do |n|
+    issues << "❌ ERROR: carriedRecord yields '#{n}', which is not declared in globalVariables."
+  end
+  issues + carried_record_type_issues(block, declared) + carried_record_clash_issues(json_data, block)
+end
+
+# A wrongly typed default reaches ink as the wrong kind of value, and a later mission's import of
+# the other type falls back to its default (CarryOver.same_json_type?).
+def carried_record_type_issues(block, declared)
+  prefix = block['prefix']
+  kinds = {}
+  Array(block['techniques']).grep(String).each do |t|
+    kinds["#{prefix}_t_#{t}"] = :flag
+    kinds["#{prefix}_k_#{t}"] = :count
+  end
+  (block['upgrades'].is_a?(Hash) ? block['upgrades'] : {}).each_key { |u| kinds["#{prefix}_u_#{u}"] = :flag }
+  kinds["#{prefix}_role"] = :text
+  BreakEscape::CarriedRecordModel.all_names(block).filter_map do |n|
+    next unless declared.key?(n)
+
+    value = declared[n]
+    ok, wanted =
+      case kinds[n]
+      when :flag then [value == true || value == false, 'true or false']
+      when :count then [value.is_a?(Integer), 'a whole number']
+      else [value.is_a?(String), 'text']
+      end
+    "❌ ERROR: carriedRecord name '#{n}' needs a default of #{wanted} in globalVariables." unless ok
+  end
+end
+
+# The server overwrites a carried name at the snapshot, so nothing else may write it.
+def carried_record_clash_issues(json_data, block)
+  writers = {
+    'an importGlobals name' => Array(json_data['importGlobals']).filter_map { |e| carry_over_import_name(e) },
+    'a heldItemGlobals name' => json_data['heldItemGlobals'].is_a?(Hash) ? json_data['heldItemGlobals'].keys : [],
+    'player_role' => ['player_role'],
+    "set by a role's startGlobals" => Array(json_data['playerRoles']).grep(Hash).flat_map do |role|
+      role['startGlobals'].is_a?(Hash) ? role['startGlobals'].keys : []
+    end
+  }
+  BreakEscape::CarriedRecordModel.all_names(block).flat_map do |n|
+    writers.filter_map do |what, names|
+      "❌ ERROR: carriedRecord yields '#{n}', which is also #{what}." if names.include?(n)
+    end
+  end
+end
+
+# EH1 playerRoles: what the schema cannot say (the schema has the shapes and size limits).
+# Unique role ids; a unique id on any role item that has one, against the shared start items too (a
+# game holds both); startGlobals names declared and never player_role, which the server writes.
+def check_player_roles(json_data)
+  return [] unless json_data.is_a?(Hash) && json_data.key?('playerRoles')
+
+  roles = json_data['playerRoles']
+  return ["❌ ERROR: 'playerRoles' must be a JSON array of roles."] unless roles.is_a?(Array)
+
+  issues = []
+  declared = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
+  shared_ids = Array(json_data['startItemsInInventory']).grep(Hash).filter_map { |i| i['id'] }
+  seen_roles = {}
+  seen_items = {}
+  seen_cards = {}
+  # Names the server writes for some other reason: a role may not set them.
+  server_owned = scenario_server_owned_globals(json_data.reject { |k, _| k == 'playerRoles' }).to_set
+  roles.each_with_index do |role, idx|
+    at = "playerRoles[#{idx}]"
+    unless role.is_a?(Hash)
+      issues << "❌ ERROR: '#{at}' must be an object."
+      next
+    end
+    %w[id name summary].each do |key|
+      issues << "❌ ERROR: '#{at}' needs a non-empty '#{key}'." if role[key].to_s.strip.empty?
+    end
+    id = role['id'].to_s
+    issues << "❌ ERROR: '#{at}' repeats the role id '#{id}'." if !id.empty? && seen_roles[id]
+    seen_roles[id] = true
+    Array(role['items']).grep(Hash).each do |item|
+      unless item['type'].is_a?(String) && !item['type'].empty?
+        issues << "❌ ERROR: '#{at}' has an item with no 'type'."
+      end
+      item_id = item['id']
+      next unless item_id
+
+      # Blank cards are one id with a count (writableCards.blankItem), so one role may list it twice
+      a_blank = item_id == json_data.dig('writableCards', 'blankItem') && seen_items[item_id] == at
+      # Only one role is ever held, so two may list one technique card, word for word
+      a_shared_card = item['type'] == 'technique_card' && seen_cards[item_id] == item && seen_items[item_id] != at
+      if shared_ids.include?(item_id) || (seen_items[item_id] && !a_blank && !a_shared_card)
+        issues << "❌ ERROR: '#{at}' repeats the item id '#{item_id}' (shared start items or another role)."
+      end
+      seen_items[item_id] = at
+      seen_cards[item_id] = item
+    end
+    start = role['startGlobals']
+    next unless start.is_a?(Hash)
+
+    start.each_key do |name|
+      if name == 'player_role'
+        issues << "❌ ERROR: '#{at}/startGlobals' sets player_role; the server writes it from the pick."
+      elsif server_owned.include?(name)
+        issues << "❌ ERROR: '#{at}/startGlobals' sets '#{name}', which the server writes for another purpose."
+      elsif !declared.key?(name)
+        issues << "❌ ERROR: '#{at}/startGlobals' sets '#{name}', which globalVariables does not declare (it would be ignored)."
+      end
+    end
+  end
+  issues
+end
+
+# Every role's items as start items in the validator's own copy, so each later check knows them
+# (any one role's kit may be in the game).
+def fold_in_player_role_items!(json_data)
+  return unless json_data.is_a?(Hash) && json_data['playerRoles'].is_a?(Array)
+
+  extra = json_data['playerRoles'].grep(Hash).flat_map { |r| Array(r['items']).grep(Hash) }
+  return if extra.empty?
+
+  json_data['startItemsInInventory'] = Array(json_data['startItemsInInventory']) + extra
+end
+
+# EH1 writableCards: what the schema cannot say. Run before the cards are folded into the
+# validator's copy, so "not placed anywhere else" sees the authored scenario.
+def check_writable_cards(json_data)
+  return [] unless json_data.is_a?(Hash) && json_data.key?('writableCards')
+
+  config = json_data['writableCards']
+  return ["❌ ERROR: 'writableCards' must be an object."] unless config.is_a?(Hash)
+
+  issues = []
+  elsewhere = json_data.reject { |key, _| key == 'writableCards' }
+  item_ids = Hash.new(0)
+  npc_ids = {}
+  walk = lambda do |node|
+    case node
+    when Hash
+      item_ids[node['id']] += 1 if node['id'].is_a?(String) && node['type'].is_a?(String)
+      Array(node['npcs']).grep(Hash).each { |npc| npc_ids[npc['id']] = true }
+      node.each_value { |v| walk.call(v) }
+    when Array
+      node.each { |v| walk.call(v) }
+    end
+  end
+  walk.call(elsewhere)
+
+  blank = config['blankItem'].to_s
+  issues << "❌ ERROR: 'writableCards/blankItem' names '#{blank}', which no item has as its id." unless item_ids.key?(blank)
+  wrong_type = false
+  each_hash_node(elsewhere) { |n| wrong_type = true if n['id'] == blank && n['type'].is_a?(String) && n['type'] != 'blank_card' }
+  issues << "❌ ERROR: the blank item '#{blank}' needs type 'blank_card', or tapping it opens nothing." if wrong_type
+  issues.concat(writable_card_giver_issues(config['giver'], npc_ids, json_data))
+  host = config['printHost']
+  if host && !(json_data['hosts'].is_a?(Hash) && json_data['hosts'].key?(host))
+    issues << "❌ ERROR: 'writableCards/printHost' names '#{host}', which 'hosts' does not declare."
+  end
+
+  # A card may carry a needsTag only when something is there to take it to (affordance/accepts)
+  accepted_tags = []
+  each_hash_node(elsewhere) { |n| accepted_tags.concat(Array(n['affordance']['accepts'])) if n['affordance'].is_a?(Hash) }
+  members = {}
+  cards = {}
+  Array(config['cards']).each_with_index do |card, idx|
+    at = "writableCards/cards[#{idx}]"
+    next unless card.is_a?(Hash)
+
+    member = card['member']
+    issues << "❌ ERROR: '#{at}' names member '#{member}', who is not an NPC in any room." unless npc_ids.key?(member)
+    issues << "❌ ERROR: '#{at}' repeats the member '#{member}'." if members[member]
+    members[member] = true
+    item = card['item']
+    next unless item.is_a?(Hash)
+
+    id = item['id']
+    if id.to_s.empty?
+      issues << "❌ ERROR: '#{at}/item' needs an 'id'."
+      next
+    end
+    issues << "❌ ERROR: '#{at}/item' repeats the card id '#{id}'." if cards[id]
+    cards[id] = true
+    issues << "❌ ERROR: '#{at}/item' (#{id}) is also placed elsewhere; a writable card exists only once made." if item_ids.key?(id)
+    issues << "❌ ERROR: '#{at}/item' (#{id}) needs droppable: true." unless item['droppable'] == true
+    if item.key?('needsTag') && !accepted_tags.include?(item['needsTag'])
+      issues << "❌ ERROR: '#{at}/item' (#{id}) has a needsTag no receptacle accepts: an NPC could carry the card off."
+    end
+  end
+
+  versions = Array(config['pageVersions']).grep(Hash)
+  ids = versions.map { |v| v['id'] }
+  issues << "❌ ERROR: 'writableCards/pageVersions' repeats an id." unless ids.uniq.size == ids.size
+  unless versions.count { |v| v['flaw'].to_s.empty? } == 1
+    issues << "❌ ERROR: 'writableCards/pageVersions' needs exactly one version without a 'flaw'."
+  end
+  once = false
+  each_hash_node(elsewhere) do |n|
+    next unless n['onceOnly'] == true && n['addCapture'].is_a?(Hash)
+
+    once ||= cards.keys.any? { |id| n['eventPattern'].to_s.include?(id) }
+  end
+  if once
+    issues << "❌ ERROR: a capture mapping on a writable card is onceOnly, so a second card is never looked at."
+  end
+  versions.each do |v|
+    word = v['label'].to_s[/\b(rushed|odd|poor|fake|wrong|good|best)\b/i]
+    next unless word
+
+    issues << "⚠️ WARNING: 'writableCards/pageVersions' label #{v['label'].inspect} says #{word.downcase.inspect}, which " \
+              "tells the player which page to pick. Use a neutral label and put what is off in 'address' or 'lines'."
+  end
+  issues.concat(writable_card_blank_issues(json_data, config, elsewhere, blank))
+  issues
+end
+
+# Blank adds are refused by the server, so a blank can only be had at the start or in a role kit.
+# A flawed page can spoil a card and the blank with it, so there must be another way to a card.
+def writable_card_blank_issues(json_data, config, elsewhere, blank)
+  issues = []
+  flawed = Array(config['pageVersions']).grep(Hash).any? { |v| !v['flaw'].to_s.empty? }
+  if flawed && config['giver'].nil? && config['printHost'].to_s.empty?
+    issues << "❌ ERROR: 'writableCards' has flawed pages but no 'giver' or 'printHost': a spoilt card could not be replaced."
+  end
+  return issues if blank.empty?
+
+  kits = Array(json_data['playerRoles']).grep(Hash).map { |r| r['items'] }
+  starts = ([json_data['startItemsInInventory']] + kits).flat_map { |list| Array(list) }
+  placed = 0
+  held = 0
+  each_hash_node(elsewhere) { |n| placed += 1 if n['id'] == blank && n['type'].is_a?(String) }
+  starts.grep(Hash).each { |item| held += 1 if item['id'] == blank && item['type'].is_a?(String) }
+  if placed > held
+    issues << "❌ ERROR: the blank item '#{blank}' is placed outside 'startItemsInInventory' and role kits, where it can never be picked up."
+  end
+  issues
+end
+
+def writable_card_giver_issues(giver, npc_ids, json_data)
+  return [] if giver.nil?
+  return ["❌ ERROR: 'writableCards/giver' must be an object."] unless giver.is_a?(Hash)
+
+  issues = []
+  unless npc_ids.key?(giver['npcId'])
+    issues << "❌ ERROR: 'writableCards/giver/npcId' names '#{giver['npcId']}', who is not an NPC in any room."
+  end
+  need = giver['requires']
+  globals = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
+  unless need.nil? || need == 'met' || globals.key?(need)
+    issues << "❌ ERROR: 'writableCards/giver/requires' must be 'met' or a declared global, not '#{need}'."
+  end
+  issues
+end
+
+def each_hash_node(node, &block)
+  case node
+  when Hash
+    block.call(node)
+    node.each_value { |child| each_hash_node(child, &block) }
+  when Array
+    node.each { |child| each_hash_node(child, &block) }
+  end
+end
+
+# The writable cards as start items in the validator's own copy, so later checks know their ids.
+def fold_in_writable_cards!(json_data)
+  return unless json_data.is_a?(Hash) && json_data['writableCards'].is_a?(Hash)
+
+  extra = Array(json_data['writableCards']['cards']).grep(Hash).map { |c| c['item'] }.grep(Hash)
+  return if extra.empty?
+
+  json_data['startItemsInInventory'] = Array(json_data['startItemsInInventory']) + extra
+end
+
+# EH1 techniqueDeductions: the evidence kinds QuestEvidence::EVIDENCE_KINDS reads (a test holds
+# the two lists equal; the model needs Rails, which this script does not load).
+TECHNIQUE_EVIDENCE_KINDS = %w[signed_in helpdesk_reset capture cracked unlocked held log_read feed_fact talked].freeze
+
+# What the schema cannot say. Run on the authored scenario, before any items are folded in.
+def check_technique_deductions(json_data)
+  return [] unless json_data.is_a?(Hash) && json_data.key?('techniqueDeductions')
+
+  list = json_data['techniqueDeductions']
+  return ["❌ ERROR: 'techniqueDeductions' must be an array."] unless list.is_a?(Array)
+
+  known = technique_evidence_ids(json_data)
+  # A role may start with a reward card: the game then answers "You knew this one".
+  # (fold_in_player_role_items! has copied the kits into the start items by now; leave those out too.)
+  kits = Array(json_data['playerRoles']).grep(Hash).flat_map { |r| Array(r['items']) }
+  own_start = Array(json_data['startItemsInInventory']).reject { |item| kits.any? { |k| k.equal?(item) } }
+  placed = technique_evidence_ids(json_data.reject { |key, _| key == 'playerRoles' }.merge('startItemsInInventory' => own_start))
+  techniques = json_data['techniques'].is_a?(Hash) ? json_data['techniques'] : {}
+  issues = []
+  seen = {}
+  seen_cards = {}
+  list.each_with_index do |entry, idx|
+    at = "techniqueDeductions[#{idx}]"
+    unless entry.is_a?(Hash)
+      issues << "❌ ERROR: '#{at}' must be an object."
+      next
+    end
+    id = entry['id'].to_s
+    issues << "❌ ERROR: '#{at}' needs an 'id'." if id.empty?
+    issues << "❌ ERROR: '#{at}' repeats the id '#{id}'." if seen[id]
+    seen[id] = true
+    issues << "❌ ERROR: '#{at}' needs a 'prompt'." if entry['prompt'].to_s.strip.empty?
+
+    evidence = Array(entry['evidence'])
+    issues << "❌ ERROR: '#{at}' needs at least one piece of evidence." if evidence.empty?
+    evidence.each { |e| issues.concat(technique_evidence_issues(json_data, at, e, known)) }
+    if !evidence.empty? && evidence.all? { |e| e.is_a?(Hash) && e['kind'] == 'talked' }
+      issues << "⚠️ WARNING: '#{at}' opens on talked evidence alone, which the browser can set (cheat policy)."
+    end
+
+    options = Array(entry['options']).grep(Hash)
+    ids = options.map { |o| o['id'].to_s }
+    labels = options.map { |o| o['label'].to_s.strip.downcase }
+    issues << "❌ ERROR: '#{at}' repeats an option label." unless labels.uniq.size == labels.size
+    issues << "❌ ERROR: '#{at}' needs at least three options." if options.size < 3
+    issues << "❌ ERROR: '#{at}' repeats an option id." unless ids.uniq.size == ids.size
+    issues << "❌ ERROR: '#{at}/answer' (#{entry['answer']}) is not one of its option ids." unless ids.include?(entry['answer'])
+    right = options.find { |o| o['id'] == entry['answer'] }
+    if right && right['reply'].to_s.strip.empty?
+      issues << "⚠️ WARNING: '#{at}' has no 'reply' on the right option, so solving it teaches nothing."
+    end
+
+    item = entry['item']
+    unless item.is_a?(Hash) && item['type'] == 'technique_card'
+      issues << "❌ ERROR: '#{at}/item' must be an item of type 'technique_card'."
+      next
+    end
+    issues << "❌ ERROR: '#{at}/item' needs an 'id' and a 'name'." if item['id'].to_s.empty? || item['name'].to_s.empty?
+    issues << "❌ ERROR: '#{at}/item' must not be droppable: once answered it is not given again." if item['droppable'] == true
+    card = item['id'].to_s
+    unless card.empty?
+      if placed[card]
+        issues << "❌ ERROR: '#{at}/item' (#{card}) is also placed elsewhere; the question would be bypassed."
+      end
+      issues << "❌ ERROR: '#{at}/item' repeats the card id '#{card}' of another deduction." if seen_cards[card]
+      seen_cards[card] = true
+    end
+    unless techniques.key?(item['technique_card'])
+      issues << "❌ ERROR: '#{at}/item' names technique '#{item['technique_card']}', which 'techniques' does not declare."
+    end
+  end
+  issues
+end
+
+# Every id an authored thing carries, outside the deductions themselves.
+def technique_evidence_ids(json_data)
+  ids = {}
+  walk = lambda do |node|
+    case node
+    when Hash
+      ids[node['id']] = true if node['id'].is_a?(String)
+      node.each_value { |v| walk.call(v) }
+    when Array
+      node.each { |v| walk.call(v) }
+    end
+  end
+  walk.call(json_data.reject { |key, _| key == 'techniqueDeductions' })
+  %w[rooms accountProfiles].each { |key| json_data[key].each_key { |k| ids[k] = true } if json_data[key].is_a?(Hash) }
+  ids
+end
+
+def technique_evidence_issues(json_data, at, evidence, known)
+  return ["❌ ERROR: '#{at}/evidence' entries must be { kind, id }."] unless evidence.is_a?(Hash)
+
+  kind = evidence['kind']
+  id = evidence['id'].to_s
+  unless TECHNIQUE_EVIDENCE_KINDS.include?(kind)
+    return ["❌ ERROR: '#{at}/evidence' has unknown kind '#{kind}' (#{TECHNIQUE_EVIDENCE_KINDS.join(', ')})."]
+  end
+
+  missing = ["❌ ERROR: '#{at}/evidence' (#{kind}) names '#{id}', which the scenario does not declare."]
+  case kind
+  when 'log_read'
+    return missing unless json_data['logSources'].is_a?(Hash) && json_data['logSources'].key?(id)
+    return [] if json_data.dig('social', 'trackLogReads') == true
+
+    ["❌ ERROR: '#{at}/evidence' uses log_read, but social.trackLogReads is not true, so the read is never recorded."]
+  when 'talked'
+    if Array(json_data['importGlobals']).filter_map { |e| carry_over_import_name(e) }.include?(id)
+      return ["❌ ERROR: '#{at}/evidence' (talked) names imported global '#{id}': an import is a default, never a stored " \
+              "true, so it never counts. Use a global this mission's ink sets."]
+    end
+    json_data['globalVariables'].is_a?(Hash) && json_data['globalVariables'].key?(id) ? [] : missing
+  when 'feed_fact'
+    fact = id.delete_prefix('se_intel_')
+    rest = json_data.reject { |key, _| key == 'techniqueDeductions' }
+    !fact.empty? && JSON.generate(rest).include?(JSON.generate(fact)) ? [] : missing
+  when 'capture'
+    return [] if BreakEscape::CaptureModel.client_target_ids(json_data).include?(id)
+
+    id.split(':', 2).all? { |part| known[part] } && !id.empty? ? [] : missing
+  when 'held'
+    return [] if technique_holdable_ids(json_data)[id]
+
+    ["❌ ERROR: '#{at}/evidence' (held) names '#{id}', which no player can hold (not takeable or not an item)."]
+  when 'unlocked'
+    locked = json_data.dig('rooms', id, 'locked') == true
+    each_hash_node(json_data) { |n| locked = true if n['id'] == id && n['locked'] == true }
+    locked ? [] : ["❌ ERROR: '#{at}/evidence' (unlocked) names '#{id}', which is not an object or room with locked: true."]
+  when 'signed_in'
+    return [] if BreakEscape::CredentialModel.sign_in_pc(json_data, id)
+
+    ["❌ ERROR: '#{at}/evidence' (signed_in) names '#{id}', which is not a sign-in PC (lockType 'login')."]
+  when 'cracked'
+    return [] if BreakEscape::CredentialModel.account_npc(json_data, id)
+
+    ["❌ ERROR: '#{at}/evidence' (cracked) names '#{id}', which is not an account holder."]
+  when 'helpdesk_reset'
+    npc = BreakEscape::CredentialModel.account_npc(json_data, id)
+    desks = json_data['helpdesks']
+    return [] if npc && desks.is_a?(Hash) && !desks.empty? && BreakEscape::HelpdeskModel.desk_serves_account?(npc)
+
+    ["❌ ERROR: '#{at}/evidence' (helpdesk_reset) names '#{id}', which is not an account a helpdesk can reset."]
+  else
+    known[id] ? [] : missing
+  end
+end
+
+# The item ids that can reach the inventory: start and role kit items, anything an NPC holds, takeable
+# room objects and contents, declared grants, written cards and the other deductions' cards.
+def technique_holdable_ids(json_data)
+  ids = {}
+  add = ->(list) { Array(list).grep(Hash).each { |item| ids[item['id']] = true if item['id'].is_a?(String) } }
+  add.call(json_data['startItemsInInventory'])
+  Array(json_data['playerRoles']).grep(Hash).each { |role| add.call(role['items']) }
+  each_hash_node(json_data.reject { |key, _| key == 'techniqueDeductions' }) do |n|
+    add.call(n['itemsHeld'])
+    ids[n['id']] = true if n['takeable'] == true && n['type'].is_a?(String) && n['id'].is_a?(String)
+  end
+  add.call(BreakEscape::DeclaredGrants.for(json_data).map { |grant| grant['item'] })
+  cards = json_data.dig('writableCards', 'cards')
+  add.call(Array(cards).grep(Hash).map { |card| card['item'] })
+  add.call(Array(json_data['techniqueDeductions']).grep(Hash).map { |d| d['item'] })
+  ids
+end
+
+# The deduction cards as start items in the validator's own copy, so later checks know a card
+# that only a deduction gives.
+def fold_in_technique_deduction_items!(json_data)
+  return unless json_data.is_a?(Hash) && json_data['techniqueDeductions'].is_a?(Array)
+
+  elsewhere = technique_evidence_ids(json_data)
+  extra = json_data['techniqueDeductions'].grep(Hash).map { |d| d['item'] }.grep(Hash)
+                                          .reject { |i| elsewhere[i['id']] }.uniq { |i| i['id'] }
+  return if extra.empty?
+
+  json_data['startItemsInInventory'] = Array(json_data['startItemsInInventory']) + extra
+end
+
 def run_validation(report, erb_path, schema_path, repo_root, options)
   scenario_dir = File.dirname(erb_path)
 
@@ -12872,6 +13388,22 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   puts "✓ ERB rendered successfully"
   puts
 
+  player_role_issues = report.run_check('common', 'check_player_roles') { check_player_roles(json_data) }
+  # Per role, before the fold below: it needs to know which role brings which item.
+  role_reach = report.run_check('common', 'check_player_role_reach', fallback: nil) do
+    PlayerRoleReach.check(json_data, repo_root)
+  end
+  role_reach_issues, role_reach_lines = role_reach || [[], []]
+  player_role_issues += role_reach_issues
+  player_role_issues += report.run_check('common', 'check_carried_record') { check_carried_record(json_data) }
+  # Only for the "is this item known" checks: any one role's kit may be in the game.
+  report.run_check('common', 'fold_in_player_role_items', fallback: nil) { fold_in_player_role_items!(json_data) }
+  writable_card_issues = report.run_check('common', 'check_writable_cards') { check_writable_cards(json_data) }
+  tide_event_issues = report.run_check('common', 'check_tide_events') { check_tide_events(json_data) }
+  deduction_item_issues = report.run_check('common', 'check_technique_deductions') { check_technique_deductions(json_data) }
+  report.run_check('common', 'fold_in_technique_deductions', fallback: nil) { fold_in_technique_deduction_items!(json_data) }
+  report.run_check('common', 'fold_in_writable_cards', fallback: nil) { fold_in_writable_cards!(json_data) }
+
   # Carry-over: imported globals count as declared for every later check.
   own_globals = json_data.is_a?(Hash) ? (json_data['globalVariables'] || {}).dup : {}
   carry_imports = report.run_check('common', 'prepare_carry_over_globals', fallback: nil) { prepare_carry_over_globals(json_data) }
@@ -12909,6 +13441,25 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
     puts "✓ No unknown fields"
   end
   puts
+
+  # Optional features: say nothing when the scenario does not use one. Findings always print.
+  if writable_card_issues.any? || json_data.key?('writableCards')
+    print_issue_list(report, writable_card_issues, error_header: 'Writable card check failed with',
+                                                   warning_header: 'Found %d writable card warning(s):', ok_line: '✓ Writable cards valid')
+  end
+  if tide_event_issues.any? || json_data.key?('tideEvents')
+    print_issue_list(report, tide_event_issues, error_header: 'Tide events check failed with',
+                                                warning_header: 'Found %d tide events warning(s):', ok_line: '✓ Tide events valid')
+  end
+  if deduction_item_issues.any? || json_data.key?('techniqueDeductions')
+    print_issue_list(report, deduction_item_issues, error_header: 'Technique deduction check failed with',
+                                                    warning_header: 'Found %d technique deduction warning(s):', ok_line: '✓ Technique deductions valid')
+  end
+  if player_role_issues.any? || json_data.key?('playerRoles')
+    print_issue_list(report, player_role_issues, error_header: 'Player role check failed with',
+                                                 warning_header: 'Found %d player role warning(s):', ok_line: '✓ Player roles valid')
+  end
+  role_reach_lines.each { |line| puts line }
 
   puts "Checking desktop users (q94)..."
   desktop_user_issues = report.run_check('common', 'check_desktop_users') { check_desktop_users(json_data) }
@@ -13089,6 +13640,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_speaker_id_name_clashes') { check_speaker_id_name_clashes(json_data) }
   run.call('check_network_model') { check_network_model(json_data, scenario_dir) }
   run.call('check_capture_log') { check_capture_log(json_data) }
+  run.call('check_laptop_apps') { check_laptop_apps(json_data) }
   run.call('check_log_rows') { check_log_rows(json_data) }
   run.call('check_network_ops') { check_network_ops(json_data) }
   run.call('check_privilege') { check_privilege(json_data) }

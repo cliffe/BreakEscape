@@ -20,7 +20,7 @@ export const CAPTURES_KEY = 'se_captures';
 // social-captures test asserts the two stay in step.
 export const CAPTURE_ENTRY_KEYS = Object.freeze(['targetId', 'roleLabel', 'address', 'kind', 'secret', 'host', 'note', 'at']);
 
-const CAPTURE_KINDS = Object.freeze(['credential', 'foothold']);
+const CAPTURE_KINDS = Object.freeze(['credential', 'foothold', 'traffic']);
 const MASK = '••••••••';
 
 /** What a revealed secret reads while it is still being fetched, and when the fetch ended without it. */

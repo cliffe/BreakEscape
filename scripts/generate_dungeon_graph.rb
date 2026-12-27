@@ -226,6 +226,15 @@ end
 # These items are available from the start, sourced from the starting room
 # ---------------------------------------------------------------------------
 start_room = scenario['startRoom'] || scenario.dig('player', 'startRoom')
+# EH1 playerRoles: each role's items are start items too, named with the role that brings them.
+if scenario['playerRoles'].is_a?(Array)
+  role_items = scenario['playerRoles'].grep(Hash).flat_map do |role|
+    Array(role['items']).grep(Hash).map do |item|
+      item.merge('name' => "#{item['name'] || item['id'] || item['type']} (#{role['name'] || role['id']} only)")
+    end
+  end
+  scenario['startItemsInInventory'] = Array(scenario['startItemsInInventory']) + role_items
+end
 starting_items = scenario['startItemsInInventory'] || []
 if starting_items.any? { |i| i['puzzle_graph_unlocks'] || i['puzzle_graph_role'] }
   add_node(start_room, room_label(start_room, rooms[start_room]), 'room') if rooms.key?(start_room)

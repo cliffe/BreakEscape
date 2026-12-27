@@ -69,8 +69,14 @@
       "optional": false
     },
     {
-      "id": "lockpick",
-      "label": "Lockpick",
+      "id": "casebook",
+      "label": "Casebook",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "lock_picks_forensic_examiner_only",
+      "label": "Lock picks (Forensic examiner only)",
       "kind": "key",
       "optional": false
     },
@@ -132,12 +138,6 @@
       "id": "lock_lectern_laptop",
       "label": "Lectern Laptop",
       "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "casebook",
-      "label": "Casebook",
-      "kind": "item",
       "optional": false
     },
     {
@@ -219,6 +219,12 @@
       "optional": false
     },
     {
+      "id": "lock_lodge_revolver_case",
+      "label": "Revolver display case<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "lock_lodge_forum_pc",
       "label": "Forum admin PC<br/>Sign-in",
       "kind": "lock",
@@ -246,6 +252,30 @@
       "id": "lock_lodge_door_log",
       "label": "Door controller<br/>RFID lock",
       "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "grant_card_default",
+      "label": "Technique: Default logins<br/>(granted)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "grant_card_urgency",
+      "label": "Technique: Urgency<br/>(granted)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "grant_card_leftover",
+      "label": "Technique: Left-behind accounts<br/>(granted)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "grant_card_fixed",
+      "label": "Technique: Missing updates<br/>(granted)",
+      "kind": "item",
       "optional": false
     },
     {
@@ -303,8 +333,14 @@
       "optional": false
     },
     {
+      "id": "device_lodge_travel_router",
+      "label": "Travel router<br/>(rogue device)",
+      "kind": "key",
+      "optional": false
+    },
+    {
       "id": "device_kit_dropbox",
-      "label": "Network drop box<br/>(rogue device)",
+      "label": "Drop box (Technician only)<br/>(rogue device)",
       "kind": "key",
       "optional": false
     },
@@ -321,6 +357,36 @@
       "optional": false
     },
     {
+      "id": "net_guest_wifi",
+      "label": "Lodge guest Wi-Fi<br/>Network",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "host_raffle01",
+      "label": "Raffle printer<br/>(device)",
+      "kind": "container",
+      "optional": false
+    },
+    {
+      "id": "weak_raffle01_settings_page_maker_account",
+      "label": "Raffle printer<br/>Settings page :80<br/>default_creds / medium",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "weak_raffle01_settings_page_open_session",
+      "label": "Raffle printer<br/>Settings page :80<br/>misconfig / medium",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "weak_raffle01_settings_page_team_account",
+      "label": "Raffle printer<br/>Settings page :80<br/>weak_auth / medium",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "net_members_lan",
       "label": "Members' network<br/>Network",
       "kind": "room",
@@ -333,33 +399,15 @@
       "optional": false
     },
     {
-      "id": "host_doorctl01",
-      "label": "Door controller<br/>(device)",
-      "kind": "container",
-      "optional": false
-    },
-    {
-      "id": "host_forum01",
-      "label": "Members' forum<br/>(device)",
-      "kind": "container",
-      "optional": false
-    },
-    {
-      "id": "weak_doorctl01_door_admin_old_firmware",
-      "label": "Door controller<br/>Door admin :8080<br/>unpatched / medium<br/>(report only)",
+      "id": "weak_lodge_doorctl_pc_door_admin_old_firmware",
+      "label": "Door controller PC<br/>Door admin :8080<br/>unpatched / medium",
       "kind": "lock",
       "optional": false
     },
     {
-      "id": "weak_forum01_forum_web_old_build",
-      "label": "Members' forum<br/>Forum :443<br/>unpatched / high<br/>(report only)",
+      "id": "weak_lodge_forum_pc_forum_web_old_build",
+      "label": "Forum admin PC<br/>Forum :443<br/>unpatched / high",
       "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "net_guest_wifi",
-      "label": "Lodge guest Wi-Fi<br/>Network",
-      "kind": "room",
       "optional": false
     },
     {
@@ -382,6 +430,12 @@
     },
     {
       "id": "pivot_lodge_doorctl_pc",
+      "label": "+",
+      "kind": "gate",
+      "optional": false
+    },
+    {
+      "id": "pivot_lodge_forum_pc",
       "label": "+",
       "kind": "gate",
       "optional": false
@@ -501,6 +555,126 @@
       "optional": false
     },
     {
+      "id": "tech_default_logins",
+      "label": "Default logins",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_default",
+      "label": "Technique: Default logins (Technician only)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_missing_updates",
+      "label": "Missing updates",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_fixed",
+      "label": "Technique: Missing updates (Technician only)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_guessable_passwords",
+      "label": "Guessable passwords",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_guessable",
+      "label": "Technique: Guessable passwords (Con artist only)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_shared_accounts",
+      "label": "Shared accounts",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_shared",
+      "label": "Technique: Shared accounts (Con artist only)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_leftover_accounts",
+      "label": "Left-behind accounts",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_leftover",
+      "label": "Technique: Left-behind accounts (Forensic examiner only)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_read_in_clear",
+      "label": "Read in the clear",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_cleartext",
+      "label": "Technique: Read in the clear (Forensic examiner only)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_urgency",
+      "label": "Urgency",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_urgency",
+      "label": "Technique: Urgency (Technician only)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_cover_story",
+      "label": "Cover story",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_cover_story",
+      "label": "Technique: Cover story (Con artist only)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_borrowed_authority",
+      "label": "Borrowed authority",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_authority",
+      "label": "Technique: Borrowed authority (Forensic examiner only)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_fake_page",
+      "label": "Fake sign-in page",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_fake_page",
+      "label": "Technique: Fake sign-in page",
+      "kind": "item",
+      "optional": false
+    },
+    {
       "id": "desk_lodge_desk_ded_l_quayle_password",
       "label": "Siobhan's desk line<br/>resets password",
       "kind": "key",
@@ -535,72 +709,72 @@
     },
     {
       "from": "lodge_quay",
-      "to": "lockpick",
-      "soft": false
-    },
-    {
-      "from": "lockpick",
-      "to": "door_lodge_cloakroom",
-      "soft": false
-    },
-    {
-      "from": "lockpick",
-      "to": "lock_lodge_menon_bag",
-      "soft": false
-    },
-    {
-      "from": "lockpick",
-      "to": "lock_lodge_oduya_briefcase",
-      "soft": false
-    },
-    {
-      "from": "lockpick",
-      "to": "lock_lodge_wrona_duffel",
-      "soft": false
-    },
-    {
-      "from": "lockpick",
-      "to": "lock_lodge_quayle_handbag",
-      "soft": false
-    },
-    {
-      "from": "lockpick",
-      "to": "lock_lodge_hargreaves_tote",
-      "soft": false
-    },
-    {
-      "from": "lockpick",
-      "to": "lock_lodge_menon_flightcase",
-      "soft": false
-    },
-    {
-      "from": "lockpick",
-      "to": "lock_lodge_library_drawer",
-      "soft": false
-    },
-    {
-      "from": "lockpick",
-      "to": "lock_wrona_tablet_case",
-      "soft": false
-    },
-    {
-      "from": "lockpick",
-      "to": "lock_lodge_relay_cabinet",
-      "soft": false
-    },
-    {
-      "from": "lockpick",
-      "to": "lock_lectern_laptop",
-      "soft": false
-    },
-    {
-      "from": "lodge_quay",
       "to": "casebook",
       "soft": false
     },
     {
       "from": "casebook",
       "to": "door_lodge_undercroft",
+      "soft": false
+    },
+    {
+      "from": "lodge_quay",
+      "to": "lock_picks_forensic_examiner_only",
+      "soft": false
+    },
+    {
+      "from": "lock_picks_forensic_examiner_only",
+      "to": "door_lodge_cloakroom",
+      "soft": false
+    },
+    {
+      "from": "lock_picks_forensic_examiner_only",
+      "to": "lock_lodge_menon_bag",
+      "soft": false
+    },
+    {
+      "from": "lock_picks_forensic_examiner_only",
+      "to": "lock_lodge_oduya_briefcase",
+      "soft": false
+    },
+    {
+      "from": "lock_picks_forensic_examiner_only",
+      "to": "lock_lodge_wrona_duffel",
+      "soft": false
+    },
+    {
+      "from": "lock_picks_forensic_examiner_only",
+      "to": "lock_lodge_quayle_handbag",
+      "soft": false
+    },
+    {
+      "from": "lock_picks_forensic_examiner_only",
+      "to": "lock_lodge_hargreaves_tote",
+      "soft": false
+    },
+    {
+      "from": "lock_picks_forensic_examiner_only",
+      "to": "lock_lodge_menon_flightcase",
+      "soft": false
+    },
+    {
+      "from": "lock_picks_forensic_examiner_only",
+      "to": "lock_lodge_library_drawer",
+      "soft": false
+    },
+    {
+      "from": "lock_picks_forensic_examiner_only",
+      "to": "lock_wrona_tablet_case",
+      "soft": false
+    },
+    {
+      "from": "lock_picks_forensic_examiner_only",
+      "to": "lock_lodge_relay_cabinet",
+      "soft": false
+    },
+    {
+      "from": "lock_picks_forensic_examiner_only",
+      "to": "lock_lectern_laptop",
       "soft": false
     },
     {
@@ -719,6 +893,11 @@
       "soft": false
     },
     {
+      "from": "lodge_library",
+      "to": "lock_lodge_revolver_case",
+      "soft": false
+    },
+    {
       "from": "lodge_office",
       "to": "lock_lodge_forum_pc",
       "soft": false
@@ -742,6 +921,30 @@
       "from": "lodge_office",
       "to": "lock_lodge_door_log",
       "soft": false
+    },
+    {
+      "from": "lodge_quay",
+      "to": "grant_card_default",
+      "soft": true,
+      "label": "lodge_read_quickstart"
+    },
+    {
+      "from": "lodge_quay",
+      "to": "grant_card_urgency",
+      "soft": true,
+      "label": "lodge_read_invoice"
+    },
+    {
+      "from": "lodge_quay",
+      "to": "grant_card_leftover",
+      "soft": true,
+      "label": "lodge_read_signins"
+    },
+    {
+      "from": "lodge_quay",
+      "to": "grant_card_fixed",
+      "soft": true,
+      "label": "lodge_read_update_page"
     },
     {
       "from": "lodge_quay",
@@ -830,12 +1033,22 @@
       "soft": false
     },
     {
+      "from": "lodge_cloakroom",
+      "to": "device_lodge_travel_router",
+      "soft": false
+    },
+    {
       "from": "lodge_quay",
       "to": "device_kit_dropbox",
       "soft": false
     },
     {
       "from": "lodge_hall",
+      "to": "jack_lodge_hall_jack",
+      "soft": false
+    },
+    {
+      "from": "device_lodge_travel_router",
       "to": "jack_lodge_hall_jack",
       "soft": false
     },
@@ -850,20 +1063,29 @@
       "soft": false
     },
     {
+      "from": "net_guest_wifi",
+      "to": "host_raffle01",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "host_raffle01",
+      "to": "weak_raffle01_settings_page_maker_account",
+      "soft": false
+    },
+    {
+      "from": "host_raffle01",
+      "to": "weak_raffle01_settings_page_open_session",
+      "soft": false
+    },
+    {
+      "from": "host_raffle01",
+      "to": "weak_raffle01_settings_page_team_account",
+      "soft": false
+    },
+    {
       "from": "net_members_lan",
       "to": "resource_lodge_files",
-      "soft": false,
-      "label": "exposes"
-    },
-    {
-      "from": "net_office_lan",
-      "to": "host_doorctl01",
-      "soft": false,
-      "label": "exposes"
-    },
-    {
-      "from": "net_office_lan",
-      "to": "host_forum01",
       "soft": false,
       "label": "exposes"
     },
@@ -874,14 +1096,22 @@
       "label": "exposes"
     },
     {
-      "from": "host_doorctl01",
-      "to": "weak_doorctl01_door_admin_old_firmware",
-      "soft": false
+      "from": "net_office_lan",
+      "to": "lock_lodge_forum_pc",
+      "soft": false,
+      "label": "exposes"
     },
     {
-      "from": "host_forum01",
-      "to": "weak_forum01_forum_web_old_build",
-      "soft": false
+      "from": "net_office_lan",
+      "to": "weak_lodge_doorctl_pc_door_admin_old_firmware",
+      "soft": false,
+      "label": "door_admin"
+    },
+    {
+      "from": "net_office_lan",
+      "to": "weak_lodge_forum_pc_forum_web_old_build",
+      "soft": false,
+      "label": "forum_web"
     },
     {
       "from": "net_members_lan",
@@ -934,6 +1164,22 @@
     },
     {
       "from": "pivot_lodge_doorctl_pc",
+      "to": "net_members_lan",
+      "soft": false,
+      "label": "pivot"
+    },
+    {
+      "from": "net_office_lan",
+      "to": "pivot_lodge_forum_pc",
+      "soft": false
+    },
+    {
+      "from": "lock_lodge_forum_pc",
+      "to": "pivot_lodge_forum_pc",
+      "soft": false
+    },
+    {
+      "from": "pivot_lodge_forum_pc",
       "to": "net_members_lan",
       "soft": false,
       "label": "pivot"
@@ -1063,13 +1309,95 @@
     },
     {
       "from": "tech_forum_module",
-      "to": "weak_doorctl01_door_admin_old_firmware",
+      "to": "weak_lodge_forum_pc_forum_web_old_build",
       "soft": false
     },
     {
-      "from": "tech_forum_module",
-      "to": "weak_forum01_forum_web_old_build",
+      "from": "cred_src_card_default",
+      "to": "tech_default_logins",
       "soft": false
+    },
+    {
+      "from": "tech_default_logins",
+      "to": "weak_raffle01_settings_page_maker_account",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_fixed",
+      "to": "tech_missing_updates",
+      "soft": false
+    },
+    {
+      "from": "tech_missing_updates",
+      "to": "weak_lodge_doorctl_pc_door_admin_old_firmware",
+      "soft": false
+    },
+    {
+      "from": "tech_missing_updates",
+      "to": "weak_lodge_forum_pc_forum_web_old_build",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_guessable",
+      "to": "tech_guessable_passwords",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_shared",
+      "to": "tech_shared_accounts",
+      "soft": false
+    },
+    {
+      "from": "tech_shared_accounts",
+      "to": "weak_raffle01_settings_page_team_account",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_leftover",
+      "to": "tech_leftover_accounts",
+      "soft": false
+    },
+    {
+      "from": "tech_leftover_accounts",
+      "to": "weak_raffle01_settings_page_open_session",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_cleartext",
+      "to": "tech_read_in_clear",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_urgency",
+      "to": "tech_urgency",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_cover_story",
+      "to": "tech_cover_story",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_authority",
+      "to": "tech_borrowed_authority",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_fake_page",
+      "to": "tech_fake_page",
+      "soft": false
+    },
+    {
+      "from": "weak_lodge_doorctl_pc_door_admin_old_firmware",
+      "to": "lock_lodge_doorctl_pc",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
+      "from": "weak_lodge_forum_pc_forum_web_old_build",
+      "to": "lock_lodge_forum_pc",
+      "soft": false,
+      "label": "grants session"
     },
     {
       "from": "lodge_quay",

@@ -66,6 +66,7 @@
   "crackCracked": {
     "success": true,
     "status": "cracked",
+    "why": "guessable",
     "accountId": "dana",
     "credentialIds": [
       "dana.cracked"

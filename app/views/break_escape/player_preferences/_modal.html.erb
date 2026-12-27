@@ -53,6 +53,11 @@
         </div>
       </div>
 
+      <%# EH1: the role picked for this game, read-only (its kit cannot change mid-game) %>
+      <% if @game && @game.player_role %>
+        <p class="pp-role-readonly"><strong>Role:</strong> <%= @game.player_role['name'] %></p>
+      <% end %>
+
       <%# The game's own characters (validSprites) are accepted only with its id %>
       <% if @game %>
         <%= hidden_field_tag :game_id, @game.id, id: 'preference-modal-game-id' %>

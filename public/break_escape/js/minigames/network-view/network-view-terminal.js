@@ -25,7 +25,7 @@
  * one call of `ctx.perform` with one complete offer, or in nothing.
  */
 
-import {
+import { maskKinds,
     pendingKey, findFinding, techniqueList, openWho, isHostRow
 } from './ops-model.js';
 import {
@@ -150,9 +150,11 @@ export class TerminalRenderer {
     // -----------------------------------------------------------------------------------------
 
     render(view, offers, scene) {
-        this.view = view || null;
         this.offers = Array.isArray(offers) ? offers : [];
         if (scene) this.scene = scene;
+        // Everything here draws, parses, completes and lists from the masked view; `fullView` redraws it
+        this.fullView = view || null;
+        this.view = maskKinds(this.fullView, this.scene?.kindShown);
         if (!this.root || !this.wrap) return;
         if (this.useStep && !techniqueList(this.view).some(t => t.id === this.useStep)) this.useStep = null;
         const active = this.root.ownerDocument.activeElement;
@@ -184,7 +186,7 @@ export class TerminalRenderer {
         if (scene) this.scene = scene;
         if (!this.root) return;
         if (offer?.action === 'use') this.useStep = null;
-        this.render(this.view, this.offers, this.scene);
+        this.render(this.fullView, this.offers, this.scene);
         this._scrollLog();
         this._soft(this.input);
     }

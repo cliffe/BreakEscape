@@ -32,6 +32,7 @@ const spySrc = [`import * as R from '${evalUrl}';`]
         ? `export function ${k}(...a) { (globalThis.__dedSpy ||= []).push('${k}'); return R.${k}(...a); }`
         : `export const ${k} = R.${k};`))).join('\n');
 const runtimeSrc = read('systems/deduction-runtime.js')
+    .split("'./body-search.js'").join(`'${dataUrl(read('systems/body-search.js'))}'`)
     .split("'./social-deduction.js'").join(`'${dataUrl(spySrc)}'`)
     .split("'./deduction-strings.js'").join(`'${stringsUrl}'`)
     .split("'./player-idle.js'").join(`'${idleUrl}'`)

@@ -22,6 +22,13 @@ export const STATUS_TEXT = Object.freeze({
     not_found: 'You no longer hold this hash.'
 });
 
+/** Why a password fell, by the kind the server names once it has fallen. */
+export const CRACKED_WHY = Object.freeze({
+    common: 'Cracked. It was on the list of common passwords, so no facts were needed.',
+    guessable: 'Cracked. It was built from the facts you picked.',
+    reused: 'Cracked. It matches a password you already had from another account.'
+});
+
 export const KNOWN_STATUSES = Object.freeze(['ready', 'running', 'needMoreFacts', 'nomatch', 'infeasible', 'cracked']);
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -191,7 +198,7 @@ export function viewOf(state, nowMs = 0, refusalText = () => 'That did not work.
     } else if (st === 'needMoreFacts') { message = missingText(a.missingCount); tone = 'warn'; }
     else if (st === 'nomatch') { message = STATUS_TEXT.nomatch; tone = 'warn'; }
     else if (st === 'infeasible') { message = STATUS_TEXT.infeasible; tone = 'warn'; }
-    else if (st === 'cracked') { message = STATUS_TEXT.cracked; tone = 'good'; }
+    else if (st === 'cracked') { message = (Object.hasOwn(CRACKED_WHY, a.why) && CRACKED_WHY[a.why]) || STATUS_TEXT.cracked; tone = 'good'; }
     else if (st === 'ready') { message = state.crackFacts.length ? STATUS_TEXT.ready : STATUS_TEXT.need_facts_none; }
     else { message = refusalText('unknown_status'); tone = 'warn'; }
     const chips = chipsFor(state.crackFacts, state.intelFacts).map((c) => ({

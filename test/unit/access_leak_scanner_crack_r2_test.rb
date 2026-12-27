@@ -200,4 +200,19 @@ class AccessLeakScannerCrackR2Test < ActiveSupport::TestCase
     plain = { 'rooms' => {}, 'startRoom' => 'a' }
     assert_kind_of AccessLeakScanner, AccessLeakScanner.new(plain, game: Object.new)
   end
+
+  test 'the kind of password rides only on a cracked answer, as one of three words' do
+    cracked = { 'success' => true, 'status' => 'cracked', 'accountId' => 'dana', 'credentialIds' => ['dana.cracked'] }
+    shape = lambda do |body|
+      scanner = AccessLeakScanner.allocate
+      scanner.send(:crack_answer_shape_ok?, body, {})
+    end
+    %w[common guessable reused].each { |w| assert shape.call(cracked.merge('why' => w)), w }
+    assert shape.call(cracked)
+    assert shape.call(cracked.merge('why' => 'common', 'credentialIds' => %w[dana.cracked lee.cracked]))
+    refute shape.call(cracked.merge('why' => 'strong'))
+    refute shape.call(cracked.merge('why' => nil))
+    refute shape.call('success' => true, 'status' => 'nomatch', 'why' => 'common')
+    refute shape.call('success' => true, 'status' => 'cracked', 'why' => 'common')
+  end
 end

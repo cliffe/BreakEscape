@@ -31,10 +31,11 @@ module BreakEscape
 
     PROOF_KINDS = %w[planted dropped session].freeze
 
-    # The two capture kinds a client entry may carry, mirroring captures.js CAPTURE_KINDS. A
+    # The capture kinds a client entry may carry, mirroring captures.js CAPTURE_KINDS. 'traffic' is an
+    # overheard line (role label and note only): never a sign-in, never holds a secret. A
     # missing or unknown kind counts as credential (makeCaptureEntry does the same), so the two
     # sides never disagree about an authored writer.
-    CAPTURE_KINDS = %w[credential foothold].freeze
+    CAPTURE_KINDS = %w[credential foothold traffic].freeze
 
     # Capture string limits (sync deltas R2, 6a). The validator reports an authored capture
     # string over its limit; record_capture! refuses a client string over it. Measured in code
@@ -923,6 +924,8 @@ module BreakEscape
       ordered = mine.sort_by { |c| c[:source][:overlaid] ? 1 : 0 }
       chosen = ordered.find { |c| %w[roleLabel address host note].all? { |f| c[:fields][f] == stored[f] } } || ordered.first
       source = chosen ? chosen[:source] : {}
+
+      return { 'tag' => 'finding', 'source' => 'recorded' } if kind == 'traffic'
 
       account = kind == 'credential' ? capture_account_npc_id(data, stored['address']) : nil
       tag = ROW_TAGS[kind].include?(source[:row_tag]) ? source[:row_tag] : nil

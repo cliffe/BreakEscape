@@ -1,0 +1,9 @@
+{
+  "display_name": "Art gallery: mission 2 new rooms",
+  "description": "Held art only: the new mission 2 rooms. Nothing to solve.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 5,
+  "test_type": "art_gallery",
+  "test_objective": "Walk every door of the six new rooms"
+}

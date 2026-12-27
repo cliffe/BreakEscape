@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 // Ops cracker scene (stage S7 unit 05): the pure model and the `ops-cracker` overlay.
 // Run with: bin/test-js test/js/ops-cracker.test.mjs
 import test from 'node:test';
@@ -52,6 +53,12 @@ test('the model renders each status', () => {
     assert.equal(view(ans({ status: 'needMoreFacts', missingCount: 2 })).message, '2 facts still missing');
     assert.equal(view(ans({ status: 'needMoreFacts', missingCount: 1 })).message, '1 fact still missing');
     assert.equal(view(ans({ status: 'cracked' })).message, 'Cracked');
+    // the reason shows only once the password has fallen; an unknown one falls back to the plain word
+    assert.match(view(ans({ status: 'cracked', why: 'common' })).message, /list of common passwords/);
+    assert.match(view(ans({ status: 'cracked', why: 'guessable' })).message, /built from the facts you picked/);
+    assert.match(view(ans({ status: 'cracked', why: 'reused' })).message, /another account/);
+    assert.equal(view(ans({ status: 'cracked', why: 'toString' })).message, 'Cracked');
+    assert.equal(view(ans({ status: 'nomatch', why: 'common' })).message, 'No match');
     const run = ans({ status: 'running', readyInSeconds: 60 });
     assert.match(view(run, 0).message, /Working on it/);
     assert.equal(view(run, 0).progress, 0);
@@ -192,6 +199,12 @@ test('a refusal body on an HTTP error is drawn through refusalText', async () =>
     await settle();
     assert.match(host.textContent, /You have not learned that yet\./);
     m.cleanup();
+});
+
+test('the Crack button takes the game button style and is 44px high', () => {
+    const src = fs.readFileSync(new URL('../../public/break_escape/js/minigames/ops-cracker/ops-cracker-minigame.js', import.meta.url), 'utf8');
+    assert.match(src, /el\('button', 'minigame-button ops-cracker-go', 'Crack'\)/);
+    assert.match(src, /\.ops-cracker-go \{ min-height: 44px;/);
 });
 
 test('wiring: registered in index.js', () => {
@@ -449,4 +462,29 @@ test('S7 R3-1: a feed post served while the scene is open (npc_posted) re-reads 
         assert.equal(kr.refreshes, before + 1);
         m.cleanup();
     } finally { window.eventDispatcher = prev; }
+});
+
+test('opened without a hash: a list, newest first, with no password; a row opens it and Back returns', () => {
+    const other = { ...ROW, id: 'h2', status: 'cracked', gainedAt: 20, label: 'Desk PC', account: { npcId: 'eli', displayName: 'Eli' } };
+    const { m, host } = open({ row: { ...ROW, gainedAt: 10, label: 'Stored record' }, extra: [other], hashId: '' });
+    const rows = [...host.querySelectorAll('.ops-cracker-row')];
+    assert.deepEqual(rows.map((b) => b.dataset.hash), ['h2', 'h1']);
+    assert.deepEqual(rows.map((b) => b.textContent), ['EliDesk PCCracked', 'Dana KStored recordWaiting']);
+    assert.equal(host.querySelector('.ops-cracker-detail').hidden, true);
+    rows[1].click();
+    assert.equal(host.querySelector('.ops-cracker-detail').hidden, false);
+    assert.match(host.textContent, /N4L9-E9K3/);
+    host.querySelector('.ops-cracker-back').click();
+    assert.equal(host.querySelector('.ops-cracker-list').hidden, false);
+    m.cleanup();
+});
+
+test('opened without a hash with one held: straight to it, no Back; with none: says so', () => {
+    const one = open({ hashId: '' });
+    assert.equal(one.host.querySelector('.ops-cracker-detail').hidden, false);
+    assert.equal(one.host.querySelector('.ops-cracker-back').hidden, true);
+    one.m.cleanup();
+    const none = open({ row: { id: 'x', kind: 'password' }, hashId: '' });
+    assert.match(none.host.textContent, /No password hashes to crack yet/);
+    none.m.cleanup();
 });

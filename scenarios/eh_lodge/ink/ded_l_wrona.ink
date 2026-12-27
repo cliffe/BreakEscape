@@ -16,6 +16,9 @@
 // P5 (S2): one once-only greeting line reads a lure's landing global and decides nothing (Menon and Oduya their
 // own lure; the other three hear of the forum lure from Siobhan), same shape in all five.
 EXTERNAL se_influence(delta, reason)
+VAR tide_deep_clear = false // Synced scenario global (tide slice 5: the Deep One is gone)
+VAR wrona_tide_said = false // NPC-local, saved with their variables: the after-the-scare line was said
+VAR ded_l_wrona_ran = false // Synced scenario global: set when they ran from the Deep One (R1 m3), so the line is true
 VAR pq_finale = false
 VAR doom_threshold_stirs = false // Synced scenario global: the tide has crossed the wave (c3r1 J1)
 VAR wrona_tide_noted = false
@@ -135,6 +138,10 @@ VAR pq_ded_l_hargreaves_beaten = false // Synced scenario global, server-written
 // A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
 { wrona_met or wrona_done(): -> hub }
 ~ wrona_met = true
+// A first meeting after the scare: the after-the-scare line lapses (R1 m4)
+{ tide_deep_clear:
+    ~ wrona_tide_said = true
+}
 Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says I may. Sit. The stool is sturdier than it looks.
 ~ pq_ded_l_wrona_taken = true
 Tomasz Wrona: While you are here, a hand? My tablet has locked me out. Its case is on the terrace by the bench, with the code card inside.
@@ -154,6 +161,11 @@ Tomasz Wrona: I need tonight's tide off it. Can you get me in? #set_global:pq_de
 }
 ~ wrona_went_cold = false
 ~ wrona_push_owed = false
+// Tide slice 5: said once, after the Deep One is gone (tide_deep_clear). The same line in every deal.
+{ tide_deep_clear and ded_l_wrona_ran and not wrona_tide_said and not wrona_done() and not ded_l_wrona_burned:
+    ~ wrona_tide_said = true
+    Tomasz Wrona: Thirty years on the water and I have never run from anything. Tonight I ran.
+}
 {
 - wrona_done():
     {

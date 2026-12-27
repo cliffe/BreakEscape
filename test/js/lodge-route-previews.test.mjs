@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { indexScenario, objectOf } from './helpers/lodge-route-audit.mjs';
+import { indexScenario, objectOf, setsGlobal } from './helpers/lodge-route-audit.mjs';
 import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -28,17 +28,29 @@ const ix = indexScenario(sc);
 
 // object id -> set of cells the audit says it offers (every non-talk route, over every cell)
 const offers = new Map();
+// Two objects can set one trigger's global (the door log: office panel and its network copy). objectOf names only the
+// first, so also take any other room object that sets it and declares routeFacts.
+const objectsFor = (r, c) => {
+    const first = objectOf(ix, r, c);
+    const t = r.via === 'trigger' && r.object === undefined && ix.triggers.get(r.id);
+    if (!t || (t.where && t.where.itemId)) return [first];
+    const g = String(t.on || '').replace(/^global_variable_changed:/, '');
+    const others = [...ix.containers.values()].filter((i) => !i.item && i.node.routeFacts && setsGlobal(i.node, g)).map((i) => i.obj);
+    return [...new Set([first, ...others])];
+};
 for (const c of ix.cells) for (const r of c.routes) {
     if (r.via === 'npc') continue;
-    const o = objectOf(ix, r, c);
-    if (!offers.has(o)) offers.set(o, new Set());
-    offers.get(o).add(c.id);
+    for (const o of objectsFor(r, c)) {
+        if (!offers.has(o)) offers.set(o, new Set());
+        offers.get(o).add(c.id);
+    }
 }
 const nodeOf = (id) => ix.containers.get(id).node;
 const heldGlobals = (facts) => Object.fromEntries(facts.map((f) => [`se_intel_${f}`, true]));
 
-test('the audit finds the route objects this slice covers (20 cell routes in the dealt case)', () => {
-    assert.equal(offers.size, 20);
+test('the audit finds the route objects this slice covers (21 in the dealt case, both copies of the door log)', () => {
+    assert.equal(offers.size, 21);
+    for (const id of ['lodge_door_log', 'lodge_doorctl_pc']) assert.ok(offers.has(id), `${id} is a route object`);
 });
 
 // Non-cell, non-hearsay intel facts a route object grants, found by what the object holds: a mail line's `grants`, a

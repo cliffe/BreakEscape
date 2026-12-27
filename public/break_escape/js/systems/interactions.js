@@ -34,6 +34,7 @@ import { showPastTalkingToast } from './combat-input.js';
 import { shouldConsumeOnInteract, useConsumable } from './consumables.js';
 import { interactionLineClear } from './interaction-walls.js';
 import { reachX, reachYSeated, directionAngle, pickInteractable, seatedNpcReachDistSq, npcTalkBlocked, talkWithoutConversation } from './interaction-reach.js';
+import { refuseTalkIfClosed } from './talk-closed.js';
 import { displayDashes } from '../utils/display-dashes.js';
 import { escapeHtml } from '../utils/escape-html.js';
 import { firePendingRead, interactionWarningKey } from '../utils/read-action.js';
@@ -929,8 +930,8 @@ export function examineHeldItem(sprite) {
  * plant-hiding.js draws on a plant). Shared so the hosting tap does not go back through
  * handleObjectInteraction, which would emit object_interacted a second time.
  */
-export function openWifiTwin(sprite) {
-    return startRegisteredMinigame('rogue-ap', sprite);
+export function openWifiTwin(sprite, options) {
+    return startRegisteredMinigame('rogue-ap', sprite, options);
 }
 if (typeof window !== 'undefined') window.openWifiTwin = openWifiTwin;
 
@@ -973,6 +974,9 @@ export function handleObjectInteraction(sprite) {
 
     // A high object (high-objects.js): from the floor, one line and nothing else (no event, no pose)
     if (window.highObjects?.gate?.(sprite)) return;
+
+    // A knocked-out member's search spot (body-search.js; only exists with accusation.searchBody)
+    if (sprite.scenarioData?.type === 'body_search') { window.bodySearch?.tap?.(sprite); return; }
 
     // the info label latches off the object a minigame opens from (ui/info-label.js)
     window.noteInteractionSource?.(sprite);
@@ -1042,6 +1046,9 @@ export function handleObjectInteraction(sprite) {
             showPastTalkingToast(sprite.npcId); // 7.1i: say why there's no conversation
             return;
         }
+
+        // A scene closes talk (talk-closed.js, scenario talkClosed): the person refuses with the scenario's line
+        if (refuseTalkIfClosed(sprite.npcId)) return;
 
         // SE social-engineering lockout on the person channel (00 §8, S10): a
         // social character who is locked out will not talk until it lifts.
@@ -2083,6 +2090,13 @@ export function handleObjectInteraction(sprite) {
     // taken first, like the stick above, and opened from the tray ("Unlock"): a click on the floor copy
     // must not open its pad where it lies. Only a droppable that is locked; every other container is as before.
     const droppedLockedInWorld = !isInventoryItem && data.droppable === true && data.takeable === true && data.locked === true;
+    // The player's own laptop (laptopDesktop, laptop-apps.js) opens straight to its desktop. The lock
+    // system reads a missing `locked` as locked and would ask for a key; its app list came with the
+    // item, and each app makes its own server checks.
+    if (isInventoryItem && data.laptopDesktop === true && data.locked !== true && Array.isArray(data.contents)) {
+        handleContainerInteraction(sprite);
+        return;
+    }
     if (!pocketStickInWorld && !droppedLockedInWorld && opensAsContainer(data)) {
         console.log('CONTAINER ITEM INTERACTION', data);
 

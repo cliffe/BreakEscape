@@ -1,0 +1,97 @@
+{
+  "scenario": "test_eh_blank_cards",
+  "start_room": "front_room",
+  "nodes": [
+    {
+      "id": "lock_ada_pc",
+      "label": "Ada's PC<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_bea_pc",
+      "label": "Bea's PC<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "signin_test_ada",
+      "label": "Ada Test sign-in<br/>(a.test)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "front_room",
+      "label": "Front room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "signin_test_bea",
+      "label": "Bea Test sign-in<br/>(b.test)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "back_room",
+      "label": "Back room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "net_office_lan",
+      "label": "Office network<br/>Network<br/>(sweep to list)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "host_printer01",
+      "label": "Raffle printer<br/>(device)",
+      "kind": "container",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "front_room",
+      "to": "lock_ada_pc",
+      "soft": false
+    },
+    {
+      "from": "back_room",
+      "to": "lock_bea_pc",
+      "soft": false
+    },
+    {
+      "from": "front_room",
+      "to": "signin_test_ada",
+      "soft": false
+    },
+    {
+      "from": "signin_test_ada",
+      "to": "lock_ada_pc",
+      "soft": false
+    },
+    {
+      "from": "back_room",
+      "to": "signin_test_bea",
+      "soft": false
+    },
+    {
+      "from": "signin_test_bea",
+      "to": "lock_bea_pc",
+      "soft": false
+    },
+    {
+      "from": "net_office_lan",
+      "to": "host_printer01",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "front_room",
+      "to": "back_room",
+      "soft": false
+    }
+  ]
+}

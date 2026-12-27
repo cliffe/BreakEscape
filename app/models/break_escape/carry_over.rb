@@ -79,6 +79,7 @@ module BreakEscape
     # The game's own globals at this moment, minus anything it imported, so a
     # value never passes second-hand from m06 through m07 to m08. Does not save.
     def write_story_snapshot
+      write_carried_record! # CarriedRecord (EH1 9A): no-op without carriedRecord
       globals = player_state['globalVariables'].is_a?(Hash) ? player_state['globalVariables'] : {}
       player_state[SNAPSHOT_KEY] = {
         'at' => Time.current.utc.iso8601(6),

@@ -22,6 +22,7 @@ export { LandingPageBuilderMinigame } from './landing-page-builder/landing-page-
 export { SortDrillMinigame } from './sort-drill/sort-drill-minigame.js';
 export { ConcernFormMinigame } from './concern-form/concern-form-minigame.js';
 export { HelpdeskRequestMinigame } from './helpdesk-request/helpdesk-request-minigame.js';
+export { BlankCardMinigame } from './blank-card/blank-card-minigame.js';
 export { PrivacyPanelMinigame } from './privacy-panel/privacy-panel-minigame.js';
 export { PasswordGuesserMinigame } from './password-guesser/password-guesser-minigame.js';
 export { OpsCrackerMinigame } from './ops-cracker/ops-cracker-minigame.js';
@@ -127,9 +128,18 @@ import './capture-log/capture-log-minigame.js';
 import './rogue-ap/rogue-ap-minigame.js';
 // The Wi-Fi panel and network portal page (ca20 E1): opened through window.wifiPanel only.
 import './wifi-panel/wifi-panel-minigame.js';
+// Laptop apps (EH1 laptop plan s3): window.laptopApps, read by the container desktop.
+import './container/laptop-apps.js';
+import './container/laptop-home.js';
+import './container/laptop-notebook.js';
+// The laptop's Networks app: window.laptopNetworks and its list scene.
+import './container/laptop-networks.js';
+// Laptop badges: window.laptopBadges, its tray rule and the captures / technique card wiring.
+import '../systems/laptop-badges.js';
 import { SortDrillMinigame } from './sort-drill/sort-drill-minigame.js';
 import { ConcernFormMinigame } from './concern-form/concern-form-minigame.js';
 import { HelpdeskRequestMinigame } from './helpdesk-request/helpdesk-request-minigame.js';
+import { BlankCardMinigame } from './blank-card/blank-card-minigame.js';
 import { PrivacyPanelMinigame } from './privacy-panel/privacy-panel-minigame.js';
 import { PasswordGuesserMinigame } from './password-guesser/password-guesser-minigame.js';
 import { PlayStageTestMinigame } from './play-stage-test/play-stage-test-minigame.js';
@@ -224,6 +234,7 @@ MinigameFramework.registerScene('landing-page-builder', LandingPageBuilderMiniga
 MinigameFramework.registerScene('sort-drill', SortDrillMinigame);
 MinigameFramework.registerScene('concern-form', ConcernFormMinigame);
 MinigameFramework.registerScene('helpdesk-request', HelpdeskRequestMinigame);
+MinigameFramework.registerScene('blank-card', BlankCardMinigame);
 MinigameFramework.registerScene('privacy-panel', PrivacyPanelMinigame);
 MinigameFramework.registerScene('password-guesser', PasswordGuesserMinigame);
 // caepfix: the play stage's scenes register here, one line each (the validator reads these lines to know the

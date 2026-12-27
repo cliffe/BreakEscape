@@ -39,7 +39,7 @@ function apply(run, source, n) {
     return res;
 }
 function minutes(run, n) {
-    run.globals.eh_briefing_done = true;
+    run.globals.lodge_evening_started = true;
     let t = 1000;
     run.crossed.push(...tick(config, run.state, t, { globals: run.globals }).newlyCrossed);
     for (let i = 0; i < n; i++) { t += 60000; run.crossed.push(...tick(config, run.state, t, { globals: run.globals }).newlyCrossed); }

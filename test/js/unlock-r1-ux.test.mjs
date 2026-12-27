@@ -198,3 +198,15 @@ test('a bag or case gets the case-lock look; a PC or a safe keeps its own', asyn
     for (const type of ['pc', 'laptop', 'safe', undefined]) assert.equal(isCaseLockTarget({ type }), false, String(type));
     assert.equal(isCaseLockTarget(undefined), false);
 });
+
+test('KO rule body search: skipAngles keeps every ring slot straight up from the feet (the torso spot) empty', () => {
+    const feet = { x: 200, y: 200 };
+    const g = makeGrid(60, 60, () => false);
+    const reachable = koReachableCells(feet, g);
+    const above = (s) => Math.abs(s.x - feet.x) <= 4 && s.y < feet.y;
+    const plain = koDropSpots(feet, 8, { reachable });
+    assert.ok(plain.some(above), 'without the skip the full ring uses the slot above');
+    const skipped = koDropSpots(feet, 8, { reachable, skipAngles: [270] });
+    assert.equal(skipped.length, 8, 'the drops still all land');
+    assert.ok(!skipped.some(above), JSON.stringify(skipped));
+});

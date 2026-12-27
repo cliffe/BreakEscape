@@ -332,6 +332,13 @@ test('Esc is a normal exit that saves the draft and emits no failure', () => {
     assert.equal(window.gameState.globalVariables[DRAFTS_KEY].payroll_login.brand, 'ledgerwell');
 });
 
+test('opened and closed with nothing changed: no draft, so nothing can say one was saved', () => {
+    setGlobals();
+    open();
+    esc();
+    assert.equal(window.gameState.globalVariables[DRAFTS_KEY]?.payroll_login, undefined);
+});
+
 test('the awareness profile edits only brand, domain and padlock, with the rest preset correct', () => {
     setGlobals();
     social.landingPages[0].profile = 'awareness';

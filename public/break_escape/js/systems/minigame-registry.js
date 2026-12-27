@@ -33,6 +33,8 @@ const BUILT_IN = {
     'exercise-station':    { start: startExerciseStation,        unavailable: 'Station unavailable.' },
     // q35: a Friendface phone opens the feed (systems/friendface-phone.js)
     'phone_friendface':    { fn: 'startFriendfacePhone',        unavailable: 'Phone unavailable.' },
+    // EH1: a held blank card opens the card window (also `# trigger_minigame:blank_card|mode=give`)
+    'blank_card':          { fn: 'startBlankCard',              unavailable: 'Card window unavailable.' },
     // Physical pentest A1: the planted rogue AP's console (wifiTwin objects, interactions.js)
     'rogue-ap':            { fn: 'startRogueApMinigame',        unavailable: 'Rogue AP console unavailable.' }
 };

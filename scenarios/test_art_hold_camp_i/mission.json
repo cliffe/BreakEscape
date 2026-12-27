@@ -1,0 +1,9 @@
+{
+  "display_name": "Art gallery: camp_i two hallways",
+  "description": "Holding art only: two office hallways. Nothing to solve.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 2,
+  "test_type": "art_gallery",
+  "test_objective": "Look at both hallways and walk their doors"
+}

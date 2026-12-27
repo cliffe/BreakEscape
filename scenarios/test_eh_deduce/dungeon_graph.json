@@ -1,0 +1,37 @@
+{
+  "scenario": "test_eh_deduce",
+  "start_room": "front_room",
+  "nodes": [
+    {
+      "id": "front_room",
+      "label": "Front room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "log_signin_list",
+      "label": "Sign-in list<br/>badge_swipe",
+      "kind": "note",
+      "optional": false
+    },
+    {
+      "id": "reader_signin_terminal",
+      "label": "Sign-in list<br/>(log reader)",
+      "kind": "item",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "front_room",
+      "to": "reader_signin_terminal",
+      "soft": false
+    },
+    {
+      "from": "log_signin_list",
+      "to": "reader_signin_terminal",
+      "soft": true,
+      "undirected": true
+    }
+  ]
+}

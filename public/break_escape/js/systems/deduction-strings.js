@@ -18,6 +18,8 @@ export const OVERRIDABLE_KEYS = [
     'retryBody', 'noBlameMissedClue', 'noBlameRuleMisread', 'noBlameAllRight', 'noBlameWorkedOut', 'notesHow',
     // EP1 (lodge plan §8.1, d17): the first-punch confirm, its two buttons and the debrief's line
     'fightConfirm', 'fightConfirmFight', 'fightConfirmNotYet', 'accuseConfirm', 'accuseConfirmYes', 'debriefNamedByFight',
+    // EH1 revolver (T4 4.3): the room confirm, its button and the staff line (<names> joined "A, B and C")
+    'shotConfirm', 'shotConfirmYes', 'shotWitnesses',
     // BF-E2 (showcase fixes E2-a): a mission can rename the two call buttons
     'makeCall', 'confirmCall', 'clueAlreadyHeld',
     // the errand page's line about the talk meter: a mission can name the meter as its casebook does
@@ -43,7 +45,11 @@ export const OVERRIDABLE_KEYS = [
     // mistakes-cost plan 8: the mood pip, out-of-reach cells and counts, leads you already hold, the debrief's reach line
     'moodFriendly', 'moodCool', 'moodCold', 'moodBurned', 'moodWary', 'moodRefuses', 'moodReported', 'moodLabel', 'outOfReach', 'cardOutOfReach', 'footerReach', 'alreadyInCasebook', 'leadsHeading', 'witnessesHeading', 'debriefOutOfReach', 'tileOutOfReach',
     // EH1: a cell that has lost a route (no number, no route named)
-    'quietShort', 'tileQuiet', 'cellQuiet', 'cardQuiet'
+    'quietShort', 'tileQuiet', 'cellQuiet', 'cardQuiet',
+    // KO rule: searching a knocked-out member (accusation.searchBody)
+    'searchLabel', 'searching', 'searchNothing', 'searchPockets',
+    // KO4: a search of a cultist whose cells the player already holds
+    'searchKnown'
 ];
 
 const TABLE = {
@@ -136,6 +142,10 @@ const TABLE = {
     fightConfirmFight: 'Fight',
     fightConfirmNotYet: 'Not yet',
     fightRefused: "You can't start that now.",
+    // EH1 revolver (T4 4.3): "Not yet" (fightConfirmNotYet) comes first
+    shotConfirm: 'Fire here? <names> will take it as an accusation.',
+    shotConfirmYes: 'Fire',
+    shotWitnesses: '<names> will see it.',
     fightSlow: 'No answer yet. If it goes through, the fight starts.',
     fightWaiting: 'Waiting for an answer.',
     debriefNamedByFight: 'Named by starting a fight.',
@@ -187,6 +197,12 @@ const TABLE = {
     placeMail: 'your mail',
     placeFavour: "<name>'s favour",
     placeFight: 'the fight with <name>',
+    // accusation.searchBody: the spot on a knocked-out member, the wait, an empty search and a search made on the way out
+    searchLabel: 'Search <name>',
+    searching: 'Searching <name>...',
+    searchNothing: 'Nothing on <name>.',
+    searchPockets: "You went through <name>'s pockets on the way out.",
+    searchKnown: 'You already have everything on <name>.',
     // verdict words
     verdictLine: 'Verdict: <noun> (<kind word>)',
     notNamed: 'Not named',

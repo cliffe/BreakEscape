@@ -145,3 +145,18 @@ for (const [name, apply] of Object.entries(openers())) {
         assert.match(warnings(out)[0], /opens without a sample/);
     });
 }
+
+test('fingerprintNote: a string up to 160 characters passes the schema; longer or not text does not', { skip }, () => {
+    const schema = (note) => {
+        const s = clean();
+        s.rooms.lobby.objects[0].fingerprintNote = note;
+        const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
+          puts JSON.generate(validate_json(JSON.parse(STDIN.read), ${JSON.stringify(join(root, 'scripts/scenario-schema.json'))}))`;
+        const r = rubySync(['-e', script], { input: JSON.stringify(s), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+        assert.equal(r.status, 0, r.stderr);
+        return JSON.parse(r.stdout.trim().split('\n').pop()).filter((e) => e.includes('fingerprintNote'));
+    };
+    assert.deepEqual(schema('x'.repeat(160)), []);
+    assert.equal(schema('x'.repeat(161)).length, 1);
+    assert.equal(schema(5).length, 1);
+});

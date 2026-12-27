@@ -241,7 +241,7 @@ require_relative 'helpdesk_leak_rules'
 # - every POST /crack answer has exactly the keys of its status (a running answer carries nothing but the wait: no
 #   account, no credential id, no miss or hit word) and the refusal codes of the route with their HTTP status;
 # - a `source: "cracked"` keyring entry, and the password on it, only in a GET /keyring answer after a 200 POST /crack
-#   answer of the exact shape `{ success: true, status: "cracked", accountId, credentialIds }` named that account (the
+#   answer of the exact shape `{ success: true, status: "cracked", why?, accountId, credentialIds }` named that account (the
 #   account itself, or, in the same answer, another account with an equal password and a hash record of its own), the
 #   entry being `<npc>.cracked` with the keys of the server's row and that account's own password. The password is
 #   allowed at that one path and nowhere else. The earned set starts empty each scan and grows only from such answers.
@@ -2629,6 +2629,12 @@ class AccessLeakScanner
       @ops_earned << "scan:#{body['host']['id']}" if body['host'].is_a?(Hash) && body['host']['id'].is_a?(String)
     elsif ctx[:ops_check] && body['success'] == true
       @ops_earned << "check:#{body['hostId']}.#{body['service']}" if body['hostId'].is_a?(String) && body['service'].is_a?(String)
+      # EH1 knack: a finding the knack settled on the check arrives confirmed, as a confirm would answer it.
+      # Only an opted-in scenario settles, and only findings of the service checked.
+      if ops_knack_scenario? && body['hostId'].is_a?(String) && body['service'].is_a?(String)
+        prefix = "#{body['hostId']}.#{body['service']}."
+        Array(body['knackChecked']).each { |fid| @ops_earned << "confirm:#{fid}" if fid.is_a?(String) && fid.start_with?(prefix) }
+      end
     elsif ctx[:ops_confirm] && body['success'] == true
       @ops_earned << "confirm:#{body['finding']['id']}" if body['finding'].is_a?(Hash) && body['finding']['id'].is_a?(String)
     elsif ctx[:network_view]
@@ -2759,6 +2765,7 @@ class AccessLeakScanner
 
   # The keys a finding row may carry before its confirm (ops_finding_row: the unconfirmed set, plus `cli`
   # from the check).
+  # `kindShown` may come before the confirm too; `workedWith` never does.
   OPS_UNCONFIRMED_KEYS = %w[id alias hostId service class severity summary status cli].freeze
 
   def scan_ops_never_keys(body, add)
@@ -2781,9 +2788,10 @@ class AccessLeakScanner
 
       owner = "ops:finding:#{id}"
       early = !@ops_earned.include?("confirm:#{id}")
-      add.call('ops_string', owner, '$.finding') if early && ops_row_settled?(hash)
+      add.call('ops_string', owner, '$.finding') if early && ops_row_settled?(hash.reject { |k, _| k.to_s == 'kindShown' })
       add.call('ops_string', owner, '$.finding') if ops_row_names_global?(hash)
-      add.call('ops_string', owner, '$.finding') if ops_row_technique?(hash) || ops_row_shape_bad?(hash)
+      add.call('ops_string', owner, '$.finding') if ops_row_technique?(hash.reject { |k, _| k.to_s == 'workedWith' }) || ops_row_shape_bad?(hash)
+      add.call('ops_string', owner, '$.finding.family') if hash.key?('family') && !ops_row_family_ok?(id, hash['family'], early)
     end
   end
 
@@ -2810,6 +2818,22 @@ class AccessLeakScanner
     needs.any? { |n| !n.is_a?(Hash) || !(n.keys.map(&:to_s) - OPS_NEED_ROW_KEYS).empty? || !OPS_NEED_KINDS.include?(n['kind']) }
   end
 
+  def ops_knack_scenario?
+    @ops_knack_scenario = BreakEscape::NetworkModel.knack_scenario?(@data) if @ops_knack_scenario.nil?
+    @ops_knack_scenario
+  end
+
+  # EH1 knack: `family` is for a confirmed (or false) row of an opted-in scenario, and is that finding's
+  # own authored family as { id, name }.
+  def ops_row_family_ok?(finding_id, family, early)
+    return false if early || !ops_knack_scenario?
+
+    nm = BreakEscape::NetworkModel
+    found = (nm.weaknesses(@data) + nm.decoys(@data)).find { |rec| rec[:finding_id] == finding_id }
+    id = found && found[:entry]['family']
+    id.is_a?(String) && nm.families(@data).key?(id) && family == { 'id' => id, 'name' => nm.families(@data)[id] }
+  end
+
   def ops_row_settled?(hash)
     (hash.keys.map(&:to_s) - OPS_UNCONFIRMED_KEYS).any? || (hash.key?('status') && hash['status'] != 'unconfirmed')
   end
@@ -2832,11 +2856,13 @@ class AccessLeakScanner
   OPS_TECHNIQUE_REFUSAL_KEYS = %w[success reason need].freeze
   OPS_NEED_ROW_KEYS = %w[kind label met].freeze
   OPS_NEED_KINDS = %w[credential item itemType session global].freeze
-  OPS_FINDING_ROW_KEYS = (OPS_UNCONFIRMED_KEYS + %w[needs fixed falseBecause]).freeze
+  OPS_FINDING_ROW_KEYS = (OPS_UNCONFIRMED_KEYS + %w[needs fixed falseBecause family fits kindShown workedWith]).freeze
   # A session answer (login_session_answer): no `technique` (the finding id) and no foothold's name.
   OPS_SESSION_KEYS = %w[npcId username displayName via portrait avatar access remote footholdId host].freeze
   # The entry of the held-card map in GET /network (ops_held_techniques).
   OPS_HELD_TECHNIQUE_KEYS = %w[name summary worksOn itemId].freeze
+  # EH1 knack (NetworkOps#ops_add_knack_fields!): allowed in an opted-in scenario only.
+  OPS_KNACK_TECHNIQUE_KEYS = %w[families machines knack knackAt].freeze
   OPS_SESSION_FREE_ROUTES = %i[ops_scan ops_check ops_confirm].freeze
 
   # The item id a successful, tagged POST /inventory `add` row names (the recorder's `inv` tag), or nil.
@@ -3009,10 +3035,20 @@ class AccessLeakScanner
   # carrying that very registry key.
   def ops_held_technique_entry?(tid, entry)
     return false unless @ops_techniques.key?(tid.to_s) && @ops_earned.include?("card:#{tid}") && entry.is_a?(Hash)
-    return false unless (entry.keys.map(&:to_s) - OPS_HELD_TECHNIQUE_KEYS).empty?
+    allowed = ops_knack_scenario? ? OPS_HELD_TECHNIQUE_KEYS + OPS_KNACK_TECHNIQUE_KEYS : OPS_HELD_TECHNIQUE_KEYS
+    return false unless (entry.keys.map(&:to_s) - allowed).empty?
+    return false if entry.key?('machines') && !ops_knack_machines_ok?(entry['machines'])
 
     item = entry['itemId'].to_s
     @ops_card_items[item] == tid.to_s && (@ops_earned.include?("card_item:#{item}") || @ops_supplied.include?("card:#{tid}"))
+  end
+
+  # A `machines` row is { hostId, name } of a host where the run confirmed a finding.
+  def ops_knack_machines_ok?(machines)
+    machines.is_a?(Array) && machines.all? do |m|
+      m.is_a?(Hash) && (m.keys.map(&:to_s) - %w[hostId name]).empty? && m['hostId'].is_a?(String) &&
+        @ops_earned.any? { |step| step.start_with?("confirm:#{m['hostId']}.") }
+    end
   end
 
   # The shape of a POST /network/technique answer: a grant carries `grant` and the session (or
@@ -4192,7 +4228,10 @@ class AccessLeakScanner
     when 'cracked'
       return keys == %w[status success] unless body.key?('accountId') || body.key?('credentialIds')
 
-      keys == %w[accountId credentialIds status success] && body['accountId'].is_a?(String) && !body['accountId'].empty? &&
+      # `why` (the kind of password that fell) may ride only on this answer, and only as one of three words
+      return false if body.key?('why') && !%w[common guessable reused].include?(body['why'])
+
+      (keys - %w[why]) == %w[accountId credentialIds status success] && body['accountId'].is_a?(String) && !body['accountId'].empty? &&
         body['credentialIds'].is_a?(Array) && body['credentialIds'].length.between?(1, 64) &&
         body['credentialIds'].all? { |c| c.is_a?(String) && c.end_with?('.cracked') && c.length > '.cracked'.length }
     when 'running'

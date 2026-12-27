@@ -25,6 +25,7 @@ put('ui/display-settings.js',
     'export function roomLightingMode() { return "full"; }\n' +
     'export function getDisplaySettings() { return {}; }\nexport function updateDisplaySettings() {}\nexport function missionTheme() { return null; }\n');
 copy('ui/game-menu.js');
+copy('ui/technique-hints-setting.js');
 
 globalThis.window = {};
 const { GameMenu } = await import(pathToFileURL(join(dir, 'ui/game-menu.js')));

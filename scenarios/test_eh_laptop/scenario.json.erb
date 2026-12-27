@@ -1,0 +1,1037 @@
+{
+  "scenario_name": "Test: Laptop desktop apps",
+  "scenario_brief": "TEST: the attack laptop (EH1 laptop plan section 3).\n\nYou carry the laptop from the start: click it in the tray to see its apps. Signs on the walls say what each beat shows. Nothing to win.",
+  "endGoal": "Engine test. No win condition.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "disableAttacks": true,
+  "startRoom": "office",
+  "npcNeedsSeed": "test_eh_laptop",
+  "lighting": {
+    "enabled": true,
+    "defaultMode": "on"
+  },
+  "player": {
+    "id": "player",
+    "displayName": "Pentester",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+  "techniqueHints": "ask",
+  "knackMachines": 2,
+  "techniqueFamilies": {
+    "maker_account": { "name": "Maker's accounts", "about": "accounts a device was shipped with" },
+    "open_folders": { "name": "Open folders", "about": "folders left readable by anyone" }
+  },
+  "policies": {
+    "managed": { "remote": "allowed" }
+  },
+  "techniques": {
+    "factory_accounts": {
+      "name": "Factory accounts",
+      "summary": "Devices often ship with a published account that nobody changes.",
+      "worksOn": { "class": "default_creds", "families": ["maker_account"] }
+    },
+    "reviewing_settings": {
+      "name": "Reviewing settings",
+      "summary": "Look for a setting somebody left open by mistake.",
+      "worksOn": { "class": "misconfig", "families": ["open_folders"] }
+    },
+    "urgency": {
+      "name": "Urgency",
+      "summary": "People in a hurry check less.",
+      "worksOn": { "class": "talk" }
+    },
+    "shared_accounts": {
+      "name": "Shared accounts",
+      "summary": "An account used by several people is rarely locked down.",
+      "worksOn": { "class": "weak_auth" }
+    }
+  },
+  "techniqueDeductions": [
+    {
+      "id": "one_login",
+      "prompt": "What does the shift note show?",
+      "evidence": [ { "kind": "held", "id": "shift_note" } ],
+      "options": [
+        { "id": "late", "label": "Someone works late", "reply": "The note covers mornings and afternoons, nothing later." },
+        { "id": "shared", "label": "Two people use one account", "reply": "Ned and Dana both sign in as frontdesk. An account that people share is rarely locked down." },
+        { "id": "weak", "label": "The password is too short", "reply": "The note does not say what the password is." }
+      ],
+      "answer": "shared",
+      "item": {
+        "type": "technique_card",
+        "id": "card_shared_accounts",
+        "name": "Technique: Shared accounts",
+        "technique_card": "shared_accounts",
+        "sprite": "technique_icon_pc-user-silhouette",
+        "takeable": true,
+        "observations": "An account used by several people is rarely locked down."
+      }
+    }
+  ],
+  "networks": {
+    "office_lan": {
+      "name": "Office network",
+      "discovery": "scan"
+    },
+    "guest_wifi": {
+      "name": "Guest Wi-Fi",
+      "wifi": {
+        "ssid": "Test Guest"
+      }
+    }
+  },
+  "hosts": {
+    "desk_panel": {
+      "name": "Front desk panel",
+      "network": "office_lan",
+      "sprite": "network_rack1",
+      "services": [
+        {
+          "name": "admin_page",
+          "label": "Admin page",
+          "port": 80,
+          "product": "Tallowmere DeskPanel",
+          "version": "1.3"
+        }
+      ]
+    },
+    "raffle_printer": {
+      "name": "Raffle printer",
+      "network": "office_lan",
+      "sprite": "network_rack1",
+      "services": [
+        {
+          "name": "print_page", "label": "Print page", "port": 631, "product": "Tallowmere PrintBox", "version": "1.0",
+          "weaknesses": [
+            {
+              "id": "queue_folder", "class": "misconfig", "family": "open_folders", "severity": "low",
+              "unconfirmed": "The print queue may be open to view.",
+              "summary": "Anyone on the network can read the list of waiting jobs.",
+              "grants": { "record": true }
+            }
+          ],
+          "decoys": [
+            {
+              "id": "scan_folder", "class": "misconfig", "family": "open_folders", "severity": "low",
+              "unconfirmed": "A scan folder may be open to view.",
+              "summary": "The page lists a folder for scans.",
+              "falseBecause": "The link is left over on the page. This printer has no scanner."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "social": {
+    "captures": {
+      "revealSecret": true
+    },
+    "intelFacts": {
+      "dana_town": {
+        "label": "Dana's home town",
+        "subject": "dana",
+        "source": "dana_post",
+        "text": "Dana grew up in Ashby."
+      }
+    },
+    "people": [
+      {
+        "id": "dana",
+        "forms": {
+          "first": "Dana",
+          "full": "Dana Reyes"
+        }
+      }
+    ],
+    "osint": {
+      "sites": [
+        {
+          "id": "friendface",
+          "type": "social",
+          "name": "Friendface",
+          "url": "friendface.example",
+          "profiles": [
+            {
+              "person": "dana",
+              "name": "Dana Reyes",
+              "bio": "Finance. Tea.",
+              "posts": [
+                {
+                  "id": "dana_post",
+                  "text": "Back in Ashby for the weekend.",
+                  "fact": "dana_town"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "phishTargets": [
+      {
+        "id": "lord",
+        "address": "blake@wendover.example",
+        "displayName": "Blake Ferreira",
+        "name": "Blake Ferreira",
+        "firstName": "Blake",
+        "role": "Accounts Payable",
+        "subjects": [
+          {
+            "id": "subj_invoice",
+            "text": "Last month's supplier invoice",
+            "topic": "invoice"
+          },
+          {
+            "id": "subj_other",
+            "text": "A question",
+            "topic": "other"
+          }
+        ],
+        "interests": {
+          "topics": [
+            "invoice"
+          ]
+        },
+        "templateSets": {
+          "from": [
+            "from_own"
+          ],
+          "greeting": [
+            "greet_plain"
+          ],
+          "pretext": [
+            "pretext_invoice",
+            "pretext_followup"
+          ],
+          "ask": [
+            "ask_confirm"
+          ]
+        },
+        "requiredFactors": [
+          "linkCredible"
+        ],
+        "advisoryFactors": [],
+        "senderAuth": {
+          "domainPublishesAuth": false,
+          "spoofAligns": true,
+          "dmarcPolicy": "none"
+        },
+        "urgency": {
+          "advisoryMax": "medium"
+        },
+        "factorStrings": {
+          "open": {
+            "pass": "The subject got them to open it.",
+            "fail": "Nothing about the sender or subject made them open it.",
+            "redFlag": null
+          },
+          "senderTrust": {
+            "pass": "The sender looked like someone they deal with.",
+            "fail": "They did not act on an unknown sender.",
+            "redFlag": null
+          },
+          "senderAuth": {
+            "pass": "The message would authenticate.",
+            "fail": "Authentication would fail and the mail could be flagged.",
+            "redFlag": "Check SPF, DKIM and DMARC alignment."
+          },
+          "addressedTo": {
+            "pass": "It greeted them acceptably.",
+            "fail": "The greeting did not fit.",
+            "redFlag": null
+          },
+          "pretextRelevant": {
+            "pass": "The pretext matched something they handle.",
+            "fail": "The pretext was not relevant to them.",
+            "redFlag": null
+          },
+          "attachmentPlausible": {
+            "pass": "The attachment fit the pretext.",
+            "fail": "No attachment, or the wrong kind.",
+            "redFlag": null
+          },
+          "urgencyCalibrated": {
+            "pass": "The urgency was judged well.",
+            "fail": "The urgency was overdone and read as pressure.",
+            "redFlag": "Pressure to act fast is a classic tell."
+          },
+          "linkCredible": {
+            "pass": "The link looked like the real site.",
+            "fail": "The link did not use a convincing host.",
+            "redFlag": "Hover a link before trusting it."
+          }
+        },
+        "replies": {
+          "landed": "Thanks \u2014 I'll pull last month's invoice and confirm the payment details shortly."
+        },
+        "outcome": {
+          "setGlobal": {
+            "lord_landed": true
+          }
+        }
+      }
+    ],
+    "landingPages": [
+      {
+        "id": "payroll_login",
+        "linkText": "ledgerwell.example/payroll",
+        "pretext": {
+          "brandId": "ledgerwell",
+          "purposeId": "payslip",
+          "facts": [
+            "portal_name",
+            "payslip_date"
+          ]
+        },
+        "fields": [
+          "email",
+          "password",
+          "one_time_code",
+          "card_number",
+          "ni_number"
+        ],
+        "extraSensitiveFields": [
+          "card_number",
+          "ni_number"
+        ],
+        "targets": {
+          "lord": {
+            "linkThreshold": 70,
+            "minDomainTier": 2
+          }
+        },
+        "brands": [
+          {
+            "id": "ledgerwell",
+            "name": "Ledgerwell",
+            "look": "generic",
+            "realDomain": "ledgerwell.example",
+            "realFields": [
+              "email",
+              "password"
+            ],
+            "decoyWords": [
+              "payroll-online",
+              "account-help",
+              "login"
+            ],
+            "domains": [
+              {
+                "id": "d_unrelated",
+                "domain": "payroll-online.example",
+                "trick": "unrelated",
+                "tier": 0
+              },
+              {
+                "id": "d_letter",
+                "domain": "ledgerwall.example",
+                "trick": "wrong-letter",
+                "tier": 1
+              },
+              {
+                "id": "d_word",
+                "domain": "ledgerwell-hr.example",
+                "trick": "extra-word",
+                "tier": 2
+              },
+              {
+                "id": "d_sub",
+                "domain": "login.ledgerwell.account-help.example",
+                "trick": "subdomain",
+                "tier": 2
+              },
+              {
+                "id": "d_vv",
+                "domain": "ledgervvell.example",
+                "trick": "typo-squat",
+                "tier": 3
+              },
+              {
+                "id": "d_homo",
+                "domain": "ledgerw\u0435ll.example",
+                "browserDomain": "xn--ledgerwll-m0h.example",
+                "trick": "homograph",
+                "tier": 3
+              }
+            ]
+          },
+          {
+            "id": "cloudboxy",
+            "name": "CloudBoxy",
+            "look": "parody",
+            "realDomain": "cloudboxy.example",
+            "realFields": [
+              "email",
+              "password"
+            ],
+            "decoyWords": [
+              "cloud-login"
+            ],
+            "domains": [
+              {
+                "id": "c_letter",
+                "domain": "cloudbuxy.example",
+                "trick": "wrong-letter",
+                "tier": 1
+              }
+            ]
+          }
+        ],
+        "purposes": [
+          {
+            "id": "signin",
+            "label": "Sign in"
+          },
+          {
+            "id": "expired",
+            "label": "Password expired"
+          },
+          {
+            "id": "payslip",
+            "label": "Payslip ready"
+          }
+        ],
+        "wordings": [
+          {
+            "id": "w_formal",
+            "match": true,
+            "text": "Your first payslip is ready. Sign in to the staff portal to view it."
+          },
+          {
+            "id": "w_generic",
+            "match": false,
+            "text": "Please sign in to continue."
+          },
+          {
+            "id": "w_slips",
+            "match": false,
+            "slips": true,
+            "text": "Plese login to veiw you're payslip."
+          }
+        ],
+        "strings": {
+          "defDomainTier0": "The address has no connection to the service it claims to be.",
+          "defDomainTier1": "The address is {shown}, not {real}. One letter is wrong.",
+          "defDomainTier2": "The address is {shown}, not {real}. Read it from the right.",
+          "defDomainTier3": "The address is {shown}, not {real}. Compare every letter.",
+          "verdictHigh": "Convincing enough for {firstName}."
+        },
+        "capture": {
+          "address": "sofia.lord@ledgerwell.example",
+          "note": "Sofia Lord's account was captured by your page. Report it."
+        }
+      }
+    ],
+    "templates": {
+      "from_own": {
+        "part": "from",
+        "text": "{account_name} <{account_address}>",
+        "slots": []
+      },
+      "greet_plain": {
+        "part": "greeting",
+        "text": "Hello,",
+        "slots": []
+      },
+      "pretext_invoice": {
+        "part": "pretext",
+        "text": "Could you review last month's supplier invoice and confirm the payment details?",
+        "slots": [],
+        "urgency": "low"
+      },
+      "pretext_followup": {
+        "part": "pretext",
+        "text": "Following up on last month's supplier invoice \u2014 can you take a look when you have a moment?",
+        "slots": [],
+        "urgency": "low"
+      },
+      "ask_confirm": {
+        "part": "ask",
+        "text": "Please reply to confirm.",
+        "slots": []
+      }
+    }
+  },
+  "globalVariables": {
+    "ap_ready": false,
+    "lord_landed": false,
+    "phish_lord_attempts": 0,
+    "ap_portal_account": false,
+    "ap_twin_staff": false,
+    "ap_twin_wrong": false,
+    "se_osint_state": {},
+    "se_intel_dana_town": false
+  },
+  "startItemsInInventory": [
+    {
+      "type": "technique_card",
+      "id": "card_factory_accounts",
+      "name": "Technique: Factory accounts",
+      "technique_card": "factory_accounts",
+      "sprite": "m09_box_taped1",
+      "takeable": true,
+      "observations": "Devices often ship with a published account that nobody changes."
+    },
+    {
+      "type": "pc",
+      "id": "kit_pocket_ap",
+      "name": "Pocket access point",
+      "sprite": "rogue_ap_planted",
+      "takeable": true,
+      "rogueDevice": true,
+      "observations": "A pocket access point. It plugs into a wall port."
+    },
+    {
+      "type": "technique_card",
+      "id": "card_urgency",
+      "name": "Technique: Urgency",
+      "technique_card": "urgency",
+      "sprite": "m01_conf_clock1",
+      "takeable": true,
+      "observations": "People in a hurry check less."
+    },
+    {
+      "type": "laptop",
+      "id": "eh_laptop",
+      "name": "Attack laptop",
+      "sprite": "laptop1",
+      "takeable": true,
+      "laptopDesktop": true,
+      "laptopWallpaper": "assets/backgrounds/rooms/eh_lodge_terrace.png",
+      "holds": {
+        "captures": true,
+        "items": true
+      },
+      "observations": "Your laptop. Its apps are what you work with.",
+      "contents": [
+        {
+          "type": "notes",
+          "id": "app_networks",
+          "name": "Networks",
+          "takeable": false,
+          "observations": "Networks.",
+          "laptopApp": {
+            "kind": "networks"
+          }
+        },
+        {
+          "type": "text_file",
+          "id": "app_catches",
+          "name": "Catches",
+          "takeable": false,
+          "observations": "Catches.",
+          "laptopApp": {
+            "kind": "capture-log",
+            "badge": "captures",
+            "target": "eh_laptop"
+          }
+        },
+        {
+          "type": "page-builder",
+          "id": "app_pages",
+          "name": "Page maker",
+          "takeable": false,
+          "observations": "Page maker.",
+          "laptopApp": {
+            "kind": "page-builder"
+          },
+          "minigameData": {
+            "landingPageId": "payroll_login"
+          }
+        },
+        {
+          "type": "osint-workstation",
+          "id": "app_people",
+          "name": "People",
+          "takeable": false,
+          "observations": "People.",
+          "laptopApp": {
+            "kind": "osint-browser"
+          },
+          "minigameData": {
+            "siteIds": [
+              "friendface"
+            ]
+          }
+        },
+        {
+          "type": "text_file",
+          "id": "app_rogue",
+          "name": "Rogue AP",
+          "takeable": false,
+          "observations": "Rogue AP.",
+          "laptopApp": {
+            "kind": "rogue-ap",
+            "showWhen": {
+              "global": "ap_ready"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "rooms": {
+    "office": {
+      "type": "room_office",
+      "door_sign": "Test Office",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "ned",
+          "displayName": "Ned Okafor",
+          "npcType": "person",
+          "position": {
+            "x": 8,
+            "y": 4
+          },
+          "spriteSheet": "male_office_worker_v2",
+          "spriteTalk": "assets/characters/male_office_worker_talk.png",
+          "creds": {
+            "username": "n.okafor",
+            "password": "Test-Ned-Opens-44"
+          },
+          "usePayload": {
+            "host": "TEST-NONE"
+          }
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "id": "sign_start",
+          "name": "Sign: start",
+          "position": {
+            "x": 1,
+            "y": 1
+          },
+          "takeable": false,
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "observations": "Sign: start.",
+          "text": "Click the laptop in the tray. It opens as a desktop. X on any app brings you back to it.\n\nNetworks lists the guest Wi-Fi nearby. Plug your pocket access point into the office wall port and the office network is listed too.\n\nSweep it, scan the Records box and check its two services. Try your techniques on what you find. Another technique card is lying in this room."
+        },
+        {
+          "type": "pc",
+          "id": "records_box",
+          "name": "Records box",
+          "host": "RECORDS01",
+          "sprite": "pc_desktop",
+          "position": { "x": 6, "y": 3 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "login",
+          "headless": true,
+          "network": "office_lan",
+          "access": { "people": ["ned"] },
+          "policy": "managed",
+          "observations": "A small server with no screen or keyboard. It is managed over the network.",
+          "services": [
+            {
+              "name": "admin_page", "label": "Admin page", "port": 80, "product": "Tallowmere DeskPanel", "version": "1.3",
+              "weaknesses": [
+                {
+                  "id": "shipped_login", "class": "default_creds", "family": "maker_account", "severity": "high",
+                  "summary": "The admin page accepted a sign-in nobody here set up.",
+                  "grants": { "session": { "account": "ned", "access": "user" } }
+                }
+              ],
+              "decoys": [
+                {
+                  "id": "starter_hint", "class": "default_creds", "family": "maker_account", "severity": "medium",
+                  "summary": "The sign-in page has a setup note left on it.",
+                  "falseBecause": "The name is only text on the page. That account was removed when the box was set up."
+                }
+              ]
+            },
+            {
+              "name": "files", "label": "File share", "port": 445, "product": "Tallowmere FileShare", "version": "2.1",
+              "weaknesses": [
+                {
+                  "id": "open_folder", "class": "misconfig", "family": "open_folders", "severity": "medium",
+                  "summary": "A folder on the box can be read by anyone on the network.",
+                  "grants": { "session": { "account": "ned", "access": "user" } }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "technique_card",
+          "id": "card_reviewing_settings",
+          "name": "Technique: Reviewing settings",
+          "technique_card": "reviewing_settings",
+          "sprite": "clipboard1",
+          "position": { "x": 5, "y": 8 },
+          "takeable": true,
+          "observations": "Look for a setting somebody left open by mistake."
+        },
+        {
+          "type": "notes",
+          "id": "sign_catch",
+          "name": "Sign: catches",
+          "position": {
+            "x": 4,
+            "y": 1
+          },
+          "takeable": false,
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "observations": "Sign: catches.",
+          "text": "Read Ned's desk note. The laptop in the tray gets a badge, and so does Catches."
+        },
+        {
+          "type": "notes",
+          "id": "sign_ap",
+          "name": "Sign: rogue AP",
+          "position": {
+            "x": 7,
+            "y": 1
+          },
+          "takeable": false,
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "observations": "Sign: rogue AP.",
+          "text": "Switch on the access point on the right. A Rogue AP app appears on the laptop."
+        },
+        {
+          "type": "notes",
+          "id": "shift_note",
+          "name": "Shift note",
+          "position": { "x": 3, "y": 4 },
+          "takeable": true,
+          "readable": true,
+          "observations": "A note about the shifts.",
+          "text": "Ned has the mornings, Dana the afternoons. Both sign in as frontdesk."
+        },
+        {
+          "type": "notes",
+          "id": "sign_notebook",
+          "name": "Sign: notebook",
+          "position": { "x": 1, "y": 4 },
+          "takeable": false,
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "observations": "Sign: notebook.",
+          "text": "Pick up the shift note. The laptop gets a badge: a question is waiting in Notebook."
+        },
+        {
+          "type": "notes",
+          "id": "ned_note",
+          "name": "Ned's desk note",
+          "position": {
+            "x": 6,
+            "y": 7
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "observations": "A note on Ned's desk.",
+          "text": "NED'S NOTE (test)\n\nReading this records Ned's sign-in in the catches.",
+          "triggerOnInteract": [
+            {
+              "type": "add_capture",
+              "capture": {
+                "targetId": "ned",
+                "roleLabel": "Test office, post room",
+                "kind": "credential",
+                "address": "n.okafor",
+                "note": "Read from a note on Ned's desk."
+              }
+            }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "ap_switch",
+          "name": "Access point power switch",
+          "sprite": "network_rack1",
+          "position": {
+            "x": 8,
+            "y": 8
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "A power switch for the pocket access point.",
+          "triggerOnInteract": [
+            {
+              "type": "set_global",
+              "key": "ap_ready",
+              "value": true
+            }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "desk_rogue_ap",
+          "name": "Rogue access point",
+          "sprite": "rogue_ap_planted",
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "wifiTwin": true,
+          "observations": "A pocket access point. It can also be run from the laptop once it is switched on.",
+          "apScan": [
+            {
+              "ssid": "Ledgerwell-Staff",
+              "security": "WPA2",
+              "signal": 4,
+              "clients": 3,
+              "inScope": true,
+              "cloneGlobals": {
+                "ap_twin_staff": true,
+                "ap_twin_wrong": false
+              },
+              "cloneLog": {
+                "wifi_key": "Copy of Ledgerwell-Staff up (open), showing the Wi-Fi key page. Simulated disconnect (a real test would not send these). Waiting for someone to pick the copy.",
+                "staff_signin": "Copy of Ledgerwell-Staff up (open), showing the staff sign-in page. Simulated disconnect (a real test would not send these). Waiting for someone to pick the copy."
+              }
+            },
+            {
+              "ssid": "Ledgerwell-Guest",
+              "security": "WPA2",
+              "signal": 3,
+              "clients": 1,
+              "inScope": true,
+              "cloneGlobals": {
+                "ap_twin_wrong": true,
+                "ap_twin_staff": false
+              },
+              "cloneLog": "Copy of Ledgerwell-Guest up (open). It harvests nothing worth having: the guest key is printed on a card in reception, and staff laptops hold the staff network, not this one."
+            },
+            {
+              "ssid": "BT-Hub-4F2A",
+              "security": "WPA2",
+              "signal": 2,
+              "clients": 2,
+              "inScope": false,
+              "refusal": "Out of scope. BT-Hub-4F2A is not the client."
+            },
+            {
+              "ssid": "Corrigan-Dental",
+              "security": "WPA2",
+              "signal": 1,
+              "clients": 1,
+              "inScope": false,
+              "refusal": "Out of scope. Corrigan Dental is not the client."
+            }
+          ],
+          "apPortal": {
+            "templates": [
+              {
+                "id": "wifi_key",
+                "label": "Key page",
+                "setGlobals": {
+                  "ap_portal_account": false
+                },
+                "page": {
+                  "brands": [
+                    {
+                      "id": "ledgerwell",
+                      "name": "Ledgerwell",
+                      "look": "generic",
+                      "realDomain": "ledgerwell.example",
+                      "domains": [
+                        {
+                          "id": "d_wifi",
+                          "domain": "wifi-login.example",
+                          "trick": "unrelated",
+                          "tier": 0
+                        }
+                      ]
+                    }
+                  ],
+                  "purposes": [
+                    {
+                      "id": "wifi",
+                      "label": "Reconnect",
+                      "button": "Reconnect"
+                    }
+                  ],
+                  "wordings": [
+                    {
+                      "id": "w_key",
+                      "match": true,
+                      "text": "Ledgerwell-Staff: the router has been updated. Enter the Wi-Fi key to reconnect."
+                    }
+                  ],
+                  "fields": [
+                    "password"
+                  ],
+                  "fieldLabels": {
+                    "password": "Wi-Fi key"
+                  },
+                  "choices": {
+                    "brand": "ledgerwell",
+                    "purpose": "wifi",
+                    "domainId": "d_wifi",
+                    "wording": "w_key",
+                    "fields": [
+                      "password"
+                    ],
+                    "logo": true,
+                    "padlock": false
+                  }
+                }
+              },
+              {
+                "id": "staff_signin",
+                "label": "Sign-in page",
+                "setGlobals": {
+                  "ap_portal_account": true
+                },
+                "page": {
+                  "brands": [
+                    {
+                      "id": "ledgerwell",
+                      "name": "Ledgerwell",
+                      "look": "generic",
+                      "realDomain": "ledgerwell.example",
+                      "domains": [
+                        {
+                          "id": "d_wifi",
+                          "domain": "wifi-login.example",
+                          "trick": "unrelated",
+                          "tier": 0
+                        }
+                      ]
+                    }
+                  ],
+                  "purposes": [
+                    {
+                      "id": "wifi",
+                      "label": "Sign in",
+                      "button": "Sign in"
+                    }
+                  ],
+                  "wordings": [
+                    {
+                      "id": "w_signin",
+                      "match": true,
+                      "text": "Ledgerwell-Staff: the network now uses staff accounts. Sign in with your Ledgerwell username and password."
+                    }
+                  ],
+                  "fields": [
+                    "email",
+                    "password"
+                  ],
+                  "fieldLabels": {
+                    "email": "Ledgerwell username"
+                  },
+                  "choices": {
+                    "brand": "ledgerwell",
+                    "purpose": "wifi",
+                    "domainId": "d_wifi",
+                    "wording": "w_signin",
+                    "fields": [
+                      "email",
+                      "password"
+                    ],
+                    "logo": true,
+                    "padlock": false
+                  }
+                }
+              }
+            ]
+          },
+          "apCaptureLog": [
+            {
+              "global": "kp_twin_captured",
+              "text": "Kieran's laptop joined the copy; Wi-Fi key page submitted.",
+              "npcId": "kieran"
+            },
+            {
+              "global": "kp_twin_account_captured",
+              "text": "Kieran's laptop joined the copy; staff sign-in page submitted.",
+              "npcId": "kieran"
+            }
+          ],
+          "position": {
+            "x": 8,
+            "y": 6
+          }
+        },
+        {
+          "type": "pc",
+          "id": "guest_ap",
+          "name": "Guest access point",
+          "sprite": "lw_guest_ap",
+          "position": {
+            "x": 1.5,
+            "y": 3
+          },
+          "takeable": false,
+          "wifiAp": true,
+          "network": "guest_wifi",
+          "ssid": "Test Guest",
+          "wifiOpen": true,
+          "wifiSignal": 4,
+          "observations": "An open guest access point."
+        },
+        {
+          "type": "pc",
+          "id": "kit_dropbox",
+          "name": "Network drop box",
+          "sprite": "drop_box1",
+          "position": {
+            "x": 3,
+            "y": 6
+          },
+          "takeable": true,
+          "rogueDevice": true,
+          "observations": "A small box with a network port. It plugs into a wall port."
+        },
+        {
+          "type": "pc",
+          "id": "office_port",
+          "name": "Office wall port",
+          "sprite": "network_rack1",
+          "network": "office_lan",
+          "position": {
+            "x": 2,
+            "y": 8
+          },
+          "takeable": false,
+          "networkJack": true,
+          "jackConfirm": "Plug the drop box into the office port?",
+          "plantedSprite": "pi_cluster1",
+          "requiresItemHint": "A wall port marked Office. Something small could be plugged in here.",
+          "observations": "A wall port marked Office."
+        },
+        {
+          "type": "pc",
+          "id": "plain_pc",
+          "name": "Ordinary office PC",
+          "sprite": "pc_desktop",
+          "position": {
+            "x": 4,
+            "y": 4
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "An ordinary PC, for comparison with the laptop.",
+          "contents": [
+            {
+              "type": "text_file",
+              "id": "plain_readme",
+              "name": "readme.txt",
+              "takeable": false,
+              "readable": true,
+              "text": "An ordinary desktop (test)."
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

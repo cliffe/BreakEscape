@@ -197,6 +197,28 @@ const verdictAnswer = (level, crossed, recent, effects = []) => ({
     doomEffects: effects
 });
 
+test('a mark passed and dropped below in one answer is silent until the tide is back at it', async () => {
+    reset();
+    const sync = wired();
+    install(DOOM);
+    const eff = [{ token: 'doom:stirs', actions: [], toast: 'Something stirs below.' }];
+    const up = { source: 'wrong', amount: 25, reason: 'Wrong call', level: 35 };
+    const down = { source: 'helped', amount: -12, reason: 'Right call', level: 23 };
+    const marks = () => alerts.filter((a) => a.title === 'The circle stirs').length;
+    sync.applyServerWrites(verdictAnswer(23, ['stirs'], [up, down], eff), sync.nextClientTs());
+    await sleep(40);
+    assert.equal(marks(), 0, 'the tide is under the mark');
+    assert.equal(emitted.filter(([e]) => e === 'doom_threshold:stirs').length, 1, 'its events still fire');
+    assert.equal(globalsOf().doom_threshold_stirs, true);
+    sync.applyServerWrites(verdictAnswer(25, ['stirs'], [up, down, { source: 'shot', amount: 2, reason: 'Shot', level: 25 }]), sync.nextClientTs());
+    await sleep(40);
+    assert.equal(marks(), 0, 'still under it');
+    sync.applyServerWrites(verdictAnswer(33, ['stirs'], [down, { source: 'shot', amount: 2, reason: 'Shot', level: 25 }, { source: 'wrong', amount: 8, reason: 'Wrong call', level: 33 }]), sync.nextClientTs());
+    await sleep(40);
+    assert.equal(marks(), 1, 'back at it: said once');
+    assert.equal(emitted.filter(([e]) => e === 'doom_threshold:stirs').length, 1, 'no second event');
+});
+
 test('a no-drift crossing from a verdict answer: the view moves, globals land, the effect runs once with source deduction_server', async () => {
     reset();
     const sync = wired();

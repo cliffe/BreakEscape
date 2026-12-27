@@ -138,10 +138,14 @@ test('the lies are flat, with no giveaway: no hedge on the true line, no "but I 
     assert.ok(vestryClean && !rest.length, 'two cards, two stances each');
     for (const flask of [flaskMark, flaskClean]) assert.ok(!/\b(I think|probably|I believe|apparently|might|maybe)\b/i.test(flask), 'H7 flat');
     assert.ok(/dark coat/i.test(vestry) && /can't swear to more/.test(vestry), 'H8 carries its honest reason (R1: neutral, no coat match)');
-    // PQ slice 7: Oduya's Codex hearsay is gone; her one remaining line (H10) is checked on its own.
-    const deepone = lines('oduya');
-    assert.equal(deepone.length, 2, 'Oduya still gives the one hearsay claim, one line per stance');
+    // Oduya: the dealt claim (H10) on its own, one line per stance; the fixed Codex entry (H9, d74679e7e9) is one line.
+    const deepone = lines('oduya').filter((l) => /#grant_fact:lodge_hs_oduya_hargreaves_deepone\b/.test(l));
+    assert.equal(deepone.length, 2, 'Oduya still gives the one dealt hearsay claim, one line per stance');
     for (const l of deepone) assert.ok(!/\b(lie|lying|untrue|not sure|may be wrong|mistaken)\b/i.test(l), 'H10 no tell');
+    const codex = lines('oduya').filter((l) => /#grant_fact:lodge_hs_oduya_hargreaves_codex\b/.test(l));
+    assert.equal(codex.length, 1, 'the fixed Codex entry is one line');
+    assert.ok(!/\b(lie|lying|untrue|not sure|may be wrong|mistaken)\b/i.test(codex[0]), 'H9 no tell');
+    assert.equal(lines('oduya').length, deepone.length + codex.length, 'no other hearsay line for Oduya');
 });
 
 test('the Cold greeting closes show-me, gossip and ask-about; a Cold NPC offers no push', () => {

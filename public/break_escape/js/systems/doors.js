@@ -2091,6 +2091,17 @@ function openDoor(doorSprite, opts = {}) {
         }
         // Opening for him: the far room may take a while (a slow server, a big room), so the walk waits for it
         if (byPlayer) window.doorWalkOpening?.(doorSprite);
+        // The far room cannot be built without its map (loadRoom gives up): load it before anything about the
+        // door changes, so a failure leaves it shut and the next tap tries again
+        const farType = window.gameScenario?.rooms?.[props.connectedRoom]?.type;
+        if (!byNpc && !window.rooms?.[props.connectedRoom] && window.RoomMaps?.roomMapUrl?.(farType) &&
+            !window.game.cache?.tilemap?.exists(farType)) {
+            window.RoomMaps.ensureRoomMap({ type: farType }).then((ok) => {
+                if (ok) finishOpeningDoor();
+                else window.doorWalkCancel?.(doorSprite);
+            });
+            return;
+        }
         // Disable the door's physics body immediately so LOS checks stop seeing it
         // right away, even before the sprite is destroyed asynchronously below.
         if (doorSprite.body) doorSprite.body.enable = false;

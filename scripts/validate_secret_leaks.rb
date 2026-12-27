@@ -667,7 +667,8 @@ module SecretLeaks
       when Hash
         unless in_doors
           req = node['requires']
-          if req && !node['lockType'].is_a?(String) && !path.include?('/social') && !node.key?('conditions')
+          if req && !node['lockType'].is_a?(String) && !path.include?('/social') && !node.key?('conditions') &&
+             path !~ %r{writableCards/giver\z} # there `requires` names a global, read by the server
             if node['locked'] == true
               issues << "❌ ERROR: secret leak: #{path} is locked with a `requires` but no `lockType`, so the server never strips it and the value ships. Set a `lockType`, or remove `requires`"
             else

@@ -18,6 +18,7 @@
  * of the privilege plan); `no_answer` is the client's own code for a request that got no reply.
  * A code the table does not know is drawn as UNKNOWN_REFUSAL_TEXT.
  */
+
 export const REFUSAL_TEXT = Object.freeze({
     bad_request: 'That request was not understood.',
     not_found: 'Nothing answers there.',
@@ -28,6 +29,7 @@ export const REFUSAL_TEXT = Object.freeze({
     no_grant: 'That finding gives nothing to use.',
     fixed: 'That weakness has been fixed.',
     wrong_class: 'That technique does not work on this kind of weakness.',
+    wrong_family: 'That technique works on a different kind of this weakness.',
     wrong_product: 'That technique does not work on this product.',
     wrong_version: 'That technique does not work on this version.',
     need_unmet: 'Something this needs is still missing.',
@@ -237,9 +239,23 @@ export function offersConfirm(row, finding) {
     return isHostRow(row) && row.responding !== false && finding?.status === 'unconfirmed';
 }
 
-/** A need's line text: "<label>: yes" or "<label>: no". */
+/**
+ * An unmet need as a sentence: "You need the printer manual first." A session need's label is the
+ * host's name; a label with its own article or a possessive takes no "the"; a capital that starts
+ * an acronym stays.
+ */
+function unmetSentence(need) {
+    const label = String(need?.label ?? '').trim();
+    if (!label) return 'You need something else first.';
+    if (need?.kind === 'session') return `You need a session on ${label} first.`;
+    if (/^\S+['\u2019]s\s/.test(label)) return `You need ${label} first.`;
+    const name = /^[A-Z](?![A-Z0-9])/.test(label) ? label[0].toLowerCase() + label.slice(1) : label;
+    return `You need ${/^(a|an|the)\s/.test(name) ? '' : 'the '}${name} first.`;
+}
+
+/** A need's line text: "<label>: yes" when met, else a sentence saying it is needed. */
 export function needLine(need) {
-    return `${String(need?.label ?? '')}: ${need?.met === true ? 'yes' : 'no'}`;
+    return need?.met === true ? `${String(need?.label ?? '')}: yes` : unmetSentence(need);
 }
 
 /** The needs of a confirmed finding, each `{ kind, label, met }`; none for any other status. */
@@ -367,12 +383,126 @@ export function techniqueList(view) {
         const t = map[id];
         return {
             id,
-            name: typeof t.name === 'string' && t.name ? t.name : id,
+            name: typeof t.name === 'string' && t.name ? t.name : id.replace(/[_-]+/g, ' '),
             summary: typeof t.summary === 'string' ? t.summary : '',
             worksOn: worksOnLine(t.worksOn),
             itemId: typeof t.itemId === 'string' ? t.itemId : ''
         };
     });
+}
+
+/**
+ * The view's `techniqueHints`: 'ask', 'show', or '' for neither. The server says which, from the
+ * scenario's setting and the player's own switch, so it can change during a game.
+ */
+export function hintMode(view) {
+    const v = view?.techniqueHints;
+    return v === 'ask' || v === 'show' ? v : '';
+}
+
+/**
+ * The class word drawn beside a finding. In 'ask' mode it would name the technique that fits, so it
+ * is '' until it is earned (classOpen). The server sends no `class` before then either.
+ */
+export function findingClassWord(view, finding, shown = null) {
+    if (hintMode(view) === 'ask' && !classOpen(finding, shown)) return '';
+    return classWord(finding?.class);
+}
+
+/**
+ * 'ask' mode: whether a finding's class may be drawn: a hint or wrong picks have opened it (`shown`,
+ * a Set of finding ids, or the server's `kindShown` on the row), or it is settled. A confirmed row
+ * carries `kindHidden` until a technique has worked on it.
+ */
+const classOpen = (finding, shown) => (finding?.status === 'confirmed' && finding.kindHidden !== true) || finding?.status === 'false' || kindOpen(finding, shown);
+
+// The Terminal's words for a finding name its class (module path, script, title, risk line). In 'ask'
+// mode that gives the technique away, so the Terminal is handed copies with the class withheld.
+const CLI_KIND_KEYS = ['title', 'module', 'script', 'advisories', 'output'];
+
+function maskFinding(f, shown) {
+    if (!f || typeof f !== 'object' || classOpen(f, shown)) return f;
+    const out = { ...f, kindHidden: true };
+    delete out.class;
+    if (out.cli && typeof out.cli === 'object') {
+        out.cli = { ...out.cli };
+        for (const k of CLI_KIND_KEYS) delete out.cli[k];
+    }
+    return out;
+}
+
+const maskList = (list, shown) => list.map(f => maskFinding(f, shown));
+const maskRow = (r, shown) => (Array.isArray(r?.findings) ? { ...r, findings: maskList(r.findings, shown) } : r);
+const maskBlock = (b, shown) => (Array.isArray(b?.hosts) ? { ...b, hosts: b.hosts.map(r => maskRow(r, shown)) } : b);
+
+/**
+ * The view as the Terminal may read it: the same object unless the mode is 'ask', else a copy in which
+ * every unconfirmed finding not in `shown` (a Set of ids) has `kindHidden` and no class or
+ * class-naming `cli` field.
+ */
+export function maskKinds(view, shown = null) {
+    if (hintMode(view) !== 'ask') return view;
+    const out = { ...view };
+    if (Array.isArray(view.hosts)) out.hosts = view.hosts.map(r => maskRow(r, shown));
+    if (Array.isArray(view.networks)) out.networks = view.networks.map(b => maskBlock(b, shown));
+    return out;
+}
+
+/** The same for an answer the Terminal prints before the view holds it (a check's findings). */
+export function maskAnswer(view, answer, shown = null) {
+    if (hintMode(view) !== 'ask' || !answer || typeof answer !== 'object') return answer;
+    const out = { ...answer };
+    if (Array.isArray(out.findings)) out.findings = maskList(out.findings, shown);
+    if (out.finding) out.finding = maskFinding(out.finding, shown);
+    if (out.host) out.host = maskRow(out.host, shown);
+    if (out.network) out.network = maskBlock(out.network, shown);
+    return out;
+}
+
+/**
+ * The held cards that fit a finding, as `{ id, name }`: the server's `fits` list, sent only in a
+ * scenario with `techniqueHints`. A finding's `family` is separate: in an `ask` game the row carries
+ * it only when a hint was asked for, and a wrong_class or wrong_family refusal carries it instead.
+ */
+export function fitsOf(view, finding) {
+    const ids = Array.isArray(finding?.fits) ? finding.fits : [];
+    return techniqueList(view).filter(t => ids.includes(t.id)).map(t => ({ id: t.id, name: t.name }));
+}
+
+/** A technique can be tried on an unconfirmed or confirmed, unfixed finding of a responding host. */
+export function canTryOn(view, row, finding) {
+    return !!row && row.responding !== false && !!finding && finding.status !== 'false' && !isFixed(finding)
+        && techniqueList(view).length > 0;
+}
+
+const KNACK_EARNED_TEXT = 'Knack: a check now settles what this fits.';
+export const TALK_WORKS_TEXT = 'For talking to people';
+export const WORKED_HERE_TEXT = 'Already worked here';
+
+/** A held card's mastery lines, from the fields the server sends for it (none otherwise). */
+export function masteryLines(view, id) {
+    const t = view?.techniques?.[id];
+    const names = (list) => (Array.isArray(list) ? list : []).map(x => x?.name).filter(n => typeof n === 'string' && n);
+    const out = [];
+    // In a hinted scenario a single family named after its card would only repeat the title
+    const families = names(t?.families).filter((f, _i, all) => !(hintMode(view) && all.length === 1 && f === t.name));
+    if (families.length) out.push(`Families: ${families.join(', ')}`);
+    const machines = names(t?.machines);
+    const worked = machines.length ? `: ${machines.join(', ')}` : '';
+    if (t?.knack === true) {
+        if (worked) out.push(`Worked on${worked}`);
+        out.push(KNACK_EARNED_TEXT);
+    } else if (Number.isInteger(t?.knackAt) && !(t.worksOn?.class === 'talk' && !machines.length)) {
+        const n = Array.isArray(t.machines) ? t.machines.length : 0;
+        out.push(`Worked on ${n} of ${t.knackAt} ${t.knackAt === 1 ? 'machine' : 'machines'}${worked}`);
+    } else if (worked) out.push(`Worked on${worked}`);
+    return out;
+}
+
+/** Whether the server lists `hostId` among the machines a held card has worked on. */
+export function workedHere(view, id, hostId) {
+    const machines = view?.techniques?.[id]?.machines;
+    return Array.isArray(machines) && machines.some(m => m?.hostId === hostId);
 }
 
 /** One held card by technique id, or null. */
@@ -401,11 +531,100 @@ export function parseUseTarget(target) {
     return typeof card === 'string' && card && typeof finding === 'string' && finding ? { card, finding } : null;
 }
 
+/** A finding's own words as the end of "This one: ...", or ''. */
+function ownWords(finding) {
+    const words = findingSummary(finding).trim().replace(/[.\s]+$/, '');
+    return words.replace(/^(The|A|An|It|This) /, (m) => m.toLowerCase());
+}
+
+/**
+ * "X didn't fit. It's for A. This one: B." from the `about` of each of the card's families and the
+ * finding's own words, or '' when either is missing. Names no family.
+ */
+function whyLine(view, target, findingShown = false) {
+    const use = parseUseTarget(target);
+    const card = use ? view?.techniques?.[use.card] : null;
+    const families = Array.isArray(card?.families) ? card.families : [];
+    const abouts = families.map(f => (typeof f?.about === 'string' ? f.about.trim().replace(/[.\s]+$/, '') : ''));
+    const words = use ? ownWords(findFinding(view, use.finding)?.finding) : '';
+    if (typeof card?.name !== 'string' || !card.name || !abouts.length || !abouts.every(Boolean) || !words) return '';
+    const why = `${card.name} didn't fit. It's for ${abouts.join(', or ')}.`;
+    // With the finding's own sentence on screen beside it, saying it again teaches nothing
+    return findingShown ? why : `${why} This one: ${words}.`;
+}
+
+/** The refusals that say a technique was the wrong one for a finding. */
+const WRONG_PICKS = ['wrong_class', 'wrong_family', 'wrong_product', 'wrong_version'];
+export const isWrongPick = (answer) => answer?.success === false && WRONG_PICKS.includes(answer.reason);
+
+/**
+ * Puts the kinds learnt while the window is open (`kinds`: finding id to `{ id, name, about }`) back on
+ * a view's findings that came without one, and the risk words (`risks`: finding id to severity) with
+ * them. Returns the same view.
+ */
+export function keepKinds(view, kinds, risks = null) {
+    for (const [id, severity] of risks || []) {
+        const finding = findFinding(view, id)?.finding;
+        if (finding && !finding.severity) finding.severity = severity;
+    }
+    for (const [id, family] of kinds || []) {
+        const finding = findFinding(view, id)?.finding;
+        if (finding && !finding.family) finding.family = family;
+    }
+    return view;
+}
+
+/** Ask mode: whether this finding's kind may be drawn, by what this window saw or the server's row. */
+export const kindOpen = (finding, shown = null) => finding?.kindShown === true || !!shown?.has?.(finding?.id);
+
+/**
+ * Whether a refusal opens the finding's kind: a wrong pick, and in ask mode only once the server says
+ * so (the second different wrong technique on it).
+ */
+export const opensKind = (view, answer) => isWrongPick(answer) && (hintMode(view) !== 'ask' || answer.kindShown === true);
+
+/**
+ * What to draw as worked on a finding: this window's own record of the use (`workedBy`), else the
+ * server's `workedWith`, which carries the card only. null when nothing has worked.
+ */
+export function workedOn(view, finding, workedBy = null) {
+    const here = workedBy?.get?.(finding?.id);
+    if (here) return here;
+    const id = finding?.workedWith;
+    if (typeof id !== 'string' || !id) return null;
+    const name = findTechnique(view, id)?.name;
+    // `session`: a card may be tried again unless the row holds its technique session
+    return { name: typeof name === 'string' ? name : '', grant: 'session', gain: '' };
+}
+
+/** "Kind: B" for a finding whose family the server has sent, or ''. */
+export function kindLine(finding) {
+    const name = finding?.family?.name;
+    return typeof name === 'string' && name ? `Kind: ${name}` : '';
+}
+
+/** "X works on: A. This one is: B." from the card's and the finding's family names, or ''. */
+function familyLine(view, target) {
+    const use = parseUseTarget(target);
+    const card = use ? view?.techniques?.[use.card] : null;
+    const kind = use ? findFinding(view, use.finding)?.finding.family?.name : null;
+    const works = (Array.isArray(card?.families) ? card.families : [])
+        .map(f => f?.name).filter(n => typeof n === 'string' && n);
+    if (typeof card?.name !== 'string' || !card.name || !works.length || typeof kind !== 'string' || !kind) return '';
+    return `${card.name} works on: ${works.join(', ')}. This one is: ${kind}.`;
+}
+
 /**
  * The words for a refusal body: `REFUSAL_TEXT` for its code, and for `need_unmet` the unmet
- * need by name when the server sent `need.label`. No other part of a body is drawn.
+ * need by name when the server sent `need.label`. For `wrong_class` and `wrong_family`, given the view
+ * and the `use` target, why the card didn't fit (`whyLine`); failing that, for `wrong_family`, both
+ * kinds by name when the view holds them. No other part of a body is drawn.
  */
-export function refusalLine(body) {
+export function refusalLine(body, view = null, target = null, { findingShown = false } = {}) {
+    const why = body && (body.reason === 'wrong_class' || body.reason === 'wrong_family') ? whyLine(view, target, findingShown) : '';
+    if (why) return why;
+    const kinds = body && body.reason === 'wrong_family' ? familyLine(view, target) : '';
+    if (kinds) return kinds;
     const base = refusalText(body ? body.reason : 'no_answer');
     const label = body && body.reason === 'need_unmet' && typeof body.need?.label === 'string' ? body.need.label : '';
     return label ? `${base} Missing: ${label}` : base;
@@ -418,7 +637,7 @@ export function refusalLine(body) {
 
 /** A finding's class and severity words, as Panels show them side by side: "Unpatched High". */
 export function findingLabel(finding) {
-    return `${classWord(finding?.class)} ${severityWord(finding?.severity)}`;
+    return [classWord(finding?.class), severityWord(finding?.severity)].filter(Boolean).join(' ');
 }
 
 /** The mark before a need line: a tick for a met need, a cross for an unmet one. */
@@ -447,11 +666,12 @@ export function sessionGrantLine(host, who) {
 }
 
 /**
- * The sentence a successful use leaves: a saved sign-in for a credential grant, else the session
+ * The sentence a successful use leaves: for a record grant, that it worked; a saved sign-in for a credential grant, else the session
  * grant naming the host (the row `hostId` names in the view, by its host, then name, then id) and
  * the account the answer's session names. A repeat (`already: true`) reads the same.
  */
 export function useResultText(answer, view, hostId = null) {
+    if (answer?.grant === 'record') return 'That worked on this machine.';
     if (answer?.grant === 'credential') return 'That gave you a saved sign-in. It is in your keyring.';
     const row = hostId ? viewRows(view).find(r => r?.id === hostId) : null;
     const host = String(row?.host || row?.name || hostId || '');

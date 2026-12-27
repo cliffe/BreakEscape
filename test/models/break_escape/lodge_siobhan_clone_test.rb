@@ -13,11 +13,21 @@ module BreakEscape
       data = JSON.parse(BreakEscape::ScenarioBinding.render(File.read(PATH)))
       player_state = { 'encounteredNPCs' => ['ded_l_secretary'] }
       player_state['inventory'] = inventory if inventory
-      create_access_game(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
-                         scenario: data, player_state: player_state)
+      game = create_access_game(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
+                                scenario: data, player_state: inventory ? player_state : {})
+      take_con_artist_kit(game, player_state) unless inventory
+      game
     end
 
-    test 'the start kit carries a card copier the server holds as its own' do
+    # The copier is in the con artist's kit. A role is picked before play, so the state the test
+    # wants is added after it.
+    def take_con_artist_kit(game, state)
+      assert_equal :ok, game.choose_player_role!('con_artist')[:status]
+      game.player_state.merge!(state)
+      game.save!
+    end
+
+    test 'the con artist\'s kit carries a card copier the server holds as its own' do
       game = build
       assert game.rfid_cloner_held?
     end
