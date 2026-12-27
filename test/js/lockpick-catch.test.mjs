@@ -588,13 +588,13 @@ function confirmTeardown(resetCatchHint) {
 }
 const flush = () => new Promise((r) => setImmediate(r));
 
-test('catchConfirm: a costly catch asks first in the plain words; "Pick it" goes on to the catch as before', async () => {
+test('catchConfirm: a costly catch asks first in the plain words; "Try it" goes on to the catch as before', async () => {
     const { dispatcher, asks, resetCatchHint } = await confirmSetup();
     try {
         let closed = 0;
         assert.equal(catchLockpickInView(door, { beforeEmit: () => closed++ }).id, 'guard', 'the pick is stopped');
         assert.equal(asks.length, 1);
-        assert.deepEqual(asks[0].args, ["Sergeant Val can see you. Pick the lock anyway? They'll trust you less.", 'Pick it', 'Leave it', { dismissable: true, armMs: 500 }]);
+        assert.deepEqual(asks[0].args, ["Sergeant Val can see you. They'll stop you and trust you less. Try anyway?", 'Try it', 'Leave it', { dismissable: true, armMs: 500 }]);
         assert.equal(dispatcher.emitted.length, 0, 'nothing before the answer');
         assert.equal(closed, 0);
         asks[0].resolve(true);
@@ -664,11 +664,11 @@ test('catchConfirm: no question when the catch costs nothing, when it is off, or
     } finally { confirmTeardown(resetCatchHint); }
 });
 
-test('catchConfirm: a string or object sets the words; the watcher gone by "Pick it" means no catch', async () => {
+test('catchConfirm: a string or object sets the words; the watcher gone by "Try it" means no catch', async () => {
     const { asks, resetCatchHint } = await confirmSetup({ setting: '{name} is looking.' });
     try {
         catchLockpickInView({ ...door });
-        assert.deepEqual(asks[0].args.slice(0, 3), ['Sergeant Val is looking.', 'Pick it', 'Leave it']);
+        assert.deepEqual(asks[0].args.slice(0, 3), ['Sergeant Val is looking.', 'Try it', 'Leave it']);
         asks[0].resolve(false);
         await flush();
     } finally { confirmTeardown(resetCatchHint); }

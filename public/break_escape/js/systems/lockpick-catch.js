@@ -45,14 +45,14 @@ let catchWarningShown = false;
 // Opt-in top-level scenario field `catchConfirm` (lodge follow-up 3): when a watcher's catch would cost
 // influence right now (a lockpick_used_in_view scenario trigger for them with an influence action that
 // would take something off: socialInfluence.previewAction), the pick is stopped and a small confirm asks
-// first. "Pick it" goes on to the catch exactly as without the question; "Leave it", the X, Esc or a tap
+// first, saying what happens: the watcher stops the pick and trusts the player less. "Try it" goes on to the catch exactly as without the question; "Leave it", the X, Esc or a tap
 // outside start nothing and cost nothing. A watcher whose catch costs nothing (staff, the catch window or
 // cap) gets no question. The same lock and watcher are asked at most once in CATCH_CONFIRM_REPEAT_MS: the
 // next try inside it goes straight to the catch. The words are the same for everyone ({name} is the
 // watcher's display name), so they say nothing about guilt.
 // true: these defaults; a non-empty string: its own text; { text?, confirm?, cancel? }: any of the three.
-export const CATCH_CONFIRM_TEXT = "{name} can see you. Pick the lock anyway? They'll trust you less.";
-export const CATCH_CONFIRM_YES = 'Pick it';
+export const CATCH_CONFIRM_TEXT = "{name} can see you. They'll stop you and trust you less. Try anyway?";
+export const CATCH_CONFIRM_YES = 'Try it';
 export const CATCH_CONFIRM_NO = 'Leave it';
 export const CATCH_CONFIRM_REPEAT_MS = 30000;
 let confirmAskedAt = new WeakMap();   // lockable -> Map(npcId -> ms)
