@@ -53,11 +53,10 @@ export const OVERRIDABLE_KEYS = [
     // KO4: a search of a cultist whose cells the player already holds
     'searchKnown',
     // the casebook as a book (casebook: "book"): the clue text's lead words and clauses, the tabs and the page words
-    'bookCertain', 'bookHearsay', 'bookBacked', 'bookProvedFalse', 'bookFound', 'bookTabAll', 'bookTabKey', 'bookTabQuests', 'bookTabPerson',
+    'bookCertain', 'bookHearsay', 'bookTabAll', 'bookTabKey', 'bookTabQuests', 'bookTabPerson',
     'bookTabCounts', 'bookNotYet', 'bookNotYetHow', 'bookCluesOf', 'bookCopies', 'bookInk', 'bookPencil', 'bookKeyIntro', 'bookNoCopies',
     // the origin line of a clue (ENGINE_PLAN §4.4): how and where the player got it; <place> and <name> are scenario words
-    'originFound', 'originFoundAny', 'originBreakinAny', 'originTalk', 'originIn', 'originPhone', 'originEmail', 'originResearch',
-    'originHack', 'originMail', 'originErrand', 'originFavour', 'originSearch', 'originFlag'
+    'originIn', 'originPhone', 'originEmail'
 ];
 
 const TABLE = {
@@ -242,9 +241,6 @@ const TABLE = {
     // <by> is one or more sources joined by "; " (today's cases: "<label> found").
     bookCertain: 'Certain',
     bookHearsay: 'Hearsay',
-    bookBacked: 'Backed by: <by>.',
-    bookProvedFalse: 'Proved false by: <by>.',
-    bookFound: '<label> found',
     bookTabAll: 'Everyone',
     bookTabKey: 'Key',
     bookTabQuests: 'Quests',
@@ -263,20 +259,9 @@ const TABLE = {
     // the book's count of how many fit: no "x", which the key's lines use for copies in play
     bookKeyGuilty: '<k> to find',
     bookNoCopies: 'none in play',
-    originFound: 'Found in <place>',
-    originFoundAny: 'Found',
-    originBreakinAny: 'Found in their things',
-    originTalk: '<name> told you',
     originIn: ', in <place>',
     originPhone: ', by phone',
     originEmail: ', by email',
-    originResearch: 'Your research',
-    originHack: 'A hack',
-    originMail: 'Your mail',
-    originErrand: "From <name>'s errand",
-    originFavour: 'A favour from <name>',
-    originSearch: 'Searching <name>',
-    originFlag: 'A flag you submitted',
     // the debrief reads in the past tense: <text> is the item's reported-speech line, so it reads "Ada Quill says ... That was wrong."
     // (an item may carry its own `debriefText`, which ships with the reveal only, to say it in the past: "Harriet told you Delphine posts under her own name. She doesn't.")
     hearsayLie: '<text> That was wrong.',
