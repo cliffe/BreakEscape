@@ -216,14 +216,53 @@ v_by = ->(s, sl, i) { v_slips.select { |_, v| v[0] == s && v[1] == sl }.values.m
 v_pairs = %w[e_mark c_mark p_mark k_mark].combination(2).map { |a, b| { 'all' => [{ 'has' => a }, { 'has' => b }] } }
 
 v_outcomes = %w[beaten wronged handed_cultist helped_innocent standing untouched errand_open]
+# D3_CREDITS.md word for word. Each line holds at every grade: none says whether the Door opened.
 v_credit = {
-  'beaten' => '%s answered to the island, and you put them down.',
-  'wronged' => 'You put %s down. They did not deserve it.',
-  'handed_cultist' => 'You vouched for %s, who answered to the island.',
-  'helped_innocent' => 'You helped %s, who meant no harm.',
-  'standing' => '%s answered to the island and was never stopped.',
-  'untouched' => '%s was left alone.',
-  'errand_open' => "%s's errand was never finished."
+  'solheim' => {
+    'beaten' => "Ingrid Solheim was put down and taken to the brig. Her chain never went round the Orme's wheel.",
+    'wronged' => "Ingrid Solheim was locked up for something she never did. Her only mistake was the Skerry's alarm.",
+    'handed_cultist' => "Ingrid Solheim took the Skerry's recorder off the ship and climbed the Door steps to watch.",
+    'helped_innocent' => "Ingrid Solheim kept the Skerry's recorder by the wheel and went through it, number by number.",
+    'standing' => "Ingrid Solheim kept the Orme's wheel to the end. Nobody looked for a chain.",
+    'untouched' => "Ingrid Solheim stood her watch at the Orme's wheel and checked every number on the screen.",
+    'errand_open' => "Ingrid Solheim never got the Skerry's recorder back. She steered without it."
+  },
+  'brooks' => {
+    'beaten' => "Aaliyah Brooks ended the night in the brig, well away from the engine's trip switch.",
+    'wronged' => 'Aaliyah Brooks was locked up for something she never did. Seven people had that login.',
+    'handed_cultist' => 'Aaliyah Brooks got the engine login on paper, and the engine answered to her. Then she walked up to the Door.',
+    'helped_innocent' => 'Aaliyah Brooks got her printout and swore nobody would share the engine login again.',
+    'standing' => 'Aaliyah Brooks kept the engine-room door to the end. Nobody asked what she meant to do in there.',
+    'untouched' => "Aaliyah Brooks minded the Orme's engine and complained about the shared login to anyone who would listen.",
+    'errand_open' => 'Aaliyah Brooks never got the 08:40 email on paper. It stayed in her inbox.'
+  },
+  'bell' => {
+    'beaten' => 'Dr Marcus Bell was knocked down and held in the brig. No false ranges reached the bridge from him.',
+    'wronged' => "Dr Marcus Bell was locked up for something he never did. He still didn't trust that chart.",
+    'handed_cultist' => 'Dr Marcus Bell got his survey stick back, fed his ranges to the sonar, and went to stand on the Door steps.',
+    'helped_innocent' => "Dr Marcus Bell checked the charterer's chart against his own ranges, line by line.",
+    'standing' => 'Dr Marcus Bell called depths to the bridge to the end. Nobody checked his numbers.',
+    'untouched' => 'Dr Marcus Bell called a depth every half minute and never lost count.',
+    'errand_open' => "Dr Marcus Bell's survey stick never came back to him. He called the depths from memory."
+  },
+  'ito' => {
+    'beaten' => "Jun Ito was put in the brig. Nobody jammed the Orme's radio.",
+    'wronged' => "Jun Ito was locked up for something he never did. He'd only been calling his daughter.",
+    'handed_cultist' => 'Jun Ito got his spare handset and sounded the horn for them. Then he walked up the Door steps.',
+    'helped_innocent' => 'Jun Ito kept the spare handset at the set and talked to Hana without missing a call.',
+    'standing' => 'Jun Ito kept the radio to the end. Nobody listened to what he sent.',
+    'untouched' => 'Jun Ito answered every call that came in, and rang Hana when he could.',
+    'errand_open' => "Jun Ito's spare handset never reached him. He never left the set."
+  },
+  'karimi' => {
+    'beaten' => 'Hamid Karimi spent the night in the brig. His lamp showed nobody where to climb aboard.',
+    'wronged' => "Hamid Karimi was locked up for something he never did. He'd only dreamed the city, like thousands of others.",
+    'handed_cultist' => 'Hamid Karimi got his signal lamp and flashed it at the city three times. Then he went up to the square.',
+    'helped_innocent' => 'Hamid Karimi hung his lamp at the lookout and watched the water.',
+    'standing' => 'Hamid Karimi kept the lookout to the end. Nobody asked who he was watching for.',
+    'untouched' => 'Hamid Karimi kept the lookout and called out everything he saw.',
+    'errand_open' => 'Hamid Karimi never got his signal lamp. He kept the lookout by eye.'
+  }
 }
 
 v_case = {
@@ -312,7 +351,7 @@ v_case = {
       'hearsay' => v_cards.map do |subj, sl, teller|
         said = {
           'hs_brooks_p' => ['Aaliyah answered an email at breakfast and hid the screen.', 'Aaliyah took an email straight up to the captain.'],
-          'hs_karimi_k' => ['Hamid packed a map of this basin before we ever saw it.', 'Hamid packed wet clothes and a torch. Nothing else.'],
+          'hs_karimi_k' => ["I saw a map in Hamid's bag. It looked like this basin.",'Hamid packed wet clothes and a torch. Nothing else.'],
           'hs_bell_p' => ["Bell's laptop was sending all morning. Light never stopped.", "Bell's laptop sat idle all morning. Not one blink."],
           'hs_solheim_k' => ["Ingrid had a map of this basin on the Skerry's chart table.", "I watched Ingrid pack. Clothes and a torch, that's it."],
           'hs_ito_p' => ['Jun was on the radio at dawn, reading out our position.', 'Jun was on the radio at dawn, talking to a little girl.'],
@@ -350,8 +389,7 @@ v_case = {
       # The server unlocks run_deck at the stamp; this tells the browser, so the door opens without a reload.
       'onGoBelow' => { 'always' => [{ 'type' => 'unlock_door', 'room_id' => 'run_deck' }] },
       'finaleGlobals' => { 'rlyeh_grade' => 'grade', 'rlyeh_lost_ids' => 'lost_ids', 'r_wronged_n' => 'wronged', 'r_standing_n' => 'standing' },
-      # Placeholder lines: C3 writes the 35 lines; C4 pastes them in.
-      'credits' => v_s.to_h { |s| [s, v_outcomes.to_h { |o| [o, format(v_credit.fetch(o), v_first[s])] }] }
+      'credits' => v_s.to_h { |s| [s, v_outcomes.to_h { |o| [o, v_credit.fetch(s).fetch(o)] }] }
     }
   }
 }
