@@ -443,3 +443,16 @@ test('on a phone the key counts only once its sheet is open, even before the boa
     assert.equal(cb.keyVisible(win), true);
     document.body.classList.remove('hud-compact');
 });
+
+test('a key sheet counts as it opens, however soon it is shut; not once the steps are settled', () => {
+    reset();
+    cb.noteKeyShown(win);
+    assert.equal(g().engine_tutorial_cb_key, true, 'no poll needed');
+    reset();
+    cb.markDeclined(win);
+    cb.noteKeyShown(win);
+    assert.equal(g().engine_tutorial_cb_key, undefined);
+    reset({ social: {} });
+    cb.noteKeyShown(win);
+    assert.equal(g().engine_tutorial_cb_key, undefined, 'no config: nothing written');
+});

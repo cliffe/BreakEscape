@@ -202,6 +202,11 @@ export function keyVisible(w = win(), scenario = w?.gameScenario) {
     return !!doc.querySelector('[data-control="key-sheet"][aria-expanded="true"]');
 }
 
+/** Called by the icon board as its key sheet opens: a sheet shut again before the next poll still counts. */
+export function noteKeyShown(w = win()) {
+    if (casebookConfig(w?.gameScenario) && !isSettled(w)) setFlag(w, FLAGS.key);
+}
+
 export function heldClues(w, cfg) {
     const g = globalsOf(w) || {};
     return (cfg?.clueFacts || []).filter((f) => g[`se_intel_${f}`] === true);
@@ -351,7 +356,7 @@ export function buildSteps(cfg, { tap = false, compact = false, w = win() } = {}
 
 const api = {
     STEP_IDS, FLAGS, DEFAULT_WORDS, casebookConfig, openNow, inTutorialScene, keyVisible, heldClues,
-    startTracker, planRun, isSettled, markStarted, markDone, markDeclined, resetProgress, targetFor, buildSteps
+    noteKeyShown, startTracker, planRun, isSettled, markStarted, markDone, markDeclined, resetProgress, targetFor, buildSteps
 };
 
 if (typeof window !== 'undefined') window.tutorialCasebook = api;

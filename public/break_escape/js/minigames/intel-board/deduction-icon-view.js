@@ -180,7 +180,11 @@ function keySection(ib, st, handlers, rerender) {
     const bar = h('button', { type: 'button', class: 'ded-keybar', 'data-control': 'key-sheet', 'aria-expanded': String(st.keyOpen), 'aria-label': ib.keyHeading },
         h('span', { class: 'ded-keybar-word', text: ib.keyHeading }),
         lines.map((l) => (okIcon(l.icon) ? pic(l.icon, 'ded-keybadge') : null)));
-    bar.addEventListener('click', () => { st.keyOpen = !st.keyOpen; rerender(); });
+    bar.addEventListener('click', () => {
+        st.keyOpen = !st.keyOpen;
+        if (st.keyOpen) globalThis.window?.tutorialCasebook?.noteKeyShown?.();
+        rerender();
+    });
     const head = h('div', { class: 'ded-key-head' }, h('h3', { class: 'ded-h ded-key-title', text: ib.keyHeading }));
     if (ib.tip.enabled && (ib.tip.seen || st.tipShown)) {
         const bulb = h('button', { type: 'button', class: `ded-bulb${ib.tip.seen || st.tipShown ? ' is-lit' : ''}`, 'data-control': 'tip-toggle', 'aria-expanded': String(st.tipOpen), 'aria-label': ib.tip.text, title: ib.tip.text },
