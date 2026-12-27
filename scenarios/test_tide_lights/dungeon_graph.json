@@ -1,0 +1,42 @@
+{
+  "scenario": "test_tide_lights",
+  "start_room": "tl_foyer",
+  "nodes": [
+    {
+      "id": "door_tl_corridor",
+      "label": "Staff corridor<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "tl_corridor",
+      "label": "Staff corridor",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "tl_foyer",
+      "label": "Foyer",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "tl_hall",
+      "label": "Hall",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "door_tl_corridor",
+      "to": "tl_corridor",
+      "soft": false
+    },
+    {
+      "from": "tl_foyer",
+      "to": "tl_hall",
+      "soft": false
+    }
+  ]
+}

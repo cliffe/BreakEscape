@@ -1,0 +1,25 @@
+{
+  "scenario": "test_tide_caller",
+  "start_room": "tc_foyer",
+  "nodes": [
+    {
+      "id": "tc_foyer",
+      "label": "Foyer",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "tc_hall",
+      "label": "Hall",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "tc_foyer",
+      "to": "tc_hall",
+      "soft": false
+    }
+  ]
+}

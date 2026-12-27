@@ -9245,6 +9245,14 @@
     "tp_wrona"
    ]
   },
+  "test_tide_caller": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "tc_caller",
+    "tc_steward"
+   ]
+  },
   "test_tide_deep": {
    "fightDifficulty": "standard",
    "hostile": {
@@ -9340,6 +9348,27 @@
     "ded_pq_vale"
    ]
   },
+  "test_tide_guest": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "tg_barman",
+    "tg_handler",
+    "tg_penrose",
+    "tg_penrose_hurt",
+    "tg_penrose_in",
+    "tg_townsman_a",
+    "tg_townsman_b"
+   ]
+  },
+  "test_tide_lights": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "tl_guest",
+    "tl_steward"
+   ]
+  },
   "test_tide_queue": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -9383,6 +9412,42 @@
     "tro_eve",
     "tro_fay",
     "tro_gus"
+   ]
+  },
+  "test_tide_sleepwalker": {
+   "fightDifficulty": "standard",
+   "hostile": {
+    "sw_beast": {
+     "chaseSpeed": 75,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 600,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": "slugger",
+     "maxHP": 16,
+     "currentHP": 16,
+     "startHP": null,
+     "attackDamage": 3,
+     "attackRange": 32,
+     "attackCooldown": 2600,
+     "attackDamageResolved": 3,
+     "bystander": false,
+     "poise": 30,
+     "staggerMs": 1000,
+     "guardReactivity": 0,
+     "guardBreakAt": 30,
+     "restMs": 950,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    }
+   },
+   "defaultNpcs": [
+    "sw_handler",
+    "sw_walker"
    ]
   },
   "test_tide_talk_close": {
