@@ -106,7 +106,9 @@ def load_valid_item_types(base_dir)
   types = Dir.glob(File.join(assets_dir, '*.png')).map do |f|
     File.basename(f, '.png')
   end
-  Set.new(types)
+  # Object pictures a held art set loads from its own objects/ folder (systems/art-sets.js)
+  held = art_sets_loader_source(base_dir).scan(%r{\bimage\(\s*'([^']+)'\s*,\s*'[^']*/objects/[^']+\.png'}).flatten
+  Set.new(types + held)
 end
 
 # Load valid room types from the engine's room map registry. A room's "type" is the key the engine
