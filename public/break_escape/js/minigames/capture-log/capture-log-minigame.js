@@ -191,6 +191,7 @@ export function ensureListening() {
 // ---- returning to the device --------------------------------------------------------------
 
 let armed = null; // { handler, dispatcher }
+let leftFrom = null; // { holderId, key, top }: the row last opened and the list's scroll then
 
 export function disarmReturn() {
     if (!armed) return;
@@ -221,7 +222,7 @@ export function armReturn(holderId) {
             if (!armed || armed.handler !== handler) return;
             if (MinigameFramework.currentMinigame || win().pendingContainerReturn) return; // stays armed
             disarmReturn();
-            reopenCaptureLog(holderId);
+            returnToCaptureLog(holderId);
         }, 0);
     };
     armed = { handler, dispatcher };
@@ -236,6 +237,14 @@ export function reopenCaptureLog(holderId) {
     const holder = findHolder(holderId);
     if (!holder) return false;
     startCaptureLog(holder);
+    return true;
+}
+
+/** Back from a screen a row opened: the device again, at that row and scroll position. */
+export function returnToCaptureLog(holderId) {
+    const place = leftFrom?.holderId === holderId ? leftFrom : null;
+    if (!reopenCaptureLog(holderId)) return false;
+    if (place) openScene?.showPlace(place);
     return true;
 }
 
@@ -397,6 +406,10 @@ export class CaptureLogMinigame extends MinigameScene {
             .map((r) => r.key));
         this.timedIds = allRows(sections).filter((r) => r.timed && r.entry?.id).map((r) => r.entry.id);
         this.tokenSig = this.timedIds.map((id) => `${id}:${tokenStep(keyringAnswer()?.tokenSecondsLeft?.(id))}`).join('|');
+        // Emptying the list drops its scroll and the focused row: both are put back below
+        const top = this.root.scrollTop;
+        const focusKey = this.root.contains(document.activeElement)
+            ? document.activeElement.closest('[data-key]')?.dataset.key : null;
         this.root.textContent = '';
 
         const reveal = capturesReveal(social());
@@ -437,7 +450,7 @@ export class CaptureLogMinigame extends MinigameScene {
             this.root.appendChild(el('p', 'capture-log-empty', 'Put a device or a page to work, then look here again.'));
         }
 
-        this.updateMoreCue?.();
+        this.showPlace({ key: focusKey, top });
         if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => this.updateMoreCue());
 
         // A row is new until the device has been opened with it listed. Only the rows that read
@@ -449,6 +462,14 @@ export class CaptureLogMinigame extends MinigameScene {
             refreshInventoryTray();
             window.stateSync?.sync?.(); // saved now, so a reload straight after keeps them seen
         }
+    }
+
+    /** Focus the row with this key, if it is still listed, and scroll the list to `top`. */
+    showPlace({ key, top }) {
+        const row = key ? [...this.root.querySelectorAll('[data-key]')].find((n) => n.dataset.key === key) : null;
+        row?.querySelector('button')?.focus({ preventScroll: true });
+        this.root.scrollTop = top || 0;
+        this.updateMoreCue?.();
     }
 
     itemRow(row, line, onClick) {
@@ -471,6 +492,7 @@ export class CaptureLogMinigame extends MinigameScene {
             // A listener armed by an earlier row (a refused unlock that opened nothing) is
             // dropped, so only the click that arms one is returned from.
             disarmReturn();
+            leftFrom = { holderId: this.holderId, key: row.key, top: this.root.scrollTop };
             onClick();
         });
         li.appendChild(button);
@@ -478,7 +500,7 @@ export class CaptureLogMinigame extends MinigameScene {
     }
 
     sessionRow(row) {
-        const returnTo = () => reopenCaptureLog(this.holderId);
+        const returnTo = () => returnToCaptureLog(this.holderId);
         if (row.kind === 'link') {
             return this.itemRow(row, row.line, () => {
                 const links = win().networkLinks;

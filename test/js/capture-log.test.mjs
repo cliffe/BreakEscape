@@ -908,6 +908,36 @@ test('fix3 33: a text reader opened from a finding gets "< Capture log" and its 
     while (MF.currentMinigame) MF.endMinigame(false, null);
 });
 
+test('back from a finding: the same scroll position and row, with focus, also after a redraw', async () => {
+    reset();
+    window.handleObjectInteraction = () => MF.startMinigame('reader', null, {});
+    await add(HOLDER); await add(FINDING);
+    await openDevice();
+    const row = () => device().root.querySelector('[data-key="item:cable_capture"] button');
+    device().root.scrollTop = 149;
+    row().click();
+    MF.endMinigame(false, null);
+    window.eventDispatcher.emit('minigame_completed', { minigameName: 'Reader' });
+    await until(() => device());
+    assert.equal(device().root.scrollTop, 149);
+    assert.equal(document.activeElement, row(), 'focus is on the row that was opened');
+    // jsdom keeps scrollTop when the list is emptied; a browser drops it to 0
+    const root = device().root;
+    let top = 149;
+    const text = Object.getOwnPropertyDescriptor(window.Node.prototype, 'textContent');
+    Object.defineProperty(root, 'scrollTop', { get: () => top, set: (v) => { top = v; }, configurable: true });
+    Object.defineProperty(root, 'textContent', { get: () => text.get.call(root), set: (v) => { top = 0; text.set.call(root, v); }, configurable: true });
+    device().redraw();
+    assert.equal(root.scrollTop, 149, 'a redraw keeps the scroll');
+    assert.equal(document.activeElement, row(), 'and the focused row');
+    // An ordinary open starts at the top
+    MF.endMinigame(false, null);
+    log.reopenCaptureLog('capture_log');
+    assert.equal(device().root.scrollTop || 0, 0);
+    assert.notEqual(document.activeElement, row());
+    while (MF.currentMinigame) MF.endMinigame(false, null);
+});
+
 test('m3: a finding whose reader opens after a server check is still dressed', async () => {
     reset();
     class SlowReader extends MinigameScene {
