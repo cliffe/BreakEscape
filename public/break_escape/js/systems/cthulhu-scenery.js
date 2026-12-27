@@ -324,14 +324,14 @@ export function skyAt(dy, s = 1) {
  * where the lintel stubs do not cover it (surfacing, sinking). spans: picture [x0, x1) runs; top: the screen row of
  * picture row 0; left: the screen x of picture x 0.
  */
-export function maskWingTops(g, { left, top, lineY, spans = [[39, 178], [504, 642]], depth = 14 }) {
+export function maskWingTops(g, { left, top, lineY, spans = [[39, 178], [504, 642]], depth = 14, s = 1 }) {
     for (const [a, b] of spans) {
         for (let x = a - (a % 2); x < b; x += 2) {
             const d = 2 + 2 * Math.floor(hash(x >> 1, 57) * hash(x >> 3, 58) * depth / 2 + (hash(x >> 2, 59) > 0.8 ? 3 : 0));
             for (let yy = 0; yy < d; yy += 2) {
-                const y = top + yy;
-                if (y >= lineY - 4) break;
-                g.fillStyle(skyAt(lineY - y), 1); g.fillRect(left + x, y, 2, 2);
+                const y = top + yy * s;
+                if (y >= lineY - 4 * s) break;
+                g.fillStyle(skyAt(lineY - y, s), 1); g.fillRect(left + x * s, y, 2 * s, 2 * s);
             }
         }
     }

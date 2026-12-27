@@ -574,6 +574,8 @@ export function createCthulhuView(scene, cfg, opts = {}) {
             for (const img of riseLayer.imgs) { img.setPosition(left, lineY - r * sc); img.setCrop(0, 0, PICTURE.w, r); img.setVisible(r > 0); }
             const fg = riseLayer.fg; fg.clear();
             if (riseLayer.imgs.length === 0 && r > 0) { fg.fillStyle(C.silhouette, 1); fg.fillEllipse(vw / 2, lineY - r * sc / 2, 260 * sc, r * sc); }
+            // His wings' flat top edge (picture row 0), torn by sky painted over it: no stone over his head here.
+            if (riseLayer.imgs.length > 0 && r > 0) maskWingTops(fg, { left, top: lineY - r * sc, lineY, s: sc, depth: 52 });
             const inner = SCENERY.pillar.inner * sc;
             drawFoam(fg, left + inner, left + PICTURE.w * sc - inner, lineY, now(), { reduced, s: sc });
         },
