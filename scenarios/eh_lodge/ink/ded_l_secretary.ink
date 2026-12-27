@@ -177,14 +177,14 @@ Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen in the foye
 -> topics
 
 = topics
-* {not siobhan_night_heard and not ded_l_secretary_cold and not siobhan_went_cold} [Busy night for the office?] -> siobhan_talk_night
-+ {hearsay_dealt and not se_intel_lodge_hs_siobhan_menon_deepone and not ded_l_secretary_cold and not siobhan_went_cold and not ded_l_secretary_menon_refused} [Who moderates the forum?] -> siobhan_menon
-+ {hearsay_dealt and not se_intel_lodge_hs_siobhan_oduya_deepone and not ded_l_secretary_cold and not siobhan_went_cold and not ded_l_secretary_oduya_refused} [Does anyone share the forum login?] -> siobhan_oduya
-+ {lodge_door_log_tried and not lodge_door_log_done and lodge_card_copier_held and siobhan_night_heard and not lodge_siobhan_clone_done and not siobhan_clone_shown and not ded_l_secretary_cold and not siobhan_went_cold} [The office reader says my card isn't enrolled. Could I borrow yours for a second?] -> siobhan_trick
-* {not siobhan_reuse_heard and not ded_l_secretary_cold and not siobhan_went_cold} [Do people here reuse passwords?] -> siobhan_reuse
-+ [Can you reset someone's password?] -> siobhan_reset
-+ [Where is the door controller?] -> siobhan_doorctl
-+ [I'll let you get back to it.] -> siobhan_leave
+* {not siobhan_night_heard and not ded_l_secretary_cold and not siobhan_went_cold} [Busy night for the office? #kind:ask] -> siobhan_talk_night
++ {hearsay_dealt and not se_intel_lodge_hs_siobhan_menon_deepone and not ded_l_secretary_cold and not siobhan_went_cold and not ded_l_secretary_menon_refused} [Who moderates the forum? #kind:ask] -> siobhan_menon
++ {hearsay_dealt and not se_intel_lodge_hs_siobhan_oduya_deepone and not ded_l_secretary_cold and not siobhan_went_cold and not ded_l_secretary_oduya_refused} [Does anyone share the forum login? #kind:ask] -> siobhan_oduya
++ {lodge_door_log_tried and not lodge_door_log_done and lodge_card_copier_held and siobhan_night_heard and not lodge_siobhan_clone_done and not siobhan_clone_shown and not ded_l_secretary_cold and not siobhan_went_cold} [The office reader says my card isn't enrolled. Could I borrow yours for a second? #kind:trick] -> siobhan_trick
+* {not siobhan_reuse_heard and not ded_l_secretary_cold and not siobhan_went_cold} [Do people here reuse passwords? #kind:ask] -> siobhan_reuse
++ [Can you reset someone's password? #kind:ask] -> siobhan_reset
++ [Where is the door controller? #kind:ask] -> siobhan_doorctl
++ [I'll let you get back to it. #kind:leave] -> siobhan_leave
 
 === siobhan_talk_night ===
 ~ siobhan_night_heard = true
@@ -225,8 +225,8 @@ Siobhan Doyle: A login should be boring. Nobody here picks a good one.
 
 === siobhan_menon_price ===
 Siobhan Doyle: I don't talk about members' accounts with people I've only just met.
-+ [Not yet.] -> hub.topics
-+ [Ask anyway (risk: refused for the night, and trust drops).] -> siobhan_menon_push
++ [Not yet. #kind:say] -> hub.topics
++ [Ask anyway (risk: refused for the night, and trust drops). #kind:ask] -> siobhan_menon_push
 
 === siobhan_menon_push ===
 // The roll was rendered once at game creation; the gap between influence and the +5 price sets the odds.
@@ -270,8 +270,8 @@ Siobhan Doyle: A shared login means nobody knows who wrote what. That's exactly 
 
 === siobhan_oduya_price ===
 Siobhan Doyle: I don't talk about members' accounts with people I've only just met.
-+ [Not yet.] -> hub.topics
-+ [Ask anyway (risk: refused for the night, and trust drops).] -> siobhan_oduya_push
++ [Not yet. #kind:say] -> hub.topics
++ [Ask anyway (risk: refused for the night, and trust drops). #kind:ask] -> siobhan_oduya_push
 
 === siobhan_oduya_push ===
 // The roll was rendered once at game creation; the gap between influence and the +5 price sets the odds.
@@ -299,8 +299,8 @@ Siobhan Doyle: All right. Just this once. #delivery: reluctant
 
 === siobhan_trick_price ===
 Siobhan Doyle: I don't lend my badge to people I've only just met. #delivery: wary
-+ [Not yet.] -> hub.topics
-+ [Try anyway (risk: refused for the night, and trust drops).] -> siobhan_trick_push
++ [Not yet. #kind:say] -> hub.topics
++ [Try anyway (risk: refused for the night, and trust drops). #kind:trick] -> siobhan_trick_push
 
 === siobhan_trick_push ===
 { lodge_push_secretary_trick <= push_odds(5 - ded_l_secretary_influence): -> siobhan_trick_push_ok }

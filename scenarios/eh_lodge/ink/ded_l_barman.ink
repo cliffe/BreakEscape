@@ -153,20 +153,20 @@ Kwame Mensah: Get me back into it and I'll go through lost property with you, an
 -> topics
 
 = topics
-+ {not kwame_talk_bar_done and kwame_core() < 6} [Busy night?] -> kwame_talk_bar
-* {kwame_talk_bar_done and not kwame_regulars_heard and kwame_core() < 6} [You must hear a lot behind the bar.] -> kwame_regulars
-* {kwame_regulars_heard and not kwame_tryon_heard and kwame_core() < 6} [Anyone ever try it on with you?] -> kwame_tryon
-+ {(pq_ded_l_barman_tool or pq_ded_l_barman_handed) and not se_intel_lodge_hs_kwame_wrona_terrace} [Who was on the terrace when the tide bell went?] -> kwame_terrace
-+ [Anything here worth a closer look?] -> kwame_glasses
-* {not kwame_till_asked} [What about the till?] -> kwame_till
-* {not kwame_printout_asked} [What do you print at shift change?] -> kwame_printout
-+ {(pq_ded_l_barman_tool or pq_ded_l_barman_handed) and not (kwame_lp_quayle and kwame_lp_menon and kwame_lp_oduya and kwame_lp_wrona and kwame_lp_hargreaves and kwame_lp_siobhan)} [Has anything been handed in?] -> kwame_lost_property
-+ {pq_ded_l_barman_ready and not pq_ded_l_barman_handed} [I've got you back into the till.] -> kwame_hand_over
-* {not ded_l_barman_kind_given and kwame_core() + kwame_chat_shown() < 6} [Thanks for keeping everyone's glass full.] -> kwame_kind
++ {not kwame_talk_bar_done and kwame_core() < 6} [Busy night? #kind:ask] -> kwame_talk_bar
+* {kwame_talk_bar_done and not kwame_regulars_heard and kwame_core() < 6} [You must hear a lot behind the bar. #kind:ask] -> kwame_regulars
+* {kwame_regulars_heard and not kwame_tryon_heard and kwame_core() < 6} [Anyone ever try it on with you? #kind:ask] -> kwame_tryon
++ {(pq_ded_l_barman_tool or pq_ded_l_barman_handed) and not se_intel_lodge_hs_kwame_wrona_terrace} [Who was on the terrace when the tide bell went? #kind:ask] -> kwame_terrace
++ [Anything here worth a closer look? #kind:ask] -> kwame_glasses
+* {not kwame_till_asked} [What about the till? #kind:ask] -> kwame_till
+* {not kwame_printout_asked} [What do you print at shift change? #kind:ask] -> kwame_printout
++ {(pq_ded_l_barman_tool or pq_ded_l_barman_handed) and not (kwame_lp_quayle and kwame_lp_menon and kwame_lp_oduya and kwame_lp_wrona and kwame_lp_hargreaves and kwame_lp_siobhan)} [Has anything been handed in? #kind:ask] -> kwame_lost_property
++ {pq_ded_l_barman_ready and not pq_ded_l_barman_handed} [I've got you back into the till. #kind:help] -> kwame_hand_over
+* {not ded_l_barman_kind_given and kwame_core() + kwame_chat_shown() < 6} [Thanks for keeping everyone's glass full. #kind:say] -> kwame_kind
 // Hidden while no stance is known (slow or failed fetch) and the claim is not yet given: the push pays in the dealt
 // claim, so it waits for a talk where the claim can be given. No influence is spent and no false "that's all" is said.
-+ {not ded_l_barman_reported and (hearsay_dealt or se_intel_lodge_hs_kwame_quayle_vestry)} [Come on, Kwame. Who's been acting strangely?] -> kwame_press_ask
-+ [I'll leave you to it.] -> kwame_leave
++ {not ded_l_barman_reported and (hearsay_dealt or se_intel_lodge_hs_kwame_quayle_vestry)} [Come on, Kwame. Who's been acting strangely? #kind:ask] -> kwame_press_ask
++ [I'll leave you to it. #kind:leave] -> kwame_leave
 
 // Choice-list length (owner, 27 Dec): about six on show. Small talk (the first "Busy night?", regulars, try-on) and the
 // thanks line make way while the useful choices already fill the menu; they come back as those retire.
@@ -228,8 +228,8 @@ Kwame Mensah: The till admin record. I print it when the shift changes. The pass
     Kwame Mensah: Still heaving in here.
 }
 ~ kwame_offer_seen = true
-* [(Cover story) I'm from the alarm firm. Did our engineer leave anything behind after the test?] -> kwame_cover_story
-+ [Just a drink, thanks.]
+* [(Cover story) I'm from the alarm firm. Did our engineer leave anything behind after the test? #kind:trick] -> kwame_cover_story
++ [Just a drink, thanks. #kind:say]
     ~ kwame_offer_passed = true
     Kwame Mensah: Coming up.
     -> kwame_glasses_offers
@@ -282,8 +282,8 @@ Kwame Mensah: Whatever's on them is from tonight. I polish the lot at closing, n
 -> hub.topics
 
 === kwame_glasses_more ===
-+ [Ravi carries nothing in that laptop bag but cables.] -> kwame_trick
-+ [Right. Thanks.] -> hub.topics
++ [Ravi carries nothing in that laptop bag but cables. #kind:trick] -> kwame_trick
++ [Right. Thanks. #kind:say] -> hub.topics
 
 === kwame_kind ===
 ~ ded_l_barman_kind_given = true
@@ -308,8 +308,8 @@ Kwame Mensah: Whatever's on them is from tonight. I polish the lot at closing, n
 - else:
     Kwame Mensah: I pour drinks. I don't tell tales. Lean on me and I'll stop being friendly.
 }
-+ [Not yet. Forget I asked.] -> kwame_press_off
-+ [Someone here isn't what they seem. Help me.] -> kwame_press
++ [Not yet. Forget I asked. #kind:say] -> kwame_press_off
++ [Someone here isn't what they seem. Help me. #kind:ask] -> kwame_press
 
 === kwame_press_off ===
 Kwame Mensah: Forgotten already.
@@ -353,8 +353,8 @@ Kwame Mensah: Forgotten already.
 
 === kwame_trick_price ===
 Kwame Mensah: Funny thing to tell a barman. Why do you care what's in Ravi's bag?
-+ [Not yet.] -> hub.topics
-+ [Try anyway (risk: refused for the night, and trust drops).] -> kwame_trick_push
++ [Not yet. #kind:say] -> hub.topics
++ [Try anyway (risk: refused for the night, and trust drops). #kind:trick] -> kwame_trick_push
 
 === kwame_trick_push ===
 // The roll was rendered once at game creation; the gap between influence and the +10 price sets the odds.
@@ -398,13 +398,13 @@ Kwame Mensah: Lost property lives under the bar. Whose?
 -> kwame_lp_menu
 
 === kwame_lp_menu ===
-+ [Never mind.] -> hub.topics
-* {not kwame_lp_quayle} [Anything of Professor Quayle's?] -> kwame_lp_quayle_give
-* {not kwame_lp_menon} [Anything of Ravi Menon's?] -> kwame_lp_menon_give
-* {not kwame_lp_oduya} [Anything of Delphine Oduya's?] -> kwame_lp_oduya_give
-* {not kwame_lp_wrona} [Anything of Tomasz Wrona's?] -> kwame_lp_wrona_give
-* {not kwame_lp_hargreaves} [Anything of Mei Lin Hargreaves's?] -> kwame_lp_hargreaves_give
-* {not kwame_lp_siobhan} [Anything of Siobhan Doyle's?] -> kwame_lp_siobhan_give
++ [Never mind. #kind:say] -> hub.topics
+* {not kwame_lp_quayle} [Anything of Professor Quayle's? #kind:ask] -> kwame_lp_quayle_give
+* {not kwame_lp_menon} [Anything of Ravi Menon's? #kind:ask] -> kwame_lp_menon_give
+* {not kwame_lp_oduya} [Anything of Delphine Oduya's? #kind:ask] -> kwame_lp_oduya_give
+* {not kwame_lp_wrona} [Anything of Tomasz Wrona's? #kind:ask] -> kwame_lp_wrona_give
+* {not kwame_lp_hargreaves} [Anything of Mei Lin Hargreaves's? #kind:ask] -> kwame_lp_hargreaves_give
+* {not kwame_lp_siobhan} [Anything of Siobhan Doyle's? #kind:ask] -> kwame_lp_siobhan_give
 
 === kwame_lp_quayle_give ===
 ~ kwame_lp_quayle = true

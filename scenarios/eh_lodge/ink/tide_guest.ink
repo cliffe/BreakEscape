@@ -37,26 +37,26 @@ Mrs Tregear: It's signed J. Trevail, the boatman.
 
 === choices ===
 { tide_guest_cost && not tide_guest_left: -> late }
-* [Who brought you the note?]
+* [Who brought you the note? #kind:ask]
     Mrs Tregear: It was under my door. I never saw who left it.
     -> choices
-* {not asked_alone} [Why would a boatman want you on your own?]
+* {not asked_alone} [Why would a boatman want you on your own? #kind:ask]
     ~ asked_alone = true
     Mrs Tregear: I don't know. Maybe he doesn't want a fuss.
     Mrs Tregear: Though a boat in trouble is a fuss already, isn't it?
     -> choices
-* {not asked_rush} [If her boat's in trouble, why not ring the coastguard?]
+* {not asked_rush} [If her boat's in trouble, why not ring the coastguard? #kind:ask]
     ~ asked_rush = true
     Mrs Tregear: It said now, and I didn't stop to think.
     Mrs Tregear: The coastguard would be far quicker than me, wouldn't they?
     -> choices
-+ {asked_alone && asked_rush} [Alone, in a rush, tell nobody. That's a trap. Ring your sister.]
++ {asked_alone && asked_rush} [Alone, in a rush, tell nobody. That's a trap. Ring your sister. #kind:say]
     -> talked_down
-+ [Don't be daft. Get back inside.]
++ [Don't be daft. Get back inside. #kind:say]
     -> pushed_back
-+ [It's your sister. You'd better go.]
++ [It's your sister. You'd better go. #kind:say]
     -> let_go
-+ [I'll leave you to think.]
++ [I'll leave you to think. #kind:leave]
     Mrs Tregear: All right. Don't be long, though.
     -> END
 

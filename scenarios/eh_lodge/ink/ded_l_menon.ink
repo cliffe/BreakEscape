@@ -143,9 +143,9 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 ~ pq_ded_l_menon_taken = true
 Ravi Menon: Can I grab you a sec? The laptop's locked me out, and my slides are on a stick in the bag. I've lost the bag key.
 Ravi Menon: Could you get the stick out? #set_global:pq_ded_l_menon_taken:true
-* [Yes, I'll get it.]
+* [Yes, I'll get it. #kind:help]
     Ravi Menon: Brilliant, thank you.
-* [I'll see what I can do.]
+* [I'll see what I can do. #kind:help]
     Ravi Menon: No rush. Whenever you get a minute.
 -
 { ded_l_menon_cascade_heard and not menon_cascade_noted and not ded_l_menon_burned: -> hub }
@@ -273,16 +273,16 @@ Ravi Menon: Could you get the stick out? #set_global:pq_ded_l_menon_taken:true
 -> topics
 
 = topics
-* {not menon_lecture_heard and not ded_l_menon_cold and not menon_went_cold and menon_core() < 6} [How's the lecture going, from back here?] -> menon_talk_lecture
-* {not menon_site_heard and menon_lecture_heard and not ded_l_menon_cold and not menon_went_cold and menon_core() < 6} [You run the Athenaeum's website?] -> menon_talk_site
-* {not menon_doors_heard and menon_lecture_heard and menon_site_heard and not ded_l_menon_cold and not menon_went_cold and menon_core() < 6} [Did you put in the door system too?] -> menon_talk_doors
-+ {not se_intel_lodge_menon_online and not ded_l_menon_cold and not menon_went_cold and not ded_l_menon_show_refused} [Can I see how the forum works behind the scenes?] -> menon_show
-+ {hearsay_dealt and not menon_ask_shut and not se_intel_lodge_hs_menon_wrona_flask and not ded_l_menon_cold and not menon_went_cold and not ded_l_menon_gossip_refused} [Who here likes a drink on the quiet?] -> menon_gossip
-+ {ded_l_menon_questions > 0 and not menon_ask_shut and not ded_l_menon_cold and not menon_went_cold and not pq_finale and menon_ask_open()} [What do you make of the other members?] -> menon_ask_about
-* {not menon_bag_asked and menon_lecture_heard and menon_site_heard and menon_doors_heard and not ded_l_menon_cold and not menon_went_cold and menon_core() < 6} [What's in the laptop bag?] -> menon_bag
-+ {pq_ded_l_menon_ready and pq_ded_l_menon_taken and not pq_ded_l_menon_handed and not menon_done()} [I have your stick.] -> menon_hand_over
-* {pq_ded_l_menon_early and pq_ded_l_menon_taken and not pq_ded_l_menon_handed and not menon_done()} [I have your stick.] -> menon_early
-+ [I'll let you get on.] -> menon_leave
+* {not menon_lecture_heard and not ded_l_menon_cold and not menon_went_cold and menon_core() < 6} [How's the lecture going, from back here? #kind:ask] -> menon_talk_lecture
+* {not menon_site_heard and menon_lecture_heard and not ded_l_menon_cold and not menon_went_cold and menon_core() < 6} [You run the Athenaeum's website? #kind:ask] -> menon_talk_site
+* {not menon_doors_heard and menon_lecture_heard and menon_site_heard and not ded_l_menon_cold and not menon_went_cold and menon_core() < 6} [Did you put in the door system too? #kind:ask] -> menon_talk_doors
++ {not se_intel_lodge_menon_online and not ded_l_menon_cold and not menon_went_cold and not ded_l_menon_show_refused} [Can I see how the forum works behind the scenes? #kind:ask] -> menon_show
++ {hearsay_dealt and not menon_ask_shut and not se_intel_lodge_hs_menon_wrona_flask and not ded_l_menon_cold and not menon_went_cold and not ded_l_menon_gossip_refused} [Who here likes a drink on the quiet? #kind:ask] -> menon_gossip
++ {ded_l_menon_questions > 0 and not menon_ask_shut and not ded_l_menon_cold and not menon_went_cold and not pq_finale and menon_ask_open()} [What do you make of the other members? #kind:ask] -> menon_ask_about
+* {not menon_bag_asked and menon_lecture_heard and menon_site_heard and menon_doors_heard and not ded_l_menon_cold and not menon_went_cold and menon_core() < 6} [What's in the laptop bag? #kind:ask] -> menon_bag
++ {pq_ded_l_menon_ready and pq_ded_l_menon_taken and not pq_ded_l_menon_handed and not menon_done()} [I have your stick. #kind:show] -> menon_hand_over
+* {pq_ded_l_menon_early and pq_ded_l_menon_taken and not pq_ded_l_menon_handed and not menon_done()} [I have your stick. #kind:show] -> menon_early
++ [I'll let you get on. #kind:leave] -> menon_leave
 
 // The settle lines (the hub's menon_done() branch, and a bark at a body search the player tapped:
 // lodge_settle_beaten / lodge_settle_wronged eventMappings). Not tunnels: a bark's lookahead stops at hub.topics.
@@ -374,8 +374,8 @@ Ravi Menon: Members, threads, a spam filter that doesn't work. It's duller than 
 
 === menon_show_price ===
 Ravi Menon: That's a big ask for someone I met an hour ago.
-+ [Not yet.] -> hub.topics
-+ [Ask anyway (risk: refused for the night, and trust drops).] -> menon_show_push
++ [Not yet. #kind:say] -> hub.topics
++ [Ask anyway (risk: refused for the night, and trust drops). #kind:ask] -> menon_show_push
 
 === menon_show_push ===
 // The roll was rendered once at game creation; the gap between influence and the +5 price sets the odds.
@@ -426,8 +426,8 @@ Ravi Menon: No. You don't get the tour any more. #delivery: cold
 
 === menon_gossip_price ===
 Ravi Menon: I don't gossip about people I've only just met.
-+ [Not yet.] -> hub.topics
-+ [Ask anyway (risk: refused for the night, and trust drops).] -> menon_gossip_push
++ [Not yet. #kind:say] -> hub.topics
++ [Ask anyway (risk: refused for the night, and trust drops). #kind:ask] -> menon_gossip_push
 
 === menon_gossip_push ===
 // The roll was rendered once at game creation; the gap between influence and the +10 price sets the odds.
@@ -588,11 +588,11 @@ Ravi Menon: Cheers. If the screen goes blue, it wasn't me. #exit_conversation
     Ravi Menon: I might go quiet on the first name, and I'll get warier with every one after. If I clam up, whoever you asked about will hear of it.
 }
 Ravi Menon: Who do you mean?
-+ [Never mind.] -> hub.topics
-* {not menon_asked_quayle and quayle_leads_left() > 0} [Harriet Quayle.] -> menon_ask_quayle
-* {not menon_asked_oduya and oduya_leads_left() > 0} [Delphine Oduya.] -> menon_ask_oduya
-* {not menon_asked_wrona and wrona_leads_left() > 0} [Tomasz Wrona.] -> menon_ask_wrona
-* {not menon_asked_hargreaves and hargreaves_leads_left() > 0} [Mei Lin Hargreaves.] -> menon_ask_hargreaves
++ [Never mind. #kind:say] -> hub.topics
+* {not menon_asked_quayle and quayle_leads_left() > 0} [Harriet Quayle. #kind:ask] -> menon_ask_quayle
+* {not menon_asked_oduya and oduya_leads_left() > 0} [Delphine Oduya. #kind:ask] -> menon_ask_oduya
+* {not menon_asked_wrona and wrona_leads_left() > 0} [Tomasz Wrona. #kind:ask] -> menon_ask_wrona
+* {not menon_asked_hargreaves and hargreaves_leads_left() > 0} [Mei Lin Hargreaves. #kind:ask] -> menon_ask_hargreaves
 
 === menon_ask_quayle ===
 ~ menon_asked_quayle = true
