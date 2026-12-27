@@ -1,12 +1,176 @@
-// Stub. A4 writes the real dialogue.
+// Colin Thwaite: angler, a regular. Lounge, by the bar; room 18.
+// Same words whoever is dealt. The only dealt text is the two rumours (hs_mark_* stances, set by the engine).
+// Quest: his key ring from the kitchen key safe (item brass_key_ring; steps colin_p, colin_r).
+
+// Server and engine globals
+VAR pq_v_colin_taken = false
+VAR pq_v_colin_handed = false
+VAR pq_v_colin_revealed = false
+VAR pq_v_colin_beaten = false
+VAR pq_v_colin_wronged = false
+VAR pq_v_colin_ready = false
+VAR pq_v_colin_early = false
+VAR pq_v_colin_refused = ""
+VAR hearsay_dealt = false
+VAR hs_mark_lorna_p = false
+VAR hs_mark_samira_r = false
+VAR se_intel_hs_lorna_p = false
+VAR se_intel_hs_samira_r = false
+
+// Story state
+VAR colin_met = false
+VAR colin_job_heard = false
+VAR colin_night_heard = false
+VAR colin_box_heard = false
+VAR colin_beaten_seen = false
+VAR colin_wronged_seen = false
+VAR colin_found_seen = false
+VAR colin_cleared_seen = false
+
+=== function colin_done() ===
+~ return pq_v_colin_beaten or pq_v_colin_wronged or pq_v_colin_revealed
+
 === start ===
-Evening. Weather is turning.
-+ [Anything I can help with?]
-    // Quest offer stub: A4 writes it.
-    Maybe later.
-    #set_global:pq_v_colin_taken:true
-    -> start
-+ [Goodbye.]
-    Right you are.
+{ colin_met: -> hub }
+~ colin_met = true
+Colin Thwaite: Evening. Colin. Room eighteen, same week every November for twenty years.
+Colin Thwaite: You couldn't do me a favour? I left my key ring at the desk and Lorna's put it in the kitchen key safe. She keeps meaning to fetch it. #set_global:pq_v_colin_taken:true
+~ pq_v_colin_taken = true
+Colin Thwaite: It's got the van and the boat shed on it. I'd like it back before the morning tide.
++ [I'll keep an eye out for it.]
+    Colin Thwaite: Good of you. I'll be here, or on the wall.
+    -> hub
++ [What's so special about the morning tide?]
+    Colin Thwaite: The bass come in on the turn. Miss it and you've driven up here for nothing.
+    -> hub
++ [I'll leave you to your pint.]
     #exit_conversation
-    -> start
+    Colin Thwaite: Right you are.
+    -> hub
+
+=== hub ===
+{ pq_v_colin_beaten and not colin_beaten_seen: -> after_beaten }
+{ pq_v_colin_wronged and not colin_wronged_seen: -> after_wronged }
+{ pq_v_colin_revealed and not colin_found_seen: -> after_found_out }
+{ pq_v_colin_handed and not pq_v_colin_revealed and not colin_cleared_seen: -> after_cleared }
+-> topics
+
+= topics
++ {pq_v_colin_beaten and not colin_beaten_seen} [It's over, Colin.] -> after_beaten
++ {pq_v_colin_wronged and not colin_wronged_seen} [I got it wrong. I'm sorry.] -> after_wronged
++ {pq_v_colin_revealed and not colin_found_seen} [I know what you are now.] -> after_found_out
++ {not colin_done() and not colin_job_heard} [Why Innsmouth, of all places?] -> job
++ {not colin_done() and not colin_night_heard} [Where were you last night?] -> night
++ {not colin_done() and not colin_box_heard} [Where do you keep your fishing gear?] -> box
++ {not colin_done() and hearsay_dealt and not se_intel_hs_lorna_p} [What do you make of Lorna?] -> rumour_lorna
++ {not colin_done() and hearsay_dealt and not se_intel_hs_samira_r} [Have you met Samira, the tour leader?] -> rumour_samira
++ {not colin_done() and pq_v_colin_taken and not pq_v_colin_handed and not pq_v_colin_ready and not pq_v_colin_early} [What was it you wanted fetching?] -> reminder
++ {not colin_done() and pq_v_colin_early and not pq_v_colin_handed} [I've got your key ring.] -> early
++ {not colin_done() and pq_v_colin_ready and not pq_v_colin_handed} [I've got your key ring.] -> hand_over
++ [I'll let you get on.]
+    #exit_conversation
+    Colin Thwaite: Mind how you go.
+    -> hub
+
+=== job ===
+~ colin_job_heard = true
+Colin Thwaite: The harbour wall. Best bass fishing on this coast in November, and nobody else wants it.
+Colin Thwaite: The town's not friendly, but the fish don't mind, and neither do I.
+-> hub.topics
+
+=== night ===
+~ colin_night_heard = true
+Colin Thwaite: In here with a pint till ten, then bed. I'm up at five for the tide.
+Colin Thwaite: Same as every night I'm here. I'm not exciting.
+-> hub.topics
+
+=== box ===
+~ colin_box_heard = true
+Colin Thwaite: Rods in the van. The tackle box lives in the laundry, it stinks the room out otherwise.
+Colin Thwaite: Padlocked. I lost a good reel in this hotel once.
+-> hub.topics
+
+=== rumour_lorna ===
+~ se_intel_hs_lorna_p = true
+Colin Thwaite: Lorna works hard, I'll give her that.
+{ hs_mark_lorna_p:
+    Colin Thwaite: The water man asked Lorna for cash, no order number. She signed anyway. #grant_fact:hs_lorna_p
+- else:
+    Colin Thwaite: The water man had an order number from head office. Lorna checked it. #grant_fact:hs_lorna_p
+}
+-> hub.topics
+
+=== rumour_samira ===
+~ se_intel_hs_samira_r = true
+Colin Thwaite: To nod to. She runs that coach party like a sergeant.
+{ hs_mark_samira_r:
+    Colin Thwaite: The maid had Samira's room open. I saw a tide table on her desk, high water ringed. #grant_fact:hs_samira_r
+- else:
+    Colin Thwaite: The maid had Samira's room open. Her tour itinerary on the desk, nothing else. #grant_fact:hs_samira_r
+}
+-> hub.topics
+
+=== reminder ===
+Colin Thwaite: My key ring. It's in the key safe in the kitchen. Van and boat shed.
+-> hub.topics
+
+=== early ===
+Narrator: Before you hand it over, take a look at Colin's tackle box and his room.
+-> hub.topics
+
+=== hand_over ===
+Colin Thwaite: That's the one. Where did you find it?
+Narrator: Once you hand it over, you can't take it back. If he's one of them, you'll have helped them.
++ [Not just yet.]
+    Colin Thwaite: Suit yourself. I'm not going anywhere.
+    -> hub.topics
++ [Here you are.] -> give
+
+=== give ===
+Narrator: You give Colin the key ring. #quest:v_colin
+{ pq_v_colin_refused != "":
+    -> refused
+}
+{ pq_v_colin_revealed:
+    -> quest_speech ->
+    ~ colin_found_seen = true
+    Colin Thwaite: You've been very helpful. More than you know.
+    -> hub.topics
+}
+~ colin_cleared_seen = true
+Colin Thwaite: Thank you. The boat shed key's the big one. If the weather turns tonight, at least I can get her out.
+Colin Thwaite: Twenty years, and nobody here has ever fetched me so much as a towel.
+-> hub.topics
+
+=== refused ===
+Narrator: That didn't go through. Try again in a moment.
+-> hub.topics
+
+=== after_cleared ===
+~ colin_cleared_seen = true
+Colin Thwaite: Keys back on my belt, thanks to you. The boat's fuelled, if anyone needs it.
+-> hub.topics
+
+=== after_found_out ===
+~ colin_found_seen = true
+Colin Thwaite: So you know. It changes nothing. The tide comes in whatever you think of me.
+-> hub.topics
+
+=== after_beaten ===
+~ colin_beaten_seen = true
+-> caught_speech ->
+Colin Thwaite: You got to me first. They'll come up the steps all the same.
+-> hub.topics
+
+=== after_wronged ===
+~ colin_wronged_seen = true
+Colin Thwaite: Twenty years I've come here. I don't know what you thought I'd done.
+Colin Thwaite: Leave me be.
+-> hub.topics
+
+// Stubs for the lore plan. Empty, so they are skipped for now.
+=== caught_speech ===
+->->
+
+=== quest_speech ===
+->->
