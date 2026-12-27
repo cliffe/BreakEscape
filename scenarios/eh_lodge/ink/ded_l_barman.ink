@@ -153,11 +153,11 @@ Kwame Mensah: Get me back into it and I'll go through lost property with you, an
 -> topics
 
 = topics
-+ {not kwame_talk_bar_done and kwame_core() < 6} [Busy night? #kind:ask] -> kwame_talk_bar
-* {kwame_talk_bar_done and not kwame_regulars_heard and kwame_core() < 6} [You must hear a lot behind the bar. #kind:ask] -> kwame_regulars
-* {kwame_regulars_heard and not kwame_tryon_heard and kwame_core() < 6} [Anyone ever try it on with you? #kind:ask] -> kwame_tryon
++ {not kwame_talk_bar_done and kwame_core() < 7} [Busy night? #kind:ask] -> kwame_talk_bar
+* {kwame_talk_bar_done and not kwame_regulars_heard and kwame_core() < 7} [You must hear a lot behind the bar. #kind:ask] -> kwame_regulars
+* {kwame_talk_bar_done and kwame_regulars_heard and not kwame_tryon_heard and kwame_core() < 7} [Anyone ever try it on with you? #kind:ask] -> kwame_tryon
 + {(pq_ded_l_barman_tool or pq_ded_l_barman_handed) and not se_intel_lodge_hs_kwame_wrona_terrace} [Who was on the terrace when the tide bell went? #kind:ask] -> kwame_terrace
-+ [Anything here worth a closer look? #kind:ask] -> kwame_glasses
++ [{kwame_glasses_heard and kwame_offer_live():Anything new behind the bar?|Anything here worth a closer look?} #kind:ask] -> kwame_glasses
 * {not kwame_till_asked} [What about the till? #kind:ask] -> kwame_till
 * {not kwame_printout_asked} [What do you print at shift change? #kind:ask] -> kwame_printout
 + {(pq_ded_l_barman_tool or pq_ded_l_barman_handed) and not (kwame_lp_quayle and kwame_lp_menon and kwame_lp_oduya and kwame_lp_wrona and kwame_lp_hargreaves and kwame_lp_siobhan)} [Has anything been handed in? #kind:ask] -> kwame_lost_property
@@ -168,8 +168,9 @@ Kwame Mensah: Get me back into it and I'll go through lost property with you, an
 + {not ded_l_barman_reported and (hearsay_dealt or se_intel_lodge_hs_kwame_quayle_vestry)} [Come on, Kwame. Who's been acting strangely? #kind:ask] -> kwame_press_ask
 + [I'll leave you to it. #kind:leave] -> kwame_leave
 
-// Choice-list length (owner, 27 Dec): about six on show. Small talk (the first "Busy night?", regulars, try-on) and the
-// thanks line make way while the useful choices already fill the menu; they come back as those retire.
+// Choice-list length (owner, 27 Dec): about six on show. Small talk (the first "Busy night?", regulars, try-on)
+// makes way only when seven other choices are up, because two of those lines give technique cards. The thanks line makes
+// way at six. They come back as the others retire.
 // Keep in step with = topics: this counts every choice there that is not small talk or thanks.
 === function kwame_core() ===
 ~ temp n = 2 // "Anything here worth a closer look?" and the exit
@@ -195,10 +196,10 @@ Kwame Mensah: Get me back into it and I'll go through lost property with you, an
 
 // 1 when a small-talk line is on the menu.
 === function kwame_chat_shown() ===
-{ kwame_core() >= 6:
+{ kwame_core() >= 7:
     ~ return 0
 }
-{ not kwame_talk_bar_done or (kwame_talk_bar_done and not kwame_regulars_heard) or (kwame_regulars_heard and not kwame_tryon_heard):
+{ not kwame_talk_bar_done or (kwame_talk_bar_done and not kwame_regulars_heard) or (kwame_talk_bar_done and kwame_regulars_heard and not kwame_tryon_heard):
     ~ return 1
 }
 ~ return 0
@@ -264,9 +265,24 @@ Narrator: Hearsay. Noted, unconfirmed.
 -> hub.topics
 
 === kwame_glasses ===
-Kwame Mensah: Glasses. Nobody's cleared the professor's sherry glass, Ravi's cup or Siobhan's mug all night.
-Kwame Mensah: Whatever's on them is from tonight. I polish the lot at closing, not before.
+{ not (kwame_glasses_heard and kwame_offer_live()):
+    Kwame Mensah: Glasses. Nobody's cleared the professor's sherry glass, Ravi's cup or Siobhan's mug all night.
+    Kwame Mensah: Whatever's on them is from tonight. I polish the lot at closing, not before.
+}
+~ kwame_glasses_heard = true
 -> kwame_glasses_offers
+
+// True while the Cover story offer or the card trick can be opened: the hub's glasses question then reads "Anything new
+// behind the bar?", so the player can see there is something to go back for. Same conditions as kwame_glasses_offers.
+VAR kwame_glasses_heard = false
+=== function kwame_offer_live() ===
+{ tech_cover_story_held and not kwame_keylogger_given and not lodge_keylogger_held and not ded_l_barman_reported:
+    ~ return true
+}
+{ lodge_bar_tabs_read and pq_ded_l_menon_taken and not barman_trick_done and not barman_trick_won and not ded_l_barman_reported and ded_l_barman_influence > -40 and not se_intel_lodge_menon_b:
+    ~ return true
+}
+~ return false
 
 // The Cover story offer and the card trick sit here, not on the hub, so the hub stays short (owner, 27 Dec). They
 // were under "Busy night?" until then; that is now small talk only. The trick needs the tab slip and a first meeting

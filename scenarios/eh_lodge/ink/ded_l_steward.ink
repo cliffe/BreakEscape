@@ -261,7 +261,7 @@ Gwen Pryce: Love, the office mailed me about new hatch cards and I can't follow 
 = topics
 * {not gwen_night_heard and not ded_l_steward_cold and not gwen_went_cold and gwen_core() < 8} [How's the night going? #kind:ask] -> gwen_talk_night
 + {gwen_night_heard and gwen_tech_usable() and not ded_l_steward_cold and not gwen_went_cold} [{gwen_favours_seen and not gwen_favour_done:About that favour...|Could you do me a favour?} #kind:ask] -> gwen_favours
-* {gwen_night_heard and not gwen_visitors_heard and not ded_l_steward_burned and gwen_core() < 6} [Do you get many visitors you don't know? #kind:ask] -> gwen_visitors
+* {gwen_night_heard and not gwen_visitors_heard and not ded_l_steward_burned and gwen_core() < 7} [Do you get many visitors you don't know? #kind:ask] -> gwen_visitors
 + {not ded_l_steward_burned} [Have you got a raffle card going? #kind:ask] -> gwen_raffle
 + {hearsay_dealt and not se_intel_lodge_hs_gwen_hargreaves_vestry and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_witness_refused} [Did anyone slip out during the lecture? #kind:ask] -> gwen_witness
 + {not gwen_aside_now and lodge_cloak_ticket_found and gwen_night_heard and not steward_trick_done and not steward_trick_won and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_burned and not se_intel_lodge_oduya_o} [I've come for Delphine Oduya's bag. Here's her ticket. #kind:trick] -> gwen_trick

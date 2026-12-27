@@ -7,6 +7,7 @@ VAR tide_guest_left = false // Synced scenario global
 VAR tide_guest_cost = false // Synced scenario global (server: the deadline passed or she was let go)
 VAR met = false
 VAR pushed = false
+VAR asked_note = false
 VAR asked_alone = false
 VAR asked_rush = false
 
@@ -37,7 +38,8 @@ Mrs Tregear: It's signed J. Trevail, the boatman.
 
 === choices ===
 { tide_guest_cost && not tide_guest_left: -> late }
-* [Who brought you the note? #kind:ask]
+* {not asked_note} [Who brought you the note? #kind:ask]
+    ~ asked_note = true
     Mrs Tregear: It was under my door. I never saw who left it.
     -> choices
 * {not asked_alone} [Why would a boatman want you on your own? #kind:ask]

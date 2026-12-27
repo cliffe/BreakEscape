@@ -23,13 +23,13 @@ const EXCEPTIONS = {
         kwame_lp_menu: [7, 'lost property: "Never mind" plus one line per owner (six owners), each item once'],
         'hub.topics': [7, 'after the hand-in, when the till and printout questions were never asked (the till can be solved '
             + 'without them): terrace and lost property open beside them, with the glasses, the press and the exit. All seven '
-            + 'are useful; small talk and thanks have already made way'],
+            + 'are useful. Or six of those plus one small-talk line, since two of them give technique cards'],
     },
     ded_l_steward: {
         gwen_lp_menu: [7, 'lost property: "Never mind" plus one line per owner (six owners), each item once'],
         'hub.topics': [7, 'Gwen runs the desk: raffle card, lost property, food and (in the lights event) the fuse board are '
-            + 'requests or directions the player needs, the keys offer and the witness question are useful, and only the '
-            + 'visitors chat can make way. Seven while the night topic (bell time, cloak-ticket rule) is still unasked.'],
+            + 'requests or directions the player needs, the keys offer and the witness question are useful, and the '
+            + 'visitors chat gives a technique card, so it makes way only at seven. Seven while the night topic (bell time, cloak-ticket rule) is still unasked.'],
     },
     ded_l_secretary: {
         'hub.topics': [7, 'Siobhan: the night topic carries the badge clue and opens the card trick; the other six are the two '
@@ -45,6 +45,14 @@ const REAL = [
     // ded_l_barman.ink VAR comment: pq_ded_l_barman_tool is set by the quest reward, which is paid at the hand-in.
     (set) => { if (set.pq_ded_l_barman_tool) set.pq_ded_l_barman_handed = true; },
 ];
+
+// The hubs that make small talk wait count their other choices in ink (<npc>_core), a hand-kept copy of the menu's
+// conditions. It must match the menu: here the choices on show that are not small talk. Gwen's night chat is counted but
+// steps aside at eight, so her count may be one above the menu then.
+const CORE = {
+    ded_l_barman: { fn: 'kwame_core', chat: /^(Busy night\?|You must hear a lot|Anyone ever try it on|Thanks for keeping)/ },
+    ded_l_steward: { fn: 'gwen_core', chat: /^Do you get many visitors/, spare: 8 },
+};
 
 function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }; }
 function run(story) { let n = 0; while (story.canContinue) { story.Continue(); if (++n > 800) throw new Error('runaway'); } }
@@ -97,6 +105,13 @@ for (const name of STORIES) {
                 const ch = story.currentChoices;
                 const hub = hubOf(ch[0]);
                 if (!largest[hub] || ch.length > largest[hub].n) largest[hub] = { n: ch.length, texts: ch.map((c) => c.text), preset: p.name };
+                const core = hub === 'hub.topics' && CORE[name];
+                if (core) {
+                    const shown = ch.filter((c) => !core.chat.test(c.text)).length;
+                    const n = story.EvaluateFunction(core.fn);
+                    assert.ok(n === shown || (n === core.spare && shown === n - 1),
+                        `${name} (${p.name}): ${core.fn}() says ${n}, the menu shows ${shown}: ${JSON.stringify(ch.map((c) => c.text))}`);
+                }
                 const fresh = ch.map((_, i) => i).filter((i) => !picked.has(ch[i].text));
                 const idx = fresh.length && r() < 0.85 ? fresh[Math.floor(r() * fresh.length)] : Math.floor(r() * ch.length);
                 picked.add(ch[idx].text);
