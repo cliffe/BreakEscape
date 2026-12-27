@@ -97,3 +97,14 @@ test('combat term (opt-in): a fight in progress is busy only when asked for', ()
     setup({});
     assert.equal(playerBusy({ combat: true }), false, 'no combat system: idle');
 });
+
+test('an unheard remark (an earshot: wait) does not make the player busy; any other delayed mapping still does', () => {
+    setup({ npcManager: { _delayedMappings: new Map([['a', new Map([['earshot:3', 1]])]]) } });
+    assert.equal(playerBusy(), false, 'only an earshot wait: idle');
+    assert.equal(playerBusy({ confirms: true, fights: true, combat: true }), false, 'for every caller');
+    setup({ npcManager: { _delayedMappings: new Map([['a', new Map([['earshot:3', 1]])], ['b', new Map([['room_entered:hall', 2]])]]) } });
+    assert.equal(playerBusy(), true, 'a real delayed mapping beside it still counts');
+    assert.equal(playerBusy({ ignoreDelayed: true }), false);
+    setup({ npcManager: { _delayedMappings: new Map([['a', new Map([['earshot:1', 1], ['bark:2', 2]])]]) } });
+    assert.equal(playerBusy(), true, 'a delayed bark in the same NPC map counts');
+});
