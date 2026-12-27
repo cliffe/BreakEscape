@@ -219,8 +219,7 @@ test('profiles: exact type, the scenario map, unknown types none; the default ty
     assert.equal(profileIdFor('room_lw_accounts', {}, TABLE), null);
     assert.equal(profileIdFor('room_x', { roomToneTypes: { room_x: 'nope' } }, TABLE), null);
     assert.equal(profileIdFor('room_office', {}, null), null, 'no table: no profile');
-    assert.deepEqual(Object.keys(TABLE.types).sort(), ['room_break', 'room_ceo', 'room_it', 'room_m01_break_art', 'room_m01_it_art', 'room_m01_reception_art', 'room_m01_server_art', 'room_meeting', 'room_office', 'room_reception', 'room_servers']);
-    assert.equal(profileIdFor('room_m01_break_art', {}, TABLE), 'quiet_office', 'mission 1 keeps its quiet break room');
+    assert.deepEqual(Object.keys(TABLE.types).sort(), ['room_break', 'room_ceo', 'room_it', 'room_m01_it_art', 'room_m01_server_art', 'room_meeting', 'room_office', 'room_reception', 'room_servers']);
     assert.equal(TABLE.profiles.meeting.bed, null);
 });
 

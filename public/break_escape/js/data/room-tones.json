@@ -8,8 +8,6 @@
     "room_meeting": "meeting",
     "room_break": "kitchen",
     "room_servers": "server",
-    "room_m01_reception_art": "quiet_office",
-    "room_m01_break_art": "quiet_office",
     "room_m01_it_art": "it",
     "room_m01_server_art": "server"
   },
