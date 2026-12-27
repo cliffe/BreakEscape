@@ -1,3 +1,4 @@
+# m01 rooms golden re-recorded (DEDUCTION_T5_WRITE=1, m01 only), 27 Dec 2026, on story/m01-conf-objects: three look-only objects appended in conference_room. Diff checked by path: that list only.
 # m01 rooms golden re-recorded (DEDUCTION_T5_WRITE=1, m01 only), 27 Dec 2026, on story/m01-card-pointer: the observations line of the first object in derek_office. Diff checked by path: that only.
 # m01 rooms and opening goldens re-recorded (DEDUCTION_T5_WRITE=1, m01 only), 27 Dec 2026, on story/m01-new-rooms: ten room types and the two roomToneTypes keys that name them. Diff checked by path: those only.
 # m01 opening golden re-recorded (DEDUCTION_T5_WRITE=1, m01 only), 25 Dec 2026, on fix/m01-touch-words after merging main c8793afd64: two new objectivesFocus rules (the archive, the server work). Diff checked by path: those only.
