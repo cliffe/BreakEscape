@@ -39,7 +39,7 @@ VAR brooks_beaten_seen = false
 VAR brooks_wronged_seen = false
 VAR brooks_found_seen = false
 
-VAR brooks_left = false
+VAR back = 0      // 0 nothing; 2 next visit opens with a return line (friendly goodbyes only)
 VAR brooks_lost_seen = false
 VAR brooks_errand_heard = false
 VAR pq_finale = false
@@ -58,7 +58,10 @@ Aaliyah Brooks: Aaliyah. I'm the Skerry's engineer, so I'm minding this one's. D
 { pq_brooks_beaten and not brooks_beaten_seen: -> after_beaten }
 { pq_brooks_wronged and not brooks_wronged_seen: -> after_wronged }
 { pq_brooks_helped and not brooks_found_seen: -> errand_done }
-{ brooks_done():
+// Topics return to hub.topics, so this top runs once per visit. Done or fought: one cold line, never a return line.
+{
+- brooks_done():
+    ~ back = 0
     {
     - pq_brooks_beaten:
         Aaliyah Brooks: I've said my piece. Enjoy your engine.
@@ -67,46 +70,63 @@ Aaliyah Brooks: Aaliyah. I'm the Skerry's engineer, so I'm minding this one's. D
     - else:
         Aaliyah Brooks: I'm done here. Ask someone else.
     }
-}
-{ not brooks_done():
-    {
-    - pq_brooks_lost and not brooks_lost_seen:
-        ~ brooks_lost_seen = true
-        ~ brooks_left = false
-        Narrator: After that fight, Aaliyah won't take anything from you.
-    - pq_brooks_lost:
-        ~ brooks_left = false
-        Aaliyah Brooks: What do you want?
-    - brooks_left:
-        ~ brooks_left = false
-        Aaliyah Brooks: You again. What is it this time?
-    }
+- pq_brooks_lost and not brooks_lost_seen:
+    ~ back = 0
+    ~ brooks_lost_seen = true
+    Narrator: After that fight, Aaliyah won't take anything from you.
+- pq_brooks_lost:
+    ~ back = 0
+    Aaliyah Brooks: What do you want?
+- back == 2:
+    ~ back = 0
+    Aaliyah Brooks: {&You again. What is it this time?|Mind the door. What's up?|Still here, still minding it. What now?}
+- back == 1:
+    ~ back = 2
 }
 -> topics
 
+// At most six on show: the errand slot (ask, reminder or hand-over; one at a time), the job, the marks and the
+// rumours (each a short sub-menu), and the exit. The errand slot stays sticky while it is open.
 = topics
 + {not pq_brooks_taken and not pq_brooks_lost and not brooks_errand_heard} [Is there anything you need?] -> errand
 + {not pq_brooks_taken and not pq_brooks_lost and brooks_errand_heard} [About the printout.] -> errand
-+ {not brooks_done() and not brooks_job_heard} [What's wrong with the engine?] -> job
-+ {not brooks_done() and se_intel_brooks_e and not brooks_asked_e} [About the engine room.] -> ask_e
-+ {not brooks_done() and se_intel_brooks_c and not brooks_asked_c} [About the camp ashore.] -> ask_c
-+ {not brooks_done() and se_intel_brooks_p and not brooks_asked_p} [About the 08:40 email.] -> ask_p
-+ {not brooks_done() and se_intel_brooks_k and not brooks_asked_k} [About your kit bag.] -> ask_k
-+ {not brooks_done() and hearsay_dealt and not se_intel_hs_bell_p and not pq_bell_beaten and not pq_bell_wronged} [What's Dr Bell, the surveyor, like?] -> rumour_bell
-+ {not brooks_done() and hearsay_dealt and not se_intel_hs_solheim_k and not pq_solheim_beaten and not pq_solheim_wronged} [How well do you know Ingrid, at the wheel?] -> rumour_solheim
-+ {not brooks_done() and not pq_brooks_lost and pq_brooks_taken and not pq_brooks_handed and not pq_brooks_ready and not pq_brooks_early} [What was it you wanted?] -> reminder
 + {not brooks_done() and not pq_brooks_lost and pq_brooks_taken and pq_brooks_early and not pq_brooks_handed and not pq_finale} [I've got the printout.] -> early
 + {not brooks_done() and not pq_brooks_lost and pq_brooks_taken and pq_brooks_ready and not pq_brooks_handed and not pq_finale} [Here's your email.] -> give
++ {not brooks_done() and not pq_brooks_lost and pq_brooks_taken and not pq_brooks_handed and not pq_brooks_ready and not pq_brooks_early} [What was it you wanted?] -> reminder
+* {not brooks_done() and not brooks_job_heard} [What's wrong with the engine?] -> job
++ {not brooks_done() and marks_open()} [Ask about what I've found.] -> marks
++ {not brooks_done() and rumours_open()} [Ask about the others.] -> rumours
 + [I'll leave you to it.]
-    ~ brooks_left = true
-    #exit_conversation
     {
     - brooks_done():
-        Aaliyah Brooks: Off you go.
-    - not pq_brooks_lost:
-        Aaliyah Brooks: Ta. Shout if anything starts smoking.
+        Aaliyah Brooks: Off you go. #exit_conversation
+        -> hub.topics
+    - pq_brooks_lost:
+        #exit_conversation
+        -> hub.topics
+    - else:
+        ~ back = 2
+        Aaliyah Brooks: Ta. Shout if anything starts smoking. #exit_conversation
+        -> hub
     }
-    -> hub.topics
+
+= marks
+* {se_intel_brooks_e and not brooks_asked_e} [About the engine room.] -> ask_e
+* {se_intel_brooks_c and not brooks_asked_c} [About the camp ashore.] -> ask_c
+* {se_intel_brooks_p and not brooks_asked_p} [About the 08:40 email.] -> ask_p
+* {se_intel_brooks_k and not brooks_asked_k} [About your kit bag.] -> ask_k
++ [Something else.] -> topics
+
+= rumours
+* {hearsay_dealt and not se_intel_hs_bell_p and not pq_bell_beaten and not pq_bell_wronged} [What's Dr Bell, the surveyor, like?] -> rumour_bell
+* {hearsay_dealt and not se_intel_hs_solheim_k and not pq_solheim_beaten and not pq_solheim_wronged} [How well do you know Ingrid, at the wheel?] -> rumour_solheim
++ [Something else.] -> topics
+
+=== function marks_open() ===
+~ return (se_intel_brooks_e and not brooks_asked_e) or (se_intel_brooks_c and not brooks_asked_c) or (se_intel_brooks_p and not brooks_asked_p) or (se_intel_brooks_k and not brooks_asked_k)
+
+=== function rumours_open() ===
+~ return hearsay_dealt and ((not se_intel_hs_bell_p and not pq_bell_beaten and not pq_bell_wronged) or (not se_intel_hs_solheim_k and not pq_solheim_beaten and not pq_solheim_wronged))
 
 // Asking is not agreeing: the errand is taken on "I'll bring it." or when the player already holds the printout.
 === errand ===
@@ -202,7 +222,7 @@ Aaliyah Brooks: The 08:40 email, printed. The bridge PC's got it.
 -> hub.topics
 
 === early ===
-~ brooks_left = true
+~ back = 2
 #exit_conversation
 {
 - not se_intel_brooks_p and not se_intel_brooks_k:
@@ -212,7 +232,7 @@ Aaliyah Brooks: The 08:40 email, printed. The bridge PC's got it.
 - else:
     Narrator: You decide to hold on to it until you've looked in Aaliyah's kit bag in the brig.
 }
--> hub.topics
+-> hub
 
 === give ===
 Narrator: You hold out the printout. #quest:brooks
@@ -270,7 +290,7 @@ Aaliyah Brooks: When the engine plays up, don't come asking.
 ->->
 
 // Opened 3 s after she is knocked out (npc_ko mapping). Plays the beaten or wronged scene once, then closes;
-// closes silently if the fight has not settled either way.
+// otherwise (fight not settled, or the scene already seen) one neutral narrator line, then closes.
 === ko_scene ===
 {
 - pq_brooks_beaten and not brooks_beaten_seen:
@@ -278,6 +298,9 @@ Aaliyah Brooks: When the engine plays up, don't come asking.
     -> caught_speech ->
 - pq_brooks_wronged and not brooks_wronged_seen:
     -> wronged_speech ->
+- else:
+    Narrator: Aaliyah is out cold. #exit_conversation
+    -> END
 }
 #exit_conversation
 -> END
