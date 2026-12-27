@@ -718,7 +718,15 @@ export class DeductionBoard {
         sc.root = h('div', { class: `ib-root ${DEDUCTION_ROOT_CLASS}`, tabindex: '-1', 'data-mode': 'deduction' }, head, this.live, this.body, this.moreCue);
         const skin = deductionSkin(this.social);
         if (skin) sc.root.setAttribute('data-skin', skin);
-        if (deductionCasebook(this.social)) sc.root.setAttribute('data-casebook', 'book');
+        if (deductionCasebook(this.social)) {
+            sc.root.setAttribute('data-casebook', 'book');
+            // The book's own stylesheet, only for a book case (every rule in it is scoped to [data-casebook="book"])
+            if (typeof document !== 'undefined' && !document.getElementById('intel-board-casebook-book-css')) {
+                const ver = typeof window !== 'undefined' ? window.breakEscapeConfig?.assetsVersion : null;
+                document.head.appendChild(h('link', { id: 'intel-board-casebook-book-css', rel: 'stylesheet',
+                    href: `/break_escape/css/intel-board-casebook-book.css${ver ? `?v=${encodeURIComponent(ver)}` : ''}` }));
+            }
+        }
         sc.gameContainer.appendChild(sc.root);
         this._watchMore();
         this.showView(this.pickView(sc.params.view));

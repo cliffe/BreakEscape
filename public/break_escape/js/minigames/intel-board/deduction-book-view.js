@@ -357,8 +357,15 @@ export function renderBookBoard(root, model, handlers, st) {
     const top = h('header', { class: 'ded-book-top' }, h('h2', { class: 'ded-h ded-book-title', text: model.title || ib.keyHeading }));
     left.appendChild(top);
     if (!narrow || phonePage === 'all') {
+        // the topic heads, one type icon over each tile column (the widest row's count per topic)
         const heads = h('div', { class: 'ded-book-heads', 'aria-hidden': 'true' });
-        for (const tp of book.topics) heads.appendChild(h('span', { class: 'ded-book-head', 'data-slot': tp.id }, typeIcon(tp), h('span', { class: 'ded-slot-short', text: tp.short })));
+        const headTiles = h('div', { class: 'ded-book-headtiles' });
+        for (const tp of book.topics) {
+            const n = Math.max(1, ...book.rows.map((r) => r.tiles.filter((t) => t.slot === tp.id).length + r.hearsay.filter((x) => x.slot === tp.id).length));
+            headTiles.appendChild(h('span', { class: 'ded-book-head', 'data-slot': tp.id },
+                ...Array.from({ length: n }, () => h('span', { class: 'ded-book-headcell' }, typeIcon(tp))), h('span', { class: 'ded-slot-short', text: tp.short })));
+        }
+        heads.append(h('span'), headTiles, h('span'));
         left.append(heads, ledger(book, ctx, msgs));
     }
     if (!narrow) left.append(legendEl(S), keyPage(ctx));
