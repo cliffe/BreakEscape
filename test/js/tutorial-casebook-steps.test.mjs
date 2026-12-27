@@ -34,7 +34,13 @@ const { TutorialManager } = await import(dataUrl(readFileSync(join(js, 'systems/
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// What the server sends as a game starts: no unearned facts (and no se_intel_ global)
 const SCENARIO = {
+    social: { deduction: { boardView: 'icons' }, intelFacts: {} },
+    tutorial: { casebook: { clueFacts: ['fact_a'] } }
+};
+// The scenario as authored, which the page never holds at the start of a game
+const AUTHORED = {
     social: {
         deduction: { boardView: 'icons' },
         intelFacts: {
@@ -81,7 +87,7 @@ test('no tutorial.casebook (or enabled false) is no config: the old tutorial is 
 });
 
 test('true gives the default words, cultist as the culprit, and the osint-route facts as clues', () => {
-    const cfg = cb.casebookConfig(SCENARIO);
+    const cfg = cb.casebookConfig(AUTHORED);
     assert.deepEqual(cfg.clueFacts, ['fact_a']);
     assert.equal(cfg.culprit, 'cultist');
     assert.equal(cfg.words.key.text, 'The key shows the signs that give a cultist away.');
@@ -457,15 +463,31 @@ test('a key sheet counts as it opens, however soon it is shut; not once the step
     assert.equal(g().engine_tutorial_cb_key, undefined, 'no config: nothing written');
 });
 
-test('with no findable clue the clue steps are passed over; a held clue keeps them', () => {
-    const ids = (cfg) => cb.buildSteps(cfg, { w: win }).map((s) => s.casebookStep);
-    const rest = ['open', 'key', 'hearsay'];
+const BASICS = ['Movement', 'Running', 'Interaction', 'Alternative Movement', 'Hold to Walk', 'Inventory', 'Combat Mode'];
+// The steps the player will be walked through, in order
+const runList = (t) => t.steps.filter((s) => !t.stepAlreadyDone(s)).map((s) => s.casebookStep || s.title);
+const started = (opts, prepare = () => {}) => {
+    reset();
+    prepare();
+    const t = new TutorialManager();
+    t.start(() => {}, opts);
+    const list = runList(t);
+    t.skip();
+    return list;
+};
+
+test('server start state: a new player, a returning player and a clue holder each get the clue steps', () => {
+    const all = ['open', 'key', 'laptop', 'osint', 'lookup', 'review', 'hearsay'];
+    assert.deepEqual(started(), [...all, ...BASICS], 'new player');
+    assert.deepEqual(started({ casebookOnly: true }), all, 'returning player: casebook only');
+    assert.deepEqual(started(undefined, () => { g().se_intel_fact_a = true; }),
+        ['open', 'key', 'review', 'hearsay', ...BASICS], 'already holds the clue');
+});
+
+test('the clue steps are passed over only when no clue is counted', () => {
     reset({ social: { intelFacts: {} }, tutorial: { casebook: true } });
-    assert.deepEqual(ids(cb.casebookConfig(win.gameScenario)), rest, 'every osint fact withheld');
-    reset({ social: {}, tutorial: { casebook: { clueFacts: ['fact_a'] } } });
-    assert.deepEqual(ids(cb.casebookConfig(win.gameScenario)), rest, 'the named fact is not known');
-    g().se_intel_fact_a = true;
-    assert.deepEqual(ids(cb.casebookConfig(win.gameScenario)), cb.STEP_IDS);
+    const ids = cb.buildSteps(cb.casebookConfig(win.gameScenario), { w: win }).map((s) => s.casebookStep);
+    assert.ok(!ids.some((id) => ['laptop', 'osint', 'lookup', 'review'].includes(id)));
 });
 
 test('no highlight comes back during the "Done" pause', async () => {

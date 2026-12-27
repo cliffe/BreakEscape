@@ -216,12 +216,11 @@ export function heldClues(w, cfg) {
 const CLUE_STEPS = ['laptop', 'osint', 'lookup', 'review'];
 
 /**
- * Can the clue steps be finished? Only with a counted clue already held, or one this page knows of.
- * Reads what the server has already sent (it withholds facts until earned) and asks for nothing more.
+ * Does the run have clue steps? Whenever the scenario counts a clue. The page cannot tell whether a
+ * clue exists (the server withholds facts until they are earned); the validator checks that at build time.
  */
 export function clueFindable(w, cfg) {
-    const known = w?.gameScenario?.social?.intelFacts || {};
-    return heldClues(w, cfg).length > 0 || (cfg?.clueFacts || []).some((f) => Object.hasOwn(known, f));
+    return (cfg?.clueFacts || []).length > 0;
 }
 
 const boardShown = (w, facts) => facts.some((f) => globalsOf(w)?.[`ded_seen:${f}`] === true);
