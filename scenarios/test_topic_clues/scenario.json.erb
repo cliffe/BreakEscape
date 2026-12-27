@@ -32,6 +32,17 @@
         "mode": "deduction"
       },
       "observations": "Your casebook. The key is at the top."
+    },
+    {
+      "type": "phone",
+      "id": "player_phone",
+      "name": "Phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": [
+        "bram_phone"
+      ],
+      "observations": "Your phone."
     }
   ],
   "globalVariables": {
@@ -40,6 +51,7 @@
     "pq_ash_handed": false,
     "pq_ash_revealed": false,
     "deduction_closed": false,
+    "tc_mark_eve": false,
     "deduction_verdict_ash": "",
     "deduction_outcome_ash": "",
     "deduction_decidable_ash": false,
@@ -79,7 +91,8 @@
     "se_intel_tc_eve_interests_0": false,
     "se_intel_tc_eve_interests_1": false,
     "se_intel_tc_eve_belongings_0": false,
-    "se_intel_tc_eve_belongings_1": false
+    "se_intel_tc_eve_belongings_1": false,
+    "se_intel_eve_mark": false
   },
   "logSources": {
     "door_log": {
@@ -183,7 +196,16 @@
           "observations": "Stills from the quay camera."
         }
       ],
-      "npcs": []
+      "npcs": [
+        {
+          "id": "bram_phone",
+          "displayName": "Bram (phone)",
+          "npcType": "phone",
+          "phoneId": "player_phone",
+          "storyPath": "scenarios/test_topic_clues/ink/tc_bram_phone.json",
+          "currentKnot": "start"
+        }
+      ]
     },
     "tc_lounge": {
       "type": "room_office",
@@ -752,6 +774,11 @@
           "topic": "belongings",
           "routes": []
         }
+      },
+      "eve_mark": {
+        "subject": "eve",
+        "text": "Posted about meeting at the slipway after dark.",
+        "source": "eve_post"
       }
     },
     "deduction": {
@@ -1429,6 +1456,14 @@
               "int_charts": "A shelf of rolled-up old charts of the coast."
             }
           }
+        },
+        "storyMarks": {
+          "eve": "eve_mark"
+        },
+        "contacts": {
+          "bram": {
+            "phone": "bram_phone"
+          }
         }
       },
       "quests": {
@@ -1558,6 +1593,12 @@
                   "id": "eve_profile",
                   "text": "Eve lists one interest on the club page.",
                   "fact": "tc_eve_interests_0"
+                },
+                {
+                  "id": "eve_post",
+                  "kind": "post",
+                  "text": "Same place as always. The slipway, after dark.",
+                  "fact": "eve_mark"
                 }
               ],
               "posts": []
