@@ -1,20 +1,227 @@
-// Luis Ferreira: skeleton stub. Full dialogue comes later.
+// Luis Ferreira: cook, in the mess. Warm, and thinks in meals.
+// Same words whoever is dealt. The only dealt text is the two rumours (s_hs_mark_* stances, set by the engine).
+// Quest: the ninth tray, covered, from the end of the galley counter (item ninth_tray; steps luis_p, luis_r).
+// Mark answers (SHIP_CLUE_MATRIX 3): the player states the mark they found, or says it was nothing; the ink reads no deal.
 
+// Server and engine globals
 VAR pq_luis_taken = false
+VAR pq_luis_handed = false
+VAR pq_luis_revealed = false
+VAR pq_luis_helped = false
+VAR pq_luis_beaten = false
+VAR pq_luis_wronged = false
+VAR pq_luis_ready = false
+VAR pq_luis_early = false
+VAR pq_luis_refused = ""
+VAR se_intel_luis_n = false
+VAR se_intel_luis_v = false
+VAR se_intel_luis_p = false
+VAR se_intel_luis_r = false
+VAR hearsay_dealt = false
+VAR s_hs_mark_beatrix_p = false
+VAR s_hs_mark_conor_r = false
+VAR se_intel_hs_beatrix_p = false
+VAR se_intel_hs_conor_r = false
+VAR pq_beatrix_beaten = false
+VAR pq_beatrix_wronged = false
+VAR pq_conor_beaten = false
+VAR pq_conor_wronged = false
+
+// Story state
+VAR luis_met = false
+VAR luis_job_heard = false
+VAR luis_asked_n = false
+VAR luis_asked_v = false
+VAR luis_asked_p = false
+VAR luis_asked_r = false
+VAR luis_beaten_seen = false
+VAR luis_wronged_seen = false
+VAR luis_found_seen = false
+VAR luis_won_seen = false
+
+=== function luis_done() ===
+~ return pq_luis_beaten or pq_luis_wronged or pq_luis_revealed
 
 === start ===
-Luis: Evening. The kettle's still warm.
+{ luis_met or luis_done(): -> hub }
+~ luis_met = true
+Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
+{ pq_luis_early or pq_luis_ready:
+    Luis Ferreira: Ah, you've got the ninth tray. I was about to come looking for it. #set_global:pq_luis_taken:true
+    ~ pq_luis_taken = true
+    -> hub
+}
+Luis Ferreira: Help me? My hands are in the dough. Bring me the ninth tray from the end of the counter, covered. #set_global:pq_luis_taken:true
+~ pq_luis_taken = true
 -> hub
 
 === hub ===
-+ {not pq_luis_taken} [Is there anything you need?] -> errand
-+ [I'll leave you to it.]
-    #exit_conversation
-    Luis: Come back if you're hungry.
-    -> hub
+{ pq_luis_beaten and not luis_beaten_seen: -> after_beaten }
+{ pq_luis_wronged and not luis_wronged_seen: -> after_wronged }
+{ pq_luis_helped and not luis_found_seen: -> errand_done }
+{ luis_done():
+    {
+    - pq_luis_beaten:
+        Luis Ferreira: No more talk. They're still coming.
+    - pq_luis_wronged:
+        Luis Ferreira: Find somebody else to cook for you.
+    - else:
+        Luis Ferreira: Galley's shut. I'm waiting for my guests.
+    }
+}
+-> topics
 
-=== errand ===
-#set_global:pq_luis_taken:true
-~ pq_luis_taken = true
-Luis: Bring me the ninth tray, covered. It's on the galley counter.
--> hub
+= topics
++ {not luis_done() and not luis_job_heard} [What's it like cooking at sea?] -> job
++ {not luis_done() and se_intel_luis_n and not luis_asked_n} [About last night and the steering gear.] -> ask_n
++ {not luis_done() and se_intel_luis_v and not luis_asked_v} [About the handsets on the scanner.] -> ask_v
++ {not luis_done() and se_intel_luis_p and not luis_asked_p} [About the hold.] -> ask_p
++ {not luis_done() and se_intel_luis_r and not luis_asked_r} [About your cabin.] -> ask_r
++ {not luis_done() and hearsay_dealt and not se_intel_hs_beatrix_p and not pq_beatrix_beaten and not pq_beatrix_wronged} [What do you make of Beatrix?] -> rumour_beatrix
++ {not luis_done() and hearsay_dealt and not se_intel_hs_conor_r and not pq_conor_beaten and not pq_conor_wronged} [What's Conor like?] -> rumour_conor
++ {not luis_done() and pq_luis_taken and not pq_luis_handed and not pq_luis_ready and not pq_luis_early} [What was it you needed?] -> reminder
++ {not luis_done() and pq_luis_taken and pq_luis_early and not pq_luis_handed} [I've got the tray.] -> early
++ {not luis_done() and pq_luis_taken and pq_luis_ready and not pq_luis_handed} [Give Luis the ninth tray.] -> give
++ [I'll leave you to cook.]
+    #exit_conversation
+    { luis_done():
+        Luis Ferreira: Go.
+    - else:
+        Luis Ferreira: Come back when you're hungry. Everybody does.
+    }
+    -> hub.topics
+
+=== job ===
+~ luis_job_heard = true
+Luis Ferreira: Three meals a day for a crew that never says thank you. Soup holds in a swell, so they get soup.
+Luis Ferreira: Bread every morning, though. A ship without fresh bread is a sad ship.
+-> hub.topics
+
+=== ask_n ===
+~ luis_asked_n = true
+Luis Ferreira: Last night? What about it?
++ [You were down in the steering gear room last night.]
+    Luis Ferreira: The stores are down that ladder.
+    -> hub.topics
++ [Nothing. Just checking.]
+    Luis Ferreira: Check with a bowl of soup, then. It's better warm.
+    -> hub.topics
+
+=== ask_v ===
+~ luis_asked_v = true
+Luis Ferreira: That little machine? What does it say about me?
++ [A spare handset by the bridge cabinet paired with your earbuds.]
+    Luis Ferreira: My cousin's. I keep it charged for him.
+    -> hub.topics
++ [Nothing. Just checking.]
+    Luis Ferreira: Good. I only have the one phone, and I lose that.
+    -> hub.topics
+
+=== ask_p ===
+~ luis_asked_p = true
+Luis Ferreira: The hold? That's where I keep my stores.
++ [Your card opened the hold after the galley closed.]
+    Luis Ferreira: I opened it. I sealed it again. That's all.
+    -> hub.topics
++ [Nothing. Just checking.]
+    Luis Ferreira: Count the tins if you like. They're all there.
+    -> hub.topics
+
+=== ask_r ===
+~ luis_asked_r = true
+Luis Ferreira: You went in my cabin? I hope you didn't touch my knives.
++ [There's a chart with tonight's track to the spot, and a wet oilskin.]
+    Luis Ferreira: I was on deck for a smoke. The chart was in the mess.
+    -> hub.topics
++ [Nothing. Just checking.]
+    Luis Ferreira: Next time, ask. I'd have made you tea.
+    -> hub.topics
+
+=== rumour_beatrix ===
+~ se_intel_hs_beatrix_p = true
+Luis Ferreira: Beatrix eats everything I give her. I like her very much.
+{ s_hs_mark_beatrix_p:
+    Luis Ferreira: Beatrix posts to her group right after every change of watch. Where we are, I think. #grant_fact:hs_beatrix_p
+- else:
+    Luis Ferreira: Beatrix posts pictures of her dinner. Nothing about the ship. #grant_fact:hs_beatrix_p
+}
+-> hub.topics
+
+=== rumour_conor ===
+~ se_intel_hs_conor_r = true
+Luis Ferreira: Conor eats standing up. It's bad for him.
+{ s_hs_mark_conor_r:
+    Luis Ferreira: Saw Conor come in off deck soaked, chart under his arm. #grant_fact:hs_conor_r
+- else:
+    Luis Ferreira: Conor's been in his bunk every night by ten. #grant_fact:hs_conor_r
+}
+-> hub.topics
+
+=== reminder ===
+Luis Ferreira: The ninth tray. End of the counter, and keep it covered.
+-> hub.topics
+
+=== early ===
+#exit_conversation
+Narrator: You decide to hold on to it until you've finished checking up on Luis.
+-> hub.topics
+
+=== give ===
+Narrator: You hold out the covered tray. #quest:luis
+{ pq_luis_refused == "kept":
+    Luis Ferreira: Fine. Come and find me in the galley if you change your mind.
+    -> hub.topics
+}
+{ pq_luis_refused != "":
+    -> refused
+}
+{ pq_luis_beaten:
+    -> after_beaten
+}
+{ pq_luis_helped:
+    -> errand_done
+}
+{ pq_luis_handed:
+    Luis Ferreira: Thank you. There's one more mouth to feed down in that hold, and nobody goes hungry on my ship.
+    -> hub.topics
+}
+-> refused
+
+=== errand_done ===
+~ luis_found_seen = true
+Luis Ferreira: Thank you. The hold's mine again at night, and nobody counts my trays.
+Luis Ferreira: The ones who climb up out of the sea are hungry. I feed them, and I keep a door open for them.
+Luis Ferreira: Soon there'll be more of them aboard than of us.
+-> hub.topics
+
+=== refused ===
+Narrator: That didn't go through. Try again in a moment.
+-> hub.topics
+
+=== after_beaten ===
+~ luis_beaten_seen = true
+-> caught_speech ->
+-> hub.topics
+
+=== after_wronged ===
+~ luis_wronged_seen = true
+Luis Ferreira: I fed you. I fed all of you. And this is what I get.
+-> hub.topics
+
+// His speech once he is put down as one of them (LORE_LINES_EH03 4.4).
+=== caught_speech ===
+Luis Ferreira: My hold's been open to the ones from the sea every night. They know the way through.
+Luis Ferreira: They've eaten well on this ship. They'll be strong when they come aboard.
+->->
+
+// For the foredeck at a loss, only if the player helped him (C4 places him). W1 first, W2 on a later talk.
+=== won_speech ===
+{ luis_won_seen:
+    Luis Ferreira: Stay where you are. They're still hungry.
+- else:
+    ~ luis_won_seen = true
+    Luis Ferreira: They're on deck now, every one of them fed from my galley.
+}
++ [Leave him.]
+    #exit_conversation
+    -> won_speech
