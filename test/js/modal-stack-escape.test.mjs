@@ -74,8 +74,10 @@ test('gameDisplay and gameConfirm register with the stack; only gameDisplay has 
     const src = readFileSync(join(js, 'systems/notifications.js'), 'utf8');
     assert.equal((src.match(/registerModal\(/g) || []).length, 2);
     // gameDisplay draws the X and wires it; a confirm has none (UX q99) unless the caller asks
-    // for options.closeX (one named button plus the X, sis02 m8): 2 uses in gameDisplay, 2 in that branch
-    assert.equal((src.match(/game-modal-close/g) || []).length, 4);
+    // for options.closeX (one named button plus the X, sis02 m8) or options.dismissable (two buttons plus the X,
+    // the quest hand-over): 2 uses in gameDisplay, 2 for closeX, 2 for dismissable
+    assert.equal((src.match(/game-modal-close/g) || []).length, 6);
+    assert.match(src, /const dismissable = plainText && !closeX && !!\(options && options\.dismissable === true\)/, 'nor without dismissable');
     assert.match(src, /const closeX = plainText && !!\(options && options\.closeX === true\)/, 'a confirm has an X only on closeX');
     assert.match(src, /registerModal\(\(\) => finish\(false\)\)/, 'gameConfirm Esc must cancel (resolve false)');
 });
