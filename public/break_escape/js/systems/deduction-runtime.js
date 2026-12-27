@@ -215,9 +215,9 @@ export function installDeductionRuntime({
         const n = alert ? alertNode : politeNode;
         if (n) n.textContent = text;
     }
-    function toast(text, { type = 'info', title = S.toastTitle, ms = 5000, alert = false } = {}) {
+    function toast(text, { type = 'info', title = S.toastTitle, ms = 5000, alert = false, options = null } = {}) {
         if (!text) return;
-        try { window.gameAlert?.(text, type, title, ms); } catch (e) { /* a toast never stops the runtime */ }
+        try { window.gameAlert?.(text, type, title, ms, ...(options ? [options] : [])); } catch (e) { /* a toast never stops the runtime */ }
         announce(text, { alert });
     }
     const warn = (text) => toast(text, { type: 'warning', ms: 10000, alert: true });
@@ -1993,10 +1993,12 @@ export function installDeductionRuntime({
     }
     // A2 item 2: a suspect already handed their thing (vouched for) is as settled as a judged one: no nudge
     const nudgeSettled = (s) => judged(s) || readG(`pq_${s}_handed`) === true;
+    // Decided, or the case closed, while the toast stood aside behind a panel: it is dropped, not shown again
+    const toastNudge = (s) => toast(nudgeText(s), { options: { staleIf: () => kase.closed === true || nudgeSettled(s) } });
     function showNudge(s) {
         writeState(nudgedKey(s), true);
         if (kase.closed || nudgeSettled(s)) return; // judged, handed or closed while it waited: never nudged
-        toast(nudgeText(s));
+        toastNudge(s);
     }
     /**
      * MCI L: whenever a cell is learned (an `se_intel_` grant, an earned cell) or a game loads, a held hearsay entry that the
@@ -2026,7 +2028,7 @@ export function installDeductionRuntime({
             if (nudgedRaw(s) !== undefined || nudgeSettled(s) || !decidable(s, held)) continue;
             // The public global at once (an open chat reads it); only the toast waits for the chat
             writeTogether([[`${DECIDABLE}${s}`, true, { openChat: true }], [nudgedKey(s), hold ? 'pending' : true]]);
-            if (!hold) toast(nudgeText(s));
+            if (!hold) toastNudge(s);
         }
     }
     function showHeldNudges() {

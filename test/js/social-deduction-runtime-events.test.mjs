@@ -526,6 +526,16 @@ test('nudge: none for a suspect already handed their item, now or when a held nu
     held.rt.uninstall();
 });
 
+test('nudge: its toast goes stale once the suspect is handed their item, so one standing aside is dropped', () => {
+    const t = setup({ deduction: { nudge: true }, globals: { se_intel_x_badge: true } });
+    earn(t, 'x_debt');
+    const { staleIf } = t.toasts[0][4];
+    assert.equal(staleIf(), false, 'still to decide');
+    t.g.pq_ded_x_handed = true;
+    assert.equal(staleIf(), true, 'handed over');
+    t.rt.uninstall();
+});
+
 test('nudge: with a chat open the global is written at once and only the toast waits ("pending", then true)', () => {
     const t = setup({ deduction: { nudge: true }, globals: { se_intel_x_badge: true }, current: { _sceneType: 'phone-chat' } });
     earn(t, 'x_debt');
