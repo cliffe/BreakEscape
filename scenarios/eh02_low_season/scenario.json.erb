@@ -40,7 +40,7 @@ v_door = lambda do |sign, south_of|
 end
 %>
 {
-  "scenario_brief": "Low season in Innsmouth. Five people are staying at the guest house, or working in it, and some of them answer to something in the sea. Look around, talk to them, make your calls, then go to bed.",
+  "scenario_brief": "Low season in Innsmouth. Five people are staying at the hotel, or working in it, and some of them answer to something in the sea. Look around, talk to them, make your calls, then go to bed.",
   "endGoal": "Find out which of the five answer to the sea, then get through the night.",
   "show_scenario_brief": "on_resume",
   "startRoom": "lobby",
@@ -70,12 +70,17 @@ end
     "v_read_desk_colin": false,
     "v_read_desk_lorna": false,
     "v_on_promenade": false,
+    "v_seen_door_log": false,
+    "v_seen_stills": false,
+    "v_seen_shoe_rack": false,
 <% %w[samira rhys grace colin lorna].each do |g| %>
-    "pq_<%= g %>_handed": false,
-    "pq_<%= g %>_revealed": false,
-    "pq_<%= g %>_beaten": false,
-    "pq_<%= g %>_wronged": false,
-    "pq_<%= g %>_taken": false,
+    "pq_v_<%= g %>_handed": false,
+    "pq_v_<%= g %>_revealed": false,
+    "pq_v_<%= g %>_seen": false,
+    "pq_v_<%= g %>_beaten": false,
+    "pq_v_<%= g %>_wronged": false,
+    "pq_v_<%= g %>_taken": false,
+    "v_seen_<%= g %>_p": false,
 <% end %>
     "village_grade": "",
     "village_lost_ids": "",
@@ -84,7 +89,250 @@ end
   },
   "exportGlobals": ["village_grade", "village_lost_ids"],
 
-<%# ===== A2b: the case block goes here ("social": intelFacts, deduction, roleSets, quests, accusation) ===== %>
+<%# ===== A2b: the case (social: people, intelFacts, deduction with roleSets, quests, accusation). Texts follow VILLAGE_CLUE_MATRIX section 3. ===== %>
+<%
+v_g = %w[samira rhys grace colin lorna]
+v_first = { 'samira' => 'Samira', 'rhys' => 'Rhys', 'grace' => 'Grace', 'colin' => 'Colin', 'lorna' => 'Lorna' }
+v_full = { 'samira' => 'Samira Haddad', 'rhys' => 'Rhys Morgan', 'grace' => 'Grace Adeyemi', 'colin' => 'Colin Thwaite', 'lorna' => 'Lorna Petrie' }
+v_role = { 'samira' => 'Tour leader', 'rhys' => 'Photographer', 'grace' => 'Water scientist', 'colin' => 'Angler, a regular', 'lorna' => 'Hotel manager' }
+v_slot_names = { 'K' => 'key-card log', 'C' => 'staff door', 'P' => 'errand', 'R' => 'room' }
+# Where each cell is found (route place) and the client global that A3's object sets to earn it.
+v_p_place = { 'samira' => 'Samira\'s tour inbox, lounge guest PC', 'rhys' => 'Rhys\'s phone, lounge',
+              'grace' => 'Grace\'s laptop, lounge', 'colin' => 'Colin\'s tackle box, laundry', 'lorna' => 'The delivery book, kitchen hatch' }
+v_r_place = { 'samira' => 'Room 15, the desk', 'rhys' => 'Room 16, the desk', 'grace' => 'Room 17, the desk',
+              'colin' => 'Room 18, the desk', 'lorna' => 'Lorna\'s flat, the desk' }
+v_routes = {
+  'K' => [['t_v_door_log', 'Door log, back office PC']],
+  'C' => [['t_v_stills', 'Corridor camera stills, back office PC'], ['t_v_shoe_rack', 'Shoe rack, laundry']]
+}
+v_cell_routes = lambda do |g, s|
+  case s
+  when 'K', 'C' then v_routes[s].map { |id, place| { 'via' => 'trigger', 'id' => id, 'place' => place } }
+  when 'P' then [{ 'via' => 'trigger', 'id' => "t_v_#{g}_p", 'place' => v_p_place[g] }]
+  else [{ 'via' => 'trigger', 'id' => "t_v_#{g}_r", 'place' => v_r_place[g] }]
+  end
+end
+
+v_facts = {}
+v_g.each do |g|
+  %w[K C P R].each do |s|
+    v_facts["#{g}_#{s.downcase}"] = {
+      'text' => "#{v_first[g]}: #{v_slot_names[s]}.", 'label' => "#{v_first[g]}, #{v_slot_names[s]}",
+      'subject' => "v_#{g}", 'source' => "v_#{g}",
+      'deduction' => { 'suspect' => "v_#{g}", 'clue' => "#{s.downcase}_mark", 'routes' => v_cell_routes.call(g, s) }
+    }
+  end
+end
+
+# Ten rumours. Each guest tells two, about two other guests: teller i tells (i+1)'s errand and (i+2)'s room.
+v_cards = [
+  ['rhys', 'P', 'samira',
+   "I saw Rhys photographing the fire exits and the room list on the desk. Not once the ballroom.",
+   "Rhys spent the afternoon photographing the ballroom. He kept on about the light."],
+  ['grace', 'R', 'samira',
+   "I passed Grace's open door. A tide table on her desk, high water ringed in pen.",
+   "I passed Grace's open door. Sample bags on the desk, that's all."],
+  ['grace', 'P', 'rhys',
+   "I saw Grace's laptop screen. No results on it, just a list of room numbers.",
+   "I saw Grace's laptop screen. Rows of sample results, nothing else."],
+  ['colin', 'R', 'rhys',
+   "Colin's door was open. He had the tide table out, high water ringed, times pencilled in.",
+   "Colin's door was open. A fishing permit on the desk, nothing else."],
+  ['colin', 'P', 'grace',
+   "Colin opened his tackle box at breakfast. Brass keys under the tray, on a hotel ring.",
+   "Colin opened his tackle box at breakfast. Hooks and a reel. Nothing odd."],
+  ['lorna', 'R', 'grace',
+   "I knocked for Lorna in her flat. Her tide table had high water ringed.",
+   "I knocked for Lorna in her flat. Just the staff rota on her desk."],
+  ['lorna', 'P', 'colin',
+   "The water man asked Lorna for cash, no order number. She signed anyway.",
+   "The water man had an order number from head office. Lorna checked it."],
+  ['samira', 'R', 'colin',
+   "The maid had Samira's room open. I saw a tide table on her desk, high water ringed.",
+   "The maid had Samira's room open. Her tour itinerary on the desk, nothing else."],
+  ['samira', 'P', 'lorna',
+   "Samira got an email from this hotel offering her party free rooms. She said yes that hour.",
+   "Samira's emails are bookings and menus. She showed me the driver's rota."],
+  ['rhys', 'R', 'lorna',
+   "I did Rhys's room this morning. Tide table on the desk, high water ringed in pencil.",
+   "I did Rhys's room this morning. A checklist on the desk, nothing else."]
+]
+v_cards.each do |subj, s, teller, _m, _c|
+  id = "hs_#{subj}_#{s.downcase}"
+  v_facts[id] = {
+    'text' => "#{v_first[teller]} told you something about #{v_first[subj]}.", 'label' => "Rumour: #{v_first[subj]}, #{v_slot_names[s]}",
+    'subject' => "v_#{subj}", 'source' => "v_#{teller}",
+    'hearsay' => { 'suspect' => "v_#{subj}", 'clue' => "#{s.downcase}_mark", 'slot' => s, 'source' => "v_#{teller}" }
+  }
+end
+
+v_pairs = %w[k_mark c_mark p_mark r_mark].combination(2).map { |a, b| { 'all' => [{ 'has' => a }, { 'has' => b }] } }
+
+v_p_text = {
+  'samira' => ["Samira's tour inbox: one email, from the hotel, offering fifteen free rooms. She said yes within the hour.",
+               "Samira's tour inbox: ordinary tour business. Bookings, menus, a driver's rota."],
+  'rhys' => ["Rhys's phone: every lock, door and fire exit in the hotel, and the room list on the desk. Nothing of the ballroom.",
+             "Rhys's phone: venue shots. The ballroom, the stairs, the sea view."],
+  'grace' => ["Grace's lab account has no results, only a list of which rooms took the bottled water.",
+              "Grace's lab account holds sample results and nothing else."],
+  'colin' => ["Under the tray of Colin's tackle box: old brass keys for the first-floor rooms, on a hotel ring.",
+              "Under the tray of Colin's tackle box: spare hooks, a reel and a flask."],
+  'lorna' => ["The delivery book: the water is signed for by Lorna. Cash, no order number.",
+              "The delivery book: every water delivery has a head office order number beside Lorna's signature."]
+}
+v_own = { 'samira' => "her party's itinerary", 'rhys' => 'his venue checklist', 'grace' => 'her sample bags',
+          'colin' => 'his fishing permit', 'lorna' => 'the staff rota' }
+
+v_credit = {
+  'samira' => {
+    'beaten' => 'Samira Haddad was found on the harbour steps at dawn, still holding the hotel email.',
+    'wronged' => 'Samira Haddad took her party home a day early. She has not booked this coast again.',
+    'handed_cultist' => 'Samira Haddad thanked you, then walked her party down to the water.',
+    'helped_innocent' => 'Samira Haddad got her coach through before the road flooded, every seat full.',
+    'standing' => 'Samira Haddad led her party onto the pier at high water. They did not come back up.',
+    'untouched' => 'Samira Haddad slept through it and caught the morning coach.',
+    'errand_open' => 'Samira Haddad never did find out who booked those free rooms.'
+  },
+  'rhys' => {
+    'beaten' => 'Rhys Morgan was stopped before his photographs of the exits reached anyone.',
+    'wronged' => 'Rhys Morgan was a hotel inspector. His report on this place was not kind to you.',
+    'handed_cultist' => 'Rhys Morgan sent the photographs of every exit that same night.',
+    'helped_innocent' => "Rhys Morgan's report closed the hotel before the next season.",
+    'standing' => 'Rhys Morgan held the fire door open at two in the morning.',
+    'untouched' => 'Rhys Morgan checked out at seven and was not seen on this coast again.',
+    'errand_open' => 'Rhys Morgan left with his questions about the Harbour Trust unanswered.'
+  },
+  'grace' => {
+    'beaten' => "Grace Adeyemi's list of rooms that drank the water went into the sea with her.",
+    'wronged' => "Grace Adeyemi's study was never finished. The water was never tested again.",
+    'handed_cultist' => 'Grace Adeyemi knew exactly which rooms to send them to.',
+    'helped_innocent' => "Grace Adeyemi's results got the bottled water pulled from every shop in town.",
+    'standing' => 'Grace Adeyemi walked down to the slipway at high water with her empty jars.',
+    'untouched' => 'Grace Adeyemi drove off with her samples before the tide turned.',
+    'errand_open' => 'Grace Adeyemi never found out who in the hotel had drunk the water.'
+  },
+  'colin' => {
+    'beaten' => "Colin Thwaite's brass keys were handed back to the police in a sealed bag.",
+    'wronged' => 'Colin Thwaite did not come back next year, after twenty years of coming.',
+    'handed_cultist' => 'Colin Thwaite used the old keys on the first-floor doors that night.',
+    'helped_innocent' => 'Colin Thwaite gave the old keys to the police and went fishing.',
+    'standing' => 'Colin Thwaite was heard singing the second verse on the landing at two.',
+    'untouched' => 'Colin Thwaite was on the harbour wall at six, fishing the turn of the tide.',
+    'errand_open' => "Colin Thwaite's tackle box went home with him, unopened."
+  },
+  'lorna' => {
+    'beaten' => 'Lorna Petrie no longer runs the hotel. The water deliveries stopped.',
+    'wronged' => 'Lorna Petrie lost her job over the night you put her down.',
+    'handed_cultist' => 'Lorna Petrie opened every door in the hotel at two in the morning.',
+    'helped_innocent' => 'Lorna Petrie sent the delivery book to head office. The supplier is gone.',
+    'standing' => 'Lorna Petrie signed for one more water delivery, in cash.',
+    'untouched' => 'Lorna Petrie had the breakfasts out on time, as always.',
+    'errand_open' => 'Nobody asked Lorna Petrie about the delivery book.'
+  }
+}
+
+v_case = {
+  'people' => v_g.map { |g| { 'id' => "v_#{g}", 'name' => v_full[g], 'role' => v_role[g] } },
+  'intelFacts' => v_facts,
+  'deduction' => {
+    'title' => 'Who answers to the sea?',
+    'verdictNoun' => { 'guilty' => 'Answers to the sea', 'clear' => 'Clear' },
+    'suspects' => v_g.map { |g| "v_#{g}" },
+    'slots' => [
+      { 'id' => 'K', 'label' => 'Key card', 'perSuspect' => "The night's key-card log" },
+      { 'id' => 'C', 'label' => 'Staff door', 'perSuspect' => 'Out of the staff door after dark' },
+      { 'id' => 'P', 'label' => 'Errand', 'perSuspect' => 'What their own business shows' },
+      { 'id' => 'R', 'label' => 'Room', 'perSuspect' => 'What is on their desk' }
+    ],
+    'clues' => {
+      'k_mark' => { 'slot' => 'K', 'label' => 'Roof door after midnight', 'clause' => 'used the roof door after midnight' },
+      'k_clean' => { 'slot' => 'K', 'label' => 'Nothing after eleven' },
+      'k_rounds' => { 'slot' => 'K', 'label' => 'Only her own rounds' },
+      'c_mark' => { 'slot' => 'C', 'label' => 'Out to the harbour at night', 'clause' => 'went down to the harbour after dark' },
+      'c_clean' => { 'slot' => 'C', 'label' => 'Stayed in' },
+      'p_mark' => { 'slot' => 'P', 'label' => 'Their business does not add up', 'clause' => 'has business that does not add up' },
+      'p_clean' => { 'slot' => 'P', 'label' => 'Their business checks out' },
+      'r_mark' => { 'slot' => 'R', 'label' => 'High water ringed', 'clause' => 'has the high tide ringed and the walk timed' },
+      'r_clean' => { 'slot' => 'R', 'label' => 'Tide table unmarked' }
+    },
+    'profiles' => [
+      { 'id' => 'cultist', 'label' => 'Answers to the sea',
+        'text' => 'Any two marks out of four: roof door, staff door, errand, room.',
+        'rule' => { 'any' => v_pairs } }
+    ],
+    'brief' => { 'source' => 'scenario_brief' },
+    'verdicts' => { 'allowed' => ['report'], 'when' => 'final', 'reveal' => 'end' },
+    'nudge' => true,
+    'cultists' => { 'min' => 1, 'max' => 3 },
+    'gate' => 0,
+    'tiers' => [
+      { 'at' => 0, 'label' => 'Low water' }, { 'at' => 50, 'label' => 'Turning' },
+      { 'at' => 70, 'label' => 'Flood' }, { 'at' => 100, 'label' => 'High water' }
+    ],
+    'roleSets' => {
+      'cells' => v_g.to_h { |g| ["v_#{g}", %w[K C P R].to_h { |s| [s, "#{g}_#{s.downcase}"] }] },
+      'questOnly' => v_g.to_h { |g| ["v_#{g}", %w[P R]] },
+      'rules' => { 'marksPerCultist' => 2, 'maxGeneralMarks' => 1, 'herrings' => [1, 2], 'herringMarks' => 1,
+                   'hearsayTrue' => 0.9, 'maxRangeProven' => [1, 3], 'circleAt' => 2, 'clearAt' => 3 },
+      'tide' => { 'reveal' => 20, 'help' => -8, 'staff' => -4, 'beatCultist' => -12, 'wrongKo' => 25, 'lostFight' => 5 },
+      'templates' => {
+        'K' => {
+          'mark' => { 'clue' => 'k_mark', 'lines' => ["Last night {NAME}'s card opened the roof door at 23:52, and again at 00:40."] },
+          'clean' => {
+            'own_room' => { 'clue' => 'k_clean', 'lines' => ["Last night {NAME}'s card opened their own room, the lounge and the lift. Nothing after eleven."] },
+            'rounds' => { 'clue' => 'k_rounds', 'lines' => ["Last night {NAME}'s card opened the desk, the office and her flat. Not the roof door since the fire check on the 2nd."] }
+          }
+        },
+        'C' => {
+          'mark' => { 'clue' => 'c_mark', 'lines' => ['Staff door, last night, 22:14: {NAME} going out towards the harbour steps, no coat.',
+                                                      'The shoes {NAME} put out last night are wet to the laces, with slipway grit in the treads.'] },
+          'clean' => {
+            'stayed_in' => { 'clue' => 'c_clean', 'lines' => ['{NAME} is on no staff-door still after dark last night.',
+                                                              "The shoes {NAME} put out last night are dry, with the hotel's dust on the toes."] }
+          }
+        },
+        'P' => {
+          'mark' => { 'clue' => 'p_mark', 'lines' => ['{P_MARK}'] },
+          'clean' => { 'own' => { 'clue' => 'p_clean', 'lines' => ['{P_CLEAN}'] } }
+        },
+        'R' => {
+          'mark' => { 'clue' => 'r_mark', 'lines' => ["On {NAME}'s desk: tonight's tide table, high water ringed, the walk to the slipway timed in pencil."] },
+          'clean' => { 'own' => { 'clue' => 'r_clean', 'lines' => ["On {NAME}'s desk: tonight's tide table, unmarked, under {OWN}."] } }
+        }
+      },
+      'cleanFor' => v_g.to_h { |g| ["v_#{g}", { 'K' => [g == 'lorna' ? 'rounds' : 'own_room'], 'C' => ['stayed_in'], 'P' => ['own'], 'R' => ['own'] }] },
+      'dealVars' => v_g.to_h { |g| ["v_#{g}", { 'NAME' => v_first[g], 'P_MARK' => v_p_text[g][0], 'P_CLEAN' => v_p_text[g][1], 'OWN' => v_own[g] }] },
+      'documents' => {
+        'door_log' => { 'slot' => 'K', 'members' => v_g.map { |g| "v_#{g}" } },
+        'corridor_stills' => { 'slot' => 'C', 'members' => v_g.map { |g| "v_#{g}" } },
+        'shoe_rack' => { 'slot' => 'C', 'members' => v_g.map { |g| "v_#{g}" } }
+      },
+      'hearsay' => v_cards.map do |subj, s, teller, mark, clean|
+        { 'id' => "hs_#{subj}_#{s.downcase}", 'dealFrom' => { 'subject' => "v_#{subj}", 'slot' => s },
+          'text' => { 'mark' => mark, 'clean' => clean },
+          'debriefText' => "#{v_first[teller]} had this wrong about #{v_first[subj]}." }
+      end,
+      'requiredLocks' => {
+        'room_15' => %w[lockpick master_key], 'room_16' => %w[lockpick master_key], 'room_17' => %w[lockpick master_key],
+        'room_18' => %w[lockpick master_key], 'staff_room' => %w[lockpick master_key],
+        'tackle_box' => %w[lockpick tackle_key], 'kitchen_hatch' => %w[lockpick hatch_key]
+      }
+    },
+    'quests' => v_g.to_h do |g|
+      ["v_#{g}", { 'steps' => [{ 'kind' => 'cell', 'id' => "#{g}_p" }, { 'kind' => 'cell', 'id' => "#{g}_r" }],
+                   'cells' => { '0' => ['P'], '1' => ['R'] }, 'reward' => [], 'onReveal' => [] }]
+    end,
+    'accusation' => {
+      'fedAt' => 5,
+      'grades' => [{ 'max' => 0, 'id' => 'best' }, { 'max' => 2, 'id' => 'middle' }, { 'max' => 4, 'id' => 'full' }],
+      'finaleRoom' => 'promenade',
+      'finaleGlobals' => { 'village_grade' => 'grade', 'village_lost_ids' => 'lost_ids', 'v_wronged_n' => 'wronged', 'v_standing_n' => 'standing' },
+      'credits' => v_g.to_h { |g| ["v_#{g}", v_credit[g]] }
+    }
+  }
+}
+%>
+  "social": <%= JSON.pretty_generate(v_case) %>,
 
 <%# ===== A3: evidence objects go in each room's "objects" array (marked rooms have empty arrays). ===== %>
 
@@ -228,7 +476,7 @@ end
   },
 
   "objectives": [
-    { "aimId": "v_stay", "title": "A night at the guest house", "description": "Find out about the five guests, then turn in.", "status": "active", "order": 1,
+    { "aimId": "v_stay", "title": "A night at the hotel", "description": "Find out about the five guests, then turn in.", "status": "active", "order": 1,
       "tasks": [
         { "taskId": "v_go_to_bed", "title": "When you have made your calls, go to bed (room 12)", "type": "manual", "status": "active" }
       ] },
@@ -250,6 +498,20 @@ end
     { "id": "t_v_promenade", "on": "room_entered:promenade", "once": true,
       "actions": [ { "type": "set_global", "key": "v_on_promenade", "value": true } ] }
 
-<%# ===== A2b / A3: add the grant_fact route triggers here (with a leading comma) ===== %>
+<%# ===== A2b: route triggers. A3's objects earn a cell by setting the named client global (a stub until A3 builds them). ===== %>
+<%
+v_gt = lambda do |id, flag, facts|
+  { 'id' => id, 'on' => "global_variable_changed:#{flag}", 'where' => { 'value' => true }, 'once' => true,
+    'actions' => [{ 'type' => 'grant_facts', 'facts' => facts }] }
+end
+v_trigs = [
+  v_gt.call('t_v_door_log', 'v_seen_door_log', v_g.map { |g| "#{g}_k" }),
+  v_gt.call('t_v_stills', 'v_seen_stills', v_g.map { |g| "#{g}_c" }),
+  v_gt.call('t_v_shoe_rack', 'v_seen_shoe_rack', v_g.map { |g| "#{g}_c" })
+] + v_g.flat_map { |g| [v_gt.call("t_v_#{g}_p", "v_seen_#{g}_p", ["#{g}_p"]), v_gt.call("t_v_#{g}_r", "v_read_desk_#{g}", ["#{g}_r"])] }
+%>
+<% v_trigs.each do |t| %>    ,<%= JSON.generate(t) %>
+<% end %>
+<%# ===== A3: add more triggers below (with a leading comma) ===== %>
   ]
 }
