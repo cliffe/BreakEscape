@@ -31,7 +31,7 @@ VAR r_order_heard = false
     -> turn
 - r_lost_go:
     Captain Abena Owusu: There's nothing more we can do now.
-    + [Leave her.]
+    + [Leave her. #kind:leave]
         #exit_conversation
         -> start
 - rlyeh_grade == "full":
@@ -42,7 +42,7 @@ VAR r_order_heard = false
     -> lost
 - else:
     Captain Abena Owusu: The muster's done. Stay close.
-    + [Leave her.]
+    + [Leave her. #kind:leave]
         #exit_conversation
         -> start
 }
@@ -51,12 +51,12 @@ VAR r_order_heard = false
 {
 - v_cthulhu_down:
     Captain Abena Owusu: He's under, and the door's shut. Stay with me while it settles.
-    + [Leave her.]
+    + [Leave her. #kind:leave]
         #exit_conversation
         -> start
 - v_turned:
     Captain Abena Owusu: Take the wheel. Head straight at him. Full ahead when he's low, not while he's up.
-    + [On my way.]
+    + [On my way. #kind:leave]
         Captain Abena Owusu: Go.
         #exit_conversation
         -> start
@@ -77,9 +77,9 @@ Captain Abena Owusu: He's coming up. We ram him. Take the wheel, head straight a
 -> choose
 
 = choose
-+ [Take the wheel.]
++ [Take the wheel. #kind:say]
     -> lamps
-+ [Not yet.]
++ [Not yet. #kind:leave]
     Captain Abena Owusu: Then be quick. He won't wait.
     #exit_conversation
     -> start
@@ -112,12 +112,12 @@ Captain Abena Owusu: Go.
 -> start
 
 === lost ===
-+ [Watch the island.]
++ [Watch the island. #kind:say]
     #set_global:r_lost_go:true
     ~ r_lost_go = true
     Captain Abena Owusu: Hold on to the rail.
     #exit_conversation
     -> start
-+ [Leave her.]
++ [Leave her. #kind:leave]
     #exit_conversation
     -> start

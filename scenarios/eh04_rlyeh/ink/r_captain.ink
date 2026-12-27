@@ -40,13 +40,13 @@ VAR back = 0      // 0 nothing; 2 next visit opens with a return line
 -> topics
 
 = topics
-* {not cap_rules_told} [What do you need me to do?] -> rules
-* {not cap_asked_night} [What happened last night?] -> night
-* {cap_asked_night and not cap_key_given} [Can I have the lifejacket locker key?] -> key
-* {not cap_asked_engine} [What's wrong with the engine?] -> engine
-* {cap_asked_engine and not cap_pin_given} [Can I see the copy in your safe?] -> pin
-* {cap_asked_engine and not cap_login_given} [Can I get into the bridge PC?] -> login
-+ [That's all for now.]
+* {not cap_rules_told} [What do you need me to do? #kind:ask] -> rules
+* {not cap_asked_night} [What happened last night? #kind:ask] -> night
+* {cap_asked_night and not cap_key_given} [Can I have the lifejacket locker key? #kind:ask] -> key
+* {not cap_asked_engine} [What's wrong with the engine? #kind:ask] -> engine
+* {cap_asked_engine and not cap_pin_given} [Can I see the copy in your safe? #kind:ask] -> pin
+* {cap_asked_engine and not cap_login_given} [Can I get into the bridge PC? #kind:ask] -> login
++ [That's all for now. #kind:leave]
     ~ back = 2
     Captain Abena Owusu: I'll be here. #exit_conversation
     -> hub

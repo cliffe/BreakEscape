@@ -34,15 +34,15 @@ VAR back = 0      // 0 nothing; 2 next visit opens with a return line
 -> topics
 
 = topics
-* {not pilar_asked_bags} [Whose bags are those?] -> bags
-* {pilar_asked_bags and not pilar_ring_given} [Can I have the bag keys?] -> ring
-* {not pilar_asked_locker} [What's in the incident locker?] -> locker
-* {pilar_asked_locker and not pilar_key_given} [Can I open the incident locker?] -> key
-* [What do you make of the five?]
+* {not pilar_asked_bags} [Whose bags are those? #kind:ask] -> bags
+* {pilar_asked_bags and not pilar_ring_given} [Can I have the bag keys? #kind:ask] -> ring
+* {not pilar_asked_locker} [What's in the incident locker? #kind:ask] -> locker
+* {pilar_asked_locker and not pilar_key_given} [Can I open the incident locker? #kind:ask] -> key
+* [What do you make of the five? #kind:ask]
     ~ pilar_asked_five = true
     Pilar Ocampo: They're crew. I've eaten with all of them for a week. That's all I can tell you, and it's not much.
     -> hub
-+ [Thanks.]
++ [Thanks. #kind:leave]
     ~ back = 2
     Pilar Ocampo: Mm-hm. #exit_conversation
     -> hub

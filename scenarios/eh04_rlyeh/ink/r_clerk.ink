@@ -28,31 +28,31 @@ VAR back = 0      // 0 nothing; 1 wordless goodbye just said; 2 next call opens 
 -> topics
 
 = topics
-+ {not clerk_con_won} [Supply ship, come in.] -> who
-* {clerk_con_won and not clerk_code_given} [What's the code for the key box at the lab hut?] -> code
-+ [Over and out.]
++ {not clerk_con_won} [Supply ship, come in. #kind:say] -> who
+* {clerk_con_won and not clerk_code_given} [What's the code for the key box at the lab hut? #kind:ask] -> code
++ [Over and out. #kind:leave]
     ~ back = 2
     Radio clerk: Out. #exit_conversation
     -> hub
 
 === who ===
-+ [This is the Patience Orme.]
++ [This is the Patience Orme. #kind:say]
     ~ back = 2
     Radio clerk: The Orme? We don't talk to the Orme. Out. #exit_conversation
     -> hub
-+ [This is the Skerry.]
++ [This is the Skerry. #kind:trick]
     Radio clerk: Is it. Call sign?
     -> call_sign
-+ [This is the charterer.]
++ [This is the charterer. #kind:trick]
     ~ back = 2
     Radio clerk: We don't talk to the charterer. Out. #exit_conversation
     -> hub
 
 === call_sign ===
-+ [Two Sierra Kilo Yankee.] -> wrong_sign
-+ [Two Sierra Romeo Kilo.] -> wrong_sign
-+ [Two Sierra Kilo Romeo.] -> con
-+ [I don't have it to hand.]
++ [Two Sierra Kilo Yankee. #kind:trick] -> wrong_sign
++ [Two Sierra Romeo Kilo. #kind:trick] -> wrong_sign
++ [Two Sierra Kilo Romeo. #kind:trick] -> con
++ [I don't have it to hand. #kind:leave]
     ~ back = 2
     Radio clerk: Then you're not the Skerry, are you. Out. #exit_conversation
     -> hub
@@ -60,7 +60,7 @@ VAR back = 0      // 0 nothing; 1 wordless goodbye just said; 2 next call opens 
 // One choice after the refusal, so it can be read before the call closes. The hang-up is wordless.
 === wrong_sign ===
 Radio clerk: Sorry, that's not the call sign I have for the Skerry. Check it and call me back. Out.
-+ [(Hang up.)]
++ [(Hang up.) #kind:leave]
     ~ back = 1
     #exit_conversation
     -> hub

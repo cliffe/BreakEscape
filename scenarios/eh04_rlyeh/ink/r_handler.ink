@@ -90,37 +90,37 @@ Handler: I'm on this line if you need me. Ask once for a pointer, twice for the 
 // At most six choices at once, the exit included. Hints for where the player is come first;
 // the rest sit in two sub-menus.
 = topics
-+ {pq_last_bell and not pq_finale} [I'm going below.] -> go_below_now
-+ {ask_key()} [What am I looking for?] -> key_again
-* {not pq_finale and not cap_rules_told and not pq_last_bell} [Where do I start?] -> start_hint
-* {not pq_finale and under_way() and not r_in_engine_room} [How do I get into the engine room?] -> engine_door_hint
-* {not pq_finale and r_in_engine_room and not any_engine_read()} [What about the engine controller?] -> controller_hint
-* {not pq_finale and under_way() and not r_recorder_docked and not se_intel_solheim_p} [What's the dock on the bridge for?] -> dock_hint
-* {pq_finale and not r_on_run_deck} [Where do I go now?] -> deck_hint
-* {pq_finale and r_on_run_deck} [What do I do up here?] -> run_hint
++ {pq_last_bell and not pq_finale} [I'm going below. #kind:say] -> go_below_now
++ {ask_key()} [What am I looking for? #kind:ask] -> key_again
+* {not pq_finale and not cap_rules_told and not pq_last_bell} [Where do I start? #kind:ask] -> start_hint
+* {not pq_finale and under_way() and not r_in_engine_room} [How do I get into the engine room? #kind:ask] -> engine_door_hint
+* {not pq_finale and r_in_engine_room and not any_engine_read()} [What about the engine controller? #kind:ask] -> controller_hint
+* {not pq_finale and under_way() and not r_recorder_docked and not se_intel_solheim_p} [What's the dock on the bridge for? #kind:ask] -> dock_hint
+* {pq_finale and not r_on_run_deck} [Where do I go now? #kind:ask] -> deck_hint
+* {pq_finale and r_on_run_deck} [What do I do up here? #kind:ask] -> run_hint
 // Once the engine room is read, the hut is the other place left to search: offer it here, not only under "get into".
-+ {not pq_finale and not pq_last_bell and any_engine_read() and ask_hut()} [How do I get into the lab hut?] -> hut_hint
-+ {not pq_finale and can_get_in()} [Help me get into something.] -> get_in
++ {not pq_finale and not pq_last_bell and any_engine_read() and ask_hut()} [How do I get into the lab hut? #kind:ask] -> hut_hint
++ {not pq_finale and can_get_in()} [Help me get into something. #kind:ask] -> get_in
 // After the last bell the calls stand, so the reminders go: it keeps the menu at six with "I'm going below." on it.
 // While "What am I looking for?" is on offer the reminders wait, which keeps the menu at six.
-+ {not pq_finale and not pq_last_bell and can_remind() and not ask_key()} [Remind me how this works.] -> remind
-+ [(Close.)]
++ {not pq_finale and not pq_last_bell and can_remind() and not ask_key()} [Remind me how this works. #kind:ask] -> remind
++ [(Close.) #kind:leave]
     ~ hx_left = true
     #exit_conversation
     -> hub.topics
 
 = get_in
-+ {ask_logins()} [How do I get into the bridge PC?] -> logins_hint
-+ {ask_locks()} [How do I open the lockers and kit bags?] -> locks_hint
-+ {ask_hut()} [How do I get into the lab hut?] -> hut_hint
-+ {ask_wifi()} [How do I get on the ship's Wi-Fi?] -> wifi_hint
-+ [Something else.] -> hub.topics
++ {ask_logins()} [How do I get into the bridge PC? #kind:ask] -> logins_hint
++ {ask_locks()} [How do I open the lockers and kit bags? #kind:ask] -> locks_hint
++ {ask_hut()} [How do I get into the lab hut? #kind:ask] -> hut_hint
++ {ask_wifi()} [How do I get on the ship's Wi-Fi? #kind:ask] -> wifi_hint
++ [Something else. #kind:say] -> hub.topics
 
 = remind
-+ {hx_errand_n < 2} [How do I check what someone is really after?] -> errand_hint
-+ {hx_calls_n < 2} [How sure do I need to be before I act?] -> calls_hint
-+ {hx_end_n < 1} [How does this end?] -> end_hint
-+ [Something else.] -> hub.topics
++ {hx_errand_n < 2} [How do I check what someone is really after? #kind:ask] -> errand_hint
++ {hx_calls_n < 2} [How sure do I need to be before I act? #kind:ask] -> calls_hint
++ {hx_end_n < 1} [How does this end? #kind:ask] -> end_hint
++ [Something else. #kind:say] -> hub.topics
 
 === go_below_now ===
 Handler: Right. Your calls stand now.

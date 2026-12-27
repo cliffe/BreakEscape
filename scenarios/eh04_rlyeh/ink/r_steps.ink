@@ -10,6 +10,6 @@ VAR steps_spoken = false
     ~ steps_spoken = true
     You've done your part. Go back to your ship.
 }
-+ [Leave.]
++ [Leave. #kind:leave]
     #exit_conversation
     -> start

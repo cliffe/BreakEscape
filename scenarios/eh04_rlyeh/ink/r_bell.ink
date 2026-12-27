@@ -90,16 +90,16 @@ Dr Marcus Bell: Marcus Bell, surveyor. I read the depths out to the bridge, so f
 // marks and the rumours (each a short sub-menu), and the exit. The errand slot stays sticky while it is open.
 // The laptop request is once-only (*): the password note goes into the inventory and the ask cannot fail.
 = topics
-+ {not pq_bell_taken and not pq_bell_lost and not bell_errand_heard} [Is there anything you need?] -> errand
-+ {not pq_bell_taken and not pq_bell_lost and bell_errand_heard} [About your survey stick.] -> errand
-+ {not bell_done() and not pq_bell_lost and pq_bell_taken and pq_bell_early and not pq_bell_handed and not pq_finale} [I've got your stick.] -> early
-+ {not bell_done() and not pq_bell_lost and pq_bell_taken and pq_bell_ready and not pq_bell_handed and not pq_finale} [Here's your survey stick.] -> give
-+ {not bell_done() and not pq_bell_lost and pq_bell_taken and not pq_bell_handed and not pq_bell_ready and not pq_bell_early} [What was it you wanted?] -> reminder
-* {pq_bell_taken and not bell_pw_given} [Can I check your ranges on the laptop?] -> password
-* {not bell_done() and not bell_job_heard} [What are you surveying?] -> job
-+ {not bell_done() and marks_open()} [Can I ask about a few things I've found?] -> marks
-+ {not bell_done() and rumours_open()} [What do you make of the others?] -> rumours
-+ [I'll leave you to it.]
++ {not pq_bell_taken and not pq_bell_lost and not bell_errand_heard} [Is there anything you need? #kind:help] -> errand
++ {not pq_bell_taken and not pq_bell_lost and bell_errand_heard} [About your survey stick. #kind:help] -> errand
++ {not bell_done() and not pq_bell_lost and pq_bell_taken and pq_bell_early and not pq_bell_handed and not pq_finale} [I've got your stick. #kind:show] -> early
++ {not bell_done() and not pq_bell_lost and pq_bell_taken and pq_bell_ready and not pq_bell_handed and not pq_finale} [Here's your survey stick. #kind:show] -> give
++ {not bell_done() and not pq_bell_lost and pq_bell_taken and not pq_bell_handed and not pq_bell_ready and not pq_bell_early} [What was it you wanted? #kind:help] -> reminder
+* {pq_bell_taken and not bell_pw_given} [Can I check your ranges on the laptop? #kind:ask] -> password
+* {not bell_done() and not bell_job_heard} [What are you surveying? #kind:ask] -> job
++ {not bell_done() and marks_open()} [Can I ask about a few things I've found? #kind:ask] -> marks
++ {not bell_done() and rumours_open()} [What do you make of the others? #kind:ask] -> rumours
++ [I'll leave you to it. #kind:leave]
     {
     - bell_done():
         Dr Marcus Bell: Goodbye. #exit_conversation
@@ -117,18 +117,18 @@ Dr Marcus Bell: Marcus Bell, surveyor. I read the depths out to the bridge, so f
 // leaves it open. bell_asked_X is set on the finding choice. Saying a finding grants nothing.
 = marks
 { not marks_open(): -> topics }
-+ {se_intel_bell_e and not bell_asked_e} [About the engine room.] -> ask_e
-+ {se_intel_bell_c and not bell_asked_c} [About the camp ashore.] -> ask_c
-+ {se_intel_bell_p and not bell_asked_p} [About the chart on your laptop.] -> ask_p
-+ {se_intel_bell_k and not bell_asked_k} [About your kit bag.] -> ask_k
-+ [Something else.] -> topics
++ {se_intel_bell_e and not bell_asked_e} [About the engine room. #kind:ask] -> ask_e
++ {se_intel_bell_c and not bell_asked_c} [About the camp ashore. #kind:ask] -> ask_c
++ {se_intel_bell_p and not bell_asked_p} [About the chart on your laptop. #kind:ask] -> ask_p
++ {se_intel_bell_k and not bell_asked_k} [About your kit bag. #kind:ask] -> ask_k
++ [Something else. #kind:say] -> topics
 
 // Rumours go into the casebook (grant_fact), so each is heard once.
 = rumours
 { not rumours_open(): -> topics }
-* {hearsay_dealt and not se_intel_hs_ito_p and not pq_ito_beaten and not pq_ito_wronged} [What do you make of Jun, the radio officer?] -> rumour_ito
-* {hearsay_dealt and not se_intel_hs_brooks_k and not pq_brooks_beaten and not pq_brooks_wronged} [What's the engineer, Aaliyah, like?] -> rumour_brooks
-+ [Something else.] -> topics
+* {hearsay_dealt and not se_intel_hs_ito_p and not pq_ito_beaten and not pq_ito_wronged} [What do you make of Jun, the radio officer? #kind:ask] -> rumour_ito
+* {hearsay_dealt and not se_intel_hs_brooks_k and not pq_brooks_beaten and not pq_brooks_wronged} [What's the engineer, Aaliyah, like? #kind:ask] -> rumour_brooks
++ [Something else. #kind:say] -> topics
 
 === function marks_open() ===
 ~ return (se_intel_bell_e and not bell_asked_e) or (se_intel_bell_c and not bell_asked_c) or (se_intel_bell_p and not bell_asked_p) or (se_intel_bell_k and not bell_asked_k)
@@ -154,12 +154,12 @@ Dr Marcus Bell: Marcus Bell, surveyor. I read the depths out to the bridge, so f
     Dr Marcus Bell: The bridge wants a depth from me every half minute. If I stop, I lose the count.
     Dr Marcus Bell: My ranges are on a USB stick by my laptop. Could you pass it to me?
 }
-+ [I'll bring it.]
++ [I'll bring it. #kind:help]
     #set_global:pq_bell_taken:true
     ~ pq_bell_taken = true
     Dr Marcus Bell: Thank you. I'll keep counting.
     -> hub.topics
-+ [Maybe later.]
++ [Maybe later. #kind:say]
     -> hub.topics
 
 === password ===
@@ -181,41 +181,41 @@ Dr Marcus Bell: The file is dated before the city rose. It came from the charter
 
 === ask_e ===
 Dr Marcus Bell: The engine room? I'm not much of an engine man.
-+ [Your card opened it just before a setting changed.]
++ [Your card opened it just before a setting changed. #kind:show]
     ~ bell_asked_e = true
     Dr Marcus Bell: The depth log runs through there.
     -> hub.marks
-+ [Nothing. Just checking.]
++ [Nothing. Just checking. #kind:say]
     Dr Marcus Bell: Of course. Be thorough. I would.
     -> hub.topics
 
 === ask_c ===
 Dr Marcus Bell: The people in the huts? Go on.
-+ [The camp has your name and your job aboard.]
++ [The camp has your name and your job aboard. #kind:show]
     ~ bell_asked_c = true
     Dr Marcus Bell: They had my survey contract.
     -> hub.marks
-+ [Nothing. Just checking.]
++ [Nothing. Just checking. #kind:say]
     Dr Marcus Bell: I've no idea who they are, and I'd like to keep it that way.
     -> hub.topics
 
 === ask_p ===
 Dr Marcus Bell: My chart. Yes?
-+ [Your laptop sent the city chart to an address at the camp.]
++ [Your laptop sent the city chart to an address at the camp. #kind:show]
     ~ bell_asked_p = true
     Dr Marcus Bell: It's my chart. I send my charts.
     -> hub.marks
-+ [Nothing. Just checking.]
++ [Nothing. Just checking. #kind:say]
     Dr Marcus Bell: When you find who made it, I'd like a word with them.
     -> hub.topics
 
 === ask_k ===
 Dr Marcus Bell: Oh. You've been through my bag.
-+ [There's a map of this basin in it.]
++ [There's a map of this basin in it. #kind:show]
     ~ bell_asked_k = true
     Dr Marcus Bell: It's my survey. I make maps.
     -> hub.marks
-+ [Nothing. Just checking.]
++ [Nothing. Just checking. #kind:say]
     Dr Marcus Bell: I hope you found my spare glasses. I've been looking for them.
     -> hub.topics
 

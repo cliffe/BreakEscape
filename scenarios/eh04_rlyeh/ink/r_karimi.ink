@@ -89,16 +89,16 @@ Hamid Karimi: Hamid. I'm on lookout. Stand there if you like, but don't block th
 // marks and the rumours (each a short sub-menu), and the exit. The errand slot stays sticky while it is open.
 // The key request is once-only (*): the key goes into the inventory and the ask cannot fail.
 = topics
-+ {not pq_karimi_taken and not pq_karimi_lost and not karimi_errand_heard} [Is there anything you need?] -> errand
-+ {not pq_karimi_taken and not pq_karimi_lost and karimi_errand_heard} [About the lamp.] -> errand
-+ {not karimi_done() and not pq_karimi_lost and pq_karimi_taken and pq_karimi_early and not pq_karimi_handed and not pq_finale} [I've got the lamp.] -> early
-+ {not karimi_done() and not pq_karimi_lost and pq_karimi_taken and pq_karimi_ready and not pq_karimi_handed and not pq_finale} [Here's your lamp.] -> give
-+ {not karimi_done() and not pq_karimi_lost and pq_karimi_taken and not pq_karimi_handed and not pq_karimi_ready and not pq_karimi_early} [What was it you wanted?] -> reminder
-* {pq_karimi_taken and not karimi_key_given} [The locker's shut. Have you got the key?] -> key
-* {not karimi_done() and not karimi_job_heard} [What brought you out here?] -> job
-+ {not karimi_done() and marks_open()} [Can I ask about a few things I've found?] -> marks
-+ {not karimi_done() and rumours_open()} [What do you make of the others?] -> rumours
-+ [I'll leave you to it.]
++ {not pq_karimi_taken and not pq_karimi_lost and not karimi_errand_heard} [Is there anything you need? #kind:help] -> errand
++ {not pq_karimi_taken and not pq_karimi_lost and karimi_errand_heard} [About the lamp. #kind:help] -> errand
++ {not karimi_done() and not pq_karimi_lost and pq_karimi_taken and pq_karimi_early and not pq_karimi_handed and not pq_finale} [I've got the lamp. #kind:show] -> early
++ {not karimi_done() and not pq_karimi_lost and pq_karimi_taken and pq_karimi_ready and not pq_karimi_handed and not pq_finale} [Here's your lamp. #kind:show] -> give
++ {not karimi_done() and not pq_karimi_lost and pq_karimi_taken and not pq_karimi_handed and not pq_karimi_ready and not pq_karimi_early} [What was it you wanted? #kind:help] -> reminder
+* {pq_karimi_taken and not karimi_key_given} [The locker's shut. Have you got the key? #kind:ask] -> key
+* {not karimi_done() and not karimi_job_heard} [What brought you out here? #kind:ask] -> job
++ {not karimi_done() and marks_open()} [Can I ask about a few things I've found? #kind:ask] -> marks
++ {not karimi_done() and rumours_open()} [What do you make of the others? #kind:ask] -> rumours
++ [I'll leave you to it. #kind:leave]
     {
     - karimi_done():
         Hamid Karimi: Go on. #exit_conversation
@@ -116,18 +116,18 @@ Hamid Karimi: Hamid. I'm on lookout. Stand there if you like, but don't block th
 // leaves it open. karimi_asked_X is set on the finding choice. Saying a finding grants nothing.
 = marks
 { not marks_open(): -> topics }
-+ {se_intel_karimi_e and not karimi_asked_e} [About the engine room.] -> ask_e
-+ {se_intel_karimi_c and not karimi_asked_c} [About the camp ashore.] -> ask_c
-+ {se_intel_karimi_p and not karimi_asked_p} [About your posts online.] -> ask_p
-+ {se_intel_karimi_k and not karimi_asked_k} [About your kit bag.] -> ask_k
-+ [Something else.] -> topics
++ {se_intel_karimi_e and not karimi_asked_e} [About the engine room. #kind:ask] -> ask_e
++ {se_intel_karimi_c and not karimi_asked_c} [About the camp ashore. #kind:ask] -> ask_c
++ {se_intel_karimi_p and not karimi_asked_p} [About your posts online. #kind:ask] -> ask_p
++ {se_intel_karimi_k and not karimi_asked_k} [About your kit bag. #kind:ask] -> ask_k
++ [Something else. #kind:say] -> topics
 
 // Rumours go into the casebook (grant_fact), so each is heard once.
 = rumours
 { not rumours_open(): -> topics }
-* {hearsay_dealt and not se_intel_hs_solheim_p and not pq_solheim_beaten and not pq_solheim_wronged} [You were on the Skerry with Ingrid, at the wheel?] -> rumour_solheim
-* {hearsay_dealt and not se_intel_hs_ito_k and not pq_ito_beaten and not pq_ito_wronged} [What do you make of Jun, the radio officer?] -> rumour_ito
-+ [Something else.] -> topics
+* {hearsay_dealt and not se_intel_hs_solheim_p and not pq_solheim_beaten and not pq_solheim_wronged} [You were on the Skerry with Ingrid, at the wheel? #kind:ask] -> rumour_solheim
+* {hearsay_dealt and not se_intel_hs_ito_k and not pq_ito_beaten and not pq_ito_wronged} [What do you make of Jun, the radio officer? #kind:ask] -> rumour_ito
++ [Something else. #kind:say] -> topics
 
 === function marks_open() ===
 ~ return (se_intel_karimi_e and not karimi_asked_e) or (se_intel_karimi_c and not karimi_asked_c) or (se_intel_karimi_p and not karimi_asked_p) or (se_intel_karimi_k and not karimi_asked_k)
@@ -149,12 +149,12 @@ Hamid Karimi: Hamid. I'm on lookout. Stand there if you like, but don't block th
     ~ karimi_errand_heard = true
     Hamid Karimi: The lookout can't leave the rail. There's a signal lamp in the distress locker on the bridge. With it I could light the water.
 }
-+ [I'll bring it.]
++ [I'll bring it. #kind:help]
     #set_global:pq_karimi_taken:true
     ~ pq_karimi_taken = true
     Hamid Karimi: Good. I'll be at the rail.
     -> hub.topics
-+ [Maybe later.]
++ [Maybe later. #kind:say]
     -> hub.topics
 
 === key ===
@@ -176,41 +176,41 @@ Hamid Karimi: Now I want to see it with my own eyes.
 
 === ask_e ===
 Hamid Karimi: The engine room. Yes?
-+ [Your card opened it just before a setting changed.]
++ [Your card opened it just before a setting changed. #kind:show]
     ~ karimi_asked_e = true
     Hamid Karimi: It's warm in there. I was cold.
     -> hub.marks
-+ [Nothing. Just checking.]
++ [Nothing. Just checking. #kind:say]
     Hamid Karimi: All right.
     -> hub.topics
 
 === ask_c ===
 Hamid Karimi: The huts. What about them?
-+ [The camp has your name and your job aboard.]
++ [The camp has your name and your job aboard. #kind:show]
     ~ karimi_asked_c = true
     Hamid Karimi: Everybody knows who carved it.
     -> hub.marks
-+ [Nothing. Just checking.]
++ [Nothing. Just checking. #kind:say]
     Hamid Karimi: I've only seen the camp from out here.
     -> hub.topics
 
 === ask_p ===
 Hamid Karimi: My posts. Go on.
-+ [You thanked "the friends of the Door" for a commission.]
++ [You thanked "the friends of the Door" for a commission. #kind:show]
     ~ karimi_asked_p = true
     Hamid Karimi: People paid for my work. I took it.
     -> hub.marks
-+ [Nothing. Just checking.]
++ [Nothing. Just checking. #kind:say]
     Hamid Karimi: Read them. Everyone there dreamed the same thing.
     -> hub.topics
 
 === ask_k ===
 Hamid Karimi: You've been in my bag.
-+ [There's a map of this basin in it.]
++ [There's a map of this basin in it. #kind:show]
     ~ karimi_asked_k = true
     Hamid Karimi: I draw it every night. I can't stop.
     -> hub.marks
-+ [Nothing. Just checking.]
++ [Nothing. Just checking. #kind:say]
     Hamid Karimi: There's nothing in there worth taking.
     -> hub.topics
 

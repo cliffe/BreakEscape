@@ -88,15 +88,15 @@ Aaliyah Brooks: Aaliyah. I'm the Skerry's engineer, so I'm minding this one's. D
 // At most six on show: the errand slot (ask, reminder or hand-over; one at a time), the job, the marks and the
 // rumours (each a short sub-menu), and the exit. The errand slot stays sticky while it is open.
 = topics
-+ {not pq_brooks_taken and not pq_brooks_lost and not brooks_errand_heard} [Is there anything you need?] -> errand
-+ {not pq_brooks_taken and not pq_brooks_lost and brooks_errand_heard} [About the printout.] -> errand
-+ {not brooks_done() and not pq_brooks_lost and pq_brooks_taken and pq_brooks_early and not pq_brooks_handed and not pq_finale} [I've got the printout.] -> early
-+ {not brooks_done() and not pq_brooks_lost and pq_brooks_taken and pq_brooks_ready and not pq_brooks_handed and not pq_finale} [Here's your email.] -> give
-+ {not brooks_done() and not pq_brooks_lost and pq_brooks_taken and not pq_brooks_handed and not pq_brooks_ready and not pq_brooks_early} [What was it you wanted?] -> reminder
-* {not brooks_done() and not brooks_job_heard} [What's wrong with the engine?] -> job
-+ {not brooks_done() and marks_open()} [Can I ask about a few things I've found?] -> marks
-+ {not brooks_done() and rumours_open()} [What do you make of the others?] -> rumours
-+ [I'll leave you to it.]
++ {not pq_brooks_taken and not pq_brooks_lost and not brooks_errand_heard} [Is there anything you need? #kind:help] -> errand
++ {not pq_brooks_taken and not pq_brooks_lost and brooks_errand_heard} [About the printout. #kind:help] -> errand
++ {not brooks_done() and not pq_brooks_lost and pq_brooks_taken and pq_brooks_early and not pq_brooks_handed and not pq_finale} [I've got the printout. #kind:show] -> early
++ {not brooks_done() and not pq_brooks_lost and pq_brooks_taken and pq_brooks_ready and not pq_brooks_handed and not pq_finale} [Here's your email. #kind:show] -> give
++ {not brooks_done() and not pq_brooks_lost and pq_brooks_taken and not pq_brooks_handed and not pq_brooks_ready and not pq_brooks_early} [What was it you wanted? #kind:help] -> reminder
+* {not brooks_done() and not brooks_job_heard} [What's wrong with the engine? #kind:ask] -> job
++ {not brooks_done() and marks_open()} [Can I ask about a few things I've found? #kind:ask] -> marks
++ {not brooks_done() and rumours_open()} [What do you make of the others? #kind:ask] -> rumours
++ [I'll leave you to it. #kind:leave]
     {
     - brooks_done():
         Aaliyah Brooks: Off you go. #exit_conversation
@@ -114,18 +114,18 @@ Aaliyah Brooks: Aaliyah. I'm the Skerry's engineer, so I'm minding this one's. D
 // leaves it open. brooks_asked_X is set on the finding choice. Saying a finding grants nothing.
 = marks
 { not marks_open(): -> topics }
-+ {se_intel_brooks_e and not brooks_asked_e} [About the engine room.] -> ask_e
-+ {se_intel_brooks_c and not brooks_asked_c} [About the camp ashore.] -> ask_c
-+ {se_intel_brooks_p and not brooks_asked_p} [About the 08:40 email.] -> ask_p
-+ {se_intel_brooks_k and not brooks_asked_k} [About your kit bag.] -> ask_k
-+ [Something else.] -> topics
++ {se_intel_brooks_e and not brooks_asked_e} [About the engine room. #kind:ask] -> ask_e
++ {se_intel_brooks_c and not brooks_asked_c} [About the camp ashore. #kind:ask] -> ask_c
++ {se_intel_brooks_p and not brooks_asked_p} [About the 08:40 email. #kind:ask] -> ask_p
++ {se_intel_brooks_k and not brooks_asked_k} [About your kit bag. #kind:ask] -> ask_k
++ [Something else. #kind:say] -> topics
 
 // Rumours go into the casebook (grant_fact), so each is heard once.
 = rumours
 { not rumours_open(): -> topics }
-* {hearsay_dealt and not se_intel_hs_bell_p and not pq_bell_beaten and not pq_bell_wronged} [What's Dr Bell, the surveyor, like?] -> rumour_bell
-* {hearsay_dealt and not se_intel_hs_solheim_k and not pq_solheim_beaten and not pq_solheim_wronged} [How well do you know Ingrid, at the wheel?] -> rumour_solheim
-+ [Something else.] -> topics
+* {hearsay_dealt and not se_intel_hs_bell_p and not pq_bell_beaten and not pq_bell_wronged} [What's Dr Bell, the surveyor, like? #kind:ask] -> rumour_bell
+* {hearsay_dealt and not se_intel_hs_solheim_k and not pq_solheim_beaten and not pq_solheim_wronged} [How well do you know Ingrid, at the wheel? #kind:ask] -> rumour_solheim
++ [Something else. #kind:say] -> topics
 
 === function marks_open() ===
 ~ return (se_intel_brooks_e and not brooks_asked_e) or (se_intel_brooks_c and not brooks_asked_c) or (se_intel_brooks_p and not brooks_asked_p) or (se_intel_brooks_k and not brooks_asked_k)
@@ -148,12 +148,12 @@ Aaliyah Brooks: Aaliyah. I'm the Skerry's engineer, so I'm minding this one's. D
     Aaliyah Brooks: The 08:40 email reset the engine login, and I never wrote the new one down.
     Aaliyah Brooks: It prints from the bridge PC. I'm not leaving this door, so bring it me on paper.
 }
-+ [I'll bring it.]
++ [I'll bring it. #kind:help]
     #set_global:pq_brooks_taken:true
     ~ pq_brooks_taken = true
     Aaliyah Brooks: Ta. You know where I'll be.
     -> hub.topics
-+ [Maybe later.]
++ [Maybe later. #kind:say]
     -> hub.topics
 
 === job ===
@@ -164,41 +164,41 @@ Aaliyah Brooks: Seven people asked me for it. I complained twice. Nobody listens
 
 === ask_e ===
 Aaliyah Brooks: Go on.
-+ [Your card opened it just before a setting changed.]
++ [Your card opened it just before a setting changed. #kind:show]
     ~ brooks_asked_e = true
     Aaliyah Brooks: It's my engine room.
     -> hub.marks
-+ [Nothing. Just checking.]
++ [Nothing. Just checking. #kind:say]
     Aaliyah Brooks: Check all you like. I'll be here.
     -> hub.topics
 
 === ask_c ===
 Aaliyah Brooks: That lot? What about them?
-+ [The camp has your name and your job aboard.]
++ [The camp has your name and your job aboard. #kind:show]
     ~ brooks_asked_c = true
     Aaliyah Brooks: They rang the Skerry for spares once.
     -> hub.marks
-+ [Nothing. Just checking.]
++ [Nothing. Just checking. #kind:say]
     Aaliyah Brooks: Never met them. Don't want to.
     -> hub.topics
 
 === ask_p ===
 Aaliyah Brooks: The email. Right.
-+ [It came from a fake charter address. You answered with the alarm codes.]
++ [It came from a fake charter address. You answered with the alarm codes. #kind:show]
     ~ brooks_asked_p = true
     Aaliyah Brooks: I answer my email. That's my job.
     -> hub.marks
-+ [Nothing. Just checking.]
++ [Nothing. Just checking. #kind:say]
     Aaliyah Brooks: If you find out who sent it, tell me first.
     -> hub.topics
 
 === ask_k ===
 Aaliyah Brooks: You've had my bag open.
-+ [There's a map of this basin in it.]
++ [There's a map of this basin in it. #kind:show]
     ~ brooks_asked_k = true
     Aaliyah Brooks: It came in the survey pack.
     -> hub.marks
-+ [Nothing. Just checking.]
++ [Nothing. Just checking. #kind:say]
     Aaliyah Brooks: Then zip it back up, please.
     -> hub.topics
 

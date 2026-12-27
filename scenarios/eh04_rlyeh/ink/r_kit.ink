@@ -32,16 +32,16 @@ VAR r_role_examiner = false
 // The refused loan and the card copy stay sticky: the loan can be asked again once the captain
 // has spoken, and a cancelled card read leaves the copy open.
 = topics
-* {not kit_asked_tools} [Have you got any tools I could use?] -> tools
-* {kit_asked_tools and not kit_pick_lent and not r_role_examiner and cap_rules_told} [Can I borrow your picks?] -> pick
-+ {kit_asked_tools and not kit_pick_lent and not r_role_examiner and not cap_rules_told} [Can I borrow your picks?]
+* {not kit_asked_tools} [Have you got any tools I could use? #kind:ask] -> tools
+* {kit_asked_tools and not kit_pick_lent and not r_role_examiner and cap_rules_told} [Can I borrow your picks? #kind:ask] -> pick
++ {kit_asked_tools and not kit_pick_lent and not r_role_examiner and not cap_rules_told} [Can I borrow your picks? #kind:ask]
     Kit Barlow: Not till the captain's given you the job. She's in her cabin, off the bridge.
     -> hub
-+ {r_has_copier and not kit_card_copied} [Is that the engine room card on your belt?] -> copy_card
-* [What are you doing?]
++ {r_has_copier and not kit_card_copied} [Is that the engine room card on your belt? #kind:tech] -> copy_card
+* [What are you doing? #kind:ask]
     Kit Barlow: The bilge pump packed up when we hit. If the hull's leaking, we'll want it working.
     -> hub
-+ [See you later.]
++ [See you later. #kind:leave]
     ~ back = 2
     Kit Barlow: Right you are. #exit_conversation
     -> hub

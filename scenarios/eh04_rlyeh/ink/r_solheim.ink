@@ -91,16 +91,16 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
 // At most six on show: the errand slot (ask, reminder or hand-over; one at a time), the job, the log check,
 // the marks and the rumours (each a short sub-menu), and the exit. The errand slot stays sticky while it is open.
 = topics
-+ {not pq_solheim_taken and not pq_solheim_lost and not solheim_errand_heard} [Is there anything you need?] -> errand
-+ {not pq_solheim_taken and not pq_solheim_lost and solheim_errand_heard} [About the recorder.] -> errand
-+ {not solheim_done() and not pq_solheim_lost and pq_solheim_taken and pq_solheim_early and not pq_solheim_handed and not pq_finale} [I've got the recorder.] -> early
-+ {not solheim_done() and not pq_solheim_lost and pq_solheim_taken and pq_solheim_ready and not pq_solheim_handed and not pq_finale} [Here's your recorder.] -> give
-+ {not solheim_done() and not pq_solheim_lost and pq_solheim_taken and not pq_solheim_handed and not pq_solheim_ready and not pq_solheim_early} [What was it you wanted?] -> reminder
-* {not solheim_done() and not solheim_job_heard} [What happened on the Skerry?] -> job
-* {r_bridge_pc_bugged and not r_bridge_pc_captured and cap_rules_told and not solheim_done() and not pq_solheim_lost} [Could you sign in on the bridge PC and check the log for me?] -> check_log
-+ {not solheim_done() and marks_open()} [Can I ask about a few things I've found?] -> marks
-+ {not solheim_done() and rumours_open()} [What do you make of the others?] -> rumours
-+ [I'll leave you to it.]
++ {not pq_solheim_taken and not pq_solheim_lost and not solheim_errand_heard} [Is there anything you need? #kind:help] -> errand
++ {not pq_solheim_taken and not pq_solheim_lost and solheim_errand_heard} [About the recorder. #kind:help] -> errand
++ {not solheim_done() and not pq_solheim_lost and pq_solheim_taken and pq_solheim_early and not pq_solheim_handed and not pq_finale} [I've got the recorder. #kind:show] -> early
++ {not solheim_done() and not pq_solheim_lost and pq_solheim_taken and pq_solheim_ready and not pq_solheim_handed and not pq_finale} [Here's your recorder. #kind:show] -> give
++ {not solheim_done() and not pq_solheim_lost and pq_solheim_taken and not pq_solheim_handed and not pq_solheim_ready and not pq_solheim_early} [What was it you wanted? #kind:help] -> reminder
+* {not solheim_done() and not solheim_job_heard} [What happened on the Skerry? #kind:ask] -> job
+* {r_bridge_pc_bugged and not r_bridge_pc_captured and cap_rules_told and not solheim_done() and not pq_solheim_lost} [Could you sign in on the bridge PC and check the log for me? #kind:trick] -> check_log
++ {not solheim_done() and marks_open()} [Can I ask about a few things I've found? #kind:ask] -> marks
++ {not solheim_done() and rumours_open()} [What do you make of the others? #kind:ask] -> rumours
++ [I'll leave you to it. #kind:leave]
     {
     - solheim_done():
         Ingrid Solheim: Go. #exit_conversation
@@ -118,18 +118,18 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
 // leaves it open. solheim_asked_X is set on the finding choice. Saying a finding grants nothing.
 = marks
 { not marks_open(): -> topics }
-+ {se_intel_solheim_e and not solheim_asked_e} [About the engine room.] -> ask_e
-+ {se_intel_solheim_c and not solheim_asked_c} [About the camp ashore.] -> ask_c
-+ {se_intel_solheim_p and not solheim_asked_p} [About the Skerry's depth alarm.] -> ask_p
-+ {se_intel_solheim_k and not solheim_asked_k} [About your kit bag.] -> ask_k
-+ [Something else.] -> topics
++ {se_intel_solheim_e and not solheim_asked_e} [About the engine room. #kind:ask] -> ask_e
++ {se_intel_solheim_c and not solheim_asked_c} [About the camp ashore. #kind:ask] -> ask_c
++ {se_intel_solheim_p and not solheim_asked_p} [About the Skerry's depth alarm. #kind:ask] -> ask_p
++ {se_intel_solheim_k and not solheim_asked_k} [About your kit bag. #kind:ask] -> ask_k
++ [Something else. #kind:say] -> topics
 
 // Rumours go into the casebook (grant_fact), so each is heard once.
 = rumours
 { not rumours_open(): -> topics }
-* {hearsay_dealt and not se_intel_hs_brooks_p and not pq_brooks_beaten and not pq_brooks_wronged} [How's Aaliyah, the engineer, getting on?] -> rumour_brooks
-* {hearsay_dealt and not se_intel_hs_karimi_k and not pq_karimi_beaten and not pq_karimi_wronged} [What about Hamid, the lookout?] -> rumour_karimi
-+ [Something else.] -> topics
+* {hearsay_dealt and not se_intel_hs_brooks_p and not pq_brooks_beaten and not pq_brooks_wronged} [How's Aaliyah, the engineer, getting on? #kind:ask] -> rumour_brooks
+* {hearsay_dealt and not se_intel_hs_karimi_k and not pq_karimi_beaten and not pq_karimi_wronged} [What about Hamid, the lookout? #kind:ask] -> rumour_karimi
++ [Something else. #kind:say] -> topics
 
 === function marks_open() ===
 ~ return (se_intel_solheim_e and not solheim_asked_e) or (se_intel_solheim_c and not solheim_asked_c) or (se_intel_solheim_p and not solheim_asked_p) or (se_intel_solheim_k and not solheim_asked_k)
@@ -152,12 +152,12 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
     Ingrid Solheim: The Skerry's recorder. It's in the radio spares drawer, over there. Jun has the key, and I can't leave the wheel.
     Ingrid Solheim: Bring it to me. I want to hear the Skerry's last night for myself.
 }
-+ [I'll bring it.]
++ [I'll bring it. #kind:help]
     #set_global:pq_solheim_taken:true
     ~ pq_solheim_taken = true
     Ingrid Solheim: Good. I'll be at the wheel.
     -> hub.topics
-+ [Maybe later.]
++ [Maybe later. #kind:say]
     -> hub.topics
 
 === job ===
@@ -176,41 +176,41 @@ Ingrid Solheim: There. Nothing in that log I didn't know. Back to the wheel.
 
 === ask_e ===
 Ingrid Solheim: The engine room? What about it?
-+ [Your card opened it just before a setting changed.]
++ [Your card opened it just before a setting changed. #kind:show]
     ~ solheim_asked_e = true
     Ingrid Solheim: I was looking for the coffee.
     -> hub.marks
-+ [Nothing. Just checking.]
++ [Nothing. Just checking. #kind:say]
     Ingrid Solheim: Then let me steer.
     -> hub.topics
 
 === ask_c ===
 Ingrid Solheim: The camp. Yes?
-+ [The camp has your name and your job aboard.]
++ [The camp has your name and your job aboard. #kind:show]
     ~ solheim_asked_c = true
     Ingrid Solheim: I called them about the weather. Everyone did.
     -> hub.marks
-+ [Nothing. Just checking.]
++ [Nothing. Just checking. #kind:say]
     Ingrid Solheim: I've never set foot in it.
     -> hub.topics
 
 === ask_p ===
 Ingrid Solheim: Say it.
-+ [It was muted from your wheel panel, in your watch.]
++ [It was muted from your wheel panel, in your watch. #kind:show]
     ~ solheim_asked_p = true
     Ingrid Solheim: I never touched that panel.
     -> hub.marks
-+ [Nothing. Just checking.]
++ [Nothing. Just checking. #kind:say]
     Ingrid Solheim: I'll be asking myself about that alarm for a long time.
     -> hub.topics
 
 === ask_k ===
 Ingrid Solheim: You've been in my bag.
-+ [There's a map of this basin in it.]
++ [There's a map of this basin in it. #kind:show]
     ~ solheim_asked_k = true
     Ingrid Solheim: I drew it off our sounder before we crossed.
     -> hub.marks
-+ [Nothing. Just checking.]
++ [Nothing. Just checking. #kind:say]
     Ingrid Solheim: Fine. Put it back how you found it.
     -> hub.topics
 

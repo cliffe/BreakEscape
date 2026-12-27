@@ -92,16 +92,16 @@ Jun Ito: Hi. Jun, radio. Sorry, I've got one ear on the set. Go ahead.
 // marks and the rumours (each a short sub-menu), and the exit. The errand slot stays sticky while it is open.
 // The drawer request is once-only (*): the key goes into the inventory and the ask cannot fail.
 = topics
-+ {not pq_ito_taken and not pq_ito_lost and not ito_errand_heard} [Is there anything you need?] -> errand
-+ {not pq_ito_taken and not pq_ito_lost and ito_errand_heard} [About the handset.] -> errand
-+ {not ito_done() and not pq_ito_lost and pq_ito_taken and pq_ito_early and not pq_ito_handed and not pq_finale} [I've got the handset.] -> early
-+ {not ito_done() and not pq_ito_lost and pq_ito_taken and pq_ito_ready and not pq_ito_handed and not pq_finale} [Here's your handset.] -> give
-+ {not ito_done() and not pq_ito_lost and pq_ito_taken and not pq_ito_handed and not pq_ito_ready and not pq_ito_early} [What was it you wanted?] -> reminder
-* {pq_ito_taken and not ito_key_given} [How do I get into that drawer?] -> key
-* {not ito_done() and not ito_job_heard} [Who are you talking to out here?] -> job
-+ {not ito_done() and marks_open()} [Can I ask about a few things I've found?] -> marks
-+ {not ito_done() and rumours_open()} [What do you make of the others?] -> rumours
-+ [I'll leave you to it.]
++ {not pq_ito_taken and not pq_ito_lost and not ito_errand_heard} [Is there anything you need? #kind:help] -> errand
++ {not pq_ito_taken and not pq_ito_lost and ito_errand_heard} [About the handset. #kind:help] -> errand
++ {not ito_done() and not pq_ito_lost and pq_ito_taken and pq_ito_early and not pq_ito_handed and not pq_finale} [I've got the handset. #kind:show] -> early
++ {not ito_done() and not pq_ito_lost and pq_ito_taken and pq_ito_ready and not pq_ito_handed and not pq_finale} [Here's your handset. #kind:show] -> give
++ {not ito_done() and not pq_ito_lost and pq_ito_taken and not pq_ito_handed and not pq_ito_ready and not pq_ito_early} [What was it you wanted? #kind:help] -> reminder
+* {pq_ito_taken and not ito_key_given} [How do I get into that drawer? #kind:ask] -> key
+* {not ito_done() and not ito_job_heard} [Who are you talking to out here? #kind:ask] -> job
++ {not ito_done() and marks_open()} [Can I ask about a few things I've found? #kind:ask] -> marks
++ {not ito_done() and rumours_open()} [What do you make of the others? #kind:ask] -> rumours
++ [I'll leave you to it. #kind:leave]
     {
     - ito_done():
         Jun Ito: Bye. #exit_conversation
@@ -120,18 +120,18 @@ Jun Ito: Hi. Jun, radio. Sorry, I've got one ear on the set. Go ahead.
 // Saying a finding grants nothing.
 = marks
 { not marks_open(): -> topics }
-+ {se_intel_ito_e and not ito_asked_e} [About the engine room.] -> ask_e
-+ {se_intel_ito_c and not ito_asked_c} [About the camp ashore.] -> ask_c
-+ {se_intel_ito_p and not ito_asked_p} [About your messages.] -> ask_p
-+ {se_intel_ito_k and not ito_asked_k} [About your kit bag.] -> ask_k
-+ [Something else.] -> topics
++ {se_intel_ito_e and not ito_asked_e} [About the engine room. #kind:ask] -> ask_e
++ {se_intel_ito_c and not ito_asked_c} [About the camp ashore. #kind:ask] -> ask_c
++ {se_intel_ito_p and not ito_asked_p} [About your messages. #kind:ask] -> ask_p
++ {se_intel_ito_k and not ito_asked_k} [About your kit bag. #kind:ask] -> ask_k
++ [Something else. #kind:say] -> topics
 
 // Rumours go into the casebook (grant_fact), so each is heard once.
 = rumours
 { not rumours_open(): -> topics }
-* {hearsay_dealt and not se_intel_hs_karimi_p and not pq_karimi_beaten and not pq_karimi_wronged} [Do you know Hamid, the lookout?] -> rumour_karimi
-* {hearsay_dealt and not se_intel_hs_bell_k and not pq_bell_beaten and not pq_bell_wronged} [How do you get on with Dr Bell, the surveyor?] -> rumour_bell
-+ [Something else.] -> topics
+* {hearsay_dealt and not se_intel_hs_karimi_p and not pq_karimi_beaten and not pq_karimi_wronged} [Do you know Hamid, the lookout? #kind:ask] -> rumour_karimi
+* {hearsay_dealt and not se_intel_hs_bell_k and not pq_bell_beaten and not pq_bell_wronged} [How do you get on with Dr Bell, the surveyor? #kind:ask] -> rumour_bell
++ [Something else. #kind:say] -> topics
 
 === function marks_open() ===
 ~ return (se_intel_ito_e and not ito_asked_e) or (se_intel_ito_c and not ito_asked_c) or (se_intel_ito_p and not ito_asked_p) or (se_intel_ito_k and not ito_asked_k)
@@ -153,12 +153,12 @@ Jun Ito: Hi. Jun, radio. Sorry, I've got one ear on the set. Go ahead.
     ~ ito_errand_heard = true
     Jun Ito: I can't leave the set while ships are calling. The spare handset in that drawer would let me move about. Could you fetch it?
 }
-+ [I'll bring it.]
++ [I'll bring it. #kind:help]
     #set_global:pq_ito_taken:true
     ~ pq_ito_taken = true
     Jun Ito: Thanks. I'll be right here.
     -> hub.topics
-+ [Maybe later.]
++ [Maybe later. #kind:say]
     -> hub.topics
 
 === key ===
@@ -180,47 +180,47 @@ Jun Ito: I don't log those calls. I pay for the channel myself, so the captain l
 
 === ask_e ===
 Jun Ito: The engine room? What about it?
-+ [Your card opened it just before a setting changed.]
++ [Your card opened it just before a setting changed. #kind:show]
     ~ ito_asked_e = true
     Jun Ito: The radio's power runs through there.
     -> hub.marks
-+ [Nothing. Just checking.]
++ [Nothing. Just checking. #kind:say]
     Jun Ito: OK. I'd check me too.
     -> hub.topics
 
 === ask_c ===
 Jun Ito: The camp? Sure, what?
-+ [The camp has your name and your job aboard.]
++ [The camp has your name and your job aboard. #kind:show]
     ~ ito_asked_c = true
     Jun Ito: I talk to everyone on the radio.
     -> hub.marks
-+ [Nothing. Just checking.]
++ [Nothing. Just checking. #kind:say]
     Jun Ito: Never heard a word from them. Odd, that.
     -> hub.topics
 
 === ask_p ===
 Jun Ito: My messages? Go on.
-+ {not ito_said_p_sent} [Two of your unlogged messages went to the supply ship.]
++ {not ito_said_p_sent} [Two of your unlogged messages went to the supply ship. #kind:show]
     ~ ito_said_p_sent = true
     ~ ito_asked_p = ito_said_p_router
     Jun Ito: I don't log my family.
     -> hub.marks
-+ {not ito_said_p_router} [Your handset joined the camp router by itself at first light.]
++ {not ito_said_p_router} [Your handset joined the camp router by itself at first light. #kind:show]
     ~ ito_said_p_router = true
     ~ ito_asked_p = ito_said_p_sent
     Jun Ito: I sold their clerk my old phone. Ask him.
     -> hub.marks
-+ [Nothing. Just checking.]
++ [Nothing. Just checking. #kind:say]
     Jun Ito: Fine. Don't tell the captain how many I send.
     -> hub.topics
 
 === ask_k ===
 Jun Ito: You opened my bag?
-+ [There's a map of this basin in it.]
++ [There's a map of this basin in it. #kind:show]
     ~ ito_asked_k = true
     Jun Ito: Somebody gave it to me at the gangway.
     -> hub.marks
-+ [Nothing. Just checking.]
++ [Nothing. Just checking. #kind:say]
     Jun Ito: There's a drawing from Hana in there. Don't crease it.
     -> hub.topics
 
