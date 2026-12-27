@@ -559,7 +559,7 @@ test('paging under the sticky key bar: the card that runs past the fold starts b
 test('paging with the key bar scrolling away (a phone held sideways): the full page step', async () => {
     const { pageDownStep } = await import(pathToFileURL(join(dir, 'minigames/intel-board/deduction-view.js')));
     const key = {};
-    const bar = { offsetHeight: 44, closest: (sel) => (sel === '.ded-key' ? key : null) };
+    const bar = { offsetHeight: 44, closest: (sel) => (sel === 'section' ? key : null) };
     const body = (position) => ({ clientHeight: 700, getBoundingClientRect: () => ({ top: 100 }),
         querySelector: () => bar, querySelectorAll: () => [],
         ownerDocument: { defaultView: { getComputedStyle: (el) => ({ position: el === key ? position : 'relative' }) } } });

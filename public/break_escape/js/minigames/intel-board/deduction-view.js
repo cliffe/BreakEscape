@@ -310,8 +310,8 @@ export function scrollBoxIntoView(body, box) {
 export function pageDownStep(body) {
     const page = Math.max(80, body.clientHeight - 60);
     const bar = body.querySelector?.('[data-control="key-sheet"]'); // the icon view's key bar
-    // The button's wrapper (.ded-key) is what sticks; a style that can't be read counts as sticky
-    const key = bar && (bar.closest?.('.ded-key') || bar);
+    // The button's own section is what sticks (found by tag, so the text view's class list stays true); a style that can't be read counts as sticky
+    const key = bar && (bar.closest?.('section') || bar);
     const position = key && body.ownerDocument?.defaultView?.getComputedStyle?.(key)?.position;
     const barHeight = bar && (!position || position === 'sticky') ? bar.offsetHeight : 0;
     if (!barHeight) return page;
