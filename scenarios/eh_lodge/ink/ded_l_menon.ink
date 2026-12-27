@@ -165,7 +165,11 @@ Ravi Menon: Could you get the stick out? #set_global:pq_ded_l_menon_taken:true
 -> menon_push_charge ->
 { menon_push_owed:
     ~ menon_push_owed = false
-    -> menon_push_ok_note(menon_push_new) ->
+    // Finished with the player (struck, revealed or burned): the -10 above still counts, but the note would
+    // play before their parting line, telling the player to find another way after they already had.
+    { not menon_done() and not ded_l_menon_burned:
+        -> menon_push_ok_note(menon_push_new) ->
+    }
 }
 // Tide slice 5: said once, after the Deep One is gone (tide_deep_clear). The same line in every deal.
 { tide_deep_clear and ded_l_menon_ran and not menon_tide_said and not menon_done() and not ded_l_menon_burned:

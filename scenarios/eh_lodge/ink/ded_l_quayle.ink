@@ -176,7 +176,11 @@ Prof. Harriet Quayle: I'm locked out. Siobhan only resets passwords over the pho
 -> quayle_push_charge ->
 { quayle_push_owed:
     ~ quayle_push_owed = false
-    -> quayle_push_ok_note(quayle_push_new) ->
+    // Finished with the player (struck, revealed or burned): the -10 above still counts, but the note would
+    // play before their parting line, telling the player to find another way after they already had.
+    { not quayle_done() and not ded_l_quayle_burned:
+        -> quayle_push_ok_note(quayle_push_new) ->
+    }
 }
 // Tide slice 5: said once, after the Deep One is gone (tide_deep_clear). The same line in every deal.
 { tide_deep_clear and not quayle_tide_said and not quayle_done() and not ded_l_quayle_burned:

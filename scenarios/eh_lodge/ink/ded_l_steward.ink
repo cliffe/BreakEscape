@@ -144,7 +144,11 @@ Gwen Pryce: Love, the office mailed me about new hatch cards and I can't follow 
 -> gwen_push_charge ->
 { gwen_push_owed:
     ~ gwen_push_owed = false
-    -> gwen_push_ok_note(gwen_push_new) ->
+    // Finished with the player (struck, revealed or burned): the -10 above still counts, but the note would
+    // play before their parting line, telling the player to find another way after they already had.
+    { not ded_l_steward_burned:
+        -> gwen_push_ok_note(gwen_push_new) ->
+    }
 }
 ~ gwen_aside_now = false
 // Tide slice 5: said once, after the Deep One is gone (tide_deep_clear). The same line in every deal.

@@ -166,7 +166,11 @@ Tomasz Wrona: I need tonight's tide off it. Can you get me in? #set_global:pq_de
 -> wrona_push_charge ->
 { wrona_push_owed:
     ~ wrona_push_owed = false
-    -> wrona_push_ok_note(wrona_push_new) ->
+    // Finished with the player (struck, revealed or burned): the -10 above still counts, but the note would
+    // play before their parting line, telling the player to find another way after they already had.
+    { not wrona_done() and not ded_l_wrona_burned:
+        -> wrona_push_ok_note(wrona_push_new) ->
+    }
 }
 // Tide slice 5: said once, after the Deep One is gone (tide_deep_clear). The same line in every deal.
 { tide_deep_clear and ded_l_wrona_ran and not wrona_tide_said and not wrona_done() and not ded_l_wrona_burned:

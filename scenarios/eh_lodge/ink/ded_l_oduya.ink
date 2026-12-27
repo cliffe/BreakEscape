@@ -166,7 +166,11 @@ Delphine Oduya: Something's bothering me tonight. Someone's posting sale notices
 -> oduya_push_charge ->
 { oduya_push_owed:
     ~ oduya_push_owed = false
-    -> oduya_push_ok_note(oduya_push_new) ->
+    // Finished with the player (struck, revealed or burned): the -10 above still counts, but the note would
+    // play before their parting line, telling the player to find another way after they already had.
+    { not oduya_done() and not ded_l_oduya_burned:
+        -> oduya_push_ok_note(oduya_push_new) ->
+    }
 }
 // Tide slice 5: said once, after the Deep One is gone (tide_deep_clear). The same line in every deal.
 { tide_deep_clear and ded_l_oduya_ran and not oduya_tide_said and not oduya_done() and not ded_l_oduya_burned:

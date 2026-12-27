@@ -4,7 +4,7 @@
 // An opening-room NPC for DL8: he grants no fact and gives no code. Draft lines (slice 9 rewrites and voices them).
 // - brief_call: the call that rings on load (timedConversation, untilAnswered, callback on a miss). The hook first
 //   (a callback or a slow answer prefixes it, it adds no line), who you are, the five and the case board, errands,
-//   how to accuse, the tide. Ends #exit_conversation then -> DONE; never reaches the hub.
+//   what beating a cultist does, the tide (how to accuse is the casebook's notesHow, said once). Ends #exit_conversation then -> DONE; never reaches the hub.
 // - start: the same brief as texts, for a player who opens the thread before answering; both set eh_briefing_done.
 // - hub: the safe choice first; "Go below" last once a way is open, and the handler asks before the rite starts; "Report in" once any member has been handed in or revealed (both public acts, so the
 //   menu leaks nothing); "How does the tide work?" (the gauge's marks and what moves it) until pq_finale; "Go below" only under pq_seal, pq_last_bell or pq_wrong_ko_finale (also last on the kit menu, where a thread may be left). Once pq_finale is set the
@@ -157,7 +157,7 @@ This case's progress won't carry over. Start over won't help.
 Each member has four columns in your casebook: Where, Online, Bag and Mail. Any two signs, and they're a cultist. One proves nothing.
 What you find goes on their row. Members ask for errands. Do one for a cultist and you've helped the rite.
 The tide isn't weather. The rite is waking Dagon, and the water rises with him.
-When you're sure, swing at a cultist and accuse them to their face. Beating them weakens the rite. The water drops, and Dagon weakens.
+Every cultist you beat weakens the rite. The water drops, and Dagon weakens.
 Fight an honest member and the tide comes in fast. #delivery: slow, dry
 { player_role == "private_eye" and not lodge_gun_told:
     You've got a revolver. Point it at anyone and you're calling out everyone in the room. They'll all come at you.
@@ -307,7 +307,7 @@ Hold on. Checking the board. #report_in:
 { pq_all_revealed:
     -> rite_ready
 }
-That's not all of them. Keep at it.
+At least one cultist hasn't been unmasked yet. Look again at anyone you haven't cleared.
 -> hub.choices
 
 === rite_ready ===

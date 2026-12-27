@@ -7948,11 +7948,6 @@ CREDITS
             {
               "type": "doom_add",
               "source": "beat_ded_l_quayle"
-            },
-            {
-              "type": "hint",
-              "title": "Cultist Unmasked",
-              "message": "Prof. Harriet Quayle was one of the circle. One fewer voice at the rite."
             }
           ],
           "onWronged": [
@@ -7964,11 +7959,6 @@ CREDITS
             {
               "type": "doom_add",
               "source": "wronged_ded_l_quayle"
-            },
-            {
-              "type": "hint",
-              "title": "Wrong",
-              "message": "Prof. Harriet Quayle was no cultist. You put an honest woman on the floor, and the lodge saw it."
             }
           ],
           "countsToGate": true
@@ -8036,11 +8026,6 @@ CREDITS
             {
               "type": "doom_add",
               "source": "beat_ded_l_menon"
-            },
-            {
-              "type": "hint",
-              "title": "Cultist Unmasked",
-              "message": "Ravi Menon was one of the circle. One fewer voice at the rite."
             }
           ],
           "onWronged": [
@@ -8052,11 +8037,6 @@ CREDITS
             {
               "type": "doom_add",
               "source": "wronged_ded_l_menon"
-            },
-            {
-              "type": "hint",
-              "title": "Wrong",
-              "message": "Ravi Menon was no cultist. You put an honest man on the floor, and the lodge saw it."
             }
           ],
           "countsToGate": true
@@ -8123,11 +8103,6 @@ CREDITS
             {
               "type": "doom_add",
               "source": "beat_ded_l_oduya"
-            },
-            {
-              "type": "hint",
-              "title": "Cultist Unmasked",
-              "message": "Delphine Oduya was one of the circle. One fewer voice at the rite."
             }
           ],
           "onWronged": [
@@ -8139,11 +8114,6 @@ CREDITS
             {
               "type": "doom_add",
               "source": "wronged_ded_l_oduya"
-            },
-            {
-              "type": "hint",
-              "title": "Wrong",
-              "message": "Delphine Oduya was no cultist. You put an honest woman on the floor, and the lodge saw it."
             }
           ],
           "countsToGate": true
@@ -8203,11 +8173,6 @@ CREDITS
             {
               "type": "doom_add",
               "source": "beat_ded_l_wrona"
-            },
-            {
-              "type": "hint",
-              "title": "Cultist Unmasked",
-              "message": "Tomasz Wrona was one of the circle. One fewer voice at the rite."
             }
           ],
           "onWronged": [
@@ -8219,11 +8184,6 @@ CREDITS
             {
               "type": "doom_add",
               "source": "wronged_ded_l_wrona"
-            },
-            {
-              "type": "hint",
-              "title": "Wrong",
-              "message": "Tomasz Wrona was no cultist. You put an honest man on the floor, and the lodge saw it. His lamp no longer opens anything."
             }
           ],
           "countsToGate": true
@@ -8291,11 +8251,6 @@ CREDITS
             {
               "type": "doom_add",
               "source": "beat_ded_l_hargreaves"
-            },
-            {
-              "type": "hint",
-              "title": "Cultist Unmasked",
-              "message": "Mei Lin Hargreaves was one of the circle. One fewer voice at the rite."
             }
           ],
           "onWronged": [
@@ -8307,11 +8262,6 @@ CREDITS
             {
               "type": "doom_add",
               "source": "wronged_ded_l_hargreaves"
-            },
-            {
-              "type": "hint",
-              "title": "Wrong",
-              "message": "Mei Lin Hargreaves was no cultist. You put a frightened student on the floor, and the lodge saw it."
             }
           ],
           "countsToGate": true
@@ -8759,7 +8709,7 @@ CREDITS
         "scoreLine": true,
         "retry": 0
       },
-      "closeRoute": "How this case closes: when you've worked out who is in the circle, tell your handler. Once every cultist is unmasked, the way down to the rite opens.",
+      "closeRoute": "How this case closes: once every cultist is unmasked, the way down to the rite opens.",
       "closeHint": "Your handler will call you down when the circle is sealed. Finish what you want to finish up here first.",
       "onEarn": {
         "lodge_quayle_w": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Prof. Harriet Quayle" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Where" } ],
@@ -8799,7 +8749,7 @@ CREDITS
         "clueAlreadyHeld": "Nothing here you don't already have.",
         "stakesCostly": "Stakes: a wrong call will change what you can do next.",
         "keyBar": "Influence bar: the fuller, the more they trust you. In a talk, green is more than at the start, red is less.",
-        "notesHow": "Members only. Staff aren't suspects. To accuse a member, knock them out in a fight.",
+        "notesHow": "Members only. Staff aren't suspects. To accuse a member, punch them and choose Accuse. Then win the fight.",
         "countTip": "Full rows have no room left, so a missing sign sits in a row with room. If only one row can hold it, that person is stamped Deduced.",
         "noBlameAllRight": "Every name matched the evidence. The circle is short of voices tonight.",
         "noBlameWorkedOut": "You saw them for what they were. Naming them is what stops them.",
@@ -9348,11 +9298,11 @@ CREDITS
       },
       "beat_ded_l_quayle": {
         "amount": -12,
-        "reason": "You beat Prof. Quayle, and the rite has weakened"
+        "reason": "Prof. Quayle was a cultist. The rite is one short now"
       },
       "wronged_ded_l_quayle": {
         "amount": 25,
-        "reason": "Prof. Quayle was not in the circle"
+        "reason": "Prof. Quayle was no cultist. You knocked down an innocent member"
       },
       "helped_ded_l_menon": {
         "amount": -8,
@@ -9364,11 +9314,11 @@ CREDITS
       },
       "beat_ded_l_menon": {
         "amount": -12,
-        "reason": "You beat Ravi Menon, and the rite has weakened"
+        "reason": "Ravi Menon was a cultist. The rite is one short now"
       },
       "wronged_ded_l_menon": {
         "amount": 25,
-        "reason": "Ravi Menon was not in the circle"
+        "reason": "Ravi Menon was no cultist. You knocked down an innocent member"
       },
       "helped_ded_l_oduya": {
         "amount": -8,
@@ -9380,11 +9330,11 @@ CREDITS
       },
       "beat_ded_l_oduya": {
         "amount": -12,
-        "reason": "You beat Delphine Oduya, and the rite has weakened"
+        "reason": "Delphine Oduya was a cultist. The rite is one short now"
       },
       "wronged_ded_l_oduya": {
         "amount": 25,
-        "reason": "Delphine Oduya was not in the circle"
+        "reason": "Delphine Oduya was no cultist. You knocked down an innocent member"
       },
       "helped_ded_l_wrona": {
         "amount": -8,
@@ -9396,11 +9346,11 @@ CREDITS
       },
       "beat_ded_l_wrona": {
         "amount": -12,
-        "reason": "You beat Tomasz Wrona, and the rite has weakened"
+        "reason": "Tomasz Wrona was a cultist. The rite is one short now"
       },
       "wronged_ded_l_wrona": {
         "amount": 25,
-        "reason": "Tomasz Wrona was not in the circle"
+        "reason": "Tomasz Wrona was no cultist. You knocked down an innocent member, and his lamp no longer opens anything"
       },
       "helped_ded_l_hargreaves": {
         "amount": -8,
@@ -9412,11 +9362,11 @@ CREDITS
       },
       "beat_ded_l_hargreaves": {
         "amount": -12,
-        "reason": "You beat Mei Lin Hargreaves, and the rite has weakened"
+        "reason": "Mei Lin Hargreaves was a cultist. The rite is one short now"
       },
       "wronged_ded_l_hargreaves": {
         "amount": 25,
-        "reason": "Mei Lin Hargreaves was not in the circle"
+        "reason": "Mei Lin Hargreaves was no cultist. You knocked down an innocent member"
       },
       "helped_ded_l_steward": {
         "amount": -4,

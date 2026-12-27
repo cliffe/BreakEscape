@@ -170,7 +170,11 @@ Mei Lin Hargreaves: I always use a date that matters to me for the PIN, and I ca
 -> hargreaves_push_charge ->
 { hargreaves_push_owed:
     ~ hargreaves_push_owed = false
-    -> hargreaves_push_ok_note(hargreaves_push_new) ->
+    // Finished with the player (struck, revealed or burned): the -10 above still counts, but the note would
+    // play before their parting line, telling the player to find another way after they already had.
+    { not hargreaves_done() and not ded_l_hargreaves_burned:
+        -> hargreaves_push_ok_note(hargreaves_push_new) ->
+    }
 }
 // Tide slice 5: said once, after the Deep One is gone (tide_deep_clear). The same line in every deal.
 { tide_deep_clear and ded_l_hargreaves_ran and not hargreaves_tide_said and not hargreaves_done() and not ded_l_hargreaves_burned:
