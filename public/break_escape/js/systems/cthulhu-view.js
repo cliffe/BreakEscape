@@ -14,7 +14,7 @@
  * the largest whole number that fits). Missing textures fall back to flat shapes.
  */
 import { glimpseDepth } from './glimpse.js';
-import { SCENERY, framingLine, framingOffset, recoilLift, smooth, hash, drawWorld, drawPillar, drawLintel, maskWingTops, drawFoam, drawSky, drawSeaSpecks,
+import { BEAT3, SCENERY, framingLine, framingOffset, recoilLift, smooth, hash, drawWorld, drawPillar, drawLintel, maskWingTops, drawFoam, drawSky, drawSeaSpecks,
     stillK, cutX, halfAt, halfCrop, ichorAt, mistAt, drawMist, dustAt, createGateway, drawFoamRing, drawSinkWater, drawBubbles, worldEdges } from './cthulhu-scenery.js';
 
 export const PICTURE = Object.freeze({
@@ -429,7 +429,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
     const drawBeat3 = (k, cx, lineY, left, sr, t) => {
         const [gL, gR] = gate(cx);
         const mx = left + E.eyeX;
-        const T = k * 5000, ko = T / 3500;   // up to the shut, the times the 3.5 s beat had (ko)
+        const T = k * BEAT3.ms, ko = T / 3500;   // up to the shut, the times the 3.5 s beat had (ko)
         const ck = smooth((ko - 0.3) / 0.3);   // he holds, formed, for a moment first
         const iL = Math.round((gL + (mx - gL) * ck) / 2) * 2, iR = Math.max(iL, Math.round((gR - (gR - mx) * ck) / 2) * 2);
         const shut = iR - iL <= 0;
@@ -440,9 +440,9 @@ export function createCthulhuView(scene, cfg, opts = {}) {
             waterH = Math.round(Math.min(56, 0.35 * r) / 2) * 2;
         }
         const short = shortH > 0 ? shortH : 0;
-        const sp = Math.max(0, Math.min(1, (T - 2600) / 1500));
+        const sp = Math.max(0, Math.min(1, (T - BEAT3.sink) / (BEAT3.gone - BEAT3.sink)));
         const sink = Math.round((short || SCENERY.pillar.height) * sp ** 1.4 / 2) * 2;   // the crown goes under at 4100
-        const gone = T >= 4100;
+        const gone = T >= BEAT3.gone;
         // He is drawn with the main layers, cropped at the reform height; the stone (over him) closes across him.
         const top = lineY - E.reform;
         const aEye = smooth(ko / 0.06), aBody = smooth((ko - 0.1) / 0.16);
@@ -469,7 +469,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         }
         // Near-black water wells up over the stone as it sinks, and lies on the sea as a slick that shrinks to where he
         // went down; the old dithered pool stays off (nothing hatched under the line).
-        const W = SCENERY.pillar.width, wx0 = gL - W - 24, wx1 = gR + W + 24, q = Math.max(0, (T - 4100) / 900);
+        const W = SCENERY.pillar.width, wx0 = gL - W - 24, wx1 = gR + W + 24, q = Math.max(0, (T - BEAT3.gone) / (BEAT3.ms - BEAT3.gone));
         vault.pool(gL - W, gR + W, lineY, 0);
         if (sp > 0 && q < 1) {
             const sq = smooth(q), mid = (wx0 + wx1) / 2 + (mx - (wx0 + wx1) / 2) * sq;

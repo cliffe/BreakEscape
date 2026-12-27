@@ -24,7 +24,13 @@
  * The drawing is behind a small interface (systems/cthulhu-view.js, createCthulhuView): this file only says which
  * state and height to show. The clock, globals, health, DOM and view are injected (env), so the tests run it on a
  * fake clock without Phaser. Pure maths at the top.
+ *
+ * Callout keys (cthulhuFight.callouts, each a string or { speaker, text }; a missing key is silent): miss, sonar,
+ * lookout_port, lookout_starboard, foghorn, hit1, hit2, hit3, and in the ending ending_mist (beat 2 starts: the fog
+ * goes back into the doorway), ending_reform (beat 3 starts: he re-forms) and ending_shut (beat 3 at BEAT3.shut: the
+ * pillars have closed on him).
  */
+import { BEAT3 } from './cthulhu-scenery.js';
 
 export const FIGHT_DEFAULTS = Object.freeze({
     room: null,
@@ -278,6 +284,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
     let combatHidden = false;
     let shown = false;      // the view was told setVisible(true) and not since hidden
     const log = [];         // what happened, for tests and the test bridge
+    let shutSaid = false;   // beat 3's ending_shut callout was said
 
     const say = (key, extra) => {
         const c = cfg.callouts[key];
@@ -578,8 +585,10 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
                 if (beat > cfg.ms.beats.length) { finish(); return; }
                 view?.beat?.(beat);
                 sound(beat === 2 ? 'groan' : 'masonry');
+                say(beat === 2 ? 'ending_mist' : 'ending_reform');
+                shutSaid = false;
                 state = S.ENDING; stateAt = t0; stateMs = cfg.ms.beats[beat - 1] ?? 0;
-            }
+            } else if (beat === 3 && !shutSaid && t >= BEAT3.shut) { shutSaid = true; say('ending_shut'); }
             return;
         }
 

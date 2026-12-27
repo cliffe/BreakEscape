@@ -952,7 +952,7 @@
         "globals": { "type": "object" },
         "lamps": { "type": "object" },
         "lampGreen": { "type": "string" },
-        "callouts": { "type": "object" },
+        "callouts": { "type": "object", "description": "Lines the fight says, by key; each a string or { speaker, text }; a missing key is silent. Keys: miss, sonar, lookout_port, lookout_starboard, foghorn, hit1, hit2, hit3, ending_mist (ending beat 2 starts), ending_reform (beat 3 starts), ending_shut (the pillars close on him in beat 3)." },
         "labels": { "type": "object" },
         "sounds": { "type": "object" }
       }

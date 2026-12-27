@@ -8,6 +8,7 @@ import {
     FIGHT_DEFAULTS, STATES as S, resolveFightConfig, createCthulhuFight, ramHits, highMsFor, slamWarnTimes,
     underShadow, slamOutcome, recoilLookUp, lampHelps, sideOf, isCovered,
 } from '../../public/break_escape/js/systems/cthulhu-fight.js';
+import { BEAT3 } from '../../public/break_escape/js/systems/cthulhu-scenery.js';
 import { createFightUi } from '../../public/break_escape/js/systems/cthulhu-fight-ui.js';
 
 console.warn = () => {};
@@ -351,6 +352,30 @@ test('a reload after the third ram but before the ending finished plays the endi
     assert.deepEqual([...new Set(r.calls.view.filter(([k]) => k === 'beat').map(([, n]) => n))], [1, 2, 3]);
     assert.equal(r.g.v_cthulhu_down, true);
     assert.equal(r.calls.emit.length, 1);
+});
+
+test('ending callouts: fog at beat 2, re-forming at beat 3, shut at BEAT3.shut; each once; silent when absent', () => {
+    const lines = { ending_mist: 'Fog back.', ending_reform: 'Coming together.', ending_shut: 'Shut.' };
+    const w = world({ globals: { v_rise_seen: true, v_rams: 3 }, raw: { callouts: lines } });
+    w.fight.tick();
+    assert.equal(w.fight.state(), S.ENDING);
+    const said = () => w.calls.callout.filter((t) => Object.values(lines).includes(t));
+    w.run(2400);
+    assert.deepEqual(said(), []);
+    w.run(200);   // beat 2 (2.5 s)
+    assert.deepEqual(said(), ['Fog back.']);
+    w.run(3000);  // beat 3 starts
+    assert.deepEqual(said(), ['Fog back.', 'Coming together.']);
+    w.run(BEAT3.shut - 200);
+    assert.deepEqual(said().length, 2, 'not before the shut');
+    w.run(300);
+    assert.deepEqual(said(), ['Fog back.', 'Coming together.', 'Shut.']);
+    w.run(4000);
+    assert.equal(w.fight.state(), S.DOWN);
+    assert.equal(said().length, 3, 'each once');
+    const q = world({ globals: { v_rise_seen: true, v_rams: 3 }, raw: { callouts: {} } });
+    q.fight.tick(); q.run(11500);
+    assert.deepEqual(q.calls.callout, [], 'silent without the keys');
 });
 
 test('Block and Punch hidden from the turn', () => {

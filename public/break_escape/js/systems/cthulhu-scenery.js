@@ -6,6 +6,10 @@
  * a reload replays the same frames, and reduced motion can show any moment as a still.
  */
 
+/** Beat 3 of the ending, in ms from its start: the pillars shut (2100), the shut gate stands (to 2600), it sinks (to
+ * 4100), then the settle to the beat's end (5000). The controller's ending_shut callout keys off `shut`. */
+export const BEAT3 = Object.freeze({ ms: 5000, shut: 2100, sink: 2600, gone: 4100 });
+
 export const SCENERY = Object.freeze({
     // Camera framing (game px). At 844x390 with the player at the wheel, the waterline sits at lineY. Desktop views
     // show as much of him as fits, clamped so the player stays hudClearPx above the bottom HUD.
