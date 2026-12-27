@@ -1,6 +1,6 @@
 // An N/S door style whose sheets are opaque (a doorway with no door) sets `ns.underPlayer` to draw under figures.
 // The real doors.js builds and opens the doors; only Phaser's scene is faked (the shared-doorway.test.mjs harness).
-// Run with: node test/js/door-gap-depth.test.mjs
+// Run with: node test/js/door-under-player.test.mjs
 import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -141,13 +141,12 @@ for (const opener of ['s', 'n']) {
             assert.equal(open.length, 4, `${style}: leaf, top, and the two static sprites`);
             for (const d of [...closed, ...open.map(x => x.depth)]) {
                 assert.equal(d, doorTop - 8, style);
-                assert.ok(d < doorTop + 0.5, 'under a figure whose feet are at the doorway top');
             }
         }
     });
 
     test(`other styles keep the arch over figures (opened from ${opener})`, async () => {
-        for (const style of ['default', 'eh_lodge', 'eh_ship']) {
+        for (const style of ['default', 'sd2', 'eh_lodge', 'eh_lodge_iron']) {
             const { closed, open, y } = await openPair(style, opener);
             const bottom = y + 32;
             assert.deepEqual(closed, [bottom + 0.45, bottom + 0.45], style);
