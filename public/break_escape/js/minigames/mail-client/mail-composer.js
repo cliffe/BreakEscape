@@ -337,6 +337,7 @@ export class MailComposer {
      */
     _carryOver(prev) {
         const cleared = [];
+        const filled = [];   // parts taken from this account's earlier draft, to be named (m2)
         const own = this._draftRestored || isObject(this.opts.draft) ? {
             contactId: this.contactId, to: this.toAddress, choice: { ...this.choice },
             slots: { ...this.slots }, subject: this._subjectId
@@ -359,6 +360,7 @@ export class MailComposer {
             this.selectContact(contact.id, false);
             const to = ownContact ? own.to : prev.to;
             if (arr(contact.addresses).includes(to)) this.toAddress = to;
+            if (ownContact && (isStr(prev.contactId) || isStr(prev.to))) filled.push('To');
         } else {
             this._selectDefaultContact();
             if (isStr(prev.contactId) || isStr(prev.to)) cleared.push('To');
@@ -373,6 +375,8 @@ export class MailComposer {
                 const src = fits ? { id, slots: prev.slots }
                     : (isStr(ownId) && this.templateSet(part).includes(ownId) ? { id: ownId, slots: own.slots } : null);
                 if (src) {
+                    // A hidden From is never named: the account sends as itself.
+                    if (!fits && !(part === 'from' && this.fromForced)) filled.push(names[part]);
                     this.choice[part] = src.id;
                     const tpl = templateOf(this.templates, src.id);
                     for (const sl of arr(tpl && tpl.slots)) {
@@ -384,14 +388,17 @@ export class MailComposer {
             }
             const subjectFits = (id) => isStr(id) && this.visibleSubjects().some((x) => x.id === id);
             if (subjectFits(prev.subject)) this._subjectId = prev.subject;
-            else if (own && subjectFits(own.subject)) this._subjectId = own.subject;
+            else if (own && subjectFits(own.subject)) { this._subjectId = own.subject; filled.push('subject'); }
             else if (isStr(prev.subject)) cleared.push('subject');
         }
         if (isStr(prev.attachment)) this.attachment = prev.attachment;
         if (isStr(prev.link)) this.link = prev.link;
         else this._restoreLinkOff(prev.link);
         if (isStr(prev.freeText)) this.freeText = prev.freeText;
-        if (cleared.length) this.carryNotice = `Cleared for this account: ${cleared.join(', ')}.`;
+        this.carryNotice = [
+            cleared.length ? `Cleared for this account: ${cleared.join(', ')}.` : '',
+            filled.length ? `Filled in from this account's earlier draft: ${filled.join(', ')}.` : ''
+        ].filter(Boolean).join(' ');
     }
 
     // ── state ──────────────────────────────────────────────────────────────

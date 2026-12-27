@@ -202,3 +202,11 @@ test('M1: a From forced to the account sends no hidden sender wording: no templa
     const result = evaluateMessage(composer.target, message, ctx);
     assert.equal(result.tells.includes('secrecy'), false);
 });
+
+test('m2: the carry notice names the parts filled in from this account\'s earlier draft', () => {
+    const draft = { contactId: 'pierce', to: PIERCE.addresses[0], templates: { greeting: 'greet_generic', pretext: 'pretext_invoice' }, slots: {} };
+    const carryDraft = { contactId: 'pierce', to: PIERCE.addresses[0], templates: { greeting: 'greet_generic' }, slots: {} };
+    const { host } = make({ sets: { greeting: ['greet_generic'], pretext: ['pretext_invoice', 'pretext_sheet'] },
+        over: { draft, carryDraft, carriedFrom: 'freemail' } });
+    assert.equal(host.querySelector('.mail-compose-carry')?.textContent, "Filled in from this account's earlier draft: pretext.");
+});
