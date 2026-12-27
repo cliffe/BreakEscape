@@ -31,6 +31,9 @@ VAR samira_found_done = false
 VAR samira_lost_seen = false
 // Set while the hand-over warning is on screen, so a reopen shows it again
 VAR samira_confirm_open = false
+// Kits: the technician's keylogger on the guest PC's keyboard lead; she signs in once when asked to check her mail
+VAR v_samira_mail_bugged = false
+VAR v_samira_mail_captured = false
 
 // The other four, for her one line after anyone is knocked out (v_samira_saw_ko) and to drop rumours about anyone down
 VAR v_samira_saw_ko = false
@@ -76,6 +79,8 @@ Samira Haddad: I've fifteen people on my tour, all upstairs somewhere, and nobod
 {not v_samira_saw_ko and others_down() and not pq_v_samira_beaten and not pq_v_samira_wronged and not pq_v_samira_revealed: -> saw_ko}
 + {not samira_job_heard} [You run a tour? Here, this time of year?]
     -> job
++ {v_samira_mail_bugged and not v_samira_mail_captured and not pq_v_samira_lost} [Could the hotel have emailed you the room list?]
+    -> check_mail
 + {not samira_night_heard} [Did you get any sleep last night?]
     -> last_night
 + {not pq_v_samira_lost and not pq_v_samira_taken and not pq_v_samira_handed and not pq_v_samira_early and not pq_v_samira_ready} [I could find out the room numbers for you.]
@@ -109,6 +114,13 @@ Samira Haddad: You started that, and you lost. Keep your distance.
 ~ samira_job_heard = true
 Samira Haddad: Coach tours. Mostly retired folk who like a sea view and a set lunch.
 Samira Haddad: The hotel was half price out of season, and they don't mind the weather. They mind the stairs. #delivery: dry
+-> hub
+
+// Kits: she signs in on the lounge guest PC, so the keylogger on its lead catches what she types.
+=== check_mail ===
+~ v_samira_mail_captured = true
+Samira Haddad: Worth a look. Give me a minute.
+Samira Haddad: No room list. I'll try again in the morning.
 -> hub
 
 === last_night ===

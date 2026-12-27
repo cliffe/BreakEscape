@@ -5,6 +5,16 @@
 // Wrong pretexts get a natural no and can be tried again.
 
 VAR v_lorna_bolt_told = false
+// Kits: the con artist can bluff for the key without having heard Lorna.
+VAR v_role_con_artist = false
+// If Lorna is knocked out or found out before the player meets her, she never mentions the bolt;
+// the player can still name their own room's bolt, so the master key is never out of reach.
+VAR pq_v_lorna_beaten = false
+VAR pq_v_lorna_wronged = false
+VAR pq_v_lorna_revealed = false
+
+=== function lorna_gone() ===
+~ return pq_v_lorna_beaten or pq_v_lorna_wronged or pq_v_lorna_revealed
 
 VAR hk_met = false
 VAR hk_key_lent = false
@@ -52,6 +62,11 @@ Housekeeper: Which one?
 Housekeeper: The master? What for?
 + {v_lorna_bolt_told} [The bolt on twelve's jammed. Lorna said you'd have the master.]
     -> key_lend
++ {not v_lorna_bolt_told and lorna_gone()} [I'm in twelve, and the bolt's jammed.]
+    -> key_lend
++ {v_role_con_artist and not v_lorna_bolt_told and not lorna_gone()} [Lorna sent me up for the master. She can't leave the desk.]
+    Housekeeper: She never can. Go on, then. It saves my knees the stairs.
+    -> key_give
 + [I'm from head office, checking the locks.]
     Housekeeper: Head office hasn't been up these stairs in ten years. Nice try, love.
     -> hub
@@ -65,6 +80,9 @@ Housekeeper: The master? What for?
 
 === key_lend ===
 Housekeeper: Twelve? It sticks, I know. Lorna's had the locksmith booked a fortnight.
+-> key_give
+
+=== key_give ===
 ~ hk_key_lent = true
 #give_item:key:master_key
 Housekeeper: Here, you can keep it for tonight. Don't lose it, it's the only one.

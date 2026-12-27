@@ -568,9 +568,9 @@ v_case = {
           'debriefText' => "#{v_first[teller]} had this wrong about #{v_first[subj]}." }
       end,
       'requiredLocks' => {
-        # Kits: the guest rooms take only the master key (pickable false), so the housekeeper's scene stays.
-        'room_15' => %w[master_key], 'room_16' => %w[master_key], 'room_17' => %w[master_key],
-        'room_18' => %w[master_key], 'staff_room' => %w[lockpick master_key],
+        # Kits: rooms 15-18 are left out. They take only the housekeeper's master key (pickable false), and a lock
+        # whose only route is an NPC's key is not a required lock (DL50 R12); every player can get that key.
+        'staff_room' => %w[lockpick master_key],
         'tackle_box' => %w[lockpick tackle_key], 'kitchen_hatch' => %w[lockpick hatch_key]
       }
     },
@@ -774,7 +774,9 @@ v_objs = {
                 { 'eventPattern' => "global_variable_changed:pq_v_#{g}_#{k}", 'condition' => condition, 'onceOnly' => true,
                   'sendTimedMessage' => { 'delay' => 1500, 'message' => text } }.merge(extra).to_json } }.join(",\n            ") %>,
             <%# Kits: a reload with the opening call already answered lifts the hold on fights (a trigger would miss game_loaded). %>
+            <%# v_briefing_done covers a save from before v_call_answered existed: its call never rings again. %>
             { "eventPattern": "game_loaded", "condition": "globalVars.v_call_answered === true && globalVars.pq_last_bell !== true", "setGlobal": { "v_fight_hold": false } },
+            { "eventPattern": "game_loaded", "condition": "globalVars.v_briefing_done === true && globalVars.pq_last_bell !== true", "setGlobal": { "v_fight_hold": false } },
             { "eventPattern": "global_variable_changed:v_gun_warned", "condition": "value === true", "onceOnly": true,
               "sendTimedMessage": { "delay": 1000, "message": "About that revolver. Six rounds, and nobody in Innsmouth sells more. A shot accuses the person you aim at and nobody else, same as a punch. So be sure first." } },
             { "eventPattern": "npc_shot:v_lorna", "onceOnly": true,
@@ -975,7 +977,9 @@ v_objs = {
     { "id": "t_pq_last_bell", "on": "global_variable_changed:pq_last_bell", "where": { "value": true }, "once": false,
       "actions": [ { "type": "set_global", "key": "v_fight_hold", "value": true }, { "type": "open_rite", "trigger": "auto" } ] },
 <%# Kits: the hold on fights lifts when the handler's call closes (any exit, Esc or X), never after the last bell. %>
-    { "id": "t_v_hold_on_close", "on": "conversation_closed:v_handler", "once": false, "condition": "globalVars.pq_last_bell !== true",
+<%# Only once the opening call has been answered: a handler text read while the call still rings keeps the hold. %>
+    { "id": "t_v_hold_on_close", "on": "conversation_closed:v_handler", "once": false,
+      "condition": "globalVars.v_call_answered === true && globalVars.pq_last_bell !== true || globalVars.v_briefing_done === true && globalVars.pq_last_bell !== true",
       "actions": [ { "type": "set_global", "key": "v_fight_hold", "value": false } ] },
     { "id": "t_pq_rite_call", "on": "global_variable_changed:rite_call", "once": false,
       "actions": [ { "type": "open_rite", "trigger": "auto" } ] },

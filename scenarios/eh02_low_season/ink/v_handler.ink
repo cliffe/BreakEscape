@@ -31,6 +31,8 @@ VAR hx_safe_heard = false
 VAR pq_v_colin_taken = false
 // He has said the debrief closes the case, so asking again goes straight to it.
 VAR hx_debrief_warned = false
+// Kits: set on the opening call's first line; a reload after it lifts the hold on fights.
+VAR v_call_answered = false
 
 === start ===
 Message me if you get stuck. I'll give you a pointer, and only if you ask.
@@ -122,6 +124,7 @@ Along the landing to the back stairs, then down to the promenade.
 
 === opening_call ===
 // lint: call-knot
+~ v_call_answered = true
 Handler: You've arrived. Good. Nobody else at SAFETYNET wanted this one. Innsmouth, the hotel on the front, one night.
 Handler: Five people are staying or working there. Between one and three of them are cultists, and they worship something in the sea.
 + [How do I tell which?]
