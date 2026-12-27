@@ -162,7 +162,7 @@ module BreakEscape
       assert_nil stored(game).dig('tideEvents', 'forward')
       server_write!(game, 'clock_go' => true)
       at(50) { assert_nil tick(game) }
-      assert_equal [{ 'i' => 0, 'atMs' => 0 }], stored(game).dig('tideEvents', 'forward', 'pending')
+      assert_equal [{ 'i' => 0, 'atMs' => 0, 'mark' => 'ev_1' }], stored(game).dig('tideEvents', 'forward', 'pending')
       at(69) { assert_nil tick(game) }
       at(71) { assert_equal({ 'fw_cause' => true, 'b_due' => true }, tick(game)['serverGlobals']) }
     end

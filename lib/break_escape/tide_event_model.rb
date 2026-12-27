@@ -17,12 +17,13 @@ module BreakEscape
   #     "holdSeconds": 20, "fromGlobal": "<global>", "graceCapSeconds": 120      optional
   #   }
   #
-  # bringForward (opt-in): each entry acts once, the first step its `when` global is true. After holdSeconds the next
-  # event not yet due comes forward: the first queued mark no other entry has claimed, else the next unreached mark in
-  # mark order (marked reached and queued). No event is added, skipped or run twice, and while an entry holds nothing
-  # is released, so a rise that crossed a mark on the same hand-in still starts exactly one event. Nothing left, or the
-  # finale open = nothing. The release still waits for a running event and the gap. `cause` (a server-only global) is
-  # written true just before the brought-forward event's due global, and kept in state['forward']['claimed'].
+  # bringForward (opt-in): each entry acts once, the first step its `when` global is true. It claims the next mark in
+  # mark order that the clock had not reached before that step (a rise on the same hand-over may cross it, so one
+  # hand-over starts one event), and that event alone is held for holdSeconds, then queued as usual behind any running
+  # event and the gap. An event already queued is left as it is, with no hold and no cause. No mark left, or the
+  # finale open = nothing (the entry is listed in state['forward']['nothing']). No event is added, skipped or run
+  # twice. `cause` (a server-only global) is written true just before the brought-forward event's due global, and kept
+  # in state['forward']['claimed'].
   # fromGlobal (opt-in): the events' clock (the minutes fallback, holds, gaps, deadlines) starts when it turns true.
   # A pool event's graceNpc (opt-in): a deadline that falls while that NPC's chat is open (the tick's `chat`, which is
   # the client's word and so only ever delays, once per event, at most graceCapSeconds) is charged one tick after the
@@ -154,16 +155,18 @@ module BreakEscape
     def step(state, peak_rise:, active_ms:, globals:, tasks_done:, chat: NO_TICK)
       cfg = state['cfg']
       writes = {}
-      state['peakRise'] = [state['peakRise'].to_i, peak_rise.to_i].max
       finale = cfg['finaleGlobals'].any? { |g| truthy?(globals, g) }
       drop = cfg['dropGlobals'].any? { |g| truthy?(globals, g) }
+      # bringForward claims against what the clock had reached before this step's rise (see the header)
       queue_reached!(state, cfg, active_ms)
+      note_forward!(state, cfg, globals, active_ms, finale)
+      state['peakRise'] = [state['peakRise'].to_i, peak_rise.to_i].max
+      queue_reached!(state, cfg, active_ms)
+      resolve_forward!(state, cfg, active_ms, finale)
       prune_queue!(state, finale: finale, drop: drop)
-      note_forward!(state, cfg, globals, active_ms)
       run_active!(state, cfg, writes, active_ms: active_ms, globals: globals, tasks_done: tasks_done,
                                       finale: finale, drop: drop, chat: chat)
-      resolve_forward!(state, cfg, active_ms, finale)
-      release!(state, cfg, writes, active_ms) unless finale || forward_holding?(state)
+      release!(state, cfg, writes, active_ms) unless finale
       writes
     end
 
@@ -173,8 +176,8 @@ module BreakEscape
       state['forward'] ||= { 'done' => [], 'pending' => [], 'claimed' => {} }
     end
 
-    # Each entry whose `when` is true for the first time starts its hold.
-    def note_forward!(state, cfg, globals, active_ms)
+    # Each entry whose `when` is true for the first time claims its event and starts that event's hold.
+    def note_forward!(state, cfg, globals, active_ms, finale)
       list = cfg['bringForward']
       return unless list.is_a?(Array) && !list.empty?
 
@@ -182,16 +185,18 @@ module BreakEscape
       list.each_with_index do |entry, i|
         next if fw['done'].include?(i) || fw['pending'].any? { |p| p['i'] == i } || !truthy?(globals, entry['when'])
 
-        fw['pending'] << { 'i' => i, 'atMs' => active_ms }
+        target = finale ? nil : forward_target!(state, cfg)
+        if target
+          fw['pending'] << { 'i' => i, 'mark' => target, 'atMs' => active_ms }
+        else
+          fw['done'] << i
+          (fw['nothing'] ||= []) << i
+        end
       end
     end
 
-    def forward_holding?(state)
-      fw = state['forward']
-      fw.is_a?(Hash) && !fw['pending'].empty?
-    end
-
-    # Entries whose hold is over, in the order they started: each claims one event, or nothing.
+    # Entries whose hold is over, in the order they started: each queues its event. The finale queues it at once with
+    # no cause, so it is dropped like any other queued event.
     def resolve_forward!(state, cfg, active_ms, finale)
       fw = state['forward']
       return unless fw.is_a?(Hash) && !fw['pending'].empty?
@@ -200,33 +205,32 @@ module BreakEscape
       while (head = fw['pending'].first) && (finale || active_ms - head['atMs'].to_i >= hold_ms)
         fw['pending'].shift
         fw['done'] << head['i']
-        next if finale
-
-        target = forward_target!(state, cfg)
-        fw['claimed'][target] = cfg['bringForward'][head['i']]['cause'] if target
+        enqueue!(state, cfg, head['mark'])
+        fw['claimed'][head['mark']] = cfg['bringForward'][head['i']]['cause'] unless finale
       end
     end
 
-    # The first queued mark not yet claimed, else the next unreached mark that carries an event (reached and queued
-    # here). A mark with no event dealt is marked reached on the way, as the clock would. nil when none is left.
+    # The next unreached mark that carries an event, marked reached here (it is queued when its hold ends). A mark with
+    # no event dealt is marked reached on the way, as the clock would. nil when none is left.
     def forward_target!(state, cfg)
-      claimed = state['forward']['claimed']
-      queued = state['queue'].find { |id| !claimed.key?(id) }
-      return queued if queued
-
       cfg['marks'].each do |mark|
         id = mark['id']
         next if state['reached'].include?(id)
 
         state['reached'] << id
-        next unless mark['fixed'] ? cfg['fixed'][mark['fixed']] : state['dealt'][id]
-
-        state['queue'] << id
-        order = cfg['marks'].map { |m| m['id'] }
-        state['queue'] = state['queue'].sort_by { |q| [fixed_mark?(cfg, q) ? 0 : 1, order.index(q)] }
-        return id
+        return id if mark_event?(state, cfg, mark)
       end
       nil
+    end
+
+    def mark_event?(state, cfg, mark)
+      !!(mark['fixed'] ? cfg['fixed'][mark['fixed']] : state['dealt'][mark['id']])
+    end
+
+    # A jump past several marks queues them in mark order; the fixed event always goes first (section 4)
+    def enqueue!(state, cfg, *ids)
+      order = cfg['marks'].map { |m| m['id'] }
+      state['queue'] = (state['queue'] + ids).sort_by { |q| [fixed_mark?(cfg, q) ? 0 : 1, order.index(q)] }
     end
 
     def queue_reached!(state, cfg, active_ms)
@@ -235,11 +239,8 @@ module BreakEscape
         next if state['reached'].include?(id) || !reached?(mark, state['peakRise'], active_ms / 60_000.0)
 
         state['reached'] << id
-        state['queue'] << id if mark['fixed'] ? cfg['fixed'][mark['fixed']] : state['dealt'][id]
+        enqueue!(state, cfg, id) if mark_event?(state, cfg, mark)
       end
-      order = cfg['marks'].map { |m| m['id'] }
-      # A jump past several marks queues them in mark order; the fixed event always goes first (section 4)
-      state['queue'] = state['queue'].sort_by { |id| [fixed_mark?(cfg, id) ? 0 : 1, order.index(id)] }
     end
 
     def fixed_mark?(cfg, id)

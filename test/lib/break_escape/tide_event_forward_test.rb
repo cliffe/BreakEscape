@@ -68,7 +68,7 @@ module BreakEscape
       st = state
       # the +20 crosses ev_1 (16) in the same step that the helped global is first seen
       assert_equal({}, step(st, peak: 20, ms: MIN, globals: { 'pq_x_helped' => true }), 'nothing released during the hold')
-      assert_equal %w[ev_1], st['queue']
+      assert_empty st['queue'], 'claimed and held, not yet queued'
       assert_equal({ 'v_cause_x' => true, 'a_due' => true }, step(st, peak: 20, ms: MIN + 20_000, globals: { 'pq_x_helped' => true }))
       assert_empty st['queue']
       refute_includes st['reached'], 'ev_2', 'never two: ev_2 keeps its place'
@@ -93,7 +93,8 @@ module BreakEscape
       g = { 'pq_x_helped' => true, 'pq_y_helped' => true }
       step(st, ms: MIN, globals: g)
       assert_equal({ 'v_cause_x' => true, 'a_due' => true }, step(st, ms: MIN + 20_000, globals: g))
-      assert_equal %w[ev_2], st['queue'], 'the second entry claims the next mark'
+      assert_equal %w[ev_1 ev_2], st['reached'], 'the second entry claims the next mark'
+      assert_equal %w[ev_2], st['queue']
       assert_equal 'v_cause_y', st['forward']['claimed']['ev_2']
       step(st, ms: 2 * MIN, globals: g, tasks: ['a_fixed'])
       assert_equal({ 'v_cause_y' => true, 'b_due' => true }, step(st, ms: 4 * MIN, globals: g, tasks: ['a_fixed']))
@@ -117,6 +118,44 @@ module BreakEscape
       st = state
       assert_equal({}, step(st, ms: 5 * MIN, globals: { 'pq_x_helped' => false }))
       assert_empty st['reached']
+    end
+
+    test 'an event already queued is left alone: no hold, no cause, and the next unreached one is claimed' do
+      st = state
+      step(st, peak: 16, ms: MIN)                        # ev_1 runs
+      step(st, peak: 16, ms: 2 * MIN, tasks: ['a_fixed']) # handled; the gap starts
+      st['reached'] << 'ev_2'
+      st['queue'] << 'ev_2'                              # ev_2 queued, waiting for the gap
+      g = { 'pq_x_helped' => true }
+      assert_equal({ 'b_due' => true }, step(st, peak: 16, ms: 3 * MIN + 30_000, globals: g), 'the gap alone, no hold, no cause')
+      assert_equal 'deep', st['forward']['pending'].first['mark']
+    end
+
+    test 'queued event and nothing unreached: the hand-over does nothing and says so in the state' do
+      st = state
+      st['reached'] = %w[ev_1 ev_2 deep]
+      st['queue'] = %w[ev_2]
+      writes = step(st, ms: MIN, globals: { 'pq_x_helped' => true })
+      assert_equal({ 'b_due' => true }, writes, 'released now, with no cause')
+      assert_empty st['forward']['claimed']
+      assert_empty st['forward']['pending']
+      assert_equal [0], st['forward']['nothing']
+    end
+
+    test 'a mark the minutes reached since the last step is not claimed' do
+      st = state
+      writes = step(st, ms: 30 * MIN, globals: { 'pq_x_helped' => true })
+      assert_equal({ 'a_due' => true }, writes)
+      assert_equal 'ev_2', st['forward']['pending'].first['mark']
+    end
+
+    test 'the hold delays only the claimed event: one the clock reaches meanwhile releases on time' do
+      st = state
+      g = { 'pq_x_helped' => true }
+      step(st, ms: MIN, globals: g) # claims ev_1
+      assert_equal({ 'b_due' => true }, step(st, peak: 32, ms: MIN + 1000, globals: g))
+      assert_equal({}, step(st, peak: 32, ms: MIN + 20_000, globals: g))
+      assert_equal %w[ev_1], st['queue'], 'the claimed one follows, behind the running event'
     end
 
     # --- grace ---
