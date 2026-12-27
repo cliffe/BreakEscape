@@ -43,6 +43,21 @@ const PROMPT_POLL_MS = 250;
 const PROMPT_CLEAR_POLLS = 2;
 const PROMPT_MAX_WAIT_MS = 10 * 60 * 1000;
 
+// A casebook step done by doing it moves on by itself after this long, so "Done" is seen first
+const CASEBOOK_AUTO_ADVANCE_MS = 800;
+const TARGET_CLASS = 'tutorial-target';
+const OVER_MINIGAME_CLASS = 'tutorial-over-minigame';
+// On the body while the strip lies over a scene: the scene's shell gets room to scroll clear of it
+const STRIP_BODY_CLASS = 'tutorial-strip-over-minigame';
+
+/** The casebook steps' module (systems/tutorial-casebook.js), set on window by core/game.js. */
+const casebook = () => (typeof window !== 'undefined' ? window.tutorialCasebook : null) || null;
+
+function rectsOverlap(a, b) {
+    return !!(a && b) && a.width > 0 && b.width > 0
+        && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+}
+
 /**
  * Is an opening screen up that the tutorial prompt should wait for? A minigame that is not
  * closing (the opening cutscene and any person-chat, the title screen and the Mission Brief
@@ -161,6 +176,12 @@ export class TutorialManager {
         this.skipArmedAt = 0;
         // True while the panel is collapsed by this tutorial (not by the player)
         this.collapsedObjectives = false;
+        // Casebook steps (tutorial-casebook.js): the highlighted element, whether the panel is
+        // over a scene (the casebook, laptop or OSINT), and whether this run has casebook steps
+        this.highlighted = null;
+        this.overMinigame = false;
+        this.hasCasebookSteps = false;
+        this.autoAdvanceTimer = null;
 
         // Track player actions for tutorial progression
         this.playerMoved = false;
@@ -271,7 +292,7 @@ export class TutorialManager {
      *   still hold the prompt
      */
     showTutorialPrompt({ delayMs = 0, isBlocked = null, pollMs = PROMPT_POLL_MS,
-        clearPolls = PROMPT_CLEAR_POLLS, maxWaitMs = PROMPT_MAX_WAIT_MS } = {}) {
+        clearPolls = PROMPT_CLEAR_POLLS, maxWaitMs = PROMPT_MAX_WAIT_MS, words = null } = {}) {
         this.promptOpen = true;
         this.promptDue = true;
         return new Promise((resolve) => {
@@ -291,6 +312,15 @@ export class TutorialManager {
                 </div>
             `;
 
+            // Other words (the casebook steps' own prompt): set as text, never as markup
+            if (words) {
+                const set = (sel, v) => { const n = overlay.querySelector?.(sel); if (n && typeof v === 'string') n.textContent = v; };
+                set('h2', words.title);
+                set('p', words.text);
+                set('#tutorial-yes', words.yes);
+                set('#tutorial-no', words.no);
+            }
+
             document.body.appendChild(overlay);
             // Toasts wait until it is answered (systems/notifications.js)
             try { window.tutorialPromptOpened?.(); } catch (e) { /* a toast fault must not stop the prompt */ }
@@ -304,7 +334,8 @@ export class TutorialManager {
             });
 
             document.getElementById('tutorial-no').addEventListener('click', () => {
-                this.markDeclined();
+                // The casebook prompt is per game and leaves the basics' answer alone
+                if (!words) this.markDeclined();
                 document.body.removeChild(overlay);
                 this.promptOpen = false;
                 this.promptShowing = false;
@@ -335,12 +366,39 @@ export class TutorialManager {
     }
 
     /**
-     * Start the tutorial
+     * Resolve once the opening screens are clear, by the prompt's rule: a clear screen resolves at
+     * once, one that was up must stay clear for clearPolls polls; after maxWaitMs only an open
+     * minigame holds it (isBlocked is called with true then).
      */
-    async start(onComplete) {
+    waitUntilClear(isBlocked = (capped) => openingScreenUp(window, { ignoreFlags: capped }),
+        { pollMs = PROMPT_POLL_MS, clearPolls = PROMPT_CLEAR_POLLS, maxWaitMs = PROMPT_MAX_WAIT_MS } = {}) {
+        return new Promise((resolve) => {
+            const started = Date.now();
+            let seenBlocked = false;
+            let clear = 0;
+            const check = () => {
+                let blocked = false;
+                try { blocked = !!isBlocked(Date.now() - started >= maxWaitMs); } catch (e) { blocked = false; }
+                if (blocked) { seenBlocked = true; clear = 0; } else clear++;
+                if (!blocked && (!seenBlocked || clear >= clearPolls)) return resolve();
+                setTimeout(check, pollMs);
+            };
+            check();
+        });
+    }
+
+    /**
+     * Start the tutorial
+     * @param {Function} onComplete
+     * @param {Object} [opts]
+     * @param {boolean} [opts.casebookOnly=false] only the scenario's casebook steps (the basics are
+     *   settled already); without a casebook config this run has no steps and completes at once
+     */
+    async start(onComplete, { casebookOnly = false } = {}) {
         this.active = true;
         this.onComplete = onComplete;
         this.currentStep = 0;
+        this.casebookOnly = casebookOnly;
 
         // Decide the step set and the ready wording together, once per run, so a
         // relaunch after the pointer or window changed still agrees with itself
@@ -349,7 +407,7 @@ export class TutorialManager {
 
         // Collapse the objectives panel only where it would crowd the tutorial (the compact
         // phone layout); the objectives step then goes, since the panel is out of the way
-        const collapseObjectives = this.isMobile && isCompactHud();
+        const collapseObjectives = !casebookOnly && this.isMobile && isCompactHud();
         if (!collapseObjectives) this.restoreObjectivesPanel();
 
         // Define tutorial steps based on device type
@@ -474,6 +532,14 @@ export class TutorialManager {
         if (window.gameScenario?.disableAttacks === true) {
             this.steps = this.steps.filter(step => step.title !== 'Combat Mode');
         }
+
+        // The scenario's casebook steps (tutorial.casebook), after the basics or on their own
+        const cb = casebook();
+        const cbCfg = cb?.casebookConfig?.(window.gameScenario) || null;
+        const cbSteps = cbCfg ? (cb.buildSteps(cbCfg, { tap, compact: isCompactHud(), w: window }) || []) : [];
+        if (casebookOnly) this.steps = cbSteps;
+        else this.steps = this.steps.concat(cbSteps);
+        this.hasCasebookSteps = cbSteps.length > 0;
 
         // Collapse objectives panel on a compact phone so it doesn't obscure the tutorial.
         // setCollapsed keeps this out of the player's own toggle record and the Objectives step
@@ -693,7 +759,8 @@ export class TutorialManager {
     applyCompactLayout() {
         const overlay = this.tutorialOverlay;
         if (!overlay?.classList) return false;
-        const compact = isCompactHud();
+        // Over the casebook, laptop or OSINT the panel is always the strip, whatever the screen
+        const compact = isCompactHud() || this.overMinigame;
         overlay.classList.toggle('tutorial-compact', compact);
         return compact;
     }
@@ -709,8 +776,15 @@ export class TutorialManager {
 
         // A half-pressed Skip does not carry over to the next step
         this.disarmSkip();
+        this.clearHighlight();
         this.currentStep = stepIndex;
         const step = this.steps[stepIndex];
+        if (step.casebookStep) {
+            // The basics are behind the player now: a reload resumes the casebook steps instead
+            // of asking about the basics again
+            if (!this.casebookOnly && !this.hasCompletedTutorial()) this.markCompleted();
+            casebook()?.markStarted?.(window);
+        }
         // A scrolled panel (phone landscape) must start the next step at the top
         try {
             const panel = this.tutorialOverlay?.querySelector('.tutorial-panel');
@@ -726,6 +800,7 @@ export class TutorialManager {
         const shortLine = overlay.querySelector('.tutorial-short');
         if (shortLine) shortLine.textContent = step.short || step.objective;
         if (overlay.dataset) overlay.dataset.place = step.place || 'top';
+        this.updateCasebookLayer(step);
 
         // Remove completed class from objective
         const objectiveElement = overlay.querySelector('.tutorial-objective');
@@ -746,13 +821,33 @@ export class TutorialManager {
      * Check if current step is completed
      */
     checkStepCompletion(step, nextButton) {
+        let done = false;
+        let firstCheck = true;
         const interval = setInterval(() => {
             if (!this.active || this.currentStep !== this.steps.indexOf(step)) {
                 clearInterval(interval);
                 return;
             }
+            // Casebook steps keep their highlight and layer up to date while the step is shown
+            if (step.casebookStep) {
+                this.updateCasebookLayer(step);
+                this.updateHighlight(step);
+            }
+            if (done) return;
 
-            if (step.checkComplete()) {
+            let complete = false;
+            try { complete = !!step.checkComplete(); } catch (e) { complete = false; }
+            const early = firstCheck;
+            firstCheck = false;
+            // Done before it was asked (the opening chat showed the casebook and its key): go straight on
+            if (complete && early && step.autoAdvance) {
+                done = true;
+                clearInterval(interval);
+                this.nextStep();
+                return;
+            }
+            if (complete) {
+                done = true;
                 // Step completed!
                 const objectiveElement = this.tutorialOverlay.querySelector('.tutorial-objective');
                 if (objectiveElement) {
@@ -762,12 +857,97 @@ export class TutorialManager {
                 nextButton.style.display = 'inline-block';
                 nextButton.textContent = 'Continue →';
                 this.setStepReady(nextButton);
-                clearInterval(interval);
+                if (!step.casebookStep) clearInterval(interval);
 
-                // Player must click Continue button to proceed
-                // (No auto-advance - gives player control)
+                // The player presses Continue, except for casebook steps done by doing them: a
+                // Continue inside the casebook is out of reach of Enter, so they move on by themselves
+                if (step.autoAdvance) {
+                    this.clearHighlight();
+                    clearTimeout(this.autoAdvanceTimer);
+                    this.autoAdvanceTimer = setTimeout(() => {
+                        this.autoAdvanceTimer = null;
+                        if (this.active && this.steps[this.currentStep] === step) this.nextStep();
+                    }, CASEBOOK_AUTO_ADVANCE_MS);
+                }
             }
         }, 100);
+    }
+
+    /** The highlight on the element a casebook step points at (one at a time). */
+    updateHighlight(step) {
+        let el = null;
+        try { el = step.target?.() || null; } catch (e) { el = null; }
+        if (el === this.highlighted) return;
+        this.clearHighlight();
+        if (el?.classList) {
+            el.classList.add(TARGET_CLASS);
+            this.highlighted = el;
+        }
+    }
+
+    clearHighlight() {
+        this.highlighted?.classList?.remove(TARGET_CLASS);
+        this.highlighted = null;
+    }
+
+    /**
+     * Over the casebook, laptop or OSINT a casebook step's panel goes above the scene, as the strip,
+     * at the foot (the phone casebook's Key bar is at the top), or at the top if the foot would cover
+     * the button it points at. The scene's shell gets padding the strip's height, so its last row
+     * can still be scrolled clear. Elsewhere it is the usual panel.
+     */
+    updateCasebookLayer(step) {
+        const overlay = this.tutorialOverlay;
+        if (!overlay?.classList) return;
+        let over = false;
+        if (step?.casebookStep) {
+            try { over = !!casebook()?.inTutorialScene?.(window); } catch (e) { over = false; }
+        }
+        if (over !== this.overMinigame) {
+            this.overMinigame = over;
+            overlay.classList.toggle(OVER_MINIGAME_CLASS, over);
+            this.applyCompactLayout();
+        }
+        let place = step?.place || 'top';
+        if (over) {
+            place = 'bottom';
+            const panel = overlay.querySelector?.('.tutorial-panel');
+            const target = this.highlighted || (() => { try { return step.target?.(); } catch (e) { return null; } })();
+            if (overlay.dataset) overlay.dataset.place = place;
+            try {
+                if (panel && target && typeof target.getBoundingClientRect === 'function'
+                    && rectsOverlap(panel.getBoundingClientRect(), target.getBoundingClientRect())) place = 'top';
+            } catch (e) { /* layout unknown: keep the foot */ }
+        }
+        if (overlay.dataset && overlay.dataset.place !== place) overlay.dataset.place = place;
+        this.setStripRoom(over, place);
+    }
+
+    setStripRoom(over, place) {
+        const body = typeof document !== 'undefined' ? document.body : null;
+        body?.classList?.toggle?.(STRIP_BODY_CLASS, !!over);
+        const style = typeof document !== 'undefined' ? document.documentElement?.style : null;
+        if (!style?.setProperty) return;
+        let h = 0;
+        if (over) {
+            try { h = Math.ceil(this.tutorialOverlay?.querySelector?.('.tutorial-panel')?.getBoundingClientRect?.().height || 0); } catch (e) { h = 0; }
+            if (h > 0) h += 8; // the strip sits 4px off the edge, plus 4px clear
+        }
+        style.setProperty('--tutorial-strip-top', over && place === 'top' ? `${h}px` : '0px');
+        style.setProperty('--tutorial-strip-bottom', over && place !== 'top' ? `${h}px` : '0px');
+    }
+
+    /** Everything the casebook steps put on the page goes, and their progress is closed. */
+    endCasebookSteps() {
+        clearTimeout(this.autoAdvanceTimer);
+        this.autoAdvanceTimer = null;
+        this.clearHighlight();
+        this.overMinigame = false;
+        this.setStripRoom(false, 'top');
+        if (this.hasCasebookSteps) {
+            try { casebook()?.markDone?.(window); } catch (e) { /* the tutorial still ends */ }
+        }
+        this.hasCasebookSteps = false;
     }
 
     /**
@@ -783,6 +963,7 @@ export class TutorialManager {
     complete() {
         this.active = false;
         this.markCompleted();
+        this.endCasebookSteps();
         this.removeKeyHandler();
         this.restoreObjectivesPanel();
 
@@ -812,6 +993,7 @@ export class TutorialManager {
     skip() {
         this.active = false;
         this.markCompleted();
+        this.endCasebookSteps();
         this.removeKeyHandler();
         this.restoreObjectivesPanel();
 
@@ -949,6 +1131,14 @@ export class TutorialManager {
         }
 
         this.removeKeyHandler();
+        // The casebook steps start again too (a clue already found still counts)
+        clearTimeout(this.autoAdvanceTimer);
+        this.autoAdvanceTimer = null;
+        this.clearHighlight();
+        this.overMinigame = false;
+        this.hasCasebookSteps = false;
+        this.setStripRoom(false, 'top');
+        try { casebook()?.resetProgress?.(window); } catch (e) { /* the basics still start */ }
         if (this.active && this.tutorialOverlay) {
             document.body.removeChild(this.tutorialOverlay);
             this.tutorialOverlay = null;

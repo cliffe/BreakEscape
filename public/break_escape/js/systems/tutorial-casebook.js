@@ -37,6 +37,8 @@ export const FLAGS = Object.freeze({
 // objective: desktop; objectiveTouch: touch-first devices; objectiveCompact: the phone layout,
 // where the key is a sheet behind the Key bar. Each falls back to the one before it.
 export const DEFAULT_WORDS = Object.freeze({
+    // {culprit} in any line below becomes cfg.culprit (default 'cultist', the scenario's own word)
+    culprit: 'cultist',
     prompt: {
         title: 'Your casebook',
         text: 'Would you like a one-minute look at your casebook and laptop?',
@@ -45,13 +47,13 @@ export const DEFAULT_WORDS = Object.freeze({
     },
     open: {
         title: 'Your casebook',
-        text: 'Each person in the case has a row in your casebook. The clues you find fill it in.',
+        text: 'Everyone in the case has a row in your casebook. Clues fill the rows.',
         objective: 'Click the highlighted casebook button.',
         objectiveTouch: 'Tap the highlighted casebook button.'
     },
     key: {
         title: 'The key',
-        text: 'The key lists the signs that give the guilty away.',
+        text: 'The key shows the signs that give a {culprit} away.',
         objective: 'Read the key, then close the casebook.',
         objectiveCompact: 'Tap Key to read it, then close the casebook.'
     },
@@ -63,18 +65,19 @@ export const DEFAULT_WORDS = Object.freeze({
     },
     lookup: {
         title: 'Find a clue',
-        text: 'Look someone in the case up. A result about them is a clue.',
-        objective: 'In OSINT, click a result about someone to note it.',
-        objectiveTouch: 'In OSINT, tap a result about someone to note it.'
+        text: 'Look someone in the case up.',
+        objective: 'Click a result about them to note it as a clue.',
+        objectiveTouch: 'Tap a result about them to note it as a clue.'
     },
     review: {
         title: 'Clues fill rows',
-        text: "Your new clue is now on that person's row.",
-        objective: 'Open your casebook again to see it.'
+        text: "Your clue is now on that person's row.",
+        objective: 'Open your casebook again to see it.',
+        objectiveTouch: 'Tap the casebook button to see it.'
     },
     hearsay: {
         title: 'Found or heard',
-        text: 'Clues you find yourself are certain. What people tell you is hearsay, and it may be a lie.',
+        text: 'Clues you find yourself are certain. What people tell you is hearsay, and may be a lie.',
         objective: 'Press Continue to finish.',
         objectiveTouch: 'Tap Continue to finish.'
     }
@@ -105,7 +108,7 @@ function osintFacts(scenario) {
 
 /**
  * The scenario's casebook tutorial, filled with defaults, or null when it has none (or turns it off).
- * `tutorial.casebook` is `true` or `{ clueFacts?, prompt?, steps?: { <id>: { title?, text?, objective?,
+ * `tutorial.casebook` is `true` or `{ clueFacts?, culprit?, prompt?, steps?: { <id>: { title?, text?, objective?,
  * objectiveTouch?, objectiveCompact? } } }`.
  */
 export function casebookConfig(scenario) {
@@ -113,11 +116,18 @@ export function casebookConfig(scenario) {
     if (raw !== true && (!raw || typeof raw !== 'object' || Array.isArray(raw) || raw.enabled === false)) return null;
     const cfg = raw === true ? {} : raw;
     const named = Array.isArray(cfg.clueFacts) ? cfg.clueFacts.map(str).filter(Boolean) : [];
+    const culprit = str(cfg.culprit) || DEFAULT_WORDS.culprit;
+    const fill = (words) => {
+        const out = {};
+        for (const [k, v] of Object.entries(words)) out[k] = v.split('{culprit}').join(culprit);
+        return out;
+    };
     const words = {};
-    for (const id of STEP_IDS) words[id] = mergeWords(DEFAULT_WORDS[id], cfg.steps?.[id], WORD_KEYS);
+    for (const id of STEP_IDS) words[id] = fill(mergeWords(DEFAULT_WORDS[id], cfg.steps?.[id], WORD_KEYS));
     return {
         clueFacts: named.length ? named : osintFacts(scenario),
-        prompt: mergeWords(DEFAULT_WORDS.prompt, cfg.prompt, PROMPT_KEYS),
+        culprit,
+        prompt: fill(mergeWords(DEFAULT_WORDS.prompt, cfg.prompt, PROMPT_KEYS)),
         words
     };
 }
@@ -303,7 +313,8 @@ export function buildSteps(cfg, { tap = false, compact = false, w = win() } = {}
             title: words.title,
             instruction: words.text,
             objective,
-            short: objective,
+            // the strip (phone, or over the casebook/laptop) shows this one line: the point and the action
+            short: `${words.text} ${objective}`,
             // done by doing it: the step moves on by itself (Continue cannot be pressed inside the casebook
             // with Enter); the closing line waits for Continue
             autoAdvance: id !== 'hearsay',

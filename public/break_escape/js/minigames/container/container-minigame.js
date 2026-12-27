@@ -2476,7 +2476,9 @@ export class ContainerMinigame extends MinigameScene {
             const icon = document.createElement('div');
             icon.className = 'desktop-icon';
             if (this._laptopFresh?.has(item.id)) icon.classList.add('laptop-app-new');
-            
+            // A stable hook for the tutorial's highlight (tutorial-casebook.js targetFor)
+            if (typeof item.laptopApp?.kind === 'string') icon.dataset.laptopApp = item.laptopApp.kind;
+
             const iconImg = document.createElement('img');
             iconImg.className = 'desktop-icon-image';
             iconImg.src = item.iconImage || (this.laptopDesktop && window.laptopApps?.iconFor?.(item)) || (item.type === 'folder' ? SHARE_ICON : objectIconUrl(item, inventoryImageKey));
