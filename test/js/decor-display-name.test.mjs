@@ -798,3 +798,36 @@ test('R2: adversarial keys return a non-empty string quickly', () => {
     }
     assert.ok(Date.now() - t0 < 2000, `took ${Date.now() - t0} ms`);
 });
+
+test('campaign art sets: camp_<letter>_ is dropped and unclear words are renamed', () => {
+    const cases = {
+        camp_s_mug_a: ['Mug', 'A mug.'],
+        camp_s_certificate2: ['Certificate', 'A certificate.'],
+        camp_t_linen_skip: ['Linen skip', 'A linen skip.'],
+        camp_s_first_aid: ['First aid cabinet', 'A first aid cabinet.'],
+        camp_i_cover3: ['Framed magazine cover', 'A framed magazine cover.'],
+        camp_c_stickies: ['Sticky notes', 'Some sticky notes.'],
+        camp_c_drive_stool: ['Stool holding a drive', 'A stool holding a drive.'],
+        camp_t_blanket_stool: ['Folded blankets', 'Some folded blankets.'],
+    };
+    for (const [key, [name, text]] of Object.entries(cases)) {
+        assert.equal(decorDisplayName(key), name, key);
+        assert.equal(describeDecor(key), text, key);
+    }
+});
+
+test('campaign art sets: no placed m01/m02 prop is named "Camp ..."', () => {
+    const rooms = join(here, '../../public/break_escape/assets/rooms');
+    let seen = 0;
+    for (const file of readdirSync(rooms).filter(f => /^room_m0[12]_.*_art\.json$/.test(f))) {
+        for (const set of JSON.parse(readFileSync(join(rooms, file))).tilesets) {
+            for (const tile of set.tiles || []) {
+                const key = /\/(camp_[a-z]_[^/]+)\.png$/.exec(tile.image || '')?.[1];
+                if (!key) continue;
+                seen++;
+                assert.doesNotMatch(decorDisplayName(key), /^camp\b/i, key);
+            }
+        }
+    }
+    assert.ok(seen > 40, `checked ${seen}`);
+});

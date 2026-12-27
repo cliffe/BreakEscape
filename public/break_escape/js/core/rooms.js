@@ -2609,8 +2609,9 @@ export function createRoom(roomId, roomData, position) {
             !t.name.includes('Interiors_48x48') && 
             t.name !== 'objects' && // Skip the objects tileset as it's handled separately
             t.name !== 'tables' && // Skip the tables tileset as it's also an ImageCollection
-            !t.name.includes('../objects/') && // Skip individual object tilesets
-            !t.name.includes('../tables/') && // Skip individual table tilesets
+            // Phaser makes a tileset of every image-collection entry, named by its image path
+            // ("../objects/x.png", "../art_holding/<set>/objects/x.png"): skip those
+            !/^\.\.\/(.*\/)?(objects|tables)\//.test(t.name) &&
             t.columns > 0 // Only process tilesets with columns (regular tilesets)
         );
         

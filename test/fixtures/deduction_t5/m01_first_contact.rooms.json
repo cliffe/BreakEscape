@@ -342,6 +342,27 @@
               ],
               "takeable": false,
               "observations": "A paper recycling bin beside the refreshment cabinet"
+            },
+            {
+              "id": "conference_room_m01_conf_screen_2",
+              "name": "Presentation screen",
+              "type": "m01_conf_screen",
+              "takeable": false,
+              "observations": "A slide with a red logo beside a bar chart that rises from left to right."
+            },
+            {
+              "id": "conference_room_m01_conf_whiteboard_3",
+              "name": "Whiteboard",
+              "type": "m01_conf_whiteboard",
+              "takeable": false,
+              "observations": "A whiteboard with sketches, a line graph and sticky notes."
+            },
+            {
+              "id": "conference_room_m01_conf_clock_4",
+              "name": "Wall clock",
+              "type": "m01_conf_clock",
+              "takeable": false,
+              "observations": "A round white clock with black hands and a red second hand."
             }
           ],
           "lighting": {
@@ -461,7 +482,7 @@
                 "character": "derek_lawson"
               },
               "maxAttempts": 3,
-              "observations": "Derek's personal workstation, password locked. By the keyboard lies an empty envelope marked 'Happy Anniversary'. The card that came in it isn't here.",
+              "observations": "Derek's personal workstation, password locked. By the keyboard lies an empty envelope marked 'Happy Anniversary'. The card that came in it isn't here. A note stuck to it reads: 'Derek, you left this in the break room.'",
               "passwordHint": "Four digits. For a date, the month goes first.",
               "lockoutSeconds": 30,
               "referenced": true
