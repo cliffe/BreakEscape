@@ -187,8 +187,8 @@ Handler: SAFETYNET here, what's left of the night shift. The city round your shi
 Handler: Something called Cthulhu sleeps under it. Thousands of people have been typing the same word in their sleep. That's him, dreaming.
 Handler: Up the steps there's a stone door the size of a church. When it's fully open he wakes, and everyone who dreamed that word walks into the sea.
 + [How do I stop him?]
-    Handler: In 1925 a steamer met him here. Her log says they turned round, rammed him, and got away. The Orme has an ice bow.
-    Handler: Six people walked over the mud from the Skerry at first light. Five of them now crew your ship. Some want him awake. Find out who before the muster.
+    Handler: In 1925 a steamer met him here. Her log says they turned round, rammed him, and got away. Your ship, the Orme, has an ice bow.
+    Handler: Six people walked over the mud from the Skerry, their ship, at first light. Five of them crew your ship. Some want him awake. Find out who before the muster.
     Handler: Start with the captain, in her cabin off the bridge.
 - #exit_conversation
 -> DONE
