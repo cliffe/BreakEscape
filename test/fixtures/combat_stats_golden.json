@@ -5319,6 +5319,11 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_art_ship": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_atmosphere_fx": {
    "fightDifficulty": "story",
    "hostile": {},
