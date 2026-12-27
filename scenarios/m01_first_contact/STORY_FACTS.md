@@ -99,7 +99,7 @@ Organisations: Viral Dynamics Media; SAFETYNET; ENTROPY; Social Fabric (the cell
 
 Not real (said in game, not true in the story): Derek's "IT contractor? Security audit" brush-off and "education" framing; Sarah's "time zones" excuse for Derek's night access; Patricia's "performance issues"; the "IT contractor hired for their security audit" cover (briefing:start).
 
-Said once (lift 2 E): the Base64/ROT13 identification is in Patricia's note and the two captions, the CyberChef step in HaX's opt-in decode topic and the guide (no automatic decode text); the month-first date order is only on the Anniversary Card in the break-room bin. The debrief starts straight from HaX's "ready" choices (hub, post-device report, after-abort call), with the one ending check; phone:closing_debrief remains only for saved games parked on it.
+Said once (lift 2 E): the Base64/ROT13 identification is in Patricia's note and the two captions, the CyberChef step in HaX's opt-in decode topic and the guide (no automatic decode text). The anniversary date is on the Anniversary Card in the break-room bin; the envelope text at Derek's computer names the break room, and the month-first date order is both on the card and in that computer's password hint. The debrief starts straight from HaX's "ready" choices (hub, post-device report, after-abort call), with the one ending check; phone:closing_debrief remains only for saved games parked on it.
 
 ## 6. Outcomes
 
