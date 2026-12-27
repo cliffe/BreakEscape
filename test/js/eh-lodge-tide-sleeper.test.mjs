@@ -437,6 +437,44 @@ test('early Deep One\'s scene waits while the creature is up, and starts once it
     assert.deepEqual([g.globals.lodge_deep_a_turned, g.log.together], [true, []]);
 });
 
+test('errand route, case opened on the terrace (armed with no entry): the early one counts as up', () => {
+    const g = cost();
+    g.set('lodge_deep_a_armed', true); // what t_lodge_deep_a_case sets; lodge_deep_a_entry stays false
+    assert.equal(g.globals.tide_sleeper_deep_a_up, true, 'up with the armed flag');
+    g.wait(90000);
+    assert.deepEqual([g.globals.lodge_deep_a_turned, g.globals.tide_sleeper_beast_in], [true, false], 'the lesser one is held');
+    g.set('lodge_ko_deep_a', true);
+    g.wait(2000);
+    assert.deepEqual([g.globals.tide_sleeper_deep_a_up, g.globals.tide_sleeper_beast_up, g.log.together], [false, true, []]);
+});
+
+test('errand route: the early one waits while the lesser creature is up, then rises; never both', () => {
+    const g = beastIn();
+    g.set('lodge_deep_a_armed', true);
+    g.wait(60000);
+    assert.equal(g.globals.lodge_deep_a_line, false, 'held');
+    g.koBeast();
+    g.wait(30000);
+    assert.deepEqual([g.globals.lodge_deep_a_turned, g.log.together], [true, []]);
+});
+
+test('errand route: the held early one also rises when the lesser creature only slips away', () => {
+    const g = beastIn();
+    g.set('lodge_deep_a_armed', true);
+    g.wait(300000);
+    assert.deepEqual([g.globals.tide_sleeper_beast_up, g.globals.lodge_deep_a_turned, g.log.together], [false, true, []]);
+});
+
+test('reload, errand route: an armed early one with no entry is repaired as up, and as down after its knock-out', () => {
+    const g = game();
+    g.globals.lodge_deep_a_armed = true; // stored with no change event (an older save)
+    g.reload();
+    assert.equal(g.globals.tide_sleeper_deep_a_up, true);
+    g.globals.lodge_ko_deep_a = true;
+    g.reload();
+    assert.equal(g.globals.tide_sleeper_deep_a_up, false);
+});
+
 test('reload with the early one up: tide_sleeper_deep_a_up is repaired both ways', () => {
     const g = game();
     g.globals.lodge_deep_a_entry = true; // stored with no change event (an older save)

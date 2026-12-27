@@ -111,6 +111,10 @@ function game() {
         window.gameState.globalVariables = globals;
         timers = new ScenarioTimerDispatcher(structuredClone({ timers: timersCfg }), { saved });
         timers._executeSetGlobal = (u) => Object.entries(u).forEach(([k, v]) => set(k, v));
+        timers._runActions = (t) => {
+            for (const a of t.actions || []) if (a.type === 'set_global') set(a.key, a.value);
+            return [];
+        };
     }
     const g = {
         globals, log, shown,
@@ -319,6 +323,45 @@ test('ignored: the cost takes her off the terrace; two townsmen carry her in onc
     }
 });
 
+test('talked down but still walking in: nothing climbs up until she has left the terrace', () => {
+    const g = warned();
+    let line = 0;
+    window.eventDispatcher.on('global_variable_changed:lodge_deep_a_line', () => line++);
+    g.set('tide_sleeper_cost', true);
+    g.set('lodge_deep_a_armed', true);
+    g.wait(61000);
+    talkDown(talk(g));
+    g.closeTalk();
+    assert.equal(g.walking(), true);
+    g.wait(5000);
+    assert.deepEqual([g.globals.tide_guest_on_terrace, line, g.globals.tide_sleeper_beast_up === true], [true, 0, false], 'held mid-walk');
+    g.endWalk();
+    assert.equal(g.globals.tide_guest_on_terrace, false, 'released as she goes');
+});
+
+test('her walk never reports an end: the hold on creatures still lifts within half a minute', () => {
+    const g = warned();
+    talkDown(talk(g));
+    g.closeTalk();
+    g.wait(31000);
+    assert.equal(g.globals.tide_guest_on_terrace, false);
+});
+
+test('the urgent warning is marked stale once she is safe, lost, carried in or the finale starts', () => {
+    const urgent = [...npcs.values()].flatMap(({ maps }) => maps.map(({ m }) => m))
+        .filter((m) => m.sendTimedMessage?.message.startsWith('Urgent:'));
+    assert.equal(urgent.length, 1);
+    const flag = urgent[0].sendTimedMessage.skipIfGlobal;
+    for (const end of ['tide_guest_safe', 'tide_guest_left', 'tide_guest_cost', 'tide_guest_carried', ...FINALE]) {
+        for (const reload of [false, true]) {
+            const g = warned();
+            assert.ok(!g.globals[flag], `still wanted while she is out, ${end}`);
+            if (reload) { g.globals[end] = true; g.reload(); } else g.set(end, true); // reload: written while the page was away
+            assert.equal(g.globals[flag], true, `${end}, reload ${reload}`);
+        }
+    }
+});
+
 test('the warning waits while the story\'s early Deep One is up on the terrace; she is not there beside it', () => {
     const g = game();
     g.set('tide_sleeper_deep_a_up', true);
@@ -360,7 +403,10 @@ test('the lesser creature does not climb up while the guest is on the terrace; i
             if (reload) g.reload();
             g.wait(400000);
             assert.notEqual(g.globals.tide_sleeper_beast_up, true, `held, ${end}, reload ${reload}`);
+            if (reload) g.enter('lodge_terrace'); // she can only be talked down with the terrace loaded
             g.set(end, true);
+            g.closeTalk();
+            g.endWalk();
             g.wait(400000);
             // a finale ends the night, so there it never comes; every other ending lets it up
             assert.equal(g.globals.tide_sleeper_beast_up === true, end !== 'pq_seal', `${end}, reload ${reload}`);
