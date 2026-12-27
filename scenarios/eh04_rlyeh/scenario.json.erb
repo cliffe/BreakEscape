@@ -461,12 +461,12 @@ v_case = {
       # Written by hand (ROUGH_EH04 s5): each lock and its two routes. hut_key_box (one way in) stays out.
       'requiredLocks' => {
         'lifejacket_locker' => %w[captain_key lockpick],
-        'engine_room_door' => %w[master_card spare_engine_card],
+        'engine_room_door' => %w[master_card spare_engine_card kit_engine_card],
         'engine_controller' => %w[engine_mail job_note],
         'captain_safe' => %w[safe_pin_note incident_card],
         'bridge_pc' => %w[bridge_login_note incident_card],
         'spares_drawer' => %w[spares_drawer_key lockpick],
-        'incident_locker' => %w[incident_key lockpick],
+        # incident_locker is out: warded, Pilar's key is its only way in (KITS_PATTERN s4).
         'kit_bag_solheim' => %w[lockpick bag_key_ring], 'kit_bag_brooks' => %w[lockpick bag_key_ring],
         'kit_bag_bell' => %w[lockpick bag_key_ring], 'kit_bag_ito' => %w[lockpick bag_key_ring],
         'kit_bag_karimi' => %w[lockpick bag_key_ring],
@@ -585,13 +585,16 @@ v_objs = {
     v_box.call('safe', 'chart_locker', 'Chart-table locker', 'hq_desk_safe1', 1.8, 5.8,'A locker beside the chart table, with a four-digit code lock.',
                v_slips_in.call('chart_locker') +
                  [v_paper.call('skerry_card', 'Call sign card', 'SKERRY. Call sign: 2SKR.', "The Skerry's call sign card.")],
-               v_pin.call(v_chart_locker_code)),
+               v_pin.call(v_chart_locker_code).merge('dustable' => true)),
     v_box.call('safe', 'spares_drawer', 'Radio spares drawer', 'component_drawers1', 1.1, 4.3,'The radio spares drawer.',
                [v_items['solheim_recorder'], v_items['ito_handset']], v_key_lock.call('spares_drawer_key', v_drawer_pins)),
     v_box.call('safe', 'distress_locker', 'Distress locker', 'hq_locker_a1', 7.9, 6.19,'The distress locker.',
                [v_items['karimi_lamp'],
                 { 'type' => 'keycard', 'id' => 'spare_engine_card', 'name' => 'Spare engine card', 'card_id' => v_master_card, 'takeable' => true,
-                  'observations' => 'A spare card for the engine room door.' }],
+                  'observations' => 'A spare card for the engine room door.' },
+                # Kits: the only revolver besides the private eye's; onePerType, so it adds no second gun and no rounds.
+                v_gun.merge('id' => 'r_found_revolver', 'onePerType' => true,
+                            'observations' => "The ship's revolver, kept with the distress gear.")],
                v_key_lock.call('distress_key', v_distress_pins)),
     v_at.call({ 'type' => 'notes', 'id' => 'recorder_dock', 'name' => 'Recorder dock', 'sprite' => 'aes_radio_charger1', 'takeable' => false,
                 'observations' => 'A dock that reads voyage recorders.',
@@ -606,12 +609,20 @@ v_objs = {
     v_box.call('safe', 'captain_safe', "Captain's safe", 'safe1', 8.0, 6.5, "The captain's safe, with a four-digit PIN pad.",
                [v_paper.call('engine_check_print', 'Engine check printout', 'Engine alarm check, signed off by the captain. No faults found.', 'A signed-off printout.'),
                 { 'type' => 'notes', 'id' => 'job_note', 'name' => 'Job note', 'takeable' => true, 'readable' => true, 'noticeStyle' => 'paper',
-                  'text' => "Engine controller login: #{v_engine_login}", 'observations' => "The captain's job note." }],
+                  'text' => "Engine controller login: #{v_engine_login}", 'observations' => "The captain's job note." },
+                # Kits: the found card copier (onePerType: the con artist keeps the one they came with).
+                { 'type' => 'rfid_cloner', 'id' => 'r_found_copier', 'name' => 'Card copier', 'sprite' => 'rfid_cloner', 'takeable' => true,
+                  'saved_cards' => [], 'onePerType' => true, 'onPickup' => { 'setVariable' => { 'r_has_copier' => true } },
+                  'observations' => 'A card copier, taken off a deckhand last season and never thrown out.' }],
                v_pin.call(v_safe_pin)),
+    # Kits: warded (Pilar's key only), so the pick skips no one; out of requiredLocks for that reason (KITS_PATTERN s4).
     v_box.call('safe', 'incident_locker', 'Incident locker', 'hq_locker_b1', 6.86, 1.12, "Key lock. The captain's spare records are filed here.",
                [{ 'type' => 'notes', 'id' => 'incident_card', 'name' => 'Incident card', 'takeable' => true, 'readable' => true, 'noticeStyle' => 'paper',
-                  'text' => "Captain's safe: #{v_safe_pin}\nBridge login: #{v_bridge_login}", 'observations' => 'A card from the incident locker.' }],
-               v_key_lock.call('incident_key', v_incident_pins))
+                  'text' => "Captain's safe: #{v_safe_pin}\nBridge login: #{v_bridge_login}", 'observations' => 'A card from the incident locker.' },
+                v_prints.merge('id' => 'r_found_prints', 'onePerType' => true,
+                               'observations' => 'A fingerprint kit, kept for thefts aboard. Dust a keypad and it shows which keys have been pressed.')],
+               v_key_lock.call('incident_key', v_incident_pins)
+                 .merge('pickable' => false, 'wardedMessage' => 'A warded lock, too fine for picks. Only its own key will turn it.'))
   ],
   'mess' => [
     v_box.call('pc', 'bell_laptop', 'Survey laptop', 'laptop1', 4.3, 1.6, "Bell's survey laptop, password protected.",
@@ -652,11 +663,22 @@ v_objs = {
 }
 # K1: nothing else opens a downed suspect's chat, so their own knock-out opens ko_scene 3 s later, once. No condition:
 # the beaten or wronged global is written after the fight settles, and ko_scene closes silently if neither is set.
+# Kits: when the player shoots a crewmate in the same room, the other one there says so (barker => [shot, line]).
+# No condition (DL51: no pq_ reads on a fight-side field), so a downed barker may still bark; accepted.
+v_shot_barks = {
+  'ito' => ['solheim', "You shot Ingrid! Who's going to steer now?"],
+  'solheim' => ['ito', "Jun's down. Put that gun away, now."],
+  'bell' => ['brooks', 'Good heavens, Aaliyah! Was that really necessary?'],
+  'brooks' => ['bell', "You shot Bell? Who's going to read the depths now?"]
+}
 v_ko = lambda do |npc|
   h = npc.is_a?(String) ? JSON.parse(npc) : npc
   h['eventMappings'] = (h['eventMappings'] || []) +
                        [{ 'eventPattern' => "npc_ko:#{h['id']}", 'onceOnly' => true, 'delayMs' => 3000,
                           'conversationMode' => 'person-chat', 'targetKnot' => 'ko_scene' }]
+  if (shot = v_shot_barks[h['id']])
+    h['eventMappings'] << { 'eventPattern' => "npc_shot:#{shot[0]}", 'onceOnly' => true, 'barkInRoomOnly' => true, 'bark' => shot[1] }
+  end
   JSON.generate(h)
 end
 %>
@@ -688,7 +710,26 @@ end
                  ["#{v_lap_base} !== true", 'lap_bell_laptop_warned', "That technique doesn't fit. The survey laptop has logged a failed attempt. One more and it will close this way in."]].map { |cond, flag, msg|
                   { 'eventPattern' => 'network_technique_refused:bell_laptop.remote.old_remote', 'condition' => cond, 'onceOnly' => true,
                     'setGlobal' => { flag => true },
-                    'sendTimedMessage' => { 'delay' => 500, 'message' => msg, 'overMinigame' => true, 'urgent' => true } }.to_json }.join(",\n            ") %>
+                    'sendTimedMessage' => { 'delay' => 500, 'message' => msg, 'overMinigame' => true, 'urgent' => true } }.to_json }.join(",\n            ") %>,
+<%# Kits: a reload lifts the hold when the opening call is over and the last bell has not rung. Two rows: mapping conditions take no ||. %>
+            { "eventPattern": "game_loaded", "condition": "globalVars.r_call_answered === true && globalVars.pq_last_bell !== true", "setGlobal": { "r_fight_hold": false } },
+            { "eventPattern": "game_loaded", "condition": "globalVars.cap_rules_told === true && globalVars.pq_last_bell !== true", "setGlobal": { "r_fight_hold": false } },
+            { "eventPattern": "global_variable_changed:r_gun_warned", "condition": "globalVars.r_gun_warned === true", "onceOnly": true,
+              "sendTimedMessage": { "delay": 300, "message": "That revolver has six rounds, and there are no more on this island. A shot accuses the person you aim at and nobody else. Be sure before you fire." } },
+<%# Kits: Hamid keeps the lookout alone on the open deck, so nobody barks; the handler says it. %>
+            { "eventPattern": "npc_shot:karimi", "onceOnly": true,
+              "sendTimedMessage": { "delay": 300, "message": "You shot Hamid on the open deck. Nobody's watching the water now." } },
+<%# Kits: the verdict on each knock-out. The wronged-again row comes before the wronged-first row, so only one of them fires. %>
+            <%= %w[solheim brooks bell ito karimi].flat_map { |s|
+                  n = { 'solheim' => 'Ingrid', 'brooks' => 'Aaliyah', 'bell' => 'Marcus', 'ito' => 'Jun', 'karimi' => 'Hamid' }.fetch(s)
+                  [{ 'eventPattern' => "global_variable_changed:pq_#{s}_beaten", 'condition' => "globalVars.pq_#{s}_beaten === true", 'onceOnly' => true,
+                     'sendTimedMessage' => { 'delay' => 1000, 'message' => "#{n} was one of them. Good call." } },
+                   { 'eventPattern' => "global_variable_changed:pq_#{s}_wronged", 'condition' => "globalVars.pq_#{s}_wronged === true && globalVars.r_handler_first_wrong === true", 'onceOnly' => true,
+                     'sendTimedMessage' => { 'delay' => 1000, 'message' => "#{n} wasn't one of them either. Stop and check the casebook." } },
+                   { 'eventPattern' => "global_variable_changed:pq_#{s}_wronged", 'condition' => "globalVars.pq_#{s}_wronged === true && globalVars.r_handler_first_wrong !== true", 'onceOnly' => true,
+                     'setGlobal' => { 'r_handler_first_wrong' => true },
+                     'sendTimedMessage' => { 'delay' => 1000, 'message' => "#{n} wasn't one of them. Go back over the casebook before you go for anyone else." } }]
+                }.map(&:to_json).join(",\n            ") %>
           ] },
         { "id": "clerk", "displayName": "Radio clerk", "npcType": "phone", "phoneId": "bridge_radio",
           "voice": <%= v_voice.fetch('clerk') %>,
@@ -758,6 +799,8 @@ end
           "spriteSheet": "kit_barlow", "spriteVisemes": "assets/characters/kit_barlow_visemes.png",
           "voice": <%= v_voice.fetch('kit') %>,
           "storyPath": <%= v_ink.call('kit').to_json %>, "currentKnot": "start", "nonCombatant": true,
+<%# Kits: Kit's own engine room card, for the con artist's copier (r_kit.ink copy_card tags the same id). %>
+          "creds": { "card": { "card_id": <%= v_kit_card.to_json %>, "name": "Engine room card" } }, "staff": false,
           "itemsHeld": [
             { "type": "lockpick", "id": "kit_lockpick", "name": "Lockpick set", "takeable": true,
               "observations": "Kit's lockpick set, on loan." }
@@ -768,7 +811,7 @@ end
     "engine_room": {
       "type": "room_eh04g_engine", "door_sign": "Engine Room", "doorStyle": "eh_ship",
       "lighting": {"ambient": "#aec2ba", "darkAmbient": "#5e7078", "panels": false, "lights": [{"x": 7.25, "y": 4.69, "color": "#cfeadc", "radius": 90, "intensity": 0.3, "switched": true}], "emitters": {"eh04h_walllamp": [{"color": "#ffc880", "radius": 48, "intensity": 0.55}]}},
-      "locked": true, "lockType": "rfid", "requires": [<%= v_master_card.to_json %>],
+      "locked": true, "lockType": "rfid", "requires": [<%= v_master_card.to_json %>, <%= v_kit_card.to_json %>],
       "connections": { "west": "mess" },
       "npcs": [],
       "objects": <%= v_objs["engine_room"].to_json %>
@@ -981,7 +1024,11 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
     { "id": "t_pq_rite_call", "on": "global_variable_changed:rite_call", "once": false,
       "actions": [{ "type": "open_rite", "trigger": "auto" }] },
     { "id": "t_pq_last_bell", "on": "global_variable_changed:pq_last_bell", "where": { "value": true }, "once": false,
-      "actions": [{ "type": "open_rite", "trigger": "auto" }] },
+      "actions": [{ "type": "set_global", "key": "r_fight_hold", "value": true }, { "type": "open_rite", "trigger": "auto" }] },
+<%# Kits: the opening call over (or the captain's rules heard, for saves from before r_call_answered), fights can start. The game_loaded rows on the handler cover a reload. %>
+    { "id": "t_r_hold_on_close", "on": "conversation_closed:handler", "once": false,
+      "condition": "globalVars.r_call_answered === true && globalVars.pq_last_bell !== true || globalVars.cap_rules_told === true && globalVars.pq_last_bell !== true",
+      "actions": [{ "type": "set_global", "key": "r_fight_hold", "value": false }] },
     { "id": "t_r_in_engine_room", "on": "room_entered:engine_room", "once": true,
       "actions": [{ "type": "set_global", "key": "r_in_engine_room", "value": true }] },
     { "id": "t_r_on_run_deck","on": "room_entered:run_deck", "once": true,
