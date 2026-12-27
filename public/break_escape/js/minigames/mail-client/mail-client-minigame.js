@@ -793,6 +793,8 @@ export class MailClientMinigame extends SocialOverlayScene {
             onAttachLink: (kit) => this._launchBuilderForLink(kit),
             contacts: this.contacts(),
             emptyToText: typeof this.config.emptyToText === 'string' ? this.config.emptyToText : '',
+            // Optional mailClient.evidenceWhere: where this game's evidence is found, for empty blanks.
+            evidenceWhere: typeof this.config.evidenceWhere === 'string' ? this.config.evidenceWhere : '',
             globals: this.globals,
             draft,
             forceTargetId: extra.forceTargetId || null,

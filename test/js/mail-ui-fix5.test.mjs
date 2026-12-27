@@ -74,3 +74,21 @@ test('50: a spoofing account still counts the sender blanks it shows', () => {
         sets: { from: ['from_named'], greeting: ['greet_generic'], pretext: ['pretext_invoice'], ask: ['ask_confirm'] } });
     assert.equal(composer.evaluateGate().ok, false);
 });
+
+test('51, 52: each empty blank says where to look once; the gate sentence shows only by Send; a tap answers under the blank', () => {
+    const { composer, host } = make({ globals: {}, sets: { pretext: ['pretext_sheet'] } });
+    composer.chooseTemplate('pretext', 'pretext_sheet');
+    const fields = [...host.querySelectorAll('.mail-blank-field')].filter((f) => f.querySelector('[data-empty="true"]'));
+    assert.ok(fields.length >= 2);
+    for (const f of fields) assert.equal(f.querySelectorAll('.mail-blank-gate').length, 1);
+    assert.equal([...host.querySelectorAll('.mail-blank-gate')].every((g) => g.textContent === 'Look in the Browser or your Case file.'), true);
+    const all = host.textContent.split("A blank needs evidence you haven't found yet").length - 1;
+    assert.equal(all, 1, 'gate sentence once, by Send');
+    const f = fields[0];
+    const btn = f.querySelector('.mail-blank');
+    btn.click();
+    const line = f.querySelector('.mail-blank-gate');
+    assert.ok(line.classList.contains('mail-blank-nudge'));
+    assert.equal(line.previousElementSibling, btn, 'the reply sits right under the tapped blank');
+    assert.match(line.textContent, /^Pin the evidence for/);
+});

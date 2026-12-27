@@ -171,8 +171,9 @@ test('with no evidence held, Send is disabled and the neutral line shows, naming
     assert.equal(s.gateReason, 'empty-blank');
     assert.equal(s.gateLine, PRE_SEND_GATE_LINE);
     // The line beside the empty blank names nothing about the missing fact or value
+    // fix audit 3, 51: the line beside the blank says where to look; the gate sentence shows once, by Send.
     const gate = host.querySelector('.mail-blank-gate');
-    assert.equal(gate.textContent, PRE_SEND_GATE_LINE);
+    assert.equal(gate.textContent, 'Look in the Browser or your Case file.');
     assert.doesNotMatch(s.gateLine, /pierce|melanie|balance|jed|friday|pattern/i);
     assert.equal(host.querySelector('.mail-compose-send').disabled, true);
 });
@@ -188,7 +189,7 @@ test('an empty blank shows the slot\'s "Stuck?" pointer when the template gives 
     ({ composer, host } = makeComposer({}, { contacts, templates: fx.templates }));
     composer.chooseTemplate('greeting', 'greet_named');
     const field = host.querySelector('.mail-blank-field[data-slot="name"]');
-    assert.equal(field.querySelector('.mail-blank-gate').textContent, PRE_SEND_GATE_LINE);
+    assert.equal(field.querySelector('.mail-blank-gate').textContent, 'Look in the Browser or your Case file.');
     const stuck = field.querySelector('details.mail-blank-stuck');
     assert.ok(stuck, 'pointer shown under the empty blank');
     assert.equal(stuck.open, false, 'collapsed behind Stuck?');

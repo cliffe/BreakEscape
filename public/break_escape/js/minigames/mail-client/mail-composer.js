@@ -1466,6 +1466,16 @@ export class MailComposer {
         row.appendChild(wholeChoice(select));
     }
 
+    /**
+     * Where evidence for an empty blank is found, as one short line (51). A host may name its own
+     * research screens (opts.evidenceWhere); the default names the attack laptop's Browser and
+     * the Case file.
+     */
+    _evidenceWhere() {
+        const own = typeof this.opts.evidenceWhere === 'string' ? this.opts.evidenceWhere.trim() : '';
+        return own || 'Look in the Browser or your Case file.';
+    }
+
     /** The collapsed "Stuck?" disclosure naming where to look, never the value. */
     _stuckPointer(text) {
         const stuck = el('details', 'mail-blank-stuck');
@@ -1497,8 +1507,11 @@ export class MailComposer {
                 btn.setAttribute('aria-disabled', 'true');
                 btn.dataset.empty = 'true';
                 field.appendChild(btn);
-                // The neutral pre-send line, beside the empty blank, naming nothing (00 §10).
-                field.appendChild(el('p', 'mail-blank-gate', PRE_SEND_GATE_LINE));
+                // One short line per empty blank: the button names what is missing, this line says
+                // where that sort of thing is found, never the value (00 §10; fix audit 3, 51). The
+                // Send line carries the one reason Send is off, so the gate sentence is not repeated.
+                const where = el('p', 'mail-blank-gate', this._evidenceWhere());
+                field.appendChild(where);
                 // Optional where-to-look pointer from the template slot (lab R15 N5), behind
                 // the same "Stuck?" disclosure the Case file board uses. It names a source,
                 // never the value, so the gate line itself stays neutral.
@@ -1510,14 +1523,17 @@ export class MailComposer {
                 // A click on the empty blank gives the same nudge as "Stuck?": it opens that
                 // pointer, or with none, says which blank needs pinning from the research. It
                 // never fills the blank or names the value.
+                // The reply sits right under the tapped blank and is scrolled into view, so the tap
+                // visibly does something where the player is looking (52).
                 btn.addEventListener('click', () => {
                     if (stuckEl) {
                         stuckEl.open = true;
+                        stuckEl.scrollIntoView?.({ block: 'nearest' });
                         return;
                     }
-                    if (field.querySelector('.mail-blank-nudge')) return;
-                    field.appendChild(el('p', 'mail-blank-nudge',
-                        `Pin the evidence for "${blankLabel}" from your research first, then come back.`));
+                    where.classList.add('mail-blank-nudge');
+                    where.textContent = `Pin the evidence for "${blankLabel}" from your research first, then come back.`;
+                    where.scrollIntoView?.({ block: 'nearest' });
                 });
             } else if (this.opts.fixSingleOptions === true && options.length === 1) {
                 // E3: one held option is no choice. Show it as fixed text. A bare "found" tag marks
