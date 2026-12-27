@@ -907,6 +907,23 @@ test('m5: the switched-off PC comment sits on PC_OFF_TEXT', () => {
     assert.match(src, /\/\/ The keyboard refusal at a switched-off PC[^\n]*\nexport const PC_OFF_TEXT/);
 });
 
+test('m6: the session title observer is handed back and cleanup disconnects it', async () => {
+    const { hideCutSessionName, ContainerMinigame } = await imp('minigames/container/container-minigame.js');
+    const root = document.createElement('div');
+    root.innerHTML = '<span class="pc-monitor-name">x</span>';
+    const RO = globalThis.ResizeObserver;
+    let disconnected = 0;
+    globalThis.ResizeObserver = class { observe() {} disconnect() { disconnected += 1; } };
+    try {
+        const scene = Object.create(ContainerMinigame.prototype);
+        Object.assign(scene, { _nameObserver: hideCutSessionName(root), stopTokenLineTimer() {}, reportNetworkExit() {},
+            exitReason: 'item', _eventListeners: [], gameState: {}, container: document.createElement('div') });
+        assert.ok(scene._nameObserver, 'the observer is returned');
+        scene.cleanup();
+        assert.equal(disconnected, 1);
+    } finally { globalThis.ResizeObserver = RO; }
+});
+
 test('review c: a session title cut short is hidden, and shown again once it fits', async () => {
     const { hideCutSessionName } = await imp('minigames/container/container-minigame.js');
     const root = document.createElement('div');

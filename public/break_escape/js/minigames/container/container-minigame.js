@@ -187,15 +187,18 @@ export function openSessionObservations(text) {
 /**
  * A session's title cut short by a small screen ("Remote session: drop b...") is hidden: the
  * taskbar names the session in full and the line under the bezel says what it is (review c).
- * Checked again as the frame resizes and once the pixel font has loaded.
+ * Checked again as the frame resizes and once the pixel font has loaded. Returns the resize
+ * observer (null without one) for the screen to disconnect.
  */
 export function hideCutSessionName(root) {
     const nameEl = root?.querySelector?.('.pc-monitor-name');
-    if (!nameEl) return;
+    if (!nameEl) return null;
     const check = () => root.classList.toggle('pc-monitor-name-cut', nameEl.scrollWidth > nameEl.clientWidth + 1);
     check();
-    if (typeof ResizeObserver === 'function') new ResizeObserver(check).observe(nameEl);
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(check) : null;
+    observer?.observe(nameEl);
     document.fonts?.ready?.then?.(check);
+    return observer;
 }
 
 // The keyboard refusal at a switched-off PC (user decision q72), if the server sends no text
@@ -1154,7 +1157,8 @@ export class ContainerMinigame extends MinigameScene {
         // A filed or link-reached session: its title at 16px (finding 34)
         if (this.isFiledOrLinkedSession()) {
             this.pcMonitor?.root?.classList?.add?.('pc-monitor-remote-session');
-            hideCutSessionName(this.pcMonitor?.root);
+            this._nameObserver?.disconnect();
+            this._nameObserver = hideCutSessionName(this.pcMonitor?.root);
         }
         // A technique session's screen is a remote view: the red frame (core plan 5.4)
         if (this.isRemoteView(window.pcSessions?.get?.(this.monitorPcId()))) this.pcMonitor?.screen?.classList?.add('desktop-frame--remote-view');
@@ -1634,6 +1638,8 @@ export class ContainerMinigame extends MinigameScene {
         this.cachedAccounts?.destroy?.();
         this.taskbar?.destroy?.();
         this.pcMonitor?.destroy?.();
+        this._nameObserver?.disconnect();
+        this._nameObserver = null;
         if (this.exitReason !== 'item') releaseHeldEnter();
         if (typeof super.cleanup === 'function') super.cleanup();
         this.reportNetworkExit();
