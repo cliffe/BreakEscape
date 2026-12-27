@@ -4995,7 +4995,7 @@
       "graphHtmlHash": "02177eb9ea4abf1f0a9f927ac60a56d70cea3ea12478bc8a885bb4444267294f"
     },
     "m01_first_contact": {
-      "sourceHash": "23d0dbcb05dbdc3b22ab227496c83217cbc71702f22781130d83973ee220d4bf",
+      "sourceHash": "806d171c3f7a29e0fe9cf57b9b65185fd09b01313ada4191d92fc57baa687acb",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/m01_first_contact/scenario.json.erb",
@@ -5184,7 +5184,7 @@
         "",
         "1. Missing recommended field: 'rooms/it_room/npcs[1]/currentKnot' - specifies starting dialogue knot",
         "",
-        "ℹ Desk boxes: legacy in 12 map(s) (hall_1x2gu, room_break, room_it, room_m01_conference, room_m01_derek, room_m01_office, room_m01_reception, room_servers, small_office_room1_1x1gu, small_office_room2_1x1gu, small_office_room3_1x1gu, small_room_storage_1x1gu); footprint in 0",
+        "ℹ Desk boxes: legacy in 13 map(s) (room_m01_break_art, room_m01_conference, room_m01_derek, room_m01_hall2_art, room_m01_hall_art, room_m01_it_art, room_m01_kevin_art, room_m01_manager_art, room_m01_maya_art, room_m01_office, room_m01_reception_art, room_m01_server_art, room_m01_stores_art); footprint in 0",
         "",
         "✓ Validation complete!",
         "Result: 0 errors (0 known), 55 warnings",

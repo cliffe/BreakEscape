@@ -371,7 +371,23 @@ test('an m01 set is chosen by its room type only, not by a scenario that merely 
     }
 });
 
-for (const m of MISSIONS) {
+test('m01_first_contact: asks for the ten m01 rooms, each from its own set, and nothing else', { skip }, () => {
+    const sc = rendered.m01_first_contact;
+    const want = art.filesForSets(M01_SETS).map(f => f.key).sort();
+    // The bootstrap (types only) is what the game has when it queues the files.
+    for (const view of [bootstrapOf(sc), sc]) {
+        assert.deepEqual(art.artSetsForScenario(view).slice().sort(), M01_SETS.slice().sort());
+        assert.deepEqual(art.queueForScenario(fakeScene(), view).sort(), want);
+    }
+    const switched = Object.entries(sc.rooms).filter(([, room]) => art.artSetsForRoom(room).length);
+    assert.equal(switched.length, 10);
+    for (const [id, room] of switched) {
+        assert.match(room.type, /^room_m01_\w+_art$/, id);
+        assert.equal(art.artSetsForRoom(room).length, 1, id);
+    }
+});
+
+for (const m of MISSIONS.filter((x) => x !== 'm01_first_contact')) {
     test(`${m}: requests no held art (bootstrap, full scenario and each room)`, { skip }, async () => {
         const sc = rendered[m];
         assert.ok(sc?.rooms && Object.keys(sc.rooms).length, `${m} rendered no rooms`);
