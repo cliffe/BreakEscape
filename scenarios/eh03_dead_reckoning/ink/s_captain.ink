@@ -2,12 +2,10 @@
 
 VAR cap_range_told = false
 VAR cap_card_given = false
+VAR cap_left = false
 
 === start ===
-{ cap_range_told:
-    Captain: Anything to report?
-    -> hub
-}
+{ cap_range_told: -> hub }
 #set_global:cap_range_told:true
 ~ cap_range_told = true
 Captain: You're the one HaX sent. Good. I can't ask my own crew, so it's down to you.
@@ -15,6 +13,14 @@ Captain: Some of my crew answer to something out there. At least one, and not mo
 -> hub
 
 === hub ===
+// A chat closed by the exit choice re-enters here: greet, or the last goodbye shows again.
+{ cap_left:
+    ~ cap_left = false
+    Captain: Anything to report?
+}
+-> topics
+
+= topics
 + {cap_range_told and not cap_card_given} [I'll need to get into the ship's systems.] -> card
 + [What if I'm sure about someone?]
     Captain: If you're sure someone's one of them, put them down. Kit will see they stay down.
@@ -26,9 +32,10 @@ Captain: Some of my crew answer to something out there. At least one, and not mo
     Captain: When you've done what you can, sign off the night's log by the chart table. That ends it.
     -> hub
 + [I'll get on with it.]
+    ~ cap_left = true
     #exit_conversation
     Captain: Come back if you need me. I'll be here.
-    -> hub
+    -> hub.topics
 
 === card ===
 ~ cap_card_given = true

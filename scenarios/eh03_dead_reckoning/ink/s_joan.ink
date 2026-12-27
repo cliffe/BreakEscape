@@ -38,6 +38,7 @@ VAR joan_beaten_seen = false
 VAR joan_wronged_seen = false
 VAR joan_found_seen = false
 VAR joan_won_seen = false
+VAR joan_left = false
 
 === function joan_done() ===
 ~ return pq_joan_beaten or pq_joan_wronged or pq_joan_revealed
@@ -69,6 +70,11 @@ Joan Kettering: Make yourself useful. My engine logbook's in the drawer, and the
         Joan Kettering: Don't bother with that panel. It won't listen to you.
     }
 }
+// A chat closed by the exit choice re-enters here: greet, or the last goodbye shows again.
+{ joan_left and not joan_done():
+    ~ joan_left = false
+    Joan Kettering: What is it?
+}
 -> topics
 
 = topics
@@ -83,6 +89,7 @@ Joan Kettering: Make yourself useful. My engine logbook's in the drawer, and the
 + {not joan_done() and pq_joan_taken and pq_joan_early and not pq_joan_handed} [I've got your logbook.] -> early
 + {not joan_done() and pq_joan_taken and pq_joan_ready and not pq_joan_handed} [Here's your logbook.] -> give
 + [I'll let you get on.]
+    ~ joan_left = true
     #exit_conversation
     { joan_done():
         Joan Kettering: Go on.

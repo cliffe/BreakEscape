@@ -38,6 +38,7 @@ VAR dev_beaten_seen = false
 VAR dev_wronged_seen = false
 VAR dev_found_seen = false
 VAR dev_won_seen = false
+VAR dev_left = false
 
 === function dev_done() ===
 ~ return pq_dev_beaten or pq_dev_wronged or pq_dev_revealed
@@ -70,6 +71,11 @@ Dev Raman: I'd like it back before the dawn sight.
         Dev Raman: I've what I need. I'm staying on this bridge till we get there.
     }
 }
+// A chat closed by the exit choice re-enters here: greet, or the last goodbye shows again.
+{ dev_left and not dev_done():
+    ~ dev_left = false
+    Dev Raman: Yes?
+}
 -> topics
 
 = topics
@@ -84,6 +90,7 @@ Dev Raman: I'd like it back before the dawn sight.
 + {not dev_done() and pq_dev_taken and pq_dev_early and not pq_dev_handed} [I've got your workbook.] -> early
 + {not dev_done() and pq_dev_taken and pq_dev_ready and not pq_dev_handed} [Here's your workbook.] -> give
 + [I'll leave you to it.]
+    ~ dev_left = true
     #exit_conversation
     { dev_done():
         Dev Raman: Go on, then.

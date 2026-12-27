@@ -38,6 +38,7 @@ VAR luis_beaten_seen = false
 VAR luis_wronged_seen = false
 VAR luis_found_seen = false
 VAR luis_won_seen = false
+VAR luis_left = false
 
 === function luis_done() ===
 ~ return pq_luis_beaten or pq_luis_wronged or pq_luis_revealed
@@ -69,6 +70,11 @@ Luis Ferreira: Help me? My hands are in the dough. Bring me the ninth tray from 
         Luis Ferreira: Galley's shut. I'm waiting for my guests.
     }
 }
+// A chat closed by the exit choice re-enters here: greet, or the last goodbye shows again.
+{ luis_left and not luis_done():
+    ~ luis_left = false
+    Luis Ferreira: Hello again.
+}
 -> topics
 
 = topics
@@ -83,6 +89,7 @@ Luis Ferreira: Help me? My hands are in the dough. Bring me the ninth tray from 
 + {not luis_done() and pq_luis_taken and pq_luis_early and not pq_luis_handed} [I've got the tray.] -> early
 + {not luis_done() and pq_luis_taken and pq_luis_ready and not pq_luis_handed} [Here's the ninth tray.] -> give
 + [I'll leave you to cook.]
+    ~ luis_left = true
     #exit_conversation
     { luis_done():
         Luis Ferreira: Go.

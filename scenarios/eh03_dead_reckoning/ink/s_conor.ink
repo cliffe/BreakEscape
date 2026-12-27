@@ -38,6 +38,7 @@ VAR conor_beaten_seen = false
 VAR conor_wronged_seen = false
 VAR conor_found_seen = false
 VAR conor_won_seen = false
+VAR conor_left = false
 
 === function conor_done() ===
 ~ return pq_conor_beaten or pq_conor_wronged or pq_conor_revealed
@@ -69,6 +70,11 @@ Conor Devlin: Do us a favour? My price list's in my toolbox, and the key's on Jo
         Conor Devlin: I'm off the clock. Go and pay for your Wi-Fi somewhere else.
     }
 }
+// A chat closed by the exit choice re-enters here: greet, or the last goodbye shows again.
+{ conor_left and not conor_done():
+    ~ conor_left = false
+    Conor Devlin: All right?
+}
 -> topics
 
 = topics
@@ -83,6 +89,7 @@ Conor Devlin: Do us a favour? My price list's in my toolbox, and the key's on Jo
 + {not conor_done() and pq_conor_taken and pq_conor_early and not pq_conor_handed} [I've got your price list.] -> early
 + {not conor_done() and pq_conor_taken and pq_conor_ready and not pq_conor_handed} [Here's your price list.] -> give
 + [See you later.]
+    ~ conor_left = true
     #exit_conversation
     { conor_done():
         Conor Devlin: Yeah.

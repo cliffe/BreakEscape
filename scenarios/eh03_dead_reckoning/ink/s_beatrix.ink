@@ -38,6 +38,7 @@ VAR beatrix_beaten_seen = false
 VAR beatrix_wronged_seen = false
 VAR beatrix_found_seen = false
 VAR beatrix_won_seen = false
+VAR beatrix_left = false
 
 === function beatrix_done() ===
 ~ return pq_beatrix_beaten or pq_beatrix_wronged or pq_beatrix_revealed
@@ -69,6 +70,11 @@ Beatrix Lund: Would you fetch my camera? It's in my footlocker below, and I don'
         Beatrix Lund: I want a good view. Don't stand in front of me.
     }
 }
+// A chat closed by the exit choice re-enters here: greet, or the last goodbye shows again.
+{ beatrix_left and not beatrix_done():
+    ~ beatrix_left = false
+    Beatrix Lund: Hello again, dear.
+}
 -> topics
 
 = topics
@@ -83,6 +89,7 @@ Beatrix Lund: Would you fetch my camera? It's in my footlocker below, and I don'
 + {not beatrix_done() and pq_beatrix_taken and pq_beatrix_early and not pq_beatrix_handed} [I've got your camera.] -> early
 + {not beatrix_done() and pq_beatrix_taken and pq_beatrix_ready and not pq_beatrix_handed} [Here's your camera.] -> give
 + [I'll see you later.]
+    ~ beatrix_left = true
     #exit_conversation
     { beatrix_done():
         Beatrix Lund: Goodbye.
