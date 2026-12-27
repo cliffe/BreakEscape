@@ -6321,6 +6321,15 @@
     "ded_b_tomas"
    ]
   },
+  "test_casebook_book": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "ok_host",
+    "ok_marlow",
+    "ok_sethi"
+   ]
+  },
   "test_chat_close": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -8175,6 +8184,15 @@
    "defaultNpcs": [
     "ep_host",
     "ob_desk"
+   ]
+  },
+  "test_opening_key": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "ok_host",
+    "ok_marlow",
+    "ok_sethi"
    ]
   },
   "test_ops_access": {
