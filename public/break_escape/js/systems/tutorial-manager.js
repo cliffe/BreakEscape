@@ -53,6 +53,27 @@ const STRIP_BODY_CLASS = 'tutorial-strip-over-minigame';
 /** The casebook steps' module (systems/tutorial-casebook.js), set on window by core/game.js. */
 const casebook = () => (typeof window !== 'undefined' ? window.tutorialCasebook : null) || null;
 
+// Clear space kept round the target (its 2px frame stands 2px off), and between a card and an edge
+const TARGET_CLEARANCE_PX = 4;
+const CARD_GAP_PX = 4;
+const CARD_IDS = ['notification-container', 'clue-popup-layer'];
+const CARD_MOVED_CLASS = 'tutorial-card-moved';
+
+/** An element's box, or null when it cannot be measured. */
+function rectOf(el) {
+    try { return el?.getBoundingClientRect?.() || null; } catch (e) { return null; }
+}
+
+/** The same box moved to start at `top`. */
+function boxAt(r, top) {
+    return { left: r.left, right: r.right, width: r.width, height: r.height, top, bottom: top + r.height };
+}
+
+function grow(r, by) {
+    if (!r || !(r.width > 0) || !(r.height > 0)) return null;
+    return { left: r.left - by, right: r.right + by, top: r.top - by, bottom: r.bottom + by, width: r.width + 2 * by, height: r.height + 2 * by };
+}
+
 function rectsOverlap(a, b) {
     return !!(a && b) && a.width > 0 && b.width > 0
         && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
@@ -904,9 +925,10 @@ export class TutorialManager {
 
     /**
      * Over the casebook, laptop or OSINT a casebook step's panel goes above the scene, as the strip,
-     * at the foot (the phone casebook's Key bar is at the top), or at the top if the foot would cover
-     * the button it points at. The scene's shell gets padding the strip's height, so its last row
-     * can still be scrolled clear. Elsewhere it is the usual panel.
+     * at the foot (the phone casebook's Key bar is at the top); elsewhere it is at the top. Either way
+     * the strip goes to the other end when its box would cover the element the step points at (measured),
+     * and toast and clue cards are kept off that element too. The scene's shell gets padding the strip's
+     * height, so its last row can still be scrolled clear.
      */
     updateCasebookLayer(step) {
         const overlay = this.tutorialOverlay;
@@ -920,19 +942,73 @@ export class TutorialManager {
             overlay.classList.toggle(OVER_MINIGAME_CLASS, over);
             this.applyCompactLayout();
         }
-        let place = step?.place || 'top';
-        if (over) {
-            place = 'bottom';
-            const panel = overlay.querySelector?.('.tutorial-panel');
-            const target = this.highlighted || (() => { try { return step.target?.(); } catch (e) { return null; } })();
-            if (overlay.dataset) overlay.dataset.place = place;
-            try {
-                if (panel && target && typeof target.getBoundingClientRect === 'function'
-                    && rectsOverlap(panel.getBoundingClientRect(), target.getBoundingClientRect())) place = 'top';
-            } catch (e) { /* layout unknown: keep the foot */ }
+        const preferred = over ? 'bottom' : (step?.place || 'top');
+        if (!step?.casebookStep || !overlay.dataset) {
+            if (overlay.dataset && overlay.dataset.place !== preferred) overlay.dataset.place = preferred;
+            this.setStripRoom(over, preferred);
+            this.releaseCards();
+            return;
         }
-        if (overlay.dataset && overlay.dataset.place !== place) overlay.dataset.place = place;
-        this.setStripRoom(over, place);
+        let target = this.highlighted;
+        if (!target) { try { target = step.target?.() || null; } catch (e) { target = null; } }
+        // A new step, a scene opened or closed, or a new target: back to the usual end. Otherwise the
+        // strip stays where it is, so it never hops between the two while nothing has changed
+        const key = `${this.currentStep}|${over}`;
+        if (key !== this.placeKey || (target && target !== this.placeTarget)) {
+            this.placeKey = key;
+            this.placeTarget = target;
+            overlay.dataset.place = preferred;
+        }
+        const box = rectOf(overlay.querySelector?.('.tutorial-panel'));
+        const hit = grow(rectOf(target), TARGET_CLEARANCE_PX);
+        // Only the strip can change ends; the full panel of a wide screen has one spot
+        if (overlay.classList.contains('tutorial-compact') && rectsOverlap(box, hit)) {
+            const atTop = overlay.dataset.place === 'top';
+            const vh = window.innerHeight;
+            const gap = atTop ? box.top : vh - box.bottom;
+            if (!rectsOverlap(boxAt(box, atTop ? vh - gap - box.height : gap), hit)) {
+                overlay.dataset.place = atTop ? 'bottom' : 'top';
+            }
+        }
+        this.setStripRoom(over, overlay.dataset.place);
+        this.placeCards(hit);
+    }
+
+    /**
+     * The "Noted" toast (and the clue card) lie above the strip. One that covers the strip or the
+     * target goes to the other end of the screen from the strip, or just inside the strip's end,
+     * whichever leaves the target clear. It stays moved until it has gone.
+     */
+    placeCards(hit) {
+        if (typeof document === 'undefined' || !document.getElementById) return;
+        const strip = rectOf(this.tutorialOverlay?.querySelector?.('.tutorial-panel'));
+        const atTop = this.tutorialOverlay?.dataset?.place === 'top';
+        const vh = window.innerHeight;
+        for (const id of CARD_IDS) {
+            const el = document.getElementById(id);
+            const r = rectOf(el);
+            if (!el?.classList) continue;
+            if (!r || !(r.height > 0)) { this.releaseCard(el); continue; }
+            if (!el.classList.contains(CARD_MOVED_CLASS) && !rectsOverlap(r, hit) && !rectsOverlap(r, strip)) continue;
+            const far = atTop ? vh - r.height - CARD_GAP_PX : CARD_GAP_PX;
+            let near = far;
+            if (strip) near = atTop ? strip.bottom + CARD_GAP_PX : strip.top - CARD_GAP_PX - r.height;
+            const top = [far, near].find((y) => y >= 0 && !rectsOverlap(boxAt(r, y), hit)) ?? far;
+            let zoom = 1;
+            try { zoom = parseFloat(window.getComputedStyle?.(el)?.zoom) || 1; } catch (e) { zoom = 1; }
+            el.style.setProperty('--tutorial-card-top', `${Math.max(0, Math.round(top / zoom))}px`);
+            el.classList.add(CARD_MOVED_CLASS);
+        }
+    }
+
+    releaseCard(el) {
+        el?.classList?.remove(CARD_MOVED_CLASS);
+        el?.style?.removeProperty?.('--tutorial-card-top');
+    }
+
+    releaseCards() {
+        if (typeof document === 'undefined' || !document.getElementById) return;
+        for (const id of CARD_IDS) this.releaseCard(document.getElementById(id));
     }
 
     setStripRoom(over, place) {
@@ -955,7 +1031,9 @@ export class TutorialManager {
         this.autoAdvanceTimer = null;
         this.clearHighlight();
         this.overMinigame = false;
+        this.placeKey = null;
         this.setStripRoom(false, 'top');
+        this.releaseCards();
         if (this.hasCasebookSteps) {
             try { casebook()?.markDone?.(window); } catch (e) { /* the tutorial still ends */ }
         }
@@ -1149,7 +1227,9 @@ export class TutorialManager {
         this.clearHighlight();
         this.overMinigame = false;
         this.hasCasebookSteps = false;
+        this.placeKey = null;
         this.setStripRoom(false, 'top');
+        this.releaseCards();
         try { casebook()?.resetProgress?.(window); } catch (e) { /* the basics still start */ }
         if (this.active && this.tutorialOverlay) {
             document.body.removeChild(this.tutorialOverlay);

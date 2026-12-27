@@ -632,6 +632,13 @@ body.tutorial-strip-over-minigame .minigame-container {
     padding-bottom: var(--tutorial-strip-bottom, 0px);
 }
 
+/* A toast or clue card moved off a casebook step's target (tutorial-manager.js placeCards). Important:
+   ui/hud-lanes.js places these with inline styles. */
+.tutorial-card-moved {
+    top: var(--tutorial-card-top) !important;
+    bottom: auto !important;
+}
+
 /* High contrast mode for accessibility */
 @media (prefers-contrast: high) {
     .tutorial-prompt-modal,
