@@ -149,6 +149,19 @@ export function proofLine(state, speaker, by) {
     return fill(template, { who: who || WORDS.that, source });
 }
 
+const readableId = (id) => { const w = str(id).replace(/^clue[_-]+/i, '').replace(/[_-]+/g, ' ').trim(); return w ? w[0].toUpperCase() + w.slice(1) : ''; };
+/**
+ * A clue's name in the book: the scenario's clue label ("Store-room key"), else the fact's label when it reads as words
+ * rather than an id, else the clue id made readable ("clue_store_key" -> "Store key"). Never a bare id.
+ */
+export function clueName(clues, clue, factLabel) {
+    const def = (clues && clue && clues[clue]) || {};
+    if (str(def.label)) return str(def.label);
+    const f = str(factLabel);
+    if (f && !/^[\w.-]+$/.test(f)) return f;
+    return readableId(clue) || readableId(f);
+}
+
 /**
  * The book's rows, one per icon board row: its tiles (each found one with `entry`: { certain, text, label, origin }) and its
  * hearsay (today's items and, in the new mode, the `heard` list's entries for that suspect), each with `entry`, `state`
@@ -164,10 +177,14 @@ export function bookRows(ib, S, { heard = null, clues = {}, people = {} } = {}) 
         const tiles = r.tiles.map((t) => {
             if (t.state !== 'found') return { ...t, entry: null };
             const text = t.text || t.alt || '';
-            if (!t.told) return { ...t, entry: { certain: true, text, label: t.alt || '', origin: t.origin || null } };
+            // the clue's own name heads its card and labels its tile, in place of the fact's label ("marlow where")
+            const name = clueName(clues, t.clue, t.alt);
+            const aria = t.aria && t.alt && name !== t.alt ? t.aria.split(t.alt).join(name) : t.aria;
+            t = { ...t, alt: name, label: name, ...(aria ? { aria } : {}) };
+            if (!t.told) return { ...t, entry: { certain: true, text, label: name, origin: t.origin || null } };
             const sourceName = t.told.from ? nameOf(people, t.told.from) : '';
             const heardWord = sourceName ? fillString(S.hearsayHeard, { source: sourceName }) : null;
-            return { ...t, source: t.told.from || null, sourceName, heard: heardWord, entry: { certain: false, told: true, text, label: t.alt || '', origin: heardWord } };
+            return { ...t, source: t.told.from || null, sourceName, heard: heardWord, entry: { certain: false, told: true, text, label: name, origin: heardWord } };
         });
         // only what was found proves or strikes anything
         const found = tiles.filter((t) => t.entry && t.entry.certain);
@@ -179,8 +196,9 @@ export function bookRows(ib, S, { heard = null, clues = {}, people = {} } = {}) 
             const same = found.filter((t) => t.slot === x.slot);
             const by = x.state === 'inked' ? same.filter((t) => t.clue === x.clue).map((t) => proofOf(t))
                 : x.state === 'struck' ? same.map((t) => proofOf(t)) : [];
-            const text = x.said ? `"${x.said}"` : (x.text || x.label || '');
-            return { ...x, by, entry: { certain: false, text, label: x.label || '', origin: x.origin || originLine(S, { how: 'heard', from: x.source }, { [x.source]: { name: x.sourceName } }) } };
+            const label = clueName(clues, x.clue, x.label);
+            const text = x.said ? `"${x.said}"` : (x.text || label || '');
+            return { ...x, label, by, entry: { certain: false, text, label, origin: x.origin || originLine(S, { how: 'heard', from: x.source }, { [x.source]: { name: x.sourceName } }) } };
         });
         const fresh = list.filter((e) => e.about === r.suspect && once({ clue: e.clue, source: e.from })).map((e) => {
             const inTopic = cellsIn(e.topic);
@@ -189,7 +207,7 @@ export function bookRows(ib, S, { heard = null, clues = {}, people = {} } = {}) 
             const state = backed.length ? 'inked' : (inTopic.length && held.length === inTopic.length ? 'struck' : 'pencil');
             const by = (state === 'inked' ? backed : state === 'struck' ? held : []).map((t) => proofOf(t));
             const def = clues[e.clue] || {};
-            const label = str(def.label) || str(e.text) || '';
+            const label = clueName(clues, e.clue, str(e.text));
             const sourceName = nameOf(people, e.from);
             const stateWord = { inked: S.hearsayInked, struck: S.hearsayStruck, pencil: S.hearsayPencil }[state];
             const origin = originLine(S, { how: 'heard', from: e.from, channel: e.channel, place: e.place }, people);

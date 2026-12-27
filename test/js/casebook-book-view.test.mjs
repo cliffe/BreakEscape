@@ -512,3 +512,20 @@ test('phone: the book\'s Key tab is a page, so the More below cue still shows on
         assert.equal(ded.moreCue.hidden, false);
     });
 });
+
+test('a clue card on the person page is headed with the clue\'s own name; with none, a readable name, never an id', async () => {
+    const names = async (mutate) => {
+        const f = bookFx();
+        if (mutate) mutate(f);
+        const { social, globals } = pub(['a_okafor_pass'], null, f);
+        const { scene } = await open({ social, globals });
+        click(scene.container.querySelector(`[data-control="person-${A}okafor"]`));
+        return [...scene.container.querySelectorAll('.ded-book-cluename')].map((e) => e.textContent);
+    };
+    const named = await names();
+    assert.ok(named.includes('In the lecture hall'), `the clue label heads the card: ${named}`);
+    assert.ok(!named.some((n) => n.startsWith('Okafor:')), 'not the fact label');
+    const bare = await names((f) => { delete f.deduction.clues.lecture_hall.label; f.intelFacts.a_okafor_pass.label = 'a_okafor_pass'; });
+    assert.ok(bare.includes('Lecture hall'), `a readable fallback: ${bare}`);
+    assert.ok(!bare.some((n) => /_/.test(n)), 'no id');
+});
