@@ -91,6 +91,12 @@ VAR hargreaves_vestry_noted = false
 VAR hargreaves_met = false
 VAR lodge_lure_gossip_heard = false // Synced scenario global (M2: one shared once-only flag for the three bystanders)
 VAR hargreaves_caught = false
+// Topic-clue mode (lodge clue slices 1-3). Every new knot and choice sits behind lodge_topic_mode; the old ones stay
+// behind `not lodge_topic_mode`, so a game baked before the switch reads exactly as before.
+VAR lodge_topic_mode = false // Synced scenario global (set true by the new scenario; false in games baked before it)
+VAR pq_ded_l_hargreaves_wants = "" // engine-written by #quest_ask:ded_l_hargreaves: the interests clue id of the relic she asks for
+VAR tc_mark_ded_l_hargreaves = false // Synced scenario global: the player has worked out where her photo was taken (story mark)
+VAR hargreaves_mark_heard = false // NPC-local, saved with her variables: the story mark was talked through
 // Ask-about (ASK_ABOUT_PLAN): ask the others about each other; a success gives one lead tip.
 VAR ded_l_hargreaves_heard = false // Synced scenario global (ask-about: set when another member's ask about this one failed; tone only)
 VAR hargreaves_heard_noted = false
@@ -149,8 +155,11 @@ VAR pq_ded_l_wrona_beaten = false // Synced scenario global, server-written: thi
     ~ hargreaves_tide_said = true
 }
 Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined last month and I still can't find the toilets.
-Mei Lin Hargreaves: Actually, could you help? I've locked myself out of my phone. It's on charge on my desk in the library, and it has three years of photos on it. #set_global:pq_ded_l_hargreaves_taken:true
-Mei Lin Hargreaves: I always use a date that matters to me for the PIN, and I can't even remember which one.
+// Topic mode: the greeting only. The phone favour and its lines are the old quest's.
+{ not lodge_topic_mode:
+    Mei Lin Hargreaves: Actually, could you help? I've locked myself out of my phone. It's on charge on my desk in the library, and it has three years of photos on it. #set_global:pq_ded_l_hargreaves_taken:true
+    Mei Lin Hargreaves: I always use a date that matters to me for the PIN, and I can't even remember which one.
+}
 { ded_l_hargreaves_cascade_heard and not hargreaves_cascade_noted and not ded_l_hargreaves_burned: -> hub }
 { ded_l_hargreaves_heard and not hargreaves_heard_noted: -> hub }
 -> hub.topics
@@ -257,13 +266,18 @@ Mei Lin Hargreaves: I always use a date that matters to me for the PIN, and I ca
     Mei Lin Hargreaves: You got into the vestry? Is the Codex really there? Did the reader beep at you?
 - doom_threshold_stirs and not hargreaves_tide_noted:
     ~ hargreaves_tide_noted = true
-    Mei Lin Hargreaves: Can you hear a bell under the floor? My sources mention it. None end well.
+    { lodge_topic_mode:
+        Mei Lin Hargreaves: Can you hear a knocking under the floor? My sources mention it. None end well.
+    - else:
+        Mei Lin Hargreaves: Can you hear a bell under the floor? My sources mention it. None end well.
+    }
 - else:
     Mei Lin Hargreaves: {&Have you seen the Codex lectern yet? Nobody will let me near it.|Hi again! I found the toilets. Big night for me.|Oh, hi! Sorry, I was miles away. Footnotes.}
 }
 -> topics
 
 = topics
+{ lodge_topic_mode: -> hargreaves_hub_t }
 * {not hargreaves_thesis_heard and not ded_l_hargreaves_cold and not hargreaves_went_cold and hargreaves_core() < 6} [What are you studying? #kind:ask] -> hargreaves_talk_thesis
 * {not hargreaves_joining_heard and hargreaves_thesis_heard and not ded_l_hargreaves_cold and not hargreaves_went_cold and hargreaves_core() < 6} [Why did you join the Athenaeum? #kind:ask] -> hargreaves_talk_joining
 * {not hargreaves_lodge_heard and hargreaves_thesis_heard and hargreaves_joining_heard and not ded_l_hargreaves_cold and not hargreaves_went_cold and hargreaves_core() < 6} [What do you make of the lodge? #kind:ask] -> hargreaves_talk_lodge
@@ -319,7 +333,11 @@ Mei Lin Hargreaves: You hurt me, and I'd done nothing. Stay away from me. #deliv
 { not ded_l_hargreaves_cold and not hargreaves_went_cold:
     ~ se_influence(5, "talk")
 }
-Mei Lin Hargreaves: Coastal folklore! Drowned bells, sea brides, things that knock on harbour doors at night. Three years of it.
+{ lodge_topic_mode:
+    Mei Lin Hargreaves: Coastal folklore! Sea brides, and things that knock on harbour doors at night. Three years of it.
+- else:
+    Mei Lin Hargreaves: Coastal folklore! Drowned bells, sea brides, things that knock on harbour doors at night. Three years of it.
+}
 Mei Lin Hargreaves: My supervisor says I'm too enthusiastic. I say she's not enthusiastic enough.
 Mei Lin Hargreaves: Half the restricted shelf is out on loan. Whoever has the volume I want is sitting on it.
 -> hub.topics
@@ -555,10 +573,19 @@ Mei Lin Hargreaves: I've unlocked my tote, by the library desk. There's a spare 
 
 // --- Hand-in to a cultist: the reveal (read only after #quest: has landed, L7). ---
 === hargreaves_reveal ===
-Mei Lin Hargreaves: Thank you. These photos are the last leaves the circle was missing.
+// Topic mode: the relic hand-in has already said thank you, and there is no phone.
+{ lodge_topic_mode:
+    Mei Lin Hargreaves: That was all we were waiting for.
+- else:
+    Mei Lin Hargreaves: Thank you. These photos are the last leaves the circle was missing.
+}
 Mei Lin Hargreaves: I copied the Codex a page at a time. Tonight it reads whole again.
 Mei Lin Hargreaves: Stay up here. Once those pages are back in the Codex, Father Dagon wakes, and I'll be right there to see it.
-Narrator: She drops the phone in her tote and makes for the vestry stairs. #set_global:pq_ded_l_hargreaves_seen:true
+{ lodge_topic_mode:
+    Narrator: She makes for the vestry stairs. #set_global:pq_ded_l_hargreaves_seen:true
+- else:
+    Narrator: She drops the phone in her tote and makes for the vestry stairs. #set_global:pq_ded_l_hargreaves_seen:true
+}
 -> END
 
 // A reload with the reveal still pending: the quest_reveal mapping opens a chat here.
@@ -573,6 +600,128 @@ Narrator: She drops the phone in her tote and makes for the vestry stairs. #set_
 
 === hargreaves_leave ===
 Mei Lin Hargreaves: Bye! If you find the toilets, leave a trail of breadcrumbs. #exit_conversation
+-> hub.topics
+
+// ---- Topic mode (lodge clue slices 1-3): the new hub. The same shape as every member: small talk (one at a time),
+// Ask about, the relic (ask, then hand in), the story mark, leave. Hargreaves has no show-me or trick here
+// (Gwen's claim-ticket trick covers her), so five choices at most.
+// Every knot here returns -> hub.topics, which diverts back to this hub while lodge_topic_mode is on.
+=== hargreaves_hub_t ===
+* {not hargreaves_thesis_heard and not ded_l_hargreaves_cold and not hargreaves_went_cold} [What are you studying? #kind:ask] -> hargreaves_talk_thesis
+* {not hargreaves_joining_heard and hargreaves_thesis_heard and not ded_l_hargreaves_cold and not hargreaves_went_cold} [Why did you join the Athenaeum? #kind:ask] -> hargreaves_talk_joining
+* {not hargreaves_lodge_heard and hargreaves_thesis_heard and hargreaves_joining_heard and not ded_l_hargreaves_cold and not hargreaves_went_cold} [What do you make of the lodge? #kind:ask] -> hargreaves_talk_lodge
+* {not hargreaves_bag_asked and hargreaves_thesis_heard and hargreaves_joining_heard and hargreaves_lodge_heard and not ded_l_hargreaves_cold and not hargreaves_went_cold} [What's in the tote? #kind:ask] -> hargreaves_bag
++ {not hargreaves_done() and not ded_l_hargreaves_cold and not hargreaves_went_cold} [Ask about... #kind:ask #ask_about] -> hargreaves_ask_t
++ {not hargreaves_done() and pq_ded_l_hargreaves_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> hargreaves_relic_ask
++ {not hargreaves_done() and pq_ded_l_hargreaves_wants != "" and not pq_ded_l_hargreaves_handed} [I've found what you asked for. #kind:show] -> hargreaves_relic_give
++ {not hargreaves_done() and not hargreaves_mark_heard} [{tc_mark_ded_l_hargreaves: Someone worked out where your photo was taken.|About something you found} #kind:show #needs:tc_mark_ded_l_hargreaves] -> hargreaves_mark
++ [I'll let you get back to it. #kind:leave] -> hargreaves_leave
+
+// The engine takes an #ask_about click and builds the Who, then Topic menu, so this body runs only in route tests.
+=== hargreaves_ask_t ===
+Mei Lin Hargreaves: Ooh. Who are you curious about?
+-> hub.topics
+
+// The relic ask. #quest_ask is a line tag, awaited by the engine, so pq_ded_l_hargreaves_wants and _refused are
+// current on the next line. Asked once: a reopen skips the tag and says the same request again.
+=== hargreaves_relic_ask ===
+{ hargreaves_done(): -> hub }
+{ pq_ded_l_hargreaves_wants == "":
+    Mei Lin Hargreaves: Oh, would you? Hang on. #quest_ask:ded_l_hargreaves
+}
+{ pq_ded_l_hargreaves_wants == "" and pq_ded_l_hargreaves_refused != "":
+    { pq_ded_l_hargreaves_refused == "request":
+        Narrator: That didn't go through. Try again in a moment.
+    - else:
+        Mei Lin Hargreaves: Actually, I can't think of anything right now. Ask me later?
+    }
+    -> hub.topics
+}
+-> hargreaves_relic_want ->
+-> hub.topics
+
+// One request per interest. Requests are always true, so the same lines serve every deal and both roles.
+=== hargreaves_relic_want ===
+{
+- pq_ded_l_hargreaves_wants == "key_bells":
+    Mei Lin Hargreaves: The old chapel bell from the Saltings is here somewhere. I simply must hold it.
+- pq_ded_l_hargreaves_wants == "key_towns":
+    Mei Lin Hargreaves: Is there a hand-drawn map of Old Ravensey in the collection? It isn't online anywhere, and my second chapter needs it.
+- pq_ded_l_hargreaves_wants == "int_diving":
+    Mei Lin Hargreaves: Apparently the lodge has the faceplate off a brass diving helmet. Could you find it? I need a picture for my slides.
+- pq_ded_l_hargreaves_wants == "int_songs":
+    Mei Lin Hargreaves: Find me the lodge's concertina? I've got forty sea songs on paper and I've never heard one played.
+- pq_ded_l_hargreaves_wants == "int_finds":
+    Mei Lin Hargreaves: There's a clay jar handle in the collection with a museum tag. I want to read that tag.
+- pq_ded_l_hargreaves_wants == "int_bottles":
+    Mei Lin Hargreaves: Have you seen a ship in a green bottle? I think it's the one on an old postcard of mine.
+- pq_ded_l_hargreaves_wants == "int_lighthouses":
+    Mei Lin Hargreaves: Somewhere here there's an album of lighthouse photos. The keepers wrote on the backs, and I'd love to read them.
+- pq_ded_l_hargreaves_wants == "int_charts":
+    Mei Lin Hargreaves: If you spot the 1801 chart of the bay, grab it for me? My supervisor will be so jealous.
+- else:
+    Mei Lin Hargreaves: There's something in the collection I'm dying to see, and the name's gone right out of my head. Ask me later?
+}
+->->
+
+// The hand-in. The questConfirm popup asks before the #quest tag sends; the tag sits on a Narrator line, so the
+// branch below reads the server's answer. Gift, then the reveal branch, the same for both roles.
+=== hargreaves_relic_give ===
+{ hargreaves_done(): -> hub }
+{ pq_ded_l_hargreaves_handed:
+    Mei Lin Hargreaves: You already found it for me! Thank you again.
+    -> hub.topics
+}
+Narrator: You go to hand it over. #quest:ded_l_hargreaves
+{ pq_ded_l_hargreaves_refused != "":
+    -> hargreaves_relic_refused
+}
+{
+- pq_ded_l_hargreaves_wants == "key_bells":
+    Mei Lin Hargreaves: The chapel bell! You're a treasure.
+- pq_ded_l_hargreaves_wants == "key_towns":
+    Mei Lin Hargreaves: Old Ravensey, on paper! Hold still, I need a photo of every inch.
+- pq_ded_l_hargreaves_wants == "int_diving":
+    Mei Lin Hargreaves: Look at the little window! Thank you, my slides are saved.
+- pq_ded_l_hargreaves_wants == "int_songs":
+    Mei Lin Hargreaves: Is it in tune? Don't tell me, I'll find out. Thank you!
+- pq_ded_l_hargreaves_wants == "int_finds":
+    Mei Lin Hargreaves: Thank you! And the tag's still readable. Brilliant.
+- pq_ded_l_hargreaves_wants == "int_bottles":
+    Mei Lin Hargreaves: That's the one from my postcard, I knew it! Thank you.
+- pq_ded_l_hargreaves_wants == "int_lighthouses":
+    Mei Lin Hargreaves: You found it! I'm going to read every single note.
+- pq_ded_l_hargreaves_wants == "int_charts":
+    Mei Lin Hargreaves: Yes! Wait till my supervisor sees this.
+- else:
+    Mei Lin Hargreaves: Oh, thank you! That's exactly it.
+}
+// Her gift: the tote key (giveRequires pq_ded_l_hargreaves_handed), given before the reveal branch.
+{ pq_ded_l_hargreaves_handed:
+    Mei Lin Hargreaves: Here, take my tote key. There's a spare key to the library cabinet in there, and you're welcome to it. #give_item:key:lodge_key_hargreaves_tote
+}
+{ pq_ded_l_hargreaves_revealed:
+    -> hargreaves_reveal
+}
+-> hub.topics
+
+=== hargreaves_relic_refused ===
+{
+- pq_ded_l_hargreaves_refused == "item not held":
+    Mei Lin Hargreaves: Oh, you haven't got it on you.
+    -> hargreaves_relic_want ->
+- pq_ded_l_hargreaves_refused == "kept":
+    Mei Lin Hargreaves: Okay! Keep it safe for me.
+- else:
+    Narrator: That didn't go through. Try again in a moment.
+}
+-> hub.topics
+
+// The story mark: where her photo was taken, worked out from the picture. Same lines for both roles; the lesson in plain words.
+=== hargreaves_mark ===
+~ hargreaves_mark_heard = true
+Mei Lin Hargreaves: From one photo? I only posted it because the sky looked nice.
+Mei Lin Hargreaves: Oh. The signs in the background, and my phone tags the place as well. I'll turn that off, and look at what's behind me before I post.
 -> hub.topics
 
 === caught_bag ===

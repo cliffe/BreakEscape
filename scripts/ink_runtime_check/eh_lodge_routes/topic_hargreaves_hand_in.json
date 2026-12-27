@@ -1,0 +1,18 @@
+{"globals":{"lodge_topic_mode":true},
+ "steps":[
+ {"note":"hargreaves, topic mode: hand-in refused (item not held, kept), then accepted with the tote key; innocent, no reveal"},
+ {"set":{"pq_ded_l_hargreaves_wants":"int_charts"}},
+ {"answer":{"quest":{"pq_ded_l_hargreaves_refused":"item not held"}}},
+ {"talk":"hargreaves","knot":"hub","picks":["found what you asked for"]},
+ {"said":["You go to hand it over.","haven't got it on you","1801 chart of the bay","[choice] I've found what you asked for."],"notSaid":["tote key"]},
+ {"answer":{"quest":{"pq_ded_l_hargreaves_refused":"kept"}}},
+ {"talk":"hargreaves","knot":"hub","picks":["found what you asked for"]},
+ {"said":["Keep it safe for me"]},
+ {"answer":{"quest":{"pq_ded_l_hargreaves_handed":true}}},
+ {"talk":"hargreaves","knot":"hub","picks":["found what you asked for"]},
+ {"said":["Wait till my supervisor sees this","take my tote key"],"notSaid":["waiting for","Father Dagon"]},
+ {"expect":{"pq_ded_l_hargreaves_handed":true,"pq_ded_l_hargreaves_seen":false}},
+ {"talk":"hargreaves","knot":"hub","reload":"page","picks":[]},
+ {"notSaid":["[choice] I've found what you asked for.","[choice] Can I look out for anything"]},
+ {"maxRun":9}
+]}
