@@ -282,7 +282,7 @@ const DECOR_KEY_OVERRIDE = {
     eh04d_mess_counter2: 'galley counter', eh04d_mess_crate_broken: 'broken crate',
     eh04d_mess_drawer: 'pulled-out drawer', eh04d_mess_drawer_up: 'upturned drawer',
     eh04d_mess_extinguisher_over: 'fallen fire extinguisher', eh04d_mess_stool_over: 'overturned stool',
-    eh04d_mess_table_a: 'table', eh04d_mess_table_b: 'table', eh04g_captain_armchair: 'armchair',
+    eh04d_mess_table_a: 'table', eh04d_mess_table_b: 'table', eh04g_captain_armchair: 'armchair', eh04g_captain_books: 'books', eh04g_captain_bunk: 'bunk', eh04g_captain_crate: 'crate', eh04g_captain_desk: 'desk', eh04g_captain_drawer: 'drawer', eh04g_captain_greatcoat: 'greatcoat', eh04g_captain_lifejacket: 'lifejacket', eh04g_captain_locker: 'locker', eh04g_captain_oilskin: 'oilskin', eh04g_captain_slippers: 'slippers',
     eh04g_captain_basin: 'wash basin', eh04g_captain_books_over: 'fallen books',
     eh04g_captain_broken_glass: 'shards of glass', eh04g_captain_bucket_over: 'overturned bucket',
     eh04g_captain_chair_over: 'overturned chair', eh04g_captain_duffel: 'duffel bag',
@@ -291,7 +291,7 @@ const DECOR_KEY_OVERRIDE = {
     eh04h_barrel: 'broken barrel', eh04h_binnacle: 'fallen binnacle', eh04h_carved: 'carved stone',
     eh04h_chair: 'overturned chair', eh04h_column: 'piece of stone column', eh04h_drawer: 'spilt drawer',
     eh04h_extinguisher: 'fallen fire extinguisher', eh04h_fitting: 'broken light fitting',
-    eh04h_handlight: 'lantern', eh04h_radio: 'radio handset', eh04h_spiral: 'spiral-carved stone',
+    eh04h_handlight: 'lantern', eh04h_radio: 'radio handset', eh04h_spiral: 'stone with a carved spiral',
     eh04h_stumps: 'broken stone columns', eh04h_telegraph: 'engine telegraph', eh04h_walllamp: 'wall lamp',
 };
 
