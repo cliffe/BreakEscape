@@ -1884,6 +1884,8 @@ button.laptop-net:focus-visible { outline: 2px solid #00ff00; outline-offset: 2p
     .laptop-bar { min-height: 44px; padding: 0 8px; }
     .laptop-pad-tape-top { top: -22px; }
     .laptop-pad-tape-bottom { bottom: -22px; }
+    /* The pad's column is as wide as its words: keep Techniques off the paper's right edge (review e) */
+    .laptop-home .laptop-pad { padding-right: 12px; }
 }
 @media (max-width: 500px) {
     .laptop-home .laptop-desk { grid-template-columns: minmax(0, 1fr); }
