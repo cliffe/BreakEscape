@@ -1185,19 +1185,22 @@ export function measureMinigame(doc, win, cursor = null) {
  * What a toast block shown above a confirm or read-only popup must keep off (toastSpot's boxes), or
  * null with no such popup up. The buttons and X are hard (xs); the title and text are soft, so a
  * toast covers them only when the screen has no other room. The ending check stays above toasts.
- * The tutorial prompt counts too when asked (`prompt`).
+ * The tutorial prompt counts too when asked (`prompt`). `openedAt` is when the newest of them opened
+ * (stampPopupOpen), for the toasts already up then (0 when not known).
  */
 function measureDialog(doc, { prompt = false } = {}) {
   const titles = [];
   const texts = [];
   const xs = [];
   let open = false;
+  let openedAt = 0;
   const shownOf = sel => Array.from(doc.querySelectorAll(sel)).filter(ov => shownRect(ov));
   let overlays = shownOf('.game-confirm-overlay:not(.ending-check-overlay)');
   // A confirm or popup over the prompt decides alone: the prompt under it can't be read or tapped
   if (!overlays.length && prompt) overlays = shownOf('.tutorial-prompt-overlay');
   for (const ov of overlays) {
     open = true;
+    if (typeof ov._hudOpenedAt === 'number') openedAt = Math.max(openedAt, ov._hudOpenedAt);
     const add = (sel, list) => {
       for (const el of ov.querySelectorAll(sel)) { const r = shownRect(el); if (r) list.push(boxOf(r)); }
     };
@@ -1205,7 +1208,15 @@ function measureDialog(doc, { prompt = false } = {}) {
     add('.game-display-body, .game-confirm-message, .tutorial-prompt-modal p', texts);
     add('button, input, select, textarea, a[href]', xs);
   }
-  return open ? { titles, texts, xs } : null;
+  return open ? { titles, texts, xs, openedAt } : null;
+}
+
+/**
+ * When a confirm or read-only popup opened, stamped as the body observer (startHudLanes) sees it added.
+ * One never stamped has openedAt 0: no toast counts as up before it, and the placing is as it was.
+ */
+function stampPopupOpen(ov, now = Date.now()) {
+  if (typeof ov._hudOpenedAt !== 'number') ov._hudOpenedAt = now;
 }
 
 const CLIP_MIN_HEIGHT = 44;   // a clipped toast keeps room for its close X
@@ -2212,9 +2223,14 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
       const hard = [...dialog.xs, ...(banner ? [banner] : []), ...(timerBox ? [timerBox] : [])];
       const vw = win.innerWidth;
       const vh = win.innerHeight;
+      // One already up when the popup opened did not come from it: it goes only where it covers none of the
+      // popup's title and text, else it waits, countdown paused, and shows once the popup closes (lodge phone
+      // fault 4: "Case file" over a sideways examine). One raised over the popup (an alarm) may cover them.
+      const before = (t) => typeof t._toast?.shownAt === 'number' && t._toast.shownAt < dialog.openedAt;
       const placeFor = (list) => {
         const heightAt = (w) => toastsPart(list, w);
-        const spot = toastSpot({ vw, vh, lane: n, z, heightAt, ...dialog, banner, timer: timerBox, current: prev.away ? prev.spot : null });
+        const spot = toastSpot({ vw, vh, lane: n, z, heightAt, ...dialog, banner, timer: timerBox, current: prev.away ? prev.spot : null,
+          clearOnly: list.some(before) });
         if (!spot) return null;
         const h = heightAt(spot.width);
         const onScreen = spot.left >= 0 && spot.top >= 0 && spot.left + spot.width <= vw && spot.top + h <= vh;
@@ -2231,7 +2247,7 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
       let clipped = null;
       if (!spot) {
         const newest = newestFirst[0];
-        spot = clipSpot({ vw, vh, lane: n, z, heightAt: (w) => toastsPart([newest], w), hard });
+        spot = before(newest) ? null : clipSpot({ vw, vh, lane: n, z, heightAt: (w) => toastsPart([newest], w), hard });
         show = spot ? [newest] : [];
         clipped = spot ? newest : null;
       }
@@ -3220,6 +3236,7 @@ export function startHudLanes(doc = document, win = window) {
     // The measuring hosts come and go on body; that must not queue another pass (review R1 M1)
     const real = records.some(r => ![...r.addedNodes, ...r.removedNodes].every(isMeasureHost) || (!r.addedNodes.length && !r.removedNodes.length));
     if (!real) return;
+    for (const r of records) for (const a of r.addedNodes) if (a.classList?.contains('game-confirm-overlay')) stampPopupOpen(a);
     watch(); attach(); relayout();
   });
   mo.observe(doc.body, { childList: true });
