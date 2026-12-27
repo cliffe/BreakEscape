@@ -797,6 +797,8 @@ export class MailClientMinigame extends SocialOverlayScene {
             emptyToText: typeof this.config.emptyToText === 'string' ? this.config.emptyToText : '',
             // Where this game's evidence is found, for empty blanks (mailClient.evidenceWhere wins).
             evidenceWhere: this._evidenceWhere(),
+            // Where people to write to are found, for an empty To (59): the Browser, when this game has one.
+            contactWhere: this._hasBrowser() ? 'Pin someone in the Browser first.' : '',
             globals: this.globals,
             draft,
             forceTargetId: extra.forceTargetId || null,
@@ -838,9 +840,14 @@ export class MailClientMinigame extends SocialOverlayScene {
         const own = typeof this.config.evidenceWhere === 'string' ? this.config.evidenceWhere.trim() : '';
         if (own) return own;
         const social = this.social || {};
-        const hasBrowser = Array.isArray(social.sites) && social.sites.length > 0;
         const hasCaseFile = !!social.intelBoard && typeof social.intelBoard === 'object';
-        return hasBrowser && hasCaseFile ? BROWSER_AND_CASE_TEXT : '';
+        return this._hasBrowser() && hasCaseFile ? BROWSER_AND_CASE_TEXT : '';
+    }
+
+    /** Whether this game has the OSINT Browser: authored sites in social.sites (kept by the bootstrap). */
+    _hasBrowser() {
+        const social = this.social || {};
+        return Array.isArray(social.sites) && social.sites.length > 0;
     }
 
     _backToResearch() {

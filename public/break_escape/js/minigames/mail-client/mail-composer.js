@@ -1012,7 +1012,8 @@ export class MailComposer {
         if (!target) {
             // A non-target contact can be written to but is never judged (01 §2 To).
             this.gate = { ok: !!this.contactId, reason: this.contactId ? null : 'no-recipient',
-                line: this.contactId ? '' : (this.contacts.length ? 'Pick someone to write to.' : (typeof this.opts.onBackToResearch === 'function' ? 'Nobody is noted yet. Find who to write to in your research first.' : 'Nobody is noted yet.')) };
+                // With nobody noted, the To row already carries the one message (59): no second line here.
+                line: this.contactId || !this.contacts.length ? '' : 'Pick someone to write to.' };
             return this.gate;
         }
         // The pretext is chosen deliberately: block Send until the player picks one, so a
@@ -1304,16 +1305,22 @@ export class MailComposer {
         const id = 'mail-compose-to';
         const label = el('label', 'mail-compose-label', 'To');
         label.htmlFor = id;
+        if (!this.contacts.length) {
+            // Nobody noted (59): plain text, not a drop-down that looks usable, and the only message
+            // about it. A scenario may say what to note (mailClient.emptyToText); else the host's
+            // contactWhere names where people are found (the Browser), else a neutral line.
+            const custom = typeof this.opts.emptyToText === 'string' ? this.opts.emptyToText.trim() : '';
+            const where = typeof this.opts.contactWhere === 'string' ? this.opts.contactWhere.trim() : '';
+            const research = typeof this.opts.onBackToResearch === 'function' ? 'Find who to write to in your research first.' : '';
+            const text = custom || ((where || research) ? `Nobody to write to yet. ${where || research}` : 'Nobody to write to yet: find who to send it to first.');
+            row.append(el('span', 'mail-compose-label', 'To'),
+                el('p', 'mail-compose-value mail-compose-fixed mail-compose-to mail-compose-to-empty', text));
+            this.root.appendChild(row);
+            this._renderBackToResearch();
+            return;
+        }
         const select = el('select', 'mail-compose-to');
         select.id = id;
-        if (!this.contacts.length) {
-            // A scenario may say what to note: mailClient.emptyToText (optional plain text).
-            const custom = typeof this.opts.emptyToText === 'string' ? this.opts.emptyToText.trim() : '';
-            const opt = el('option', null, custom || 'Nobody to write to yet: find who to send it to first.');
-            opt.value = '';
-            select.append(opt);
-            select.disabled = true;
-        }
         for (const c of this.contacts) {
             const opt = el('option', null, `${c.name || c.id}${c.role ? ` (${c.role})` : ''}`);
             opt.value = c.id;

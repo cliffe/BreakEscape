@@ -96,7 +96,8 @@ test('51, 52: each empty blank says where to look once; the gate sentence shows 
 });
 
 test('hint: the Browser and Case file are named only when the game has both; evidenceWhere wins', () => {
-    const where = (social, config = {}) => MailClientMinigame.prototype._evidenceWhere.call({ social, config });
+    const scene = (social, config = {}) => Object.create(MailClientMinigame.prototype, { params: { value: { social, mailClient: config } } });
+    const where = (social, config) => scene(social, config)._evidenceWhere();
     assert.equal(where({ sites: [{ id: 'a' }], intelBoard: {} }), 'Look in the Browser or your Case file.');
     assert.equal(where({ sites: [{ id: 'a' }] }), '');
     assert.equal(where({ intelBoard: {} }), '');
@@ -119,4 +120,15 @@ test('56: a sent attachment keeps the label the composer showed; an old record w
         subject: 'Hello', body: 'Hi', attachment: { kitId: 'kit_cv', kind: 'document' }, read: true }], 'sent');
     reader.select('m1');
     assert.equal(host.querySelector('.mail-chip-attachment .mail-chip-label').textContent, 'CV.docx');
+});
+
+test('59: with nobody noted, To is one plain line naming the Browser; Send carries no second message', () => {
+    const { composer, host } = make({ over: { contacts: [], contactWhere: 'Pin someone in the Browser first.' } });
+    assert.equal(host.querySelector('select.mail-compose-to'), null, 'no drop-down that looks usable');
+    assert.equal(host.querySelector('.mail-compose-to').textContent, 'Nobody to write to yet. Pin someone in the Browser first.');
+    assert.equal(composer.getState().sendEnabled, false);
+    assert.equal(composer.getState().gateLine, '');
+    assert.doesNotMatch(host.textContent, /Nobody is noted/);
+    const neutral = make({ over: { contacts: [] } });
+    assert.equal(neutral.host.querySelector('.mail-compose-to').textContent, 'Nobody to write to yet: find who to send it to first.');
 });

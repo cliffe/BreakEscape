@@ -571,7 +571,7 @@ test('a defaulted part with no authored urgency keeps the first option', () => {
 test('E1 P4-9: with nobody to send to, the To picker says so without claiming no one has been found', () => {
     const { host } = makeComposer({}, { contacts: [] });
     const to = host.querySelector('.mail-compose-to');
-    assert.equal(to.disabled, true);
+    assert.equal(host.querySelector('select.mail-compose-to'), null, 'plain text, not a drop-down (fix audit 3, 59)');
     assert.equal(to.textContent, 'Nobody to write to yet: find who to send it to first.');
     assert.doesNotMatch(to.textContent, /No contacts/);
 });
@@ -648,7 +648,7 @@ test('isAddressValue is true only for a value that is wholly an address', () => 
 });
 
 // ── CA engine 2b: the empty-Compose dead end ─────────────────────────────────
-test('2b: with no contacts and a callback, the composer shows Back to research and the gate says why', () => {
+test('2b: with no contacts and a callback, the composer shows Back to research and To says why (once, 59)', () => {
     let called = 0;
     const { composer, host } = makeComposer({}, { contacts: [], onBackToResearch: () => { called++; } });
     const btn = host.querySelector('.mail-compose-back-research');
@@ -656,7 +656,8 @@ test('2b: with no contacts and a callback, the composer shows Back to research a
     assert.equal(btn.textContent, 'Back to research');
     btn.click();
     assert.equal(called, 1);
-    assert.match(composer.evaluateGate().line, /research/);
+    assert.match(host.querySelector('.mail-compose-to').textContent, /research/);
+    assert.equal(composer.evaluateGate().line, '', 'the reason is said once, on the To row');
 });
 
 test('2b: the button stays with a recipient noted (ca06 M2), and is absent without the callback', () => {
