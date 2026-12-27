@@ -24,13 +24,19 @@
  * The drawing is behind a small interface (systems/cthulhu-view.js, createCthulhuView): this file only says which
  * state and height to show. The clock, globals, health, DOM and view are injected (env), so the tests run it on a
  * fake clock without Phaser. Pure maths at the top.
+ *
+ * Callout keys (cthulhuFight.callouts, each a string or { speaker, text }; a missing key is silent): miss, sonar,
+ * lookout_port, lookout_starboard, foghorn, hit1, hit2, hit3, and in the ending ending_mist (beat 2 starts: the fog
+ * goes back into the doorway), ending_reform (beat 3 starts: he re-forms) and ending_shut (beat 3 at BEAT3.shut: the
+ * pillars have closed on him). Each ending line is said once per page load, though leaving the room replays the ending.
  */
+import { BEAT3 } from './cthulhu-scenery.js';
 
 export const FIGHT_DEFAULTS = Object.freeze({
     room: null,
     wheelEvent: 'cthulhu_wheel',
-    // Emitted when the ending has played, and again on every later load of a finished game (so the ending is never
-    // lost to a reload): the scenario's mapping for it must be safe to run twice.
+    // Sent once, when the ending finishes, and not re-sent on a reload: a mission whose closing depends on it also
+    // needs a mapping on game_loaded, conditioned on the down global (globals.down).
     endEvent: 'cthulhu_down',
     rams: 3,
     waterlineY: 24,          // room-local px: the water line behind the bow (where the room picture's sea starts)
@@ -43,7 +49,7 @@ export const FIGHT_DEFAULTS = Object.freeze({
         sinking: 2000, low: 6000, lowStory: 8000, rising: 2000, recoil: 3000,
         runUp: 2000, runUpEngine: 1500, comeAbout: 7000, comeAboutWheel: 4000,
         slamFirst: 1000, slamEvery: 2000, slamWarn: 1500, sonarEarly: 1000,
-        beats: Object.freeze([2500, 3000, 3500])
+        beats: Object.freeze([2500, 3000, 5000])
     }),
     slam: Object.freeze({ size: 64, perWindow: 3, damageFrac: 0.25, damageFracStory: 0.125, koAfter: 4, koAfterStory: 0 }),
     wheelLeavePx: 40,        // the player is off the wheel once this far from where they took it
@@ -278,6 +284,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
     let combatHidden = false;
     let shown = false;      // the view was told setVisible(true) and not since hidden
     const log = [];         // what happened, for tests and the test bridge
+    const endingSaid = new Set();   // ending lines already said: a replayed ending stays quiet
 
     const say = (key, extra) => {
         const c = cfg.callouts[key];
@@ -287,6 +294,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         log.push({ t: now(), what: 'callout', key, ...extra });
         try { ui.callout(line); } catch (e) { /* words only */ }
     };
+    const sayEnding = (key) => { if (!endingSaid.has(key)) { endingSaid.add(key); say(key); } };
     const sound = (key) => { const k = cfg.sounds[key]; if (k) env.playSound(k); };
     const story = () => env.story() === true;
     const reduced = () => env.reducedMotion() === true;
@@ -338,11 +346,10 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         enter(S.ENDING, cfg.ms.beats[0] ?? 0);
     };
 
-    /** seen: the ending had already played to its end before this load, so the view shows the calm sea at once. */
-    const finish = (seen = false) => {
+    const finish = () => {
         env.writeGlobal(cfg.globals.down, true);
         enter(S.DOWN, 0);
-        view?.beat?.(seen ? 4 : 3);
+        view?.beat?.(3);
         setCombatHidden(false);
         env.hold(false);
         if (!endEmitted) { endEmitted = true; env.emit(cfg.endEvent, { rams }); log.push({ t: now(), what: 'end' }); }
@@ -350,7 +357,6 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
 
     const start = () => {
         rams = readRams();
-        if (env.readGlobal(cfg.globals.down) === true) { rams = Math.max(rams, cfg.rams); finish(true); return; }
         if (rams >= cfg.rams) {   // the third ram landed but the ending never finished: play it again from the start
             view?.damage?.(2);
             setCombatHidden(true);
@@ -537,6 +543,17 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
             else if (state === S.DOWN && shown) { shown = false; view?.setVisible?.(false); }   // the view puts the camera back
             return;
         }
+        if (state === S.IDLE && env.readGlobal(cfg.globals.down) === true) {
+            // A load after he went down: the calm view at once, even behind a cover or in the grace after it (nothing
+            // in it moves or lands), and no end event: it was sent when he went down.
+            rams = Math.max(readRams(), cfg.rams);
+            enter(S.DOWN, 0);
+            shown = true;
+            view?.setVisible?.(true);
+            view?.beat?.(4);
+            setCombatHidden(false);
+            return;
+        }
         if (state === S.IDLE) {
             // Nothing starts (no rise, no end event) behind the "Start?" screen or the brief.
             if (wait || env.readGlobal(cfg.globals.turned) !== true) return;
@@ -578,8 +595,9 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
                 if (beat > cfg.ms.beats.length) { finish(); return; }
                 view?.beat?.(beat);
                 sound(beat === 2 ? 'groan' : 'masonry');
+                sayEnding(beat === 2 ? 'ending_mist' : 'ending_reform');
                 state = S.ENDING; stateAt = t0; stateMs = cfg.ms.beats[beat - 1] ?? 0;
-            }
+            } else if (beat === 3 && t >= stateMs * (BEAT3.shut / BEAT3.ms)) sayEnding('ending_shut');   // scaled as the view draws it
             return;
         }
 
@@ -627,7 +645,20 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         button();
     };
 
-    const tick = () => { try { step(); } catch (e) { console.warn('[cthulhu-fight] tick failed:', e); } };
+    /**
+     * The page parts that follow the state: on short views the item tray moves aside while the fight or ending is on;
+     * the bottom HUD fades out for the ending's beats and back in with the calm view (or on leaving the room).
+     */
+    const syncUi = () => {
+        const here = shown && env.room() === cfg.room;
+        const fightOn = here && state !== S.IDLE && state !== S.DOWN && state !== S.KO && !env.isKO();
+        ui?.sync?.({ fight: fightOn, ending: here && state === S.ENDING });
+    };
+
+    const tick = () => {
+        try { step(); } catch (e) { console.warn('[cthulhu-fight] tick failed:', e); }
+        try { syncUi(); } catch (e) { /* the page parts only */ }
+    };
 
     const onTap = () => {
         if (state !== S.RISE) return false;
@@ -682,8 +713,9 @@ export async function installCthulhuFight(scene) {
     let fight = null;
     let keyAt = -Infinity;   // the last fresh E press (a tap on the wheel must not count as one)
     const onKey = (e) => { if (e.key === 'e' || e.key === 'E') keyAt = e.repeat ? -Infinity : performance.now(); };
-    const ui = createFightUi({ onFullAhead: () => fight?.onFullAhead(), onSkip: () => fight?.onTap(), now: () => fight?.now() ?? 0 });
-    const view = createCthulhuView(scene, cfg, { now: () => fight?.now() ?? 0, viewMetrics: () => ui.viewMetrics(scene) });
+    const ui = createFightUi({ onFullAhead: () => fight?.onFullAhead(), onSkip: () => fight?.onTap(), now: () => fight?.now() ?? 0,
+        scene, view: () => view });
+    const view = createCthulhuView(scene, cfg, { now: () => fight?.now() ?? 0, viewMetrics: () => ui.viewMetrics(scene), player: () => window.player });
     fight = createCthulhuFight(cfg, {
         writeGlobal: (n, v) => gw.writeGlobal(n, v),
         readGlobal: (n) => gw.readGlobal(n),

@@ -6,7 +6,14 @@
  * a reload replays the same frames, and reduced motion can show any moment as a still.
  */
 
+/** Beat 3 of the ending, in ms from its start: the pillars shut (2100), the shut gate stands (to 2600), it sinks (to
+ * 4100), then the settle to the beat's end (5000). The controller's ending_shut callout keys off `shut`. */
+export const BEAT3 = Object.freeze({ ms: 5000, shut: 2100, sink: 2600, gone: 4100 });
+
 export const SCENERY = Object.freeze({
+    // The run deck's port rail, room-local [y, x] (measured off the room picture: the rail is 8 px outside the yellow
+    // line); starboard mirrors it. A slam's limb comes over the rail here.
+    rail: Object.freeze([[48, 238], [64, 179], [80, 140], [96, 108], [112, 90], [128, 74], [144, 67], [160, 60]]),
     // Camera framing (game px). At 844x390 with the player at the wheel, the waterline sits at lineY. Desktop views
     // show as much of him as fits, clamped so the player stays hudClearPx above the bottom HUD.
     framing: Object.freeze({
@@ -19,7 +26,21 @@ export const SCENERY = Object.freeze({
         headMarginPx: 8,      // desktop: room above the dome when it fits
         hudClearPx: 24,       // desktop: the player stays this far above the bottom HUD (wins over eyesTopPx)
         wheelPlayerY: 192,    // room-local y of the player standing at the wheel (scenario wheel at y 4.0625 tiles)
-        easeMs: 400
+        feetClearPx: 12,      // walking: the player's feet stay this far above the bottom HUD (the view follows then)
+        feetBelowPx: 36,      // the feet below the player's y when it has no body (80x80 sprite, body bottom at 76)
+        easeMs: 400,
+        // Short views (a phone held sideways): the bottom HUD is over a quarter of the view, so the HUD rule would push
+        // his eyes off the top. There the fight moves the item tray out of the centre column (cthulhu-fight-ui.js) and
+        // the player's feet may go down to shortFeetBottomPx from the bottom edge instead.
+        shortViewH: 500,
+        shortFeetBottomPx: 40,
+        // The ending: no walk cap and no HUD (it fades out); the gate is framed large. Short views put the waterline at
+        // endLineShort, taller ones show endTopRows above it; the player at the wheel stays at most endPlayerBottomPx
+        // above the bottom edge (walking down from there they may slide partly off: they cannot act or be hurt).
+        endLineShort: 180,
+        endTopRows: 340,
+        endPlayerBottomPx: 16,
+        endEaseMs: 1200
     }),
     sea: Object.freeze({
         base: 0x1e2e2d,       // sampled from the room picture's open sea
@@ -44,11 +65,12 @@ export const SCENERY = Object.freeze({
     // The ending. Beat 1: the picture is cut into strips (strip rows each) along a jagged cut (jag px either way) and
     // the two halves part (spread), lean out (shear) and sink (drop). Beat 2: the gateway between the pillars goes black
     // under an arch (archRows above `top` at the middle). Beat 3: he re-forms at `reform` rows; the pillars close on
-    // the right eye (picture x eyeX), then sink (sinkPx) under black water; one ring of foam.
+    // the right eye (picture x eyeX), the shut gate holds, then sinks under black water that wells up over it; foam,
+    // a few green bubbles, calm. Beat 3 runs 5 s; its stills (reduced motion) are formed, closing, shut, half sunk, settled.
     // The halves stay inside the gate: they part a little, lean out and sink there (halfCrop clips them to it).
     ending: Object.freeze({ strip: 16, jag: 30, spread: 64, drop: 400, shear: 76, splitAt: 0.14,
-        top: 220, archRows: 44, reform: 246, eyeX: 398, sinkPx: 470,
-        stills: Object.freeze([Object.freeze([0.08, 0.5, 0.97]), Object.freeze([0.3, 0.62, 0.97]), Object.freeze([0.26, 0.55, 0.92])]),
+        top: 220, archRows: 44, reform: 246, eyeX: 398, crownPx: 40,
+        stills: Object.freeze([Object.freeze([0.08, 0.5, 0.97]), Object.freeze([0.3, 0.62, 0.97]), Object.freeze([0.182, 0.385, 0.47, 0.68, 0.92])]),
         dark: 0x030606, water: 0x060c0c })
 });
 
@@ -66,16 +88,22 @@ export function smooth(k) { const t = clamp01(k); return t * t * (3 - 2 * t); }
 
 // ---- framing ---------------------------------------------------------------------------------------------------------
 
+/** A short view (a phone held sideways): see SCENERY.framing.shortViewH. */
+export function isShortView(viewH, F = SCENERY.framing) { return viewH > 0 && viewH < F.shortViewH; }
+
 /**
- * Where the waterline goes on screen (game px) for a view viewH tall. Touch: lineY, kept between the eye limit and
- * the deck limit. Desktop: as much of him as fits, then clamped so the player at the wheel stays hudClearPx above
- * the HUD (that clamp wins over the eye limit on short desktop views).
+ * Where the waterline goes on screen (game px) for a view viewH tall. Touch, and every short view: lineY, kept between
+ * the eye limit and the deck limit; on a short view the player's feet at the wheel also stay shortFeetBottomPx above
+ * the bottom edge (the HUD is not in their column then). Taller desktop views: as much of him as fits, then clamped so
+ * the player at the wheel stays hudClearPx above the HUD.
  */
 export function framingLine({ viewH, hudPx = 80, touch = true, highRows = 310, waterlineY = 24, F = SCENERY.framing }) {
     const eyesMin = highRows - F.eyeRow + F.eyesTopPx;
     const deckMax = viewH - F.deckBelowPx;
     let line = Math.max(eyesMin, Math.min(F.lineY, deckMax));
-    if (!touch) {
+    if (isShortView(viewH, F)) {
+        line = Math.min(line, viewH - F.shortFeetBottomPx - F.feetBelowPx - (F.wheelPlayerY - waterlineY));
+    } else if (!touch) {
         const ideal = highRows - F.headTopRow + F.headMarginPx;
         line = Math.max(line, Math.min(ideal, deckMax));
         line = Math.min(line, viewH - hudPx - F.hudClearPx - (F.wheelPlayerY - waterlineY));
@@ -83,11 +111,25 @@ export function framingLine({ viewH, hudPx = 80, touch = true, highRows = 310, w
     return Math.round(line);
 }
 
-/** The camera follow offset (y) that puts the waterline there, and the screen rows it gives. */
+/**
+ * The ending's waterline on screen: the gate as large as sensible, never smaller than the fight's framing. Short
+ * views: endLineShort; taller: endTopRows of him above the line. Either way the player at the wheel stays at most
+ * endPlayerBottomPx above the bottom edge.
+ */
+export function endingLine(o) {
+    const F = o.F ?? SCENERY.framing;
+    const waterlineY = o.waterlineY ?? 24;
+    const fight = framingLine({ ...o, F, waterlineY });
+    const want = isShortView(o.viewH, F) ? F.endLineShort : F.endTopRows;
+    const most = o.viewH - F.endPlayerBottomPx - (F.wheelPlayerY - waterlineY);
+    return Math.round(Math.max(fight, Math.min(want, most)));
+}
+
+/** The camera follow offset (y) that puts the waterline there (the ending's line with o.ending), and the screen rows it gives. */
 export function framingOffset(o) {
     const F = o.F ?? SCENERY.framing;
     const waterlineY = o.waterlineY ?? 24;
-    const line = framingLine({ ...o, F, waterlineY });
+    const line = o.ending ? endingLine({ ...o, F, waterlineY }) : framingLine({ ...o, F, waterlineY });
     const below = F.wheelPlayerY - waterlineY;
     const offsetY = Math.round(line + below - o.viewH / 2);
     return { line, offsetY, playerY: o.viewH / 2 + offsetY };
@@ -167,22 +209,130 @@ export function worldEdges({ lineY, rx, ry, rw, rh, viewW = 0, viewH = 0 }) {
         T: even(lineY - Math.max(W.up, viewH / 2 + m)), B: even(ry + rh + Math.max(W.down, viewH - SCENERY.framing.deckBelowPx + m)) };
 }
 
+/** c mixed toward d by f (0..1), per channel. */
+const mix = (c, d, f) => {
+    let out = 0;
+    for (const sh of [16, 8, 0]) { const a = (c >> sh) & 255, b = (d >> sh) & 255; out |= Math.round(a + (b - a) * f) << sh; }
+    return out;
+};
+
+/**
+ * The deck below the room picture's last row (the picture is cut mid-deck): its last row's columns (rail, yellow
+ * line, plates and seams, as picture x and colour) carried on down, stepping darker every DECK.band rows to DECK.dark
+ * by DECK.fadePx, then dark to the end. Picture x runs from rx; y0 the picture's bottom, y1 where it stops.
+ */
+export const DECK = Object.freeze({
+    runs: Object.freeze([[58, 59, 0x2e3234], [59, 62, 0x696a6b], [62, 64, 0x2e3234], [64, 65, 0x3d4542], [65, 68, 0x535f59],
+        [68, 71, 0xbc9b33], [71, 442, 0x545f5a], [442, 445, 0xbc9b33], [445, 448, 0x515c56], [448, 449, 0x3d4542],
+        [449, 451, 0x292d2f], [451, 454, 0x696a6b], [454, 456, 0x292d2f]]),
+    seams: Object.freeze([128, 192, 256, 320, 384]), seam: 0x3d4542, rust: 0x93593e, post: 0xb7bab8,
+    plate: 48, firstSeam: 31, postEvery: 32, band: 8, fadePx: 224, dark: 0x0b1110, x0: 58, x1: 456, far: 0.86
+});
+
+export function drawDeckEdge(g, rx, y0, y1) {
+    const D = DECK;
+    const bands = Math.ceil(D.fadePx / D.band);
+    for (let i = 0; i <= bands; i++) {
+        const a = y0 + i * D.band, b = i === bands ? y1 : Math.min(y1, a + D.band);
+        if (b <= a) break;
+        const f = Math.min(1, (i + 0.5) / bands) ** 0.8 * D.far;
+        for (const [x0, x1, c] of D.runs) { g.fillStyle(mix(c, D.dark, f), 1); g.fillRect(rx + x0, a, x1 - x0, b - a); }
+        g.fillStyle(mix(D.seam, D.dark, f), 1);
+        for (const x of D.seams) g.fillRect(rx + x, a, 1, b - a);
+    }
+    // Plate seams across, rust at the crossings, and the rail's posts, all fading with the deck; past the fade the
+    // seams carry on faintly to the end, so the dark reads as more deck, not a block.
+    for (let y = y0 + D.firstSeam; y < y1; y += D.plate) {
+        const f = Math.min(1, (y - y0) / D.fadePx) ** 0.8 * D.far;
+        g.fillStyle(mix(D.seam, D.dark, f), 1); g.fillRect(rx + 71, y, 442 - 71, 1);
+        g.fillStyle(mix(D.rust, D.dark, f), 1);
+        for (const x of D.seams) { g.fillRect(rx + x - 2, y, 5, 1); g.fillRect(rx + x, y - 2, 1, 5); }
+    }
+    for (let y = y0 + 2; y < Math.min(y1 - 3, y0 + D.fadePx); y += D.postEvery) {
+        g.fillStyle(mix(D.post, D.dark, Math.min(1, (y - y0) / D.fadePx) ** 0.8 * D.far), 1);
+        g.fillRect(rx + 59, y, 4, 3); g.fillRect(rx + 451, y, 4, 3);
+    }
+}
+
+/**
+ * The wake below the picture: foam streaks run on from the hull's sides, slanting outward and breaking up as they go
+ * (the picture's own wake stops at its last row). free(x, y): not over a real room.
+ */
+export function drawWakeBelow(g, rx, rw, y0, y1, free = () => true) {
+    const S = SCENERY.sea, len = Math.min(120, y1 - y0);
+    for (const dir of [-1, 1]) {
+        const hull = dir < 0 ? rx + DECK.x0 : rx + DECK.x1;
+        for (let j = 0; j < 4; j++) {
+            const slope = 0.45 + 0.2 * j;
+            for (let y = 0; y < len; y += 2) {
+                const k = y / len;
+                if (hash(j * 97 + (y >> 3), hull) < k * 1.1 + j * 0.08) continue;   // breaks in 8-row pieces, not dots
+                const i = y >> 4, f = (y % 16) / 16;                                    // a slow, eased wobble
+                const wob = (hash(i, j + 3) * (1 - f) + hash(i + 1, j + 3) * f - 0.5) * 4;
+                const out = 4 + j * 12 + y * slope + wob;
+                const w = 2 * Math.max(1 + Math.floor(hash(j, (y >> 3) + 11) * 2), Math.ceil(slope + 1));   // rows overlap
+                const x = even(dir < 0 ? hull - out - w : hull + out);
+                if (!free(x, y0 + y) || !free(x + w, y0 + y)) continue;
+                g.fillStyle(j === 0 && k < 0.3 && hash(y, j) > 0.4 ? S.foam : k < 0.5 ? S.foamDim : S.crest, 1);
+                g.fillRect(x, y0 + y, w, 2);
+            }
+        }
+    }
+}
+
+/**
+ * Thin ripples in the open sea next to the picture, as dense as the picture's own sea at its edge and thinning out
+ * over blendPx, so no rectangle shows where the picture's sea meets the painted one.
+ */
+export function drawSeaBlend(g, rx, rw, top, bottom, blendPx = 96, free = () => true) {
+    const S = SCENERY.sea;
+    for (let y = top + 2, r = 0; y < bottom; y += 3, r++) {
+        for (const dir of [-1, 1]) {
+            for (let d = 0; d < blendPx; d += 10) {
+                const p = 0.75 * (1 - d / blendPx) ** 1.6;
+                if (hash(r * 7 + d, dir + 5) > p) continue;
+                const w = 4 + 2 * Math.floor(hash(d + 3, r) * 6);
+                const x = dir < 0 ? rx - d - w - Math.floor(hash(r, d) * 6) : rx + rw + d + Math.floor(hash(r, d) * 6);
+                if (!free(x, y) || !free(x + w, y)) continue;
+                g.fillStyle(S.specks[Math.floor(hash(d, r + 9) * S.specks.length)], 1);
+                g.fillRect(x, y, w, 1);
+            }
+        }
+    }
+}
+
 /**
  * Night sky above the waterline and dark sea below it, round the room picture (rx, ry, rw, rh) and over its pale top
- * band, continuing the wake where it meets the picture's edges. Drawn once per framing and view size; Graphics `g`.
+ * band, continuing the wake where it meets the picture's edges and the deck below the picture's last row. Nothing is
+ * painted over a real room below the picture (rooms: other rooms' { x, y, w, h }), so the next room shows there.
+ * Drawn once per framing and view size; Graphics `g`.
  */
-export function drawWorld(g, { cx, lineY, rx, ry, rw, rh, viewW, viewH }) {
+export function drawWorld(g, { cx, lineY, rx, ry, rw, rh, viewW, viewH, rooms = [] }) {
     const S = SCENERY.sea;
     const { L, R, T, B } = worldEdges({ lineY, rx, ry, rw, rh, viewW, viewH });
+    const bot = ry + rh;
+    const below = rooms.filter((o) => o.y >= bot - 2 && o.x < R && o.x + o.w > L && o.w > 0 && o.h > 0);
+    const free = (x, y) => !below.some((o) => x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h);
+    /** How far down the painting goes over x0..x1: B, or the top of a real room below. */
+    const stopAt = (x0, x1) => below.reduce((m, o) => (o.x < x1 && o.x + o.w > x0 ? Math.min(m, o.y) : m), B);
+    // Column spans below the picture, split where a room below starts or ends.
+    const cuts = [...new Set([L, R, rx, rx + rw, rx + DECK.x0, rx + DECK.x1, ...below.flatMap((o) => [o.x, o.x + o.w])])]
+        .filter((x) => x >= L && x <= R).sort((a, b) => a - b);
+    const spans = cuts.slice(1).map((x1, i) => [cuts[i], x1, stopAt(cuts[i], x1)]).filter(([a, b]) => b > a);
     drawSky(g, L, R, T, lineY);
-    // Sea outside the picture: left, right, below.
+    // Sea outside the picture: left, right (to its bottom), then everything below it, column span by column span.
     g.fillStyle(S.base, 1);
-    g.fillRect(L, lineY, rx - L, B - lineY);
-    g.fillRect(rx + rw, lineY, R - rx - rw, B - lineY);
-    g.fillRect(rx, ry + rh, rw, B - ry - rh);
-    g.fillRect(rx, lineY, 2, ry + rh - lineY);            // the picture's darker edge columns
-    g.fillRect(rx + rw - 2, lineY, 2, ry + rh - lineY);
-    drawSeaSpecks(g, L, R, lineY + 2, B, (x, yy) => x < rx || x >= rx + rw || yy >= ry + rh);
+    g.fillRect(L, lineY, rx - L, bot - lineY);
+    g.fillRect(rx + rw, lineY, R - rx - rw, bot - lineY);
+    for (const [a, b, y1] of spans) if (y1 > bot) g.fillRect(a, bot, b - a, y1 - bot);
+    g.fillRect(rx, lineY, 2, bot - lineY);            // the picture's darker edge columns
+    // The room picture's own first sea row is paler (a seam that showed as a faint line across the calm sea): sea over
+    // it, either side of the bow tip (picture x 240-272).
+    g.fillRect(rx, lineY, 240, 2); g.fillRect(rx + 272, lineY, rw - 272, 2);
+    g.fillRect(rx + rw - 2, lineY, 2, bot - lineY);
+    const deckCol = (x) => x >= rx + DECK.x0 && x < rx + DECK.x1;
+    drawSeaSpecks(g, L, R, lineY + 2, B, (x, yy) => (x < rx || x >= rx + rw || yy >= bot) && free(x, yy) && !(yy >= bot && deckCol(x)));
+    drawSeaBlend(g, rx, rw, lineY, bot, 96, free);
     // The wake runs on past the picture's edges, breaking up as it goes.
     const wake = (bands, x0, dir) => {
         for (const [a, b] of bands) {
@@ -191,6 +341,7 @@ export function drawWorld(g, { cx, lineY, rx, ry, rw, rh, viewW, viewH }) {
                 if (hash(k, x0 + a) < k / 20) continue;              // breaks up further out
                 const x = x0 + dir * (k * 4 + 2) - (dir < 0 ? 4 : 0);
                 const yy = even(c + k * 2 + (hash(k, a) - 0.5) * 4);   // spreading back as it runs out
+                if (!free(x, yy)) continue;
                 g.fillStyle(k < 4 && hash(k, b) > 0.5 ? S.foam : S.foamDim, 1);
                 g.fillRect(x, yy, 4, 2);
                 if (k < 6 && b - a > 14) g.fillRect(x, yy + 4, 4, 2);
@@ -199,6 +350,10 @@ export function drawWorld(g, { cx, lineY, rx, ry, rw, rh, viewW, viewH }) {
     };
     wake(S.wakeLeft, rx, -1);
     wake(S.wakeRight, rx + rw, 1);
+    drawWakeBelow(g, rx, rw, bot, B, free);
+    // The deck carries on below the picture, to the next real room or into the dark.
+    const deckStop = stopAt(rx + DECK.x0, rx + DECK.x1);
+    if (deckStop > bot) drawDeckEdge(g, rx, bot, deckStop);
     return { L, R, T, B };
 }
 
@@ -208,14 +363,18 @@ export function drawWorld(g, { cx, lineY, rx, ry, rw, rh, viewW, viewH }) {
  * wet dark foot in the water. side -1 = left (inner edge on its right), +1 = right. innerX: the x it covers to;
  * baseY: the waterline; s: whole-number scale (the rise). 2 px cells, no gradients.
  */
-export function drawPillar(g, { innerX, baseY, side, s = 1, width = SCENERY.pillar.width, height = SCENERY.pillar.height, seed = 0 }) {
+export function drawPillar(g, { innerX, baseY, side, s = 1, width = SCENERY.pillar.width, height = SCENERY.pillar.height, seed = 0,
+    look = height, crownPx = SCENERY.ending.crownPx }) {
     const C = SCENERY.stone, u = 2 * s;
     const faces = [C.faceDark, C.face, C.faceAlt];
     let y = baseY;
     for (let row = 0; y > baseY - height * s; row++) {
         const h = (16 + 2 * Math.floor(hash(row, seed + 5) * 10)) * s;
         const y0 = y - h;
-        const top = 1 - (baseY - y0) / (height * s);
+        // look: the height whose courses these are. A pillar cut short of it (the sinking gate: only the rows on screen
+        // and a little more) keeps the same courses and gets a ruined crown in its top crownPx.
+        const fromTop = y0 - (baseY - height * s);
+        const top = height < look && fromTop < crownPx * s ? 0.3 * Math.max(0, fromTop) / (crownPx * s) : 1 - (baseY - y0) / (look * s);
         const jagIn = u * Math.floor(hash(row, seed + 1) * 3);
         const jagOut = u * Math.floor(hash(row, seed + 2) * (3 + 8 * (top < 0.3 ? 1 : 0)));
         const cutTop = top < 0.15 ? even(width * s * hash(row, seed + 3) * 0.6) : 0;   // ruined crown
@@ -335,10 +494,20 @@ export function skyAt(dy, s = 1) {
  * where the lintel stubs do not cover it (surfacing, sinking). spans: picture [x0, x1) runs; top: the screen row of
  * picture row 0; left: the screen x of picture x 0.
  */
-export function maskWingTops(g, { left, top, lineY, spans = [[39, 178], [504, 642]], depth = 14, s = 1 }) {
+export function maskWingTops(g, { left, top, lineY, spans = [[39, 178], [504, 642]], depth = 14, s = 1, torn = false, cover = [] }) {
+    // torn: a smooth torn edge (noise every 16 px, eased between, +-2 px) instead of the deck's short comb; used where
+    // the picture is large (the rise). cover: [x0, x1, rows] runs masked at least that deep (the claws that hang from
+    // the cut edge, which would float once the edge above them is gone).
+    const tornAt = (x) => {
+        const i = Math.floor(x / 16), f = (x % 16) / 16, e = f * f * (3 - 2 * f);
+        const n = hash(i, 57) * (1 - e) + hash(i + 1, 57) * e;
+        let d = 2 + 2 * Math.floor((depth * (0.3 + 0.7 * n)) / 2 + (hash(x >> 1, 59) > 0.7 ? 1 : 0));
+        for (const [c0, c1, rows] of cover) if (x >= c0 && x < c1) d = Math.max(d, rows);
+        return d;
+    };
     for (const [a, b] of spans) {
         for (let x = a - (a % 2); x < b; x += 2) {
-            const d = 2 + 2 * Math.floor(hash(x >> 1, 57) * hash(x >> 3, 58) * depth / 2 + (hash(x >> 2, 59) > 0.8 ? 3 : 0));
+            const d = torn ? tornAt(x) : 2 + 2 * Math.floor(hash(x >> 1, 57) * hash(x >> 3, 58) * depth / 2 + (hash(x >> 2, 59) > 0.8 ? 3 : 0));
             for (let yy = 0; yy < d; yy += 2) {
                 const y = top + yy * s;
                 if (y >= lineY - 4 * s) break;
@@ -394,10 +563,10 @@ export function drawPuff(g, x, y, r, colour, alpha) {
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 export function dither(x, y, p) { return p > (BAYER[((y >> 1) & 3) * 4 + ((x >> 1) & 3)] + 0.5) / 16; }
 
-/** The time inside beat n under reduced motion: three stills a beat, cut between (no in-betweens). */
+/** The time inside beat n under reduced motion: the beat's stills, equal shares of it, cut between (no in-betweens). */
 export function stillK(n, k, E = SCENERY.ending) {
     const s = E.stills[n - 1];
-    return s ? s[Math.min(2, Math.floor(k * 3))] : k;
+    return s ? s[Math.max(0, Math.min(s.length - 1, Math.floor(k * s.length)))] : k;
 }
 
 // ---- beat 1: the ship goes through him -------------------------------------------------------------------------------
@@ -779,7 +948,7 @@ export function createGateway(make, { E = SCENERY.ending, L = SCENERY.lintel, M 
                 if (x0 !== bx0 || x1 !== bx1 || lineY !== bLine) { bx0 = x0; bx1 = x1; bLine = lineY; bp = -1; measure(x0, x1); dropLattice(); }
                 // The body depends on the glow only in the rows still filling.
                 if (p !== bp || (g6 !== bGlow && filled < GLOW_TOP - 2)) {
-                    if (hold && !held && bp >= 0) held = true;
+                    if (hold && !held && bp >= 0 && bodyOn) held = true;   // a hidden body is drawn at once when it shows
                     else { held = false; bp = p; bGlow = g6; drawBody(x0, lineY, p, g6); }
                 }
             }
@@ -803,6 +972,67 @@ export function createGateway(make, { E = SCENERY.ending, L = SCENERY.lintel, M 
             for (const P of [inner, wide]) for (const g of P.rows) g?.destroy();
         }
     };
+}
+
+/**
+ * Near-black water welling up over the sinking gate between x0 and x1, s 0..1 through the sink: a ragged mound whose
+ * crest is hw * sin(pi s)^0.7 above the line (highest over the middle, low at the ends), foam along its edge, a few wet
+ * glints. Under it, the slick: solid near-black rows on the sea, `slick` 0..1 of its width (no dither: nothing hatched).
+ */
+export function drawSinkWater(g, x0, x1, lineY, s, hw, t, { reduced = false, slick = 1, mid = (x0 + x1) / 2 } = {}) {
+    const S = SCENERY.sea, E = SCENERY.ending, ph = reduced ? 0 : Math.floor(t / 110);
+    if (slick > 0) {
+        const half = Math.max(0, (x1 - x0) / 2 * slick);
+        g.fillStyle(E.water, 1);
+        for (let r = 0; r < 3; r++) {   // three 2-px rows, a little shorter each, ragged ends
+            const cut = 2 * Math.floor(hash(r, 70) * 6) + 6 * r;
+            const a = even(mid - half + cut), b = even(mid + half - cut - 2 * Math.floor(hash(r, 71) * 6));
+            if (b > a) g.fillRect(a, lineY + 2 * r, b - a, 2);
+        }
+    }
+    const crest = hw * Math.sin(Math.PI * Math.max(0, Math.min(1, s))) ** 0.7;
+    if (crest < 2) return;
+    // A swell over the gate: its top rolls (two slow waves), foam breaks along it, spray is thrown off the crest.
+    const half = (x1 - x0) / 2, c = (x0 + x1) / 2, w = reduced ? 0 : t / 260;
+    for (let x = even(x0); x < x1; x += 4) {
+        const d = Math.min(1, Math.abs(x + 2 - c) / half);
+        const roll = 2.5 * Math.sin(x / 23 + w) + 1.5 * Math.sin(x / 9 - w * 1.7);
+        const h = even(crest * (1 - d * d) ** 1.3 + roll * Math.min(1, crest / 16));
+        if (h < 2) continue;
+        g.fillStyle(E.water, 1); g.fillRect(x, lineY - h, 4, h);
+        // A dim crest line inside the swell now and then, so it reads as water.
+        if (h > 12 && hash(x >> 3, 73) > 0.7) { g.fillStyle(S.crest, 1); g.fillRect(x, lineY - h + 4 + even(hash(x >> 3, 79) * (h - 10)), 4, 2); }
+        // The foam along its edge: nearly unbroken, lit where it curls over.
+        const f = hash(x >> 2, 74 + (reduced ? 0 : Math.floor(t / 160) & 3));
+        if (f > 0.12) { g.fillStyle(f > 0.6 ? S.foam : S.foamDim, 1); g.fillRect(x, lineY - h - 2, 4, 2); }
+        if (f > 0.8) { g.fillStyle(S.foamDim, 1); g.fillRect(x + 2 * (f > 0.9 ? 1 : 0), lineY - h, 2, 2); }
+        if (s < 0.75 && hash(x >> 2, 75) > 0.86) {   // spray off the crest while the stone is going down
+            const up = 4 + 2 * Math.floor(hash(x >> 2, 76 + (reduced ? 0 : Math.floor(t / 90) & 3)) * 5);
+            g.fillStyle(S.foam, 0.9); g.fillRect(x + 2 * (hash(x, 77) > 0.5 ? 1 : 0), lineY - h - 2 - up, 2, 2);
+        }
+    }
+}
+
+/**
+ * A few green bubbles coming up where he went down, q 0..1 through the settle: each shows as a small cell on the
+ * water, swells, then pops to a broken ring and is gone.
+ */
+export function drawBubbles(g, x, lineY, q, { reduced = false, n = 7, M = SCENERY.mist } = {}) {
+    if (q <= 0 || q >= 1) return;
+    for (let i = 0; i < n; i++) {
+        const at = 0.7 * hash(i, 80), life = 0.3, u = (q - at) / life;
+        if (u < 0 || u >= 1) continue;
+        const bx = even(x + (hash(i, 81) - 0.5) * 200), by = even(lineY + 2 * Math.floor(hash(i, 82) * 3));
+        if (u < 0.7 || reduced) {   // under reduced motion a bubble is never caught popping
+            const r = u < 0.3 ? 4 : 6;
+            g.fillStyle(M.dim, 1); g.fillRect(bx - r / 2, by - r, r, r);
+            g.fillStyle(M.colour, 1); g.fillRect(bx - r / 2 + 2, by - r, r - 2, r - 2);
+            g.fillStyle(M.lit, 1); g.fillRect(bx - r / 2 + 2, by - r, 2, 2);
+        } else {   // the pop: a broken ring of lit drops
+            g.fillStyle(M.lit, 0.9);
+            g.fillRect(bx - 6, by - 4, 2, 2); g.fillRect(bx + 4, by - 4, 2, 2); g.fillRect(bx - 2, by - 8, 2, 2); g.fillRect(bx, by, 2, 2);
+        }
+    }
 }
 
 /**

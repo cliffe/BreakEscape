@@ -14,8 +14,13 @@
  * the largest whole number that fits). Missing textures fall back to flat shapes.
  */
 import { glimpseDepth } from './glimpse.js';
-import { SCENERY, framingOffset, recoilLift, smooth, hash, drawWorld, drawPillar, drawLintel, maskWingTops, drawFoam, drawSky, drawSeaSpecks,
-    stillK, cutX, halfAt, halfCrop, ichorAt, mistAt, drawMist, dustAt, createGateway, drawFoamRing, worldEdges } from './cthulhu-scenery.js';
+import { BEAT3, SCENERY, framingLine, framingOffset, recoilLift, smooth, hash, drawWorld, drawPillar, drawLintel, maskWingTops, drawFoam, drawSky, drawSeaSpecks,
+    stillK, cutX, halfAt, halfCrop, ichorAt, mistAt, drawMist, dustAt, createGateway, drawFoamRing, drawSinkWater, drawBubbles, worldEdges, endingLine, isShortView } from './cthulhu-scenery.js';
+
+// The rise: picture x runs of his wings' flat top edge, and the two claws hanging from it (x 140-184, 496-542, rows
+// 0-27), masked whole so nothing floats once the edge is torn.
+const RISE_WING_SPANS = [[0, 186], [494, 688]];
+const RISE_CLAWS = [[138, 186, 30], [494, 544, 30]];
 
 export const PICTURE = Object.freeze({
     w: 688, h: 384,
@@ -63,6 +68,118 @@ function reducedMotionNow() {
     try { return window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true; } catch (e) { return false; }
 }
 
+/** A landed slam's limb (ms after the slam): down by dropMs, lies to lieTo, dragged back over the rail by dragTo. */
+const IMPACT = Object.freeze({ dropMs: 90, lieTo: 400, dragTo: 700, goneMs: 700 });
+
+// ---- the slam's limb: one tentacle, drawn on the 2 px grid -----------------------------------------------------------
+// Poses are control points in the slam's own frame: u along the arm (rail -> mark, inboard is +), v down the screen,
+// the mark at 0,0. A Catmull-Rom spline through them, resampled every 2 px, gives the centre line; the half-width
+// tapers from the base (in the sea) to the tip. Later parts of the limb lie over earlier ones (the curled tip over the
+// arm), and the inner edge of the curl carries the suckers.
+
+/** The tentacle's control points lying on the deck: base in the sea, over the rail, a lazy S, a hook round the mark. */
+export function lyingPose(L) {
+    const span = Math.max(0, L - 30), a = Math.min(1, span / 90);
+    return [[-L - 44, 20], [-L - 18, 12], [-L + 4, 6], [-L + 6 + span * 0.3, -10 * a], [-L + 6 + span * 0.68, 18 * a], [-30, 14],
+        [-6, 14], [12, 11], [21, -1], [13, -14], [-4, -16], [-16, -14], [-24, -19], [-24, -27], [-18, -29]];
+}
+
+/** Reared up over the rail, h px high (the tip curling over towards the deck); same number of points as lyingPose. */
+export function raisedPose(L, h) {
+    const k = h / 96, x = -L;
+    return [[x - 40, 18], [x - 22, 12], [x - 10, 0], [x - 6, -20 * k], [x - 2, -42 * k], [x + 4, -62 * k],
+        [x + 12, -80 * k], [x + 24, -92 * k], [x + 38, -94 * k], [x + 46, -86 * k], [x + 44, -74 * k], [x + 36, -70 * k], [x + 32, -76 * k], [x + 36, -80 * k], [x + 38, -76 * k]];
+}
+
+export function lerpPose(a, b, p) { return a.map(([u, v], i) => [u + (b[i][0] - u) * p, v + (b[i][1] - v) * p]); }
+
+/**
+ * Samples every ~2 px along the spline: { u, v, tu, tv, r, s } (unit tangent, half-width, arc from the base).
+ * retract 0..1 pulls the tip back along its own path (the limb slides back into the sea), re-tapering the new end.
+ */
+export function tentacleSamples(pts, { rBase = 22, rTip = 2, taper = 150, retract = 0, widthK = 1 } = {}) {
+    const poly = [];
+    const P = (i) => pts[Math.max(0, Math.min(pts.length - 1, i))];
+    for (let i = 0; i < pts.length - 1; i++) {
+        const [p0, p1, p2, p3] = [P(i - 1), P(i), P(i + 1), P(i + 2)];
+        for (let j = 0; j < 12; j++) {
+            const t = j / 12, t2 = t * t, t3 = t2 * t;
+            const f = (k) => 0.5 * ((2 * p1[k]) + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3);
+            poly.push([f(0), f(1)]);
+        }
+    }
+    poly.push(pts[pts.length - 1]);
+    const out = [];
+    let s = 0, next = 0;
+    for (let i = 1; i < poly.length; i++) {
+        const [a, b] = [poly[i - 1], poly[i]], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (len < 1e-6) continue;
+        while (next <= s + len) {
+            const t = (next - s) / len;
+            out.push({ u: a[0] + (b[0] - a[0]) * t, v: a[1] + (b[1] - a[1]) * t, tu: (b[0] - a[0]) / len, tv: (b[1] - a[1]) / len, s: next });
+            next += 2;
+        }
+        s += len;
+    }
+    const total = s * (1 - Math.max(0, Math.min(1, retract)));
+    const kept = out.filter((p) => p.s <= total);
+    for (const p of kept) {
+        const dTip = total - p.s;
+        p.r = widthK * (rTip + (rBase - rTip) * Math.pow(Math.min(1, dTip / taper), 0.8) * (1 - 0.18 * Math.min(1, p.s / Math.max(1, s * 0.5))));
+    }
+    return kept;
+}
+
+/**
+ * Rasterises samples onto the 2 px grid. Returns { u0, v0, cols, rows, owner, inner, side } (typed arrays per cell):
+ * owner the top sample's index (-1 none), inner 1 inside the body (0 the 2 px outline), side the cell's offset across
+ * the limb, -1 (outer, the back) .. 1 (the curl's inner edge, the suckers).
+ */
+export function rasterTentacle(samples, { window: K = 8, outline = 2 } = {}) {
+    if (!samples.length) return null;
+    let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
+    for (const p of samples) { a = Math.min(a, p.u - p.r); b = Math.min(b, p.v - p.r); c = Math.max(c, p.u + p.r); d = Math.max(d, p.v + p.r); }
+    const u0 = Math.floor((a - outline) / 2) * 2 - 2, v0 = Math.floor((b - outline) / 2) * 2 - 2;
+    const cols = Math.ceil((c + outline - u0) / 2) + 2, rows = Math.ceil((d + outline - v0) / 2) + 2;
+    const n = cols * rows, topO = new Int32Array(n).fill(-1), topI = new Int32Array(n).fill(-1);
+    samples.forEach((p, i) => {
+        const ro = p.r + outline;
+        const ca = Math.max(0, Math.floor((p.u - ro - u0) / 2)), cb = Math.min(cols - 1, Math.ceil((p.u + ro - u0) / 2));
+        const ra = Math.max(0, Math.floor((p.v - ro - v0) / 2)), rb = Math.min(rows - 1, Math.ceil((p.v + ro - v0) / 2));
+        for (let y = ra; y <= rb; y++) for (let x = ca; x <= cb; x++) {
+            const du = u0 + x * 2 + 1 - p.u, dv = v0 + y * 2 + 1 - p.v, q = du * du + dv * dv;
+            if (q < ro * ro) topO[y * cols + x] = i;
+            if (q < p.r * p.r) topI[y * cols + x] = i;
+        }
+    });
+    const owner = new Int32Array(n).fill(-1), inner = new Uint8Array(n), side = new Float32Array(n);
+    for (let j = 0; j < n; j++) {
+        if (topO[j] < 0) continue;
+        const i = topI[j] >= 0 && topO[j] - topI[j] <= K ? topI[j] : topO[j];
+        owner[j] = i; inner[j] = topI[j] === i ? 1 : 0;
+        const p = samples[i], du = u0 + (j % cols) * 2 + 1 - p.u, dv = v0 + Math.floor(j / cols) * 2 + 1 - p.v;
+        side[j] = Math.max(-1, Math.min(1, (du * p.tv - dv * p.tu) / Math.max(1, p.r)));   // + to the left of travel
+    }
+    return { u0, v0, cols, rows, owner, inner, side };
+}
+
+/** Row runs of one colour per cell: [v, u, width, key] in the slam's frame; colourOf(j) gives a key or null. */
+export function rasterRuns(R, colourOf) {
+    const out = [];
+    if (!R) return out;
+    for (let y = 0; y < R.rows; y++) {
+        let start = -1, key = null;
+        for (let x = 0; x <= R.cols; x++) {
+            const k = x < R.cols ? colourOf(y * R.cols + x) : null;
+            if (k !== key) {
+                if (key !== null) out.push([R.v0 + y * 2, R.u0 + start * 2, (x - start) * 2, key]);
+                start = x; key = k;
+            }
+        }
+    }
+    return out;
+}
+
 export function createCthulhuView(scene, cfg, opts = {}) {
     const reduced = opts.reducedMotion ?? reducedMotionNow();
     const C = PICTURE.colours;
@@ -75,6 +192,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
     let recoilAt = -1, hitFlashAt = -1, runningUp = false, beatN = 0, beatAt = 0, endAt = -1;
     const slams = new Map();   // slam -> { at, g }
     let horns = [];            // { x, y, at }
+    let impacts = [];          // { s, at }: a landed slam's limb, drawn for IMPACT.goneMs
     let riseLayer = null;
 
     const d0 = depth();
@@ -95,12 +213,15 @@ export function createCthulhuView(scene, cfg, opts = {}) {
     const g = scene.add.graphics().setDepth(d0 + 0.0001);
     const bits = scene.add.graphics().setDepth(d0 + 0.00018);   // over the floating chunk: its wet rim and torn end     // ichor, eyes (flat), foam, torrent, spray, mist
     // The pillars, over the picture's cut wing edges: a Graphics a half, moved as the gate closes and sinks.
-    const stone = [-1, 1].map((side) => ({ side, g: scene.add.graphics().setDepth(d0 + 0.0002), inner: null, reach: 0 }));
-    // Cuts the sinking gate off at the waterline.
+    // From the shut on, a half is drawn short (`short` px: the rows on screen and a ruined crown) so it sinks out of
+    // sight in that distance; short 0 is the whole pillar.
+    const stone = [-1, 1].map((side) => ({ side, g: scene.add.graphics().setDepth(d0 + 0.0002), inner: null, reach: 0, short: 0 }));
+    // Cuts the sinking gate off at the waterline (only while it sinks, and only while shown).
     const sinkShape = scene.make?.graphics?.({ add: false }) ?? null;
     const sinkMask = sinkShape?.createGeometryMask?.() ?? null;
     let sunk = false, turn = 0;
     const deck = scene.add.graphics().setDepth(d0 + 0.0003);  // shadows and tips on the deck (under people)
+    const limb = scene.add.graphics().setDepth(d0 + 0.0004);  // a landed slam's limb, put over the player as drawn
     const fog = scene.add.graphics().setDepth(d0 + 0.00029);  // the ending's fog, under them; kept between updates
 
     const now = () => (typeof opts.now === 'function' ? opts.now() : scene.time?.now ?? Date.now());
@@ -111,7 +232,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
     // setVisible(false), destroy(), and (eased) once the ending's last beat is over.
     const F = SCENERY.framing;
     let saved = null;                    // { x, y } the follow offset before the fight
-    let camFrom = 0, camAt = 0, camTo = null, camBase = null, camLast = null;
+    let camFrom = 0, camAt = 0, camTo = null, camBase = null, camLast = null, camModeLast = null, camEaseMs = F.easeMs;
     const cam = () => scene.cameras?.main;
     const metrics = () => {
         try { const m = opts.viewMetrics?.(); if (m?.viewH > 0) return m; } catch (e) { /* the camera's own */ }
@@ -120,7 +241,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
     };
     // The ending's own clock: beats 1-3 run from endAt. The controller's beat() calls keep it in step; a first beat(3)
     // with no beat before it (a reload in or after the ending) replays all three from the start.
-    const beatsMs = () => cfg.ms?.beats ?? [2500, 3000, 3500];
+    const beatsMs = () => cfg.ms?.beats ?? [2500, 3000, 5000];
     /** { n: 1|2|3, k: 0..1 } inside the ending, { n: 4 } once it is over (calm), null before it. */
     const ending = () => {
         if (beatN === 0 || endAt < 0) return state === 'down' ? { n: 4, k: 1 } : null;
@@ -130,35 +251,68 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         return { n: 4, k: 1 };
     };
     const endingOver = () => state === 'down' && ending()?.n === 4;
-    const baseTarget = () => {
-        if (endingOver()) return saved.y;
-        const m = metrics();
-        return framingOffset({ viewH: m.viewH, hudPx: m.hudPx, touch, highRows: cfg.heights?.high ?? 310, waterlineY: cfg.waterlineY ?? 24 }).offsetY;
+    /** 'fight', 'end' (the ending's beats, and its last frame until the controller says down) or 'calm' (over). */
+    const camMode = () => (endingOver() ? 'calm' : (ending()?.n ?? 0) >= 1 ? 'end' : 'fight');
+    const framingOpts = (m, end) => ({ viewH: m.viewH, hudPx: m.hudPx, touch, highRows: cfg.heights?.high ?? 310, waterlineY: cfg.waterlineY ?? 24, ending: end });
+    const baseTarget = (mode) => {
+        if (mode === 'calm') return saved.y;
+        return framingOffset(framingOpts(metrics(), mode === 'end')).offsetY;
     };
     const lift = () => (state === 'recoil' && !reduced
         ? recoilLift(now() - recoilAt, cfg.ms?.recoil ?? 3000, cfg.camera?.recoilLookUpPx ?? 60, cfg.camera?.recoilEaseMs ?? 600) : 0);
     const setOffset = (x, y) => { try { cam()?.setFollowOffset?.(x, y); } catch (e) { /* none */ } };
-    /** Called every frame while shown: eases to a new resting offset, adds the recoil's look-up (eased already). */
+    /** The player (opts.player): y from the wheel and feet below y (world px), or null (no player: no clamp). */
+    const walker = () => {
+        let p = null;
+        try { p = opts.player?.(); } catch (e) { /* none */ }
+        if (!p || !Number.isFinite(p.y)) return null;
+        const feet = Number.isFinite(p.body?.bottom) ? p.body.bottom - p.y : F.feetBelowPx;
+        return { dy: p.y - (origin().y + F.wheelPlayerY), feet };
+    };
+    /**
+     * Called every frame while shown: eases to a new resting offset (the framing at the wheel), adds the recoil's
+     * look-up (eased already). Then the walk rule: the view never scrolls higher than it does at the wheel (walking
+     * toward the bow moves the player up the screen, the view stays), and walking down it stays put until the
+     * player's feet would come within feetClearPx of the bottom HUD (on a short view: shortFeetBottomPx of the bottom
+     * edge, as the tray is moved out of their column), then follows; the player is never under the HUD (that also
+     * caps the look-up). The ending eases (endEaseMs) to its own larger framing with no HUD cap: the view stays put
+     * as the player walks, and follows only once the player would go below the bottom edge. The calm view eases back
+     * to the old offset. A change of mode eases from where the view is now, walk offset and look-up included, so
+     * nothing snaps. Phaser's follow: player's screen y = viewH / 2 + offset y.
+     */
     const frame = () => {
         if (!saved) return;
-        const base = baseTarget();
-        if (base !== camTo) { camFrom = camBase ?? saved.y; camAt = now(); camTo = base; }
-        const k = F.easeMs > 0 ? smooth((now() - camAt) / F.easeMs) : 1;
+        const mode = camMode();
+        const w = mode === 'calm' ? null : walker();
+        const base = baseTarget(mode);
+        if (base !== camTo || mode !== camModeLast) {
+            camFrom = mode !== camModeLast && camLast !== null ? camLast - (mode === 'end' && w ? w.dy : 0) : camBase ?? saved.y;
+            camAt = now(); camTo = base; camEaseMs = mode === 'fight' ? F.easeMs : F.endEaseMs; camModeLast = mode;
+        }
+        const k = camEaseMs > 0 ? smooth((now() - camAt) / camEaseMs) : 1;
         camBase = Math.round(camFrom + (camTo - camFrom) * k);
-        const y = camBase + lift();
+        let y = camBase + lift();
+        const m = w ? metrics() : null;
+        if (w && mode === 'fight') {
+            const bottom = isShortView(m.viewH) ? F.shortFeetBottomPx : m.hudPx + F.feetClearPx;
+            const cap = Math.floor(m.viewH / 2 - bottom - w.feet);
+            y = Math.min(Math.min(camBase, cap) + w.dy + lift(), cap);   // + dy: the view itself stays put
+        } else if (w && mode === 'end') {
+            y = Math.min(camBase + w.dy, Math.floor(m.viewH / 2 - F.endPlayerBottomPx));
+        }
         if (y !== camLast) { camLast = y; setOffset(saved.x, y); }
     };
     const frameOn = () => {
         if (saved) return;
         const fo = cam()?.followOffset;
         saved = { x: fo?.x ?? 0, y: fo?.y ?? 0 };
-        camTo = null; camBase = null; camLast = null;
+        camTo = null; camBase = null; camLast = null; camModeLast = null;
         frame();
     };
     const frameOff = () => {
         if (!saved) return;
         setOffset(saved.x, saved.y);
-        saved = null; camTo = null; camBase = null; camLast = null;
+        saved = null; camTo = null; camBase = null; camLast = null; camModeLast = null;
     };
 
     /** The gate pillars' inner edges (world px): they cover his picture's cut edges. */
@@ -170,11 +324,12 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         return { viewW: c?.worldView?.width || (c?.width ?? 844) / zoom, viewH: c?.worldView?.height || (c?.height ?? 390) / zoom };
     };
     /** One half of the gate, drawn at rest height with its inner edge at `inner`: pillar and lintel stub. */
-    const drawHalf = (h, inner, reach, cx, lineY) => {
+    const drawHalf = (h, inner, reach, cx, lineY, short = 0) => {
         const [gL, gR] = gate(cx), left = h.side < 0;
-        h.inner = inner; h.reach = reach;
+        h.inner = inner; h.reach = reach; h.short = short;
         h.g.clear();
-        drawPillar(h.g, { innerX: inner, baseY: lineY, side: h.side, width: SCENERY.pillar.width + (left ? inner - gL : gR - inner), seed: left ? 0 : 17 });
+        drawPillar(h.g, { innerX: inner, baseY: lineY, side: h.side, width: SCENERY.pillar.width + (left ? inner - gL : gR - inner), seed: left ? 0 : 17,
+            ...(short ? { height: short, look: SCENERY.pillar.height } : {}) });
         drawLintel(h.g, { innerX: inner, baseY: lineY, side: h.side, seed: left ? 3 : 29, reachMax: reach });
     };
     /**
@@ -183,17 +338,29 @@ export function createCthulhuView(scene, cfg, opts = {}) {
      * the gate is gone. While the gate closes one half a frame is redrawn (its blocks change at the outer end); the
      * other is moved to its inner edge and redrawn the next frame.
      */
-    const drawScenery = (o, cx, lineY, { iL, iR, sink = 0, gone = false }) => {
+    const drawScenery = (o, cx, lineY, { iL, iR, sink = 0, gone = false, short = 0 }) => {
         world.setVisible(visible);
         for (const h of stone) h.g.setVisible(visible && !gone);
+        // The mask is on only while the shown gate is part sunk: hidden, gone or whole, nothing is left masked.
+        const masked = visible && !gone && sink > 0;
+        if (sinkMask && masked !== sunk) {
+            sunk = masked;
+            for (const h of stone) { if (sunk) h.g.setMask(sinkMask); else h.g.clearMask(); }
+        }
+        if (gone) {   // under: nothing kept, so a replay or a return draws the gate whole and in place
+            for (const h of stone) if (h.inner !== null) { h.g.clear(); h.g.setPosition(0, 0); h.inner = null; h.short = 0; }
+        }
         if (!visible) return;
         const m = room()?.map, rw = m?.widthInPixels ?? 512, rh = m?.heightInPixels ?? 320;
         const { viewW, viewH } = viewSize();
         const edges = worldEdges({ lineY, rx: o.x, ry: o.y, rw, rh, viewW, viewH });
-        const wk = `${o.x},${o.y},${cx},${lineY},${edges.L},${edges.R},${edges.T},${edges.B}`;
+        // The other rooms as they are now (a room loads when it is near): the world is never painted over one below.
+        const rooms = Object.entries(window.rooms || {}).filter(([id, r]) => id !== cfg.room && r?.position && r?.map?.widthInPixels > 0)
+            .map(([, r]) => ({ x: r.position.x, y: r.position.y, w: r.map.widthInPixels, h: r.map.heightInPixels || 0 }));
+        const wk = `${o.x},${o.y},${cx},${lineY},${edges.L},${edges.R},${edges.T},${edges.B},${rooms.map((r) => `${r.x}:${r.y}:${r.w}:${r.h}`).join(';')}`;
         if (wk !== worldKey) {
             worldKey = wk; world.clear();
-            drawWorld(world, { cx, lineY, rx: o.x, ry: o.y, rw, rh, viewW, viewH });
+            drawWorld(world, { cx, lineY, rx: o.x, ry: o.y, rw, rh, viewW, viewH, rooms });
         }
         if (gone) return;
         const sk = `${cx},${lineY}`;
@@ -207,16 +374,13 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         for (let j = 0; j < 2; j++) {
             const i = (turn + j) % 2, h = stone[i], inner = i ? iR : iL;
             // A half never drawn, or far from where it was drawn (a cut, or the ending starting over), can't wait.
-            const must = h.inner === null || Math.abs(inner - h.inner) > 96;   // 96: past two frames of closing, even at 20 fps
-            if ((h.inner !== inner || h.reach !== reach) && (must || !spent)) {
-                drawHalf(h, inner, reach, cx, lineY);
+            // The short pillar shows the same rows on screen, so it may wait a frame, but not once the gate sinks.
+            const must = h.inner === null || Math.abs(inner - h.inner) > 96 || (sink > 0 && h.short !== short);   // 96: past two frames of closing, even at 20 fps
+            if ((h.inner !== inner || h.reach !== reach || h.short !== short) && (must || !spent)) {
+                drawHalf(h, inner, reach, cx, lineY, short);
                 if (!must) { spent = true; turn = 1 - i; }
             }
             h.g.setPosition(inner - h.inner, sink);
-        }
-        if (sinkMask && (sink > 0) !== sunk) {
-            sunk = sink > 0;
-            for (const h of stone) { if (sunk) h.g.setMask(sinkMask); else h.g.clearMask(); }
         }
     };
     /** A thin stream of ichor from (x, y0) to y1 that wanders a pixel pair, breaks up near its end, with a lit drop crawling down. */
@@ -291,7 +455,8 @@ export function createCthulhuView(scene, cfg, opts = {}) {
     };
     const hideStrips = () => { if (strips) for (const s of strips) s.img.setVisible(false); };
     // Shakes, once each at their point in a beat (none under reduced motion): [beat, k, ms, intensity].
-    const CUES = [[1, 0.1, 260, 0.006], [2, 0.05, 700, 0.003], [3, 0.32, 500, 0.004], [3, 0.6, 300, 0.006], [3, 0.64, 900, 0.003]];
+    // Beat 3 (5 s): the pillars start to grind (1120 ms), shut (2100 ms), start to sink (2600 ms).
+    const CUES = [[1, 0.1, 260, 0.006], [2, 0.05, 700, 0.003], [3, 0.224, 500, 0.004], [3, 0.42, 300, 0.006], [3, 0.52, 900, 0.003]];
     let cuesFor = -1, cuesDone = new Set();
     const cues = (n, k) => {
         if (endAt !== cuesFor) { cuesFor = endAt; cuesDone = new Set(); }
@@ -402,21 +567,40 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         drawFoam(g, gL, gR, lineY, t, { reduced, alpha: 0.6 });
         chips(k, gL, gR, lineY);
     };
+    /** Rows of the view above the waterline: the short gate is these, a shake's worth, and its crown. */
+    const rowsAbove = (lineY) => {
+        const m = metrics();
+        let r = endingLine(framingOpts(m, true));
+        const wv = cam()?.worldView;
+        if (wv?.height > 0) r = Math.max(r, lineY - wv.y);
+        return r;
+    };
+    let shortH = 0, waterH = 0;   // fixed at the shut for the rest of the beat
     /**
-     * Beat 3: he re-forms in the gateway out of the mist, low, the eye first; the pillars grind shut on the eye, the
-     * shut gate sinks under black water, one ring of foam. Returns the gate for drawScenery.
+     * Beat 3 (5 s): he re-forms in the gateway out of the mist, low, the eye first; the pillars grind shut on the eye
+     * (by 2100 ms); the shut gate stands (to 2600); it sinks (to 4100) while near-black water wells up over it; then the
+     * settle: foam closing, a few green bubbles, the slick shrinking, calm. Returns the gate for drawScenery.
      */
     const drawBeat3 = (k, cx, lineY, left, sr, t) => {
         const [gL, gR] = gate(cx);
         const mx = left + E.eyeX;
-        const ck = smooth((k - 0.3) / 0.3);   // he holds, formed, for a moment first
+        const T = k * BEAT3.ms, ko = T / 3500;   // up to the shut, the times the 3.5 s beat had (ko)
+        const ck = smooth((ko - 0.3) / 0.3);   // he holds, formed, for a moment first
         const iL = Math.round((gL + (mx - gL) * ck) / 2) * 2, iR = Math.max(iL, Math.round((gR - (gR - mx) * ck) / 2) * 2);
-        const st = Math.max(0, (k - 0.62) / 0.24), sink = Math.round(E.sinkPx * Math.min(1, st) ** 2 / 2) * 2;
-        const gone = k >= 0.86;
         const shut = iR - iL <= 0;
+        if (!shut) { shortH = 0; waterH = 0; }
+        else if (!shortH) {
+            const r = rowsAbove(lineY), h = Math.round((r + 8) / 2) * 2 + E.crownPx;
+            shortH = h < SCENERY.pillar.height ? h : -1;
+            waterH = Math.round(Math.min(56, 0.35 * r) / 2) * 2;
+        }
+        const short = shortH > 0 ? shortH : 0;
+        const sp = Math.max(0, Math.min(1, (T - BEAT3.sink) / (BEAT3.gone - BEAT3.sink)));
+        const sink = Math.round((short || SCENERY.pillar.height) * sp ** 1.4 / 2) * 2;   // the crown goes under at 4100
+        const gone = T >= BEAT3.gone;
         // He is drawn with the main layers, cropped at the reform height; the stone (over him) closes across him.
         const top = lineY - E.reform;
-        const aEye = smooth(k / 0.06), aBody = smooth((k - 0.1) / 0.16);
+        const aEye = smooth(ko / 0.06), aBody = smooth((ko - 0.1) / 0.16);
         for (const [key, img] of Object.entries(layers)) {
             const on = visible && !shut && (key === 'base' || key === 'eye_right');
             img.setVisible(on);
@@ -424,10 +608,10 @@ export function createCthulhuView(scene, cfg, opts = {}) {
             img.setPosition(left, top); img.setCrop(0, 0, PICTURE.w, E.reform);
             img.setAlpha(key === 'eye_right' ? aEye : aBody);
         }
-        if (!visible) { vault.hide(); return { iL, iR, sink, gone }; }
+        if (!visible) { vault.hide(); return { iL, iR, sink, gone, short }; }
         if (shut) vault.gate(gL, gR, lineY, 0, { level: 0 });
         else {
-            vault.gate(gL, gR, lineY, 1, { glow: 0.75 * (1 - smooth(k / 0.3)) });
+            vault.gate(gL, gR, lineY, 1, { glow: 0.75 * (1 - smooth(ko / 0.3)) });
             if (aEye > 0) {   // his own eye (the eye_right layer) shows first in the black, with a small dim glow round it
                 const e = PICTURE.eyeRight, x0 = left + e.x - 4, y0 = top + e.y - 4, x1 = left + e.x + e.w + 4, y1 = top + e.y + e.h + 4;
                 g.fillStyle(C.eye, 0.16 * aEye * (1 - 0.5 * aBody));
@@ -436,24 +620,34 @@ export function createCthulhuView(scene, cfg, opts = {}) {
                     if (edge && ((x + y) >> 1) & 1 && y < lineY - 2) g.fillRect(x, y, 2, 2);
                 }
             }
+            // He goes to sleep: the lid comes slowly down over his eye (700 ms), shut just before the gate is.
+            const lid = smooth(Math.max(0, Math.min(1, (T - (BEAT3.shut - 850)) / 700)));
+            if (lid > 0 && aEye > 0) {
+                const e = PICTURE.eyeRight, ecx = left + e.x + e.w / 2, ey = top + e.y - 2, eh = e.h + 4, rx = e.w / 2 + 2;
+                const hwAt = (y) => { const v = (y + 1 - eh / 2) / (eh / 2); return Math.round(rx * Math.sqrt(Math.max(0, 1 - v * v)) / 2) * 2 + 2; };
+                const rowsDown = Math.round(eh * lid / 2) * 2;
+                for (let y = 0; y < rowsDown && ey + y < lineY - 2; y += 2) {
+                    const hw = hwAt(y);
+                    g.fillStyle(y < 4 ? 0x323e39 : 0x232b29, aEye); g.fillRect(Math.round(ecx - hw), ey + y, hw * 2, 2);
+                }
+                if (rowsDown > 0 && rowsDown < eh && ey + rowsDown < lineY - 2) { const hw = hwAt(rowsDown); g.fillStyle(0x13110f, aEye); g.fillRect(Math.round(ecx - hw), ey + rowsDown, hw * 2, 2); }   // the lid's edge
+                else if (rowsDown >= eh) { g.fillStyle(0x13110f, aEye); g.fillRect(Math.round(ecx - rx), ey + Math.round(eh / 2 / 2) * 2, rx * 2, 2); }   // shut: a dark line where it closed
+            }
             drawFoam(g, iL, iR, lineY, t, { reduced, alpha: 0.8 });
         }
-        // Black water where the stone goes down, clearing once it is under.
-        const W = SCENERY.pillar.width;
-        const water = k < 0.62 ? 0 : gone ? Math.max(0, 1 - (k - 0.86) / 0.12) : 1;
-        vault.pool(gL - W, gR + W, lineY, water);
-        if (sink > 0 && !gone) {   // spray thrown up along the line while it sinks
-            for (let i = 0; i < 40; i++) {
-                const x = Math.round((gL - W + hash(i, 96) * (gR - gL + 2 * W)) / 2) * 2;
-                const hgt = 2 + 2 * Math.floor(hash(i, 97 + (reduced ? 0 : Math.floor(t / 90) % 4)) * 6);
-                g.fillStyle(hash(i, 98) > 0.5 ? SCENERY.sea.foam : SCENERY.sea.foamDim, 0.9);
-                g.fillRect(x, lineY - hgt, 2, 2);
-            }
+        // Near-black water wells up over the stone as it sinks, and lies on the sea as a slick that shrinks to where he
+        // went down; the old dithered pool stays off (nothing hatched under the line).
+        const W = SCENERY.pillar.width, wx0 = gL - W - 24, wx1 = gR + W + 24, q = Math.max(0, (T - BEAT3.gone) / (BEAT3.ms - BEAT3.gone));
+        vault.pool(gL - W, gR + W, lineY, 0);
+        if (sp > 0 && q < 1) {
+            const sq = smooth(q), mid = (wx0 + wx1) / 2 + (mx - (wx0 + wx1) / 2) * sq;
+            drawSinkWater(deck, wx0, wx1, lineY, sp, waterH, t, { reduced, slick: 1 - sq, mid });
         }
-        drawFoamRing(g, mx, lineY, (k - 0.84) / 0.16, { reduced });
-        puffs(3, k, cx, lineY, sr);
-        if (k > 0.3 && k < 0.7) chips((k - 0.3) / 0.4, iL, iR, lineY);
-        return { iL, iR, sink, gone };
+        drawFoamRing(deck, mx, lineY, (T - 3900) / 1100, { reduced });
+        drawBubbles(deck, mx, lineY, q, { reduced });
+        puffs(3, Math.min(1, ko), cx, lineY, sr);
+        if (ko > 0.3 && ko < 0.7) chips((ko - 0.3) / 0.4, iL, iR, lineY);
+        return { iL, iR, sink, gone, short };
     };
 
     const draw = () => {
@@ -483,18 +677,154 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         if (!reduced && hitFlashAt >= 0 && t - hitFlashAt < 120) { g.fillStyle(C.flash, 0.7); g.fillRect(cx - 400, lineY - 400, 800, 400); }
         drawScenery(o, cx, lineY, { ...gateNow, gone: n === 4 || gateNow.gone });
 
-        for (const [s, rec] of slams) {
-            const kk = Math.min(1, (t - rec.at) / (cfg.ms?.slamWarn ?? 1500));
-            const size = Math.round(32 + 32 * kk);
-            deck.fillStyle(C.shadow, 0.25 + 0.35 * kk);
-            for (let yy = -size / 2; yy < size / 2; yy += 2) for (let xx = -size / 2; xx < size / 2; xx += 2) if (((xx + yy) >> 1) & 1) deck.fillRect(s.x + xx, s.y + yy, 2, 2);
-            const tipH = reduced ? 40 : Math.round(40 * kk);   // the tip at the rail, held still under reduced motion
-            const rx = s.side === 'port' ? o.x + 24 : o.x + (room()?.map?.widthInPixels ?? 512) - 24;
-            deck.fillStyle(C.tentacle, 1);
-            deck.fillTriangle(rx - 8, s.y + 6, rx + 8, s.y + 6, rx, s.y - tipH);
-        }
+        limb.clear();
+        impacts = impacts.filter((im) => t - im.at < IMPACT.goneMs);
+        if (impacts.length || slams.size) limb.setDepth((window.player?.depth ?? d0 + 0.0004) + 1);   // over the player it lands on
+        for (const [s, rec] of slams) drawSlamWarn(s, Math.min(1, (t - rec.at) / (cfg.ms?.slamWarn ?? 1500)), o);
+        for (const im of impacts) drawImpact(im.s, t - im.at, o);
         horns = horns.filter((h) => t - h.at < 500);
-        for (const h of horns) { deck.lineStyle(2, C.foam, 1 - (t - h.at) / 500); deck.strokeCircle(h.x, h.y, 10 + (t - h.at) / 10); }
+        if (!reduced) for (const h of horns) { deck.lineStyle(2, C.foam, 1 - (t - h.at) / 500); deck.strokeCircle(h.x, h.y, 10 + (t - h.at) / 10); }
+    };
+
+    // ---- the slam: a limb's shadow reaching in from the nearer rail, then the limb itself ------------------------
+    // Hit area: the fight's square, slam.size px, centred on the mark. The mark itself is always covered; at the end of
+    // the warning and on impact the limb and its shadow cover about three quarters of the square, its corners stay bare.
+    // The arm's shadow from the rail is paler: the arm is high over the deck there and nothing lands under it.
+    const CLUB = { a: 1.6, b: 1.3 };
+    const half = () => (cfg.slam?.size ?? 64) / 2;
+    const even = (v) => Math.round(v / 2) * 2;
+    const railX = (s, o) => {
+        const P = SCENERY.rail, W = room()?.map?.widthInPixels ?? 512, y = s.y - o.y;
+        let x = P[P.length - 1][1];
+        if (y <= P[0][0]) x = P[0][1];
+        else for (let i = 1; i < P.length; i++) if (y <= P[i][0]) { const [y0, x0] = P[i - 1], [y1, x1] = P[i]; x = x0 + (x1 - x0) * (y - y0) / (y1 - y0); break; }
+        return even(s.side === 'port' ? o.x + x : o.x + W - x);
+    };
+    const ellHw = (a, b, yy) => { const v = Math.abs(yy) / b; return v >= 1 ? 0 : a * Math.sqrt(1 - v * v); };
+    const armY = (s, x) => s.y + even(6 * Math.sin((x - s.x) / 30 + (s.x % 7)));   // a slow wave along the arm
+    const T = { outline: 0x13110f, dark: 0x2b3534, body: 0x445046, lit: 0x697664, shine: 0x7a8370, sucker: 0xafb6a0 };
+    const clubSpans = (cx, cy, a, b) => {
+        const out = [];
+        cy = even(cy);
+        for (let yy = -Math.ceil(b / 2) * 2; yy < b; yy += 2) { const hw = even(ellHw(a, b, yy + 1)); if (hw > 0) out.push([cy + yy, cx - hw, cx + hw]); }
+        return out;
+    };
+
+    /** The rail-to-mark distance along the arm (at least 30: a mark right by the rail still gets an arm). */
+    const armLen = (s, o) => Math.max(30, (even(s.x) - railX(s, o)) * (s.side === 'port' ? 1 : -1));
+    const warnMs = () => cfg.ms?.slamWarn ?? 1500;
+    /**
+     * The limb's pose, ms from the start of the warning (negative: not yet; past warnMs: the impact): the tip curls up
+     * over the rail and grows, rears up over the rail in the last REAR ms, then comes down onto the mark in four held
+     * steps (two before the hit, two after it, down by IMPACT.dropMs). { pts, sucker } or null.
+     */
+    const REAR = { from: 300, top: 160, down: 100 };
+    const poseAt = (s, o, ms) => {
+        const L = armLen(s, o), W = warnMs(), lie = lyingPose(L);
+        if (reduced) return ms < W ? { pts: raisedPose(L, 60), sucker: -1 } : { pts: lie, sucker: 1 };
+        if (ms < W - REAR.from) return { pts: raisedPose(L, 30 + 22 * Math.max(0, ms) / (W - REAR.from)), sucker: -1 };
+        if (ms < W - REAR.top) return { pts: raisedPose(L, 52 + 48 * smooth((ms - (W - REAR.from)) / (REAR.from - REAR.top))), sucker: -1 };
+        if (ms < W - REAR.down) return { pts: raisedPose(L, 100), sucker: -1 };
+        const steps = [W - REAR.down, W - REAR.down / 2, W, W + IMPACT.dropMs / 2, W + IMPACT.dropMs];
+        const p = [0.22, 0.48, 0.74, 0.92, 1][steps.filter((x) => ms >= x).length - 1];
+        return { pts: p >= 1 ? lie : lerpPose(raisedPose(L, 100), lie, p), sucker: p >= 0.48 ? 1 : -1 };
+    };
+    const TK = { o: T.outline, d: T.dark, b: T.body, l: T.lit, h: T.shine, s: T.sucker };
+    /** Paints a rasterised limb on gr at the slam's mark (mirrored on starboard), suckers along one edge. */
+    const paintLimb = (gr, s, samples, sucker, alpha = 1) => {
+        const R = rasterTentacle(samples);
+        if (!R) return null;
+        const dir = s.side === 'port' ? 1 : -1, x0 = even(s.x), y0 = even(s.y);
+        const extra = new Map();   // sucker cells: pale rim, dark centre
+        let next = 6;
+        samples.forEach((p, i) => {
+            if (p.s < next || p.r < 4) return;
+            next = p.s + Math.max(6, p.r * 0.85);
+            const rs = Math.max(2, p.r * 0.3), k = sucker * p.r * 0.58;
+            const cu = p.u + p.tv * k, cv = p.v - p.tu * k;
+            for (let y = Math.floor((cv - rs - R.v0) / 2); y <= Math.ceil((cv + rs - R.v0) / 2); y++) for (let x = Math.floor((cu - rs - R.u0) / 2); x <= Math.ceil((cu + rs - R.u0) / 2); x++) {
+                if (x < 0 || y < 0 || x >= R.cols || y >= R.rows) continue;
+                const j = y * R.cols + x;
+                if (!R.inner[j] || Math.abs(R.owner[j] - i) > 8) continue;
+                const q = Math.hypot(R.u0 + x * 2 + 1 - cu, R.v0 + y * 2 + 1 - cv);
+                if (q <= rs + 0.5) extra.set(j, q < 1.5 && rs >= 3 ? 'b' : 's');
+            }
+        });
+        const runs = rasterRuns(R, (j) => {
+            if (R.owner[j] < 0) return null;
+            if (!R.inner[j]) return 'o';
+            if (extra.has(j)) return extra.get(j);
+            const q = R.side[j] * sucker;
+            return q > 0.55 ? 'd' : q > 0.18 ? 'b' : q > -0.2 ? 'l' : q > -0.55 ? 'h' : q > -0.85 ? 'l' : 'b';
+        });
+        for (const [v, u, w, key] of runs) { gr.fillStyle(TK[key], alpha); gr.fillRect(dir > 0 ? x0 + u : x0 - u - w, y0 + v, w, 2); }
+        return R;
+    };
+    /** The limb's silhouette as translucent rows (its shadow on the deck); alphaOf(sample, u, v) per cell. */
+    const paintShadow = (gr, s, samples, alphaOf, dy = 0) => {
+        const R = rasterTentacle(samples);
+        if (!R) return;
+        const dir = s.side === 'port' ? 1 : -1, x0 = even(s.x), y0 = even(s.y) + dy;
+        const runs = rasterRuns(R, (j) => (R.owner[j] < 0 ? null : alphaOf(samples[R.owner[j]], R.u0 + (j % R.cols) * 2 + 1, R.v0 + Math.floor(j / R.cols) * 2 + 1)));
+        for (const [v, u, w, a] of runs) { if (a <= 0) continue; gr.fillStyle(C.shadow, a); gr.fillRect(dir > 0 ? x0 + u : x0 - u - w, y0 + v, w, 2); }
+    };
+    /** Where the limb will land: its shadow, the lying shape, darkest round the mark (END.u x END.v half-size). */
+    const END = { u: 36, v: 34 };
+    const landShadow = (s, o, sz, aArm, aEnd, reach = 1) => {
+        const L = armLen(s, o), sm = tentacleSamples(lyingPose(L), { widthK: sz });
+        const sRail = sm.find((p) => p.u >= -L)?.s ?? 0, sMark = sm.find((p) => p.u >= -END.u)?.s ?? 0;
+        paintShadow(deck, s, sm, (p, u, v) => ((u / END.u) ** 4 + (v / END.v) ** 4 <= 1 ? aEnd
+            : p.s < sRail ? 0 : p.s <= sRail + (sMark - sRail) * reach ? aArm : 0));
+    };
+
+    /** The warning, kk 0..1: the limb's shadow where it will land, and the limb itself curling up over the rail. */
+    const drawSlamWarn = (s, kk, o) => {
+        const sz = 0.55 + 0.45 * kk;
+        landShadow(s, o, sz, 0.12 + 0.14 * kk, 0.3 + 0.34 * kk, reduced ? 1 : Math.min(1, kk / 0.45));
+        const pose = poseAt(s, o, kk * warnMs());
+        if (pose) paintLimb(limb, s, tentacleSamples(pose.pts), pose.sucker);
+    };
+
+    /**
+     * The impact, el ms after the slam: the limb comes down onto the mark (IMPACT.dropMs), lies there with water and
+     * deck spray (to lieTo), then slides back over the rail along its own length (to dragTo). Reduced motion: it lies
+     * there, whole, to dragTo and goes, without sliding; no spray.
+     */
+    const drawImpact = (s, el, o) => {
+        const h = half(), rx = railX(s, o);
+        const x0 = even(s.x), y0 = even(s.y);
+        if (reduced && el > IMPACT.dragTo) return;
+        const lift = reduced || el >= IMPACT.dropMs ? 0 : 1;
+        const back = reduced ? 0 : smooth(Math.max(0, Math.min(1, (el - IMPACT.lieTo) / (IMPACT.dragTo - IMPACT.lieTo))));
+        const ca = h * CLUB.a;
+        if (lift > 0) landShadow(s, o, 1, 0.26, 0.64);   // its shadow as it comes down
+        else paintShadow(deck, s, tentacleSamples(lyingPose(armLen(s, o)), { retract: back }), () => 0.35, 4);   // lying: a contact shadow
+        if (back > 0) {   // the wet deck where it lay
+            const sm = tentacleSamples(lyingPose(armLen(s, o)));
+            const R = rasterTentacle(sm, { outline: 0 }), dir = s.side === 'port' ? 1 : -1;
+            deck.fillStyle(C.wet, 0.22 * (1 - back));
+            for (const [v, u, w] of rasterRuns(R, (j) => (R.owner[j] < 0 ? null : 1))) deck.fillRect(dir > 0 ? x0 + u : x0 - u - w, y0 + v, w, 2);
+        }
+        const pose = poseAt(s, o, warnMs() + el);
+        paintLimb(limb, s, tentacleSamples(pose.pts, { retract: back * 0.9 }), pose.sucker);
+        // white water where it comes up out of the sea
+        if (!reduced) { const dir = s.side === 'port' ? 1 : -1; limb.fillStyle(C.foam, 0.85); for (let i = 0; i < 8; i++) limb.fillRect(even(rx - dir * 30 + (hash(i + s.y, 75) - 0.5) * 14), even(y0 + 4 + (hash(i + s.x, 76) - 0.5) * 24), 4, 2); }
+        // spray: water thrown out from under the club and at the rail where the arm crosses, arcing out as it fades
+        if (reduced || lift > 0) return;
+        const se = el - IMPACT.dropMs, life = 560;
+        if (se > life) return;
+        const k = se / life;
+        for (let i = 0; i < 40; i++) {
+            const an = hash(i + s.x, 71) * Math.PI * 2, sp = 0.4 + hash(i + s.y, 72);
+            const atRail = i >= 30;
+            const bx = atRail ? rx : x0, by = atRail ? armY(s, rx) : y0;
+            const dist = (atRail ? 12 : ca * 0.85) + 56 * sp * Math.sqrt(k);
+            const px = even(bx + Math.cos(an) * dist * (atRail ? 0.6 : 1)), py = even(by + Math.sin(an) * dist * 0.7 - 80 * sp * k * (1 - k));
+            limb.fillStyle(hash(i, 73) > 0.4 ? C.foam : C.wet, 0.95 * (1 - k * k));
+            const big = hash(i, 74) > 0.6;
+            limb.fillRect(px, py, big ? 4 : 2, big ? 4 : 2);
+        }
+        if (k < 0.5) { deck.fillStyle(C.foam, 0.5 * (1 - 2 * k)); for (const [yy, a, b] of clubSpans(x0, y0, h * CLUB.a + 6, h * CLUB.b + 6)) { deck.fillRect(a, yy, 4, 2); deck.fillRect(b - 4, yy, 4, 2); } }
     };
 
     /** The fight itself: his picture at its height, damage, recoil drops, foam, the bow spray. */
@@ -556,9 +886,15 @@ export function createCthulhuView(scene, cfg, opts = {}) {
 
     return {
         reducedMotion: reduced,
+        /** The waterline's y on screen (game px from the top of the view), or null while hidden. */
+        screenLine() {
+            const wv = cam()?.worldView;
+            if (!visible || !wv) return null;
+            return Math.round(origin().y + (cfg.waterlineY ?? 24) - wv.y);
+        },
         setVisible(v) {
             visible = !!v;
-            if (visible) frameOn(); else { frameOff(); slams.clear(); closeRise(); }
+            if (visible) frameOn(); else { frameOff(); slams.clear(); impacts = []; limb.clear(); closeRise(); }
             draw();
         },
         setState(s) { state = s; },
@@ -574,7 +910,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         slamWarn(s) { slams.set(s, { at: now() }); },
         slam(s) {
             slams.delete(s);
-            horns.push({ x: s.x, y: s.y, at: now() });
+            impacts.push({ s, at: now() });
             if (!reduced) { try { scene.cameras.main.shake(120, 0.004); } catch (e) { /* none */ } }
         },
         slamCancel(s) { slams.delete(s); },
@@ -620,7 +956,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
             const fg = riseLayer.fg; fg.clear();
             if (riseLayer.imgs.length === 0 && r > 0) { fg.fillStyle(C.silhouette, 1); fg.fillEllipse(vw / 2, lineY - r * sc / 2, 260 * sc, r * sc); }
             // His wings' flat top edge (picture row 0), torn by sky painted over it: no stone over his head here.
-            if (riseLayer.imgs.length > 0 && r > 0) maskWingTops(fg, { left, top: lineY - r * sc, lineY, s: sc, depth: 52 });
+            if (riseLayer.imgs.length > 0 && r > 0) maskWingTops(fg, { left, top: lineY - r * sc, lineY, s: sc, depth: 40, torn: true, spans: RISE_WING_SPANS, cover: RISE_CLAWS });
             const inner = SCENERY.pillar.inner * sc;
             drawFoam(fg, left + inner, left + PICTURE.w * sc - inner, lineY, now(), { reduced, s: sc });
         },
@@ -631,7 +967,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
             closeRise();
             for (const img of Object.values(layers)) img.destroy();
             chunk?.destroy();
-            world.destroy(); vault.destroy(); if (strips) for (const st of strips) st.img.destroy(); bits.destroy(); g.destroy(); deck.destroy(); fog.destroy();
+            world.destroy(); vault.destroy(); if (strips) for (const st of strips) st.img.destroy(); bits.destroy(); g.destroy(); deck.destroy(); limb.destroy(); fog.destroy();
             for (const h of stone) h.g.destroy();
             sinkMask?.destroy(); sinkShape?.destroy();
         }

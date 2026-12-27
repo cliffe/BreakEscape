@@ -8,6 +8,7 @@ import {
     FIGHT_DEFAULTS, STATES as S, resolveFightConfig, createCthulhuFight, ramHits, highMsFor, slamWarnTimes,
     underShadow, slamOutcome, recoilLookUp, lampHelps, sideOf, isCovered,
 } from '../../public/break_escape/js/systems/cthulhu-fight.js';
+import { BEAT3 } from '../../public/break_escape/js/systems/cthulhu-scenery.js';
 import { createFightUi } from '../../public/break_escape/js/systems/cthulhu-fight-ui.js';
 
 console.warn = () => {};
@@ -325,7 +326,7 @@ test('three hits: ending beats, v_cthulhu_down at its end, the end event once; a
     assert.equal(w.fight.rams(), 3);
     assert.equal(w.fight.state(), S.ENDING);
     assert.notEqual(w.g.v_cthulhu_down, true, 'not down until the ending has played');
-    w.run(10000);
+    w.run(11500);   // the ending: 2.5 + 3 + 5 s
     assert.equal(w.g.v_cthulhu_down, true);
     assert.equal(w.fight.state(), S.DOWN);
     assert.deepEqual(w.calls.emit.map(([e]) => e), ['cthulhu_down']);
@@ -334,8 +335,21 @@ test('three hits: ending beats, v_cthulhu_down at its end, the end event once; a
     const r = world({ globals: { ...w.g } });
     r.fight.tick();
     assert.equal(r.fight.state(), S.DOWN);
-    assert.equal(r.calls.emit.length, 1);
+    assert.equal(r.calls.emit.length, 0, 'the end event is not sent again on a reload');
     assert.deepEqual(r.calls.view.filter(([k]) => k === 'beat').map(([, n]) => n), [4], 'calm at once: no replay');
+});
+
+test('a reload once he is down shows the calm view on the first tick, even behind the brief, and never sends the end event', () => {
+    const r = world({ globals: { v_rams: 3, v_cthulhu_down: true } });
+    r.cover('brief');
+    r.fight.tick();
+    assert.equal(r.fight.state(), S.DOWN);
+    assert.deepEqual(r.calls.view.filter(([k]) => k === 'setVisible').map(([, v]) => v), [true], 'shown at once, not after the grace');
+    assert.deepEqual(r.calls.view.filter(([k]) => k === 'beat').map(([, n]) => n), [4]);
+    r.cover(null);
+    r.run(3000);
+    assert.equal(r.calls.emit.length, 0);
+    assert.deepEqual(r.calls.view.filter(([k]) => k === 'beat').map(([, n]) => n), [4], 'no replay later either');
 });
 
 test('a reload after the third ram but before the ending finished plays the ending again from beat 1', () => {
@@ -346,11 +360,35 @@ test('a reload after the third ram but before the ending finished plays the endi
     r.fight.tick();
     assert.equal(r.fight.state(), S.ENDING);
     assert.deepEqual(r.calls.view.filter(([k]) => k === 'beat').map(([, n]) => n), [1]);
-    r.run(10000);
+    r.run(11500);
     assert.equal(r.fight.state(), S.DOWN);
     assert.deepEqual([...new Set(r.calls.view.filter(([k]) => k === 'beat').map(([, n]) => n))], [1, 2, 3]);
     assert.equal(r.g.v_cthulhu_down, true);
     assert.equal(r.calls.emit.length, 1);
+});
+
+test('ending callouts: fog at beat 2, re-forming at beat 3, shut at BEAT3.shut; each once; silent when absent', () => {
+    const lines = { ending_mist: 'Fog back.', ending_reform: 'Coming together.', ending_shut: 'Shut.' };
+    const w = world({ globals: { v_rise_seen: true, v_rams: 3 }, raw: { callouts: lines } });
+    w.fight.tick();
+    assert.equal(w.fight.state(), S.ENDING);
+    const said = () => w.calls.callout.filter((t) => Object.values(lines).includes(t));
+    w.run(2400);
+    assert.deepEqual(said(), []);
+    w.run(200);   // beat 2 (2.5 s)
+    assert.deepEqual(said(), ['Fog back.']);
+    w.run(3000);  // beat 3 starts
+    assert.deepEqual(said(), ['Fog back.', 'Coming together.']);
+    w.run(BEAT3.shut - 200);
+    assert.deepEqual(said().length, 2, 'not before the shut');
+    w.run(300);
+    assert.deepEqual(said(), ['Fog back.', 'Coming together.', 'Shut.']);
+    w.run(4000);
+    assert.equal(w.fight.state(), S.DOWN);
+    assert.equal(said().length, 3, 'each once');
+    const q = world({ globals: { v_rise_seen: true, v_rams: 3 }, raw: { callouts: {} } });
+    q.fight.tick(); q.run(11500);
+    assert.deepEqual(q.calls.callout, [], 'silent without the keys');
 });
 
 test('Block and Punch hidden from the turn', () => {
@@ -631,12 +669,36 @@ test('leaving the room in the ending, then coming back, replays it and finishes 
     w.room(ROOM);
     w.run(200);
     assert.equal(w.fight.state(), S.ENDING, 'not seen to its end: it plays again from beat 1');
-    w.run(10000);
+    w.run(11500);
     assert.equal(w.fight.state(), S.DOWN);
     assert.equal(w.calls.emit.length, 1);
     w.room('elsewhere'); w.run(200); w.room(ROOM); w.run(200);
     assert.equal(w.fight.state(), S.DOWN, 'seen: back in the room it stays calm');
     assert.equal(w.calls.emit.length, 1);
+});
+
+test('leaving the room in the ending and coming back replays it without saying its lines again', () => {
+    const lines = { ending_mist: 'Fog back.', ending_reform: 'Coming together.', ending_shut: 'Shut.' };
+    const w = world({ globals: { v_rise_seen: true, v_rams: 3 }, raw: { callouts: lines } });
+    w.fight.tick();
+    w.run(9000);   // into beat 3, past the shut
+    assert.deepEqual(w.calls.callout, ['Fog back.', 'Coming together.', 'Shut.']);
+    w.room('elsewhere'); w.run(200); w.room(ROOM); w.run(200);
+    assert.equal(w.fight.state(), S.ENDING);
+    w.run(11500);
+    assert.equal(w.fight.state(), S.DOWN);
+    assert.deepEqual(w.calls.callout, ['Fog back.', 'Coming together.', 'Shut.'], 'each once per load');
+});
+
+test('ending_shut scales with the length of beat 3', () => {
+    const w = world({ globals: { v_rise_seen: true, v_rams: 3 }, raw: { callouts: { ending_shut: 'Shut.' }, ms: { beats: [1000, 1000, 10000] } } });
+    w.fight.tick();
+    w.run(2000);   // beat 3 starts
+    const shut = 10000 * BEAT3.shut / BEAT3.ms;
+    w.run(shut - 200);
+    assert.deepEqual(w.calls.callout, [], 'not at the unscaled time');
+    w.run(300);
+    assert.deepEqual(w.calls.callout, ['Shut.']);
 });
 
 // ---- the page parts, on a stub document ---------------------------------------------------------------------------

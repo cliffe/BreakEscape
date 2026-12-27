@@ -23,11 +23,13 @@ test('phone 844x390: waterline at 132, player at 300 above the HUD strip, eyes i
     assert.ok(H.high - H.low >= 60);
 });
 
-test('desktop 1280x720 (640x360 game px): the HUD clamp wins, eyes at y 39 when high', () => {
+test('desktop 1280x720 (640x360 game px) is a short view: feet 40 px from the bottom, eyes at y 32 when high', () => {
+    const F = SCENERY.framing;
     const f = framingOffset({ viewH: 360, hudPx: 45, touch: false, highRows: H.high, waterlineY: W });
-    assert.deepEqual(f, { line: 123, offsetY: 111, playerY: 291 });
-    assert.equal(f.playerY, 360 - 45 - SCENERY.framing.hudClearPx);
-    assert.equal(framingRows(f.line, H.high).eyesTop, 39);
+    assert.deepEqual(f, { line: 116, offsetY: 104, playerY: 284 });
+    assert.equal(f.playerY + F.feetBelowPx, 360 - F.shortFeetBottomPx, 'the feet cap, not the HUD clamp');
+    assert.equal(framingRows(f.line, H.high).eyesTop, 32);
+    assert.ok(framingRows(f.line, H.low).eyesBottom <= f.line - 12, 'eyes clear of the foam when low');
 });
 
 test('desktop 1920x1080 (960x540 game px): the whole head with a margin', () => {
@@ -36,8 +38,9 @@ test('desktop 1920x1080 (960x540 game px): the whole head with a margin', () => 
     assert.equal(framingRows(f.line, H.high).headTop, 8);
 });
 
-test('a short view keeps the deck before the eye limit; never a fraction', () => {
-    assert.equal(framingLine({ viewH: 300, touch: true, highRows: 310 }), 124);
+test('a short view keeps the feet 40 px from the bottom before the eye or deck limits; never a fraction', () => {
+    assert.equal(framingLine({ viewH: 300, touch: true, highRows: 310 }), 300 - 40 - 36 - (192 - 24));
+    assert.equal(framingLine({ viewH: 300, touch: false, highRows: 310 }), 56, 'desktop too');
     for (const viewH of [301, 333, 777]) assert.equal(Number.isInteger(framingOffset({ viewH, touch: false }).offsetY), true);
 });
 
@@ -65,7 +68,8 @@ test('particles are pure, bounded and repeatable', () => {
     assert.ok(mid.dy < 330 - 120, 'at 70 % the halves still stand well above the water (a phone sees them)');
     for (let j = 0; j < 24; j++) assert.ok(Math.abs(cutX(j) - 344) <= SCENERY.ending.jag);
     assert.equal(stillK(1, 0.1), SCENERY.ending.stills[0][0]);
-    assert.equal(stillK(3, 0.99), SCENERY.ending.stills[2][2]);
+    assert.equal(stillK(3, 0.99), SCENERY.ending.stills[2].at(-1));
+    assert.deepEqual([0.1, 0.3, 0.5, 0.7, 0.9].map((k) => stillK(3, k)), SCENERY.ending.stills[2], "beat 3: five stills, a fifth of the beat each");
 });
 
 test('beat 1: no part of either half is drawn outside the pillars', () => {
