@@ -1,0 +1,10 @@
+{
+  "scenario": "test_opening_key",
+  "start_room": "desk_office",
+  "nodes": [
+
+  ],
+  "edges": [
+
+  ]
+}
