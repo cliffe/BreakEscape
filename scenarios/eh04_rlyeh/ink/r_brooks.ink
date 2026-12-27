@@ -81,7 +81,7 @@ Aaliyah Brooks: Aaliyah. I'm the Skerry's engineer, so I'm minding this one's. D
 + {not brooks_done() and hearsay_dealt and not se_intel_hs_solheim_k and not pq_solheim_beaten and not pq_solheim_wronged} [How well do you know Ingrid?] -> rumour_solheim
 + {not brooks_done() and pq_brooks_taken and not pq_brooks_handed and not pq_brooks_ready and not pq_brooks_early} [What was it you wanted?] -> reminder
 + {not brooks_done() and pq_brooks_taken and pq_brooks_early and not pq_brooks_handed and not pq_finale} [I've got the printout.] -> early
-+ {not brooks_done() and pq_brooks_taken and pq_brooks_ready and not pq_brooks_handed and not pq_finale} [Here's your email.] -> give
++ {not brooks_done() and pq_brooks_taken and pq_brooks_ready and not pq_brooks_handed} [Here's your email.] -> give
 + [I'll leave you to it.]
     ~ brooks_left = true
     #exit_conversation

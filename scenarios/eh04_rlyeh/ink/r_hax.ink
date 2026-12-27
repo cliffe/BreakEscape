@@ -13,6 +13,9 @@ VAR se_intel_bell_e = false
 VAR se_intel_ito_e = false
 VAR se_intel_karimi_e = false
 VAR se_intel_solheim_p = false
+VAR pq_solheim_revealed = false
+VAR pq_solheim_beaten = false
+VAR pq_solheim_wronged = false
 VAR hx_left = false
 
 VAR hx_logins_n = 0
@@ -105,7 +108,11 @@ Agent HaX: It wants the engine login. That went round by email this morning. Try
 -> hub
 
 === dock_hint ===
-Agent HaX: It reads voyage recorders. Ask Ingrid about the Skerry's.
+{ pq_solheim_revealed or pq_solheim_beaten or pq_solheim_wronged:
+    Agent HaX: It reads voyage recorders. Try the radio spares drawer for the Skerry's.
+- else:
+    Agent HaX: It reads voyage recorders. Ask Ingrid about the Skerry's.
+}
 -> hub
 
 === run_hint ===

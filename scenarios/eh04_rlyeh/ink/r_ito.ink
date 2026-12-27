@@ -82,7 +82,7 @@ Jun Ito: Hi. Jun, radio. Sorry, I've got one ear on the set. Go ahead.
 + {not ito_done() and hearsay_dealt and not se_intel_hs_bell_k and not pq_bell_beaten and not pq_bell_wronged} [How do you get on with Dr Bell?] -> rumour_bell
 + {not ito_done() and pq_ito_taken and not pq_ito_handed and not pq_ito_ready and not pq_ito_early} [What was it you wanted?] -> reminder
 + {not ito_done() and pq_ito_taken and pq_ito_early and not pq_ito_handed and not pq_finale} [I've got the handset.] -> early
-+ {not ito_done() and pq_ito_taken and pq_ito_ready and not pq_ito_handed and not pq_finale} [Here's your handset.] -> give
++ {not ito_done() and pq_ito_taken and pq_ito_ready and not pq_ito_handed} [Here's your handset.] -> give
 + [I'll leave you to it.]
     ~ ito_left = true
     #exit_conversation

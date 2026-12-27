@@ -117,7 +117,8 @@ end
     "r_recorder_docked": false,
     "r_on_run_deck": false,
     "r_in_engine_room": false,
-    "rlyeh_grade": "",
+<% %w[engine_controller contact_sheet bridge_pc bell_laptop chart_locker comms_box feed_viewer kit_bag].each do |c| %>    "r_seen_<%= c %>": false,
+<% end %>    "rlyeh_grade": "",
     "rlyeh_lost_ids": "",
     "r_wronged_n": 0,
     "r_standing_n": 0,
@@ -190,8 +191,10 @@ end
 v_slip = lambda do |id|
   # The authored text stays blank: the deal writes each slip's words (roleSets.texts).
   name = v_slips.fetch(id)[4]
+  # onRead is what makes the read count: without it no item_picked_up is sent. One neutral flag per container.
+  box = v_slips.fetch(id)[5].sub(/\Akit_bag_.*/, 'kit_bag')
   { 'type' => 'notes', 'id' => id, 'name' => name, 'takeable' => false, 'readable' => true, 'addToNotes' => true,
-    'noticeStyle' => 'paper', 'text' => 'Nothing entered.' }
+    'noticeStyle' => 'paper', 'text' => 'Nothing entered.', 'onRead' => { 'setVariable' => { "r_seen_#{box}" => true } } }
 end
 # The recorder dock has no slip: docking the recorder sets r_recorder_docked, and its trigger grants the cell.
 v_slips_in = ->(c) { v_slips.select { |id, v| v[5] == c && c != 'recorder_dock' }.keys.map { |id| v_slip.call(id) } }
@@ -464,7 +467,7 @@ v_objs = {
                 { 'type' => 'notes', 'id' => 'job_note', 'name' => 'Job note', 'takeable' => true, 'readable' => true, 'noticeStyle' => 'paper',
                   'text' => "Engine controller login: #{v_engine_login}", 'observations' => "The captain's job note." }],
                v_pin.call(v_safe_pin)),
-    v_box.call('safe', 'incident_locker', 'Incident locker', 'hq_locker_b1', 8.3, 6, 'The incident locker.',
+    v_box.call('safe', 'incident_locker', 'Incident locker', 'hq_locker_b1', 8.3, 6, "Key lock. The captain's spare records are filed here.",
                [{ 'type' => 'notes', 'id' => 'incident_card', 'name' => 'Incident card', 'takeable' => true, 'readable' => true, 'noticeStyle' => 'paper',
                   'text' => "Captain's safe: #{v_safe_pin}\nBridge login: #{v_bridge_login}", 'observations' => 'A card from the incident locker.' }],
                v_key_lock.call('incident_key', v_incident_pins))
@@ -498,7 +501,7 @@ v_objs = {
     # No item supplies comms_box_key: Kit's lockpick is the only way in, on purpose.
     v_box.call('safe', 'comms_box','Comms box', 'aes_junction_box1', 3, 2.5, "The camp's comms box. The router is inside. It has a small padlock.",
                v_slips_in.call('comms_box'), v_key_lock.call('comms_box_key', v_comms_box_pins)),
-    v_box.call('safe', 'hut_key_box', 'Key box', 'qdc_key_lockers1', 6.5, 0.15, 'A small key box by the hut door, with a four-digit code lock.',
+    v_box.call('safe', 'hut_key_box', 'Key box', 'key_cabinet1', 7.2, 1.1,'A small key box by the hut door, with a four-digit code lock.',
                [v_key.call('hut_key', 'Hut key', v_hut_pins, 'A key on a tag: LAB HUT.')], v_pin.call(v_hut_box_code))
   ],
   'lab_hut' => [

@@ -80,7 +80,7 @@ Ingrid Solheim: Ingrid Solheim. I had the Skerry's wheel, and now I have this on
 + {not solheim_done() and hearsay_dealt and not se_intel_hs_karimi_k and not pq_karimi_beaten and not pq_karimi_wronged} [What about Hamid?] -> rumour_karimi
 + {not solheim_done() and pq_solheim_taken and not pq_solheim_handed and not pq_solheim_ready and not pq_solheim_early} [What was it you wanted?] -> reminder
 + {not solheim_done() and pq_solheim_taken and pq_solheim_early and not pq_solheim_handed and not pq_finale} [I've got the recorder.] -> early
-+ {not solheim_done() and pq_solheim_taken and pq_solheim_ready and not pq_solheim_handed and not pq_finale} [Here's your recorder.] -> give
++ {not solheim_done() and pq_solheim_taken and pq_solheim_ready and not pq_solheim_handed} [Here's your recorder.] -> give
 + [I'll leave you to it.]
     ~ solheim_left = true
     #exit_conversation

@@ -82,7 +82,7 @@ Dr Marcus Bell: Marcus Bell, surveyor. I'm calling the depths up to the bridge, 
 + {not bell_done() and hearsay_dealt and not se_intel_hs_brooks_k and not pq_brooks_beaten and not pq_brooks_wronged} [What's Aaliyah like?] -> rumour_brooks
 + {not bell_done() and pq_bell_taken and not pq_bell_handed and not pq_bell_ready and not pq_bell_early} [What was it you wanted?] -> reminder
 + {not bell_done() and pq_bell_taken and pq_bell_early and not pq_bell_handed and not pq_finale} [I've got your stick.] -> early
-+ {not bell_done() and pq_bell_taken and pq_bell_ready and not pq_bell_handed and not pq_finale} [Here's your survey stick.] -> give
++ {not bell_done() and pq_bell_taken and pq_bell_ready and not pq_bell_handed} [Here's your survey stick.] -> give
 + [I'll leave you to it.]
     ~ bell_left = true
     #exit_conversation
