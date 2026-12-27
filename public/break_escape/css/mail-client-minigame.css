@@ -926,24 +926,26 @@
 }
 .mail-composer .mail-compose-title { padding-right: 48px; }
 
-/* 62: square pixel choices, not the browser's round radios */
-.mail-create-option input[type="radio"] {
-    appearance: none;
-    flex: none;
-    width: 20px;
-    height: 20px;
-    margin: 0;
-    border: 2px solid var(--ui-line, #4c5b80);
-    border-radius: 0;
-    background: #10152a;
-    box-shadow: inset 0 0 0 3px #10152a;
-}
-.mail-create-option input[type="radio"]:checked { border-color: var(--ui-accent, #ffcc44); background: var(--ui-accent, #ffcc44); }
+@media (max-width: 1000px), (max-height: 500px) {
+    /* 62: square pixel choices, not the browser's round radios */
+    .mail-create-option input[type="radio"] {
+        appearance: none;
+        flex: none;
+        width: 20px;
+        height: 20px;
+        margin: 0;
+        border: 2px solid var(--ui-line, #4c5b80);
+        border-radius: 0;
+        background: #10152a;
+        box-shadow: inset 0 0 0 3px #10152a;
+    }
+    .mail-create-option input[type="radio"]:checked { border-color: var(--ui-accent, #ffcc44); background: var(--ui-accent, #ffcc44); }
 
-/* 58: Contacts take the reader's place under the toolbar, not a window over the tabs and X. */
-.mail-client .mail-contacts-panel { position: static; inset: auto; flex: 1; min-height: 0; }
-.mail-client:has(> .mail-contacts-panel) > .mail-reader { display: none; }
-.mail-client .mail-contacts-close { align-self: flex-start; width: auto; }
+    /* 58: Contacts take the reader's place under the toolbar, not a window over the tabs and X. */
+    .mail-client .mail-contacts-panel { position: static; inset: auto; flex: 1; min-height: 0; }
+    .mail-client:has(> .mail-contacts-panel) > .mail-reader { display: none; }
+    .mail-client .mail-contacts-close { align-self: flex-start; width: auto; }
+}
 
 /* 53/61/63/65: short screens (a phone on its side, 844x390 and 667x375). The window takes the
    height; the message or the next control comes first. */
@@ -976,16 +978,21 @@
 .mail-client .mail-composer.mail-picker-open { overflow: hidden; }
 .mail-picker-list.mail-picker-list--anchored { position: absolute; max-width: calc(100% - 8px); box-sizing: border-box; }
 
-/* 67: the ink composer's chosen line sits beside its "Message" label, as the To and From values do,
-   with the label on the first line of the message (the long line used to wrap under the label). */
-.mail-client .mail-composer .mail-ink-message-row { flex-wrap: nowrap; align-items: baseline; }
-.mail-client .mail-composer .mail-ink-message-row > .mail-ink-body { flex: 1 1 auto; min-width: 0; }
+@media (max-width: 1000px), (max-height: 500px) {
+    /* 67: the ink composer's chosen line sits beside its "Message" label, as the To and From values do,
+       with the label on the first line of the message (the long line used to wrap under the label). */
+    .mail-client .mail-composer .mail-ink-message-row { flex-wrap: nowrap; align-items: baseline; }
+    .mail-client .mail-composer .mail-ink-message-row > .mail-ink-body { flex: 1 1 auto; min-width: 0; }
+}
+
 @media (max-width: 767px) {
     .mail-client .mail-composer .mail-ink-message-row { flex-wrap: wrap; }
 }
 .mail-client--phone .mail-composer .mail-ink-message-row { flex-wrap: wrap; }
 
-/* 58: the Contacts list scrolls between its title and Back; the strip sits flush in the list. */
-.mail-client .mail-contacts-panel { overflow: hidden; }
-.mail-client .mail-contacts-list { overflow-y: auto; min-height: 0; }
-.mail-client .mail-contacts-list > .mail-more { bottom: 0; margin: 4px 0 0; }
+@media (max-width: 1000px), (max-height: 500px) {
+    /* 58: the Contacts list scrolls between its title and Back; the strip sits flush in the list. */
+    .mail-client .mail-contacts-panel { overflow: hidden; }
+    .mail-client .mail-contacts-list { overflow-y: auto; min-height: 0; }
+    .mail-client .mail-contacts-list > .mail-more { bottom: 0; margin: 4px 0 0; }
+}

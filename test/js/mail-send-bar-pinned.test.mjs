@@ -54,3 +54,13 @@ test('B1: wider than that the footer is pinned and the bar sits still inside it'
     assert.equal(position(document.querySelector('.mail-compose-foot'), size), 'sticky');
     assert.equal(position(bar, size), 'static');
 });
+
+test('M2: at desktop size Contacts stays the panel it was; below that it takes the reader\'s place', () => {
+    const panel = document.createElement('div');
+    panel.className = 'mail-contacts-panel';
+    document.querySelector('.mail-client').appendChild(panel);
+    assert.equal(position(panel, { width: 1920, height: 1080 }), 'absolute');
+    for (const size of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
+        assert.equal(position(panel, size), 'static', `${size.width}x${size.height}`);
+    }
+});
