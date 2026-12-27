@@ -73,6 +73,12 @@
   "map:v_hax:15": a
   "map:v_hax:16": a
 
+"eh03_dead_reckoning":
+  "map:handler:46": c
+  "map:handler:47": c
+  "map:handler:48": c
+  "map:handler:49": c
+
 "eh_lodge":
   "map:ded_l_handler:0": a
   "map:ded_l_handler:1": a

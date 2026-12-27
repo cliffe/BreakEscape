@@ -1071,13 +1071,15 @@
     "dev_bow",
     "dev_bow_helped",
     "handler",
+    "handler_quay",
     "joan_bow",
     "joan_bow_helped",
     "kit",
     "luis_bow",
     "luis_bow_helped",
     "s_deep_1",
-    "s_deep_2"
+    "s_deep_2",
+    "ship_watch"
    ]
   },
   "eh04_rlyeh": {

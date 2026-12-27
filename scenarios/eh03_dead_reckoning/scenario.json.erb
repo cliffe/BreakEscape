@@ -756,7 +756,7 @@ end
             { "eventPattern": "game_loaded", "condition": "globalVars.s_call_answered === true && globalVars.pq_last_bell !== true", "setGlobal": { "s_fight_hold": false } },
             { "eventPattern": "game_loaded", "condition": "globalVars.s_briefing_done === true && globalVars.pq_last_bell !== true", "setGlobal": { "s_fight_hold": false } },
             { "eventPattern": "global_variable_changed:s_gun_warned", "condition": "value === true", "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "message": "That revolver has six rounds, and you won't get more at sea. A shot accuses whoever you aim at, and any of the five in the room. Don't fire on a hunch." } },
+              "sendTimedMessage": { "delay": 1000, "message": "That revolver has six rounds, and that's all you get. A shot accuses whoever you aim at, and any of the five in the room. Don't guess." } },
 <%# OB3: two one-off texts that used to be in the opening call. The water text comes once the opening on the quay has ended, or
     after it was closed early; waitUntilIdle holds it until no chat or minigame is open, so it never lands on the opening.
     No bottle can be taken anywhere aboard, so it is ahead of any. s_water_told keeps it to one across both rows and reloads. %>
