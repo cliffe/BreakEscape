@@ -1,0 +1,1 @@
+{"inkVersion":21,"root":[[["done",{"#n":"g-0"}],null],"done",{"start":[["^Evening. Weather is turning.","\n","ev","str","^Goodbye.","/str","/ev",{"*":".^.c-0","flg":4},{"c-0":["\n","^Right you are.","\n","#","^exit_conversation","/#",{"->":"start"},null]}],null]}],"listDefs":{}}

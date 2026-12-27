@@ -1,0 +1,1 @@
+{"inkVersion":21,"root":[[["done",{"#n":"g-0"}],null],"done",{"start":[["^It does not turn round.","\n","ev","str","^Goodbye.","/str","/ev",{"*":".^.c-0","flg":4},{"c-0":["\n","^It keeps watching the sea.","\n","#","^exit_conversation","/#",{"->":"start"},null]}],null]}],"listDefs":{}}

@@ -1,0 +1,255 @@
+<%
+# Every code here is dealt per game and drawn without reading roles (VILLAGE_PLAN V2).
+# Lambdas only (no def), v_ prefix, rendered with to_json, never in a spoken line.
+require 'securerandom'
+v_rng = Random.new(SecureRandom.random_number(2**62))
+v_words = %w[limpet ballast anchor winch trawler kipper lantern foghorn mussel halyard bollard capstan]
+v_digits = ->(n) { Array.new(n) { v_rng.rand(10) }.join }
+v_word = -> { v_words.sample(random: v_rng) + v_digits.call(2) }
+v_pins = -> { Array.new(4) { 20 + v_rng.rand(45) } }
+
+v_samira_mail  = v_word.call
+v_rhys_phone   = v_digits.call(4)
+v_grace_laptop = v_word.call
+v_desk_pc      = v_word.call
+v_stills_pc    = v_word.call
+v_key_safe     = v_digits.call(4)
+v_master_pins  = v_pins.call
+v_tackle_pins  = v_pins.call
+v_hatch_pins   = v_pins.call
+# The promenade is opened by the server at the stamp (accusation.finaleRoom); no one is told this.
+v_promenade    = SecureRandom.hex(8)
+
+v_night = [{ 'condition' => 'globalVars.pq_finale === true', 'mode' => 'dark', 'ambient' => '#59627a' }]
+v_lit = ->(mode = 'on') { { 'mode' => mode, 'variants' => v_night }.to_json }
+v_fight = { 'hostile' => { 'chaseSpeed' => 90, 'attackDamage' => 4, 'pauseToAttack' => true, 'leash' => true, 'maxHP' => 100 } }.to_json
+v_ink = ->(n) { "scenarios/eh02_low_season/ink/v_#{n}.json" }
+v_guest = lambda do |g, name, sprite, x, y|
+  <<~J.strip
+    { "id": "v_#{g}", "displayName": #{name.to_json}, "npcType": "person", "position": { "x": #{x}, "y": #{y} },
+      "spriteSheet": #{sprite.to_json}, "spriteVisemes": "assets/characters/#{sprite}_visemes.png", "storyPath": #{v_ink.call(g).to_json}, "currentKnot": "start",
+      "behavior": #{v_fight} }
+  J
+end
+v_door = lambda do |sign, south_of|
+  <<~J.strip
+    "type": "hall_1x2gu", "door_sign": #{sign.to_json}, "locked": true, "lockType": "key",
+    "requires": "master_key", "keyPins": #{v_master_pins.to_json}, "lighting": #{v_lit.call},
+    "connections": { #{south_of} }
+  J
+end
+%>
+{
+  "scenario_brief": "Low season in Innsmouth. Five people are staying at the guest house, or working in it, and some of them answer to something in the sea. Look around, talk to them, make your calls, then go to bed.",
+  "endGoal": "Find out which of the five answer to the sea, then get through the night.",
+  "show_scenario_brief": "on_resume",
+  "startRoom": "lobby",
+  "startPosition": { "x": 5, "y": 6 },
+  "resumeSpawn": [
+    { "room": "room_12", "x": 5.0, "y": 3.5, "whenGlobal": "pq_finale" }
+  ],
+  "combat": { "respawnCheckpoint": [
+    { "room": "room_12", "x": 5.0, "y": 3.5, "whenGlobal": "pq_finale" }
+  ] },
+  "lighting": { "enabled": true, "defaultMode": "on" },
+  "player": { "id": "player", "displayName": "You", "spriteSheet": "female_hacker_hood_v2" },
+  "startItemsInInventory": [
+    { "type": "phone", "name": "Your phone", "takeable": true, "phoneId": "player_phone",
+      "npcIds": ["v_hax"], "observations": "Agent HaX is on speed dial." }
+  ],
+  "globalVariables": {
+    "pq_last_bell": false,
+    "rite_call": 0,
+    "pq_finale": false,
+    "pq_finale_tier": "",
+    "pq_altar_waves": 0,
+    "pq_wrong_kos": 0,
+    "v_read_desk_samira": false,
+    "v_read_desk_rhys": false,
+    "v_read_desk_grace": false,
+    "v_read_desk_colin": false,
+    "v_read_desk_lorna": false,
+    "v_on_promenade": false,
+<% %w[samira rhys grace colin lorna].each do |g| %>
+    "pq_<%= g %>_handed": false,
+    "pq_<%= g %>_revealed": false,
+    "pq_<%= g %>_beaten": false,
+    "pq_<%= g %>_wronged": false,
+    "pq_<%= g %>_taken": false,
+<% end %>
+    "village_grade": "",
+    "village_lost_ids": "",
+    "v_wronged_n": 0,
+    "v_standing_n": 0
+  },
+  "exportGlobals": ["village_grade", "village_lost_ids"],
+
+<%# ===== A2b: the case block goes here ("social": intelFacts, deduction, roleSets, quests, accusation) ===== %>
+
+<%# ===== A3: evidence objects go in each room's "objects" array (marked rooms have empty arrays). ===== %>
+
+  "rooms": {
+    "lobby": {
+      "type": "room_lw_reception", "door_sign": "Guest House", "lighting": <%= v_lit.call %>,
+      "connections": { "north": "back_office", "east": "landing_1", "west": "lounge" },
+      "npcs": [
+        <%= v_guest.call('lorna', 'Lorna Petrie', 'lorna_petrie', 7, 4) %>,
+        { "id": "v_hax", "displayName": "Agent HaX", "npcType": "phone", "avatar": "assets/characters/agent_hax_headshot.png",
+          "phoneId": "player_phone", "storyPath": <%= v_ink.call('hax').to_json %>, "currentKnot": "start" }
+      ],
+      "objects": [
+        { "type": "key", "id": "tackle_key", "opens_lock": "tackle_key", "name": "Little padlock key", "takeable": true,
+          "position": { "x": 2, "y": 7 }, "keyPins": <%= v_tackle_pins.to_json %>,
+          "observations": "A tiny key left on the coat hooks, on a fishing swivel." }
+      ]
+    },
+    "back_office": {
+      "type": "room_archive_1x2gu", "door_sign": "Back Office", "lighting": <%= v_lit.call %>,
+      "connections": { "south": "lobby" },
+      "objects": []
+    },
+    "lounge": {
+      "type": "room_uni_staff", "door_sign": "Guest Lounge", "lighting": <%= v_lit.call %>,
+      "connections": { "east": "lobby", "west": "kitchen" },
+      "npcs": [
+        <%= v_guest.call('samira', 'Samira Haddad', 'samira_haddad', 4, 4) %>,
+        <%= v_guest.call('rhys', 'Rhys Morgan', 'rhys_morgan', 8, 6) %>,
+        <%= v_guest.call('grace', 'Grace Adeyemi', 'grace_adeyemi', 12, 4) %>,
+        <%= v_guest.call('colin', 'Colin Thwaite', 'colin_thwaite', 16, 6) %>
+      ],
+      "objects": []
+    },
+    "kitchen": {
+      "type": "room_lw_kitchen", "door_sign": "Kitchen", "lighting": <%= v_lit.call %>,
+      "connections": { "east": "lounge", "west": "laundry" },
+      "objects": [
+        { "type": "safe", "id": "key_safe", "name": "Key safe", "takeable": false, "sprite": "key_cabinet1", "position": { "x": 8, "y": 2 },
+          "locked": true, "lockType": "pin", "requires": <%= v_key_safe.to_json %>,
+          "observations": "A small wall safe for keys. It wants a four-digit PIN.",
+          "contents": [
+            { "type": "key", "id": "master_key", "opens_lock": "master_key", "name": "Housekeeping master key", "takeable": true,
+              "keyPins": <%= v_master_pins.to_json %>, "observations": "A master key for the guest rooms and the staff room." },
+            { "type": "notes", "id": "brass_key_ring", "name": "Brass key ring", "takeable": true, "readable": true,
+              "text": "A heavy brass key ring with C.T. scratched into the tag.", "observations": "Colin Thwaite's brass key ring." }
+          ] },
+        { "type": "safe", "id": "kitchen_hatch", "name": "Hatch cupboard", "takeable": false, "sprite": "eh_lodge_low_cupboard", "position": { "x": 2, "y": 2 },
+          "locked": true, "lockType": "key", "requires": "hatch_key", "keyPins": <%= v_hatch_pins.to_json %>,
+          "observations": "The cupboard under the serving hatch. It is locked.",
+          "contents": [] }
+      ]
+    },
+    "laundry": {
+      "type": "room_control_1x2gu", "door_sign": "Laundry", "lighting": <%= v_lit.call %>,
+      "connections": { "east": "kitchen", "north": "staff_room" },
+      "objects": [
+        { "type": "safe", "id": "tackle_box", "name": "Tackle box", "takeable": false, "sprite": "suitcase4", "position": { "x": 3, "y": 3 },
+          "locked": true, "lockType": "key", "requires": "tackle_key", "keyPins": <%= v_tackle_pins.to_json %>,
+          "observations": "A fishing tackle box with a little padlock. The name on the lid is Colin's.",
+          "contents": [] },
+        { "type": "key", "id": "hatch_key", "opens_lock": "hatch_key", "name": "Small key on a nail", "takeable": true, "position": { "x": 7, "y": 2 },
+          "keyPins": <%= v_hatch_pins.to_json %>, "observations": "A small key on a nail, with a paper tag: HATCH." }
+      ]
+    },
+    "staff_room": {
+      "type": "room_break", "door_sign": "Staff Only", "lighting": <%= v_lit.call %>,
+      "locked": true, "lockType": "key", "requires": "master_key", "keyPins": <%= v_master_pins.to_json %>,
+      "connections": { "south": "laundry" },
+      "objects": []
+    },
+    "landing_1": {
+      "type": "room_lw_hall", "door_sign": "Landing", "lighting": <%= v_lit.call %>,
+      "connections": { "west": "lobby", "east": "landing_2", "north": "room_15", "south": "room_12" },
+      "objects": [
+        { "type": "safe", "id": "hk_trolley", "name": "Housekeeping trolley", "takeable": false, "sprite": "cleaning_trolley1", "position": { "x": 6, "y": 3 }, "locked": false,
+          "observations": "The housekeeper's trolley. The drawer is not locked.",
+          "contents": [
+            { "type": "lockpick", "id": "hk_lockpick", "name": "Pick set", "takeable": true,
+              "observations": "A pick set in a cloth roll, tucked behind the spare soaps." },
+            { "type": "notes", "id": "hk_clipboard", "name": "Housekeeping clipboard", "takeable": true, "readable": true,
+              "text": <%= "Rooms to do today: 12, 15, 16, 17, 18.\nKey safe in the kitchen: #{v_key_safe}".to_json %> }
+          ] }
+      ]
+    },
+    "landing_2": {
+      "type": "room_lw_hall", "door_sign": "Landing", "lighting": <%= v_lit.call %>,
+      "connections": { "west": "landing_1", "east": "landing_3", "north": "room_16", "south": "room_17" },
+      "npcs": [
+        { "id": "v_housekeeper", "displayName": "Housekeeper", "npcType": "person", "position": { "x": 3, "y": 3 },
+          "spriteSheet": "housekeeper", "spriteVisemes": "assets/characters/housekeeper_visemes.png", "storyPath": <%= v_ink.call('housekeeper').to_json %>, "currentKnot": "start",
+          "nonCombatant": true,
+          "behavior": { "patrol": { "enabled": true, "speed": 40, "waypointMode": "sequential",
+            "waypoints": [ { "x": 2, "y": 3, "dwellTime": 4000 }, { "x": 7, "y": 3, "dwellTime": 4000 } ] } } }
+      ],
+      "objects": []
+    },
+    "landing_3": {
+      "type": "room_lw_hall", "door_sign": "Back Stairs", "lighting": <%= v_lit.call %>,
+      "connections": { "west": "landing_2", "north": "promenade", "south": "room_18" },
+      "objects": []
+    },
+    "room_12": {
+      "type": "hall_1x2gu", "door_sign": "12 (yours)", "lighting": <%= v_lit.call %>,
+      "connections": { "north": "landing_1" },
+      "objects": [
+        { "type": "notes", "id": "bed", "name": "Your bed", "takeable": false, "sprite": "bed1", "position": { "x": 4, "y": 2 },
+          "observations": "Your bed for the night.",
+          "triggerOnInteract": [
+            { "type": "confirm_action", "text": "Go to bed? The evening ends. Anyone you have not dealt with stays as they are.",
+              "confirmLabel": "Go to bed", "cancelLabel": "Not yet",
+              "onConfirm": [ { "type": "set_global", "key": "pq_last_bell", "value": true } ] }
+          ] }
+      ]
+    },
+    "room_15": { <%= v_door.call('15', '"south": "landing_1"') %>, "objects": [] },
+    "room_16": { <%= v_door.call('16', '"south": "landing_2"') %>, "objects": [] },
+    "room_17": { <%= v_door.call('17', '"north": "landing_2"') %>, "objects": [] },
+    "room_18": { <%= v_door.call('18', '"north": "landing_3"') %>, "objects": [] },
+    "promenade": {
+      "type": "room_eh_lodge_porch", "door_sign": "Promenade", "lighting": <%= v_lit.call %>,
+      "outdoor": { "openSides": ["east", "west"] },
+      "locked": true, "lockType": "password", "requires": <%= v_promenade.to_json %>,
+      "connections": { "south": "landing_3" },
+      "npcs": [
+<% [1, 2].each do |n| %>
+        { "id": "v_deep_<%= n %>", "displayName": "Figure on the shingle", "npcType": "person",
+          "position": { "x": <%= 2 + 3 * n %>, "y": 4 }, "spriteSheet": "deep_one", "spriteTalk": "assets/characters/deep_one_headshot.png", "nonCombatant": true,
+          "storyPath": <%= v_ink.call("deep_#{n}").to_json %>, "currentKnot": "start",
+          "behavior": { "initiallyHidden": true, "patrol": { "enabled": true, "speed": 40, "waypointMode": "sequential",
+            "waypoints": [ { "x": <%= 2 + 3 * n %>, "y": 4, "dwellTime": 1500 }, { "x": <%= 2 + 3 * n %>, "y": 2.5, "dwellTime": 6000 } ] } },
+<% shown = "globalVars.village_grade !== '' && globalVars.village_grade !== 'best'" + (n == 2 ? " && globalVars.village_grade !== 'middle'" : '') %>
+          "eventMappings": [
+            { "eventPattern": "global_variable_changed:village_grade", "condition": <%= shown.to_json %>, "setVisible": true },
+            { "eventPattern": "room_entered:promenade", "condition": <%= shown.to_json %>, "setVisible": true }
+          ] }<%= n == 1 ? ',' : '' %>
+<% end %>
+      ],
+      "objects": []
+    }
+  },
+
+  "objectives": [
+    { "aimId": "v_stay", "title": "A night at the guest house", "description": "Find out about the five guests, then turn in.", "status": "active", "order": 1,
+      "tasks": [
+        { "taskId": "v_go_to_bed", "title": "When you have made your calls, go to bed (room 12)", "type": "manual", "status": "active" }
+      ] },
+    { "aimId": "v_night", "title": "Get out to the promenade", "description": "Something is at your door. Leave by the back stairs.", "status": "locked", "order": 2,
+      "unlockCondition": { "globalVariable": "pq_finale" }, "missionConclusion": true, "concludeRequires": {},
+      "conclusionScreen": { "type": "bond_visualiser" },
+      "tasks": [
+        { "taskId": "v_reach_promenade", "title": "Go down the back stairs to the promenade", "type": "enter_room", "targetRoom": "promenade", "status": "active" }
+      ] }
+  ],
+
+  "triggers": [
+    { "id": "t_pq_rite_call", "on": "global_variable_changed:rite_call", "once": false,
+      "actions": [ { "type": "open_rite", "trigger": "auto" } ] },
+    { "id": "t_pq_last_bell", "on": "global_variable_changed:pq_last_bell", "where": { "value": true }, "once": false,
+      "actions": [ { "type": "open_rite", "trigger": "auto" } ] },
+    { "id": "t_v_bed_done", "on": "global_variable_changed:pq_finale", "where": { "value": true }, "once": true,
+      "actions": [ { "type": "complete_task", "taskId": "v_go_to_bed" }, { "type": "hint", "title": "2 a.m.", "message": "The handle of your door turns." } ] },
+    { "id": "t_v_promenade", "on": "room_entered:promenade", "once": true,
+      "actions": [ { "type": "set_global", "key": "v_on_promenade", "value": true } ] }
+
+<%# ===== A2b / A3: add the grant_fact route triggers here (with a leading comma) ===== %>
+  ]
+}
