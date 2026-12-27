@@ -100,9 +100,11 @@ Luis Ferreira: Help me? My hands are in the dough. Bring me the ninth tray from 
 + [I'll leave you to cook.]
     ~ luis_left = true
     #exit_conversation
-    { luis_done():
+    // After a lost fight he has no friendly word: the chat closes without a line.
+    {
+    - luis_done():
         Luis Ferreira: Go.
-    - else:
+    - not pq_luis_lost:
         Luis Ferreira: Come back when you're hungry. Everybody does.
     }
     -> hub.topics
@@ -227,8 +229,26 @@ Narrator: That didn't go through. Try again in a moment.
 
 === after_wronged ===
 ~ luis_wronged_seen = true
-Luis Ferreira: I fed you. I fed all of you. And this is what I get.
+-> wronged_speech ->
 -> hub.topics
+
+=== wronged_speech ===
+Luis Ferreira: I fed you. I fed all of you. And this is what I get.
+->->
+
+// Opened by the engine 5 s after he is knocked out (npc_ko mapping). Plays the beaten or wronged scene once,
+// or closes without a line if the fight has not settled yet.
+=== ko_scene ===
+{
+- pq_luis_beaten and not luis_beaten_seen:
+    ~ luis_beaten_seen = true
+    -> caught_speech ->
+- pq_luis_wronged and not luis_wronged_seen:
+    ~ luis_wronged_seen = true
+    -> wronged_speech ->
+}
+#exit_conversation
+-> END
 
 // His speech once he is put down as one of them (LORE_LINES_EH03 4.4).
 === caught_speech ===

@@ -1,0 +1,214 @@
+{
+ "steps": [
+  {
+   "note": "dev: knocked out wrongly, the chat opens on ko_scene"
+  },
+  {
+   "set": {
+    "pq_dev_wronged": true
+   }
+  },
+  {
+   "talk": "dev",
+   "knot": "ko_scene"
+  },
+  {
+   "lines": {
+    "Dev Raman": 2,
+    "*": 2
+   }
+  },
+  {
+   "visits": {
+    "wronged_speech": 1,
+    "caught_speech": 0
+   }
+  },
+  {
+   "talk": "dev",
+   "knot": "ko_scene"
+  },
+  {
+   "lines": {
+    "*": 0
+   }
+  },
+  {
+   "talk": "dev"
+  },
+  {
+   "visits": {
+    "after_wronged": 0,
+    "wronged_speech": 1
+   }
+  },
+  {
+   "note": "joan: knocked out wrongly, the chat opens on ko_scene"
+  },
+  {
+   "set": {
+    "pq_joan_wronged": true
+   }
+  },
+  {
+   "talk": "joan",
+   "knot": "ko_scene"
+  },
+  {
+   "lines": {
+    "Joan Kettering": 1,
+    "*": 1
+   }
+  },
+  {
+   "visits": {
+    "wronged_speech": 1,
+    "caught_speech": 0
+   }
+  },
+  {
+   "talk": "joan",
+   "knot": "ko_scene"
+  },
+  {
+   "lines": {
+    "*": 0
+   }
+  },
+  {
+   "talk": "joan"
+  },
+  {
+   "visits": {
+    "after_wronged": 0,
+    "wronged_speech": 1
+   }
+  },
+  {
+   "note": "conor: knocked out wrongly, the chat opens on ko_scene"
+  },
+  {
+   "set": {
+    "pq_conor_wronged": true
+   }
+  },
+  {
+   "talk": "conor",
+   "knot": "ko_scene"
+  },
+  {
+   "lines": {
+    "Conor Devlin": 1,
+    "*": 1
+   }
+  },
+  {
+   "visits": {
+    "wronged_speech": 1,
+    "caught_speech": 0
+   }
+  },
+  {
+   "talk": "conor",
+   "knot": "ko_scene"
+  },
+  {
+   "lines": {
+    "*": 0
+   }
+  },
+  {
+   "talk": "conor"
+  },
+  {
+   "visits": {
+    "after_wronged": 0,
+    "wronged_speech": 1
+   }
+  },
+  {
+   "note": "luis: knocked out wrongly, the chat opens on ko_scene"
+  },
+  {
+   "set": {
+    "pq_luis_wronged": true
+   }
+  },
+  {
+   "talk": "luis",
+   "knot": "ko_scene"
+  },
+  {
+   "lines": {
+    "Luis Ferreira": 1,
+    "*": 1
+   }
+  },
+  {
+   "visits": {
+    "wronged_speech": 1,
+    "caught_speech": 0
+   }
+  },
+  {
+   "talk": "luis",
+   "knot": "ko_scene"
+  },
+  {
+   "lines": {
+    "*": 0
+   }
+  },
+  {
+   "talk": "luis"
+  },
+  {
+   "visits": {
+    "after_wronged": 0,
+    "wronged_speech": 1
+   }
+  },
+  {
+   "note": "beatrix: knocked out wrongly, the chat opens on ko_scene"
+  },
+  {
+   "set": {
+    "pq_beatrix_wronged": true
+   }
+  },
+  {
+   "talk": "beatrix",
+   "knot": "ko_scene"
+  },
+  {
+   "lines": {
+    "Beatrix Lund": 1,
+    "*": 1
+   }
+  },
+  {
+   "visits": {
+    "wronged_speech": 1,
+    "caught_speech": 0
+   }
+  },
+  {
+   "talk": "beatrix",
+   "knot": "ko_scene"
+  },
+  {
+   "lines": {
+    "*": 0
+   }
+  },
+  {
+   "talk": "beatrix"
+  },
+  {
+   "visits": {
+    "after_wronged": 0,
+    "wronged_speech": 1
+   }
+  }
+ ]
+}

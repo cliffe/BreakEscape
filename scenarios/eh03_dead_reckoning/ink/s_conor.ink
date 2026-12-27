@@ -100,9 +100,11 @@ Conor Devlin: Do us a favour? My price list's in my toolbox, and the key's on Jo
 + [See you later.]
     ~ conor_left = true
     #exit_conversation
-    { conor_done():
+    // After a lost fight he has no friendly word: the chat closes without a line.
+    {
+    - conor_done():
         Conor Devlin: Yeah.
-    - else:
+    - not pq_conor_lost:
         Conor Devlin: Cheers. Mind your head on the way out.
     }
     -> hub.topics
@@ -227,8 +229,26 @@ Narrator: That didn't go through. Try again in a moment.
 
 === after_wronged ===
 ~ conor_wronged_seen = true
-Conor Devlin: I overcharge for Wi-Fi. That's it. That's all I ever did.
+-> wronged_speech ->
 -> hub.topics
+
+=== wronged_speech ===
+Conor Devlin: I overcharge for Wi-Fi. That's it. That's all I ever did.
+->->
+
+// Opened by the engine 5 s after he is knocked out (npc_ko mapping). Plays the beaten or wronged scene once,
+// or closes without a line if the fight has not settled yet.
+=== ko_scene ===
+{
+- pq_conor_beaten and not conor_beaten_seen:
+    ~ conor_beaten_seen = true
+    -> caught_speech ->
+- pq_conor_wronged and not conor_wronged_seen:
+    ~ conor_wronged_seen = true
+    -> wronged_speech ->
+}
+#exit_conversation
+-> END
 
 // His speech once he is put down as one of them (LORE_LINES_EH03 4.3).
 === caught_speech ===

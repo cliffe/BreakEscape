@@ -1,0 +1,249 @@
+{
+ "steps": [
+  {
+   "note": "dev: met, then a friendly goodbye before any fight"
+  },
+  {
+   "talk": "dev"
+  },
+  {
+   "talk": "dev",
+   "picks": [
+    "leave you to it"
+   ]
+  },
+  {
+   "lines": {
+    "Dev Raman": 1
+   }
+  },
+  {
+   "note": "dev: after a lost fight the chat closes without a goodbye"
+  },
+  {
+   "set": {
+    "pq_dev_lost": true
+   }
+  },
+  {
+   "talk": "dev",
+   "picks": [
+    "leave you to it"
+   ]
+  },
+  {
+   "lines": {
+    "Narrator": 1,
+    "Dev Raman": 0
+   }
+  },
+  {
+   "talk": "dev",
+   "picks": [
+    "leave you to it"
+   ]
+  },
+  {
+   "lines": {
+    "Narrator": 0,
+    "Dev Raman": 1
+   }
+  },
+  {
+   "note": "joan: met, then a friendly goodbye before any fight"
+  },
+  {
+   "talk": "joan"
+  },
+  {
+   "talk": "joan",
+   "picks": [
+    "let you get on"
+   ]
+  },
+  {
+   "lines": {
+    "Joan Kettering": 1
+   }
+  },
+  {
+   "note": "joan: after a lost fight the chat closes without a goodbye"
+  },
+  {
+   "set": {
+    "pq_joan_lost": true
+   }
+  },
+  {
+   "talk": "joan",
+   "picks": [
+    "let you get on"
+   ]
+  },
+  {
+   "lines": {
+    "Narrator": 1,
+    "Joan Kettering": 0
+   }
+  },
+  {
+   "talk": "joan",
+   "picks": [
+    "let you get on"
+   ]
+  },
+  {
+   "lines": {
+    "Narrator": 0,
+    "Joan Kettering": 1
+   }
+  },
+  {
+   "note": "conor: met, then a friendly goodbye before any fight"
+  },
+  {
+   "talk": "conor"
+  },
+  {
+   "talk": "conor",
+   "picks": [
+    "See you later"
+   ]
+  },
+  {
+   "lines": {
+    "Conor Devlin": 1
+   }
+  },
+  {
+   "note": "conor: after a lost fight the chat closes without a goodbye"
+  },
+  {
+   "set": {
+    "pq_conor_lost": true
+   }
+  },
+  {
+   "talk": "conor",
+   "picks": [
+    "See you later"
+   ]
+  },
+  {
+   "lines": {
+    "Narrator": 1,
+    "Conor Devlin": 0
+   }
+  },
+  {
+   "talk": "conor",
+   "picks": [
+    "See you later"
+   ]
+  },
+  {
+   "lines": {
+    "Narrator": 0,
+    "Conor Devlin": 1
+   }
+  },
+  {
+   "note": "luis: met, then a friendly goodbye before any fight"
+  },
+  {
+   "talk": "luis"
+  },
+  {
+   "talk": "luis",
+   "picks": [
+    "leave you to cook"
+   ]
+  },
+  {
+   "lines": {
+    "Luis Ferreira": 1
+   }
+  },
+  {
+   "note": "luis: after a lost fight the chat closes without a goodbye"
+  },
+  {
+   "set": {
+    "pq_luis_lost": true
+   }
+  },
+  {
+   "talk": "luis",
+   "picks": [
+    "leave you to cook"
+   ]
+  },
+  {
+   "lines": {
+    "Narrator": 1,
+    "Luis Ferreira": 0
+   }
+  },
+  {
+   "talk": "luis",
+   "picks": [
+    "leave you to cook"
+   ]
+  },
+  {
+   "lines": {
+    "Narrator": 0,
+    "Luis Ferreira": 1
+   }
+  },
+  {
+   "note": "beatrix: met, then a friendly goodbye before any fight"
+  },
+  {
+   "talk": "beatrix"
+  },
+  {
+   "talk": "beatrix",
+   "picks": [
+    "see you later"
+   ]
+  },
+  {
+   "lines": {
+    "Beatrix Lund": 1
+   }
+  },
+  {
+   "note": "beatrix: after a lost fight the chat closes without a goodbye"
+  },
+  {
+   "set": {
+    "pq_beatrix_lost": true
+   }
+  },
+  {
+   "talk": "beatrix",
+   "picks": [
+    "see you later"
+   ]
+  },
+  {
+   "lines": {
+    "Narrator": 1,
+    "Beatrix Lund": 0
+   }
+  },
+  {
+   "talk": "beatrix",
+   "picks": [
+    "see you later"
+   ]
+  },
+  {
+   "lines": {
+    "Narrator": 0,
+    "Beatrix Lund": 1
+   }
+  }
+ ]
+}

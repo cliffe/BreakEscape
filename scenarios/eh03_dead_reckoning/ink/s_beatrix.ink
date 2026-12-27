@@ -100,9 +100,11 @@ Beatrix Lund: Would you fetch my camera? It's in my footlocker below, and I don'
 + [I'll see you later.]
     ~ beatrix_left = true
     #exit_conversation
-    { beatrix_done():
+    // After a lost fight she has no friendly word: the chat closes without a line.
+    {
+    - beatrix_done():
         Beatrix Lund: Goodbye.
-    - else:
+    - not pq_beatrix_lost:
         Beatrix Lund: Mind how you go, dear.
     }
     -> hub.topics
@@ -227,8 +229,26 @@ Narrator: That didn't go through. Try again in a moment.
 
 === after_wronged ===
 ~ beatrix_wronged_seen = true
-Beatrix Lund: I only wanted to keep a promise to some families. I hope you're pleased with yourself.
+-> wronged_speech ->
 -> hub.topics
+
+=== wronged_speech ===
+Beatrix Lund: I only wanted to keep a promise to some families. I hope you're pleased with yourself.
+->->
+
+// Opened by the engine 5 s after she is knocked out (npc_ko mapping). Plays the beaten or wronged scene once,
+// or closes without a line if the fight has not settled yet.
+=== ko_scene ===
+{
+- pq_beatrix_beaten and not beatrix_beaten_seen:
+    ~ beatrix_beaten_seen = true
+    -> caught_speech ->
+- pq_beatrix_wronged and not beatrix_wronged_seen:
+    ~ beatrix_wronged_seen = true
+    -> wronged_speech ->
+}
+#exit_conversation
+-> END
 
 // Her speech once she is put down as one of them (LORE_LINES_EH03 4.5).
 === caught_speech ===

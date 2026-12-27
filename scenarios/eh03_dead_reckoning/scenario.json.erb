@@ -525,13 +525,24 @@ v_objs = {
   'foredeck' => []
 }
 %>
+<%# K1 item 1: after a crew member is knocked out, their chat opens 5 s later on ko_scene (the beaten or wronged scene, or a silent close). Appended last to their eventMappings; no condition, as the fight settles after the KO. %>
+<%
+v_ko = lambda do |npc|
+  h = npc.is_a?(String) ? JSON.parse(npc) : npc
+  h['eventMappings'] = (h['eventMappings'] || []) + [
+    { 'eventPattern' => "npc_ko:#{h['id']}", 'onceOnly' => true, 'delayMs' => 5000,
+      'conversationMode' => 'person-chat', 'targetKnot' => 'ko_scene' }
+  ]
+  h.to_json
+end
+%>
 
   "rooms": {
     "bridge": {
       "type": "room_aes_ops", "door_sign": "Bridge",
       "connections": { "west": "captain_cabin", "east": "radio_room", "south": "mess" },
       "npcs": [
-        <%= v_crew.call('dev', 'Dev Raman', 'dev_raman', 5, 4) %>,
+        <%= v_ko.call(v_crew.call('dev', 'Dev Raman', 'dev_raman', 5, 4)) %>,
         { "id": "handler", "displayName": "Handler", "npcType": "phone", "avatar": "assets/characters/pieter_vos_headshot.png",
           "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." },
           "phoneId": "player_phone", "storyPath": <%= v_ink.call('handler').to_json %>, "currentKnot": "start",
@@ -574,7 +585,7 @@ v_objs = {
       "type": "room_aes_control", "door_sign": "Radio Room",
       "connections": { "west": "bridge" },
       "npcs": [
-        <%= v_crew.call('conor', 'Conor Devlin', 'conor_devlin', 4.3, 4.7) %>
+        <%= v_ko.call(v_crew.call('conor', 'Conor Devlin', 'conor_devlin', 4.3, 4.7)) %>
       ],
       "objects": <%= v_objs['radio_room'].to_json %>
     },
@@ -582,8 +593,8 @@ v_objs = {
       "type": "room_lw_kitchen", "door_sign": "Mess",
       "connections": { "north": "bridge", "south": "crew_berths", "west": "engine_control", "east": "foredeck" },
       "npcs": [
-        <%= v_crew.call('luis', 'Luis Ferreira', 'luis_ferreira', 3, 4) %>,
-        <%= v_crew.call('beatrix', 'Beatrix Lund', 'beatrix_lund', 7, 6) %>,
+        <%= v_ko.call(v_crew.call('luis', 'Luis Ferreira', 'luis_ferreira', 3, 4)) %>,
+        <%= v_ko.call(v_crew.call('beatrix', 'Beatrix Lund', 'beatrix_lund', 7, 6)) %>,
         { "id": "kit", "displayName": "Kit Barlow", "npcType": "person", "position": { "x": 5, "y": 7 },
           "spriteSheet": "kit_barlow", "spriteVisemes": "assets/characters/kit_barlow_visemes.png",
           "voice": <%= v_voice.fetch('kit_barlow').to_json %>,
@@ -600,7 +611,7 @@ v_objs = {
       "locked": true, "lockType": "rfid", "requires": [<%= v_master_card.to_json %>],
       "connections": { "east": "mess" },
       "npcs": [
-        <%= v_crew.call('joan', 'Joan Kettering', 'joan_kettering', 5, 5) %>
+        <%= v_ko.call(v_crew.call('joan', 'Joan Kettering', 'joan_kettering', 5, 5)) %>
       ],
       "objects": <%= v_objs['engine_control'].to_json %>
     },

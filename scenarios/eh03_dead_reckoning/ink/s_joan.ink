@@ -100,9 +100,11 @@ Joan Kettering: Make yourself useful. My engine logbook's in the drawer, and the
 + [I'll let you get on.]
     ~ joan_left = true
     #exit_conversation
-    { joan_done():
+    // After a lost fight she has no friendly word: the chat closes without a line.
+    {
+    - joan_done():
         Joan Kettering: Go on.
-    - else:
+    - not pq_joan_lost:
         Joan Kettering: Shut the door behind you. It keeps the noise in.
     }
     -> hub.topics
@@ -230,8 +232,26 @@ Narrator: That didn't go through. Try again in a moment.
 
 === after_wronged ===
 ~ joan_wronged_seen = true
-Joan Kettering: I've kept this engine running for twenty years, and that's the thanks.
+-> wronged_speech ->
 -> hub.topics
+
+=== wronged_speech ===
+Joan Kettering: I've kept this engine running for twenty years, and that's the thanks.
+->->
+
+// Opened by the engine 5 s after she is knocked out (npc_ko mapping). Plays the beaten or wronged scene once,
+// or closes without a line if the fight has not settled yet.
+=== ko_scene ===
+{
+- pq_joan_beaten and not joan_beaten_seen:
+    ~ joan_beaten_seen = true
+    -> caught_speech ->
+- pq_joan_wronged and not joan_wronged_seen:
+    ~ joan_wronged_seen = true
+    -> wronged_speech ->
+}
+#exit_conversation
+-> END
 
 // Her speech once she is put down as one of them (LORE_LINES_EH03 4.2).
 === caught_speech ===

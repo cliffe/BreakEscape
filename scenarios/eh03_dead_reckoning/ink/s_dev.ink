@@ -101,9 +101,11 @@ Dev Raman: I'd like it back before the dawn sight.
 + [I'll leave you to it.]
     ~ dev_left = true
     #exit_conversation
-    { dev_done():
+    // After a lost fight he has no friendly word: the chat closes without a line.
+    {
+    - dev_done():
         Dev Raman: Go on, then.
-    - else:
+    - not pq_dev_lost:
         Dev Raman: Mind the step on the way down.
     }
     -> hub.topics
@@ -228,9 +230,27 @@ Narrator: That didn't go through. Try again in a moment.
 
 === after_wronged ===
 ~ dev_wronged_seen = true
+-> wronged_speech ->
+-> hub.topics
+
+=== wronged_speech ===
 Dev Raman: I kept the watch and checked the chart. That's all I've done.
 Dev Raman: Get off my bridge.
--> hub.topics
+->->
+
+// Opened by the engine 5 s after he is knocked out (npc_ko mapping). Plays the beaten or wronged scene once,
+// or closes without a line if the fight has not settled yet.
+=== ko_scene ===
+{
+- pq_dev_beaten and not dev_beaten_seen:
+    ~ dev_beaten_seen = true
+    -> caught_speech ->
+- pq_dev_wronged and not dev_wronged_seen:
+    ~ dev_wronged_seen = true
+    -> wronged_speech ->
+}
+#exit_conversation
+-> END
 
 // His speech once he is put down as one of them (LORE_LINES_EH03 4.1).
 === caught_speech ===
