@@ -170,6 +170,23 @@ module BreakEscape
       assert_equal [KEY_A], secrets(crafted(scenario(objects: [gated_card])))
     end
 
+    # Review R1 M3: a fixed text file counts once read, and one on a PC desktop only with a session
+    test 'M3: a fixed text file is in view; one on a PC desktop is kept only with its session' do
+      file = { 'id' => 'tf1', 'type' => 'text_file', 'name' => 'wifi.txt', 'takeable' => false,
+               'text' => "GuestNet #{KEY_A}" }
+      pc = { 'id' => 'pc1', 'type' => 'pc', 'name' => 'Desk PC', 'locked' => true, 'lockType' => 'login',
+             'contents' => [file.merge('id' => 'tf2', 'text' => "BackOffice #{KEY_B}")] }
+      data = scenario(objects: [file, pc])
+      game = build_game(data)
+      game.merge_wifi_cards_seen!({ 'tf1' => true, 'tf2' => true }, scenario: data)
+      assert_equal ['tf1'], game.player_state['wifiCardsSeen'], 'no session: the desktop file is dropped'
+      assert_equal [KEY_A], secrets(game)
+      game.player_state['signedInPcs'] = ['pc1']
+      game.merge_wifi_cards_seen!({ 'tf2' => true }, scenario: data)
+      assert_equal %w[tf1 tf2], game.player_state['wifiCardsSeen']
+      assert_equal [KEY_A, KEY_B], secrets(game)
+    end
+
     test 'a fixed card counts only once the player has looked at it' do
       data = scenario(objects: [card('wallcard', "GuestNet password #{KEY_A}")])
       assert_equal [], build_game(data).found_wifi_keys_for_client, 'served but not looked at'

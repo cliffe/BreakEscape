@@ -957,6 +957,16 @@ if (typeof window !== 'undefined') window.openOpsLogTerminal = openOpsLogTermina
 // The sprite whose click started the scripted call now starting or open, and that call's record
 let callOpenedBy = null;
 
+// Review R1 M3: the wifiCardsSeen record for a fixed text read in place (see the call site).
+// The server keeps an id only for such an object holding a Wi-Fi key that it has served.
+export function recordWifiCardSeen(data, resolvedText) {
+    if (!data || !resolvedText || data.takeable === true || !window.gameState) return;
+    if (!(data.readable || data.type === 'text_file')) return;
+    if (!(data.addToNotes === false || data.type === 'text_file')) return;
+    if (typeof data.id !== 'string' || !data.id) return;
+    (window.gameState.wifiCardsSeen ||= {})[data.id] = true;
+}
+
 export function handleObjectInteraction(sprite) {
     console.log('OBJECT INTERACTION', {
         name: sprite.name,
@@ -2125,6 +2135,12 @@ export function handleObjectInteraction(sprite) {
 
     const { observations: resolvedObservations, text: resolvedText } = examineTextFor(sprite);
 
+    // A fixed text read in place that never goes to the Notepad on its own (a card with
+    // addToNotes false, or any fixed text file: the reader adds a note only on request): record
+    // its id for the server (state-sync wifiCardsSeen), which lists a Wi-Fi key on it as found
+    // only once it is read. Before every branch that returns, the text file reader's included.
+    recordWifiCardSeen(data, resolvedText);
+
     // Toast body: the observation, then the text on its own line. The toast title is the name.
     let message = '';
     if (resolvedObservations) {
@@ -2290,12 +2306,6 @@ export function handleObjectInteraction(sprite) {
     // An item filed in a holder (storeIn, the capture log: engine plan section 6) is in the
     // holder, never also in the Notepad, whatever addToNotes says.
     const filedInHolder = typeof data.storeIn === 'string' && data.storeIn.trim() !== '';
-    // A fixed card read in place that never goes to the Notepad: record its id for the server
-    // (state-sync wifiCardsSeen), which lists a Wi-Fi key on it as found only once it is read.
-    if (data.readable && resolvedText && data.addToNotes === false && data.takeable !== true
-        && typeof data.id === 'string' && data.id && window.gameState) {
-        (window.gameState.wifiCardsSeen ||= {})[data.id] = true;
-    }
     if (data.readable && resolvedText && data.readDisplay === 'gameDisplay') {
         readInPlace = true;
         if (data.addToNotes !== false && !filedInHolder && window.addNote) {

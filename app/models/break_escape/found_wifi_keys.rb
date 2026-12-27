@@ -14,8 +14,9 @@ module BreakEscape
   #              or inside one it opened, a file on a PC it holds a session for, or a message in a
   #              mailbox the player has reached. The note alone is the client's word; the served
   #              text alone is not proof it was read. Both together are.
-  #   in view    a fixed readable object that never goes to the notes (takeable false and
-  #              addToNotes false, a card on the wall) counts once the player has looked at it:
+  #   in view    a fixed readable object that never goes to the notes on its own (takeable false
+  #              and addToNotes false, a card on the wall, or any fixed text file, on a desk or a
+  #              PC desktop) counts once the player has looked at it:
   #              the page sends its id in the synced wifiCardsSeen section (a delta), and the
   #              server keeps it only for such a card, holding a key, that it has served.
   #   told       networks.<id>.wifi.toldWhen names a global the scenario sets when an NPC tells
@@ -106,8 +107,9 @@ module BreakEscape
 
     # The sync merge of wifiCardsSeen ({ objectId => true }, grow-only): keeps an id only when it
     # is a fixed card (in view) whose text holds a Wi-Fi key, in a room the server has served,
-    # outside any locked container or inside one it opened. Anything else is dropped without a
-    # word. Runs on the sync path's narrow row, so the scenario is passed in.
+    # outside any locked container or inside one it opened, and on a PC only with its session.
+    # Anything else is dropped without a word. Runs on the sync path's narrow row, so the
+    # scenario is passed in.
     def merge_wifi_cards_seen!(incoming, scenario:)
       return unless incoming.is_a?(Hash) && scenario.is_a?(Hash)
 
@@ -128,6 +130,7 @@ module BreakEscape
         card = cards.find { |src| src[:item_id] == id }
         next unless card && psks.keys.any? { |k| card[:text].include?(k) }
         next unless wifi_room_served?(card, scenario['startRoom'])
+        next if card[:pc] && !Array(player_state['signedInPcs']).include?(card[:pc])
 
         kept << id
       end
@@ -325,13 +328,20 @@ module BreakEscape
         unless text.empty?
           out << { text: text, where: wifi_where(obj['name']), room: room, locks: locks, pc: pc, gate: gate,
                    item_id: obj['id'].is_a?(String) && !obj['id'].empty? ? obj['id'] : nil, carried: carried,
-                   in_view: obj['takeable'] != true && obj['addToNotes'] == false,
+                   in_view: wifi_in_view?(obj),
                    obj: obj, ancestors: ancestors, top: ancestors.first || obj }
         end
         walk_wifi_objects(obj['contents'], out, room: room, locks: wifi_inner_locks(obj, locks),
                                                 pc: AccessIdentities.login_pc?(obj) ? obj['id'].to_s : pc,
                                                 gate: gate, carried: carried, ancestors: ancestors + [obj])
       end
+    end
+
+    # A fixed text read in place that never reaches the notes on its own: a card with addToNotes
+    # false, or any fixed text file (its reader adds a note only on request). Matches the page's
+    # recordWifiCardSeen (interactions.js).
+    def wifi_in_view?(obj)
+      obj['takeable'] != true && (obj['addToNotes'] == false || obj['type'] == 'text_file')
     end
 
     # A locked container's id joins the locks its contents wait on (opened once in unlockedObjects).

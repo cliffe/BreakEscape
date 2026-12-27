@@ -184,3 +184,42 @@ test('takeable note whose take fails stays in the room', async () => {
     assert.equal(s.scenarioData.takeable, true, 'takeable again for a retry');
     assert.deepEqual(removedOnServer, [], 'nothing recorded removed');
 });
+
+// Review R1 M3: the wifiCardsSeen hook itself, through the real handleObjectInteraction. A fixed
+// text read in place (a text file, a gameDisplay card with addToNotes false) records its id; a
+// takeable note and a fixed note that goes to the Notepad do not.
+function fixedThing(scenarioData) {
+    const s = { objectId: scenarioData.id, name: scenarioData.type, roomId: 'room_a', visible: true, active: true,
+        setVisible(v) { this.visible = v; }, scenarioData };
+    rooms.room_a = { objects: { [s.objectId]: s } };
+    return s;
+}
+
+test('wifiCardsSeen: a fixed text file read in the text file reader records its id', async () => {
+    reset();
+    const opened = [];
+    window.MinigameFramework = { mainGameScene: {}, startMinigame: (name) => opened.push(name) };
+    handleObjectInteraction(fixedThing({ type: 'text_file', id: 'tf1', name: 'wifi.txt', text: 'GuestNet Lantern-42', takeable: false }));
+    await settle();
+    delete window.MinigameFramework;
+    assert.deepEqual(opened, ['text-file'], 'the reader opened (the branch that returns early)');
+    assert.deepEqual(window.gameState.wifiCardsSeen, { tf1: true });
+});
+
+test('wifiCardsSeen: a gameDisplay card with addToNotes false records its id', async () => {
+    reset();
+    window.gameDisplay = () => {};
+    handleObjectInteraction(fixedThing({ type: 'notes1', id: 'card1', name: 'Wall card', text: 'Key Lantern-42',
+        readable: true, takeable: false, addToNotes: false, readDisplay: 'gameDisplay' }));
+    await settle();
+    delete window.gameDisplay;
+    assert.deepEqual(window.gameState.wifiCardsSeen, { card1: true });
+});
+
+test('wifiCardsSeen: a takeable note and a fixed note that goes to the Notepad record nothing', async () => {
+    reset();
+    handleObjectInteraction(worldNote(true));
+    handleObjectInteraction(worldNote(false));
+    await settle();
+    assert.equal(window.gameState.wifiCardsSeen, undefined);
+});
