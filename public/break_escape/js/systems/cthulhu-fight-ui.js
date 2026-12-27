@@ -22,9 +22,6 @@ const CSS = `
 [data-ui-theme] #cthulhu-full-ahead { --combat-strip-height: calc(108px + var(--tray-scrollbar, 0px)); }
 #cthulhu-full-ahead:active { background: #a12a1b; }
 #cthulhu-full-ahead[disabled] { background: #3a3a3a; color: #a0a0a0; border-color: #707070; cursor: default; }
-@media (min-width: 900px), (orientation: landscape) and (max-height: 500px) {
-  #cthulhu-full-ahead { bottom: calc(88px + var(--tray-scrollbar, 0px)); }
-}
 #cthulhu-callout { position: fixed; left: 50%; transform: translateX(-50%); top: 8px; z-index: 1100; max-width: min(80vw, 560px);
   box-sizing: border-box; border: 2px solid #e8e0c8; border-radius: 0; background: rgba(10, 14, 16, 0.88); color: #f4ecd8;
   font-family: 'VT323', monospace; font-size: 22px; line-height: 24px; padding: 4px 10px; pointer-events: none; }

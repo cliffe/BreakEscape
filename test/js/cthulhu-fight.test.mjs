@@ -8,6 +8,7 @@ import {
     FIGHT_DEFAULTS, STATES as S, resolveFightConfig, createCthulhuFight, ramHits, highMsFor, slamWarnTimes,
     underShadow, slamOutcome, cameraOffsetFor, recoilLookUp, lampHelps, sideOf, isCovered,
 } from '../../public/break_escape/js/systems/cthulhu-fight.js';
+import { createFightUi } from '../../public/break_escape/js/systems/cthulhu-fight-ui.js';
 
 console.warn = () => {};
 
@@ -616,4 +617,66 @@ test('leaving the room in the ending, then coming back, still finishes once', ()
     w.run(200);
     assert.equal(w.fight.state(), S.DOWN);
     assert.equal(w.calls.emit.length, 1);
+});
+
+// ---- the page parts, on a stub document ---------------------------------------------------------------------------
+
+function stubDoc() {
+    const nodes = [];
+    const make = (tag) => {
+        const n = {
+            tag, id: '', style: {}, attrs: {}, handlers: {}, disabled: false, textContent: '',
+            addEventListener: (ev, cb) => { n.handlers[ev] = cb; },
+            setAttribute: (k, v) => { n.attrs[k] = v; },
+            appendChild: (c) => { nodes.push(c); },
+            remove: () => { const i = nodes.indexOf(n); if (i >= 0) nodes.splice(i, 1); },
+        };
+        return n;
+    };
+    const doc = {
+        head: make('head'), body: make('body'), createElement: make, createTextNode: (t) => ({ textContent: t }),
+        getElementById: (id) => nodes.find((n) => n.id === id) || null,
+    };
+    return { doc, nodes, byId: doc.getElementById };
+}
+
+const ev = (detail) => ({ detail, preventDefault() {}, stopPropagation() {} });
+
+test('Full ahead button: Enter/Space (click detail 0) and a press act once each; greyed does nothing', () => {
+    const { doc, byId } = stubDoc();
+    let n = 0;
+    const ui = createFightUi({ onFullAhead: () => n++, doc });
+    ui.showButton({ enabled: true, label: 'Full ahead' });
+    const b = byId('cthulhu-full-ahead');
+    b.handlers.click(ev(0));
+    assert.equal(n, 1, 'keyboard');
+    b.handlers.pointerdown(ev(0));
+    b.handlers.click(ev(1));
+    assert.equal(n, 2, 'a tap counts once');
+    ui.showButton({ enabled: false, label: 'Full ahead' });
+    b.handlers.click(ev(0));
+    b.handlers.pointerdown(ev(0));
+    assert.equal(n, 2);
+    ui.destroy();
+});
+
+test('destroy takes the button, call-out and rise layer off the page and gives Block and Punch back', () => {
+    const { doc, byId } = stubDoc();
+    globalThis.window = {};
+    const ui = createFightUi({ doc, calloutMs: 5 });
+    ui.showButton({ enabled: true, label: 'Full ahead' });
+    ui.callout({ speaker: 'Captain', text: 'Round!' });
+    ui.riseOverlay(true);
+    ui.hideCombatButtons(true);
+    ui.destroy();
+    for (const id of ['cthulhu-full-ahead', 'cthulhu-callout', 'cthulhu-rise-skip']) assert.equal(byId(id), null, id);
+    assert.equal(window.__combatButtonsHiddenBy, null);
+    delete globalThis.window;
+});
+
+test('one bottom offset per layout for the button: the portrait one and the combat strip one', () => {
+    const { doc, byId } = stubDoc();
+    createFightUi({ doc }).showButton({ enabled: true, label: 'x' });
+    const css = byId('cthulhu-fight-style').textContent;
+    assert.equal(css.match(/bottom:/g).length, 2);
 });
