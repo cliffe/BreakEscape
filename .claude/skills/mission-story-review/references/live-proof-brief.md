@@ -184,8 +184,8 @@ A story rework adds globals, phone threads and timers, and synced player state m
 
 ```
 Compare /sync_state traffic for <mission> between main and <branch>.
-Main: a detached worktree at <main hash> made by hand (node_modules symlinked), its own keyless
-server on a free port. Branch: the story worktree's server. One server and one browser at a
+Main: a worktree at <main hash> (`tools/wt-new.sh <m> base <main hash>`; finish with
+`tools/wt-done.sh`), its own keyless server on a free port. Branch: the story worktree's server. One server and one browser at a
 time. Use the driver for the same route to the same state (<state>) on both, with
 throttleFps(20), and play for the same wall time after it.
 Record every non-GET /sync_state: count, body size (min, median, max, total), first-half and

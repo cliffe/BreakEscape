@@ -222,7 +222,7 @@ For each content slice:
 - [ ] Each reviewer gets a **narrow scope** (a group of slices or a few ink files), writes findings as it goes, pins each by quoted text, and ends with a "not covered" list. The next brief starts from that list. Reviewers given the whole build stop at their context limit with part of it unread.
 - [ ] One reviewer per round builds the **outcome × route × voice table**: for each death or other outcome, per route, what every character, board, console, debrief and credits line says about it. Two voices that disagree is a major.
 - [ ] The reviewer checks the previous round's claims: each fix's test fails with the fix removed, each "skipped" reason holds, and the full list of the mission's test files passes.
-- [ ] A Sonnet fixer closes the findings the orchestrator has decided. When a server is running from the story worktree, the fixer works in a side worktree on its own branch; fast-forward the story branch to it (`merge --ff-only`) when the live run ends.
+- [ ] A Sonnet fixer closes the findings the orchestrator has decided. When a server is running from the story worktree, the fixer works in a side worktree on its own branch (`tools/wt-new.sh`, see `references/fixer-brief.md`); fast-forward the story branch to it (`merge --ff-only`) when the live run ends.
 - [ ] Later rounds are deltas on a fresh export, routed as in Phase 2. A Sonnet round's major sends the next round back to the Opus-routed model, except where the fix is text or tests only (say why in the log).
 - [ ] At least five rounds (owner's full-rounds rule, Phase 2). After round 5, minors only; a round past 5 runs only while a major or blocker is open.
 
