@@ -115,6 +115,61 @@ module BreakEscape
       assert_equal [KEY_A], secrets(build_game(scenario(objects: [safe]), state.merge('unlockedObjects' => ['safe1'])))
     end
 
+    # Review R1 M2: a crafted wifiCardsSeen id or a forged note never lists a key the room and
+    # container filters hold back. One test per held-back kind, each with the crafted request.
+    def crafted(data, extra = {})
+      game = build_game(data, extra)
+      game.merge_wifi_cards_seen!({ 'gcard' => true }, scenario: data)
+      game.player_state['notes'] = [{ 'id' => 'forged', 'text' => "#{KEY_A} #{KEY_B}" }]
+      game
+    end
+
+    def gated_card(**extra)
+      card('gcard', "GuestNet #{KEY_A}").merge(extra.transform_keys(&:to_s))
+    end
+
+    test 'M2: a card inside a step-gated container is not listed until the step opens it' do
+      box = { 'id' => 'box', 'type' => 'safe', 'locked' => false, 'secondStep' => { 'kind' => 'push', 'owner' => 'amy' },
+              'contents' => [gated_card] }
+      assert_equal [], crafted(scenario(objects: [box])).found_wifi_keys_for_client
+      assert_equal [KEY_A], secrets(crafted(scenario(objects: [box]), 'unlockedObjects' => ['box']))
+    end
+
+    test 'M2: a card with giveRequires unmet has its text withheld, so it is not listed' do
+      data = scenario(objects: [gated_card('giveRequires' => { 'kind' => 'flag', 'id' => 'never' })])
+      assert_equal [], crafted(data).found_wifi_keys_for_client
+    end
+
+    test 'M2: a card with withholdTextUntilGiven is not listed' do
+      data = scenario(objects: [gated_card('withholdTextUntilGiven' => true)])
+      assert_equal [], crafted(data).found_wifi_keys_for_client
+    end
+
+    test 'M2: a card inside a container whose giveRequires is unmet is not listed' do
+      bag = { 'id' => 'bag', 'type' => 'bag1', 'giveRequires' => { 'kind' => 'flag', 'id' => 'never' },
+              'contents' => [gated_card] }
+      assert_equal [], crafted(scenario(objects: [bag])).found_wifi_keys_for_client
+    end
+
+    test 'M2: a finale altar object is not listed before the stamp' do
+      game = crafted(scenario(objects: [gated_card]))
+      game.define_singleton_method(:deduction_quests_case?) { true }
+      game.define_singleton_method(:deduction_finale?) { false }
+      game.define_singleton_method(:deduction_accusation_config) { { 'altarObjects' => { 'm1' => 'gcard' } } }
+      assert_equal [], game.found_wifi_keys_for_client
+    end
+
+    test 'M2: an id-less locked container counts as never opened' do
+      safe = { 'type' => 'safe', 'locked' => true, 'lockType' => 'pin', 'requires' => '1234',
+               'contents' => [note('inner', "Guest #{KEY_A}")] }
+      game = build_game(scenario(objects: [safe]), 'notes' => [{ 'id' => 'x', 'text' => "Guest #{KEY_A}" }])
+      assert_equal [], game.found_wifi_keys_for_client
+    end
+
+    test 'M2: the same card with no gate is listed (the crafted request is otherwise honest)' do
+      assert_equal [KEY_A], secrets(crafted(scenario(objects: [gated_card])))
+    end
+
     test 'a fixed card counts only once the player has looked at it' do
       data = scenario(objects: [card('wallcard', "GuestNet password #{KEY_A}")])
       assert_equal [], build_game(data).found_wifi_keys_for_client, 'served but not looked at'

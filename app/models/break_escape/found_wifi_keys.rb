@@ -201,8 +201,48 @@ module BreakEscape
       when :npc then false # an NPC's held item counts once given (the inventory)
       else
         wifi_room_served?(src, scenario_data['startRoom']) &&
-          (src[:pc].nil? || Array(player_state['signedInPcs']).include?(src[:pc]))
+          (src[:pc].nil? || Array(player_state['signedInPcs']).include?(src[:pc])) &&
+          !wifi_source_withheld?(src)
       end
+    end
+
+    # Review R1 M2: the room and container filters' own predicates, so a text they hold back is
+    # never counted as served: a step-gated container not yet open (step_closed_gated?), a text or
+    # contents withheld by giveRequires or withholdTextUntilGiven (strip_gated_item_text!), a finale
+    # object before the stamp (apply_finale_payload!) and a text the case filter takes out
+    # (withhold_case_ties!). Each runs on a copy; nothing is written. Full load only (GET
+    # /capture_secrets), so a crafted wifiCardsSeen id the narrow sync row keeps is still never listed.
+    def wifi_source_withheld?(src)
+      obj = src[:obj]
+      return false unless obj.is_a?(Hash)
+
+      src[:ancestors].any? { |a| step_closed_gated?(a) || wifi_contents_withheld?(a) } ||
+        wifi_text_withheld?(obj) || wifi_finale_withheld?(src[:top])
+    end
+
+    def wifi_contents_withheld?(container)
+      return false unless container.key?('contents')
+
+      probe = container.deep_dup
+      strip_gated_item_text!(probe)
+      !probe.key?('contents')
+    end
+
+    def wifi_text_withheld?(obj)
+      probe = obj.deep_dup
+      strip_gated_item_text!(probe)
+      return true if probe['textWithheld']
+
+      withhold_case_ties!(probe)
+      wifi_object_text(probe) != wifi_object_text(obj)
+    end
+
+    def wifi_finale_withheld?(top)
+      return false unless top.is_a?(Hash)
+
+      probe = { 'objects' => [top] }
+      apply_finale_payload!(probe)
+      probe['objects'].empty?
     end
 
     # The source's room was served and every container around it opened. Reads player_state
@@ -275,7 +315,9 @@ module BreakEscape
       out
     end
 
-    def walk_wifi_objects(list, out, room:, locks:, pc:, gate: nil, carried: false)
+    # `ancestors` are the authored containers above an object, outermost first; `top` the room-level
+    # one (the object itself at the top), for the filter predicates in wifi_source_withheld?.
+    def walk_wifi_objects(list, out, room:, locks:, pc:, gate: nil, carried: false, ancestors: [])
       Array(list).each do |obj|
         next unless obj.is_a?(Hash)
 
@@ -283,13 +325,21 @@ module BreakEscape
         unless text.empty?
           out << { text: text, where: wifi_where(obj['name']), room: room, locks: locks, pc: pc, gate: gate,
                    item_id: obj['id'].is_a?(String) && !obj['id'].empty? ? obj['id'] : nil, carried: carried,
-                   in_view: obj['takeable'] != true && obj['addToNotes'] == false }
+                   in_view: obj['takeable'] != true && obj['addToNotes'] == false,
+                   obj: obj, ancestors: ancestors, top: ancestors.first || obj }
         end
-        login = AccessIdentities.login_pc?(obj)
-        inner_locks = obj['locked'] && !login && obj['id'].is_a?(String) ? locks + [obj['id']] : locks
-        inner_pc = login ? obj['id'].to_s : pc
-        walk_wifi_objects(obj['contents'], out, room: room, locks: inner_locks, pc: inner_pc, gate: gate, carried: carried)
+        walk_wifi_objects(obj['contents'], out, room: room, locks: wifi_inner_locks(obj, locks),
+                                                pc: AccessIdentities.login_pc?(obj) ? obj['id'].to_s : pc,
+                                                gate: gate, carried: carried, ancestors: ancestors + [obj])
       end
+    end
+
+    # A locked container's id joins the locks its contents wait on (opened once in unlockedObjects).
+    # One with no id can never be recorded open (review R1 m2), so it never opens here either.
+    def wifi_inner_locks(obj, locks)
+      return locks unless obj['locked'] && !AccessIdentities.login_pc?(obj)
+
+      locks + [obj['id'].is_a?(String) && !obj['id'].empty? ? obj['id'] : :unopenable]
     end
 
     def wifi_object_text(obj)
@@ -318,7 +368,7 @@ module BreakEscape
         next if text.empty?
 
         out << { text: text, where: wifi_where(m['subject'] || 'Email'), room: nil, locks: [], pc: nil,
-                 gate: :mail, item_id: nil, carried: false, in_view: false }
+                 gate: :mail, item_id: nil, carried: false, in_view: false, obj: nil, ancestors: [], top: nil }
       end
     end
 
