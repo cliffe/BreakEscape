@@ -276,7 +276,7 @@ def room_m01_conference():
     r = G._Uni()
     # back wall, west to east: planner by the door, whiteboard, the pitch screen
     # centred over the table, the clock
-    r.item("notes7", 70.0, 54.0)                                  # x 70-94, y 24-54 (level with the screen; higher is out of tap reach)
+    r.item("notes7", 70.0, 54.0)                                  # x 70-94, y 22-54 (level with the screen; higher is out of tap reach)
     r.item("m01_conf_whiteboard1", 100.0, 52.0)                   # x 100-144
     r.item("m01_conf_screen1", 146.0, 54.0)                       # x 146-218, centre 182
     r.item("m01_conf_clock1", 230.0, 34.0)                        # x 230-242
@@ -287,11 +287,13 @@ def room_m01_conference():
     r.item("chair-white-1-rotate5", 152.0, 150.0)
     r.item("chair-white-1-rotate6", 190.0, 142.0)
     r.item("chair-white-1-rotate5", 220.0, 150.0)
-    # south row: two tucked in, one pulled out and turned, one eased back (square)
-    r.item("chair-white-1-rotate1", 122.0, 204.0)
-    r.item("chair-white-1-rotate8", 158.0, 222.0)
-    r.item("chair-white-1-rotate1", 192.0, 204.0)
-    r.item("chair-white-1-rotate1", 226.0, 212.0)
+    # south row: two tucked in, one pulled out and turned, one eased back (square).
+    # fixed: the path grid then routes round them. Loose, a walk from below shoved one
+    # against the table and stalled ("Can't reach it from here")
+    r.item("chair-white-1-rotate1", 122.0, 204.0, fixed=True)
+    r.item("chair-white-1-rotate8", 158.0, 222.0, fixed=True)
+    r.item("chair-white-1-rotate1", 192.0, 204.0, fixed=True)
+    r.item("chair-white-1-rotate1", 226.0, 212.0, fixed=True)
     # the ends
     r.item("chair-white-1-rotate3", 80.0, 178.0)
     r.item("chair-white-1-rotate7", 254.0, 178.0)
