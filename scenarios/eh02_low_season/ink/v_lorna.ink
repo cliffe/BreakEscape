@@ -69,7 +69,11 @@ Lorna Petrie: The bolt's being replaced, so it sticks. If it jams, the housekeep
 = offer
 Lorna Petrie: Actually, while you're here. Head office gave me a number that just rings out. #set_global:pq_v_lorna_taken:true
 ~ pq_v_lorna_taken = true
-Lorna Petrie: There's a letter from them in the back-office filing tray with the proper switchboard on it. I can't leave the desk to dig for it. Would you?
+{ pq_v_lorna_early or pq_v_lorna_ready:
+    Lorna Petrie: They sent a letter with the proper switchboard on it. Have you seen it lying about?
+- else:
+    Lorna Petrie: There's a letter from them in the back-office filing tray with the proper switchboard on it. I can't leave the desk to dig for it. Would you?
+}
 + {not pq_v_lorna_early and not pq_v_lorna_ready} [I'll have a look.]
     Lorna Petrie: Thank you. It's on their letterhead, you can't miss the crest.
     -> hub
