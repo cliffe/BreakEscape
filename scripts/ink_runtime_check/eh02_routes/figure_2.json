@@ -1,0 +1,7 @@
+{ "steps": [
+  {"talk":"deep_2"},
+  {"lines":{"*":1,"Narrator":1}},
+  {"talk":"deep_2","picks":["Leave it"]},
+  {"talk":"deep_2"},
+  {"lines":{"Narrator":1}}
+] }

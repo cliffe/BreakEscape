@@ -1,0 +1,7 @@
+{ "steps": [
+  {"set":{"village_grade":"fed"}},
+  {"talk":"hax","knot":"promenade_call","picks":["Run the debrief"]},
+  {"lines":{"Narrator":3}},
+  {"tags":{"ending_check":1}},
+  {"expect":{"v_debrief_go":true}}
+] }

@@ -1,0 +1,22 @@
+{ "steps": [
+  {"note":"close at the hand-over warning, reopen: the warning shows again, then the same choices"},
+  {"talk":"rhys","picks":[]},
+  {"set":{"pq_v_rhys_taken":true,"pq_v_rhys_ready":true}},
+  {"talk":"rhys","picks":["got your memory card"]},
+  {"lines":{"Narrator":1}},
+  {"newLine":"Narrator"},
+  {"expect":{"rhys_confirm_open":true}},
+  {"talk":"rhys"},
+  {"visits":{"quest_confirm":2}},
+  {"lines":{"Narrator":1}},
+  {"newLine":"Narrator"},
+  {"offered":["There you go","hold on to it"]},
+  {"talk":"rhys","picks":["hold on to it"]},
+  {"expect":{"rhys_confirm_open":false,"pq_v_rhys_handed":false}},
+  {"tags":{"quest:v_rhys":0}},
+  {"note":"asking again starts the warning afresh, and handing over works"},
+  {"answer":{"pq_v_rhys_handed":true}},
+  {"talk":"rhys","picks":["got your memory card","There you go"]},
+  {"tags":{"quest:v_rhys":1}},
+  {"expect":{"rhys_confirm_open":false}}
+] }

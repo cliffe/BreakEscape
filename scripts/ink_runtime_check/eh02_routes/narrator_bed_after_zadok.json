@@ -1,0 +1,5 @@
+{ "steps": [
+  {"set":{"pq_finale":true,"lore_z_2":true}},
+  {"talk":"hax","knot":"bed_call"},
+  {"lines":{"Narrator":1,"Agent HaX":2}}
+] }

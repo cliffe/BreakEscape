@@ -1,0 +1,4 @@
+{ "steps": [
+  {"note":"every order of choices and events for an innocent"},
+  {"explore":{"talk":"grace","never":["caught_speech","quest_speech","quest_revealed","found_out","found_out_lines"],"reaches":["quest_thanks","quest_early","after_fight","saw_ko"],"events":[{"pq_v_grace_taken":true},{"pq_v_grace_early":true},{"pq_v_grace_taken":true,"pq_v_grace_ready":true},{"pq_v_grace_wronged":true},{"pq_v_rhys_beaten":true}]}}
+] }
