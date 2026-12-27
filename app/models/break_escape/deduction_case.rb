@@ -1127,7 +1127,8 @@ module BreakEscape
     end
 
     # The one-sentence form, or nil when the texts do not share a start (two words or more) and an end (one word or more)
-    # around short names that each run into the shared end (no sentence break before it).
+    # around short names that each run into the shared end (no sentence break before it), or when the sentence would be
+    # longer than two texts (the client does not cap a tile's caption).
     def deduction_merge_closed_texts(lines)
       words = lines.map(&:split)
       shortest = words.map(&:size).min
@@ -1142,7 +1143,8 @@ module BreakEscape
 
       names = names.map { |n| n.join(' ') }
       list = "#{names[0..-2].join(', ')} or #{names.last}"
-      [*words[0].first(pre), list, *words[0].last(suf)].join(' ')
+      joined = [*words[0].first(pre), list, *words[0].last(suf)].join(' ')
+      joined.length > QUIET_TEXT_MAX_LENGTH * 2 ? nil : joined
     end
 
     # A route's authored closedText, stripped, or nil when absent or malformed (not a string, blank, too long).

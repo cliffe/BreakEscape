@@ -370,6 +370,15 @@ module BreakEscape
                    text.call(['The witness left. Go home.', 'The witness left. Stay here.'])
     end
 
+    test 'quiet text: a one-sentence form longer than two texts falls back to the two-text join' do
+      long = ->(c) { "You can't get this from #{Array.new(4) { c * 20 }.join(' ')} now." }
+      lines = %w[a b c d].map(&long)
+      assert(lines.all? { |l| l.length <= 120 })
+      text = closed_text_game(lines).send(:deduction_client_case)['quietText']['c_b_closed']
+      assert_equal lines.first(2).join(' '), text
+      assert_operator text.length, :<=, 240
+    end
+
     test 'quiet cells: listing them writes no claim log line, the claim path still does' do
       game = named_wrong_game(disclosed: true)
       lines = []
