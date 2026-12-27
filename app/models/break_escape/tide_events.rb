@@ -61,11 +61,11 @@ module BreakEscape
       return false if tide_evening_pending?(config, rec)
 
       globals = player_state['globalVariables'].is_a?(Hash) ? player_state['globalVariables'] : {}
-      active_ms = tide_events_clock_ms(st, config, rec, globals)
+      rise = DoomModel.level_of(config, rec) - config['start'].to_i
+      active_ms = tide_events_clock_ms(st, config, rec, globals, rise)
       return false if active_ms.nil?
 
-      writes = TideEventModel.step(st, peak_rise: DoomModel.level_of(config, rec) - config['start'].to_i,
-                                       active_ms: active_ms, globals: globals,
+      writes = TideEventModel.step(st, peak_rise: rise, active_ms: active_ms, globals: globals,
                                        tasks_done: tide_tasks_done, chat: chat)
       return false if writes.empty?
 
@@ -89,7 +89,8 @@ module BreakEscape
 
     # Active ms on the events' clock, or nil while it has not started. tideEvents.fromGlobal (opt-in) starts it when that
     # global is first true (latched in state['fromMs']); without it, the evening's clock as before.
-    def tide_events_clock_ms(state, config, rec, globals)
+    # The step that starts the clock takes the rise made before it as already reached, so bringForward claims past it.
+    def tide_events_clock_ms(state, config, rec, globals, rise)
       evening = tide_active_ms(config, rec)
       from = state['cfg']['fromGlobal']
       return evening unless from.is_a?(String) && !from.empty?
@@ -98,6 +99,7 @@ module BreakEscape
         return nil unless TideEventModel.truthy?(globals, from)
 
         state['fromMs'] = evening
+        state['peakRise'] = [state['peakRise'].to_i, rise].max
       end
       [0, evening - state['fromMs'].to_i].max
     end

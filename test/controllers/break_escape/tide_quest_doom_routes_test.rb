@@ -167,6 +167,72 @@ module BreakEscape
       at(71) { assert_equal({ 'fw_cause' => true, 'b_due' => true }, tick(game)['serverGlobals']) }
     end
 
+    # --- a rise before fromGlobal ---
+
+    # ev_1 and ev_2 are both crossed by the drift before the clock starts; the minutes fallback is far off
+    def early_rise_block(ev2_rise: 8, extra: {})
+      tide_block({ 'fromGlobal' => 'clock_go',
+                   'marks' => [{ 'id' => 'ev_1', 'peakRise' => 4, 'minutes' => 60 },
+                               { 'id' => 'ev_2', 'peakRise' => ev2_rise, 'minutes' => 90 }] }.merge(extra))
+    end
+
+    def moving_game(block)
+      s = DoomScenario.scenario
+      s['tideEvents'] = block
+      GLOBALS.each { |g| s['globalVariables'][g] = false }
+      DoomScenario.create(break_escape_missions(:ceo_exfil), @player, scenario: s)
+    end
+
+    # the doom only drifts while ticks keep coming
+    def drift_for(game, seconds)
+      (10..seconds).step(10) { |t| at(t) { tick(game) } }
+    end
+
+    # the event globals a tick wrote (the drift also crosses a flood threshold on the way)
+    def tide_writes(game)
+      (tick(game)&.dig('serverGlobals') || {}).slice('a_due', 'b_due', 'a_cost', 'b_cost')
+    end
+
+    test 'a rise before fromGlobal: the events queue in mark order and come out one per gap' do
+      game = moving_game(early_rise_block)
+      start_drift(game)
+      drift_for(game, 90)
+      at(100) do # level up 10: both marks crossed, the clock not started
+        tick(game)
+        sync(game, clock_go: true)
+        tick(game)
+        ps = stored(game)
+        assert_equal 10, ps.dig('globalVariables', 'doom_level') - 10
+        assert_equal true, ps.dig('globalVariables', 'b_due')
+      end
+      assert_equal %w[ev_2], stored(game).dig('tideEvents', 'queue')
+      at(110) do
+        sync(game, b_warned: true)
+        tick(game)
+      end
+      (120..280).step(10) { |t| at(t) { assert_empty tide_writes(game) } }
+      at(290) { assert_equal({ 'b_cost' => true }, tide_writes(game)) }
+      (300..370).step(10) { |t| at(t) { assert_empty tide_writes(game) } } # the gap: 90 s from the close
+      at(380) { assert_equal({ 'a_due' => true }, tide_writes(game)) }
+      assert_equal %w[ev_1 ev_2], stored(game).dig('tideEvents', 'reached')
+      assert_equal [], stored(game).dig('tideEvents', 'queue')
+    end
+
+    test 'a hand-over before fromGlobal claims a mark the rise had not crossed when the clock started' do
+      game = moving_game(early_rise_block(ev2_rise: 100, extra: forward_block.slice('bringForward', 'holdSeconds')))
+      start_drift(game)
+      server_write!(game, 'helped_x' => true)
+      drift_for(game, 90)
+      at(100) do
+        tick(game)
+        sync(game, clock_go: true)
+        tick(game)
+        assert_equal true, stored(game).dig('globalVariables', 'b_due'), 'ev_1 was coming anyway: no hold'
+        refute stored(game).dig('globalVariables', 'fw_cause'), 'and no cause'
+      end
+      assert_equal %w[ev_2], stored(game).dig('tideEvents', 'forward', 'pending').map { |p| p['mark'] }
+    end
+
     # --- the tick's chat and the grace ---
 
     def grace_block(cap: nil)
