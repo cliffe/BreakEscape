@@ -1085,6 +1085,7 @@ export function fallbackInventoryImage(itemImg, type) {
         itemImg.src = url(type);
         return true;
     }
+    itemImg._triedTypeImage = true;
     const standIn = TYPE_STAND_IN[type];
     if (!standIn || itemImg._triedStandIn) return false;
     itemImg._triedStandIn = true;
