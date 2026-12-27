@@ -418,7 +418,7 @@ test('follow-up 2: every asset key gives a non-empty clean name with no describe
         if (words.length > 1 && !/^room /i.test(name)) {
             assert.doesNotMatch(words[words.length - 1], trailing, `${key} -> ${name}`);
         }
-        assert.match(describeDecor(key), /^((A|An|Some) |(Mr|Mrs|Ms|Dr) [^ ]+'s )[^ ].*\.$/, key);
+        assert.match(describeDecor(key), /^((A|An|Some) |((Mr|Mrs|Ms|Dr) [^ ]+|Beatrix|Conor|Dev|Joan|Luis)'s )[^ ].*\.$/, key);
     }
 });
 
@@ -744,7 +744,7 @@ test('R2: state words that are also ordinary words, and the real keys they apply
     const words = new Set(['on', 'off', 'flat', 'named', 'taken', 'running']);
     const hits = allDecorKeys().filter(k => !/^room_/.test(k) && k.split(/[_-]/).slice(1)
         .some(w => words.has(w.replace(/\d+$/, '').toLowerCase()))).sort();
-    assert.deepEqual(hits, ['aw_pc_off1', 'hq_evidence_wall_named1', 'hq_recording_on1', 'keylogger_flat',
+    assert.deepEqual(hits, ['aw_pc_off1', 'eh03h_chart_flat', 'hq_evidence_wall_named1', 'hq_recording_on1', 'keylogger_flat',
         'plant-flat-pot1', 'plant-flat-pot2', 'plant-flat-pot3', 'plant-flat-pot4', 'plant-flat-pot5', 'plant-flat-pot6',
         'plant-flat-pot7', 'pnw_countdown_running1', 'pnw_video_wall_running1', 'power_socket_drop_off1', 'power_socket_off1',
         'power_socket_off2', 'usb_badusb_flat', 'usb_storage_swivel_taken'].sort());
@@ -830,4 +830,21 @@ test('campaign art sets: no placed m01/m02 prop is named "Camp ..."', () => {
         }
     }
     assert.ok(seen > 40, `checked ${seen}`);
+});
+
+test('eh03 ship rooms: no set code in any placed prop name, owners and phrases read as English', () => {
+    const placed = [...mapImageKeys()].filter(k => /^eh03/.test(k));
+    assert.ok(placed.length > 150, `found ${placed.length} eh03 keys`);
+    for (const key of placed) {
+        assert.doesNotMatch(`${decorDisplayName(key)} ${describeDecor(key)}`, /\beh|\d|_|\b(an|bn|bs)\.|boxbig|boxsmall|floorbooks/i, key);
+    }
+    const cases = {
+        eh03_helm: ["Ship's wheel", "A ship's wheel."], eh03f_joan_bunk: ["Joan's bunk", "Joan's bunk."],
+        eh03f_luis_boots: ["Luis's boots", "Luis's boots."], eh03e_mess_potatoes: ['Bowl of potatoes', 'A bowl of potatoes.'],
+        eh03g_netted: ['Netted cargo', 'Some netted cargo.'], eh03e_mess_bench_an: ['Bench', 'A bench.'],
+    };
+    for (const [key, [name, obs]] of Object.entries(cases)) {
+        assert.equal(decorDisplayName(key), name, key);
+        assert.equal(describeDecor(key), obs, key);
+    }
 });
