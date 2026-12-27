@@ -13214,7 +13214,7 @@ end
 
 # EH1 techniqueDeductions: the evidence kinds QuestEvidence::EVIDENCE_KINDS reads (a test holds
 # the two lists equal; the model needs Rails, which this script does not load).
-TECHNIQUE_EVIDENCE_KINDS = %w[signed_in helpdesk_reset capture cracked unlocked held log_read feed_fact talked].freeze
+TECHNIQUE_EVIDENCE_KINDS = %w[signed_in helpdesk_reset capture cracked unlocked held log_read feed_fact talked cell].freeze
 
 # What the schema cannot say. Run on the authored scenario, before any items are folded in.
 def check_technique_deductions(json_data)

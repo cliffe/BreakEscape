@@ -833,7 +833,7 @@
               "type": "object",
               "required": ["kind", "id"],
               "properties": {
-                "kind": { "type": "string", "enum": ["signed_in", "helpdesk_reset", "capture", "cracked", "unlocked", "held", "log_read", "feed_fact", "talked"] },
+                "kind": { "type": "string", "enum": ["signed_in", "helpdesk_reset", "capture", "cracked", "unlocked", "held", "log_read", "feed_fact", "talked", "cell"] },
                 "id": { "type": "string", "minLength": 1, "maxLength": 130 }
               },
               "additionalProperties": false
