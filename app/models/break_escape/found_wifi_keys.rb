@@ -79,13 +79,14 @@ module BreakEscape
     # [{ id:, secret:, where:, network?:, harvested?: }], one per distinct key found, in the order
     # of the authored sources. `network` (the SSID) only when the text it was found in names that
     # network, or the player has joined it.
-    def found_wifi_keys_for_client
+    # `secrets` is the capture_secrets_for_client map when the caller already has it (review R1 m6).
+    def found_wifi_keys_for_client(secrets: nil)
       psks = wifi_psks
       return [] if psks.empty?
 
       noted = noted_texts
       held_ids = held_item_ids
-      harvested = harvested_wifi_values(psks)
+      harvested = harvested_wifi_values(psks, secrets || capture_secrets_for_client)
       out = []
       seen = Set.new
       wifi_found_sources(psks, noted, held_ids).each do |key, src|
@@ -320,8 +321,8 @@ module BreakEscape
     end
 
     # The psks a served capture already holds (GET /capture_secrets' secrets map).
-    def harvested_wifi_values(psks)
-      values = capture_secrets_for_client.values
+    def harvested_wifi_values(psks, secrets)
+      values = secrets.values
       psks.keys.select { |k| values.include?(k) }.to_set
     end
 

@@ -53,6 +53,19 @@ module BreakEscape
       refute_includes response.body, KEY
     end
 
+    test 'm6: GET /capture_secrets computes the capture secrets once' do
+      game = build_game
+      calls = 0
+      original = Game.instance_method(:capture_secrets_for_client)
+      Game.define_method(:capture_secrets_for_client) { |*args| calls += 1; original.bind_call(self, *args) }
+      begin
+        wifi_keys(game)
+      ensure
+        Game.define_method(:capture_secrets_for_client, original)
+      end
+      assert_equal 1, calls
+    end
+
     test 'the bootstrap never carries the key, before or after it is found' do
       game = build_game(player_state: { 'wifiCardsSeen' => ['wallcard'] })
       get scenario_game_url(game), as: :json

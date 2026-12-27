@@ -2666,7 +2666,7 @@ module BreakEscape
       # scenario with networks, so a scenario without them gets the first slice's answer.
       body[:accounts] = @game.account_capture_usernames if @game.network_scenario?
       # Found Wi-Fi keys (FoundWifiKeys): only in a scenario with a keyed Wi-Fi network. Never logged.
-      body[:wifiKeys] = @game.found_wifi_keys_for_client if @game.wifi_keys_possible?
+      body[:wifiKeys] = @game.found_wifi_keys_for_client(secrets: body[:secrets]) if @game.wifi_keys_possible?
       render json: body
     end
 
