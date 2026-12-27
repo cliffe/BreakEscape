@@ -222,5 +222,5 @@
         padding-right: 16px;
     }
     .title-screen-title { font-size: 16px; }
-    .title-screen-subtitle { font-size: 8px; }
+    .title-screen-subtitle { font-family: 'Press Start 2P', monospace; font-size: 8px; }
 }
