@@ -51,7 +51,10 @@ export const OVERRIDABLE_KEYS = [
     // KO rule: searching a knocked-out member (accusation.searchBody)
     'searchLabel', 'searching', 'searchNothing', 'searchPockets',
     // KO4: a search of a cultist whose cells the player already holds
-    'searchKnown'
+    'searchKnown',
+    // topic clues (plan B 5.3): the Ask about menu, greyed choices and the break-in picker
+    'askNoOpener', 'askCap', 'needsClue', 'breakinKnown', 'askOutOfReach', 'askTalkClosed', 'askClosed',
+    'askYourself', 'askBack', 'breakinHeading', 'breakinLeave'
 ];
 
 const TABLE = {
@@ -335,7 +338,19 @@ const TABLE = {
     cellMarkedSuffix: ', <marked label>',
     markedAtLeastAlt: 'at least <n> <marked label>',
     // close hint default
-    closeHint: "Everyone has a verdict. Close the case when you're ready."
+    closeHint: "Everyone has a verdict. Close the case when you're ready.",
+    // topic clues (plan B 5.3): reasons on greyed choices, the server's refusals, menu and picker words
+    askNoOpener: 'Needs something to open with: look them up on your laptop.',
+    askCap: '<name> has nothing more to tell you.',
+    needsClue: 'You need something of theirs to bring up first.',
+    breakinKnown: 'You already know this.',
+    askOutOfReach: 'Go and find them first.',
+    askTalkClosed: "They won't talk to you now.",
+    askClosed: 'The case is closed.',
+    askYourself: 'Yourself',
+    askBack: 'Back',
+    breakinHeading: 'Look for:',
+    breakinLeave: 'Leave it'
 };
 
 /** The table with the mission's overrides applied. Only the overridable keys, only non-empty strings. */
