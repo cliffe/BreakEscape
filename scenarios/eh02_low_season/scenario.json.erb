@@ -5,15 +5,24 @@ require 'securerandom'
 v_rng = Random.new(SecureRandom.random_number(2**62))
 v_words = %w[limpet ballast anchor winch trawler kipper lantern foghorn mussel halyard bollard capstan]
 v_digits = ->(n) { Array.new(n) { v_rng.rand(10) }.join }
-v_word = -> { v_words.sample(random: v_rng) + v_digits.call(2) }
+# Each password word is dealt once, and no 4-digit code repeats, so one found secret never opens a second lock.
+v_deck = v_words.shuffle(random: v_rng)
+v_word = -> { v_deck.pop + v_digits.call(2) }
+v_used = []
+v_code = lambda do
+  code = v_digits.call(4)
+  code = v_digits.call(4) while v_used.include?(code)
+  v_used << code
+  code
+end
 v_pins = -> { Array.new(4) { 20 + v_rng.rand(45) } }
 
 v_samira_mail  = v_word.call
-v_rhys_phone   = v_digits.call(4)
+v_rhys_phone   = v_code.call
 v_grace_laptop = v_word.call
 v_desk_pc      = v_word.call
 v_stills_pc    = v_word.call
-v_key_safe     = v_digits.call(4)
+v_key_safe     = v_code.call
 v_master_pins  = v_pins.call
 v_tackle_pins  = v_pins.call
 v_hatch_pins   = v_pins.call
