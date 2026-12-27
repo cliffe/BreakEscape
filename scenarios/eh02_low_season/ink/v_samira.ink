@@ -104,6 +104,8 @@ Samira Haddad: I saw them all up the stairs and went to bed. That's my evening, 
 === quest_offer ===
 Samira Haddad: Would you? Lorna said she'd print me a list off the booking system when she had a minute. That was before dinner.
 Samira Haddad: The computer's in the back office. If you can get hold of that list, I'd be very grateful. #set_global:pq_v_samira_taken:true
+// Set here too: the tag applies after the next choices are built, so the offer would be listed twice.
+~ pq_v_samira_taken = true
 -> hub
 
 === quest_reminder ===
@@ -175,7 +177,7 @@ Samira Haddad: Stay away from me and my party. #exit_conversation
 ~ se_intel_hs_rhys_p = true
 Samira Haddad: Not well. I did notice one thing.
 {v_hs_mark_rhys_p:
-    Samira Haddad: I saw Rhys photographing the fire exits and the room list on the desk. Not once the ballroom. #grant_fact:hs_rhys_p
+    Samira Haddad: I saw Rhys photographing the fire exits and the guest register on the desk. Not once the ballroom. #grant_fact:hs_rhys_p
 - else:
     Samira Haddad: Rhys spent the afternoon photographing the ballroom. He kept on about the light. #grant_fact:hs_rhys_p
 }

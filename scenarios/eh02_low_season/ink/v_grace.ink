@@ -86,7 +86,7 @@ Grace Adeyemi: Grace. I'm working, but I can spare a minute.
     -> last_night
 + [I'll let you get on.]
     #exit_conversation
-    Grace Adeyemi: Thank you.
+    Grace Adeyemi: All right.
     -> hub
 
 === job ===
@@ -104,6 +104,8 @@ Grace Adeyemi: I'm not here for the night life, and neither is anyone else, as f
 === quest_offer ===
 Grace Adeyemi: It has to be sealed. Straight from a crate, cap on, nobody's poured from it. #delivery: precise
 Grace Adeyemi: The crates are in the kitchen. Please don't get yourself thrown out on my account. #set_global:pq_v_grace_taken:true
+// Set here too: the tag applies after the next choices are built, so the offer would be listed twice.
+~ pq_v_grace_taken = true
 -> hub
 
 === quest_reminder ===

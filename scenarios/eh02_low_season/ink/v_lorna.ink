@@ -54,7 +54,7 @@ Lorna Petrie: Evening. You're in twelve, up the stairs and first on the right. T
 Lorna Petrie: The bolt's being replaced, so it sticks. If it jams, the housekeeper has the master key. #set_global:v_lorna_bolt_told:true
 ~ v_lorna_bolt_told = true
 + [Thanks. Quiet tonight?]
-    Lorna Petrie: Five guests and a coach party asleep upstairs. In November that's a crowd.
+    Lorna Petrie: A few guests and a coach party asleep upstairs. In November that's a crowd.
     -> offer
 + [Anything else I should know?]
     Lorna Petrie: Breakfast is seven till nine. Don't go on the slipway after dark, it's slick.

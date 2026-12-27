@@ -67,9 +67,9 @@ Housekeeper: The master? What for?
 Housekeeper: Twelve? It sticks, I know. Lorna's had the locksmith booked a fortnight.
 ~ hk_key_lent = true
 #give_item:key:master_key
-Housekeeper: Here. Bring it back to the trolley when you're done, and don't lose it, it's the only one.
+Housekeeper: Here, you can keep it for tonight. Don't lose it, it's the only one.
 -> hub
 
 === key_again ===
-Housekeeper: You've got it, love. Leave it on the trolley when you're finished.
+Housekeeper: You've got it, love. I'll have it back in the morning.
 -> hub

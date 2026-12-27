@@ -104,6 +104,8 @@ Rhys Morgan: Then bed. This place isn't exactly jumping in the off season.
 === quest_offer ===
 Rhys Morgan: A memory card. A whole day's shots, and I've no copy. I must have dropped it in the lobby. #delivery: rueful
 Rhys Morgan: Lorna says someone handed it in and it's in the lost-property box behind the desk. She hasn't had a second to look. Get it for me and you're a star. #set_global:pq_v_rhys_taken:true
+// Set here too: the tag applies after the next choices are built, so the offer would be listed twice.
+~ pq_v_rhys_taken = true
 -> hub
 
 === quest_reminder ===

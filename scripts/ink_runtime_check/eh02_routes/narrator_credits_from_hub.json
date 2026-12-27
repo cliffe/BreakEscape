@@ -3,10 +3,10 @@
   {"talk":"hax","knot":"promenade_call","picks":["Give me a minute"]},
   {"expect":{"v_debrief_go":false}},
   {"tags":{"ending_check":0}},
-  {"talk":"hax","knot":"hub","picks":["ready for the debrief","Run the debrief"]},
-  {"lines":{"Narrator":1}},
+  {"talk":"hax","knot":"hub","picks":["Run the debrief"]},
+  {"lines":{"Narrator":1,"Agent HaX":0}},
   {"tags":{"ending_check":1}},
   {"expect":{"v_debrief_go":true}},
   {"talk":"hax","knot":"hub"},
-  {"notOffered":["ready for the debrief"]}
+  {"notOffered":["ready for the debrief","Run the debrief"]}
 ] }

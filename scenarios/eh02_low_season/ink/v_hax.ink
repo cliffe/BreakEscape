@@ -25,6 +25,8 @@ VAR hx_rooms_n = 0
 VAR hx_errand_n = 0
 VAR hx_favour_n = 0
 VAR hx_calls_n = 0
+// She has said the debrief closes the case, so asking again goes straight to it.
+VAR hx_debrief_warned = false
 
 === start ===
 Message me if you get stuck. I'll give you a pointer, and only if you ask.
@@ -32,7 +34,8 @@ Message me if you get stuck. I'll give you a pointer, and only if you ask.
 
 === hub ===
 + {pq_last_bell and not pq_finale} [Go below.] -> go_below_now
-+ {v_on_promenade and not v_debrief_go} [I'm ready for the debrief.] -> debrief_warning
++ {v_on_promenade and not v_debrief_go and not hx_debrief_warned} [I'm ready for the debrief.] -> debrief_warning
++ {v_on_promenade and not v_debrief_go and hx_debrief_warned} [Run the debrief.] -> run_debrief
 + {not pq_finale and hx_door_n < 2} [Where would I find out who used which door?] -> door_hint
 + {not pq_finale and hx_shoes_n < 2} [How do I tell who went out last night?] -> shoes_hint
 + {not pq_finale and hx_rooms_n < 2} [How do I get into the guest rooms?] -> rooms_hint
@@ -149,40 +152,43 @@ Agent HaX: Along the landing to the back stairs, then down to the promenade.
 
 === promenade_call ===
 // lint: call-knot
-Narrator: The huge shape past the end of the pier is Mother Hydra. The town worships her and her mate, Father Dagon. She has come for the people it promised her.
+Narrator: Out past the pier, in the dark, is Mother Hydra. The town worships her and her mate, Father Dagon. She has come for the people it promised her.
 { village_grade:
 - "middle":
     ~ lore_f_deep_ones = true
-    Narrator: The figure on the shingle is a Deep One. They are a people of the sea, much older than ours, and they live under the reef.
+    Narrator: The figure out here with you is a Deep One. They are a people of the sea, much older than ours, and they live under the reef.
 - "full":
     ~ lore_f_deep_ones = true
-    Narrator: The figures on the shingle are Deep Ones. They are a people of the sea, much older than ours, and they live under the reef.
+    Narrator: The figures out here with you are Deep Ones. They are a people of the sea, much older than ours, and they live under the reef.
 - "fed":
     ~ lore_f_deep_ones = true
-    Narrator: The figures on the shingle are Deep Ones. They are a people of the sea, much older than ours, and they live under the reef.
+    Narrator: The figures out here with you are Deep Ones. They are a people of the sea, much older than ours, and they live under the reef.
 }
 { village_grade:
-- "best": Agent HaX: You got every call right. Look at the beach. Nothing came out of the water for this hotel.
-- "middle": Agent HaX: You got one or two of them wrong, or left them alone. That's why something came out of the water. It's on the shingle now.
-- "full": Agent HaX: You got three or four of them wrong, or left them alone. That's why two things came out of the water. They're on the shingle now.
+- "best": Agent HaX: You got every call right. Nothing came out of the water for this hotel.
+- "middle": Agent HaX: You got one or two of them wrong, and something came out of the water because of it.
+- "full": Agent HaX: You got most of them wrong, so two things came out of the water.
 - "fed": Agent HaX: You got all five wrong. Get to the bus stop, and don't look at the water.
 - else: Agent HaX: You're out. Keep walking.
 }
 -> debrief_warning
 
 === debrief_warning ===
+~ hx_debrief_warned = true
 Agent HaX: Next is the debrief: what happened to each of them. It closes the case.
-+ {not v_debrief_go} [Run the debrief.]
-    { village_grade == "best":
-        Narrator: Innsmouth will be quiet for a while. But the town still owes the sea, and somebody here will try again.
-    - else:
-        Narrator: Mother Hydra is very old, but she serves something older, further out to sea.
-    }
-    #ending_check
-    ~ v_debrief_go = true
-    #exit_conversation
-    -> DONE
++ {not v_debrief_go} [Run the debrief.] -> run_debrief
 + [Give me a minute.]
     Agent HaX: Take it. Message me when you're ready.
     #exit_conversation
     -> DONE
+
+=== run_debrief ===
+{ village_grade == "best":
+    Narrator: Innsmouth will be quiet for a while. But the town still owes the sea, and somebody here will try again.
+- else:
+    Narrator: Mother Hydra is very old, but she serves something older, further out to sea.
+}
+#ending_check
+~ v_debrief_go = true
+#exit_conversation
+-> DONE

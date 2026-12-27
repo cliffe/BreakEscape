@@ -173,7 +173,7 @@ end
 # Ten rumours. Each guest tells two, about two other guests: teller i tells (i+1)'s errand and (i+2)'s room.
 v_cards = [
   ['rhys', 'P', 'samira',
-   "I saw Rhys photographing the fire exits and the room list on the desk. Not once the ballroom.",
+   "I saw Rhys photographing the fire exits and the guest register on the desk. Not once the ballroom.",
    "Rhys spent the afternoon photographing the ballroom. He kept on about the light."],
   ['grace', 'R', 'samira',
    "I passed Grace's open door. A page of jar labels on her desk, with high water ringed on it.",
@@ -194,8 +194,8 @@ v_cards = [
    "The water man asked Lorna for cash, no order number. She signed anyway.",
    "The water man had an order number from head office. Lorna checked it."],
   ['samira', 'R', 'colin',
-   "The maid had Samira's room open. I saw her tour itinerary on the desk, tonight's high water ringed.",
-   "The maid had Samira's room open. Her tour itinerary on the desk, nothing else."],
+   "The housekeeper had Samira's room open. I saw her tour itinerary on the desk, tonight's high water ringed.",
+   "The housekeeper had Samira's room open. Her tour itinerary on the desk, nothing else."],
   ['samira', 'P', 'lorna',
    "Samira got an email from this hotel offering her party free rooms. She said yes that hour.",
    "Samira's emails are bookings and menus. She showed me the driver's rota."],
@@ -217,7 +217,7 @@ v_pairs = %w[k_mark c_mark p_mark r_mark].combination(2).map { |a, b| { 'all' =>
 v_p_text = {
   'samira' => ["Samira's tour inbox: one email, from the hotel, offering fifteen free rooms. She said yes within the hour.",
                "Samira's tour inbox: ordinary tour business. Bookings, menus, a driver's rota."],
-  'rhys' => ["Rhys's phone: every lock, door and fire exit in the hotel, and the room list on the desk. Nothing of the ballroom.",
+  'rhys' => ["Rhys's phone: every lock, door and fire exit in the hotel, and the guest register on the desk. Nothing of the ballroom.",
              "Rhys's phone: venue shots. The ballroom, the stairs, the sea view."],
   'grace' => ["Grace's lab account has no results, only a list of which rooms took the bottled water.",
               "Grace's lab account holds sample results and nothing else."],
@@ -536,9 +536,9 @@ v_objs = {
                [v_quest_item.call('sealed_bottle', 'Sealed water bottle', 'sanitiser_bottle1', 'A full bottle. The label says Harbour Spring.', 'The cap is still sealed.')]),
     # Zadok's seat. After the last bell he has gone home (Z8, unvoiced text).
     v_at.call({ 'type' => 'notes', 'id' => 'zadok_seat', 'name' => "Zadok's stool", 'takeable' => false, 'sprite' => 'eh_lodge_stool',
-                'observations' => "Zadok's stool, with his own bottle on the floor beside it.",
+                'observations' => "Old and wobbly. Nobody else sits on it.",
                 'observationVariants' => [{ 'condition' => 'globalVars.pq_last_bell === true',
-                                            'value' => "Zadok's seat is empty. The bottle has gone with him." }] }, 8, 4.6)
+                                            'value' => "Zadok's seat is empty. He's gone home." }] }, 8, 4.6)
   ],
   'laundry' => [
     v_box.call('safe', 'tackle_box', 'Tackle box', 'suitcase4', 2, 4.2, "A fishing tackle box with a little padlock. The name on the lid is Colin's.",

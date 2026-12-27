@@ -12,7 +12,7 @@ VAR zadok_met = false
 
 === start ===
 {not zadok_met and not lore_z_stop:
-    Zadok Allen: Zadok Allen. Sit yourself down. Don't drink the bottled water. Have some of this.
+    Zadok Allen: Zadok Allen. Sit yourself down. And don't drink the bottled water.
     ~ zadok_met = true
 }
 -> hub
