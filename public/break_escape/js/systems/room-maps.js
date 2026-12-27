@@ -47,8 +47,9 @@ export function roomTypesOf(scenario) {
 }
 
 const loaded = (scene, key) => scene?.cache?.tilemap?.exists?.(key) === true;
+// Tilemap files only: many room types share their key with an image
 const pendingKeys = (scene) => new Set(['list', 'inflight', 'queue']
-    .flatMap(k => scene?.load?.[k]?.entries || []).map(f => f?.key));
+    .flatMap(k => scene?.load?.[k]?.entries || []).filter(f => f?.type === 'tilemapJSON').map(f => f.key));
 
 function report(key, url, reason) {
     failures.push({ key, url, reason });
@@ -119,13 +120,24 @@ export function ensureRoomMaps(scene, types, { timeoutMs = 30000, artSets = ART_
             clearTimeout(timer);
             scene.load.off?.('filecomplete', onDone);
             scene.load.off?.('loaderror', onErr);
-            resolve(ok && !failed && unknown.length === 0);
+            scene.load.off?.('complete', onComplete);
+            resolve(ok && !failed && unknown.length === 0 && need.every(k => loaded(scene, k)));
         };
         const settle = (key) => { if (left.delete(key) && !left.size) finish(true); };
-        const onDone = (key) => settle(key);
-        const onErr = (file) => { if (left.has(file?.key)) { failed = true; settle(file.key); } };
+        const onDone = (key, type) => { if (type === 'tilemapJSON') settle(key); };
+        const onErr = (file) => { if (file?.type === 'tilemapJSON' && left.has(file.key)) { failed = true; settle(file.key); } };
+        // A pass can end with a map missing and no loaderror (a body that does not parse). While a wanted map is
+        // still queued, the 'complete' belongs to an earlier pass and is ignored.
+        const onComplete = () => {
+            const pending = pendingKeys(scene);
+            const missing = [...left].filter(k => !loaded(scene, k));
+            if (missing.some(k => pending.has(k))) return;
+            for (const k of missing) report(k, registered.get(k), 'the loader finished without it');
+            finish(true);   // finish() reads the cache for the answer
+        };
         scene.load.on('filecomplete', onDone);
         scene.load.on('loaderror', onErr);
+        scene.load.on('complete', onComplete);
         timer = setTimeout(() => {
             for (const k of left) report(k, registered.get(k), `no answer after ${timeoutMs} ms`);
             finish(false);

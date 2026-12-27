@@ -32,22 +32,32 @@ function fakeScene({ tilemaps = [], pending = [] } = {}) {
         calls,
         cache: { tilemap: { exists: (k) => maps.has(k) } },
         load: {
-            list: { entries: pending.map(key => ({ key })) }, inflight: { entries: [] }, queue: { entries: [] },
+            list: { entries: pending.map(p => typeof p === 'string' ? { key: p, type: 'tilemapJSON' } : p) }, inflight: { entries: [] }, queue: { entries: [] },
             started: 0,
             on(ev, fn) { (handlers[ev] ||= []).push(fn); },
             off(ev, fn) { handlers[ev] = (handlers[ev] || []).filter(f => f !== fn); },
             isLoading: () => false,
             start() { this.started++; },
             // like Phaser, a queued file sits in load.list until it has loaded or failed
-            tilemapTiledJSON(key, url) { calls.push([key, url]); this.list.entries.push({ key }); },
+            tilemapTiledJSON(key, url) { calls.push([key, url]); this.list.entries.push({ key, type: 'tilemapJSON' }); },
         },
-        finish(fail = []) {
+        listeners: () => Object.values(handlers).reduce((n, l) => n + l.length, 0),
+        emit(ev, ...a) { for (const fn of [...(handlers[ev] || [])]) fn(...a); },
+        // another kind of file with this key loads (an image, say)
+        finishOther(key, type = 'image') {
+            this.load.list.entries = this.load.list.entries.filter(f => !(f.key === key && f.type === type));
+            this.emit('filecomplete', key, type);
+        },
+        // Phaser 3.60: a body that does not parse emits nothing for the file; 'complete' follows the empty pass
+        finish(fail = [], { unparsed = [], complete = false } = {}) {
             for (const [key, url] of calls.splice(0)) {
-                this.load.list.entries = this.load.list.entries.filter(f => f.key !== key);
-                if (fail.includes(key)) { for (const fn of handlers.loaderror || []) fn({ key, url, type: 'tilemapJSON' }); continue; }
+                this.load.list.entries = this.load.list.entries.filter(f => !(f.key === key && f.type === 'tilemapJSON'));
+                if (fail.includes(key)) { this.emit('loaderror', { key, url, type: 'tilemapJSON' }); continue; }
+                if (unparsed.includes(key)) continue;
                 maps.add(key);
-                for (const fn of handlers.filecomplete || []) fn(key, 'tilemapJSON');
+                this.emit('filecomplete', key, 'tilemapJSON');
             }
+            if (complete) this.emit('complete');
         },
     };
 }
@@ -187,6 +197,59 @@ test('both room builds check the map first: the start room in game.js and loadRo
     // createRoom has no other caller that could skip the check
     const callers = [...rooms.matchAll(/\bcreateRoom\(/g)].length + [...gameSrc.matchAll(/\bcreateRoom\(/g)].length;
     assert.equal(callers, 3, 'rooms.js definition and call, game.js start room');
+});
+
+// ---- files that share a key, passes that end without the map --------------------------------------------------
+const settled = (p, ms = 20) => Promise.race([p, new Promise(r => setTimeout(() => r('waiting'), ms))]);
+
+test('an image with the room type\'s key neither counts as queued nor ends the wait', async () => {
+    const scene = fakeScene({ pending: [{ key: 'room_office', type: 'image' }] });
+    const p = rm.ensureRoomMap({ type: 'room_office' }, { scene, timeoutMs: 200 });
+    assert.equal(scene.calls.length, 1, 'the map is queued beside the image');
+    scene.finishOther('room_office');
+    assert.equal(await settled(p), 'waiting');
+    scene.finish();
+    assert.equal(await p, true);
+    assert.equal(scene.listeners(), 1, 'only the scene-long loaderror reporter stays');
+});
+
+test('a map that does not parse is reported when the pass completes, not at the timeout', async () => {
+    const scene = fakeScene();
+    const q = quietErrors();
+    let ok;
+    try {
+        const p = rm.ensureRoomMap({ type: 'room_office' }, { scene, timeoutMs: 300 });
+        scene.finish([], { unparsed: ['room_office'], complete: true });
+        ok = await settled(p);
+    } finally { q.restore(); }
+    assert.equal(ok, false);
+    assert.ok(q.seen.some(s => s.includes("'room_office'") && s.includes('finished without it')), q.seen.join('\n'));
+    assert.equal(scene.listeners(), 1);
+});
+
+test('\'complete\' from an earlier pass does not end the wait while the map is still queued', async () => {
+    const scene = fakeScene();
+    const q = quietErrors();
+    try {
+        const p = rm.ensureRoomMap({ type: 'room_office' }, { scene, timeoutMs: 300 });
+        scene.emit('complete');
+        assert.equal(await settled(p), 'waiting');
+        scene.finish([], { unparsed: ['room_office'], complete: true });
+        assert.equal(await settled(p), false);
+    } finally { q.restore(); }
+    assert.equal(q.seen.length, 1, q.seen.join('\n'));
+});
+
+test('a room whose registered map failed is not built, and its door stays shut for another try', () => {
+    const rooms = readFileSync(join(js, 'core/rooms.js'), 'utf8');
+    const once = rooms.slice(rooms.indexOf('async function loadRoomOnce'));
+    const give = once.search(/if \(!mapReady && window\.RoomMaps\?\.roomMapUrl\?\.\(roomData\?\.type\)\) return;/);
+    assert.ok(give > 0, 'loadRoomOnce returns on a failed registered map');
+    assert.ok(give < once.indexOf('acquireBuildSlot') && give < once.indexOf('loadNPCsForRoom') && give < once.indexOf('createRoom('));
+    const doors = readFileSync(join(js, 'systems/doors.js'), 'utf8');
+    const open = doors.slice(doors.indexOf('function openDoor(doorSprite'));
+    const check = open.indexOf('ensureRoomMap({ type: farType })');
+    assert.ok(check > 0 && check < open.indexOf('doorSprite.body.enable = false'), 'the map is checked before the door changes');
 });
 
 // ---- every scenario ---------------------------------------------------------------------------------------------

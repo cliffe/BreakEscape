@@ -1261,7 +1261,10 @@ async function loadRoomOnce(roomId, { speculative = false, preview = false } = {
     // Art-set props and door styles this room names (systems/art-sets.js), loaded before it is built
     try { await window.ArtSets?.preloadRoom?.(roomData); } catch (e) { /* nothing stands in: a missing prop draws as missing, a missing map fails the build */ }
     // The room's map, if it is not loaded yet (systems/room-maps.js; a failure is reported there)
-    try { await window.RoomMaps?.ensureRoomMap?.(roomData); } catch (e) { console.error('Room map check failed:', e); }
+    let mapReady = false;
+    try { mapReady = await window.RoomMaps?.ensureRoomMap?.(roomData); } catch (e) { console.error('Room map check failed:', e); }
+    // A registered map that did not load: build and record nothing, so the next approach tries again
+    if (!mapReady && window.RoomMaps?.roomMapUrl?.(roomData?.type)) return;
     let releaseSlot = null;
     let slotAt = 0;
     let inSlotMs = 0;
