@@ -398,3 +398,14 @@ test('ending to calm with the player walked away: the view eases from where it i
     assert.ok(jump <= 8, `largest step between frames ${jump} px`);
     v.destroy();
 });
+
+test('screenLine: the waterline on screen from the camera, null while hidden', () => {
+    globalThis.window = { rooms: { run_deck: { position: { x: 0, y: 40 }, map: { width: 16, widthInPixels: 512 } } } };
+    const sc = fakeScene(true);
+    sc.cameras.main.worldView = { x: 0, y: -70, width: 844, height: 390 };
+    const v = createCthulhuView(sc, resolveFightConfig({ room: 'run_deck' }), { reducedMotion: false, touch: true, now: () => 0 });
+    assert.equal(v.screenLine(), null);
+    v.setVisible(true);
+    assert.equal(v.screenLine(), 40 + 24 + 70);
+    v.destroy();
+});

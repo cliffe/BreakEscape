@@ -50,7 +50,7 @@ export const TRAY_CLEAR_PX = 64;
  */
 export function createFightUi({ onFullAhead, onSkip, doc = (typeof document !== 'undefined' ? document : null), calloutMs = 2800, now = () => 0, scene = null, view = null } = {}) {
     let button = null, callout = null, skip = null, calloutUntil = 0, lastBtn = '';
-    let trayOn = false, trayKey = '';
+    let trayOn = false, trayKey = '', calloutAside = false, hudFaded = false;
 
     const ensureStyle = () => {
         if (!doc || doc.getElementById(STYLE_ID)) return;
@@ -100,9 +100,43 @@ export function createFightUi({ onFullAhead, onSkip, doc = (typeof document !== 
         callout.appendChild(doc.createTextNode(text));
         callout.style.display = '';
         calloutUntil = now() + calloutMs;   // fight time, so a line stays up while a menu covers it
+        placeCallout();
     };
 
-    const tick = () => { if (callout && now() >= calloutUntil) callout.style.display = 'none'; };
+    /**
+     * Short views: the call-out goes in the column right of the player (from the view's centre + TRAY_CLEAR_PX game px
+     * to 8 px from the right edge), just under the waterline and above the bottom HUD (or the screen's bottom while the
+     * HUD is faded). Nothing of him is below the waterline, so it never covers his eyes at any height, nor the player
+     * or the wheel. Taller views: at the top, as before.
+     */
+    const placeCallout = () => {
+        if (!callout || callout.style.display === 'none') return;
+        const box = short() ? canvasBox() : null;
+        let line = null;
+        try { line = box ? view?.()?.screenLine?.() : null; } catch (e) { /* none */ }
+        if (!box || !Number.isFinite(line)) {
+            if (calloutAside) { calloutAside = false; for (const k of ['left', 'top', 'transform', 'maxWidth']) callout.style[k] = ''; }
+            return;
+        }
+        const win = doc.defaultView;
+        const left = Math.round(box.r.left + box.r.width / 2 + TRAY_CLEAR_PX * box.s);
+        const right = Math.round(Math.min(win?.innerWidth || box.r.right, box.r.right) - 8);
+        let hudTop = NaN;
+        if (!hudFaded) { try { const r = doc.getElementById('inventory-container')?.getBoundingClientRect(); if (r?.height > 0) hudTop = r.top; } catch (e) { /* none */ } }
+        const bottom = (Number.isFinite(hudTop) ? hudTop : Math.min(win?.innerHeight || box.r.bottom, box.r.bottom)) - 8;
+        calloutAside = true;
+        callout.style.transform = 'none';
+        callout.style.left = `${left}px`;
+        callout.style.maxWidth = `${Math.max(0, right - left)}px`;
+        const want = Math.round(box.r.top + line * box.s + 8);
+        const h = callout.getBoundingClientRect?.().height || 0;
+        callout.style.top = `${Math.max(Math.round(box.r.top + 8), Math.min(want, Math.round(bottom - h)))}px`;
+    };
+
+    const tick = () => {
+        if (callout && now() >= calloutUntil) callout.style.display = 'none';
+        placeCallout();   // the camera eases, so the waterline moves
+    };
 
     const riseOverlay = (on) => {
         if (!doc) return;

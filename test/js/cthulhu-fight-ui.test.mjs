@@ -86,3 +86,21 @@ test('controller: the fight is on after each tick in the room; off when he is do
     assert.equal(d.f.state(), S.DOWN);
     assert.deepEqual(d.syncs.at(-1), { fight: false }, 'down: the calm view');
 });
+
+test('call-out on a short view: right of the player, under the waterline, above the HUD; at the top on tall views', () => {
+    let line = 132;
+    const ui = createFightUi({ doc, scene: page(844, 390), view: () => ({ screenLine: () => line }), now: () => 0 });
+    ui.callout({ speaker: 'Captain', text: 'Hold her steady.' });
+    const c = doc.getElementById('cthulhu-callout');
+    assert.deepEqual([c.style.left, c.style.top, c.style.maxWidth, c.style.transform], ['486px', '140px', '350px', 'none']);
+    line = 180; ui.tick();
+    assert.equal(c.style.top, '188px', 'follows the waterline as the camera eases');
+    line = 300; ui.tick();
+    assert.equal(c.style.top, `${390 - 108 - 8}px`, 'never on the HUD');
+    ui.destroy();
+    const tall = createFightUi({ doc, scene: page(960, 540), view: () => ({ screenLine: () => 301 }), now: () => 0 });
+    tall.callout({ text: 'Again!' });
+    const t = doc.getElementById('cthulhu-callout');
+    assert.deepEqual([t.style.left, t.style.top, t.style.transform], ['', '', ''], 'the stylesheet places it');
+    tall.destroy();
+});

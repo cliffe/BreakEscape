@@ -654,6 +654,12 @@ export function createCthulhuView(scene, cfg, opts = {}) {
 
     return {
         reducedMotion: reduced,
+        /** The waterline's y on screen (game px from the top of the view), or null while hidden. */
+        screenLine() {
+            const wv = cam()?.worldView;
+            if (!visible || !wv) return null;
+            return Math.round(origin().y + (cfg.waterlineY ?? 24) - wv.y);
+        },
         setVisible(v) {
             visible = !!v;
             if (visible) frameOn(); else { frameOff(); slams.clear(); closeRise(); }
