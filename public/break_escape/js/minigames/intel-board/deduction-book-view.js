@@ -104,6 +104,12 @@ function showTip(root, st, anchor, rerender, S, pinned) {
     tip.classList.toggle('is-pinned', !!pinned);
     tip.hidden = false;
     anchor.setAttribute('aria-describedby', 'ded-cluetip');
+    if (anchor.dataset.new === 'true') {
+        if (!st.looked) st.looked = new Set();
+        st.looked.add(anchor.dataset.fact);
+        delete anchor.dataset.new;
+        for (const el of anchor.querySelectorAll('.ded-book-new, .ded-new')) el.remove();
+    }
     placeTip(tip, anchor);
 }
 function hideTip(root, st) {
@@ -127,6 +133,8 @@ function clueAnchor(el, id, text, ctx) {
 
 // ---------------------------------------------------------------- the ledger (left page, or the phone's Everyone)
 
+const lookedOf = (ctx) => { if (!ctx.st.looked) ctx.st.looked = new Set(); return ctx.st.looked; };
+
 function tileEl(t, i, s, tp, ctx) {
     const state = t.state === 'found' ? 'shown' : t.state === 'destroyed' ? 'destroyed' : 'hidden';
     const b = h('button', { type: 'button', class: `ded-cell ded-tile ded-book-tile ded-cell-${state}`, 'data-state': state, 'data-slot': t.slot,
@@ -135,7 +143,12 @@ function tileEl(t, i, s, tp, ctx) {
         b.setAttribute('data-fact', t.fact);
         b.classList.add('ded-ink');
         b.appendChild(glyph(t.icon) || h('span', { class: 'ded-q', 'aria-hidden': 'true', text: '?' }));
-        if (t.badges.includes('new')) b.append(badgeImg('badge-new'), sr('ded-new', ctx.model.labels.cellNew));
+        // "new": a clue that came in since the player last looked (the runtime's ded_seen, written when the board closes), and
+        // not yet looked at in this sitting (hover, focus or tap): a small red mark in the tile's corner, never on an empty tile
+        if (t.badges.includes('new') && !lookedOf(ctx).has(t.fact)) {
+            b.dataset.new = 'true';
+            b.append(h('span', { class: 'ded-book-new', 'aria-hidden': 'true' }), sr('ded-new', ctx.model.labels.cellNew));
+        }
         if (t.badges.includes('marked')) b.append(badgeImg('star', BASE), h('span', { class: 'ded-sr ded-marked', text: ctx.model.labels.markedWord }));
         return clueAnchor(b, `${s}:t${i}`, clueText(t, ctx.S), ctx);
     }
