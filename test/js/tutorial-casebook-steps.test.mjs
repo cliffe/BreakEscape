@@ -506,3 +506,42 @@ test('a relaunch syncs the cleared flags and watches again', async () => {
     assert.equal(g().engine_tutorial_cb_osint, true, 'seen with no step polling');
     t.stop();
 });
+
+// game.js's checkAndShowTutorial, run as written with its five dependencies handed in
+async function runGameCheck({ scenario = SCENARIO, globals = {}, basics = false, yes = false } = {}) {
+    reset(scenario);
+    Object.assign(g(), globals);
+    const src = readFileSync(join(js, 'core/game.js'), 'utf8').match(/async function checkAndShowTutorial\(\) \{[\s\S]*?\n\}\n/)[0];
+    const calls = [];
+    const manager = {
+        active: false,
+        hasCompletedTutorial: () => basics,
+        hasDeclinedTutorial: () => false,
+        waitUntilClear: async () => { calls.push('wait'); },
+        showTutorialPrompt: async ({ words }) => { calls.push(words ? `ask:${words.title}` : 'ask'); return yes; },
+        start: (done, opts) => { calls.push(opts ? `start:${opts.casebookOnly}` : 'start'); }
+    };
+    await new Function('window', 'shouldShowTutorialPrompt', 'getTutorialManager', 'openingScreenUp', 'tutorialCasebook',
+        `${src}; return checkAndShowTutorial();`)(win, () => true, () => manager, () => false, cb);
+    win.__tutorialCasebookTracker?.stop();
+    return { calls, declined: g().engine_tutorial_cb_declined === true };
+}
+
+test('game.js: resume, the casebook prompt, none and the full prompt each do their own thing', async () => {
+    const started = { engine_tutorial_cb_started: true };
+    assert.deepEqual((await runGameCheck({ globals: started, basics: true })).calls, ['wait', 'start:true']);
+    assert.deepEqual((await runGameCheck({ globals: started })).calls, ['wait', 'start:false']);
+    assert.deepEqual(await runGameCheck({ basics: true, yes: true }), { calls: ['ask:Your casebook', 'start:true'], declined: false });
+    assert.deepEqual(await runGameCheck({ basics: true }), { calls: ['ask:Your casebook'], declined: true });
+    assert.deepEqual((await runGameCheck({ basics: true, globals: { engine_tutorial_cb_done: true } })).calls, []);
+    assert.deepEqual(await runGameCheck({ yes: true }), { calls: ['ask', 'start'], declined: false });
+    assert.deepEqual(await runGameCheck(), { calls: ['ask'], declined: true });
+});
+
+test('game.js: a mission with no casebook config keeps the old prompt flow', async () => {
+    const none = { social: {} };
+    assert.deepEqual(await runGameCheck({ scenario: none, yes: true }), { calls: ['ask', 'start'], declined: false });
+    assert.deepEqual(await runGameCheck({ scenario: none }), { calls: ['ask'], declined: false });
+    assert.deepEqual((await runGameCheck({ scenario: none, basics: true })).calls, []);
+    assert.equal(win.__tutorialCasebookTracker, undefined);
+});
