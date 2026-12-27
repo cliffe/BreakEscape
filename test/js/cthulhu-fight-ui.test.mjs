@@ -1,0 +1,88 @@
+// The Cthulhu fight's page parts on short views (systems/cthulhu-fight-ui.js), on a jsdom page: the item tray moves
+// out of the player's column while the fight or ending is on and comes back on every exit; and the controller's
+// sync after each tick (systems/cthulhu-fight.js) says when.
+// Run: node test/js/cthulhu-fight-ui.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+import { createFightUi, TRAY_CLASS, TRAY_CLEAR_PX } from '../../public/break_escape/js/systems/cthulhu-fight-ui.js';
+import { STATES as S, resolveFightConfig, createCthulhuFight } from '../../public/break_escape/js/systems/cthulhu-fight.js';
+
+console.warn = () => {};
+
+const dom = new JSDOM('<!doctype html><head></head><body><div id="inventory-container"><div id="player-hud-buttons"></div></div></body>');
+globalThis.window = dom.window;
+globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window);
+const doc = dom.window.document;
+const rect = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top });
+
+/** A scene whose view is w x h game px, drawn 1:1 from the page's top left; the portrait group ends at x 265. */
+function page(w = 844, h = 390) {
+    const c = doc.getElementById('inventory-container');
+    const g = doc.getElementById('player-hud-buttons');
+    Object.defineProperty(c, 'offsetWidth', { value: w, configurable: true });
+    c.getBoundingClientRect = () => rect(0, h - 108, w, 108);
+    g.getBoundingClientRect = () => rect(20, h - 100, 245, 92);
+    g.style.width = '245px';
+    return { cameras: { main: { width: w, height: h, worldView: { x: 0, y: 0, width: w, height: h } } }, game: { canvas: { getBoundingClientRect: () => rect(0, 0, w, h) } } };
+}
+const groupMin = () => doc.body.style.getPropertyValue('--cthulhu-tray-group');
+const aside = () => doc.body.classList.contains(TRAY_CLASS) && doc.getElementById('inventory-container').classList.contains(TRAY_CLASS);
+
+test('short view: the tray moves right of the player while the fight is on, and back when it is off or destroyed', () => {
+    const ui = createFightUi({ doc, scene: page(844, 390) });
+    ui.sync({ fight: true });
+    assert.equal(aside(), true);
+    // the group's right edge goes to the view's centre + 64 game px: 245 + (422 + 64 - 265)
+    assert.equal(groupMin(), `${245 + 422 + TRAY_CLEAR_PX - 265}px`);
+    assert.ok(doc.getElementById('cthulhu-fight-style').textContent.includes(`body.${TRAY_CLASS} #inventory-container`));
+    ui.sync({ fight: false });
+    assert.equal(aside(), false);
+    assert.equal(groupMin(), '');
+    ui.sync({ fight: true });
+    ui.destroy();
+    assert.equal(aside(), false, 'destroy');
+    assert.equal(groupMin(), '');
+});
+
+test('tall views and no scene: the tray never moves', () => {
+    for (const ui of [createFightUi({ doc, scene: page(960, 540) }), createFightUi({ doc })]) {
+        ui.sync({ fight: true });
+        assert.equal(doc.body.classList.contains(TRAY_CLASS), false);
+        ui.destroy();
+    }
+});
+
+function fight({ globals = {} } = {}) {
+    let now = 1000, here = 'run_deck', ko = false;
+    const g = { v_turned: true, v_rise_seen: true, ...globals };
+    const syncs = [];
+    const cfg = resolveFightConfig({ room: 'run_deck' });
+    const env = {
+        now: () => now, covered: () => null, byKey: () => false, room: () => here, roomInfo: () => ({ x: 0, y: 0, w: 512 }),
+        player: () => ({ x: 256, y: 244 }), readGlobal: (n) => g[n], writeGlobal: (n, v) => { g[n] = v; }, on() {}, off() {}, emit() {},
+        hp: () => 100, maxHP: () => 100, isKO: () => ko, damage() {}, knockback() {}, hold() {}, story: () => false, reducedMotion: () => false,
+        playSound() {}, shake() {}, setCameraOffset() {}, viewMetrics: () => ({ viewH: 390, hudPx: 108 }), onScreen: () => true,
+        ui: { showButton() {}, hideButton() {}, callout() {}, hideCombatButtons() {}, riseOverlay() {}, sync: (o) => syncs.push(o) },
+        view: new Proxy({}, { get: () => () => {} })
+    };
+    const f = createCthulhuFight(cfg, env);
+    return { f, syncs, run: (ms) => { const end = now + ms; while (now < end) { now += 50; f.tick(); } }, room: (r) => { here = r; }, ko: (v) => { ko = v; } };
+}
+
+test('controller: the fight is on after each tick in the room; off when he is down, on leaving, on a knock-out', () => {
+    const w = fight();
+    w.run(100);
+    assert.equal(w.f.state() !== S.IDLE, true);
+    assert.deepEqual(w.syncs.at(-1), { fight: true });
+    w.ko(true); w.run(100);
+    assert.deepEqual(w.syncs.at(-1), { fight: false }, 'knocked out');
+    w.ko(false); w.run(100);
+    assert.deepEqual(w.syncs.at(-1), { fight: true }, 'back up');
+    w.room('hold'); w.run(100);
+    assert.deepEqual(w.syncs.at(-1), { fight: false }, 'left the room');
+    const d = fight({ globals: { v_cthulhu_down: true } });
+    d.run(100);
+    assert.equal(d.f.state(), S.DOWN);
+    assert.deepEqual(d.syncs.at(-1), { fight: false }, 'down: the calm view');
+});

@@ -8,6 +8,9 @@
  * #combat-buttons: the same offsets and zoom), and is never under 72 px on screen.
  */
 import { glimpseVisibleBand, glimpseOnScreen } from './glimpse.js';
+import { SCENERY } from './cthulhu-scenery.js';
+
+const SHORT_VIEW_H = SCENERY.framing.shortViewH;
 
 const STYLE_ID = 'cthulhu-fight-style';
 const CSS = `
@@ -28,10 +31,26 @@ const CSS = `
 body.has-doom-top #cthulhu-callout { top: calc(var(--doom-top-clear, 46px) + 4px); }
 #cthulhu-callout .speaker { color: #e8c86a; margin-right: 8px; }
 #cthulhu-rise-skip { position: fixed; inset: 0; z-index: 1150; background: transparent; }
+/* Short views (a phone held sideways), fight and ending on: the item tray moves out of the player's column. The
+   portrait group grows (min-width measured in JS) so the slots start right of the player, and the strip ends short of
+   Full ahead; a wider tray scrolls as it always does. inventory.js reads the group's width, so the pinned Notepad and
+   the row band follow. No shade across the middle: the player walks there. */
+body.cthulhu-tray-aside #inventory-container { right: calc(32px + max(80px, calc(72px / var(--hud-zoom, 1)))) !important;
+  background: none !important; }
+body.cthulhu-tray-aside #inventory-container > #player-hud-buttons { min-width: var(--cthulhu-tray-group, auto); flex-shrink: 0; }
 `;
 
-export function createFightUi({ onFullAhead, onSkip, doc = (typeof document !== 'undefined' ? document : null), calloutMs = 2800, now = () => 0 } = {}) {
+export const TRAY_CLASS = 'cthulhu-tray-aside';
+/** Game px right of the view's centre where the item slots may start on a short view (clear of the player at the wheel). */
+export const TRAY_CLEAR_PX = 64;
+
+/**
+ * scene: the game scene (its camera and canvas give the view's size); view: () => the fight view. Both optional: without
+ * them the tray never moves and the call-out stays at the top.
+ */
+export function createFightUi({ onFullAhead, onSkip, doc = (typeof document !== 'undefined' ? document : null), calloutMs = 2800, now = () => 0, scene = null, view = null } = {}) {
     let button = null, callout = null, skip = null, calloutUntil = 0, lastBtn = '';
+    let trayOn = false, trayKey = '';
 
     const ensureStyle = () => {
         if (!doc || doc.getElementById(STYLE_ID)) return;
@@ -116,6 +135,58 @@ export function createFightUi({ onFullAhead, onSkip, doc = (typeof document !== 
         return { viewH, hudPx };
     };
 
+    /** A short view: the tray and the call-out make room for him (SCENERY.framing.shortViewH). */
+    const short = () => { if (!scene) return false; const h = viewMetrics(scene).viewH; return h > 0 && h < SHORT_VIEW_H; };
+    /** The canvas on screen and CSS px per game px, or null. */
+    const canvasBox = () => {
+        try {
+            const r = scene.game.canvas.getBoundingClientRect();
+            const wv = scene.cameras.main.worldView;
+            const gw = wv?.width || scene.cameras.main.width;
+            if (r.width > 0 && gw > 0) return { r, s: r.width / gw };
+        } catch (e) { /* none */ }
+        return null;
+    };
+    /** The portrait group's min-width that puts its right edge TRAY_CLEAR_PX game px right of the view's centre. */
+    const measureTray = () => {
+        const c = doc.getElementById('inventory-container');
+        const g = c?.querySelector(':scope > #player-hud-buttons');
+        const box = canvasBox();
+        if (!g || !box) { doc.body.style.removeProperty('--cthulhu-tray-group'); return; }
+        doc.body.style.removeProperty('--cthulhu-tray-group');   // its own width first
+        const gr = g.getBoundingClientRect();
+        const z = c.offsetWidth ? c.getBoundingClientRect().width / c.offsetWidth : 1;
+        const want = box.r.left + box.r.width / 2 + TRAY_CLEAR_PX * box.s;
+        const own = parseFloat(getComputedStyle(g).width) || g.offsetWidth || 0;
+        const extra = (want - gr.right) / (z || 1);
+        if (extra > 0) doc.body.style.setProperty('--cthulhu-tray-group', `${Math.ceil(own + extra)}px`);
+    };
+    /** Moves the item tray out of the player's column while on (short views only); off puts it back. */
+    const trayAside = (want) => {
+        if (!doc?.body) return;
+        const on = !!want && short();
+        if (on) {
+            ensureStyle();
+            const key = `${doc.defaultView?.innerWidth}x${doc.defaultView?.innerHeight}`;
+            if (!trayOn || key !== trayKey) {
+                trayKey = key;
+                doc.body.classList.add(TRAY_CLASS);
+                measureTray();
+                // a class on the strip itself: inventory.js's observer lays the overflow cue and row band out again
+                doc.getElementById('inventory-container')?.classList.add(TRAY_CLASS);
+            }
+        } else if (trayOn) {
+            doc.body.classList.remove(TRAY_CLASS);
+            doc.body.style.removeProperty('--cthulhu-tray-group');
+            doc.getElementById('inventory-container')?.classList.remove(TRAY_CLASS);
+            trayKey = '';
+        }
+        trayOn = on;
+    };
+
+    /** Called after every fight tick: fight = the fight or its ending is on in the room, the player not knocked out. */
+    const sync = ({ fight = false } = {}) => { trayAside(fight); };
+
     const onScreen = (scene, rect) => {
         const cam = scene?.cameras?.main;
         if (!cam?.worldView) return true;
@@ -131,8 +202,9 @@ export function createFightUi({ onFullAhead, onSkip, doc = (typeof document !== 
     const destroy = () => {
         button?.remove(); callout?.remove(); skip?.remove();
         button = callout = skip = null;
+        trayAside(false);
         hideCombatButtons(false);
     };
 
-    return { showButton, hideButton, callout: showCallout, tick, riseOverlay, hideCombatButtons, viewMetrics, onScreen, destroy };
+    return { showButton, hideButton, callout: showCallout, tick, riseOverlay, hideCombatButtons, viewMetrics, onScreen, sync, trayAside, destroy };
 }

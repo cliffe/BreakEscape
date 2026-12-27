@@ -645,7 +645,16 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         button();
     };
 
-    const tick = () => { try { step(); } catch (e) { console.warn('[cthulhu-fight] tick failed:', e); } };
+    /** The page parts that follow the state: on short views the item tray moves aside while the fight or ending is on. */
+    const syncUi = () => {
+        const fightOn = shown && env.room() === cfg.room && state !== S.IDLE && state !== S.DOWN && state !== S.KO && !env.isKO();
+        ui?.sync?.({ fight: fightOn });
+    };
+
+    const tick = () => {
+        try { step(); } catch (e) { console.warn('[cthulhu-fight] tick failed:', e); }
+        try { syncUi(); } catch (e) { /* the page parts only */ }
+    };
 
     const onTap = () => {
         if (state !== S.RISE) return false;
@@ -700,7 +709,8 @@ export async function installCthulhuFight(scene) {
     let fight = null;
     let keyAt = -Infinity;   // the last fresh E press (a tap on the wheel must not count as one)
     const onKey = (e) => { if (e.key === 'e' || e.key === 'E') keyAt = e.repeat ? -Infinity : performance.now(); };
-    const ui = createFightUi({ onFullAhead: () => fight?.onFullAhead(), onSkip: () => fight?.onTap(), now: () => fight?.now() ?? 0 });
+    const ui = createFightUi({ onFullAhead: () => fight?.onFullAhead(), onSkip: () => fight?.onTap(), now: () => fight?.now() ?? 0,
+        scene, view: () => view });
     const view = createCthulhuView(scene, cfg, { now: () => fight?.now() ?? 0, viewMetrics: () => ui.viewMetrics(scene), player: () => window.player });
     fight = createCthulhuFight(cfg, {
         writeGlobal: (n, v) => gw.writeGlobal(n, v),
