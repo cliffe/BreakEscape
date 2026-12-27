@@ -29,8 +29,6 @@ const NAME_SUFFIXES = ['_first', '_short', '_formal', '_full'];
 const SE_INTEL_PREFIX = 'se_intel_';
 /** An empty blank's line when the host names no research screens (51; BE0 27 Dec). */
 export const NO_EVIDENCE_TEXT = "You haven't found the evidence for this yet.";
-/** The line when the game has both the OSINT Browser and the Case file. */
-export const BROWSER_AND_CASE_TEXT = 'Look in the Browser or your Case file.';
 
 const isStr = (v) => typeof v === 'string' && v.length > 0;
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);

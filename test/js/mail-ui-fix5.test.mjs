@@ -98,8 +98,11 @@ test('51, 52: each empty blank says where to look once; the gate sentence shows 
 test('hint: the Browser and Case file are named only when the game has both; evidenceWhere wins', () => {
     const scene = (social, config = {}) => Object.create(MailClientMinigame.prototype, { params: { value: { social, mailClient: config } } });
     const where = (social, config) => scene(social, config)._evidenceWhere();
-    assert.equal(where({ sites: [{ id: 'a' }], intelBoard: {} }), 'Look in the Browser or your Case file.');
-    assert.equal(where({ sites: [{ id: 'a' }] }), '');
+    const osint = { sites: [{ id: 'a' }] };
+    assert.equal(where({ osint, intelBoard: {} }), 'Look in the Browser or your Case file.');
+    assert.equal(where({ osint: { ...osint, title: 'Intranet' }, intelBoard: { labels: { caseButton: 'Casebook' } } }),
+        'Look in Intranet or your Casebook.', 'M3: the game\'s own names');
+    assert.equal(where({ osint }), '');
     assert.equal(where({ intelBoard: {} }), '');
     assert.equal(where({}), '');
     assert.equal(where({}, { evidenceWhere: 'Ask around the office.' }), 'Ask around the office.');

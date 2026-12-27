@@ -29,7 +29,7 @@
 
 import { SocialOverlayScene } from '../framework/social-overlay.js';
 import { MailReader, attachMoreBelow } from './mail-reader.js';
-import { MailComposer, BROWSER_AND_CASE_TEXT } from './mail-composer.js';
+import { MailComposer } from './mail-composer.js';
 import { registerOpenClient, notifyAccountCreated } from './mail-notification.js';
 import { performSend, renderChecklist, rejudgeForChecklist, resolveTarget, applyFactorBias, sentTemplateIdOf, sentHostIdWithFallback } from './mail-bridge.js';
 import { evaluateMessage } from '../../systems/phish-rules.js';
@@ -878,8 +878,8 @@ export class MailClientMinigame extends SocialOverlayScene {
             emptyToText: typeof this.config.emptyToText === 'string' ? this.config.emptyToText : '',
             // Where this game's evidence is found, for empty blanks (mailClient.evidenceWhere wins).
             evidenceWhere: this._evidenceWhere(),
-            // Where people to write to are found, for an empty To (59): the Browser, when this game has one.
-            contactWhere: this._hasBrowser() ? 'Pin someone in the Browser first.' : '',
+            // Where people to write to are found, for an empty To (59): the Browser, by this game's name.
+            contactWhere: this._hasBrowser() ? `Pin someone in ${this._browserName()} first.` : '',
             globals: this.globals,
             draft,
             forceTargetId: extra.forceTargetId || null,
@@ -917,21 +917,31 @@ export class MailClientMinigame extends SocialOverlayScene {
     /** 2b: tell the host, then leave mail as a normal exit so the host's returnTo reopens it. */
     /**
      * The empty-blank line: mailClient.evidenceWhere when authored; else it names the Browser and
-     * the Case file only when this game has both (social.sites and social.intelBoard, which the
-     * bootstrap keeps); else empty, and the composer says the evidence hasn't been found yet.
+     * the Case file, by this game's own titles for them, only when it has both
+     * (social.osint.sites and social.intelBoard); else empty, and the composer says the evidence hasn't been found yet.
      */
     _evidenceWhere() {
         const own = typeof this.config.evidenceWhere === 'string' ? this.config.evidenceWhere.trim() : '';
         if (own) return own;
         const social = this.social || {};
         const hasCaseFile = !!social.intelBoard && typeof social.intelBoard === 'object';
-        return this._hasBrowser() && hasCaseFile ? BROWSER_AND_CASE_TEXT : '';
+        if (!this._hasBrowser() || !hasCaseFile) return '';
+        const label = social.intelBoard.labels?.caseButton;
+        const caseName = typeof label === 'string' && label.trim() ? label.trim() : 'Case file';
+        return `Look in ${this._browserName()} or your ${caseName}.`;
     }
 
-    /** Whether this game has the OSINT Browser: authored sites in social.sites (kept by the bootstrap). */
+    /** The OSINT Browser's title as the player sees it (osint.title), else "the Browser". */
+    _browserName() {
+        const title = this.social?.osint?.title;
+        return typeof title === 'string' && title.trim() ? title.trim() : 'the Browser';
+    }
+
+    /** Whether this game has the OSINT Browser: authored sites in social.osint.sites. */
     _hasBrowser() {
         const social = this.social || {};
-        return Array.isArray(social.sites) && social.sites.length > 0;
+        const sites = social.osint?.sites;
+        return Array.isArray(sites) && sites.length > 0;
     }
 
     _backToResearch() {
