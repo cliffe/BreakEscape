@@ -285,7 +285,7 @@ test('the show-me routes close when the NPC is Cold or has refused; Oduya only t
     const menon = npcRoutes('menon');
     assert.equal(menon.length, 1, 'menon: exactly one NPC route');
     assert.ok((facts.lodge_menon_b.deduction.routes || []).some((r) => r.via === 'npc' && r.id === 'ded_l_menon'), 'menon: on the B cell');
-    assert.deepEqual(menon[0].closedBy, ['ded_l_menon_cold', 'ded_l_menon_burned'], 'menon: closedBy');
+    assert.deepEqual(menon[0].closedBy, ['ded_l_menon_cold', 'ded_l_menon_burned', 'pq_ded_l_menon_beaten', 'pq_ded_l_menon_wronged'], 'menon: closedBy');
     for (const s of ['quayle', 'hargreaves']) {
         const rs = npcRoutes(s);
         assert.equal(rs.length, 2, `${s}: the show-me route (the bag cell) and the signature-trick route (the W cell)`);

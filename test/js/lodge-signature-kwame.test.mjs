@@ -70,7 +70,7 @@ test('Menon B has a barman npc route closed by a failed try, beside its two othe
     assert.equal(routes.length, 3);
     const r = routes.find((x) => x.via === 'npc' && x.id === 'ded_l_barman');
     assert.ok(r, 'barman route');
-    assert.deepEqual(r.closedBy, ['barman_trick_done']);
+    assert.deepEqual(r.closedBy, ['barman_trick_done', 'ded_l_barman_reported']);
     assert.equal(r.room, 'lodge_bar');
     assert.equal(r.place, "Bar: Kwame's card on Ravi");
     assert.ok(!Object.values(J.social.intelFacts).some((f) => (f.deduction?.routes || []).some((x) => x.id === 'ded_l_barman' && f !== J.social.intelFacts.lodge_menon_b)), 'no other cell');

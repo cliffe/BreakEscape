@@ -166,8 +166,9 @@ Ravi Menon: Could you get the stick out? #set_global:pq_ded_l_menon_taken:true
     Ravi Menon: Sorry, I'm a bit rattled. I do the website. I'm not built for monsters.
 }
 // Signature slice 2: the favour's thanks. A multi-line block, so the validator reads its gate (DL8 opening walk):
-// the grant is not an opening cell. Cold, Burned and done close it, the same as the casebook route.
-{ lodge_menon_qpq and not menon_qpq_seen and not ded_l_menon_cold and not ded_l_menon_burned and not menon_done():
+// the grant is not an opening cell. Cold, Burned and done close it, the same as the casebook route (a knockout is named
+// here as well as in menon_done(), so DL7 can see the route's closedBy in the gate).
+{ lodge_menon_qpq and not menon_qpq_seen and not ded_l_menon_cold and not ded_l_menon_burned and not pq_ded_l_menon_beaten and not pq_ded_l_menon_wronged and not menon_done():
     -> menon_qpq_thanks
 }
 {

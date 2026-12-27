@@ -65,3 +65,55 @@ test('every person route says "You can\'t get this from <that person> now." and 
     }
     for (const x of routesOf(sc).filter((y) => 'closedText' in y.route)) assert.ok(!/won['’]t|will not/i.test(x.route.closedText), where(x));
 });
+
+// CLOSED_WAY_R1 finding 7: a talk route the ink has shut must say so (closedBy), or its cell's tile claims the person is still a way.
+// Each closure added here is tied to the ink condition that really hides the option, and to a declared boolean global.
+const ink = (name) => readFileSync(join(root, `scenarios/eh_lodge/ink/${name}.ink`), 'utf8');
+const npcRoute = (cell, id) => sc.social.intelFacts[cell].deduction.routes.find((r) => r.via === 'npc' && r.id === id);
+const declaredFalse = (g) => sc.globalVariables[g] === false;
+const guardLine = (src, marker) => src.split('\n').find((l) => l.includes(marker)) || '';
+
+test('Gwen\'s claim-ticket route closes when she is Cold or Burned, as her ink hides the option', () => {
+    const r = npcRoute('lodge_oduya_o', 'ded_l_steward');
+    const line = guardLine(ink('ded_l_steward'), '-> gwen_trick');
+    for (const g of ['ded_l_steward_cold', 'ded_l_steward_burned']) {
+        assert.ok(r.closedBy.includes(g), `steward route closedBy has ${g}`);
+        assert.ok(line.includes(`not ${g}`), `the option is hidden by ${g}`);
+        assert.ok(declaredFalse(g), `${g} is a declared boolean`);
+    }
+});
+
+test('Kwame\'s card route closes once he has reported, as his ink hides the offer', () => {
+    const r = npcRoute('lodge_menon_b', 'ded_l_barman');
+    assert.ok(r.closedBy.includes('ded_l_barman_reported'));
+    const src = ink('ded_l_barman');
+    const lines = src.split('\n').filter((l) => l.includes('not barman_trick_done and not barman_trick_won'));
+    assert.ok(lines.length > 0 && lines.every((l) => l.includes('not ded_l_barman_reported')), 'every gate of the card trick checks the report');
+    assert.ok(declaredFalse('ded_l_barman_reported'));
+});
+
+test('Menon\'s bag route closes after a fight that knocks him out, whichever way it is graded', () => {
+    const r = npcRoute('lodge_menon_b', 'ded_l_menon');
+    const src = ink('ded_l_menon');
+    assert.ok(/lodge_menon_qpq and not menon_qpq_seen and not ded_l_menon_cold and not ded_l_menon_burned and not pq_ded_l_menon_beaten and not pq_ded_l_menon_wronged and not menon_done\(\)/.test(src), 'the thanks greeting is hidden by a knockout either way');
+    const done = src.slice(src.indexOf('=== function menon_done()'), src.indexOf('=== function menon_done()') + 300);
+    for (const g of ['pq_ded_l_menon_beaten', 'pq_ded_l_menon_wronged']) {
+        assert.ok(r.closedBy.includes(g), `menon route closedBy has ${g}`);
+        assert.ok(done.includes(g), `menon_done() reads ${g}`);
+        assert.ok(declaredFalse(g), `${g} is a declared boolean`);
+    }
+});
+
+// No closure may happen for one side only: a route closed by a wrong knockout (pq_<s>_wronged) must also close on a right one
+// (pq_<s>_beaten, or pq_<s>_revealed, which the server writes with every beaten), and the reverse.
+test('every route closed by one fight outcome is closed by the other', () => {
+    for (const x of routesOf(sc)) {
+        const by = [].concat(x.route.closedBy || []);
+        for (const s of suspects) {
+            const wronged = by.includes(`pq_${s}_wronged`);
+            const right = by.includes(`pq_${s}_beaten`) || by.includes(`pq_${s}_revealed`);
+            assert.equal(wronged, right, where(x));
+        }
+        assert.ok(by.length <= 4, `${where(x)}: at most 4 closedBy globals`);
+    }
+});

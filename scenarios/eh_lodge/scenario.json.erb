@@ -6594,16 +6594,18 @@ CREDITS
             {
               "via": "npc",
               "id": "ded_l_menon",
-              "_why": "Quid pro quo (signature slice 2): returning his batteries while he is Friendly earns a look inside his laptop bag on his next greeting. Cold or Burned closes it, the same as his other help.",
+              "_why": "Quid pro quo (signature slice 2): returning his batteries while he is Friendly earns a look inside his laptop bag on his next greeting. Cold or Burned closes it, the same as his other help, and so does a fight that knocks him out, whichever way it is graded (beaten or wronged: menon_done() hides the greeting). His quest hand-in reveal (pq_ded_l_menon_revealed) also hides it but is left out: it happens for one side only.",
               "place": "Talk: Ravi Menon",
               "room": "lodge_hall",
               "closedBy": [
                 "ded_l_menon_cold",
-                "ded_l_menon_burned"
+                "ded_l_menon_burned",
+                "pq_ded_l_menon_beaten",
+                "pq_ded_l_menon_wronged"
               ],
               "closedText": "You can't get this from Menon now."
             },
-            { "via": "npc", "id": "ded_l_barman", "place": "Bar: Kwame's card on Ravi", "room": "lodge_bar", "closedBy": ["barman_trick_done"], "closedText": "You can't get this from Kwame now." }
+            { "via": "npc", "id": "ded_l_barman", "place": "Bar: Kwame's card on Ravi", "room": "lodge_bar", "closedBy": ["barman_trick_done", "ded_l_barman_reported"], "closedText": "You can't get this from Kwame now." }
           ]
         }
       },
@@ -6687,7 +6689,7 @@ CREDITS
               ],
               "closedText": "You can't get this from Oduya now."
             },
-            { "via": "npc", "id": "ded_l_steward", "place": "Foyer: Delphine's catalogues at the cloak hatch", "room": "lodge_foyer", "closedBy": ["steward_trick_done"], "closedText": "You can't get this from Gwen now." }
+            { "via": "npc", "id": "ded_l_steward", "place": "Foyer: Delphine's catalogues at the cloak hatch", "room": "lodge_foyer", "closedBy": ["steward_trick_done", "ded_l_steward_cold", "ded_l_steward_burned"], "closedText": "You can't get this from Gwen now." }
           ]
         }
       },
