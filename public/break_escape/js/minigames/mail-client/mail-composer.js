@@ -808,10 +808,15 @@ export class MailComposer {
         if (changed) this._emitChange();
     }
 
-    /** Every slot across the chosen templates, as [{ part, slot }]. */
+    /**
+     * Every slot across the chosen templates, as [{ part, slot }]. A From forced to an account
+     * that cannot spoof is the account itself (the judge and the sent mail both ignore its
+     * blanks), and its row is hidden, so its blanks are not counted (fix audit 3, 50).
+     */
     activeSlots() {
         const out = [];
         for (const part of PARTS) {
+            if (part === 'from' && this.fromForced) continue;
             const tpl = templateOf(this.templates, this.choice[part]);
             for (const s of arr(tpl && tpl.slots)) out.push({ part, slot: s });
         }
@@ -955,7 +960,7 @@ export class MailComposer {
         const fromTpl = templateOf(this.templates, this.choice.from);
         const fs = fromSlots(fromTpl);
         let headerFrom;
-        if (!fromTpl || !fs.name) {
+        if (!fromTpl || !fs.name || this.fromForced) {
             headerFrom = { account: true };
         } else {
             headerFrom = {
@@ -1026,6 +1031,8 @@ export class MailComposer {
         for (const { slot } of this.activeSlots()) options[slot.id] = this.optionsFor(slot).length;
         const held = { facts: this.heldIds, options };
         const message = this.buildMessage();
+        // The forced From is the account itself: its blanks are neither shown nor judged (50).
+        if (this.fromForced) message.templates = { ...message.templates, from: null };
         const ctx = { templates: this.templates };
         this.gate = preSendGate(target, message, ctx, held);
         return this.gate;
