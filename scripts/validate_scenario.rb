@@ -4883,6 +4883,10 @@ def check_npc_walk(json_data, repo_root = nil)
             ok = step.is_a?(Hash) && (step.keys - %w[dx dy ms]).empty? && %w[dx dy].all? { |k| !step.key?(k) || step[k].is_a?(Numeric) } &&
                  (!step.key?('ms') || (step['ms'].is_a?(Numeric) && step['ms'].positive?))
             issues << "❌ ERROR: '#{fp}/stepOff' must be an object with numbers dx, dy (px) and a positive ms." unless ok
+            to = cfg['to']
+            if cfg.key?('to') && !(to.is_a?(Hash) && to['x'].is_a?(Numeric) && to['y'].is_a?(Numeric))
+              issues << "❌ ERROR: '#{fp}' has stepOff, so 'to' must be a tile ({room, x, y} or {x, y}): anything else is ignored."
+            end
             if cfg.key?('endInView')
               issues << "❌ ERROR: '#{fp}' has stepOff and endInView. A step-off always ends out of sight; keep one."
             end

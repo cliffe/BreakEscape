@@ -5,10 +5,11 @@
 
 VAR tide_sleeper_home = false
 VAR woke = false
+VAR tide_sleeper_cost = false
 
 === start ===
 {tide_sleeper_home or woke: -> gone}
-Narrator: Someone in striped pyjamas is out on the quay, at or near the edge. Bare feet, wet to the ankles. They are staring down at the water.
+Narrator: Someone in striped pyjamas stands at the edge of the quay, wet to the ankles, staring down at the water.
 Sleepwalker: Have to go down. Someone is calling me from down there. #delivery:mumbled, half asleep, flat and far away
 -> choices
 
@@ -18,7 +19,7 @@ Sleepwalker: Have to go down. Someone is calling me from down there. #delivery:m
     Sleepwalker: No. Have to go down. #delivery:mumbled, half asleep
     -> choices
 + [Shout at them to wake up.]
-    Narrator: They flinch and shuffle half a step nearer the edge.
+    Narrator: They flinch, and hunch further into themselves.
     Sleepwalker: Shh. Too loud. #delivery:a frightened whisper, still asleep
     -> choices
 + [Speak quietly: "It's cold out here. Let's get you inside."]
@@ -60,7 +61,11 @@ Sleepwalker: I'm going home now. Thank you again. #delivery:tired, grateful
 
 // The handler's phone contact (test_tide_sleepwalker).
 === handler ===
-Priya Nair: Quiet night so far. Shout if the tide brings anything.
+{ tide_sleeper_cost:
+    Priya Nair: Stay ready. Whatever came out of the water may not be the last of it.
+- else:
+    Priya Nair: Quiet night so far. Shout if the tide brings anything.
+}
 + [Will do.]
     #exit_conversation
     -> handler

@@ -39,6 +39,8 @@
     "tide_sleeper_beast_in": false,
     "tide_sleeper_beast_up": false,
     "tide_sleeper_beast_down": false,
+    "tide_sleeper_beast_gone": false,
+    "tide_deep_due": false,
     "tide_deep_up": false,
     "tide_finale_open": false,
     "tide_never": false
@@ -137,6 +139,37 @@
       ]
     },
     {
+      "id": "sw_beast_leave_t",
+      "startOnGlobal": "tide_deep_due",
+      "delayMs": 500,
+      "waitOutCombat": true,
+      "condition": "globalVars.tide_sleeper_beast_in && !globalVars.tide_sleeper_beast_down",
+      "setGlobal": {
+        "tide_sleeper_beast_gone": true,
+        "tide_sleeper_beast_up": false
+      }
+    },
+    {
+      "id": "sw_deep_t",
+      "startOnGlobal": "tide_deep_due",
+      "delayMs": 5000,
+      "waitUntilIdle": true,
+      "waitForScreens": true,
+      "waitOutCombat": true,
+      "cancelOnGlobal": "tide_finale_open",
+      "condition": "!globalVars.tide_finale_open",
+      "setGlobal": {
+        "tide_deep_up": true
+      },
+      "actions": [
+        {
+          "type": "hint",
+          "title": "",
+          "message": "Stand-in: the big one is up."
+        }
+      ]
+    },
+    {
       "id": "sw_beast_t",
       "label": "Something in the water",
       "startOnGlobal": "tide_sleeper_cost",
@@ -146,7 +179,7 @@
       "waitOutCombat": true,
       "holdWhileGlobal": "tide_deep_up",
       "cancelOnGlobal": "tide_finale_open",
-      "condition": "globalVars.tide_sleeper_cost && !globalVars.tide_sleeper_home && !globalVars.tide_finale_open",
+      "condition": "globalVars.tide_sleeper_cost && !globalVars.tide_sleeper_home && !globalVars.tide_finale_open && !globalVars.tide_deep_due",
       "setGlobal": {
         "tide_sleeper_beast_in": true,
         "tide_sleeper_beast_up": true
@@ -242,7 +275,7 @@
               "condition": "globalVars.tide_sleeper_cost && !globalVars.tide_sleeper_home",
               "sendTimedMessage": {
                 "delay": 0,
-                "message": "Someone just walked off the quay into the sea. Something is moving down there now. Keep clear of the water, or be ready for it."
+                "message": "Priya Nair: The coastguard just logged someone walking off your quay into the sea. Something else is moving in the water by the lodge. Be ready for it."
               },
               "actions": [
                 {
@@ -271,7 +304,7 @@
             },
             {
               "eventPattern": "global_variable_changed:tide_sleeper_beast_in",
-              "condition": "globalVars.tide_sleeper_beast_in && !globalVars.tide_sleeper_beast_down && !globalVars.tide_finale_open",
+              "condition": "globalVars.tide_sleeper_beast_in && !globalVars.tide_sleeper_beast_down && !globalVars.tide_sleeper_beast_gone && !globalVars.tide_finale_open",
               "setGlobal": {
                 "tide_sleeper_beast_up": true
               },
@@ -300,7 +333,7 @@
               ],
               "sendTimedMessage": {
                 "delay": 6000,
-                "message": "A boatman just rang. He found someone in striped pyjamas asleep on the quay steps. Soaked through, but breathing."
+                "message": "A boatman just rang. He found the sleepwalker on the quay steps, pyjamas torn, soaked through and fast asleep. Alive."
               }
             },
             {
@@ -312,7 +345,7 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.tide_sleeper_beast_in && !globalVars.tide_sleeper_beast_down && !globalVars.tide_finale_open",
+              "condition": "globalVars.tide_sleeper_beast_in && !globalVars.tide_sleeper_beast_down && !globalVars.tide_sleeper_beast_gone && !globalVars.tide_finale_open",
               "setGlobal": {
                 "tide_sleeper_beast_up": true
               },
@@ -327,7 +360,7 @@
             },
             {
               "eventPattern": "room_entered:sw_foyer",
-              "condition": "globalVars.tide_sleeper_beast_in && !globalVars.tide_sleeper_beast_down && !globalVars.tide_finale_open",
+              "condition": "globalVars.tide_sleeper_beast_in && !globalVars.tide_sleeper_beast_down && !globalVars.tide_sleeper_beast_gone && !globalVars.tide_finale_open",
               "setGlobal": {
                 "tide_sleeper_beast_up": true
               },
@@ -343,6 +376,13 @@
             {
               "eventPattern": "game_loaded",
               "condition": "globalVars.tide_sleeper_beast_up && globalVars.tide_sleeper_beast_down",
+              "setGlobal": {
+                "tide_sleeper_beast_up": false
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.tide_sleeper_beast_up && globalVars.tide_sleeper_beast_gone",
               "setGlobal": {
                 "tide_sleeper_beast_up": false
               }
@@ -362,7 +402,7 @@
           "takeable": false,
           "readable": true,
           "observations": "How to run this test.",
-          "text": "SLEEPWALKER TEST\n\nThe tide brings one event here: a sleepwalker. Pull the sluice lever to bring it now (or wait one to two minutes).\n\nYou hear slow footsteps. Go south through the foyer to the quay: someone in striped pyjamas is standing at the water's edge.\n\nDealt with: tap them and talk them back calmly. Grabbing or shouting only frightens them; try again. They wake and walk home.\n\nIgnored: two to four minutes after the event starts, they walk into the sea. About 20 seconds later something in the same pyjamas comes up into the foyer and fights you there. Knock it down. Lose and you wake here, with it still hurt. Once it is down the handler texts what became of the walker.\n\nStand-in switches: 'Big one up' holds the lesser creature back until 'Big one down'. 'Open the finale' calls it all off."
+          "text": "SLEEPWALKER TEST\n\nThe tide brings one event here: a sleepwalker. Pull the sluice lever to bring it now (or wait one to two minutes).\n\nYou hear slow footsteps. Go south through the foyer to the quay: someone in striped pyjamas is standing at the water's edge.\n\nDealt with: tap them and talk them back calmly. Grabbing or shouting only frightens them; try again. They wake and walk home.\n\nIgnored: about a minute after the footsteps (a little more, as the tide moves on a minute tick), they walk into the sea. About 20 seconds later something in the same pyjamas comes up into the foyer and fights you there. Knock it down. Lose and you wake here, with it still hurt. Once it is down the handler texts what became of the walker.\n\nStand-in switches: 'Big one due' sends the lesser creature back to the water (after your fight, if you are fighting it) and brings the big one up a few seconds later. If the lesser one has not come yet, it never does. 'Big one down' puts the big one down. 'Open the finale' calls it all off."
         },
         {
           "type": "pc",
@@ -391,8 +431,8 @@
         },
         {
           "type": "notes",
-          "id": "sw_switch_deep_up",
-          "name": "Big one up",
+          "id": "sw_switch_deep_due",
+          "name": "Big one due",
           "position": {
             "x": 7,
             "y": 7
@@ -404,11 +444,11 @@
           "readDisplay": "gameDisplay",
           "addToNotes": false,
           "observations": "A test switch.",
-          "text": "Stand-in: the big creature is up (tide_deep_up). The lesser one waits until it is down.",
+          "text": "Stand-in: the big creature is due (tide_deep_due). The lesser one goes back to the water.",
           "triggerOnInteract": [
             {
               "type": "set_global",
-              "key": "tide_deep_up",
+              "key": "tide_deep_due",
               "value": true
             }
           ]
@@ -477,7 +517,7 @@
       "npcs": [
         {
           "id": "sw_beast",
-          "displayName": "Deep One",
+          "displayName": "Lesser Deep One",
           "npcType": "person",
           "position": {
             "x": 5,
@@ -516,6 +556,16 @@
             {
               "eventPattern": "room_entered:sw_foyer",
               "condition": "globalVars.tide_finale_open && globalVars.tide_sleeper_beast_in && !globalVars.tide_sleeper_beast_down",
+              "setVisible": false
+            },
+            {
+              "eventPattern": "global_variable_changed:tide_sleeper_beast_gone",
+              "condition": "globalVars.tide_sleeper_beast_gone",
+              "setVisible": false
+            },
+            {
+              "eventPattern": "room_entered:sw_foyer",
+              "condition": "globalVars.tide_sleeper_beast_gone",
               "setVisible": false
             }
           ]
@@ -602,7 +652,7 @@
                 {
                   "type": "hint",
                   "title": "",
-                  "message": "They are awake now, and on their way home."
+                  "message": "You talked the sleepwalker back from the edge."
                 }
               ]
             },

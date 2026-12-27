@@ -323,6 +323,63 @@ test('finale before it comes: it never comes; high water before the footsteps ca
     assert.deepEqual([h.globals.tide_sleeper_warned, h.log.footsteps], [false, 0]);
 });
 
+test('the big one due, player never in the foyer: the lesser one goes back to the water and the big one comes; not seen again', () => {
+    const g = beastIn();
+    g.set('tide_deep_due', true);
+    g.wait(1000);
+    assert.deepEqual([g.globals.tide_sleeper_beast_gone, g.globals.tide_sleeper_beast_up, g.globals.tide_deep_up], [true, false, false]);
+    g.wait();
+    assert.equal(g.globals.tide_deep_up, true);
+    g.enterFoyer();
+    assert.equal(g.beastShown(), false);
+    g.set('tide_deep_up', false);
+    g.reload();
+    g.enterFoyer();
+    g.wait();
+    assert.deepEqual([g.beastShown(), g.globals.tide_sleeper_beast_up, g.log.texts], [false, false, 1]);
+});
+
+test('the big one due during the fight: the lesser one stays until the fight ends, and the two are never up together', () => {
+    for (const reload of [false, true]) {
+        const g = beastIn();
+        g.enterFoyer();
+        fighting = true;
+        g.set('tide_deep_due', true);
+        if (reload) { g.reload(); g.enterFoyer(); fighting = true; }
+        g.wait(); g.wait();
+        assert.deepEqual([g.beastShown(), g.globals.tide_sleeper_beast_up, g.globals.tide_deep_up], [true, true, false], `reload ${reload}`);
+        fighting = false;
+        const seen = [];
+        window.eventDispatcher.on('global_variable_changed:tide_deep_up', () => seen.push(g.globals.tide_sleeper_beast_up));
+        g.wait();
+        assert.deepEqual([g.beastShown(), g.globals.tide_sleeper_beast_up, g.globals.tide_deep_up, seen], [false, false, true, [false]]);
+    }
+});
+
+test('the big one due before the lesser one came: it never comes, during the warning or after the big one is down', () => {
+    const g = cost();
+    g.set('tide_deep_due', true);
+    g.wait(); g.wait();
+    g.set('tide_deep_up', false);
+    g.wait();
+    g.enterFoyer();
+    assert.deepEqual([g.globals.tide_sleeper_beast_in, g.beastShown()], [false, false]);
+});
+
+test('gone but up still saved (between the two writes): a reload clears up', () => {
+    const g = beastIn();
+    g.globals.tide_sleeper_beast_gone = true;
+    g.reload();
+    assert.equal(g.globals.tide_sleeper_beast_up, false);
+});
+
+test('the handler after the cost: no longer a quiet night', () => {
+    const story = new Story(compiled);
+    story.variablesState.tide_sleeper_cost = true;
+    story.ChoosePathString('handler');
+    assert.ok(run(story).lines[0].startsWith('Priya Nair: Stay ready.'));
+});
+
 // ---- the step-off, the reloads round the splash, silent tasks, hints, greetings ----
 const mapping = (npc, pattern) => npc.eventMappings.find((m) => m.eventPattern === pattern);
 
@@ -362,9 +419,9 @@ test('the hidden tasks are silent, and no event hint has a heading', () => {
     const npcs = Object.values(scenario.rooms).flatMap((r) => r.npcs || []);
     const hints = [...npcs.flatMap((n) => n.eventMappings), ...scenario.timers]
         .flatMap((m) => m.actions || []).filter((a) => a.type === 'hint');
-    assert.equal(hints.length, 4);
+    assert.equal(hints.length, 5);
     for (const h of hints) assert.equal(h.title, '', h.message);
-    assert.ok(JSON.stringify(scenario.rooms).includes('two to four minutes after the event starts'));
+    assert.ok(JSON.stringify(scenario.rooms).includes('about a minute after the footsteps'));
 });
 
 test('the handler and the creature have their own knots; the creature does not speak', () => {
