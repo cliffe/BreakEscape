@@ -2,7 +2,7 @@
 
 # eh04_rlyeh — Scenario Graph Reference
 
-Your ship has stopped off a drowned island. At least one of the five crew is a cultist. Any two of these four: in the engine room off watch, a name on the hut's contact sheet, an errand that does not add up, something wrong in the kit bag. Knock out the cultists. Leave the rest alone. When you are done, sound the muster call on the bridge.
+Your ship has run aground on a drowned city. At least one of the five crew is a cultist. Any two of these four: in the engine room off watch, a name on the hut's contact sheet, an errand that does not add up, something wrong in the kit bag. Knock out the cultists. Leave the rest alone. When you are done, sound the muster call on the bridge.
 
 ## Scenario Statistics
 
@@ -439,7 +439,7 @@ flowchart TD
   rc_posts_karimi_9{"Hamid's posts"}
   rc_chart_locker_10[["Chart-table locker"]]
   rc_radiolog_ito_11{"Sent list"}
-  rc_skerry_card_12{"Call sign card"}
+  rc_skerry_card_12{"Skerry's papers"}
   rc_spares_drawer_13[["Radio spares drawer"]]
   rc_solheim_recorder_14{"Voyage recorder"}
   rc_ito_handset_15{"Radio handset"}
@@ -550,7 +550,7 @@ flowchart TD
   rc_feed_viewer_8 --> rc_posts_karimi_9
   bridge --> rc_chart_locker_10
   rc_chart_locker_10 --> rc_radiolog_ito_11
-  rc_chart_locker_10 --> rc_skerry_card_12
+  bridge --> rc_skerry_card_12
   bridge --> rc_spares_drawer_13
   rc_spares_drawer_13 --> rc_solheim_recorder_14
   rc_spares_drawer_13 --> rc_ito_handset_15

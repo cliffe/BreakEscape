@@ -1,6 +1,6 @@
 // Radio clerk: the radio clerk on the camp's supply ship, heard on the bridge radio. Bored,
-// pedantic. The con: call as the Skerry with her call sign (fixed, on `skerry_card` in the
-// chart-table locker). It gives the hut key box code and nothing else. Keep the conditions and
+// pedantic. The con: call as the Skerry with her call sign (fixed, on `skerry_card`, the Skerry's
+// papers lying on the bridge chart table). It gives the hut key box code and nothing else. Keep the conditions and
 // tags on `con` and `code`.
 
 VAR clerk_con_won = false

@@ -594,10 +594,16 @@ v_objs = {
                v_password.call(v_bridge_login)).tap { |h| h['position']['elevation'] = 8 },
     v_box.call('pc', 'feed_viewer', 'Feed viewer', 'laptop2', 3.19, 2.2,"The crew's feed viewer. It runs on the bridge login.",
                v_slips_in.call('feed_viewer'), v_password.call(v_bridge_login)).tap { |h| h['position']['elevation'] = 10 },
-    v_box.call('safe', 'chart_locker', 'Chart-table locker', 'hq_desk_safe1', 1.8, 5.8,"A locker beside the chart table, with a four-digit code lock. The Skerry's papers went in here.",
-               v_slips_in.call('chart_locker') +
-                 [v_paper.call('skerry_card', 'Call sign card', 'SKERRY. Call sign: 2SKR.', "The Skerry's call sign card.")],
+    v_box.call('safe', 'chart_locker', 'Chart-table locker', 'hq_desk_safe1', 1.8, 5.8,"A locker beside the chart table, with a four-digit code lock.",
+               v_slips_in.call('chart_locker'),
                v_pin.call(v_chart_locker_code).merge('dustable' => true)),
+    # HL1: the Skerry's papers lie open on the chart table, front left, a tile from the recorder dock (no lock), so the
+    # clerk's call can be made with nothing in hand. They also say where the camp is and that its hut is locked.
+    # Spot worked out from the map's table box, not rendered yet.
+    v_at.call(v_paper.call('skerry_card', "Skerry's papers",
+                           "Survey ship SKERRY. Call sign: 2SKR.\nWorking for the island camp, down the steps south of the landing. The camp's lab hut is kept locked, with its contact sheet inside.",
+                           "The Skerry's papers, left on the chart table.").merge('sprite' => 'notes1'), 2.95, 5.85)
+      .tap { |h| h['position']['elevation'] = 16 },
     v_box.call('safe', 'spares_drawer', 'Radio spares drawer', 'component_drawers1', 1.1, 4.3,'The radio spares drawer.',
                [v_items['solheim_recorder'], v_items['ito_handset'],
                 # Kits: a found keylogger, so any role can bug the bridge PC (onePerType: the technician keeps their own).
@@ -821,7 +827,7 @@ end
           ] },
         { "type": "phone", "id": "bridge_radio", "name": "Bridge radio", "phoneId": "bridge_radio",
           "npcIds": ["clerk"], "position": { "x": 7.9, "y": 4.75 }, "takeable": false,
-          "observations": "The ship's radio. The supply ship's radio clerk is on channel." },
+          "observations": "The ship's radio. The supply ship's radio clerk is on channel. The Skerry, the ship the five came off, is still in its call list." },
         <%= v_objs['bridge'].map(&:to_json).join(",\n        ") %>
       ]
     },

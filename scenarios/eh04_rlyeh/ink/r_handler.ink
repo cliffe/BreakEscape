@@ -171,8 +171,8 @@ Handler: The captain. Her cabin's the door on the east side of the bridge.
 === hut_hint ===
 ~ hx_hut_n += 1
 { hx_hut_n:
-- 1: Handler: The hut's door is the gap in the square's east wall. Its key's in the code box by the door. Read the tag on the box.
-- else: Handler: The bridge radio reaches the supply ship. Call as a ship they'd trust. A ship's papers carry its call sign. Or freeze the lock with something from the engine room.
+- 1: Handler: The hut's in the camp, down the steps south of the landing. The supply ship holds its key box code, and the bridge radio reaches them.
+- else: Handler: Call them as a ship they'd trust. The Skerry's papers are on the bridge. Or freeze the lock with something from the engine room.
 }
 -> hub
 
