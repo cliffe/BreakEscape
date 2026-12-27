@@ -59,6 +59,11 @@ Mrs Penrose: It's signed J. Trevail, the boatman.
     -> END
 
 === talked_down ===
+// A chat closed at the choices resumes there, past the check in start.
+{ tide_guest_left || tide_guest_cost:
+    Mrs Penrose: I can't stop. I've got to get to the boathouse.
+    -> END
+}
 Mrs Penrose: You're right. Nobody honest says tell nobody.
 Mrs Penrose: I'll go in and ring her from the bar. Thank you. #complete_task:tide_guest_fixed #set_global:tide_guest_safe:true
 -> END
