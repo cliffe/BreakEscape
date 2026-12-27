@@ -553,7 +553,7 @@
      "type": "",
      "visible": true,
      "width": 28,
-     "x": 96.0,
+     "x": 118.0,
      "y": 240.0
     },
     {
@@ -565,7 +565,7 @@
      "type": "",
      "visible": true,
      "width": 52,
-     "x": 50.0,
+     "x": 63.0,
      "y": 256.0
     },
     {
@@ -756,7 +756,7 @@
      "type": "",
      "visible": true,
      "width": 50.0,
-     "x": 51.0,
+     "x": 64.0,
      "y": 238.0
     },
     {
@@ -8077,25 +8077,25 @@
    "tiles": [
     {
      "id": 0,
-     "image": "../art_holding/eh03/eh03_helm.png",
+     "image": "../art_holding/eh03/objects/eh03_helm.png",
      "imageheight": 50,
      "imagewidth": 39
     },
     {
      "id": 1,
-     "image": "../art_holding/eh03/eh03_radar.png",
+     "image": "../art_holding/eh03/objects/eh03_radar.png",
      "imageheight": 57,
      "imagewidth": 36
     },
     {
      "id": 2,
-     "image": "../art_holding/eh03/eh03_red_bulkhead.png",
+     "image": "../art_holding/eh03/objects/eh03_red_bulkhead.png",
      "imageheight": 14,
      "imagewidth": 12
     },
     {
      "id": 3,
-     "image": "../art_holding/eh03/eh03_rope.png",
+     "image": "../art_holding/eh03/objects/eh03_rope.png",
      "imageheight": 38,
      "imagewidth": 45
     },

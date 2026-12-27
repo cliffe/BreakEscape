@@ -350,7 +350,7 @@ export const ART_SETS = {
         sprites: [],
         files: [
             tilemapTiledJSON('room_eh03d_foredeck', 'rooms/room_eh03d_foredeck.json'),
-            image('eh03_rope', 'art_holding/eh03/eh03_rope.png'),
+            image('eh03_rope', 'art_holding/eh03/objects/eh03_rope.png'),
             image('eh03d_bitts', 'art_holding/eh03d/objects/eh03d_bitts.png'),
             image('eh03d_container', 'art_holding/eh03d/objects/eh03d_container.png'),
             image('eh03d_container_b', 'art_holding/eh03d/objects/eh03d_container_b.png'),
@@ -368,10 +368,10 @@ export const ART_SETS = {
         sprites: [],
         files: [
             tilemapTiledJSON('room_eh03_bridge', 'rooms/room_eh03_bridge.json'),
-            image('eh03_helm', 'art_holding/eh03/eh03_helm.png'),
-            image('eh03_radar', 'art_holding/eh03/eh03_radar.png'),
-            image('eh03_red_bulkhead', 'art_holding/eh03/eh03_red_bulkhead.png'),
-            image('eh03_rope', 'art_holding/eh03/eh03_rope.png'),
+            image('eh03_helm', 'art_holding/eh03/objects/eh03_helm.png'),
+            image('eh03_radar', 'art_holding/eh03/objects/eh03_radar.png'),
+            image('eh03_red_bulkhead', 'art_holding/eh03/objects/eh03_red_bulkhead.png'),
+            image('eh03_rope', 'art_holding/eh03/objects/eh03_rope.png'),
             image('eh03h_boots', 'art_holding/eh03h/objects/eh03h_boots.png'),
             image('eh03h_bucket', 'art_holding/eh03h/objects/eh03h_bucket.png'),
             image('eh03h_chart_bin', 'art_holding/eh03h/objects/eh03h_chart_bin.png'),
