@@ -169,10 +169,11 @@ Tomasz Wrona: I need tonight's tide off it. Can you get me in? #set_global:pq_de
 {
 - wrona_done():
     {
-    - pq_ded_l_wrona_revealed:
-        Tomasz Wrona: You have seen what I am. Nothing more for you here. #delivery: slow, hard
+    // Beaten first: a beaten cultist is revealed too (the server writes both at the settle).
     - pq_ded_l_wrona_beaten:
-        Tomasz Wrona: You struck me. We are done talking. #delivery: flat, bitter
+        Tomasz Wrona: You struck me. With nobody on the steps he comes in slower. He still comes in. #delivery: flat, bitter
+    - pq_ded_l_wrona_revealed:
+        Tomasz Wrona: The sea comes in at the time on my tide table. Go home before it does. #delivery: slow, hard
     - else:
         Tomasz Wrona: You struck me, and you were wrong. Keep away from me. #delivery: hurt, hard
     }
@@ -502,7 +503,7 @@ Tomasz Wrona: Take my old harbour lamp. When you go below, the sea door by the t
 // --- Hand-in to a cultist: the reveal (read only after #quest: has landed, L7). ---
 === wrona_reveal ===
 Tomasz Wrona: Thank you. Now I will know the minute the water comes.
-Tomasz Wrona: Tonight's high tide is no accident. Father Dagon rises with it, and I will be on the sea steps to meet him.
+Tomasz Wrona: Father Dagon comes in on that tide, and I will be on the sea steps to meet him.
 Tomasz Wrona: Stay ashore, if you are wise.
 Narrator: He pockets the tide table and goes. #set_global:pq_ded_l_wrona_seen:true
 -> END

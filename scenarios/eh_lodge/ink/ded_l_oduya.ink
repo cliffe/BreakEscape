@@ -169,10 +169,11 @@ Delphine Oduya: Something's bothering me tonight. Someone's posting sale notices
 {
 - oduya_done():
     {
-    - pq_ded_l_oduya_revealed:
-        Delphine Oduya: You've seen what I am. There's nothing more for you here. #delivery: cool, final
+    // Beaten first: a beaten cultist is revealed too (the server writes both at the settle).
     - pq_ded_l_oduya_beaten:
-        Delphine Oduya: You struck me. We're finished talking. #delivery: cold, clipped
+        Delphine Oduya: You struck me. Half the people I summoned have lost their nerve. I'll see that he learns your name. #delivery: cold, clipped
+    - pq_ded_l_oduya_revealed:
+        Delphine Oduya: The summons is out and answered. Nothing you trace now will call it back. #delivery: cool, final
     - else:
         Delphine Oduya: You struck me, and you were wrong. Keep away from me. #delivery: cold, wounded
     }
@@ -227,7 +228,7 @@ Delphine Oduya: Something's bothering me tonight. Someone's posting sale notices
             ~ lodge_nar_catch = true
             Narrator: You'd been seen at their things. They were cooler with you now, and would stop helping if you were caught again.
         }
-        Delphine Oduya: I'd like a little less attention, please. I notice more than you think. #delivery: dry, pointed
+        Delphine Oduya: I'd like a little less attention, please. I'm here to sell books, not be watched. #delivery: dry, pointed
     - else:
         { not oduya_catch_only():
             Delphine Oduya: You again. Make it quick. #delivery: dry, clipped

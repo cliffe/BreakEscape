@@ -23,7 +23,7 @@ Eddie Tarrant: Eddie Tarrant. I do the boiler and the gutters. Mind that jug, it
 
 === jug ===
 ~ eddie_jug_asked = true
-Eddie Tarrant: Third tonight. I can't seem to stop. Dad was the same.
+Eddie Tarrant: Third tonight. I can't seem to stop. Never been thirsty like this.
 -> topics
 
 === members ===

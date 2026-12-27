@@ -173,10 +173,11 @@ Mei Lin Hargreaves: I always use a date that matters to me for the PIN, and I ca
 {
 - hargreaves_done():
     {
-    - pq_ded_l_hargreaves_revealed:
-        Mei Lin Hargreaves: You know what I am. Please, just leave me alone. #delivery: flat, shaky
+    // Beaten first: a beaten cultist is revealed too (the server writes both at the settle).
     - pq_ded_l_hargreaves_beaten:
-        Mei Lin Hargreaves: You hit me. I don't want to talk. #delivery: shaky, bitter
+        Mei Lin Hargreaves: You hit me. They can't finish the Codex without me. He'll be so angry. #delivery: shaky, bitter
+    - pq_ded_l_hargreaves_revealed:
+        Mei Lin Hargreaves: The Codex is whole. Get out of my way. I can't be late for him. #delivery: tense, afraid
     - else:
         Mei Lin Hargreaves: You hit me, and I'd done nothing. Stay away from me. #delivery: hurt, shaky
     }
@@ -500,7 +501,7 @@ Mei Lin Hargreaves: I've unlocked my tote, by the library desk. There's a spare 
 === hargreaves_reveal ===
 Mei Lin Hargreaves: Thank you. These photos are the last leaves the circle was missing.
 Mei Lin Hargreaves: I copied the Codex a page at a time. Tonight it reads whole again.
-Mei Lin Hargreaves: Stay up here. You don't want to see what the pictures are for.
+Mei Lin Hargreaves: Stay up here. Once those pages are back in the Codex, Father Dagon wakes, and I'll be right there to see it.
 Narrator: She drops the phone in her tote and makes for the vestry stairs. #set_global:pq_ded_l_hargreaves_seen:true
 -> END
 

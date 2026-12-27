@@ -16,7 +16,8 @@
   },
   {
    "set": {
-    "pq_ded_l_quayle_beaten": true
+    "pq_ded_l_quayle_beaten": true,
+    "pq_ded_l_quayle_revealed": true
    }
   },
   {
@@ -25,7 +26,7 @@
   },
   {
    "said": [
-    "We are finished talking"
+    "cost us our reader"
    ],
    "notSaid": [
     "Good evening",
@@ -37,7 +38,8 @@
   },
   {
    "set": {
-    "pq_ded_l_menon_beaten": true
+    "pq_ded_l_menon_beaten": true,
+    "pq_ded_l_menon_revealed": true
    }
   },
   {
@@ -46,7 +48,7 @@
   },
   {
    "said": [
-    "We're done talking"
+    "Nobody else knows all those names"
    ],
    "notSaid": [
     "Good evening",
@@ -58,7 +60,8 @@
   },
   {
    "set": {
-    "pq_ded_l_oduya_beaten": true
+    "pq_ded_l_oduya_beaten": true,
+    "pq_ded_l_oduya_revealed": true
    }
   },
   {
@@ -67,7 +70,7 @@
   },
   {
    "said": [
-    "We're finished talking"
+    "lost their nerve"
    ],
    "notSaid": [
     "Good evening",
@@ -79,7 +82,8 @@
   },
   {
    "set": {
-    "pq_ded_l_wrona_beaten": true
+    "pq_ded_l_wrona_beaten": true,
+    "pq_ded_l_wrona_revealed": true
    }
   },
   {
@@ -88,7 +92,7 @@
   },
   {
    "said": [
-    "We are done talking"
+    "he comes in slower"
    ],
    "notSaid": [
     "Good evening",
@@ -100,7 +104,8 @@
   },
   {
    "set": {
-    "pq_ded_l_hargreaves_beaten": true
+    "pq_ded_l_hargreaves_beaten": true,
+    "pq_ded_l_hargreaves_revealed": true
    }
   },
   {
@@ -109,7 +114,7 @@
   },
   {
    "said": [
-    "I don't want to talk"
+    "can't finish the Codex without me"
    ],
    "notSaid": [
     "Good evening",
