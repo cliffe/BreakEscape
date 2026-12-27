@@ -37,6 +37,19 @@ test('prompt: the owner-approved text for "vouch", with the item and name filled
     assert.equal(custom.message, 'Give i to Bo?\n\nBo and i');
 });
 
+test('prompt: <give> is the quest\'s own handOver question, else "Give <item> to <name>?"', () => {
+    const lodge = { heading: '', body: "<give> You can't take it back.", confirm: 'Hand it over', cancel: 'Keep it' };
+    assert.equal(questConfirmPrompt(lodge, { item: "Hargreaves's phone", name: 'Mei Lin Hargreaves', give: 'Give Mei Lin her phone back?' }).message,
+        "Give Mei Lin her phone back? You can't take it back.");
+    assert.equal(questConfirmPrompt(lodge, { item: 'Tide table', name: 'Tomasz Wrona' }).message, "Give Tide table to Tomasz Wrona? You can't take it back.");
+    for (const give of ['', '   ', undefined, null, 7]) {
+        assert.equal(questConfirmPrompt('vouch', { item: 'the locket', name: 'Ada', give }).message, `Give the locket to Ada?\n\n${QUEST_CONFIRM_VOUCH.body}`, String(give));
+    }
+    assert.equal(questConfirmPrompt('vouch', { item: 'x', name: 'Ravi Menon', give: ' Give Ravi his memory stick back? ' }).message.split('\n')[0], 'Give Ravi his memory stick back?');
+    // the handOver text is put in as it is, never read again for <...>
+    assert.equal(questConfirmPrompt(lodge, { item: 'i', name: 'n', give: 'Give <name> it?' }).message, "Give <name> it? You can't take it back.");
+});
+
 test('heldItemName: the held item\'s name by id, else the id', () => {
     const items = [{ scenarioData: { id: 'a', name: 'Brass key' } }, { id: 'b', name: 'Ledger' }];
     assert.equal(heldItemName(items, 'a'), 'Brass key');

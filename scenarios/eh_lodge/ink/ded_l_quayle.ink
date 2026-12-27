@@ -290,7 +290,7 @@ Prof. Harriet Quayle: You've cost us our reader tonight. Father Dagon will hear 
 -> hub.topics
 
 === quayle_wronged_line ===
-Prof. Harriet Quayle: You struck me, and you were wrong. Leave me be. #delivery: cold, wounded
+Prof. Harriet Quayle: You assaulted me, and you were wrong. Leave me be. #delivery: cold, wounded
 -> hub.topics
 
 === quayle_talk_lecture ===

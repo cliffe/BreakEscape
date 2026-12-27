@@ -1626,62 +1626,66 @@ export function handleUnlock(lockable, type, opts = {}) {
                 if (panelRefused()) break;
                 
                 // CHECK: Should any NPC interrupt with person-chat instead?
-                // (same gate as "Switch to Lockpicking" in the key minigame)
-                if (catchLockpickInView(lockable)) {
-                    return;  // Don't start lockpicking minigame
-                }
+                // (same gate as "Switch to Lockpicking" in the key minigame). With catchConfirm, "Try it" runs
+                // tryPick again: the pick opens if nobody sees now, and only a watcher who still sees is charged.
+                const startPick = () => {
+                    let difficulty = lockable.doorProperties?.difficulty || lockable.scenarioData?.difficulty || lockable.properties?.difficulty || lockRequirements.difficulty || 'medium';
+                    // Check for both keyPins (camelCase) and key_pins (snake_case)
+                    let keyPins = lockable.doorProperties?.keyPins || lockable.doorProperties?.key_pins ||
+                                  lockable.scenarioData?.keyPins || lockable.scenarioData?.key_pins ||
+                                  lockable.properties?.keyPins || lockable.properties?.key_pins ||
+                                  lockRequirements.keyPins || lockRequirements.key_pins;
                 
-                let difficulty = lockable.doorProperties?.difficulty || lockable.scenarioData?.difficulty || lockable.properties?.difficulty || lockRequirements.difficulty || 'medium';
-                // Check for both keyPins (camelCase) and key_pins (snake_case)
-                let keyPins = lockable.doorProperties?.keyPins || lockable.doorProperties?.key_pins ||
-                              lockable.scenarioData?.keyPins || lockable.scenarioData?.key_pins ||
-                              lockable.properties?.keyPins || lockable.properties?.key_pins ||
-                              lockRequirements.keyPins || lockRequirements.key_pins;
+                    console.log('🔓 Door/Item lock details:', {
+                        hasDoorProperties: !!lockable.doorProperties,
+                        doorKeyPins: lockable.doorProperties?.keyPins,
+                        hasScenarioData: !!lockable.scenarioData,
+                        scenarioKeyPins: lockable.scenarioData?.keyPins,
+                        hasProperties: !!lockable.properties,
+                        propertiesKeyPins: lockable.properties?.keyPins,
+                        lockRequirementsKeyPins: lockRequirements.keyPins,
+                        finalKeyPins: keyPins,
+                        finalDifficulty: difficulty
+                    });
                 
-                console.log('🔓 Door/Item lock details:', {
-                    hasDoorProperties: !!lockable.doorProperties,
-                    doorKeyPins: lockable.doorProperties?.keyPins,
-                    hasScenarioData: !!lockable.scenarioData,
-                    scenarioKeyPins: lockable.scenarioData?.keyPins,
-                    hasProperties: !!lockable.properties,
-                    propertiesKeyPins: lockable.properties?.keyPins,
-                    lockRequirementsKeyPins: lockRequirements.keyPins,
-                    finalKeyPins: keyPins,
-                    finalDifficulty: difficulty
-                });
-                
-                startLockpickingMinigame(lockable, window.game, difficulty, async (success, outcome) => {
-                    if (success) {
-                        // Notify server of successful lockpick to update player_state and get room/container data
-                        // 'key' when the player switched to key mode and a key opened it
-                        const method = outcome?.method === 'key' ? 'key' : 'lockpick';
-                        const serverResponse = await notifyServerUnlock(lockable, type, method);
-                        // The starter held its toast back (gated lock, or the server is asked): raise it on the final success
-                        if (serverResponse?.success) {
-                            window.expectContainerAfterUnlock?.(lockable);
-                            if (method === 'key') {
-                                window.gameAlert('Successfully unlocked with the correct key!', 'success', 'Unlock Successful', 4000, { kind: 'feedback', itemId: lockItemId(lockable) });
-                            } else {
-                                window.gameAlert('Successfully picked the lock!', 'success', 'Lockpicking', 4000, { kind: 'feedback', itemId: lockItemId(lockable) });
+                    startLockpickingMinigame(lockable, window.game, difficulty, async (success, outcome) => {
+                        if (success) {
+                            // Notify server of successful lockpick to update player_state and get room/container data
+                            // 'key' when the player switched to key mode and a key opened it
+                            const method = outcome?.method === 'key' ? 'key' : 'lockpick';
+                            const serverResponse = await notifyServerUnlock(lockable, type, method);
+                            // The starter held its toast back (gated lock, or the server is asked): raise it on the final success
+                            if (serverResponse?.success) {
+                                window.expectContainerAfterUnlock?.(lockable);
+                                if (method === 'key') {
+                                    window.gameAlert('Successfully unlocked with the correct key!', 'success', 'Unlock Successful', 4000, { kind: 'feedback', itemId: lockItemId(lockable) });
+                                } else {
+                                    window.gameAlert('Successfully picked the lock!', 'success', 'Lockpicking', 4000, { kind: 'feedback', itemId: lockItemId(lockable) });
+                                }
+                            } else if (serverRefusedUnlock(serverResponse, method)) {
+                                refusedAttemptAlert(serverResponse, method, lockable);
+                                if (method === 'key' && serverResponse?.refused) emitDoorUnlockFailed('wrong_key');
+                                if (isWrongGuessRefusal(serverResponse)) emitObjectFailed(method === 'key' ? 'wrong_key' : 'pick_refused', method);
                             }
-                        } else if (serverRefusedUnlock(serverResponse, method)) {
-                            refusedAttemptAlert(serverResponse, method, lockable);
-                            if (method === 'key' && serverResponse?.refused) emitDoorUnlockFailed('wrong_key');
-                            if (isWrongGuessRefusal(serverResponse)) emitObjectFailed(method === 'key' ? 'wrong_key' : 'pick_refused', method);
+                            setTimeout(() => {
+                                // No toast here: minigame-starters.js already showed the pick or
+                                // key success the moment the minigame completed (two toasts before)
+                                unlockTarget(lockable, type, lockable.layer, serverResponse, { method });
+                            }, 100);
+                        } else {
+                            console.log('LOCKPICK FAILED');
+                            // Closing the minigame (outcome.cancelled) is not a failed attempt: no toast
+                            if (!outcome?.cancelled && !window.minigameClosedByDamage?.()) {
+                                window.gameAlert('Failed to pick the lock. Try again.', 'error', 'Pick Failed', 3000, refusalOptions(lockable));
+                            }
                         }
-                        setTimeout(() => {
-                            // No toast here: minigame-starters.js already showed the pick or
-                            // key success the moment the minigame completed (two toasts before)
-                            unlockTarget(lockable, type, lockable.layer, serverResponse, { method });
-                        }, 100);
-                    } else {
-                        console.log('LOCKPICK FAILED');
-                        // Closing the minigame (outcome.cancelled) is not a failed attempt: no toast
-                        if (!outcome?.cancelled && !window.minigameClosedByDamage?.()) {
-                            window.gameAlert('Failed to pick the lock. Try again.', 'error', 'Pick Failed', 3000, refusalOptions(lockable));
-                        }
-                    }
-                }, keyPins, { onWrongKey, noKeyFits: noHeldKeyFits });  // Pass keyPins to minigame starter
+                    }, keyPins, { onWrongKey, noKeyFits: noHeldKeyFits });  // Pass keyPins to minigame starter
+                };
+                const tryPick = () => {
+                    if (catchLockpickInView(lockable, { retry: () => { if (!window.MinigameFramework?.currentMinigame) tryPick(); } })) return;
+                    startPick();
+                };
+                tryPick();
             } else {
                 console.log('NO KEYS OR LOCKPICK AVAILABLE');
                 emitDoorUnlockFailed(wardedLine ? 'not_pickable' : 'no_key');
