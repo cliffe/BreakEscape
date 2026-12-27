@@ -371,6 +371,9 @@ module ValidateSocial
       return false unless ded.is_a?(Hash)
 
       cell = fact['deduction']
+      # a topic-clue break-in cell: POST deduction/breakin earns it, no route needed (as DL18's breakin_cell?)
+      breaks = ded['topicClues'].is_a?(Hash) ? ded['topicClues']['breakIns'] : nil
+      return true if breaks.is_a?(Hash) && (m = /\Atc_([a-z0-9_]+?)_(?:location|interests|belongings)_\d+\z/.match(fid.to_s)) && breaks.key?(m[1])
       favours = ded['favours'].is_a?(Hash) ? ded['favours'] : {}
       return true if cell.is_a?(Hash) && (Array(cell['routes']).any? { |r| r.is_a?(Hash) } || favours.key?(cell['suspect']))
 

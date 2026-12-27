@@ -1,0 +1,1537 @@
+<%# test_topic_clues: the smallest game that uses every topic-clue source. Generated; the topicClues block follows README_scenario_design.md 'Topic clues' and tmp/handover/be0-clue-build/CLUE_SET.md sections 1, 2, 4. %>
+<%# Cells: location_0 door log; interests_0 club page (OSINT); interests_1 Ash's errand or the break-in; belongings_0 camera stills; belongings_1 the break-in. %>
+{
+  "scenario_brief": "A test of clues by topic. Five people, one to three of them in the Order. One: Anyone wearing a pendant of pale gold. Two: Down by the water and into the drowned bells, unless they wear a lifeboat medal. Three: Any three of the water, the bells, drowned towns and the wave tattoo. Nothing is at stake in this test. Read the logs and the case pack, ask around, break into one thing each, then knock out whoever you suspect and search them.",
+  "gameClock": {
+    "start": "Tue 07:30"
+  },
+  "show_scenario_brief": "on_resume",
+  "endGoal": "Nothing at stake. A test of every topic-clue source, ending with a knock-out search.",
+  "startRoom": "tc_office",
+  "startPosition": {
+    "x": 5,
+    "y": 6
+  },
+  "narrator": {
+    "id": "narrator",
+    "skipTextValidation": true,
+    "voice": {
+      "name": "Charon",
+      "style": "Plain, brisk.",
+      "language": "en-GB"
+    }
+  },
+  "startItemsInInventory": [
+    {
+      "type": "case-file",
+      "id": "tc_casebook",
+      "name": "Casebook",
+      "sprite": "casebook",
+      "takeable": true,
+      "minigameData": {
+        "mode": "deduction"
+      },
+      "observations": "Your casebook. The key is at the top."
+    }
+  ],
+  "globalVariables": {
+    "se_osint_state": {},
+    "pq_ash_refused": "",
+    "pq_ash_handed": false,
+    "pq_ash_revealed": false,
+    "deduction_closed": false,
+    "deduction_verdict_ash": "",
+    "deduction_outcome_ash": "",
+    "deduction_decidable_ash": false,
+    "deduction_verdict_bram": "",
+    "deduction_outcome_bram": "",
+    "deduction_decidable_bram": false,
+    "deduction_verdict_cole": "",
+    "deduction_outcome_cole": "",
+    "deduction_decidable_cole": false,
+    "deduction_verdict_dara": "",
+    "deduction_outcome_dara": "",
+    "deduction_decidable_dara": false,
+    "deduction_verdict_eve": "",
+    "deduction_outcome_eve": "",
+    "deduction_decidable_eve": false,
+    "se_intel_tc_ash_location_0": false,
+    "se_intel_tc_ash_interests_0": false,
+    "se_intel_tc_ash_interests_1": false,
+    "se_intel_tc_ash_belongings_0": false,
+    "se_intel_tc_ash_belongings_1": false,
+    "se_intel_tc_bram_location_0": false,
+    "se_intel_tc_bram_interests_0": false,
+    "se_intel_tc_bram_interests_1": false,
+    "se_intel_tc_bram_belongings_0": false,
+    "se_intel_tc_bram_belongings_1": false,
+    "se_intel_tc_cole_location_0": false,
+    "se_intel_tc_cole_interests_0": false,
+    "se_intel_tc_cole_interests_1": false,
+    "se_intel_tc_cole_belongings_0": false,
+    "se_intel_tc_cole_belongings_1": false,
+    "se_intel_tc_dara_location_0": false,
+    "se_intel_tc_dara_interests_0": false,
+    "se_intel_tc_dara_interests_1": false,
+    "se_intel_tc_dara_belongings_0": false,
+    "se_intel_tc_dara_belongings_1": false,
+    "se_intel_tc_eve_location_0": false,
+    "se_intel_tc_eve_interests_0": false,
+    "se_intel_tc_eve_interests_1": false,
+    "se_intel_tc_eve_belongings_0": false,
+    "se_intel_tc_eve_belongings_1": false
+  },
+  "logSources": {
+    "door_log": {
+      "title": "Door log",
+      "events": [
+        "badge_swipe"
+      ],
+      "seedRows": []
+    },
+    "camera_stills": {
+      "title": "Quay camera stills",
+      "events": [
+        "badge_swipe"
+      ],
+      "seedRows": []
+    }
+  },
+  "objectives": [
+    {
+      "aimId": "tc_test",
+      "title": "Test the topic clues",
+      "description": "Find clues, then search a suspect.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        {
+          "taskId": "tc_search",
+          "title": "Search a suspect",
+          "type": "custom",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "rooms": {
+    "tc_office": {
+      "type": "room_office",
+      "door_sign": "Office",
+      "connections": {
+        "north": "tc_lounge"
+      },
+      "objects": [
+        {
+          "type": "osint-workstation",
+          "id": "tc_laptop",
+          "name": "Attack laptop",
+          "position": {
+            "x": 2,
+            "y": 4
+          },
+          "takeable": false,
+          "minigameData": {
+            "siteIds": [
+              "coastclub"
+            ],
+            "start": "coastclub"
+          },
+          "observations": "Your attack laptop, open on the case pack."
+        },
+        {
+          "type": "ops_log_terminal",
+          "id": "tc_door_terminal",
+          "name": "Door log",
+          "position": {
+            "x": 5,
+            "y": 3
+          },
+          "takeable": false,
+          "minigameData": {
+            "logSource": "door_log"
+          },
+          "observations": "The door controller's log for last night."
+        },
+        {
+          "type": "case-file",
+          "id": "tc_desk_file",
+          "name": "Case file",
+          "position": {
+            "x": 8,
+            "y": 6
+          },
+          "takeable": false,
+          "minigameData": {
+            "mode": "deduction",
+            "allowSubmit": true
+          },
+          "observations": "The case file. The final call goes from here."
+        },
+        {
+          "type": "ops_log_terminal",
+          "id": "tc_stills_terminal",
+          "name": "Camera stills",
+          "position": {
+            "x": 7,
+            "y": 3
+          },
+          "takeable": false,
+          "minigameData": {
+            "logSource": "camera_stills"
+          },
+          "observations": "Stills from the quay camera."
+        }
+      ],
+      "npcs": []
+    },
+    "tc_lounge": {
+      "type": "room_office",
+      "door_sign": "Lounge",
+      "connections": {
+        "south": "tc_office",
+        "north": "tc_store"
+      },
+      "objects": [
+        {
+          "type": "bag",
+          "id": "ash_bag",
+          "name": "Ash's bag",
+          "position": {
+            "x": 2,
+            "y": 6
+          },
+          "takeable": false,
+          "locked": false,
+          "contents": [],
+          "observations": "A canvas kit bag with a frayed strap."
+        },
+        {
+          "type": "safe",
+          "id": "bram_locker",
+          "name": "Bram's locker",
+          "position": {
+            "x": 8,
+            "y": 3
+          },
+          "takeable": false,
+          "locked": true,
+          "lockType": "key",
+          "requires": "bram_locker_key",
+          "keyPins": [
+            30,
+            45,
+            25,
+            50
+          ],
+          "contents": [],
+          "observations": "A steel locker with a cheap lock."
+        }
+      ],
+      "npcs": [
+        {
+          "id": "ash",
+          "displayName": "Ash",
+          "npcType": "person",
+          "position": {
+            "x": 3,
+            "y": 4
+          },
+          "spriteSheet": "daniel_seo",
+          "storyPath": "scenarios/test_topic_clues/ink/tc_ash.json",
+          "currentKnot": "start",
+          "behavior": {
+            "facePlayer": true,
+            "hostile": {}
+          },
+          "role": "staff"
+        },
+        {
+          "id": "bram",
+          "displayName": "Bram",
+          "npcType": "person",
+          "position": {
+            "x": 6,
+            "y": 4
+          },
+          "spriteSheet": "chidi_okeke",
+          "storyPath": "scenarios/test_topic_clues/ink/tc_bram.json",
+          "currentKnot": "start",
+          "behavior": {
+            "facePlayer": true,
+            "hostile": {}
+          },
+          "role": "staff"
+        },
+        {
+          "id": "cole",
+          "displayName": "Cole",
+          "npcType": "person",
+          "position": {
+            "x": 8,
+            "y": 6
+          },
+          "spriteSheet": "alf_rudd",
+          "storyPath": "scenarios/test_topic_clues/ink/tc_cole.json",
+          "currentKnot": "start",
+          "behavior": {
+            "facePlayer": true,
+            "hostile": {}
+          },
+          "role": "staff"
+        }
+      ]
+    },
+    "tc_store": {
+      "type": "room_office",
+      "door_sign": "Store room",
+      "connections": {
+        "south": "tc_lounge"
+      },
+      "objects": [
+        {
+          "type": "suitcase",
+          "id": "dara_drawer",
+          "name": "Dara's drawer",
+          "position": {
+            "x": 2,
+            "y": 3
+          },
+          "takeable": false,
+          "locked": false,
+          "contents": [],
+          "observations": "A deep desk drawer."
+        },
+        {
+          "type": "suitcase",
+          "id": "eve_cupboard",
+          "name": "Eve's cupboard",
+          "position": {
+            "x": 8,
+            "y": 3
+          },
+          "takeable": false,
+          "locked": false,
+          "contents": [],
+          "observations": "A tall painted cupboard."
+        },
+        {
+          "type": "pc",
+          "id": "cole_pc",
+          "name": "Cole's computer",
+          "position": {
+            "x": 6,
+            "y": 3
+          },
+          "takeable": false,
+          "observations": "A desktop computer on the store-room bench."
+        },
+        {
+          "type": "notes",
+          "id": "tc_flask",
+          "name": "Hip flask",
+          "position": {
+            "x": 5,
+            "y": 6
+          },
+          "takeable": true,
+          "observations": "A dented hip flask with a cork stopper."
+        },
+        {
+          "type": "safe",
+          "id": "tc_tool_cupboard",
+          "name": "Tool cupboard",
+          "position": {
+            "x": 9,
+            "y": 6
+          },
+          "takeable": false,
+          "locked": true,
+          "lockType": "key",
+          "requires": "tc_tool_key",
+          "keyPins": [
+            40,
+            30,
+            55,
+            35
+          ],
+          "contents": [
+            {
+              "type": "lockpick",
+              "id": "tc_lockpick",
+              "name": "Lock pick",
+              "takeable": true,
+              "observations": "A set of lock picks."
+            }
+          ],
+          "observations": "A locked cupboard of tools."
+        }
+      ],
+      "npcs": [
+        {
+          "id": "dara",
+          "displayName": "Dara",
+          "npcType": "person",
+          "position": {
+            "x": 3,
+            "y": 5
+          },
+          "spriteSheet": "anjali_rao",
+          "storyPath": "scenarios/test_topic_clues/ink/tc_dara.json",
+          "currentKnot": "start",
+          "behavior": {
+            "facePlayer": true,
+            "hostile": {}
+          },
+          "role": "staff"
+        },
+        {
+          "id": "eve",
+          "displayName": "Eve",
+          "npcType": "person",
+          "position": {
+            "x": 7,
+            "y": 5
+          },
+          "spriteSheet": "beatrix_lund",
+          "storyPath": "scenarios/test_topic_clues/ink/tc_eve.json",
+          "currentKnot": "start",
+          "behavior": {
+            "facePlayer": true,
+            "hostile": {}
+          },
+          "role": "staff"
+        }
+      ]
+    }
+  },
+  "social": {
+    "trackLogReads": true,
+    "people": [
+      {
+        "id": "ash",
+        "name": "Ash",
+        "role": "Wreck diver"
+      },
+      {
+        "id": "bram",
+        "name": "Bram",
+        "role": "Museum volunteer"
+      },
+      {
+        "id": "cole",
+        "name": "Cole",
+        "role": "Boatman"
+      },
+      {
+        "id": "dara",
+        "name": "Dara",
+        "role": "Chart dealer"
+      },
+      {
+        "id": "eve",
+        "name": "Eve",
+        "role": "Folk singer"
+      }
+    ],
+    "intelFacts": {
+      "tc_ash_location_0": {
+        "subject": "ash",
+        "deduction": {
+          "suspect": "ash",
+          "topic": "location",
+          "routes": [
+            {
+              "via": "ops",
+              "id": "door_log",
+              "place": "The door log"
+            }
+          ]
+        }
+      },
+      "tc_ash_interests_0": {
+        "subject": "ash",
+        "deduction": {
+          "suspect": "ash",
+          "topic": "interests",
+          "routes": [
+            {
+              "via": "osint",
+              "id": "ash_profile",
+              "place": "Ash's club page"
+            }
+          ]
+        },
+        "source": "ash_profile"
+      },
+      "tc_ash_interests_1": {
+        "subject": "ash",
+        "deduction": {
+          "suspect": "ash",
+          "topic": "interests",
+          "routes": [
+            {
+              "via": "favour",
+              "id": "ash",
+              "place": "A favour for Ash"
+            }
+          ]
+        }
+      },
+      "tc_ash_belongings_0": {
+        "subject": "ash",
+        "deduction": {
+          "suspect": "ash",
+          "topic": "belongings",
+          "routes": [
+            {
+              "via": "ops",
+              "id": "camera_stills",
+              "place": "The camera stills"
+            }
+          ]
+        }
+      },
+      "tc_ash_belongings_1": {
+        "subject": "ash",
+        "deduction": {
+          "suspect": "ash",
+          "topic": "belongings",
+          "routes": []
+        }
+      },
+      "tc_bram_location_0": {
+        "subject": "bram",
+        "deduction": {
+          "suspect": "bram",
+          "topic": "location",
+          "routes": [
+            {
+              "via": "ops",
+              "id": "door_log",
+              "place": "The door log"
+            }
+          ]
+        }
+      },
+      "tc_bram_interests_0": {
+        "subject": "bram",
+        "deduction": {
+          "suspect": "bram",
+          "topic": "interests",
+          "routes": [
+            {
+              "via": "osint",
+              "id": "bram_profile",
+              "place": "Bram's club page"
+            }
+          ]
+        },
+        "source": "bram_profile"
+      },
+      "tc_bram_interests_1": {
+        "subject": "bram",
+        "deduction": {
+          "suspect": "bram",
+          "topic": "interests",
+          "routes": []
+        }
+      },
+      "tc_bram_belongings_0": {
+        "subject": "bram",
+        "deduction": {
+          "suspect": "bram",
+          "topic": "belongings",
+          "routes": [
+            {
+              "via": "ops",
+              "id": "camera_stills",
+              "place": "The camera stills"
+            }
+          ]
+        }
+      },
+      "tc_bram_belongings_1": {
+        "subject": "bram",
+        "deduction": {
+          "suspect": "bram",
+          "topic": "belongings",
+          "routes": []
+        }
+      },
+      "tc_cole_location_0": {
+        "subject": "cole",
+        "deduction": {
+          "suspect": "cole",
+          "topic": "location",
+          "routes": [
+            {
+              "via": "ops",
+              "id": "door_log",
+              "place": "The door log"
+            }
+          ]
+        }
+      },
+      "tc_cole_interests_0": {
+        "subject": "cole",
+        "deduction": {
+          "suspect": "cole",
+          "topic": "interests",
+          "routes": [
+            {
+              "via": "osint",
+              "id": "cole_profile",
+              "place": "Cole's club page"
+            }
+          ]
+        },
+        "source": "cole_profile"
+      },
+      "tc_cole_interests_1": {
+        "subject": "cole",
+        "deduction": {
+          "suspect": "cole",
+          "topic": "interests",
+          "routes": []
+        }
+      },
+      "tc_cole_belongings_0": {
+        "subject": "cole",
+        "deduction": {
+          "suspect": "cole",
+          "topic": "belongings",
+          "routes": [
+            {
+              "via": "ops",
+              "id": "camera_stills",
+              "place": "The camera stills"
+            }
+          ]
+        }
+      },
+      "tc_cole_belongings_1": {
+        "subject": "cole",
+        "deduction": {
+          "suspect": "cole",
+          "topic": "belongings",
+          "routes": []
+        }
+      },
+      "tc_dara_location_0": {
+        "subject": "dara",
+        "deduction": {
+          "suspect": "dara",
+          "topic": "location",
+          "routes": [
+            {
+              "via": "ops",
+              "id": "door_log",
+              "place": "The door log"
+            }
+          ]
+        }
+      },
+      "tc_dara_interests_0": {
+        "subject": "dara",
+        "deduction": {
+          "suspect": "dara",
+          "topic": "interests",
+          "routes": [
+            {
+              "via": "osint",
+              "id": "dara_profile",
+              "place": "Dara's club page"
+            }
+          ]
+        },
+        "source": "dara_profile"
+      },
+      "tc_dara_interests_1": {
+        "subject": "dara",
+        "deduction": {
+          "suspect": "dara",
+          "topic": "interests",
+          "routes": []
+        }
+      },
+      "tc_dara_belongings_0": {
+        "subject": "dara",
+        "deduction": {
+          "suspect": "dara",
+          "topic": "belongings",
+          "routes": [
+            {
+              "via": "ops",
+              "id": "camera_stills",
+              "place": "The camera stills"
+            }
+          ]
+        }
+      },
+      "tc_dara_belongings_1": {
+        "subject": "dara",
+        "deduction": {
+          "suspect": "dara",
+          "topic": "belongings",
+          "routes": []
+        }
+      },
+      "tc_eve_location_0": {
+        "subject": "eve",
+        "deduction": {
+          "suspect": "eve",
+          "topic": "location",
+          "routes": [
+            {
+              "via": "ops",
+              "id": "door_log",
+              "place": "The door log"
+            }
+          ]
+        }
+      },
+      "tc_eve_interests_0": {
+        "subject": "eve",
+        "deduction": {
+          "suspect": "eve",
+          "topic": "interests",
+          "routes": [
+            {
+              "via": "osint",
+              "id": "eve_profile",
+              "place": "Eve's club page"
+            }
+          ]
+        },
+        "source": "eve_profile"
+      },
+      "tc_eve_interests_1": {
+        "subject": "eve",
+        "deduction": {
+          "suspect": "eve",
+          "topic": "interests",
+          "routes": []
+        }
+      },
+      "tc_eve_belongings_0": {
+        "subject": "eve",
+        "deduction": {
+          "suspect": "eve",
+          "topic": "belongings",
+          "routes": [
+            {
+              "via": "ops",
+              "id": "camera_stills",
+              "place": "The camera stills"
+            }
+          ]
+        }
+      },
+      "tc_eve_belongings_1": {
+        "subject": "eve",
+        "deduction": {
+          "suspect": "eve",
+          "topic": "belongings",
+          "routes": []
+        }
+      }
+    },
+    "deduction": {
+      "title": "Who keeps the Order",
+      "brief": {
+        "source": "scenario_brief"
+      },
+      "suspects": [
+        "ash",
+        "bram",
+        "cole",
+        "dara",
+        "eve"
+      ],
+      "cultists": {
+        "min": 1,
+        "max": 3
+      },
+      "solution": {},
+      "boardView": "icons",
+      "slots": [
+        {
+          "id": "location",
+          "label": "Last night",
+          "perSuspect": "exactlyOne",
+          "icon": "relic-where",
+          "short": "Where"
+        },
+        {
+          "id": "interests",
+          "label": "Interests",
+          "perSuspect": "oneOrMore",
+          "icon": "relic-want",
+          "short": "Into"
+        },
+        {
+          "id": "belongings",
+          "label": "Belongings",
+          "perSuspect": "oneOrMore",
+          "icon": "slot-carry",
+          "short": "Has"
+        }
+      ],
+      "clues": {
+        "key_water": {
+          "slot": "location",
+          "label": "The water's edge",
+          "icon": "relic-tide",
+          "count": 2
+        },
+        "loc_below": {
+          "slot": "location",
+          "label": "Below",
+          "icon": "relic-stairs"
+        },
+        "loc_high": {
+          "slot": "location",
+          "label": "Up high",
+          "icon": "ladder"
+        },
+        "loc_hall": {
+          "slot": "location",
+          "label": "The hall",
+          "icon": "relic-hall"
+        },
+        "loc_room": {
+          "slot": "location",
+          "label": "Own quarters",
+          "icon": "relic-desk"
+        },
+        "key_bells": {
+          "slot": "interests",
+          "label": "Drowned bells",
+          "icon": "drowned-bell",
+          "count": 2
+        },
+        "key_towns": {
+          "slot": "interests",
+          "label": "Drowned towns",
+          "icon": "drowned-town",
+          "count": 3
+        },
+        "int_diving": {
+          "slot": "interests",
+          "label": "Wreck diving",
+          "icon": "diving-helmet"
+        },
+        "int_songs": {
+          "slot": "interests",
+          "label": "Sea songs",
+          "icon": "concertina"
+        },
+        "int_finds": {
+          "slot": "interests",
+          "label": "Seabed finds",
+          "icon": "amphora"
+        },
+        "int_bottles": {
+          "slot": "interests",
+          "label": "Ships in bottles",
+          "icon": "bottle-ship"
+        },
+        "int_lights": {
+          "slot": "interests",
+          "label": "Lighthouses",
+          "icon": "lighthouse"
+        },
+        "int_charts": {
+          "slot": "interests",
+          "label": "Old sea charts",
+          "icon": "sea-chart"
+        },
+        "key_pendant": {
+          "slot": "belongings",
+          "label": "Pale-gold pendant",
+          "icon": "gold-pendant",
+          "count": 1
+        },
+        "key_medal": {
+          "slot": "belongings",
+          "label": "Lifeboat medal",
+          "icon": "lifeboat-medal",
+          "count": 3
+        },
+        "key_tattoo": {
+          "slot": "belongings",
+          "label": "Wave tattoo",
+          "icon": "relic-wave-tattoo",
+          "count": 1
+        },
+        "bel_coin": {
+          "slot": "belongings",
+          "label": "Wreck coin",
+          "icon": "relic-coin"
+        },
+        "bel_badge": {
+          "slot": "belongings",
+          "label": "Museum badge",
+          "icon": "relic-name-tag"
+        },
+        "bel_compass": {
+          "slot": "belongings",
+          "label": "Pocket compass",
+          "icon": "compass"
+        },
+        "bel_spyglass": {
+          "slot": "belongings",
+          "label": "Spyglass",
+          "icon": "spyglass"
+        },
+        "bel_souwester": {
+          "slot": "belongings",
+          "label": "Sou'wester",
+          "icon": "souwester"
+        },
+        "bel_whistle": {
+          "slot": "belongings",
+          "label": "Bosun's whistle",
+          "icon": "bosun-whistle"
+        }
+      },
+      "profiles": [
+        {
+          "id": "line1",
+          "label": "The gold",
+          "text": "Anyone wearing a pendant of pale gold.",
+          "rule": {
+            "has": "key_pendant"
+          }
+        },
+        {
+          "id": "line2",
+          "label": "The bells",
+          "text": "Down by the water and into the drowned bells, unless they wear a lifeboat medal.",
+          "rule": {
+            "all": [
+              {
+                "has": "key_water"
+              },
+              {
+                "has": "key_bells"
+              },
+              {
+                "not": {
+                  "has": "key_medal"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "line3",
+          "label": "Three signs",
+          "text": "Any three of the water, the bells, drowned towns and the wave tattoo.",
+          "rule": {
+            "any": [
+              {
+                "all": [
+                  {
+                    "has": "key_water"
+                  },
+                  {
+                    "has": "key_bells"
+                  },
+                  {
+                    "has": "key_towns"
+                  }
+                ]
+              },
+              {
+                "all": [
+                  {
+                    "has": "key_water"
+                  },
+                  {
+                    "has": "key_bells"
+                  },
+                  {
+                    "has": "key_tattoo"
+                  }
+                ]
+              },
+              {
+                "all": [
+                  {
+                    "has": "key_water"
+                  },
+                  {
+                    "has": "key_towns"
+                  },
+                  {
+                    "has": "key_tattoo"
+                  }
+                ]
+              },
+              {
+                "all": [
+                  {
+                    "has": "key_bells"
+                  },
+                  {
+                    "has": "key_towns"
+                  },
+                  {
+                    "has": "key_tattoo"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "topicClues": {
+        "tiles": {
+          "location": 1,
+          "interests": 2,
+          "belongings": 2
+        },
+        "clues": {
+          "key_water": {
+            "text": "Was down at the water's edge.",
+            "said": "Down at the water's edge, late on.",
+            "x": "down at the water's edge"
+          },
+          "loc_below": {
+            "text": "Was below decks, or underground.",
+            "said": "Down in the cellar.",
+            "x": "down in the cellar"
+          },
+          "loc_high": {
+            "text": "Was up high.",
+            "said": "Up on the roof.",
+            "x": "up on the roof"
+          },
+          "loc_hall": {
+            "text": "Was in the main room with everyone.",
+            "said": "In the hall with everyone.",
+            "x": "in the hall with everyone"
+          },
+          "loc_room": {
+            "text": "Was in their own room.",
+            "said": "In the bunk room.",
+            "x": "in the bunk room"
+          },
+          "key_bells": {
+            "text": "Collects tales of bells ringing under the sea.",
+            "said": "Goes on about the drowned bells.",
+            "x": "the drowned bells"
+          },
+          "key_towns": {
+            "text": "Reads up on villages the sea has taken.",
+            "said": "Reads up on drowned villages.",
+            "x": "drowned villages"
+          },
+          "int_diving": {
+            "text": "Dives on old wrecks.",
+            "said": "Dives on old wrecks.",
+            "x": "wreck diving"
+          },
+          "int_songs": {
+            "text": "Sings the old songs of the coast.",
+            "said": "Sings the old sea songs.",
+            "x": "the old sea songs"
+          },
+          "int_finds": {
+            "text": "Catalogues pots raised from the seabed.",
+            "said": "Catalogues pots off the seabed.",
+            "x": "pots off the seabed"
+          },
+          "int_bottles": {
+            "text": "Builds ships in bottles.",
+            "said": "Builds ships in bottles.",
+            "x": "ships in bottles"
+          },
+          "int_lights": {
+            "text": "Photographs old lighthouses.",
+            "said": "Photographs old lighthouses.",
+            "x": "old lighthouses"
+          },
+          "int_charts": {
+            "text": "Collects old sea charts.",
+            "said": "Collects old sea charts.",
+            "x": "old sea charts"
+          },
+          "key_pendant": {
+            "text": "Keeps a pale-gold pendant out of sight.",
+            "said": "Wears a gold pendant, under the collar.",
+            "x": "a pendant of pale gold",
+            "hidden": true
+          },
+          "key_medal": {
+            "text": "Wears a lifeboat medal.",
+            "said": "Wears a lifeboat medal.",
+            "x": "a lifeboat medal"
+          },
+          "key_tattoo": {
+            "text": "Has a wave tattooed on one wrist.",
+            "said": "Has a wave tattoo on one wrist.",
+            "x": "a wave tattoo on one wrist"
+          },
+          "bel_coin": {
+            "text": "Carries an old coin from a wreck.",
+            "said": "Carries an old wreck coin.",
+            "x": "an old wreck coin"
+          },
+          "bel_badge": {
+            "text": "Wears a museum volunteer's badge.",
+            "said": "Wears a museum badge.",
+            "x": "a museum badge"
+          },
+          "bel_compass": {
+            "text": "Carries a brass pocket compass.",
+            "said": "Carries a brass compass.",
+            "x": "a brass compass"
+          },
+          "bel_spyglass": {
+            "text": "Carries a folding spyglass.",
+            "said": "Carries a spyglass.",
+            "x": "a spyglass"
+          },
+          "bel_souwester": {
+            "text": "Wears a yellow sou'wester.",
+            "said": "Wears that yellow sou'wester.",
+            "x": "that yellow sou'wester"
+          },
+          "bel_whistle": {
+            "text": "Wears a bosun's whistle on a cord.",
+            "said": "Wears a bosun's whistle.",
+            "x": "a bosun's whistle"
+          }
+        },
+        "readers": {
+          "door_log": {
+            "topic": "location",
+            "index": 0,
+            "place": "The door log",
+            "row": {
+              "at": "Mon {time}",
+              "event": "badge_swipe",
+              "as": "{suspect}",
+              "note": "{words}"
+            },
+            "rowVars": {
+              "ash": {
+                "time": "22:10"
+              },
+              "bram": {
+                "time": "22:25"
+              },
+              "cole": {
+                "time": "22:40"
+              },
+              "dara": {
+                "time": "23:05"
+              },
+              "eve": {
+                "time": "23:30"
+              }
+            },
+            "words": {
+              "key_water": "Slipway gate",
+              "loc_below": "Cellar door",
+              "loc_high": "Roof hatch",
+              "loc_hall": "Hall door",
+              "loc_room": "Bunk-room door"
+            },
+            "notSeen": "No card used"
+          },
+          "camera_stills": {
+            "topic": "belongings",
+            "index": 0,
+            "place": "The camera stills",
+            "row": {
+              "at": "Mon 21:00",
+              "event": "badge_swipe",
+              "as": "{suspect}",
+              "note": "{words}"
+            },
+            "words": {
+              "key_pendant": null,
+              "key_medal": "Medal on the coat",
+              "key_tattoo": "Tattoo on the wrist",
+              "bel_coin": "Coin in the hand",
+              "bel_badge": "Badge on the coat",
+              "bel_compass": "Compass in the hand",
+              "bel_spyglass": "Spyglass in the hand",
+              "bel_souwester": "Sou'wester on the head",
+              "bel_whistle": "Whistle on a cord"
+            },
+            "notSeen": "Nothing of note"
+          }
+        },
+        "opening": {
+          "cell": "tc_cole_interests_0",
+          "place": "The case pack"
+        },
+        "openers": {
+          "ash": [
+            "tc_ash_interests_0"
+          ],
+          "bram": [
+            "tc_bram_interests_0"
+          ],
+          "cole": [
+            "tc_cole_interests_0"
+          ],
+          "dara": [
+            "tc_dara_interests_0"
+          ],
+          "eve": [
+            "tc_eve_interests_0"
+          ]
+        },
+        "breakIns": {
+          "ash": {
+            "object": "ash_bag",
+            "name": "Ash's bag"
+          },
+          "bram": {
+            "object": "bram_locker",
+            "name": "Bram's locker"
+          },
+          "cole": {
+            "object": "cole_pc",
+            "name": "Cole's computer"
+          },
+          "dara": {
+            "object": "dara_drawer",
+            "name": "Dara's drawer"
+          },
+          "eve": {
+            "object": "eve_cupboard",
+            "name": "Eve's cupboard"
+          }
+        },
+        "places": {
+          "tc_office": "the office",
+          "tc_lounge": "the lounge",
+          "tc_store": "the store room"
+        },
+        "askCap": {
+          "perSpeaker": 3
+        },
+        "chat": {
+          "questions": {
+            "location": {
+              "other": "Where was {name} last night?",
+              "self": "Where were you last night?"
+            },
+            "interests": {
+              "other": "What's {name} into?",
+              "self": "What do you do with your time?"
+            },
+            "belongings": {
+              "other": "What does {name} carry about?",
+              "self": "What's that you've got on you?"
+            }
+          },
+          "frames": {
+            "ash": {
+              "location": {
+                "other": [
+                  "{name} was {x}. Saw it myself.",
+                  "Last I saw, {name} was {x}."
+                ],
+                "self": [
+                  "I was {x}. Ask anyone.",
+                  "Me? I was {x}."
+                ]
+              },
+              "interests": {
+                "other": [
+                  "{name} is big on {x}.",
+                  "With {name} it's {x}, always."
+                ],
+                "self": [
+                  "I'm into {x}. Next question.",
+                  "Mostly {x}, these days."
+                ]
+              },
+              "belongings": {
+                "other": [
+                  "{name} always has {x} about.",
+                  "I've seen {name} with {x}."
+                ],
+                "self": [
+                  "This? Just {x}.",
+                  "I've got {x}, that's all."
+                ]
+              }
+            },
+            "bram": {
+              "location": {
+                "other": [
+                  "I think {name} was {x}.",
+                  "If I remember right, {name} was {x}."
+                ],
+                "self": [
+                  "I think I was {x}, mostly.",
+                  "I was {x}, I believe."
+                ]
+              },
+              "interests": {
+                "other": [
+                  "I think {name} likes {x}.",
+                  "{name} talks about {x} a lot, I think."
+                ],
+                "self": [
+                  "I suppose I'm into {x}.",
+                  "I think {x}, mostly."
+                ]
+              },
+              "belongings": {
+                "other": [
+                  "I think {name} has {x}.",
+                  "{name} had {x}, I believe."
+                ],
+                "self": [
+                  "I have {x}, I think.",
+                  "Only {x}, I think."
+                ]
+              }
+            },
+            "cole": {
+              "location": {
+                "other": [
+                  "{name}? Was {x}.",
+                  "Saw {name} {x}. That's all."
+                ],
+                "self": [
+                  "Was {x}. Why?",
+                  "I was {x}. Leave it."
+                ]
+              },
+              "interests": {
+                "other": [
+                  "{name}'s into {x}. Won't shut up about it.",
+                  "{name}? Goes on about {x}."
+                ],
+                "self": [
+                  "Into {x}. So what.",
+                  "I like {x}. That do you?"
+                ]
+              },
+              "belongings": {
+                "other": [
+                  "{name}'s always got {x}.",
+                  "{name} has {x}. Always has."
+                ],
+                "self": [
+                  "Got {x}. Nothing else.",
+                  "Just {x}. Satisfied?"
+                ]
+              }
+            },
+            "dara": {
+              "location": {
+                "other": [
+                  "Oh, {name} was {x}, I'm sure.",
+                  "I saw {name} {x}, love."
+                ],
+                "self": [
+                  "I was {x}, love.",
+                  "Oh, I was {x} most of the night."
+                ]
+              },
+              "interests": {
+                "other": [
+                  "{name}'s mad about {x}, bless.",
+                  "Ask {name} about {x} sometime!"
+                ],
+                "self": [
+                  "Oh, I do love {x}.",
+                  "Mostly {x}, if I'm honest."
+                ]
+              },
+              "belongings": {
+                "other": [
+                  "{name} always has {x}, bless.",
+                  "I've seen {name} with {x}, love."
+                ],
+                "self": [
+                  "Oh, this? Just {x}.",
+                  "I've had {x} for years."
+                ]
+              }
+            },
+            "eve": {
+              "location": {
+                "other": [
+                  "{name} was {x}. Riveting.",
+                  "I gather {name} was {x}."
+                ],
+                "self": [
+                  "I was {x}. Thrilling, I know.",
+                  "Where else? I was {x}."
+                ]
+              },
+              "interests": {
+                "other": [
+                  "{name} cares about {x}. Somehow.",
+                  "{name}'s hobby is {x}. Yes, really."
+                ],
+                "self": [
+                  "I like {x}. Don't look so surprised.",
+                  "Mostly {x}, for my sins."
+                ]
+              },
+              "belongings": {
+                "other": [
+                  "{name} carries {x} about. Naturally.",
+                  "{name} has {x}. As ever."
+                ],
+                "self": [
+                  "I have {x}. That's it.",
+                  "Only {x}. Sorry to disappoint."
+                ]
+              }
+            }
+          }
+        }
+      },
+      "quests": {
+        "ash": {
+          "title": "Ash's flask",
+          "want": "Ash wants the flask from the store room, once you have read the door log.",
+          "room": "tc_store",
+          "item": "tc_flask",
+          "steps": [
+            {
+              "kind": "held",
+              "id": "tc_flask",
+              "label": "Find the flask"
+            },
+            {
+              "kind": "log_read",
+              "id": "door_log",
+              "label": "Read the door log"
+            }
+          ],
+          "reward": [
+            {
+              "type": "unlock_object",
+              "objectId": "tc_tool_cupboard"
+            }
+          ],
+          "onReveal": [
+            {
+              "type": "unlock_object",
+              "objectId": "tc_tool_cupboard"
+            }
+          ]
+        }
+      },
+      "accusation": {
+        "searchBody": true
+      },
+      "verdictNoun": {
+        "guilty": "Order",
+        "clear": "Clear"
+      },
+      "verdicts": {
+        "allowed": [
+          "final"
+        ],
+        "when": "final",
+        "reveal": "end"
+      },
+      "closeRoute": "Knock out whoever you suspect and search them. The case file on the office desk takes the final call.",
+      "stakes": {
+        "rigidity": "light",
+        "disclosure": "brief",
+        "briefText": "Nothing is at stake in this test.",
+        "onRightGuilty": [],
+        "onWrongGuilty": [],
+        "onMissedGuilty": [],
+        "onRightClear": []
+      }
+    },
+    "osint": {
+      "title": "Case pack",
+      "sites": [
+        {
+          "id": "coastclub",
+          "name": "Coast Club",
+          "url": "coastclub.example",
+          "type": "social",
+          "profiles": [
+            {
+              "person": "ash",
+              "name": "Ash",
+              "handle": "@ash_coastclub",
+              "blocks": [
+                {
+                  "id": "ash_profile",
+                  "text": "Ash lists one interest on the club page.",
+                  "fact": "tc_ash_interests_0"
+                }
+              ],
+              "posts": []
+            },
+            {
+              "person": "bram",
+              "name": "Bram",
+              "handle": "@bram_coastclub",
+              "blocks": [
+                {
+                  "id": "bram_profile",
+                  "text": "Bram lists one interest on the club page.",
+                  "fact": "tc_bram_interests_0"
+                }
+              ],
+              "posts": []
+            },
+            {
+              "person": "cole",
+              "name": "Cole",
+              "handle": "@cole_coastclub",
+              "blocks": [
+                {
+                  "id": "cole_profile",
+                  "text": "Cole lists one interest on the club page.",
+                  "fact": "tc_cole_interests_0"
+                }
+              ],
+              "posts": []
+            },
+            {
+              "person": "dara",
+              "name": "Dara",
+              "handle": "@dara_coastclub",
+              "blocks": [
+                {
+                  "id": "dara_profile",
+                  "text": "Dara lists one interest on the club page.",
+                  "fact": "tc_dara_interests_0"
+                }
+              ],
+              "posts": []
+            },
+            {
+              "person": "eve",
+              "name": "Eve",
+              "handle": "@eve_coastclub",
+              "blocks": [
+                {
+                  "id": "eve_profile",
+                  "text": "Eve lists one interest on the club page.",
+                  "fact": "tc_eve_interests_0"
+                }
+              ],
+              "posts": []
+            }
+          ]
+        }
+      ],
+      "tools": []
+    }
+  }
+}
