@@ -33,6 +33,12 @@
       "optional": false
     },
     {
+      "id": "hall_link",
+      "label": "Hall Link",
+      "kind": "room",
+      "optional": false
+    },
+    {
       "id": "hall_two",
       "label": "Hall Two",
       "kind": "room",
@@ -110,6 +116,11 @@
     },
     {
       "from": "hall_one",
+      "to": "hall_link",
+      "soft": false
+    },
+    {
+      "from": "hall_link",
       "to": "hall_two",
       "soft": false
     },

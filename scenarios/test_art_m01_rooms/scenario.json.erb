@@ -25,7 +25,12 @@
     "hall_one": {
       "type": "room_m01_hall_art",
       "lighting": { "mode": "on" },
-      "connections": { "south": "reception", "north": ["manager", "kevin"], "west": "break_lobby", "east": "hall_two" }
+      "connections": { "south": "reception", "north": ["manager", "kevin"], "west": "break_lobby", "east": "hall_link" }
+    },
+    "hall_link": {
+      "type": "small_room_1x1gu",
+      "lighting": { "mode": "on" },
+      "connections": { "west": "hall_one", "east": "hall_two" }
     },
     "kevin": {
       "type": "room_m01_kevin_art",
@@ -41,7 +46,7 @@
       "objects": [{ "type": "notes", "name": "Desk note", "takeable": true, "readable": true, "text": "Gallery note." }]
     },
     "break_lobby": {
-      "type": "small_office_room1_1x1gu",
+      "type": "small_room_1x1gu",
       "lighting": { "mode": "on" },
       "connections": { "east": "hall_one", "west": "break_room" }
     },
@@ -55,7 +60,7 @@
     "hall_two": {
       "type": "room_m01_hall2_art",
       "lighting": { "mode": "on" },
-      "connections": { "south": "studio_east", "north": ["maya", "stores_lobby"], "west": "hall_one", "east": "it_room" }
+      "connections": { "south": "studio_east", "north": ["maya", "stores_lobby"], "west": "hall_link", "east": "it_room" }
     },
     "studio_east": { "type": "room_office", "lighting": { "mode": "on" }, "connections": { "north": "hall_two" } },
     "maya": {
@@ -66,7 +71,7 @@
       "objects": [{ "type": "notes", "name": "Desk note", "takeable": true, "readable": true, "text": "Gallery note." }]
     },
     "stores_lobby": {
-      "type": "small_office_room1_1x1gu",
+      "type": "small_room_1x1gu",
       "lighting": { "mode": "on" },
       "connections": { "south": "hall_two", "east": "stores" }
     },

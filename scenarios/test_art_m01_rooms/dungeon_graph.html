@@ -141,8 +141,8 @@
       <tr><th>VM flag challenges</th><td class="val">0</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
       <tr><th>Physical locks (puzzle)</th><td class="val">0</td></tr>
-      <tr><th>Rooms</th><td class="val">14</td></tr>
-      <tr><th>Puzzle nodes / edges</th><td class="val">14 / 13</td></tr>
+      <tr><th>Rooms</th><td class="val">15</td></tr>
+      <tr><th>Puzzle nodes / edges</th><td class="val">15 / 14</td></tr>
       <tr><th>Story nodes / edges</th><td class="val">0 / 0</td></tr>
     </table>
   </div>
@@ -176,6 +176,7 @@
   manager("Manager")
   kevin("Kevin")
   break_lobby("Break Lobby")
+  hall_link("Hall Link")
   hall_two("Hall Two")
   break_room("Break Room")
   studio_west("Studio West")
@@ -190,7 +191,8 @@
   hall_one --> manager
   hall_one --> kevin
   hall_one --> break_lobby
-  hall_one --> hall_two
+  hall_one --> hall_link
+  hall_link --> hall_two
   break_lobby --> break_room
   break_room --> studio_west
   hall_two --> studio_east
@@ -200,7 +202,7 @@
   stores_lobby --> stores
   it_room --> server_room
 
-  class reception,hall_one,manager,kevin,break_lobby,hall_two,break_room,studio_west,studio_east,maya,stores_lobby,it_room,stores,server_room room
+  class reception,hall_one,manager,kevin,break_lobby,hall_link,hall_two,break_room,studio_west,studio_east,maya,stores_lobby,it_room,stores,server_room room
   class node_start start`,
       story:      `flowchart TD
 
@@ -246,6 +248,7 @@
   manager("Manager")
   kevin("Kevin")
   break_lobby("Break Lobby")
+  hall_link("Hall Link")
   hall_two("Hall Two")
   break_room("Break Room")
   studio_west("Studio West")
@@ -260,7 +263,8 @@
   hall_one --> manager
   hall_one --> kevin
   hall_one --> break_lobby
-  hall_one --> hall_two
+  hall_one --> hall_link
+  hall_link --> hall_two
   break_lobby --> break_room
   break_room --> studio_west
   hall_two --> studio_east
@@ -270,7 +274,7 @@
   stores_lobby --> stores
   it_room --> server_room
 
-  class reception,hall_one,manager,kevin,break_lobby,hall_two,break_room,studio_west,studio_east,maya,stores_lobby,it_room,stores,server_room room
+  class reception,hall_one,manager,kevin,break_lobby,hall_link,hall_two,break_room,studio_west,studio_east,maya,stores_lobby,it_room,stores,server_room room
   class node_start start`,
       rooms:      `flowchart TD
 
@@ -294,6 +298,7 @@
 
   reception("Reception")
   hall_one("Hall One")
+  hall_link("Hall Link")
   kevin("Kevin")
   manager("Manager")
   break_lobby("Break Lobby")
@@ -311,7 +316,8 @@
   hall_one --> manager
   hall_one --> kevin
   hall_one --> break_lobby
-  hall_one --> hall_two
+  hall_one --> hall_link
+  hall_link --> hall_two
   break_lobby --> break_room
   break_room --> studio_west
   hall_two --> studio_east
@@ -321,7 +327,7 @@
   stores_lobby --> stores
   it_room --> server_room
 
-  class reception,hall_one,kevin,manager,break_lobby,break_room,studio_west,hall_two,studio_east,maya,stores_lobby,stores,it_room,server_room room
+  class reception,hall_one,hall_link,kevin,manager,break_lobby,break_room,studio_west,hall_two,studio_east,maya,stores_lobby,stores,it_room,server_room room
   class node_start start`,
       contents:   `flowchart TD
 
@@ -345,6 +351,7 @@
 
   reception("Reception")
   hall_one("Hall One")
+  hall_link("Hall Link")
   kevin("Kevin")
   manager("Manager")
   break_lobby("Break Lobby")
@@ -369,7 +376,8 @@
   hall_one --> manager
   hall_one --> kevin
   hall_one --> break_lobby
-  hall_one --> hall_two
+  hall_one --> hall_link
+  hall_link --> hall_two
   break_lobby --> break_room
   break_room --> studio_west
   hall_two --> studio_east
@@ -386,7 +394,7 @@
   maya --> rc_npc_stand_in_6
   it_room --> rc_npc_stand_in_7
 
-  class reception,hall_one,kevin,manager,break_lobby,break_room,studio_west,hall_two,studio_east,maya,stores_lobby,stores,it_room,server_room room
+  class reception,hall_one,hall_link,kevin,manager,break_lobby,break_room,studio_west,hall_two,studio_east,maya,stores_lobby,stores,it_room,server_room room
   class rc_obj1_1,rc_obj3_3,rc_obj5_5 item
   class rc_npc_stand_in_2,rc_npc_stand_in_4,rc_npc_stand_in_6,rc_npc_stand_in_7 npc
   class node_start start`
