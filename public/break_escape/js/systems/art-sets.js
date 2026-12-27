@@ -360,7 +360,7 @@ export const ART_SETS = {
             image('eh03d_vent_m', 'art_holding/eh03d/objects/eh03d_vent_m.png'),
             image('eh03d_windlass', 'art_holding/eh03d/objects/eh03d_windlass.png'),
             image('eh03d_windlass_m', 'art_holding/eh03d/objects/eh03d_windlass_m.png'),
-            image('room_eh03d_foredeck_sheet', 'art_holding/eh03d/room_eh03d_foredeck.png'),
+            image('room_eh03d_foredeck', 'art_holding/eh03d/room_eh03d_foredeck.png'),
         ],
     },
     eh03_bridge: {
@@ -387,7 +387,7 @@ export const ART_SETS = {
             image('eh03h_locker', 'art_holding/eh03h/objects/eh03h_locker.png'),
             image('eh03h_logs', 'art_holding/eh03h/objects/eh03h_logs.png'),
             image('eh03h_parka_chair', 'art_holding/eh03h/objects/eh03h_parka_chair.png'),
-            image('room_eh03_bridge_sheet', 'art_holding/eh03/room_eh03_bridge.png'),
+            image('room_eh03_bridge', 'art_holding/eh03/room_eh03_bridge.png'),
         ],
     },
     eh03_captain_cabin: {
@@ -416,7 +416,7 @@ export const ART_SETS = {
             image('eh03a_captain_seachest', 'art_holding/eh03a/objects/eh03a_captain_seachest.png'),
             image('eh03a_captain_sickstool', 'art_holding/eh03a/objects/eh03a_captain_sickstool.png'),
             image('eh03a_captain_slippers', 'art_holding/eh03a/objects/eh03a_captain_slippers.png'),
-            image('room_eh03a_captain_cabin_sheet', 'art_holding/eh03a/room_eh03a_captain_cabin.png'),
+            image('room_eh03a_captain_cabin', 'art_holding/eh03a/room_eh03a_captain_cabin.png'),
         ],
     },
     eh03_radio_room: {
@@ -443,7 +443,7 @@ export const ART_SETS = {
             image('eh03a_radio_spares', 'art_holding/eh03a/objects/eh03a_radio_spares.png'),
             image('eh03a_radio_spool', 'art_holding/eh03a/objects/eh03a_radio_spool.png'),
             image('eh03a_radio_toolbox', 'art_holding/eh03a/objects/eh03a_radio_toolbox.png'),
-            image('room_eh03a_radio_room_sheet', 'art_holding/eh03a/room_eh03a_radio_room.png'),
+            image('room_eh03a_radio_room', 'art_holding/eh03a/room_eh03a_radio_room.png'),
         ],
     },
     eh03_mess: {
@@ -478,7 +478,7 @@ export const ART_SETS = {
             image('eh03e_mess_stool', 'art_holding/eh03e/objects/eh03e_mess_stool.png'),
             image('eh03e_mess_table_a', 'art_holding/eh03e/objects/eh03e_mess_table_a.png'),
             image('eh03e_mess_table_b', 'art_holding/eh03e/objects/eh03e_mess_table_b.png'),
-            image('room_eh03e_mess_sheet', 'art_holding/eh03e/room_eh03e_mess.png'),
+            image('room_eh03e_mess', 'art_holding/eh03e/room_eh03e_mess.png'),
         ],
     },
     eh03_crew_corridor: {
@@ -510,7 +510,7 @@ export const ART_SETS = {
             image('eh03c_corridor_souwester', 'art_holding/eh03c/objects/eh03c_corridor_souwester.png'),
             image('eh03c_corridor_thermometer', 'art_holding/eh03c/objects/eh03c_corridor_thermometer.png'),
             image('eh03c_corridor_ventfan', 'art_holding/eh03c/objects/eh03c_corridor_ventfan.png'),
-            image('room_eh03c_corridor_sheet', 'art_holding/eh03c/room_eh03c_corridor.png'),
+            image('room_eh03c_corridor', 'art_holding/eh03c/room_eh03c_corridor.png'),
         ],
     },
     eh03_cabin_dev: {
@@ -526,7 +526,7 @@ export const ART_SETS = {
             image('eh03f_dev_locker', 'art_holding/eh03f/objects/eh03f_dev_locker.png'),
             image('eh03f_dev_socks', 'art_holding/eh03f/objects/eh03f_dev_socks.png'),
             image('eh03f_dev_trainers', 'art_holding/eh03f/objects/eh03f_dev_trainers.png'),
-            image('room_eh03f_dev_sheet', 'art_holding/eh03f/room_eh03f_dev.png'),
+            image('room_eh03f_dev', 'art_holding/eh03f/room_eh03f_dev.png'),
         ],
     },
     eh03_cabin_joan: {
@@ -540,7 +540,7 @@ export const ART_SETS = {
             image('eh03f_joan_slippers', 'art_holding/eh03f/objects/eh03f_joan_slippers.png'),
             image('eh03f_joan_stool', 'art_holding/eh03f/objects/eh03f_joan_stool.png'),
             image('eh03f_joan_wool', 'art_holding/eh03f/objects/eh03f_joan_wool.png'),
-            image('room_eh03f_joan_sheet', 'art_holding/eh03f/room_eh03f_joan.png'),
+            image('room_eh03f_joan', 'art_holding/eh03f/room_eh03f_joan.png'),
         ],
     },
     eh03_cabin_conor: {
@@ -557,7 +557,7 @@ export const ART_SETS = {
             image('eh03f_conor_rucksack', 'art_holding/eh03f/objects/eh03f_conor_rucksack.png'),
             image('eh03f_conor_socks', 'art_holding/eh03f/objects/eh03f_conor_socks.png'),
             image('eh03f_conor_trainers', 'art_holding/eh03f/objects/eh03f_conor_trainers.png'),
-            image('room_eh03f_conor_sheet', 'art_holding/eh03f/room_eh03f_conor.png'),
+            image('room_eh03f_conor', 'art_holding/eh03f/room_eh03f_conor.png'),
         ],
     },
     eh03_cabin_luis: {
@@ -572,7 +572,7 @@ export const ART_SETS = {
             image('eh03f_luis_locker', 'art_holding/eh03f/objects/eh03f_luis_locker.png'),
             image('eh03f_luis_plate', 'art_holding/eh03f/objects/eh03f_luis_plate.png'),
             image('eh03f_luis_souwester', 'art_holding/eh03f/objects/eh03f_luis_souwester.png'),
-            image('room_eh03f_luis_sheet', 'art_holding/eh03f/room_eh03f_luis.png'),
+            image('room_eh03f_luis', 'art_holding/eh03f/room_eh03f_luis.png'),
         ],
     },
     eh03_cabin_beatrix: {
@@ -587,7 +587,7 @@ export const ART_SETS = {
             image('eh03f_beatrix_desk', 'art_holding/eh03f/objects/eh03f_beatrix_desk.png'),
             image('eh03f_beatrix_kettle', 'art_holding/eh03f/objects/eh03f_beatrix_kettle.png'),
             image('eh03f_beatrix_locker', 'art_holding/eh03f/objects/eh03f_beatrix_locker.png'),
-            image('room_eh03f_beatrix_sheet', 'art_holding/eh03f/room_eh03f_beatrix.png'),
+            image('room_eh03f_beatrix', 'art_holding/eh03f/room_eh03f_beatrix.png'),
         ],
     },
     eh03_engine_control: {
@@ -616,7 +616,7 @@ export const ART_SETS = {
             image('eh03c_engine_thermos', 'art_holding/eh03c/objects/eh03c_engine_thermos.png'),
             image('eh03c_engine_toolbench', 'art_holding/eh03c/objects/eh03c_engine_toolbench.png'),
             image('eh03c_engine_toolbox', 'art_holding/eh03c/objects/eh03c_engine_toolbox.png'),
-            image('room_eh03c_engine_sheet', 'art_holding/eh03c/room_eh03c_engine.png'),
+            image('room_eh03c_engine', 'art_holding/eh03c/room_eh03c_engine.png'),
         ],
     },
     eh03_cargo_hold: {
@@ -641,7 +641,7 @@ export const ART_SETS = {
             image('eh03g_hoist', 'art_holding/eh03g/objects/eh03g_hoist.png'),
             image('eh03g_netted', 'art_holding/eh03g/objects/eh03g_netted.png'),
             image('eh03g_sheeted', 'art_holding/eh03g/objects/eh03g_sheeted.png'),
-            image('room_eh03g_cargo_sheet', 'art_holding/eh03g/room_eh03g_cargo.png'),
+            image('room_eh03g_cargo', 'art_holding/eh03g/room_eh03g_cargo.png'),
         ],
     },
     eh03_open_deck: {
@@ -661,7 +661,7 @@ export const ART_SETS = {
             image('eh03b_vent_cowl', 'art_holding/eh03b/objects/eh03b_vent_cowl.png'),
             image('eh03b_vent_mushroom', 'art_holding/eh03b/objects/eh03b_vent_mushroom.png'),
             image('eh03b_winch_angled', 'art_holding/eh03b/objects/eh03b_winch_angled.png'),
-            image('room_eh03_open_deck_sheet', 'art_holding/eh03b/room_eh03_open_deck.png'),
+            image('room_eh03_open_deck', 'art_holding/eh03b/room_eh03_open_deck.png'),
         ],
     },
 };
@@ -763,18 +763,24 @@ export function artSetsForRoom(roomData, registry = ART_SETS) {
     return matchSets(collectRoom(roomData, emptyAsks()), registry, null);
 }
 
-/** The files of the sets, door style sheets included, once per key: [{ set, kind, key, url, ... }]. */
+/**
+ * A tilemap and a texture live in different Phaser caches, so they may share a key: a room's own sheet
+ * picture is keyed like its map (the room type), which wall tops and door caps rely on.
+ */
+const fileId = (kind, key) => `${String(kind).startsWith('tilemap') ? 'map' : 'tex'}:${key}`;
+
+/** The files of the sets, door style sheets included, once per key and cache: [{ set, kind, key, url, ... }]. */
 export function filesForSets(ids, registry = ART_SETS) {
     const seen = new Map();
     for (const id of ids) {
         const set = registry[id];
         if (!set) continue;
-        for (const f of set.files || []) if (!seen.has(f.key)) seen.set(f.key, { set: id, ...f });
+        for (const f of set.files || []) if (!seen.has(fileId(f.kind, f.key))) seen.set(fileId(f.kind, f.key), { set: id, ...f });
         for (const styleId of set.doorStyles || []) {
             for (const t of styleTextures(styleId)) {
-                if (seen.has(t.key)) continue;
+                if (seen.has(fileId(t.kind, t.key))) continue;
                 const url = `tiles/${t.key}.png`;
-                seen.set(t.key, t.kind === 'sheet'
+                seen.set(fileId(t.kind, t.key), t.kind === 'sheet'
                     ? { set: id, kind: 'spritesheet', key: t.key, url, frameConfig: { frameWidth: 32, frameHeight: t.height } }
                     : { set: id, kind: 'image', key: t.key, url });
             }
@@ -784,7 +790,8 @@ export function filesForSets(ids, registry = ART_SETS) {
 }
 
 export const failures = [];
-const tracked = new WeakMap();   // scene -> Map key -> file entry (for loaderror messages)
+const tracked = new WeakMap();   // scene -> Map fileId -> file entry (for loaderror messages)
+const failedIds = new Set();
 
 function present(scene, f) {
     if (f.kind === 'tilemap') return scene.cache?.tilemap?.exists?.(f.key) === true;
@@ -797,10 +804,11 @@ function watchErrors(scene) {
     map = new Map();
     tracked.set(scene, map);
     scene.load.on?.('loaderror', (file) => {
-        const f = file && map.get(file.key);
+        const f = file && map.get(fileId(file.type, file.key));
         if (!f) return;
         const entry = { set: f.set, key: f.key, url: f.url };
         failures.push(entry);
+        failedIds.add(fileId(f.kind, f.key));
         console.error(`[ArtSets] set '${f.set}' failed to load '${f.key}' from ${f.url}`);
     });
     return map;
@@ -813,11 +821,12 @@ function watchErrors(scene) {
 export function queueArtSets(scene, ids, registry = ART_SETS) {
     if (!scene?.load) return [];
     const map = watchErrors(scene);
-    const pending = new Set((scene.load.list?.entries || []).map(f => f.key));
+    const pending = new Set((scene.load.list?.entries || []).map(f => fileId(f.type, f.key)));
     const queued = [];
     for (const f of filesForSets(withRequires(ids, registry), registry)) {
-        if (map.has(f.key) || pending.has(f.key) || present(scene, f)) continue;
-        map.set(f.key, f);
+        const id = fileId(f.kind, f.key);
+        if (map.has(id) || pending.has(id) || present(scene, f)) continue;
+        map.set(id, f);
         if (f.kind === 'tilemap') scene.load.tilemapTiledJSON(f.key, f.url);
         else if (f.kind === 'image') scene.load.image(f.key, f.url);
         else if (f.kind === 'spritesheet') scene.load.spritesheet(f.key, f.url, f.frameConfig);
@@ -842,9 +851,8 @@ export function preloadRoom(roomData, { scene = activeSceneOf(), registry = ART_
     if (!ids.length || !scene?.load) return Promise.resolve([]);
     const queued = queueArtSets(scene, ids, registry);
     // Wait for every file of these sets still missing, also those an earlier call queued, but not one that failed
-    const failed = new Set(failures.map(f => f.key));
     const need = filesForSets(withRequires(ids, registry), registry)
-        .filter(f => !present(scene, f) && !failed.has(f.key)).map(f => f.key);
+        .filter(f => !present(scene, f) && !failedIds.has(fileId(f.kind, f.key))).map(f => fileId(f.kind, f.key));
     if (!need.length) return Promise.resolve(queued);
     return new Promise((resolve) => {
         const left = new Set(need);
@@ -857,8 +865,8 @@ export function preloadRoom(roomData, { scene = activeSceneOf(), registry = ART_
             resolve(queued);
         };
         const settle = (key) => { if (left.delete(key) && !left.size) done(); };
-        const onDone = (key) => settle(key);
-        const onErr = (file) => settle(file?.key);
+        const onDone = (key, type) => settle(fileId(type, key));
+        const onErr = (file) => settle(fileId(file?.type, file?.key));
         scene.load.on('filecomplete', onDone);
         scene.load.on('loaderror', onErr);
         timer = setTimeout(done, timeoutMs);
