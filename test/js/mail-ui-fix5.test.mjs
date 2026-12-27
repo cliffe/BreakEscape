@@ -210,3 +210,21 @@ test('m2: the carry notice names the parts filled in from this account\'s earlie
         over: { draft, carryDraft, carriedFrom: 'freemail' } });
     assert.equal(host.querySelector('.mail-compose-carry')?.textContent, "Filled in from this account's earlier draft: pretext.");
 });
+
+test('m6: an open picker is placed again when the window changes size, and stops listening when closed', () => {
+    const { composer, host } = make({ sets: { pretext: ['pretext_invoice'] } });
+    let height = 300;
+    Object.defineProperty(composer.root, 'clientHeight', { configurable: true, get: () => height });
+    composer.root.getBoundingClientRect = () => ({ top: 0, bottom: height, left: 0, width: 400, height });
+    const blank = [...host.querySelectorAll('button.mail-blank[aria-haspopup]')][0] || host.querySelector('button.mail-blank');
+    composer.openPicker(composer.activeSlots().find(({ slot }) => composer.optionsFor(slot).length).slot, blank);
+    const panel = host.querySelector('.mail-picker');
+    assert.equal(panel.style.height, '300px');
+    height = 180;
+    window.dispatchEvent(new window.Event('resize'));
+    assert.equal(panel.style.height, '180px');
+    composer._closePicker();
+    height = 250;
+    window.dispatchEvent(new window.Event('resize'));
+    assert.equal(panel.style.height, '180px');
+});

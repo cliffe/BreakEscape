@@ -1881,7 +1881,17 @@ export class MailComposer {
         panel.appendChild(list);
         this.root.appendChild(panel);
         this._placePicker(panel, list, anchor);
-        this._picker = { panel, slot, anchor };
+        // A turned phone or a resize while it is open: place it again (m6).
+        const win = this.root.ownerDocument?.defaultView;
+        const replace = () => {
+            panel.style.height = '';
+            panel.style.top = '';
+            list.classList.remove('mail-picker-list--anchored');
+            list.style.cssText = '';
+            this._placePicker(panel, list, anchor);
+        };
+        win?.addEventListener('resize', replace);
+        this._picker = { panel, slot, anchor, off: () => win?.removeEventListener('resize', replace) };
         this._popPicker = this.opts.pushLayer?.(() => this._closePicker(true), 'blank-picker') || null;
         setActive(active);
         list.focus?.();
@@ -1936,6 +1946,7 @@ export class MailComposer {
         if (this._popPicker) { this._popPicker(); this._popPicker = null; }
         if (this._picker) {
             const anchor = this._picker.anchor;
+            this._picker.off?.();
             this._picker.panel.remove?.();
             this.root?.classList?.remove('mail-picker-open');
             this._picker = null;
